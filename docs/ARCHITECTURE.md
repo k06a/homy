@@ -240,12 +240,34 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the formulas of rails and of tipping). `tools/drop.test.mjs` checks the meaning (the time and the speed of a fall, the floor at any
   length of a frame, the water), that a walker, a resident and an animal come down the same height in the same frames, and that no
   file writes a gravity as a number where it is used; `split.gravity` and `split.sink` count the steps of falling still written apart.
+- **Where somebody appears follows from the world and from the subject: `Spawn`, and the level of a way: `Ground.way`.** Whoever
+  made a vehicle used to choose where it stands too: one asked the height of the column with no level (so a car of a way that
+  crosses a river got the river), one wrote the level of the home street, one asked the land of the generator, and several pushed
+  their vehicle into the street past the door that keeps bodies out of each other. A taxi standing in the water under the bridge it
+  was driving over was the visible end of it: where the blocks were not made yet the answer to "what is under my wheels" was the land
+  of the column. Nobody chooses a place now. The world answers, and the subject is the question: its **body** (what has to be free
+  around it: the door, `Occ.add`), its **medium** (a hull floats at its draft on the water of its own place, everything else stands
+  on a floor) and **what it belongs to**, which decides the floor of a column that has several: a *way* (a road, a street, a deck, a
+  bore: `Spawn.way`, by the level it comes from, by its road, or by its heading when nothing else is known), a *place* (it was left
+  there: a parking place, a yard, a row of a saved world: `Spawn.place`), a *track* (rails, a cable, a route of the sea or the air, a
+  hitch, another player's device: the track is its pose every frame: `Spawn.track`). The level of a way is known to the generator
+  before any block is made (`Ground.way`: the land a road lies on, a deck, the floor of a bore), and `Ground.road` keeps a subject on
+  it there and on the blocks where they are: a car that drives on out of the loaded land stays on its deck and in its bore. The same
+  holds for a remark about one case: when one subject is seen in the wrong place, the question to ask is which answer of the world it
+  was given and who else is given the same one. `tools/spawn.test.mjs` is a critic over worlds (three fixed seeds and one drawn anew
+  on every run): on every point of every road, wherever the world lays it, a subject that keeps to it by its level, by the road or by
+  its heading is given the level of the road with no block made, and a drive from end to end never leaves it; the rules before are
+  kept in the test and counted next to it (the land alone missed nine deck points in ten and every bore). It also fails on any file
+  but `71_spawn.js` that opens the door or pushes into the street, and on a level of a driver taken from the land under it.
+  `tools/taxi.bridge.test.mjs` drives a taxi over a bridge whose blocks are withheld. Who walks, crawls or swims, and the player, still
+  appear by the rule of whoever makes them: `split.spawn` lists those places and `split.bare` counts the ways asked of a column with
+  nothing known about who asks; both go down as they are brought under the same law.
 - **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
   when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
-  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity, heights that come down at a rate of their own). Their numbers live in
+  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity, heights that come down at a rate of their own, ways asked of a column with nothing known about who asks). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
   A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
   detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its

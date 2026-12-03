@@ -96,7 +96,7 @@ const Taxi = {
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
       this.share(c, L);
-      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Ground.road(a.x, a.z); c.v = L.V; Occ.add(c, 'must'); }
+      if (c.hid) { c.hid = 0; c.v = L.V; Spawn.on(c, L.l, L.s, 'must'); }   // it comes into the world on its way (71_spawn.js)
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
     }, L.ban, Vcls.lim(c));   // (a ride that took another way before a reload: the same places kept away from)
   },
@@ -108,7 +108,7 @@ const Taxi = {
     const s = all[0] && all[0][1], B = !s && Roads.snap(T, p.x, p.z, 900), a = Math.atan2(B ? B.x - p.x : 1, B ? B.z - p.z : 0), ax = s ? s.x : p.x + Math.sin(a) * 700, az = s ? s.z : p.z + Math.cos(a) * 700;
     const seed = (hash2(this.n, Math.floor(p.x) ^ Math.floor(p.z) * 31, (w.seed | 0) + 7177) * 4294967296) >>> 0;
     const c = Town.build('car_taxi', ax, az, 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) return;
-    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Ground.road(ax, az);
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 1 });
     this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
   },
   // the ride: from where the car is to the kerb nearest to the place
@@ -421,9 +421,9 @@ const Taxi = {
     const l = Lock.line(s.r); if (!l) return; const sd = Lock.drawn(a, f);
     if (!c) {
       const P = Lock.pt(l, sd); c = Town.build('car_taxi', P.x, P.z, Math.atan2(P.dx, P.dz), { R: RNG(s.seed), seed: s.seed, solo: true, col: '#f2c230' }); if (!c) return;
-      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, tlk: a.id }); c.y = Ground.road(P.x, P.z); Town.place(c, 0); a.v = c;
+      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, tlk: a.id }); a.v = c;
     }
-    Occ.add(c, 'must');   // never into a wall or another car (71_occ.js)
+    Spawn.way(c, 'must');   // on its way, never into a wall or another car (71_spawn.js)
     c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0; c.lh = s.h && s.hx != null ? [s.hx, s.hz, s.hy] : null;
   },
   unview(a) { const c = a.v; if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } a.v = null; },
@@ -445,7 +445,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(r.cx, r.cz, r.cy, 1); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); Spawn.way(c, 'must', { y: r.cy }); this.car = c;
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;
