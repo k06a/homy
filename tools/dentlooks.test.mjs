@@ -1,6 +1,6 @@
 // A vehicle with two looks (the beacons of the police car, the fire engine, the works truck swap c.instA / c.instB) wears its dents in
 // both of them: node tools/dentlooks.test.mjs
-// Anton, build 484: after a blast a police car came, Shadow.update threw "Cannot read properties of null (reading 'byteLength')" in
+// Anton, build 484: after a blast a police car came, Shadow.update threw `Cannot read properties of null (reading 'byteLength')` in
 // Mesh.upload again and again, WebGL reported 0x501 and 0x502. Dent.bake gave the dented model to the look worn at that moment only; the
 // other look kept the item before it, and the next bake freed that item's model (a model drawn only by itself keeps no copy of its
 // vertices, ItemModel.own): the beacon swapped to the stale look and its freed model was uploaded from nothing.

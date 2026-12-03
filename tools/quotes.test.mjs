@@ -10,7 +10,7 @@ const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).fl
 const files = ['docs', 'src', 'tools', '.github', 'build'].filter(d => fs.existsSync(path.join(ROOT, d))).flatMap(walk)
   .filter(f => /\.(md|js|mjs|yml)$/.test(f)).concat(fs.readdirSync(ROOT).filter(f => /\.md$/.test(f)));
 const Q = /"([^"\n]*(?:\n[^"\n]*){0,2})"|«([^»]*)»|“([^”]*)”/g;
-const ERR = /evaluating|is not (?:an object|a function|defined)|TypeError|ReferenceError|Error:|ResizeObserver/;
+const ERR = /evaluating|is not (?:an object|a function|defined)|TypeError|ReferenceError|Error:|ResizeObserver|Cannot (?:read|set) propert|Failed to \w+ the '|^\[\w+\] /;   // what a browser or the game's own log says
 const bad = [];
 for (const f of files) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');

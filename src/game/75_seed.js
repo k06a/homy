@@ -71,8 +71,8 @@
 //   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
 //   across the platform)
 // gw 82: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
-//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
-//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it (it jumped
+//   along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
 //   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
 //   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
 //   waterfall ends in its pond before the earthwork of a way;
@@ -87,7 +87,19 @@
 // gw 85: lit signs (19_neon.js NEON_GW): the sign of a venue that trades in the evening is its pictogram in neon tubes, dark by day and
 //   struck at dusk, by one rule from its opening hours, the culture of its town and its quarter; the trades whose sign always shone
 //   (a pharmacy, a bar) get tubes too
-const GENV = { gh: 9, gl: 9, gw: 85 };
+// gw 86: a lake of the top that the rim of the basin under the cliff holds has an outlet (31_terrforms.js Terr.outlet, OUT_GW): a notch
+//   through its bank a cell under the lake and a stream down the rise into the basin, by the rule of running water (Terr.flow), its water
+//   its own between banks; and "dry" in Terr.at is the land as the earthwork found it, not only as nature made it (a levelled lot over
+//   the shallows that the skirt of a railway cutting of gw 80 dipped into was half drained, half flooded)
+// gw 87: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
+//   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
+//   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
+// gw 88: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
+//   cave, den or burrow by the trunk of a tree
+// gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
+//   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
+//   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
+const GENV = { gh: 9, gl: 9, gw: 89 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

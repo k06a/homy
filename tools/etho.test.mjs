@@ -70,7 +70,7 @@ function load() {
   ctx.globalThis = ctx;
   const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];   // (the materials: an animal that browses knows leaves by their material)
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Fauna.foot that takes an animal to the bottom of a
+  // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Nav.foot that takes an animal to the bottom of a
   // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal
   // that a scene leaves in the air between two plans is taken down at once; falling becomes one law for every body in the next step of the
   // refactor, docs/ARCHITECTURE.md "One concept, one way".)

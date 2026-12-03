@@ -192,7 +192,7 @@ item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts',
   wheelPair(m, 96, 28, 27.9, [[20, 20], [94, 103]], 10, 1, 2); wheelPair(m, 30, 17, 16.9, [[24, 24], [92, 99]], 8, 1, 2);
 });
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
-item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], grip: [{ g: [[8.5, 29.5, 51], [11.5, 29.5, 51]] }], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], grip: [{ g: [[20.5, 29.5, 51], [23.5, 29.5, 51]] }], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(3, 9, 0, 26, 2, 56, 0); m.box(5, 7, 4, 2, 2, 48, 0, 2); m.box(25, 7, 4, 2, 2, 48, 0, 2);
   for (const z of [0, 55]) { for (const x of [3, 28]) m.box(x, 11, z, 1, 14, 1, 0, 3); for (const y of [15, 20, 24]) m.box(3, y, z, 26, 1, 1, 0, 3); }
   m.fn(5, 11, 30, 22, 8, 23, (i, j, k) => [3, 3 + ((i * 7 + j * 3 + k * 5) % 3)]); m.fn(7, 19, 33, 18, 6, 17, (i, j, k) => [3, 3 + ((i * 5 + j * 7 + k * 3) % 3)]);

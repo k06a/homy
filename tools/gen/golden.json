@@ -794,5 +794,63 @@
   "town euro": "4af4b32b",
   "land in the town": "1d5b8a88",
   "roads": "ec409606"
+ },
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"cliff\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":86}": {
+  "house": "30790b41",
+  "furniture": "8382e06b",
+  "terrain": "77903cd0",
+  "land at home": "d5619f7b",
+  "land in the wild": "5e226715",
+  "far tile level 2": "f6b6bf56",
+  "far tile level 5": "711f1da7",
+  "roads": "eed7eb77"
+ },
+ "{\"seed\":777777,\"type\":\"cottage\",\"site\":[\"sea\",\"forest\"],\"biome\":\"tropic\",\"relief\":[\"cave\"],\"gh\":9,\"gl\":9,\"gw\":87}": {
+  "house": "be1e6c4f",
+  "furniture": "2e34153b",
+  "terrain": "911aa6ce",
+  "land at home": "8577ff32",
+  "land in the wild": "5901f346",
+  "far tile level 2": "fe040176",
+  "far tile level 5": "48dd6e30",
+  "town tropic": "0cba7d2b",
+  "land in the town": "744ce860",
+  "roads": "de0360d7"
+ },
+ "{\"seed\":4242,\"type\":\"cottage\",\"site\":[\"mount\",\"lake\"],\"biome\":\"swamp\",\"gh\":9,\"gl\":9,\"gw\":87}": {
+  "house": "36ca822e",
+  "furniture": "031f3ac0",
+  "terrain": "95325032",
+  "land at home": "ca669e4c",
+  "land in the wild": "8de20a6d",
+  "far tile level 2": "4f8e343a",
+  "far tile level 5": "da3ebcaf",
+  "town asian": "af6617c0",
+  "land in the town": "68d82b2d",
+  "roads": "1eac5cc8"
+ },
+ "{\"seed\":1258168502,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"snow\",\"relief\":[\"cave\",\"canyon\"],\"gh\":9,\"gl\":9,\"gw\":88}": {
+  "house": "02fc570d",
+  "furniture": "6aabd371",
+  "terrain": "5eadea60",
+  "land at home": "9415bcb4",
+  "land in the wild": "46ec0445",
+  "far tile level 2": "c97d1683",
+  "far tile level 5": "4d4015d7",
+  "town euro": "2176883c",
+  "land in the town": "72a0c111",
+  "roads": "24ab3d8b"
+ },
+ "{\"seed\":20261129,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":89}": {
+  "house": "7790f249",
+  "furniture": "4ce4df29",
+  "terrain": "21f39e3b",
+  "land at home": "6ba7f4e2",
+  "land in the wild": "d7060646",
+  "far tile level 2": "6d981475",
+  "far tile level 5": "7554f38c",
+  "town euro": "4af4b32b",
+  "land in the town": "1d5b8a88",
+  "roads": "ec409606"
  }
 }

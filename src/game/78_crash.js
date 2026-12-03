@@ -39,7 +39,7 @@ const Crash = {
         const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), k = (X + 32768) * 65536 + Z + 32768;
         if (seen.has(k)) continue; seen.add(k);
         const by = Math.max(gl, Math.round(c.y - slope * (u.off + a)));   // where the wheels are; two cells up are a step they climb, anything higher is in the way
-        let any = false; const v0 = w.veh; w.veh = 1; for (let Y = by + 2; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; } w.veh = v0;
+        const v0 = w.veh; w.veh = 1; const any = !Ground.clear(w, X, Z, by + 2, by + top); w.veh = v0;
         if (!any) continue;
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
