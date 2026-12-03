@@ -161,6 +161,18 @@ const Port = {
     }
     M.set(key, found); return found;
   },
+  // has a hull len × beam water under all of it on the way a berth gives it (b: Port.berth): lying alongside, moved sideways off the
+  // pier, run ahead to the turning basin, swung round there. The pier of a village is short and its shore may come round beside it, so
+  // not every ship of a list fits every berth (found 2026-12-03: a 57 m catamaran with its stern over the beach at a 76 m pier, aground
+  // on its way out): the ship of a voyage is one that has room at every berth it uses (Ships.fit). Pure: Terr.at alone
+  room(T, P, b, len, beam) {
+    const deep = (u, v) => { const [x, z] = this.xz(P, u, v); return T.at(x, z) < WL0 - PORT_SW; }, hw = beam / 2, hl = len / 2;
+    const [ub, vb] = this.uv(P, b.x, b.z), [uo] = this.uv(P, b.ox, b.oz), ua = Math.min(ub, uo) - hw, uc = Math.max(ub, uo) + hw;
+    const box = (u0, u1, v0, v1) => { const nu = Math.max(1, Math.ceil((u1 - u0) / 16)), nv = Math.max(1, Math.ceil((v1 - v0) / 16)); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (!deep(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)) return false; return true; };
+    if (!box(ua, uc, vb - hl, vb + hl) || !box(uo - hw, uo + hw, vb - hl, b.vs)) return false;
+    const r = len * .6 + 10; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; for (const k of [1, .5]) if (!deep(uo + Math.cos(a) * r * k, b.vs + Math.sin(a) * r * k)) return false; }
+    return true;
+  },
   // ---- level 3: the sea lanes ----
   // the ports of the cells around (gx, gz) within r cells
   around(T, gx, gz, r) { const out = []; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const P = this.site(T, gx + dx, gz + dz); if (P) out.push(P); } return out; },

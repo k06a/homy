@@ -10,6 +10,7 @@
 // deck) and goes ashore with 🚶 at the other end.
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
+const SHIP_LAT = 8;   // cells/s² sideways a hull holds in a bend (its side force is 14: Ships.step)
 const SHIP_ASK = 3;   // port cells asked of a worker at a time (77_ship.js: scan)
 TOWN_EMO.ship = '🚢';
 const Ships = {
@@ -89,14 +90,35 @@ const Ships = {
   // (Port.berth tries circles of water with Terr.at); they are plain data, so a worker can work them out (spec, scan below). The voyage
   // itself (build) is arithmetic on the facts: the smoothed path and the legs.
   voyage(T, id, mk) { let v = this.vg.get(id); if (v === undefined) { v = mk(); this.vg.set(id, v); } return v; },
+  // the ship of a voyage: the one drawn for it if it has room at every berth it uses (ends: [[port, side], …]), else the next of the
+  // list L that has (Port.room: the short pier of a village does not take every ship). → { ship, b (its berths) } or null: none fits
+  fit(T, L, ship, ends) {
+    const i0 = Math.max(0, L.indexOf(ship.id)), seen = new Set();
+    for (let k = 0; k < L.length; k++) {
+      const id = L[(i0 + k) % L.length]; if (seen.has(id)) continue; seen.add(id);
+      const q = SHIP.look(id, ship.n), len = q.L * 5, beam = q.B * 5, b = ends.map(e => Port.berth(e[0], e[1], len, beam, T));
+      if (b.every((o, j) => Port.room(T, ends[j][0], o, len, beam))) return { ship: id === ship.id ? ship : { id, n: ship.n }, b };
+    }
+    return null;
+  },
   lineSpec(T, ln) {
-    const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5;
-    return { id: 'l' + ln.id, kind: 'line', ship: ln.ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b: [Port.berth(ln.A, 1, len, beam, T), Port.berth(ln.B, 1, len, beam, T)], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
+    const f = this.fit(T, PORT_LINE[Math.min(ln.A.kind, ln.B.kind)], ln.ship, [[ln.A, 1], [ln.B, 1]]); if (!f) return null;
+    return { id: 'l' + ln.id, kind: 'line', ship: f.ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b: f.b, ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
   },
   homeSpec(T, P, sd, ship, V) {
-    const q = SHIP.look(ship.id, ship.n);
-    return { id: 'h' + P.key + ':' + sd, kind: 'home', ship, V, P: [Port.plain(P)], b: [Port.berth(P, sd, q.L * 5, q.B * 5, T)], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
+    const f = this.fit(T, sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind], ship, [[P, sd]]); if (!f) return null;
+    return { id: 'h' + P.key + ':' + sd, kind: 'home', ship: f.ship, V, P: [Port.plain(P)], b: f.b, ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
   },
+  // the tightest bend of a path, as a radius (cells), and the speed a hull holds it at: the sideways pull v²/r within what its keel and
+  // thrusters give (SHIP_LAT). A timetable faster than that is one no helm can keep: the ship slides out of its lane (a hovercraft on the
+  // half circle of a bay cruise, 64 cells/s on 260 cells, went 19 cells wide). The turn is taken over chords of 100 cells: a hull answers
+  // its helm in seconds, so the short kink where two legs were rounded into each other is no bend to it
+  bend(P) {
+    let r = Infinity; const C = 100;
+    for (let s = C; s + C <= P.len; s += 40) { const a = this.pt(P, s - C), b = this.pt(P, s), c = this.pt(P, s + C), d = Math.abs(_wrap(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]))); if (d > 1e-4) r = Math.min(r, C / d); }
+    return r;
+  },
+  pace(P, v) { return Math.min(v, Math.sqrt(SHIP_LAT * this.bend(P))); },
   build(T, sp) {
     return this.voyage(T, sp.id, () => {
       // every berth knows its port (the name on the card of a ship, the pier a passenger boards from): the port this thread keeps for the cell
@@ -104,16 +126,16 @@ const Ships = {
       if (sp.kind === 'line') {
         // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
         const B = b[1], P = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), B.sx, B.sz]), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
-        const legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, q.v * 5, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, q.v * 5, keep)];
+        const v = this.pace(P, q.v * 5), legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, v, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, v, keep)];
         return { id: sp.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: sp.ph };
       }
       const Pt = this.path([A.sx, A.sz, ...sp.V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now)
-      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, q.v * 5 * .8, 0)];
+      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, this.pace(Pt, q.v * 5 * .8), 0)];
       return { id: sp.id, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: sp.ph };
     });
   },
-  line(T, ln) { return this.vg.get('l' + ln.id) || this.build(T, this.lineSpec(T, ln)); },
-  home(T, P, sd, ship, V) { return this.vg.get('h' + P.key + ':' + sd) || this.build(T, this.homeSpec(T, P, sd, ship, V)); },
+  line(T, ln) { let v = this.vg.get('l' + ln.id); if (!v) { const sp = this.lineSpec(T, ln); v = sp && this.build(T, sp); } return v || null; },
+  home(T, P, sd, ship, V) { let v = this.vg.get('h' + P.key + ':' + sd); if (!v) { const sp = this.homeSpec(T, P, sd, ship, V); v = sp && this.build(T, sp); } return v || null; },
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
   // voyages] }. A pure function of the seed, the same on every thread; always at full detail. It is the dear part of the ships: the lanes
   // are tried over the landscape of whole regions (Port.line: the ports of 9 × 9 cells, Port.clear: the ground every 24 cells of a lane)
@@ -124,7 +146,7 @@ const Ships = {
       const ln = Port.line(T, P), V = Port.loop(T, P);
       if (ln) vs.push(this.lineSpec(T, ln));
       if (V) { vs.push(this.homeSpec(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; vs.push(this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
-      return { gx, gz, P: Port.plain(P), vs };
+      return { gx, gz, P: Port.plain(P), vs: vs.filter(Boolean) };   // (a voyage no ship of its list has room for is not sailed)
     } finally { T.q = q0; WL = w0; }
   },
   // the answer for a cell, from a worker or from here: kept, and its port becomes the page's own answer for that cell (Port.take)

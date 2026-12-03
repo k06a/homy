@@ -603,10 +603,21 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
   and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
   by letting the hull pass through.
+- **The ship of a voyage is one that has room at every berth it uses.** The pier of a village is 76 m and its shore may come round
+  beside it: a ship drawn for a voyage by the dice lies alongside, moves sideways off the pier, runs ahead to its turning basin and
+  swings round there, and all of that has to be water under the whole hull (`Port.room`). When the drawn one has no room, the next of
+  its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a village
+  pier and ran aground on the way out of every bay cruise there.
+- **A timetable is no faster than the helm can keep in its tightest bend**: the sideways pull v²/r stays within what the hull gives
+  (`Ships.pace`, `SHIP_LAT`; the bend is measured over chords, a hull answers its helm in seconds). A hovercraft at 64 cells/s on the
+  half circle of a bay cruise slid 19 cells out of its lane.
+- **The test of a plan goes through the path the game takes.** The voyages of the bay cruises were never in `tools/voyage.test.mjs`
+  (it built its own list of voyages), so the two defects above and a lost port (the comment rule in Robustness) stood from build 457
+  to 2026-12-03. The test asks `Ships.spec` and `Ships.build` now, as the game does.
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/voyage.test.mjs` (every voyage of four seeds, the bay cruises included, keeps the hull over water and the helm within 1.5 % of the length) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
