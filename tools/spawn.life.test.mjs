@@ -7,6 +7,7 @@
 //     of its body free of blocks, no vehicle there;
 //  2. one that swims is in water;
 //  3. animals do appear (the law does not empty the world).
+//  4. the pets of a new home are there at the start, each in its medium.
 // A resident of a lair that was put aside when the watcher left comes back to the place it was left at: counted, not looked at.
 // What a track carries (fish of a school, legends, the life of the night) is made with no place and put by its track: not looked at.
 import './chrome.mjs';
@@ -27,9 +28,18 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...HOUSE, ...P }, seed);
   await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
+  // the pets of a new home (Fauna.starter puts them through Fauna.adopt), each looked at in the call that makes it: in its medium (a
+  // duck on its pond, the others on a floor of the home)
+  await page.evaluate(() => { const F = G.Fauna, adopt = window._adopt = F.adopt, P = window._pets = [];
+    F.adopt = function (it, x, y, z) { const c = adopt.apply(this, arguments), w = G.Walk.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y + .01), id = w.get(X, Math.floor(y), Z), mv = it.meta.animal.move;
+      P.push({ id: it.id, at: [X, Y, Z].join(', '), ok: mv === 'fly' || (mv === 'swim' ? !!id && w.transp[id] === 2 : G.Ground.hard(w, X, Y - 1, Z, 1) && !G.Ground.hard(w, X, Y, Z, 1)) }); return c; }; });
   await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
+  const pets = await page.evaluate(() => window._pets);
+  console.log(`  ${seed}: the pets of the new home: ${pets.map(q => q.id + (q.ok ? '' : ' (out of its medium at ' + q.at + ')')).join(', ') || 'none'}`);
+  if (!OTHER) { if (!pets.length) bad.push(`${seed}: a new home with pets has none`); for (const q of pets) if (!q.ok) bad.push(`${seed}: the pet ${q.id} of the new home is out of its medium at ${q.at}`); }
   // every animal, in the call that makes it
   await page.evaluate(() => {
+    G.Fauna.adopt = window._adopt;   // (the wrap of the start is taken off: what the player sets later is their own place)
     const F = G.Fauna, make = F.make, S = window._life = { walk: 0, swim: 0, fly: 0, back: 0, bsoft: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0, ex: [] };
     F.make = function (it, x, y, z, yaw, slots, own) {
       const c = make.apply(this, arguments); if (own || !y) return c;   // (one the player set, or one of a track: made nowhere, put by its track)

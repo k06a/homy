@@ -379,7 +379,7 @@ const Law = {
     for (const o of u.crew.slice()) {
       if (!o.cop) continue; const [x, z] = Drive.beside(u, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat;
       Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); o.inst.legs = 0; o.inst.arms = 0; o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.cl = null; o.blk = 0;
-      o.brd = Drive.board(u, n, 'out', [x, Ground.road(x, z, c.y), z], q); Drive.through(o.brd, 0, o);
+      o.brd = Drive.board(u, n, 'out', [x, Spawn.life(null, x, z, { y: c.y, way: 1 }), z], q); Drive.through(o.brd, 0, o);   // (out onto the way their car stands on: 71_spawn.js)
       this.cops.push(o);
     }
     Sfx.play('door', c);
@@ -633,7 +633,7 @@ const Law = {
   // down at the station: a patrol car of the station will take the player home after the cell (as after a boat, ashore); no station: home
   landed(H) {
     this.lift = null; this.inH = 0; const p = Walk.p, S = this.sta; this.away(H);
-    if (!S) { this.st = 6; this.t = LAW.parole; this.cuff = false; p.y = Ground.road(p.x, p.z) + 1; toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты', '🕊️ You are home. Parole: 3 minutes'), 3600); return this.ui(); }
+    if (!S) { this.st = 6; this.t = LAW.parole; this.cuff = false; p.y = Spawn.life(null, p.x, p.z, { way: 1 }) + 1; toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты', '🕊️ You are home. Parole: 3 minutes'), 3600); return this.ui(); }
     const c = this.make('car_police', S.x, S.z, Math.atan2(S.dx || 0, S.dz || 1)); if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }
     Spawn.way(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
   },
@@ -742,7 +742,7 @@ const Law = {
   jail(t) {
     const C = this.cell(), p = Walk.p; this.let = 1; Drive.exit(true); this.let = 0;
     if (!C) { this.st = 5; Drive.enter({ u: this.car.units[0], n: 2, now: 1 }); this.road(this.car, 'home', ...this.gate(), LAW.ride); return this.ui(); }
-    const x = C.x + C.ux * (C.r - .8), z = C.z + C.uz * (C.r - .8), y = Ground.at(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
+    const x = C.x + C.ux * (C.r - .8), z = C.z + C.uz * (C.r - .8), y = Spawn.life(null, x, z, { y: C.y, near: 3, body: 0 }); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
     this.st = 4; this.t = t != null ? t : LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
     // the other inmates: three on the bench at the back wall, facing the newcomer at the bars
     const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 6 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
