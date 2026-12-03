@@ -148,6 +148,8 @@ export const WORLDS = [
   { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
   // GENV gw 102 (the finish of every building of a settlement, 36_detail.js DETAIL_GW): the same town world with gutters, pipes and chimney pots
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
+  // GENV gh 10, gw 103 (the finish of a house on a lot of its own, 36_detail.js HFIN_GH, HFIN_GW): the home and its neighbours with gutters and pipes
+  { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', nb: 'street', gh: 10, gl: 10, gw: 103 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

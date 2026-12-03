@@ -147,7 +147,10 @@
 //   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
 //   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
 //   the ones of gw 101
-const GENV = { gh: 9, gl: 10, gw: 102 };
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, Detail.lot): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 103: the neighbours along the home street build their houses by gh 10 (36_detail.js HFIN_GW); the land is the land of gw 102
+const GENV = { gh: 10, gl: 10, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

@@ -2170,8 +2170,21 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
   (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
   houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+- **A house that is blocks already gets the same rules read from its blocks.** The house on a lot of its own (the home, the
+  neighbours: `buildHouse`) is not made of volumes, so `Detail.lot` takes its eaves as a list (the main block, every wing) and
+  asks the blocks: a gutter lies where the cell beside the eaves is empty and under no other roof of the house; a downpipe comes
+  down a piece of wall that is whole from the ground to the eaves (no window, door, shutter, porch or garage in its way) and
+  reaches the gutter by a swan neck under the soffit; where no such wall is, the run has no pipe. What a tradition builds is the
+  same table (`DETAIL_CUL` names the row of `DETAIL_ST` for the `cul` of a house type): no house type is named in the rule, so a
+  new type gets its finish by its traits. A finish goes on before the garden is planted: a tree gives way to a gutter, never the
+  other way round. (The villas, built by `villaBody`, have no finish yet.)
 
-Enforced by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
+Enforced by `tools/housefin.test.mjs` for the houses on lots (every type that is not a villa over seeds, storeys, wings and
+garages: nothing before `HFIN_GH`, and since it only air becomes a block; the same seed gives the same finish; every pipe is whole
+from the ground to its eaves on a whole wall; nothing in the doorway; gutters, chains, spouts or nothing by the tradition; a bot
+that walks the lot reaches every cell it reached without the finish; the neighbours get it since `HFIN_GW`), by
+`tools/roomy.test.mjs` (the houses of gh 9 keep their hash) and
+by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
 every box inside its building's bounds; every pipe on the ground or a roof; nothing in another mass or a doorway; every eaves that
 is no party wall has its gutter; every chimney over its ridge; the walker gets into as many buildings, rooms and gardens with the
 finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic

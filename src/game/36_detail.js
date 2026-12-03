@@ -30,6 +30,9 @@ const DETAIL_ST = {
   rustic: { gut: 1, flat: 1, ridge: 1, sky: .1, ru: .05, can: .4, lamp: .4 },
   tropic: { gut: 0, flat: 0, ridge: 1, sky: 0, ru: .08, can: .3, lamp: .4 },
 };
+// the row of DETAIL_ST a house tradition (the `cul` of a house type, 40_house.js HTYPES) builds by
+const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'nordic', slavic: 'nordic', medit: 'medit', arab: 'adobe', adobe: 'adobe', japan: 'asian', china: 'asian', tropic: 'tropic', modern: 'modern' };
+const HFIN_GH = 10, HFIN_GW = 103;   // houses on lots of their own since this GENV.gh; the neighbours along the home street in worlds since this GENV.gw
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
   on(T) { return ((T && T.gw) | 0) >= DETAIL_GW; },
@@ -132,6 +135,52 @@ const Detail = {
     }
     b.dt = Int32Array.from(out);
     return b.dt;
+  },
+  // ---- the same finish for a house on a lot of its own (40_house.js buildHouse) ----
+  // That house is blocks already, not volumes, so the rules read the blocks: o.eaves lists every eaves of the main block and of the
+  // wings as { C(a, d) → [x, z] (a along the wall, d cells out of it: 0 the wall, 1 the pipe, ov + 1 the gutter), a0, a1 (the run of
+  // the eaves), w0, w1 (the run of the wall under it), y (the level of the eaves), ov }, o.free(x, z, e) says a cell is not under
+  // another roof of the house. A gutter lies where the cell is empty; its downpipe comes down a piece of wall that is whole from the
+  // ground to the eaves (no window, door, shutter or porch in its way) and reaches the gutter by a swan neck under the soffit; a
+  // run of eaves with no such wall has no pipe. Upturned eaves get rain chains at their corners, a parapet roof a pipe down its back
+  // wall or spouts through its side walls, by the row of DETAIL_ST of the culture. Returns the counts (w.meta.fin)
+  lot(o) {
+    const { hg, hp, mat, GY, K, seed, I } = o, R = DETAIL_ST[DETAIL_CUL[K.cul] || 'euro'] || DETAIL_ST.euro, h = n => hash2(seed | 0, n, 917), fin = { gut: 0, pipes: [], chains: 0, spouts: 0 };
+    // a pipe at cell a of eaves e from height top down to the ground: the column is empty, the wall behind it is whole
+    const pipe = (e, a, top, d1) => {
+      const c = e.C(a, 1), q = e.C(a, 0);
+      for (let y = GY + 1; y <= top; y++) { if (hg(c[0], y, c[1])) return false; const m = hg(q[0], y, q[1]); if (y < top - 1 && (!m || mat(m) === MAT.glass)) return false; }
+      for (let d = 2; d <= d1; d++) { const n = e.C(a, d); if (hg(n[0], top, n[1])) return false; }
+      for (let y = hg(c[0], GY, c[1]) ? GY + 1 : GY; y <= top; y++) hp(c[0], y, c[1], I.pipe);
+      for (let d = 2; d <= d1; d++) { const n = e.C(a, d); hp(n[0], top, n[1], I.pipe); }
+      fin.pipes.push([c[0], c[1], top, q[0], q[1]]); return true;
+    };
+    // the first cell from one end of the wall run lo…hi where a pipe can stand (four cells are tried from each end)
+    const drain = (e, lo, hi, top, d1, n) => { const A = h(n) < .5 ? [0, 1] : [1, 0]; for (const s of A) for (let i = 0; i < 4 && lo + i <= hi - i; i++) if (pipe(e, s ? hi - i : lo + i, top, d1)) return true; return false; };
+    for (let n = 0; n < o.eaves.length; n++) {
+      const e = o.eaves[n];
+      if (e.flat) {   // a parapet roof
+        if (R.gut === 2 || K.par === 'batt' || K.par === 'merlon') { if (!e.side) continue;   // spouts through the side walls, 3.2 m apart
+          for (let a = e.w0 + 5 + (h(40 + n) * 6 | 0); a < e.w1 - 4; a += 16) { const c = e.C(a, 1), c2 = e.C(a, 2), q = e.C(a, 0); if (!o.free(c2[0], c2[1], e) || hg(c[0], e.y - 1, c[1]) || hg(c2[0], e.y - 1, c2[1]) || hg(c[0], e.y - 2, c[1]) || !hg(q[0], e.y - 1, q[1])) continue; hp(c[0], e.y - 1, c[1], I.spout); hp(c2[0], e.y - 1, c2[1], I.spout); fin.spouts++; }
+        } else if (R.flat && e.back && !fin.pipes.length) drain(e, e.w0 + 1, e.w1 - 1, e.y, 1, 60 + n);
+        continue;
+      }
+      if (K.up || R.gut === 3) { if (!e.corner) continue;   // rain chains under the corners of the eaves: a link every other cell
+        for (const a of [e.c0, e.c1]) { const c = e.C(a, e.ov); if (!o.free(c[0], c[1], e)) continue; let y = e.y; while (y < e.y + 8 && !hg(c[0], y, c[1])) y++; if (y >= e.y + 8) continue; let k = 0; for (y -= 1; y > GY; y -= 2) { if (hg(c[0], y, c[1])) break; hp(c[0], y, c[1], I.gut); k++; } if (k) fin.chains++; }
+        continue;
+      }
+      if (R.gut !== 1) continue;
+      // the gutter in runs: where the cell is empty and under no other roof
+      let f = null; const runs = [];
+      for (let a = e.a0; a <= e.a1 + 1; a++) { const c = e.C(a, e.ov + 1), ok = a <= e.a1 && !hg(c[0], e.y, c[1]) && o.free(c[0], c[1], e); if (ok && f == null) f = a; else if (!ok && f != null) { if (a - f >= 8) runs.push([f, a - 1]); f = null; } }
+      for (const [a, b] of runs) {
+        for (let i = a; i <= b; i++) { const c = e.C(i, e.ov + 1); hp(c[0], e.y, c[1], I.gut); } fin.gut += b - a + 1;
+        const lo = Math.max(a, e.w0), hi = Math.min(b, e.w1); if (hi - lo < 6) continue;
+        const got = drain(e, lo, hi, e.y - 1, e.ov + 1, 20 + n * 3);
+        if (got && hi - lo > DETAIL_PIPE) { const p = fin.pipes[fin.pipes.length - 1], c = e.C(lo, 1), nearLo = Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) < (hi - lo) / 2; for (let i = 0; i < 4; i++) if (pipe(e, nearLo ? hi - i : lo + i, e.y - 1, e.ov + 1)) break; }
+      }
+    }
+    return fin;
   },
   // Settle.draw hook: the finish of b inside the column X0…X1 × Z0…Z1
   draw(P, s, b, gy, X0, Z0, X1, Z1, put) {
