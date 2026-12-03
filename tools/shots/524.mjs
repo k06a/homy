@@ -1,7 +1,7 @@
 // One way into the world, and the level of a way where no block is made yet (src/game/71_spawn.js, Ground.way in src/game/71_ground.js).
 // A taxi is called across a road bridge high over what is under it, and the land is withheld from it (Town.loaded says no) until it is
 // in the middle of the deck: the answer a phone gives while it makes the land slower than a taxi drives. The taxi is stopped there and
-// looked at from below, beside the bridge. It stands on the deck. Until build 517 a level was asked of the blocks alone, and with none
+// looked at from beside the bridge. It stands on the deck. Until build 517 a level was asked of the blocks alone, and with none
 // made it was the land of the column: the taxi came down to the water under the bridge and stood there when the deck appeared.
 import { game, TOWN, LOAD } from './lib.mjs';
 const FIND = `(()=>{ const W=G.Walk,T=W.w.T,p=W.p; if(window._bs) return 'kept'; W.night=false; W.dayT=300; G.Wx.setMode(1); if(W.tp) W.act('tp'); const out=[],seen=new Set();
@@ -27,9 +27,14 @@ const RUN = `(async()=>{ const W=G.Walk,p=W.p,T=W.w.T,X=G.Taxi,N=G.Navi,b=window
   G.Town.loaded=ld; if(at<0||!c){ if(X.car) X.drop(); return 'the taxi did not reach the middle of the bridge'; } b.c=c;
   c.v=0; b.keep=[X.tick,X.drive]; X.tick=()=>{}; X.drive=()=>{};
   T.at(c.x,c.z); const e=T.dk.find(e=>e.r===r); return 'the taxi is in the middle of the bridge after '+at+' frames with no land made: at '+c.y.toFixed(1)+', the deck at '+e.y.toFixed(1)+' (at most '+low.toFixed(1)+' under it on the way, '+n+' frames over the deck); under the bridge '+b.low.toFixed(0) })()`.replace(/\n/g, ' ');
-// from below, beside the bridge: the eye a third of the way down to what is under it, 60 cells to the side
-const AIM = `(()=>{ const W=G.Walk,p=W.p,b=window._br; if(!b||!b.c) return 'no bridge'; const c=b.c,r=b.r,i=b.im, dx=r.px[i+1]-r.px[i], dz=r.pz[i+1]-r.pz[i], l=Math.hypot(dx,dz)||1, ex=c.x-dz/l*62+dx/l*26, ez=c.z+dx/l*62+dz/l*26, ey=Math.max(b.low+4,c.y-(c.y-b.low)*.45);
-  if(!p.fly) W.act('fly'); G.Fp.on=false; Object.assign(p,{x:ex,z:ez,y:ey,vy:0,yaw:Math.atan2(c.x-ex,c.z-ez),pitch:Math.atan2(c.y+2-ey,Math.hypot(c.x-ex,c.z-ez))}); return 'aimed from '+(c.y-ey).toFixed(0)+' cells under the deck' })()`.replace(/\n/g, ' ');
+// beside the bridge, a little over its deck: the first eye of a few (either side, nearer and further, along the bridge) that stands in
+// the open air and sees the taxi with no block between them
+const AIM = `(()=>{ const W=G.Walk,p=W.p,w=W.w,b=window._br; if(!b||!b.c) return 'no bridge'; const c=b.c,r=b.r,i=b.im, dx=r.px[i+1]-r.px[i], dz=r.pz[i+1]-r.pz[i], l=Math.hypot(dx,dz)||1, ux=dx/l, uz=dz/l;
+  const air=(x,y,z)=>!w.solid(Math.floor(x),Math.floor(y),Math.floor(z)), tx=c.x, ty=c.y+3, tz=c.z;
+  const sees=(ex,ey,ez)=>{ const n=Math.ceil(Math.hypot(tx-ex,ty-ey,tz-ez)); for(let k=0;k<n-8;k++){ const t=k/n; if(!air(ex+(tx-ex)*t,ey+(ty-ey)*t,ez+(tz-ez)*t)) return false; } return true; };
+  let e=null; for(const up of [10,16,6,24]) for(const d of [70,54,90,40]) for(const al of [34,-34,0,60,-60]) for(const sd of [1,-1]){ if(e) break; const ex=tx-uz*d*sd+ux*al, ez=tz+ux*d*sd+uz*al, ey=c.y+up; let ok=true; for(let q=-9;q<=2&&ok;q++) ok=air(ex,ey+q,ez)&&air(ex+1,ey+q,ez)&&air(ex,ey+q,ez+1); if(ok&&sees(ex,ey,ez)) e=[ex,ey,ez,up,d]; }
+  if(!e) return 'no open place to look at the taxi from';
+  if(!p.fly) W.act('fly'); G.Fp.on=false; const h=Math.hypot(tx-e[0],tz-e[2]); Object.assign(p,{x:e[0],z:e[2],y:e[1]-8,vy:0,yaw:Math.atan2(tx-e[0],tz-e[2]),pitch:Math.atan2(ty-4-e[1],h)}); return 'aimed from '+e[4]+' cells beside the bridge, '+e[3]+' over the deck' })()`.replace(/\n/g, ' ');
 export default {
   start: game({ ...TOWN, site: ['river'], town: 1 }, 20261139),
   shots: [
