@@ -546,7 +546,7 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
-    this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -627,6 +627,11 @@ class Land {
   poke(c, o, y, id) { Vox.put(c.ch, o, y, id); }
   // the one block the brick cy of a column is made of (0: air), or -1 when it holds cells of its own
   one(c, cy) { return Vox.uni(c.ch, cy); }
+  // a whole brick: as it is kept, read only (a number or 4096 ids; who writes cells asks arr); made of one block; folded back to a
+  // number when all its cells became one block (the water does both, a chunk at a time)
+  brick(c, cy) { return Vox.brick(c.ch, cy); }
+  fillBrick(c, cy, id) { Vox.fill(c.ch, cy, id); }
+  fold(c, cy) { return Vox.fold(c.ch, cy); }
   // the highest cell at o that is not air, from y down (-1: none)
   topOf(c, o, y) { return Vox.top(c.ch, o, y); }
   // ---- the base: the column as the seed makes it, whatever was changed there since (docs/VOXTREE.md, two sources). A few are kept:
@@ -1776,6 +1781,32 @@ class Land {
   // A coarser tile counts only as a mesh (drawn wherever the finer level is missing, see draw): a field of the ray horizon (l.f) is
   // drawn in its own ring alone, so under it a finer place is a hole. After a fast flight those fields lie everywhere, and up to build
   // 502 every finer tile under them was "late": 3 s behind the columns, two hands a worker, with the ray drawing streaks there meanwhile.
+  // A COARSER LEVEL STAYS UNTIL ITS FINER REPLACEMENT IS THERE. Is the place of tile (k, tx, tz) drawn by this level or the finer ones:
+  // the tile itself is taken in, or each of its four quarters is (at the bottom: the exact voxels of the tile are built).
+  covered(k, tx, tz) {
+    if (this.lods[k].has(ckey(tx, tz))) return true;
+    if (!k) return !!this.cols && this.fineReady(tx, tz);
+    return this.covered(k - 1, 2 * tx, 2 * tz) && this.covered(k - 1, 2 * tx + 1, 2 * tz) && this.covered(k - 1, 2 * tx, 2 * tz + 1) && this.covered(k - 1, 2 * tx + 1, 2 * tz + 1);
+  }
+  // may tile l of level k, nearer than its ring by now, go: only when the finer levels draw all of its place. Up to build 544 it went
+  // by the distance alone: the finer tiles of a place the player flies to are still on their way (always, when the workers are slow),
+  // so the land seen from afar was let go first and came back seconds later, and the hole showed the fog (white).
+  lodPast(k, l) { const s = LODT * (2 << k), tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s); return !k || this.covered(k - 1, 2 * tx, 2 * tz) && this.covered(k - 1, 2 * tx + 1, 2 * tz) && this.covered(k - 1, 2 * tx, 2 * tz + 1) && this.covered(k - 1, 2 * tx + 1, 2 * tz + 1); }
+  // and may a tile farther than its ring go: when a coarser tile that draws its place is taken in, or it is far beyond (the bound of
+  // what is kept: the coarser tiles of a place left behind are a few and come soon). What draws the place of a mesh tile: any coarser
+  // mesh tile (it owns every quarter the finer level has not built), or the first field of the ray horizon (drawn inside its ring
+  // where the meshes are missing, rayIn); of a field: the field of the next level (the ray reads one level up or down, FS_RAY).
+  lodOver(k, l, top) { const s = LODT * (2 << k), f = !!this.rayK(k), to = f ? k + 1 : this.rayK(RAYK) ? RAYK : top; let tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s); for (let j = k + 1; j <= Math.min(to, top); j++) { tx >>= 1; tz >>= 1; if (this.lods[j].has(ckey(tx, tz))) return true; } return k >= top; }
+  // How far inside its ring the first level of the ray horizon must be drawn (a share of the ring's inner radius, 1: not at all): from
+  // the nearest of its tiles that the mesh levels do not cover yet. The meshes drawn before it hide it wherever they are (the depth
+  // test), so the field shows only through their holes. Looked at a few times a second while far tiles are on their way.
+  rayIn() {
+    if (!this.ltodo.length && !this.lpend.size && !this.lready.length && !this.lloc.length) return this.rin = 1;
+    if (this.rinT-- > 0) return this.rin; this.rinT = 6;
+    const k = RAYK, rin = this.lodR(k), px = this.px, pz = this.pz; let d = rin;
+    for (const l of this.lods[k].values()) { const dn = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1)); if (dn < d && !this.lodPast(k, l)) d = dn; }
+    return this.rin = d >= rin ? 1 : Math.max(.05, (d - 64) / rin);
+  }
   lodHole(k, tx, tz) { const L = this.lods; if (!L) return true;
     // (a field itself shows only inside its own ring, and nothing else shows there: a hole exactly when it reaches into the ring, whatever
     // is built under or over it; the rest of the plan's margin is seen nowhere)
@@ -2041,7 +2072,8 @@ class Land {
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
-      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 || df(l.x0, l.z0) < rin * .6 || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }   // (a tile of the other kind: the map was closed, or the ray failed)
+      // (a tile of the other kind: the map was closed, or the ray failed; nearer than its ring: once the finer levels draw its place, Land.lodPast)
+      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
@@ -2051,7 +2083,7 @@ class Land {
         todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);
       }
     }
-    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0]; this.lodCut();
+    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0]; this.rinT = 0; this.lodCut();
     // with worker threads the few tiles only this thread can build go to a list of their own
     if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }

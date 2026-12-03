@@ -18,7 +18,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_RAY = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec4 uRect, uPl; uniform vec3 uF, uR, uU, uEye, uSun, uAmb, uSunC, uFogCol, uDirt, uBark;
-uniform float uTime, uFogR, uLodC, uFar, uShOn; uniform int uTop, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
+uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
 out vec4 o;
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 ${typeof FOG_GLSL === 'undefined' ? '' : FOG_GLSL}
@@ -35,7 +35,8 @@ void main(){
   ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dth = 1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1;
 #define U32(t) (uint(t.r*255. + .5) | uint(t.g*255. + .5) << 8 | uint(t.b*255. + .5) << 16 | uint(t.a*255. + .5) << 24)
 #define SAT(r) (-qb + sqrt(max(0., qb*qb - qc + (r)*(r))))
-  int k = ${RAYK}, ax = 0; float s = SAT(float(2 << k)*uLodC/dth), sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth);
+#define OK(v, c) (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> uSh) & 1) | (((c.y >> uSh) & 1) << 1)))
+  int k = ${RAYK}, ax = 0; float s = SAT(float(2 << k)*uLodC*uIn/dth), sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth);
   int kind = 0, tax = 0, lk = -1; ivec2 lt = ivec2(0); float hs = 0., hy = 0., hp = -1., drop = 1e9; uint w = 0u;
   // A ray that is under the ground when it reaches the first ring has its surface nearer, where the meshes draw. While those meshes are
   // on their way (a new place, the stop after a fast flight) the pixel is a hole, and the ray must not paint it: up to build 502 it took
@@ -58,13 +59,20 @@ void main(){
     if (uSkip == 1 && (tc != lt || k != lk)) {
       lt = tc; lk = k;
       float m = texelFetch(uMax, ivec3(tc & (uMsk >> 5), k - ${RAYK}), 0).r*510.;
+      if (m == 0. && k < uTop) m = texelFetch(uMax, ivec3((tc >> 1) & (uMsk >> 5), k + 1 - ${RAYK}), 0).r*510.;   // (not loaded: the coarser tile kept in its place, see below)
+      if (m == 0. && k > ${RAYK}) { ivec2 t2 = tc << 1; for (int j = 0; j < 4; j++) m = max(m, texelFetch(uMax, ivec3((t2 + ivec2(j & 1, j >> 1)) & (uMsk >> 5), k - 1 - ${RAYK}), 0).r*510.); }   // (or the finer tiles of a place left behind)
       vec2 tt = ((vec2(tc) + sg)*st*32. - e)*inv; float sT = min(min(tt.x, tt.y), sEnd), yT = uEye.y + sl*sT + bend(sT);
       if ((sl + 2.*uPl.z*max(0., s - uPl.w) >= 0. && yin > m) || (sl + 2.*uPl.z*max(0., sT - uPl.w) <= 0. && yT > m)) { hp = -1.; ax = tt.x < tt.y ? 0 : 1; s = max(sT, s + st*.001); continue; }
     }
     vec2 tb = ((vec2(c) + sg)*st - e)*inv; float se = min(min(tb.x, tb.y), sEnd);
     vec4 t = texelFetch(uClip, ivec3(c & uMsk, k - ${RAYK}), 0);
-    uint v = U32(t);
-    if (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> uSh) & 1) | (((c.y >> uSh) & 1) << 1))) {
+    uint v = U32(t); bool have = OK(v, c), own = have;
+    // a tile of this level that is not loaded yet: the tile of the next level is kept in its place until it is (Land.lodPast), and
+    // its columns stand in (twice as coarse, without the crowns). Up to build 544 the ray saw nothing there: the fog.
+    if (!have && k < uTop) { ivec2 c2 = c >> 1; uint v2 = U32(texelFetch(uClip, ivec3(c2 & uMsk, k + 1 - ${RAYK}), 0)); if (OK(v2, c2)) { v = v2; have = true; } }
+    // behind the player it is the other way round: the finer tile is kept until the coarser one of its place has come (Land.lodOver)
+    if (!have && k > ${RAYK}) { ivec2 c2 = c << 1; uint v2 = U32(texelFetch(uClip, ivec3(c2 & uMsk, k - 1 - ${RAYK}), 0)); if (OK(v2, c2)) { v = v2; have = true; } }
+    if (have) {
       // kinds of a hit: 1 the side of a column, 2 its top; 3-5 the side, top and underside of a crown; 6 a trunk
       float h = float(v & 511u), yout = uEye.y + sl*se + bend(se), best = 1e9;
       // (a column met from the unknown, a tile not loaded yet or the start of the ring with nothing known before it, far under its top:
@@ -73,7 +81,7 @@ void main(){
       if (yin < h) { best = s; kind = 1; hy = yin; w = v; drop = hp < 0. ? 0. : h - hp; }
       else {
         if (yout < h) { best = s + (se - s)*(yin - h)/(yin - yout); kind = 2; hy = h; w = v; }
-        if (k < ${RAYK + RAYC}) {
+        if (own && k < ${RAYK + RAYC}) {
           uint u = U32(texelFetch(uClip, ivec3(c & uMsk, k + ${LODN - 2 * RAYK}), 0)); float th = float((u >> 9) & 63u)*2.;
           if (th > 0.) {
             // a crown is a slab over the column with air under it: the ray passes below, between the trunks
@@ -178,7 +186,7 @@ const RayFar = {
     gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uPl, L.px, L.pz, cam.bk || 0, cam.bw || 0);
     gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Sky.classic ? -1 : 0);
     gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.planet ? 1e9 : ro.fogR);
-    gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top);
+    gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uIn, L.rayIn()); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top);
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uClip, 9); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.uniform1i(u.uMax, 10); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uMsk, this.rs - 1); gl.uniform1i(u.uSh, this.ts + 5); gl.uniform1i(u.uSkip, this.skip);
     gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.bench) { const px = new Uint8Array(4), n = this.bench, t0 = now(); for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); this.ms = (now() - t0) / n; this.bench = 0; }   // a measurement: the pass alone, n times (G.RayFar.bench = n, the answer in ms)
