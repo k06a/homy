@@ -12,11 +12,11 @@ const shot = (name, note, title, pick, dist, dy, side) => ({ name, note, title, 
 const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed, true), '(()=>{ G.Fp.on = false; return 1 })()', cam('()=>1', 40, 30, 20), run(2), LOAD], shots });
 export default { scenes: [
   scene('gable', 20261139, [
-    shot('gutters', 1, 'Gutters along the eaves and downpipes at the corners of a house with a gable roof', '(b,v)=>v.rt==="gable"&&v.h<60', 34, 26, 26),
-    shot('chimney', 2, 'A chimney on the ridge near the end wall, a metre over it, under a crown with clay pots', '(b,v)=>!!v.ch', 40, 52, 30),
-    shot('door', 3, 'The door of a home: a paved landing, a canopy, a lamp', '(b,v)=>!v.gf&&v.rt!=="flat"', 22, 12, 8),
+    shot('gutters', 1, 'Gutters along the eaves and downpipes at the corners of a house with a gable roof', '(b,v)=>v.rt==="gable"&&v.h<60', 56, 30, 30),
+    shot('chimney', 2, 'A chimney on the ridge near the end wall, a metre over it, under a crown with clay pots', '(b,v)=>!!v.ch', 62, 62, 34),
+    shot('door', 3, 'The door of a home: a paved landing, a canopy, a lamp', '(b,v)=>!v.gf&&v.rt!=="flat"', 34, 14, 10),
   ]),
   scene('flat', 20261140, [
-    shot('roof', 1, 'On a flat roof: vent pipes, air conditioners, a dish, a roof light; a downpipe down the back wall', '(b,v)=>v.rt==="flat"&&v.par>0&&v.h<80', 40, 70, 36),
+    shot('roof', 1, 'On a flat roof: vent pipes, air conditioners, a dish, a roof light; a downpipe down the back wall', '(b,v)=>v.rt==="flat"&&v.par>0&&v.h<80', 60, 84, 40),
   ]),
 ].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
