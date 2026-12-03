@@ -37,11 +37,29 @@ try {
     if (!S._c0) { S._c0 = S.clock; S.clock = function (t) { S._c0.call(this, t); const k = window.AMP; this.wv.forEach((w, i) => { w.a *= k; this.K[i * 4 + 3] = w.a; }); this.sum *= k; }; }
     const W = G.Walk, w = W.w, p = W.p, wk = w.T.walk; if (!wk) return null;
     Object.assign(p, { fly: true, x: wk.x + .5, y: 72, z: wk.z1 - 20, vy: 0, yaw: 0, pitch: -.6 });
-    const t = performance.now(); w.fogR = G.Quality.view(); for (; !w._idle && performance.now() - t < 30000;) { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); }   // yields: the workers' columns
-    return wk;
+    const t = performance.now(); w.fogR = G.Quality.view(); for (; !w._idle && performance.now() - t < 300000;) { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); }   // yields: the workers' columns
+    window.LOADED = [w._idle, Math.round((performance.now() - t) / 100) / 10]; return wk;
   });
   ok(!!pier, 'a pier from the back gate: ' + JSON.stringify(pier));
   if (!pier) throw new Error('no pier');
+  // What the checks below read must be there first: the columns under the pier and along the beach beside it, exact and meshed, and
+  // the mask of solids read from every one of them. On a busy runner the land comes slowly (its columns are made in workers that share
+  // the cores with other tests), and a storm over land that is not there yet spills nowhere: every check of the deck and the beach then
+  // read 0 without a word about why (red on main for hours, 2026-12-03). The land is waited for, and its state is a check of its own.
+  const ready = () => page.evaluate(() => {
+    const S = G.Sea, K = S.Mk, w = G.Walk.w, wk = w.T.walk, ml = K.gl, o = { cols: 0, meshed: 0, masked: 0, planks: 0, known: 0, ml, todo: K.todo | 0, read: K.n };
+    for (let cz = (wk.z0 - 16) >> 4; cz <= (wk.z1 + 16) >> 4; cz++) for (let cx = (wk.x - 40) >> 4; cx <= (wk.x + 40) >> 4; cx++) {
+      const c = w.cols.get(G.ckey(cx, cz)); o.cols++; if (!c || !c.mesh || !c.ch) continue; o.meshed++; if (K.col[(cz & 15) * 16 + (cx & 15)] === c) o.masked++; }
+    if (ml > 0) for (let z = wk.z0 + 20; z <= wk.z1 - 9; z++) for (let x = wk.x - 3; x <= wk.x + 3; x++) {
+      const c = w.cols.get(G.ckey(x >> 4, z >> 4)), id = c && c.mesh && c.ch ? w.get(x, ml + 3, z) : 0; if (!id || w.transp[id] === 2 || w.plant[id]) continue;
+      o.planks++; const m = S.cover(x + .5, z + .5); if (m && m[0] !== 255) o.known++; }
+    return o;
+  });
+  let land = null; for (let i = 0; i < 600; i++) { land = await ready(); if (land.ml > 0 && land.meshed === land.cols && land.masked === land.cols && !land.todo && land.planks >= 100 && land.known === land.planks) break; await sleep(500); }
+  const loaded = await page.evaluate(() => window.LOADED);
+  console.log(`land: ${loaded[0] ? 'at rest' : 'NOT at rest'} after ${loaded[1]} s; round the pier ${JSON.stringify(land)}`);
+  ok(land.meshed === land.cols && land.planks >= 100, `the pier and the beach beside it are loaded: ${land.meshed} of ${land.cols} columns exact and meshed, ${land.planks} planks of the deck 3 cells over the still water (level ${land.ml})`);
+  ok(land.masked === land.cols && land.known === land.planks, `the mask of solids has read them: ${land.masked} of ${land.cols} columns, ${land.known} of ${land.planks} planks known as solids`);
   await until('G.Sea.Mk.on && G.Sea.Mk.gl > 0 && !G.Sea.Mk.todo && !G.Sea.Mk.ch', 'the mask of solids'); await sleep(2000);
   console.log('mask: ' + await page.evaluate(() => { const K = G.Sea.Mk, t = performance.now(); K.dtT = -9; K.ch = true; G.Sea.mask(G.Walk.w, G.Walk.p.x, G.Walk.p.z, 0); return `${K.n} blocks read, the way to open water in ${(performance.now() - t).toFixed(1)} ms`; }));
   // the moments of the storm: the sea sheet computed at each, its columns read back and checked against the voxels
