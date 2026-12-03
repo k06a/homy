@@ -49,6 +49,12 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     ok(by['(no clock)'] === '1 10', `a draw outside every clock has its own line (${by['(no clock)']})`);
     P.begin('skip'); P.skip = new Uint8Array(P.dn.length); P.skip[P.ix.get('DrawB.draw')] = 1; drawn.length = 0; A.draw(); P.skip = null; r = P.end();
     ok(drawn.join() === 'e300,e600' && r.by.some(e => e[0] === 'DrawB.draw'), `the draws of a system left out are counted and not drawn (drawn: ${drawn.join()})`);
+    // the land by level of detail: the draws made under a tag (Land.drawPass: 1 exact voxels, 2 + k the far level k), the shadow pass apart
+    P.begin('levels'); P.fb(T); P.tag = 1; g.drawElements(4, 300); P.tag = 3; g.drawElements(4, 60); g.drawElements(4, 30); P.tag = 0; g.drawElements(4, 9);
+    P.sh++; P.tag = 2; g.drawElements(4, 12); P.tag = 0; P.sh--; P.fe(); r = P.end();
+    const lv = Object.fromEntries(r.land.map(e => [e[0], e[1] + ' ' + e[2]]));
+    ok(lv['exact voxels'] === '1 100' && lv['0.8 m cubes'] === '2 30' && lv['shadow 0.4 m cubes'] === '1 4' && r.land.length === 3, `the land's draws and triangles by level of detail (${JSON.stringify(lv)})`);
+    P.begin('levels'); ok(P.tag === 0 && P.gn.every(v => !v), 'and a new stretch starts them from nothing');  P.end();
     // the bench: A's two calls 3 ms, B's one 1.5 ms, the shadows 2 ms, the pixels 4 ms (by their number), a little noise by turns
     const R = W.G.Render, S = W.G.Shadow, pix0 = R.pixel, sh0 = S.on; let k = 0;
     const draw = () => { ms = 0; A.draw(); if (S.on) ms += 2; ms += 4 * (R.pixel / pix0) ** 2; };
@@ -67,6 +73,22 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     const row2 = n => (res2.rows.find(x => x.part.startsWith(n)) || {}).ms;
     ok(near(res2.full, 10.5) && near(row2('DrawA.draw'), 3) && near(row2('DrawB.draw'), 1.5) && near(row2('shadows'), 2) && near(row2('the pixels'), 4),
       `a change that the card answers by remaking things (the picture size, the shadows) is waited out before the timed frame, for the part and for the one after it (whole ${res2.full} of 10.5, A ${row2('DrawA.draw')} of 3, B ${row2('DrawB.draw')} of 1.5, shadows ${row2('shadows')} of 2, pixels ${row2('the pixels')} of 4)`);
+    // a device without the card's own timer (every iPhone): the clock is the wall, and the card works behind the page: what the frames
+    // before the timed one left in its queue is waited out before the clock starts, or a part measured after 12 untimed frames and a
+    // part measured after 4 are not the same measure (Anton's iPhone, 2026-12-03: every part "cost" 60% of the frame, 148 triangles too).
+    // The made-up card: a draw takes the page .5 ms and leaves its work in the queue; waiting for the card (sync) pays the queue
+    let queue = 0, syncs = 0; const drawQ = () => { draw(); queue += ms; T += .5; }, sync = () => { T += queue; queue = 0; syncs++; };
+    const res3 = await P.gpu({ draw: drawQ, sync, wall: 1, rep: 5, settle: 3, burst: 4, view: 'no timer' });
+    const row3 = n => (res3.rows.find(x => x.part.startsWith(n)) || {}).ms;
+    ok(!res3.timer && near(res3.full, 11) && near(row3('DrawA.draw'), 3) && near(row3('DrawB.draw'), 1.5) && near(row3('shadows'), 2) && near(row3('the pixels'), 4),
+      `without the card's timer a timed frame starts on an idle card and is the mean of a few frames in a row (whole ${res3.full} of 11: the card's 10.5 and the page's .5; A ${row3('DrawA.draw')} of 3, B ${row3('DrawB.draw')} of 1.5, shadows ${row3('shadows')} of 2, pixels ${row3('the pixels')} of 4)`);
+    // a report copied before the run has ended says so (Anton's second report ended in "null": the second view was still being measured
+    // and nothing on the screen said it), and the bench names the view it is measuring before the long wait
+    ok(P.log.some(t => /no timer: measuring/.test(t)), 'the bench says which view it is measuring before it starts');
+    const last0 = P.last, busy0 = P.busy; P.last = null; P.busy = 'gpu';
+    ok(/still running/.test(P.copyText()) && !/\nnull$/.test(P.copyText()), 'a report copied while the run goes on says that it is not whole yet');
+    P.busy = ''; P.last = [{ name: 'gpu' }]; ok(/\[\{"name":"gpu"\}\]$/.test(P.copyText()) && !/still running/.test(P.copyText()), 'and a finished one ends in its numbers');
+    P.last = last0; P.busy = busy0;
     P.ish = ish0;
   } finally { performance.now = real; }
 }

@@ -29,7 +29,7 @@ const VEH = {};
     'moto', 'golf', 'moped', 'tow', 'dump', 'circus');   // (the second row: kinds of the street, Town.build)
   put('wheels', 'solo', 'bicycle', 'kick_scooter', 'escooter', 'bike', 'scoot');
   put('wheels', 'towed', 'trailer_horse', 'trailer_boat', 'caravan', 'camper', 'cart_hay', 'wagon');
-  put('board', 'solo', 'skateboard', 'roller_skates');
+  put('board', 'solo', 'skateboard', 'longboard', 'roller_skates');
   put('board', '', 'ski_pair', 'snowboard');
   put('board', 'apart', 'ski');   // skis and snowboards on the rack of a lift (77_lift.js): not in the rows of the street
   put('legs', 'steed solo', 'horse', 'unicorn', 'camel', 'rider');   // (dry only under a rider: Drive.steed)

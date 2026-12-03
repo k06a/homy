@@ -42,6 +42,7 @@ const VCLS = {
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },
   kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7, sa: .8 },
   board:   { top: 20, acc: 6, brk: 16, m: .08, p: .7 },   // a skateboard and roller skates: the top is what pushing gets to, a slope takes them past it (78_glide.js)
+  lboard:  { top: 22, acc: 6, brk: 14, m: .09, p: .7 },   // a longboard: the same leg on easier wheels
   skates:  { top: 22, acc: 8, brk: 22, m: .08, p: .7 },
   ski:     { top: 9, acc: 5, brk: 14, m: .09, p: .7 },   // skis: poling on the flat goes slowly, the slope does the rest (78_glide.js)
   sboard:  { top: 5, acc: 3, brk: 16, m: .09, p: .7 },   // a snowboard: a push with the free foot on the flat
@@ -63,7 +64,7 @@ const VCLS = {
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van', 'minivan', 'bigvan'], car_pickup: ['pickup', 'pickup', 'pickup'],
   car_xl: ['bigsuv', 'suv7', 'estate7', 'limo'], car_tri: ['tuk', 'cargo3', 'cargo3', 'tri', 'trike'], car_monster: ['monster', 'monster', 'monster'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', car_crane: 'crane', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', combine: 'combine', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', roller_skates: 'skates', ski_pair: 'ski', snowboard: 'sboard', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', trailer_boat: 'boat_tr', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane', plane_prop: 'plane', plane_sea: 'plane' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', car_tow: 'tow', car_crane: 'crane', tractor: 'tractor', tractor_plow: 'tractor', tractor_mower: 'tractor', combine: 'combine', truck_dump: 'dump', truck_plow: 'dump', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', skateboard: 'board', longboard: 'lboard', roller_skates: 'skates', ski_pair: 'ski', snowboard: 'sboard', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', camel: 'camel', cart_hay: 'cart', trailer_horse: 'trailer', trailer_boat: 'boat_tr', caravan: 'caravan', camper: 'camper', dragon: 'dragon', plane: 'plane', plane_prop: 'plane', plane_sea: 'plane' };
 // Off the roads: the go / no-go limits of a class (the slope and the ford, as mobility models rate a vehicle: NRMM), read by the navigator
 // when a way has to leave the roads. A low or a long body gives up on a gentler slope and in shallower water, big wheels take more
 const VCLS_OFF = (() => { const low = { g: .25, f: 2 }, car = { g: .35, f: 3 }, hi = { g: .5, f: 4 }, O = { car, monster: { g: .7, f: 6 } };
