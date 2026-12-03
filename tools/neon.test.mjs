@@ -104,8 +104,13 @@ window.face = (cx, cy, cz) => { const p = G.Walk.p; let best = null; for (const 
   /* a speller reads its rows from the top of the sign: its tubes stand in rows one cell apart too */
   { const code = N.code(3, top, 1), id = L.bid(G.MAT.neon, N.hex('#3fa9ff', code)), x = x0 + cols.length * 2 + 2; for (let r = 0; r < 7; r++) { L.set(x, top - r, z0, id); L.set(x + 1, top - r, z0, id); cells.push({ k: 3, b: 1, code, x: x + .5, y: top - r, z: z0, sp: 1, top }); } }
   out.eh = eh; out.day0 = +night(23); G.Wind.t = 0; out.yaw = face(ex + .5, ey + eh, z0 + .5); return 'wall ' + out.yaw; } catch (e) { return 'ERR ' + (e.stack || e); } })()`.replace(/\n/g, ' ');
-  // the tubes are in the picture once their chunks are meshed
-  const SEEN = `until:(()=>{ const rt = G.Render.rt, C = NC; pump(); frm(); const a = rdF(rt.fbo, rt.w, rt.h), v = c => px(a, proj(c.x + .5, c.y + .5, c.z + 1)); NW.tries = (NW.tries || 0) + 1; return (v(C[0]) > 1.4 && v(C[6]) > 1.4 && v(C[7]) > 1.4) || NW.tries > 60; })()`;
+  // the tubes are in the picture once their chunks are meshed. Every tube must have been seen alight, not a few of the first columns: the
+  // wall spans several chunks and a worker may hand back the chunk of its far end (the speller) after the near one, and a read made before
+  // that finds sky where a tube is wanted (2 red runs of 8 on one build). A tube shows it is meshed at a moment its program lights it,
+  // so the wait walks the clock over moments that light every tube at least once (asked of the rule itself, Neon.lit)
+  const SEEN = `until:(()=>{ const rt = G.Render.rt, C = NC, N = G.Neon, T = [0, .3, .9, 1.25, 2.1, 3.3, 4.75, 7.2]; pump(); NW.tries = (NW.tries || 0) + 1;
+  for (const t of T) { G.Wind.t = t; frm(); const a = rdF(rt.fbo, rt.w, rt.h), ck = N.clock(); for (const c of C) if (N.lit(c.code, Math.floor(c.x), c.y, c.z, ck, G.Render.day) === 1) { c.can = 1; if (px(a, proj(c.x + .5, c.y + .5, c.z + 1)) > 1.4) c.seen = 1; } }
+  G.Wind.t = 0; NW.unseen = C.filter(c => c.can && !c.seen).length; NW.never = C.filter(c => !c.can).length; return !NW.unseen || NW.tries > 60; })()`.replace(/\n/g, ' ');
   const READ = `(()=>{ try { const W = G.Walk, L = W.w, N = G.Neon, NE = G.NEON, rt = G.Render.rt, out = NW, cells = NC; out.scale = +G.Glow.scale(G.GLOW.lum[G.MAT.neon], G.Render.day).toFixed(3);
   const check = (t, day, tag) => { G.Wind.t = t; frm(); const a = rdF(rt.fbo, rt.w, rt.h), ck = N.clock();
     for (const c of cells) { const want = N.lit(c.code, Math.floor(c.x), c.y, c.z, ck, day), v = px(a, proj(c.x + .5, c.y + .5, c.z + 1)); out.n++; if (v < 0) { out.bad.push('off screen ' + JSON.stringify(c)); continue; }
@@ -135,6 +140,7 @@ window.face = (cx, cy, cz) => { const p = G.Walk.p; let best = null; for (const 
   const [Wl, Sg] = r; console.log(Wl, Sg);
   ok(Wl && !Wl.err && Sg && !Sg.err, 'the page ran: ' + ((Wl && Wl.err) || (Sg && Sg.err) || ''));
   ok(Wl.yaw != null && Wl.tries <= 60 && Wl.n >= 14 * 84, 'the wall of tubes is in view, read ' + Wl.n + ' times');
+  ok(Wl.never === 0 && Wl.unseen === 0, `the wait saw every tube alight before the read: ${Wl.unseen} not seen, ${Wl.never} never lit at its moments (after ${Wl.tries} looks)`);
   ok(Wl.struck && Wl.dayD > .9, 'night and day: the sky ' + Wl.dayN + ' and ' + Wl.dayD);
   ok(Wl.bad.length === 0, 'the shader is Neon.lit, tube by tube, at every moment:\n  ' + Wl.bad.join('\n  '));
   ok(Wl.lit > 1.4 && Wl.off < 1.001 && Wl.dims > 0, `a lit tube is over white (at least ${Wl.lit}), a dark one is not (at most ${Wl.off}), an old tube flickers dim (${Wl.dim}, ${Wl.dims} times)`);

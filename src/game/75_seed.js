@@ -91,9 +91,12 @@
 //   through its bank a cell under the lake and a stream down the rise into the basin, by the rule of running water (Terr.flow), its water
 //   its own between banks; and "dry" in Terr.at is the land as the earthwork found it, not only as nature made it (a levelled lot over
 //   the shallows that the skirt of a railway cutting of gw 80 dipped into was half drained, half flooded)
-// gw 87: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
+// gw 87: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
+//   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
+//   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
+// gw 88: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
 //   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
-const GENV = { gh: 9, gl: 9, gw: 87 };
+const GENV = { gh: 9, gl: 9, gw: 88 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
