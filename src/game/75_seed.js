@@ -133,7 +133,10 @@
 // gw 99: a sea port stands only where a ship can leave it (38_port.js PORT_LEAVE_GW): the smallest ship of its list has room at its
 //   berth and in a turning basin off the pier, and a tour of its home ship has water; else the next place along the shore, else no
 //   port (a pier used to go out into a cove no ship could turn in, or behind the bridge of the road along its shore)
-const GENV = { gh: 9, gl: 9, gw: 99 };
+// gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
+//   country to the nearest settlement: before, no road reached any station
+//   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
+const GENV = { gh: 9, gl: 9, gw: 100 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

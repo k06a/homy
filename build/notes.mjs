@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  557: {
+    ru: ["🚕 К каждой станции ведёт дорога: от бордюра привокзальной площади перед вокзалом до улиц своего города. Раньше станции стояли за городом без единой дороги, и такси, автобус или пожарная машина доехать до поезда не могли (критик мира: дорога не доходила ни до одной из 20 станций)",
+      "🔄 В большом городе дорога от вокзала выходит на кольцевую через круговой перекрёсток, как любая дорога этого города; у городка это короткий подъезд от крайней улицы",
+      "🛤️ У остановки магистрали вдали от городов дорога идёт к ближайшему посёлку и начинается с той стороны путей, где он стоит",
+      "🧱 Площадь перед вокзалом и перрон остаются за станцией: асфальт дороги кончается у бордюра и не ложится на перрон и в зал",
+      "🛒 В выросшем городе супермаркет и парковка у проспекта больше не встают на улицу: в Бьорнбю угол рынка стоял на середине улицы от шоссе, и целый район был отрезан от машин",
+      "🌱 Дороги к станциям есть в новых мирах (версия мира 98); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест stroad: 53 станции в 6 мирах, у каждой дорога от площади до города (от 6 до 310 метров), 16 выходят на кольцевую через круг; дороги одни и те же, в каком бы порядке ни спрашивали мир"],
+    en: ["🚕 Every station has a road: from the kerb of the forecourt before its hall to the streets of its town. Stations used to stand outside their towns with no road at all, so a taxi, a bus or a fire engine could not get to a train (the critic of the worlds: no road came to any of 20 stations)",
+      "🔄 At a city the road from the station joins the ring road in a roundabout, as every road of that city does; at a town it is a short approach from the outermost street",
+      "🛤️ A halt of a trunk line far from any town has a road to the nearest settlement, and it starts on the side of the tracks where that settlement is",
+      "🧱 The forecourt and the platform stay the station's: the asphalt of the road ends at the kerb and does not lie on the platform or in the hall",
+      "🛒 In a town that grew, the supermarket and the car park by the avenue no longer stand on a street: in Bjornby the corner of a market stood on the middle of the street from the highway, and a whole district was cut off for cars",
+      "🌱 Station roads are in new worlds (world version 98); worlds made earlier stay as they were",
+      "🧪 A new test, stroad: 53 stations in 6 worlds, each with a road from its forecourt to its town (6 to 310 metres long), 16 of them through a roundabout on a ring road; the roads are the same in whatever order the world is asked"],
+  },
   556: {
     ru: ["⚓ У каждого порта теперь есть рейс. Прогулка домашнего корабля стала длиной по своей воде: сначала как раньше, от 280 м в море, потом с разворотом в другую сторону, потом короче и с более тугим разворотом. В малой бухте траулер обходит свою бухту; раньше рейс был либо длинным, либо никаким, и причал стоял без корабля. Работает и в мирах, созданных раньше; рейсы, которые уже ходили, не изменились",
       "🧭 Порт встаёт только там, откуда корабль может уйти: у причала и на месте разворота хватает воды самому малому кораблю порта и есть вода для прогулки. Иначе порт ищет место дальше вдоль берега, а если его нет, порта нет. Раньше причал мог выйти в бухту шириной 150 м или встать за мостом дороги вдоль берега",
