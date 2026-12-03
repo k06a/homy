@@ -90,13 +90,15 @@ const fail = m => { fails++; console.log('FAIL', m); };
 // street yet, and a route crosses the bare plan to the nearest one; those routes are counted here until the streets of the towns meet
 // every road (the towns' own rule and test, tools/weave.test.mjs). More of them, or a larger share of samples, fails the run; fewer
 // are welcome: lower the numbers. TOWNS=0 shows every one as a failure.
-const TOWNS = process.env.TOWNS === '0' ? null : { routes: 56, off: .0092 };   // (218 and 2.41 % before a car's way crossed a town whose streets do not join along its streets and the ground between them, Navi.gap: it went through the middle) let known = 0, offT = 0;
+// (218 and 2.41 % before a car's way crossed a town whose streets do not join along its streets and the ground between them, Navi.gap:
+// it went through the middle)
+const TOWNS = process.env.TOWNS === '0' ? null : { routes: 44, off: .0083 }; let known = 0, offT = 0;
 const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fail(m); };
 // A town is crossed along its net (its lanes, its one-way pieces): the street mask finds only the stretch from an end the net does not reach
 // to the net. A whole crossing on the mask cut the bends of the streets and lay left of their middle (seed 20261140, the town at -2120,-565).
 // Counted: the searches on the mask of a car's way over more than MASK_FAR cells, straight from end to end. 485 before, 57 known now (the two
 // ends lie on parts of the net that are not joined): a ratchet, it may only go down.
-const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 57); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
+const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 56); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
 { const st = Navi.streets; Navi.streets = function (w, s, p, q, car) { const r = st.call(this, w, s, p, q, car); if (r && car && Math.hypot(q[0] - p[0], q[1] - p[1]) > MASK_FAR) { maskFar++; maskBy.set(s.name, (maskBy.get(s.name) || 0) + 1); maskAt = maskAt || `${s.name} ${p.slice(0, 2).map(Math.round)} → ${q.slice(0, 2).map(Math.round)}`; } return r; }; }
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
