@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  570: {
+    ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
+    en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],
+  },
   569: {
     ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
       "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
