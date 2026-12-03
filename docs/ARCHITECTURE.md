@@ -864,7 +864,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   - **inside a frame** of the game (`Land.fr`, set by `frame()`) a read (`get`, `solid`, `occAt`, `raycast`) of a column that is not
     loaded finds nothing: air, no thing, the end of the ray. Every system sees a loaded column or nothing, and none can make one;
   - **the land itself makes columns**: its stream, mesher and light (`update`, `remesh`, `lightTick` are own scopes), every write
-    (`put`, `set`, `occPut`: what is put has to be kept) and whoever asks for the column itself (`col`, `own`);
+    of a block (`put`, `set`: what is put has to be kept) and whoever asks for the column itself (`col`, `own`); what a thing takes
+    (`occPut`) is kept without the column (see below);
   - **the player's own body may**: its physics on foot (`Walk.hitTest`) and in a vehicle the player is in (`Drive.phys`) open an own
     scope (`w.sg`), so the player never falls through land that is late;
   - **outside a frame** (the game being set up, a tool, a generator test, the console) a read makes the column, as ever.
@@ -884,13 +885,41 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A frame never asks the generator about land the page holds none of.** One read of the ground (`Terr.at`) in a region the page
   has no land of makes the roads and the town plans of that whole region for its answer: 0.2 to 0.45 s for one read. Anton, build 484,
   reported a frame of half a second inside `Ships.update`: once a second the page looked for the sea ports of 7 × 7 settlement cells
-  around the player and tried their lanes over that landscape. A function of the seed that looks far is split in two: its FACTS, read
-  from the landscape, are plain data and a worker works them out (what sails from a port cell: `Ships.spec` through `LodPool.port`;
-  the heights of a far road: `LodPool.roadH`); what the page builds from them is arithmetic (`Ships.build`). The page takes the answer
-  as its own (`Ships.plan`, `Port.take`: `Terr.at` then never finds that port in a frame either), and until it comes there is nothing
-  there rather than a frame that waits. Without workers the page works out one piece a scan. Test: `tools/shipplan.test.mjs` (on a walk
-  over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a worker's
-  answer is the page's own, field for field; the same voyages without workers).
+  around the player and tried their lanes over that landscape; and every new game began with a second in `Lift.update`, which looked
+  for the chairlifts of the cells around twice a second. A function of the seed that looks far is split in two: its FACTS, read
+  from the landscape, are plain data and a worker works them out; what the page builds from them is arithmetic (`Ships.build`, the
+  chairs of a lift). One mechanism carries every such fact: `Facts` (32_land.js). A kind is registered once with its `make(T, gx, gz)`
+  (the same function on both threads: `Ships.spec` for 'port', `Terr.liftOf` for 'lift'), `Facts.get(kind, gx, gz)` answers the
+  fact, null for nothing there, or undefined while it is not known: it is asked of a worker (`LodPool.fact`, a few of a kind at a
+  time, queued in the worker by its deadline like a column, so the column the player needs never waits behind the lanes of a port),
+  and until the answer comes there is nothing there rather than a frame that waits. The page takes the answer as its own (the kind's
+  `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
+  fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
+  something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a
+  walk over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a
+  worker's answer is the page's own, field for field; the same voyages without workers), `tools/facts.test.mjs` (a new game in a
+  snowy mountain world: no `Walk.update` of the start as long as a freeze, it was 0.75 to 2 s; `Lift.update` looks for no lift
+  itself; beside a lift the answers come, each the page's own, and the chairs go round; a cell a scan without workers).
+- **A body put into a world waits for its ground, and a frame of the start does one thing.** The first frame of a game used to do
+  everything at once: the body made the columns it touches, the look ahead made more, every system asked for the ground of the place,
+  the things of the saved game were put all together, and whoever asked first paid for the plans of the region. Anton, build 485,
+  reported 2.2 s in the first `Walk.update` after an update in place. `Walk.arriving` holds the body (no fall, no walk, no look
+  ahead, no system of the world) while the frames draw on, and each frame of the wait does one thing: nothing (the land's own start),
+  the page's plans of the place, the plans of the home town, then one column of the ground around the body, the nearest first (a
+  worker that has just started plans its region first and brings its first column seconds later, so the body's own ground is the
+  body's to make; what the workers bring meanwhile is taken). Work that comes as a batch (the things of a saved game) is done within
+  a few milliseconds of each frame (`Walk.things`). The wait ends with the ground under the body and the things beside it in place,
+  at once high in the air, after `ARRIVE_S` in any case. Whatever a new system needs at the start, it takes its turn in a frame of
+  its own or within a budget; it does not add itself to the first frame. Test: `tools/arrive.test.mjs` (a new game, and a game
+  saved far from home and resumed, on the ground and in the air: the longest `Walk.update` is under the 700 ms of a freeze, it was
+  1850; a call makes one column at most, nine in all, it made 50; the player is where they were, on the ground they stood on).
+- **What a thing takes of the land is kept without the land.** The cells a thing occupies are the land's own record, not a part of
+  a column's blocks: for a column that is not loaded they are kept aside (`Land.occOf`, `occs`) and handed to the column when it
+  comes, from this thread or from a worker. So putting a thing where no land is loaded, or taking one away from there, makes no
+  land: the furniture of a saved game used to make the 50 columns of the house in one frame of a game resumed far from home (0.7 s),
+  and a thing taken away from a column that had been dropped left its cells taken for good. Test: `tools/arrive.test.mjs` (a thing
+  put 3000 cells from the loaded land makes no column; every cell of it is taken when the land comes; none of a thing that was
+  taken away before, and none once it is taken away after).
 
 ## World generator
 

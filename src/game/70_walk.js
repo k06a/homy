@@ -212,6 +212,7 @@ const Build = {
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
+const ARRIVE_S = 6;   // seconds at most that a body put into a world waits for its ground (Walk.arriving)
 // how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
 // changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
@@ -224,7 +225,7 @@ const Walk = {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.okP = null; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.duck = false; this.okP = null; this.arr = { t0: now(), n: 0 }; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     Lock.reset();   // the world tick starts at 0 (71_lock.js)
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
@@ -862,7 +863,7 @@ const Walk = {
     if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    const sg = w.sg; w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col)
+    const sg = w.sg; if (!w.noGen) w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col). Not where the land makes no columns (high in the air, Land.aloft: there is no ground to fall through, and a column made for a body in the sky cost the frame 0.4 s)
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
     w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);   // cars and everything else that drives along the street; the gate leaves of the pens (79_pen.js)
@@ -952,6 +953,40 @@ const Walk = {
     for (let n = Math.ceil(h), c; n-- > 0 && (c = at(Y)) !== 2;) { if (c) return null; Y--; }   // above the still water: has a crest risen this high?
     return at(Y) === 2 ? Y + 1 + h : null;
   },
+  // Arriving. A world has just been entered and the player stands where no land is loaded yet (a new game, a saved game far from home,
+  // a guest beside the host): the body waits for its ground. It does not fall, walk, look for what is before it or start the systems of
+  // the world; the frame draws on. The first frame used to do all of it at once: the body made its columns, the look ahead made more,
+  // every system asked for the ground of the place, the things of the saved game made the columns of the house, and with all that came
+  // the plans of the region for whoever asked first. Anton, build 485, reported 2.2 s in the first Walk.update after an update in place
+  // (1.8 s here: the body's columns 0.39 s, the columns for the look ahead 0.35 s, the ground under the feet 0.29 s, the things 0.7 s).
+  // Now a frame of the wait does one thing: the first none (it is the land's own start), then the page's own plans of the place (the
+  // roads and the town of the cell: every read of the ground here needs them) and of the home town, then the ground itself: the columns
+  // around the body, the nearest first, one a frame (the body's own ground is the body's to make: a worker that has just started plans
+  // its region first and brings its first column seconds later; what it brings meanwhile is taken). The things of the saved game are
+  // put a few a frame (things). The wait ends when the columns around the player are there and the things near them are put; at once
+  // where the land makes no columns (high in the air: Land.aloft); after ARRIVE_S in any case. → true while the body waits
+  arriving() {
+    const a = this.arr, w = this.w, p = this.p, cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4; let miss = null, md = 1e9;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) { const d = Math.hypot((cx + dx) * 16 + 8 - p.x, (cz + dz) * 16 + 8 - p.z); if (d < md) { md = d; miss = [cx + dx, cz + dz]; } }
+    if (!w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000) miss = null;
+    else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
+    if (!miss) { this.arr = null; return false; }
+    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); } else if (n > 2) w.own(miss[0], miss[1]);
+    this.things(4);
+    return true;
+  },
+  // The things of the saved game are put as the library has them, a few a frame (ms of it): making a thing from its row is work (a
+  // thing of a size of its own is built for it, Lib.sized), and all of them at once took 0.2 s of the first frame of a furnished house.
+  // → are some still waiting
+  things(ms) {
+    const P = this.pending; if (!P || !P.length) return false; const w = this.w, t0 = now(); let k = 0, i = 0;
+    for (; i < P.length; i++) {
+      const s = P[i], it = Lib.byId[s[0]]; if (!it) continue; if (it.state < 2) { P[k++] = s; continue; } if (it.state !== 2) continue;
+      if (now() - t0 > ms) break;
+      const q = rowInst(it, s); Net.mute++; try { w.addInst(q); } finally { Net.mute--; }
+    }
+    for (; i < P.length; i++) P[k++] = P[i]; P.length = k; return k > 0;
+  },
   update(dt) {
     const p = this.p, k = this.keys, w = this.w;
     // A place of the player that is not a number goes no further than the start of the frame: back to the last one that was, and told
@@ -959,6 +994,7 @@ const Walk = {
     { const s = p.x + p.y + p.z + p.yaw + p.pitch + p.vy, o = this.okP || (this.okP = [0, 0, 0, 0, 0, 0]);
       if (s - s === 0) { o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = p.yaw; o[4] = p.pitch; o[5] = 1; }
       else { Guard.fail('Walk.update', new Error('the player is at ' + [p.x, p.y, p.z] + ', looking ' + [p.yaw, p.pitch] + ', falling ' + p.vy + (this.ride ? ', riding ' + this.ride.id : '') + ': not a number')); const sp = w.meta.spawn; if (!o[5]) { o[0] = sp.x; o[1] = sp.y + 2; o[2] = sp.z; } p.x = o[0]; p.y = o[1]; p.z = o[2]; p.yaw = o[3]; p.pitch = o[4]; p.vy = 0; } }
+    if (this.arr && this.arriving()) return;
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -1032,12 +1068,7 @@ const Walk = {
     // carries it along smoothly (snapping to the body once it was 3 cells behind made a jerk every few frames); a jump far away moves it at once
     { const ty = p.y + (p.duck ? EYEC : EYE), d = ty - this.eyeY; this.eyeY = !(Math.abs(d) <= 40) ? ty : ty - clamp(d * Math.exp(-dt * 16), -1.5, 1.5); }   // (!(… <= 40): an eye that lost its number takes the body's at once)
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
-    // furniture from the save waiting for the library to load
-    if (this.pending && this.pending.length) {
-      this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = rowInst(it, s); Net.mute++; try { w.addInst(q); } finally { Net.mute--; } } return false;
-      });
-    }
+    this.things(6);   // the things of the saved game, as the library has them
     // doors open when approached
     for (const inst of w.insts) if (inst && inst.it.model.anim) {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);

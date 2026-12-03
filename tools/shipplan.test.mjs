@@ -2,7 +2,7 @@
 // Anton, build 484, reported a frame of half a second inside Ships.update. Once a second the page looked for the sea ports of 7 × 7
 // settlement cells around the player and tried their lanes over the landscape: every read of the ground there (Terr.at) made the roads
 // and the town plans of a region the page holds no land of, up to 0.45 s for one read. What sails from a cell is a pure function of the
-// seed with plain data for an answer, so a worker works it out now (Ships.spec there, LodPool.port) and the page takes the answer.
+// seed with plain data for an answer, so a worker works it out now (Ships.spec there: Facts 'port', 32_land.js) and the page takes the answer.
 // On a walk over port cells far from home (the game keeps running):
 // 1. no call of Ships.update takes long, and the page itself finds no port and tries no lane meanwhile;
 // 2. the answers come, and they are what the page itself works out for the same cell (one function of the seed on both threads);
@@ -44,7 +44,7 @@ try {
     window.ids = () => S.list.map(v => v.id).sort();
     return 1; })()`);
   // 1 + 2. the walk: a scan at each cell again and again until every cell around it has its answer
-  await ev(`window.around = (gx, gz) => { const S = G.Ships; if (!S.cells) return false; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (!S.cells.has(G.Port.key(gx + dx, gz + dz))) return false; return true; }; 1`);
+  await ev(`window.around = (gx, gz) => { const S = G.Ships; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (!G.Facts.has('port', gx + dx, gz + dz)) return false; return true; }; 1`);
   for (const [gx, gz] of CELLS) {
     for (let i = 0; i < 400; i++) { await ev(`scanAt(${gx}, ${gz})`); if (await ev(`around(${gx}, ${gz})`)) break; await sleep(300); }
     const n = await ev('JSON.stringify(N)'); console.log(`around cell ${gx},${gz}:`, n);
@@ -55,7 +55,7 @@ try {
   }
   pass('on the walk no call of Ships.update takes long, and the page works out no port in it');
   // the answers of the worker against the page's own (outside Ships.update: this is the dear call): every cell with a port, and some without
-  const known = JSON.parse(await ev('JSON.stringify([...G.Ships.cells.values()])')), ports = known.filter(c => c.P), some = ports.concat(known.filter(c => !c.P).slice(0, 6));
+  const known = JSON.parse(await ev(`JSON.stringify(G.Facts.of('port'))`)), ports = known.filter(c => c.P), some = ports.concat(known.filter(c => !c.P).slice(0, 6));
   let lines = 0, homes = 0;
   for (const c of some) {
     const mine = await ev(`JSON.stringify(G.Ships.spec(G.Walk.w.T, ${c.gx}, ${c.gz}))`);
@@ -67,19 +67,19 @@ try {
   pass(`a worker's answer is the page's own (${some.length} cells: ${ports.length} ports, ${lines} ends of lines, ${homes} home voyages)`);
   // 3. the voyages around a cell with a port: built, every berth with its port; the tap names it
   const { gx: px, gz: pz } = ports.find(c => c.vs.some(v => v.kind === 'home'));
-  await until(`(scanAt(${px}, ${pz}), G.Ships.ask.size === 0)`, 'every cell around the port answered', 400);
+  await until(`(scanAt(${px}, ${pz}), G.Facts.ask.size === 0)`, 'every cell around the port answered', 400);
   const V = await ev(`(() => { scanAt(${px}, ${pz}); const S = G.Ships, bad = [], said = []; const t0 = window.toast;
     for (const v of S.list) { if (!v.ends.every(b => b.P && b.P.name && isFinite(b.x + b.z + b.sx + b.sz + b.yaw))) bad.push(v.id + ': a berth without its port'); if (!(v.T > 0) || !v.legs.every(l => l.T >= 0)) bad.push(v.id + ': legs');
       try { S.tap({ G: v, veh: { pax: 1 } }); } catch (e) { bad.push(v.id + ': tap threw ' + e.message); } }
-    return { n: S.list.length, kinds: S.list.map(v => v.kind), bad, known: S.cells.size }; })()`);
+    return { n: S.list.length, kinds: S.list.map(v => v.kind), bad, known: G.Facts.of('port').length }; })()`);
   console.log('voyages', JSON.stringify(V));
   assert.ok(V.n > 0 && V.kinds.includes('home'), 'voyages sail around the port, a home voyage among them');
   assert.deepEqual(V.bad, [], 'every voyage is whole');
   pass(`${V.n} voyages built from the answers, every berth knows its port (${V.known} cells known)`);
   // 4. without workers: the same voyages, worked out by the page a cell a scan
   const withW = await ev('ids()');
-  const noW = await ev(`(() => { const S = G.Ships, p = G.LodPool.port; G.LodPool.port = () => 0; S.cells = new Map(); S.vg = new Map(); let n = 0;
-    try { for (let i = 0; i < 60; i++) { scanAt(${px}, ${pz}); n++; let all = true; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (!S.cells.has(G.Port.key(${px} + dx, ${pz} + dz))) all = false; if (all) break; } scanAt(${px}, ${pz}); return { n, ids: ids() }; } finally { G.LodPool.port = p; } })()`);
+  const noW = await ev(`(() => { const S = G.Ships, F = G.Facts, p = G.LodPool.fact; G.LodPool.fact = () => 0; F.got = new Map(); S.vg = new Map(); let n = 0;
+    try { for (let i = 0; i < 60; i++) { scanAt(${px}, ${pz}); n++; let all = true; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (!F.has('port', ${px} + dx, ${pz} + dz)) all = false; if (all) break; } scanAt(${px}, ${pz}); return { n, ids: ids() }; } finally { G.LodPool.fact = p; } })()`);
   console.log('without workers', JSON.stringify(noW));
   assert.ok(noW.n >= 49, 'a cell a scan at most on the page: ' + noW.n + ' scans for 49 cells');
   assert.deepEqual(noW.ids, withW, 'the same voyages without workers');

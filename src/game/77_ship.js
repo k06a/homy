@@ -11,11 +11,10 @@
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
 const SHIP_LAT = 8;   // cells/s² sideways a hull holds in a bend (its side force is 14: Ships.step)
-const SHIP_ASK = 3;   // port cells asked of a worker at a time (77_ship.js: scan)
 TOWN_EMO.ship = '🚢';
 const Ships = {
   w: null, m: new Map(), vg: new Map(), cells: new Map(), ask: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
-  reset(w) { this.w = w; this.vg = new Map(); this.cells = new Map(); this.ask = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
+  reset(w) { this.w = w; this.vg = new Map(); this.live = new Map(); this.scanT = 0; this.list = []; this.go = null; this.near = null; this.trip = null; },
   T() { return this.w && this.w.inf ? this.w.T : null; },
   clock() { return Wx.clock(); },
   // the model of look n of kind id, or null while it is being made: a worker bakes and meshes it (LodPool.ship, seconds for the biggest on
@@ -149,15 +148,6 @@ const Ships = {
       return { gx, gz, P: Port.plain(P), vs: vs.filter(Boolean) };   // (a voyage no ship of its list has room for is not sailed)
     } finally { T.q = q0; WL = w0; }
   },
-  // the answer for a cell, from a worker or from here: kept, and its port becomes the page's own answer for that cell (Port.take)
-  took(T, r) { this.cells.set(Port.key(r.gx, r.gz), r); Port.take(T, r.gx, r.gz, r.P); return r; },
-  // a worker's answer to LodPool.port (an answer for a world that is gone, or asked twice, is dropped). A failure there has a name in
-  // the report and leaves the cell without ships: the page does not try the same thing in a frame
-  plan(m) {
-    const L = this.w, k = Port.key(m.gx, m.gz); if (!L || m.id !== L.pid || this.ask.get(k) !== m.j) return; this.ask.delete(k);
-    if (m.err || !m.r) { Guard.fail('Ships.plan', Object.assign(new Error('the port of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err || 'no answer').split('\n')[0]), { stack: String(m.err || '') })); this.cells.set(k, { gx: m.gx, gz: m.gz, P: null, vs: [] }); return; }
-    this.took(L.T, m.r);
-  },
   // where ship i of a voyage is at clock S: o = [x, z, yaw, v, leg index, t in the leg]
   pose(G, i, S, o) {
     let t = ((S + G.ph + i * G.T / 2) % G.T + G.T) % G.T, j = 0; const L = G.legs;
@@ -195,24 +185,14 @@ const Ships = {
     if ((this.nearT -= dt) <= 0) { this.nearT = .25; const n = this.boardable(p); if (n !== this.near) { this.near = n; Walk.refreshActs(); } }
     this.tripTick(S, p);
   },
-  // the voyages of the ports within 3 settlement cells, the nearest first. What sails from a cell (spec) is worked out by a worker and
-  // the page takes the answer (plan): Anton's report of build 484 showed a frame of half a second in here, when the page itself read the
-  // ground of far lanes and the roads and town plans of whole regions were made for one read (up to 0.45 s). A few cells are asked at a
-  // time; a ship is there a moment later, as its model is (it). Without workers the page works out one cell a scan itself.
+  // the voyages of the ports within 3 settlement cells, the nearest first. What sails from a cell (spec) is a fact of the seed that a
+  // worker works out (Facts 'port', 32_land.js): Anton's report of build 484 showed a frame of half a second in here, when the page
+  // itself read the ground of far lanes. A ship is there a moment after its cell is known, as its model is (it).
   scan(T, e) {
-    const gx = Math.floor(e.x / ST_G), gz = Math.floor(e.z / ST_G), L = this.w, C = this.cells, A = this.ask, out = new Set(); let own = 1;
-    if (!LodPool.ok && A.size) A.clear();   // the workers are gone: what they were asked is asked anew
+    const gx = Math.floor(e.x / ST_G), gz = Math.floor(e.z / ST_G), out = new Set(); Facts.begin();
     for (let r = 0; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-      const k = Port.key(gx + dx, gz + dz); let c = C.get(k);
-      if (!c) {
-        if (A.has(k)) continue;
-        const j = A.size < SHIP_ASK ? LodPool.port(L, gx + dx, gz + dz) : LodPool.ok && L.pid ? -1 : 0;
-        if (j > 0) A.set(k, j);
-        if (j || own-- <= 0) continue;
-        c = this.took(T, this.spec(T, gx + dx, gz + dz));
-      }
-      for (const sp of c.vs) out.add(this.build(T, sp));
+      const c = Facts.get('port', gx + dx, gz + dz); if (c) for (const sp of c.vs) out.add(this.build(T, sp));
     }
     this.list = [...out];
   },
@@ -338,3 +318,5 @@ const Ships = {
     else if (st === 'dock' && g.b.P) toast('⚓ ' + who + tr('{0}, причаливаем. Сходите на берег', '{0}, we are alongside. You may go ashore', g.b.P.name), 3600);
   },
 };
+// what sails from a cell is a fact of the seed (Facts, 32_land.js); its port becomes the page's own answer for that cell (Port.take)
+Facts.kind('port', (T, gx, gz) => Ships.spec(T, gx, gz), (T, gx, gz, r) => { if (r) Port.take(T, gx, gz, r.P); });
