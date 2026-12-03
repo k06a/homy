@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  512: {
+    ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
+      "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",
+      "🏘️ Города, мимо которых магистраль не проходит, сохраняют свою линию или кольцо: местная дорога строится в стороне от магистрали и не пересекает её",
+      "🚧 Переезды и мосты через пути ставятся только на той высоте, до которой дорога действительно доходит. Дорога больше не проходит сквозь насыпь, не висит этажом выше шлагбаумов и не ныряет под пути ниже уровня воды. Где дорога и пути идут через озеро, они делят одну дамбу и пересекаются на одном уровне",
+      "🌱 Всё это в новых мирах (версия мира 88); миры, созданные раньше, остаются как были",
+      "🧪 Тесты: rtrunk (стыки кусков магистрали, расписание-волна, передача поезда между кусками, вождение) и railx (423 пересечения дорог и путей в 39 мирах: не на своей высоте было 27, стало 5; под водой, в тоннеле и на двойном пути переездов нет)"],
+    en: ["🚆 Trunk lines that never end: in new worlds double-track railways run through the towns and go on. A train calls at a station, leaves beyond the horizon and runs on from town to town. A trunk line ends only where the land does: there stands an ordinary terminus where the loco runs round its train",
+      "🕰️ A timetable like a real clock-face line: a train every 5 minutes each way, at the same minute at every station. Trains of the two ways pass on the two tracks, and the next train comes into a terminus only after the one before has cleared it",
+      "🏘️ The towns a trunk line does not pass keep a line or a loop of their own: the local railway is built clear of the trunk line and does not cross it",
+      "🚧 Level crossings and bridges over the tracks are put only at a height the road really comes to. A road no longer runs through an embankment, hangs a storey over its own barriers or dives under the tracks below the water. Where a road and a railway cross a lake, they share one causeway and cross on the level",
+      "🌱 All of this is in new worlds (world version 88); worlds made earlier stay as they were",
+      "🧪 Tests: rtrunk (the joints of the pieces of a trunk line, the wave of its timetable, a train handed from piece to piece, the drive) and railx (423 crossings of roads and railways in 39 worlds: 27 were off their height, 5 are; no level crossing under water, in a tunnel or on a double line)"],
+  },
   511: {
     ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
       "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",
