@@ -93,7 +93,7 @@ if (!PART || PART === 'unit') {
     ok(pk.every((v, cy) => typeof raw[cy] === 'number' ? v === raw[cy] : v < 0), 'and the packed bricks stayed packed: a read spreads nothing');
     // a brick of cells is never compared with a number: `cells < 0` turns 4096 ids into a string first (the mesher and the region read
     // did it for every brick, 27 ms a frame in a tunnel; nothing was wrong but the time). An array that refuses to become a primitive:
-    { const T = vm.runInContext('Uint16Array', ctx).prototype; T[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; let err = '';
+    { const T = Uint16Array.prototype; T[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; let err = '';
       try { for (let cy = 0; cy < LNCY; cy++) { Vox.at(raw, 5, cy * 16 + 3); Vox.uni(raw, cy); Vox.same(raw[cy], raw[(cy + 1) % LNCY]); Vox.same(pk[cy], raw[cy]); } Vox.top(raw, 9); Vox.box((cx, cz) => cx === 0 && cz === 0 ? raw : null, A, -3, 0, -3, 30, 384, 30); } catch (e) { err = e.message; }
       delete T[Symbol.toPrimitive]; ok(!err, 'no kernel compares a brick of cells with a number' + (err ? ': ' + err : '')); }
   }
