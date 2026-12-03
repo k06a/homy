@@ -322,9 +322,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   ten cells over the land down). Its *body*: the cells of its height are free over that floor and round it, and no vehicle stands
   there. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
   animals another player's device sends) is put by its track every frame. The test asks the law over a small world of blocks with
-  the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. People and the player still appear by the
-  rule of whoever makes them: `split.spawn` lists those places and `split.bare` counts the ways asked of a column with nothing
-  known about who asks; both go down as they are brought under the same law.
+  the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. **People and the player ask the same
+  law**: a person is a subject with no item of an animal, on foot. A resident stands on the floor at the door of their home, a
+  passenger on the platform of their station (`near`: not on the bed of the rails beside it), a player who joins on a free floor
+  near the host, the player in the cell on its floor; somebody out of a car and the player brought home stand on a way (`way`:
+  the level of the way, as for the car beside them, made or not); a crew seen on the horizon stands on the land of the generator
+  until its blocks are made (`far`). A swimmer asked at a level is in the water that lies there (a duck of a new home on its pond:
+  water the generator knows nothing of, `Ground.pool`). Townsfolk at the place of their hour and an officer on the rope are
+  carried by a track, the player at the start of a world is where they were left: named in the test, which fails when a known
+  place stops asking. `split.spawn` is empty. What a module still asks of the blocks for a body of its own (a step along a path of
+  its own, the wheels of the player's vehicles) is counted by `split.stand`, and `split.bare` counts the ways asked of a column
+  with nothing known about who asks; both only go down.
 - **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
@@ -1322,6 +1330,23 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   perf pipeline on a full view, standing and moving (`tools/perf.mjs`, the system `RdFar.frame`), not from a test's small window.
   Test: `tools/rdfar.test.mjs` (9: whatever set a car is in, it is shown under a pixel from where the stream has it, and the far
   sets are in use; 10: the page works out no islands of a far road, and the worker's are the page's own; 8: the time of a frame).
+- **A level of detail leaves only when what replaces it is taken in: nothing that was drawn and is still in view stops being drawn.**
+  The far land is drawn in levels, each in its ring round the player (`Land.lodR`), so a place the player moves towards passes from a
+  coarser level to a finer one, and a place left behind the other way. Up to build 544 a tile was let go by its distance alone (nearer
+  than 0.6 of its ring, farther than 1.3 of it), and the first level of the ray horizon was drawn only outside its ring: whenever the
+  replacement was late, the place had nothing to draw and the sky showed through (reported 2026-12-03: a view flown to went blank and
+  came back seconds later; measured in that world with two workers working normally: 13 of 12,700 watched points lost their picture in
+  a flight, 2172 with one level made 1.5 s late). The order is now the one of every streaming renderer that keeps a parent until its
+  children are loaded (the replacement refinement of 3D Tiles, the "blocking" quadtree of chunked LOD terrain). (1) Towards the
+  player: a tile nearer than its ring goes only when the finer levels draw all of its place (`Land.lodPast`, `Land.covered`: the tile
+  below, or each of its quarters, down to the exact voxels). (2) Away from the player: a tile farther than its ring goes only when a
+  coarser tile that draws its place is there (`Land.lodOver`), or beyond 2.6 of its ring (a bound, so a stalled pool cannot pile up
+  memory). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
+  (`Land.rayIn` → `uIn`; the depth test hides it wherever a mesh is), and where a field of one level is not loaded the ray reads the
+  level above or below (`FS_RAY`). With everything loaded none of this draws a pixel: `rayIn` is 1 and every texel is its own level's.
+  A new level, layer or stand-in joins this rule by being counted in `Land.covered` / `lodOver`; no drop rule may look at the distance
+  alone. Test: `tools/handover.test.mjs` (a flight with a level made late and with the workers at work: no watched point loses its
+  picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
@@ -1374,7 +1399,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   brickIn` (the edited bricks of the world for a save and back, a packed column read without unpacking it). Their kernels are in
   `Vox` (`32_vox.js`): `at, put, uni, top, same`. A ratchet that looks for one spelling counts less than there is: `split.bricks`
   now sees who holds the bricks (`c.ch`, `col.ch`, `gen(…).ch`), which showed 28 places, not 21; 11 are left (the water, the crash,
-  the blast), to go with the write of a region. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
+  the blast) went next: a whole brick is read as it is kept through `Land.brick` (read only), made of one block by
+  `Land.fillBrick` and folded back to a number by `Land.fold`; the count is 0 and stays there. Tests: `tools/vox.test.mjs` part `unit` (the kernels against a hand read over a
   made-up world, a brick spread out by a write, bricks compared in every pair of forms).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to

@@ -39,7 +39,7 @@ const BoomCore = {
     for (let cz = cz0; cz < cz0 + ncz; cz++) for (let cx = cx0; cx < cx0 + ncx; cx++) {
       const col = w.own(cx, cz);
       for (let cy = cy0; cy <= cy1; cy++) {
-        const s = ((cy - cy0) * ncz + cz - cz0) * ncx + cx - cx0, ch = col.ch[cy], oc = col.occ && col.occ[cy];
+        const s = ((cy - cy0) * ncz + cz - cz0) * ncx + cx - cx0, ch = w.brick(col, cy), oc = col.occ && col.occ[cy];
         if (typeof ch === 'number') slot[s] = ch; else { slot[s] = -1 - D.length; D.push(ch); }
         if (oc) { occ[s] = O.length; O.push(oc); }
       }

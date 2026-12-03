@@ -76,7 +76,11 @@ const Fauna = {
     // a free floor cell in a rectangle (a few attempts: the spot may be taken by furniture)
     const put = (id, x0, z0, x1, z1) => {
       const it = L(id); if (!it) return;
-      for (let t = 0; t < 30; t++) { const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = Ground.drop(x, z, GY + ly + 2, 14); if (y != null && y >= GY + ly && !this.w.solid(x, y + 1, z)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; } }
+      // (on the floor of the home or on what stands on it, a duck on its pond: Spawn.life, 71_spawn.js)
+      for (let t = 0; t < 30; t++) {
+        const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = Spawn.life(it, x + .5, z + .5, { y: GY + ly });
+        if (y != null && (it.meta.animal.move === 'swim' || y >= GY + ly && y <= GY + ly + 2)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; }
+      }
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
     const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
