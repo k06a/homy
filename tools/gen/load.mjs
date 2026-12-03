@@ -25,7 +25,7 @@ export async function source() {
   let body = '';
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) { body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(dir, f), 'utf8') + '\n'; if (f === '59_dsl.js') body += items; }
   const expose = EXPOSE.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ');
-  SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
+  SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose}, getWL: () => WL };\n})();`;
   return SRC;
 }
 // A worker gets MessageChannel (the job queue of 99_main.js); here a stub that fires only when a test calls W.pump() (a real port would keep

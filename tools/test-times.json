@@ -93,5 +93,9 @@
  "wx": 0,
  "trample": 50,
  "perfgate": 115,
- "water": 125
+ "water": 125,
+ "critics:p0": 130,
+ "critics:p1": 70,
+ "critics:p2": 140,
+ "critics:rand": 140
 }
