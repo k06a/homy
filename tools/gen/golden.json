@@ -1003,9 +1003,9 @@
   "land in the town": "7cc9c7e9",
   "roads": "d03aadbe"
  },
- "{\"seed\":20261203,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"nb\":\"street\",\"gh\":10,\"gl\":9,\"gw\":102}": {
+ "{\"seed\":20261203,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"nb\":\"street\",\"gh\":10,\"gl\":10,\"gw\":103}": {
   "house": "46f06132",
-  "furniture": "2d2b449e",
+  "furniture": "a38cbd7c",
   "terrain": "6b037623",
   "land at home": "55e93d6a",
   "land in the wild": "de75e9b8",
