@@ -35,6 +35,7 @@ const tr = (ru, en) => en, instDims = () => [1, 1, 1], instColors = () => {};
 const { Recs, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
 const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist);
 let { Flood, FLOOD, Wet } = mk();
+const Vox = new Function('LSY', 'LNCY', read('32_vox.js') + '; return Vox;')(LSY, LNCY);   // the land's doors of a column are the game's own kernels
 Hist.reset = function () { this.list = []; this.at = 0; this.cells = 0; };
 
 const W = 1, S = 2, F = 3;   // water, stone, furniture marker
@@ -45,6 +46,7 @@ class Land {
     for (let cz = z0 >> 4; cz < z1 >> 4; cz++) for (let cx = x0 >> 4; cx < x1 >> 4; cx++) this.cols.set(ckey(cx, cz), { cx, cz, ch: new Array(LNCY).fill(0), mod: 0, sv: 0, z: null, occ: null });
   }
   bid(a) { return a; }
+  cell(c, o, y) { return Vox.at(c.ch, o, y); } one(c, cy) { return Vox.uni(c.ch, cy); } brick(c, cy) { return Vox.brick(c.ch, cy); } fillBrick(c, cy, id) { Vox.fill(c.ch, cy, id); } fold(c, cy) { return Vox.fold(c.ch, cy); }
   arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
   get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }

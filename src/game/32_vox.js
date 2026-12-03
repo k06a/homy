@@ -11,6 +11,11 @@ const Vox = {
   put(ch, o, y, id) { if (y < 0 || y >= LSY) return; let a = ch[y >> 4]; if (typeof a === 'number') { if (a === id) return; const v = a; a = ch[y >> 4] = new Uint16Array(4096); if (v) a.fill(v); } a[(y & 15) << 8 | o] = id; },
   // the one block a brick is made of, or -1 when it holds cells of its own (a brick of air: 0)
   uni(ch, cy) { const a = ch[cy]; return typeof a === 'number' ? a : -1; },
+  // a brick as it is kept, to read and never to write: a number (all its cells are that block) or 4096 ids at (y & 15) << 8 | o
+  brick(ch, cy) { return ch[cy]; },
+  // a brick made of one block; fold: a brick of cells that are all one block becomes that number again (true when it is one block now)
+  fill(ch, cy, id) { ch[cy] = id; },
+  fold(ch, cy) { const a = ch[cy]; if (typeof a === 'number') return true; const v = a[0]; for (let i = 1; i < 4096; i++) if (a[i] !== v) return false; ch[cy] = v; return true; },
   // the highest cell at o that is not air, from y down (-1: none); bricks of air are passed in one step
   top(ch, o, y = LSY - 1) {
     if (y >= LSY) y = LSY - 1;

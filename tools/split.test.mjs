@@ -88,18 +88,16 @@ const SPLIT = {
     shared: ['71_drop.js:under', '71_drop.js:v', '71_drop.js:to', '71_drop.js:feet'],
     apart: [],
   },
-  // (vehicles come into the world through Spawn, and animals take their level from Spawn.life: tools/spawn.test.mjs fails on any other
-  // door and on any maker of an animal it does not know. What a track carries (a school of fish, a legend, the life of the night) is
-  // put by its track every frame and is not apart. People and the player still appear by the rule of whoever makes them: the list
-  // below is what is left to bring under the one law)
+  // (vehicles come into the world through Spawn; animals, people and the player take the level they appear at from Spawn.life:
+  // tools/spawn.test.mjs fails on any other door, on any maker of an animal it does not know and on a known place of people that
+  // stops asking. What a track carries (a school of fish, a legend, the life of the night, townsfolk at the place of their hour, an
+  // officer on the rope) is put by its track every frame, and the player at the start of a world is where they were left: named in
+  // that test, not apart. What is still asked of the ground by a module for a body of its own is counted below: `stand`)
   spawn: {
     seen: 'where somebody appears in the world, and at which level',
     rule: 'Spawn (71_spawn.js): the place follows from the world and from the subject: its body (the door), its medium (water or a floor), what it belongs to (a way, a place, a track)',
     shared: ['71_spawn.js:level', '71_spawn.js:way', '71_spawn.js:on', '71_spawn.js:place', '71_spawn.js:track', '71_spawn.js:life'],
-    apart: ['72_fauna.js:starter — the pets of a new home, put on its floor at the start of a world',
-      '77_folk.js:place — townsfolk at the place of their hour', '76_life.js:settle — residents', '79_law.js:out — officers out of their car', '79_law.js:swat — officers down the rope', '79_fix.js:out — a repair crew out of its truck',
-      '79_fire.js:scene — a fire crew and its engine seen from afar', '79_train.js:wait — passengers on a platform', '81_net.js:spawnFor — a player who joins a shared world', '70_walk.js:enter — the player at the start of a world',
-      '79_law.js:landed — the player brought home by the police'],
+    apart: [],
   },
 };
 // detectors: second ways that are written inline rather than as a named function
@@ -122,6 +120,11 @@ const DETECT = {
   // under a bridge and over a bore. Who is put somewhere brings its level, its road or its heading (Spawn, Ground.way); the ones left
   // are the helicopters and the officers of the police and the player put at home (79_law.js) and the look of a repair site (79_fix.js)
   bare: { seen: 'ways asked of a column with no level, no road and no heading', home: '71_ground.js', re: /\bGround\.road\([^,()]+,[^,()]+\)/g },
+  // a floor asked of the blocks by a module outside the shared layer of the world (71_*: Ground, Nav, Occ, Drop, Spawn). Each one is a
+  // step, a fall or a place of appearing with a rule of its own: the wheels of the player's vehicles (78_drive.js, 78_glide.js,
+  // 78_susp.js), a walk along a path of its own (a ferry's gangway, a platform, a repair site), a work put on the ground. The known
+  // places where somebody appears went into Spawn.life; this number only goes down
+  stand: { seen: 'floors asked of the blocks outside the shared layer of the world', home: /^71_/, re: /\bGround\.(?:at|drop|under|land)\(/g },
   sink: { seen: 'heights that come down at a rate written on the spot', home: '71_drop.js', re: /Math\.max\(\s*[\w.\[\]]+,\s*[\w.]+\.y\s*-\s*(?:dt\s*\*\s*[\d.]+|[\d.]+\s*\*\s*dt|[\w.]+\s*\*\s*dt)/g },
 };
 
@@ -148,7 +151,7 @@ for (const [k, C] of Object.entries(SPLIT)) {
   }
 }
 const hits = {};
-for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
+for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (D.home instanceof RegExp ? D.home.test(f) : f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
 
 const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8'));
 for (const [k, n] of Object.entries(count)) {

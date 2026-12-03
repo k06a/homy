@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  549: {
+  552: {
     ru: ["🌉 Мосты пропускают корабли: там, где дорога пересекает фарватер, она становится либо высоким мостом (настил выше мачт самого высокого судна этого фарватера, в фарватере нет опор), либо разводным: две створки поднимаются перед каждым судном и опускаются за ним. Какой мост где, решают сид и стиль места; кольцевая дорога города всегда разводная",
       "🚦 Разводной мост живёт по часам мира: перед судном загораются огни, опускаются шлагбаумы, машины останавливаются, створки поднимаются, а после прохода всё закрывается в обратном порядке. Хозяин и гость видят одно и то же, по сети ничего не пересылается",
       "🚂 Железная дорога над фарватером либо поднимается высоким мостом над всеми своими фарватерами, либо получает разводной пролёт. Суда проходят его между поездами: расписание всей гавани составлено вместе с расписанием линии, и поезд не подходит к пролёту, пока тот не лежит ровно",
@@ -18,6 +18,30 @@ export const NOTES = {
       "🚗 One stopping rule for everything that waits before a closed way: a level crossing and a bascule bridge stop cars, buses, taxis and tractors in the same way",
       "🌱 In new worlds (world version 98); worlds made earlier stay as they were",
       "🧪 A new test, seaway: five worlds, every ship followed second by second, none under a span lower than its masts or under leaves not yet open; no train comes to a span that does not lie level"],
+  },
+  551: {
+    ru: ["🚶 Люди и игрок спрашивают тот же закон: житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, гость сети на свободный пол рядом с хозяином, игрок на пол камеры; полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен",
+      "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам",
+      "📋 Мест, где кто-то появлялся по правилу своего создателя, не осталось (было 18). Новый счётчик считает, сколько раз модули ещё спрашивают пол у блоков сами: 61, и это число может только уменьшаться"],
+    en: ["🚶 People and the player ask the same law: a resident stands on the floor at the door of their home, a passenger on the platform of their station, a player who joins on a free floor near the host, the player on the floor of the cell; an officer and a repair worker step out of their car onto the level of its road, even where the bridge under it is not built yet",
+      "🦆 The pets of a new home appear on its floor, and a duck on its pond: water the generator knows nothing of is found by the blocks",
+      "📋 No place is left where somebody appeared by the rule of whoever made them (there were 18). A new counter counts how often modules still ask the blocks for a floor by themselves: 61, and it can only go down"],
+  },
+  550: {
+    ru: ["🌳 Мир как дерево, шаг 2б: вода, столкновения и взрывы тоже читают и пишут блоки через землю, целыми кусками 16³. Ручных обходов блоков колонки в игре не осталось (28 → 0), и счётчик не даст им появиться снова. На вид ничего не меняется: теперь способ хранения блоков можно менять в одном месте, это открывает сводки по кускам, перенос блоков в память ядра и уровни детализации",
+      "🧪 Тест vox проверяет новые ядра (кусок как он хранится, кусок из одного блока, свёртка куска обратно в число); тесты воды и взрывов проходят как раньше"],
+    en: ["🌳 The world as a tree, step 2b: the water, the crashes and the blasts read and write the blocks through the land too, a whole brick of 16³ at a time. No hand walk of a column's blocks is left in the game (28 → 0), and the count will not let one come back. Nothing changes to the eye: the way the blocks are kept can now change in one place, which opens the summaries of bricks, the blocks in the kernel's memory and the levels of detail",
+      "🧪 The vox test checks the new kernels (a brick as it is kept, a brick of one block, a brick folded back to a number); the tests of the water and the blasts pass as before"],
+  },
+  549: {
+    ru: ["🌄 Земля, к которой летишь, больше не исчезает перед тем как стать детальной. Дальний мир рисуется уровнями, каждый в своём кольце вокруг игрока, и место на подлёте переходит от грубого уровня к детальному. Раньше грубый тайл отпускался просто по расстоянию, а первый уровень лучевого горизонта вообще не рисовался внутри своего кольца: если детальные тайлы опаздывали, на этом месте было видно небо, и только через секунды появлялась земля. Теперь тайл уходит, только когда то, что его заменяет, уже загружено",
+      "🔭 Лучевой горизонт подменяет недостающее: рисуется внутри своего кольца там, где сеток ещё нет, и читает соседний уровень (грубее или детальнее) там, где свой ещё не загружен. Когда всё загружено, картинка та же, что и раньше",
+      "↩️ За спиной то же правило: детальный тайл держится, пока более грубый не пришёл на его место (на ограниченном расстоянии, чтобы не копить память)",
+      "🧪 handover.test: мир из отчёта, полёт с опаздывающими тайлами. Ни одна из 12 700 точек земли, уже показанных и оставшихся в поле зрения, не теряет картинку (раньше 2172, а при обычной работе потоков 13); кадр с подменой отличается от итогового на 15% пикселей земли вместо 47%"],
+    en: ["🌄 The land you fly to no longer disappears before it turns detailed. The far world is drawn in levels, each in its ring round the player, and a place you approach passes from a coarser level to a finer one. A coarser tile used to be let go by the distance alone, and the first level of the ray horizon was never drawn inside its ring: when the finer tiles were late, the sky showed there and the land came back seconds later. Now a tile leaves only when what replaces it has been taken in",
+      "🔭 The ray horizon stands in for what is missing: it is drawn inside its ring where the meshes are not there yet, and reads the level next to its own (coarser or finer) where its own is not loaded. With everything loaded the picture is the same as before",
+      "↩️ Behind you the same rule holds: a finer tile is kept until the coarser one of its place has come (over a bounded distance, so memory does not pile up)",
+      "🧪 handover.test: the world of the report, a flight with tiles made late. None of 12,700 points of land already shown and still in view loses its picture (2172 did before, and 13 with the workers working normally); the frame with the stand-in differs from the final one in 15% of the ground's pixels instead of 47%"],
   },
   548: {
     ru: ["🚉 Станция больше не встаёт на дорогу: её место вдоль пути теперь ищется сразу по двум правилам, чтобы платформа дотягивалась по уклону до соседних уровней и чтобы под стоящим поездом не проходила дорога. Раньше правила применялись по очереди, и станция, которую уклон сдвинул к дороге, там и оставалась: переезд оказывался прямо у платформы, а шоссе шло по настилу в трёх кубиках над рельсами",

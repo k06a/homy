@@ -255,7 +255,7 @@ const Train = {
       const ss = st.i * RD_STEP; if (nx.dt > 45) continue;
       const sd = r.ln ? Rail.pside(r, st, q.d) : st.side, so = st.off || 0;
       const mid = this.pt(r, ss); if (Math.hypot(mid[0] - p.x, mid[1] - p.z) > 280) continue;
-      const R = RNG((c.seed ^ Math.imul(nk + 7, 7919)) >>> 0), list = [], y = this.floor(mid[0], mid[1], st);
+      const R = RNG((c.seed ^ Math.imul(nk + 7, 7919)) >>> 0), list = [];
       // the residents of the town who leave on this train, and those who come back on it (they get seats now, away from the player)
       const Sd = this.depJ(r, nk, tr.j, S), out = Sd != null ? this.riders(c, nk, Sd, 0) : [], back = Sd != null ? this.riders(c, nk, Sd, 1) : [], D = Folk.D;
       for (const ag of back) {
@@ -267,7 +267,7 @@ const Train = {
         const a = (R() - .5) * ((st.term ? LN_LC : RL_LEN) - 40), l = sd * (so + RL_PW[0] + 2.5 + R() * 5), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, sd * so), ag = out[n - 1];
         const o = ag ? Folk.body(ag, x, z, D) : Life.person(R, R.chance(.62) ? 'a' : R.chance(.5) ? 'o' : 'k', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), x, z); if (!o) continue;
         if (ag) o.fk = { ag, to: nx.to };
-        o.x = x; o.z = z; o.y = this.floor(x, z, st) || y; o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;
+        o.x = x; o.z = z; o.y = Spawn.life(null, x, z, { y: st.y + RL_PH, near: 3, body: 0 }) ?? st.y + RL_PH;   /* on the platform of their station; its blocks not made: at its level by the record (71_spawn.js) */ o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;
         const w = { o, q: st, pts: null, t: 0, gone: 0, wait: 1 }; list.push(w); this.walk.push(w);
       }
       this.crowd.set(key, list);

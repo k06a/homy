@@ -24,13 +24,14 @@
   },
   "987654321": {
    "unreached": 3,
-   "faults": 21,
+   "faults": 22,
    "kinds": [
     "rail.bend",
     "rail.stop",
     "reach.gap",
     "road.bend",
     "road.grade",
+    "town.step",
     "way.off",
     "way.steep"
    ]

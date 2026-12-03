@@ -92,7 +92,18 @@ const must = { '74_town.js': 5, '77_ferry.js': 2, '77_folk_cars.js': 1, '77_lift
 for (const [f, n] of Object.entries(must)) { const m = (code(f).match(/\bSpawn\.(?:way|on|place|track|level)\(/g) || []).length; if (m < n) say(`${f} asks Spawn ${m} times, ${n} makers of vehicles are known there`); }
 
 // who makes an animal asks Spawn.life for its level (so many times at least), or is named here with what its place follows from
-const lifeOf = { '72_fauna.js': 5, '72_herd.js': 1, '79_pen.js': 2, '78_drive.js': 1 };
+const lifeOf = { '72_fauna.js': 6, '72_herd.js': 1, '79_pen.js': 2, '78_drive.js': 1 };
+// people and the player: the places where somebody appears on foot ask the same Spawn.life (so many times at least in a file)
+const manOf = { '76_life.js': [2, 'a resident at the door of their home'], '79_law.js': [3, 'officers out of their car, the player brought home, the player in the cell'], '79_fix.js': [1, 'a repair crew out of its truck'],
+  '79_fire.js': [1, 'a fire crew seen from afar'], '79_train.js': [1, 'passengers on a platform'], '81_net.js': [2, 'a player who joins a shared world'], '79_pen.js': [2, 'the keeper of a pen'] };
+for (const [f, [n, who]] of Object.entries(manOf)) { const m = (code(f).match(/\bSpawn\.life\(/g) || []).length; if (m < n) say(`${f} asks Spawn.life ${m} times, ${n} places where somebody appears are known there (${who})`); }
+// what is no place of appearing though somebody is put there: a function named here must still exist, and says what the place follows from
+const manBy = { '77_folk.js:place': 'a track: the hour of the day is their pose every frame (Folk.state)', '79_law.js:swat': 'a track: the rope of the helicopter carries them down',
+  '70_walk.js:enter': 'a place: the player is where they were left, or at the door the plan of the home gives' };
+for (const k of Object.keys(manBy)) { const [f, n] = k.split(':'); if (!new RegExp(`^\\s*${n}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm').test(code(f))) say(`${k} is named as ${manBy[k]} and does not exist any more: take it out of the list`); }
+// nobody on foot takes the level they appear at from the ground by hand any more where they did
+for (const [f, re, who] of [['76_life.js', /settle\(a\) \{[^\n]*\n[^\n]*Ground\.at\(/, 'a resident'], ['81_net.js', /spawnFor\(w\) \{[\s\S]{0,900}?Ground\.(?:at|under)\(/, 'a player who joins'], ['79_law.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'an officer out of the car'], ['79_fix.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'a crew out of its truck']])
+  if (re.test(code(f))) say(`${f}: ${who} takes the level from the ground by hand again: Spawn.life (71_spawn.js)`);
 const lifeBy = { '72_aqua.js': 'a track: the school is its pose every frame', '72_legend.js': 'a track: the legend is its pose every frame', '72_night.js': 'a track: the program of the night is its pose every frame',
   '81_net.js': 'a track: the device of its owner is its pose', '70_walk.js': 'a place: the player set the animal there (Fauna.adopt)' };
 for (const f of files) {
@@ -127,11 +138,11 @@ for (const f of files) {
 let lifeN = 0, lifeOld = 0, lifeCmp = 0;
 {
   const ctx = vm.createContext({ console, Math });
-  vm.runInContext(VM_FAST + `var WL = 60, LG = 64, TAU = Math.PI * 2, PH = 8.6, MAT = { leaves: 7, petal: 8, biolum: 9 }, CRASH_DUST = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  vm.runInContext(VM_FAST + `var WL = 60, LG = 64, DRIVE_STEP = 2, RD_STEP = 4, TAU = Math.PI * 2, PH = 8.6, MAT = { leaves: 7, petal: 8, biolum: 9 }, CRASH_DUST = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     var cells = new Map(), lands = new Map(), unmade = new Set(), K = (X, Y, Z) => X + ',' + Y + ',' + Z;
     var w = { get: (X, Y, Z) => cells.get(K(X, Y, Z)) || 0, solid: (X, Y, Z) => { const id = cells.get(K(X, Y, Z)); return id === 1 || id === 3; }, transp: [0, 0, 2, 1], pm: [0, 1, 2, 7],
-      T: { q: 0, at(x, z) { const l = lands.get(Math.floor(x)) || [70, 60]; WL = l[1]; this.wl = l[1]; return l[0]; } } };
-    var Walk = { w, p: { x: 1e6, y: 0, z: 0 }, ride: null }, Town = { cars: [], loaded: (x, z) => !unmade.has(Math.floor(x)), nearU: (u, x, z) => Math.abs(u.x - x) < 4 && Math.abs(u.z - z) < 4, topU: () => 4 },
+      T: { q: 0, deck: () => 0, at(x, z) { const l = lands.get(Math.floor(x)) || [70, 60]; WL = l[1]; this.wl = l[1]; return l[0]; } } };
+    var Shape = { lift: () => 0, h: () => 1 }, Walk = { w, p: { x: 1e6, y: 0, z: 0 }, ride: null }, Town = { cars: [], loaded: (x, z) => !unmade.has(Math.floor(x)), nearU: (u, x, z) => Math.abs(u.x - x) < 4 && Math.abs(u.z - z) < 4, topU: () => 4 },
       Drive = { inside: (u, ux, uz, yaw, x, z) => Math.abs(ux - x) < 3 && Math.abs(uz - z) < 3 }, Fauna = { list: [], loaded: (x, z) => Town.loaded(x, z) };
     // a column: stone up to land - 1 (from 40), then water up to its level - 1, then what is said: [y, id] cells (1 stone, 2 water, 3 leaves, 0 air)
     var col = (X, land, wl, more) => { lands.set(X, [land, wl]); for (const Z of [-1, 0, 1]) { for (let Y = 40; Y < land; Y++) cells.set(K(X, Y, Z), 1); for (let Y = land; Y < wl; Y++) cells.set(K(X, Y, Z), 2); if (Z === 0) for (const [y, id] of more || []) id ? cells.set(K(X, y, Z), id) : cells.delete(K(X, y, Z)); } };\n`
@@ -159,6 +170,16 @@ let lifeN = 0, lifeOld = 0, lifeCmp = 0;
   col(12, 70, 60); unmade.add(12); ask('a cow where the land is not made yet', cow, 12, null, null); ask('a duck there', duck, 12, null, null); ask('a crow there', crow, 12, { alt: 9 }, null);
   col(13, 70, 60, [[69, 0], [68, 0], [67, 0], [66, 0], [65, 0], [64, 0], [63, 0], [62, 0]]); ask('a cow over a pit eight cells deep', cow, 13, null, null);
   col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
+  // people with no item of their own (a resident of a plan, a player who joins): a person, on foot
+  col(16, 70, 60); ask('a person of a plan (no item) on open land', null, 16, null, 70); ask('at the door of a home two cells over the land', null, 16, { y: 72, body: 0 }, 70);
+  // a pond of a garden: the generator has no water there (its level is 60 under land at 70), the blocks have: a duck asked at the level of the garden is on the pond
+  col(17, 69, 60, [[69, 2]]); ask('a duck on a pond of a garden', duck, 17, { y: 70 }, 69.88); ask('a duck there by the water of the generator alone', duck, 17, null, null); ask('a duck asked at a dry garden', duck, 16, { y: 70 }, null);
+  // a platform five cells over the bed of the rails: one who waits is on the platform, never on the bed beside it
+  col(18, 75, 60); col(19, 70, 60); ask('one who waits, on the platform', null, 18, { y: 75, near: 3, body: 0 }, 75); ask('one who waits where the platform is not built: nobody (the record of the station answers)', null, 19, { y: 75, near: 3, body: 0 }, null); ask('and with no such bound the bed of the rails is a floor', null, 19, { y: 75, body: 0 }, 70);
+  // seen from afar: the land of the generator where no block is made, and where no floor is found
+  col(20, 70, 60); unmade.add(20); ask('a crew at a fire on the horizon, the land not made', null, 20, { body: 0, far: 1 }, 70); unmade.delete(20); ask('and the same crew when it is made', null, 20, { body: 0, far: 1 }, 70);
+  // on a way: the level of the way, made or not (Ground.road): somebody out of a car stands where the car stands
+  col(21, 70, 60); ask('an officer out of the car, the blocks made', null, 21, { y: 70, way: 1 }, 70); unmade.add(21); ask('and the blocks not made', null, 21, { y: 70, way: 1 }, 70);
 }
 
 console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door; somebody alive: ${lifeN} places asked, the rule before answers ${lifeOld} of the ${lifeCmp} it is compared at otherwise (a crown, a roof)`);
