@@ -37,6 +37,15 @@ void main(){
 #define SAT(r) (-qb + sqrt(max(0., qb*qb - qc + (r)*(r))))
   int k = ${RAYK}, ax = 0; float s = SAT(float(2 << k)*uLodC/dth), sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth);
   int kind = 0, tax = 0, lk = -1; ivec2 lt = ivec2(0); float hs = 0., hy = 0., hp = -1., drop = 1e9; uint w = 0u;
+  // A ray that is under the ground when it reaches the first ring has its surface nearer, where the meshes draw. While those meshes are
+  // on their way (a new place, the stop after a fast flight) the pixel is a hole, and the ray must not paint it: up to build 502 it took
+  // the side of the first column it started in, every pixel of one bearing the same one, and the land under the player was a fan of
+  // streaks from the point below (Anton, 2026-12-03). So the ray looks three columns back (the fields are kept that far inside the ring):
+  // well under the ground there means no picture; above it there, a column it starts inside is a real wall (a cliff at the border).
+  float s0 = s; bool known = false;
+  { float st = float(2 << k), sp = s0 - st*3.;
+    if (sp > 0.) { ivec2 c = ivec2(floor((e + dir*sp)/st)); uint v = U32(texelFetch(uClip, ivec3(c & uMsk, 0), 0));
+      if (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> uSh) & 1) | (((c.y >> uSh) & 1) << 1))) { if (uEye.y + sl*sp + bend(sp) < float(v & 511u) - st*1.5) discard; known = true; } } }
   for (int i = 0; i < 900; i++) {
     if (s >= sEnd) { if (k >= uTop) break; k++; sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth); continue; }
     float st = float(2 << k), yin = uEye.y + sl*s + bend(s);
@@ -58,6 +67,9 @@ void main(){
     if (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> uSh) & 1) | (((c.y >> uSh) & 1) << 1))) {
       // kinds of a hit: 1 the side of a column, 2 its top; 3-5 the side, top and underside of a crown; 6 a trunk
       float h = float(v & 511u), yout = uEye.y + sl*se + bend(se), best = 1e9;
+      // (a column met from the unknown, a tile not loaded yet or the start of the ring with nothing known before it, far under its top:
+      // what the ray would have hit is not known, so no wall is made up for it, a curtain in the colour of the column's top)
+      if (yin < h && hp < 0. && h - yin > st*1.5 && !(known && s < s0 + st*.5)) break;
       if (yin < h) { best = s; kind = 1; hy = yin; w = v; drop = hp < 0. ? 0. : h - hp; }
       else {
         if (yout < h) { best = s + (se - s)*(yin - h)/(yin - yout); kind = 2; hy = h; w = v; }
