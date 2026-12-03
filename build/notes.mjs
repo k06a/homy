@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  567: {
+    ru: ["💦 Взрыв в реке больше не заливает улицу. Вода, выброшенная зарядом, это брызги: кубом воды она становится только там, где её держит земля (лунка, яма, закрытая от стенки до стенки). На дороге, газоне, склоне и на поверхности реки она не остаётся. Раньше каждый вылетевший куб воды падал кубом воды: один заряд силы 9 у моста давал 8400 кубов, и 5000 из них ложились на дорогу слоем",
+      "⏱️ Игра не замирает после такого взрыва: тысячи капель больше не появляются, а капля, упавшая на большую воду, не обходит её заново. Раньше кадр мог стоять 8 секунд",
+      "🧪 Новый тест spray.test повторяет взрыв в реке у моста в мире из отчёта; floodk 26 проверяет правило без браузера"],
+    en: ["💦 A blast in a river no longer floods the street. Water thrown by a charge is spray: it becomes a cube of water only where the land holds it (a dimple, a pit covered wall to wall). It does not stay on a road, a lawn, a slope or the surface of the river. Before, every cube of water that flew came down as a cube of water: one charge of power 9 by the bridge gave 8400 cubes, and 5000 of them lay on the road as a sheet",
+      "⏱️ The game no longer freezes after such a blast: the thousands of drops are gone, and a drop that falls on a big water does not search it all over again. A frame could stand for 8 seconds before",
+      "🧪 A new test, spray.test, repeats the blast in the river by the bridge in the world of the report; floodk 26 checks the rule without a browser"],
+  },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
       "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],

@@ -5,7 +5,7 @@
 // 1. the water inside the ball is torn out with the rest: when the blocks take off the ball is dry (the sea has not run back yet), the
 //    command holds water cells removed and water cells that land, and water flies with the rubble (the same pieces, the same flight);
 // 2. the water rules do the rest (77_flood.js): the sea runs back into the crater up to its level and never above it, what was thrown
-//    lands as water and runs off or lies as a puddle: when all is still no water cell is left over air, as none was before;
+//    is spray and is water again only where the land holds it: when all is still no water cell is left over air or with an open side;
 // 3. one undo gives the world back cell for cell, redo brings the crater and its water again;
 // 4. a block that comes down into a cell of water takes it (the blocks the builders put on every device by itself).
 import './chrome.mjs';   // Chrome as shipped in cloud containers
@@ -38,6 +38,8 @@ try {
     // water cells in the ball of radius r, in the box of half side r (count, highest), and those of the box with air under them
     window.inBall = (x0, y0, z0, r) => { let n = 0; for (let y = Math.max(1, y0 - r); y <= y0 + r; y++) for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) if ((x - x0) ** 2 + (y - y0) ** 2 + (z - z0) ** 2 <= r * r && water(w.get(x, y, z))) n++; return n; };
     window.wet = (x0, z0, r) => { let n = 0, hi = -1, hang = 0; for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) for (let y = 1; y < 300; y++) { const id = w.get(x, y, z); if (water(id)) { n++; if (y > hi) hi = y; if (!w.get(x, y - 1, z)) hang++; } } return [n, hi, hang]; };
+    // water above level L in the box that has an open side or no block under it (a plant is no block): a film, a sheet, a cube on the ground
+    window.film = (x0, z0, r, L) => { const shut = (x, y, z) => { const id = w.get(x, y, z); return !!id && !w.plant[id]; }; let n = 0; for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) for (let y = L + 1; y < 300; y++) if (water(w.get(x, y, z)) && !(shut(x, y - 1, z) && shut(x + 1, y, z) && shut(x - 1, y, z) && shut(x, y, z + 1) && shut(x, y, z - 1))) n++; return n; };
     window.sum = (x0, z0, r) => { let s = 0; for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) for (let y = 0; y < 300; y++) { const id = w.get(x, y, z); if (id) s = (s + id * ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791))) | 0; } return s; };
     // the moment the blocks take off (the ball is cleared, nothing has run back), and every piece that lands as water
     window.DRY = null; window.LW = 0; window.FW = 0;
@@ -55,6 +57,7 @@ try {
   if (process.env.DEBUG) await ev(`(() => { const F = G.Flood, o = F.open, w = G.Walk.w; window.OP = []; F.open = function (W, x, y, z, L, f, id, c, wx, wz) { if (L > ${shore[3]} + 1 && OP.length < 12) OP.push([x, y, z, L, wx, wz, w.get(wx, y, wz), w.get(wx, y - 1, wz), w.get(wx, y + 1, wz), (new Error().stack || '').split('\\n').slice(2, 6).map(l => l.trim().slice(0, 60)).join(' < ')]); return o.apply(this, arguments); }; return 1; })()`);
   const b0 = await ev(`inBall(${x}, ${y}, ${z}, ${r8})`), w0 = await ev(`wet(${x}, ${z}, ${B})`), s0 = await ev(`sum(${x}, ${z}, ${B})`), h0 = await ev('G.Hist.at');
   const wl = Math.max(shore[3], w0[1]);   // the level of the sea: its highest cell in the box
+  const f0 = await ev(`film(${x}, ${z}, ${B}, ${wl})`);
   console.log(`a charge of power ${N} (reach ${R}) on the beach at ${x},${y},${z}, the sea at ${wl}: ${b0} water cells within ${r8} of it, ${w0[0]} in the box, ${w0[2]} of them over air`);
   await ev(`(() => { const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(${N}); G.Boom.last = 0; G.Build.tap({ x: ${x}, y: ${y}, z: ${z}, nx: 0, ny: 1, nz: 0, id: w.get(${x}, ${y}, ${z}) }); W.setMode('walk'); return G.Boom.list.length })()`);
   await ev('run(10.2)'); for (let k = 0; k < 400 && (await ev('G.Hist.at')) === h0; k++) await ev('run(.1)');
@@ -78,9 +81,11 @@ try {
   if (process.env.DEBUG) console.log(JSON.stringify(await ev(`(() => { const w = G.Walk.w, o = [], c = G.Hist.list[G.Hist.at - 1], R = c.rec, L = new Set(); for (let i = 0; i < R.length; i++) if (water(R.to(i))) L.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i)); for (let dz = -${B}; dz <= ${B}; dz++) for (let dx = -${B}; dx <= ${B}; dx++) for (let y = ${wl} + 1; y < 300; y++) { const X = ${x} + dx, Z = ${z} + dz; if (water(w.get(X, y, Z))) o.push([dx, y, dz, w.get(X, y - 1, Z) ? (water(w.get(X, y - 1, Z)) ? 'on water' : 'on ' + w.pal[w.get(X, y - 1, Z)][0]) : 'on air', L.has(X + ',' + y + ',' + Z) ? 'landed here' : '']); } return [o.length, o.slice(0, 40), G.Flood.ps.length, G.Flood.dr.length, G.Flood.rq.length, G.Flood.hq.length]; })()`)));
   assert.ok(pit[0] > 0 && pit[1] <= wl, `the sea ran back into the crater, never above its level (${pit})`);
   pass(`the sea ran back into the crater up to ${pit[1]} (the sea is at ${wl})`);
-  assert.ok(lw > 0, 'thrown water comes down as water');
   assert.equal(w1[2], w0[2], `no water is left over air (${w1[2]} cells, ${w0[2]} before)`);
-  pass(`${lw} thrown cells came down as water and ran off or lie as puddles: none is left over air`);
+  // thrown water is spray: it is water again only where the land holds it (Flood.holds), never a sheet on the beach or a cube on the sea
+  const f1 = await ev(`film(${x}, ${z}, ${B}, ${wl})`);
+  assert.equal(f1, f0, `no thrown water lies above the sea with an open side (${f1} cells, ${f0} before the blast)`);
+  pass(`${lw} thrown cells came down as water, each where the land holds it: none is left over air, none with an open side`);
   // 3. undo and redo
   const s1 = await ev(`sum(${x}, ${z}, ${B})`);
   await ev(`(() => { const w = G.Walk.w; window.snap = () => { const m = new Map(); for (let Z = ${z - B}; Z <= ${z + B}; Z++) for (let X = ${x - B}; X <= ${x + B}; X++) for (let y = 1; y < 300; y++) { const id = w.get(X, y, Z); if (id) m.set(X + ',' + y + ',' + Z, id); } return m; };
