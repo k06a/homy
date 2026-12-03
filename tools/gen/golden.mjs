@@ -123,6 +123,8 @@ export const WORLDS = [
   { seed: 2, type: 'any', site: ['mount', 'town'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
   // the same gw 88 (what rivers leave, RIVF_GW: islands and bars, fords, oxbow lakes): a town by a river
   { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
+  // GENV gw 89 (rock standing free, ROCK_GW: hoodoos, fins with arches, tors, erratic boulders): a desert home
+  { seed: 3, type: 'any', site: ['town'], biome: 'desert', gh: 9, gl: 9, gw: 89 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

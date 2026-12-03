@@ -12,6 +12,7 @@
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
+const ROCK_GW = 89;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
 // the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
 const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
 Object.assign(Terr.prototype, {
@@ -50,6 +51,67 @@ Object.assign(Terr.prototype, {
     // h0 — the hour of the day at which it erupts (see Volc)
     return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - 15), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim) };
   },
+  // the nature of a place asked aside (Terr.biome keeps the climate of the point in hand in this.b, this._c: they stay as they were)
+  biomeOf(x, z) { const b = this.b, sw = this.sw, ds = this.ds, c = this._c, c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4], r = this.biome(x, z); this.b = b; this.sw = sw; this.ds = ds; c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3; c[4] = c4; return r; },
+  // Rock standing free at (x, z) by the nature of the place (or null: jungle, swamp and mushroom land keep their ground):
+  //  · dry lands (desert, savanna): a field of hoodoos — spires of soft rock under caps of hard rock, or a fin — a thin wall with an arch;
+  //  · the cold: erratic boulders the ice carried here and left on the plain;
+  //  · the temperate lands: a tor — a pile of rounded blocks of granite, or a few erratics.
+  // t 3: stones S = [x, z, radius, height, …], k — 0 hoodoos, 1 a tor, 2 erratics; t 4: a fin along (ax, az), L long, th thick, H high.
+  mkRocks(x, z, r, sd) {
+    const bi = this.biomeOf(x, z), R = i => hash2(sd, i, 11), dry = bi === 2 || bi === 6; if (bi === 3 || bi === 7 || bi === 8) return null;
+    if (dry && r >= .62) { const an = R(1) * Math.PI, L = 70 + R(2) * 50; return { t: 4, x, z, ax: Math.cos(an), az: Math.sin(an), L, th: 9 + R(3) * 4, H: 44 + R(4) * 26, R: L / 2 + 8, sd, red: 1 }; }
+    const k = dry ? 0 : bi === 1 || r >= .5 ? 2 : 1, n = k === 0 ? 6 + Math.floor(R(1) * 8) : k === 1 ? 4 + Math.floor(R(1) * 4) : 2 + Math.floor(R(1) * 4), FR = k === 0 ? 55 + R(2) * 45 : k === 1 ? 22 : 90 + R(2) * 60, S = [];
+    for (let i = 0, tr = 0; i < n && tr < 60; tr++) { const a = R(20 + tr * 3) * TAU, d = Math.sqrt(R(21 + tr * 3)) * FR, sx = Math.round(x + Math.cos(a) * d), sz = Math.round(z + Math.sin(a) * d), u = R(22 + tr * 3);
+      const sr = k === 0 ? 4 + u * 2.6 : k === 1 ? 6 + u * 5 : 5 + u * 4.5, sh = k === 0 ? 26 + R(200 + tr) * 32 : k === 1 ? sr * (1.1 + R(200 + tr) * .9) * (1 - .5 * d / FR) : sr * (1.1 + R(200 + tr) * .5);
+      let ok = 1; for (let j = 0; j < S.length && ok; j += 4) if (Math.hypot(S[j] - sx, S[j + 1] - sz) < (k === 1 ? (S[j + 2] + sr) * .55 : (S[j + 2] + sr) * 1.5 + 6)) ok = 0;   // the blocks of a tor lean on each other, other stones stand apart
+      if (ok) { S.push(sx, sz, sr, sh); i++; } }
+    return { t: 3, k, x, z, R: FR + 12, S, sd, red: dry ? 1 : 0 };
+  },
+  // What is cut out of the rock forms that reach into a rectangle, as caves for Land.gen (a cave: { n: spheres, its box }):
+  //  · a hoodoo: upright hollows around the spire from the ground up to the cap (c.cy: the top of each), so the cap of hard rock overhangs a thinner neck
+  //    (the core is never cut through: the cap stands on rock);
+  //    Land.gen cuts these exactly (c.rock: no roughness of the wall), so no cell of rock is left in the air;
+  //  · a fin: a window through the wall at the ground, under a lintel of rock — an arch a person walks through.
+  rockCaves(x0, z0, x1, z1, out) {
+    const G = FORM_G;
+    for (let gz = Math.floor(z0 / G); gz <= Math.floor(z1 / G); gz++) for (let gx = Math.floor(x0 / G); gx <= Math.floor(x1 / G); gx++) for (const f of this.forms(gx, gz)) {
+      if (f.t < 3 || (f.t === 3 && f.k) || f.x + f.R < x0 || f.x - f.R > x1 || f.z + f.R < z0 || f.z - f.R > z1) continue;
+      const key = 'r' + f.x + ',' + f.z; let c = this.cvc.get(key);
+      if (c === undefined) { const q = this.q; this.q = 0; c = this.rockCave(f); this.q = q; this.cvc.set(key, c); }
+      if (c && c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1 && !out.includes(c)) out.push(c);
+    }
+    return out;
+  },
+  rockCave(f) {
+    const c = { n: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, wet: 0, hot: 0, ex: f.x, ey: 0, ez: f.z, sd: f.sd, rock: 1, cy: [] }, R = i => hash2(f.sd, i, 13);
+    const put = (x, y, z, r) => { c.n.push(x, y, z, r); if (x - r < c.x0) c.x0 = x - r; if (x + r > c.x1) c.x1 = x + r; if (z - r < c.z0) c.z0 = z - r; if (z + r > c.z1) c.z1 = z + r; };
+    // the ground beside a stone: the lowest of the points around it (another stone may stand at one of them)
+    const foot = (x, z, d) => { let g = 1e9; for (let i = 0; i < 6; i++) { const h = this.at(x + Math.cos(i * TAU / 6) * d, z + Math.sin(i * TAU / 6) * d); if (this.flat > 0 || this.pool) return -1; if (h < g) g = h; } return g; };
+    if (f.t === 4) {
+      // the window stands where the ground is level on both sides of the wall (the first of a few places along it): its floor is the ground
+      for (let t = 0; t < 5; t++) { const u0 = (R(1 + t) - .5) * f.L * .45, px = f.x + f.ax * u0, pz = f.z + f.az * u0, top = this.at(px, pz); if (!this.rk || this.flat > 0) continue;
+        const d = f.th * .5 + 4, ga = this.at(px - f.az * d, pz + f.ax * d), oa = this.flat > 0 || this.pool || this.rk, gb = this.at(px + f.az * d, pz - f.ax * d); if (oa || this.flat > 0 || this.pool || this.rk || Math.abs(ga - gb) > 2) continue;
+        const g = Math.max(ga, gb); let r = Math.min((top - g) * .42, 12 + R(9) * 7);
+        // rock over the whole window: the wall is lower towards its ends, so a window too wide for its place is made smaller
+        for (let k = 0; k < 4 && r >= 8; k++) { let ok = 1; for (const e of [-1.57, -.85, .85, 1.57]) if (this.at(px + f.ax * e * r, pz + f.az * e * r) < g + r * (Math.abs(e) > 1 ? .5 : 1.2) + 5) ok = 0; if (ok) break; r *= .8; }
+        if (r < 8) continue;
+        put(px, g + r * .55, pz, r); for (const sg of [-1, 1]) { const r2 = r * .72; put(px + f.ax * sg * r * .85, g + r2 * .55, pz + f.az * sg * r * .85, r2); }
+        c.ey = g; return c; }
+      return null;
+    }
+    const S = f.S;
+    for (let j = 0; j < S.length; j += 4) { const sx = S[j], sz = S[j + 1], sr = S[j + 2], top = this.at(sx, sz); if (!this.rk || this.flat > 0) continue;
+      const g = foot(sx, sz, sr * 1.9); if (g < 0 || top - g < 18) continue;
+      // two or three storeys of upright hollows around the spire, each storey with its own depth of cut: in every layer what is left
+      // is the spire less a few discs that stand outside it, so every cell left is joined to the core or stands on the ground
+      const cap = 5 + R(j + 5) * 3, y1 = top - cap, ns = top - g > 36 ? 3 : 2, rd = sr * 1.15, a0 = R(j * 7) * TAU; let y = g;
+      for (let k = 0; k < ns; k++) { const yn = k === ns - 1 ? y1 : Math.round(y + (y1 - y) / (ns - k) * (.75 + .5 * R(j * 7 + k + 1))), rs = sr * (.5 + .16 * R(j * 13 + k));
+        for (let i = 0; i < 8; i++) if (R(j * 31 + k * 9 + i) > .12) { put(sx + Math.cos(a0 + i * TAU / 8) * rd, y, sz + Math.sin(a0 + i * TAU / 8) * rd, rs); c.cy[c.n.length / 4 - 1] = yn; }   // (a hollow left out: a rib up the spire)
+        y = yn; }
+    }
+    return c.n.length ? c : null;
+  },
   // the landforms that reach into a cell of the sparse grid (its own and those of the cells around), cached
   forms(gx, gz) {
     const c = this.fl0; if (c && c.gx === gx && c.gz === gz) return c.a;
@@ -63,6 +125,7 @@ Object.assign(Terr.prototype, {
         if (h(0) < .035) { const k = this.link; if (d > 1700 && Math.abs(z + 20) > 900 && !(k && Math.abs(x - k.x) < 900 && z < k.z0 + 900 && z > k.z1 - 900)) add(this.mkVolc(x, z, h(3) < .62 ? 1 : 0, h(4), 0), 570); continue; }   // a volcano has the cell to itself
         if (h(5) < .26) { const kind = h(6) < .6 ? 0 : 1, R = kind ? 150 + h(7) * 130 : 26 + h(7) * 30; if (d > 1050 + R) add({ t: 1, x, z, R, kind, sd: (h(8) * 1e6) | 0 }, R + 12); }
         if (h(9) < .2) { const an = h(10) * Math.PI, L = 330 + h(11) * 200, x2 = Math.round((i + .25 + h(12) * .5) * G), z2 = Math.round((j + .25 + h(13) * .5) * G); if (Math.hypot(x2 - hx, z2 - hz) > 1050 + L) add({ t: 2, x: x2, z: z2, ax: Math.cos(an), az: Math.sin(an), L, up: 6 + h(14) * 12, hot: h(15) < .3 ? 1 : 0, sd: (h(16) * 1e6) | 0 }, L + 260); }
+        if (this.gw >= ROCK_GW && h(20) < .55) { const x3 = Math.round((i + .2 + h(21) * .6) * G), z3 = Math.round((j + .2 + h(22) * .6) * G); if (Math.hypot(x3 - hx, z3 - hz) > 1200) { const f = this.mkRocks(x3, z3, h(23), (h(24) * 1e6) | 0); if (f) add(f, f.R + 12); } }
       }
       if (this.fc.size > 600) this.fc.clear(); this.fc.set(key, a);
     }
@@ -140,7 +203,7 @@ Object.assign(Terr.prototype, {
         if (t >= 1) continue; const k2 = sstep(wl + 4, wl + 11, h) * mk; if (k2 <= 0) continue;
         if (f.kind) { const p = t < .34 ? 0 : t < .5 ? .3 * sstep(.4, .46, t) : t < .72 ? .3 + .33 * sstep(.6, .66, t) : .63 + .37 * sstep(.82, .9, t), fl = wl - 2 - 5 * sstep(.34, .1, t); h = lerp(h, fl + (h - fl) * p, k2); if ((t > .4 && t < .46) || (t > .6 && t < .66) || (t > .82 && t < .9)) this.fk = 1; }
         else { const lg = vnoise(x / 23, z / 23, f.sd + 1) > .5, fl = wl - 4 - 5 * (1 - t * t); h = lerp(h, t < .8 ? fl : t < .9 && lg ? wl + 1.5 : fl + (h - fl) * (t < .9 ? .0 : .55), k2); this.fk = 1; }
-      } else {   // ---- a rift: one side of the land has risen along a fault, and the fault itself gapes as a deep narrow crack ----
+      } else if (f.t === 2) {   // ---- a rift: one side of the land has risen along a fault, and the fault itself gapes as a deep narrow crack ----
         const u = dx * f.ax + dz * f.az, au = Math.abs(u) / f.L; if (au >= 1) continue;
         let v = dz * f.ax - dx * f.az; if (v > 300 || v < -70) continue;
         v -= (vnoise(u / 170, 3.3, f.sd) - .5) * 90;
@@ -150,6 +213,22 @@ Object.assign(Terr.prototype, {
         const w = (8 + 12 * vnoise(u / 70, 1.1, f.sd + 1)) * Math.sqrt(tp), av = Math.abs(v); if (av >= w) continue;
         const tj = av / w + (vnoise(x / 9, z / 9, f.sd + 2) - .5) * .22, fl = 14 + 10 * vnoise(u / 120, 9.9, f.sd + 3);
         if (fl < h) { h = fl + (h - fl) * (tj < .58 ? 0 : tj < .8 ? .4 : 1) * 1; this.fk = 1; this.dry = 1; if (f.hot && tj < .3) { this.lf = 4; this.lq = .001; } else if (tj < .58) this.lf = 2; }
+      } else {   // ---- rock standing free (ROCK_GW): stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
+        // under its cap, the window of an arch) is a carved volume (Terr.rockCave), so the far view shows them whole ----
+        if (this._ns) continue; const B = f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
+        const kk = mk * sstep(.3, .2, m) * sstep(wl + 2, wl + 5, h); if (kk <= 0) continue;
+        let up = 0;
+        if (f.t === 4) {   // a fin: a thin wall of rock, highest in the middle
+          const u = dx * f.ax + dz * f.az, au = Math.abs(u) * 2 / f.L; if (au >= 1) continue;
+          const v = dz * f.ax - dx * f.az, th = f.th * (.55 + .45 * Math.sqrt(1 - au * au)) * (.85 + .3 * vnoise(u / 9, 2.2, f.sd));
+          if (Math.abs(v) < th / 2) up = f.H * (1 - au * au * au * au) * (.82 + .36 * vnoise(u / 16, 5.5, f.sd + 1));
+        } else { const S = f.S;
+          for (let j = 0; j < S.length; j += 4) { const sx = x - S[j], sz = z - S[j + 1], sr = S[j + 2]; if (sx > sr * 1.2 || sx < -sr * 1.2 || sz > sr * 1.2 || sz < -sr * 1.2) continue;
+            const t = Math.hypot(sx, sz) / (sr * (.88 + .24 * vnoise(x / 5, z / 5, f.sd + j))); if (t >= 1) continue;
+            const q = f.k ? Math.sqrt(1 - t * t * t * t) : 1 - .08 * t * t;   // a boulder is round, a hoodoo a column under a cap that is nearly flat
+            if (S[j + 3] * q > up) up = S[j + 3] * q; }
+        }
+        if (up > 0) { h += up * kk; this.fk = 1; if (f.red) this.lf = 1; }
       }
     }
     this.fm = m; return h;
@@ -337,9 +416,11 @@ Object.assign(Terr.prototype, {
     const G = CAVE_G, R = CAVE_R;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.cvc.get(key);
-      if (l === undefined) { const q = this.q; this.q = 0; l = this.cave(gx, gz); this.q = q; if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
+      if (l === undefined) { const q = this.q; this.q = 0; this._ns = 1; l = this.cave(gx, gz); this._ns = 0; this.q = q;   // _ns: a cave looks for its slope on the land without the stones that stand free on it (the side of a boulder is no hillside)
+        if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
+    if (this.gw >= ROCK_GW) this.rockCaves(x0, z0, x1, z1, out);   // the necks of hoodoos, the windows of arches
     if (this.gw >= KARST_GW && this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },

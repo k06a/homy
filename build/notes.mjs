@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  513: {
+    ru: ["🗿 Худу в сухих землях: поля каменных столбов из слоистой породы. У каждого тонкая шея и широкая шапка твёрдого камня наверху, как в Брайс-Каньоне и Каппадокии",
+      "🌉 Скальные стены с арками: тонкая стена из красного камня, а в ней окно до земли, через которое можно пройти",
+      "🪨 Торы в умеренных землях: груды округлых гранитных глыб, опирающихся друг на друга",
+      "🧊 Эрратические валуны: одинокие большие камни на равнине, которые принёс и оставил ледник. В холодных землях их больше всего",
+      "🌍 Появляется в новых мирах; издалека скалы видны целиком, старые миры не меняются"],
+    en: ["🗿 Hoodoos in the dry lands: fields of spires of layered rock. Each has a thin neck and a wide cap of hard rock on top, as in Bryce Canyon and Cappadocia",
+      "🌉 Fins with arches: a thin wall of red rock with a window down to the ground that a person walks through",
+      "🪨 Tors in the temperate lands: piles of rounded granite blocks leaning on each other",
+      "🧊 Erratic boulders: lone big stones on the plain that a glacier carried here and left. The cold lands have the most",
+      "🌍 In new worlds; from afar the rocks are seen whole, old worlds do not change"],
+  },
   512: {
     ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
       "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",

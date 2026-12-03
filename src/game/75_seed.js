@@ -98,7 +98,9 @@
 //   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
 //   Also what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
 //   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
-const GENV = { gh: 9, gl: 9, gw: 88 };
+// gw 89: rock standing free (31_terrforms.js ROCK_GW): fields of hoodoos and fins with arches in the dry lands, tors of granite in the
+//   temperate lands, erratic boulders in the cold
+const GENV = { gh: 9, gl: 9, gw: 89 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

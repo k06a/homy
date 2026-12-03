@@ -921,12 +921,13 @@ class Land {
     if (cvs.length) {
       const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
       for (const c of cvs) { const n = c.n; if (c.hot) hot = 1;
-        for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], fy = y - r * .55, bs = c.b ? c.b[j >> 2] : 0, br2 = bs * r * bs * r;   // bs: a pool below the floor (31_terrkarst.js)
+        for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], cy = c.cy ? c.cy[j >> 2] : 0, fy = cy ? y : y - r * .55,   // cy: an upright hollow from y up to cy instead of a sphere (31_terrforms.js Terr.rockCave)
+          bs = c.b ? c.b[j >> 2] : 0, br2 = bs * r * bs * r;   // bs: a pool below the floor (31_terrkarst.js)
           if (ring) { const e = r * 1.14 + 1.5; if (!(x + e < X0 || x - e > X0 + 16 || z + e < Z0 || z - e > Z0 + 16)) for (let s = 0; s < 4; s++) for (let k = 0; k < 16; k++) {
             const X = s === 0 ? X0 - 1 : s === 1 ? X0 + 16 : X0 + k, Z = s === 2 ? Z0 - 1 : s === 3 ? Z0 + 16 : Z0 + k, ax = X + .5 - x, az = Z + .5 - z; if (ax * ax + az * az >= r * r * 1.3) continue;
             const q = (Z - Z0 + 1) * 18 + X - X0 + 1, kept = _fl[q] || _pl[q] || _lf[q] === 4; if (kept && !c.karst) continue;
-            const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
-            const dy = Math.sqrt(v), h = _hs[q]; if (kept && Math.min(h - 1, Math.floor(y + dy)) > h - 7) continue; let wl = _wl[q], fl = fy;
+            const rr = c.rock ? r : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
+            const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q]; if (kept && Math.min(h - 1, Math.floor(y + dy)) > h - 7) continue; let wl = _wl[q], fl = fy;
             if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
             const ya = Math.max(2, wl, Math.ceil(Math.max(fl, y - dy))), yb = Math.min(h - 3, Math.floor(y + dy));   // (as the hollows of the column itself are cut below: dry, clear of the surface)
             if (yb >= ya) ring.push(s === 0 ? k << 4 : s === 1 ? k << 4 | 15 : s === 2 ? k : 240 | k, ya, yb);
@@ -934,8 +935,8 @@ class Land {
           if (x + r + 1 < X0 || x - r > X0 + 16 || z + r + 1 < Z0 || z - r > Z0 + 16) continue;
           for (let Z = Math.max(Z0, Math.floor(z - r - 1)); Z <= Math.min(Z0 + 15, Math.ceil(z + r)); Z++) for (let X = Math.max(X0, Math.floor(x - r - 1)); X <= Math.min(X0 + 15, Math.ceil(x + r)); X++) {
             const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0), kept = _fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY); if (kept && !c.karst) continue;
-            const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z); if (v <= 0) continue;
-            const dy = Math.sqrt(v), h = _hs[q], yb = Math.min(h - 1, Math.floor(y + dy)); let wl = _wl[q], fl = fy;
+            const rr = c.rock ? r : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z); if (v <= 0) continue;
+            const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q], yb = Math.min(h - 1, Math.floor(y + dy)); let wl = _wl[q], fl = fy;
             if (kept && yb > h - 7) continue;   // a deep system passes under what is built or kept, with rock between; it never opens into it
             if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }   // the water stands a cell below the floor around it
             const ya = Math.max(1, Math.ceil(Math.max(fl, y - dy)));
