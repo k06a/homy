@@ -22,7 +22,7 @@
 // loaded and let go (and as PaperMC cancels a chunk whose last request left before it began, and moves its priority with the player);
 // the change of a priority after a job was posted and its abort by the asker, as the browser's own Prioritized Task Scheduling API.
 // The rules and the tests: docs/ARCHITECTURE.md "One queue builds the world", tools/jobs.test.mjs.
-const JOB = { col: 1, mesh: 2, here: 3, tile: 4 };   // kinds of a key
+const JOB = { col: 1, mesh: 2, here: 3, tile: 4, light: 5, node: 6 };   // kinds of a key (light: a slab of the light window; node: a node of the tree of the world, its level n has a side of 16 * 4^n cells, docs/VOXTREE.md: both reserved for the work that joins next)
 const JOB_WHO = { plan: 1, near: 2, held: 4, edit: 8, way: 16 };   // askers: the plan of wanted tiles, a neighbour of a column to be drawn, work on the land out of sight (Land.have), an edit, the way of a ride
 const Jobs = {
   // kind 1..7, level 0..15, x and z within ±32768: a whole number below 2^53
