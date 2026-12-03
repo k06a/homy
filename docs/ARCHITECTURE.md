@@ -703,6 +703,24 @@ with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of 
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
 under a new generator number.
 
+**Where no road goes, a way leaves the roads for as little as the land allows.** A driver's way is found on the roads first. A stretch
+the network does not give is never a straight line through whatever is there: it is a gap (Navi.gap), found by the one search over the
+land that every way off the roads uses (Navi.off: a weighted A* on a grid over the terrain function, in slices like the search on the
+roads). The gaps of a way: a town whose streets do not join its two ends (before: straight through its middle and its houses, one
+way in nine); a place a way is banned from (a taxi stuck there) that no other road goes round, or that the search on the graph never
+asked about (Navi.cut); the first and the last stretch between a point and its road, up to NAVI_STUB; a way with no road at all. In
+that search a paved cell (a road, a street, a car park) costs 1, open ground NAVI_OFF times more and more with its slope, so the way
+takes every road that goes its way and leaves it only for what no road joins. Closed: a house, a yard or the water of a town plan,
+a tree, a rock, water deeper than the vehicle fords, and any cell steeper than it climbs, whichever way the slope is crossed. Those two
+limits belong to the class of the vehicle (Vcls.lim, VCLS_OFF), not to the taxi: every caller of Navi.way and Navi.off hands the limits
+of its own car over (the taxi, the police, the fire engine, the works truck), and the navigator of the player in a car takes the same
+gaps. The search reads the land as the seed gives it, so the same way comes out on every device for land nobody has built on; a way
+is still sent to the other players by the one who drives it (Lock), because blocks set by players count where the land is loaded.
+What it cannot reach it does not pretend to: the stretch stays the straight piece it was and the way says so (out.miss).
+Test: `tools/offroad.test.mjs` (lands made by hand: a ridge with and without a pass, slopes per class, a ford, a road the same way,
+a banned circle, slices; the worlds of the game: no town crossed through its middle or through a house, every road to a place banned
+and the way still found, the same way twice). navi.test's ratchet of routes that leave the network inside a grown town went down with it.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own

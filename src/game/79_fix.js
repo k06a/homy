@@ -137,8 +137,8 @@ const Fix = {
     // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
     const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12), .25);   // (only the corners travel)
     const both = () => { if (got.rt && got.rb && this.sites.indexOf(s) >= 0 && s.lk) Lock.ev(s.lk, 'way', got); };
-    Navi.way(w, a, b, l => { got.rt = cut(l); both(); });
-    Navi.way(w, b, a, l => { got.rb = cut(l); both(); });
+    Navi.way(w, a, b, l => { got.rt = cut(l); both(); }, null, Vcls.lim('truck'));
+    Navi.way(w, b, a, l => { got.rb = cut(l); both(); }, null, Vcls.lim('truck'));
   },
   // which way the parked truck faces: along the road it came by
   pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
