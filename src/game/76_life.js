@@ -215,16 +215,14 @@ const Life = {
     return f;
   },
   // ---- the walking grid of a lot: the height of the floor under the feet in every cell (−1: no way), built a few rows per frame ----
-  feet(f, X, Z) {
-    const w = this.w, Y = Ground.cell(w, X, Z, f.y0 + 3, f.y0 - 4); return Y < 0 || !Ground.room(w, X, Y, Z, 8) ? -1 : Y;
-  },
+  // (the step of everybody on foot, Nav.feet, with the profile of a lot: a pond deeper than a cell is no way for a resident either)
   buildGrid(f, ms) {
     const w = this.w, t0 = now();
     if (!w.hasBox(f.gx, f.gz, f.gx + f.gw - 1, f.gz + f.gd - 1)) return;   // its land is not all loaded yet: a grid is read from the blocks, never a reason to make them (32_land.js col)
     if (!f.hh) { const y = Ground.at(f.door.x, f.door.z, LG + 2); if (y == null) return; f.y0 = y; f.hh = new Int16Array(f.gw * f.gd); f.ok = new Uint8Array(f.gw * f.gd); f.prev = new Int32Array(f.gw * f.gd); }
     for (const n = f.gw * f.gd; f.row < n; f.row++) {
       if (!(f.row & 15) && now() - t0 > ms) return;
-      f.hh[f.row] = this.feet(f, f.gx + f.row % f.gw, f.gz + Math.floor(f.row / f.gw));
+      f.hh[f.row] = Nav.feet(f.gx + f.row % f.gw, f.gz + Math.floor(f.row / f.gw), f.y0, Nav.LOT);
     }
     // a person needs some room: a free cell with free neighbours on the same level (a step up or down is fine)
     const W = f.gw, D = f.gd, H = f.hh;
@@ -249,7 +247,7 @@ const Life = {
     for (let s = s0 - 1; s <= s0 + 1; s++) {
       const f = this.fams.get(s); if (!f || !f.ready || !f.hh) continue;
       const W = f.gw, D = f.gd, i0 = X - f.gx, k0 = Z - f.gz, H = f.hh; if (i0 < -2 || k0 < -2 || i0 > W + 1 || k0 > D + 1) continue;
-      for (let k = Math.max(0, k0 - 1); k <= Math.min(D - 1, k0 + 1); k++) for (let i = Math.max(0, i0 - 1); i <= Math.min(W - 1, i0 + 1); i++) H[k * W + i] = this.feet(f, f.gx + i, f.gz + k);
+      for (let k = Math.max(0, k0 - 1); k <= Math.min(D - 1, k0 + 1); k++) for (let i = Math.max(0, i0 - 1); i <= Math.min(W - 1, i0 + 1); i++) H[k * W + i] = Nav.feet(f.gx + i, f.gz + k, f.y0, Nav.LOT);
       for (let k = Math.max(1, k0 - 2); k <= Math.min(D - 2, k0 + 2); k++) for (let i = Math.max(1, i0 - 2); i <= Math.min(W - 2, i0 + 2); i++) {
         const q = k * W + i, h = H[q]; let ok = h >= 0 ? 1 : 0;
         for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) { const n = H[q + b * W + a]; if (n < 0 || Math.abs(n - h) > 1) { ok = 0; break; } }

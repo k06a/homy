@@ -15,6 +15,11 @@
 //     approach of the other runway, landing, taxi to the stand. It is laid out once (fly) and then sampled every 1/4 s; where a plane is
 //     follows from the world clock alone (when), so it needs no saving and every player sees the same plane at the same place.
 // Terr.at levels the land (pad), Land.gen paints and builds the voxels (keep, draw), the far tiles take boxes (lodSurf, lodBox).
+// AIR_DY (worlds before AIR_RD_GW, 35_span.js): how far over or under its town a field could stand. The road of an airport leaves
+// the town at the height of the town and enters the pad of the field at the height of the field, both hold it, and the stretch between
+// them is no longer than 6 cells: the road could not make the height, the pad cut it down (up to 12 cells under its own profile at the
+// forecourt, at 27 of 57 airports of six worlds) and a deck before it ended in a step. A field stands at the height of its town now
+const AIR_DY = 14;
 const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64;
 const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, AIR_GATE = 120;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), the time at the gate (s)
 const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // the runway: half its width and length; the taxiway (v); the terminal: its front wall (v), half its length (u)
@@ -71,8 +76,8 @@ const Air = {
         if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
       }
       if (!ok || !n || wet > 20 || hi - lo > 48) continue;
-      const y = Math.max(WL0 + 4, clamp(Math.round(sum / n), s.y - 14, s.y + 14));
-      return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rd: null, I: null, cb: null, rt: [] };
+      const dy = T.gw >= AIR_RD_GW ? 0 : AIR_DY, y = Math.max(WL0 + 4, clamp(Math.round(sum / n), s.y - dy, s.y + dy));   // (at the height of its town, see AIR_DY)
+      return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rd: null, I: null, cb: null, rt: [], hr: T.gw >= AIR_RD_GW ? AIR_SK + RD_CLS[2].w + 2 : 0 };
     }
     return null;
   },
@@ -87,6 +92,9 @@ const Air = {
   xz(A, u, v) { return [A.x + u * A.dx + v * A.nx, A.z + u * A.dz + v * A.nz]; },
   yaw(A, du, dv) { return Math.atan2(du * A.dx + dv * A.nx, du * A.dz + dv * A.nz); },   // the heading of a direction given in the frame
   inside(A, x, z, m) { const [u, v] = this.uv(A, x, z); return Math.abs(u) <= AIR_UL + m && v >= AIR_V0 - m && v <= AIR_V1 + m; },
+  // is (x, z) of the airport's own road where the pad of the field levels the land (with the width of the road)? There the road is held
+  // at the height of the field (Span.prof, Xing.pin; worlds since AIR_RD_GW: A.hr)
+  held(A, x, z) { if (!A.hr) return false; const uv = this.uv(A, x, z); return Math.hypot(Math.max(0, Math.abs(uv[0]) - AIR_UL), Math.max(0, AIR_V0 - uv[1], uv[1] - AIR_V1)) < A.hr; },
   // Terr.at, last thing: level the land at the airport (a smooth skirt around it); no road, path or water inside
   pad(T, A, x, z, h) {
     const [u, v] = this.uv(A, x, z), du = Math.max(0, Math.abs(u) - AIR_UL), dv = Math.max(0, AIR_V0 - v, v - AIR_V1), d = Math.hypot(du, dv);
