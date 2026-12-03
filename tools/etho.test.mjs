@@ -60,6 +60,7 @@ function load() {
     Net: { nearest: (c, p) => p, led: () => false, pk: 0, mute: 0 },
     Town: { cars: [], hit: () => false, ground: () => null, ppl: [] },
     Sim: { live: () => true, r: x => x, R: 170, eye: p => p, E: 0 },
+    Evt: { list: [] },   // no blast in these scenes (Etho.danger looks at the danger zones of the events)
     Sfx: { from: (at, r, fn) => { sounds.push(at && at.it ? at.it.id : '?'); }, play() {}, animal(id) { sounds.push(id); }, splash() {}, tone() {}, noise() {} },
     ...MODS, Leash: { step() {} },
     Ent: { reg() {} }, Save: { touch() {} }, Drive: {}, Anim: { t: 0 }, Render: { time: 0 }, Sea: {}, Lib: { byId: {}, items: [], done: true, loaded: 1, total: 1 },
@@ -67,9 +68,9 @@ function load() {
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
   });
   ctx.globalThis = ctx;
-  const files = ['00_util', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];
+  const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_nav', '72_etho', '72_fauna'];
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Fauna.foot that takes an animal to the bottom of a
+  // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Nav.foot that takes an animal to the bottom of a
   // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal
   // that a scene leaves in the air between two plans is taken down at once; falling becomes one law for every body in the next step of the
   // refactor, docs/ARCHITECTURE.md "One concept, one way".)

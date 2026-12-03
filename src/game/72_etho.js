@@ -508,7 +508,7 @@ const Etho = {
     // the arc of a jump is free: the cells over the start, over the line and over the landing, up to the top of the arc plus the body
     const arc = (x0, y0, z0, x1, y1, z1) => {
       const top = Math.max(y0, y1) + 1, n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
-      for (let i = 0; i <= n; i++) { const X = x0 + Math.round((x1 - x0) * i / (n || 1)), Z = z0 + Math.round((z1 - z0) * i / (n || 1)), yb = i === 0 ? y0 : i === n ? y1 : Math.min(y0, y1) + 1; for (let Y = yb; Y < top + hh; Y++) if (solid(X, Y, Z)) return false; }
+      for (let i = 0; i <= n; i++) { const X = x0 + Math.round((x1 - x0) * i / (n || 1)), Z = z0 + Math.round((z1 - z0) * i / (n || 1)), yb = i === 0 ? y0 : i === n ? y1 : Math.min(y0, y1) + 1; if (!Ground.clear(w, X, Z, yb, top + hh)) return false; }
       return true;
     };
     // a small binary heap of nodes

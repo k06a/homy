@@ -209,8 +209,26 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   under a slab with no room. A new body that stands on something adds a row to `GROUND` at most. `tools/ground.test.mjs` checks the
   meaning on columns built by hand and asks the finders that were folded in, kept in the test as they were written, the same questions on
   60 000 random columns: a refactor of the ground may not change an answer by accident.
+- **On foot there is one step: `Nav.feet`, with the body as data.** Where the feet of a walker land in a column is asked of
+  `Nav.feet(X, Z, y, o)` and of nothing else: the search for a way, the walking grid of a home lot, animals, herds, pets on the leash
+  and the birds of a square. The body is a row of numbers (`up` and `dn`, the step it takes up and down; `hh`, its height; `wade`, the
+  water it walks through), never code of its own: `Nav.MAN`, `Nav.DOG`, `Nav.LOT`, the `c.no` of a creature, the bird of a square.
+  `Nav.foot(c, x, z)` is the step of one walker: the same question, plus the floor that fell away under it (down to the bottom of the
+  pit, out again over ledges as high as itself until it is back at the height it fell from). So a rule about walking is written once: a
+  pond deeper than a cell is no way for a fox, a resident or a pigeon alike. A new kind of walker adds a profile, not a finder.
+- **What is in the way of a body is asked in one place: `Ground.hit / clear / room`.** A body in the blocks is the question of the
+  ground asked upwards, so the look up a column lives next to the look down it. What the body goes through is data (`soft`: nothing,
+  foliage, whatever crumbles), and furniture is in the way of everybody. `Occ` (a vehicle at a pose, a body on foot), the search for a
+  way, a seat, a trailer that is dragged, a board, a repair truck and a saucer's beam all ask it. `tools/foot.test.mjs` checks the
+  meaning on columns built by hand, that a wall, deep water and a low roof stop every walker alike, and asks the finders that were
+  folded in, kept in the test as they were written, the same questions on 60 000 random columns: the differences are counted and each
+  one is a choice written down there. `split.room` counts the loops that still look for solid cells by hand.
+- **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
+  its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
+  else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
+  when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
-  inline ones (loops that walk down a column of blocks, places that integrate gravity). Their numbers live in
+  inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
   A way that was folded in is listed as `gone` and may not come back under its old name; the file of the shared way is the only one a
   detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its
@@ -1085,7 +1103,7 @@ Design and migration: `docs/WORLDGEN.md`.
   waits there (`Life.flee`), every animal (wild, tame, the player's own) sees it as the worst threat (`Etho.danger`, kind `blast`) and
   runs beyond it whatever its usual flight (no freezing, curling up or bluffing), and whoever the blast left inside rubble stands up on
   the nearest free floor (`Boom.pass` → `Occ.stand`). An animal with nothing under its feet falls to whatever is below (never hangs
-  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Fauna.inPit`, `c.ldg`; a field
+  over a fresh crater) and scrambles out of the pit up ledges as high as the rim of a crater that deep (`Nav.sink`, `Nav.pit`, `c.ldg`; a field
   of a body means one thing: the ledge used to be written into `c.pit`, the pitch of the body in the picture, and every animal that
   fell into a crater was drawn on its back for good). Whatever is in the way is a part of the rule, not an excuse: a walker stopped
   by a fence tries round it in wider and wider turns (`c.fk`), a climber plans a way to any stand farther from the blast (planner goal

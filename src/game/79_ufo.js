@@ -84,7 +84,7 @@ const Ufo = {
   // the height of a hover over (x, z): clear of the roofs and crowns of the footprint
   hov(x, z) { const T = this.w.T, y0 = Math.max(T.at(x, z), T.wl) + 220; let m = 0; for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) m = Math.max(m, this.top(x + dx, z + dz, y0)); return m + UFO.ALT; },
   // nothing over the head: the beam can reach whatever stands here
-  sky(x, y, z, top) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y < Math.min(top, y + 120); Y++) if (w.solid(X, Y, Z)) return false; return true; },
+  sky(x, y, z, top) { return Ground.clear(this.w, Math.floor(x), Math.floor(z), Math.floor(y) + 2, Math.min(top, y + 120)); },
   // ---- who is around the player ----
   wake(v, force) {
     const it = Lib.get('ufo'); if (!it || this.live.size >= UFO.MAX && !force) return;
@@ -220,7 +220,7 @@ const Ufo = {
     const c = V.c; c.x = x; c.y = y; c.z = z; if (V.k === 'fa') c.in = !!hide; else c.hide = !!hide;
   },
   // put down at the spot: back into its own life from there
-  free(V) {
+  release(V) {
     const c = V.c, dazed = '😵 ' + tr('озирается: где это я?', 'is looking around: where am I?');
     if (V.k === 'me') { this.me = null; this.meT = 25; Walk.p.vy = 0; toast('🛸 ' + tr('Инопланетяне высадили тебя неподалёку', 'The aliens have dropped you off nearby'), 3200); return; }
     if (V.k === 'fa') { c.ufo = 0; c.in = false; if (!c.home) { c.hx = c.x; c.hy = c.y; c.hz = c.z; } c.go = false; c.wait = 2 + 3 * Math.random(); c.tx = c.x; c.ty = c.y; c.tz = c.z; c.stuck = 0; return; }
@@ -307,7 +307,7 @@ const Ufo = {
       case 'down': {
         const k = sstep(0, 1, ab.t / 4), y0 = me ? s.y - 14 : s.y - ht * .55;
         this.fly(s, ab.D.x, s.y, ab.D.z, 6, dt); this.put(V, s.x, lerp(y0, ab.y1, k), s.z, 0); if (!me) c.yaw += dt * (2.2 - 1.8 * k);
-        if (ab.t > 4) { next('out'); this.free(V); if (!me && Math.hypot(s.x - p.x, s.z - p.z) < 300) { const nm = V.k === 'fa' ? c.it.name : c.name; if (nm) toast('🛸 ' + tr('Летающая тарелка высадила: {0}', 'The flying saucer has dropped off {0}', nm), 2600); } }
+        if (ab.t > 4) { next('out'); this.release(V); if (!me && Math.hypot(s.x - p.x, s.z - p.z) < 300) { const nm = V.k === 'fa' ? c.it.name : c.name; if (nm) toast('🛸 ' + tr('Летающая тарелка высадила: {0}', 'The flying saucer has dropped off {0}', nm), 2600); } }
         return 1;
       }
       case 'out': if (ab.t > 1.6) s.ab = null; return 0;
@@ -326,7 +326,7 @@ const Ufo = {
     if (ab.ph === 'lure' || ab.ph === 'aim') { this.cancel(s); return; }
     s.ab = null; if (ab.ph === 'out') return;
     if (ab.k !== 'me' && !this.ok(ab)) return;
-    const D = ab.D || { x: ab.x0, z: ab.z0, y: ab.y0 }, y = ab.D ? this.top(D.x, D.z, D.y + 40) : ab.y0; this.put(ab, D.x, y, D.z, 0); this.free(ab);
+    const D = ab.D || { x: ab.x0, z: ab.z0, y: ab.y0 }, y = ab.D ? this.top(D.x, D.z, D.y + 40) : ab.y0; this.put(ab, D.x, y, D.z, 0); this.release(ab);
   },
   // townsfolk and neighbours who see a saucer low over the roofs (79_evt.js decides what each of them does)
   folk(s) {

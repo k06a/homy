@@ -460,7 +460,7 @@ const Town = {
     const road = this.road; road.length = 0;
     const walk = (a, dx, dz) => { const x = a.x + dx, z = a.z + dz, L = Life.lotAt(x, z); if (L ? L.ok[Life.cell(L, x, z)] : Nav.free(x, z, a.y, Nav.MAN)) { a.x = x; a.z = z; } };
     const trot = (a, dx, dz) => { if (Nav.free(a.x + dx, a.z + dz, a.y, Nav.DOG)) { a.x += dx; a.z += dz; } };
-    const hop = (a, dx, dz) => { if (Fauna.foot(a, a.x + dx, a.z + dz) !== null) { a.x += dx; a.z += dz; } };
+    const hop = (a, dx, dz) => { if (Nav.foot(a, a.x + dx, a.z + dz) !== null) { a.x += dx; a.z += dz; } };
     const onRoad = q => { const z = q.z + (q.vz || 0) * .7; if (q.z < ROAD.z1 + 1 && q.z > ROAD.z0 - 1 || z < ROAD.z1 && z > ROAD.z0) road.push(q); };
     // and whoever stands on their feet is kept out of the walls at the end of the frame (Nav.keep): not those who sit, lie, use a thing
     // or ride, nor those another device moves
@@ -690,7 +690,7 @@ const Town = {
     // (each k from the height of the way there, when pt gives it: a long vehicle on a climbing deck, its middle 20 cells behind its front,
     // took the road ahead of it for a wall and stood, the traffic queued behind it: seed 20261129, the viaduct into Königsstadt)
     const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz, yw] = pt(k), y0 = yw == null ? y : Math.round(yw); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y0 + DRIVE_STEP; Y < y0 + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz, yw] = pt(k), y0 = yw == null ? y : Math.round(yw); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; if (!Ground.clear(w, X, Z, y0 + DRIVE_STEP, y0 + 7)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,

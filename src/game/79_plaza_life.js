@@ -7,7 +7,7 @@
 // a car), circle and land again; and they fly in from all around to whoever sits on a bench feeding them (the 🐦 hobby of Folk):
 // crumbs fly from the hand and the birds crowd and peck in front of the bench. Like the parked cars, pigeons are made by day near
 // the player, never saved and never sent to the other players.
-const PLZ_LIFE = { jetR: 75, room: 300, flockR: 120, walk: 1.4, fly: 10, shy: 4.5, shyRun: 9, feedR: 28, extra: 7 };
+const PLZ_LIFE = { jetR: 75, room: 300, flockR: 120, walk: 1.4, fly: 10, shy: 4.5, shyRun: 9, feedR: 28, extra: 7, bird: { up: 0, dn: 0, hh: 2, wade: 0 } };   // bird: its body for the step of everybody on foot (Nav.feet): the floor of the square as it is, two cells of room, dry feet
 const PlazaLife = {
   P: null, F: [], t: 0, chk: 0, thr: 0, fd: 0, snd: 0, px: 0, pz: 0, pv: 0,
   reset() { this.P = null; this.F = []; },
@@ -80,12 +80,13 @@ const PlazaLife = {
   },
   flock(f, P, w) {
     const F = { f, b: [], per: P.perch.filter(q => Math.hypot(q[0] - f.x, q[2] - f.z) < f.r + 16), feeder: null, fx: 0, fz: 0, fT: -99, toss: 0 }, gy = P.y;
-    for (let i = 0; i < f.n; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * f.r, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; F.b.push(this.bird(x, gy, z, this.free(w, x, gy, z) ? 0 : 2)); }
+    for (let i = 0; i < f.n; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * f.r, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; F.b.push(this.bird(x, gy, z, this.lands(x, gy, z) ? 0 : 2)); }
     for (const b of F.b) if (b.m === 2) { const q = F.per.length ? F.per[(Math.random() * F.per.length) | 0] : null; if (q) { b.x = q[0] + .5; b.y = gy + q[1]; b.z = q[2] + .5; b.t = 4 + Math.random() * 20; } else { b.m = 0; b.x = f.x; b.z = f.z; } }
     return F;
   },
+  // may a bird stand at (x, z) on the floor y of the square (not in a bench, a kiosk, a tub of flowers or the water of the fountain)
+  lands(x, y, z) { return Nav.feet(Math.floor(x), Math.floor(z), y, PLZ_LIFE.bird) >= 0; },
   bird(x, y, z, m) { return { x, y, z, yaw: Math.random() * TAU, m, t: Math.random() * 2, tx: x, tz: z, gait: 0, pk: 0, ph: Math.random() * 9, u: 0, T: 1, a: null, b: null, lnd: 0, gone: 0, ex: 0 }; },
-  free(w, x, y, z) { return !w.get(Math.floor(x), y, Math.floor(z)) && !w.get(Math.floor(x), y + 1, Math.floor(z)) && !w.occAt(Math.floor(x), y, Math.floor(z)); },
   // a flight from where the bird is to (x, y, z): an arc over the way, the wings beating; land — what it does there (0 walk, 2 sit, 3 circle, 9 gone)
   flyTo(b, x, y, z, land, hi) {
     const d = Math.hypot(x - b.x, z - b.z); b.a = [b.x, b.y, b.z]; b.b = [x, y, z]; b.u = 0; b.T = .5 + d / PLZ_LIFE.fly + Math.abs(y - b.y) * .05; b.hi = hi != null ? hi : 1.5 + d * .18; b.m = 1; b.lnd = land;
@@ -131,7 +132,7 @@ const PlazaLife = {
       const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz), v = food && Math.hypot(b.x - F.fx, b.z - F.fz) < 9 ? L.walk * 1.7 : L.walk;
       if (d > .15 && b.t <= 0) {
         const st = Math.min(d, v * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st;
-        if (this.free(w, nx, gy, nz)) { b.x = nx; b.z = nz; b.yaw = Math.atan2(dx, dz); b.gait = 1; b.pk = 0; } else { b.tx = b.x; b.tz = b.z; }
+        if (this.lands(nx, gy, nz)) { b.x = nx; b.z = nz; b.yaw = Math.atan2(dx, dz); b.gait = 1; b.pk = 0; } else { b.tx = b.x; b.tz = b.z; }
       } else {
         b.gait = b.pk ? 1 : 0;
         if ((b.t -= dt) <= 0) {
@@ -147,7 +148,7 @@ const PlazaLife = {
   },
   // a free spot on the ground of the flock (by the food, when there is some)
   spot(F, w, gy, food) {
-    const f = F.f; for (let k = 0; k < 8; k++) { const a = Math.random() * TAU, r = food ? Math.random() * 2.5 : Math.sqrt(Math.random()) * f.r, x = (food ? F.fx : f.x) + Math.cos(a) * r, z = (food ? F.fz : f.z) + Math.sin(a) * r; if (this.free(w, x, gy, z)) return [x, z]; }
+    const f = F.f; for (let k = 0; k < 8; k++) { const a = Math.random() * TAU, r = food ? Math.random() * 2.5 : Math.sqrt(Math.random()) * f.r, x = (food ? F.fx : f.x) + Math.cos(a) * r, z = (food ? F.fz : f.z) + Math.sin(a) * r; if (this.lands(x, gy, z)) return [x, z]; }
     return [f.x + (Math.random() - .5) * 2, f.z + (Math.random() - .5) * 2];
   },
   crumb(w) { return w._crumb || (w._crumb = w.bid(MAT.plain, '#e8d29a')); },

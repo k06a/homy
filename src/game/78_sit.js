@@ -48,7 +48,7 @@ const Sit = {
   // edge to dangle the legs from (a roof, a wall, a cliff, a pier). null: not a seat
   ledge(w, X, Y, Z, p, any) {
     if (!this.firm(w, X, Y, Z, any)) return null;
-    for (let j = 1; j <= 5; j++) if (w.solid(X, Y + j, Z)) return null;
+    if (!Ground.room(w, X, Y, Z, 6)) return null;
     let b = null, bs = -1e9; const tx = p.x - X - .5, tz = p.z - Z - .5, tl = Math.hypot(tx, tz) || 1;
     for (const [dx, dz] of SIT_DIRS) {
       if (w.solid(X + dx, Y + 1, Z + dz) || w.solid(X + dx, Y + 2, Z + dz)) continue;

@@ -20,8 +20,8 @@ const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bum
 const Occ = {
   miss: 0, last: null, at: null,
   reset() { this.pend = []; this.miss = 0; this.last = null; },
-  // foliage is passable: a crown over a bus roof, reeds and lilies round a hull, grass tufts under a car
-  soft(w, X, Y, Z) { const m = w.pm[w.get(X, Y, Z)]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum; },
+  // (foliage is passable: a crown over a bus roof, reeds and lilies round a hull, grass tufts under a car. What a body goes through
+  // is said to the one loop that looks up a column, Ground.hit: soft 1 — foliage, 2 — whatever crumbles)
   wet(w, X, Y, Z) { const id = w.get(X, Y, Z); return !!id && w.transp[id] === 2; },
   // does vehicle c float (a hull: no slack for climbing, needs open water under every column)
   hull(c) { return c.kind === 'boat' || c.kind === 'ferry' || !!(c.veh && c.veh.row); },
@@ -54,7 +54,7 @@ const Occ = {
           for (let q = 0; q < 4; q++) {
             const a = k + (q & 1 ? .75 : .25) - L / 2, b = i + (q & 2 ? .75 : .25) - W / 2; if (tg * a > t0) continue;
             const X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = uy - sl * a + rb * b;
-            for (let Y = Math.floor(by) + sk; Y < by + h - .05; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
+            const Y = Ground.hit(w, X, Z, Math.floor(by) + sk, by + h - .05, soft ? 2 : 1); if (Y >= 0) return this.at = [X, Y, Z];
           }
         }
         continue;
@@ -63,7 +63,7 @@ const Occ = {
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
         const a = sh + hl * i / na, b = hw * j / nb, X = Math.floor(ux + us * a + uc * b), Z = Math.floor(uz + uc * a - us * b), by = Math.round(uy - sl * a + rb * b);
-        for (let Y = by + sk; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return this.at = [X, Y, Z];
+        const Y = Ground.hit(w, X, Z, by + sk, by + top, soft ? 2 : 0); if (Y >= 0) return this.at = [X, Y, Z];
       }
     }
     return null;
@@ -205,7 +205,7 @@ const Occ = {
   // stand in may hold a slab or a step (they climb it); null — clear, else the cell ----
   foot(x, y, z, hh, r) {
     const w = Walk.w, Y0 = Math.floor(y + .01) + 1, pts = r > .3 ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]];
-    for (const [a, b] of pts) { const X = Math.floor(x + a), Z = Math.floor(z + b); for (let Y = Y0; Y < Y0 + hh - 1; Y++) if (w.solid(X, Y, Z) && !this.soft(w, X, Y, Z)) return this.at = [X, Y, Z]; }
+    for (const [a, b] of pts) { const X = Math.floor(x + a), Z = Math.floor(z + b), Y = Ground.hit(w, X, Z, Y0, Y0 + hh - 1, 1); if (Y >= 0) return this.at = [X, Y, Z]; }
     return null;
   },
   // the size of a body on foot: [height in cells, radius]
