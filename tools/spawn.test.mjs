@@ -170,6 +170,8 @@ let lifeN = 0, lifeOld = 0, lifeCmp = 0;
   col(12, 70, 60); unmade.add(12); ask('a cow where the land is not made yet', cow, 12, null, null); ask('a duck there', duck, 12, null, null); ask('a crow there', crow, 12, { alt: 9 }, null);
   col(13, 70, 60, [[69, 0], [68, 0], [67, 0], [66, 0], [65, 0], [64, 0], [63, 0], [62, 0]]); ask('a cow over a pit eight cells deep', cow, 13, null, null);
   col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
+  // a low bush: leaves are no floor, and no body is put into them; the place that is its own already (the door of a lair of leaves) is
+  col(22, 70, 60, [[70, 3], [71, 3]]); ask('a hen where a low bush stands: nobody', cow, 22, null, null); ask('and a hedgehog at the door of its lair of leaves', cow, 22, { y: 70, body: 0 }, 70);
   // people with no item of their own (a resident of a plan, a player who joins): a person, on foot
   col(16, 70, 60); ask('a person of a plan (no item) on open land', null, 16, null, 70); ask('at the door of a home two cells over the land', null, 16, { y: 72, body: 0 }, 70);
   // a pond of a garden: the generator has no water there (its level is 60 under land at 70), the blocks have: a duck asked at the level of the garden is on the pond

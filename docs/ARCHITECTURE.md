@@ -319,7 +319,8 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the level of its home, its pen or the saddle it leaves, and with none the one nearest to the land the generator lays there, so an
   animal stands on the ground under a crown or a roof and not on top of it (each maker used to take the first floor from eight to
   ten cells over the land down). Its *body*: the cells of its height are free over that floor and round it, and no vehicle stands
-  there. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
+  there; leaves are no floor and no body is put into them (a low bush), while a crown over its head is free air; a resident with no
+  room at its place by the door of its home is offered a few more places, each a little further out. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
   animals another player's device sends) is put by its track every frame. The test asks the law over a small world of blocks with
   the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. **People and the player ask the same
   law**: a person is a subject with no item of an animal, on foot. A resident stands on the floor at the door of their home, a

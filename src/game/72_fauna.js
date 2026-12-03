@@ -147,7 +147,10 @@ const Fauna = {
         // (a new one: where it appears follows from the world and from the animal — its water, its air, its floor: Spawn.life, 71_spawn.js)
         else if (mv === 'swim') { let x = l.wx + (rnd() - .5) * 5, z = l.wz + (rnd() - .5) * 5, y = Spawn.life(it, x, z); if (y == null) y = Spawn.life(it, x = l.wx, z = l.wz); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
         else if (mv === 'fly') { const x = l.x + .5 + (rnd() - .5) * 6, up = 4 + rnd() * 4, z = l.z + .5 + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: nest ? l.top : l.y, alt: up }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: l.y }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else {   // (no room at the first place by the door — a wall, a bush: a few more, each a little further out)
+          let x, z, y = null; for (let t = 0; t < 6 && y == null; t++) { x = e.x + (rnd() - .5) * (6 + t * 2); z = e.z + (rnd() - .5) * (6 + t * 2); y = Spawn.life(it, x, z, { y: l.y }); }
+          if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false);
+        }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
