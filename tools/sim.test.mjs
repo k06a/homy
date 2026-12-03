@@ -97,6 +97,32 @@ const at = (px, o, t) => { Walk.p.x = px; Walk.p.z = 0; log.length = 0; return S
   ok(Math.abs(cor / n * 12) < .05, 'draws of one mover at ticks next to each other are alike: correlation ' + (cor / n * 12).toFixed(3));
 }
 
+// ---- 7. the saucers are under the law (79_ufo.js), with the real physics of a hovering body ----
+{
+  const c2 = vm.createContext({ console });
+  vm.runInContext(VM_FAST + 'const Walk = { p: { x: 0, y: 0, z: 0 } }, GRAV = 30, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), _turn = (a, b) => b, TAU = Math.PI * 2;\n' + src('71_sim.js') + '\n' + src('78_hover.js') + '\nglobalThis.X = { Sim, SIM, Walk, Hover };', c2);
+  const { Sim: S2, SIM: M2, Walk: W2, Hover } = c2.X, B = Hover.make({ aH: 80, aV: 160, kd: .5, vV: 300 }), NEAR = 900, RR = [NEAR, 1e9];
+  // the round: a circle of 300 cells flown at 30 cells a second, 100 cells up
+  const at = t => [4000 + 300 * Math.cos(t / 10), 100, 300 * Math.sin(t / 10)];
+  const K = { plan(s) { Hover.keep(s, B, this.x, this.y, this.z, this.r); }, exact(s, t, dt) { Hover.seek(s, B, this.x, this.y, this.z, 66, dt, this.r); } };
+  const s = { id: 'ufo' }; let t = 0, jump = 0, err = 0, lvs = new Set();
+  const run = (px, secs, track) => {
+    W2.p.x = px;
+    for (const end = t + secs; t < end; t += 1 / 30) {
+      const a = at(t), b = at(t + .2), x0 = s.x, z0 = s.z; K.x = a[0]; K.y = a[1]; K.z = a[2]; K.r = { vx: (b[0] - a[0]) / .2, vy: 0, vz: (b[2] - a[2]) / .2 };
+      const lv = S2.step(s, RR, K, t, 1 / 30); lvs.add(lv);
+      if (x0 != null && track) jump = Math.max(jump, Math.hypot(s.x - x0, s.z - z0)); if (track) err = Math.max(err, Math.hypot(s.x - a[0], s.z - a[2]));
+    }
+  };
+  run(0, 5); { const a = at(t - 1 / 30); ok(Math.hypot(s.x - a[0], s.z - a[2]) < 1e-9 && s.lv === M2.COARSE, 'far from the player a saucer is not exactly on its round'); }
+  run(4000, 60, 1); ok(s.lv === M2.EXACT && lvs.has(M2.EXACT), 'near the player a saucer is not flown through the physics');
+  ok(jump < 2.5, `a saucer jumps when the player comes near or it is flown: ${jump.toFixed(2)} cells in a frame (30 cells a second is 1 a frame)`);
+  ok(err < 6, `flown by its pilot a saucer leaves its round by ${err.toFixed(1)} cells`);
+  run(0, 1); { const a = at(t - 1 / 30); ok(Math.hypot(s.x - a[0], s.z - a[2]) < 1e-9, 'back far away a saucer is not on its round again'); }
+  const u = src('79_ufo.js').replace(/\/\/.*$/gm, '');
+  ok(/Sim\.step\(s, UFO_SIM, /.test(u) && (u.match(/UFO\.NEAR/g) || []).length === 1, '79_ufo.js decides by UFO.NEAR somewhere else than in the radii it gives to Sim.step');
+}
+
 // ---- 5. the ratchet ----
 // modules with radii and a law of their own for when a mover has a body or is moved by the physics: 'file:CONSTANT — what it decides'
 const OWN = [
@@ -105,8 +131,7 @@ const OWN = [
   '77_folk.js:FOLK_R — bodies of the townsfolk',
   '77_folk.js:FOLK_CAR_R — cars of the residents, made and kept',
   '77_lift.js:LIFT_NEAR — chairs and riders of a lift',
-  '77_hull.js:Helm.keep — a hull on the plan far away',
-  '78_hover.js:Hover.keep — a saucer on the plan far away',
+  '77_hull.js:Helm.keep — a hull on the plan far away (who calls it decides by a radius of its own)',
 ];
 const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();
 const now = { 'sim.own': 0, 'sim.end': 0, 'sim.random': 0, 'sim.clock': 0 }, where = { 'sim.own': [], 'sim.end': [], 'sim.random': [], 'sim.clock': [] };

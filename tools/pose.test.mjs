@@ -1,6 +1,6 @@
 // A pose that is not a number goes nowhere (Town.place, Walk.update, Sfx.hear), and an arrest never stands still without its car:
 // node tools/pose.test.mjs
-// @parts PART=foot,car
+// @parts PART=foot,call,car
 // Anton, build 484: in a police car the game reported `Failed to set the 'value' property on 'AudioParam': non-finite` 1192 times, once in
 // every frame's draw: the height of the camera was not a number (the report printed it as 0), and nothing ever gave it one again.
 // 1. the ears: a camera that is not a number does not throw, the ears stay where they were, it is told once by name;
@@ -19,6 +19,15 @@
 //    the taxi read the springs' number as its block (no way round it was ever found). The block has its own name now (c.wbk):
 //    a) read without running: no line of the game gives a list, an object or words to a name of the pose;
 //    b) the list of a block written where the springs read their rate (as Occ.keep did): told once by that name, nothing made from it.
+// 7. Anton, build 566: a fire engine on a call said `car_fire (call): y NaN, tpd NaN is not a number` and then `y NaN` in every frame
+//    (414 times in half a minute). The same kind of cause as 6: the name c.rl was the way of the call along the roads (Town.dispatch,
+//    build 239) and, since the tumble (78_roll.js), the record of a body that went over. From the moment the way was found the body
+//    "tumbled" with a way for its record: no speed in it, so its height was no number, the gate put it back, the next frame again.
+//    The way of a call has names of its own now (c.cwy, c.cwb, c.cwV), and what the gate puts back is on its wheels again:
+//    a) read without running: the records of the body (c.rl the tumble, c.sg the springs) are made by the body's own files; elsewhere
+//       they are only taken away (null);
+//    b) a call from one road of the town to another: the way is found, the engine drives it on its wheels and says nothing;
+//    c) a tumble whose record lost its numbers: told once, the engine stands on its wheels, the next frames say nothing.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -29,7 +38,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 { const fs = await import('node:fs'), dir = path.join(ROOT, 'src/game'), bad = [];
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/\b(?:c|car|u|q|o)\.(tilt|bank|jy|vy|tw|bw)\s*=\s*[\[{'"`]/g)) bad.push(`${f}:${i + 1} ${m[0]}`); });
   assert.deepEqual(bad, [], 'a name of the pose is given a list, an object or words (one name, one meaning: the springs read it as a number)');
-  console.log('ok the names of the pose are given numbers only'); }
+  console.log('ok the names of the pose are given numbers only');
+  // ----- 7a. the records of the body belong to the body (read without running) -----
+  const own = ['78_roll.js', '78_susp.js', '78_drive.js'], took = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && !own.includes(f))) fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/\b(?:c|car|u|q|o|v)\.(rl|sg)\s*=(?!=)(?!\s*null\b)[^;,)]{0,24}/g)) took.push(`${f}:${i + 1} ${m[0]}`); });
+  assert.deepEqual(took, [], 'a record of the body (c.rl the tumble, c.sg the springs) is given something outside the files of the body: one name, one meaning');
+  console.log('ok the records of the body are made by the body alone'); }
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
@@ -77,6 +91,36 @@ try {
   assert.ok([...f.a, ...f.b, f.eye].every(v => Number.isFinite(v)), 'the player has a place again'); assert.ok(Math.hypot(f.a[0] - f.was[0], f.a[1] - f.was[1], f.a[2] - f.was[2]) < 3, 'the last one they had');
   assert.ok(f.E.length === 2 && f.E.every(s => /^Walk\.update: the player is at /.test(s)), 'told by name: ' + f.E);
   pass('a player whose place lost its number is back at the last one that was');
+  }
+  if (on('call')) {
+  // ----- 7b. a fire engine on a call drives its way on its wheels -----
+  const k0 = await ev(`(() => { const W = G.Walk, p = W.p, T = G.Town, R = G.Roads, A = R.snap(W.w.T, p.x, p.z, 80); if (!A) return null; let B = null;
+    for (const [dx, dz] of [[220, 0], [-220, 0], [0, 220], [0, -220], [160, 160], [-160, -160], [160, -160], [-160, 160], [320, 0], [-320, 0], [0, 320], [0, -320]]) { const q = R.snap(W.w.T, p.x + dx, p.z + dz, 80); if (q && Math.hypot(q.x - A.x, q.z - A.z) > 120) { B = q; break; } }
+    if (!B) return null; G.Guard.errs.clear();
+    const q = G.Fire.callOf({ gx: 9001, gz: 9001, fx: A.x, fz: A.z, x: B.x, z: B.z, a: 0, c0: 0, cA: 14, o: 120 }), ok = T.dispatch(q), c = window.CE = T.calls.get(q.id); window.Q0 = q;
+    return { ok, id: c && c.id, d: Math.hypot(B.x - A.x, B.z - A.z), at: c && [c.x, c.y, c.z] }; })()`);
+  assert.ok(k0 && k0.ok && k0.id === 'car_fire', 'the town of the test has two roads 120 cells apart and sends its engine: ' + JSON.stringify(k0));
+  let k1; for (let i = 0; i < 120; i++) { k1 = await ev('(() => { run(.25); const c = CE; return { way: !!(c.cl && c.wG && c.cl !== c.wG), E: E() }; })()'); if (k1.way || k1.E.length) break; await sleep(250); }
+  assert.ok(k1.way, 'the way of the call along the roads is found: ' + JSON.stringify(k1));
+  let k2, far = 0; for (let i = 0; i < 40 && far <= 60; i++) { k2 = await ev('(() => { run(1); const c = CE; return { p: [c.x, c.y, c.z], v: c.v, tpd: c.tpd || 0, rl: c.rl == null ? null : typeof c.rl, bank: c.bank || 0, nan: nans(c), E: E(), go: c.cgo || 0, here: G.Town.cars.includes(c) }; })()'); far = Math.hypot(k2.p[0] - k0.at[0], k2.p[2] - k0.at[2]); if (k2.E.length) break; }
+  console.log('on a call', JSON.stringify(k0), JSON.stringify(k2), Math.round(far));
+  assert.deepEqual(k2.E, [], 'the engine on its way says nothing');
+  assert.ok(k2.rl === null && !k2.tpd && Math.abs(k2.bank) < .5, 'it is on its wheels (no tumble: ' + JSON.stringify(k2) + ')'); assert.deepEqual(k2.nan, [], 'every number of it is one');
+  assert.ok(far > 60 && k2.p.every(num => num - num === 0), `it drives its way (${Math.round(far)} cells of ${Math.round(k0.d)})`);
+  pass('a fire engine on a call drives the way found along the roads, on its wheels, without a word');
+  // ----- 7c. a tumble whose record lost its numbers ends at the gate -----
+  // (a second engine, still at the station by the player: far from the player a vehicle goes along its way without its body's physics)
+  // (and it waits there with its way found and its body in the physics: a way that comes under a standing engine takes it out of the
+  // physics for a second, Pilot.drive)
+  assert.ok(await ev(`(() => { const q = G.Fire.callOf({ gx: 9002, gz: 9002, fx: Q0.from.x, fz: Q0.from.z, x: Q0.to.x, z: Q0.to.z, a: 0, c0: 0, cA: 60, o: 180 }); if (!G.Town.dispatch(q)) return false; window.CF = G.Town.calls.get(q.id); return true; })()`), 'a second engine is sent');
+  let k4; for (let i = 0; i < 120; i++) { k4 = await ev('(() => { run(.25); const c = CF; return { way: !!(c.cl && c.wG && c.cl !== c.wG), phy: c.phy || 0, pk: c.pk || 0, v: c.v }; })()'); if (k4.way && k4.phy && !(k4.pk > 0)) break; await sleep(250); }
+  assert.ok(k4.way && k4.phy, 'it stands at the station in the physics, its way found: ' + JSON.stringify(k4));
+  const k3 = await ev(`(() => { const c = CF, T = G.Kin.tip(c); G.Guard.errs.clear(); if (!T) return null; G.Roll.start(c, T, 1.2, 2); c.rl.u = NaN; run(1); const mid = { E: E(), rl: c.rl == null ? null : typeof c.rl, tpd: c.tpd || 0, nan: nans(c) }; run(2); return { mid, E: E(), nan: nans(c), y: c.y }; })()`);
+  console.log('a tumble without numbers', JSON.stringify(k3));
+  assert.ok(k3, 'the engine can tip over (Kin.tip)');
+  assert.ok(k3.E.length === 1 && /^Town\.place: car_fire \(call\): /.test(k3.E[0]) && / ×1$/.test(k3.E[0]), 'told once by the name of the engine: ' + k3.E);
+  assert.ok(k3.mid.rl === null && !k3.mid.tpd, 'put back on its wheels, the tumble is over: ' + JSON.stringify(k3.mid)); assert.deepEqual(k3.nan, [], 'nothing in it is left without a number'); assert.ok(k3.y - k3.y === 0);
+  pass('a tumble that lost its numbers is told once and ends on its wheels');
   }
   if (on('car')) {
   // ----- 2a. the ride comes back on its road, and waits for that road -----
