@@ -33,7 +33,7 @@ async function page() {
   return [browser, pg];
 }
 const num = (v, n = 5, d = 1) => v.toFixed(d).padStart(n);
-const row = r => `  ${r.driver.padEnd(9)} ${r.done ? 'done' : 'FAIL'}  t ${num(r.t)} s  hits ${String(r.hits).padStart(2)}  broke ${String(r.broke).padStart(2)}  brush ${String(r.brush).padStart(2)}  dev ${num(r.dev, 4)}  off ${num(r.off, 4)} s  air ${num(r.air, 4, 2)} s  jolt ${num(r.jolt, 4)} (${num(r.gz, 4)} g)  top ${num(r.vmax, 4)}  score ${num(r.score, 7)}  (${r.wall} ms${r.plans ? `, ${r.plans} plans ${Math.round(r.plan)} ms` : ''})`;
+const row = r => `  ${r.driver.padEnd(9)} ${r.done ? 'done' : 'FAIL'}  t ${num(r.t)} s  hits ${String(r.hits).padStart(2)}  broke ${String(r.broke).padStart(2)}  brush ${String(r.brush).padStart(2)}  dev ${num(r.dev, 4)}  off ${num(r.off, 4)} s  air ${num(r.air, 4, 2)} s  jolt ${num(r.jolt, 4)} (${num(r.gz, 4)} g)  top ${num(r.vmax, 4)}  think ${num(r.think, 6, 0)}k  score ${num(r.score, 7)}  (${r.wall} ms${r.plans ? `, ${r.plans} plans ${Math.round(r.plan)} ms` : ''})`;
 
 if (MODE === 'board' || MODE === 'test') {
   const [b, pg] = await page(), drivers = MODE === 'test' ? ['bare', 'pilot'] : DRIVERS, R = [];
@@ -42,7 +42,7 @@ if (MODE === 'board' || MODE === 'test') {
   if (MODE === 'test') {
     // a ratchet: the driver of the game may not do worse on any stand than the numbers written down (a better driver lowers them)
     const LIM = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'arena.limits.json'), 'utf8')); let bad = 0;
-    for (const r of R) { const l = (LIM[r.driver] || {})[r.stand]; if (!l) continue; const why = [l.done && !r.done && 'not done', r.broke > (l.broke || 0) && `broke ${r.broke} > ${l.broke || 0}`, r.hits > l.hits && `hits ${r.hits} > ${l.hits}`, r.score > l.score && `score ${r.score} > ${l.score}`].filter(Boolean); if (why.length) { bad++; console.log('FAIL ' + r.stand + ': ' + why.join(', ')); } }
+    for (const r of R) { const l = (LIM[r.driver] || {})[r.stand]; if (!l) continue; const why = [l.done && !r.done && 'not done', r.broke > (l.broke || 0) && `broke ${r.broke} > ${l.broke || 0}`, r.hits > l.hits && `hits ${r.hits} > ${l.hits}`, r.score > l.score && `score ${r.score} > ${l.score}`, l.think != null && r.think > l.think && `think ${r.think}k > ${l.think}k`].filter(Boolean); if (why.length) { bad++; console.log('FAIL ' + r.stand + ': ' + why.join(', ')); } }
     console.log(bad ? 'FAIL' : 'ok'); process.exit(bad ? 1 : 0);
   }
   const tot = Object.fromEntries(drivers.map(d => [d, { score: 0, done: 0, hits: 0, wins: 0, t: 0 }]));

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  571: {
+    ru: ["⚡ Водители думают в два-три раза быстрее и почти не мусорят в памяти: поиск манёвра (разворот в тупике, объезд, парковка) занимал треть кадра в городе с такси и создавал половину всего мусора. Найденные манёвры те же",
+      "🏁 На арене водителей появилась оценка «think»: сколько раз водитель примерил кузов к препятствиям, пока думал. Это счёт, а не секундомер, поэтому он одинаков на любой машине и входит в очки",
+      "🧪 Новый тест plancost: семь сцен поиска без страницы, цена каждой записана и не может вырасти; на одну просмотренную позу поиск создаёт не больше 20 КБ объектов (было 150)"],
+    en: ["⚡ Drivers think two to three times faster and leave almost no litter in memory: the search for a manoeuvre (turning round in a dead end, a way round, parking) took a third of the frame in a town with a taxi and made half of all its garbage. The manoeuvres found are the same",
+      "🏁 The drivers' arena has a new mark, think: how many times a driver set its body against what is in the way while it thought. A count, not a stopwatch, so the same on every machine, and part of the score",
+      "🧪 A new test, plancost: seven search scenes without a page, the cost of each written down and held; a search makes at most 20 KB of objects for a pose it looks at (150 before)"],
+  },
   570: {
     ru: ["🚕 Ни один водитель больше не подъезжает к стене быстрее шага: такси, автобусы, полиция и горожане заранее «прокатывают» свою машину в уме на длину тормозного пути и сбрасывают скорость, если кузов не проходит. Раньше такси могло на скорости снести угол дома, стоящего слишком близко к дороге",
       "🏁 Арена для водителей-ботов: семь стендов (шпильки, узкая улица, быстрые связки, холм, лежачие полицейские, полуперекрытая улица, дом на пути), на которых алгоритмы вождения соревнуются на общей физике"],

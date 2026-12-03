@@ -132,7 +132,7 @@ export function lib() {
   // knots: now, a third and two thirds of the way on), and takes the plan whose roll stays nearest the way without the body touching a
   // block (Pilot.touch). So it knows the lag of its wheels, the room its nose needs in a bend, and that there is room beside a thing in the
   // way. The pedals: the profile, and the brakes when even the best plan meets a block.
-  const touchAt = (c, x, z, yaw, y) => P.into(c, x, z, yaw, y, .3);   // the walls as every driver of the game feels them (Pilot.into)
+  const touchAt = (c, x, z, yaw, y) => (A.work++, P.into(c, x, z, yaw, y, .3));   // the walls as every driver of the game feels them (Pilot.into)
   const MPC = { N: 14, we: 1, wy: 30, wu: 3, wd: 4, cap: 8 };
   const PAT = []; for (const d of [.12, .35, .8]) { for (const sg of [-1, 1]) { PAT.push([sg * d, sg * d, sg * d]); if (d < .8) for (let k = 0; k < 3; k++) { const p = [0, 0, 0]; p[k] = sg * d; PAT.push(p); } PAT.push([sg * d, 0, -sg * d]); } }
   A.drivers.mpc = { cite: 'sampling MPC on the kinematic bicycle of the game (MPPI family: Williams et al. 2017; bicycle MPC: Kong et al. 2015) + the same profile',
@@ -174,15 +174,17 @@ export function lib() {
   // than a crawl, or broke one), broke (posts knocked down: a kerb is a wall of posts a cell apart), brush (posts touched at a crawl), dev
   // (the furthest the middle of the car was from the way), off (seconds more than 2.5 cells from it), air (seconds with no wheel down), jolt
   // (how long and how far the body was thrown up or down harder than 2 g, in g · seconds; gz: the hardest, in g), plan (milliseconds the
-  // manoeuvre planner took, plans: how many times it was asked; the clock of the machine, so reported and not scored). Score, less is better:
-  //   1000 · not done + 100 · hits + 20 · broke + 2 · brush + t + 5 · off + 20 · air + 10 · jolt + dev
+  // manoeuvre planner took, plans: how many times it was asked; the clock of the machine, so reported and not scored), think (what the
+  // driver's planning cost, in thousands of bodies set against the blocks: Plan.work of the searches and the rolls of a driver's own
+  // planner; not a clock, the same on every machine, so it is scored: a second of the run for every 100 thousand). Score, less is better:
+  //   1000 · not done + 100 · hits + 20 · broke + 2 · brush + t + 5 · off + 20 · air + 10 · jolt + dev + think / 100
   A.run = (stand, driver, o = {}) => {
     if (!A.made) A.ground();
     if (A.left) { A.clean(A.left); const i = G.Town.cars.indexOf(A.it); if (i >= 0) G.Town.cars.splice(i, 1); A.left = null; }   // (a run stopped for a picture left its stand and its car)
     const t00 = performance.now(), E = A.stands(A.car(0, 0, 0, o.kind))[stand], drv = A.drivers[driver];
     G.Crash.sync = 1; A.put(E, true);
     const Wy = G.Plan.way(Float32Array.from(E.way, q => OX + q[0]), Float32Array.from(E.way, q => OZ + q[1])), a = Wy.at(0), c = A.car(a[0] - OX, a[1] - OZ, a[2], o.kind);
-    const S = { W: Wy, s: 0, v: E.v, mpc: o.mpc }, st = drv.make(c, S), res = { stand, driver, done: false, t: 0, hits: 0, dev: 0, off: 0, air: 0, jolt: 0, vmax: 0 }, hit = new Set(), fr = [], T = Wy.L / 5 + 30, GR = G.GRAV || 62; let vy0 = 0, last = -9, lastM = null; res.plans = 0; res.plan = 0; res.gz = 0; res.broke = 0; res.brush = 0;
+    const S = { W: Wy, s: 0, v: E.v, mpc: o.mpc }, st = drv.make(c, S), res = { stand, driver, done: false, t: 0, hits: 0, dev: 0, off: 0, air: 0, jolt: 0, vmax: 0 }, hit = new Set(), fr = [], T = Wy.L / 5 + 30, GR = G.GRAV || 62; let vy0 = 0, last = -9, lastM = null; res.plans = 0; res.plan = 0; res.gz = 0; res.broke = 0; res.brush = 0; A.work = 0; const work0 = G.Plan.work;
     const NB = G.Nav.bodies; G.Nav.bodies = [];
     for (let f = 0; f < T * 60; f++) {
       drv.step(c, S, st, dt); res.t += dt;
@@ -197,8 +199,9 @@ export function lib() {
       if (o.stop && res.t >= o.stop) { c.v = 0; c.mode = 'park'; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); G.Nav.bodies = NB; A.it = c; A.at = [OX, Y0, OZ]; A.left = E; return res; }   // (for a picture: everything stays)
     }
     G.Nav.bodies = NB;
-    res.score = (res.done ? 0 : 1000) + 100 * res.hits + 20 * res.broke + 2 * res.brush + res.t + 5 * res.off + 20 * res.air + 10 * res.jolt + res.dev;
-    for (const k of ['t', 'dev', 'off', 'air', 'jolt', 'gz', 'vmax', 'score', 'plan']) res[k] = +res[k].toFixed(2);
+    res.think = (G.Plan.work - work0 + A.work) / 1000;
+    res.score = (res.done ? 0 : 1000) + 100 * res.hits + 20 * res.broke + 2 * res.brush + res.t + 5 * res.off + 20 * res.air + 10 * res.jolt + res.dev + res.think / 100;
+    for (const k of ['t', 'dev', 'off', 'air', 'jolt', 'gz', 'vmax', 'score', 'plan', 'think']) res[k] = +res[k].toFixed(2);
     if (o.rec) res.rec = { fr, posts: E.posts, way: E.way, len: c.len, wid: c.wid };
     A.clean(E); res.wall = Math.round(performance.now() - t00); return res;
   };

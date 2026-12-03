@@ -909,6 +909,17 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   a passenger and a town count: finished, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
   their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
   (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
+  Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
+  now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
+  loop inside a generator runs unoptimised, every number of it an object. And a candidate is tried before anything is made of it:
+  the words are flat numbers (`RS.fill`), a word is driven pose by pose against the room (`RS.walk`, a quick look at every sixth
+  pose first), and only the one that fits becomes poses (`RS.sample`). What a search costs is `Plan.work`, the bodies set against a
+  room: not a clock, so the same on every machine. `tools/plancost.test.mjs` (no page) holds the work of seven scenes, 20 KB of
+  objects a pose looked at at the most (150 before) and the way in slices being the way at once; the arena scores `think` (the
+  work of a driver's planning, a second of the run for every 100 thousand) and its ratchet holds it for the driver of the game.
+  Shots at the goal rarer with the distance (Dolgov et al. 2010) were measured and left out: in a manoeuvre nearly every pose is
+  near its goal.
 - **A driver's look-ahead measures the way from the height of the way, not from its own.** `Town.wallAhead` takes every cell of the
   way ahead against the way's height there (`Town.hAt` on the path), the same for every kind and length of vehicle: measured from the
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
