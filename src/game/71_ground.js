@@ -26,7 +26,6 @@
 // (wings, hulls, what is seen from afar), 3 — water anywhere under it means no floor at all.
 const GROUND = {
   walk: { up: 3, near: 6, down: 72, wet: 0 },   // feet and wheels on the streets (the default): a floor within a step or two, or the bottom of a pit
-  fall: { up: 0, near: 0, down: 71, wet: 0 },   // nothing under the feet: the first floor straight below
   sink: { up: 0, near: 0, down: 300, wet: 2 },  // nothing under a body at all: whatever is first below, the water too (it never hangs in the air)
   roll: { up: 2, near: 40, down: 40, wet: 3 },  // a vehicle rolling over: any floor under it, never one in water
   fly: { up: 2, near: 70, down: 70, wet: 2 },   // from the air and from afar: the land, a roof, the water

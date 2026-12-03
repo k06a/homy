@@ -14,8 +14,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 const ROOT = new URL('..', import.meta.url).pathname;
-const ctx = vm.createContext({ console, Math, Int16Array, Uint8Array, Uint16Array, Float32Array, WL: 40, LG: 60, DRIVE_STEP: 2, PADB: 3, Walk: { w: null }, Town: { loaded: () => true }, ckey: (cx, cz) => cx * 65536 + cz });
-vm.runInContext(VM_FAST + ['08_mats', '10_shape', '71_ground', '71_nav'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') +
+const ctx = vm.createContext({ console, Math, Int16Array, Uint8Array, Uint16Array, Float32Array, WL: 40, LG: 60, GRAV: +fs.readFileSync(ROOT + 'src/game/00_util.js', 'utf8').match(/^const GRAV = (\d+)/m)[1], DRIVE_STEP: 2, PADB: 3, Walk: { w: null }, Town: { loaded: () => true }, ckey: (cx, cz) => cx * 65536 + cz });
+vm.runInContext(VM_FAST + ['08_mats', '10_shape', '71_ground', '71_drop', '71_nav'].map(f => fs.readFileSync(ROOT + 'src/game/' + f + '.js', 'utf8')).join('\n') +
   '\n;var LNCY = 16; const CRASH_DUST = (() => { const s = new Uint8Array(64); for (const m of [MAT.glass, MAT.fabric, MAT.leaves, MAT.glow, MAT.flame, MAT.petal, MAT.biolum, MAT.screen]) s[m] = 1; return s; })();   // (78_crash.js)\n' +
   'globalThis.X = { Ground, Nav, MAT };', ctx);
 const { Ground, Nav, MAT } = ctx.X;

@@ -21,7 +21,7 @@ const GLIDE = {
   ski_pair: { turn: 2.1, spin: 1.5, roll: .35, drag: .0021, pop: 12, grind: 3, side: 0, snow: 1, skid: .55 },
   snowboard: { turn: 1.9, spin: 1.8, roll: .35, drag: .0021, pop: 13, grind: 3, side: 1, snow: 1, skid: .6 },
 };
-const GLIDE_G = 62;   // gravity, cells/s² (as everywhere: 70_walk.js)
+const GLIDE_G = GRAV;   // the gravity of the world (00_util.js)
 // how much harder the wheels roll on a surface than on asphalt, concrete, tiles or boards: small hard wheels sink into a lawn or sand
 const GLIDE_SOFT = { [MAT.grass]: 6, [MAT.dirt]: 4, [MAT.sand]: 9, [MAT.leaves]: 6, [MAT.petal]: 6, [MAT.stone]: 1.8, [MAT.brick]: 1.4 };
 TOWN_VEH.skateboard = { st: 5, hip: 18, seats: [[0, 9]], stand: [], sh: 9, lean: 1, glide: 1, side: 1 };

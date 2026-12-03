@@ -201,13 +201,13 @@ const Fauna = {
           const r = c.no.l, g = Town.hit(c.x + dx / d * (k + r + 1.5), c.y + 1, c.z + dz / d * (k + r + 1.5)) && !Town.hit(c.x, c.y + 1, c.z) ? 2 : !c.nv && d < r + 1.5 && Nav.foot(c, c.x + dx / d * (k + r), c.z + dz / d * (k + r)) === null ? -1 : Nav.go(c, c.tx, c.tz, k, c.no);
           if (g === 2) { if (++c.stuck > 120) { c.go = false; c.wait = 1; } }   // a vehicle is right in front: let it pass
           else if (g < 0) { c.go = false; c.nv = null; c.wait = .3 + Math.random() * 1.5; if (c.goHome && d < 12) this.arrive(c); }   // no way further: this is as near as it gets
-          else if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); moving = true; }
+          else if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) Drop.feet(c, fy, dt); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); moving = true; }
         }
       }
     }
     if (!moving && c.mv !== 'fly' && c.mv !== 'swim') {   // the floor was removed: fall (a climber holds on)
       let fy = Nav.foot(c, c.x, c.z); if (fy === null && !c.cl) fy = Nav.sink(c);
-      if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22);
+      if (fy !== null && fy < c.y) Drop.to(c, fy, dt);
     }
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
