@@ -7,6 +7,7 @@
 //     of its body free of blocks, no vehicle there;
 //  2. one that swims is in water;
 //  3. animals do appear (the law does not empty the world).
+// A resident of a lair that was put aside when the watcher left comes back to the place it was left at: counted, not looked at.
 // What a track carries (fish of a school, legends, the life of the night) is made with no place and put by its track: not looked at.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
@@ -19,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HOUSE = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1, life: ['pet', 'wild', 'people'] };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
-const bad = [], tot = { walk: 0, swim: 0, fly: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0 };
+const bad = [], tot = { walk: 0, swim: 0, fly: 0, back: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0 };
 for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
   page.on('pageerror', e => { bad.push(`${seed}: page error ${e.message}`); });
@@ -29,10 +30,12 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
   // every animal, in the call that makes it
   await page.evaluate(() => {
-    const F = G.Fauna, make = F.make, S = window._life = { walk: 0, swim: 0, fly: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0, ex: [] };
+    const F = G.Fauna, make = F.make, S = window._life = { walk: 0, swim: 0, fly: 0, back: 0, soft: 0, wet: 0, wall: 0, car: 0, air: 0, dry: 0, ex: [] };
     F.make = function (it, x, y, z, yaw, slots, own) {
       const c = make.apply(this, arguments); if (own || !y) return c;   // (one the player set, or one of a track: made nowhere, put by its track)
-      const w = G.Walk.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y + .01), wet = (a, b, d) => { const id = w.get(a, b, d); return !!id && w.transp[id] === 2; }, ex = k => { if (S.ex.length < 12) S.ex.push(`${k}: ${it.id} at ${X}, ${Y}, ${Z}`); };
+      // (a resident that was put aside when the watcher left comes back to the place it was left at, as a saved one does: not looked at)
+      for (const h of F.homes.values()) if (h.st.some(s => s && s[0] === x && s[1] === y && s[2] === z)) { S.back++; return c; }
+      const w = G.Walk.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y + .01), wet = (a, b, d) => { const id = w.get(a, b, d); return !!id && w.transp[id] === 2; }, ex = k => { if (S.ex.length < 12) S.ex.push(`${k}: ${it.id} at ${X}, ${Y}, ${Z}, made by ${(new Error().stack.split('\n').slice(2, 5).map(l => (l.match(/at (?:Object\.)?([\w.$]+)/) || [])[1]).filter(Boolean).join(' < '))}`); };
       if (c.mv === 'fly') { S.fly++; return c; }
       if (c.mv === 'swim') { S.swim++; if (!wet(X, Math.floor(y), Z)) { S.dry++; ex('a swimmer out of the water'); } return c; }
       S.walk++;
@@ -56,7 +59,7 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
     if (err) bad.push(`${seed}: ${err}`);
   }
   const S = await page.evaluate(() => window._life);
-  console.log(`  ${seed} ${JSON.stringify(P.site)}: ${S.walk} that walk, ${S.swim} that swim, ${S.fly} that fly appeared; on a crown ${S.soft}, no floor ${S.air}, in water ${S.wet}, in blocks ${S.wall}, in a vehicle ${S.car}; swimmers out of the water ${S.dry}` + (S.ex.length ? '\n      ' + S.ex.join('\n      ') : ''));
+  console.log(`  ${seed} ${JSON.stringify(P.site)}: ${S.walk} that walk, ${S.swim} that swim, ${S.fly} that fly appeared (${S.back} more came back to where they were left); on a crown ${S.soft}, no floor ${S.air}, in water ${S.wet}, in blocks ${S.wall}, in a vehicle ${S.car}; swimmers out of the water ${S.dry}` + (S.ex.length ? '\n      ' + S.ex.join('\n      ') : ''));
   for (const k in tot) tot[k] += S[k];
   if (!OTHER) for (const [k, what] of [['soft', 'on the leaves of a crown'], ['air', 'with no floor under them'], ['wet', 'in water over the first cell'], ['wall', 'with their body in blocks'], ['car', 'in a vehicle'], ['dry', 'swimmers out of the water']])
     if (S[k]) bad.push(`${seed}: ${S[k]} animals appeared ${what}`);
