@@ -15,7 +15,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, structuredClone, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, TOWN_VEH: {}, TOWN_EMO: {}, ...more });
-  const files = ['00_util', '08_mats', '19_neon', '09_rphys', '31_terrain', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_plaza', '42_plan', '47_venue', '49_dwell', ...extra.filter(f => f < '79_bldg'), '79_bldg', '79_coaster', ...extra.filter(f => f > '79_bldg' && f !== '79_coaster')].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '30_lv', '19_neon', '09_rphys', '31_terrain', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_plaza', '42_plan', '47_venue', '49_dwell', ...extra.filter(f => f < '79_bldg'), '79_bldg', '79_coaster', ...extra.filter(f => f > '79_bldg' && f !== '79_coaster')].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Coaster: typeof Coaster === "undefined" ? null : Coaster, Weave: typeof Weave === "undefined" ? null : Weave, Vill: typeof Vill === "undefined" ? null : Vill, Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, Estate: typeof Estate === "undefined" ? null : Estate, EST_TY: typeof EST_TY === "undefined" ? null : EST_TY, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;
@@ -26,7 +26,8 @@ const LISTS = { flower: ['#e8604c', '#f2c14e', '#f77bba', '#9a6ad8', '#f4f1ea', 
 export function fakeLand(X, link) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = {}; for (const k in NAMED) B[k] = bid(k === 'glow' ? X.MAT.glow : k === 'water' ? X.MAT.water : X.MAT.plain, NAMED[k]); for (const k in LISTS) B[k] = LISTS[k].map(c => bid(X.MAT.leaves, c));
-  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW }, sleaf: t => B.leaf[t.k % 4] };
+  let G = null;
+  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW }, sleaf: t => B.leaf[t.k % 4], gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(X.MAT.biolum, '#bead' + i)) }) };   // (gfx: the blocks that glow at night, Land.gfx of 32_land.js, since BIO_GW)
 }
 export function town(X, L, o) {
   // a town below the generator version floor does not exist any more (75_seed.js GFLOOR): the rules below the floor are the current ones

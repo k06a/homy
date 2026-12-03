@@ -1,35 +1,19 @@
-// v517: rock standing free (31_terrforms.js ROCK_GW). The finder picks a form by what it is (the nearest to the home of its kind whose
-// stone stands, as tools/rocks.test.mjs looks for them), not by coordinates; every view is from the side (a first-person camera that
-// looks straight down shows the player). One far jump per scene: each kind stands in its own lands, thousands of cells apart.
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town'], biome: 'meadow', town: 1 };
-// rk.find(kind, biomes): the nearest form of the kind that shows well: its biggest stone stands at its full height on level open ground
-// (no forest, no water, nothing built in a ring around it), in one of the biomes when given. { x, z, g (the ground beside it), px, pz
-// (across a fin; x, z is its window) }. rk.cam(f, dx, dz, up, at): the camera dx, dz from the place and `up` over the ground beside the
-// stone, looking at the place `at` cells over that ground; clear weather, day
-const LIB = `window.rk={
-  find(kind,bs){const T=G.Walk.w.T;let b=null;
-    for(let gz=-8;gz<8;gz++)for(let gx=-8;gx<8;gx++)for(const f of T.forms(gx,gz)){if(f.t<3)continue;if((f.t===4?'fin':['hoodoo','tor','erratic'][f.k])!==kind)continue;
-      let x,z,H,r,px=0,pz=0;
-      if(f.t===4){const c=T.rockCaves(f.x-2,f.z-2,f.x+2,f.z+2,[]).find(c=>c.rock&&Math.hypot(c.n[0]-f.x,c.n[2]-f.z)<f.R);if(!c)continue;x=Math.round(c.n[0]);z=Math.round(c.n[2]);H=f.H;r=f.th;px=-f.az;pz=f.ax}
-      else{let m=0;for(let j=0;j<f.S.length;j+=4)if(f.S[j+3]>f.S[m+3])m=j;x=Math.round(f.S[m]);z=Math.round(f.S[m+1]);r=f.S[m+2];H=f.S[m+3]}
-      const top=T.at(x,z);if(f.t!==4&&!T.sf)continue;if(bs&&!bs.includes(T.b))continue;let g=1e9,bad=0;
-      for(let a=0;a<8;a++){const R=f.t===4?40:r*1.6+4+(a&1?25:0),h=T.at(x+Math.cos(a*.785)*R,z+Math.sin(a*.785)*R);if(!T.sf)g=Math.min(g,h);if(T.f>.05||T.flat>0||T.rd||T.pool)bad=1}
-      if(bad||top-g<H*.8||top-g>H*1.4)continue;const d=Math.hypot(x,z);if(!b||d<b.d)b={d,x,z,g,px,pz}}
-    return b},
-  cam(f,dx,dz,up,at){const W=G.Walk,p=W.p;G.Wx.hold=0;G.Wx.setMode(1);W.night=false;if(W.tp)W.act('tp');if(!p.fly)W.act('fly');
-    const a=[f.x+dx,f.g+up,f.z+dz,f.x,f.g+at,f.z];Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))});return 1}};1`;
-const SETTLE = [LOAD, 'wait:25000', LOAD, 'wait:10000'];
-const shot = (name, title, js, note) => ({ name, title, note, steps: [`(()=>{ ${js} })()`, ...SETTLE] });
-const scene = (id, shots) => ({ id, start: [...game(P, 1), 'G.Quality.lock = 5; 1', LIB], shots });
-export default {
-  scenes: [
-    scene('hoodoos', [
-      shot('hoodoos', 'A field of hoodoos: spires of layered rock, each with a thin neck under a cap of hard rock', `const f=rk.find('hoodoo',[2]); return rk.cam(f, 66, -60, 30, 24)`, 1),
-      shot('hoodoo', 'The same spires from among them: a person stands under the caps', `const f=rk.find('hoodoo',[2]); return rk.cam(f, 24, -18, 6, 30)`, 1),
-    ]),
-    scene('arch', [shot('arch', 'A fin with an arch: a window through the wall of red rock, down to the ground', `const f=rk.find('fin',[2]); return rk.cam(f, Math.round(f.px*60), Math.round(f.pz*60), 12, 12)`, 2)]),
-    scene('tor', [shot('tor', 'A tor: rounded blocks of granite leaning on each other', `const f=rk.find('tor'); return rk.cam(f, 36, -32, 14, 5)`, 3)]),
-    scene('erratic', [shot('erratic', 'An erratic boulder left on the plain by the ice', `const f=rk.find('erratic'); return rk.cam(f, 26, -24, 9, 6)`, 4)]),
-  ],
-};
+// Settlements of every size (worlds since GENV.gw SIZE_GW, src/game/34_settle.js): a hamlet, a village, a town and a city of one world from
+// the same height, and the big map with the highways between the neighbouring cities (Roads.trunk)
+import { game, TOWN, LOAD } from './lib.mjs';
+// PL(kind): the nearest place of that kind to the home ('hamlet', 'village', 'town', 'city'); SKY(d, h, a): the camera d cells from its
+// middle in the direction a, h cells above it, looking at the middle
+const LIB = `window.PL = (kind) => { const W = G.Walk, w = W.w, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (G.Settle.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = G.Settle.cell(w.T, hx + gx, hz + gz).s; if (!q) continue; const k = q.ham ? 'hamlet' : ['village', 'town', 'city'][q.kind]; if (k !== kind) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } G.__s = s; if (!s) return 'none'; const P = G.Settle.plan(w, s); return kind + ' ' + s.name + ' R ' + s.R + ' buildings ' + P.bld.length; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
+const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
+const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
+export default { scenes: [
+  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
+    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
+  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
+    sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
+  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
+] };

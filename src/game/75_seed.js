@@ -99,13 +99,18 @@
 // gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
 //   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
 //   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
-// gw 90: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
+// gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
+//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
+//   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
+// gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
+// gw 92: springs (31_terrain.js SPRING_GW): ground water comes out on a slope and runs down as a brook of its own (the stream of a
 //   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
 //   Also what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
 //   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
-// gw 91: rock standing free (31_terrforms.js ROCK_GW): fields of hoodoos and fins with arches in the dry lands, tors of granite in the
+// gw 93: rock standing free (31_terrforms.js ROCK_GW): fields of hoodoos and fins with arches in the dry lands, tors of granite in the
 //   temperate lands, erratic boulders in the cold
-const GENV = { gh: 9, gl: 9, gw: 91 };
+const GENV = { gh: 9, gl: 9, gw: 93 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
