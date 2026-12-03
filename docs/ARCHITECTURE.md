@@ -918,8 +918,16 @@ Design and migration: `docs/WORLDGEN.md`.
   - *What a test of one layout found belongs to its generator*: a new layout of the world samples every other generator anew. The
     things of an underground utility room stand on its floor or reach its ceiling (`UG_PROP_GW`); the post van leaves the world by the
     rule of every road vehicle (`Town.seen`), and only once it stands at the end of its way.
+  - *What joins a place to the streets is a street*: its ground is made whatever the land is, like the ground of every street. The lane
+    from a street to the gate of an estate was levelled with the blocks, which rough land clips: on hills the estate and its car parks
+    hung on a piece of street no car of the town could reach, and a visitor found no stall (`EST_IN_GW`, `Estate.land`). A stall
+    without a point of the street net is dead asphalt: `tools/urban.test.mjs` holds a ceiling for them until lots are cut from the
+    frontage of their street.
+  - *The ranks are a record of level R* (`Lv.def('rank')`, 30_lv.js): made once a world from the land of its own region, read by every
+    generator that asks for the order of a place.
   Tests: `tools/sizes.test.mjs` (1-6 the sizes, 7 the trunk roads; `GW=<SIZE_GW − 1>` shows the old generator fail 3 and 6),
-  `tools/under.test.mjs` (`PROPS=1`), `tools/post.test.mjs`.
+  `tools/under.test.mjs` (`PROPS=1`), `tools/post.test.mjs`, `tools/estate.test.mjs` (7: towns on hills, `GW=82` shows 5 cut in two),
+  `tools/urban.test.mjs` (the ceilings), `tools/xing.test.mjs` (the ceilings of the new layout).
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.

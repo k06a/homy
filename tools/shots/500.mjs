@@ -11,9 +11,9 @@ const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode 
 const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
 const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
 export default { scenes: [
-  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads along a lane, no church of its own', 150, 330, .6, 2),
-    sky('village', 'size-village', 'A village from the same height: a dozen houses round its church', 150, 330, .6, 1)]),
-  scene('big', [sky('town', 'size-town', 'A town from the same height: some sixty buildings', 150, 330, .6, 1),
+  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
+    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
+  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
     sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
-  scene('map', [{ name: 'size-map', title: 'The big map: places of every size, highways between the neighbouring cities', note: 3, steps: ['size:1180,820', "G.Walk.act('mm'); 1", 'wait:6000', 'G.BigMap.zoom(22, 590, 410, true); 1', 'wait:30000'] }]),
+  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
 ] };
