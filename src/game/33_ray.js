@@ -18,7 +18,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_RAY = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec4 uRect, uPl; uniform vec3 uF, uR, uU, uEye, uSun, uAmb, uSunC, uFogCol, uDirt, uBark;
-uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
+uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uHi, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
 out vec4 o;
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 ${typeof FOG_GLSL === 'undefined' ? '' : FOG_GLSL}
@@ -59,7 +59,7 @@ void main(){
     if (uSkip == 1 && (tc != lt || k != lk)) {
       lt = tc; lk = k;
       float m = texelFetch(uMax, ivec3(tc & (uMsk >> 5), k - ${RAYK}), 0).r*510.;
-      if (m == 0.) { ivec2 t2 = tc; for (int j = k + 1; j < ${LODN} && m == 0.; j++) { t2 >>= 1; m = texelFetch(uMax, ivec3(t2 & (uMsk >> 5), j - ${RAYK}), 0).r*510.; } }   // (not loaded: the coarser tile kept in its place, see below)
+      if (m == 0.) { ivec2 t2 = tc; for (int j = k + 1; j <= uHi && m == 0.; j++) { t2 >>= 1; m = texelFetch(uMax, ivec3(t2 & (uMsk >> 5), j - ${RAYK}), 0).r*510.; } }   // (not loaded: the coarser tile kept in its place, see below)
       if (m == 0. && k > ${RAYK}) { ivec2 t2 = tc << 1; for (int j = 0; j < 4; j++) m = max(m, texelFetch(uMax, ivec3((t2 + ivec2(j & 1, j >> 1)) & (uMsk >> 5), k - 1 - ${RAYK}), 0).r*510.); }   // (or the finer tiles of a place left behind)
       vec2 tt = ((vec2(tc) + sg)*st*32. - e)*inv; float sT = min(min(tt.x, tt.y), sEnd), yT = uEye.y + sl*sT + bend(sT);
       if ((sl + 2.*uPl.z*max(0., s - uPl.w) >= 0. && yin > m) || (sl + 2.*uPl.z*max(0., sT - uPl.w) <= 0. && yT > m)) { hp = -1.; ax = tt.x < tt.y ? 0 : 1; s = max(sT, s + st*.001); continue; }
@@ -69,7 +69,7 @@ void main(){
     uint v = U32(t); bool have = OK(v, c), own = have;
     // a tile of this level that is not loaded yet: the tile of the next level is kept in its place until it is (Land.lodPast), and
     // its columns stand in (twice as coarse, without the crowns). Up to build 544 the ray saw nothing there: the fog.
-    if (!have) { ivec2 c2 = c; for (int j = k + 1; j < ${LODN}; j++) { c2 >>= 1; uint v2 = U32(texelFetch(uClip, ivec3(c2 & uMsk, j - ${RAYK}), 0)); if (OK(v2, c2)) { v = v2; have = true; break; } } }   // (not loaded: a coarser tile kept in its place, of any level: Land.lodOver, lodAbove)
+    if (!have) { ivec2 c2 = c; for (int j = k + 1; j <= uHi; j++) { c2 >>= 1; uint v2 = U32(texelFetch(uClip, ivec3(c2 & uMsk, j - ${RAYK}), 0)); if (OK(v2, c2)) { v = v2; have = true; break; } } }   // (not loaded: a coarser tile kept in its place, of any level up to the highest that holds a tile, uHi: Land.lodOver, lodAbove)
     // behind the player it is the other way round: the finer tile is kept until the coarser one of its place has come (Land.lodOver)
     if (!have && k > ${RAYK}) { ivec2 c2 = c << 1; uint v2 = U32(texelFetch(uClip, ivec3(c2 & uMsk, k - 1 - ${RAYK}), 0)); if (OK(v2, c2)) { v = v2; have = true; } }
     if (have) {
@@ -210,7 +210,7 @@ const RayFar = {
     gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uPl, L.px, L.pz, cam.bk || 0, cam.bw || 0);
     gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Sky.classic ? -1 : 0);
     gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.planet ? 1e9 : ro.fogR);
-    gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uIn, L.rayIn()); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top);
+    gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uIn, L.rayIn()); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top); { let hi = LODN - 1; while (hi > top && !L.lods[hi].size) hi--; gl.uniform1i(u.uHi, hi); }
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uClip, 9); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.uniform1i(u.uMax, 10); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uMsk, this.rs - 1); gl.uniform1i(u.uSh, this.ts + 5); gl.uniform1i(u.uSkip, this.skip);
     gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.bench) { const px = new Uint8Array(4), n = this.bench, t0 = now(); for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); this.ms = (now() - t0) / n; this.bench = 0; }   // a measurement: the pass alone, n times (G.RayFar.bench = n, the answer in ms)
