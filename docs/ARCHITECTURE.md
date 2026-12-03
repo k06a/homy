@@ -442,16 +442,28 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 
 ### What the world mends by itself
 
-- **The builders mend what people built and share, never nature.** Anton, 2026-12-02: the builders should mend only the shared
-  infrastructure, roads, poles, stops and houses, not fill pits on a beach. A cell is theirs when its generated block is not nature's
-  (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds such a thing up: under a road, a
-  street or a lot (`Fix.paved`), or below a built block of the generated column (`Fix.roof`). Nature's ground anywhere else (a pit
-  on a beach, a crater in a meadow) stays as the player left it, and nature's blocks lying there are not carried off; a site whose
-  list comes out empty sends no truck. The player's own lot is never theirs. One predicate says it: `Fix.mends(x, y, z, id)` (and
-  `Fix.clears` for fallen blocks); the work list, the tests and any system that asks what of the shared world was damaged use it,
-  never their own copy (the police judge offences by their own narrower rules: a house wall, a tree set on fire, a car blown up). Test: `tools/fixnat.test.mjs` (the rule on single cells, a
-  pit blown in the wild with a town around it: empty list, no truck, the pit stays; a blast on the road: the road and its bed come
-  back, the wild ground beside it does not).
+- **The builders mend what people built and share, never nature.** The builders mend only roads, houses and the infrastructure
+  (bridges, rails, stations, lamps, poles, stops, fences), never nature: sand, soil, snow, water, plants. A cell is theirs when its
+  generated block is not nature's (`Land.nat`: anything outside `LAND_BUILT`, trees included) or when it is the ground that holds a
+  built thing up: the bed of a way (`Fix.way`) or the ground below a built block of the generated column (`Fix.roof`). Nature's ground
+  anywhere else (a pit on a beach, a crater in a meadow, the lawn of a neighbour) stays as the player left it, and nature's blocks
+  lying there are not carried off; a site whose list comes out empty sends no truck. The player's own lot is never theirs. One
+  predicate says it: `Fix.mends(x, y, z, id)` (and `Fix.clears` for fallen blocks); the work list, the tests and any system that asks
+  what of the shared world was damaged use it, never their own copy (the police judge offences by their own narrower rules: a house
+  wall, a tree set on fire, a car blown up).
+- **Made or wild is read from a record of the generator, never from a band of coordinates.** Found 2026-12-03: by the sea the builders
+  filled a pit a child dug in the sand beside the house. The rule above was already there, but "a lot" was written as a formula (the
+  whole strip along the home street the neighbours' lots stand in, built on or not), so a beach inside that strip counted as made
+  ground. Whoever asks whether a place is made asks the record that made it: a way is `Terr.at` → `T.rd` (and the home street), a lot
+  is a slot somebody built on (`Terr.built` → `Land.slot`, `Fix.lot`), a built block is `Land.nat`. Land that merely lies between,
+  beside or inside the reach of made things is the wild. A lot by itself is no reason to mend its ground either (only what stands on
+  it is built); it only says a fallen tree or a heap of earth is in somebody's way (`Fix.paved`). The same holds for every system
+  that sorts the world into made and wild (repairs, police, road clearance, spawning): one predicate over records, no second copy
+  of an area formula. Test: `tools/fixnat.test.mjs` (the rule on single cells; a pit blown in the wild with a town around it: empty
+  list, no truck, the pit stays; a blast on the road: the road and its bed come back, the wild ground beside it does not; a seaside
+  world: of tens of thousands of cells of nature's ground beside the house, told apart by the generator's records and not by `Fix`,
+  none is the builders', a neighbour's wall and the ground under it are, an empty slot is not a lot; a pit dug in the sand with the
+  pickaxe closes with an empty list, no truck, and stays).
 
 ### Plants under feet and wheels
 

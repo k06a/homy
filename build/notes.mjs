@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  529: {
+    ru: ["🏖️ Строители больше не засыпают ямы в песке у дома: они чинят только дороги, дома и инфраструктуру (мосты, рельсы, станции, фонари, столбы, заборы), а песок, землю, снег, воду и растения не трогают. Раньше вся полоса вдоль улицы, где стоят участки соседей, считалась участками, даже там, где никто не строился, и пляж в ней чинили как чужой двор",
+      "🛣️ Дорога, её полотно и насыпь под ней, стены соседей и земля под ними чинятся как раньше. Что построено, а что природа, теперь говорят записи генератора (дорога, участок с домом, построенный блок), а не полоса координат",
+      "🧪 fixnat.test: у моря из десятков тысяч клеток природной земли рядом с домом ни одна не попадает в список работ; яма, выкопанная киркой в песке, остаётся, грузовик не приезжает"],
+    en: ["🏖️ The builders no longer fill pits dug in the sand beside the house: they mend only roads, houses and the infrastructure (bridges, rails, stations, lamps, poles, fences) and leave sand, soil, snow, water and plants alone. The whole strip along the street where the neighbours' lots stand used to count as lots, even where nobody built, and a beach inside it was mended like somebody's yard",
+      "🛣️ A road, its bed and the bank under it, the neighbours' walls and the ground under them are mended as before. What is made and what is nature is now read from the generator's records (a way, a lot with a house, a built block), not from a band of coordinates",
+      "🧪 fixnat.test: by the sea none of tens of thousands of cells of nature's ground beside the house gets into the work list; a pit dug in the sand with the pickaxe stays and no truck comes"],
+  },
   528: {
     ru: ["📱 Бюджет памяти возвращается сам: после падений страницы телефон больше не остаётся на нижней ступени до следующего обновления. Десять минут игры без падения возвращают одну ступень (на iPhone 165 → 169 → 260 МБ). Если после возвращённой ступени страница снова упала, следующее ожидание вдвое длиннее (до 11 часов игры), а ступень, которая удержалась, снова его сокращает: телефон, которому базовый бюджет правда тесен, пробует его редко, а телефон, упавший по другой причине, возвращается за минуты",
       "🚓 Тест полицейской машины (pose) больше не красный на новых мирах: он требовал, чтобы место машины вдоль пути никогда не убывало, а машина законно сдаёт назад из угла и начинает новый путь с нуля. Теперь тест проверяет то, что обещано: место остаётся числом, поездка продолжается, машина едет дальше",
