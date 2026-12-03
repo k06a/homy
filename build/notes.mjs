@@ -16,6 +16,7 @@ export const NOTES = {
       "🔧 In the big pump rooms under a city the pipe of a pump no longer hangs in the air: it rises from the floor to the ceiling, and the hand wheel of a valve sits on its pipe",
       "📮 The post van no longer flickers in the distance: it leaves only once it stands at the end of its way and nobody sees it, by the same rule as every car of the roads",
       "🧪 New test sizes.test: the lattice of centres, the shares of the places, the sizes of hamlets, the rank-size rule (a slope near −1) and the highways between neighbouring cities. All of this in new worlds; saved worlds stay as they are"],
+  },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
