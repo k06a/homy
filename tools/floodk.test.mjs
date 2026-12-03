@@ -19,6 +19,8 @@
 // 22. water another pour of the same command let in first is no wall: the empty cells it closed in fill;
 // 24. a small water on the way of a pour (a puddle, a few drops) is no wall: the water runs through it;
 // 23. water never hangs in the air: a block of water put over a hole falls as one body and keeps its volume, runs over a ledge, stays on flat ground;
+// 25. water thrown by a blast is water like any other: come down on the sea it is taken in and the sea stays at its level, a drop on its
+//     way is no water for a hole to fill from, the record keeps one net change a cell (redo gives the same world as the first time);
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -337,6 +339,35 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   dig(w, pit(w, 32, 44, 20, 44, 20, 28)); run([1 / 60]);
   assert(!Flood.busy()); assert.equal(truth(w, 40, 0, 96, 0, 64), 0, 'the cave behind the puddle fills up to the sea');
   console.log('puddle on the way: ok');
+}
+{ // 25. water thrown by a blast (Anton, build 487: a blast has to throw water like everything else in the world). It comes down where
+  // the crater was dry when it took off, and the sea has run back since:
+  //  a) the record is one net change a cell, whoever wrote it (a drop, a pour): 80 → 0 and 0 → 83 are 80 → 83, back to 80 is nothing;
+  //  b) water put on water with a side open is a drop from the start, on every device the cell comes to (Flood.hang): the sea takes
+  //     it in and does not rise by it; undo and redo are exact;
+  //  c) a drop still on its way is no water for a fresh hole to fill from: a hole opened beside one lying on the sea fills up to the
+  //     level of the sea and no higher (it used to rise by the height of the drop: 4175 cells of sea one layer too high by a beach)
+  const r = new Wet(), bit = i => { const m = new Uint32Array(128); m[i >> 5] = 1 << (i & 31); return m; };
+  r.add(0, 2, 0, 80, 0, bit(77)); r.add(0, 2, 0, 0, 83, bit(77)); r.add(0, 2, 0, 0, 83, bit(78));
+  assert.deepEqual(r.rows().filter(e => e[5]), [[0, 2, 0, 0, 83, 1], [0, 2, 0, 80, 83, 1]].sort((a, b) => r.rows().findIndex(e => e[3] === a[3] && e[4] === a[4]) - r.rows().findIndex(e => e[3] === b[3] && e[4] === b[4])), 'two changes of a cell are one entry: ' + JSON.stringify(r.rows()));
+  assert.equal(r.length, 2); r.add(0, 2, 0, 83, 80, bit(77)); assert.equal(r.length, 1, 'a cell back at what it was is in no entry'); assert.deepEqual(r.rows().filter(e => e[5]), [[0, 2, 0, 0, 83, 1]]);
+  const sea = () => { const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); return w; };
+  const snap = w => { const a = new Uint16Array(96 * 20 * 64); let i = 0; for (let y = 30; y < 50; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 96; x++) a[i++] = w.get(x, y, z); return a; };
+  // one command, as a blast is: water comes down (Crash.lay: the cell is set as any block of water is), cells are opened
+  const blast = (w, wat, cells) => { const c = { cells: wat.length + cells.length, do: w => { wat.forEach(([x, y, z]) => { w.set(x, y, z, W); }); cells.forEach(([x, y, z]) => w.set(x, y, z, 0)); }, undo: w => { cells.forEach(([x, y, z, o]) => w.put(x, y, z, o)); wat.forEach(([x, y, z]) => w.put(x, y, z, 0)); } };
+    Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length; return c; };
+  const both = (w, c, h0, what) => { const h1 = snap(w); Flood.mute++; if (c.wet) c.wet.undo(w); c.undo(w); Flood.mute--; assert.deepEqual(snap(w), h0, what + ': undo gives the world back');
+    Flood.mute++; c.do(w); if (c.wet) c.wet.do(w); Flood.mute--; assert.deepEqual(snap(w), h1, what + ': redo gives the same world as the first time'); };
+  let w = sea(), h0 = snap(w), c = blast(w, [[10, 40, 10], [20, 40, 40], [20, 41, 40]], []); run([1 / 60]);
+  assert(!Flood.busy(), 'the water comes to rest'); assert.equal(w.count(W, 0, 96, 40, 50, 0, 64), 0, 'water come down on the sea is taken in: nothing stands on its surface');
+  assert.deepEqual(snap(w), h0, 'the sea is as it was'); both(w, c, h0, 'water on the sea');
+  w = sea(); h0 = snap(w); c = blast(w, [[31, 40, 30]], [[32, 39, 30, S], [32, 40, 30, S], [32, 41, 30, S]]); run([1 / 60]);
+  assert(!Flood.busy(), 'the water comes to rest'); assert.equal(w.get(32, 39, 30), W, 'the hole fills below the level of the sea');
+  assert.equal(w.count(W, 0, 96, 40, 50, 0, 64), 0, 'and no higher: a drop lying on the sea is not its surface'); both(w, c, h0, 'a hole by a drop');
+  // the same on dry land: thrown water is a puddle where it comes down, a cube over a hole falls into it
+  w = sea(); h0 = snap(w); c = blast(w, [[60, 44, 30], [70, 47, 30]], [[70, 43, 30, S], [70, 42, 30, S]]); run([1 / 60]);
+  assert.equal(w.get(60, 44, 30), W, 'on the ground it lies as a puddle'); assert.equal(w.get(70, 42, 30), W, 'over a hole it falls to its bottom'); assert.equal(w.count(W, 32, 96, 30, 50, 0, 64), 2, 'two cubes stay two cubes'); both(w, c, h0, 'water on land');
+  console.log('thrown water: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);
