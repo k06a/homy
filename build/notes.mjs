@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  578: {
+    ru: ["🧵 Свет считается в своём потоке: окно света вокруг игрока больше не отнимает время у кадров (раньше каждый пересчёт, от 36 до 170 мс работы, шёл порциями внутри кадров и попадал в самые длинные из них). Поток и страница работают над одной памятью, без копий; свет байт в байт прежний",
+      "🔓 Страница игры теперь изолирована на каждом заходе (раньше только с ?coi=1): это и открывает потоки. В ссылки-приглашения ничего дописывать не нужно; ?coi=0 возвращает прежнюю страницу, если что-то пойдёт не так"],
+    en: ["🧵 The light is made on a thread of its own: the window of light around the player no longer takes time from the frames (each relight, 36 to 170 ms of work, used to run in portions inside the frames and sat in the longest of them). The thread and the page work over one memory, with no copies; the light is byte for byte the same",
+      "🔓 The page of the game is now isolated on every visit (before: only with ?coi=1), which is what opens threads. Invitation links need nothing added; ?coi=0 gives the page as before if anything goes wrong"],
+  },
   577: {
     ru: ["🚕 В мирах с реками и горами машина не доезжала до половины деревень: критик проехал от дома до каждого места в четырёх таких мирах и добрался до 50 из 86. Каждый обрыв оказался швом между двумя генераторами, каждый из которых прав в одиночку. Теперь в трёх мирах из четырёх машина доезжает до всех деревень, посёлков, городов и станций (64 из 65 мест); в четвёртом кольцевая города лежит на домашней улице, это правит другая работа",
       "🛣️ Дорога от домашней улицы к городу теперь начинается от середины узкой домашней улицы (поперёк её устья стоял гребень в 15 блоков), входит в землю своего города (у реки между её концом и городом оставался ров в два блока шириной) и идёт ровно под эстакадой кольцевой. Аэродром больше не ложится поперёк этой дороги: раньше терминал мог стоять прямо на проезжей части",

@@ -71,6 +71,11 @@ RULES:
 names lies inside its declaration, this document is cut into sections a word finds, and three numbers of
 `tools/rules/ratchet.json` may only go down: `read.files`, `read.units`, `read.lines`.
 
+- **What every thread reads first is one small page.** `docs/BRIEF.md` (under 8 KB) holds the rules of the work, how to run
+  things and the checklist of a pull request, and points at the sections here instead of repeating them; `CLAUDE.md` sends
+  every session to it. A rule that changes is changed here and there in the same PR. `tools/brief.test.mjs`: its size, and
+  that every section and file it names exists.
+
 ## 2. The rules every system follows
 
 1. **The world is the seed.** Terrain, settlements, roads, houses, who lives where and what they do at a given hour are pure functions
@@ -1920,22 +1925,31 @@ follows the player, a pending chunk cancelled when its last request leaves befor
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
 Tools.
 
-### Threads for the kernels: a trial of an isolated page
+### Threads for the kernels: the page is isolated
 
 WASM threads and `SharedArrayBuffer` exist only on a cross-origin isolated page, which needs two response headers (COOP
 `same-origin`, COEP `require-corp`). GitHub Pages sends no headers of ours, but the page is served by our own service worker, and a
-worker may add them to its answer (the way of coi-serviceworker). So far this is **a trial, switched on by the address alone**:
+worker may add them to its answer (the way of coi-serviceworker). The trial behind `?coi=1` passed on the devices a test cannot
+reach (iPhone Safari, multiplayer through MQTT and WebRTC, voice), so:
 
-- **Only a page opened with `?coi=1` is isolated** (`sw.js`, `iso`). Every other visit gets the page byte for byte and header for
-  header as before, so the trial can be tried on any device from the published game and cannot break a player who did not ask.
-- **Nothing in the game depends on isolation yet.** A kernel that wants threads keeps its single-threaded form (and its JS twin)
-  and asks `self.crossOriginIsolated` at run time, until the trial has passed on every device the game runs on.
-- **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): a plain visit is
-  not isolated; `?coi=1` is, from the kept copy and with the server gone; the game and its world workers run there; a worker
-  writes into a shared WASM memory and the page reads it; a plain visit afterwards is plain again.
-- **What only a person can show, before isolation becomes the default**: iPhone and iPad Safari; multiplayer through MQTT and
-  WebRTC; voice; the Apple Vision Pro. `require-corp` blocks every resource of another origin that does not allow itself to be
-  embedded, so anything the game ever loads from elsewhere has to be looked at on an isolated page first.
+- **Every page the service worker serves is isolated** (`sw.js`, `iso`). `?coi=0` gives the page as the server sends it: the way
+  back when a device or a resource fails on an isolated page, and the first thing to try when something of another origin stops
+  loading.
+- **Isolation is a gift, never a need.** The very first visit comes from the server before the worker holds the page, and is not
+  isolated (no reload is forced). So a kernel that wants threads keeps its single-threaded form, asks `self.crossOriginIsolated`
+  at run time, and gives the same bytes either way: the world is a function of the seed, not of the number of threads.
+- **A thing of another origin is tried on an isolated page before it lands.** `require-corp` blocks every resource of another
+  origin that does not allow itself to be embedded (fetches with CORS, WebSockets and WebRTC are not touched).
+- **A kernel on a thread shares its memory with the page; nothing is copied.** The first one is the light volume (`LightT` in
+  `src/game/35_light.js`): the same module, with only its memory declared shared, lives in a worker; the page writes the window's
+  blocks into that memory and reads the light from it, and the spreading (36 to 170 ms of a relight, which the frames used to
+  pay in portions) takes no time of a frame. While the thread works the volume is the thread's: the page asks
+  `LightVol.ready()` before it touches it. A thread that fails, a browser that refuses, a page that is not isolated: the kernel
+  of the page takes the volume over and the light is made again. `tools/thread.test.mjs` holds all of it, and that the thread
+  gives the bytes the page's kernel gives.
+- **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): the first visit is
+  plain and the game runs; every later visit is isolated, from the kept copy and with the server gone; the game and its world
+  workers run there; a worker writes into a shared WASM memory and the page reads it; `?coi=0` is plain.
 
 ## World generator
 
