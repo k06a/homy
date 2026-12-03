@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  512: {
+    ru: ["🚗 Машина, которой не нашлось места в городе, больше не встаёт в своей полосе у въезда: она едет дальше по улицам, как тот, кто ищет, где встать, и занимает место, когда оно находится. Раньше в утренний час пик у ворот города с занятыми стоянками за две минуты собирался ряд из дюжины машин",
+      "↩️ В конце грунтовки у деревни, где улиц для машин нет, водитель разворачивается в несколько приёмов и уезжает обратно. Кто едет следом по той же колее, ждёт поодаль и разворачивается после него",
+      "🌐 В общем мире такую машину видят одинаково: гость получает её на том же отрезке пути по улицам или уже развернувшейся, там же, где она у хозяина",
+      "🧪 Новый тест rdend: три минуты часа пик у ворот города с занятыми стоянками (никто не стоит в полосе и никто не исчезает на глазах), одна машина и две подряд у деревни, передача по сети, цена расчёта пути (около 1 мс)"],
+    en: ["🚗 A car that finds no place in a town no longer pulls up in its lane at the way in: it drives on along the streets, as one looking for a place does, and takes a stall when one is free. Before, in the morning peak a row of a dozen cars built up within two minutes at the gate of a town with its stalls taken",
+      "↩️ At the end of a dirt track into a village, where there are no streets for cars, the driver turns round, forward and back, and drives off the way it came. Whoever comes behind on the same track waits a little way off and turns after",
+      "🌐 In a shared world everybody sees such a car the same: a guest gets it on the same leg of its way along the streets, or already turned back, where the owner has it",
+      "🧪 A new test, rdend: three minutes of the peak at the gate of a town with its stalls taken (nobody stands in the lane and nobody vanishes before the eyes), one vehicle and two in a row at a village, the rows of the net, the cost of working a way out (about 1 ms)"],
+  },
   511: {
     ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
       "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",

@@ -775,9 +775,30 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a
   stall left to strangers (`Town.roadIn`: `Urban.gate`, `Urban.way`, `Urban.lane`), parks with its middle on the stall (the path runs on
   past it, so the front wheels the car steers by have way under them) and its people walk to the nearest door. A stall a visitor drives
-  to is held (`Town.held`): the lot fill puts nobody there. Where no town or stall takes it, it pulls up and waits; only a vehicle nobody
+  to is held (`Town.held`): the lot fill puts nobody there. Where no stall takes it, it goes on (the next rule); only a vehicle nobody
   sees may leave the world. Test: `tools/roadin.test.mjs` (a ride to the end of a road: parked on its stall, still there after the player
   gets off; a minute at the edge of a town: nothing within sight disappears).
+- **A plan never ends on a way others pass along: the lane at the end of a road is nobody's parking place.** A car with no stall to take
+  used to pull up in its lane and wait there for good, and so did every car behind it: with the stalls of a town taken, a dozen stood in
+  a row at its gate within two minutes of the morning peak (Königsstadt of seed 20261129), and at every village for good, since a village
+  has no stalls for strangers at all. Waiting is a state with an end that is known (a light, a queue that moves, a turn to take); a plan
+  that has run out makes the next one. In a town with streets the car drives on along them as one looking for a place does
+  (`Town.roam`): a leg to the middle of a piece of street some way off, chosen by the car's seed and the number of the leg, so every
+  device sends it the same way; at the end of a leg it looks for a stall from there, then takes the next leg. A car on the move cannot
+  turn round on the spot, so its ways come from a search over the pieces as driven (`Town.rmField`: no turn sharper than 135° at a
+  corner, no way back along the piece it left, no piece a car's body does not fit through, `rmBad`), a leg ends only on a round of
+  streets (`rmE`: not a dead end, not the only link between two parts of the town), and a way that turns round within 16 cells is
+  taken only when a dozen had none without (`rmSharp`). The work of a leg has a ceiling: two searches over the net and four lanes.
+  Where there are no streets for a car (a village; a road that does not reach a street of its town) the driver turns round where the
+  road ends, forward and back as it takes, through the one physics of every vehicle (`Town.rdTurn`: `Pilot.job`, `Pilot.man`), and
+  drives back along the lane the other way; on a track of one lane whoever comes behind holds back 110 cells from it and takes its turn
+  after. Over the net such a car is what it is: `rt` −2·10⁶ − n (on along the streets, leg n) or −10⁶ (turned back), and another device
+  makes the same one of it (`rdRevive`, `rdSame`). Known limits: a vehicle with something in tow and one on a slope the planner finds
+  no pose on still stand at the end of a village track (the stream sends its tractors without a cart); the cure there is a way through
+  the village for whoever arrives, a matter of the village generator. Test: `tools/rdend.test.mjs` (three minutes of the peak at the gate
+  of a town with every stall taken: everybody drives on, nobody stands in the lane, nobody is taken away in sight; one vehicle and two in
+  a row at the end of a village track turn round and are on their way back; the rows of both kinds of car make the same car on another
+  device; the cost of a leg).
 - **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
@@ -802,7 +823,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   hash of the lane and j (`rdQ`, `rdCar`), and its place now from the time it takes to drive the lane bend by bend at that pace, as
   `stepRoute` drives it (`rdAt`). A car is made once (`P.made`): at the edge of the circle as its place comes in, or anywhere in the circle
   when the lane first comes into reach; never in sight on a lane already in reach. Rows of the net skip it (`Net.rdHot`) until a player
-  rides it or pushes it; then its rows carry `rt` −1 (on its lane) or −2 − k (come into the town, to stall k), and a device that lacks it
+  rides it or pushes it; then its rows carry `rt` −1 (on its lane), −2 − k (come into the town, to stall k) or what the rule of the road's
+  end says (on along the streets, turned back), and a device that lacks it
   finds it in the stream by its seed (`rdFind`) and makes it where that player has it (`rdRevive`, `roadIn(c, k)`); one another player
   rides is not made meanwhile (`rdHold`). A car held up (a queue, a bridge) is behind its place in the stream; a device that comes later
   puts it at its place. Whoever gives a seat up to the player and gets out always has a place to wait (`Drive.aside`: beside the door,
