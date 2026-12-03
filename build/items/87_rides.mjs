@@ -27,13 +27,26 @@ item('kayak', { name: 'Каяк', en: 'Kayak', cat: 'town', emoji: '🛶', size:
 
 // ---------- a skateboard (80 cm) and a pair of roller skates: the rider stands on them (src/game/78_glide.js) ----------
 // The skateboard: a deck with both ends turned up (the kicktails), two trucks, four wheels that spin with the speed. Ridden sideways.
-item('skateboard', { name: 'Скейтборд', en: 'Skateboard', cat: 'carts', emoji: '🛹', size: [6, 6, 18], slots: [['Дека', '#d8443c', 'plain'], ['Шкурка', '#2a2a30', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#f2d24a', 'plain']] }, m => {
+item('skateboard', { name: 'Скейтборд', en: 'Skateboard', cat: 'carts', emoji: '🛹', size: [6, 6, 18], grip: [{ f: [[2, 5, 13.5], [4, 5, 4.5]] }], slots: [['Дека', '#d8443c', 'plain'], ['Шкурка', '#2a2a30', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#f2d24a', 'plain']] }, m => {
   m.box(0, 3, 2, 6, 1, 14, 0);                                                               // the deck
   for (const z of [0, 1, 16, 17]) m.box(0, z === 0 || z === 17 ? 5 : 4, z, 6, 1, 1, 0, z & 1 ? 2 : 0);   // the kicktails, turned up
   m.box(1, 4, 2, 4, 1, 14, 1);                                                               // the grip tape on top
   for (const z of [3, 13]) {
     m.box(2, 2, z, 2, 1, 2, 2);                                                              // a truck
     m.part({ t: 'spin', axis: 'x', p: [0, 1, z + 1], walk: 1 }, () => { m.box(0, 0, z, 1, 2, 2, 3); m.box(5, 0, z, 1, 2, 2, 3); m.box(1, 1, z, 4, 1, 2, 2, 3); });   // the axle and its wheels
+  }
+});
+// A longboard (1.2 m): a long pintail deck that tapers to both ends, the trucks far apart under it, big soft wheels that stand out beside
+// the narrow ends of the deck (nothing for them to bite into in a deep carve). Ridden sideways; pushed along with a foot (Kick, 78_glide.js)
+item('longboard', { name: 'Лонгборд', en: 'Longboard', cat: 'carts', emoji: '🛹', size: [8, 5, 24], grip: [{ f: [[3, 5, 17.5], [5, 5, 6.5]] }], slots: [['Дека', '#c98a4a', 'wood'], ['Шкурка', '#23262c', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#ff7a3c', 'plain'], ['Полоса', '#2f8fd0', 'plain']] }, m => {
+  m.box(1, 3, 3, 6, 1, 17, 0);                                                               // the deck: widest between the trucks
+  m.box(2, 3, 1, 4, 1, 2, 0); m.box(3, 3, 0, 2, 1, 1, 0, 2);                                 // the tail tapers
+  m.box(2, 3, 20, 4, 1, 2, 0); m.box(3, 3, 22, 2, 1, 2, 0, 2);                               // the nose is longer
+  m.box(2, 4, 2, 4, 1, 19, 1); m.box(3, 4, 21, 2, 1, 2, 1);                                  // the grip tape
+  m.box(3, 4, 4, 2, 1, 15, 4);                                                               // a stripe along the middle
+  for (const z of [3, 18]) {
+    m.box(3, 2, z, 2, 1, 3, 2);                                                              // a truck
+    m.part({ t: 'spin', axis: 'x', p: [0, 1.5, z + 1.5], walk: 1 }, () => { m.box(0, 0, z, 1, 3, 3, 3); m.box(7, 0, z, 1, 3, 3, 3); m.box(1, 1, z + 1, 6, 1, 1, 2, 3); });   // the axle and its wheels
   }
 });
 // roller skates: two boots with four wheels in a row under each, the rider's feet in them

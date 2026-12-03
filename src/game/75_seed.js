@@ -123,7 +123,11 @@
 // gw 96: a street tree is limbed up: nothing of it is lower than 4.5 m over a way at any distance from its trunk, and its trunk keeps off
 //   the way (34_settle.js ST_LIMB_GW); a bridge lands on an abutment: the held end point of a road stands on the ground of what it
 //   joins, so the road that runs on from the home street no longer cuts a trench across it (35_span.js ABUT_GW)
-const GENV = { gh: 9, gl: 9, gw: 96 };
+// gw 97: a station's place along its line by its grade, the roads and the land at once (35_track.js RL_OVER_GW): where its platform reaches the
+//   levels next to it within the grade, where no road crosses under the standing train and where the land is near the level of the town; before,
+//   the roads were asked second and only up to the first one. A highway its town holds at its level keeps the station the run of a track's
+//   climb away (a town with no such place is left out of the loop), and a loop passes a city it has no station at outside its ring
+const GENV = { gh: 9, gl: 9, gw: 97 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

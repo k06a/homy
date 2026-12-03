@@ -2409,6 +2409,7 @@ class Land {
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
     if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;   // 0 — everything; 1 — the sharp near layer (exact voxels and the 0.4 m level); 2 — the far layer (see FarLayer)
+    Perf.tag = 1;   // whose the draws are, by level of detail (Perf.levels, 98_perf.js): 1 the exact voxels, 2 + k the far level k
     if (!coarse && ly !== 2) for (const g of this.groups.values()) {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
       const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
@@ -2423,7 +2424,7 @@ class Land {
       gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
     }
     if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
-    if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); return; }   // under a town (35_under.js): the exact voxels only; a far level is a surface, seen through the end of a tunnel
+    if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }   // under a town (35_under.js): the exact voxels only; a far level is a surface, seen through the end of a tunnel
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
     const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
@@ -2441,10 +2442,11 @@ class Land {
     // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
     // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
     // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
-    if (this.lodU) { this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); return; }
+    if (this.lodU) { this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
     const top = this.lodTop();
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
+      Perf.tag = 2 + k;
       const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), dn = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
       for (const l of m.values()) {
         const n = pass ? l.nt : l.no; if (!n) continue;
@@ -2470,7 +2472,7 @@ class Land {
       }
     }
     if (cut) gl.uniform2f(u.uLod, 0, 1e9);
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0;
   }
   // the far tiles of the big map (lodU): its level owns every place it has built; a finer tile shows only where that level is missing,
   // a coarser one only in the quarters that hold none of it (a quarter that does is cut whole by the shader, uLodQ)
@@ -2478,6 +2480,7 @@ class Land {
     const u = PM.u, K = this.lodU - 1, mK = this.lods[K], sK = LODT * (2 << K);
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
+      Perf.tag = 2 + k;
       const half = LODT * (2 << k) / 2, n2 = Math.max(1, half / sK);
       for (const l of m.values()) {
         const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;

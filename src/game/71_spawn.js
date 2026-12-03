@@ -15,9 +15,13 @@
 //       a track  rails, a cable, a route of the sea or of the air, a hitch, the device of another player: the track is its pose every
 //                frame, and its maker's step puts it there. Spawn.track(c).
 // how — the word for the door (Occ.add): 'skip' only where it stands, 'fit' the nearest free pose, 'must' made anyway.
+// Vehicles enter by way / on / place / track. Somebody alive is asked the same three questions by Spawn.life (below): its maker gets
+// the level, or no level and nobody is made.
 //
 // tools/spawn.test.mjs: no file but this one opens the door (Occ.add) or pushes into the street (Town.cars), nobody sets a level from a
 // column with no level, and on the bridges and in the bores of a seed a subject of a way stands on its way with no block made.
+// how far from the level it belongs to a floor may be for somebody on foot who appears (cells): over it, under it
+const SPAWN = { up: 9, dn: 5 };
 const Spawn = {
   // the level vehicle c takes at (x, z). o: { y, r } (see above)
   level(c, x, z, o) {
@@ -42,5 +46,33 @@ const Spawn = {
     return Occ.add(c, how);
   },
   // a vehicle of a track: it is in the world as its maker's step put it
-  track(c) { if (Town.cars.indexOf(c) < 0) Town.cars.push(c); return c; },
+  track(c) { if (Town.cars.indexOf(c) < 0) Town.cars.push(c); return c; },  // ---- somebody alive (an animal; a person on foot): the level of item `it` at (x, z), or null: it does not appear there ----
+  // (the maker needs the level before it makes the body: Fauna.make puts it among the living at once.) The same three questions:
+  //   its medium   how it moves (o.mv, else it.meta.animal.move):
+  //       'swim'   the water of its own place: o.deep (.12) under the surface of the water of this column (not of the column somebody
+  //                asked last: the level of a mountain lake is not the level of the sea); no water there: null;
+  //       'fly'    the air: o.alt over the land or the water of the column, or over o.y (a nest, a ledge);
+  //       else     a dry floor, the one nearest to the level it belongs to, no more than SPAWN.up over it and SPAWN.dn under it (a
+  //                floor over that is somebody's roof or a crown, one under it a cellar or a cave); a floor more than a cell under
+  //                water is no floor for it;
+  //   what it belongs to   o.y — the level of its home, its pen, the saddle it leaves; none — the land of the column as the generator
+  //                lays it (what is built or has fallen on it is found from there);
+  //   its body     over the floor the cells of its height are free, round it too, and no vehicle stands there (Occ.foot, Occ.onCar);
+  //                o.body === 0: the place is its own already (a mount that becomes an animal again where it stands).
+  // Nobody appears in a land that is not made yet.
+  life(it, x, z, o) {
+    if (!Town.loaded(x, z)) return null;
+    const w = Walk.w, a = it.meta && it.meta.animal, mv = o && o.mv || a && a.move, X = Math.floor(x), Z = Math.floor(z);
+    const top = Ground.land(x, z), wl = WL;   // (the land or the water over it; Ground.land has asked this very column: WL is its water now)
+    if (mv === 'fly') return (o && o.y != null ? o.y : top) + (o && o.alt || 0);
+    if (mv === 'swim') return Occ.wet(w, X, Math.ceil(wl) - 1, Z) ? wl - (o && o.deep || .12) : null;
+    const s = it.model && it.model.size, hh = s && a ? Math.min(3, Math.ceil(s[1] / 4)) : Nav.MAN.hh, r = s && a ? Math.min(.5, Math.max(s[0], s[2]) / 16 || .3) : .45;
+    const y0 = Math.floor(o && o.y != null ? o.y : top); let y = null;
+    // (leaves are no floor and no wall: it stands on the ground under a crown, not on it — Ground.hard)
+    for (let Y = y0 + SPAWN.up; Y >= y0 - SPAWN.dn; Y--) if (Ground.hard(w, X, Y - 1, Z, 1) && !Ground.hard(w, X, Y, Z, 1) && Ground.hit(w, X, Z, Y + 1, Y + hh, 1) < 0 && (y == null || Math.abs(Y - y0) < Math.abs(y - y0))) y = Y;
+    if (y == null || Occ.wet(w, X, y + 1, Z)) return null;
+    if (!(o && o.body === 0) && (Occ.foot(x, y, z, hh, r) || Occ.onCar(x, y, z, hh))) return null;
+    return y;
+  },
 };
+

@@ -88,14 +88,15 @@ const SPLIT = {
     shared: ['71_drop.js:under', '71_drop.js:v', '71_drop.js:to', '71_drop.js:feet'],
     apart: [],
   },
-  // (vehicles come into the world through Spawn since build 518: tools/spawn.test.mjs fails on any other door. Who walks, crawls or
-  // swims, and the player, still appear by the rule of whoever makes them: the list below is what is left to bring under the one law)
+  // (vehicles come into the world through Spawn, and animals take their level from Spawn.life: tools/spawn.test.mjs fails on any other
+  // door and on any maker of an animal it does not know. What a track carries (a school of fish, a legend, the life of the night) is
+  // put by its track every frame and is not apart. People and the player still appear by the rule of whoever makes them: the list
+  // below is what is left to bring under the one law)
   spawn: {
     seen: 'where somebody appears in the world, and at which level',
     rule: 'Spawn (71_spawn.js): the place follows from the world and from the subject: its body (the door), its medium (water or a floor), what it belongs to (a way, a place, a track)',
-    shared: ['71_spawn.js:level', '71_spawn.js:way', '71_spawn.js:on', '71_spawn.js:place', '71_spawn.js:track'],
-    apart: ['72_fauna.js:settle — the animals of a lair: four rules, by the way they move', '72_fauna.js:spawn — animals that come into view round the player', '72_aqua.js:wake — water life', '72_herd.js:wake — herds',
-      '72_legend.js:wake — the rare ones of a lair', '72_night.js:place — night life', '79_pen.js:wake — the animals of a pen and their dog', '78_drive.js:release — a mount let go',
+    shared: ['71_spawn.js:level', '71_spawn.js:way', '71_spawn.js:on', '71_spawn.js:place', '71_spawn.js:track', '71_spawn.js:life'],
+    apart: ['72_fauna.js:starter — the pets of a new home, put on its floor at the start of a world',
       '77_folk.js:place — townsfolk at the place of their hour', '76_life.js:settle — residents', '79_law.js:out — officers out of their car', '79_law.js:swat — officers down the rope', '79_fix.js:out — a repair crew out of its truck',
       '79_fire.js:scene — a fire crew and its engine seen from afar', '79_train.js:wait — passengers on a platform', '81_net.js:spawnFor — a player who joins a shared world', '70_walk.js:enter — the player at the start of a world',
       '79_law.js:landed — the player brought home by the police'],
