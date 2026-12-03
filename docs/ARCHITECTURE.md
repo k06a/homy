@@ -1307,6 +1307,51 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   put 3000 cells from the loaded land makes no column; every cell of it is taken when the land comes; none of a thing that was
   taken away before, and none once it is taken away after).
 
+### One queue builds the world
+
+The work that builds the world (columns of exact voxels, far tiles, chunk meshes, and after them the light window, the plans of a
+region and of a town) is asked as **jobs** of one kind of queue, `JobQ` (`src/game/29_jobs.js`): a thread has one, the page per land
+(`Land.jq`) and every worker for what the page hands it (`99_main.js`). The rule came from a remark that the building of the world
+needs a queue with priorities and cancelling; measured on a drive at 216 km/h it read like this: 5000 chunks waited to be meshed in the
+order they got dirty, so the ones meshed were behind the car; the mesher, the test of a waiting column and the furniture of a lot made
+330 columns inside frames "because they were needed right now"; and a worker made everything it had been handed, also for a place the
+player had left. Each of those was a list of its own with its own order and no way to take a thing back.
+
+- **A job is named by what it makes, not by who asks**: `Jobs.key(kind, level, x, z)`, the region `x, z` at level `L` (0 the column, k
+  the far level k - 1), the address the tree of the world uses too (`docs/VOXTREE.md`). Asked twice it is one job (single flight).
+- **The order is by deadline, on one clock** (earliest deadline first, equals in the order asked). A deadline is absolute: the moment
+  the result is needed (a column: when the player can be there, `Land.due`). So nothing starves and no ageing rule is needed: a job
+  nobody pushes comes to the front as time passes. A deadline **moves with its reason** (`aim`): when the plan of wanted tiles is made
+  anew, the jobs that wait, here and out at the workers (`LodPool.aim`, message `p`), get the deadline that is true now.
+- **Work nobody wants is cancelled** (`cut`): an asker holds a ticket (`JOB_WHO`), and a job leaves the queue when the last ticket is
+  given back and it has not begun. A column of a tile no longer kept, a far tile outside the new plan, the chunks of a column that was
+  unloaded: cancelled on the page and at the worker (`LodPool.cut`, message `x`; the worker answers with the numbers it dropped and
+  the hands are free at once). Work that has begun is never interrupted (a job is small: a column, a tile, a chunk); its answer is
+  judged on arrival as before (`gotGen`, `lodPump`).
+- **The frame has one budget for the land's own work**, spent in the order of the deadlines (`JobQ.run`): at least one job a frame, and
+  a job that waits for another (a mesh whose neighbour is not there) asks for it, steps aside and comes back.
+- **Nothing in the frame makes a column on the side.** A column a worker may make is never made by the page: one the player is about
+  to stand on takes an urgent hand (`GENW.urg`). A column only the page may make (the lots, a column under lava or fire, every column
+  on a device without workers) is a job `here` of the land's queue. The mesher makes no column (`Land.jmake`). What still makes a
+  column at once is what must: a write, and the player's own body (`Land.col` in an own scope, "a read never makes land" above).
+- **A new kind of world-building work joins this queue**; it does not get a list, a timer or a budget of its own. In the order planned:
+  the taking in of far tiles and the tiles built here (`lodPump`, `lloc`, `modPump`), the light window (after its move to slabs,
+  `docs/VOXTREE.md` step 4), the facts of the seed and the settlements of a region (`Facts`, `StShare`: jobs of level R), the blast
+  job (`Boom.work`). Until then those keep their own budgets inside `Land.update`.
+
+On: the worker's queue (columns, far tiles, settlements, facts, far roads, farmers), the columns and far tiles out at the workers
+(cancel, new deadlines, urgent hands), chunk meshes and the page's own columns. Tests: `tools/jobs.test.mjs` (the queue against a model
+over 20000 random steps; the budget and no starving; cancel and new deadlines through a worker's real messages; the hands of the page;
+on a land: nearest first, no column made by the mesher, an edit before every loading column, nothing of the old place made after a
+jump), `tools/gen.test.mjs workers` (the order of a worker's queue). The scenarios report what was cancelled and what was made late
+(`?perf`, the queue line).
+
+Built on: the task queue of React's scheduler (a min-heap by expiration time, a slice of the frame, expiration as the guard against
+starving); earliest deadline first (Liu and Layland, 1973); the chunk tickets of Minecraft and PaperMC's chunk system (a priority that
+follows the player, a pending chunk cancelled when its last request leaves before it began, running work never interrupted); the
+browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
+Tools.
+
 ## World generator
 
 Anton, 2026-12-02: a new hierarchical deterministic generator that parallelises easily and is fast and good on weak devices.
