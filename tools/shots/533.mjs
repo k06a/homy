@@ -27,6 +27,6 @@ export default { scenes: [
     { name: 'bridge-berth-empty', note: 1, title: 'The world of the find as it was made (world version 89): the road bridge leaves the shore beside the pier of Santa Branca and runs over its left berth. The trawler that lay there across the roadway is gone: no ship sails from a berth with a bridge over its water. The land of a world already made stays as it was made, so the pier still lies by the bridge here', steps: ['air(300, 150, 150)', ...land, 'air(300, 150, 150)', 'wait:1500'] },
   ] },
   { id: 'now', start: [...now(CODE), LIB, Q, 'wait:8000', 'goPort("Santa Branca")', ...land], shots: [
-    { name: 'port-beside-bridge', note: 2, title: 'The same seed as the generator makes it now (world version 93): the port of Santa Branca stands along the shore, where nothing is built over its pier and its berths; the bridge crosses the strait beside it', steps: ['air(420, 260, 190)', ...land, 'air(420, 260, 190)', 'wait:1500'] },
+    { name: 'port-beside-bridge', note: 2, title: 'The same seed as the generator makes it now (world version 94): the port of Santa Branca stands along the shore, where nothing is built over its pier and its berths; the bridge crosses the strait beside it', steps: ['air(420, 260, 190)', ...land, 'air(420, 260, 190)', 'wait:1500'] },
   ] },
 ] };
