@@ -369,6 +369,21 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its rider sits to that clock by the speed (`Legs.seat`: sat walk, rising trot, two-point gallop). A new vehicle gets feet by adding `f`
   points, not code. Test: `tools/legs.test.mjs` (IK round trip, game matrices, reach of every seat for teen/adult/tall, bike knee 25–45° at
   the bottom of the stroke, cadence 60–110 rpm, freewheel, gait seat).
+- **What a body pushes along with a limb gets its speed from the cycle of that limb, never from a throttle curve.** A skateboard, a
+  longboard, roller skates, skis, a snowboard and a kick scooter have no engine: the request was for a board whose push is a real kick.
+  One law (`Kick`, `src/game/78_glide.js`) and one descriptor per vehicle (`kick` in `GLIDE`, `KICK_VEH`): the foot is planted and stays
+  on its spot of the ground while the board rolls on, the contact lasts while the leg reaches (`min(0.45 s, reach / v)`), the force falls
+  with the speed of the ground under the foot (the force-velocity curve of a muscle), the leg swings back, the rider coasts. The impulse
+  of a push is integrated exactly, so it does not depend on the frame rate. Top speed, cadence, how far it coasts and the steepest grade
+  it can be pushed up are not parameters: they come out of the law and the rolling resistance of the wheels (`Glide.loss`, `Glide.soft`),
+  and the class top in `73_vcls.js` only states what comes out. The same cycle poses the body through the places every rider already
+  passes (`Grip.hold` → `Kick.foot` moves the foot off its deck point `f`, `Legs.seat` style `kick` → `Kick.sq` sinks the hips as far
+  as the leg needs, `Kick.face` turns a sideways rider to face ahead), for the player, other players and townsfolk alike; whoever is
+  moved by something else (a neighbour's pose, a driver of the traffic) runs the cycle from the speed seen (`Kick.seen`). A new thing
+  pushed with a foot adds a `kick` descriptor and `f` points, not code. Sources: Crockett & Jensen, ISBS 2007 (push cadence 30–75 a
+  minute, rising with speed and grade); Diewald et al., Sports Medicine 2024 (speeds and push-off forces of street skaters); Hill 1938
+  (force-velocity); Cai et al., arXiv 2510.07807 (lean-steer of a board, the turn radius grows with the wheelbase). Tests:
+  `tools/kick.test.mjs` (the law, without a browser), `tools/glide.test.mjs` (in the game).
 - **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
   with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
   `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part

@@ -43,7 +43,7 @@ for (const n of items) for (const t in OLD) {
   // kinds of solo bikes); everything the old lists said must still hold
   const was = OLD[t](n), is = Veh.has(n, t);
   if (was && !is) say(`VEH lost '${t}' for '${n}' (the code before 73_veh.js had it)`);
-  const ok = { solo: ['bike', 'scoot', 'rider', 'skateboard', 'roller_skates'], steed: ['rider'] }[t] || [];
+  const ok = { solo: ['bike', 'scoot', 'rider', 'skateboard', 'longboard', 'roller_skates'], steed: ['rider'] }[t] || [];
   if (!was && is && !ok.includes(n)) say(`VEH gives '${t}' to '${n}', which the code before 73_veh.js did not: check every place that asks for '${t}'`);
 }
 
