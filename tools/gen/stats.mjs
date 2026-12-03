@@ -41,6 +41,14 @@ export async function run(R, W) {
   R.ok(high / pts <= .25, `peaks cover ${(100 * high / pts).toFixed(1)}% (at most 25%)`);
   R.ok(towns / N >= 8 && towns / N <= 64, `${(towns / N).toFixed(1)} settlements per world area (8..64)`);
   R.ok(noTown <= N * .02, `${noTown} worlds have no settlement at all in 12.8 km`);
-  for (const k of [0, 1, 2]) R.ok(kinds[k] / towns >= .1, `${['villages', 'towns', 'cities'][k]} are only ${(100 * kinds[k] / towns).toFixed(0)}% of the settlements`);
+  // every size is there, in the numbers of the central places (34_settle.js SIZE_GW, K = 4: of the cells one in four is a centre of order 1,
+  // a town at most, one in sixteen of order 2 and up, a city at most; the land makes some of them smaller): many villages and hamlets,
+  // fewer towns, the fewest cities. (Before SIZE_GW every cell rolled its kind alike and each kind had to be a tenth at least: a fifth
+  // of the settlements were cities.) tools/sizes.test.mjs holds the lattice and the rank-size rule themselves
+  { const sh = k => kinds[k] / towns, pc = k => (100 * sh(k)).toFixed(0);
+    R.ok(sh(0) >= .5, `villages and hamlets are only ${pc(0)}% of the settlements (at least 50%)`);
+    R.ok(sh(1) >= .08 && sh(1) <= .35, `towns are ${pc(1)}% of the settlements (8..35%)`);
+    R.ok(sh(2) >= .03 && sh(2) <= .12, `cities are ${pc(2)}% of the settlements (3..12%)`);
+    R.ok(kinds[0] > kinds[1] && kinds[1] > kinds[2], `the smaller places are not the more numerous: ${kinds[0]} villages, ${kinds[1]} towns, ${kinds[2]} cities`); }
   for (const st of Object.keys(W.ST_STYLES)) R.ok(cnt(style[st]) > 0, `town style ${st} never comes from ${N} seeds`);
 }

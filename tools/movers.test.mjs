@@ -52,7 +52,8 @@ const named = new Set(MOVERS.flatMap(m => m.src));
 for (const f of named) if (!files.includes(f)) say(`MOVERS names ${f}, which does not exist`);
 for (const f of files) {
   if (f === '73_veh.js') continue; const s = src(f);
-  const makes = /Town\.cars\.push\(|Fauna\.list\.push\(|Night\.place(\.call)?\(/.test(s) || f === '74_town.js' && /this\.cars\.push\(/.test(s);
+  const makes = /Town\.cars\.push\(|Spawn\.(?:way|on|place|track)\(|Fauna\.list\.push\(|Night\.place(\.call)?\(/.test(s)   // (a vehicle comes into the world through Spawn, 71_spawn.js)
+    || f === '74_town.js' && /this\.cars\.push\(/.test(s);
   if (makes && !named.has(f) && !/@not-a-mover/.test(s)) say(`${f} puts something that moves into the world and no row of MOVERS (src/game/73_veh.js) names it`);
 }
 const disp = block('74_town.js', /\n(\s+if \(c\.mode === 'ferry'\)[^\n]*)/);

@@ -49,7 +49,7 @@ const Hitch = {
     b.hk = null; b.off = 0; b.car = b; b.units = [b]; b.ka = null; b.kt = null; b.tilt = 0; b.v = 0; b.dist = b.dist || 0;
     const y = Ground.at(b.x, b.z, b.y + 2); if (y != null) b.y = y;
     b.mode = b.occ[0] && b.occ[0] !== 'you' ? 'back' : 'park'; b.stuck = 0; b.rev = 0; b.lost = 0; b.empty = !b.occ[0];
-    Town.cars.push(b); Town.place(b, 0); Net.touch(b);
+    Spawn.track(b); Town.place(b, 0); Net.touch(b);
     if (b.own && !b.occ.includes('you')) Drive.park(b);   // an own trailer (or a car let down off the lift) left behind is furniture again, unless the player sits in it
     Save.touch(); return true;
   },

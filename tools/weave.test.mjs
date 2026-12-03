@@ -20,6 +20,10 @@
 //      the way of a road that comes in could run along the very edge of the town, past where its ground ends: the plan left those pieces
 //      out, so the road in was cut off from the streets (seed 20261139 Millworth: 437 cells of such street, Manahana 125; the navigator
 //      then crossed the town over the street mask, tools/navi.test.mjs). Run with GW=<WV_RIM_GW − 1> to see how much
+//  12. a town keeps what it grew: the streets it made hang together as one network with the avenue from home. A star city with the
+//      avenue lost every street but the avenue (the axes of a star start at the edge of the square, the avenue is one straight piece of
+//      two points, and what hangs together was told from the nearest point of the nearest street alone: seed 20261140, Gouhuizen, 22
+//      streets made and 1 kept, both its roads left without a street). Run with GW=<WV_BODY_GW − 1> to see it
 //   node tools/weave.test.mjs            (about 2 min; FULL=1 every culture × kind × 3 seeds)
 import { load as loadCity, fakeLand, town } from './city.mjs';
 import { load as loadWorld } from './roads.mjs';
@@ -30,10 +34,10 @@ import { meter } from './cost.mjs';
 import fs from 'node:fs';
 
 const SRC = fs.readFileSync(new URL('../src/game/34_weave.js', import.meta.url), 'utf8');
-const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1], RGW = +(SRC.match(/WV_RIM_GW = (\d+)/) || [0, 1e9])[1];   // the gates, read from the source
+const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1], RGW = +(SRC.match(/WV_RIM_GW = (\d+)/) || [0, 1e9])[1], BGW = +(SRC.match(/WV_BODY_GW = (\d+)/) || [0, 1e9])[1];   // the gates, read from the source
 const RIM_TOL = 1;   // (cells: the field is sampled on a grid)
 
-const GW = +(process.env.GW || Math.max(WGW, SGW, RGW < 1e9 ? RGW : 0)), FULL = !!process.env.FULL;
+const GW = +(process.env.GW || Math.max(WGW, SGW, RGW < 1e9 ? RGW : 0, BGW < 1e9 ? BGW : 0)), FULL = !!process.env.FULL;
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, m) => { if (!c) fail(m); };
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }, mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
@@ -133,6 +137,12 @@ if (GW >= WGW) {
     // that for the 35 streets of a medina before WVS_GW and below the floor itself for the 20-25 streets of one since)
     const md = one('medina', 'loops', seed); ok(md.m.phi < phiFloor(md.m.n) + .14 && md.m.dead > .05 && md.m.T > .6, `5: a medina is too ordered or has no dead ends (φ ${md.m.phi.toFixed(2)} of ${md.m.n} streets, at most ${(phiFloor(md.m.n) + .14).toFixed(2)}; dead ${md.m.dead.toFixed(2)}, T ${md.m.T.toFixed(2)})`);
     const sr = one('star', 'wedges', seed); ok(sr.V.st.filter(q => q.art).length >= 5, `5: a star has ${sr.V.st.filter(q => q.art).length} avenues`);
+    // 12: with the avenue from home (T.link) each tradition keeps as many streets as without it, give or take the ones the avenue takes the place of
+    for (const [core, ext] of [['star', 'wedges'], ['star', 'ensanche'], ['indies', 'ensanche'], ['burg', 'ribbon']]) {
+      const a = one(core, ext, seed).V.st.length, s2 = { gx: 0, gz: 0, x: 5000, z: 5000, y: 70, R: 600, kind: 2, cu: 'fachwerk', style: 'euro', seed, geo: 'plain' };
+      X.Weave.force = { core, ext, wall: false }; T.link = { s: s2, x: s2.x, z0: 0, z1: s2.z + s2.R, pr: 0, w: 20, sg: 1, hs: 0 }; const b = X.Weave.make(T, s2); X.Weave.force = null; T.link = null;
+      if (GW >= BGW) ok(b.st.length >= a * .6 && b.st.some(q => q.ave) && b.st.filter(q => q.art && !q.ave).length >= 2, `12: a ${core} city with the avenue from home keeps ${b.st.length} streets (${b.st.filter(q => q.art && !q.ave).length} ways out) of the ${a} it has without the avenue (seed ${seed})`);
+    }
     const bg = one('burg', 'ribbon', seed); ok(bg.m.bent > .4 && bg.m.T > bg.m.X, `5: a burg is straight or crosses more than it meets (bent ${bg.m.bent.toFixed(2)}, T ${bg.m.T.toFixed(2)}, X ${bg.m.X.toFixed(2)})`);
   }
 }

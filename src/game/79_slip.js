@@ -43,7 +43,7 @@ const Slip = {
   // a boat on the water: its body among the vehicles of the street
   make(slots, x, z, yaw, wl, you) {
     const u = this.body(slots, x, z, yaw, wl); if (!u) return null;
-    Town.cars.push(u); if (you) Drive.enter({ u, n: 0, now: 1 }); return u;
+    Spawn.track(u); if (you) Drive.enter({ u, n: 0, now: 1 }); return u;
   },
   // the boat slides off the trailer t into the water
   launch(t) {
