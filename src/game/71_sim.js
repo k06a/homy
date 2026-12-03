@@ -1,7 +1,19 @@
-// ---------- simulation level of detail ----------
-// Everybody in the world really walks around, but only those within Sim.R cells of the player are alive:
-// the others are frozen where they stand (their state is kept, they are still drawn if visible) and carry on when the player comes back.
-// Generic: animals (72_fauna.js), neighbours, cars and anything else that moves should ask Sim.live(x, z) before stepping.
+// ---------- the simulation level: plan, coarse, exact (docs/ARCHITECTURE.md "One simulation level") ----------
+// CONTRACT. Every mover of the world has a plan: where it is and what it does at time t, a pure function of the seed and the world
+// clock. How much more than the plan is computed for it depends only on how near an eye is, by one law for all of them:
+//   SIM.PLAN    nobody near: no body, nothing stored, the mover is wherever its plan says;
+//   SIM.COARSE  seen from afar or under the big map: a body that sits on the plan (off it only while it is bent, see below);
+//   SIM.EXACT   near the player: the shared physics moves the body and its agent steers it to the plan.
+// Sim.level(x, z, R, was) is that law (R = [exact, coarse] radii in cells of the kind of mover; a level is left SIM.H further out
+// than it is entered, so a mover on the edge does not flicker). Sim.step(o, R, kit, t, dt) is the law of the change: coming up from
+// the plan a mover starts on the plan (pose and velocity, so nothing jumps), going down to the plan it is put back on it.
+// What a player does to a mover (pushed, stopped, frightened, sent somewhere) is a DEVIATION and lives only in Sim.dev: bend / bent /
+// mend. It is kept in memory alone (never saved, never sent), and it is forgotten once no eye is within SIM.KEEP cells of the place:
+// the mover is on its plan again. So nothing a player does ends a mover for good: there is no death, and what was damaged stays
+// damaged only until it is repaired (the builders, 79_fix.js; the edits of the land are the player's and are kept by Hist / DB).
+// Sim.live(x, z) and Sim.R are the older question (is the point near an eye); the modules that still keep radii and a law of their
+// own are listed in tools/sim.test.mjs and move here one by one.
+const SIM = { PLAN: 0, COARSE: 1, EXACT: 2, H: .12, KEEP: 400, SWEEP: 256 };
 const Sim = {
   R: 170,   // 34 m
   // The big map is a second pair of eyes: once it is close enough to make out a person (BigMap.eye), life is shown around its middle,
@@ -15,7 +27,50 @@ const Sim = {
   r(R) { const E = this.E; return E ? Math.max(R, E.r + R * .25) : R; },
   // is the point within the simulation radius (+ pad cells) of the player, or under the map that watches?
   live(x, z, pad) {
+    if (this.dev.size && ++this.n >= SIM.SWEEP) this.forget();
     const p = Walk.p, E = this.E; if (!p) return true; let dx = x - p.x, dz = z - p.z, r = this.R + (pad || 0); if (dx * dx + dz * dz < r * r) return true;
     if (!E) return false; dx = x - E.x; dz = z - E.z; r = E.r + (pad || 0); return dx * dx + dz * dz < r * r;
+  },
+  // the level of a mover at (x, z): R = [exact, coarse] radii in cells from the player, was = its level before (0 when it had none).
+  // Under the big map that watches it is at least coarse: a body is shown, the physics is the player's surroundings alone.
+  level(x, z, R, was) {
+    if (this.dev.size && ++this.n >= SIM.SWEEP) this.forget();
+    const p = typeof Walk !== 'undefined' && Walk.p, E = this.E, h = 1 + SIM.H; if (!p) return SIM.PLAN;
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < R[0] * (was >= SIM.EXACT ? h : 1)) return SIM.EXACT;
+    if (d < R[1] * (was >= SIM.COARSE ? h : 1)) return SIM.COARSE;
+    if (E && Math.hypot(x - E.x, z - E.z) < E.r * (was >= SIM.COARSE ? h : 1)) return SIM.COARSE;
+    return SIM.PLAN;
+  },
+  // one step of a mover o (o.id, o.x, o.z, o.lv) by the one law. kit = { plan(o, t), exact(o, t, dt), coarse?(o, t, dt) }:
+  // plan puts o where its plan has it at t, with the plan's velocity; exact moves it by the shared physics towards the plan; coarse
+  // moves a bent mover back to its plan cheaply (without it, or while o is not bent, a coarse mover sits on the plan). Returns the level.
+  step(o, R, kit, t, dt) {
+    const was = o.lv | 0, lv = this.level(o.x, o.z, R, was);
+    if (lv !== was) { if (lv === SIM.PLAN) this.mend(o.id); if (lv === SIM.PLAN || was === SIM.PLAN) kit.plan(o, t); o.lv = lv; }
+    if (lv === SIM.EXACT) kit.exact(o, t, dt);
+    else if (lv === SIM.COARSE && kit.coarse && this.dev.has(o.id)) kit.coarse(o, t, dt);
+    else kit.plan(o, t);
+    return lv;
+  },
+  // ---- deviations: what a player did to a mover, kept only while an eye is near ----
+  dev: new Map(), n: 0,
+  // mover id is off its plan at (x, z); d = what its system needs to know about it (merged into what is there). Returns the record
+  bend(id, x, z, d) {
+    let r = this.dev.get(id); if (!r) this.dev.set(id, r = { x, z, d: {} }); r.x = x; r.z = z; if (d) Object.assign(r.d, d);
+    if (++this.n >= SIM.SWEEP) this.forget(); return r;
+  },
+  // what is known of mover id's deviation (the d given to bend), or null when it is on its plan
+  bent(id) { if (++this.n >= SIM.SWEEP) this.forget(); const r = this.dev.get(id); return r ? r.d : null; },
+  // mover id is back on its plan
+  mend(id) { this.dev.delete(id); },
+  // drop every deviation no eye is within SIM.KEEP cells of (every question asked of Sim counts towards the next sweep, so it runs about once a frame)
+  forget() {
+    this.n = 0; const p = typeof Walk !== 'undefined' && Walk.p, E = this.E;
+    for (const [id, r] of this.dev) {
+      if (p && Math.hypot(r.x - p.x, r.z - p.z) < SIM.KEEP) continue;
+      if (E && Math.hypot(r.x - E.x, r.z - E.z) < E.r + SIM.KEEP) continue;
+      this.dev.delete(id);
+    }
   },
 };

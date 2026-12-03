@@ -1116,6 +1116,44 @@ driver stays within 1 cell of the plan at even and uneven frame rates. `tools/ra
   roads or railways are asked first; none in worlds made before the rule. The critics of reach
   (`tools/critics/reach.mjs`) drive a car to every station.
 
+### One simulation level: plan, coarse, exact
+
+Every mover of the world (a resident, an animal, a car, a train, a ship, a plane) has **a plan**: where it is and what it does at
+time t, a pure function of the seed and the world clock, the same on every device and after a reload, with nothing stored. How much
+more than the plan is computed for it depends only on how near an eye is, and that is one concept with one law for all of them
+(`src/game/71_sim.js`), never a radius and a rule per module:
+
+| Level | When | What there is |
+|---|---|---|
+| `SIM.PLAN` | no eye near | no body, nothing in memory: the mover is where its plan says |
+| `SIM.COARSE` | seen from afar, or under the big map that watches | a body that sits on the plan |
+| `SIM.EXACT` | near the player | the shared physics moves the body, its agent steers it to the plan |
+
+- **The level is asked, not computed on the spot**: `Sim.level(x, z, R, was)`, with the radii of the kind of mover as data
+  (`R = [exact, coarse]`). A level is left `SIM.H` further out than it is entered, so nothing flickers on an edge.
+- **The change of level has one law** (`Sim.step(o, R, kit, t, dt)`): coming up from the plan a mover starts on the plan, with the
+  plan's velocity, so nothing jumps; going down to the plan it is put back on it; between coarse and exact nothing is reset.
+- **What a player does to a mover is a deviation, and a deviation is temporary.** Pushed, stopped, frightened, sent somewhere,
+  knocked over: the system says so with `Sim.bend(id, x, z, what)` and reads it with `Sim.bent(id)`. The layer of deviations is
+  memory alone: it is not saved and not sent. While an eye is near, the mover's agent brings it back to its plan by its own means
+  (it walks back, drives on, gets up) and then says `Sim.mend(id)`. Once no eye is within `SIM.KEEP` cells of the place the
+  deviation is forgotten and the mover is on its plan again, as if nothing had happened.
+- **Nothing ends a mover for good.** There is no death: no state of a mover means "gone from the world", and no rule removes one
+  from its plan. The worst a player can do is a deviation.
+- **Damage lasts until it is repaired.** What was broken of the made world (a road, a house, a fence, a vehicle) stays broken only
+  until somebody mends it: the builders by their own rules ("What the world mends by itself"), a vehicle at its next run of the plan.
+  The player's own edits of the land are the player's and are kept; they are not damage.
+- **Why the three hold together**: a world that is a function of the seed and the clock can be left and found again only if every
+  difference from that function is either the player's own stored work or something that fades. A deviation that was kept would be
+  a second source of truth about where a mover is, and two devices would stop agreeing.
+
+`tools/sim.test.mjs` holds it: the levels by distance with hysteresis, the law of the change on a made-up mover, deviations kept
+while the player is near and gone once the player left (also when nobody asked about that mover), a bent mover left alone is where
+an untouched one is at the same time, `71_sim.js` touches no store and no network, and two numbers of `tools/rules/ratchet.json`
+that only go down: `sim.own` (7 places that still keep radii and a law of their own: the cars of `73_pilot.js`,
+families, townsfolk and their cars, lifts, `Helm.keep`, `Hover.keep`; they move under `Sim.step` one by one) and `sim.end`
+(0 places that end a mover for good).
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
