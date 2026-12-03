@@ -186,7 +186,7 @@ const Perf = {
     try {
       // whose the draws of this picture are
       this.begin('gpu'); for (let i = 0; i < 6; i++) draw(); this.dn.fill(0); this.dt.fill(0); this.gn.fill(0); this.gt.fill(0); for (let i = 0; i < 4; i++) draw();
-      const land = this.levels(4);
+      const land = this.levels(4), w = Render.rt.w, h = Render.rt.h;   // (the picture's size as the parts are counted: the last turn may end on the quarter picture)
       const parts = []; let D = 0, T = 0; for (let i = 0; i < this.dn.length; i++) if (this.dn[i]) { parts.push({ i, name: this.dname(i), draws: this.dn[i] / 4, tris: this.dt[i] / 4 }); D += this.dn[i] / 4; T += this.dt[i] / 4; }
       parts.sort((a, b) => b.tris - a.tris || b.draws - a.draws);
       const V = [{ name: 'the whole frame', set() {} }];
@@ -204,7 +204,9 @@ const Perf = {
       const full = med(t[0]), noise = med(t[0].filter(v => v >= 0).map(v => Math.abs(v - full))), rows = [];
       for (let v = 1; v < V.length; v++) { const p = V[v].p; rows.push({ part: V[v].name, ms: r2((full - med(t[v])) * (V[v].k || 1)), draws: p ? Math.round(p.draws) : null, tris: p ? Math.round(p.tris) : null }); }
       rows.sort((a, b) => b.ms - a.ms);
-      res = { view: o.view || '', w: Render.rt.w, h: Render.rt.h, q: r2(Quality.cur()), timer: !!tq, rep: R, full: r2(full), noise: r2(noise), draws: Math.round(D), tris: Math.round(T), rows, land,
+      // (the picture handed back as it was found and drawn once: the targets are at their own size again before anything reads the memory)
+      P.skip = null; Shadow.on = sh0; Render.pixel = pix0; draw();
+      res = { view: o.view || '', w, h, q: r2(Quality.cur()), timer: !!tq, rep: R, full: r2(full), noise: r2(noise), draws: Math.round(D), tris: Math.round(T), rows, land,
         parts: parts.map(p => [p.name, Math.round(p.draws), Math.round(p.tris)]) };
     } finally { this.skip = null; Shadow.on = sh0; Render.pixel = pix0; this.hold = false; this.end(); this.live = live0; if (live0) this.begin('live'); Shadow.off(); }
     const pad = (v, n) => String(v).padStart(n);

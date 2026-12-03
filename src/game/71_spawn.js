@@ -62,6 +62,7 @@ const Spawn = {
   //                o.way: it stands on a way (somebody out of a car, the player brought home): the level of the way is its floor,
   //                as for the car beside it (Ground.road: by the generator where no block is made, by the blocks where they are);
   //   its body     over the floor the cells of its height are free, round it too, and no vehicle stands there (Occ.foot, Occ.onCar);
+  //                leaves are no floor, and no body is put into them (a low bush), while a crown over its head is free air;
   //                o.body === 0: the place is its own already (a mount that becomes an animal again where it stands).
   // Nobody appears in a land that is not made yet, unless a way carries them there (o.way) or they are only seen from afar (o.far: a
   // crew at a fire on the horizon stands on the land of the generator until its blocks are made, and where no floor is found), or
@@ -80,7 +81,8 @@ const Spawn = {
     const y0 = Math.floor(o && o.y != null ? o.y : top), up = o && o.near || SPAWN.up, dn = o && o.near || SPAWN.dn; let y = null;
     // (leaves are no floor and no wall: it stands on the ground under a crown, not on it — Ground.hard)
     for (let Y = y0 + up; Y >= y0 - dn; Y--) if (Ground.hard(w, X, Y - 1, Z, 1) && !Ground.hard(w, X, Y, Z, 1) && Ground.hit(w, X, Z, Y + 1, Y + hh, 1) < 0 && (y == null || Math.abs(Y - y0) < Math.abs(y - y0))) y = Y;
-    if (y != null && (Occ.wet(w, X, y + 1, Z) || !(o && o.body === 0) && (Occ.foot(x, y, z, hh, r) || Occ.onCar(x, y, z, hh)))) y = null;
+    // (a body is not put into leaves either — a low bush; the crown over its head is free air)
+    if (y != null && (Occ.wet(w, X, y + 1, Z) || !(o && o.body === 0) && (Ground.hit(w, X, Z, y, y + hh, 0) >= 0 || Occ.foot(x, y, z, hh, r) || Occ.onCar(x, y, z, hh)))) y = null;
     return y == null && o && o.far ? top : y;
   },
 

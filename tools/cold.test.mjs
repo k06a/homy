@@ -74,7 +74,7 @@ try {
       return { a, b, bad, tops, near, nearZ, z1, z2, g }; })()`);
     console.log(tag, 'reads of packed columns', JSON.stringify(rd));
     assert(rd.a[1] >= 20 && rd.a[0] === rd.a[1], 'the columns of the place are all packed'); assert.deepEqual(rd.b, rd.a, 'and still packed after every kind of read'); assert.equal(rd.bad, 0, 'a region, a cell of a column and its top read as the cells do');
-    assert(rd.near > 100 && rd.nearZ >= rd.near * .8, 'the columns around the player are packed as the far ones are (' + rd.nearZ + ' of ' + rd.near + ')');
+    assert(rd.near > 100 && rd.nearZ >= rd.near * .5, 'most columns around the player are packed, as the far ones are (the rest were written into a moment ago; before, none here was packed: ' + rd.nearZ + ' of ' + rd.near + ')');
     assert(rd.z1 && !rd.z2 && rd.g, 'a write spreads the column it writes into, and the block is there');
     await ev('run(40)'); assert(await ev('!!colOf(ed[0], ed[2]).z'), 'and the column is packed again a while after the write');
     // 2b. a mesh made beside packed neighbours is the mesh made beside the same neighbours spread out

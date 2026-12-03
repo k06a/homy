@@ -15,6 +15,8 @@
 //    whoever asked if it is no longer wanted.
 //  · BUDGET. `run(ms, …)` makes jobs in order until the time is up, at least one a call (so the queue always moves), and a job that
 //    cannot be made yet (it waits for another) is put aside for this call and comes back with a later deadline of its own choosing.
+//    A job that is due now may take the frame a bounded time over the budget (`over`, `soon`): the budget is there to keep the
+//    frame short for work that can wait, and what the player is about to stand on cannot.
 //
 // What this is built on: the queue itself is an indexed binary heap (a position per job: move and remove in O(log n)), as the scheduler of
 // React keeps its tasks by expiration time and yields to the frame after a slice of 5 ms; deadlines instead of fixed classes, the rule of
@@ -70,9 +72,11 @@ class JobQ {
   }
   // Make jobs in the order they are due for `ms` milliseconds (clock(): milliseconds), at least one. make(job) → falsy: done; a number:
   // it could not be made yet and is due again at that time (seconds), not sooner than the next call of run. → how many were made.
-  run(ms, make, clock, t) {
-    const t0 = clock(), back = []; let n = 0;
-    while (this.h.length && (!n || clock() - t0 < ms)) {
+  // over: milliseconds more for jobs that are due now (before t + soon seconds): the budget is for work that can wait, and a job
+  // whose time has come (the land the player is about to stand on) is worth a longer frame, up to this bound.
+  run(ms, make, clock, t, over, soon) {
+    const t0 = clock(), back = [], end = ms + (over || 0), tu = t + (soon || 0); let n = 0, d;
+    while (this.h.length && (!n || (d = clock() - t0) < ms || (d < end && this.h[0].due <= tu))) {
       const j = this.take(t), r = make(j);
       if (typeof r === 'number') { this.count(j, t, -1); back.push(j, r); } else n++;   // (not made: it is counted when it is)
       if (back.length > 128) break;   // (everything at the front waits for something else: the rest is for the next call)

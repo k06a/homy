@@ -28,6 +28,11 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
 const FP_ROOM_GW = 89;
 const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
+// since XN_PIN_GW a junction whose two roads both lie in the streets of a settlement (Xing.pin) keeps the height the settlement gives it:
+// the window of Xplan.fit (what the other junctions of the node leave the roads) brought the junction of a road with the ring of its
+// city 4 cells under the city, the ring dipped to it on a deck and the road's earthwork cut a wall at the edge of the city's paving
+// (seed 20261129 at 3412,1424; tools/gatelevel.test.mjs). The check stood after the clamp and spoke only when the window was empty
+const XN_PIN_GW = 98;
 const XN_HELD_GW = 93;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
 const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 // ABUT_GW: a bridge lands on an abutment. The end point of a road that is held at the level of what it joins (the home street, the
@@ -348,7 +353,7 @@ const Span = {
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - (r.ws && r.ws[i] ? Rail.wAt(r, i, x, z) : r.w);   // (a station hall: the widened bed is laid over the skirts of the roads beside it)
       let o = null; for (let k = 0; k < m; k++) if (P[k].r === r) { o = P[k]; break; }
-      if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; }
+      if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; o.c = t0 < 0 && i === 0 || t0 > 1 && i === r.n - 2; }   // (c: beyond an end of the road, in its round end)
       // (more than half a step beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails
       // round the first point of a span, no notch at a bend; never more than a step past it: no slab of deck on the road beyond the end of a span)
       if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp && (t0 > -.5 || t0 > -1 && i > 0 && r.br[i - 1]) && (t0 < 1.5 || t0 < 2 && i + 2 < r.n && r.br[i + 2])) {   // over a bridge deck (or beside it, where its towers and cables stand)
@@ -358,6 +363,10 @@ const Span = {
     }
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; for (let k = 0; k < m; k++) if (P[k].r === e.r) { if (e.d > P[k].d + 1) dk.splice(q, 1); break; } }   // a deck only where it is the nearest part of its road: past the end of a span the land road is nearer (no seam a step higher)
     for (let a = 1; a < m; a++) { const e = P[a]; let b = a; while (b > 0 && P[b - 1].s < e.s) { P[b] = P[b - 1]; b--; } P[b] = e; }   // the farthest first
+    // (worlds since RL_RD_GW) the bed of a railway keeps its cells under the round end of a road that ends at its kerb: the end of the road
+    // to a station reached half the road's width over the forecourt and into the hall (tools/hall.test.mjs: hall cells that were a road's).
+    // The round end of every road that would be laid after the bed is laid before it instead; nothing else changes its turn
+    if (m > 1 && T.gw >= RL_RD_GW) for (let b = 0; b < m; b++) { const e = P[b]; if (!e.r.rail || e.d > (e.r.wd ? (e.r.ws ? Rail.wAt(e.r, e.i, x, z) : e.r.wd[e.i]) : e.r.w)) continue; for (let k = b + 1; k < m; k++) { const c = P[k]; if (!c.c || c.r.rail) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
     for (let k = 0; k < m; k++) {
       const e = P[k]; let i = e.i, t = e.t;
       const br = e.r.br; if (T.gw >= SPB_GW && !(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
@@ -1148,6 +1157,7 @@ const Xplan = {
     const hA = this.held(T, nd, A, iA, (wB + wA * cs + 6) / sm / RD_STEP), hB = this.held(T, nd, B, iB, (wA + wB * cs + 6) / sm / RD_STEP); if (!hA && !hB) return j;
     const a = hA || { lo: -1e9, hi: 1e9 }, c = hB || { lo: -1e9, hi: 1e9 }, wmin = wet ? WL + 7 : WL + 3;
     if (j.up < 0) {   // level: where both reach
+      if (T.gw >= XN_PIN_GW && b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides, before any window)
       const lo = Math.max(a.lo, c.lo, wmin), hi = Math.min(a.hi, c.hi); if (lo <= hi + SP_TOL) { const y = clamp(j.yA, lo, Math.max(lo, hi)); if (y === j.yA) return j; return this.lev(T, b, j.ty, null, y); }
       if (b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides)
     }
