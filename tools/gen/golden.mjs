@@ -119,9 +119,16 @@ export const WORLDS = [
   // shore whose home stands in a night garden, and a mountain world with caves
   { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
   { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
-  // GENV gw 88 (trunk lines, 35_track_trunk.js TR_GW; a railway decides a crossing only at a height its road can come to, 35_span.js
-  // XB_GW): a town world, its roads and railway near the home
-  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
+  // GENV gw 88 (no crown hangs without its trunk: no tree at a cave mouth, no animal's hollow by a trunk; 31_terrain.js TRUNK_GW)
+  { seed: 1258168502, type: 'cottage', site: ['town', 'river'], biome: 'snow', relief: ['cave', 'canyon'], gh: 9, gl: 9, gw: 88 },
+  // GENV gw 89 (a footpath keeps its own height at a line only under a deck or over a tunnel, 35_span.js FP_ROOM_GW; the field of an
+  // airport stands at the height of its town and holds its road as far as its pad reaches, AIR_RD_GW): a town with an airport road
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 89 },
+  // GENV gw 90 (settlements of every size by rank, highways between neighbouring cities, the lane to an estate's gate): a town world and a city by the sea
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 90 },
+  { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 90 },
+  // GENV gw 91 (trunk lines, 35_track_trunk.js TR_GW): a town world, its roads and railway near the home
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 91 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

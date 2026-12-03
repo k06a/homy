@@ -13,7 +13,7 @@ const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const stubs = () => ({ Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {},
   Sfx: { play() {} }, Mind: { like: () => 1 }, Town: { cars: [], ready: () => true, pathOf(p) { const x = [], z = []; for (let i = 0; i + 3 < p.length; i += 2) { const k = Math.max(1, Math.round(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]))); for (let j = 0; j < k; j++) { x.push(p[i] + (p[i + 2] - p[i]) * j / k); z.push(p[i + 1] + (p[i + 3] - p[i + 1]) * j / k); } } x.push(p[p.length - 2]); z.push(p[p.length - 1]); return { x, z, n: x.length }; } }, _turn: (a, b) => b, lifeOn: () => true });
-const mkX = () => { const X = load(['77_folk', '77_folk_cars', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan', '79_post'], stubs(), 'X.Folk = Folk; X.Fest = Fest; X.Post = Post; X.POST = POST; X.Circus = Circus; X.Urban = Urban'); X.Settle.tree = () => {};
+const mkX = () => { const ST = stubs(), X = load(['77_folk', '77_folk_cars', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan', '79_post'], ST, 'X.Folk = Folk; X.Fest = Fest; X.Post = Post; X.POST = POST; X.Circus = Circus; X.Urban = Urban; X.setG = (k, v) => { globalThis[k] = v; }'); X.Settle.tree = () => {}; X.ST = ST;
   X.Circus.towns = (T, s) => ({ list: [{ gx: s.gx + 1, gz: s.gz, x: s.x + 400, z: s.z + 150 }], off: 0 });   // the circus is away (circus.test)
   return X; };
 const X = mkX();
@@ -46,6 +46,19 @@ for (const o of pick) {
     T.van++; const p = pv.path; if (Math.hypot(p.x[pv.st] - po.x, p.z[pv.st] - po.z) > 86) throw new Error('the post van stops far from the post office: ' + id);
     for (let i = 0; i < p.n; i += 2) { T.pts++; let ok = false; for (let u = -2; u <= 2 && !ok; u++) for (let w = -2; w <= 2 && !ok; w++) ok = Urban.drv(cell(p.x[i] + u, p.z[i] + w)); if (!ok) T.offRoad++; }
     let wd = 0; for (let D = 0; D < 7; D++) if (Post.van(P, D)) wd++; if (wd !== 6) throw new Error(`the post van comes ${wd} days a week: ${id}`);
+    // the van as a vehicle near the player (Post.drive): put on the streets on its way out of the town (it has left the post office, the
+    // end of its way is its only stop left) it stays until it stands at that end and nobody looks. It was taken away the frame
+    // after it was put there and put there again, every other frame, 240 cells from the player (roadin.test, a town of the sizes by rank)
+    { const TW = X.ST.Town, v0 = Post.van(P, 0), h = v0.tl + 2 / 3600, a = Post.vs(P, 0, h);
+      if (a && a.go) {
+        const q = Math.min(a.s, p.n - 41) | 0, me = { x: p.x[q] + 200, y: s.y, z: p.z[q] };
+        TW.cars.length = 0; TW.addRoute = (kind, path, st, stops) => { const c = { kind, x: path.x[st | 0], z: path.z[st | 0], v: 1, units: [], route: { path, s: st, stops, i: 0, at: 0 } }; TW.cars.push(c); return c; };
+        X.setG('Walk', { cam: null, p: me }); Post.key = null; Post.car = null; Post.done = null; T.drive = (T.drive || 0) + 1;
+        Post.drive(me, P, 0, h); const c = TW.cars[0]; if (!c) throw new Error('the post van is not put on the streets on its way out: ' + id);
+        for (let k = 0; k < 5; k++) Post.drive(me, P, 0, h + k / 3600); if (TW.cars[0] !== c || TW.cars.length !== 1) throw new Error('the post van on its way out of the town is taken away before it gets to the end of its way: ' + id);
+        c.route.s = c.route.stops[0].s; c.route.at = 1; Post.drive(me, P, 0, h + 1 / 60); if (TW.cars.length) throw new Error('the post van stays at the end of its way with nobody looking: ' + id);
+        delete TW.addRoute; X.setG('Walk', undefined); Post.clear(); Post.key = null;
+      } }
   } else T.no[Post.no] = (T.no[Post.no] || 0) + 1;
   // a working day: letters, the postman's round, parcels
   const D = 8, v = Post.van(P, D), men = a.A.filter(g => g.job && g.job.k === 'mail');
@@ -80,6 +93,7 @@ if (T.missed) throw new Error('a postman did not get to a box of his round');
 if (T.letter < T.po * 2) throw new Error('too few people post letters');
 if (T.van < T.po * .7) throw new Error('too few towns have a way for the post van');
 if (T.offRoad > T.pts * .02) throw new Error('the post van drives off the streets');
+if (T.van && !T.drive) throw new Error('no van was followed on its way out of a town');
 if (T.early) throw new Error('a parcel fetched before the van came');
 if (T.po && T.parcel < T.van) throw new Error('too few parcels fetched');
 console.log('ok');

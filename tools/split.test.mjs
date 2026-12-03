@@ -38,17 +38,22 @@ const SPLIT = {
     rule: 'Ground (71_ground.js): the one finder of the standing height at (x, z) near y, for people, animals and wheels alike; who asks says what it needs as data (GROUND)',
     shared: ['71_ground.js:at', '71_ground.js:drop', '71_ground.js:top', '71_ground.js:sky', '71_ground.js:land', '71_ground.js:under', '71_ground.js:road', '71_ground.js:cell', '71_ground.js:roof', '71_ground.js:room'],
     apart: [],
-    // the finders that were folded in (build 486): none may come back under its old name
+    // the finders that were folded in (build 493): none may come back under its old name
     gone: ['72_fauna.js:drop', '74_town.js:ground', '78_drive.js:floor', '78_drive.js:bed', '78_roll.js:top', '78_rotor.js:floor', '79_arm.js:floor', '79_art.js:floor', '79_law.js:ground', '79_taxi.js:gnd'],
   },
   free: {
-    seen: 'whether a body can stand or move to a place',
-    rule: 'one test of a body (its box) against the voxels and the other bodies',
-    shared: ['78_drive.js:worldFree'],
+    seen: 'whether a body can stand at a place or move to it',
+    rule: 'on foot, one step for everybody: Nav.feet with the body as data (step up and down, height, the water it wades), Nav.foot for a walker; a vehicle at a pose: Occ.free / Occ.solid; the column in the way of any body is looked at by Ground.hit',
+    shared: ['71_nav.js:feet', '71_nav.js:foot', '71_nav.js:free', '71_occ.js:free', '71_occ.js:solid', '71_occ.js:foot', '71_occ.js:fit', '71_occ.js:stand'],
     apart: [
-      '71_nav.js:free — walkers on paths', '72_fauna.js:foot — animals', '76_life.js:freeCell — residents', '79_plaza_life.js:free — birds on squares',
-      '78_drive.js:free — vehicles among vehicles', '77_hull.js:free — boats and ships', '79_ufo.js:free — saucers',
+      '78_drive.js:free — a vehicle that moves, among the vehicles and the people: rectangles of its own (Drive.rects), not the bodies of Occ',
+      '78_drive.js:worldFree — the ground near the wheels of a vehicle that moves and a sparse look over it',
+      '77_hull.js:free — a hull that moves: six points of water, the vessels by their mass',
+      '78_hitch.js:fits — a body that is dragged: its own points and its own step',
     ],
+    // folded in (PR 2 of the refactor): animals, the residents' lots and the birds of a square ask Nav.feet; Ufo.free put an abductee down
+    // and was never a test of a body (now Ufo.release)
+    gone: ['72_fauna.js:foot', '76_life.js:feet', '79_plaza_life.js:free', '79_ufo.js:free'],
   },
   sit: {
     seen: 'a person sits on a bench, a chair, a seat',
@@ -77,10 +82,13 @@ const SPLIT = {
 };
 // detectors: second ways that are written inline rather than as a named function
 const DETECT = {
-  // (until build 486 it only saw a loop whose body began with `if (w.solid(` and counted 18; all of those went into Ground. The wider form
+  // (until build 493 it only saw a loop whose body began with `if (w.solid(` and counted 18; all of those went into Ground. The wider form
   // also sees a body that begins with `const id = w.get(`: the 7 left ask something else of the column (the soil under plants, the water
   // over a swimmer, every floor of it for a jump) and are next)
   scan: { seen: 'loops that walk down a column of blocks', home: '71_ground.js', re: /for \((?:let )?\w*[yY]\w* ?=[^;\n]*;[^;\n]*; ?\w*[yY]\w*--\)[^\n]{0,120}?(?:solid\(|\.get\()/g },
+  // loops that look up a column (or through a box of cells) for something solid in the way of a body. The column is looked at by Ground.hit /
+  // clear / room, with what the body goes through as data; the ones left ask more of each cell (water too, every second cell, a box)
+  room: { seen: 'loops that look for solid cells in the way of a body by hand', home: '71_ground.js', re: /for \((?:let )?\w+ ?=[^;\n]*;[^;\n]*; ?\w+(?:\+\+| ?\+= ?\d+)\)[^\n]{0,80}?if \(!?(?:w\.)?solid\(/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
 };
 
@@ -92,7 +100,7 @@ for (const [k, C] of Object.entries(SPLIT)) {
   count['split.' + k] = C.apart.length;
 }
 // A function that is gone is not called from the tools either. Tests and screenshot recipes reach the game through `G` and one-letter
-// names of its modules (`const T = G.Town` … `T.ground(x, z, y)`), which no check of the game's own source sees: build 486 took
+// names of its modules (`const T = G.Town` … `T.ground(x, z, y)`), which no check of the game's own source sees: build 493 took
 // Town.ground away and a test that still called it through such a name failed only in the whole run.
 {
   const here = path.join(ROOT, 'tools'), root = ROOT, tools = [...fs.readdirSync(here).filter(f => f.endsWith('.mjs')).map(f => path.join(here, f)), ...fs.readdirSync(path.join(here, 'shots')).filter(f => f.endsWith('.mjs')).map(f => path.join(here, 'shots', f))];

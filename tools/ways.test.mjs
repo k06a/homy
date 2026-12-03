@@ -1,4 +1,4 @@
-// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,vill,foot
+// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,vill,foot,air
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -13,15 +13,18 @@
 //   ends  — Rail.make: the search for a loop ends (a town alone that its line could not serve made it go on for ever, seed 20261146)
 //   isls  — Xing.isls: the islands of a road's roundabouts do not depend on whether the road was profiled before; no way crosses one
 //   vill  — Vill.grow: the streets of a village are one net, and a footpath or a road that comes in ends on it
-//   foot  — Span.fx / Roads.walk: a footpath crosses a road on it when their heights are close, never runs under a deck with no room, and
-//           goes round the islands of the roundabouts
+//   foot  — Span.fx / Roads.walk: a footpath crosses a road or a railway on it unless there is room in fact (FP_CLR under a deck or over
+//           a tunnel: two lines on the ground have none, a plank bridge ran through a railway embankment), and goes round the islands
+//           of the roundabouts
+//   air   — Air.find / Span.prof: the road of an airport is built at its own profile all the way (the field stood up to 14 cells off
+//           the height of its town with no run for the road to make it; the pad of the field cut the road down)
 //   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
-  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan;' +
-  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, SP_TOL_GW };');
+  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
+  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
@@ -203,19 +206,47 @@ if (part('vill')) {
 }
 // footpaths and roads: a footpath meets a road at its height or passes with room; never on an island
 if (part('foot')) {
-  let xs = 0, low = 0, isl = 0, fp = 0;
-  for (const seed of [20261129, 20261139, 20261140, 7, 123456]) {
-    const T = world(seed, ['town']), N = T._rn, J = Xing.near4(T, N, -G, -G, 2 * G, 2 * G), IL = []; for (const j of J) for (const s of j.isl) IL.push(s);
-    for (const r of Roads.paths(T, -G, -G, 2 * G, 2 * G)) {
-      if (r.cls !== 5) continue; Span.fprof(T, r); fp++;
-      for (let i = 0; i < r.n; i++) for (const s of IL) if (Math.hypot(r.px[i] - s.x, r.pz[i] - s.z) < s.ri) { isl++; console.log('  footpath on an island', seed, r.key, Math.round(s.x), Math.round(s.z)); i = r.n; break; }
-      for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
-        if (o.cls === 5) continue; const c = []; Roads.cross(r, o, c); if (!c.length) continue; Roads.prof(T, N, o);
-        for (let q = 0; q < c.length; q += 3) { xs++; const d = Xing.hy(o, Xing.near(o, c[q + 1], c[q + 2])) - Xing.hy(r, Xing.near(r, c[q + 1], c[q + 2])); if (Math.abs(d) > 1.5 && Math.abs(d) < C.FP_CLR) { low++; console.log('  footpath crosses a road', d.toFixed(1), 'off its height', seed, r.key, o.key, Math.round(c[q + 1]), Math.round(c[q + 2])); } }
+  // every crossing of a footpath with a road or a railway is level, or has room in fact: FP_CLR between them and the upper of the two
+  // on a deck there (or the lower one in a tunnel). Two lines on the ground have no room, however far apart their heights
+  const flag = (r, f) => Span.bore(r, f) ? 'tunnel' : Span.over(r, f) ? 'deck' : 'ground';
+  const count = (T, x0, z0, x1, z1, say) => {
+    const N = T._rn, J = Xing.near4(T, N, x0, z0, x1, z1), IL = [], R = { xs: 0, low: 0, isl: 0, fp: 0, rails: 0 }; for (const j of J) for (const s of j.isl) IL.push(s);
+    for (const r of Roads.paths(T, x0, z0, x1, z1)) {
+      if (r.cls !== 5) continue; Span.fprof(T, r); R.fp++;
+      for (let i = 0; i < r.n; i++) for (const s of IL) if (Math.hypot(r.px[i] - s.x, r.pz[i] - s.z) < s.ri) { R.isl++; if (say) console.log('  footpath on an island', T.s, r.key, Math.round(s.x), Math.round(s.z)); i = r.n; break; }
+      for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) {
+        if (o.cls === 5) continue; const c = []; Roads.cross(r, o, c); if (!c.length) continue; if (o.rail) Rail.prof(T, N, o); else Roads.prof(T, N, o);
+        for (let q = 0; q < c.length; q += 3) { R.xs++; if (o.rail) R.rails++;
+          const fr = Xing.near(r, c[q + 1], c[q + 2]), fo = Xing.near(o, c[q + 1], c[q + 2]), d = Xing.hy(o, fo) - Xing.hy(r, fr), a = flag(r, fr), b = flag(o, fo);
+          if (Math.abs(d) <= 1.5 || Math.abs(d) >= C.FP_CLR && (d > 0 ? b === 'deck' || a === 'tunnel' : a === 'deck' || b === 'tunnel')) continue;
+          R.low++; if (say) console.log(`  a footpath (${a}) crosses a ${o.rail ? 'railway' : 'road'} (${b}) ${d.toFixed(1)} off its height`, T.s, r.key, o.key, Math.round(c[q + 1]), Math.round(c[q + 2])); }
       }
     }
+    return R;
+  };
+  const tot = { xs: 0, low: 0, isl: 0, fp: 0, rails: 0 }, FAR = [31337, ['cliff', 'sea'], -3200, 0, -1600, 3200];   // (FAR: a plank bridge under a railway on an embankment, tools/seam.test.mjs)
+  for (const [seed, site, x0, z0, x1, z1] of [[20261129, ['town'], -G, -G, 2 * G, 2 * G], [20261139, ['town'], -G, -G, 2 * G, 2 * G], [20261140, ['town'], -G, -G, 2 * G, 2 * G], [7, ['town'], -G, -G, 2 * G, 2 * G], [123456, ['town'], -G, -G, 2 * G, 2 * G], FAR]) {
+    const R = count(world(seed, site), x0, z0, x1, z1, true); for (const k in tot) tot[k] += R[k];
   }
-  low ? fail(`${low} of ${xs} crossings of a footpath and a road neither level nor with room (${C.FP_CLR} cells)`) : ok(`${xs} crossings of ${fp} footpaths with roads: level, or with room to pass`);
-  isl ? fail(`${isl} footpaths across the island of a roundabout`) : ok(`no footpath across an island`);
+  tot.low ? fail(`${tot.low} of ${tot.xs} crossings of a footpath with a road or a railway neither level nor with room (${C.FP_CLR} cells under a deck or over a tunnel)`) : ok(`${tot.xs} crossings of ${tot.fp} footpaths with roads and railways (${tot.rails}): level, or with room to pass`);
+  tot.isl ? fail(`${tot.isl} footpaths across the island of a roundabout`) : ok(`no footpath across an island`);
+  { const R0 = count(world(FAR[0], FAR[1], C.FP_ROOM_GW - 1), FAR[2], FAR[3], FAR[4], FAR[5], false);   // the reproduction
+    R0.low ? ok(`gw ${C.FP_ROOM_GW - 1}: ${R0.low} footpath passes ${C.FP_CLR} cells under a line that lies on the ground there (seed ${FAR[0]})`) : fail(`the reproduction no longer shows the footpath through the embankment at gw ${C.FP_ROOM_GW - 1}`); }
+}
+if (part('air')) {
+  // every column the road of an airport lays (not the island of a roundabout on it, not where another road of its corridor is nearer)
+  // lies at the road's own profile, and the profile is no steeper than its class
+  const Air = X.Air, count = (T, say) => { const N = T._rn, R = { n: 0, off: 0, worst: 0, steep: 0 };
+    for (let rz = -3; rz <= 3; rz++) for (let rx = -3; rx <= 3; rx++) { const A = Air.site(T, rx, rz); if (!A) continue; R.n++; const r = Air.road(T, A); Roads.prof(T, N, r);
+      const IL = []; for (const j of Xing.near4(T, N, r.x0 - 80, r.z0 - 80, r.x1 + 80, r.z1 + 80)) for (const q of j.isl) IL.push(q);
+      let st = 0; for (let i = 0; i < r.n; i++) { if (i) R.steep = Math.max(R.steep, Math.abs(r.hy[i] - r.hy[i - 1]) / S); if (IL.some(q => Math.hypot(r.px[i] - q.x, r.pz[i] - q.z) < q.ri + 2)) continue;
+        const h = T.at(Math.round(r.px[i]), Math.round(r.pz[i])), e = T.dk && T.dk.find(e => e.r === r); if (T.rdr !== r && !e) continue; st = Math.max(st, Math.abs((e ? e.y : h) - r.hy[i])); }
+      R.worst = Math.max(R.worst, st); if (st > 1.5) { R.off++; if (say) console.log(`  the road of the airport of ${A.name} (seed ${T.s}) is built ${st.toFixed(1)} off its profile; the field at ${A.y}, the town at ${A.s.y}`); } }
+    return R; };
+  const tot = { n: 0, off: 0, worst: 0, steep: 0 };
+  for (const [seed, site] of [[20261129, ['town']], [5, ['town', 'lake']], [777, ['town']]]) { const R = count(world(seed, site), true); tot.n += R.n; tot.off += R.off; tot.worst = Math.max(tot.worst, R.worst); tot.steep = Math.max(tot.steep, R.steep); }
+  tot.off || !tot.n ? fail(`${tot.off} of ${tot.n} airport roads are built off their own profile (${tot.worst.toFixed(1)} cells at most)`) : ok(`${tot.n} airport roads: built at their profile (${tot.worst.toFixed(1)} off at most)`);
+  tot.steep > X.RD_CLS[2].sl + .005 ? fail(`an airport road climbs ${tot.steep.toFixed(3)} a cell, its class allows ${X.RD_CLS[2].sl.toFixed(3)}`) : ok(`no airport road steeper than its class (${tot.steep.toFixed(3)} of ${X.RD_CLS[2].sl.toFixed(3)})`);
+  { const R0 = count(world(20261129, ['town'], C.AIR_RD_GW - 1), false); R0.off ? ok(`gw ${C.AIR_RD_GW - 1}: ${R0.off} of ${R0.n} airport roads of seed 20261129 were cut down by the pad of their field (${R0.worst.toFixed(1)} cells at most)`) : fail(`the reproduction no longer shows an airport road off its profile at gw ${C.AIR_RD_GW - 1}`); }
 }
 console.log(fails ? `${fails} FAILED` : 'ok'); process.exit(fails ? 1 : 0);

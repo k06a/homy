@@ -22,7 +22,13 @@ const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this
 // FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
 // a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
 const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
-const XB_GW = 88;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
+// FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
+// the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
+// under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
+// without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
+const FP_ROOM_GW = 89;
+const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
+const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
@@ -45,6 +51,11 @@ const Span = {
       const R = st.R + (st.kind === 2 ? RD_RING + 34 : 30); for (let i = 0; i < n; i++) { const j = e ? n - 1 - i : i; if (Math.hypot(px[j] - st.x, pz[j] - st.z) > R) break; pin[j] = st.y; }
     }
     const k = T.link; if (k) for (let i = 0; i + 1 < n; i++) if ((px[i] - k.x) * (px[i + 1] - k.x) <= 0 && pz[i] < k.z0 && pz[i] > k.z1) pin[i] = pin[i + 1] = T.linkH(pz[i]);
+    // (worlds since AIR_RD_GW) the road of an airport lies at the height of the field wherever the pad of the field reaches it (Air.pad
+    // levels the land there after the roads are laid): held only round its end, it came along the skirt 11 cells over the field, the pad
+    // took its surface down under its own profile, and the deck before it ended in a step of 6 (tools/seam.test.mjs, seed 20261129 at
+    // -1600,4107). A place that levels the land holds the road that enters it for as far as it levels
+    let ah = null; if (r.air && r.air.hr) for (let i = 0; i < n; i++) if (Air.held(r.air, px[i], pz[i])) { pin[i] = r.air.y; (ah || (ah = new Uint8Array(n)))[i] = 1; }
     const op = Tunnel.open(g, r);   // the ridges a tunnel may pass under are taken off the land the road follows
     for (let i = 0; i < n; i++) hy[i] = isNaN(pin[i]) ? (op ? op[i] : g[i]) : pin[i];
     const clo = this.close(g, SP_WIN[r.cls] | 0);
@@ -52,7 +63,7 @@ const Span = {
     for (let i = 1; i < n; i++) hy[i] = Math.min(hy[i], hy[i - 1] + s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.min(hy[i], hy[i + 1] + s);
     // the points that end up exactly at their pin (the ends, the streets of the settlements) cap the road around them within the slope
-    const hard = i => !isNaN(pin[i]) && (i < 3 || i > n - 4 || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8));
+    const hard = i => !isNaN(pin[i]) && (i < 3 || i > n - 4 || ah && ah[i] || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8));
     const cap = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) if (hard(i)) cap[i] = pin[i];
     for (let i = 1; i < n; i++) cap[i] = Math.min(cap[i], cap[i - 1] + s); for (let i = n - 2; i >= 0; i--) cap[i] = Math.min(cap[i], cap[i + 1] + s);
     for (let i = 0; i < n; i++) { if (!isNaN(pin[i])) hy[i] = Math.max(hy[i], pin[i]); else if (wet[i]) hy[i] = Math.max(hy[i], wl[i] + 7); else if (clo[i] - g[i] > SP_GORGE) hy[i] = Math.max(hy[i], clo[i]); }
@@ -293,16 +304,24 @@ const Span = {
   // (worlds since FP_X_GW) where footpath r crosses a road or a railway with less than FP_CLR between their heights, it crosses on it: held
   // at its height across its width and ramped back to the land within FP_RAMP. Footpaths have no junctions (Xing): a plank bridge over a
   // river ran 5.6 cells under the deck of a road bridge, no room to walk under it, and the car on the deck was "on a footpath" (navi.test,
-  // seed 20261129 at 2330,-325). A footpath that passes over or under with room keeps its own height
+  // seed 20261129 at 2330,-325). A footpath that passes over or under with room keeps its own height; room is a deck over a line or a
+  // tunnel under one (FP_ROOM_GW), never two lines on the ground
+  // is line r on a deck / in a tunnel at its point f (a fraction of points)?
+  over(r, f) { const i = Math.min(Math.floor(f), r.n - 2), t = f - i; return !!r.br && r.br[i] + (r.br[i + 1] - r.br[i]) * t >= .5; },
+  bore(r, f) { const i = Math.min(Math.floor(f), r.n - 2), t = f - i; return r.tn ? r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5 : !!(r.rtun && r.rtun[i] && r.rtun[i + 1]); },
   fx(T, r) {
     const N = T._rn, n = r.n, hy = r.hy, set = new Float32Array(n).fill(NaN);
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) {
       if (o.cls === 5) continue; const c = []; Roads.cross(r, o, c); if (!c.length) continue;
       if (o.rail) Rail.prof(T, N, o); else this.prof(T, N, o);
       for (let q = 0; q < c.length; q += 3) {
-        const fi = Xing.near(r, c[q + 1], c[q + 2]), i0 = Math.round(fi), yo = Xing.hy(o, Xing.near(o, c[q + 1], c[q + 2])); if (Math.abs(hy[i0] - yo) >= FP_CLR) continue;
+        const fi = Xing.near(r, c[q + 1], c[q + 2]), i0 = Math.round(fi), fo = Xing.near(o, c[q + 1], c[q + 2]), yo = Xing.hy(o, fo);
+        if (Math.abs(hy[i0] - yo) >= FP_CLR && (T.gw < FP_ROOM_GW || (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo)))) continue;
         const ta = Xing.tan(r, fi), tb = Xing.tan(o, Xing.near(o, c[q + 1], c[q + 2])), sn = Math.max(.3, Math.abs(ta[0] * tb[1] - ta[1] * tb[0])), k = Math.ceil(((o.rail ? RL_W : RD_CLS[o.ring ? 3 : o.cls].w) + 4) / sn / RD_STEP);
-        for (let i = Math.max(0, i0 - k); i <= Math.min(n - 1, i0 + k); i++) set[i] = Xing.hy(o, Xing.near(o, r.px[i], r.pz[i]));
+        // (held from the point before the crossing to the point after it, each way k more: counted from the nearest point alone, the ramp
+        // began up to half a step early, inside the bed of the line, and took two cells of it down, FP_ROOM_GW)
+        const ia = T.gw >= FP_ROOM_GW ? Math.floor(fi) : i0, ib = T.gw >= FP_ROOM_GW ? Math.ceil(fi) : i0;
+        for (let i = Math.max(0, ia - k); i <= Math.min(n - 1, ib + k); i++) set[i] = Xing.hy(o, Xing.near(o, r.px[i], r.pz[i]));
       }
     }
     for (let i = 0; i < n; i++) if (!isNaN(set[i])) { hy[i] = set[i]; (r.fh || (r.fh = new Uint8Array(n)))[i] = 1; }   // (fh: held, a rope bridge does not sag there)
@@ -582,7 +601,6 @@ const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
     if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (35_track.js)
-    if (A.trb != null && B.trb != null) return [];   // two pieces of trunk lines (35_track_trunk.js): they meet end to end at a joint, they never cross
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); if (T.gw >= XB_GW && L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
@@ -602,6 +620,7 @@ const Xing = {
   pin(R, i) {
     if (R.ring) return R.ring.y; const [x, z] = this.pt(R, i);
     for (const s of [R.a, R.b]) if (s && Math.hypot(x - s.x, z - s.z) <= s.R + (s.kind === 2 ? RD_RING + 34 : 30)) return s.y;
+    if (R.air && Air.held(R.air, x, z)) return R.air.y;   // the road of an airport inside the pad of its field
     if (R.home && (i < 5 || !R.a && i < 5)) return LG;
     return null;
   },

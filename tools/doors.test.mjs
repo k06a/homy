@@ -16,18 +16,21 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, structuredClone, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now(), IN_WORKER: true, treeId: (L, id) => id });   // treeId: 32_land.js marks the blocks of trees (not loaded here)
-  const files = ['00_util', '08_mats', '19_neon', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   code = 'const StShare = { on: false, pre: null };\n' + code;   // (the street cells the page shares with workers, 32_land.js: not in this test)
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
   return ctx.X;
 }
 export function fakeLand(X) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = new Proxy({}, { get: (o, k) => o[k] || (o[k] = typeof k === 'string' && /^(flower|bg|leaf|tleaf|aleaf|wleaf|cap3|bio)$/.test(k) ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : bid(1, String(k))) });
-  return { pal, bid, B, opt: {}, T: null, sleaf: () => 1 };
+  // (what a land answers to the generators besides its blocks, 32_land.js: the leaf of a street tree and the blocks that glow at night, since BIO_GW)
+  let G = null; return { pal, bid, B, opt: {}, T: null, sleaf: () => 1, gfx: () => G || (G = glowIds(bid, X.MAT.gmoss, X.MAT.biolum)) };
 }
+// the blocks of what glows at night as Land.gfx gives them: moss, coral (the material of glowing moss) and the beads of light on a strand
+export const glowIds = (bid, gmoss, biolum) => ({ moss: [0, 1, 2, 3].map(i => bid(gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(biolum, '#bead' + i)) });
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 8, HY = 96;   // the walker; the drawn slab of a town: YLO cells below its ground, HY cells in all
 // walk a town: which buildings can be entered from its streets. Returns [{ b, why }] for the ones that cannot
 export function walkTown(X, L, s, P) {

@@ -9,7 +9,7 @@
 const ST_G = 1600, ST_SK = 96;
 // (31_terrgeo.js) how much a cell wants each kind of place it has (a river bank, the sea coast, a lake shore,
 // a mountain valley, open land), and how many spots of the cell are looked at
-const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1, mouth: 7, bay: 5, island: 6, conf: 4.5 }, ST_GEO_TRY = 5;
+const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1, mouth: 7, bay: 5, island: 6, conf: 4.5 }, ST_GEO_TRY = 5, ST_CEN_TRY = 12;
 // public institutions. n — how many in a village / town / city (a fraction is a chance), w, d — the lot, sb — the depth of the forecourt,
 // yard — what the forecourt is (lot: parking, apron: a drive for the engines, yard: a paved school yard, play: a fenced playground),
 // F — floors by settlement size, wl / w2 — own wall colours (otherwise the walls of the local style), mid — stands by the main square
@@ -56,8 +56,58 @@ const ST_STYLES = {
 const ST_LAYOUTS = [['linear', 'green', 'cross', 'organic'], ['grid', 'radial', 'organic', 'cross'], ['grid', 'radial', 'organic', 'mixed']];
 const ST_KIND_UI = [[tr('Деревня', 'Village'), '🏡'], [tr('Городок', 'Town'), '🏘️'], [tr('Город', 'City'), '🏙️']];
 
+// SIZE_GW: settlements of every size, in the numbers real countries have them. The sizes of real settlements follow the rank-size rule
+// (Zipf 1949; Gabaix 1999: the n-th largest place has about 1/n of the people of the largest), and their places a hierarchy of central
+// places (Christaller 1933): every place of an order serves the places of the order below round it. Here the transport principle, K = 4,
+// which a square lattice holds exactly: of every 2 × 2 cells one is a centre of order 1, of every 4 × 4 one of order 2, 8 × 8 order 3,
+// 16 × 16 order 4, each the centre of one of its four blocks of the order below: the one on the best land (Settle.region). A cell of order 0 holds a hamlet, a village or nothing, order 1 a town, order 2
+// and up a city (worlds before SIZE_GW rolled a village, a town or a city for every cell alike: 20 % of the land was cities of one size).
+// The land may still make a place smaller (geoSite), never larger. Next to home the old dice stay: there is something to walk to.
+const SIZE_GW = 90;
+const ST_ORD = 4;    // the highest order: one centre per 16 × 16 cells (5.12 km, the region chunk of 30_lv.js)
+const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the level of a place and still be levelled for it: a village, a town, a city (34_vill.js, 34_weave.js)
+const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
+const ST_JIT = 2;    // how much the hash of a cell weighs against the land when a centre is chosen (the land counts 0 to 11.5)
+const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of hamlets (the rest are villages)
 const Settle = {
   on: true, stamp: 0, lru: [],
+  // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
+  // only the macro field of the sea inside its own region (Terr.geoE, 9 points a cell), never the relief. The centre of a block of an order
+  // is the centre of one of its four blocks of the order below (so a centre of an order is a centre of every order below it: the nesting
+  // of Christaller's K = 4): the one whose ground suits it best, the hash of the cell settling the rest. A big place needs dry land under
+  // all of it and does best by the water (a harbour), so what counts for the orders 3 and 4 is the land of the 2 × 2 and 4 × 4 cells round.
+  // (the record 'rank' of level R, 30_lv.js: made once a world from the land of its own region alone, shared by every reader)
+  region(T, rx, rz) { return Lv.get(T, 'rank', rx, rz); },
+  mkRank(T, rx, rz) {
+    const N = 1 << ST_ORD, sc = new Float32Array(N * N), ord = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const X0 = (rx * N + i) * ST_G, Z0 = (rz * N + j) * ST_G; let land = 0;
+      for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) if (T.geoE(X0 + (a + .5) * ST_G / 3, Z0 + (b + .5) * ST_G / 3) > .004) land++;
+      sc[j * N + i] = land;
+    }
+    // the land of the block of 2^f cells round a cell: its dry share (0-9), and 2.5 more by the water (a coast in the block, most of it dry)
+    const val = (c, f) => { const n = 1 << f, i0 = (c % N >> f) << f, j0 = (Math.floor(c / N) >> f) << f; let t = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t += sc[(j0 + j) * N + i0 + i]; t /= n * n; return t < 8.6 && t >= 5 ? t + 2.5 : t; };
+    let cen = null;
+    for (let L = 1; L <= ST_ORD; L++) {
+      const n = N >> L, nx = new Int32Array(n * n), f = Math.max(0, L - 2);
+      for (let bj = 0; bj < n; bj++) for (let bi = 0; bi < n; bi++) {
+        let best = -1, bv = -1;
+        for (let k = 0; k < 4; k++) { const ci = bi * 2 + (k & 1), cj = bj * 2 + (k >> 1), c = cen ? cen[cj * n * 2 + ci] : cj * N + ci, v = val(c, f) + hash2(rx * N + c % N, rz * N + Math.floor(c / N), T.s + 900 + L) * ST_JIT; if (v > bv) { bv = v; best = c; } }
+        nx[bj * n + bi] = best; ord[best] = L;
+      }
+      cen = nx;
+    }
+    return { ord, sc };
+  },
+  // SIZE_GW: the order of a cell as a central place (0-ST_ORD): the highest level of which it is the centre of its block
+  order(T, gx, gz) { const N = 1 << ST_ORD, rx = Math.floor(gx / N), rz = Math.floor(gz / N); return this.region(T, rx, rz).ord[(gz - rz * N) * N + gx - rx * N]; },
+  // SIZE_GW: what a cell may hold by its hashes alone: [kind (-1 nothing, 0 a village, 1 a town, 2 a city), 1 for a hamlet, the order]
+  rank(T, gx, gz) {
+    const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1;
+    if (near) { const k = r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2; return [k, 0, Math.max(0, k)]; }
+    const o = this.order(T, gx, gz); if (o >= 2) return [2, 0, o]; if (o === 1) return [1, 0, 1];
+    return r < .28 ? [-1, 0, 0] : [0, hash2(gx, gz, T.s + 713) < ST_HAM ? 1 : 0, 0];
+  },
   // ---- where the settlements are: at most one per ST_G cell, entirely inside it ----
   cell(T, gx, gz) {
     const M = T._stm || (T._stm = new Map(StShare.pre || [])), k = (gx + 32768) * 65536 + (gz + 32768);   // pre: the cells the page sent with the land (32_land.js)
@@ -81,10 +131,10 @@ const Settle = {
   },
   // the most a cell can hold by its hash alone (-1 nothing, 0 a village, 1 a town, 2 a city): the relief may only make it smaller. For code that
   // looks for towns or cities around (35_roads.js) and need not look at the land of the cells that cannot have one
-  kmax(T, gx, gz) { const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
+  kmax(T, gx, gz) { if (T.gw >= SIZE_GW) return this.rank(T, gx, gz)[0]; const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
   site(T, gx, gz) { return this.geoSite(T, gx, gz); },
   // the character of a settlement that has its place: style or culture, layout, name
-  dress(T, gx, gz, h, kind, x, z, R, y, geo) {
+  dress(T, gx, gz, h, kind, x, z, R, y, geo, ham) {
     {
       const b = T.biome(x, z), C = Cult.pick(T, gx, gz, b, kind, h); if (!C) return null;   // the culture of the region (36_cult.js)
       const style = C.f, cu = C.id;
@@ -92,7 +142,7 @@ const Settle = {
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
       // a town grows 12% for its wider streets once its place is chosen; a village reaches further along its roads (it levels only what it
       // covers, 34_vill.js), as far as its cell, the home and the home street let it
-      const hx = T.lx / 2, hz = T.lz / 2, Rv = () => Math.round(Math.max(R, Math.min(R * 2, Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G)));
+      const hx = T.lx / 2, hz = T.lz / 2, Rv = () => Math.round(Math.max(R, Math.min(R * (ham ? 1.4 : 2), Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G)));
       return { gx, gz, x, z, y, R: kind ? Math.round(R * 1.12) : Rv(), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP, geo: geo || '',
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
@@ -107,10 +157,14 @@ const Settle = {
     const isl = T.isles(X0, Z0, X0 + ST_G, Z0 + ST_G);
     if (!isl.length) { let wet = true; for (let j = 0; j <= 2 && wet; j++) for (let i = 0; i <= 2; i++) if (T.geoE(X0 + i * ST_G / 2, Z0 + j * ST_G / 2) > -.008) { wet = false; break; } if (wet) return null; }
     const near = Math.max(Math.abs(gx - Math.floor(hx / ST_G)), Math.abs(gz - Math.floor(hz / ST_G))) <= 1, r = h(0);
-    let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
+    const RK = T.gw >= SIZE_GW ? this.rank(T, gx, gz) : null;
+    let kind = RK ? RK[0] : near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
+    const CEN = RK && RK[2] >= 2 && !near;   // SIZE_GW: a centre of order 2 and up is rare already: it looks harder for its place and no dice makes it smaller
     for (; kind >= 0; kind--) {
-      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind ? 1.2 : 1)), Rs = R + ST_SK, C = [], has = {};
-      for (let tr = 0; tr < ST_GEO_TRY; tr++) {
+      const ham = RK && RK[1] && !kind ? 1 : 0;   // a hamlet: a handful of houses at a crossing or a ford
+      const hs = RK && kind === 2 ? (RK[2] >= 3 ? .7 + .3 * h(1) : h(1)) : h(1);   // SIZE_GW: of the cities, the centres of a higher order are the larger ones
+      const R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1)), Rs = R + ST_SK, C = [], has = {};
+      for (let tr = 0; tr < (CEN ? ST_CEN_TRY : ST_GEO_TRY); tr++) {
         const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
         if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
         if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
@@ -136,9 +190,9 @@ const Settle = {
       if (!C.length) continue;
       let tot = 0; for (const t in ST_GEO) if (has[t]) tot += ST_GEO[t];
       let p = h(10) * tot, want = C[0].t; for (const t in ST_GEO) if (has[t]) { p -= ST_GEO[t]; if (p < 0) { want = t; break; } }
-      if (want === 'mount' && h(11) < .4 || want === 'plain' && kind && h(11) < .3) continue;   // the mountains and the open land away from the water hold fewer and smaller places
+      if (!CEN && (want === 'mount' && h(11) < .4 || want === 'plain' && kind && h(11) < .3)) continue;   // the mountains and the open land away from the water hold fewer and smaller places
       let best = null; for (const c of C) if (c.t === want && (!best || c.sc > best.sc)) best = c;
-      const o = this.dress(T, gx, gz, h, kind, best.x, best.z, R, best.y, want); if (o) { o.sea = best.sea; o.isl = best.isl; return o; }   // sea: on a sea shore (a port), isl: the island it stands on
+      const o = this.dress(T, gx, gz, h, kind, best.x, best.z, R, best.y, want, ham); if (o) { o.sea = best.sea; o.isl = best.isl; if (RK) { o.ord = RK[2]; if (ham) o.ham = 1; } return o; }   // sea: on a sea shore (a port), isl: the island it stands on
     }
     return null;
   },
@@ -147,11 +201,12 @@ const Settle = {
     const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.geoDist(x, z) - 25, mt = m0 > .2;   // the bank of a river a little further away too (a mouth)
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
+    const vs = T.gw >= SIZE_GW ? [] : null;
     for (let i = 1; i < 21; i++) {   // the disc: 8 points half way out, 12 at the edge (a few wet ones are filled: a quay, a harbour)
       const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.natC(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
       if (T.m > .2) steep++;
       if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
-      if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
+      if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++; if (vs) vs.push(v);
     }
     for (let i = 0; i < 10; i++) {   // the shore around: what lies just outside the town
       const a = i * TAU / 10 + .26, v = T.natC(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
@@ -168,6 +223,7 @@ const Settle = {
       } else if (t === 'river' && gtd < R + 140) t = 'conf';
     }
     const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
+    if (vs) { const y = Math.max(WL + 4, Math.round(sum / n)); let lv = 0; for (const v of vs) if (Math.abs(v - y) <= ST_TOL[kind]) lv++; if (lv < ST_LVL * 20) return null; }   // too little ground near its level to build on (wet points count against it)
     if (rel > lim || t !== 'mount' && (mt || steep)) return null;   // off the mountains a town keeps to land without a mountain in it
     const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;   // how much lower it lies than the land around it (a valley floor)
     const sc = -rel / lim - wet * .06 + (t === 'river' || t === 'conf' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' || t === 'island' ? ws / 10 : t === 'mouth' ? 1 + ws / 10 - Math.abs(rb - R - 40) / 160 : t === 'bay' ? .8 + ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
@@ -497,7 +553,7 @@ const Settle = {
     }
     // public institutions with their forecourts (CIVIC); the ones that belong to the main square come after the landmark
     const civic = k => {
-      const C = CIVIC[k]; let n = C.n[kind]; n = (n | 0) + (rnd() < n % 1 ? 1 : 0);
+      const C = CIVIC[k]; let n = s.ham ? 0 : C.n[kind]; n = (n | 0) + (rnd() < n % 1 ? 1 : 0);   // (a hamlet has no fire house and no school: the village does)
       for (let i = 0; i < 300 && n > 0; i++) {
         const a = rnd() * TAU, rr = rnd.range(kind ? .2 : .05, .8) * Rb, px = Math.round(c + Math.cos(a) * rr), pz = Math.round(c + Math.sin(a) * rr), sm = i > 120 || kind < 2 ? 1 : 0, bare = i > 240;
         if (m[pz * S + px] || Math.hypot(px - plaza[0], pz - plaza[1]) < Math.abs(plaza[2]) + (kind ? 60 : 20)) continue;
@@ -519,7 +575,7 @@ const Settle = {
     // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
     const rings = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) { const d = Math.hypot(x - c, z - c); if (d < Rb) (rings[d >> 3] || (rings[d >> 3] = [])).push(x, z); }
     // the landmark first: the nearest free place to the main square
-    if (st.lm) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
+    if (st.lm && !s.ham) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
     for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
     {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
       const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {   // o (villages): { z: the zone, sb: a deep front yard, fr: the way to its street }
@@ -1070,6 +1126,8 @@ const Settle = {
     } else if (rt === 'dome') { const r = Math.min(lx, lz) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; box(qb, cx - r * .85, yr, cz - r * .85, cx + r * .85, yr + r * .55, cz + r * .85, v.rid); if (!big) box(qb, cx - r * .5, yr + r * .55, cz - r * .5, cx + r * .5, yr + r * .95, cz + r * .5, v.rid); }
   },
 };
+// the ranks of a region (Settle.mkRank) are a record of level R: no reads of other records, the land of its own 16 × 16 cells only
+Lv.def('rank', { lv: 'R', make: (T, i, j) => Settle.mkRank(T, i, j) });
 // small palette helpers used by the architect
 const L_glass = (I, rnd) => rnd.pick(I.tints);
 

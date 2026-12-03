@@ -94,12 +94,18 @@
 // gw 87: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
 //   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
 //   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
-// gw 88: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
+// gw 88: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
+//   cave, den or burrow by the trunk of a tree
+// gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
+//   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
+//   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
+// gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
+//   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
+//   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
+// gw 91: trunk lines (35_track_trunk.js, TR_GW): a railway corridor in every band of three rows of regions that never ends, laid in
 //   pieces from joint to joint (a joint: a place and a height from the seed alone), its trains timed as two waves along it; the towns
-//   of a region that a trunk line passes are left to it, the others keep a railway of their own clear of it;
-//   a railway decides how a road crosses it only at a height the road can come to (35_span.js XB_GW, Xing.band, Rail.chain): never a
-//   road under a track below the water's edge, never a level crossing inside a tunnel
-const GENV = { gh: 9, gl: 9, gw: 88 };
+//   of a region that a trunk line passes are left to it, the others keep a railway of their own clear of it
+const GENV = { gh: 9, gl: 9, gw: 91 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
