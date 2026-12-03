@@ -464,17 +464,26 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 around holds it. Three things follow, for every generator that sets a level or moves earth:
 
 - **The water level is a field without a jump.** Where two levels meet (the basin under the cliff of the home stands 40 cells under the
-  world), the level goes from one to the other a cell at a time, and the land of that rise stands over it: a rim all round the basin. Only
-  a river crosses it, its bed following the level down, so it leaves as rapids, a step of one cell at a time. A step of more than a cell
-  between two wet neighbours is a wall of water, and a wall of water is a fault of the generator, never something to dress up.
+  world), the level goes from one to the other a cell at a time, and the land of that rise stands over it: a rim all round the basin. A
+  step of more than a cell between two wet neighbours is a wall of water, and a wall of water is a fault of the generator, never
+  something to dress up.
+- **Water that a bank holds over lower land has an outlet, and the outlet is a stream.** Where the water of the top stands against the
+  rim of the basin, it leaves through a notch in the bank a cell under its level and runs down the rise by the one rule of running water
+  (`Terr.flow`, as the stream of a waterfall): steps of a cell, to the water below or to a pond the ground holds (`Terr.outlet`, one per
+  `OUT_G` cells of the line at most, the deepest place first; a hill in the way holds the lake by itself). The stream's water is its
+  own: between banks, whatever the level of the place it runs through, never uphill.
 - **An earthwork makes no water and lets none out.** A way whose cells lie under the water level of their place and under no deck is
-  drained, and the inner half of its skirt is a bank a cell over that water; any other land an earthwork takes down, dry by nature, never
-  goes under the water of its place, so the bank that held a lake still holds it. A deck stands over its water: where the heights held
+  drained, and the inner half of its skirt is a bank a cell over that water; any other land an earthwork takes down, dry before it,
+  never goes under the water of its place, so the bank that held a lake still holds it. "Dry before it" is the land as the earthwork
+  found it, not only as nature made it: a levelled lot over the shallows that the skirt of a cutting then dips into stays dry (measured
+  against nature alone, half of its columns were drained and half flooded, water over dry land along a line). A levelled place is
+  drained only when it is itself what lies under the level. A deck stands over its water: where the heights held
   at the ends leave a road under the level, it is no bridge but a way between banks.
 - **A watercourse and a way meet by plan.** The stream of a waterfall ends in its pond before the earthwork of a way, as it does before a
   lot, a street or a settlement (under a deck it runs on); a river and a sea are crossed on decks.
 
-**Why.** Anton found water with a wall at a road right behind his house, and a lake cut along a straight line 284 m from it. Both were one
+**Why.** Anton found water with a wall at a road right behind his house, and a lake cut along a straight line 284 m from it, and asked
+that where two levels of water meet the water should run down the step as rapids instead of standing as a wall. Both were one
 thing: the water level was 60 on the top of the cliff and 20 in the basin under it, and it jumped. At the home a road under the cliff
 reached with its skirt over the edge, took the land of the top under the level of the top, and the cut filled: a wedge of water ending
 in a wall at the asphalt. 1400 cells from the home, where the basin fades back into the world, the jump ran along a straight line: water
@@ -655,7 +664,20 @@ driver stays within 1 cell of the plan at even and uneven frame rates. `tools/ra
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a
 reload, with nothing stored. A memo (a timetable, a recorded game) is a cache that can be dropped and recomputed to the same result.
 
-Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world) and the other
+- **A plan for several people asks the day of each of them.** Whatever sets up a thing for more than one resident (a game of the town,
+  `Sport.inv`) asks `Folk.free(P, ag, D, s, t)` before it counts on somebody: the answer the arbiter of the day will give, from the
+  appointments settled before it (`Folk.appts`: work, the meetings with friends, a day out by train, the family walk) and the hour the
+  person is home by (`Folk.eve`, the one place that knows it). So whoever is invited comes, and a second copy of the rule ("who of the
+  invited really came") never has to guess. The timetable is made the same way: no game goes on after the last of its players has to be
+  home (`Sport.day`), and a game that fewer came to than it needs is not played (`Sport.sim`), exactly as one with too few to invite is
+  off. Found after the generator version floor changed the towns of the test: of 4137 invitations 3359 were kept (a meeting with a
+  friend, the family walk, a game set for 19:34 to 20:49 for kids who are home by 19:36), every fifth game had fewer players than it
+  needs, and baseball with its pitcher alone threw an error on every step, which in the game is every frame.
+- **A line-up fits its ground.** The places of a mode are a function of the ground's size, never of a fixed step alone: the two teams of
+  a tug of war stand closer and are pulled a shorter way on a short lawn (`SPORT_MD.tug`), so nobody of a full team leaves the ground.
+
+Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
+comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person
@@ -711,6 +733,20 @@ the same, but every gate is a second code path that is never run in a new world 
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.
+- **The test libraries refuse a world below the floor.** `tools/gen/lib.mjs` (`house`, `land`) and `tools/city.mjs` (`town`) throw when
+  asked for one: with the old rules deleted, such a world is a mix no player has, the rules below the floor current and the rules above
+  it off. A literal in the source is found by `genv.test`, a number passed along in a variable only when the world is made:
+  `tools/rare.test.mjs` asked for gw 0 as "an old world" and went on checking a rule the floor had deleted, `tools/folk.test.mjs` built
+  its towns with gw 49 and so never met the wide avenue of a town.
+- **The fake land of `tools/city.mjs` is for towns of planned streets** (worlds up to gw 65). It has no world number of its own
+  (`L.T.gw` is not set) while the plan reads `L.opt.gw`: from gw 66 the plan grows the town (`Weave.make`) on a land that answers
+  `Weave.on` with no, a mix no player has. `streets`, `navi`, `folk` and `fair` therefore say gw 65 themselves. Open: the other tests
+  on this land still take the current number (circus, fest, post, sport, venue and others); they need a land that carries its number.
+- **A collapsed gate changes what the tests build, and that is a second test of the game.** On the fake land `L.T.gw` was never set, so
+  every rule gated on it was off there; with the gates gone the towns of these tests got their wide avenues, as the towns of the game
+  always had. Two defects of the game that the old towns happened not to meet came out and were mended at the root, not hidden by
+  going back to the old towns: games nobody could come to (`tools/sport.test.mjs`) and a lane a car's half width from a yard
+  (`tools/folk.test.mjs`).
 
 Enforced by `tools/genv.test.mjs` (fails on a version constant or a comparison with a literal at or below the floor, on a version
 constant that is used but defined nowhere, on a comment that still tells of a collapsed number; checks numbers past 63 in the seed,
@@ -745,8 +781,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
-  is a street of the net). A corner whose straight pieces would run into one moves to the end of either moved line or onto the middle
-  line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
+  is a street of the net). The nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a body go: what
+  stands on a street may leave only the kerb side free (a block built over the far half of a very wide street). A piece is judged
+  together with the manoeuvre that leads onto it: the first piece from where the tail of a car that backs out of its stall comes to
+  (`URB_BACK` behind its start). A corner whose straight pieces would run into one moves to the end of either moved line or onto the
+  middle line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
   Found by `tools/roadin.test.mjs` (build 452): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
   then at a lamp of that square. Tests: `tools/folk.test.mjs` (a lane round a building on the street; no point of the residents' drives
   with a car's body on a building).

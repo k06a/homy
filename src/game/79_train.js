@@ -370,7 +370,7 @@ const Train = {
   plan(P, ag, D, wd) {
     if (ag.role === 'k' || Folk.works(ag, wd)) return null; const st = this.stn(P, P.s); if (!st) return null;
     const R = Folk.R(ag.seed, 977, D); if (R() >= (wd > 4 ? .2 : .09) * (.55 + ag.go)) return null;
-    const lim = (ag.role === 'o' ? 19.4 : 20.6) - .15;   // home before the end of the person's day (Folk.day)
+    const lim = Folk.eve(ag.role) - .15;   // home before the end of the person's day (Folk.day)
     const { r, k } = st, ns = r.st.length, o = this.dep(r, k, this.clk(D, R.range(8, 11.5))); if (!o) return null;
     const h0 = this.hr(D, o[0] - RL_DW - 50); if (h0 < 7.6) return null;
     let b = null, h1 = 0;   // the train home: the first after a random hour of the afternoon, or an earlier one if that is too late for the person's day

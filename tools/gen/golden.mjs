@@ -112,10 +112,13 @@ export const WORLDS = [
   { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 84 },
   // GENV gw 85 (lit signs in neon tubes by one rule: 19_neon.js NEON_GW, 47_venue.js sign)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 85 },
-  // GENV gw 86 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // GENV gw 86 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
+  // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
+  { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 86 },
+  // GENV gw 87 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
   // shore whose home stands in a night garden, and a mountain world with caves
-  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 86 },
-  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 86 },
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
