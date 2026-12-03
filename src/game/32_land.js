@@ -60,7 +60,7 @@ const LodPool = {
   // caches, so it is counted at what it holds, measured in headless Chromium after the cold scenario (tools/wcost.bench.mjs): its JS heap
   // and buffers 29 MB with the caches of a small device (it takes its page's budget with the land, so Mem.small holds there too), 25 to
   // 40 MB with full ones (the code, then the towns' plans, roads, railways and street lots it made). The workers may take up to a third of
-  // the budget on top of it. Up to build 481 a worker was counted as 400 MB: a phone (budget 140 to 480 MB) got none and made every
+  // the budget on top of it. Up to build 483 a worker was counted as 400 MB: a phone (budget 140 to 480 MB) got none and made every
   // column, far tile and town plan on its main thread (an iPhone emulated with the CPU 4× slower: the 3×3 around the camera after 39.8 s,
   // the whole land not within the scenario; with one worker 11.0 s and 52.6 s, and the page held no more memory). A page that died for
   // memory starts with a smaller budget (Mem.lvl): an iPhone keeps its worker after one death (260 → 169 MB) and has none after two.
@@ -126,6 +126,11 @@ const LodPool = {
     if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
     const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; } b.busy++; return j;
   },
+  // the heights of a road far away (74_town_far.js: the cars on it are drawn at them), worked out in the least busy worker; 0 when there is none
+  roadH(L, r) {
+    if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'rdh', id: L.pid, j, key: r.key, b: [r.x0, r.z0, r.x1, r.z1], p: 2 }); } catch (e) { return 0; } b.busy++; return j;
+  },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
@@ -133,6 +138,7 @@ const LodPool = {
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
+    if (m.rdh) { w.busy--; RdFar.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) })); this.fail(); return; }
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); J.L.genFeed(); } return; }
@@ -166,6 +172,10 @@ const LodPool = {
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'rdh') {   // (a failure is an answer with no heights: the page asks no more for that road)
+      let hy = null; try { const L = this.gland(m.id), b = m.b, r = L && Roads.list(L.T, b[0], b[1], b[2], b[3], 0).find(r => r.key === m.key); if (r) hy = Float32Array.from(Roads.hy(L.T, r)); } catch (e) { hy = null; }
+      return { j: m.j, rdh: 1, key: m.key, hy, tr: hy ? [hy.buffer] : [] };
+    }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
@@ -371,7 +381,7 @@ class Land {
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     this.relot(lot);
   }
@@ -403,7 +413,7 @@ class Land {
       this.freeze(c); if (now() - t0 > COLD.ms) break;
     }
     if (Cold.bytes() > COLD.max) {
-      const old = [...this.cols.values()].filter(c => c.z && !c.mod && !c.mesh).sort((a, b) => a.t - b.t);
+      const old = [...this.cols.values()].filter(c => c.z && !c.mod && !c.mesh && !(this.held.size && this.held.has(ckey(c.cx >> 2, c.cz >> 2)))).sort((a, b) => a.t - b.t);
       for (const c of old) { if (Cold.bytes() < COLD.max * .8) break; this.cfree(c); if (c.occ) this.occs.set(c.key, c.occ); this.cols.delete(c.key); }
     }
   }
@@ -1713,6 +1723,16 @@ class Land {
   // over any part of the lot is made here. The lot is as deep as its garden (up to ~600 cells), not one slot of the street: a back garden
   // past SLOT made by a worker had no outbuildings, and their furniture stood in the open (Anton, 2026-12-02; tools/lotw.test.mjs)
   lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; }
+  // A column for work on the land out of the player's sight (a blast far out, its rubble): 1 when it is there. Else its tile is held
+  // (not unloaded, see update and cool) until release, and it is asked from a worker (2: on its way; 0: the workers have enough in
+  // hand, ask again; -1: no worker may make it: the lot, lava over it) or, with `here`, made on this thread at once (3). Never skip
+  // a column that is not there: what the work gives would depend on what this device happened to have loaded.
+  have(cx, cz, p, here) {
+    const k = ckey(cx, cz); if (this.cols.has(k)) return 1; this.held.add(ckey(cx >> 2, cz >> 2));
+    if (here) { this.col(cx, cz); return 3; }
+    return this.gpend.has(k) ? 2 : !this.genOk(cx, cz, k) ? -1 : LodPool.gen(this, cx, cz, p || 0) ? 2 : 0;
+  }
+  release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } }
   genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT))) && !this.hot(cx, cz) && !this.gbad.has(k); }
   // the page draws layers over the generated land that change with time and that a worker knows nothing of: the lava of an eruption (Lava.pic)
   // and a forest fire (Fire). A column under one (or next to it: the mesher reads the border) is made here; one a worker was making when the
@@ -1732,7 +1752,7 @@ class Land {
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
       if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
-      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
+      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
       col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick, fT: J.T };   // fT: the clock its fields were drawn for (79_farm.js)
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++; if (Grass.byCol.size) Grass.got(this, col);   // tyre tracks in it (79_grass.js)
@@ -1843,7 +1863,7 @@ class Land {
       this.ft = [tx, tz];
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       const kt = this.keepT;   // the big map has moved the focus away: the columns around the player stay (they carry the player, the people and the cars)
-      const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b)) || this.rway.has(ckey(a, b)) || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
+      const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b)) || this.held.has(ckey(a, b)) || this.rway.has(ckey(a, b)) || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
       for (const [k, c] of this.cols) {
         const a = c.cx >> 2, b = c.cz >> 2; if (kept(a, b)) continue;
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }

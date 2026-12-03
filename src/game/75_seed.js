@@ -52,15 +52,34 @@
 //   on a rear alley, or terraces with front gardens and parking courts), suburbs of detached houses, gated cottage villages, garden
 //   partnerships (dachas), allotments and kampongs by the culture of the town: a gate from the street, lanes inside, fenced plots,
 //   the shared things at the gate (a guard house, a clubhouse, a pool, playgrounds, a water tower, a fire pond); every house one family's
-// gw 75: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
-//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
 // gw 77: no step across a wide road on the inner side of a bend (35_span.js SPB_GW, Span.along): each segment of the line owns the strip
 //   between the bisectors of its ends, so the height along the road runs on without a jump where the nearest point of the line would jump; and two roads of a settlement
 //   that leave it side by side share one profile while under SPB_M cells of verge part their asphalts (no step where a track leaves a road);
 //   and a road under snow keeps its ramps (10_shape.js SHSNOW_GW): the snow on a ramp is a shaped block of snow one cell over it
 //   and the deck of a bridge is a ramp of shaped blocks whatever its surface (35_span.js Span.ramp, SPD_GW), as is the grass between the
 //   ruts of a track, which lies under the road's snow in winter (32_land.js)
-const GENV = { gh: 9, gl: 9, gw: 77 };
+// gw 78: real sizes against the person (79_bldg.js REAL_GW, build/scale.mjs): futsal goals 3 × 2 m on the pitches and the stadium, FIBA hoops
+//   and boards, a tennis net of 1 m, beach volleyball 16 × 8 m under a 2.4 m net, rows 1 m apart and seats 0.6 m, a 25 m pool with 2.5 m lanes,
+//   bowling lots for 18.3 m lanes (the fields and courts themselves wait for town blocks that hold them: docs/SCALE.md)
+// gw 79: towns to the measure of real small towns (34_weave.js WVS_GW): streets a block apart, the lanes of old cores narrow without
+//   sidewalks, houses only along the streets (gardens inside the blocks): asphalt 31 % of a town's ground → about 21 %
+// gw 80: the railway network (35_track_net.js, LN_GW): regions with two or more towns get a line from town to town instead of a loop (a
+//   share of those with three or more keep their loop): termini with a run-round loop and a headshunt, double track where the traffic
+//   (a gravity model) warrants it, shuttle trains whose loco runs round its train at each end; block signals on lines and loops;
+//   lines go round every town and village on the shortest way (visibility graph of discs)
+// gw 81: the bed of a railway keeps the width of the segment a point is nearest to (35_span.js SPW_GW): the land beside the ends of a
+//   station hall is levelled again (since gw 77 the height came from the next segment by Span.along and so did the width: a wall of land
+//   across the platform)
+// gw 82: the water of the world is what the land holds (31_terrain.js WL_EVEN_GW, CUT_DRY_GW, BROOK_GW; 35_span.js): the water level of
+//   the basin under the cliff climbs to the level of the world a cell at a time and the land of that rise stands over it, so a river
+//   leaves the basin as rapids (it jumped along a straight line 1400 cells from the home: water and its bed stood as a wall of 40 cells);
+//   a way under the water level of its place is drained and runs between banks, the land an earthwork takes down never goes under the
+//   water of its place, no deck lies under its water; the crack of a rift stays dry where a sea only touched it; the stream of a
+//   waterfall ends in its pond before the earthwork of a way;
+//   every road that ends at a village has a street up to its end (34_vill.js VIL_IN_GW)
+// gw 83: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
+const GENV = { gh: 9, gl: 9, gw: 83 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

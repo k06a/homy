@@ -24,10 +24,15 @@ let shots = [], taken = [];
 if (fs.existsSync(file)) {
   const d = (await import(pathToFileURL(file))).default, only = process.env.SCENE ? process.env.SCENE.split(',') : null;
   const scenes = (d.scenes || [d]).filter(c => !only || only.includes(c.id)), all = scenes.flatMap(c => c.shots), queue = [...scenes];
+  const LIMIT = +(process.env.SCENE_LIMIT || 2400) * 1000;
   const run = c => new Promise(done => {
     const steps = [...(c.start || [])];
     for (const s of c.shots) steps.push(...s.steps.map(x => x.replace('{file}', path.join(OUT, fileOf(s)))), ...(s.file ? [] : ['shot:' + path.join(OUT, fileOf(s))]));   // a shot with a file (a sound sample) makes it by its own steps: 'audio:{file}=…'
-    spawn('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, W: String(c.w || 1180), H: String(c.h || 820), DPR: String(c.dpr || process.env.DPR || 1) } }).on('exit', done);
+    const p = spawn('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', detached: true, env: { ...process.env, W: String(c.w || 1180), H: String(c.h || 820), DPR: String(c.dpr || process.env.DPR || 1) } });
+    // a page that stopped answering (the game hung while it made a world: builds 468 to 486) never ends its scene, and five such runs
+    // held their runners for hours: a scene has SCENE_LIMIT seconds, then it is killed with its browser and its pictures are missing
+    const kill = setTimeout(() => { console.log(`scene ${c.id}: killed after ${LIMIT / 1000} s (the page stopped answering)`); p.kill('SIGTERM'); setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch {} }, 5000).unref(); }, LIMIT);   // (SIGTERM first: puppeteer then closes its browser, which lives in a process group of its own)
+    p.on('exit', () => { clearTimeout(kill); done(); });
   });
   const worker = async () => { while (queue.length) await run(queue.shift()); };
   await Promise.all(Array.from({ length: Math.min(+(process.env.POOL || 2), scenes.length) }, worker));

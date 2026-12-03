@@ -96,7 +96,7 @@ const Taxi = {
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (o) { const a = Navi.at(L.l, Math.min(o.ps, L.l.L)); if (Math.hypot(a.x - c.x, a.z - c.z) > 12) return this.road(k, x, z); L.s = Math.min(o.ps, L.l.L); L.V = o.V || L.V; c.v = o.v || 0; c.lo = o.off || 0; }   // (a way that came out otherwise: a new one from here)
       this.share(c, L);
-      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.gnd(a.x, a.z, null, c.units[0] && c.units[0].ht); c.v = L.V; Occ.add(c, 'must'); }
+      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Ground.road(a.x, a.z); c.v = L.V; Occ.add(c, 'must'); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
     }, L.ban);   // (a ride that took another way before a reload: the same places kept away from)
   },
@@ -108,7 +108,7 @@ const Taxi = {
     const s = all[0] && all[0][1], B = !s && Roads.snap(T, p.x, p.z, 900), a = Math.atan2(B ? B.x - p.x : 1, B ? B.z - p.z : 0), ax = s ? s.x : p.x + Math.sin(a) * 700, az = s ? s.z : p.z + Math.cos(a) * 700;
     const seed = (hash2(this.n, Math.floor(p.x) ^ Math.floor(p.z) * 31, (w.seed | 0) + 7177) * 4294967296) >>> 0;
     const c = Town.build('car_taxi', ax, az, 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) return;
-    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = this.gnd(ax, az);
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Ground.road(ax, az);
     this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
   },
   // the ride: from where the car is to the kerb nearest to the place
@@ -279,21 +279,7 @@ const Taxi = {
   lay(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
     c.dist = (c.dist || 0) + Math.abs(c.v) * dt;
-    const ht = c.units && c.units[0] && c.units[0].ht, gf = this.gnd(c.x + fx * hl, c.z + fz * hl, c.y, ht), gr = this.gnd(c.x - fx * hl, c.z - fz * hl, c.y, ht); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
-  },
-  // the ground under (x, z) for a car at about height y (none: not known): Law.ground, but never a floor with no room over it. Without a
-  // height that is the floor at the generator's ground or water level, which under a deck (the street's bridge round an island, 32_land.js)
-  // is the hollow under the slab: a car put there (where it appears, after a reload) sat inside the deck, saw a wall in the road at every
-  // step and never got out. The same under a road's bridge over a river: a car that went on while the land there was not made yet took the
-  // water level, and with the blocks made it stood on the water under the deck. Such a floor is left for the first one above it with room
-  // (nothing hard from the wheels up to the roof, ht; at least up to where Taxi.core starts looking: DRIVE_STEP + 1. Under a deck high
-  // enough for a step but not for the car it stood with its roof through the road)
-  gnd(x, z, y, ht) {
-    const w = Walk.w, g = Law.ground(x, z, y); if (!Town.loaded(x, z)) return g;
-    const X = Math.floor(x), Z = Math.floor(z), H = Math.max(DRIVE_STEP + 1, Math.ceil(ht || 0)), hard = Y => w.solid(X, Y, Z) && !CRASH_DUST[w.pm[w.get(X, Y, Z)]], room = Y => { for (let k = 0; k <= H; k++) if (hard(Y + k)) return false; return true; };
-    if (room(g)) return g;
-    for (let Y = g + 1; Y <= g + 16; Y++) if (hard(Y - 1) && room(Y)) return Y;
-    return g;
+    const gf = Ground.road(c.x + fx * hl, c.z + fz * hl, c.y, 1), gr = Ground.road(c.x - fx * hl, c.z - fz * hl, c.y, 1); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
   },
   // is the body in the blocks at a pose: Drive.buried (the test of the player's car) over the inner part of its width, so that a railing, a
   // kerb post or a lamp at the very edge of a narrow street is brushed past while a wall, a house or a fence across the way stops it
@@ -314,7 +300,7 @@ const Taxi = {
   // the body free all along a shifted way (the same test as the guard below: a post or a fence the look ahead misses counts too)
   // (from s on, over d cells: the shift grows from o0 to o as the car rolls, as in drive; from where it backs up to first when it is close)
   clear(c, l, s, o, d, o0) {
-    for (let e = 0; e <= d; e += 3) { const a = Navi.at(l, s + e), k = o0 + clamp(o - o0, -.45 * e, .45 * e), x = a.x + Math.cos(a.yaw) * k, z = a.z - Math.sin(a.yaw) * k; if (this.core(c, x, z, a.yaw, Law.ground(x, z, c.y), 0)) return false; }
+    for (let e = 0; e <= d; e += 3) { const a = Navi.at(l, s + e), k = o0 + clamp(o - o0, -.45 * e, .45 * e), x = a.x + Math.cos(a.yaw) * k, z = a.z - Math.sin(a.yaw) * k; if (this.core(c, x, z, a.yaw, Ground.road(x, z, c.y), 0)) return false; }
     return true;
   },
   // the body of the car in the blocks at a pose, as the physics of every vehicle sees it (Drive.buried, soft blocks do not count)
@@ -428,7 +414,7 @@ const Taxi = {
     const l = Lock.line(s.r); if (!l) return; const sd = Lock.drawn(a, f);
     if (!c) {
       const P = Lock.pt(l, sd); c = Town.build('car_taxi', P.x, P.z, Math.atan2(P.dx, P.dz), { R: RNG(s.seed), seed: s.seed, solo: true, col: '#f2c230' }); if (!c) return;
-      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, tlk: a.id }); c.y = this.gnd(P.x, P.z); Town.place(c, 0); a.v = c;
+      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, tlk: a.id }); c.y = Ground.road(P.x, P.z); Town.place(c, 0); a.v = c;
     }
     Occ.add(c, 'must');   // never into a wall or another car (71_occ.js)
     c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0; c.lh = s.h && s.hx != null ? [s.hx, s.hz, s.hy] : null;
@@ -452,7 +438,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = this.gnd(r.cx, r.cz, r.cy, c.units[0] && c.units[0].ht); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(r.cx, r.cz, r.cy, 1); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;

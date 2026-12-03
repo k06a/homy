@@ -16,7 +16,7 @@ export default {
   shots: [
     { name: 'pilot-push', title: 'A patrol car is driven by the same physics as the player\'s car: it brakes for a car in its way, then pushes it aside with its bumper', steps: [
       // a parked car on the home street and a patrol car coming along it
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = G.Ground.road(gx, gz);
         const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
         const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
         c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
@@ -30,12 +30,12 @@ export default {
     { name: 'car-blast-police', title: 'A parked car blown up in front of a passer-by: destroying a car is a crime, they phone the police', steps: [
       // the same place as the law test: a stranger's car on the home street, the charge next to it, a passer-by watching the player set it
       `(()=>{ const W = G.Walk, w = W.w, L = G.Law, p = W.p; back(); off(); L.reset(w); G.Evt.reset(); if (W.tp) W.act('tp'); p.fly = false;
-        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = L.ground(x, z), TC = G.Town.cars;
+        const [gx, gz] = L.gate(), x = gx - 60.5, z = gz + .5, y = G.Ground.road(x, z), TC = G.Town.cars;
         for (const o of TC.filter(o => !o.own && Math.hypot(o.x - x, o.z - z) < 80)) TC.splice(TC.indexOf(o), 1);
         const c = G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (TC.indexOf(c) < 0) TC.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.BCC = c;
         const wit = [{ x: x + 20, z, name: 'Witness' }]; window.F0 = L.folks; L.folks = (a, b, r) => wit.filter(q => Math.hypot(q.x - a, q.z - b) < r);
-        Object.assign(p, { x: x + 14, z, y: L.ground(x + 14, z) + 1, vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5);
-        const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(L.ground(bx, bz)) + 2; while (!w.get(bx, by - 1, bz) && by > 0) by--; by--;
+        Object.assign(p, { x: x + 14, z, y: G.Ground.road(x + 14, z) + 1, vy: 0, yaw: -Math.PI / 2, pitch: -.1 }); TK(.5);
+        const bx = Math.floor(x) + 3, bz = Math.floor(z); let by = Math.ceil(G.Ground.road(bx, bz)) + 2; while (!w.get(bx, by - 1, bz) && by > 0) by--; by--;
         G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: bz, nx: 0, ny: 1, nz: 0, id: w.get(bx, by, bz) }); wit.length = 0; window.BC = [x, y, z]; return [bx, by, bz] })()`.replace(/\n/g, ' '),
       'TK(30, () => G.Law.st)', '(()=>{ G.Law.folks = F0; return shoot(BC[0], BC[1] + 2, BC[2], 26, -.9, 30) })()', LOAD, 'wait:9000',
       '(()=>{ return [G.Law.st, +(BCC.dmg || 0).toFixed(2), G.Law.cars.length] })()'] },

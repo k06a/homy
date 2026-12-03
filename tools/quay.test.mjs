@@ -25,7 +25,7 @@ const info = await page.evaluate(noEdge => {
   const w = G.Walk.w, T = w.T, rc = T.rdc, N = G.Town.net(); if (!rc || !rc.term || !N || !N.bus) return { err: 'no ferry quay in this world' };
   G.Law.harm = () => false; if (noEdge) G.Pilot.edge = () => false;   // NOEDGE=1: the drivers without the sense of the edge (does the test catch them?)
   // the player hovers over the turning place: the land is made there and the cars in it are driven by the physics
-  const p = G.Walk.p; if (!p.fly) G.Walk.act('fly'); Object.assign(p, { x: rc.x, z: rc.z, y: G.Town.ground(rc.x, rc.z, 90) + 40 || 120, vy: 0 });
+  const p = G.Walk.p; if (!p.fly) G.Walk.act('fly'); Object.assign(p, { x: rc.x, z: rc.z, y: G.Ground.at(rc.x, rc.z, 90) + 40 || 120, vy: 0 });
   for (let i = 0; i < 120; i++) { G.Walk.update(1 / 30); w.update(p.x, p.y, p.z, 60); }
   // the longest vehicle of the line must be able to keep to the loop: its smallest turning radius, with a margin, within the loop of the generator
   const b = G.Town.build('car_bus', 0, 0, 0, { solo: 1, seed: 1 }), rmin = b && G.Kin.rmin(b);

@@ -4,8 +4,10 @@
 // a network row, damage) must have one code path that every actor goes through: the player, a resident, a taxi, the police, a repair crew.
 // An actor adds agency (what it wants and when), never a second way of doing the thing itself.
 // This test is the inventory of the second ways still in the code and a ratchet that only lets their number go down:
-//  1. every entry of SPLIT names a function that still exists (when one is folded into the shared way, delete its entry and lower the number);
-//  2. the detectors (loops that scan down a column for the ground, places that integrate gravity) count no more than the ratchet says;
+//  1. every entry of SPLIT names a function that still exists (when one is folded into the shared way, delete its entry and lower the number),
+//     and a function that was folded in (`gone`) does not come back;
+//  2. the detectors (loops that scan down a column for the ground, places that integrate gravity) count no more than the ratchet says; the
+//     file of a shared way is not counted (`home`: the column is walked in 71_ground.js and nowhere else);
 //  3. tools/rules/ratchet.json: split.<concept> and split.<detector> may only go down.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,14 +35,11 @@ const SPLIT = {
   },
   ground: {
     seen: 'the height a foot or a wheel stands on (ground, floor, bridge deck)',
-    rule: 'one finder of the standing height at (x, z) near y, for people, animals and wheels alike',
-    shared: [],
-    apart: [
-      '72_fauna.js:drop — animals', '74_town.js:ground — town cars and walkers', '76_life.js:floor — residents at home and outside',
-      '78_drive.js:floor — the player\'s vehicle', '78_roll.js:ground — rolling things', '79_arm.js:floor — crane loads',
-      '79_art.js:floor — dropped art', '79_law.js:ground — police', '79_taxi.js:gnd — the taxi', '79_train.js:floor — station platforms',
-      '79_farm.js:ground — farm machines',
-    ],
+    rule: 'Ground (71_ground.js): the one finder of the standing height at (x, z) near y, for people, animals and wheels alike; who asks says what it needs as data (GROUND)',
+    shared: ['71_ground.js:at', '71_ground.js:drop', '71_ground.js:top', '71_ground.js:sky', '71_ground.js:land', '71_ground.js:under', '71_ground.js:road', '71_ground.js:cell', '71_ground.js:roof', '71_ground.js:room'],
+    apart: [],
+    // the finders that were folded in (build 486): none may come back under its old name
+    gone: ['72_fauna.js:drop', '74_town.js:ground', '78_drive.js:floor', '78_drive.js:bed', '78_roll.js:top', '78_rotor.js:floor', '79_arm.js:floor', '79_art.js:floor', '79_law.js:ground', '79_taxi.js:gnd'],
   },
   free: {
     seen: 'whether a body can stand or move to a place',
@@ -78,7 +77,10 @@ const SPLIT = {
 };
 // detectors: second ways that are written inline rather than as a named function
 const DETECT = {
-  scan: { seen: 'loops that walk down a column to find the ground', re: /\b[yY]--\)\s*\{?\s*if\s*\(\s*!?\s*\w*\.?(?:solid|get)\(/g },
+  // (until build 486 it only saw a loop whose body began with `if (w.solid(` and counted 18; all of those went into Ground. The wider form
+  // also sees a body that begins with `const id = w.get(`: the 7 left ask something else of the column (the soil under plants, the water
+  // over a swimmer, every floor of it for a jump) and are next)
+  scan: { seen: 'loops that walk down a column of blocks', home: '71_ground.js', re: /for \((?:let )?\w*[yY]\w* ?=[^;\n]*;[^;\n]*; ?\w*[yY]\w*--\)[^\n]{0,120}?(?:solid\(|\.get\()/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
 };
 
@@ -86,10 +88,26 @@ const bad = [], say = s => bad.push(s), fn = (f, n) => new RegExp(`^\\s*${n}\\s*
 const count = {};
 for (const [k, C] of Object.entries(SPLIT)) {
   for (const e of [...C.shared, ...C.apart]) { const [f, n] = e.split(' — ')[0].split(':'); if (!files.includes(f)) say(`${k}: ${f} does not exist (${e})`); else if (!fn(f, n)) say(`${k}: no function ${n} in ${f}: if it went into the shared way, delete its entry in SPLIT and lower split.${k}`); }
+  for (const e of C.gone || []) { const [f, n] = e.split(':'); if (files.includes(f) && fn(f, n)) say(`${k}: ${f} has a function ${n} again: it was folded into the shared way (${C.shared[0].split(':')[0]}), go through that`); }
   count['split.' + k] = C.apart.length;
 }
+// A function that is gone is not called from the tools either. Tests and screenshot recipes reach the game through `G` and one-letter
+// names of its modules (`const T = G.Town` … `T.ground(x, z, y)`), which no check of the game's own source sees: build 486 took
+// Town.ground away and a test that still called it through such a name failed only in the whole run.
+{
+  const here = path.join(ROOT, 'tools'), root = ROOT, tools = [...fs.readdirSync(here).filter(f => f.endsWith('.mjs')).map(f => path.join(here, f)), ...fs.readdirSync(path.join(here, 'shots')).filter(f => f.endsWith('.mjs')).map(f => path.join(here, 'shots', f))];
+  const own = new Set(['split.test.mjs', 'ground.test.mjs']);   // this list, and the old finders kept as the reference the new one is compared with
+  for (const [k, C] of Object.entries(SPLIT)) for (const e of C.gone || []) {
+    const [f, n] = e.split(':'), M = f.slice(3, -3).replace(/^./, c => c.toUpperCase());
+    for (const t of tools) {
+      if (own.has(path.basename(t))) continue;
+      const s = fs.readFileSync(t, 'utf8'), names = new Set([M, ...[...s.matchAll(new RegExp(`(?<![\\w$.])(\\w+) ?= ?(?:window\\.)?G\\.${M}\\b`, 'g'))].map(m => m[1])]);
+      for (const a of names) if (new RegExp(`(?<![\\w$.])(?:G\\.)?${a}\\.${n}\\(`).test(s)) say(`${k}: ${path.relative(root, t)} calls ${M}.${n} (as ${a}.${n}), which went into the shared way (${C.shared[0].split(':')[0]})`);
+    }
+  }
+}
 const hits = {};
-for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
+for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
 
 const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8'));
 for (const [k, n] of Object.entries(count)) {

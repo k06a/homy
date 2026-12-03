@@ -390,9 +390,12 @@ const Pilot = {
   // can just keep to drives it at a crawl, not at the 30 cells/s the street allows a car there (it ran wide over the quay)
   lock(c, W, s) {
     const K = Vcls.get(c), g = Kin.geo(c); let v = 1e9, j0 = 0, y0 = W.at(s)[2];
-    for (const j of [6, 14, 26, 44]) {   // (bend by bend: over the whole look an S would cancel out)
+    // (bend by bend: over the whole look an S would cancel out; in steps short enough that the tightest part of a bend is seen from as
+    // far as it takes to brake for it: averaged over a long step far ahead it looked gentle, and a car changing lanes at 30 cells/s
+    // braked only when it was in it, ran its nose wide and clipped a cone)
+    for (let j = 3; j <= 45; j += 3) {
       const y1 = W.at(s + j)[2], dy = Math.abs(_wrap(y1 - y0)) / (j - j0); y0 = y1;
-      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * .95 ? 4 : 12 + 22 * (K.sa * .95 / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * .6 * j0)); }
+      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * .95 ? 4 : 12 + 22 * (K.sa * .95 / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * .25 * j0)); }   // (braking gently for it: the pedals follow a falling speed a little late, Pilot.pedals)
       j0 = j;
     }
     return v;
@@ -407,8 +410,8 @@ const Pilot = {
   // The top of the column near there with air over it; none (a wall right at the bumper, or no blocks made there): the middle's
   foot(c, x, z, sg) {
     const w = Walk.w, y = Math.round(c.y - Math.tan(c.tilt || 0) * (c.len || 8) / 2 * sg), X = Math.floor(x), Z = Math.floor(z);
-    const t = w ? Town.colTop(X, Z, y, DRIVE_STEP, DRIVE_STEP + 2, w) : null;
-    return t != null ? t : Math.round(c.y);
+    const t = w ? Ground.cell(w, X, Z, y + DRIVE_STEP, y - DRIVE_STEP - 2) : -1;
+    return t >= 0 ? t : Math.round(c.y);
   },
   clear(c, W, s, rev) {
     const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
@@ -426,7 +429,7 @@ const Pilot = {
       }
       y0 += up;
       // and down a step (a flight of steps, a kerb, the end of a deck): the look goes on from the ground it drops to under the middle
-      if (!up) { const X = Math.floor(q[0]), Z = Math.floor(q[1]); if (!w.solid(X, y0 - 1, Z)) { const t = Town.colTop(X, Z, y0, -1, 7, w); if (t != null) y0 = t; } }
+      if (!up) { const X = Math.floor(q[0]), Z = Math.floor(q[1]); if (!w.solid(X, y0 - 1, Z)) { const t = Ground.cell(w, X, Z, y0 - 1, y0 - 7); if (t >= 0) y0 = t; } }
     }
     const q = W.at(s + sg * Math.min(look, fw)); return Drive.free(c, q[0], q[1], q[2]);   // (the body moved on by the look: s is its middle. It was put back by half its length too, behind where it stands for a car longer than the look: a bus at the start of a way waited for the ground behind it)
   },
@@ -441,9 +444,10 @@ const Pilot = {
       const q = W.at(s + sg * e), nx = Math.cos(q[2]), nz = -Math.sin(q[2]);
       for (let i = 0; i <= n; i++) {
         const k = -hw + 2 * hw * i / n, X = Math.floor(q[0] + nx * k), Z = Math.floor(q[1] + nz * k);
-        let y0 = ys[i]; if (y0 == null) { y0 = Y - 12; for (let y = Y + 8; y >= Y - 12; y--) if (w.solid(X, y, Z) && !w.solid(X, y + 1, Z) && !w.solid(X, y + 2, Z)) { y0 = y; break; } }
-        let g = null; for (let y = y0 + DRIVE_STEP; y >= y0 - 8; y--) if (w.solid(X, y, Z)) { if (w.solid(X, y + 1, Z) || w.solid(X, y + 2, Z)) return false; g = y; break; }
-        if (g == null) g = y0 - 8;   // a pit: Drive.free below looks at the edges
+        let y0 = ys[i]; if (y0 == null) { const f = Ground.cell(w, X, Z, Y + 9, Y - 11, 2); y0 = f < 0 ? Y - 12 : f - 1; }
+        let g = Ground.roof(w, X, Z, y0 + DRIVE_STEP, y0 - 8) - 1;
+        if (g < -1) g = y0 - 8;   // a pit: Drive.free below looks at the edges
+        else if (w.solid(X, g + 1, Z) || w.solid(X, g + 2, Z)) return false;
         for (let y = g + 3; y <= g + 5; y++) if (hard(X, y, Z)) return false;
         ys[i] = g;
       }

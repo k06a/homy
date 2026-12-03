@@ -22,12 +22,8 @@ const Nav = {
   loaded(X, Z) { const c = this.w.cols.get(ckey(X >> 4, Z >> 4)); return !!c && c.ready; },
   // the floor of a column around height y: the feet level, or -1 (a wall, a drop, no headroom, water deeper than one cell)
   feet(X, Z, y, o, j) {
-    const w = this.w, D = j && o.jd || o.dn;
-    for (let Y = y + (j && o.ju || o.up); Y >= y - D; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) {
-      for (let k = 1; k < o.hh; k++) if (w.solid(X, Y + k, Z)) return -1;
-      const id = w.get(X, Y + 1, Z); return id && w.transp[id] === 2 ? -1 : Y;
-    }
-    return -1;
+    const w = this.w, Y = Ground.cell(w, X, Z, y + (j && o.ju || o.up), y - (j && o.jd || o.dn)); if (Y < 0 || !Ground.room(w, X, Y, Z, o.hh)) return -1;
+    const id = w.get(X, Y + 1, Z); return id && w.transp[id] === 2 ? -1 : Y;
   },
   // may a body stand at this point of the world (coming from height y)?
   free(x, z, y, o, j) { const X = Math.floor(x), Z = Math.floor(z); return !this.loaded(X, Z) || this.feet(X, Z, Math.floor(y + .01), o, j) >= 0; },
@@ -198,9 +194,7 @@ const Nav = {
   // the floor a body of profile pf can stand on in column (X, Z), coming from floor height y: up to `up` cells higher, down to 8 lower,
   // with room above it; -1 — none (a wall)
   stand(X, Z, y, pf, up) {
-    const w = this.w, hh = this.kh(pf);
-    for (let Y = y + up; Y >= y - 8; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return -1; return Y; }
-    return -1;
+    const w = this.w, Y = Ground.cell(w, X, Z, y + up, y - 8); return Y < 0 || !Ground.room(w, X, Y, Z, this.kh(pf)) ? -1 : Y;
   },
   // is a body inside the blocks? (any solid cell from a cell above its feet up to its head: a foot that is sinking into a step it is
   // about to climb is not counted)
@@ -296,8 +290,8 @@ const Nav = {
   // nothing under the feet of a kept place K: it comes down (24 cells a second) to the first floor below, within 72 cells; over water or
   // a bottomless hole it stays where it is
   fall(K, dt) {
-    const w = this.w, X = Math.floor(K.x), Z = Math.floor(K.z), y = Math.floor(K.y + .01); if (w.solid(X, y - 1, Z)) return;
-    for (let Y = y - 1; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return; if (w.solid(X, Y - 1, Z)) { K.y = Math.max(Y, K.y - Math.max(1, dt * 24)); return; } }
+    const y = Math.floor(K.y + .01); if (this.w.solid(Math.floor(K.x), y - 1, Math.floor(K.z))) return;
+    const g = Ground.at(K.x, K.z, y - 1, GROUND.fall); if (g != null) K.y = Math.max(g, K.y - Math.max(1, dt * 24));
   },
   // a resident off its plan goes after the place the plan gives (tx, tz) on foot, round whatever is in the way; when it is near and the
   // way to it is free, the plan has it again

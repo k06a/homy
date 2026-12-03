@@ -35,7 +35,7 @@ Town.ahead1 = function (c, l, s, o = {}) {
     if (me && Math.hypot(x - p.x, z - p.z) < hw + 1.5 && Math.abs(p.y - c.y) < 12) hit(e, 0, 'me');
     // a wall across the way: the ground rises by more than DRIVE_STEP at once (under the middle of the car), or solid blocks at body height over it across the inner part of the car (leaves and petals are no wall: a car brushes through a bough; a railing or a kerb at the edge of a narrow bridge is not in the way: lane cars pass there too); only where blocks are made
     if (lim > 1e8 && made(x, z)) {
-      const f = Law.ground(x, z, gy + 1);   // (looks from DRIVE_STEP + 1 up down: a bough or a lamp arm overhead is no ground)
+      const f = Ground.road(x, z, gy + 1);   // (looks from DRIVE_STEP + 1 up down: a bough or a lamp arm overhead is no ground)
       if (f - gy > DRIVE_STEP) { hit(e, 0, 'wall'); c.wbk = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
       else {
         gy = f; const cw = AHEAD.core * hw, n = Math.max(1, Math.ceil(cw / .7));   // across: points under .7 apart; along: a cell apart (the step is 2: one more row between)

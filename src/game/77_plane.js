@@ -340,7 +340,7 @@ const Plane = {
     if (Drive.halt) { thr = -1; st = 0; }
     // the power lever: forward opens it, back closes it (and brakes on the ground)
     if (thr > .2) c.pw = Math.min(1, c.pw + dt * .6); else if (thr < -.2) c.pw = Math.max(0, c.pw - dt * .8);
-    const g = Drive.floor(c.x, c.z, c.y); c.gy = g;
+    const g = Ground.under(c.x, c.z, c.y); c.gy = g;
     if (!c.air) {
       // on the ground: the engines pull, the brakes and the rolling hold back, the nose wheel steers
       const pull = c.pw * 34 - (thr < -.2 ? 45 : 2 + Math.abs(c.v) * .02); c.v = Math.max(0, c.v + pull * dt); if (!you && c.v < 2) c.v = Math.max(0, c.v - 10 * dt);
@@ -363,10 +363,10 @@ const Plane = {
     // something solid at the nose or a wing tip: it stops dead (in the air it drops)
     const hit = (a, b, h) => { const x = Math.floor(nx + fx * a + fz * b), z = Math.floor(nz + fz * a - fx * b); return Town.loaded(x, z) && w.solid(x, Math.floor(ny + h), z); };
     if (c.v > 3 && (hit(c.len / 2, 0, 10) || hit(-2, c.wid / 2 - 1, 10) || hit(-2, -c.wid / 2 + 1, 10))) { nx = c.x; nz = c.z; if (c.v > 30) { Sfx.play('crash', c); c.shake = 1; toast(tr('💥 Самолёт во что-то врезался', '💥 The plane hit something'), 2400); } c.v = 0; if (c.air) c.vy = Math.min(c.vy, -20); c.pw = 0; }
-    const g2 = Drive.floor(nx, nz, Math.max(ny, c.y));
+    const g2 = Ground.under(nx, nz, Math.max(ny, c.y));
     if (c.air && ny <= g2) {   // touchdown
       // soft only on level ground (a runway, a field) — not on treetops or roofs: the ground under the nose, the tail and the wing tips agrees
-      const flat = [[c.len / 2 - 3, 0], [3 - c.len / 2, 0], [0, c.wid / 2 - 2], [0, 2 - c.wid / 2]].every(([a, b]) => Math.abs(Drive.floor(nx + fx * a + fz * b, nz + fz * a - fx * b, g2 + 4) - g2) <= 2);
+      const flat = [[c.len / 2 - 3, 0], [3 - c.len / 2, 0], [0, c.wid / 2 - 2], [0, 2 - c.wid / 2]].every(([a, b]) => Math.abs(Ground.under(nx + fx * a + fz * b, nz + fz * a - fx * b, g2 + 4) - g2) <= 2);
       const hard = c.vy < -24 || Math.abs(c.bank) > .35 || !flat; c.air = 0; ny = g2; c.vy = 0; c.bank = 0;
       if (hard) { c.v *= .3; c.shake = 1; Sfx.play('crash', c); toast(flat ? tr('💥 Жёсткая посадка! Снижайся плавнее и держи крылья ровно', '💥 A hard landing! Sink gently and keep the wings level') : tr('💥 Тут не сесть: нужна полоса или ровное поле', '💥 No place to land: it needs a runway or a level field'), 3200); }
       else if (you) toast(tr('🛬 Мягкая посадка! Назад — тормоза', '🛬 A soft landing! Back to brake'), 2400);
@@ -388,7 +388,7 @@ Ent.reg('ticket', { v: 1,
   load(rows) { Plane.tkRow = rows[0] || null; },
 });
 Ent.reg('plane', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
-  save() { const c = Plane.own; if (!c || Town.cars.indexOf(c) < 0 || Net.pk && Walk.ride && Walk.ride.car === c) return []; return [{ x: c.x, y: c.air ? Drive.floor(c.x, c.z, c.y) : c.y, z: c.z, yaw: _ang(c.yaw), you: Walk.ride && Walk.ride.car === c && !c.air ? 1 : 0 }]; },
+  save() { const c = Plane.own; if (!c || Town.cars.indexOf(c) < 0 || Net.pk && Walk.ride && Walk.ride.car === c) return []; return [{ x: c.x, y: c.air ? Ground.under(c.x, c.z, c.y) : c.y, z: c.z, yaw: _ang(c.yaw), you: Walk.ride && Walk.ride.car === c && !c.air ? 1 : 0 }]; },
   load(rows) { Plane.ownRow = rows[0] || null; },
 });
 // ---- the lights: the field's (Air.lamps) and the planes' own, as the eye sees them (Flare, 57_flare.js) ----
