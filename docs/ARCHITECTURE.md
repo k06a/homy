@@ -2594,3 +2594,26 @@ the boathouse) floats on open water with no block in its hull, measured with the
 or leaves over the asphalt up to the height of a bus in the real voxels.
 `node tools/occ.test.mjs`: headless worlds of different scenes run by themselves at the house, the mooring, a kayak rental and a town;
 `Occ.scan` must find nothing, `Occ.miss` must stay 0, and getting out of a vehicle must land the player on free floor.
+
+### Nothing stands on a way
+
+A kennel of a new home stood on the path from the gate to the door (2026-12-03). The cause was not the kennel: whoever set a
+thing down in a yard had a rule of its own for where. The garden things asked for grass under them, the things of a terrace for
+free cells, the kennel for free cells too, and none of them knew what the lot keeps open.
+
+**The rule.** A lot keeps a record of its ways over the ground, `meta.ways` (`40_house.js`): the path from the gate to the front
+door, the driveway, the ground before the garden door and before the door of every outbuilding, the way through the back gate.
+Whatever is set down in a yard asks one rule of `45_furnish.js`: `yardWay` (the footprint lies on a way: nothing stands there, set
+by the plan or scattered) and `yardFree` (a thing with no place of its own in the plan stands on the lawn: its footprint and a cell
+round it on the bare ground of the lot, nothing on it, off every way). The garden things of `furnishWorld` and the kennel of the dog
+(`Fauna.starter`) ask it; a new maker of things in a yard asks it too, and a new kind of way is added to the record, not to the makers.
+
+The record comes with a version of the lot, `YARD_GL` (`GENV.gl` 10): a lot made by an older number has no record and its yard is
+furnished as it was, so a world of a pinned version is the same on every build (`tools/gen/golden.mjs`). Without a record the rule
+still keeps a thing on the lawn, which is why the kennel of an older lot stays off the paving too.
+
+Enforced by `tools/yard.test.mjs` (the built game in a browser, 12 fixed lots and one drawn by every run, with every outbuilding,
+a pool, a pond, a terrace and a garage by turns): the ways are found by the test from the blocks and the doors of the lot, no cell
+of a thing of the yard lies on them, the record holds every such cell, and every place the rule gives the kennel is off them. The
+build before the rule: 4 things on a way in 13 lots (a bench, a planter and a grill of a terrace before the garden door, a picnic
+table in the back gate), and 1776 of the 3867 places the kennel could take lay on the path or the driveway.

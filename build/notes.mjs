@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  565: {
+    ru: ["🏡 Ничто во дворе больше не стоит на пути: участок хранит запись своих дорожек (от калитки к двери, подъезд к гаражу, земля перед садовой дверью и дверями построек, проход задней калитки), и всё, что ставится во двор, спрашивает одно правило. Раньше будка могла встать на дорожку, скамья террасы перед садовой дверью, а стол в задней калитке",
+      "🆕 Для новых миров (версия участка 10): дом, созданный раньше, сохраняет свой двор как есть, а будка и в нём не встаёт на мощение",
+      "🧪 Новый критик yard.test смотрит 13 участков: ни одна вещь двора не стоит на пути, и каждое место, которое правило даёт будке, лежит вне путей (раньше почти половина таких мест была на дорожке или подъезде). Проверка в живой игре смотрит, что питомец не внутри вещи дома, что у собаки есть будка и что она не на пути"],
+    en: ["🏡 Nothing in a yard stands on a way any more: the lot keeps a record of its ways (from the gate to the door, the driveway, the ground before the garden door and the doors of the outbuildings, the way through the back gate), and whatever is set down in the yard asks one rule. A kennel could stand on the path before, a bench of a terrace before the garden door, a table in the back gate",
+      "🆕 For new worlds (lot version 10): a home made before keeps its yard as it is, and there too the kennel stays off the paving",
+      "🧪 A new critic, yard.test, looks at 13 lots: no thing of a yard stands on a way, and every place the rule gives the kennel is off the ways (almost half of such places lay on the path or the driveway before). The check in the live game sees that no pet is inside a thing of the home, that the dog has its kennel and that it is off the ways"],
+  },
   564: {
     ru: ["🔭 Бинокль и возврат к обычному взгляду больше не стирают дальнюю землю. Раньше при смене увеличения весь лучевой горизонт (всё, что дальше ближних уровней) выбрасывался и строился заново несколько секунд: на его месте были небо и вода",
       "🎚️ То же происходило, когда игра сама меняла дальность прорисовки под частоту кадров или менялся размер окна: теперь тайлы горизонта переезжают в текстуру нового размера, ничего не строится заново",

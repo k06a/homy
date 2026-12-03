@@ -40,6 +40,12 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   // and once the home is made none of them is inside a thing of it (a kennel set down after the dog)
   const stuck = await page.evaluate(() => { const w = G.Walk.w; return G.Fauna.list.filter(c => c.own && c.it.meta.animal.move !== 'swim' && w.solid(Math.floor(c.x), Math.floor(c.y + .01), Math.floor(c.z))).map(c => c.it.id + ' at ' + [c.x, c.y, c.z].map(Math.floor).join(', ')); });
   if (!OTHER) for (const q of stuck) bad.push(`${seed}: the pet ${q} of the new home is inside a thing of the home`);
+  // the dog has its kennel, and no kennel stands on a way of the lot (the path to the door, the driveway: meta.ways, tools/yard.test.mjs)
+  const den = await page.evaluate(() => { const w = G.Walk.w, ways = w.lot.meta.ways || [], dog = G.Fauna.list.find(c => c.own && c.it.id === 'pet_dog'), on = [];
+    for (const i of w.insts) if (i && i.it.id === 'dog_house') G.dbg.maskCells(i.it, i.r, (a, b, c) => { if (!on.length && ways.some(q => i.x + a >= q[0] && i.x + a <= q[2] && i.z + c >= q[1] && i.z + c <= q[3])) on.push([i.x, i.z].join(', ')); }, i.h);
+    return { dog: !!dog, den: !!(dog && dog.den), on, ways: ways.length }; });
+  console.log(`  ${seed}: the kennel of the dog: ${den.den ? 'there' : 'none'}${den.on.length ? ', on a way at ' + den.on : ''}`);
+  if (!OTHER) { if (den.dog && !den.den) bad.push(`${seed}: the dog of the new home has no kennel (the rule of the yard found it no place)`); if (!den.ways) bad.push(`${seed}: the lot keeps no record of its ways`); for (const q of den.on) bad.push(`${seed}: a kennel stands on a way of the lot at ${q}`); }
   // every animal, in the call that makes it
   await page.evaluate(() => {
     G.Fauna.adopt = window._adopt;   // (the wrap of the start is taken off: what the player sets later is their own place)
