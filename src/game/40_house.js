@@ -958,7 +958,7 @@ function buildHouse(plan, P) {
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
-  // --- the finish: gutters, downpipes, rain chains, spouts by the rules of every other building (36_detail.js Detail.lot); houses since GENV.gh HFIN_GH ---
+  // --- the finish: the one law of rain of every house (36_detail.js Detail.rain): gutters, downpipes, rain chains, spouts; houses since GENV.gh HFIN_GH ---
   let fin = null;
   if (!V && (P.gh | 0) >= HFIN_GH) {
     const wgs = plan.wings || [], m = ov + 1, eo = hip ? m : ovg, eaves = [];
@@ -971,8 +971,12 @@ function buildHouse(plan, P) {
       for (const hi of [0, 1]) eaves.push({ C: (a, d) => [X(a, hi ? wid + d : -d), Z(a, hi ? wid + d : -d)], a0: ov + 2, a1: len + (hip ? m : ov), c0: len + ov, c1: len + ov, w0: 1, w1: len, y: gy, ov, g, corner: 1 });
       if (hip) eaves.push({ C: (a, d) => [X(len + d, a), Z(len + d, a)], a0: -m, a1: wid + m, c0: -ov, c1: wid + ov, w0: 0, w1: wid, y: gy, ov, g });
     }
-    const wood = K.barge || K.okh, gut = wood ? B(MAT.wood, '#5a4632') : B(MAT.metal, '#4a4d52');
-    fin = Detail.lot({ hg, hp, mat: id => w.pm[id], GY, K, seed: plan.seed, eaves, free, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
+    const wood = K.barge || K.okh, gut = wood ? B(MAT.wood, '#5a4632') : B(MAT.metal, '#4a4d52'), scup = K.par === 'batt' || K.par === 'merlon';
+    for (const e of eaves) { e.up = !!K.up; e.scup = scup; e.top = e.y; }
+    // the answers of this house to the law: its blocks
+    const site = { air: (x, y, z) => !hg(x, y, z), wall: (e, a, y) => { const q = e.C(a, 0), id = hg(q[0], y, q[1]); return !!id && w.pm[id] !== MAT.glass; }, free,
+      base: (e, x, z) => hg(x, GY, z) ? GY + 1 : GY, box: (x0, y0, z0, x1, y1, z1, id) => hf(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id) };
+    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
   }
   // --- lot ---
   R = sub(1);

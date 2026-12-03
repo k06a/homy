@@ -1,6 +1,6 @@
 // The finish of a house on a lot of its own: node tools/housefin.test.mjs [folder]
 // Builds every house type that is not a villa (src/game/40_house.js buildHouse) over seeds, sizes, storeys, garages and wings, with
-// the house numbers before and since HFIN_GH (src/game/36_detail.js Detail.lot), and checks that
+// the house numbers before and since HFIN_GH (src/game/36_detail.js Detail.rain), and checks that
 // 1. before the gate nothing is added, and since it the finish only ADDS blocks to air: every other block of the lot stays;
 // 2. the same seed gives the same finish;
 // 3. a downpipe is one column from the ground to its eaves on a wall that is whole behind it (no window, no door), and nothing but
@@ -19,11 +19,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, setTimeout: () => 0, clearTimeout: () => 0, requestAnimationFrame: () => 0, location: { search: '', hash: '', href: '' }, addEventListener: () => 0, Float32Array, Uint8Array, Uint16Array, Int32Array, Uint32Array, Int16Array, Int8Array, Float64Array, Map, Set, JSON, Object, Array, Date });
 const code = ['00_util', '08_mats', '09_core', '10_vox', '30_world', '31_terrain', '32_land', '33_flora', '33_species', '36_detail', '40_house', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL };', ctx);
-const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL } = ctx.T;
+vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
+const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
 const TYPES = Object.keys(HTYPES).filter(k => !HTYPES[k].vil), AREAS = [0, 80, 120, 160, 240, 320], want = process.argv[2];
 let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
-const st = { n: 0, added: 0, gut: 0, pipes: 0, chains: 0, spouts: 0, plant: 0, walk: 0, own: 0, ms0: 0, ms1: 0 }, by = {};
+const st = { n: 0, added: 0, gut: 0, pipes: 0, chains: 0, spouts: 0, plant: 0, walk: 0, own: 0, one: 0, ms0: 0, ms1: 0 }, by = {};
 const draw = (w, name) => { const S = 3; for (const side of ['garden', 'street']) {
   const IW = w.sx * S, IH = Math.round(w.sz * S * .6) + w.sy * S + 8, img = Buffer.alloc(IW * IH * 3, 235);
   const px = (X, Y, r, g, b) => { if (X >= 0 && Y >= 0 && X < IW && Y < IH) { const o = (Y * IW + X) * 3; img[o] = r; img[o + 1] = g; img[o + 2] = b; } };
@@ -43,6 +43,9 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
   const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: 9 };
   const id = `${type} F${floors} i${i} seed${seed}`, mk = gh => { const P = Object.assign({}, P0, { gh }); return buildHouse(genPlan(P, seed, i & 3), P); };
   let t = performance.now(); const a = mk(HFIN_GH - 1); st.ms0 += performance.now() - t; t = performance.now(); const b = mk(HFIN_GH); st.ms1 += performance.now() - t; const c = mk(HFIN_GH);
+  // 0. one pass: the whole finish of the house comes out of Detail.rain, the law of every house: with the law off the lot is the one before the gate
+  if (i < 2) { const keep = Detail.rain; Detail.rain = () => null; const d = mk(HFIN_GH); Detail.rain = keep; st.one++; let df = 0;
+    for (let z = 0; z < a.sz && !df; z++) for (let y = 0; y < a.sy; y++) for (let x = 0; x < a.sx; x++) { const p = a.get(x, y, z), q = d.get(x, y, z); if (!p !== !q || (p && (a.pm[p] !== d.pm[q] || a.pr[p] !== d.pr[q] || a.pg[p] !== d.pg[q] || a.pb[p] !== d.pb[q]))) { df = 1; say(`${id}: with Detail.rain off the block at ${[x, y, z]} is not the one before the gate`); break; } } }
   st.n++; const s = by[type] || (by[type] = { n: 0, gut: 0, pipe: 0, chain: 0, spout: 0, flat: 0 }); s.n++;
   assert(!a.meta.fin, id + ': a finish before its gate');
   assert(a.sx === b.sx && a.sy === b.sy && a.sz === b.sz, id + ': the finish moved the lot');
@@ -79,6 +82,8 @@ for (const [k, s] of Object.entries(by)) { const K = HTYPES[k], R = DETAIL_ST[DE
 assert(st.added / st.n < 400 && st.ms1 < st.ms0 * 1.15 + 50, 'the finish costs too much');
 console.log(Object.entries(by).map(([k, s]) => `${k}: ${s.n} houses (${s.flat} flat), gutters ${s.gut}, pipes ${s.pipe}, chains ${s.chain}, spouts ${s.spout}`).join('\n'));
 console.log(`${st.n} houses, ${st.gut} gutter cells, ${st.pipes} pipes, ${st.chains} chains, ${st.spouts} spouts, ${st.plant} cells a tree gave way, the bot walks ${st.walk} cells and gives ${st.own} of them to pipes and chains, ${(st.added / st.n).toFixed(0)} blocks a house, build ${(st.ms0 / st.n).toFixed(1)} → ${(st.ms1 / st.n).toFixed(1)} ms, ${bad} problems`);
+assert(calls >= 2 * st.n && st.one > 50, 'the houses did not go through Detail.rain');
+console.log(`one pass: ${calls} houses went through Detail.rain; ${st.one} houses built with the law off are, block for block, the houses before the gate`);
 // 8. the home and the street: the house of the start screen has its finish since gh HFIN_GH, the neighbours along the home street
 //    since world version HFIN_GW; a world of the numbers before keeps houses without it
 {

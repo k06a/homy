@@ -1,4 +1,4 @@
-// Build 569: the finish of a house on a lot of its own (src/game/36_detail.js Detail.lot): gutters and downpipes, rain chains under
+// Build 569: the finish of a house on a lot of its own (src/game/36_detail.js Detail.rain): gutters and downpipes, rain chains under
 // upturned eaves, spouts through the parapet of an adobe roof
 import { game, TOWN, LOAD } from './lib.mjs';
 const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
