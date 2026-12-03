@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  512: {
+  516: {
     ru: ["⛲ Родники на склонах гор и холмов: вода выходит из-под земли в каменную чашу и бежит вниз собственным ручьём до озера, реки или пруда в низине",
       "🪨 Пороги: там, где бегущая вода ступенями идёт вниз, в русле стоят валуны с макушками над водой. Правило общее для всех ручьёв, и у водопадов тоже",
       "🏞️ Ручей, дошедший до обрыва, падает с него водопадом любой высоты",
@@ -18,6 +18,52 @@ export const NOTES = {
       "🚶 Fords: in places the whole bed is shallow gravel and a person can wade across",
       "🌙 Oxbow lakes: on the plains beside a river lie horseshoe lakes, the loops the river once cut off. Each lies on its own piece of level flood plain and opens towards the river",
       "🌍 In new worlds; old worlds do not change"],
+  },
+  515: {
+    ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
+      "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
+      "🌱 Всё это в новых мирах (версия мира 89); миры, созданные раньше, остаются как были",
+      "🧪 В ways.test часть foot теперь проверяет каждое пересечение тропы с дорогой и рельсами на настоящий просвет (мост или тоннель), новая часть air: каждая дорога аэропорта построена по своему профилю и не круче своего класса. Оба дефекта нашёл тест границ и они воспроизводятся на прошлой версии мира"],
+    en: ["🥾 A footpath no longer cuts through the embankment of a railway or a road: it keeps its own height only where there is a bridge over it or a tunnel under it, and where both lines lie on the ground it comes up onto the bed and crosses on it. A difference of 16 cells between the two heights used to be enough, and a footpath under an embankment left a trench through it",
+      "✈️ The road to an airport arrives at the field level: the field stands at the height of its town and holds the road at that height as far as its levelled pad reaches. The field could stand 14 cells over or under the town, the pad cut down the road already laid, and the road had a step of up to 12 cells",
+      "🌱 All of this is in new worlds (world version 89); worlds made earlier stay as they were",
+      "🧪 Part foot of ways.test now checks every crossing of a footpath with a road or a railway for real room (a bridge or a tunnel), and a new part, air: every airport road is built at its profile and no steeper than its class. The border test found both faults, and both are reproduced on the previous world version"],
+  },
+  514: {
+    ru: ["🌲 Кроны больше не висят в воздухе: дерево не растёт в устье пещеры, а звери не роют пещеру, логово или нору у самого ствола. Раньше нора медведя могла перерезать ствол 19-метровой ели, и вся крона (9065 кубиков) оставалась висеть над землёй",
+      "📊 В 25 мирах у самых глубоких выемок и мостов: висящих кубиков 10 631 → 750, из них от деревьев осталось 56 (две срезанные ветки)",
+      "🆕 Для новых миров (версия генератора 88); старые миры не меняются",
+      "🧪 gen.test land теперь смотрит, не висит ли что-нибудь у дорог, которые копают глубже всего"],
+    en: ["🌲 Crowns no longer hang in the air: no tree grows in the mouth of a cave, and no animal digs its cave, den or burrow right by a trunk. A bear's cave could cut the trunk of a 19 m spruce and leave its whole crown (9065 blocks) hanging over the ground",
+      "📊 In 25 worlds, by the deepest cuttings and the bridges: 10,631 → 750 hanging blocks, of which 56 are of trees (two cut twigs)",
+      "🆕 For new worlds (generator version 88); existing worlds stay as they are",
+      "🧪 gen.test land now looks for anything hanging by the roads that dig deepest"],
+  },
+  513: {
+    ru: ["🚗 Объезд по встречной: водитель, которому полосу перегородила стена или стоящая машина (припаркованная, брошенная, автобус на остановке), больше не стоит до злости и тарана. Он смотрит, свободна ли встречная полоса на весь манёвр, выезжает, объезжает и возвращается в свой ряд. Так делают все: поток улицы, автобусы, машины на маршрутах, с прицепом и верхом",
+      "👀 Встречную занимают только когда она свободна: никто не едет навстречу на расстоянии манёвра и пути, который он успеет пройти за это время, и никто не обгоняет сзади. Встречные уступают весь участок объезда, а не встают нос к носу",
+      "➡️ Мир только правосторонний: каждая полоса лежит справа от оси дороги, и это теперь проверяет тест по живому движению в нескольких мирах. Стена поперёк всей дороги по-прежнему кончается тараном",
+      "🪑 Руль слева у всего колёсного транспорта: возница телеги с сеном пересел на левое место, тест проверяет 204 машины (место водителя, руль перед ним, счёт дверей)",
+      "🧭 Навигатор ведёт машину через город по сети улиц с полосами, а по маске улиц ищет только кусок до сети: раньше такси и службы пересекали выросшие города срезая изгибы, местами левее оси",
+      "🧪 Новые тесты: keepright.test (сторона движения), lhd.test (левый руль), round.test (объезд по встречной)"],
+    en: ["🚗 Round it through the other lane: a driver whose lane is blocked by a wall or a standing vehicle (parked, left empty, a bus at its stop) no longer waits until it rams. It looks whether the other lane is free for the whole move, pulls out, drives by and comes back to its own. Everybody does it: the stream of the street, buses, cars on routes, with a trailer and on horseback",
+      "👀 The other lane is taken only when it is free: nobody is coming within the way of the move plus the way they cover meanwhile, and nobody is passing from behind. Whoever comes the other way keeps off the whole stretch instead of standing nose to nose",
+      "➡️ The world drives on the right only: every lane lies to the right of the centre line, and a test now measures it on live traffic in several worlds. A wall right across the road still ends in a ram",
+      "🪑 The wheel is on the left in everything on wheels: the driver of the hay cart moved to the left seat, and a test checks 204 vehicles (the driver's place, the wheel in front of it, the count of doors)",
+      "🧭 The navigator takes a car through a town along the net of its streets with their lanes, and searches the street mask only for the stretch to the net: the taxi and the services used to cross grown towns cutting the bends, in places left of the middle",
+      "🧪 New tests: keepright.test (the side of the road), lhd.test (left-hand drive), round.test (round it through the other lane)"],
+  },
+  512: {
+    ru: ["🐾 Один шаг для всех, кто ходит: звери, стада, питомцы на поводке, жители на своём участке и птицы на площади спрашивают, куда встанет нога, в одном месте. Чем тела отличаются (шаг вверх, спуск, рост, заходит ли в воду), задано числами",
+      "🦆 Что видно: жители обходят на участке пруд глубже одной клетки; птицы на площади не встают над ямой и в воду фонтана, а цветок на земле им не мешает; мелкий зверь проходит в лаз под уступом",
+      "🕳️ Падение в воронку и выход из неё по уступам (чем глубже яма, тем выше уступ) стали частью того же шага, а не отдельным кодом у зверей",
+      "🧱 Что мешает телу в колонке блоков, тоже спрашивают в одном месте: 18 из 27 написанных вручную циклов ушли туда. Сквозь что тело проходит (листва, то, что крошится), задано данными; мебель мешает всем",
+      "🧪 Новый тест сверяет один шаг с прежними искателями на 60 000 случайных колонок: каждое отличие посчитано и названо. Вторых путей в коде было 72, стало 51"],
+    en: ["🐾 One step for everybody on foot: animals, herds, pets on the leash, residents on their lots and the birds of a square ask where a foot lands in one place. What tells the bodies apart (the step up, the drop, the height, wading or not) is given as numbers",
+      "🦆 What can be seen: residents walk round a pond deeper than a cell on their lot; the birds of a square do not stand over a hole or in the water of a fountain, and a flower on the ground is not in their way; a small animal gets into a gap under a ledge",
+      "🕳️ Falling into a crater and scrambling out of it over ledges (the deeper the pit, the higher the ledge) is a part of the same step now, not code of the animals alone",
+      "🧱 What is in the way of a body in a column of blocks is asked in one place too: 18 of the 27 loops written by hand went there. What a body goes through (foliage, whatever crumbles) is data; furniture is in the way of everybody",
+      "🧪 A new test checks the one step against the old finders on 60 000 random columns: every difference is counted and named. The second ways in the code went from 72 to 51"],
   },
   511: {
     ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",

@@ -1,5 +1,5 @@
 // One ground for everybody (src/game/71_ground.js, docs/ARCHITECTURE.md "One concept, one way"): node tools/ground.test.mjs
-// Until build 486 eleven modules found the ground each in its own way. This test keeps the one finder honest, without a browser:
+// Until build 493 eleven modules found the ground each in its own way. This test keeps the one finder honest, without a browser:
 //  1. the meaning, on columns built by hand: a floor, a step, a wall, a pit, water (waded, fallen into, passed, stood on), a road ramp,
 //     a cave under a hill, a slab with no room under it, the land where no blocks are made yet;
 //  2. the same answer for everybody: on a road ramp the feet (GROUND.walk), a body rolling over (GROUND.roll) and what is seen from afar
@@ -21,7 +21,7 @@ const world = (col, o = {}) => ({
   get: (x, y, z) => { const c = y < 0 ? 1 : col(y, x, z); return c === 3 ? 9 : c; }, solid(x, y, z) { const c = y < 0 ? 1 : col(y, x, z); return c === 1 || c === LEAF; },
   transp: [0, 0, 2, 0, 0, 0, 0, 0, 0, 3], shp: [0, 0, 0, 0, 0, 0, 0, 0, 0, RAMP], nshp: 1, pm: [0, 1, 0, 0, 0, 7, 0, 0, 0, 1],
   T: { q: 3, at: () => o.land ?? 50, deck: () => !!o.deck, dk: o.dk || null, rdr: null },
-  col: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),
+  look: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),   // (the column as Ground.sky asks it)
 });
 const on = (col, o) => (ctx.Walk.w = world(col, o));
 vm.runInContext('var LNCY = 16;', ctx);

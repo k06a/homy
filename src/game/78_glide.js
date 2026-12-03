@@ -93,7 +93,7 @@ const Glide = {
   // dir: moving forwards (1) or backwards (-1) only the leading half can run into something: the trailing end may still hang over the step it left
   hit(c, x, z, y, dir) {
     const w = Walk.w, s = Math.sin(c.yaw), cs = Math.cos(c.yaw), hl = c.len / 2 - .2, y0 = Math.floor(y + .45);   // a lip lower than the wheels does not stop it: it lands on it (Ground.drop)
-    for (const a of dir > 0 ? [0, hl] : dir < 0 ? [-hl, 0] : [-hl, 0, hl]) { const X = Math.floor(x + s * a), Z = Math.floor(z + cs * a); for (let Y = y0; Y < y0 + 9; Y++) if (w.solid(X, Y, Z)) return true; }
+    for (const a of dir > 0 ? [0, hl] : dir < 0 ? [-hl, 0] : [-hl, 0, hl]) if (!Ground.clear(w, Math.floor(x + s * a), Math.floor(z + cs * a), y0, y0 + 9)) return true;
     return false;
   },
   // a rail under the board as it comes down from y0 to y1: the top of a solid block with two free cells over it, in a run of at least three

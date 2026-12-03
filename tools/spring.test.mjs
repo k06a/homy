@@ -3,7 +3,8 @@
 //  2. the columns along a brook are made: water stands in the basin of the spring and along the traced line, no cell of that water has air
 //     under it; standing water has no air beside it with air under that (it would run out); a step of a rapid lies over lower water, the
 //     curtain of a cascade (water above the level of its own column) is a falling sheet, no brook crosses a street, a road or a lot;
-//  3. where the water steps down boulders stand in the bed.
+//  3. where the water steps down boulders stand in the bed;
+//  4. no spring comes out on a way.
 import assert from 'node:assert';
 import { game, land, dense, many } from './gen/lib.mjs';
 const W = await game(), W2 = await game();
@@ -31,8 +32,17 @@ for (let seed = 1; seed <= many(3); seed++) {
       for (let q = 0; q < 256; q++) { const x = ci * 16 + (q & 15), z = cj * 16 + (q >> 4); T.at(x, z); const Lp = T.pool; if (Lp > 61 && !water(a[(Lp - 1) * 256 + q]) && a[(Lp - 1) * 256 + q] > 0 && !air(a[(Lp - 1) * 256 + q]) && T.h < Lp - 1) boulders++; } }
   }
 }
+// 4. a spring never comes out on a way (a road, a railway, a footpath): its pond would stand in the way (the borders test found one on a
+//    footpath of this world, cut in two at a border of the land)
+let offway = 0;
+for (const o of [{ seed: 161803, site: ['river', 'forest'], biome: 'swamp' }, { seed: 4242, site: ['town', 'river'] }, { seed: 271828, site: ['town', 'mount'] }]) {
+  const T = new W.Terr(o.seed, 120, 140, { site: o.site, biome: o.biome, gw: W.GENV.gw });
+  for (let gz = -4; gz < 4; gz++) for (let gx = -4; gx < 4; gx++) { const w = T.spring(gx, gz); if (!w) continue; offway++;
+    if (W.Roads.on(T, w.x, w.z, 8, 1) || W.Roads.reach(T, w.x, w.z, 10)) fail(`seed ${o.seed}: the spring at ${w.x},${w.z} comes out on a way`); }
+}
 console.log(`spring: ${springs} springs, ${brooks} brooks made in voxels, ${wet} water cells, ${boulders} boulders, ${falls} deep or falling columns`);
 if (fails.length) { console.log('✗ spring:\n  ' + fails.join('\n  ')); process.exit(1); }
 assert.ok(springs >= 4 && brooks >= 2 && wet > 500, 'too few springs or too little water');
 assert.ok(boulders >= 3, 'no boulders in the rapids of the brooks');
+assert.ok(offway >= 12, 'too few springs in the worlds with ways');
 console.log('✓ spring');

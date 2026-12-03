@@ -323,7 +323,7 @@ Object.assign(Terr.prototype, {
     // (an outlet, past the water it leaves, S.open, and before the water it ends in: its water is its own, this.shut, whatever the water
     // level of the place, and its banks stand over that level: the stream runs under the level of the rise it comes down)
     const shut = S.open != null && i >= S.open && !(S.end === 'water' && i >= S.n - 2);
-    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < w) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / (w * w))); this.pool = L; this.rk = 1; if (shut) this.shut = 1; } else if (d < w + 1.6) { let b = Math.floor(this._fm); if (shut && this.wl >= b) b = this.wl + 1; if (h < b) h = b; } }
+    if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < w) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / (w * w))); this.pool = L; this.run = 1; this.rk = 1; if (shut) this.shut = 1; } else if (d < w + 1.6) { let b = Math.floor(this._fm); if (shut && this.wl >= b) b = this.wl + 1; if (h < b) h = b; } }
     if (S.end !== 'water') {
       const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
       if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;

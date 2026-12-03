@@ -8,7 +8,7 @@
 // Nothing of it comes near the home (GEO_H0..GEO_H1): the scene the player chose stays as it is.
 // What a point tells the rest of the generator (set by Terr.geo, read after Terr.nat / Terr.at): gco — the continent field over the
 // threshold (< 0 is the sea), grd — the distance to the nearest river axis in cells (1e9: no river near), grw — that river's half width.
-const RIVF_GW = 88, OXB = 700;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
+const RIVF_GW = 90, OXB = 700;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
 const RIV_V = 4.2;   // the current in the middle of a river, cells a second (about 0.8 m/s)
 const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 = 1900, GEO_H1 = 2700;
 // ---- the level above: continents and oceans, climate belts, islands of many kinds ----

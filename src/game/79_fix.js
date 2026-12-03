@@ -139,7 +139,7 @@ const Fix = {
   // a flat patch of the truck's size along (ux, uz) with nothing standing on it
   room(x, z, ux, uz) {
     const w = Walk.w, g = Ground.road(x, z);
-    for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(x + ux * i * 2.6 + uz * j * 3), Z = Math.floor(z + uz * i * 2.6 - ux * j * 3), h = Ground.road(X, Z, g); if (Math.abs(h - g) > 2) return false; for (let k = 0; k < 7; k++) if (w.solid(X, h + k, Z)) return false; }
+    for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(x + ux * i * 2.6 + uz * j * 3), Z = Math.floor(z + uz * i * 2.6 - ux * j * 3), h = Ground.road(X, Z, g); if (Math.abs(h - g) > 2 || !Ground.clear(w, X, Z, h, h + 7)) return false; }
     return true;
   },
   // ---- the list of work: the difference between the world and the generator inside the site, one column a frame ----

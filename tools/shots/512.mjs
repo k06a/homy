@@ -1,33 +1,21 @@
-// v512: springs and their brooks (31_terrain.js Terr.spring, SPRING_GW): the spring of the next square east of a mountain home (seed 2, T.spring(1, 0)), its brook
-// stepping down the slope with boulders in the rapids. The camera is put from the spring and the traced line, so the pictures follow
-// the generator. (A first-person camera that looks straight down shows the player's own body: every view here is from the side.)
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['mount', 'town'], biome: 'meadow', town: 1 };
-// fn(T, w, S) → [x, y, z, tx, ty, tz]: the camera and what it looks at; w — the spring, S — its stream ([x, z, level, way] per sample)
-const CAM = fn => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,w=T.spring(1,0),S=T.stream(w); W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const a=(${fn})(T,w,S); Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))}); return 1 })()`;
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
-const shot = (name, title, fn, note) => ({ name, title, note, steps: [CAM(fn), ...SETTLE] });
-// a view along the brook: from over sample j back up (or down) the line to sample i
-const ALONG = (i, j, up) => `(T, w, S) => { const P = S.P, i = Math.min(S.n - 1, ${i}), j = Math.min(S.n - 1, ${j}); return [P[j * 4], P[j * 4 + 2] + ${up}, P[j * 4 + 1], P[i * 4], P[i * 4 + 2], P[i * 4 + 1]]; }`;
-// The second scene: what rivers leave (31_terrgeo.js RIVF_GW). The places are those of seed 1 nearest to the home with dry banks all
-// round (found by scanning the natural land the way tools/riverforms.test.mjs does); the oxbow is asked from the generator (T.oxbow of
-// its square). The island and the ford are seen from over the river, along its axis; the oxbow from above the side where it opens.
-const PR = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['town', 'river'], biome: 'meadow', town: 1 };
-const CAMR = (x, z, dx, dz, up) => `(()=>{ const W=G.Walk,p=W.p; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const a=[${x + dx},${60 + up},${z + dz},${x},60,${z}]; Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))}); return 1 })()`;
-const SETTLER = [LOAD, 'wait:25000', LOAD, 'wait:10000'];
-const shotR = (name, title, cam, note) => ({ name, title, note, steps: [cam, ...SETTLER] });
+// One step for everybody on foot (src/game/71_nav.js Nav.feet / Nav.foot / Nav.sink). A pit six cells deep is dug under a cow and a
+// sheep on a levelled meadow by the house: the floor fell away under them, the one step finder takes them to the bottom, and they stand there on
+// their feet. Falling into a pit was code of the animals alone (Fauna.foot); now it is the step every walker asks.
+import { game, TOWN, LOAD } from './lib.mjs';
+const PIT = `(()=>{ const W=G.Walk,p=W.p,w=W.w,T=w.T,F=G.Fauna,L=G.Lib.byId; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); if(window._pit) return 'kept';
+  const why={}, no=k=>{ why[k]=(why[k]||0)+1; return null; };
+  const flat=(x,z)=>{ const g=G.Ground.at(x+.5,z+.5,T.at(x,z)+4); if(g==null) return no('ground'); if(g<T.wl+2) return no('low'); for(let a=-9;a<=9;a+=3) for(let b=-9;b<=9;b+=3){ if(!G.Town.loaded(x+a,z+b)) return no('unloaded'); const h=G.Ground.at(x+a+.5,z+b+.5,g+4); if(h==null||Math.abs(h-g)>2) return no('slope'); if(T.road(x+a,z+b)) return no('road'); if(w.pm[w.get(x+a,Math.floor(h)-1,z+b)]!==G.MAT.grass) return no('not grass'); if(!G.Ground.clear(w,x+a,z+b,Math.floor(h)+1,Math.floor(h)+14)) return no('roof'); } return Math.floor(g); };
+  let S=null; for(let r=24;r<300&&!S;r+=6) for(let k=0;k<32&&!S;k++){ const a=k*Math.PI/16, x=Math.floor(p.x+Math.sin(a)*r), z=Math.floor(p.z+Math.cos(a)*r), g=flat(x,z); if(g!=null) S=[x,g,z]; }
+  if(!S) return 'no flat place '+JSON.stringify(why);
+  const [x,g,z]=S, soil=w.get(x,g-1,z), D=6;
+  for(let X=x-9;X<=x+9;X++) for(let Z=z-9;Z<=z+9;Z++){ for(let Y=g-3;Y<g;Y++) if(!w.solid(X,Y,Z)) w.set(X,Y,Z,soil); for(let Y=g;Y<g+14;Y++) if(w.get(X,Y,Z)) w.set(X,Y,Z,0); }
+  for(let X=x-7;X<=x+7;X++) for(let Z=z-5;Z<=z+5;Z++) for(let Y=g-D;Y<g;Y++) w.set(X,Y,Z,0);
+  const c=F.make(L.cow,x-3.5,g,z+1.5,2.4,null,true), s=F.make(L.sheep,x+3.5,g,z-1.5,-2.2,null,true); for(const q of [c,s]){ q.hx=q.x; q.hz=q.z; q.wait=1e9; }
+  window._pit={x,g,z,c,s,D}; return S.join(' ')+' depth '+D })()`.replace(/\n/g, ' ');
+const AIM = `(()=>{ const p=G.Walk.p,q=window._pit; if(!q) return 'no pit'; Object.assign(p,{x:q.x+.5,z:q.z-13.5,y:q.g+13,vy:0,yaw:0,pitch:-.98}); return [q.c.y,q.s.y,q.c.pit||0,q.c.ldg||0].join(' ') })()`;
 export default {
-  scenes: [
-    { id: 'spring', start: [...game(P, 2), 'G.Quality.lock = 5; 1'], shots: [
-      shot('spring', 'A spring on the mountain side: water wells up in a basin of stones and leaves as a brook', '(T, w, S) => { const P = S.P, j = Math.min(S.n - 1, 9); return [P[j * 4], w.lp + 9, P[j * 4 + 1], w.x, w.lp - 1, w.z]; }', 1),
-      shot('rapids', 'The brook steps down the slope: boulders stand in its rapids', ALONG(22, 36, 7), 2),
-      shot('brook', 'The same brook from below: cascades one after another', ALONG(40, 62, 5), 2),
-      shot('forest', 'Further down the brook runs through the forest to the water at the foot of the mountain', '(T, w, S) => { const P = S.P, e = S.n - 1, j = Math.max(0, e - 18); return [P[e * 4] + (P[e * 4] - P[j * 4]) * .5, P[e * 4 + 2] + 12, P[e * 4 + 1] + (P[e * 4 + 1] - P[j * 4 + 1]) * .5, P[j * 4], P[j * 4 + 2], P[j * 4 + 1]]; }', 1),
-    ] },
-    { id: 'river', start: [...game(P, 4), 'G.Quality.lock = 5; 1'], shots: [
-      shotR('island', 'An island in mid-stream: the river goes round it on both sides', CAMR(-3112, -144, 101, -82, 40), 4),
-      shotR('ford', 'A ford: the whole bed is shallow gravel, a person wades across', CAMR(-3040, 200, -69, -98, 46), 5),
-      { name: 'oxbow', title: 'An oxbow lake: the loop a meander left when the river cut it off, a horseshoe on its own flood plain', note: 6, steps: [`(()=>{ const W=G.Walk,p=W.p,o=W.w.T.oxbow(3,3); W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); const a=[o.x+150,150,o.z+20,o.x-10,60,o.z]; Object.assign(p,{x:a[0],y:a[1],z:a[2],vy:0,yaw:Math.atan2(a[3]-a[0],a[5]-a[2]),pitch:Math.atan2(a[4]-a[1],Math.hypot(a[3]-a[0],a[5]-a[2]))}); return 1 })()`, ...SETTLER] },
-    ] },
+  start: game(TOWN, 20261139),
+  shots: [
+    { name: 'pit-upright', note: 1, title: 'One step for everybody on foot: the ground was dug away under a cow and a sheep; they went down to the bottom of the pit and stand there on their feet. The fall is a part of the step every walker asks now', steps: [LOAD, 'wait:8000', PIT, AIM, 'wait:6000', LOAD, AIM, 'wait:4000'] },
   ],
 };
