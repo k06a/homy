@@ -124,7 +124,7 @@ for (const f of files) {
 // ---- 6: somebody alive (Spawn.life) over a small world of blocks, with the real Ground, Occ and Nav ----
 // Columns along x (z = 0): what is in them is said here, and what the law has to answer. The rule before (the first floor from 8 cells
 // over the land down, water looked for at the level of the column somebody asked last) is kept here and counted next to it.
-let lifeN = 0, lifeOld = 0;
+let lifeN = 0, lifeOld = 0, lifeCmp = 0;
 {
   const ctx = vm.createContext({ console, Math });
   vm.runInContext(VM_FAST + `var WL = 60, LG = 64, TAU = Math.PI * 2, PH = 8.6, MAT = { leaves: 7, petal: 8, biolum: 9 }, CRASH_DUST = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -142,7 +142,7 @@ let lifeN = 0, lifeOld = 0;
   // the rule before: the first floor from 8 over the land of the generator down (a crown, a roof), water at the level asked last
   const old = (it, x) => { const g = Math.floor(w.T.at(x, 0)), mv = it.meta.animal.move; if (mv === 'swim') return null; const y = Ground.drop(x, 0, g + 8, 14); return y == null || w.get(Math.floor(x), y + 1, 0) === 2 ? null : y; };
   const ask = (what, it, X, o, want, was) => { lifeN++; const x = X + .5, got = Spawn.life(it, x, .5, o); if (got == null ? want != null : want == null || Math.abs(got - want) > 1e-9) say(`somebody alive, ${what}: ${got}, expected ${want}`);
-    if (was !== undefined) { const b = old(it, x); if (b !== was) say(`somebody alive, ${what}: the rule before gives ${b} here, the test says ${was}`); if (b !== want) lifeOld++; } };
+    if (was !== undefined) { lifeCmp++; const b = old(it, x); if (b !== was) say(`somebody alive, ${what}: the rule before gives ${b} here, the test says ${was}`); if (b !== want) lifeOld++; } };
   col(0, 70, 60); ask('a cow on open land', cow, 0, null, 70, 70); ask('a duck on dry land', duck, 0, null, null); ask('a crow over the land', crow, 0, { alt: 12 }, 82); ask('a crow over its nest', crow, 0, { y: 91, alt: 4 }, 95);
   col(1, 50, 60); ask('a duck on the sea', duck, 1, null, 59.88); ask('a fish in the sea', duck, 1, { deep: 2.5 }, 57.5); ask('a cow in the sea', cow, 1, null, null, null); ask('a crow over the water', crow, 1, { alt: 5 }, 65);
   // (the water of its own place: the column asked last was the sea at 60, the lake lies at 100)
@@ -161,5 +161,5 @@ let lifeN = 0, lifeOld = 0;
   col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
 }
 
-console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door; somebody alive: ${lifeN} places asked, the rule before answers ${lifeOld} of them otherwise`);
+console.log(bad.length ? `FAILED: ${bad.length}` : `ok: ${tot.pts} points of the roads of ${SEEDS.length} worlds keep their way with no block made (${tot.deck} on decks, ${tot.bore} in bores; the land alone missed ${tot.oldDeck} and ${tot.oldBore} of them, the rule of build 518 ${tot.mid} points); Spawn alone opens the door; somebody alive: ${lifeN} places asked, the rule before answers ${lifeOld} of the ${lifeCmp} it is compared at otherwise (a crown, a roof)`);
 process.exit(bad.length ? 1 : 0);
