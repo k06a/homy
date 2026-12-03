@@ -1,0 +1,4 @@
+{
+ "bare": { "hairpins": { "hits": 0, "score": 40 }, "street": { "hits": 5, "score": 680 }, "esses": { "hits": 0, "score": 120 }, "slope": { "hits": 0, "score": 15 }, "humps": { "hits": 0, "score": 15 }, "obstacle": { "hits": 1, "score": 1e9 }, "house": { "hits": 1, "score": 1e9 } },
+ "pilot": { "hairpins": { "done": 1, "hits": 0, "score": 40 }, "street": { "done": 1, "hits": 5, "score": 680 }, "esses": { "done": 1, "hits": 0, "score": 120 }, "slope": { "done": 1, "hits": 0, "score": 15 }, "humps": { "done": 1, "hits": 0, "score": 15 }, "obstacle": { "done": 1, "hits": 0, "score": 105 }, "house": { "done": 1, "hits": 0, "score": 32 } }
+}

@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  567: {
+    ru: ["🚕 Ни один водитель больше не подъезжает к стене быстрее шага: такси, автобусы, полиция и горожане заранее «прокатывают» свою машину в уме на длину тормозного пути и сбрасывают скорость, если кузов не проходит. Раньше такси могло на скорости снести угол дома, стоящего слишком близко к дороге",
+      "🏁 Арена для водителей-ботов: семь стендов (шпильки, узкая улица, быстрые связки, холм, лежачие полицейские, полуперекрытая улица, дом на пути), на которых алгоритмы вождения соревнуются на общей физике"],
+    en: ["🚕 No driver comes to a wall faster than a walking pace any more: taxis, buses, the police and townsfolk roll their own car forward in their head as far as it takes to stop and slow down when the body does not fit. A taxi at speed could take off the corner of a house that stood too near its road",
+      "🏁 An arena for AI drivers: seven stands (hairpins, a narrow street, fast bends, a hill, speed humps, a half-shut street, a house in the way) where driving algorithms compete on the one physics"],
+  },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
       "🧪 Очередь слияний больше никого не винит за сбой без имени теста: ответ «лог ещё не сохранён» она читала как «тесты красные из-за этого PR»"],
