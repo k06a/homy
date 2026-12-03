@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  528: {
+    ru: ["📱 Бюджет памяти возвращается сам: после падений страницы телефон больше не остаётся на нижней ступени до следующего обновления. Десять минут игры без падения возвращают одну ступень (на iPhone 165 → 169 → 260 МБ). Если после возвращённой ступени страница снова упала, следующее ожидание вдвое длиннее (до 11 часов игры), а ступень, которая удержалась, снова его сокращает: телефон, которому базовый бюджет правда тесен, пробует его редко, а телефон, упавший по другой причине, возвращается за минуты",
+      "🚓 Тест полицейской машины (pose) больше не красный на новых мирах: он требовал, чтобы место машины вдоль пути никогда не убывало, а машина законно сдаёт назад из угла и начинает новый путь с нуля. Теперь тест проверяет то, что обещано: место остаётся числом, поездка продолжается, машина едет дальше",
+      "🧪 Тесты: mem (часть ladder: путь наверх как правило и запуск телефона с десятью хорошими минутами), pose (часть car)"],
+    en: ["📱 The memory budget comes back by itself: after deaths of the page a phone no longer stays on the lowest rung until the next update. Ten minutes of play without a death give one rung back (on an iPhone 165 → 169 → 260 MB). If the page dies again after a rung was given back, the next wait is twice as long (up to 11 hours of play), and a rung that held shortens it again: a phone that truly has no room for its base budget tries it rarely, a phone that died of something else is back within minutes",
+      "🚓 The test of the police car (pose) is no longer red on the new worlds: it asked that the car's place along its way never goes back, while the car backs out of a corner by right and begins a new way from zero. The test now checks what is promised: the place stays a number, the ride goes on, the car drives on",
+      "🧪 Tests: mem (part ladder: the way back up as a rule and the start of a phone with ten good minutes), pose (part car)"],
+  },
   527: {
     ru: ["❄️ Снег у выезда из туннеля больше не слепит: фары машин в туннеле светили на снег и машины снаружи с ночной силой, в 1,6 раза ярче солнца, и всё белое становилось ровным белым пятном. Теперь свет фар, фонариков, маячков, огня и светящихся растений виден настолько, насколько место тёмное: ночью и в туннеле в полную силу, под открытым небом в полдень никак"],
     en: ["❄️ Snow at the mouth of a tunnel is no longer blinding: the head lights of cars inside the tunnel lit the snow and the cars outside at their night strength, 1.6 times the sun, and everything white turned into one flat white patch. Now the light of head lights, torches, beacons, a flame and glowing plants is seen as much as the place is dark: at full strength at night and in a tunnel, not at all under the open sky at noon"],

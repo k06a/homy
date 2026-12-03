@@ -1589,6 +1589,22 @@ what they make, in worlds nobody has looked at before.
   to it, and a step that changes no number is not counted. Whatever steps down by itself (a budget, a quality, a rate) names the floor
   under which a step costs and gives nothing, and a test stands at that floor. Test: `tools/mem.test.mjs` (part ladder: a phone whose
   store says six deaths keeps its worker and settles at quality 2 or more inside its budget).
+- **What steps down by itself comes back up by itself.** The budget ladder went down a rung with every death of the page and came up
+  only with a new build: a phone stayed on its lowest rung for as long as nobody shipped (build 525, an iPhone at the bottom with a
+  coarse picture, whatever it had died of). The way up is paid in the same coin as the way down: seconds of play on screen without a
+  death since the level last changed (`st.t`, counted by the heartbeat over any number of visits), `MEM_GOOD` of them give a rung back
+  (`Mem.turn`). A death right after a rung given back doubles the wait (`st.k`, up to `MEM_WAITS` times), a rung that held for its wait
+  halves it again: a device that has no room for its base budget tries it rarely, one that died of something else is back within
+  minutes. An adaptation without a way back is a setting nobody chose; one that comes back at a fixed rate swings for ever, so the
+  wait grows with every failed try. Test: `tools/mem.test.mjs` (part ladder: the rule on plain objects, a start with ten good minutes
+  stored, the good time counted on screen).
+- **A test asserts what the rule promises, not a stronger thing that happened to hold.** The test of the police car asked that the
+  car's place along its way never goes back between two looks. It held in one world; in the next (the trunk lines moved the town) the
+  car backed out of a corner to the start of its way, elsewhere it took a new way (counted from 0), and a car that waited read its
+  place one rounding lower: three honest reasons, one red suite. The rule the test guards says: the numbers of a vehicle stay
+  numbers, told once, and the ride goes on. So the test asks that (`along()`: the place is a number; the car drives 20 cells on within
+  half a minute), and takes whoever drives by instead of asking for kinds of traffic the world may not send there. Before a check
+  goes into a scenario test, name the rule it reads and the honest ways the measured thing may move. Test: `tools/pose.test.mjs` (part car).
 - **Time away is no freeze, whatever order the browser tells it in.** A gap between frames is a freeze only when the page was on the
   screen all the while. The rule used to rest on the browser's word coming first ("visible", then 1.5 s of quiet); a phone's Safari
   runs the first frame back before it says so, and 12.3 s in another app were reported as a freeze of 12753 ms between frames (Anton,
