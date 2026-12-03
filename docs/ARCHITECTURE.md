@@ -1591,6 +1591,21 @@ what they make, in worlds nobody has looked at before.
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
+- **A failure belongs to what failed: a question that fails in a worker costs that question, and workers that are gone come back.**
+  Up to build 533 any error from a worker ended the pool for the whole visit (`LodPool.fail`). Five seconds into every game the page
+  asks the workers what they hold; that answer threw (a renamed function), so every player lost every worker and the page made the whole
+  view on its one thread: islands of land with the sky between them, the land under a flight seconds late (reported 2026-12-03). The
+  same shape one level down: one column that failed in a worker marked its land sick, and that worker made no column ever after, with
+  no report. The rule is the supervisor's (Erlang/OTP: an error ends the request, the supervisor restarts the child; Kubernetes: a
+  longer wait before every restart of what keeps failing, forgotten after a calm time). (1) `LodPool.serve` throwing is answered with
+  what was asked (`q`), and the page settles that question alone (`LodPool.bad`): a column and a far tile are made by the page
+  (`Land.gbad`, `Land.lbad`), a question about memory is asked again at its turn; the worker, its hands and its other jobs stay.
+  (2) Workers that are really gone (a script error, a message that cannot be sent, a worker that cannot take the land) are started
+  again by `LodPool.use` after `POOLW.t0` seconds, twice as long after every failure in a row up to `POOLW.max`, from `t0` again after
+  `POOLW.calm` seconds without one; the lands are told anew (`LodPool.forget`) and ask their jobs again, and only in between does the
+  page make the land alone. (3) Every such failure reaches the report (`Guard.fail`): a degraded game that says nothing is a defect
+  of its own. A new kind of job gets its line in `LodPool.bad`; no code path may turn one error into "no workers" for good. Test:
+  `tools/poolwatch.test.mjs` (the world of the report with answers made to fail inside the workers).
 - **Every name the code uses is declared, checked over the whole source and not where it happens to run.** Two PRs that are each
   right can land as a game that is wrong: the version floor dropped the constant `STR` (always true since), the estates, written before,
   still read it in a new place; git merged them cleanly, the bundle built, and every town with an estate threw while it was planned

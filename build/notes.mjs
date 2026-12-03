@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  534: {
+    ru: ["🏝️ Земля больше не превращается в острова в небе. Через пять секунд после входа в мир игра спрашивает у фоновых потоков, сколько памяти они держат; ответ падал с ошибкой, а любая ошибка потока выключала их все до перезагрузки страницы. Дальше страница строила весь вид одна: клочки земли с небом между ними, а земля, к которой подлетаешь, оставалась белой по несколько секунд. Теперь ошибка стоит только того вопроса, на котором случилась: поток и остальные его задания живут, упавшую колонку или дальний тайл страница строит сама, а ошибка попадает в отчёт",
+      "♻️ Потоки, которые всё же умерли, поднимаются сами: через секунду, при повторных падениях через 2, 4, 8… до 30 секунд, а после спокойной минуты снова через секунду. Земля рассказывается им заново, и они продолжают строить мир",
+      "🧱 Одна колонка, упавшая в потоке, больше не отключает ему все колонки навсегда (и теперь о ней говорит отчёт)",
+      "🧪 poolwatch.test: мир из отчёта; ответ о памяти, колонки и дальние тайлы падают в потоках, поток умирает, поток не принимает землю: потоки на месте, земля приходит целиком"],
+    en: ["🏝️ The land no longer turns into islands in the sky. Five seconds into a world the game asks its background workers how much memory they hold; the answer failed, and any error of a worker switched all of them off until the page was loaded again. From then on the page made the whole view alone: patches of land with the sky between them, and the land you flew to stayed white for seconds. Now an error costs only the question it happened in: the worker and its other jobs go on, the page makes the failed column or far tile itself, and the error reaches the report",
+      "♻️ Workers that do die come back by themselves: after a second, after 2, 4, 8… up to 30 seconds when they keep failing, and after a second again once a minute has gone well. The land is told to them anew and they go on making the world",
+      "🧱 One column that failed in a worker no longer switches off every column of that worker for good (and the report now tells of it)",
+      "🧪 poolwatch.test: the world of the report; the answer about memory, columns and far tiles fail in the workers, a worker dies, a worker cannot take the land: the workers stay, the land comes whole"],
+  },
   533: {
     ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Если рейс не проходит проверку с одним кораблём, его получает следующий из списка порта, а если не проходит ни с одним, такого рейса просто нет. Это работает и в мирах, созданных раньше",
       "⚓ В новых мирах (версия мира 94) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",
