@@ -39,7 +39,7 @@ const part = process.env.SPORT, pick0 = part ? TOWNS.filter((t, i) => i % 4 === 
 const mk = (Y, o, gw) => { const L = fakeLand(Y, null); if (gw) L.opt.gw = gw; const s = town(Y, L, o), P = Y.Settle.plan(L, s); P.s = s; s.plan = P; const A = Y.Folk.pop(P, s); Y.Folk.nav(P); return { L, s, P, A }; };
 const sig = v => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 100) : k === 'P' || k === 'eq' ? undefined : x);
 const FREE = [0, SM.PARK, 13];
-const kinds = {}, played = {}, T = { towns: 0, sess: 0, games: 0, out: 0, jump: 0, worst: 0, at: '', onG: 0, offG: 0, goals: 0, fb: 0, rally: 0, rallies: 0, touch: [], two: 0 };
+const kinds = {}, played = {}, T = { towns: 0, sess: 0, games: 0, inv: 0, came: 0, short: 0, gone: 0, out: 0, jump: 0, worst: 0, at: '', onG: 0, offG: 0, goals: 0, fb: 0, rally: 0, rallies: 0, touch: [], two: 0 };
 let liveDone = false; const SIMT = {}, TINV = [0, 0];
 
 for (const o of pick) {
@@ -68,7 +68,13 @@ for (const o of pick) {
     Folk.reset(); Folk.rc = new Map(); Folk.P = P;
     for (const ag of a.A) Folk.day(P, ag, D);
     for (const se of Sport.day(P, D)) {
+      // no game goes on after the last of its players has to be home (a game set for 19:34 to 20:49 had one of its eight players)
+      if (se.s + se.d > Math.max(...[...se.sp.w].map(r => Folk.eve(r))) + .01) { T.gone++; if (process.env.DBG) console.log('GONE', id, 'D' + D, se.sp.id, se.s.toFixed(2), (se.s + se.d).toFixed(2)); }
       if (!se.who || !se.who.length) continue;
+      // who is invited comes: an invitation goes only to somebody whose day has room for the game (work, a meeting with a friend, the
+      // family walk, the hour to be home by), so a game has the players it was set up for
+      { const on = Sport.here(se); T.inv += se.who.length; T.came += on.length; if (on.length < se.sp.N[0]) T.short++;
+        if (process.env.DBG) for (const ag of se.who) if (!on.includes(ag)) console.log('ABSENT', id, 'D' + D, se.sp.id, se.s.toFixed(2), (se.s + se.d).toFixed(2), ag.role, ag.age | 0, Folk.day(P, ag, D).V.map(v => (v.e || '?') + (v.s == null ? '-' : v.s.toFixed(2)) + '..' + v.t.toFixed(2)).join(' ')); }
       let give = 0; const g0 = Sport.give; Sport.give = function (...q) { give++; return g0.apply(this, q); };
       const t0s = performance.now(), S = Sport.sim(se), tms = performance.now() - t0s; Sport.give = g0; if (!S) continue; T.games++; if (process.env.SIMT) { const q = SIMT[se.sp.id] || (SIMT[se.sp.id] = [0, 0, 0]); q[0]++; q[1] += tms; q[2] = Math.max(q[2], tms); }
       // the same twice (the other copy of the world)
@@ -133,7 +139,7 @@ function live(se, S, P, s, D) {
 }
 // the world before SPORT_GW: no new grounds
 {
-  const o = TOWNS[3], a = mk(X, o, X.Sport.on({ opt: { gw: 99 } }) ? 46 : 46);
+  const o = TOWNS[3], SGW = +/const SPORT_GW = (\d+)/.exec(fs.readFileSync(new URL('../src/game/79_sport.js', import.meta.url), 'utf8'))[1], a = mk(X, o, SGW - 1);   // (the last world before it; it was gw 46, which no build makes any more)
   ok(!a.P.gnd && !Sport.grounds(a.P).length && !a.P.place.some(q => q.k === 'yard' || q.k === 'sand'), 'a world before SPORT_GW keeps its towns (no grounds, no yards)');
 }
 // a part of the towns: the kinds of ground are still counted over all of them (planning a town is quick, its days are not)
@@ -145,6 +151,14 @@ ok(kinds.stadium > 0 && kinds.track > 0 || pick.length < TOWNS.length, 'stadiums
 const never = ids.filter(k => !played[k] && SPORT[k].g.some(g => kindsHere[g]));   // (a part of the towns may have no stadium: what has its ground here)
 ok(!never.length, `over two weeks all 50 are played (${ids.length - never.length}${never.length ? ', never: ' + never.join(' ') : ''})`);
 ok(!T.two, 'nobody is in two games at once');
+ok(!T.gone, `no game goes on after its players have to be home (${T.gone})`);
+ok(T.came === T.inv && !T.short, `who is invited to a game comes (${T.came} of ${T.inv}; games with fewer than they need: ${T.short})`);
+// a game that fewer came to than it needs is not played (they wait at their places): baseball with its pitcher alone had no batter to throw to
+{
+  const o = pick[0], a = mk(X, o), P = a.P; Folk.reset(); Folk.rc = new Map(); Folk.P = P; Sport.P = P; let n = 0, bad = '';
+  for (let D = 0; D < 7 && n < 40; D++) for (const se of (Sport.inv(P, D), Sport.day(P, D))) { if (!se.who || se.who.length < 2 || se.sp.N[0] < 2) continue; n++; se.on = se.who.slice(0, se.sp.N[0] - 1); Sport.sims.delete(se); let S; try { S = Sport.sim(se); } catch (e) { bad = se.sp.id + ': ' + e.message; break; } if (S) { bad = se.sp.id + ' is played by ' + se.on.length + ' of the ' + se.sp.N[0] + ' it needs'; break; } delete se.on; Sport.sims.delete(se); }
+  ok(n > 0 && !bad, `a game with fewer players than it needs is not played (${n} games${bad ? ', ' + bad : ''})`);
+}
 ok(!T.out, `nobody leaves the ground in ${T.games} games`);
 const slow = T.touch.filter(q => q[1] < 2);
 ok(T.touch.length && slow.length < T.touch.length * .1, `the ball is played (games with under 2 touches a minute: ${slow.length} of ${T.touch.length}: ${slow.slice(0, 6).map(q => q[0] + ' ' + q[1].toFixed(1)).join(', ')})`);

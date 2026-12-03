@@ -4,7 +4,7 @@
 //    a few loose leaves of a crown are let through and counted);
 //  · no water stands on air;
 //  · the player stands at the spawn point, in the open;
-//  · (gw 86) no crown or tree hangs in the air by the two points of the roads within 500 m that dig deepest.
+//  · (gw 87) no crown or tree hangs in the air by the two points of the roads within 500 m that dig deepest.
 // The worlds walk through the places, natures, relief and roads the start screen offers, in turn.
 import { land, seeds, many, dense, floating } from './lib.mjs';
 import { FOLIAGE_MAX } from './house.mjs';
@@ -35,10 +35,10 @@ export async function run(R, W) {
       for (let y = 1; y < D.H; y++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (water(at(x, y, z)) && !at(x, y - 1, z)) { hang++; ex = ex || [x + D.X0, y, z + D.Z0]; }
       R.ok(!hang, () => `${id} ${where}: ${hang} cells of water stand on air (one at ${ex})`);
     }
-    // gw 86 (31_terrain.js TRUNK_GW): nothing hangs by the two points of the roads within 500 m that dig deepest (cuttings, embankments,
+    // gw 87 (31_terrain.js TRUNK_GW): nothing hangs by the two points of the roads within 500 m that dig deepest (cuttings, embankments,
     // bridges: where the land is steepest, caves open and the clearance of a road cuts what is wild). A tree that lost its trunk to a cave
     // mouth or to the hollow of an animal's home left its crown in the air (Anton's mountain screenshot)
-    if (T.gw >= 86) {
+    if (T.gw >= 87) {
       const RR = 2500, pts = [];
       for (const r of W.Roads.list(T, -RR, -RR, RR, RR, 1)) for (let j = 0; j < r.n; j += 2) { const x = r.px[j], z = r.pz[j], q0 = T.q; T.q = 0; const dg = Math.abs(T.nat(x, z) - r.hy[j]) + (r.br && r.br[j] ? 20 : 0); T.q = q0; if (dg > 10) pts.push({ x, z, dg }); }
       pts.sort((a, b) => b.dg - a.dg); const bx = [];

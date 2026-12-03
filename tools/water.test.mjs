@@ -1,4 +1,4 @@
-// @parts PART=cut,seam,ways,brook
+// @parts PART=cut,seam,ways,brook,weir
 // The water of the world is what the land holds. Every column of a world has its ground (Terr.at) and its water level (WL, a field:
 // WL0 over the world, WLB in the basin under the cliff of the home, the level of a pool or a brook where there is one), and the game
 // fills the column with water up to that level. Three things went wrong with that (Anton, 2026-12-02: water with a wall at a road right
@@ -10,6 +10,7 @@
 //           and the land of that rise stands over it (Terr.nat). Before, it jumped from WLB to WL0 along a straight line 1400 cells
 //           from the home: water and its bed stood there as a wall of 40 cells
 //   ways  — no way lies under water: a column of a road, a track, a path or the road to town is dry, on a deck or in a tunnel
+//   weir  — a lake of the top that the rim of the basin holds has an outlet: a stream down the rise, water at every point, never uphill
 //   brook — the stream of a waterfall keeps its water where a way crosses it (a deck over it), or ends before the way in its pond
 // One scan checks them all over a set of worlds: no water that an earthwork made (a wet column that nature has dry), no hanging water
 // (a water column whose neighbour's ground and water both lie more than a cell under its surface: a step of one cell is a rapid, a
@@ -18,12 +19,12 @@
 //   node tools/water.test.mjs            — all parts; PART=seam node tools/water.test.mjs — one; MAP=dir draws the places found
 import { load } from './roads.mjs';
 import { GW } from './genv.mjs';
-const X = load('globalThis.XT = { CUT_DRY_GW, WL_EVEN_GW, WL0, WLB };');
+const X = load('globalThis.XT = { CUT_DRY_GW, WL_EVEN_GW, OUT_GW, WL0, WLB, OUT_DROP };');
 const C = X.XT, only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
 const ANTON = { seed: 7919914, lx: 154, lz: 390, opt: { site: ['cliff', 'mount'], biome: 'desert', town: 1, life: ['pet', 'wild', 'people'], bx: 77, road: 'none', hut: 0, relief: ['cave'] } };   // the world of the remark (seed code 01712ad9782001431c30…)
 const world = (w, gw = GW) => { const T = new X.Terr(w.seed, w.lx || 120, w.lz || 124, { ...(w.opt || { site: w.site }), gw }); T.at(0, 0); return T; };
-for (const c of ['CUT_DRY_GW', 'WL_EVEN_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
+for (const c of ['CUT_DRY_GW', 'WL_EVEN_GW', 'OUT_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
 // One column as the game fills it (Land.gen): the ground, the water surface over it (0: dry), what stands there
 const col = (T, x, z, o) => {
@@ -86,6 +87,12 @@ if (P.cut || P.seam || P.ways) for (const [name, w, [x0, z0, x1, z1]] of WORLDS)
 if (P.seam) {   // the reproduction: the straight seam of the old field
   const T0 = world({ seed: 7, site: ['cliff'] }, C.WL_EVEN_GW - 1), R0 = scan(T0, 1300, 300, 1620, 1900, 4), at = R0.hang.filter(e => Math.abs(e[0] - 1460) < 6).length;
   if (at < 50) fail(`the reproduction no longer shows the seam at gw ${C.WL_EVEN_GW - 1}: ${at} hanging columns along x = 1460`); else ok(`the reproduction: at gw ${C.WL_EVEN_GW - 1} ${at} columns of water hung along the straight line x = 1460 (1400 cells from the home)`);
+  // the reproduction: a levelled lot over the shallows of the lake of the top, with the skirt of a railway cutting dipping into it. Its
+  // columns were drained where nature stood a hair over the level and flooded where it stood a hair under: water over dry land
+  { const T1 = world(ANTON, C.OUT_GW - 1), R1 = scan(T1, 840, 40, 1040, 220, 2), R2 = scan(world(ANTON), 840, 40, 1040, 220, 2);
+    if (R1.hang.length < 5) fail(`the reproduction no longer shows the half drained lot at gw ${C.OUT_GW - 1}: ${R1.hang.length} hanging columns at 860..1020, 60..200`);
+    else if (R2.hang.length) fail(`the lot under the skirt of the cutting: ${R2.hang.length} water columns hang: ${show(R2.hang)}`);
+    else ok(`the reproduction: at gw ${C.OUT_GW - 1} ${R1.hang.length} columns of water hung in a levelled lot that the skirt of a railway cutting lowered (860..1020, 60..200); none now`); }
   // the level itself: between two columns next to each other it never differs by more than a cell where either is wet (walked across the rise)
   const T = world({ seed: 7, site: ['cliff'] }); let n = 0, worst = 0, levels = new Set(); const a = {}, b = {};
   for (const z of [537, 900, 1400, 1728]) { col(T, 1380, z, a); for (let x = 1381; x <= 1760; x++) { col(T, x, z, b); n++; levels.add(b.wl); if ((a.s || b.s) && Math.abs(a.wl - b.wl) > worst) worst = Math.abs(a.wl - b.wl); Object.assign(a, b); } }
@@ -104,5 +111,28 @@ if (part('brook')) {
       if (c) cut.push([seed, site.join('+'), `fall ${w.x},${w.z}`, `${c} of ${S.n} points dry, first at ${first}`]); }
   }
   if (cut.length) fail(`${cut.length} of ${falls} streams lose their water to an earthwork: ${show(cut)}`); else ok(`${falls} streams, ${pts} points: each has its water or a deck over it`);
+}
+// The outlets of the waters of the top (Terr.outlet): a lake that the rim of the basin holds leaves through a notch in its bank and
+// runs down the rise into the basin. Every outlet starts in the water of the top, its water never climbs along the way, it has water
+// (or a deck over it) at every point, comes down OUT_DROP cells at least and ends in other water or in its pond. Before the rule the
+// worlds have none: the water of the top ended at the line of the rise (the seam part counts what hung there)
+if (part('weir')) {
+  let n = 0, pts = 0, drop = 0, most = 0; const bad = [], per = [], a = {};
+  const outs = T => { const L = []; for (const side of [0, 1, 2]) for (let i = -16; i <= 28; i++) { const o = T.outlet(side, i); if (o) L.push(o); } return L; };
+  for (const w of [{ seed: 7, site: ['cliff'] }, { seed: 5, site: ['cliff', 'sea'] }, { seed: 99, site: ['cliff', 'river'] }, ANTON]) {
+    const T = world(w), L = outs(T), name = `${w.seed} ${(w.site || w.opt.site).join('+')}`; per.push(`${name}: ${L.length}`);
+    for (const o of L) { const S = o.st, P = S.P, id = [name, `outlet ${Math.round(o.x)},${Math.round(o.z)}`]; n++; let dry = 0, up = 0, last = 1e9, first = null;
+      col(T, Math.round(P[0]), Math.round(P[1]), a); if (!a.s || a.s < o.lw) bad.push([...id, `it does not start in the water of the top (water ${a.s}, the lake at ${o.lw})`]);
+      for (let i = 0; i < S.n; i++) { const x = Math.round(P[i * 4]), z = Math.round(P[i * 4 + 1]); col(T, x, z, a); pts++;
+        if (!a.s && a.deck < 2) { dry++; if (!first) first = [x, z]; continue; }
+        if (i && P[i * 4 + 2] > P[i * 4 - 2] + .01 || i >= S.open && a.s > Math.floor(P[i * 4 + 2]) + 1) up++; if (a.s) last = a.s; }   // (the line never climbs, and past the lake a column of it holds the water of the line: where the stream winds back to itself, of the nearer piece, a cell off at most)
+      if (dry) bad.push([...id, `${dry} of ${S.n} points dry, first at ${first}`]); if (up) bad.push([...id, `the water climbs at ${up} points`]);
+      const d = o.lw - last; drop += d; most = Math.max(most, d); if (d < C.OUT_DROP) bad.push([...id, `it comes down ${d} cells only`]);
+      if (S.end !== 'water') { const e = (S.n - 1) * 4; col(T, Math.round(P[e]), Math.round(P[e + 1]), a); if (!a.p) bad.push([...id, `it ends (${S.end}) with no pond`]); }
+    }
+    if (w.seed === 7) { const T0 = world(w, C.OUT_GW - 1), o0 = T0.outsAt(1540, 1800, []); if (o0.length) fail(`an outlet in a world made before the rule`); else if (!L.length) fail(`${name}: no outlet (the lake of the top at 1700,1570 has one)`); }
+  }
+  if (bad.length) fail(`${bad.length} faults in ${n} outlets: ${show(bad)}`); else if (n < 5) fail(`${n} outlets in the test worlds (${per.join(', ')}): the worlds no longer show the rule`);
+  else ok(`${n} outlets (${per.join(', ')}), ${pts} points: from the water of the top down ${Math.round(drop / n)} cells on average (${most} at most), water at every point, never uphill`);
 }
 console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
