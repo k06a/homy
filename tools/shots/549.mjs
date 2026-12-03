@@ -11,7 +11,7 @@ export default {
   scenes: [
     { id: 'desk', start: [...game(TOWN, 20261129, true), LIB], shots: [
       { name: 'finds-said', title: 'What the player sees for the first time is a find: one line says the newest by name, how many more, and found against known', note: 1,
-        steps: ['wait:4000', 'fd(1)', 'wait:3000', 'G.Finds.sayT = 0; fd(400)', 'wait:700'] },
+        steps: ['wait:4000', 'fd(1)', 'wait:3000', 'G.Finds.sayT = 0; fd(400)', `document.querySelector('#toast').classList.remove('hidden'); 1`, 'wait:1500'] },   // (the line is gone by the time a software renderer has drawn the frame: shown again)
       { name: 'finds-menu', title: 'The 📖 tile of the menu opens the book of finds', note: 2, steps: [`(()=>{const W=G.Walk; W.night=false; W.helpOn=false; W.menu(1); return 1})()`, 'wait:3000'] },
       { name: 'finds-book', title: 'The book: every section of the catalog and the places of the world, found against known', note: 2, steps: [WALK, OPEN, 'wait:3000'] },
       { name: 'finds-shelf', title: 'A section by shelves: a found kind with its picture, a black silhouette for what is not found yet; the card says when and where it was first seen', note: 3,
