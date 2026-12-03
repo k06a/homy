@@ -83,13 +83,15 @@ const Fauna = {
       }
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
-    const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
-    // the dog gets a kennel next to the porch: it sleeps there at night
-    const dog = this.list.find(c => c.it.id === 'pet_dog'), kn = Lib.byId.dog_house, w = this.w;
-    if (dog && kn && kn.state === 2) for (let t = 0; t < 40; t++) {
-      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
-      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
+    // the dog gets a kennel next to the porch (it sleeps there at night). The kennel is set first and the dog after it: who appears
+    // asks the world as it is made, so nothing of the home is put down where somebody already stands
+    const sx = Math.floor(m.spawn.x), kn = L('pet_dog') && Lib.byId.dog_house, w = this.w; let den = null;
+    if (kn && kn.state === 2) for (let t = 0; t < 40 && !den; t++) {
+      const x = sx + 1 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
+      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); den = [x + 2.5, z - 2]; Save.touch(); }
     }
+    put('pet_dog', sx + 5, 8, sx + 12, 20);
+    { const dog = den && this.list.find(c => c.it.id === 'pet_dog'); if (dog) { dog.hx = den[0]; dog.hz = den[1]; dog.den = 1; } }
     { const pd = this.w.lot && this.w.lot.meta.pond; if (pd) { for (let i = 0; i < 2; i++) put('duck', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); put('frog', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); } }
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
@@ -147,7 +149,10 @@ const Fauna = {
         // (a new one: where it appears follows from the world and from the animal — its water, its air, its floor: Spawn.life, 71_spawn.js)
         else if (mv === 'swim') { let x = l.wx + (rnd() - .5) * 5, z = l.wz + (rnd() - .5) * 5, y = Spawn.life(it, x, z); if (y == null) y = Spawn.life(it, x = l.wx, z = l.wz); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
         else if (mv === 'fly') { const x = l.x + .5 + (rnd() - .5) * 6, up = 4 + rnd() * 4, z = l.z + .5 + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: nest ? l.top : l.y, alt: up }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: l.y }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else {   // (no room at the first place by the door — a wall, a bush: a few more, each a little further out)
+          let x, z, y = null; for (let t = 0; t < 6 && y == null; t++) { x = e.x + (rnd() - .5) * (6 + t * 2); z = e.z + (rnd() - .5) * (6 + t * 2); y = Spawn.life(it, x, z, { y: l.y }); }
+          if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false);
+        }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }

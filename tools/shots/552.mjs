@@ -1,33 +1,23 @@
-// the largest charge (50 cells across): the bar at its top and the crater it makes;
-// the undo of a blast with somebody in the crater: a tow truck and animals that came into the crater after the blast stand on the lawn
-// when the undo puts the ground back, not under it
-import { game, TOWN } from './lib.mjs';
-// the land round the eye is drawn before a picture (a headless page draws few frames): a few bounded rounds of the land's own update with
-// time for the workers between them, not a wait for the land to go idle (far columns may still be on their way for minutes)
-const PUMP = `(()=>{ const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do w.update(p.x, p.y, p.z, 200, w.fx, w.fz); while (!w._idle && performance.now() - t < 2500); return 1 })()`;
-const DRAW = [PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP];
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
-window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
-const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
+// People and the player appear by the law of the world and the subject (Spawn.life, src/game/71_spawn.js). The pets of a new home
+// are put on its floor at the start of the world: the dog and the chickens of the yard are looked at from the ground the moment the
+// world starts. Their level is asked of the same law as every other body's: the floor of the home nearest to its level, free for them.
+import { game, TOWN, LOAD } from './lib.mjs';
+// the eye, of a few round each pet of the yard, that stands in open air and sees the most of them close by; a pet and an eye with
+// no crown over them come first (a crown between hides the yard)
+const AIM = `(()=>{ const W=G.Walk,p=W.p,w=W.w; W.night=false; W.dayT=300; G.Wx.setMode(1); if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); G.Fp.on=false;
+  const cs=G.Fauna.list.filter(c=>c.own&&c.it.id!=='pet_cat'); if(!cs.length) return 'no pets in the yard';
+  const air=(x,y,z)=>!w.solid(Math.floor(x),Math.floor(y),Math.floor(z));
+  const open=c=>{ const X=Math.floor(c.x),Z=Math.floor(c.z); for(let Y=Math.floor(c.y)+3;Y<c.y+60;Y++) if(w.solid(X,Y,Z)) return false; return true };
+  const sees=(e,c)=>{ const tx=c.x,ty=c.y+2,tz=c.z,n=Math.ceil(Math.hypot(tx-e[0],ty-e[1],tz-e[2])*2); for(let k=0;k<n-3;k++){ const t=k/n; if(!air(e[0]+(tx-e[0])*t,e[1]+(ty-e[1])*t,e[2]+(tz-e[2])*t)) return false; } return true };
+  let e=null,n=0,t=null; for(const c of cs) for(const d of [8,11,6,14]) for(let k=0;k<16;k++) for(const up of [3,5]){ const a=k/16*6.283, q=[c.x+Math.sin(a)*d,c.y+up,c.z+Math.cos(a)*d]; let ok=true; for(let y=-3;y<=1&&ok;y++) ok=air(q[0],q[1]+y,q[2]);
+    if(!ok||!sees(q,c)) continue; const m=cs.filter(o=>Math.hypot(o.x-c.x,o.z-c.z)<14&&sees(q,o)).length+(open(c)?2:0)+(open({x:q[0],y:q[1],z:q[2]})?1:0); if(m>n){ n=m; e=q; t=c; } }
+  if(!e) return 'no open place to look at them from';
+  const near=cs.filter(o=>Math.hypot(o.x-t.x,o.z-t.z)<14), mx=near.reduce((a,c)=>a+c.x,0)/near.length, mz=near.reduce((a,c)=>a+c.z,0)/near.length, my=t.y;
+  const h=Math.hypot(mx-e[0],mz-e[2]); Object.assign(p,{x:e[0],z:e[2],y:e[1]-8,vy:0,yaw:Math.atan2(mx-e[0],mz-e[2]),pitch:Math.atan2(my+1-e[1],h)});
+  return 'aimed at '+near.map(c=>c.it.id).join(', ')+' (score '+n+') of '+cs.length+' in the yard' })()`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'top',
-      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ window.eye = () => look(52, Y0 + 30, -34, Math.atan2(8 - 52, 8 + 34), -.62); return 1 })()', '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; window.Y0 = gy(8, 8); window.H0 = G.Hist.at; return eye() })()', 'wait:6000', ...DRAW, 'wait:1500'],
-      shots: [
-        { name: 'top-bar', note: 0, title: 'The dynamite bar after twenty presses of ➕: it stops at charge 9, 50 cells across', steps: [`(()=>{ const W = G.Walk; W.setMode('boom'); G.Boom.setPow(1); for (let i = 0; i < 20; i++) W.act('pow+'); eye(); return [G.Boom.pow, G.BOOM.R(G.Boom.pow) * 2] })()`, ...DRAW, 'wait:3000'] },
-        { name: 'top-crater', note: 0, title: 'The crater of the largest charge on the home lawn: 10 metres across, with the house for scale', steps: ['(()=>{ G.Boom.add(8, Y0, 8, G.BOOM.top, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return [G.Boom.list.length, G.Boom.jobs.length, G.Hist.at] })()', ...steps(8), 'settle()', ...steps(3), '(()=>{ G.Walk.setMode("look"); return eye() })()', ...DRAW, 'wait:6001'] },
-      ] },
-    { id: 'undo',
-      // (the builders would mend the crater meanwhile: this is about the undo)
-      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ window.eye = () => look(34, Y0 + 15, -16, Math.atan2(8 - 34, 8 + 16), -.5); return 1 })()', '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; window.Y0 = gy(8, 8); window.H0 = G.Hist.at; return eye() })()', 'wait:6000', ...DRAW, 'wait:1500',
-        '(()=>{ G.Boom.add(8, Y0, 8, 6, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return [G.Boom.list.length, G.Boom.jobs.length, G.Hist.at] })()', ...steps(6), 'settle()', ...steps(3)],
-      shots: [
-        { name: 'undo-crater', note: 1, title: 'After a blast of power 6 on the lawn a tow truck has come down into the crater, and a few animals with it', steps: [`(()=>{ const T = G.Town, O = G.Occ, c = T.build('car_tow', 8.5, 8.5, Math.PI / 2, { solo: 1, seed: 3 }); T.cars.push(c); c.y = gy(8, 8); Object.assign(c, { edge: false, mode: 'park', dir: 1, v: 0, empty: true, still: 1 }); O.fit(c, { R: 6, turn: 0 }); G.Drive.settle(c); T.place(c, 0); window.TC = c;
-          let k = 0; for (const q of G.Fauna.list) { if (!q || q.in || q.hide || q.aq || q.ufo || q.mv === 'fly' || q.mv === 'swim') continue; const a = k * 2.1, x = 8 + Math.round(Math.cos(a) * 5), z = 8 + Math.round(Math.sin(a) * 5), to = O.stand(x + .5, gy(x, z), z + .5, 6, q); if (!to) continue; q.x = to[0]; q.y = to[1]; q.z = to[2]; q.vy = 0; q.hp = null; q.go = false; q.nv = null; q.em = null; q.wait = 60; if (++k >= 3) break; }
-          eye(); return [c.x, c.y, c.z, Y0, k] })()`.replace(/\n\s*/g, ' '), ...DRAW, 'wait:6000'] },
-        { name: 'undo-back', note: 1, title: 'The blast is undone: the ground, the hedge and the fence are back, and the truck and the animals are on top of what came back (the tail of the truck rests on the hedge), not under the ground. The truck used to be left under it and broke its way out', steps: ['(()=>{ while (G.Hist.at > H0) G.Build.undoLast(); eye(); return [TC.y, Y0, G.Occ.scan(G.Walk.p, 60).length] })()', ...DRAW, 'wait:6000'] },
-      ] },
+  start: game({ ...TOWN, site: ['forest'], biome: 'any', town: 1, garden: 2, pets: 1, life: ['pet', 'wild', 'people'] }, 20261129),
+  shots: [
+    { name: 'pets-of-a-new-home', note: 3, title: '🐕 The pets of a new home stand on its floor from the first moment of the world: the dog by the porch or the chickens of the garden, each given its place by the one law of appearing', steps: [AIM, LOAD, 'wait:2500', AIM, 'wait:1500'] },
   ],
 };

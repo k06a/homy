@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notesOf, notesText, notesMerge, jsonMerge, gMerge, combine, setW, waitRun, Stale } from './queue.mjs';
+import { notesOf, notesText, notesMerge, jsonMerge, ratchetMerge, gMerge, combine, setW, waitRun, Stale } from './queue.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 
@@ -49,6 +49,19 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
   assert.equal(jsonMerge(B, '[1]\n', P), null);
   for (const f of ['i18n/de.json', 'i18n/ja.json', 'tools/test-times.json']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert.equal(jsonMerge(t, t, t).text, t, f + ' is a flat list the queue can merge'); }
   pass('flat JSON: keys of both sides, conflicts told, the real packs keep their bytes');
+}
+// ---- 2a. the ratchets ----
+{
+  const R = (...f) => '{ ' + f.map(o => Object.keys(o).map(k => JSON.stringify(k) + ': ' + o[k]).join(', ')).join(',\n  ') + ' }\n';
+  const B = R({ 'm.a': 11 }, { 's.x': 21, 's.y': 18, 's.z': 17 });
+  // (the trains of builds 539 to 551: one PR lowers bricks, another spawn, a third adds a family, a fourth a counter of its own)
+  assert.equal(ratchetMerge(B, R({ 'm.a': 11 }, { 's.x': 11, 's.y': 18, 's.z': 17 }, { 'r.f': 10 }), R({ 'm.a': 11 }, { 's.x': 21, 's.y': 11, 's.z': 16, 's.new': 61 })), R({ 'm.a': 11 }, { 's.x': 11, 's.y': 11, 's.z': 16, 's.new': 61 }, { 'r.f': 10 }), 'each side lowers its own, both keep what they added');
+  assert.equal(ratchetMerge(B, R({ 'm.a': 11 }, { 's.x': 11, 's.y': 18, 's.z': 17 }), R({ 'm.a': 11 }, { 's.x': 0, 's.y': 18, 's.z': 17 })), R({ 'm.a': 11 }, { 's.x': 0, 's.y': 18, 's.z': 17 }), 'both lowered one: the lower');
+  assert.equal(ratchetMerge(B, B, R({ 'm.a': 12 }, { 's.x': 21, 's.y': 18, 's.z': 17 })), null, 'a number that went up is for a reader');
+  assert.equal(ratchetMerge(B, R({ 's.x': 21, 's.y': 18, 's.z': 17 }), R({ 'm.a': 9 }, { 's.x': 21, 's.y': 18, 's.z': 17 })), R({ 's.x': 21, 's.y': 18, 's.z': 17 }), 'a counter main took away stays away');
+  assert.equal(ratchetMerge(B, '[1]\n', B), null);
+  const real = fs.readFileSync(path.join(ROOT, 'tools/rules/ratchet.json'), 'utf8'); assert.equal(ratchetMerge(real, real, real), real, 'the real file keeps its bytes');
+  pass('ratchets: by key, the lower number, a raised one is told');
 }
 // ---- 3. the G line ----
 const main99 = (names, body = '') => `// head\nconst a = 1;\n${body}window.G = { ${names.join(', ')}, dbg: { x, y } };\nGuard.arm(window.G);\n// tail\n`;

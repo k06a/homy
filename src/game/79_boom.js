@@ -197,7 +197,10 @@ const Boom = {
     const w = Walk.w;
     while (D.length) {
       const d0 = D.shift(), C = [d0], E = d => Math.ceil(BOOM.R(d.n) * 1.1); let ax = d0.x - E(d0), bx = d0.x + E(d0), az = d0.z - E(d0), bz = d0.z + E(d0), ay = d0.y - E(d0), by = d0.y + E(d0);
-      for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
+      for (let k = 0; k < D.length;) {
+        const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) > BOOM.span || Math.max(bz, d.z + e) - Math.min(az, d.z - e) > BOOM.span) { k++; continue; }
+        C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e);
+      }
       const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
       const F = BOOM.far(Math.max(...C.map(d => BOOM.R(d.n))));   // the box reaches as far as most rubble flies (Boom.aim): a landing outside it is worked out in JS
       // (the land of the whole box that is staged, not only of each charge's own reach: staging used to make the columns between the two
