@@ -108,6 +108,8 @@
 //   waterfall without the fall), over cliffs as a waterfall; where running water steps down a cell at a time boulders stand in the bed
 //   Also what rivers leave (31_terrgeo.js RIVF_GW): an island or a bar of sand in mid-stream where the river is wide, fords where the
 //   whole bed is shallow gravel, oxbow lakes (the horseshoes of cut-off meanders, Terr.oxbow) on the plains beside the river; not in estuaries
+//   And a lesser crossing of a node of roads is decided inside the heights its two roads can have there (35_span.js XN_HELD_GW): level
+//   where both reach one height, else one over the other with the full room; a corridor of two roads only where the lesser reaches the greater
 const GENV = { gh: 9, gl: 9, gw: 92 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

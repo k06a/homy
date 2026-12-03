@@ -19,8 +19,9 @@ const SEEDS = (process.env.SEEDS || '20261139,20261140,7,99,123456,5150,4242,1,2
 // [step, lost, clash, close] per seed, worlds of gw 90 (settlements by rank, SIZE_GW: another layout of places, roads and loops, so the
 // counts are those of its sample). Two are open classes of the junction planner, not of the layout: seed 1 clash 335 is one flyover
 // decided where the road is held by a roundabout nearer than its ramp needs (loop rl2147516416 under the highway of two adjacent cities,
-// 5 points from a station: Rail.slide finds no clear place and stays); seed 4242 lost 2. Every other count of the old sample went to 0.
-const LIM = { 20261139: [0, 0, 0, 0], 20261140: [0, 0, 0, 0], 7: [0, 0, 0, 0], 99: [0, 0, 0, 0], 123456: [0, 0, 0, 0], 5150: [0, 0, 0, 0], 4242: [0, 2, 0, 0], 1: [0, 0, 335, 0], 2: [0, 0, 0, 0], 3: [0, 0, 0, 0], 4: [0, 0, 0, 0], 5: [0, 0, 0, 0] }, LIM_GW = 56;
+// 5 points from a station: Rail.slide finds no clear place and stays); seed 4242 lost 1 (gw 92: a crossing is decided inside what holds
+// its roads, Xplan.fit; the half step of a tunnel before its first point is the road's surface). Every other count of the old sample went to 0.
+const LIM = { 20261139: [0, 0, 0, 0], 20261140: [0, 0, 0, 0], 7: [0, 0, 0, 0], 99: [0, 0, 0, 0], 123456: [0, 0, 0, 0], 5150: [0, 0, 0, 0], 4242: [0, 1, 0, 0], 1: [0, 0, 335, 0], 2: [0, 0, 0, 0], 3: [0, 0, 0, 0], 4: [0, 0, 0, 0], 5: [0, 0, 0, 0] }, LIM_GW = 56;
 const CLR = 15, STEP = 2.6;   // a car is 9-10 cells tall (a bus 13): under a deck less than 15 over a road it hits; a car climbs a step of 2 cells (8 voxels) at most
 const tot = { step: 0, lost: 0, clash: 0, close: 0, J: 0, ramps: 0 }, kinds = {}, worst = [];
 const t0 = performance.now(), per = {};
@@ -29,7 +30,8 @@ for (const seed of SEEDS) {
   const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW }); T.at(0, 0); const N = T._rn;
   const J = X.Xing.find(T, 0, 0, A * G).filter(o => o.j.ty !== 0 || o.j.plan);
   // a surface at (x, z): [road, y] of every road whose asphalt (or deck) is there
-  const surf = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), out = []; if (T.rd && T.rdg && T.rdr && T.rd !== 5) out.push([T.rdr, h]); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w && e.r.cls !== 5) out.push([e.r, e.y]); return out; };
+  let tnY = 0;   // the floor of a tunnel under the point surf() looked at last
+  const surf = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z), out = []; tnY = T.tn || 0; if (T.rd && T.rdg && T.rdr && T.rd !== 5) out.push([T.rdr, h]); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w && e.r.cls !== 5) out.push([e.r, e.y]); return out; };
   const seen = new Set();
   for (const o of J) {
     const j = o.j, name = o.name, at = `${seed} ${name} ${o.x | 0},${o.z | 0}`, f = { step: 0, lost: 0, clash: 0 };
@@ -42,7 +44,7 @@ for (const seed of SEEDS) {
         const t = u / 8, x = r.px[i] + (r.px[i + 1] - r.px[i]) * t, z = r.pz[i] + (r.pz[i + 1] - r.pz[i]) * t; if (Math.hypot(x - o.x, z - o.z) > R) { py = null; continue; }
         const key = r.key + ':' + i + ':' + u; if (seen.has(key)) continue; seen.add(key);
         const y0 = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, S = surf(Math.round(x), Math.round(z)); let me = S.find(s => s[0] === r);
-        if (!me) { const oth = S.find(s => Math.abs(s[1] - y0) < 3); if (!oth) { const lc = N.lc; if (r.tn && r.tn[i] || lc && lc.isl && lc.isl.some(o => Math.hypot(x - o.x, z - o.z) < o.ri + 3)) { py = null; continue; }   // (a tunnel; the island of a roundabout the road goes round)
+        if (!me) { const oth = S.find(s => Math.abs(s[1] - y0) < 3); if (!oth) { const lc = N.lc; if (r.tn && r.tn[i] || tnY && Math.abs(tnY - y0) < 3 || lc && lc.isl && lc.isl.some(o => Math.hypot(x - o.x, z - o.z) < o.ri + 3)) { py = null; continue; }   // (a tunnel: by the flag of the road's point, or the land has the floor of one at the road's height there, since a tunnel begins half a step before its first point; the island of a roundabout the road goes round)
           pl++; if (pl === 2) { f.lost++; if (V) console.log('  lost', r.key.slice(0, 40), Math.round(x), Math.round(z), 'y', y0.toFixed(1), S.map(s => s[1].toFixed(1)).join('/')); } py = null; continue; } me = oth; }
         pl = 0; if (py != null && Math.abs(me[1] - py) > STEP) { f.step++; if (V) console.log('  step', r.key.slice(0, 40), Math.round(x), Math.round(z), py.toFixed(1), '->', me[1].toFixed(1)); }
         py = me[1];

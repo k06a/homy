@@ -641,6 +641,28 @@ worlds (raise only inside the bed, dig only outside and only within reach of an 
 island, islands low, fords and oxbows shallow), every oxbow is a horseshoe (water along the loop, a dry plug by the bank, never a part
 of one), and all three kinds occur.
 
+### A crossing is decided inside what holds its roads
+
+**Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided
+before, the greater road of a corridor it shares, a settlement) lets it be only within its grade of that height past the flats of both
+holds; a verdict outside that band is one the road never reaches, and the road then arrives as steep as it can and somewhere else than
+planned. So inside a node (`Xplan.plan`) the crossings are decided in the order of their weight, and each lesser one inside the bands of
+its two roads (`Xplan.held`, `Xplan.fit`): level where both can be at one height, else one over the other with the full room. A corridor
+(two roads of one settlement side by side, the lesser at the heights of the greater) is one only where the lesser can be at the greater's
+height: a short road that leaves a town along one road and enters the next along another belongs to the corridor it can reach, and
+crosses the other road like any road.
+
+**Why.** Any change of the land re-plans the roads, and a verdict taken alone then shows where two holds are closer than the climb
+between them: a road came to a level crossing with a highway held 24 cells under the deck it joins 9 points on, and passed under that
+deck with 11 cells of room where a vehicle needs 15. The fault was in the planner, the land only moved it into view.
+
+**Applies to** every further verdict taken for one crossing alone (the railways ask the same of a road: `Xing.band`, `Rail.junc`).
+
+**Tests.** `tools/xing.test.mjs` (every road and ramp of every junction driven, every point around looked at; seed 4242 held this
+fault; ceilings per seed only fall). A tunnel counts as the road's surface where the land has its floor at the road's height: a tunnel
+begins half a step before its first point.
+
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
