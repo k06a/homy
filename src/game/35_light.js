@@ -1,4 +1,4 @@
-// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — glowing plants, seen at night only, A — no roof above: a crown is not a roof) ----------
+// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — glowing plants, seen where it is dark (seen() in 19_glow.js), A — no roof above: a crown is not a roof) ----------
 // LightVol is a dense volume of sx×sy×sz cells starting at (ox, oy, oz) in the world. For the lot on the house picker it is the whole world,
 // for the endless world it is a window around the player that is recomputed as the player moves.
 const SKY_STEP = 8, LAMP_STEP = 12, BIO_STEP = 24, BIO_LV = 168;

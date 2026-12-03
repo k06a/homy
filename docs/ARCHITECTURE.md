@@ -286,6 +286,21 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   a page in the background is the phone's own business). (On an iPhone HDR came on and went off half a second later while the switch
   stayed pressed, 2026-12-02: WebKit passes the canvas through the CPU for the copy, a 4 ms guard cut it, and the switch drew the
   wish; a feature that switches itself off was not wanted at all.) Test: `tools/glow.test.mjs` (`PART=slow`).
+- **A lamp never outshines the day: the light it throws on a surface is seen as much as the place is dark.** The lights that are
+  added to the daylight on a surface (the moving lights of `57_beam.js`: head lights, brake lamps, beacons, torches, landing lights;
+  a flame; the beam of a saucer; the soft light and the glow of glowing plants) are weighed by one function, the eye's adaptation at
+  that texel: `seen(day, sky) = (1 − day·sky)²`, GLSL in `GLOW_GLSL` and its twin `Glow.seen` (`19_glow.js`), `day` the brightness of
+  the day and `sky` the share of the sky the texel sees (the R channel of the light volume). In the dark all of the light counts; at
+  noon inside a tunnel or a cellar too; under the open sky at noon none of it, however strong the lamp. No kind of light keeps a day
+  rule of its own, and a new one takes this function. (The lamps that stand still, the G channel of the volume, take the brighter of
+  the lamp and the day and are never a sum.) A lamp's strength is tuned at night against white, so adding it at that strength to a
+  sunlit surface always ends over white. (A report, 2026-12-03: snow at the mouth of a tunnel and a white car on it stood at pure
+  white at nine in the morning with HDR off. Measured in the reproduced scene: one van inside the tunnel with its head lights on, as
+  they should be under a roof, 1.6 times the sun on a white face and reaching 42 m, lit everything in reach outside; without it the
+  same snow under a cloud was (0.35, 0.38, 0.45). Neither the bloom nor the tone curve had a part in it, and the first guesses,
+  made before the measurement, named both.) Test: `tools/lampday.test.mjs` (a strong lamp over a street: lights the road at night,
+  adds nothing at noon in the open, lights the floor of a closed box at noon as at night; by day it adds its night light times
+  `seen`; every such light in the main shader is weighed by it).
 - **A light that switches or moves is a program of the world's clock, and whether a thing is lit is one rule of what it means**
   (`src/game/19_neon.js`; Anton asked for neon signs that shine after sunset, 2026-12-02). A lit sign is a row of the light table
   (`MAT.neon` in `GLOW.lum`) like every light; what it does (steady, flash, chase, spell, an old tube's flicker) is a pure function

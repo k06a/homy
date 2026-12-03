@@ -407,6 +407,7 @@ void main(){
       lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/uLFade, 0., 1.));
     }
     if (uUW.w > 0. && vWorld.y < uUW.x) lg.r = max(lg.r, .8);   // seen from under water: water lets the light of the sky through (the volume counts it as a roof)
+    float ad = seen(uDay, lg.r);   // the eye's adaptation at this texel (19_glow.js): how much of a lamp's light on it is seen
     vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
@@ -419,10 +420,10 @@ void main(){
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
-    c += alb*vec3(.3,.95,.8)*lg.b*vAO*(1. - uDay);   // night: the soft light of glowing plants on everything around them (their own glow below)
+    c += alb*vec3(.3,.95,.8)*lg.b*vAO*ad;   // in the dark: the soft light of glowing plants on everything around them (their own glow below)
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
-      if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
+      if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO*ad;
     }
     // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): the lights of the tile of the ground under this texel
     // (any number of them over the view, a short list per tile), or the short list of the nearest that matter most
@@ -435,16 +436,16 @@ void main(){
           vl += vlight(texelFetch(uClL, ivec2(0, li), 0), texelFetch(uClL, ivec2(1, li), 0), texelFetch(uClL, ivec2(2, li), 0), texelFetch(uClL, ivec2(3, li), 0), sp, wn, lg.a); }
       }
     } else for (int i = 0; i < 16; i++) { if (i >= uVN) break; vl += vlight(uVL[i], uVD[i], uVC[i], uVS[i], sp, wn, lg.a); }
-    c += alb*vl*vAO;
+    c += alb*vl*vAO*ad;
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
-      if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
+      if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO*ad; }
     }
     // lit, not shining: a surface gives back at most white (the lamps were tuned against that limit); glowing plants add their own glow,
     // white at most as well, and only what emit() makes of it over that (the one way over white)
     // (the glow is there day and night, the eye sees it where little of the sky's light falls: at night, and by day deep in a cave;
     // lg.r is the share of the sky the texel sees. The sea sparkle of plankton glows in its own blue, 23_sea.js)
-    float dk = 1. - uDay*lg.r; vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*dk*dk; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 28 ? 28 : 24]) - gp;
+    vec3 gp = (m == 9 ? vec3(.3,.82,1.) : vCol)*gw*ad; c = min(c + gp, vec3(1.)) + emit(gp, m == 9 ? LUM_SEA : LUM[m == 28 ? 28 : 24]) - gp;
   }
   if (!gl_FrontFacing) {
     if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside

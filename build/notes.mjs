@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  527: {
+    ru: ["❄️ Снег у выезда из туннеля больше не слепит: фары машин в туннеле светили на снег и машины снаружи с ночной силой, в 1,6 раза ярче солнца, и всё белое становилось ровным белым пятном. Теперь свет фар, фонариков, маячков, огня и светящихся растений виден настолько, насколько место тёмное: ночью и в туннеле в полную силу, под открытым небом в полдень никак"],
+    en: ["❄️ Snow at the mouth of a tunnel is no longer blinding: the head lights of cars inside the tunnel lit the snow and the cars outside at their night strength, 1.6 times the sun, and everything white turned into one flat white patch. Now the light of head lights, torches, beacons, a flame and glowing plants is seen as much as the place is dark: at full strength at night and in a tunnel, not at all under the open sky at noon"],
+  },
   526: {
     ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
       "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",
