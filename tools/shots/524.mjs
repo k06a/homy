@@ -1,6 +1,6 @@
 // Build 524: no ship under a bridge (src/game/38_port.js Port.open / Port.find, src/game/77_ship.js Ships.sound, src/game/77_hull.js
 // Hull.free). The world of the find by its code, as it was made (world version 89): the pier of Santa Branca and the road bridge that
-// leaves the shore beside it, seen from the air and from the roadway where the bow of the trawler lay: the berth is empty now, a voyage
+// leaves the shore beside it, seen from the air: the berth where the trawler lay across the roadway is empty now, a voyage
 // with a bridge over its water is not sailed. The same world as the generator makes it now (the code patched to the current version on
 // the page: Seed.patch): the pier stands along the shore, clear of the bridge. And a city of seed 70 whose pier moved out from under the
 // road by the shore, with its own ship at the berth. The ports are found on the page when the pictures are taken (by name in the world
@@ -18,10 +18,6 @@ window.hold = secs => { const W = G.Walk, p = W.p; for (let i = 0; i < 60 * secs
 window.goPort = name => { const P = window.PT = ports().find(q => q.name === name); if (!P) return 'no port ' + name + ' among ' + ports().map(q => q.name).join(', '); const [x, z] = G.Port.xz(P, 0, P.PL / 2); eye(x, z, 200, x + P.nx, z + P.nz, 60); hold(2); return P.name + ' at ' + P.x + ', ' + P.z; };
 /* from the air beyond the end of the pier, looking back at the shore: the pier, both berths and what is built beside them */
 window.air = (out, side, up) => { const P = PT, D = decks(P, 900, 300), m = D.length ? mid(D) : null, sd = m && G.Port.uv(P, m[0], m[1])[0] < 0 ? -1 : 1, [x, z] = G.Port.xz(P, sd * side, P.PL + out), [tx, tz] = G.Port.xz(P, sd * side * .5, P.PL * .45); eye(x, z, 60 + up, tx, tz, 62); hold(1); return D.length + ' deck points over the water by the pier'; };
-/* over the roadway of the bridge by the old berth (the left one: the home ship's), looking along the road out to sea */
-window.road = () => { const P = PT, T = G.Walk.w.T; let b = null; for (const q of decks(P, 140, 0)) if (q[4] > 120 && q[4] < P.PL - 60 && (!b || Math.abs(q[4] - (P.PL - 116)) < Math.abs(b[4] - (P.PL - 116)))) b = q; if (!b) return 'no deck over the berths';
-  T.at(b[0], b[1]); const e = T.dk[0], r = e.r, dx = r.px[e.i + 1] - r.px[e.i], dz = r.pz[e.i + 1] - r.pz[e.i], l = Math.hypot(dx, dz), s = (dx * P.nx + dz * P.nz) < 0 ? -1 : 1, ax = dx / l * s, az = dz / l * s, cx = b[0] + e.l * az * s, cz = b[1] - e.l * ax * s;   /* (cx, cz): on the middle line of the road */
-  eye(cx - ax * 210, cz - az * 210, e.y + 44, cx + ax * 30, cz + az * 30, e.y); hold(1);   /* (well over the traffic: a body standing in the lane stops the cars) */ return 'on the road of class ' + r.cls + ' ' + (e.y - 60).toFixed(1) + ' cells over the water'; };
 /* seed 70: the port with a home voyage that has the most built over the water round it (its pier had to keep clear of that) */
 window.byBridge = () => { const T = G.Walk.w.T; let b = null; for (const P of ports()) { const V = G.Port.loop(T, P), H = V && G.Ships.home(T, P, -1, P.home, V); if (!H) continue; const n = decks(P, 400, 150).length; if (n && (!b || n > b.n)) b = { P, n, H }; } if (!b) return 'no port with a ship by a bridge';
   window.PT = b.P; window.LV = b.H; const [x, z] = G.Port.xz(b.P, 0, b.P.PL / 2); eye(x, z, 200, x + b.P.nx, z + b.P.nz, 60); hold(2); return b.P.name + ' (' + b.H.q.id + ', ' + b.H.q.L + ' m), deck points ' + b.n; };
@@ -38,8 +34,7 @@ const land = ['until:(()=>{ hold(.5); return G.Walk.w._idle })()', LOAD, 'wait:1
 const now = code => byCode(code, true).map(s => s.startsWith('G.UIStart.typed(') ? `G.UIStart.typed(G.Seed.patch(${JSON.stringify(code)}, { gw: G.GENV.gw })); 1` : s);
 export default { scenes: [
   { id: 'was', start: [...byCode(CODE, true), LIB, Q, 'wait:8000', 'goPort("Santa Branca")', ...land], shots: [
-    { name: 'bridge-berth-empty', note: 1, title: 'The world of the find as it was made (world version 89): the road bridge leaves the shore beside the pier of Santa Branca and runs over its left berth. The trawler that lay there across the roadway has no voyage any more: a voyage with a bridge over its water is not sailed', steps: ['air(300, 150, 150)', ...land, 'air(300, 150, 150)', 'wait:1500'] },
-    { name: 'bridge-road-clear', note: 1, title: 'The same bridge along its roadway, where the bow of the ship lay across the lane: the road is clear, the old pier runs beside it', steps: ['road()', ...land, 'road()', 'wait:1500'] },
+    { name: 'bridge-berth-empty', note: 1, title: 'The world of the find as it was made (world version 89): the road bridge leaves the shore beside the pier of Santa Branca and runs over its left berth. The trawler that lay there across the roadway is gone: no ship sails from a berth with a bridge over its water. The land of a world already made stays as it was made, so the pier still lies by the bridge here', steps: ['air(300, 150, 150)', ...land, 'air(300, 150, 150)', 'wait:1500'] },
   ] },
   { id: 'now', start: [...now(CODE), LIB, Q, 'wait:8000', 'goPort("Santa Branca")', ...land], shots: [
     { name: 'port-beside-bridge', note: 2, title: 'The same seed as the generator makes it now (world version 92): the port of Santa Branca stands along the shore, where nothing is built over its pier and its berths; the bridge crosses the strait beside it', steps: ['air(420, 260, 190)', ...land, 'air(420, 260, 190)', 'wait:1500'] },
