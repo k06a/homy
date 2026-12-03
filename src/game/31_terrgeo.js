@@ -8,6 +8,7 @@
 // Nothing of it comes near the home (GEO_H0..GEO_H1): the scene the player chose stays as it is.
 // What a point tells the rest of the generator (set by Terr.geo, read after Terr.nat / Terr.at): gco — the continent field over the
 // threshold (< 0 is the sea), grd — the distance to the nearest river axis in cells (1e9: no river near), grw — that river's half width.
+const RIVF_GW = 86;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
 const RIV_V = 4.2;   // the current in the middle of a river, cells a second (about 0.8 m/s)
 const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 = 1900, GEO_H1 = 2700;
 // ---- the level above: continents and oceans, climate belts, islands of many kinds ----
@@ -68,8 +69,18 @@ Object.assign(Terr.prototype, {
         let v = WL0 + 3.5 + Math.max(0, d - wr - 10) * (.09 + .55 * m);
         if (d < wr) { const k = d / wr; v = Math.min(v, WL0 - .5 - 7 * (1 - k * k)); }
         else if (d < wr + 10) v = Math.min(v, WL0 + .3 + (d - wr) * .32);
+        if (this.gw >= RIVF_GW && e > .03) {   // (not in an estuary: ships turn there)
+          // what a river leaves in its bed and beside it (docs/LANDFORMS.md): an island or a bar of sand in mid-stream where the river is
+          // wide, a ford where the whole bed is shallow gravel, an oxbow lake on the plain: a piece of an old channel beside the river.
+          // Each is a patch of a slow noise along the river, so its place is the seed's and every scale of the world has it.
+          const ti = wr >= 22 ? sstep(.75, .81, vnoise(x / 240, z / 240, s + 171)) : 0, tf = ti > 0 ? 0 : sstep(.8, .86, vnoise(x / 200, z / 200, s + 173));
+          if (ti > 0 && d < wr * .5) { const t = ti * sstep(wr * .5, wr * .28, d); v = lerp(v, WL0 + 1.4 + 1.2 * vnoise(x / 23, z / 23, s + 172), t); if (t > .4) this.gsd = 1; }
+          else if (tf > 0 && d < wr) { v = Math.max(v, lerp(v, WL0 - 1.7, tf)); if (tf > .5) this.gsd = 1; }
+        }
         if (v < g) { g = v; this.gm = m * sstep(wr + 30, wr + 300, d); }
         if (d < wr + 5 && g > WL0 - 9 && g < WL0 + 3) this.gsd = 1;
+        if (this.gw >= RIVF_GW && e > .03 && m < .25 && n0 > 0) {   // the oxbow: dug into the land as it is (the valley rule above is not asked again)
+          const q = (d - wr - 42) / 7; if (q > -1 && q < 1) { const to = sstep(.7, .76, vnoise(x / 420, z / 420, s + 175)); if (to > 0) g = Math.min(g, lerp(g, WL0 - .5 - 3 * (1 - q * q), to)); } }
       }
       // a tributary. The line of a third field, kept only on one side of the river (gts) and only within GEO_TB of it: it rises
       // at a spring, grows as it goes and runs into the river, so the land gets confluences (and a town likes to stand at one)
