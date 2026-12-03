@@ -10,24 +10,38 @@
 //  · Detail by what the eye can still see (cells per pixel at the car's distance, from the projection): wheels, glass and two lamps a side
 //    while a wheel is a pixel and a half; the body and the cabin while the cabin is a pixel; one box while the car is a pixel; after dark
 //    its lamps stay as far as the road is drawn (a lamp never gets smaller than a pixel: far head lights are seen in life too).
-//  · Light on the frame: the lanes around are listed every two seconds, a lane's cars every second and a half (its window of the stream
-//    moves slowly), and a frame only finds each car's place (a search in the lane's table of times) and writes its boxes. The height of a
-//    far road is the dear part (its profile: 10 to 20 ms a road): a worker works it out (LodPool.roadH), and a road with no heights yet
-//    has no cars yet. A device with no workers takes one road every few seconds itself.
+//  · Light on the frame. The dear thing would be to work every car of every lane out again each frame, so a frame does only what can be
+//    seen to change: (1) a car beyond the reach is left alone until it can have come within it (the furthest a car and the player may
+//    have moved since: one comparison a frame); (2) a car's place in its lane's table of times is found from where it stood the frame
+//    before, not searched for anew (Town.rdGo); (3) the cars are kept in four sets by distance, filled anew every frame, every 2nd,
+//    4th and 8th: a set is filled that seldom only where the way a car goes meanwhile stays under RDFAR.lag of a pixel (from the
+//    projection and the frame time), so the nearer cars move every frame and a car at the horizon eight times less often, with
+//    nothing to see of it; the handover with the living cars is always in the set of every frame. The lanes around are listed every
+//    two seconds, a lane's cars every second and a half. The height of a far road (its profile: 10 to 20 ms a road) comes from a
+//    worker (LodPool.roadH), and with it the islands of its roundabouts, which the lanes go round (both follow from the plans of its
+//    junctions: 2 to 3 ms a road, 60 ms at an interchange); a road with no heights yet has no cars yet. A device with no workers takes one road every few seconds.
 const RDFAR = {
   small: 2600, big: 9000,   // how far out the cars are drawn at most: a device with little memory, the others (cells; and never beyond the far plane)
   scan: 2, re: 1.5,         // the roads around are listed, a lane's cars are listed: every so many seconds
-  adopt: 2,                 // lanes taken in per frame (their paths are laid then)
+  adopt: 1,                 // lanes taken in per frame (their paths are laid then: 0.4 ms a lane, a long one up to 6 ms)
+  bud: 1.2,                 // …and the time a frame may give to lanes and cars new to it (ms; only that work is timed): no lane is taken in after it, no table of a car made
   near: 2, mid: 3.5, end: 18,   // cells per pixel up to which a car has its wheels · its cabin · is drawn at all by day
   hys: 40,                  // a car of the stream that could not be made stays this far into the circle before it goes
   dy: -.5,                  // the wheels stand this far from the height of the road's profile (the living cars stand on whole cells, the profile runs half a cell above them on the mean)
   own: 3,                   // with no worker: a road's heights are worked out here once in so many seconds
   wait: 20,                 // a worker's answer is given up after so many seconds
+  per: [1, 2, 4, 8], ph: [0, 1, 2, 5],   // the four sets by distance: filled anew every so many frames, each on frames of its own
+  lag: .75, vref: 45,       // …a set is that slow only where a car (vref cells a second) moves less than lag pixels meanwhile
+  cap: [2000, 1200, 1200, 1600],   // boxes a set holds (half of it on a device with little memory)
+  vk: 1.3,                  // the fastest a car of a lane goes, as a share of the lane's pace (the brisk driver on an open stretch: Town.rdTab)
 };
 const RdFar = {
-  on: true, w: null, set: Motes(2, 3600), L: [], lt: 0, lx: 1e9, lz: 1e9, fid: 0, live: new Set(), pend: new Map(), sh: new Map(), n: 0, lanes: 0, R: 0, hyT: 0,
-  keep: false, cars: [],   // tests: the cars of the last frame, [lane, j, x, y, z, yaw, kind, seed, tier]
-  reset(w) { this.w = w; this.L = []; this.lt = 0; this.lx = this.lz = 1e9; this.pend.clear(); this.n = 0; this.set.n = 0; },
+  on: true, w: null, sets: null, nb: [0, 0, 0, 0], L: [], lt: 0, lx: 1e9, lz: 1e9, fid: 0, live: new Set(), pend: new Map(), sh: new Map(), n: 0, lanes: 0, R: 0, hyT: 0,
+  fr: 0, all: true, late: false, ep: 0, aT: 0, aM: 0, tl: 0, px: 1e9, pz: 1e9, Rd0: 0, dts: 1 / 60, E: [0, 0, 0, 0],
+  keep: false, cars: [],   // tests: the cars that are shown, [lane, j, x, y, z, yaw, kind, seed, tier, the clock it was placed at, its set]
+  reset(w) { this.w = w; this.L = []; this.lt = 0; this.lx = this.lz = 1e9; this.pend.clear(); this.clear(); },
+  // nothing is shown (a new world, the game is not on): the sets are empty and every car is looked at anew
+  clear() { if (!this.sets) this.sets = RDFAR.cap.map(n => Motes(2, Mem.small() ? n >> 1 : n)); for (const S of this.sets) S.cut(0); this.nb.fill(0); this.n = 0; this.all = true; this.ep++; this.cars.length = 0; },
   reach() { const cam = Walk.cam; return Math.min((cam && cam.far || 3000) * .96, Mem.small() ? RDFAR.small : RDFAR.big); },
   // the roads that come within R of the player, the nearest first (their heights are asked for in that order)
   scan(T, p, R) {
@@ -44,7 +58,7 @@ const RdFar = {
     if (now() - this.hyT < RDFAR.own * 1000) return null;
     this.hyT = now(); return Roads.hy(w.T, r);
   },
-  got(m) { const q = this.pend.get(m.key); if (!q) return; this.pend.delete(m.key); if (m.hy && m.hy.length === q.r.n) q.r.fy = m.hy; else q.r.fno = 1; },
+  got(m) { const q = this.pend.get(m.key); if (!q) return; this.pend.delete(m.key); const r = q.r; if (m.hy && m.hy.length === r.n) { r.fy = m.hy; if (m.isl && !r.hy && !r.isl0) r.isl0 = m.isl; } else r.fno = 1; },
   // The boxes of a vehicle by its kind and look, in cells: [x, y, z of the middle of the bottom from the middle of the vehicle on the
   // ground (x to its right, z ahead), width, height, length, colour (0 the paint, 1 the glass, 2 the tyres, 3 a rider's jacket, 4 skin)]
   // in three sets: b2 with wheels, b1 the body and the cabin, b0 one box; lx, ly: where the lamps are (half the gap between them, the height)
@@ -104,45 +118,77 @@ const RdFar = {
   },
   // a lane's cars: the window of its stream that can be on it now (a car is listed once and stays the same thing until it is past the end)
   list(P, Q, F, t) {
-    F.at = t + RDFAR.re; const old = F.es, es = F.es = []; let k = 0;
-    for (let j = Math.floor((t - Q.tmax) / Q.D), j1 = Math.floor((t + RDFAR.re) / Q.D); j <= j1; j++) {
+    F.at = t + RDFAR.re; const old = F.es, es = F.es = [], gone = F.ej, j0 = Math.floor((t - Q.tmax) / Q.D); let k = 0;
+    for (const j of gone) if (j < j0) gone.delete(j);
+    for (let j = j0, j1 = Math.floor((t + RDFAR.re) / Q.D); j <= j1; j++) {
       while (k < old.length && old[k].j < j) k++;
-      if (k < old.length && old[k].j === j) { es.push(old[k]); continue; }
-      if (!Town.rdOn(Q, j, t)) continue;
-      const J = Town.rdCar(Q, j); es.push({ j, J, sh: this.shape(J), c: this.paint(J), end: 0 });
+      if (k < old.length && old[k].j === j) { const e = old[k]; if (e.end) gone.add(j); else es.push(e); continue; }   // (one that drove off the lane is not looked at again)
+      if (gone.has(j) || !Town.rdOn(Q, j, t)) continue;
+      const J = Town.rdCar(Q, j); es.push({ j, J, t0: j * Q.D, T: null, lo: 0, sh: null, c: null, end: 0, b: -1, w: 0, wk: 0, ep: -1, row: null });
     }
   },
-  // one frame, after the living cars have moved (Town.update): the boxes of every far car
   frame(p, dt) {
-    const S = this.set, w = Walk.w, T = w && w.T; S.begin(p.x, p.y, p.z); this.n = this.lanes = 0; if (this.keep) this.cars.length = 0;
-    if (!this.on || !T || !w.inf || Town.w !== w || !Roads.ok(T)) return;
+    const w = Walk.w, T = w && w.T; this.fr++; this.lanes = 0;
+    if (!this.on || !T || !w.inf || Town.w !== w || !Roads.ok(T)) { if (!this.all) this.clear(); return; }
     if (this.w !== w) this.reset(w);
-    const R = this.R = this.reach(), t = Wx.clock(), E = Sim.E, c0 = Sim.eye(p), Rin = E ? E.r : Sim.r(440);
+    const SS = this.sets, nb = this.nb, R = this.R = this.reach(), t = Wx.clock(), E = Sim.E, c0 = Sim.eye(p), Rin = E ? E.r : Sim.r(440);
     if ((this.lt -= dt) <= 0 || Math.hypot(p.x - this.lx, p.z - this.lz) > 300) this.scan(T, p, R);
     // the living cars of the stream: their numbers in it are theirs
     const live = this.live; live.clear(); for (const c of Town.cars) if (c.rj != null && c.rk && c.rk.fw) live.add(c.rk.fw.id * 4194304 + (c.rj & 4194303));
     const cam = Walk.cam, ppr = Render.rt.h / (2 * Math.tan((cam && cam.fov || 1.2) / 2)), dark = Lamps.dark, Rd = dark ? R : Math.min(R, RDFAR.end * ppr); let adopt = RDFAR.adopt, wake = false;   // (by day a car is gone where it is under a pixel)
+    // how far anything can have come nearer since a car was last looked at: the clock that has run (× the pace of its lane) and the way
+    // the player went; after a jump of the player or of the clock, or when the reach grows (night falls), everybody is looked at again
+    const mv = Math.hypot(p.x - this.px, p.z - this.pz), dc = t - this.tl; this.px = p.x; this.pz = p.z; this.tl = t;
+    if (mv > 300 || dc < 0 || dc > 30 || Rd > this.Rd0 * 1.02 || this.all) this.ep++; else { this.aT += dc; this.aM += mv; }
+    this.Rd0 = Rd; const ep = this.ep;
+    // the sets of this frame, and where each begins: a car of set b is placed every per[b] frames, so it is at most that many frames of
+    // its way from where it is shown; that way must stay under RDFAR.lag pixels (the circle of the living cars and a margin round it are
+    // always in the set of every frame: the handover; the frame time is followed at once where the frames get longer, slowly where shorter)
+    const dtc = clamp(dt || 1 / 60, 1 / 120, 1 / 15), dts = this.dts += (dtc - this.dts) * (dtc > this.dts ? .5 : .1), G = this.E, lc = RDFAR.vref * dts / RDFAR.lag * ppr; let due = 0;
+    for (let b = 0; b < 4; b++) {
+      G[b] = b ? Math.max(RDFAR.per[b] * lc, Rin + 120, G[b - 1]) : 0;
+      if (this.all || (this.fr + RDFAR.ph[b]) % RDFAR.per[b] === 0) { due |= 1 << b; SS[b].begin(p.x, p.y, p.z); nb[b] = 0; }
+    }
+    this.all = false;
+    // what a lane new to the list asks for (its path: 0.4 ms; the tables of its cars: 50 µs each, some 60 a lane) is done only while
+    // the frame has time for it: the cars of such a lane come a few frames later, the nearest roads first
+    let spent = 0, late = false;
     for (const r of this.L) {
       const hy = this.hy(w, r); if (!hy) continue;
       const C = RD_CLS[r.cls], rn = r.n;
       for (let dir = 0; dir < 2; dir++) for (let lane = 0, ln = Math.max(1, C.ln); lane < ln; lane++) {
-        let P = r.tp && r.tp[dir * 4 + lane]; if (!P) { if (adopt-- <= 0) continue; P = Town.rdPath(r, dir, lane); }
-        const Q = Town.rdQ(P, r, dir, lane), F = P.fw || (P.fw = { id: ++this.fid, at: -1e9, es: [] }), n1 = P.n - 1; this.lanes++;
-        if (t < F.at - RDFAR.re * 2) F.es = [];   // the clock went back (the hour was set): who is past the end of the lane is not so any more
-        if (t >= F.at || !F.es.length && t < F.at - RDFAR.re * 2) this.list(P, Q, F, t);
+        let P = r.tp && r.tp[dir * 4 + lane]; if (!P) { if (adopt-- <= 0 || this.late || late) continue; const t0 = now(); P = Town.rdPath(r, dir, lane); late = (spent += now() - t0) > RDFAR.bud; }
+        const Q = Town.rdQ(P, r, dir, lane), F = P.fw || (P.fw = { id: ++this.fid, at: -1e9, es: [], ej: new Set() }), n1 = P.n - 1; this.lanes++;
+        if (t < F.at - RDFAR.re * 2) { F.es = []; F.ej.clear(); }   // the clock went back (the hour was set): who is past the end of the lane is not so any more
+        if (t >= F.at || !F.es.length && t < F.at - RDFAR.re * 2) { const t0 = F.at < -1e8 ? now() : 0; this.list(P, Q, F, t); if (t0) late = (spent += now() - t0) > RDFAR.bud; }   // (its first list: every car that is on it)
+        const Fa = this.aT * Q.v * RDFAR.vk + this.aM;
         for (const e of F.es) {
-          if (e.end) continue; const s = Town.rdAt(P, e.J, t - e.j * Q.D); if (s < 0) continue; if (s > P.n - 80) { e.end = 1; continue; }   // (the last cells of a lane are the town's: rdTraffic)
-          const i = s | 0, f = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * f, z = P.z[i] + (P.z[i + 1] - P.z[i]) * f, d = Math.hypot(x - p.x, z - p.z); if (d > Rd) continue;
-          const dc = E ? Math.hypot(x - c0.x, z - c0.z) : d;
-          if (live.has(F.id * 4194304 + (e.j & 4194303))) continue;   // its living car is there (maybe held up far behind this place)
-          if (dc < Rin) { if (!P.made || !P.made.has(e.j)) wake = true; if (dc < Rin - RDFAR.hys) continue; }   // in the circle: its living car is due now (or cannot be made: it goes)
+          if (e.end || t < e.t0) continue;
+          let b = e.b;
+          if (b >= 0) { if (!(due & (1 << b | 1 << e.w))) continue; }   // shown: looked at when its set, or the one it is to move to, is filled anew
+          else if (e.ep === ep && Fa < e.wk || !(due >> e.w & 1)) continue;   // out of reach: not before it can have come within it; or it waits for the turn of its set
+          if (!e.T) { if (late) continue; const t0 = now(); e.T = Town.rdTab(P, e.J); late = (spent += now() - t0) > RDFAR.bud; }   // (a car never looked at: its table may have to be made, 50 µs; no more of them this frame than the time allows)
+          const s = Town.rdGo(P, e.T, t - e.t0, e);
+          if (s > P.n - 80) { e.end = 1; e.b = -1; e.row = null; continue; }   // (the last cells of a lane are the town's: rdTraffic)
+          const i = s | 0, f = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * f, z = P.z[i] + (P.z[i + 1] - P.z[i]) * f, d = Math.hypot(x - p.x, z - p.z);
+          const bd = b >= 0 && due >> b & 1;   // its set is filled anew now: it is in it again only if it is put there
+          if (d > Rd) { if (bd) { b = e.b = -1; e.row = null; } if (b < 0) { e.ep = ep; e.wk = Fa + (d - Rd); e.w = 0; } continue; }
+          let wb = d < G[1] ? 0 : d < G[2] ? 1 : d < G[3] ? 2 : 3; if (b >= 0 && wb !== b && d >= G[b] * .94 && (b > 2 || d < G[b + 1] * 1.06)) wb = b;   // (a car at the border of two sets stays in the one it is in)
+          e.w = wb; e.ep = -1;
+          const dcc = E ? Math.hypot(x - c0.x, z - c0.z) : d; let hid = live.has(F.id * 4194304 + (e.j & 4194303));   // its living car is there (maybe held up far behind this place)
+          if (!hid && dcc < Rin) { if (!P.made || !P.made.has(e.j)) wake = true; hid = dcc < Rin - RDFAR.hys; }   // in the circle: its living car is due now (or cannot be made: it goes)
+          if (hid) { if (bd) { e.b = -1; e.row = null; } continue; }
+          const tb = due >> wb & 1 ? wb : bd ? b : -1; if (tb < 0) continue;
           const u = (dir ? n1 - s : s) / n1 * (rn - 1), a = clamp(u | 0, 0, rn - 2), y = hy[a] + (hy[a + 1] - hy[a]) * (u - a) + RDFAR.dy;
           const i0 = Math.max(0, i - 3), i1 = Math.min(n1, i + 4), dx = P.x[i1] - P.x[i0], dz = P.z[i1] - P.z[i0], l = Math.hypot(dx, dz) || 1;
-          this.put(S, e, x, y, z, dz / l, dx / l, d / ppr, dark);
-          if (this.keep) this.cars.push([F.id, e.j, x, y, z, Math.atan2(dx, dz), e.J.kind, e.J.seed, d / ppr <= RDFAR.near ? 2 : d / ppr <= RDFAR.mid ? 1 : 0]);
+          if (!e.sh) { e.sh = this.shape(e.J); e.c = this.paint(e.J); }
+          this.put(SS[tb], e, x, y, z, dz / l, dx / l, d / ppr, dark); nb[tb]++; e.b = tb;
+          if (this.keep) e.row = [F.id, e.j, x, y, z, Math.atan2(dx, dz), e.J.kind, e.J.seed, d / ppr <= RDFAR.near ? 2 : d / ppr <= RDFAR.mid ? 1 : 0, t, tb];
         }
       }
     }
+    this.late = late; this.n = nb[0] + nb[1] + nb[2] + nb[3];
+    if (this.keep) { const L = this.cars; L.length = 0; for (const r of this.L) if (r.hy || r.fy) for (const P of r.tp || []) if (P && P.fw) for (const e of P.fw.es) if (e.b >= 0 && e.row) L.push(e.row); }
     if (wake && Town.rdN < 2) Town.rdN = Math.min(Town.rdN, .1);   // a far car is at the edge of the circle: the living one is made now, not at rdTraffic's next turn
   },
   // the boxes of one car at (x, y, z) heading (cs, sn), cpp cells to a pixel there
@@ -161,8 +207,9 @@ const RdFar = {
         S.obox(x + lx * cs - zf * sn, y + A.ly, z - lx * sn - zf * cs, w, s, s * .5, cs, sn, 255, 58, 42, 15);
       }
     }
-    this.n++;
   },
+  boxes() { let n = 0; for (const S of this.sets || []) n += S.n; return n; },
+  full() { return (this.sets || []).some(S => S.n >= S.max); },
   // with the other moving things of a view
-  draw(cam) { this.set.draw(cam); },
+  draw(cam) { if (this.sets) for (const S of this.sets) S.draw(cam); },
 };
