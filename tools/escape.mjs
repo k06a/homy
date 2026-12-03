@@ -16,7 +16,7 @@ import { TOWN } from './shots/lib.mjs';
 import { lib } from './escape.lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODE = process.argv[2] || 'table', sleep = ms => new Promise(r => setTimeout(r, ms));
-const BASE = 'deadend,narrow,boxed,boxed6,wallnose,bollard,taxiend,busend,monster,crowd,bridge,offroad';
+const BASE = 'deadend,narrow,boxed,boxed6,wallnose,bollard,taxiend,busend,monster,crowd,bridge,offroad,stairs,stairs_car_van,stairs_car_bus,stairs_car_taxi,stairs_car_xl,step,step_car_van,step_car_bus,step_car_taxi,step_car_xl';
 const SIZES = ['car_mini', 'car_van', 'car_xl', 'car_bus', 'car_monster'].flatMap(k => ['narrow_' + k, 'deadend_' + k]).join(',');
 const CLUTTER = Array.from({ length: 10 }, (_, i) => 'clutter' + (i + 1)).join(',');
 export const SCEN = (process.env.SC || [BASE, SIZES, CLUTTER].join(',')).split(',');
@@ -36,9 +36,10 @@ async function page(browser) {
   await pg.evaluate(() => G.Game.play()); await pg.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
   await pg.evaluate(() => { G.Walk.update = () => {}; G.Town.update = () => {}; window.requestAnimationFrame = () => 0; return 1; });   // nothing else moves or draws: only the runs step the world
   await pg.evaluate(lib);
+  if (process.env.NOEDGE) await pg.evaluate(() => { G.Pilot.edge = () => false; });   // NOEDGE=1: the drivers without the sense of the edge and the water (a look at what it costs)
   return pg;
 }
-const row = r => `${r.name.padEnd(22)} ${r.algo.padEnd(8)} ${r.out ? 'OUT ' : 'stuck'} t ${String(r.t).padStart(5)} s  touch ${String(r.touch).padStart(2)}  hits ${r.hits}  broke ${String(r.broke).padStart(3)}  plans ${r.plans} moves ${String(r.moves).padStart(2)}  cpu ${String(r.cpu).padStart(5)} ms  ${r.how}${r.off != null ? '  off road ' + r.off + ' s' : ''}${r.why ? '  ' + r.why : ''}  (${r.wall} ms)`;
+const row = r => `${r.name.padEnd(22)} ${r.algo.padEnd(8)} ${r.out ? 'OUT ' : 'stuck'} t ${String(r.t).padStart(5)} s  touch ${String(r.touch).padStart(2)}  hits ${r.hits}  broke ${String(r.broke).padStart(3)}  plans ${r.plans} moves ${String(r.moves).padStart(2)}  cpu ${String(r.cpu).padStart(5)} ms  ${r.how}${r.off != null ? '  off road ' + r.off + ' s' : ''}${r.wl != null ? '  walls seen ' + r.wl + (r.wlw ? ' (first: ' + r.wlw + ')' : '') + '  slowest ' + r.vmin.toFixed(1) : ''}${r.why ? '  ' + r.why : ''}  (${r.wall} ms)`;
 // the jobs over POOL pages, each page taking the next job when it is free
 async function runAll(jobs, rec) {
   const n = Math.max(1, Math.min(+(process.env.POOL || 1), jobs.length)), b = await open(), out = []; let k = 0;
@@ -71,7 +72,7 @@ if (MODE === 'meet') process.exit(await meets() ? 1 : 0);
 
 if (MODE === 'test') {
   const R = await runAll(SCEN.map(s => [s, 'new']), false); let bad = 0;
-  for (const r of R) if (!r.out || r.touch || r.broke) { bad++; console.log('  FAIL', r.name, !r.out ? 'stuck' : '', r.touch ? r.touch + ' scrapes' : '', r.broke ? r.broke + ' broken' : ''); }
+  for (const r of R) if (!r.out || r.touch || r.broke || r.wl) { bad++; console.log('  FAIL', r.name, !r.out ? 'stuck' : '', r.touch ? r.touch + ' scrapes' : '', r.broke ? r.broke + ' broken' : '', r.wl ? 'took the steps for a wall ' + r.wl + ' times' : ''); }
   console.log(summary(R)); bad += await meets(); console.log(bad ? 'FAIL' : 'ok'); process.exit(bad ? 1 : 0);
 }
 

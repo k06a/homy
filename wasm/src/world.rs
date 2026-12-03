@@ -40,7 +40,7 @@ impl<'a> Stage<'a> {
 /// The scan of Boom.blast for one charge at (x, y, z) of reach r with the seed sd: the cells (x, y, z, id) into out, the count back.
 /// strength[m] = CRASH_S[m] || 1.2 of the material, transp / mat = the palette tables of the land; gone = a bit per cell of the box,
 /// the cells the charges before took (they are air for this one), set here for the cells this one takes. ly = LSY.
-pub fn ball(st: &Stage, x: i32, y: i32, z: i32, r: f64, sd: i32, ly: i32, transp: &[u8], mat: &[u8], strength: &[f64; 64], gone: &mut [u8], out: &mut [i32]) -> usize {
+pub fn ball(st: &Stage, x: i32, y: i32, z: i32, r: f64, sd: i32, ly: i32, _transp: &[u8], mat: &[u8], strength: &[f64; 64], gone: &mut [u8], out: &mut [i32]) -> usize {
     let e = libm_ceil(r * 1.1) as i32; let (cx, cy, cz) = (x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5); let lim = r * r * 1.21;
     let mut n = 0usize;
     for yy in (y - e)..=(y + e) {
@@ -49,7 +49,7 @@ pub fn ball(st: &Stage, x: i32, y: i32, z: i32, r: f64, sd: i32, ly: i32, transp
             let (dx, dy, dz) = (xx as f64 + 0.5 - cx, yy as f64 + 0.5 - cy, zz as f64 + 0.5 - cz); let r2 = dx * dx + dy * dy + dz * dz;
             if r2 > lim { continue; }
             let c = st.cell(xx, yy, zz); if gone[c >> 3] & (1 << (c & 7)) != 0 { continue; }
-            let id = st.get(xx, yy, zz) as usize; if id == 0 || transp[id] == 2 { continue; }
+            let id = st.get(xx, yy, zz) as usize; if id == 0 { continue; }   // (water is a block like the rest: it goes with the ball)
             let b = sqrt(r2) / r + (strength[mat[id] as usize & 63] - 1.5) * 0.06; if b > 1.16 || b > 0.84 && b + rag(xx, yy, zz, r, sd) > 1.0 { continue; }
             gone[c >> 3] |= 1 << (c & 7);
             out[n] = xx; out[n + 1] = yy; out[n + 2] = zz; out[n + 3] = id as i32; n += 4;

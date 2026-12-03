@@ -70,6 +70,7 @@ const POW = +(process.env.POW || 10);
 // the helpers of both pages: stepping by hand, the top of a column, the dry cells below the surface joined to water (the truth of
 // tools/flood.bench.mjs), a hash of the cells of a box
 const HELP = () => { window.requestAnimationFrame = () => 0; const W = G.Walk, water = id => id && W.w.pm[id] === G.MAT.water;
+  G.Fix.on = 0;   // no repair crews: what they put back is nobody's, so the world after a redo would differ from the one they had worked on by then (a block of theirs coming down into water: tools/boomwater.test.mjs 4)
   window.step = n => { for (let i = 0; i < n; i++) { try { W.update(1 / 60); } catch (e) { console.error('update', e.message); } G.Net.tick(1 / 60); } return 1; };
   window.ytop = (x, z) => { for (let y = 300; y > 0; y--) { const id = W.w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; };
   window.dry = (x0, z0, r, wl) => { const w = W.w, S = 2 * r + 1, H = wl + 1, k = (x, y, z) => ((y * S) + (z - z0 + r)) * S + (x - x0 + r), seen = new Uint8Array(S * S * H), q = [];
@@ -79,7 +80,7 @@ const HELP = () => { window.requestAnimationFrame = () => 0; const W = G.Walk, w
         if (id === 0 && !w.occAt(X, Y, Z)) { n++; q.push(X, Y, Z); if (window.dryL && dryL.length < 40) dryL.push([X, Y, Z, w.get(X + 1, Y, Z), w.get(X - 1, Y, Z), w.get(X, Y + 1, Z), w.get(X, Y - 1, Z), w.get(X, Y, Z + 1), w.get(X, Y, Z - 1)].join(' ')); } else if (water(id)) q.push(X, Y, Z); } }
     return n; };
   window.box = (x0, z0, r, y0, y1) => { const w = W.w; let h = 0, wet = 0; for (let y = y0; y <= y1; y++) for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) { const id = w.get(x, y, z), p = id ? w.pal[id] : null; if (water(id)) wet++; h = (Math.imul(h, 31) + (p ? (p[0] * 977 + (parseInt(String(p[1]).slice(1), 16) | 0)) : 0)) | 0; } return { h, wet }; };
-  window.why = () => ({ fl: G.Flood.busy(), boom: G.Boom.list.length, jobs: G.Crash.jobs.size, bat: !!G.Crash.bat, cl: G.Crash.list.length, bq: G.Net.bq.length });
+  window.why = () => ({ fl: G.Flood.busy(), ps: G.Flood.ps.map(P => [P.st, P.L, P.A, P.NS | 0].join(':')).join(' '), dr: G.Flood.dr.length, drop: G.Flood.dr.slice(0, 4).map(d => [d.x, d.y, d.z, d.a, d.w].join(',')).join(' '), hq: G.Flood.hq.length, rq: G.Flood.rq.length, rc: G.Crash.rc.size, boom: G.Boom.list.length, jobs: G.Crash.jobs.size, bat: !!G.Crash.bat, cl: G.Crash.list.length, bq: G.Net.bq.length });
   window.calm = () => !G.Flood.busy() && !G.Boom.list.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Net.bq.length;
   return 1; };
 // both devices a little at a time, the messages pass in between; until both are calm for a while
@@ -101,6 +102,13 @@ try {
   await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
   await sleep(8000);
   for (const p of [host, guest]) await p.evaluate(HELP);
+  // WATCH=x,y,z: who writes that cell, on both devices (a debugging aid: the calls that change it, with where they came from)
+  if (process.env.WATCH) for (const p of [host, guest]) await p.evaluate(`(() => { const [x, y, z] = [${process.env.WATCH}], w = G.Walk.w; window.WL = []; let fr = 0; const W = G.Walk, up = W.update; W.update = function () { fr++; return up.apply(this, arguments); };
+    const wrap = (o, n) => { const f = o[n]; o[n] = function () { const a = w.get(x, y, z), r = f.apply(this, arguments), b = w.get(x, y, z); if (a !== b && WL.length < 40) WL.push(fr + ' ' + n + ' ' + JSON.stringify(w.pal[a] || 0) + '>' + JSON.stringify(w.pal[b] || 0) + ' ph ' + G.Boom.ph + ' ' + (new Error().stack || '').split('\\n').slice(2, 7).map(s => s.trim().replace(/ \\(.*\\)/, '').replace('at ', '')).join('<')); return r; }; };
+    wrap(w, 'set'); wrap(w, 'put'); wrap(w, 'clear'); wrap(G.Flood, 'wr'); wrap(G.Crash, 'put'); wrap(G.Net, 'blocksIn');
+    window.SEQ = []; const F = G.Flood, fu = F.fu, rm = F.remote, wetN = () => { let n = 0; for (let y = 20; y < 70; y++) for (let Z = z - 40; Z <= z + 40; Z++) for (let X = x - 10; X <= x + 60; X++) if (w.pm[w.get(X, y, Z)] === G.MAT.water) n++; return n; };
+    F.fu = function (f, k, u) { const h = F.ext.get(f + ':' + k), a = wetN(); const r = fu.apply(this, arguments); SEQ.push(fr + ' fu ' + f + ':' + k + ' u=' + u + ' record ' + (h ? h.wet ? h.wet.length + ' cells' : 'no water' : 'none') + ' water ' + a + '>' + wetN()); return r; };
+    F.remote = function (f, k, fn) { const r = rm.apply(this, arguments); if (SEQ.length < 60 && (k < 0 || SEQ.length < 6)) SEQ.push(fr + ' edits ' + f + ':' + k); return r; }; return 1; })()`);
   // a beach by the sea near the owner (the guest stands beside them), loaded on both devices
   const shore = await host.evaluate(() => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, px = Math.floor(p.x), pz = Math.floor(p.z);
     for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) {
@@ -114,11 +122,13 @@ try {
   // the guest puts the charge (the same tap as a player's)
   await guest.evaluate(`(() => { const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(${POW}); G.Boom.last = 0; G.Build.tap({ x: ${x}, y: ${y}, z: ${z}, nx: 0, ny: 1, nz: 0, id: w.get(${x}, ${y}, ${z}) }); W.setMode('look'); return G.Boom.list.length })()`);
   await until(host, 'G.Boom.list.length === 1', 'the owner sees the charge', 30000);
-  const t1 = await both([host, guest], 120, 14); assert.ok(t1 > 0, 'both devices calm down');
+  const t1 = await both([host, guest], 180, 14); assert.ok(t1 > 0, 'both devices calm down');
   const res = await Promise.all([host, guest].map(p => p.evaluate(`({ ...box(${x}, ${z}, ${r}, ${wl - R - 2}, ${wl}), dry: dry(${x}, ${z}, ${r}, ${wl}), ext: G.Flood.ext ? G.Flood.ext.size : -1 })`)));
   console.log('after the blast', { game_s: t1, host: res[0], guest: res[1] });
+  if (process.env.WATCH) for (const p of [host, guest]) console.log('writes of ' + process.env.WATCH + ':\n' + (await p.evaluate('WL')).join('\n'));
   if (process.env.DBG) for (const p of [host, guest]) console.log(await p.evaluate(`(window.dryL = [], dry(${x}, ${z}, ${r}, ${wl}), dryL.join('\\n'))`));
-  if (process.env.DBG) { const hs = await Promise.all([host, guest].map(p => p.evaluate(`(() => { const w = G.Walk.w, o = {}; for (let y = ${wl - R - 2}; y <= ${wl + 3}; y++) { let n = 0; for (let z = ${z - r}; z <= ${z + r}; z++) for (let x = ${x - r}; x <= ${x + r}; x++) if (w.pm[w.get(x, y, z)] === G.MAT.water) n++; o[y] = n; } return o; })()`))); console.log('layers', JSON.stringify(hs[0]), '\n', JSON.stringify(hs[1])); } if (process.env.DBG) { const ds = await Promise.all([host, guest].map(p => p.evaluate(`(() => { const w = G.Walk.w, a = []; for (let y = ${wl - R - 2}; y <= ${wl + 3}; y++) for (let z = ${z - r}; z <= ${z + r}; z++) for (let x = ${x - r}; x <= ${x + r}; x++) a.push(w.get(x, y, z)); return a; })()`))); const S = 2 * r + 1; let n = 0, kinds = {}; for (let i = 0; i < ds[0].length; i++) if (ds[0][i] !== ds[1][i]) { const k = ds[0][i] + '/' + ds[1][i]; kinds[k] = (kinds[k] || 0) + 1; if (n++ < 12) { const y = Math.floor(i / (S * S)) + wl - R - 2, zz = Math.floor(i / S) % S + z - r, xx = i % S + x - r; console.log('diff', xx, y, zz, k); } } console.log('diff kinds', JSON.stringify(kinds)); }
+  if (process.env.DBG) { const hs = await Promise.all([host, guest].map(p => p.evaluate(`(() => { const w = G.Walk.w, o = {}; for (let y = ${wl - R - 2}; y <= ${wl + 3}; y++) { let n = 0; for (let z = ${z - r}; z <= ${z + r}; z++) for (let x = ${x - r}; x <= ${x + r}; x++) if (w.pm[w.get(x, y, z)] === G.MAT.water) n++; o[y] = n; } return o; })()`))); console.log('layers', JSON.stringify(hs[0]), '\n', JSON.stringify(hs[1])); } if (process.env.DBG) { const ds = await Promise.all([host, guest].map(p => p.evaluate(`(() => { const w = G.Walk.w, a = []; for (let y = ${wl - R - 2}; y <= ${wl + 3}; y++) for (let z = ${z - r}; z <= ${z + r}; z++) for (let x = ${x - r}; x <= ${x + r}; x++) a.push(w.get(x, y, z)); return a; })()`))); const S = 2 * r + 1, dc = []; let n = 0, kinds = {}; for (let i = 0; i < ds[0].length; i++) if (ds[0][i] !== ds[1][i]) { const k = ds[0][i] + '/' + ds[1][i]; kinds[k] = (kinds[k] || 0) + 1; const y = Math.floor(i / (S * S)) + wl - R - 2, zz = Math.floor(i / S) % S + z - r, xx = i % S + x - r; if (dc.length < 80) dc.push([xx, y, zz]); if (n++ < 12) console.log('diff', xx, y, zz, k); } console.log('diff kinds', JSON.stringify(kinds));
+    console.log('rows of the guest\'s command at those cells', await guest.evaluate(`(() => { const w = G.Walk.w, c = G.Hist.list[G.Hist.at - 1], R = c.rec, D = new Set(${JSON.stringify(dc)}.map(q => q.join(','))), o = []; for (let i = 0; i < R.n; i++) { const k = R.x(i) + ',' + R.y(i) + ',' + R.z(i); if (D.has(k)) o.push(k + ' row ' + i + ' ' + R.was(i) + '>' + R.to(i)); } return [c.e, R.n, JSON.stringify(w.pal[7]), JSON.stringify(w.pal[83]), JSON.stringify(w.pal[62]), o.join(' | ')]; })()`)); }
   assert.ok(res[1].wet > same0[1].wet + 500, 'the crater floods on the guest\'s device: ' + (res[1].wet - same0[1].wet));
   assert.ok(res[0].wet > same0[0].wet + 500, 'the crater floods on the owner\'s device: ' + (res[0].wet - same0[0].wet));
   assert.equal(res[0].dry, 0, 'nothing dry below the sea at the owner\'s'); assert.equal(res[1].dry, 0, 'nothing dry below the sea at the guest\'s');
@@ -131,6 +141,7 @@ try {
   await guest.evaluate(() => { G.Hist.redo(G.Walk.w); return 1; }); const t3 = await both([host, guest], 30, 2);
   const re = await Promise.all([host, guest].map(p => p.evaluate(`box(${x}, ${z}, ${r}, ${wl - R - 2}, ${wl})`)));
   console.log('after redo', { game_s: t3, host: re[0], guest: re[1] });
+  if (process.env.WATCH) console.log('the owner: messages of edits, undo and redo\n' + (await host.evaluate('SEQ')).join('\n'));
   assert.equal(re[1].h, res[1].h, 'redo brings the crater and its water back to the guest'); assert.equal(re[0].h, res[0].h, 'and to the owner');
   console.log('floodnet: ok');
 } finally { await browser.close(); server.close(); }

@@ -4,6 +4,8 @@
 // What the generator answers:
 //   road.lost    — along its axis a road has no surface of its own and none of another road at its height (it ends in the air, a hole,
 //                  something else was laid over it)
+//   road.offline — the surface of a road lies more than 3 cells above or below the profile the road itself gives (the land between a
+//                  bridge end and a tunnel mouth left as it was, a cut not made)
 //   road.step    — along its axis the surface jumps more than a wheel climbs from one cell to the next
 //   road.wet     — the surface of a road (on the ground or on a deck) lies under the water of its place
 //   road.clash   — another road's surface at the same point less than a vehicle's height apart but not level (a deck too low to pass
@@ -16,8 +18,8 @@
 //   lane.step / lane.wall / lane.hole / lane.wet / lane.scrape / lane.edge / lane.low / lane.steep — as in lib.mjs
 // Knobs: LANE (cells of lane driven per square, default 6000; 0: none).
 import { sweep, BODY, forget } from './lib.mjs';
-const STEP = 2, CLR = 15, RMIN = 26;
-export const KINDS = ['road.lost', 'road.step', 'road.wet', 'road.clash', 'road.grade', 'road.bend', 'road.tree', 'road.house', 'road.throw', 'town.throw', 'lane.step', 'lane.wall', 'lane.hole', 'lane.wet', 'lane.scrape', 'lane.edge', 'lane.low', 'lane.steep'];
+const STEP = 2, CLR = 15, RMIN = 26, OFFP = 3;
+export const KINDS = ['road.lost', 'road.offline', 'road.step', 'road.wet', 'road.clash', 'road.grade', 'road.bend', 'road.tree', 'road.house', 'road.throw', 'town.throw', 'lane.step', 'lane.wall', 'lane.hole', 'lane.wet', 'lane.scrape', 'lane.edge', 'lane.low', 'lane.steep'];
 export function run(K, C, sq, opt = {}) {
   const { W, G, T, L, ST } = K, { Roads, Xing, Span } = W, RD_CLS = G.RD_CLS, S = G.RD_STEP || 16;
   const rr = sq.r || 0, x0 = (sq.gx - rr) * ST, z0 = (sq.gz - rr) * ST, x1 = (sq.gx + rr + 1) * ST, z1 = (sq.gz + rr + 1) * ST, inside = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, where = sq.home ? 'home square' : `square ${sq.gx},${sq.gz}`;
@@ -33,9 +35,10 @@ export function run(K, C, sq, opt = {}) {
   for (const r of roads) {
     if (seen.has(r.key)) continue; seen.add(r.key);
     const C0 = RD_CLS[r.cls] || RD_CLS[2], name = `road ${String(r.key).slice(0, 36)} (class ${r.cls})`;
-    let py = null, pl = 0, lostAt = null, wet = null, clash = null;
+    let py = null, pl = 0, lostAt = null, wet = null, clash = null, offp = null;
     const endWet = () => { if (wet) C.add('road.wet', wet.x, wet.z, `${name}: ${wet.n} cells of its ${wet.dk ? 'deck' : 'surface'} under water, up to ${wet.d.toFixed(1)} deep`, wet.d + wet.n / 20, wet.y); wet = null; };
     const endClash = () => { if (clash) C.add('road.clash', clash.x, clash.z, `${name} and road ${String(clash.o.key).slice(0, 30)} (class ${clash.o.cls}): ${clash.d.toFixed(1)} cells apart over ${clash.n} cells`, CLR - clash.d + clash.n / 20, clash.y); clash = null; };
+    const endOff = () => { if (offp) C.add('road.offline', offp.x, offp.z, `${name}: ${offp.n} cells of its surface up to ${offp.d.toFixed(1)} cells off its own profile`, offp.d + offp.n / 20, offp.y); offp = null; };
     for (let i = 0; i + 1 < r.n; i++) {
       const ax = r.px[i], az = r.pz[i], bx = r.px[i + 1], bz = r.pz[i + 1], d = Math.hypot(bx - ax, bz - az) || 1, mx = (ax + bx) / 2, mz = (az + bz) / 2;
       if (!inside(mx, mz)) { py = null; continue; }
@@ -54,6 +57,7 @@ export function run(K, C, sq, opt = {}) {
           me = oth;
         }
         if (pl >= 3) C.add('road.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]); pl = 0;
+        if (me[0] === r && !Sf.tn && Math.abs(me[1] - y0) > OFFP) { if (!offp) offp = { x, z, y: me[1], n: 0, d: 0 }; offp.n++; offp.d = Math.max(offp.d, Math.abs(me[1] - y0)); } else endOff();
         if (py != null && Math.abs(me[1] - py) > STEP) C.add('road.step', x, z, `${name}: ${py.toFixed(1)} → ${me[1].toFixed(1)}`, Math.abs(me[1] - py), me[1]);
         py = me[1];
         // (cells next to each other with the same fault are one place)
@@ -62,7 +66,7 @@ export function run(K, C, sq, opt = {}) {
         if (cl) { if (!clash) clash = { x, z, y: me[1], n: 0, d: cl[1], o: cl[0] }; clash.n++; clash.d = Math.min(clash.d, cl[1]); } else endClash();
       }
     }
-    endWet(); endClash();
+    endWet(); endClash(); endOff();
     if (pl >= 3) C.add('road.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]);
   }
   // the wild on the carriageways

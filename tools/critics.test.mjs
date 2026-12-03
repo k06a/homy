@@ -14,7 +14,8 @@
 //   · a kind in the file's "strict" list has been clean over the panel and many random worlds: one case of it in the random world fails
 //     the run. The other kinds of the random world are listed with their worst places, to be fixed in the generators and then made strict.
 // A failure names the seed and the place: SEED=<n> AT=<x,z> node tools/critics.test.mjs shows that world again, V=1 every finding.
-// Knobs: RUN=p0|p1|…|rand (one world of the default run), SEED=<n>[,<n>] (these worlds only, nothing held to the file), SEEDS=<n> (that many
+// Knobs: RUN=p0|p1|…|rand (one world of the default run), SEED=<n>[,<n>] (these worlds only, nothing held to the file), AT=<x,z> (with SEED: the
+// three settlement cells round that place instead of the squares, no reach), SITE=any|town+sea (the site of the home, not drawn from the seed), SEEDS=<n> (that many
 // random worlds: the nightly run), CRITICS=reach,roads (some critics), R, DEST, LANE, FAR (far squares per world, default 2), OUT=<dir>
 // (a JSON report per world), UPDATE=1 (lower the panel's numbers; with SEEDS=<n ≥ 12> instead: add the kinds clean in the panel and in all those random worlds to "strict"),
 // INIT=1 (with UPDATE: write the numbers of a panel world the file does not have yet).
@@ -45,13 +46,13 @@ const W = await game(); let fails = 0; const fail = m => { fails++; console.log(
 const total = {}, clean = new Map(), lower = [];
 for (const [seed, held] of runs) {
   if (!seed) { fail(`no such panel world: ${E.RUN}`); continue; }
-  const t0 = performance.now(); let K; try { K = world(W, seed); } catch (e) { fail(`seed ${seed}: the world threw ${e && e.stack || e}`); continue; }
+  const t0 = performance.now(); let K; try { K = world(W, seed, E.SITE ? { spec: { site: E.SITE === 'any' ? 'any' : E.SITE.split('+') } } : {}); } catch (e) { fail(`seed ${seed}: the world threw ${e && e.stack || e}`); continue; }
   console.log(`\n== ${held ? 'panel' : E.SEED ? 'asked' : 'random'} world: ${K.id}   (again: SEED=${seed} node tools/critics.test.mjs)`);
-  let reach = null; const sq = squares(K, +(E.FAR ?? 2)), counts = {}, report = { seed, site: K.spec.site, gw: K.T.gw, critics: {} };
+  let reach = null; const AT = E.AT && E.AT.split(',').map(Number), sq = AT ? [{ gx: Math.floor(AT[0] / K.ST), gz: Math.floor(AT[1] / K.ST), r: 1, home: false }] : squares(K, +(E.FAR ?? 2)), counts = {}, report = { seed, site: K.spec.site, gw: K.T.gw, critics: {} };
   for (const c of pick) {
     const C = new Critic(c), t1 = performance.now(); if (c === 'reach') reach = C;
     try {
-      if (c === 'reach') mods[c].run(K, C, { R: E.R, dest: E.DEST && +E.DEST, body: E.BODY });
+      if (c === 'reach') { if (!AT) mods[c].run(K, C, { R: E.R, dest: E.DEST && +E.DEST, body: E.BODY }); }
       else for (const s of sq) mods[c].run(K, C, s, { lane: E.LANE });
     } catch (e) { C.add(mods[c].KINDS.find(k => k.endsWith('.throw')), 0, 0, `the critic threw: ${String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')}`, 99); }
     const kinds = [...C.kinds.keys()].sort(), sec = ((performance.now() - t1) / 1000).toFixed(0);

@@ -12,9 +12,9 @@
 // The body's pose is the vehicle's pose: c.y (its height where the wheels touch at rest), c.vy, c.tilt (pitch, + nose down) with its
 // rate c.tw, c.bank (roll, + the right side up) with its rate c.bw (up on two wheels the roll is Drive.tip's: c.tp); everything that checks a vehicle against the blocks (Drive.worldFree,
 // buried), draws it (Town.draw) or rides in it (Drive.seatP, the first person view, VR) reads the same numbers. c.air: seconds in the air.
-// Units: cells (20 cm), seconds; gravity is the game's 62 cells/s².
+// Units: cells (20 cm), seconds; gravity is the world's (GRAV, 00_util.js).
 const SUSP = {
-  g: 62,
+  g: GRAV,
   w: 9.5,     // rad/s: the body bounces about 1.5 times a second
   z: .34,     // the share of critical damping: a little more than one swing after a bump
   up: 1,      // cells: the travel of a spring, then the bump stop
