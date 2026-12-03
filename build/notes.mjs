@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🏡 Один закон водостока для каждого дома мира, какой бы генератор его ни построил: дом игрока, дома соседей вдоль улицы и здания поселений проходят через один и тот же код. Водосточный желоб вдоль каждого карниза и труба до земли по целому куску стены, с коленом под свесом крыши",
       "⛩️ Отделка следует традиции дома: под загнутыми углами минки и китайского дома висят дождевые цепи, из парапета пуэбло, риада и замка торчат водосливы, у кикладского дома труба идёт по задней стене, у тростниковых крыш тропиков ничего нет",
       "🪟 Труба никогда не встаёт перед окном, дверью, ставней, крыльцом или гаражом: если целой стены под карнизом нет, желоб остаётся без трубы. Крона садового дерева уступает желобу",
@@ -16,6 +16,12 @@ export const NOTES = {
       "🏘️ The buildings of towns and villages got from that law what only the house on a lot could do: a pipe never stands before a window, a door or a balcony, a gutter never runs into the mass next door",
       "🌱 The law holds in new worlds (house version 10, world version 103); the houses and towns of worlds made earlier stay the same blocks",
       "🧪 A new test, housefin: 21 house types on 378 lots, every pipe is whole from the ground to its eaves, a bot walks the lot and gets wherever it got without the finish; the finish is 200 blocks a house and does not slow its building. The tests prove the one pass: with the law off no house and no building of a settlement keeps a gutter or a pipe"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
