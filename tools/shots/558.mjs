@@ -14,14 +14,16 @@ window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
 const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
 const QUIET = '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; return 1 })()';
 // the pier of the viaduct of world 20261129 at (1374, -994): its deck top is at 131, the cut at 105
-const PX = 1374, PZ = -994, PY = 105, EYE = `look(${PX} + 62.5, 150, ${PZ} + 30.5, Math.atan2(-62, -30) + Math.PI, -.42)`;
+const PX = 1374, PZ = -994, PY = 105, EYE = `look(${PX} + 62.5, 150, ${PZ} + 30.5, Math.atan2(-62, -30), -.42)`;
+// gravity asks its questions over frames and its kernel answers from a worker: frames are stepped until nothing is asked, falls or flies
+const FALLEN = 'until:(run(.5), !G.Bear.busy() && !G.Crash.jobs.size && !G.Crash.bat && !G.Crash.list.length && !G.Crash.parts.length)';
 export default {
   scenes: [
     { id: 'pier',
       start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, QUIET, EYE, ...DRAW, ...DRAW, ...DRAW, 'wait:4000'],
       shots: [
         { name: 'pier-before', note: 1, title: 'A viaduct in the hills: its deck stands on piers 64 cells apart', steps: [EYE, ...DRAW, 'wait:3000'] },
-        { name: 'pier-cut', note: 1, title: 'The pickaxe took a slice out of one pier: the deck that pier carried has come down, some 25 cells to each side; the next piers keep theirs', steps: [`(()=>{ const C = []; for (let Y = ${PY} - 2; Y <= ${PY} + 2; Y++) for (let Z = ${PZ} - 8; Z <= ${PZ} + 8; Z++) for (let X = ${PX} - 8; X <= ${PX} + 8; X++) if (solid(X, Y, Z)) C.push([X, Y, Z, 0]); window.H0 = G.Hist.at; return pick(C, 'del') })()`, ...steps(14), 'settle()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
+        { name: 'pier-cut', note: 1, title: 'The pickaxe took a slice out of one pier: the deck that pier carried has come down, some 25 cells to each side; the next piers keep theirs', steps: [`(()=>{ const C = []; for (let Y = ${PY} - 2; Y <= ${PY} + 2; Y++) for (let Z = ${PZ} - 8; Z <= ${PZ} + 8; Z++) for (let X = ${PX} - 8; X <= ${PX} + 8; X++) if (solid(X, Y, Z)) C.push([X, Y, Z, 0]); window.H0 = G.Hist.at; return pick(C, 'del') })()`, ...steps(2), FALLEN, 'settle()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
         { name: 'pier-back', note: 3, title: 'One undo: the pier and the bridge are back, cell for cell', steps: ['(()=>{ G.Hist.undo(G.Walk.w); return G.Hist.at })()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
       ] },
     { id: 'air',
