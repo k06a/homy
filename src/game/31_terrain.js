@@ -689,11 +689,15 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
+    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined;   // the road network (35_roads.js); looked up first as well
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     const os = this.outsAt(x, z, this._os || (this._os = []));
+    // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
+    // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
+    // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp

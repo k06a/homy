@@ -702,6 +702,20 @@ shortcut that a real railway would not take.
   cannot get there within its grade: it dived as far as it could and came up through the tracks. The yard slides along its axis, takes
   the other flank or stands farther out from its town (`LN_OUT`) until every road across has the room (`Rail.xcount`); where no place
   has, the region keeps its loop.
+- **A crossing is decided only at a height its road can come to** (worlds since `XB_GW`). Before a railway decides how a road crosses
+  it (level, over, under), it asks for everything that holds that road (`Xing.band`): the streets of its towns at any distance, a
+  greater road it runs alongside (`Span.sib`), its junctions with other roads. A separation the road cannot reach is not chosen: the
+  road passes under at the water's edge and the track lifts by the rest, or the track comes to the road within its slack and they
+  cross level, on the ground, off it or over water, where the two then share one causeway. For a level crossing the road is asked
+  with the short flat it needs there (the bed of the track, `Xing.hk`), not the long one of a deck. The crossings of one road with
+  one line are then settled together (`Rail.chain`): where the road cannot get from one to the next between the flats each takes of
+  it, the bridge of the two becomes a level crossing where one may be. A crossing decided at a height its road never reaches is a
+  road through an embankment, or a road a storey over its own barriers.
+  What a crossing may never be, whatever the road reaches: a road under a track below the water's edge, a level crossing deeper
+  under the land than a cutting goes (a road tunnel and a railway do not meet on the level inside a mountain), a level crossing on
+  a double line, in a yard or at a platform.
+  Enforced by `tools/railx.test.mjs`: the named faults stay fixed, over 39 worlds the count of crossings off their decided heights
+  is held under a ceiling that only falls (`tools/railx.known.json`), and the three "never" rules are counted to zero there.
 - **Single line: one train working. Double line: right- or left-hand running, fixed blocks.** A line is double where a gravity model of
   its towns (population product over distance squared) passes `LN_G2`, or when both ends are cities. Several trains run on it, spaced
   by the timetable so that a terminus is clear before the next train arrives.
@@ -801,6 +815,24 @@ the same, but every gate is a second code path that is never run in a new world 
   (`L.T.gw` is not set) while the plan reads `L.opt.gw`: from gw 66 the plan grows the town (`Weave.make`) on a land that answers
   `Weave.on` with no, a mix no player has. `streets`, `navi`, `folk` and `fair` therefore say gw 65 themselves. Open: the other tests
   on this land still take the current number (circus, fest, post, sport, venue and others); they need a land that carries its number.
+- **A time limit of a test measures the work, not the machine.** A limit on the wall clock fails for what it does not test: the record of
+  a town was held to 150 ms; it takes 74 ms alone, took 173 ms on a loaded runner of the merge queue (a red on main at build 509) and 298 ms
+  beside a dozen other tests on four cores. Raising the limit hides the next real slow-down as well as the noise, so the limit stays and
+  the measure changes (`tools/cost.mjs`, `meter()`): the processor time of the thread (waiting for a core is not the work's), in units of
+  a gauge (a fixed piece of work of the same kind, timed in the same process among the pieces measured, the middle of several: a slow
+  processor, a shared core and a throttled runner slow both alike), told in milliseconds of the reference machine so a limit still reads
+  as a time. Every test in Node with a time limit uses the meter (`tools/weave.test.mjs` 6, the 3D search of `tools/etho.test.mjs`); a
+  budget inside the page is a frame budget of the game and is measured by the perf pipeline, not by a test's stopwatch. Test:
+  `tools/cost.test.mjs` (the same work costs the same alone and with every core taken twice over, within 30 %, while its wall clock time
+  doubles and more; twice the work costs twice as much). The record of a town reads 69 ms alone and 70 ms beside twelve busy processes;
+  the wall clock said 271 ms under that load.
+- **A test land answers everything the generators ask of a land.** The offline tests of towns, villages and trees run the generators
+  on a land of their own (`fakeLand` of `tools/doors.test.mjs`, `tools/city.mjs`, `tools/flora.mjs`) that holds the palette and the
+  few methods of `Land` the generators call. When `Land` gains a method and a generator starts to call it, those lands gain it in the
+  same change: glowing moss on trunks asked for `Land.gfx`, and every test that drew a tree on a land without it stopped with an
+  exception (doors, the underground). A call that only the land of the page ever answers is named with its reason in the test.
+  Enforced by `tools/landstub.test.mjs`: every method of `Land` that a game file of a test's vm calls on its land is a function of
+  that test's land.
 - **A collapsed gate changes what the tests build, and that is a second test of the game.** On the fake land `L.T.gw` was never set, so
   every rule gated on it was off there; with the gates gone the towns of these tests got their wide avenues, as the towns of the game
   always had. Two defects of the game that the old towns happened not to meet came out and were mended at the root, not hidden by
@@ -1014,6 +1046,12 @@ Design and migration: `docs/WORLDGEN.md`.
   `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
   (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
+- **A point answers the same whoever asked the world before it.** `Terr.at` first looks up what may lie over a point (ways, an airport,
+  a sea port, a waterfall, an outlet), and finding one of those for the first time asks the world at other points. The flags of the
+  point (`T.rd` and its kin) are cleared after all of those lookups, never before one: cleared before, the first ask of a point came
+  back with the road class of the last point a search for a port had sampled, and a town test read a street lamp as standing on a
+  railway. The same holds for any function that keeps its answer in shared fields: clear them after the last call that may ask others.
+  Test: `tools/gen.test.mjs determinism` (the place it was found at, and each lookup made to ask a point on a road before it answers).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
@@ -1082,6 +1120,44 @@ Design and migration: `docs/WORLDGEN.md`.
   cheapest path over the land from where it meets the town (Dijkstra, cost by height off the town level and water, Galin et al. 2010),
   never a greedy walk that can stop short. (`WVS_GW`, `Street.set`, `Weave.front`.) Tests: `tools/weave.test.mjs` 7-10 (run with
   `GW=<WVS_GW − 1>` to see the old generator fail them).
+- **A line one generator draws for another lies where the other one builds it.** A street is drawn twice: `Weave` lays its line, the plan
+  of the town (`Settle.plan`) draws it onto the ground the town levels and nowhere else, and the navigator makes its net from what was
+  drawn. The two limits were two numbers: the ground of a town ends 12 cells inside its radius, but the way of a road that comes in was
+  searched as far out as 4 cells from it, and over hilly land the cheapest path ran along the very edge. The plan left those pieces out,
+  the road in stood cut off from the streets, and cars crossed the town by a search over the street mask (found by the navigator's count
+  of such crossings, which rose from 57 to 66 with the settlements of `SIZE_GW`). So the way in is searched inside the limit of the town's
+  own streets (`WV_RIM`, `WV_RIM_GW`), and the rule is tested where the line is made, not where its lack shows: every piece of every
+  street of a grown town lies on the ground of its town (the field of `Vill.d`). Test: `tools/weave.test.mjs` 11 (98 cells of street off
+  the ground in 16 towns before, none since); `tools/navi.test.mjs` counts the crossings by town with `MASKV=1`.
+- **Settlements come in every size, in the numbers real countries have them; the big roads follow the traffic between the big places.**
+  Anton, 2026-12-02, asked for bigger and more interesting cities and for cities of every size. Before, every cell of the world rolled a
+  village, a town or a city alike: a fifth of the settled land was cities of one size and nothing was smaller than a village. Since
+  `SIZE_GW` the sizes follow from a record of the world, not from a roll per cell:
+  - *A lattice of central places* (Christaller 1933, K = 4; `Settle.region`, one record per 16 × 16 cells that reads only the coarse land):
+    every block of 2, 4, 8 and 16 cells a side has exactly one centre of its order, on its best land, and a centre of an order is a centre
+    of every order below it. The order of a cell caps what may stand there (`Settle.kmax`): a hamlet or a village on order 0, a town on
+    a centre of order 1, a city on a centre of order 2 and up. Many small places, few large ones: the slope of log size over log rank
+    lies near −1 (Zipf 1949, Gabaix 1999).
+  - *A hamlet is a place of its own kind, not a small village*: a handful of farmsteads along a lane (row, fork, cross, scatter), no
+    church and no civic buildings (`s.ham`); it is made by the same village generator with its own weights.
+  - *A highway is not a new line across the land*: two cities up to `RD_FAR` cells apart with no city nearer to both send their traffic
+    along the shortest way over the roads between the places that lie between them, and every road on that way becomes a highway
+    (`Roads.trunk`, `Roads.via`; the transport principle of the central places). The net stays the plane net of the neighbours' roads;
+    long straight highways crossed the lesser roads at shallow angles and two of them ran into one city side by side. The class of a
+    road is the same whoever asks first.
+  - *What a test of one layout found belongs to its generator*: a new layout of the world samples every other generator anew. The
+    things of an underground utility room stand on its floor or reach its ceiling (`UG_PROP_GW`); the post van leaves the world by the
+    rule of every road vehicle (`Town.seen`), and only once it stands at the end of its way.
+  - *What joins a place to the streets is a street*: its ground is made whatever the land is, like the ground of every street. The lane
+    from a street to the gate of an estate was levelled with the blocks, which rough land clips: on hills the estate and its car parks
+    hung on a piece of street no car of the town could reach, and a visitor found no stall (`EST_IN_GW`, `Estate.land`). A stall
+    without a point of the street net is dead asphalt: `tools/urban.test.mjs` holds a ceiling for them until lots are cut from the
+    frontage of their street.
+  - *The ranks are a record of level R* (`Lv.def('rank')`, 30_lv.js): made once a world from the land of its own region, read by every
+    generator that asks for the order of a place.
+  Tests: `tools/sizes.test.mjs` (1-6 the sizes, 7 the trunk roads; `GW=<SIZE_GW − 1>` shows the old generator fail 3 and 6),
+  `tools/under.test.mjs` (`PROPS=1`), `tools/post.test.mjs`, `tools/estate.test.mjs` (7: towns on hills, `GW=<EST_IN_GW − 1>` shows 5 cut in two),
+  `tools/urban.test.mjs` (the ceilings), `tools/xing.test.mjs` (the ceilings of the new layout).
 - **Weak devices degrade by detail, never by correctness.** Far tiles, the ray-traced horizon and the big map read the same records as
   the near land; a phone sees less detail, never another world. Speed is measured with 0, 1 and 2 workers and CPU throttling (the `cold`
   scenario), not only on a desktop.
