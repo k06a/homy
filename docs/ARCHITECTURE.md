@@ -1209,8 +1209,9 @@ more than the plan is computed for it depends only on how near an eye is, and th
 `tools/sim.test.mjs` holds it: the levels by distance with hysteresis, the law of the change on a made-up mover, deviations kept
 while the player is near and gone once the player left (also when nobody asked about that mover), a bent mover left alone is where
 an untouched one is at the same time, `71_sim.js` touches no store and no network, and two numbers of `tools/rules/ratchet.json`
-that only go down: `sim.own` (7 places that still keep radii and a law of their own: the cars of `73_pilot.js`,
-families, townsfolk and their cars, lifts, `Helm.keep`, `Hover.keep`; they move under `Sim.step` one by one) and `sim.end`
+that only go down: `sim.own` (6 places that still keep radii and a law of their own: the cars of `73_pilot.js`,
+families, townsfolk and their cars, lifts, the hulls of `Helm.keep`; they move under `Sim.step` one by one, the saucers of
+`79_ufo.js` were the first) and `sim.end`
 (0 places that end a mover for good).
 
 ### Chance and time in a rule have a key

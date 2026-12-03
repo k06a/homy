@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
   567: {
     ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
       "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
