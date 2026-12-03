@@ -64,7 +64,7 @@ const WK_CAP = { small: 45, big: 110, rest: 120 };   // MB of land a worker may 
 //     land): the pool is taken down and started again (LodPool.fail, LodPool.use). The lands are told anew and their jobs asked again;
 //     the page makes the land alone only in between. Before the first new start it waits t0 seconds, twice as long after every failure
 //     that follows (max at most); a pool that ran calm seconds without one starts from t0 again.
-// Up to build 537 any error from a worker ended the pool for the whole visit: a mistake in the answer about memory, five seconds into
+// Up to build 538 any error from a worker ended the pool for the whole visit: a mistake in the answer about memory, five seconds into
 // every game, left the page to make the whole view alone (islands of land in the sky, the land under a flight seconds late).
 const POOLW = { t0: 1, max: 30, calm: 60 };
 const WK_MB = 45;   // what one worker costs, MB (its heap, buffers and thread after the cold scenario, tools/wcost.bench.mjs)
@@ -239,7 +239,7 @@ const LodPool = {
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : !L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '';   // the blocks of the home lot are the page's (Land.lotCol)
-      if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 537 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
+      if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 538 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
       if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);

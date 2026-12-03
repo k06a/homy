@@ -1679,6 +1679,10 @@ what they make, in worlds nobody has looked at before.
 
 ## Robustness
 
+- **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge
+  cleanly as text; the call then throws only where its line runs (once a minute in a frame, and in every worker, whose answer about
+  its memory never came). `tools/members.test.mjs` finds a method of a module that is also given a value, in every combine. And an
+  answer a worker owes is checked where it is counted: part `count` of `tools/leak.test.mjs` fails when the workers answer nothing.
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
   derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
   the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random
@@ -1687,7 +1691,7 @@ what they make, in worlds nobody has looked at before.
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
   heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
 - **A failure belongs to what failed: a question that fails in a worker costs that question, and workers that are gone come back.**
-  Up to build 537 any error from a worker ended the pool for the whole visit (`LodPool.fail`). Five seconds into every game the page
+  Up to build 538 any error from a worker ended the pool for the whole visit (`LodPool.fail`). Five seconds into every game the page
   asks the workers what they hold; that answer threw (a renamed function), so every player lost every worker and the page made the whole
   view on its one thread: islands of land with the sky between them, the land under a flight seconds late (reported 2026-12-03). The
   same shape one level down: one column that failed in a worker marked its land sick, and that worker made no column ever after, with

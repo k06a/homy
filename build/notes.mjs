@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  538: {
+  539: {
     ru: ["🏝️ Земля больше не превращается в острова в небе. Через пять секунд после входа в мир игра спрашивает у фоновых потоков, сколько памяти они держат; ответ падал с ошибкой, а любая ошибка потока выключала их все до перезагрузки страницы. Дальше страница строила весь вид одна: клочки земли с небом между ними, а земля, к которой подлетаешь, оставалась белой по несколько секунд. Теперь ошибка стоит только того вопроса, на котором случилась: поток и остальные его задания живут, упавшую колонку или дальний тайл страница строит сама, а ошибка попадает в отчёт",
       "♻️ Потоки, которые всё же умерли, поднимаются сами: через секунду, при повторных падениях через 2, 4, 8… до 30 секунд, а после спокойной минуты снова через секунду. Земля рассказывается им заново, и они продолжают строить мир",
       "🧱 Одна колонка, упавшая в потоке, больше не отключает ему все колонки навсегда (и теперь о ней говорит отчёт)",
@@ -12,6 +12,12 @@ export const NOTES = {
       "♻️ Workers that do die come back by themselves: after a second, after 2, 4, 8… up to 30 seconds when they keep failing, and after a second again once a minute has gone well. The land is told to them anew and they go on making the world",
       "🧱 One column that failed in a worker no longer switches off every column of that worker for good (and the report now tells of it)",
       "🧪 poolwatch.test: the world of the report; the answer about memory, columns and far tiles fail in the workers, a worker dies, a worker cannot take the land: the workers stay, the land comes whole"],
+  },
+  538: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
   },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
