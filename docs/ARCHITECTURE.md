@@ -321,9 +321,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   ten cells over the land down). Its *body*: the cells of its height are free over that floor and round it, and no vehicle stands
   there. Nobody appears in a land that is not made yet. What a track carries (a school of fish, a legend, the life of the night, the
   animals another player's device sends) is put by its track every frame. The test asks the law over a small world of blocks with
-  the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. People and the player still appear by the
-  rule of whoever makes them: `split.spawn` lists those places and `split.bare` counts the ways asked of a column with nothing
-  known about who asks; both go down as they are brought under the same law.
+  the real `Ground`, `Occ` and `Nav`, and fails on a maker of an animal it does not know. **People and the player ask the same
+  law**: a person is a subject with no item of an animal, on foot. A resident stands on the floor at the door of their home, a
+  passenger on the platform of their station (`near`: not on the bed of the rails beside it), a player who joins on a free floor
+  near the host, the player in the cell on its floor; somebody out of a car and the player brought home stand on a way (`way`:
+  the level of the way, as for the car beside them, made or not); a crew seen on the horizon stands on the land of the generator
+  until its blocks are made (`far`). A swimmer asked at a level is in the water that lies there (a duck of a new home on its pond:
+  water the generator knows nothing of, `Ground.pool`). Townsfolk at the place of their hour and an officer on the rope are
+  carried by a track, the player at the start of a world is where they were left: named in the test, which fails when a known
+  place stops asking. `split.spawn` is empty. What a module still asks of the blocks for a body of its own (a step along a path of
+  its own, the wheels of the player's vehicles) is counted by `split.stand`, and `split.bare` counts the ways asked of a column
+  with nothing known about who asks; both only go down.
 - **A field of a body belongs to one module.** An animal that fell into a crater was drawn upside down for ever: the step finder kept
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it

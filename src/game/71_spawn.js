@@ -48,31 +48,41 @@ const Spawn = {
   // a vehicle of a track: it is in the world as its maker's step put it
   track(c) { if (Town.cars.indexOf(c) < 0) Town.cars.push(c); return c; },  // ---- somebody alive (an animal; a person on foot): the level of item `it` at (x, z), or null: it does not appear there ----
   // (the maker needs the level before it makes the body: Fauna.make puts it among the living at once.) The same three questions:
-  //   its medium   how it moves (o.mv, else it.meta.animal.move):
+  //   its medium   how it moves (o.mv, else it.meta.animal.move; a person — it is null or no animal — walks):
   //       'swim'   the water of its own place: o.deep (.12) under the surface of the water of this column (not of the column somebody
-  //                asked last: the level of a mountain lake is not the level of the sea); no water there: null;
+  //                asked last: the level of a mountain lake is not the level of the sea), or of the water that lies near o.y (a
+  //                pond of a garden is nobody's sea); no water there: null;
   //       'fly'    the air: o.alt over the land or the water of the column, or over o.y (a nest, a ledge);
   //       else     a dry floor, the one nearest to the level it belongs to, no more than SPAWN.up over it and SPAWN.dn under it (a
-  //                floor over that is somebody's roof or a crown, one under it a cellar or a cave); a floor more than a cell under
+  //                floor over that is somebody's roof or a crown, one under it a cellar or a cave; o.near: no more than that many
+  //                cells from it either way — a platform, not the bed of the rails beside it); a floor more than a cell under
   //                water is no floor for it;
-  //   what it belongs to   o.y — the level of its home, its pen, the saddle it leaves; none — the land of the column as the generator
-  //                lays it (what is built or has fallen on it is found from there);
+  //   what it belongs to   o.y — the level of its home, its pen, the saddle or the door it leaves, the platform it waits on; none —
+  //                the land of the column as the generator lays it (what is built or has fallen on it is found from there);
+  //                o.way: it stands on a way (somebody out of a car, the player brought home): the level of the way is its floor,
+  //                as for the car beside it (Ground.road: by the generator where no block is made, by the blocks where they are);
   //   its body     over the floor the cells of its height are free, round it too, and no vehicle stands there (Occ.foot, Occ.onCar);
   //                o.body === 0: the place is its own already (a mount that becomes an animal again where it stands).
-  // Nobody appears in a land that is not made yet.
+  // Nobody appears in a land that is not made yet, unless a way carries them there (o.way) or they are only seen from afar (o.far: a
+  // crew at a fire on the horizon stands on the land of the generator until its blocks are made, and where no floor is found), or
+  // the land is made for them at once (the pets of a new home at the start of its world: the own scope of the land, w.sg).
   life(it, x, z, o) {
-    if (!Town.loaded(x, z)) return null;
-    const w = Walk.w, a = it.meta && it.meta.animal, mv = o && o.mv || a && a.move, X = Math.floor(x), Z = Math.floor(z);
+    if (o && o.way) return Ground.road(x, z, o.y);
+    const w = Walk.w; if (!Town.loaded(x, z) && !w.sg) return o && o.far ? Ground.land(x, z) : null;   // (w.sg: the land is made at once for who asks — the start of a world, 32_land.js)
+    const a = it && it.meta && it.meta.animal, mv = o && o.mv || a && a.move, X = Math.floor(x), Z = Math.floor(z);
     const top = Ground.land(x, z), wl = WL;   // (the land or the water over it; Ground.land has asked this very column: WL is its water now)
     if (mv === 'fly') return (o && o.y != null ? o.y : top) + (o && o.alt || 0);
-    if (mv === 'swim') return Occ.wet(w, X, Math.ceil(wl) - 1, Z) ? wl - (o && o.deep || .12) : null;
-    const s = it.model && it.model.size, hh = s && a ? Math.min(3, Math.ceil(s[1] / 4)) : Nav.MAN.hh, r = s && a ? Math.min(.5, Math.max(s[0], s[2]) / 16 || .3) : .45;
-    const y0 = Math.floor(o && o.y != null ? o.y : top); let y = null;
+    if (mv === 'swim') {
+      const deep = o && o.deep || .12; if (!(o && o.y != null)) return Occ.wet(w, X, Math.ceil(wl) - 1, Z) ? wl - deep : null;
+      const top = Ground.pool(w, X, Z, Math.floor(o.y) + SPAWN.up, Math.floor(o.y) - SPAWN.dn); return top < 0 ? null : top - deep;
+    }
+    const s = it && it.model && it.model.size, hh = s && a ? Math.min(3, Math.ceil(s[1] / 4)) : Nav.MAN.hh, r = s && a ? Math.min(.5, Math.max(s[0], s[2]) / 16 || .3) : .45;
+    const y0 = Math.floor(o && o.y != null ? o.y : top), up = o && o.near || SPAWN.up, dn = o && o.near || SPAWN.dn; let y = null;
     // (leaves are no floor and no wall: it stands on the ground under a crown, not on it — Ground.hard)
-    for (let Y = y0 + SPAWN.up; Y >= y0 - SPAWN.dn; Y--) if (Ground.hard(w, X, Y - 1, Z, 1) && !Ground.hard(w, X, Y, Z, 1) && Ground.hit(w, X, Z, Y + 1, Y + hh, 1) < 0 && (y == null || Math.abs(Y - y0) < Math.abs(y - y0))) y = Y;
-    if (y == null || Occ.wet(w, X, y + 1, Z)) return null;
-    if (!(o && o.body === 0) && (Occ.foot(x, y, z, hh, r) || Occ.onCar(x, y, z, hh))) return null;
-    return y;
+    for (let Y = y0 + up; Y >= y0 - dn; Y--) if (Ground.hard(w, X, Y - 1, Z, 1) && !Ground.hard(w, X, Y, Z, 1) && Ground.hit(w, X, Z, Y + 1, Y + hh, 1) < 0 && (y == null || Math.abs(Y - y0) < Math.abs(y - y0))) y = Y;
+    if (y != null && (Occ.wet(w, X, y + 1, Z) || !(o && o.body === 0) && (Occ.foot(x, y, z, hh, r) || Occ.onCar(x, y, z, hh)))) y = null;
+    return y == null && o && o.far ? top : y;
   },
+
 };
 

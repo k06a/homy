@@ -48,6 +48,9 @@ const Ground = {
   // the first cell of column (X, Z) in the way of a body from y0 up to y1 (not included); -1: none
   hit(w, X, Z, y0, y1, soft) { if (soft) { for (let Y = y0; Y < y1; Y++) if (this.hard(w, X, Y, Z, soft)) return Y; } else for (let Y = y0; Y < y1; Y++) if (w.solid(X, Y, Z)) return Y; return -1; },
   clear(w, X, Z, y0, y1, soft) { return this.hit(w, X, Z, y0, y1, soft) < 0; },
+  // the surface of the water that lies in column (X, Z) between y1 and y0, as the blocks have it (a pond of a garden, a pool: water the
+  // generator knows nothing of): the level over its top cell with open air on it; -1: no water there, or it is under a floor
+  pool(w, X, Z, y0, y1) { for (let Y = y0; Y >= y1; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return w.get(X, Y + 1, Z) ? -1 : Y + 1; } return -1; },
   // the top of the wall that stands in cell (X, Y, Z): the first free cell over it, the feet level on it; -1: higher than n cells
   rim(w, X, Z, Y, n) { for (let s = 1; s <= n; s++) if (!w.solid(X, Y + s, Z)) return Y + s; return -1; },
   // ---- the height to stand at ----

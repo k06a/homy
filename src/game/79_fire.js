@@ -121,7 +121,7 @@ const Fire = {
           c.fx = x; c.fz = z;
         }
         const tx = home ? ex : c.fx, tz = home ? ez : c.fz;
-        if (c.on !== f) { c.on = f; const late = !home && f.a > f.cA + 8; c.x = late ? tx : ex; c.z = late ? tz : ez; c.y = gy(c.x, c.z); c.yaw = Math.atan2(f.x - c.x, f.z - c.z); c.nv = null; c.blk = 0; c.at = late ? 1 : 0; c.gait = 0; }
+        if (c.on !== f) { c.on = f; const late = !home && f.a > f.cA + 8; c.x = late ? tx : ex; c.z = late ? tz : ez; c.y = Spawn.life(null, c.x, c.z, { body: 0, far: 1 }); c.yaw = Math.atan2(f.x - c.x, f.z - c.z); c.nv = null; c.blk = 0; c.at = late ? 1 : 0; c.gait = 0; }
         const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
         if (c.at !== want && d < .5) c.at = want;
         if (c.at !== want && dt > 0) {
