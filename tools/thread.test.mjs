@@ -105,7 +105,7 @@ try {
 
   // ----- 6. the patch -----
   const patch = await b.page.evaluate(() => {
-    const s = atob(G.LIGHT_B64), bin = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bin[i] = s.charCodeAt(i);
+    const bin = G.LightT.bin();
     const sb = G.LightT.shared(bin, 1024), x = new WebAssembly.Instance(new WebAssembly.Module(sb), {}).exports, y = new WebAssembly.Instance(new WebAssembly.Module(bin), {}).exports;
     return { grew: sb.length - bin.length, sh: x.memory.buffer instanceof SharedArrayBuffer, plain: y.memory.buffer instanceof ArrayBuffer, same: Object.keys(x).join() === Object.keys(y).join(), none: G.LightT.shared(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), 4) };
   });

@@ -70,15 +70,19 @@ const LightT = {
   },
   SRC: 'let x;const P=()=>[x.blk_ptr(),x.l_ptr(),x.tr_ptr(),x.sf_ptr(),x.glow_ptr()];' +
     'onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else{const p=x.seeds(d.S.length/3);new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);x.begin();while(!x.tick(65536));postMessage({fin:1,p:P()});}}catch(err){postMessage({err:String(err)});}};',
+  // the bytes of the module the build carries (null: a game loaded without it, as the node tests load it)
+  bin() {
+    if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64) return null;
+    const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b;
+  },
   // a kernel on its thread for a volume of this size: an object with the face of the instance (memory, the pointers), go(seeds) in
   // place of seeds() + begin() + tick(), end() to let the thread go. null: no threads here
   make(sx, sy, sz) {
     try {
       if (this.ok === undefined) {
         this.ok = false;
-        if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || IN_WORKER || self.crossOriginIsolated !== true || typeof self.SharedArrayBuffer !== 'function' || typeof Worker !== 'function' || !store.get('lightw', 1) || !store.get('lightt', 1)) return null;
-        const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-        const sb = this.shared(b, this.PAGES); if (!sb) return null;
+        if (IN_WORKER || self.crossOriginIsolated !== true || typeof self.SharedArrayBuffer !== 'function' || typeof Worker !== 'function' || !store.get('lightw', 1) || !store.get('lightt', 1)) return null;
+        const b = this.bin(), sb = b && this.shared(b, this.PAGES); if (!sb) return null;
         this.mod = new WebAssembly.Module(sb); this.url = URL.createObjectURL(new Blob([this.SRC], { type: 'text/javascript' })); this.ok = true;
       }
       if (!this.ok) return null;

@@ -24,6 +24,12 @@ export function freeNames(code) {
 let src = await source(); const cut = src.lastIndexOf('\n;globalThis.__W = {'); if (cut < 0) throw new Error('the loader no longer ends with the list of exposed names (tools/gen/load.mjs)');
 // (the kernels the build carries and the loader leaves out, read behind typeof: declared here as the build's head declares them)
 src = src.slice(0, cut).replace("'use strict';", "'use strict';const FALL_B64='',LIGHT_B64='';") + '\n})();';
+// ... and since they are declared here, a bare use of one would pass this test and break every test that loads the game through the
+// loader (a list of names for the tests named LIGHT_B64 once: nothing in node loaded). So: a line that reads one stands behind
+// `typeof NAME` on itself or on one of the two lines before it.
+{ const L = src.split('\n'), bare = [];
+  for (const n of ['FALL_B64', 'LIGHT_B64']) L.forEach((l, i) => { if (i && !/^\s*\/\//.test(l) && new RegExp(`(?<![\\w$.'"])${n}(?![\\w$])`).test(l.replace(/\/\/.*$/, '')) && ![l, L[i - 1] || '', L[i - 2] || ''].some(x => x.includes('typeof ' + n))) bare.push(`${n}: ${l.trim().slice(0, 100)}`); });
+  if (bare.length) { console.log('\u2717 a kernel the loader leaves out is read with no typeof before it:\n  ' + bare.join('\n  ')); process.exit(1); } }
 const t0 = Date.now(), lines = src.split('\n'), files = []; lines.forEach((l, i) => { const m = /^\/\/ ---- (\S+) ----$/.exec(l); if (m) files.push([i, m[1]]); });
 const where = line => { let f = null; for (const e of files) { if (e[0] < line) f = e; else break; } return f ? `${f[1]}:${line - f[0] - 1}` : `line ${line}`; };
 const bad = [];
