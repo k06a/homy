@@ -1517,6 +1517,13 @@ Design and migration: `docs/WORLDGEN.md`.
   to it, and a step that changes no number is not counted. Whatever steps down by itself (a budget, a quality, a rate) names the floor
   under which a step costs and gives nothing, and a test stands at that floor. Test: `tools/mem.test.mjs` (part ladder: a phone whose
   store says six deaths keeps its worker and settles at quality 2 or more inside its budget).
+- **Time away is no freeze, whatever order the browser tells it in.** A gap between frames is a freeze only when the page was on the
+  screen all the while. The rule used to rest on the browser's word coming first ("visible", then 1.5 s of quiet); a phone's Safari
+  runs the first frame back before it says so, and 12.3 s in another app were reported as a freeze of 12753 ms between frames (Anton,
+  build 523). The page remembers that it left (`Guard.hid`, set at "hidden" and at pagehide), and the first frame back starts the
+  quiet time itself (`Guard.begin`). What a report says about the page's own time must not depend on the order of two events of the
+  browser. Test: `tools/guard.test.mjs` (page part 8b: hidden, 9 s without a frame, a frame, then "visible": no freeze; the same gap on
+  the screen: a freeze).
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
