@@ -435,6 +435,22 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   minute, rising with speed and grade); Diewald et al., Sports Medicine 2024 (speeds and push-off forces of street skaters); Hill 1938
   (force-velocity); Cai et al., arXiv 2510.07807 (lean-steer of a board, the turn radius grows with the wheelbase). Tests:
   `tools/kick.test.mjs` (the law, without a browser), `tools/glide.test.mjs` (in the game).
+- **Which side of a body does a thing is one fact about that body, and "right" means the anatomical right.** The left-hand mode of
+  the settings was asked to reach the body itself: the hand that uses things and the foot that pushes a board. Looking for where to
+  put it showed that no such fact existed: every pose of one arm was played by the arm the code called right, which is the left one
+  (the model's +x is the left of whoever faces +z), and every board was ridden goofy. Now a body has two bits and one place gives them
+  (`Side`, `src/game/63_side.js`): the hand that leads and the foot that pushes. The player's come from the settings (the hand that also
+  lays the screen out; the stance follows it until it is chosen), another player's travel in the flags of their pose, a townsman's
+  follow from their looks, so from the seed (10.6 % left-handed, Papadatou-Pastou et al. 2020; a third goofy, independent of the hand,
+  Mascarenhas 2023, arXiv 2310.11460). Everything done with one limb reads them and nothing else: the arm poses (`posed()`: the arm that
+  leads waves, drinks, carries, hammers, bows, swings a racket or a tool; the other holds what must leave it free: a leash, a stick, the
+  neck of an instrument), the things beside a hand (`Side.hand`, `Side.off` give the sign of the side; `Side.fist` the fist of the posed
+  arm), the stance on a board (`Kick.face`, `Kick.feet`: a regular rider has the left foot in front and pushes with the right, a goofy
+  one is the mirror). A left-hander is the exact mirror of a right-hander, in the first person view, from outside and on other screens.
+  A tool that is chosen is in that hand for whoever sees the body from outside too (arms pose 22, `Fp.held`), not only in the first
+  person view. A new one-handed pose or prop asks `Side`; it never writes a side. Test: `tools/side.test.mjs` (the sides against the
+  model, every one-armed pose and its mirror, the leash, the settings, the shares among townsfolk, both stances on a board and a kick
+  scooter with no crossed legs, the bits in a pose, no pose number twice, and a count of the words "right/left hand, arm, foot" per file).
 - **A joint costs no draw call.** The parts of a model are drawn in groups: a run of parts whose quads follow each other (none but the last
   with glass), up to 8, is one call; the vertices of the k-th part carry bone k (8·k on the side byte) and the vertex shader moves them by
   `uBone[k − 1]` (bone 0: `uModel`; `partGroups`, `drawGroup`, `src/game/62_items.js`). A hidden part of a group gets a zero matrix; a part

@@ -407,8 +407,8 @@ const Sport = {
     else if (sp.it) I.arms = 16;
     if (q === 7) I.legs = 7; else if (I.legs === 7) I.legs = 0;
     this.ppl.push(c);
-    // the thing in the hand: a racket, a bat, a stick
-    if (sp.it) { const o = c.spt && c.spt.it.id === sp.it ? c.spt : (c.spt = Folk.prop(sp.it, c)); if (o) { const k = c.ht ? c.ht / 8.3 : 1, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sw = g.sw || 0, a = c.yaw - 1.2 + sw * 2.2; o.x = c.x + cs * 1.3 * k + Math.sin(a) * 1.2 * k; o.z = c.z - sn * 1.3 * k + Math.cos(a) * 1.2 * k; o.y = c.y + (c.jy || 0) + (sp.it === 'prop_hockeystick' || sp.it === 'prop_putter' || sp.it === 'prop_mallet' ? .2 : 3.2 * k); o.yaw = a; o.tilt = sp.it === 'prop_hockeystick' || sp.it === 'prop_putter' || sp.it === 'prop_mallet' ? 0 : -.9 + sw * .6; o.on = 1; this.units.push(o); } }
+    // the thing in the hand that leads (63_side.js): a racket, a bat, a stick
+    if (sp.it) { const o = c.spt && c.spt.it.id === sp.it ? c.spt : (c.spt = Folk.prop(sp.it, c)); if (o) { const k = c.ht ? c.ht / 8.3 : 1, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sw = g.sw || 0, hs = Side.hand(c), a = c.yaw + hs * (-1.2 + sw * 2.2); o.x = c.x + cs * 1.3 * k * hs + Math.sin(a) * 1.2 * k; o.z = c.z - sn * 1.3 * k * hs + Math.cos(a) * 1.2 * k; o.y = c.y + (c.jy || 0) + (sp.it === 'prop_hockeystick' || sp.it === 'prop_putter' || sp.it === 'prop_mallet' ? .2 : 3.2 * k); o.yaw = a; o.tilt = sp.it === 'prop_hockeystick' || sp.it === 'prop_putter' || sp.it === 'prop_mallet' ? 0 : -.9 + sw * .6; o.on = 1; this.units.push(o); } }
     if (sp.f === 'sack') { const o = c.sack || (c.sack = Folk.prop('prop_sack', c)); if (o) { o.x = c.x; o.z = c.z; o.y = c.y + (c.jy || 0); o.yaw = c.yaw; o.tilt = 0; this.units.push(o); } }
   },
   // the things of a session in view: its ball(s), and what it is played with (improvised goals, cones, pins, the rope)
