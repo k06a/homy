@@ -1735,6 +1735,13 @@ what they make, in worlds nobody has looked at before.
   dozen systems: before a field is added, `grep 'c\.<name>\b'`; a name of the pose (`POSE`) holds a number or nothing. Test:
   `tools/pose.test.mjs` (read without running: no line gives a list, an object or words to a name of the pose; and the list written
   there is told once by its name, nothing made from it).
+  The same between modules (build 533): one branch made `Mem.top` a number (the deepest rung of the budget ladder), another had
+  `Mem.top(n)`, the list of the heaviest parts. Git merged both; the list was renamed `Mem.heavy`, and its caller in the worker
+  (`LodPool.serve`, the answer to the memory question) was missed. Every name existed, the bundle built, the page loaded: the worker
+  threw a few seconds into a game, and the page took all its workers away (the land, the far tiles and the town plans made on the
+  page, on every device). A name that is data is not called: `tools/members.test.mjs` reads the whole source for it (a member given
+  nothing but numbers, texts, lists, objects, sums and answers of calls, and called somewhere). Before a member is added to a shared
+  module, `grep 'Mod\.<name>\b'` over src/ and over the branches waiting in the queue.
 - **An adaptation has a bottom where a step still helps.** A page that died without a goodbye starts with a third less memory budget
   (`Mem.lvl`), and the quality gives the memory back. But the quality gives back only the picture and the reach of the land: on a phone
   about 70 MB of textures (light volume, shadow map, horizon), a worker and the columns under the feet stay at any quality. Four deaths

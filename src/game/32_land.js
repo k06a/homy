@@ -209,7 +209,7 @@ const LodPool = {
     // hold it (P.L) and the flow of its volcano holds its terrain: without this a worker kept the whole world it had made for as long
     // as those lists did not turn over (measured on a phone's one worker: +8 MB of heap and +19 MB of buffers per world left)
     if (m.t === 'drop') { const L = this.lands.get(m.id); this.lands.delete(m.id); if (L) this.wfree(L); return null; }
-    if (m.t === 'mem') { for (const L of this.lands.values()) Settle.trim(L.T, performance.now() / 1000); return { j: m.j, mem: 1, js: Mem.all(), cpu: Mem.cpu, land: (Mem.jsv.terrain || 0) + (Mem.jsv.lots || 0) + (Mem.jsv.plans || 0), top: Mem.top(5), lands: this.lands.size, held: this.held(), dbg: m.dbg ? Mem.dbg() : null }; }
+    if (m.t === 'mem') { for (const L of this.lands.values()) Settle.trim(L.T, performance.now() / 1000); return { j: m.j, mem: 1, js: Mem.all(), cpu: Mem.cpu, land: (Mem.jsv.terrain || 0) + (Mem.jsv.lots || 0) + (Mem.jsv.plans || 0), top: Mem.heavy(5), lands: this.lands.size, held: this.held(), dbg: m.dbg ? Mem.dbg() : null }; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }
