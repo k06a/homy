@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  511: {
+    ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
+      "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",
+      "🌳 Мох на стволах тоже светится и поднимается по северной стороне дерева: ночью в лесу по нему видно, где север",
+      "🌿 На лианах и свисающих прядях деревьев висят бусины света: на кончике и через каждые шесть блоков, они качаются вместе с прядью. В джунглях светятся два дерева из пяти, на болоте каждое третье, в ночном саду все",
+      "🪸 Дно моря: актинии с качающимися щупальцами, головы кораллов и морские перья. На дне озёр растёт светящаяся трава",
+      "✨ Светящееся море: там, где цветёт планктон, вода ночью вспыхивает голубым всюду, где её тревожат: пена прибоя, гребни волн, круги от пловца и лодки; тут и там искры вспыхивают сами",
+      "☀️ Свечение видно там, куда не доходит свет неба: ночью, а днём в глубине пещеры. Раньше светящиеся грибы в пещерах днём были тусклыми",
+      "💾 Миры, созданные раньше, не меняются"],
+    en: ["🌌 Much more of what lives glows at night in new worlds, and it grows together: there are night gardens now, places where the moss on the trunks, the lianas, the caves below and the bed of the water all glow. Every place has a colour of its own, so a place is known by its glow",
+      "🕳️ Glowing moss grows on the walls and ceilings of caves: in cushions two blocks across, in patches a couple of dozen blocks wide. It shines itself and breathes softly, but does not flood the cave with light: the dark stays dark",
+      "🌳 The moss on tree trunks glows too, and it climbs the north side of the tree: at night in the forest it shows where north is",
+      "🌿 Beads of light hang on lianas and on the hanging strands of trees: at the tip and every sixth block, swaying with the strand. In the jungle two trees in five glow, in the swamp one in three, in a night garden all of them",
+      "🪸 The bed of the sea: anemones with swaying tentacles, heads of coral and sea pens. Glowing weed grows on the beds of lakes",
+      "✨ The glowing sea: where plankton blooms, the water lights up blue at night wherever it is stirred: the foam of the surf, the crests of the waves, the rings round a swimmer and a boat; here and there a spark flashes on its own",
+      "☀️ The glow shows wherever the light of the sky does not reach: at night, and by day deep in a cave. Before, the glowing mushrooms of caves were dull by day",
+      "💾 Worlds made before do not change"],
+  },
   510: {
     ru: ["🚜 За рулём комбайнов, тракторов и косилок теперь фермеры ближайшей деревни: тот же человек с тем же именем и лицом, что живёт в деревне. Один и тот же фермер ведёт один и тот же комбайн при каждом визите и у каждого игрока в мире",
       "👋 Тап по водителю в поле: кто он, что делает и из какой он деревни. В деревне его в это время нет, в его карточке написано, что он пашет, сеет, косит или убирает урожай, а камера «Следовать» уходит к машине",
