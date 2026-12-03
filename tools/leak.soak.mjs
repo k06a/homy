@@ -1,4 +1,5 @@
 // Memory leak hunt: long play sessions in headless Chrome, measured after every round.
+//   (POW=<1-14>: the power of the charges of boom; every round prints the peak it held)
 //   node tools/leak.soak.mjs [scenario ...]      scenarios: walk drive taxi map boom vis net (default: all but net)
 // Env: PAGE (an html file, default index.html; a MINIFY=0 build gives readable names in heap snapshots), CYC (rounds per scenario, 6),
 //      PHONE=1 (iPhone user agent: the small budget, no LodPool worker), SNAP=1 (heap snapshots of the second and the last round,
@@ -188,6 +189,15 @@ async function open(url, name, phone) {
 // what a worker is, asked inside it: a copy of the game (far tiles and columns, the mesher's land) or a small one of a single purpose
 const WKIND = `(() => { try { return typeof LodPool !== 'undefined' ? 'game' : typeof Core !== 'undefined' ? 'mesh' : 'small'; } catch (e) { return 'small'; } })()`;
 // everything counted, after the garbage is collected
+// the most a round held at any moment (a spike kills a phone as surely as a leak): the heaps asked twice a second, nothing collected
+function peak(T) {
+  const top = { js: 0, ext: 0, wk: 0, all: 0 }; let on = true;
+  const run = (async () => { while (on) { try {
+    const u = await T.cdp.send('Runtime.getHeapUsage'); let wk = 0; for (const w of T.page.workers()) { try { const h = await w.client.send('Runtime.getHeapUsage'); wk += h.usedSize + (h.backingStorageSize || 0); } catch (e) {} }
+    const js = u.usedSize / MB, ext = (u.backingStorageSize || 0) / MB; top.js = Math.max(top.js, js); top.ext = Math.max(top.ext, ext); top.wk = Math.max(top.wk, wk / MB); top.all = Math.max(top.all, js + ext + wk / MB);
+  } catch (e) {} await sleep(500); } })();
+  return async () => { on = false; await run; return top; };
+}
 async function measure(T, extra) {
   const { cdp, page } = T;
   for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await sleep(150); }
@@ -358,15 +368,15 @@ const SC = {
   },
   // blasts: three charges by the house, the craters fall, then everything is undone (the world is back to how it was)
   async boom(T, i) {
-    const r = await T.ev(async (i) => {
+    const r = await T.ev(async (i, POW) => {
       const W = G.Walk, w = W.w, p = W.p; if (W.ride) G.Drive.exit(true); p.fly = true; Object.assign(p, { x: HOME.x + 20, y: HOME.y + 30, z: HOME.z + 20, vy: 0 }); await LOAD(10000);
       const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
       const put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); return G.Boom.list.length - k; };
       const h0 = G.Hist.at; let n = 0;
-      for (let k = 0; k < 3; k++) { const x = Math.round(HOME.x + 14 + k * 7), z = Math.round(HOME.z + 10 - k * 5), y = gy(x, z); n += put(x, y, z, 6); RUN(null, 9); for (let s = 0; s < 60 && (G.Crash.jobs.size || G.Crash.bat); s++) { await new Promise(r => setTimeout(r, 200)); RUN(null, .2); } RUN(null, 2); }
+      for (let k = 0; k < 3; k++) { const x = Math.round(HOME.x + 14 + k * 7), z = Math.round(HOME.z + 10 - k * 5), y = gy(x, z); n += put(x, y, z, POW); RUN(null, 9); for (let s = 0; s < 60 && (G.Crash.jobs.size || G.Crash.bat); s++) { await new Promise(r => setTimeout(r, 200)); RUN(null, .2); } RUN(null, 2); }
       W.setMode('walk'); let u = 0; while (G.Hist.at > h0 && G.Hist.undo(w)) u++; RUN(null, 2);
       return n + ' charges, ' + u + ' undone';
-    }, i);
+    }, i, +(process.env.POW || 6));
     console.log('  boom:', r);
   },
   // out to the start screen and into the world again (a new land, terrain, workers' lands, sound, the start screen's preview)
@@ -405,7 +415,7 @@ try {
       const rows = all[sc] = []; let s0 = null;
       const m0 = await measure(T, { scen: sc, cyc: 0 }); rows.push(m0); line('  start', m0);
       for (let i = 1; i <= CYC; i++) {
-        const t = Date.now(); await SC[sc](T, i); const m = await measure(T, { scen: sc, cyc: i, sec: (Date.now() - t) / 1000 }); rows.push(m); line(`  round ${i} ${Math.round(m.sec)}s`, m);
+        const t = Date.now(), pk = peak(T); await SC[sc](T, i); const top = await pk(); console.log(`  peak ${i}: page js ${f1(top.js)} buffers ${f1(top.ext)} | workers ${f1(top.wk)} | all ${f1(top.all)} MB (no collection, twice a second)`); const m = await measure(T, { scen: sc, cyc: i, sec: (Date.now() - t) / 1000 }); rows.push(m); line(`  round ${i} ${Math.round(m.sec)}s`, m);
         if (SNAP && i === 1) s0 = await snapshot(T, sc + '-1');
         if (SNAP && i === CYC && s0) { const s1 = await snapshot(T, sc + '-' + i), d = snapDiff(s0, s1); retDiff(s0, s1); console.log('  heap snapshot, round 1 → ' + CYC + ', most new objects:'); for (const [k, n, b, N, B] of d.byN.slice(0, 18)) console.log('   ', String(n).padStart(7), (b / 1024).toFixed(0).padStart(7) + ' KB', ' now', N, k); console.log('  most new bytes:'); for (const [k, n, b, N, B] of d.byB.slice(0, 12)) console.log('   ', (b / 1024).toFixed(0).padStart(7) + ' KB', String(n).padStart(7), ' now', (B / 1024).toFixed(0) + ' KB', k); }
       }
