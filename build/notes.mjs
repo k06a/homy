@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  573: {
+    ru: ["🚗 В машине едут вместе. Если ребёнка в сад или школу ведёт тот, у кого есть машина, и путь далёкий, они идут к машине вдвоём, ребёнок садится на своё место, и от стоянки они снова идут вместе. Так же вдвоём едут за продуктами: один за рулём, второй пассажиром",
+      "🚙 Вторая машина в семье: если ещё один взрослый работает далеко от дома, семья может держать вторую машину. Машины города достаются сначала тем, у кого путь на работу длиннее, первая или вторая, пока у дома есть место. Семья с двумя и более малышами ездит на машине с тремя рядами сидений",
+      "🧭 Машины жителей живут по общему закону уровней симуляции (Sim.level), своего правила дальности у них больше нет",
+      "🧪 Критик lives проверяет машины: не больше двух на семью и не больше, чем взрослых, одна машина на одно место стоянки; пассажир едет тем же путём и в ту же минуту, что водитель, на своём сиденье. Тест cede сверяет число мест в плане с самым маленьким кузовом класса"],
+    en: ["🚗 Together in the car. When the one who takes a child to the nursery or the school has a car and the way is long, the two walk to the car together, the child takes a seat of its own, and from the car park they walk on together. Two go for the groceries the same way: one at the wheel, the other beside",
+      "🚙 A second car in a family: when another grown-up works far from home, the household may keep a second car. The cars of a town go to the longest ways to work first, a first car or a second, as long as there is room by the house. A family with two or more small children drives a car with three rows of seats",
+      "🧭 The cars of the residents follow the one law of simulation levels (Sim.level) and keep no distance rule of their own",
+      "🧪 The critic lives checks the cars: no more than two a family and no more than grown-ups, one car a stall; whoever rides along goes the driver's way at the driver's minute on a seat of their own. Test cede holds the places the plan counts against the smallest body of the class"],
+  },
   572: {
     ru: ["🧒 Малышей водят за руку. Ребёнка младше десяти лет в сад или школу отводит и забирает тот из семьи, кто в этот час свободен: у кого нет смены, чья смена начинается позже, бабушка или дедушка, старшая сестра или брат. Выходят из дома вместе и идут рядом",
       "🛒 За продуктами ходят вдвоём: в некоторые дни двое из семьи идут в магазин вместе после работы обоих, в один час и рядом, оба с сумками",

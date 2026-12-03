@@ -1325,6 +1325,18 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
     bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
   - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
+    by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
+    longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
+    household with two or more small children has three rows of seats. **The driver decides, the others follow**: a leg the
+    driver does with others of the household (the visit carries `cg`, how many ride: the child taken to the nursery, the other
+    one of the pair) is driven by the rule of every driven leg, when all of them have a seat (`FOLK_SEATS`: the least look of the
+    class, for the plan counts with the class and the look is only drawn) and nobody has to leave more than `CAR_WITH` earlier
+    than on foot; whoever follows finds the driver's leg between the same places at the same minute and takes it as it is
+    (`v.ride`: the driver's leg, a seat of their own): on foot to the car a step behind, the drive, on foot from the stall, by the
+    driver's clock (a car that waits makes its driver late, and whoever rides with them). Who leads never asks who follows (a
+    child asks whoever takes it, the second of a pair asks the one with the car), so no day waits for itself. The level of the
+    car and of whoever sits in it is `Sim.level` with `FOLK_CAR_R` as data.
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
@@ -1338,7 +1350,9 @@ day off, a group out with its teacher is out together, a day made twice is the s
 is taken and fetched by whoever of the household is free, the two leave home at one minute and the one who takes the child still
 works; nine pairs in ten at the shops are there together; the family of a picnic sits round one blanket at one hour and no picnic
 is a picnic of one; every sitter of a picnic sits on grass, nothing of the plan stands under the blanket and no two blankets of one
-hour lie on one another) and the other
+hour lie on one another; no household has more cars than two or than grown-ups, no two cars sleep in one stall; whoever rides
+along rides a leg its driver drives, between the same places at the same minute, on a seat of their own that the class of the car
+has), `tools/cede.test.mjs` (the plan counts no more places in a class of cars than its smallest look has) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person

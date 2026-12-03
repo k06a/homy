@@ -22,7 +22,12 @@
 //     of one (the outing of a family is at an hour when its people are free: Folk.fam), somebody of it sits on something that is
 //     not grass (the first picnic of the first picture lay on the concrete of a skate park: a sports ground is a park of the plan
 //     too; the second under a bush: the mask of the plan says "park" there as well), two blankets lie on one another at one hour,
-//     or no family of the sample ever has one.
+//     or no family of the sample ever has one;
+// 11. a household has more cars than two or than grown-ups, somebody drives two cars or a car of another household, two cars sleep
+//     in one stall, or no household of the sample has a second car (Folk.carPop);
+// 12. somebody rides along (v.ride) in a car nobody drives on that leg, of another household, at another minute or between other
+//     places than its driver, on the driver's seat or a seat the class of the car does not have (FOLK_SEATS), or two ride on one
+//     seat; or no child and no grown-up of the sample ever rides along (Folk.rides).
 // V=1 prints the counts and the pairs apart, V=2 also the mornings of a child and of whoever takes it that differ.
 import assert from 'node:assert';
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
@@ -31,7 +36,7 @@ const EVERY = +(process.env.EVERY || 5), DAYS = +(process.env.DAYS || 14), MAX_B
 const Life = { T: 0, h: 12, person: () => null };
 const MORE = () => ({ Walk: {}, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true, loaded: () => false }, _turn: (a, b) => b, lifeOn: () => true });
-const EXP = 'X.Folk = Folk; X.SM = SM; X.FOLK_POST = FOLK_POST; X.FOLK_ALWAYS = FOLK_ALWAYS; X.VENUES = VENUES;';
+const EXP = 'X.Folk = Folk; X.SM = SM; X.FOLK_POST = FOLK_POST; X.FOLK_ALWAYS = FOLK_ALWAYS; X.VENUES = VENUES; X.FOLK_SEATS = FOLK_SEATS;';
 const bad = [], tot = {}, say = s => bad.push(s), add = (k, n = 1) => { tot[k] = (tot[k] || 0) + n; };
 
 // one settlement: its plan P, the record s and a name for the messages
@@ -111,6 +116,22 @@ function check(X, P, s, name) {
       if (pic.length < Math.min(2, hh.mem.length)) { add('picnics alone'); if (V > 1) console.log(`  ${name}: a picnic of one, household ${hh.i} day ${D}: ` + hh.mem.map(m => m.role + m.age + ' ' + DY.get(m.i + ':' + D).V.map(v => `${v.e} ${(+v.s).toFixed(1)}-${(+v.t).toFixed(1)}`).join(' ')).join(' | ')); } }
   }
   for (let i = 0; i < rugs.length; i++) for (let j = 0; j < i; j++) { const a = rugs[i], b = rugs[j]; if (a[0] === b[0] && a[3] < b[4] && b[3] < a[4] && Math.abs(a[1] - b[1]) < 12 && Math.abs(a[2] - b[2]) < 8) say(`${name}: the picnics of households ${a[5]} and ${b[5]} on day ${a[0]} lie on one another`); }
+  // 11. the cars of the households
+  { const stalls = new Set();
+    for (const hh of P.hh) { const C = hh.cars || [], dr = new Set(); if (!C.length) continue; add('households with a car'); add('cars', C.length); if (C.length > 1) add('households with two cars');
+      if (C.length > 2 || C.length > hh.mem.filter(m => m.role === 'a').length) say(`${name}: household ${hh.i} has ${C.length} cars for ${hh.mem.filter(m => m.role === 'a').length} grown-ups`);
+      for (const c of C) { if (c.drv.hh !== hh || c.drv.car !== c || dr.has(c.drv)) say(`${name}: a car of household ${hh.i} has no driver of its own`); dr.add(c.drv); if (stalls.has(c.st)) say(`${name}: two cars sleep in one stall (household ${hh.i})`); stalls.add(c.st); } } }
+  // 12. who rides along
+  { const taken = new Set(), same = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z) <= 1;
+    for (const a of A) for (let D = 0; D < 7; D++) { const Va = DY.get(a.i + ':' + D).V;
+      Va.forEach((v, k) => { if (!v.ride) return; add('rides'); add(a.role === 'k' ? 'rides of children' : 'rides of grown-ups');
+        const c = v.ride.ag, Vc = DY.get(c.i + ':' + D).V, u = Vc[v.ride.k], id = `person ${a.i} on day ${D}`, key = c.i + ':' + D + ':' + v.ride.k + ':' + v.ride.seat;
+        if (!u || !u.car) return say(`${name}: ${id} rides in a car nobody drives on that leg`);
+        if (c.hh !== a.hh || c === a) say(`${name}: ${id} rides with somebody who is not of the household`);
+        if (Math.abs(u.dep - v.dep) > 1e-6) say(`${name}: ${id} leaves at ${v.dep.toFixed(2)}, the driver at ${u.dep.toFixed(2)}`);
+        if (!same(u.p, v.p) || !same(v.ride.k ? Vc[v.ride.k - 1].p : c.hh.pl, k ? Va[k - 1].p : a.hh.pl)) say(`${name}: ${id} rides between other places than the driver`);
+        if (v.ride.seat < 1 || v.ride.seat >= (X.FOLK_SEATS[c.car.kind] || 1)) say(`${name}: ${id} rides on seat ${v.ride.seat} of a ${c.car.kind}`);
+        if (taken.has(key)) say(`${name}: ${id} rides on a seat somebody else of the family has`); taken.add(key); }); } }
   for (const [k, L] of groups) {
     const lead = L.find(e => e[0].job.rk === 0); if (!lead) continue; add('group days');
     const out = L.filter(e => e[1]); if (!lead[1]) { if (out.length) say(`${name}: ${out.length} of group ${k} go out without their teacher`); continue; }
@@ -137,6 +158,8 @@ if (tot['shifts bare'] > MAX_BARE * tot.shifts) say(`${tot['shifts bare']} of ${
 if (!tot.outings) say('no class and no nursery group of the whole sample ever goes out with its teacher');
 if (!tot.pairs || tot['pairs together'] < tot.pairs * (1 - PAIR_APART)) say(`${tot['pairs together'] || 0} of ${tot.pairs || 0} pairs who go for the groceries together are together`);
 if (!tot.picnics || tot['picnics alone']) say(`${tot.picnics || 0} picnics, ${tot['picnics alone'] || 0} of them of one person`);
+if (!tot['households with two cars']) say('no household of the sample has a second car');
+if (!tot['rides of children'] || !tot['rides of grown-ups']) say(`nobody rides along: ${tot['rides of children'] || 0} rides of children, ${tot['rides of grown-ups'] || 0} of grown-ups`);
 if ((tot['escorts lost'] || 0) > tot['ways of small children'] * .02) say(`${tot['escorts lost']} of ${tot['ways of small children']} ways of small children: whoever should take them does not come`);
 if (!(tot['ways of small children'] - (tot['ways alone'] || 0))) say('no small child of the sample is ever taken to the nursery or the school');
 if (tot['grown-ups with two weeks alike'] > tot['grown-ups compared'] * .1) say(`${tot['grown-ups with two weeks alike']} of ${tot['grown-ups compared']} grown-ups live two weeks that are alike to the minute: nothing irregular`);
