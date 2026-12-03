@@ -16,7 +16,7 @@
 //   year   the seasons go round, butterflies and bees are away in winter, deer bellow in autumn
 //   road   a way of vehicles is crossed, never lived on: animals of several kinds wander beside a street for minutes: nobody stands, eats
 //          or rests on it, they are on it a small part of the time and do cross it now and then; one left standing on it walks off;
-//          an own dog called by its owner in the street comes to the kerb; flight goes across (a reaction is not a place)
+//          an own dog whose owner stands in the street keeps by them from the kerb; flight goes across (a reaction is not a place)
 //   same   the same start gives the same life twice (deterministic)
 // @parts ETHO=rules,clock,flight,alarm,hunt,climb,cars,people,year,road,same
 import fs from 'node:fs';
@@ -284,13 +284,13 @@ if (want('road')) {
       if (on(c)) { onN++; const k = (stay.get(c) || 0) + (!c.go && (c.em == null || c.em === 'rest' || c.em === 'eat' || c.em === 'feed' || c.em === 'watch') ? .5 : 0); stay.set(c, k); if (k > still) { still = k; worst = c.it.id + ' ' + (c.em || 'idle'); } } else { stay.delete(c); const s = c.z < 0 ? -1 : 1; if (side.has(c) && side.get(c) !== s) cross++; side.set(c, s); } } }); }
     ok(still <= 1.5, 'nobody stands, eats or rests on the carriageway', { still, worst });
     ok(onN / n < .08, 'ten animals beside a street are on it a small part of the time', +(onN / n).toFixed(3));
-    ok(cross >= 1, 'and they do cross it now and then', cross); }
+    ok(cross >= 4, 'and they do cross it now and then: a driver has somebody to wait for', cross); }
   // one that finds itself standing on the carriageway (set down there, a chase that ended there) walks off
   { const S = stage(street); S.p.x = 100; S.p.z = -100; S.hour(12); const L = ['cow', 'pet_cat', 'hedgehog'].map((id, i) => { const c = S.add(id, i * 12 - 12, 6); c.hx = c.x; c.hz = -20; c.go = false; c.wait = 30; return c; });
     S.run(8); for (const c of L) ok(!on(c), 'a ' + c.it.id + ' left standing on the carriageway walks off it', [c.x, c.z].map(Math.round)); }
   // its own dog comes to its owner who stands in the middle of the street as far as the kerb
   { const S = stage(street), d = S.add('pet_dog', 0, -25, { own: 1 }); S.p.x = 0; S.p.z = 7; S.hour(12); let onT = 0, tot = 0; S.run(60, () => { tot++; if (on(d)) onT++; });
-    ok(onT / tot < .1 && Math.abs(d.z - 7) < 22, 'the own dog waits for its owner at the kerb, not on the carriageway', { share: +(onT / tot).toFixed(3), z: Math.round(d.z) }); }
+    ok(onT / tot < .3 && Math.abs(d.z - 7) < 30, 'the own dog keeps by its owner from the kerb and runs across past them now and then, it does not live on the carriageway', { share: +(onT / tot).toFixed(3), z: Math.round(d.z) }); }
   // flight is a reaction, not a place: a deer runs across the street from a person who walks up to it
   { const S = stage(street), d = S.add('deer', 0, -8); S.p.x = 0; S.p.z = -50; S.hour(12); let far = 0; S.walk(0, -14, 5, () => { far = Math.max(far, d.z); }); S.run(6, () => { far = Math.max(far, d.z); });
     ok(far > 14, 'a deer that runs from a person crosses the street', Math.round(far)); }

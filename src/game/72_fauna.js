@@ -7,6 +7,7 @@
 // Species without a home (butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
 // Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
+const FAUNA_CROSS = 1 / 3;   // the share of its time an animal on legs is in the mood to cross a way of vehicles (Fauna.kerb)
 const FAUNA_KIND = 2;   // …and of one kind of those on legs among them: the ground is shared with people and wheels (five stray dogs within a stone's throw was a crowd; in the air and on the water five stay)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
@@ -242,15 +243,22 @@ const Fauna = {
     return false;
   },
   // A new place to go, whoever chose it (the wandering, the rules of its species, its owner): never a place on a way of vehicles, and
-  // three half minutes of four (its mood, the same for every choice it makes in that time: a stalk aims anew four times a second) not
-  // one across a way either: it goes as far as its own side reaches and stays there. So a road is crossed now
+  // two half minutes of three (its mood, the same for every choice it makes in that time: a stalk aims anew four times a second) not
+  // one across a way either: it goes as far as its own side reaches and stays there. In the third it does cross: a place across the
+  // way is taken, and a place on the way becomes the ground beyond it. A driver who waits for a dog to cross is a sight worth keeping
+  // (FAUNA_CROSS: how often); a street where the animals live was not. So a road is crossed now
   // and then and for a reason, as animals do (road surface avoidance, Jaeger et al. 2005), and nobody stands, eats or sleeps on one.
   // Not looked at: the way home (a home never stands on a way) and what is a reaction, not a place: flight, a hunt, a jump.
   kerb(c) {
-    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), on0 = Ground.drive(c.x, c.z); let off = !on0, lx = c.x, lz = c.z, cross = false;
-    for (let s = 2; s < d && !cross; s += 2) { const x = c.x + dx / d * s, z = c.z + dz / d * s; if (Ground.drive(x, z)) cross = off; else { off = true; lx = x; lz = z; } }
-    if (cross && _eh(c.nid, Math.floor(Etho.t / 30)) < .75) { c.tx = lx; c.tz = lz; if (Math.hypot(lx - c.x, lz - c.z) < 2) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; } return; }
-    if (Ground.drive(c.tx, c.tz) && !this.offWay(c, c.tx, c.tz) && !on0) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; }
+    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, on0 = Ground.drive(c.x, c.z), end = Ground.drive(c.tx, c.tz); let off = !on0, lx = c.x, lz = c.z, cross = false;
+    for (let s = 2; s < d && !cross; s += 2) { const x = c.x + ux * s, z = c.z + uz * s; if (Ground.drive(x, z)) cross = off; else { off = true; lx = x; lz = z; } }
+    if (!cross && !end) return;
+    if (_eh(c.nid, Math.floor(Etho.t / 30)) < FAUNA_CROSS) {   // in the mood to cross: a place on the way becomes the first ground beyond it, straight on
+      if (!end) return;
+      for (let s = d + 2; s < d + 60; s += 2) { const x = c.x + ux * s, z = c.z + uz * s; if (!this.loaded(x, z)) break; if (!Ground.drive(x, z)) { c.tx = c.x + ux * (s + 2); c.tz = c.z + uz * (s + 2); if (Ground.drive(c.tx, c.tz)) { c.tx = x; c.tz = z; } return; } }
+    }
+    if (off) { c.tx = lx; c.tz = lz; if (Math.hypot(lx - c.x, lz - c.z) < 2) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; } }   // as far as its own side reaches
+    else this.offWay(c, c.x, c.z);   // (it stands on the way and so does all of the line: off to the nearest side)
   },
   // a vehicle is waiting for this animal to get off the road: it trots away to the side it is nearer to
   shoo(c, x, z, yaw) {

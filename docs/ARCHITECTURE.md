@@ -2682,15 +2682,16 @@ no kind has a rule of its own:
 
 - **It does not appear there.** `Spawn.life` gives an animal that belongs to no place (no home, pen or saddle) no floor on a way.
 - **It does not choose a place there.** Every new place to go passes `Fauna.kerb`, whoever chose it (the wandering, a rule of the
-  species in `Etho`, the owner it runs to): a place on a way is moved to the nearest ground off it, and a place across a way is
-  taken only in one half minute of four (the mood of the animal, the same for every choice of that time); otherwise it goes as
-  far as its own side reaches. A perch or a place to come down to is never on a way (`Etho.reach`; a balcony over the street is
+  species in `Etho`, the owner it runs to). Two half minutes of three (the mood of the animal, the same for every choice of
+  that time) a place on a way or across one is cut back to where its own side ends; in the third (`FAUNA_CROSS`) it crosses: a
+  place across the way is taken, and a place on the way becomes the first ground beyond it. A perch or a place to come down to is never on a way (`Etho.reach`; a balcony over the street is
   not on it: `Fauna.onWay` looks at the level), and no ground of a wild herd lies on one or within the spread of the herd
   (`Herd.way`).
 - **It does not stay there.** One that stands, eats, rests, watches, stalks or barks on a way (`FAUNA_STAY`) walks off to the
   nearest ground beside it.
-- **It may cross.** A flight, the sprint of a hunt, a jump and the way home are reactions, not places: they go across, and a
-  vehicle waits or the animal is shooed, as before. This is how animals treat a road surface: they avoid it and cross when
+- **It does cross.** A third of its time it is in the mood to (above), and a flight, the sprint of a hunt, a jump and the way
+  home are reactions, not places: they go across. A vehicle waits for it or shoos it, as before: a driver who lets a dog cross is
+  a sight of the streets to keep, and the critic fails when nobody crosses any more as well as when the street is lived on. This is how animals treat a road surface: they avoid it and cross when
   something drives them (road surface avoidance in Jaeger et al. 2005, "Predicting when animal populations are at risk from
   roads: an interactive model of road avoidance behavior", Ecological Modelling 185).
 
@@ -2702,9 +2703,9 @@ has fewer of them than a suburb of gardens, by the same law and no number of its
 
 Enforced by `tools/roadlife.test.mjs` (the built game in a browser: three worlds, the home street and the nearest settlement in
 the morning and at noon; once a second every animal on legs within 100 cells is looked at, a carriageway told by the generator's
-records and never by the code under test; the share of looks on a carriageway over all places and at each, the longest stay, the
+records and never by the code under test; the share of looks on a carriageway over all places — under 12% and over 0.5%: 4.8% of 2168 looks with the rule — and at each, the longest stay, the
 most of a kind and of all ambient walkers at once), by part `road` of `tools/etho.test.mjs` (ten animals of ten kinds beside a
-street for six minutes of four hours of the day: nobody stays on it, they are on it a small part of the time and do cross; one
-set down on it walks off; an own dog comes to its owner in mid street as far as the kerb; a deer in flight crosses), by
+street for six minutes of four hours of the day: nobody stays on it, they are on it a small part of the time and cross it at
+least four times; one set down on it walks off; an own dog keeps by its owner in mid street from the kerb; a deer in flight crosses), by
 `tools/spawn.test.mjs` (a stray on a carriageway: nobody; a mount let go there, a bird, a person: as before) and by
 `tools/herd.test.mjs` (no ground of 57 herds within 12 cells of a road).

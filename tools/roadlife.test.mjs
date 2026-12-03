@@ -11,6 +11,7 @@
 //     one on a carriageway stays under ROAD_SHARE over all the places and under ROAD_PLACE at each (a place has few animals: one chase
 //     is a large part of its looks), and nobody stays on one longer than ROAD_STAY seconds in a row (a dog on the leash is where its owner walks: counted and printed with the
 //     people on foot, not judged here);
+//     and they do cross: over all the places the share stays over ROAD_SEEN (a driver who waits for a dog to cross is a sight to keep);
 //  2. no kind crowds a street: at most KIND_MAX ambient animals of one kind and AMBIENT_MAX ambient walkers at once within the radius;
 //  3. the world is not emptied: animals are seen at all.
 import './chrome.mjs';
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = process.env.GAME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OTHER = !!process.env.GAME;
 const WORLDS = [[20261129, { site: ['town'] }], [538604872, { site: ['river', 'forest'] }], [90210, { site: ['lake', 'mount'] }]];
 const pick = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : null, SEC = +(process.env.SEC || 60);
-const ROAD_SHARE = .08, ROAD_PLACE = .25, ROAD_STAY = 20, KIND_MAX = 2, AMBIENT_MAX = 6;
+const ROAD_SHARE = .12, ROAD_SEEN = .005, ROAD_PLACE = .25, ROAD_STAY = 20, KIND_MAX = 2, AMBIENT_MAX = 6;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HOUSE = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1, life: ['pet', 'wild', 'people'] };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
@@ -95,6 +96,7 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
 }
 await browser.close();
 if (!OTHER && all && allOn / all > ROAD_SHARE) bad.push(`over all the places animals are on a carriageway ${(allOn / all * 100).toFixed(1)}% of the time (the bound: ${ROAD_SHARE * 100}%, they only cross)`);
+if (!OTHER && all && allOn / all < ROAD_SEEN) bad.push(`over all the places animals are on a carriageway ${(allOn / all * 100).toFixed(2)}% of the time: nobody crosses a road any more (at least ${ROAD_SEEN * 100}%: a driver who waits for a dog to cross is a sight to keep)`);
 if (!OTHER && !seen) bad.push('no animal was seen in these worlds: the law empties the world, or the test looks at nothing');
 console.log(bad.length ? 'FAILED:\n  ' + bad.join('\n  ') : (OTHER ? 'the other build' : 'ok: the animals of the streets are few and keep off the carriageways') + `: on a carriageway ${all ? (allOn / all * 100).toFixed(1) : 0}% of ${all} looks at a free animal`);
 process.exit(bad.length ? 1 : 0);
