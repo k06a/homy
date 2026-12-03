@@ -137,8 +137,19 @@ export const WORLDS = [
   { seed: 1, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 93 },
   // GENV gw 97 (a station's place along its line by its grade, the roads and the land at once, 35_track.js RL_OVER_GW): a town with a railway
   { seed: 4, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 97 },
-  // GENV gw 98 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
-  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 98 },
+  // GENV gw 99 (a sea port stands only where a ship can leave it, 38_port.js PORT_LEAVE_GW): a town by the sea, as it was made before and after
+  { seed: 70, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 97 },
+  { seed: 70, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 99 },
+  // GENV gw 100 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 100 },
+  // GENV gl 10 (the lot keeps a record of its ways and nothing of the yard stands on one: 40_house.js YARD_GL, tools/yard.test.mjs):
+  // a cottage with outbuildings and a garage, a villa
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 10, gw: 100 },
+  { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
+  // GENV gw 102 (the finish of every building of a settlement, 36_detail.js DETAIL_GW): the same town world with gutters, pipes and chimney pots
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
+  // GENV gw 103 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
+  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

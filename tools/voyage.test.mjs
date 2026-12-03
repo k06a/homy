@@ -18,14 +18,17 @@ import { game } from './gen/load.mjs';
 const W = await game(), GW = W.GENV.gw, R = 6, SEEDS = (process.argv[2] || '2,7,11,22,16,70').split(',').map(Number);
 // the world of the find (seed 2718841 at 170 × 185, gw 89): as it was made, and as the current generator makes it
 const FIND = { seed: 2718841, lx: 170, lz: 185, opt: { site: ['town', 'cliff'], biome: 'sakura', town: 1, life: ['pet', 'wild', 'people'], bx: 85, road: 'road', hut: 0, relief: [] }, port: 'Santa Branca' };
-const WORLDS = [...SEEDS.map(seed => ({ seed, lx: 120, lz: 124, opt: { site: ['town'], gw: GW } })), ...(process.argv[2] ? [] : [{ ...FIND, opt: { ...FIND.opt, gw: 89 } }, { ...FIND, opt: { ...FIND.opt, gw: GW } }])];
+// a far place whose bay is small: the home ship sails the shortest tour with the tightest turn (Port.tour, PORT_TOUR; tools/idle.test.mjs),
+// in the world as it was made before PORT_LEAVE_GW too
+const BAY = { seed: 126, lx: 120, lz: 124, at: [54595, -378544], R: 2 };
+const WORLDS = [...SEEDS.map(seed => ({ seed, lx: 120, lz: 124, opt: { site: ['town'], gw: GW } })), ...(process.argv[2] ? [] : [{ ...FIND, opt: { ...FIND.opt, gw: 89 } }, { ...FIND, opt: { ...FIND.opt, gw: GW } }, { ...BAY, opt: { site: ['sea'], gw: W.PORT_LEAVE_GW - 1 } }, { ...BAY, opt: { site: ['sea'], gw: GW } }])];
 let bad = 0, nv = 0, np = 0, mx = 0, stay = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 // since SEAWAY_GW a deck over a lane lets its ships through: high over their masts, or a bascule span (when it is open: tools/seaway.test.mjs)
-const passes = (T, G, d) => { if (!(T.gw >= W.SEAWAY_GW)) return false; const r = d.r, sp = r.sp && r.spi ? r.sp[r.spi[d.i] >= 0 ? r.spi[d.i] : r.spi[Math.min(r.n - 1, d.i + 1)]] : null; return d.y - 3 - W.WL0 - G.air >= 2 || !!(sp && sp.nav && sp.ty === W.BRT.BASC); };
+const passes = (T, G, d) => { if (!(T.gw >= W.SEAWAY_GW)) return false; const r = d.r, sp = r.sp && r.spi ? r.sp[r.spi[d.i] >= 0 ? r.spi[d.i] : r.spi[Math.min(r.n - 1, d.i + 1)]] : null; return d.y - 3 - W.WL0 - (G.q.H - G.q.T) * 5 >= 2 || !!(sp && sp.nav && sp.ty === W.BRT.BASC); };
 const over = (T, x, z) => { T.at(x, z); const d = T.dk; return d ? d[0] : null; };   // the lowest deck over a point (a road, a railway, a footpath on a bridge)
 for (const o of WORLDS) {
-  const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor(T.lx / 2 / W.ST_G), hz = Math.floor(T.lz / 2 / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
-  S.vg = new Map(); const STAY = new Set(), V = new Set(), Ps = W.Port.around(T, hx, hz, R);
+  const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor((o.at ? o.at[0] : T.lx / 2) / W.ST_G), hz = Math.floor((o.at ? o.at[1] : T.lz / 2) / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
+  S.vg = new Map(); const STAY = new Set(), V = new Set(), Ps = W.Port.around(T, hx, hz, o.R || R);
   for (const P of Ps) {
     np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); if (T.gw >= W.SEAWAY_GW) for (const G of W.Ships.all(T, P)) if (G.sail === false) STAY.add(G.id);   // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build)
     // the pier: nothing built over it (a port of the worlds since PORT_OPEN_GW stands where its pier and its basin are open)
@@ -49,7 +52,7 @@ for (const o of WORLDS) {
     if (deck) say(`${tag} ${G.id} (${G.q.id}, ${G.q.L} m): the hull under the deck of a ${deck.d.r.rail ? 'railway' : 'road of class ' + deck.d.r.cls} ${(deck.d.y - T.wl).toFixed(1)} cells over the water on a '${deck.leg}' leg at ${deck.t.toFixed(0)} s (${Math.round(deck.x)}, ${Math.round(deck.z)})`);
     // sail it: the helm through the physics over the real water
     W.Boat.w = { T, solid: () => false }; W.Fauna.loaded = () => false;   // (no blocks: the landscape is the shore)
-    const H = W.Hull.make({ len, wid: G.q.B * 5, vmax: G.q.v * 5, acc: (G.q.v * 5) ** 2 / 720, draft: 1, turn: .22, rud: .14, side: 14 }), c = { x: 0, z: 0, yaw: 0, len, wid: G.q.B * 5, ht: G.air != null ? G.air + 1 : 60, H, veh: { hw: G.q.B * 2.5 }, units: [], crew: [] }, ref = {};
+    const H = W.Hull.make({ len, wid: G.q.B * 5, vmax: G.q.v * 5, acc: (G.q.v * 5) ** 2 / 720, draft: 1, turn: .22, rud: .14, side: 14 }), c = { x: 0, z: 0, yaw: 0, len, wid: G.q.B * 5, ht: (G.q.H - G.q.T) * 5 + 1, H, veh: { hw: G.q.B * 2.5 }, units: [], crew: [] }, ref = {};
     const plan = S0 => (t, q) => { const r = S.pose(G, 0, S0 + t - G.ph, [0, 0, 0, 0, 0, 0]); q[0] = r[0]; q[1] = r[1]; q[2] = r[2]; return q; };
     W.Helm.keep(c, W.Helm.ref(plan(0), 0, ref)); let off = 0, at = 0;
     let now = 0; W.Seaway.clock = () => now - G.ph;   // (a bascule span opens by the clock of the ships: here the clock of this sail)

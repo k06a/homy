@@ -154,7 +154,7 @@ const Fix = {
     if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [], bb: [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1] }; s.job = null; }
     const P = s.P, [bx0, bx1, bz0, bz1, by0, by1] = P.bb, D = this.deb;   // (the debris: the same on every device, so the list is too)
     while (P.i < P.cols.length) {
-      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
+      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
       const g = w.base(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
       for (let cy = Math.max(0, by0 - 2) >> 4; cy <= Math.min(LNCY - 1, (by1 + 2) >> 4); cy++) {
         if (!(col.mod >> cy & 1)) continue;
@@ -498,7 +498,7 @@ const Fix = {
     const w = Walk.w, Q = s.td || (s.td = { cx: s.x0 >> 4, cz: s.z0 >> 4 });
     while (Q.cz <= s.z1 >> 4) {
       const cx = Q.cx, cz = Q.cz; if (++Q.cx > s.x1 >> 4) { Q.cx = s.x0 >> 4; Q.cz++; }
-      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
+      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
       for (let cy = 0; cy < LNCY; cy++) {
         if (col.mod >> cy & 1 && w.asBase(col, cy)) w.back(col, cy);
       }

@@ -84,9 +84,10 @@ const DAY_S = 1080, NIGHT_S = 360;
 // want: what the world must have (a regression of the forms: the numbers only go up when a seed is replaced)
 const WORLDS = [
   // the reported world: the road to the port town and the railway meet on a causeway in the bay, in the lane itself: neither can open there, the ships of that port stay
-  { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { low: 1, stay: 2, sail: 2 } },
+  { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { sail: 4 } },
   { name: 'road', spec: { seed: 149, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1, sail: 2 } },   // a road held down by its town over a lane: a bascule span
-  { name: 'rails', spec: { seed: 9, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 2 } },   // a railway held down by its station: spans that open, the ships timed between the trains
+  { name: 'both', spec: { seed: 359, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { high: 1, open: 1, sail: 2 } },   // one road over the lanes of its town: high bridges where it is free to climb, a bascule span where it is held down
+  { name: 'rails', spec: { seed: 716, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 2 } },   // a railway held down by its station: spans that open, the ships timed between the trains
   { name: 'viaduct', spec: { seed: 145, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
   { name: 'critic', spec: { seed: 987654321, site: ['mount'], town: 2, furnish: false }, want: { sail: 1 } },   // found by the critics of the worlds (a home voyage under a railway deck 7 cells over the water): the port now stands clear of the plans of the ways and its ships sail in the open
 ].filter(w => !process.env.WORLDS || process.env.WORLDS.split(',').includes(w.name));
@@ -143,7 +144,7 @@ for (const w of WORLDS) {
     let holes = 0, low = 0, piers = 0, inLane = 0, leaf = 0;
     const quay = (x, z) => { const P = Port.at(T, x, z); if (!P) return false; const [u, v] = Port.uv(P, x, z); return Math.abs(u) <= W.PORT_PW / 2 + 2 && v >= -2 && v <= P.PL + 2; };   // (the pier of a harbour under a ring is the harbour's own)
     const A = mk(lt0).L;
-    for (let a = -Ls / 2 + 1; a < Ls / 2; a++) { const [x, z] = at(a, 0); if (!solid(A, x, y - 1, z)) holes++; for (let Y = y + 1; Y < y + 13; Y++) if (solid(A, x, Y, z)) low++; }
+    for (let a = -Ls / 2 + 1; a < Ls / 2; a++) { const [x, z] = at(a, 0); if (!solid(A, x, y - 1, z)) holes++; let yt = y - 1; while (yt < y + 1 && solid(A, x, yt + 1, z)) yt++;   /* (the deck of a span lies level within a cell: the room is over the road as it lies there) */ for (let Y = yt + 2; Y < yt + 14; Y++) if (solid(A, x, Y, z)) low++; }
     for (let a = -gap; a <= gap; a += 2) for (let b = -hw - 1; b <= hw + 1; b += 2) { const [x, z] = at(a, b); if (!quay(x, z)) for (let Y = WL0 + 1; Y < Math.min(top, y - 4); Y++) if (solid(A, x, Y, z)) piers++; }
     const kA = key(A, -Ls / 2, Ls / 2), B = mk(lt1).L;
     for (let a = -gap; a <= gap; a += 2) for (let b = -hw - 1; b <= hw + 1; b += 2) { const [x, z] = at(a, b); if (!quay(x, z)) for (let Y = WL0 + 1; Y < top; Y++) if (solid(B, x, Y, z)) inLane++; }

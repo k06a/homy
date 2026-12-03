@@ -101,6 +101,11 @@ for (const [f, [n, who]] of Object.entries(manOf)) { const m = (code(f).match(/\
 const manBy = { '77_folk.js:place': 'a track: the hour of the day is their pose every frame (Folk.state)', '79_law.js:swat': 'a track: the rope of the helicopter carries them down',
   '70_walk.js:enter': 'a place: the player is where they were left, or at the door the plan of the home gives' };
 for (const k of Object.keys(manBy)) { const [f, n] = k.split(':'); if (!new RegExp(`^\\s*${n}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm').test(code(f))) say(`${k} is named as ${manBy[k]} and does not exist any more: take it out of the list`); }
+// what a maker sets in the world it sets before who appears there: a body asks the world as it is made, and a thing never asks who
+// stands in its place (World.canPlace knows cells, not bodies). The kennel of a new home goes down before its dog
+{ const s = code('72_fauna.js'), a = s.indexOf('  starter(m, P) {'), t = a < 0 ? '' : s.slice(a, s.indexOf('\n  },', a)), k = t.indexOf('addInst('), d = t.indexOf("put('pet_dog'");
+  if (k < 0 || d < 0) say('Fauna.starter no longer sets a kennel and a dog as this rule knows them: look at the order again and rewrite it');
+  else if (k > d) say('Fauna.starter sets the kennel after the dog: it may come down on the dog (the thing first, then who appears by Spawn.life)'); }
 // nobody on foot takes the level they appear at from the ground by hand any more where they did
 for (const [f, re, who] of [['76_life.js', /settle\(a\) \{[^\n]*\n[^\n]*Ground\.at\(/, 'a resident'], ['81_net.js', /spawnFor\(w\) \{[\s\S]{0,900}?Ground\.(?:at|under)\(/, 'a player who joins'], ['79_law.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'an officer out of the car'], ['79_fix.js', /Drive\.board\([^;\n]*Ground\.road\(/, 'a crew out of its truck']])
   if (re.test(code(f))) say(`${f}: ${who} takes the level from the ground by hand again: Spawn.life (71_spawn.js)`);
@@ -170,6 +175,8 @@ let lifeN = 0, lifeOld = 0, lifeCmp = 0;
   col(12, 70, 60); unmade.add(12); ask('a cow where the land is not made yet', cow, 12, null, null); ask('a duck there', duck, 12, null, null); ask('a crow there', crow, 12, { alt: 9 }, null);
   col(13, 70, 60, [[69, 0], [68, 0], [67, 0], [66, 0], [65, 0], [64, 0], [63, 0], [62, 0]]); ask('a cow over a pit eight cells deep', cow, 13, null, null);
   col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
+  // a low bush: leaves are no floor, and no body is put into them; the place that is its own already (the door of a lair of leaves) is
+  col(22, 70, 60, [[70, 3], [71, 3]]); ask('a hen where a low bush stands: nobody', cow, 22, null, null); ask('and a hedgehog at the door of its lair of leaves', cow, 22, { y: 70, body: 0 }, 70);
   // people with no item of their own (a resident of a plan, a player who joins): a person, on foot
   col(16, 70, 60); ask('a person of a plan (no item) on open land', null, 16, null, 70); ask('at the door of a home two cells over the land', null, 16, { y: 72, body: 0 }, 70);
   // a pond of a garden: the generator has no water there (its level is 60 under land at 70), the blocks have: a duck asked at the level of the garden is on the pond

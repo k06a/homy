@@ -10,7 +10,8 @@ const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the 
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
-const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
+const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'),
+  surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
   alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
 // Categories of living creatures, each one is switched on and off on its own (the start screen and the ☰ menu):
 // pet — pets and farm animals, wild — wildlife, people — the neighbours on the street, alien — visitors from space, magic — fairy-tale creatures
@@ -83,13 +84,16 @@ const Fauna = {
       }
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
-    const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
-    // the dog gets a kennel next to the porch: it sleeps there at night
-    const dog = this.list.find(c => c.it.id === 'pet_dog'), kn = Lib.byId.dog_house, w = this.w;
-    if (dog && kn && kn.state === 2) for (let t = 0; t < 40; t++) {
-      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
-      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
+    // the dog gets a kennel next to the porch (it sleeps there at night). The kennel is set first and the dog after it: who appears
+    // asks the world as it is made, so nothing of the home is put down where somebody already stands
+    const sx = Math.floor(m.spawn.x), kn = L('pet_dog') && Lib.byId.dog_house, w = this.w; let den = null;
+    if (kn && kn.state === 2) for (let t = 0; t < 40 && !den; t++) {
+      const x = sx - 12 + Math.floor(Math.random() * 29), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14), d = instDims(kn, 2);
+      // (on the lawn, off the path to the door and off the driveway: the one rule of what is set down in a yard, 45_furnish.js)
+      if (y != null && y === GY + ly && yardFree(w, m, y, x, z, d[0], d[2]) && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); den = [x + 2.5, z - 2]; Save.touch(); }
     }
+    put('pet_dog', sx + 5, 8, sx + 12, 20);
+    { const dog = den && this.list.find(c => c.it.id === 'pet_dog'); if (dog) { dog.hx = den[0]; dog.hz = den[1]; dog.den = 1; } }
     { const pd = this.w.lot && this.w.lot.meta.pond; if (pd) { for (let i = 0; i < 2; i++) put('duck', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); put('frog', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); } }
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
@@ -147,7 +151,10 @@ const Fauna = {
         // (a new one: where it appears follows from the world and from the animal — its water, its air, its floor: Spawn.life, 71_spawn.js)
         else if (mv === 'swim') { let x = l.wx + (rnd() - .5) * 5, z = l.wz + (rnd() - .5) * 5, y = Spawn.life(it, x, z); if (y == null) y = Spawn.life(it, x = l.wx, z = l.wz); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
         else if (mv === 'fly') { const x = l.x + .5 + (rnd() - .5) * 6, up = 4 + rnd() * 4, z = l.z + .5 + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: nest ? l.top : l.y, alt: up }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: l.y }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else {   // (no room at the first place by the door — a wall, a bush: a few more, each a little further out)
+          let x, z, y = null; for (let t = 0; t < 6 && y == null; t++) { x = e.x + (rnd() - .5) * (6 + t * 2); z = e.z + (rnd() - .5) * (6 + t * 2); y = Spawn.life(it, x, z, { y: l.y }); }
+          if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false);
+        }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }

@@ -511,6 +511,9 @@ const Drive = {
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
+    // in blocks where it stands: the blocks came to it (an undo put the ground back, something was built round it) between two looks of
+    // its driver. It is put out of them; it does not break its way out (a crash nobody drove into)
+    if (!c.ghost && c.mode !== 'you' && this.buried(c, c.x, c.z, c.yaw, 1)) { this.unstick(c); c.buT = .25; return; }
     // fast and heavy enough: straight through it (78_crash.js)
     const h = c.ghost ? 0 : Crash.hit(c, c.x + fx * d, c.z + fz * d, ny);
     if (h === 1 && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }

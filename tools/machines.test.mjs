@@ -39,24 +39,30 @@ for (const op of OPS) {
       for (let d = 60; d < 60 + G.FARM.L && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 17) continue; const q = F.machine(X, Z, op, d * 24); if (q && q.on && q.z > q.o.z0 + 20 && q.z < q.o.z0 + 40 && q.x < q.o.x0 + 30) { m = q; T = d * 24; } }
     }
     if (!m) return null;
-    hourAt(T); const p = W.p; p.fly = true; p.x = m.x - 20; p.z = m.z + 30; p.y = W.w.T.at(p.x, p.z) + 25; window.FT = T; window.FM = m;
+    hourAt(T); const p = W.p; p.fly = true; p.x = m.x - 20; p.z = m.z + 30; p.y = W.w.T.at(p.x, p.z) + 25; window.FT = T; window.FM = m; window.FB = [m.o.gx >> 2, Math.floor(m.o.gz / 3)];   // (the machine of this block of fields: with several kinds tried in one page there are others of its kind about, far off on land that is not loaded)
     return { x: m.x, z: m.z, T };
   }, op);
   check(`${name}: a field at work near the start`, !!at, at); if (!at) continue;
   // the land around its way loads (the clock held)
-  await page.evaluate(async op => { G.FARM.see0 = G.FARM.see; G.FARM.see = 0; const P = G.Farm.plan(FM.o.gx >> 2, Math.floor(FM.o.gz / 3), op); for (let i = 0; i < 9000; i++) { hourAt(FT); G.Walk.update(1 / 30); if (i % 40 === 0) await new Promise(r => setTimeout(r, 20)); let all = i > 200; for (let k = -2; k <= 12 && all; k++) { const a = P.W.at(FM.s + k * 10); if (!G.Town.loaded(a[0], a[1])) all = false; } if (all) break; } G.FARM.see = G.FARM.see0; for (let i = 0; i < 900 && ![...G.Farm.cars.values()].some(c => c.fp.op === op); i++) { hourAt(FT); G.Walk.update(1 / 30); if (i % 10 === 9) await new Promise(r => setTimeout(r, 30)); } for (let i = 0; i < 60; i++) { hourAt(FT); G.Walk.update(1 / 30); } }, op);   // (and once it is known who drives it: the farmers of the village come from a worker, 79_farm_folk.js)
+  const land = await page.evaluate(async op => { const t0 = performance.now(); let ok = false, fr = 0; G.FARM.see0 = G.FARM.see; G.FARM.see = 0; const P = G.Farm.plan(FM.o.gx >> 2, Math.floor(FM.o.gz / 3), op); for (let i = 0; performance.now() - t0 < 180000; i++) { fr = i; hourAt(FT); G.Walk.update(1 / 30); if (i % 10 === 0) await new Promise(r => setTimeout(r, 30)); let all = i > 200;   /* (the land comes from workers in its own time, whatever else the machine runs: the wait is for the land, bounded by the clock on the wall and not by a count of frames, which a busy machine spends in a few seconds) */ for (let k = -2; k <= 12 && all; k++) { const a = P.W.at(FM.s + k * 10); if (!G.Town.loaded(a[0], a[1])) all = false; } if (all) { ok = true; break; } }
+    const p = G.Walk.p, land = { ok, frames: fr, s: Math.round((performance.now() - t0) / 1000), p: [Math.round(p.x), Math.round(p.y), Math.round(p.z)], fly: !!p.fly, ride: !!G.Walk.ride, m: [Math.round(FM.x), Math.round(FM.z)], here: G.Town.loaded(p.x, p.z), way: Array.from({ length: 15 }, (_, i) => { const a = P.W.at(FM.s + (i - 2) * 10); return (G.Town.loaded(a[0], a[1]) ? '+' : '-') + Math.round(Math.hypot(a[0] - p.x, a[1] - p.z)); }).join(' '), r: Math.round(G.Sim.r(100)), view: Math.round(G.Quality.view()), cols: G.Walk.w.cols ? G.Walk.w.cols.size : 0, land: (w => ({ noGen: !!w.noGen, hi: !!w.hi, q: w.queue.length, gpend: w.gpend.size, gwait: w.gwait.size, gneed: w.gneed.size, dirty: w.dirty.size, want: w.want.length || w.want.size, idle: !!w._idle, pool: [G.LodPool.ok, !!w.pid], col: Array.from({ length: 15 }, (_, i) => { const a = P.W.at(FM.s + (i - 2) * 10), c = w.cols.get(G.ckey(Math.floor(a[0]) >> 4, Math.floor(a[1]) >> 4)); return !c ? 'x' : c.ready ? 'r' : 't' + c.todo + (c.mesh ? 'm' : ''); }).join(' ') }))(G.Walk.w) };
+    G.FARM.see = G.FARM.see0; for (let i = 0; i < 900 && ![...G.Farm.cars.values()].some(c => c.fp.op === op && c.fp.bx === FB[0] && c.fp.bz === FB[1]); i++) { hourAt(FT); G.Walk.update(1 / 30); if (i % 10 === 9) await new Promise(r => setTimeout(r, 30)); } for (let i = 0; i < 60; i++) { hourAt(FT); G.Walk.update(1 / 30); } return land; }, op);   // (and once it is known who drives it: the farmers of the village come from a worker, 79_farm_folk.js)
   //   // (the machine is made on loaded land: none while it loads, so it never plans round land that is not there yet)
+  check(`${name}: the land round its way is loaded`, land.ok, land);
   const car = await page.evaluate(op => {
-    const c = [...G.Farm.cars.values()].find(c => c.fp.op === op); if (!c) return null; const d = c.units[0].occ[0];
+    const c = [...G.Farm.cars.values()].find(c => c.fp.op === op && c.fp.bx === FB[0] && c.fp.bz === FB[1]);
+    if (!c) { const F = G.Farm, p = G.Walk.p, P = F.plan(FB[0], FB[1], op), q = P && F.sOf(P, F.T), a = q && P.W.at(q.s);   // (why there is none: what Farm.machines looks at)
+      return { none: 1, plan: !!P, at: q ? [Math.round(q.s), q.n, q.on] : null, d: a && Math.round(Math.hypot(a[0] - p.x, a[1] - p.z)), see: G.FARM.see, loaded: a && G.Town.loaded(a[0], a[1]), who: G.FarmFolk.ready(FB[0], FB[1]) === undefined ? 'not known' : !!G.FarmFolk.ready(FB[0], FB[1]), cars: [...F.cars.keys()], T: +F.T.toFixed(2), FT: +FT.toFixed(2), fm: [Math.round(FM.s), FM.n] }; }
+    const d = c.units[0].occ[0];
     return { kind: c.kind, mode: c.mode, fk: c.fk, inTown: G.Town.cars.includes(c), driver: !!(d && typeof d === 'object' && d.inst), crew: c.crew.length };
   }, op);
-  check(`${name}: a vehicle of the street with a resident at the wheel`, car && car.inTown && car.mode === 'farm' && car.driver && /^farm:/.test(car.fk) && car.kind === ['combine', 'tractor_plow', 'tractor', 'tractor_mower'][op], car);
-  if (!car) continue;
+  check(`${name}: a vehicle of the street with a resident at the wheel`, car && !car.none && car.inTown && car.mode === 'farm' && car.driver && /^farm:/.test(car.fk) && car.kind === ['combine', 'tractor_plow', 'tractor', 'tractor_mower'][op], car);
+  if (!car || car.none) continue;
   const run = await page.evaluate(async (op, SECS) => {
     const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, px = p.x, py = p.y, pz = p.z; let n = 0, phy = 0, nl = 0, lagS = 0, lagM = 0, still = 0, stillM = 0, bur = 0, hd = 0, moved = 0, lx = null, lz = null;
     for (let i = 0; i < SECS * 30; i++) {
       p.x = px; p.y = py; p.z = pz; p.vy = 0; W.update(1 / 30); if (i % 60 === 0) await new Promise(r => setTimeout(r, 10));
-      const c = [...F.cars.values()].find(c => c.fp.op === op); if (!c) continue; n++;
+      const c = [...F.cars.values()].find(c => c.fp.op === op && c.fp.bx === FB[0] && c.fp.bz === FB[1]); if (!c) continue; n++;
       const q = F.sOf(c.fp, F.T), lag = q && c.fg ? q.s - c.fg.s : 0; lagS += Math.abs(lag); lagM = Math.max(lagM, lag);
       { const a = c.len / 2 + 6 + Math.abs(c.v) * .6; if (G.Town.loaded(c.x, c.z) && G.Town.loaded(c.x + Math.sin(c.yaw) * a, c.z + Math.cos(c.yaw) * a)) { nl++; if (c.phy) phy++; } }   // (where the land under it and ahead is loaded: the exact voxels are only so far round the player, and a slow machine loads them late)
       if (q && q.v > .5 && Math.abs(c.v) < .2) { still++; stillM = Math.max(stillM, still); } else still = 0;
@@ -70,7 +76,7 @@ for (const op of OPS) {
   if (op === 0) check(`${name}: the header stays down or lifts over a hump, no further than its lift`, run.hd >= 0 && run.hd <= Math.atan(5 / (20 - .3 - 4)) + 1e-3, run);
   // the player takes the wheel and lets go
   const swap = await page.evaluate(async op => {
-    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, c = [...F.cars.values()].find(c => c.fp.op === op), o = c.units[0].occ[0];
+    const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, c = [...F.cars.values()].find(c => c.fp.op === op && c.fp.bx === FB[0] && c.fp.bz === FB[1]), o = c.units[0].occ[0];
     p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + 2;
     D.enter({ u: c.units[0], n: 0, now: 1 }); const u = c.units[0], r = { mine: W.ride && W.ride.car === c, mode: c.mode, out: (u.out || []).includes(o) || u.occ.indexOf(o) > 0 };
     for (let i = 0; i < 60; i++) W.update(1 / 30);

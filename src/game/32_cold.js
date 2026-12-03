@@ -1,10 +1,11 @@
 // ---------- cold columns ----------
-// Columns of exact voxels nobody has touched for a while, away from the player (drawn far off, or read once by a walker, a car, a falling
-// block or the mesher of a neighbour) are packed: every chunk keeps an index into its own short palette instead of the
-// block id, 1 to 8 bits a cell instead of 16. The packed chunks live in the memory of the Rust core (wasm/src/store.rs); without it,
-// in JS arrays (coldEnc / coldDec, the twin that gives the same words). A column comes back the moment anything asks for it (Land.col).
-// Packed columns nobody has edited are dropped, oldest first, above COLD.max: the generator makes them again.
-const COLD = { age: 600, every: 30, near: 136, ms: 1.5, max: 24 << 20 };   // age — frames untouched before a column is packed; every — frames between sweeps; near — cells around the player never packed; ms — time a sweep may take; max — packed bytes kept
+// A column of exact voxels is kept packed: every chunk holds an index into its own short palette instead of the block id, 1 to 8 bits
+// a cell instead of 16 (16 ids at most in every chunk of a town measured: a sixth of the bytes). A cell, a chunk and a region are READ
+// straight from the packed words (Cold.at, Cold.into: the doors of the land, 32_vox.js), near the player as well as far away. Only what
+// writes blocks or makes a mesh spreads a column out again (Land.thaw), and COLD.age frames after the last write it is packed once more.
+// The packed chunks live in the memory of the Rust core (wasm/src/store.rs); without it, in JS arrays (coldEnc / coldDec, the twin that
+// gives the same words). Packed columns nobody has edited are dropped, oldest first, above COLD.max: the generator makes them again.
+const COLD = { age: 120, every: 10, ms: 1.5, max: 24 << 20 };   // age — frames nothing wrote into a column or made a mesh of it before it is packed; every — frames between sweeps; ms — time a sweep may take; max — packed bytes kept
 
 // The words of a chunk (the format is described in wasm/src/store.rs); map is all zeros on the way in and out (65536 entries).
 function coldEnc(a, map) {
@@ -26,6 +27,13 @@ function coldDec(w, out, at = 0) {
   for (let i = 0; i < 4096; i++) { const p = i * bits, k = (w[o + (p >> 5)] >>> (p & 31)) & m, v = w[at + 1 + (k >> 1)]; out[i] = k & 1 ? v >>> 16 : v & 0xffff; }
   return out;
 }
+// one cell of a packed chunk: the words w from `at`, the cell i = (y & 15) << 8 | (z & 15) << 4 | (x & 15)
+function coldAt(w, at, i) {
+  const h = w[at], n = h & 0xffff, bits = h >>> 16;
+  if (!n) { const v = w[at + 1 + (i >> 1)]; return i & 1 ? v >>> 16 : v & 0xffff; }
+  if (!bits) return w[at + 1] & 0xffff;
+  const p = i * bits, k = (w[at + 1 + ((n + 1) >> 1) + (p >> 5)] >>> (p & 31)) & ((1 << bits) - 1), v = w[at + 1 + (k >> 1)]; return k & 1 ? v >>> 16 : v & 0xffff;
+}
 
 const Cold = {
   x: null, js: new Map(), jn: 0, jb: 0, map: null, buf: null, st: null, u32: null,
@@ -45,6 +53,11 @@ const Cold = {
   },
   // the chunk as a new array; the handle stays
   peek(h) { const a = new Uint16Array(4096); if (h & 1) return coldDec(this.js.get(h), a); this.views(); this.x.st_unpack(h); a.set(this.st); return a; },
+  // ---- reading without unpacking: the words are read where they lie (the core's memory through a view taken again after it grew:
+  // the old view has no length then) ----
+  mem() { let u = this.u32; if (!u.length) { this.buf = null; this.views(); u = this.u32; } return u; },
+  at(h, i) { return h & 1 ? coldAt(this.js.get(h), 0, i) : coldAt(this.mem(), h >> 2, i); },   // one cell
+  into(h, out) { return h & 1 ? coldDec(this.js.get(h), out) : coldDec(this.mem(), out, h >> 2); },   // the chunk into out (4096 ids); the handle stays
   free(h) { if (h & 1) { const w = this.js.get(h); if (w) { this.js.delete(h); this.jb -= w.byteLength; } } else this.x.st_free(h); },
   // the words of a packed chunk (a copy; for the parity test)
   words(h) { if (h & 1) return this.js.get(h).slice(); this.views(); const i = h >> 2, H = this.u32[i], n = H & 0xffff, b = H >>> 16; return this.u32.slice(i, i + (n ? 1 + ((n + 1) >> 1) + (b << 7) : 2049)); },

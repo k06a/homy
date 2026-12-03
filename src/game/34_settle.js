@@ -31,6 +31,8 @@ const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, 
 // planted tree lower than that over a carriageway is left out (but those of its own trunk), and a tree whose trunk would stand on a
 // carriageway is not planted. A carriageway is what a car drives on (Settle.drv) without the paving of squares
 const ST_CLEAR_GW = 95;
+// (worlds since AVE_FREE_GW) the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs
+const AVE_FREE_GW = 100;
 const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
 // ST_LIMB_GW: within five cells of its trunk a tree kept its whole crown over a way (ST_CLEAR spared that circle for the trunk and its
 // roots): the leaves of a tree planted three cells from a village lane hung 1.8 m over it (seed 20261129, Sakusaki: the critics' car
@@ -563,6 +565,9 @@ const Settle = {
         const mk = !aveM && t < 50 ? 1 : 0, n = rnd.int(4, 6) + mk, len = n * 12 + 1, z0 = rnd.int(zo + 24, Math.max(zo + 24, zg - 24 - len)), z1 = z0 + len - 1, dep = mk ? 27 + rnd.int(42, 50) : 26;
         if (z1 > zg - 12 || aveStops.some(b => b[1] > z0 - 30 && b[1] < z1 + 30)) continue;
         const x0 = sd > 0 ? c + e : c - e - dep + 1, x1 = x0 + dep - 1, dir = sd > 0 ? 3 : 1; if (!disc(x0 - 2, z0 - 2, Rb) || !disc(x1 + 2, z0 - 2, Rb) || !disc(x0 - 2, z1 + 2, Rb) || !disc(x1 + 2, z1 + 2, Rb)) continue;
+        // (a town that grew, since AVE_FREE_GW: no street of its weave runs here. Its streets are one net, and a piece taken out of one parts it: the corner
+        // of a market stood on the middle of the street from a highway to the town, and 46 junctions behind it had no way for a car to the rest)
+        if (WV && ((L.opt || 0).gw | 0) >= AVE_FREE_GW) { let hit = 0; for (let z = z0 - 3; z <= z1 + 3 && !hit; z++) for (let x = x0 - (sd > 0 ? 0 : 3); x <= x1 + (sd > 0 ? 3 : 0); x++) { const v = m[z * S + x]; if (v === ROAD || v === LINE) { hit = 1; break; } } if (hit) continue; }
         // a side street that ran here ends at the car park now
         for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - (sd > 0 ? 0 : 1); x <= x1 + (sd > 0 ? 1 : 0); x++) m[z * S + x] = 0;
         for (const list of [lamps, benches, stops]) for (let i = list.length - 1; i >= 0; i--) if (list[i][0] >= x0 - 3 && list[i][0] <= x1 + 3 && list[i][1] >= z0 - 3 && list[i][1] <= z1 + 3) list.splice(i, 1);
@@ -705,7 +710,8 @@ const Settle = {
     const kind = s.kind, ox = P.ox, oz = P.oz, snow = s.b === 1, LIM = LSY - 12 - s.y;
     const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
     const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], gs: st.gs || 8, rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
-    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
+    const fin = typeof Detail !== 'undefined' && Detail.on(P.L.T) ? 2 : 1;   // room round a building for its finish (36_detail.js: a canopy and a landing two cells deep)
+    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + fin; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
     const roofId = () => snow && rnd() < .8 ? I.park : I.roofs.length ? rnd.pick(I.roofs) : 0;
     // front side helpers: a point u cells along the front and v cells out of it
     const front = (r, dir, u, v) => dir === 0 ? [r.x0 + u, r.z0 - v] : dir === 1 ? [r.x1 + v, r.z0 + u] : dir === 2 ? [r.x0 + u, r.z1 + v] : [r.x0 - v, r.z0 + u];
@@ -1049,6 +1055,7 @@ const Settle = {
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, put, (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
+    if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);   // gutters, pipes, what stands on the roofs, the landing and the canopy of a door (36_detail.js)
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // no wall of another volume, box or trunk stands in a doorway
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
     for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here

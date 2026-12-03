@@ -127,12 +127,32 @@
 //   levels next to it within the grade, where no road crosses under the standing train and where the land is near the level of the town; before,
 //   the roads were asked second and only up to the first one. A highway its town holds at its level keeps the station the run of a track's
 //   climb away (a town with no such place is left out of the loop), and a loop passes a city it has no station at outside its ring
-// gw 98: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
+// gw 98: a junction of two roads that both lie in the streets of a settlement keeps the level of the settlement (35_span.js XN_PIN_GW):
+//   the junction of a road with the ring of its city was brought under the city by the road's next junction, and the road cut a wall at
+//   the edge of the city
+// gw 99: a sea port stands only where a ship can leave it (38_port.js PORT_LEAVE_GW): the smallest ship of its list has room at its
+//   berth and in a turning basin off the pier, and a tour of its home ship has water; else the next place along the shore, else no
+//   port (a pier used to go out into a cove no ship could turn in, or behind the bridge of the road along its shore)
+// gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
+//   country to the nearest settlement: before, no road reached any station
+//   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
+// gw 101: a wide venue keeps a shallower floor when its back strip would not fit otherwise (47_vplan.js VP_WIDE_GW): a café, a kebab
+//   house or a bar in a wide shallow unit, or in front of a stair core in the middle of its unit, gets its kitchen and toilets; the baker of a
+//   bakery with a back room 8 cells deep can get to the kneading table (VP_BAKE_GW)
+// gl 10: the lot keeps a record of its ways over the ground (the path from the gate to the door, the driveway, the ground before the garden
+//   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
+//   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
+//   a garden thing in the back gate
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+//   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
+//   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
+//   the ones of gw 101
+// gw 103: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
 //   where no line of a road, a ring or a railway crosses its pier and berths; where a lane passes a road over water, the road is a high
 //   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
 //   rise for every ship on the world clock; a railway is lifted over all its lanes or has a span that opens between its trains; a voyage
 //   no way lets through stays in port
-const GENV = { gh: 9, gl: 9, gw: 98 };
+const GENV = { gh: 9, gl: 10, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

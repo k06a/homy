@@ -312,6 +312,7 @@ const Roads = {
     for (let gz = g0z - 1; gz <= g1z + 1; gz++) for (let gx = g0x - 1; gx <= g1x + 1; gx++) { if (Settle.kmax(T, gx, gz) < 2) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r); } }
     for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     Air.roads(T, x0, z0, x1, z1, out);   // from the towns to their airports
+    Rail.roads(T, x0, z0, x1, z1, out);   // ... and to their stations (35_track.js)
     return out;
   },
   // level 4: the heights of a road along its line
@@ -549,7 +550,9 @@ const Roads = {
     for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
     for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
-    T.q = q0; WL = w0; N.inc.set(k, L); return L;
+    for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
+    T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
+    N.inc.set(k, L); return L;
   },
   // the footpaths that end in the settlement s: [{ r, x, z }] (where the line stops inside it; Settle.plan runs it on to a street)
   feetInto(T, s) {

@@ -31,6 +31,18 @@ const Fp = {
     const i = this.inst = makeInst(this.it, 0, 0, 0, 0, Me.slots()); i.hip = this.it.hip; i.legs = 0; i.arms = 0;
     return i;
   },
+  // is a tool in the hand now (the first person view shows it in the fist, the body seen from outside holds it: arms pose 22)?
+  holds() { const W = Walk, p = W.p; return W.fov >= 80 && !p.hung && !Jam.on && !(W.wet && !p.fly) && !W.ride && !Sit.on && !!this.tool(Build.mode); },
+  // the tool as a thing of the world in the fist of the body me, for whoever sees the body from outside (Town.draw): in the hand that
+  // leads (Side.fist: where the arm, as it is posed now, has its fist), the grip of the tool there; null: nothing is held
+  held(me) {
+    if (!me || me.inst.arms !== 22) return null; const t = this.tool(Build.mode); if (!t) return null;
+    const it = t.inst.it, s = it.model.size, vs = it.model.vs || .25, o = t.body || (t.body = { it, inst: t.inst, x: 0, y: 0, z: 0, yaw: 0, tilt: 0, gait: 0, ph: 0, rad: Math.max(s[0], s[2]) * vs / 2, ht: s[1] * vs, tool: 1 });
+    const F = Side.fist(me, 1, this._hf || (this._hf = [0, 0, 0])); if (!F) return null;
+    const cs = Math.cos(me.yaw), sn = Math.sin(me.yaw), dx = (s[0] / 2 - t.g[0]) * vs, dz = (s[2] / 2 - t.g[2]) * vs;
+    o.x = F[0] + cs * dx + sn * dz; o.z = F[2] - sn * dx + cs * dz; o.y = F[1] - t.g[1] * vs; o.yaw = me.yaw; o.tilt = .5 * (me.inst.sw || 0);
+    return o;
+  },
   // a tool is drawn the first time it is taken into the hand
   tool(k) {
     if (k === 'art') return Art.fpTool();   // a thing of the world in the hand (79_art.js): its own model, grip and nozzle
@@ -95,7 +107,7 @@ const Fp = {
     if (ft) { const fy = me.yaw, fs = Math.sin(fy), fc = Math.cos(fy), hh = s0 * eyeV / 4; yaw = fy; sy = fs; cy = fc; O[0] = p.x - fs * (back * tc + hh * ts); O[1] = W.eyeY - hh * tc + back * ts; O[2] = p.z - fc * (back * tc + hh * ts); }
     const X = [cy, 0, -sy], Y = [sy * ts, tc, cy * ts], Z = [sy * tc, -ts, cy * tc], cx = mdl.size[0] / 2, zc = b.bz != null ? b.bz + 2.5 : 1 + Math.floor((b.hd - 5) / 2) + 2.5;
     this.frame(this.M, O, X, Y, Z, k, [cx, 0, zc]);
-    inst.M.set(this.M); inst.gait = v ? 0 : me.gait || 0; inst.legs = v ? (qs > .5 && st == null ? 1 : 0) : me.inst.legs || 0;
+    inst.M.set(this.M); inst.sdh = Side.mine() & 1; inst.sdf = Side.mine() >> 1; inst.gait = v ? 0 : me.gait || 0; inst.legs = v ? (qs > .5 && st == null ? 1 : 0) : me.inst.legs || 0;
     const t0 = Anim.t; Anim.t = t0 + me.ph;
     // (before the legs: the feet go to the pedals, the stirrups, the pegs by the same hold, 63_legs.js)
     inst.gs = 2.2; if (v && qs > 0 && !Law.cuff) Grip.hold(inst, v, W.seat, t0, qs); else inst.gw = inst.fw = null;   // (gs: the eyes stay where they are, a short body's arms reach further)

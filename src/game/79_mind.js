@@ -12,12 +12,12 @@
 const MIND = { far: 60, bubs: 3, show: 70, tauA: .25, tauF: .4, cool: 7 };   // cells, bubbles at once, cells a word is seen from, game hours anger and fear take to fade by e, seconds between two words of one person
 // How a person gets out of the way of a car that honks or rushes at them: a manner per character, not one jump for all.
 // sp — pace of the step aside (×), d — seconds they first stand facing the car, g — gait while stepping, a — arms while stepping,
-// hop — a startled leap, af — seconds they then stand facing the car, aa — arms meanwhile (3 a wave, 5 hands up, 16 a shaken fist), e — the face over the words
+// hop — a startled leap, af — seconds they then stand facing the car, aa — arms meanwhile (3 a wave, 5 hands up, 21 a shaken fist), e — the face over the words
 const MIND_DODGE = {
   run:   { sp: 1.7, d: 0, g: 1.7, a: 0, hop: 0, af: 1.2, aa: 3, e: '😜' },     // a child: off at a run, then a cheeky wave
   jump:  { sp: 1.9, d: 0, g: 1.6, a: 5, hop: 1, af: .7, aa: 5, e: '😱' },     // nervous or frightened: a leap aside, hands up
   shuffle: { sp: .45, d: .5, g: .5, a: 0, hop: 0, af: .8, aa: 0, e: '🧓' },   // the old: a slow shuffle (the stick goes first)
-  grump: { sp: .6, d: .7, g: .7, a: 16, hop: 0, af: 1.8, aa: 16, e: '😤' },  // strength: takes their time, glares, shakes a fist
+  grump: { sp: .6, d: .7, g: .7, a: 21, hop: 0, af: 1.8, aa: 21, e: '😤' },  // strength: takes their time, glares, shakes a fist
   stall: { sp: .85, d: 1.4, g: .9, a: 0, hop: 0, af: .6, aa: 0, e: '🤨' },    // order: stands their ground a moment ("I'm in the right here"), then steps aside
   brisk: { sp: 1.25, d: 0, g: 1.2, a: 0, hop: 0, af: 0, aa: 0, e: '👍' },     // achievement: a quick efficient step, no fuss
   polite: { sp: .95, d: .15, g: 1, a: 0, hop: 0, af: 1.2, aa: 3, e: '🙏' },   // warmth, clarity, wholeness: steps aside and waves the car on
@@ -103,7 +103,7 @@ const MIND_SAY = {
     o: [tr('Годы просят отдыха. Это не слабость, это мудрость.', 'The years ask for rest. That’s not weakness, it’s wisdom.')],
   },
 };
-// The things in the hands of an occupation: id — the model (build/items/98_carry.mjs), at — where it is: h the right hand (side, forward, up: cells
+// The things in the hands of an occupation: id — the model (build/items/98_carry.mjs), at — where it is: h the hand that leads (63_side.js; side, forward, up: cells
 // for a grown-up, scaled to the body), lap — on the knees, up — held high (a balloon, a net), sky — flying on a string (a kite), feet — on the ground in
 // front (a ball), bench — next to the person; arms — the pose of the arms (76_life.js posed()), run — they run round while at it
 const MIND_TOY = {
@@ -302,7 +302,7 @@ const Mind = {
     const g = c.dg; if (g) {
       const M = MIND_DODGE[g.m] || MIND_DODGE.jump, look = () => { g.yw = _turn(g.yw == null ? c.yaw : g.yw, g.fy, dt * 7); c.yaw = g.yw; }, hold = () => { if (c.pause != null) c.pause = Math.max(c.pause, .2); };
       const end = () => { if (I.arms === M.a || I.arms === M.aa) I.arms = g.a0 || 0; c.jy = 0; c.dg = null; };
-      if (g.d > 0) { g.d -= dt; hold(); look(); if (g.vx == null && g.k) { c.x += g.x * g.k; c.z += g.z * g.k; } if (!c.mob) c.gait = 0; if (M.aa === 16) I.arms = 16; }   // first they stand and look at the car (the stubborn, the cross)
+      if (g.d > 0) { g.d -= dt; hold(); look(); if (g.vx == null && g.k) { c.x += g.x * g.k; c.z += g.z * g.k; } if (!c.mob) c.gait = 0; if (M.aa === 21) I.arms = 21; }   // first they stand and look at the car (the stubborn, the cross)
       else if (g.vx != null) {   // a neighbour of the home street: steps aside, then stands facing the car, then walks on
         if (g.t > 0) { g.t -= dt; c.x += g.vx * dt; c.z += g.vz * dt; c.gait = M.g; g.yw = null; c.yaw = _turn(c.yaw, g.m === 'grump' || M.hop ? g.fy + (Math.atan2(g.vx, g.vz) - g.fy) * .5 : Math.atan2(g.vx, g.vz), dt * 12); hold(); if (M.a) I.arms = M.a; c.jy = M.hop ? Math.sin(Math.PI * clamp(1 - g.t / g.T, 0, 1)) * 2.2 : 0; }
         else if ((g.w -= dt) > 0) { hold(); c.gait = 0; c.jy = 0; look(); if (M.aa && (g.af -= dt) > 0) I.arms = M.aa; else if (I.arms === M.aa || I.arms === M.a) I.arms = g.a0 || 0; }
@@ -326,9 +326,9 @@ const Mind = {
       if (T.id) {
         const o = c.toy && c.toy.it.id === T.id ? c.toy : (c.toy = Folk.prop(T.id, c)); if (o) {
           o.yaw = c.yaw; o.tilt = 0; o.on = 1; const sit = I.legs === 1 || I.legs === 6, hy = c.y + (c.jy || 0);
-          if (T.at === 'h') { o.x = c.x + cs * 1.35 * k + sn * T.f * k; o.z = c.z - sn * 1.35 * k + cs * T.f * k; o.y = hy + T.u * k - (sit ? 1.6 * k : 0); }
-          else if (T.at === 'up') { o.x = c.x + cs * 1.5 * k + sn * .8 * k; o.z = c.z - sn * 1.5 * k + cs * .8 * k; o.y = hy + 5.2 * k; o.yaw = c.yaw + Math.sin(t * 2.3) * .5; }
-          else if (T.at === 'lap') { o.x = c.x + sn * 1.6 * k; o.z = c.z + cs * 1.6 * k; o.y = hy + 2.3 * k; if (T.g) { o.yaw = c.yaw + Math.PI / 2; o.tilt = -1.05; o.x += cs * 1.4 * k; o.z -= sn * 1.4 * k; o.y -= .6 * k; } }
+          if (T.at === 'h') { const hs = 1.35 * k * Side.hand(c); o.x = c.x + cs * hs + sn * T.f * k; o.z = c.z - sn * hs + cs * T.f * k; o.y = hy + T.u * k - (sit ? 1.6 * k : 0); }
+          else if (T.at === 'up') { const hs = 1.5 * k * Side.hand(c); o.x = c.x + cs * hs + sn * .8 * k; o.z = c.z - sn * hs + cs * .8 * k; o.y = hy + 5.2 * k; o.yaw = c.yaw + Math.sin(t * 2.3) * .5; }
+          else if (T.at === 'lap') { o.x = c.x + sn * 1.6 * k; o.z = c.z + cs * 1.6 * k; o.y = hy + 2.3 * k; if (T.g) { const off = Side.off(c); o.yaw = c.yaw + off * Math.PI / 2; o.tilt = -1.05; o.x += cs * 1.4 * k * off; o.z -= sn * 1.4 * k * off; o.y -= .6 * k; } }
           else if (T.at === 'eye') { o.x = c.x + sn * .9 * k; o.z = c.z + cs * .9 * k; o.y = hy + 6.4 * k - (sit ? 1.6 * k : 0); o.tilt = -.35 - .15 * Math.sin(t * .4); o.yaw = c.yaw + Math.sin(t * .3) * .4; }   // binoculars to the eyes, following a bird
           else if (T.at === 'tele') { o.x = c.x + sn * 2.4 * k; o.z = c.z + cs * 2.4 * k; o.y = c.y; o.yaw = c.yaw + Math.PI; }   // a telescope on its legs in front of them
           else if (T.at === 'bench') { o.x = c.x + cs * 3.2 * k; o.z = c.z - sn * 3.2 * k; o.y = hy + 2 * k; }
@@ -352,9 +352,9 @@ const Mind = {
         }
       }
     }
-    // an old person with a walking stick: in the right hand, its tip on the ground a little ahead (not while sitting or busy with a toy)
+    // an old person with a walking stick: in the hand that does not lead (the pose of a leash, 63_side.js), its tip on the ground a little ahead (not while sitting or busy with a toy)
     if (m.cane && !(T && T.id) && I.legs !== 1 && I.legs !== 6 && !c.tilt && !c.ufo) {
-      const o = c.cane || (c.cane = Folk.prop('prop_cane', c)); if (o) { const f = .9 + (c.gait > .2 ? Math.sin(t * TAU / .55 / .72) * .35 : 0); o.x = c.x + cs * 1.45 * k + sn * f * k; o.z = c.z - sn * 1.45 * k + cs * f * k; o.y = c.y; o.yaw = c.yaw; o.tilt = 0; if (!I.arms) I.arms = 6; props.push(o); }
+      const o = c.cane || (c.cane = Folk.prop('prop_cane', c)); if (o) { const f = .9 + (c.gait > .2 ? Math.sin(t * TAU / .55 / .72) * .35 : 0); const hs = 1.45 * k * Side.off(c); o.x = c.x + cs * hs + sn * f * k; o.z = c.z - sn * hs + cs * f * k; o.y = c.y; o.yaw = c.yaw; o.tilt = 0; if (!I.arms) I.arms = 6; props.push(o); }
     }
   },
   // ---- the words above the heads: plain page elements where the heads are on the screen ----

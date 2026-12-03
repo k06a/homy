@@ -176,10 +176,13 @@ const Seaway = {
     // lanes were laid on the land without ways; Ships.sound walked it there)
     if (!J.low) {
       if (!J.ts) { J.ts = []; J.k = 0; let t0 = 0; for (const g of G.legs) { const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : 0, m = Math.max(1, Math.ceil(D / 24)); for (let i = 0; i < m; i++) J.ts.push(t0 + g.T * i / m + 1e-3); t0 += g.T; } }
-      const len = G.q.L * 5, hw = G.q.B * 2, la = len * .46, o = [0, 0, 0, 0, 0, 0], q0 = T.q, w0 = WL; T.q = 0;
+      const len = G.q.L * 5, hw = G.q.B * 2, la = len * .46, air = (G.q.H - G.q.T) * 5, o = [0, 0, 0, 0, 0, 0], q0 = T.q, w0 = WL; T.q = 0;
       while (J.k < J.ts.length && !J.dry) {
         Ships.pose(G, 0, J.ts[J.k++] - G.ph, o); const sn = Math.sin(o[2]), cs = Math.cos(o[2]);
         for (const [a, b] of [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [-len * .3, hw], [-len * .3, -hw]]) { const x = o[0] + sn * a + cs * b, z = o[1] + cs * a - sn * b; if (!(T.at(x, z) < T.wl - 1)) { J.dry = { x, z, r: { cls: 0 } }; break; } }
+        // (nor a deck over it that is no crossing of its lanes: a turning basin or the run to a lane under a viaduct along the shore.
+        // Along the whole axis of the hull, a deck is narrow)
+        if (!J.dry) for (let a = -la; a <= la; a += 8) { const x = o[0] + sn * a, z = o[1] + cs * a; T.at(x, z); const d = T.dk && T.dk[0]; if (d && d.y - 3 - WL0 - air < 2 && !this.state(T, d.r).some(X => X.st !== 'low' && X.G.includes(G))) { J.dry = { x, z, r: d.r, st: 'low' }; break; } }
         if (ms != null && (J.k & 7) === 0 && now() - t0 > ms) { T.q = q0; WL = w0; return null; }
       }
       T.q = q0; WL = w0; if (J.dry) J.low = J.dry;

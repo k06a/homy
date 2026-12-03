@@ -18,7 +18,7 @@ export function destinations(K, R) {
   const { W, G, T, ST } = K, out = [], g = Math.ceil(R / ST), seen = new Set();
   const add = (kind, name, x, z, o) => { const k = kind + Math.round(x) + ',' + Math.round(z); if (seen.has(k) || Math.hypot(x, z) > R) return; seen.add(k); out.push(Object.assign({ kind, name, x, z, d: Math.hypot(x, z) }, o)); };
   for (let gz = -g; gz <= g; gz++) for (let gx = -g; gx <= g; gx++) { const s = W.Settle.cell(T, gx, gz).s; if (s) add(['village', 'town', 'city'][s.kind] || 'place', s.name, s.x, s.z, { s }); }
-  if (G.Rail && G.Rail.ok(T)) for (const r of G.Rail.list(T, -R, -R, R, R, 0)) for (const q of r.st || []) { const i = Math.min(r.n - 1, Math.max(0, Math.round(q.i))); add('station', q.name || (q.s && q.s.name) || '?', r.px[i], r.pz[i], { st: q, rail: r }); }
+  if (G.Rail && G.Rail.ok(T)) for (const r of G.Rail.list(T, -R, -R, R, R, 0)) for (const q of r.st || []) { const i = Math.min(r.n - 1, Math.max(0, Math.round(q.i))), p = G.Rail.door ? G.Rail.door(T, r, q) : [r.px[i], r.pz[i]]; add('station', q.name || (q.s && q.s.name) || '?', p[0], p[1], { st: q, rail: r }); }   // (a car serves a station at the kerb of its forecourt, Rail.door: its hall may stand 160 cells along the platform from the middle)
   if (G.Air && G.Air.ok(T)) { const AG = 4 * ST, a = Math.ceil(R / AG); for (let rz = -a; rz <= a; rz++) for (let rx = -a; rx <= a; rx++) { const A = G.Air.site(T, rx, rz); if (A) add('airport', A.name, A.fx, A.fz, { air: A }); } }
   if (W.Port && W.Port.ok(T)) for (const P of W.Port.around(T, 0, 0, g)) add('port', P.name, P.x, P.z, { port: P });
   return out.sort((a, b) => a.d - b.d);

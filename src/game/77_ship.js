@@ -178,16 +178,28 @@ const Ships = {
   },
   // The timetable of a harbour once the ways over its lanes are known (since SEAWAY_GW: the lanes are laid before the ways, the ways
   // read them, and only then is it known which voyages a way bars and which pass a railway span that opens between the trains). The
-  // voyages a way bars stay in port and the others keep their times; where a railway span opens for one of them, the timetable of
-  // those that sail is made again with the trains in it (slot), and the voyages as the generator keeps them (all) take the new times:
+  // voyages a way bars stay in port (a ship of the port's own first tries the other way round its bay) and the others keep their times;
+  // where a railway span opens for one of them or a tour changed, the timetable of those that sail is made again (slot, with the trains in it), and the voyages as the generator keeps them (all) take the new times:
   // the spans open by them (Seaway.open). Does voyage G sail by it → true / false (null: not known within ms, the page asks in slices)
   final(T, G, ms) {
     const F = T._vfin || (T._vfin = new Map()); let R = F.get(G.hk);
     if (!R) {
-      const Gs = T._vco.get(G.hk).map(sp => this.kept(T, sp, G.hk)); let rail = false;
-      for (const H of Gs) { const w = Seaway.ways(T, H, ms); if (w == null) return null; if (w && H.rx) rail = true; }
+      const Gs = T._vco.get(G.hk).map(sp => this.kept(T, sp, G.hk)); let again = false;
+      for (const H of Gs) {
+        const w = Seaway.ways(T, H, ms); if (w == null) return null; if (w && H.rx) again = true;
+        // a ship of the port's own whose bridge cannot let it through goes the other way round its bay: the tour that crosses the plan
+        // of no way (Port.tour), if its water is still there on the finished land
+        if (!w && H.kind === 'home' && H.alt === undefined) {
+          const q = H.sp.P[0], P = Port.site(T, q.gx, q.gz), V = P && Port.tour(T, P, 2), sp = V ? this.homeSpec(T, P, +H.id.slice(H.id.lastIndexOf(':') + 1), H.sp.ship, V) : null;
+          H.alt = sp ? Object.assign(this.plan(T, sp), { sp }) : null;
+        }
+        if (!w && H.alt) {
+          const v = Seaway.ways(T, H.alt, ms); if (v == null) return null;
+          if (v) { const A = H.alt; H.alt = null; H.was = H.low; Object.assign(H, this.plan(T, A.sp)); H.sp = A.sp; H.way = true; H.low = null; H.rx = A.rx; again = true; } else H.alt = null;
+        }
+      }
       const keep = Gs.filter(H => H.way); R = new Set();
-      if (!rail) for (const H of keep) R.add(H.id);
+      if (!again) for (const H of keep) R.add(H.id);
       else {
         for (const sp of this.slot(T, keep.map(H => Object.assign({}, H.sp, { T: 0 })), new Map(keep.filter(H => H.rx).map(H => [H.id, H.rx])))) { const H = this.kept(T, sp, G.hk); Object.assign(H, this.plan(T, sp)); H.sp = sp; R.add(H.id); }
         for (const H of keep) if (!R.has(H.id)) H.low = H.rx ? H.rx[0] : { x: H.ends[0].x, z: H.ends[0].z, r: { cls: 0 } };   // (no second between the trains, or no water left in the timetable)
