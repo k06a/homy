@@ -10,6 +10,7 @@ export const NOTES = {
     en: ["🗺️ The land behind the player no longer goes missing in a flight: the fine tile of a place left behind goes only when a coarser one has drawn its place. It used to go 190 m behind the player whatever had come, and with the workers busy with the land ahead a band of sky was left in its place",
       "📦 How many such tiles are kept is bounded by memory, not by distance: a level keeps past its ring no more than two rings of tiles, over that the farthest go. The coarser tiles the land left behind waits for are asked as soon as the land ahead",
       "🧪 handover.test: a flight with the coarser levels late by 830 cells of the way, none of 12,733 watched points loses its picture (14 did); the bound of memory holds (171 tiles). The lateness in the test is counted on the clock of the flight, not on the wall: the same test on a fast machine and a slow one"],
+  },
   569: {
     ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
       "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
