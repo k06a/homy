@@ -113,8 +113,8 @@ export async function page(pass) {
     pass('a slow system and a hung main thread are both caught and named');
 
     // ----- 8b. time away is no freeze -----
-    // Anton, build 523: the game was left for 12.3 s (another app) and the report said "freeze 12753 ms: between frames", written a
-    // moment before "shown": on a phone the first frame back runs before the browser says the page is visible, so the quiet time after
+    // Anton, build 523: the game was left for 12.3 s (another app) and the report counted them as a freeze of 12753 ms between frames,
+    // written a moment before the page was shown: on a phone the first frame back runs before the browser says so, so the quiet time after
     // a change of visibility had not begun. The same order here: hidden, 9 s without a frame, a frame, then "visible".
     const aw = await pg.evaluate(() => { const Gd = G.Guard, cnt = () => Gd.frz.reduce((a, f) => a + (f.n || 1), 0), hid = v => Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }), vis = () => document.dispatchEvent(new Event('visibilitychange'));
       let n = cnt(), t = performance.now(); Gd.visT = t - 60000; Gd.fT = t - 9000; Gd.fMs = 16; Gd.begin(); const ctl = cnt() - n;   // on screen all the while: a freeze
