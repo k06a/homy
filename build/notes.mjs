@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  500: {
+    ru: ["🐈 Кошка, белка или коза, которая лезет к своему месту прыжками, снова не бросает путь на полдороге: после сборки 497 зверь сдавался, если секунду не приближался к следующей точке пути (присел перед прыжком, ждал на полке), и оставался внизу. Теперь путь бросается, только когда его следующая точка оказалась внутри блока (её засыпало обломками) или зверь не продвинулся к ней за 4 секунды",
+      "🧪 Тест поведения животных etho.test снова зелёный на main: он падал целиком с ошибкой Evt is not defined (правило взрыва читает шину событий, которой в заглушках теста не было)"],
+    en: ["🐈 A cat, a squirrel or a goat on its way up by jumps no longer gives the way up half way: since build 497 an animal gave up when it got no nearer to the next point of its way for a second (crouched before a jump, waited on a shelf) and stayed below. A way is now given up only when its next point is inside a block (rubble has shut it) or the animal made no progress to it for 4 seconds",
+      "🧪 The animal behaviour test etho.test is green on main again: all of it failed with Evt is not defined (the blast rule reads the event bus, which the stubs of the test did not have)"],
+  },
   499: {
     ru: ["🛣️ Вода больше не стоит стеной у дороги: в мирах с обрывом дорога под обрывом срезала край плато, срез заливало верхней водой, и клин воды обрывался стеной у асфальта. Теперь дорога ниже уровня воды осушена и идёт между берегами, а её откос не выпускает озеро",
       "🏞️ Уровень воды больше не прыгает: в 280 м от дома, где кончается котловина под обрывом, вода и её дно стояли стеной в 40 клеток вдоль прямой линии. Теперь уровень поднимается по одной клетке, у котловины сухой борт, а река уходит из неё порогами",
