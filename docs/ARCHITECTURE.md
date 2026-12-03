@@ -2133,8 +2133,12 @@ what they make, in worlds nobody has looked at before.
   PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
   worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
   the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
-  clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in the random world of any run fails
-  that run. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
+  clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in a random world fails the nightly
+  run and a replay by `SEED`. **A change is judged by worlds it can be blamed for:** in the run of a PR or a train the random world
+  is a scout, its strict finding is printed as `FOUND` with the seed and fails nothing, because a rare fault of a world nobody chose
+  would stop changes that did not make it (a kind seen once in twelve worlds turns every third run red); what a change breaks the
+  panel shows, and what the scout finds goes to the owner of the thing. A kind a random world shows leaves the list with its seed
+  written down, and comes back by a fresh run of many worlds at the current version, never from an older one. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
   thing, fixed there (never by teaching the critic to look away), and the number is lowered in the PR that fixes it.
 - **A finding says whose it is.** Each names the seed, the place and what the generators say is there (on which road and how far from
   its axis, on a deck, on which cell of which settlement's plan): a wall met 14 cells outside a carriageway belongs to whoever drew
