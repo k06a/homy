@@ -143,6 +143,10 @@
 //   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
 //   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
 //   a garden thing in the back gate
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+//   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
+//   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
+//   the ones of gw 101
 // gw 103: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);

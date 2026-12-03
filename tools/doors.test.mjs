@@ -16,11 +16,11 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, structuredClone, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now(), IN_WORKER: true, treeId: (L, id) => id });   // treeId: 32_land.js marks the blocks of trees (not loaded here)
-  const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '35_under', '36_arch', '36_cult', '37_garage', '37_urban', '37_estate', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '35_under', '36_arch', '36_detail', '36_cult', '37_garage', '37_urban', '37_estate', '38_air', '38_port', '38_plaza', '42_plan', '47_venue', '47_vplan', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   code = 'const StShare = { on: false, pre: null };\n' + code;   // (the street cells the page shares with workers, 32_land.js: not in this test)
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Detail: typeof Detail === "undefined" ? null : Detail, DETAIL_ST: typeof DETAIL_ST === "undefined" ? null : DETAIL_ST, Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
   return ctx.X;
 }
 export function fakeLand(X) {
@@ -33,7 +33,8 @@ export function fakeLand(X) {
 export const glowIds = (bid, gmoss, biolum) => ({ moss: [0, 1, 2, 3].map(i => bid(gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(biolum, '#bead' + i)) });
 const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 8, HY = 96;   // the walker; the drawn slab of a town: YLO cells below its ground, HY cells in all
 // walk a town: which buildings can be entered from its streets. Returns [{ b, why }] for the ones that cannot
-export function walkTown(X, L, s, P) {
+// extra(put): blocks a test adds after the town is drawn (a wall planted to see that the walker reports it)
+export function walkTown(X, L, s, P, extra) {
   const T = L.T, S = P.S, ox = P.ox, oz = P.oz, gy = s.y, YB = gy - YLO, N = S * S, SM = X.SM, m = P.m;
   const vox = new Uint8Array(N * HY), WATER = L.B.water;   // 0 air, 1 solid, 2 water
   // the ground: a town is levelled to s.y within its radius (Settle.pad); outside it the walker does not go
@@ -44,6 +45,7 @@ export function walkTown(X, L, s, P) {
   const ids = process.env.DUMP ? new Uint16Array(N * HY) : null;
   const put = (x, y, z, id, soft) => { if (soft) return; const lx = x - ox, lz = z - oz, yy = y - YB; if (lx < 0 || lz < 0 || lx >= S || lz >= S || yy < 0 || yy >= HY) return; const q = (lz * S + lx) * HY + yy; vox[q] = !id ? 0 : id === WATER ? 2 : 1; if (ids) ids[q] = id; };
   for (let Z0 = Math.floor(oz / 16) * 16; Z0 < oz + S; Z0 += 16) for (let X0 = Math.floor(ox / 16) * 16; X0 < ox + S; X0 += 16) X.Settle.draw(L, X0, Z0, put);
+  if (extra) extra(put);
   // a place to stand: the walker's corner column (lx, lz), feet in cell yy
   const stand = (lx, lz, yy) => {
     if (lx < 0 || lz < 0 || lx + PW > S || lz + PW > S || yy < 1 || yy + HEAD > HY) return false;
@@ -82,6 +84,7 @@ export function walkTown(X, L, s, P) {
       out.push(l); }
     return out.join('\n');
   };
+  bad.rooms = []; bad.nrooms = 0;
   for (const b of P.bld) {
     const vs = b.vols.filter(v => !v.lo); if (!vs.length) continue;
     const y0 = Math.min(...vs.map(v => v.y0)), low = vs.filter(v => v.y0 === y0);
@@ -95,8 +98,18 @@ export function walkTown(X, L, s, P) {
       continue;
     }
     const v = d.base, Y0 = gy + v.y0;
+    // every room of every storey the walker got onto: a part of its floor stood on (an L round the stairs: any of its parts)
+    for (const lv of d.rooms) { const Y = Y0 + lv.i * d.fh; if (Y + HEAD >= YB + HY) break; if (!got(v.x0 + 1, v.z0 + 1, v.x1 - 1, v.z1 - 1, Y - 1, Y + 1)) break;
+      for (const q of lv.rs) { bad.nrooms++; const ps = q.L ? q.L.map(r => d.rect(...r)) : [q.r]; if (!ps.some(r => got(r[0], r[1], r[2], r[3], Y - 1, Y + 1))) bad.rooms.push({ b, i: lv.i, t: q.t, r: q.r, y: Y }); } }
     for (let i = d.s0; i < d.n; i++) { const Y = Y0 + i * d.fh; if (Y + HEAD >= YB + HY) break; if (!got(v.x0 + 1, v.z0 + 1, v.x1 - 1, v.z1 - 1, Y - 1, Y + 1)) { bad.push({ b, why: 'storey ' + i + (d.s0 ? ' over a shop' : '') + (d.st ? '' : ' without stairs') + (process.env.DIM ? ` len ${d.len} dep ${d.dep} fh ${d.fh} n ${d.n}` : '') }); break; } }
   }
+  // the yards: every piece of garden ground of the plan (SM.YARD, 4 neighbours, 60 cells or more) with how much of it the walker stood on
+  bad.yards = []; bad.nyards = 0;
+  { const comp = new Uint8Array(N), q = new Int32Array(N), YARD = SM.YARD;
+    for (let c0 = 0; c0 < N; c0++) { if (m[c0] !== YARD || comp[c0] || hg[c0] < 0) continue; let h = 0, t = 0, n = 0, r = 0, sx = 0, sz = 0; q[t++] = c0; comp[c0] = 1;
+      while (h < t) { const c = q[h++], x = c % S, z = (c - x) / S, o = c * HY, yy = gy - YB; n++; sx += x; sz += z; for (let y = yy - 1; y <= yy + 3; y++) if (seen[o + y]) { r++; break; }
+        for (const e of [x > 0 ? c - 1 : -1, x < S - 1 ? c + 1 : -1, c - S, c + S]) if (e >= 0 && e < N && !comp[e] && m[e] === YARD && hg[e] >= 0) { comp[e] = 1; q[t++] = e; } }
+      if (n < 60) continue; bad.nyards++; if (!r) bad.yards.push({ x: ox + Math.round(sx / n), z: oz + Math.round(sz / n), n }); } }
   return bad;
 }
 // what a building is, for the report
