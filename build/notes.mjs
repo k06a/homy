@@ -4,19 +4,15 @@
 // gives it the number it really gets and writes this file.
 export const NOTES = {
   545: {
-    ru: ["🐾 Звери появляются по тому же закону, что и машины: место даёт мир в ответ на самого зверя. Пловец оказывается в воде своего места (уровень горного озера не равен уровню моря), летун в воздухе над землёй или водой под ним, остальные на сухом полу, свободном для их тела",
-      "🌳 Зверь больше не появляется на кроне дерева или на крыше: из полов своей колонки он берёт ближайший к уровню своего дома, загона или седла, а если такого уровня нет, ближайший к земле. Раньше брался первый пол сверху",
-      "🚗 Зверь не появляется внутри стены, в машине, в воде глубже одной клетки и там, где земля ещё не построена. Так теперь у логов, пришлых зверей, стад, загонов с пастухом и собакой и у зверя, с которого слезли",
-      "🧪 Критик spawn.test спрашивает закон в маленьком мире из блоков (море, горное озеро, крона, крыша, нора под холмом, стена, машина, яма) и не пропускает того, кто создаёт зверя в обход закона",
-      "🚶 Люди и игрок спрашивают тот же закон: житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, гость сети на свободный пол рядом с хозяином, игрок на пол камеры; полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен",
+    ru: ["🚶 Люди и игрок появляются по тому же закону, что машины и звери: место даёт мир в ответ на самого человека. Житель встаёт на пол у двери своего дома, пассажир на платформу своей станции, а не на пути рядом, гость сети на свободный пол рядом с хозяином, игрок на пол камеры",
+      "🚓 Полицейский и ремонтник выходят из машины на уровень её дороги, даже если мост под ней ещё не построен. Пожарных на горизонте держит земля генератора, пока её блоки не готовы",
       "🦆 Питомцы нового дома появляются на его полу, а утка на своём пруду: воду, о которой генератор не знает, закон находит по блокам",
+      "🧪 Критик spawn.test спрашивает закон уже в 37 местах маленького мира из блоков и не пропускает известное место, которое снова берёт уровень у земли само. Проверка в живой игре смотрит питомцев каждого нового дома",
       "📋 Мест, где кто-то появлялся по правилу своего создателя, не осталось (было 18). Новый счётчик считает, сколько раз модули ещё спрашивают пол у блоков сами: 61, и это число может только уменьшаться"],
-    en: ["🐾 Animals appear by the same law as vehicles: the world gives the place as its answer to the animal itself. A swimmer is in the water of its own place (the level of a mountain lake is not the level of the sea), a flyer in the air over the land or the water under it, the rest on a dry floor that is free for their body",
-      "🌳 An animal no longer appears on the crown of a tree or on a roof: of the floors of its column it takes the one nearest to the level of its home, its pen or its saddle, and with no such level the one nearest to the land. The first floor from above used to be taken",
-      "🚗 An animal does not appear inside a wall, in a car, in water more than a cell deep, or where the land is not built yet. This now holds for lairs, animals that wander in, herds, pens with their keeper and dog, and a mount one gets off",
-      "🧪 The critic spawn.test asks the law over a small world of blocks (a sea, a mountain lake, a crown, a roof, a burrow under a hill, a wall, a car, a pit) and lets nobody make an animal round the law",
-      "🚶 People and the player ask the same law: a resident stands on the floor at the door of their home, a passenger on the platform of their station, a player who joins on a free floor near the host, the player on the floor of the cell; an officer and a repair worker step out of their car onto the level of its road, even where the bridge under it is not built yet",
+    en: ["🚶 People and the player appear by the same law as vehicles and animals: the world gives the place as its answer to the person. A resident stands on the floor at the door of their home, a passenger on the platform of their station and not on the rails beside it, a player who joins on a free floor near the host, the player on the floor of the cell",
+      "🚓 An officer and a repair worker step out of their car onto the level of its road, even where the bridge under it is not built yet. A fire crew on the horizon stands on the land of the generator until its blocks are made",
       "🦆 The pets of a new home appear on its floor, and a duck on its pond: water the generator knows nothing of is found by the blocks",
+      "🧪 The critic spawn.test now asks the law at 37 places of a small world of blocks and fails on a known place that takes its level from the ground by itself again. The check in the live game looks at the pets of every new home",
       "📋 No place is left where somebody appeared by the rule of whoever made them (there were 18). A new counter counts how often modules still ask the blocks for a floor by themselves: 61, and it can only go down"],
   },
   544: {
