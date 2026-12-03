@@ -115,9 +115,13 @@ export const WORLDS = [
   // GENV gw 86 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
   // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
   { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 86 },
-  // GENV gw 87 (settlements of every size by rank, highways between neighbouring cities, the lane to an estate's gate): a town world and a city by the sea
-  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 87 },
-  { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 87 (more that glows at night, BIO_GW: moss in caves and on trunks, beads on lianas, the bed of the sea, night gardens): a jungle
+  // shore whose home stands in a night garden, and a mountain world with caves
+  { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
+  { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 88 (settlements of every size by rank, highways between neighbouring cities, the lane to an estate's gate): a town world and a city by the sea
+  { seed: 20261139, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
+  { seed: 4242, type: 'medit', site: ['town', 'sea'], biome: 'tropic', gh: 9, gl: 9, gw: 88 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

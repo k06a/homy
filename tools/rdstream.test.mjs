@@ -122,12 +122,12 @@ const net = await page.evaluate(() => {
     const lane = () => T.cars.filter(c => c.rj != null && c.route && c.route.path === c.rk);
     for (let f = 0; f < 30 * 90 && !lane().length; f++) { W.update(1 / 30); back(); }
     const L = lane(); out.cars = L.length; out.h = +G.Life.h.toFixed(2); if (!L.length) return out;
-    const c = L[0];
+    const dp = k => Math.hypot(k.x - W.p.x, k.z - W.p.z), c = L.slice().sort((a, b) => dp(a) - dp(b))[0];   // (the nearest: one at the edge of the circle is gone from it a second later, and its row is too far to keep)
     out.untouched = L.filter(k => !N.trSkip(k)).length;                    // nobody touched them: nothing to send
     N.touch(c); out.touched = !N.trSkip(c); c.mineT = 0;                     // pushed: sent for a moment
     // the row of another player (number 2) about a car missing here: back on its lane where that player has it
     for (let f = 0; f < 60; f++) W.update(1 / 30);
-    const a = N.trRow(c, 2), j = c.rj; T.cars.splice(T.cars.indexOf(c), 1); c.rk.made.delete(j);
+    const a = N.trRow(c, 2), j = c.rj, ci = T.cars.indexOf(c); out.here = ci >= 0; if (ci < 0) return out; T.cars.splice(ci, 1); c.rk.made.delete(j);
     N.trIn([a], 2); const b = T.cars.find(k => k.seed === c.seed);
     out.back = b ? { rj: b.rj === j, lane: !!(b.route && b.route.path === c.rk), off: +near(b, a).toFixed(1) } : null;
     // that player rides it: the copy here goes and is not made again while they ride
@@ -151,10 +151,12 @@ if (!net.cars) fails.push('3: no car of the stream to try');
 else {
   if (net.untouched) fails.push(`3: ${net.untouched} cars nobody touched would be sent`);
   if (!net.touched) fails.push('3: a pushed car of the stream is not sent');
-  if (!net.back) fails.push('3: the row of another player did not bring a missing car of the stream back');
+  if (!net.here) fails.push('3: (the test) the car of the stream to try left the circle meanwhile');
+  else if (!net.back) fails.push('3: the row of another player did not bring a missing car of the stream back');
   else { if (!net.back.rj || !net.back.lane) fails.push('3: brought back, but not as that car of its lane'); if (net.back.off > 3) fails.push(`3: brought back ${net.back.off} cells off`); }
   if (net.ridden) fails.push(`3: a car another player rides is here too (${net.ridden})`);
-  if (net.rt !== -2 - net.vi) fails.push(`3: a car in the town on its way to stall ${net.vi} is sent with rt ${net.rt}, not ${-2 - net.vi} (Town.rtOf; ${net.why || ''})`);
+  if (net.rt === undefined) fails.push(`3: a car of the stream has no way into the town at the end of its road (Town.roadIn: ${net.why || 'no car to try'})`);
+  else if (net.rt !== -2 - net.vi) fails.push(`3: a car in the town on its way to stall ${net.vi} is sent with rt ${net.rt}, not ${-2 - net.vi} (Town.rtOf; ${net.why || ''})`);
   else if (!net.visit) fails.push('3: the row of a car in the town did not bring it back');
   else { if (!net.visit.vis) fails.push('3: brought back, but not on its way into the town'); if (net.visit.off > 3) fails.push(`3: brought back in the town ${net.visit.off} cells off`); }
 }

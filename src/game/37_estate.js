@@ -23,7 +23,7 @@
 // Lanes a car may use are streets of the town (Settle.plan's road(): sidewalks, lamps, the car net of Urban); gravel passages and
 // footpaths are painted. Houses are built by the town's architect (Arch.kit row / house), so they have doors, insides and residents.
 const EST_GW = 72;
-const EST_IN_GW = 87;   // the lane from a street to the gate of an estate has its ground made like every street (it was clipped by rough land: an estate nobody could drive to)
+const EST_IN_GW = 88;   // the lane from a street to the gate of an estate has its ground made like every street (it was clipped by rough land: an estate nobody could drive to)
 const EST_C = 5, EST_K = 1.2;
 const EST_GR = 2.5;   // an estate is graded: its land may lie this many times farther off the settlement's level than a block of houses
 // facade programs of the developers' houses (a town's own grammar may have programs of the same name: then those are used)

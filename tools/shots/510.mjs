@@ -1,19 +1,30 @@
-// Settlements of every size (worlds since GENV.gw SIZE_GW, src/game/34_settle.js): a hamlet, a village, a town and a city of one world from
-// the same height, and the big map with the highways between the neighbouring cities (Roads.trunk)
-import { game, TOWN, LOAD } from './lib.mjs';
-// PL(kind): the nearest place of that kind to the home ('hamlet', 'village', 'town', 'city'); SKY(d, h, a): the camera d cells from its
-// middle in the direction a, h cells above it, looking at the middle
-const LIB = `window.PL = (kind) => { const W = G.Walk, w = W.w, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (G.Settle.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = G.Settle.cell(w.T, hx + gx, hz + gz).s; if (!q) continue; const k = q.ham ? 'hamlet' : ['village', 'town', 'city'][q.kind]; if (k !== kind) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } G.__s = s; if (!s) return 'none'; const P = G.Settle.plan(w, s); return kind + ' ' + s.name + ' R ' + s.R + ' buildings ' + P.bld.length; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
-const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
-const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
-    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
-  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
-    sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
-  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
-] };
+// The farmers of the village at the wheel of the machines of the fields (79_farm_folk.js; the scene of tools/farmfolk.test.mjs):
+// a machine at work with its farmer, the word he gives on a tap, and his card in the village while he is out in the field
+import { game, TOWN } from './lib.mjs';
+// the blocks with fields around the home, each asked for its village
+const blocks = `(()=>{const W=G.Walk,T=W.w.T,p=W.p,F=G.Farm,L=window.FL=[]; for(let bz=Math.floor((p.z-3000)/336);bz<=Math.floor((p.z+3000)/336);bz++) for(let bx=Math.floor((p.x-3000)/256);bx<=Math.floor((p.x+3000)/256);bx++){ let any=false; for(let j=0;j<12&&!any;j++) any=!!F.fieldT(T,bx*4+(j&3),bz*3+(j>>2)); if(any) L.push([bx,bz]); } return L.length})()`;
+const known = `until:(()=>{let n=0; for(const b of FL) if(G.FarmFolk.of(b[0],b[1])===undefined) n++; return !n})()`;
+// a machine of operation op with a farmer, at work on a morning; the clock held at that hour, the camera by the machine
+const pick = op => `(()=>{const W=G.Walk,p=W.p,T=W.w.T,F=G.Farm,FF=G.FarmFolk,C=[];
+  window.hourAt=t=>{const L=G.Life,h=t%24; L.T=t; L.h=h; F.T=t; W.dayT=h>=7&&h<21?(h-7)/14*1080:1080+((h-21+24)%24)/10*360; G.Sky.t=null;};
+  for(const b of FL){ const V=FF.of(b[0],b[1]); if(!V) continue; for(const o of [${op},0,1,3,2]){ const M=F.plan(b[0],b[1],o),f=M&&FF.row(V,b[0],b[1],o); if(f) C.push({bx:b[0],bz:b[1],op:o,M,V,f,d:(o===${op}?0:1e4)+Math.hypot(b[0]*256+128-V.x,b[1]*336+168-V.z)}); } }
+  C.sort((a,b)=>a.d-b.d);
+  for(const b of C) for(let d=60;d<60+G.FARM.L;d+=.004){ const h=d*24%24; if(h<9.6||h>10.4||Math.floor(d)%7===6) continue; const q=F.sOf(b.M,d*24); if(!q||!q.on) continue;
+    window.FX={b,V:b.V,f:b.f,T:d*24,key:'farm:'+b.bx+':'+b.bz+':'+b.op+':'+q.n,s:FF.stl(b.V)}; return FX.key+' '+FX.s.name; }
+  return 0})()`;
+// the camera dist cells from the machine (where the clock has it, or the vehicle once it is made), up cells over it, on the side of its nose
+const cam = (dist, up, pitch) => `(()=>{const W=G.Walk,p=W.p,F=G.Farm,c=F.cars.get(FX.key),q=F.sOf(FX.b.M,FX.T),a=c?[c.x,c.z,c.yaw]:FX.b.M.W.at(q.s); hourAt(FX.T); G.Wx.hold=0; G.Wx.setMode(1); W.night=false;
+  const y=a[2]+.75, x=a[0]+Math.sin(y)*${dist}, z=a[1]+Math.cos(y)*${dist}; p.fly=true; p.x=x; p.z=z; p.y=(c?c.y:W.w.T.at(Math.floor(a[0]),Math.floor(a[1])))+${up}; p.vy=0; p.yaw=Math.atan2(a[0]-x,a[1]-z); p.pitch=${pitch}; return c?1:0})()`;
+const made = (dist, up, pitch) => `until:(()=>{ ${cam(dist, up, pitch)}; return !!G.Farm.cars.get(FX.key) })()`;
+const tap = `(()=>{const c=G.Farm.cars.get(FX.key),o=c&&(c.crew||[]).find(o=>o&&o.ag); if(!o) return 0; G.Town.tap(o); const t=document.querySelector('#toast'); G.toast(t?t.textContent:'',60000); return o.name})()`;   // (the word stays for the picture)
+// in the village, by the field of his trade: the card of the farmer who is at the wheel
+const card = `(()=>{const W=G.Walk,p=W.p,s=FX.s,P=G.Settle.plan(W.w,s),ag=P.folk[FX.f[0]],at=ag.job.pl||s; window.FA={P,ag,x:at.x+8,z:at.z+8}; hourAt(FX.T); p.fly=true; p.x=FA.x; p.z=FA.z; p.x=at.x-26; p.z=at.z-26; p.y=W.w.T.at(Math.floor(at.x),Math.floor(at.z))+34; p.vy=0; p.yaw=Math.PI/4; p.pitch=-.75; return ag.full})()`;   // (from above, looking down at the field of his trade)
+const open = `(()=>{ hourAt(FX.T); if(G.Folk.P!==FA.P) return 0; G.Who.open(FA.P,FA.ag); G.Who.draw(); return G.FarmFolk.busy(FA.P,FA.ag)||'free' })()`;
+export default {
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), blocks, known, pick(1)],
+  shots: [
+    { name: 'farmer-wheel', note: 1, title: 'A tractor ploughing its field: at the wheel a farmer of the nearest village, the same person on every visit and for every player', steps: [cam(26, 9, -.2), 'wait:8000', made(26, 9, -.2), 'wait:6000', cam(26, 9, -.2), 'wait:3000'] },
+    { name: 'farmer-tap', note: 2, title: 'A tap on the driver: who he is, what he is doing and which village he is from', steps: [cam(13, 6, -.18), 'wait:4000', cam(13, 6, -.18), 'wait:1500', tap, 'wait:600'] },
+    { name: 'farmer-card', note: 2, title: 'His card in the village at that hour: he is out ploughing, no second body of him walks there', steps: [`(()=>{G.toast('',1); return 1})()`, card, 'wait:12000', card, 'wait:6000', open, 'wait:1500', open, 'wait:500'] },
+  ],
+};

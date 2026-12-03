@@ -63,7 +63,7 @@ const ST_KIND_UI = [[tr('Деревня', 'Village'), '🏡'], [tr('Городо
 // 16 × 16 order 4, each the centre of one of its four blocks of the order below: the one on the best land (Settle.region). A cell of order 0 holds a hamlet, a village or nothing, order 1 a town, order 2
 // and up a city (worlds before SIZE_GW rolled a village, a town or a city for every cell alike: 20 % of the land was cities of one size).
 // The land may still make a place smaller (geoSite), never larger. Next to home the old dice stay: there is something to walk to.
-const SIZE_GW = 87;
+const SIZE_GW = 88;
 const ST_ORD = 4;    // the highest order: one centre per 16 × 16 cells (5.12 km, the region chunk of 30_lv.js)
 const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the level of a place and still be levelled for it: a village, a town, a city (34_vill.js, 34_weave.js)
 const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
