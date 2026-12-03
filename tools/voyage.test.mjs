@@ -18,12 +18,15 @@ import { game } from './gen/load.mjs';
 const W = await game(), GW = W.GENV.gw, R = 6, SEEDS = (process.argv[2] || '2,7,11,22,16,70').split(',').map(Number);
 // the world of the find (seed 2718841 at 170 × 185, gw 89): as it was made, and as the current generator makes it
 const FIND = { seed: 2718841, lx: 170, lz: 185, opt: { site: ['town', 'cliff'], biome: 'sakura', town: 1, life: ['pet', 'wild', 'people'], bx: 85, road: 'road', hut: 0, relief: [] }, port: 'Santa Branca' };
-const WORLDS = [...SEEDS.map(seed => ({ seed, lx: 120, lz: 124, opt: { site: ['town'], gw: GW } })), ...(process.argv[2] ? [] : [{ ...FIND, opt: { ...FIND.opt, gw: 89 } }, { ...FIND, opt: { ...FIND.opt, gw: GW } }])];
+// a far place whose bay is small: the home ship sails the shortest tour with the tightest turn (Port.tour, PORT_TOUR; tools/idle.test.mjs),
+// in the world as it was made before PORT_LEAVE_GW too
+const BAY = { seed: 126, lx: 120, lz: 124, at: [54595, -378544], R: 2 };
+const WORLDS = [...SEEDS.map(seed => ({ seed, lx: 120, lz: 124, opt: { site: ['town'], gw: GW } })), ...(process.argv[2] ? [] : [{ ...FIND, opt: { ...FIND.opt, gw: 89 } }, { ...FIND, opt: { ...FIND.opt, gw: GW } }, { ...BAY, opt: { site: ['sea'], gw: W.PORT_LEAVE_GW - 1 } }, { ...BAY, opt: { site: ['sea'], gw: GW } }])];
 let bad = 0, nv = 0, np = 0, mx = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 const over = (T, x, z) => { T.at(x, z); const d = T.dk; return d ? d[0] : null; };   // the lowest deck over a point (a road, a railway, a footpath on a bridge)
 for (const o of WORLDS) {
-  const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor(T.lx / 2 / W.ST_G), hz = Math.floor(T.lz / 2 / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
-  S.vg = new Map(); const V = new Set(), Ps = W.Port.around(T, hx, hz, R);
+  const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor((o.at ? o.at[0] : T.lx / 2) / W.ST_G), hz = Math.floor((o.at ? o.at[1] : T.lz / 2) / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
+  S.vg = new Map(); const V = new Set(), Ps = W.Port.around(T, hx, hz, o.R || R);
   for (const P of Ps) {
     // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build, the bay cruise of a port without a line included)
     np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp));

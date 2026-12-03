@@ -962,6 +962,24 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   onto its own berth sideways and leaves it so.
   Generalisation: *whoever follows a clock cannot give way on the day; the giving way is put into the plans, and the plans that
   share a space are made together and checked together over a whole round of their common period.*
+- **A port stands where a ship can leave it: the place of a thing is tried with the question its use asks** (the critic of the sea,
+  2026-12-03: three ports of one world with a pier and no voyage; in 40 worlds 13 ports of 109). A port was placed by one rule (open
+  water beside the pier and a little beyond its end) and sailed by another (a turning basin, a lane 1400 cells out at least, a hull
+  over water all the way), so a pier went out into a cove 150 m across, or behind the bridge of the road along its shore, and no
+  ship of its list could ever sail from it. Two halves:
+  - *the place* (`Port.leaves`, since `PORT_LEAVE_GW`): a place along the shore is taken only if the smallest ship of the port's own
+    list has room at its berth and in a basin off the pier (`Port.room`) and a tour of the home ship has water (`Port.tour`); else
+    the next place along the shore, else no port. It is asked of the ground with that port and the ports that come before it
+    (`Port.elders`: a city before a town before a village, a dice of the cell among equals; `Port.open` dredges their basins and
+    sees their piers and berths, and no port that comes after), so a town does not take a place whose only way out leads over the
+    berths of the city beside it, and the answer is the same on every thread and in whatever order the ports of a coast are found;
+  - *the use* (`Port.tour`, every world): the tour of a home ship is as long as its water: the length drawn for it first, then
+    turning to the other side, then shorter with a tighter turn (`PORT_TOUR`). The first try is the tour as it always was, so no
+    voyage that sailed has changed, and the piers of the worlds made before that stand in a bay sail too.
+  Generalisation: *a generator that places a thing and a system that uses it ask the world one question, through one function; two
+  rules for one fact drift apart, and what falls between them is a thing that stands and can never work* (the same shape as the
+  pier under a bridge above: there the place did not ask what was built, here it did not ask whether a ship gets out). What the
+  land of an older world keeps (a pier in a cove) is counted, and the count may only go down.
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
@@ -970,7 +988,10 @@ made and as it is made now: the hull over water, under no deck and through no pi
 a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
 kept open for them), `tools/harbour.test.mjs` (the ships of seven worlds over six hours of the clock: no two hulls overlap, nobody
 under way is over the water of a berth, the timetable of a line is the same fact from either port, the periods of a harbour divide
-its longest, nobody's stay at a berth is cut, a floor on the count of ships) and
+its longest, nobody's stay at a berth is cut, a floor on the count of ships), `tools/idle.test.mjs` (tours on made water: the open
+coast keeps its tour point for point, a bay gets a shorter one off its shores, a cove none; in eleven places of seven worlds every
+port sails a voyage and the ports are the same in either order of asking, and in the same worlds as made before no tour that
+existed has changed and the idle piers are counted) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are

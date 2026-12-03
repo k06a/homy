@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  549: {
+    ru: ["⚓ У каждого порта теперь есть рейс. Прогулка домашнего корабля стала длиной по своей воде: сначала как раньше, от 280 м в море, потом с разворотом в другую сторону, потом короче и с более тугим разворотом. В малой бухте траулер обходит свою бухту; раньше рейс был либо длинным, либо никаким, и причал стоял без корабля. Работает и в мирах, созданных раньше; рейсы, которые уже ходили, не изменились",
+      "🧭 Порт встаёт только там, откуда корабль может уйти: у причала и на месте разворота хватает воды самому малому кораблю порта и есть вода для прогулки. Иначе порт ищет место дальше вдоль берега, а если его нет, порта нет. Раньше причал мог выйти в бухту шириной 150 м или встать за мостом дороги вдоль берега",
+      "📊 В 40 мирах без единого рейса стояли 13 портов из 109: у 6 рейс был длиннее воды, у 6 не было воды для корабля, у 1 мост шёл поперёк места разворота. Теперь в тех же мирах 101 порт, и рейс есть у каждого (портов с рейсом было 96)",
+      "🌱 Места портов меняются в новых мирах (версия мира 98); в прежних мирах причалы остаются где были",
+      "🧪 Новый тест idle: прогулка на заданной воде (открытый берег, бухты трёх размеров), каждый порт в одиннадцати местах семи миров, и те же миры какими они были созданы раньше; на прежнем коде он находит 33 нарушения"],
+    en: ["⚓ Every port has a voyage now. The tour of a home ship is as long as its water: first as before, 280 m out at least, then turning to the other side, then shorter and with a tighter turn. In a small bay a trawler goes round its bay; a tour used to be long or none at all, and the pier stood without a ship. It works in the worlds made before too; the voyages that already sailed have not changed",
+      "🧭 A port stands only where a ship can leave it: the smallest ship of the port has water at its berth and where it turns, and there is water for a tour. Otherwise the port looks for a place further along the shore, and where there is none there is no port. A pier used to go out into a cove 150 m across, or stand behind the bridge of the road along the shore",
+      "📊 In 40 worlds 13 ports of 109 stood without a single voyage: 6 had a tour longer than their water, 6 had no water for a ship, 1 had a bridge across the place its ships turn. The same worlds now have 101 ports, each with a voyage (96 ports sailed before)",
+      "🌱 The places of ports change in new worlds (world version 98); in the worlds made before the piers stay where they were",
+      "🧪 A new test, idle: the tour on made water (an open coast, bays of three sizes), every port in eleven places of seven worlds, and the same worlds as they were made before; on the code before it finds 33 faults"],
+  },
   548: {
     ru: ["🚉 Станция больше не встаёт на дорогу: её место вдоль пути теперь ищется сразу по двум правилам, чтобы платформа дотягивалась по уклону до соседних уровней и чтобы под стоящим поездом не проходила дорога. Раньше правила применялись по очереди, и станция, которую уклон сдвинул к дороге, там и оставалась: переезд оказывался прямо у платформы, а шоссе шло по настилу в трёх кубиках над рельсами",
       "🛣️ Шоссе, которое город держит на своём уровне до кольца с развязкой, не может ни нырнуть под путь, ни подняться над ним рядом со станцией: путь тоже стоит на уровне города. Теперь станция держится от такого шоссе на длину подъёма пути, а где такого места нет, петля обходит город",
