@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  555: {
+    ru: ["🏙️ Дорога входит в город на уровне его улиц. Раньше развязку дороги с кольцевой могло утянуть на несколько клеток ниже города (её высоту подгоняли под следующую развязку той же дороги), кольцевая проседала к ней мостом, а на краю города поперёк въезда стояла стена мостовой высотой 80 см. Теперь там, где обе дороги лежат на улицах поселения, высоту развязки задаёт уровень самого поселения",
+      "🚕 В мире по умолчанию такси из дома доезжает до 17 из 21 места (было 15): открылись соседний город и село за ним",
+      "🧭 Маршрут держится правой стороны дороги на всём пути. Раньше последний отрезок пути к месту в чистом поле мог десятки метров идти вдоль дороги по встречной полосе и только потом сворачивать: поиск пути по земле не знал о полосах. Теперь всё, что такой отрезок проходит вдоль дороги, отдаётся самой дороге с её правой полосой, и машина сворачивает там, где маршрут уходит с асфальта. Правило одно для всех, кто едет по навигатору: такси, полиция, пожарные, ремонтная бригада",
+      "🌱 Развязки у кольцевых дорог меняются в новых мирах (версия мира 98)",
+      "🧪 Новые тесты: gatelevel.test (каждое место, где дорога входит в поселение, лежит на уровне поселения: 470 въездов в 10 мирах, не на уровне было 3, осталось 2: две дороги подняты над железной дорогой рядом с одним городом) и onroad.test (линии, уходящие наискось через настоящие дороги 10 миров, туда и обратно, и линии поперёк дороги); красный тест правостороннего движения в мире 20261140 снова зелёный"],
+    en: ["🏙️ A road comes into a city at the level of its streets. The junction of a road with the ring road could be brought several cells under the city (its height was fitted to the next junction of the same road), the ring dipped to it on a deck, and at the edge of the city a wall of paving 80 cm high stood across the way in. Where both roads lie in the streets of a settlement, the level of the settlement now decides the height of their junction",
+      "🚕 In the default world a taxi from the home reaches 17 of 21 places (15 before): the next city and a village behind it are open",
+      "🧭 A way keeps to the right-hand side of the road all along. The last stretch of a way to a place on open land could run on along a road for tens of metres on the oncoming side and only then turn off: the search over the land knew nothing of lanes. Whatever such a stretch runs along a road now goes back to the road with its right-hand lane, and the car turns off where the way leaves the asphalt. One rule for everybody who drives by the navigator: the taxi, the police, the fire engine, the works truck",
+      "🌱 Junctions at ring roads change in new worlds (world version 98)",
+      "🧪 New tests: gatelevel.test (every place where a road comes into a settlement lies at the settlement's level: 470 gates in 10 worlds, 3 were off it, 2 are left: two roads taken over a railway beside one town) and onroad.test (lines that drift across real roads of 10 worlds, there and back, and lines straight across a road); the red keep-right test of world 20261140 is green again"],
+  },
   554: {
     ru: ["📏 Бенч отрисовки (?perf=gpu) писал вдвое меньший размер картинки для вида, чей последний замер пришёлся на четверть пикселей: 330×597 вместо 660×1194 на iPhone. Теперь размер берётся в момент, когда считаются части кадра",
       "💾 После бенча память целей отрисовки считалась по уменьшенной картинке и выходила на 12 МБ меньше настоящей. Бенч возвращает картинку к её размеру и рисует кадр до того, как память попадёт в отчёт",

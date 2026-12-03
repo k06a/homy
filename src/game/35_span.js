@@ -28,6 +28,11 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
 const FP_ROOM_GW = 89;
 const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
+// since XN_PIN_GW a junction whose two roads both lie in the streets of a settlement (Xing.pin) keeps the height the settlement gives it:
+// the window of Xplan.fit (what the other junctions of the node leave the roads) brought the junction of a road with the ring of its
+// city 4 cells under the city, the ring dipped to it on a deck and the road's earthwork cut a wall at the edge of the city's paving
+// (seed 20261129 at 3412,1424; tools/gatelevel.test.mjs). The check stood after the clamp and spoke only when the window was empty
+const XN_PIN_GW = 98;
 const XN_HELD_GW = 93;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
 const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
 // ABUT_GW: a bridge lands on an abutment. The end point of a road that is held at the level of what it joins (the home street, the
@@ -1148,6 +1153,7 @@ const Xplan = {
     const hA = this.held(T, nd, A, iA, (wB + wA * cs + 6) / sm / RD_STEP), hB = this.held(T, nd, B, iB, (wA + wB * cs + 6) / sm / RD_STEP); if (!hA && !hB) return j;
     const a = hA || { lo: -1e9, hi: 1e9 }, c = hB || { lo: -1e9, hi: 1e9 }, wmin = wet ? WL + 7 : WL + 3;
     if (j.up < 0) {   // level: where both reach
+      if (T.gw >= XN_PIN_GW && b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides, before any window)
       const lo = Math.max(a.lo, c.lo, wmin), hi = Math.min(a.hi, c.hi); if (lo <= hi + SP_TOL) { const y = clamp(j.yA, lo, Math.max(lo, hi)); if (y === j.yA) return j; return this.lev(T, b, j.ty, null, y); }
       if (b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides)
     }
