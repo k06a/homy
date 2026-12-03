@@ -26,8 +26,8 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
 // without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
-const FP_ROOM_GW = 87;
-const AIR_RD_GW = 87;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
+const FP_ROOM_GW = 88;
+const AIR_RD_GW = 88;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below

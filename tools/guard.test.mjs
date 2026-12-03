@@ -52,7 +52,7 @@ if (!PART || PART === 'unit') {
   pass('circuit breaker: rests 150 → 300 ms, a healthy try ends it, the rests heal');
   // ---- 2b. only what runs through run() can rest ----
   // Anton, build 484: the frame's own error (Guard.fail('frame', e), 1192 of them in 10 s) was put to "rest" 149 times: the log filled
-  // with "[frame] rests 60 s", the report said "resting 60 s" and nothing rested, since nobody calls the frame through run()
+  // with `[frame] rests 60 s`, the report said `resting 60 s` and nothing rested, since nobody calls the frame through run()
   { const n0 = G.Log.lines.length, logs = () => G.Log.lines.slice(n0).filter(l => /\[frame\] rests/.test(JSON.stringify(l))).length;
     for (let i = 0; i < 200; i++) Gd.fail('frame', new Error('every frame'));
     const f = Gd.sys.get('frame'); assert.equal(f.err, 200, 'every error is counted'); assert.equal(f.rests, 0, 'an error reported from outside run() puts nothing to rest'); assert.equal(f.off, 0);

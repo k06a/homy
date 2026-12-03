@@ -3,15 +3,41 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  510: {
+  512: {
     ru: ["🥾 Тропа больше не прорезает насыпь железной дороги и дороги: своей высоты тропа держится только там, где над ней мост или под ней тоннель, а если обе линии лежат на земле, тропа выходит на полотно и пересекает его поверху. Раньше хватало разницы высот в 16 клеток, и тропа под насыпью оставляла в ней траншею",
       "✈️ Дорога к аэропорту приходит на поле ровно: поле стоит на высоте своего города и держит дорогу на этой высоте, пока до неё достаёт выровненная площадка. Раньше поле могло стоять на 14 клеток выше или ниже города, площадка срезала уже проложенную дорогу, и на ней получался уступ до 12 клеток",
-      "🌱 Всё это в новых мирах (версия мира 87); миры, созданные раньше, остаются как были",
+      "🌱 Всё это в новых мирах (версия мира 88); миры, созданные раньше, остаются как были",
       "🧪 В ways.test часть foot теперь проверяет каждое пересечение тропы с дорогой и рельсами на настоящий просвет (мост или тоннель), новая часть air: каждая дорога аэропорта построена по своему профилю и не круче своего класса. Оба дефекта нашёл тест границ и они воспроизводятся на прошлой версии мира"],
     en: ["🥾 A footpath no longer cuts through the embankment of a railway or a road: it keeps its own height only where there is a bridge over it or a tunnel under it, and where both lines lie on the ground it comes up onto the bed and crosses on it. A difference of 16 cells between the two heights used to be enough, and a footpath under an embankment left a trench through it",
       "✈️ The road to an airport arrives at the field level: the field stands at the height of its town and holds the road at that height as far as its levelled pad reaches. The field could stand 14 cells over or under the town, the pad cut down the road already laid, and the road had a step of up to 12 cells",
-      "🌱 All of this is in new worlds (world version 87); worlds made earlier stay as they were",
+      "🌱 All of this is in new worlds (world version 88); worlds made earlier stay as they were",
       "🧪 Part foot of ways.test now checks every crossing of a footpath with a road or a railway for real room (a bridge or a tunnel), and a new part, air: every airport road is built at its profile and no steeper than its class. The border test found both faults, and both are reproduced on the previous world version"],
+  },
+  511: {
+    ru: ["🌌 Ночью в новых мирах светится гораздо больше живого, и растёт оно вместе: появились «ночные сады», места, где светятся и мох на стволах, и лианы, и пещеры под землёй, и дно воды. У каждого места свой цвет, так что по свечению место узнаётся",
+      "🕳️ На стенах и сводах пещер растёт светящийся мох: подушками по два блока, пятнами в пару десятков блоков. Он светится сам и мягко дышит, но не заливает пещеру светом: темнота остаётся темнотой",
+      "🌳 Мох на стволах тоже светится и поднимается по северной стороне дерева: ночью в лесу по нему видно, где север",
+      "🌿 На лианах и свисающих прядях деревьев висят бусины света: на кончике и через каждые шесть блоков, они качаются вместе с прядью. В джунглях светятся два дерева из пяти, на болоте каждое третье, в ночном саду все",
+      "🪸 Дно моря: актинии с качающимися щупальцами, головы кораллов и морские перья. На дне озёр растёт светящаяся трава",
+      "✨ Светящееся море: там, где цветёт планктон, вода ночью вспыхивает голубым всюду, где её тревожат: пена прибоя, гребни волн, круги от пловца и лодки; тут и там искры вспыхивают сами",
+      "☀️ Свечение видно там, куда не доходит свет неба: ночью, а днём в глубине пещеры. Раньше светящиеся грибы в пещерах днём были тусклыми",
+      "💾 Миры, созданные раньше, не меняются"],
+    en: ["🌌 Much more of what lives glows at night in new worlds, and it grows together: there are night gardens now, places where the moss on the trunks, the lianas, the caves below and the bed of the water all glow. Every place has a colour of its own, so a place is known by its glow",
+      "🕳️ Glowing moss grows on the walls and ceilings of caves: in cushions two blocks across, in patches a couple of dozen blocks wide. It shines itself and breathes softly, but does not flood the cave with light: the dark stays dark",
+      "🌳 The moss on tree trunks glows too, and it climbs the north side of the tree: at night in the forest it shows where north is",
+      "🌿 Beads of light hang on lianas and on the hanging strands of trees: at the tip and every sixth block, swaying with the strand. In the jungle two trees in five glow, in the swamp one in three, in a night garden all of them",
+      "🪸 The bed of the sea: anemones with swaying tentacles, heads of coral and sea pens. Glowing weed grows on the beds of lakes",
+      "✨ The glowing sea: where plankton blooms, the water lights up blue at night wherever it is stirred: the foam of the surf, the crests of the waves, the rings round a swimmer and a boat; here and there a spark flashes on its own",
+      "☀️ The glow shows wherever the light of the sky does not reach: at night, and by day deep in a cave. Before, the glowing mushrooms of caves were dull by day",
+      "💾 Worlds made before do not change"],
+  },
+  510: {
+    ru: ["🚜 За рулём комбайнов, тракторов и косилок теперь фермеры ближайшей деревни: тот же человек с тем же именем и лицом, что живёт в деревне. Один и тот же фермер ведёт один и тот же комбайн при каждом визите и у каждого игрока в мире",
+      "👋 Тап по водителю в поле: кто он, что делает и из какой он деревни. В деревне его в это время нет, в его карточке написано, что он пашет, сеет, косит или убирает урожай, а камера «Следовать» уходит к машине",
+      "🌾 У каждого блока полей свои два фермера: один на комбайне, плуге и косилке, второй на сеялке, так что никто не оказывается за двумя рулями сразу. Дальние поля, на которые фермеров деревни не хватает, обрабатывает наёмный водитель без имени"],
+    en: ["🚜 Combines, tractors and mowers are now driven by the farmers of the nearest village: the same person with the same name and face who lives there. The same farmer drives the same combine on every visit and for every player of the world",
+      "👋 Tap the driver in the field: who he is, what he is doing and which village he is from. He is not in the village meanwhile, his card says he is ploughing, sowing, mowing or harvesting, and the Follow camera goes to the machine",
+      "🌾 Every block of fields has two farmers of its own: one for the combine, the plough and the mower, one for the seeder, so nobody is at two wheels at once. Fields too far out for the village's farmers are worked by a hired driver with no name"],
   },
   509: {
     ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",

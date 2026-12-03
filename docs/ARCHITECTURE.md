@@ -124,7 +124,7 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs` and `tools/dupkeys.test.mjs` (seconds), before any test run and
+  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs` and `tools/srclist.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
@@ -853,6 +853,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
   order, placed the same car differently. Whatever is kept under a key is made from the key, never from the asker. Test:
   `tools/rdfar.test.mjs` (4: two cars of one table asked in either order on a lane with no tables yet are at the same place).
+- **Who somebody is follows from the world, never from what this device has made so far; what is not known yet is not shown.** The
+  machines of the fields are driven by the farmers of the nearest village (`FarmFolk`, `src/game/79_farm_folk.js`). Who of a village
+  is a farmer is known only from its plan (20 to 150 ms to make), and a first draft took the driver from the villages the device
+  happened to have planned: the owner of a world who had walked through the village and a guest who had not would have seen two
+  different people at one wheel. So: (1) knowledge that is dear is asked from a worker and comes back as numbers that follow from the
+  world alone (the place in the village's list, the seed of the home, the place in the family; the row of the village's blocks of
+  fields), and the page builds the person from the numbers (`Folk.kin`: a family from the seed of its home), the same person with the
+  plan and without it; (2) until the answer is there the thing that needs it is not made at all: no machine rather than one with a
+  stand-in who would be swapped before the eyes, no farmer's body in the village rather than a second one of a man at a wheel; (3) one
+  inhabitant is in one place by construction, not by a check afterwards: every block of fields has two farmers of the row for itself
+  (the seeder's, and one for the machines whose windows of the clock never meet), and where he is now is asked from the row and the
+  clock at the moment, nothing kept. Tests: `tools/farmfolk.test.mjs` (1: the worker's answer is the page's own and no plan is made
+  on the page; 2: no farmer has two wheels, shared windows never meet; 3: no machine before the answer; 4: every farmer built from
+  numbers is the resident of the plan; 5: no body in the village while at the wheel or while unknown, one walking before the eyes
+  walks on; 6: the cost), `tools/folk.test.mjs` (everybody of six towns is who the seed of the home gives).
 
 ## Performance
 
@@ -1048,13 +1063,13 @@ Design and migration: `docs/WORLDGEN.md`.
     step; after every plan type has drawn its streets, a lane winds from the nearest street to each road end that none reaches (Porto
     Sole, seed 20261139: a car left the road and crossed 110 cells of open ground to the nearest street).
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
-    (`Span.fx`, `Span.apply`, `Roads.walk`). *Room is a structure, not a difference of two numbers* (`FP_ROOM_GW`, gw 87): a footpath
+    (`Span.fx`, `Span.apply`, `Roads.walk`). *Room is a structure, not a difference of two numbers* (`FP_ROOM_GW`, gw 88): a footpath
     keeps its own height at a road or a railway only where the upper of the two is on a deck or the lower one in a tunnel there
     (`Span.over`, `Span.bore`); two lines that both lie on the ground cross on each other however far apart their profiles are, and the
     footpath is held at the line across its whole bed (a footpath 16 cells under a railway embankment cut a trench through it, seed
     31337 by the cliff and the sea at -2826,1599; found by `tools/seam.test.mjs` as two ports at one place of a border).
   - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
-    `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 87): the field of an airport stands at the height of its town (it could stand up to 14
+    `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 88): the field of an airport stands at the height of its town (it could stand up to 14
     cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far
     as the pad of the field reaches. Before, the profile of the road knew nothing of the pad: `Air.pad` levelled the land after the
     road was laid and cut it down (27 of 57 airport roads of six worlds were built off their profile, 11.9 cells at most; at a border
