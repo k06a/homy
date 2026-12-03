@@ -40,7 +40,7 @@ const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // pe
 // tiles over holes could not go out at all (a fresh canyon with one worker: the 0.4 and 0.8 m levels came after 40 s)
 // fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
 // hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
-const LODW = { per: 6, fast: 3, lh: 2, due: .5, late: 3 };
+const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
 // Exact voxels on the move: they must be built before the player gets there. The wanted tiles are the 3×3 around the player, the 3×3
 // around every point of the way ahead for t seconds (at most max cells, from the speed v0 up), and the exact ring; every column is made
@@ -256,7 +256,7 @@ const FarShare = {
 // nothing but building the tiles again. Elsewhere it shares the storage of the saves and only its own cap keeps it small.
 // Nothing that moves is ever in it: the people, animals and cars are drawn over the land every frame.
 const FarCache = {
-  p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0, room: 0,
+  p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0, room: 0, out: new Set(),   // out: the reads on their way (the numbers lpend holds)
   // the IndexedDB of the cache: the one of its own bucket, else the page's (and the old cache of the page goes once the bucket is there)
   idb() {
     const sb = typeof navigator !== 'undefined' && navigator.storageBuckets;
@@ -276,7 +276,7 @@ const FarCache = {
   // a world starts using the pool: its namespace, room for it, and the list of tiles kept for it (until that list is read,
   // every tile goes to the workers as before: the cache never makes the horizon wait)
   begin(msg) {
-    this.on = false; this.q.length = 0;
+    this.on = false; for (const r of this.q) { this.rd--; this.out.delete(r.j); } this.q.length = 0;   // (reads not started yet: they are not coming, and must not count as on their way for ever)
     if (IN_WORKER || typeof indexedDB === 'undefined' || store.get('nofarc', 0)) return;
     const s = JSON.stringify([BUILD.n, GEN, msg.seed, msg.opt, msg.sx, msg.sz, msg.meta]); let h1 = 0x811c9dc5, h2 = 0x1234567;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
@@ -302,11 +302,11 @@ const FarCache = {
   // read a kept tile; meanwhile it counts as handed out (lpend), so the plan does not ask twice. The reads of one frame
   // go in one transaction
   ask(L, t, id) {
-    const j = ++LodPool.seq; L.lpend.set(id, j); this.rd++;
+    const j = ++LodPool.seq; L.lpend.set(id, j); this.rd++; this.out.add(j);
     if (this.q.push({ L, t, id, j, key: this.key(t[0], t[1], t[2], L.rayK(t[0])) }) > 1) return;
     setTimeout(() => this.db().then(db => {
       const Q = this.q.splice(0), back = (r, d) => {
-        this.rd--; const L = r.L; if (L.lpend.get(r.id) !== r.j) return;
+        this.rd--; this.out.delete(r.j); const L = r.L; if (L.lpend.get(r.id) !== r.j) return;
         if (d && d.x0 != null) { this.hit++; L.lready.push({ k: r.t[0], tx: r.t[1], tz: r.t[2], d, j: r.j }); } else { L.lpend.delete(r.id); if (this.have) this.have.delete(r.key); L.ltodo.push(r.t); }
         L.lodFeed();
       };
@@ -1346,7 +1346,20 @@ class Land {
   // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
   rayK(k) { return this.inf && !this.opt.hole && !this.lodU && RayFar.on && k >= RAYK && Walk.w === this ? RayFar.ts : 0; }   // the big map (lodU) looks straight down at one level: meshes there
   // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
-  rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; this.lready.length = 0; }
+  // (the finished tiles that wait to be taken go too, of every level, and stop being asked for: lodPump is what lets a tile out of lpend,
+  // and builds 460 to 487 emptied the list here without it. The frame-rate controller moves the view radius, the ray horizon changes the
+  // size of its texture with it, and every tile that waited at that moment stayed "asked for" for good: after a fast flight the land
+  // under the player never came until the page was loaded again)
+  rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; for (const r of this.lready) { const id = r.k + ckey(r.tx, r.tz) * 8; if (this.lpend.get(id) === r.j) this.lpend.delete(id); } this.lready.length = 0; }
+  // Far tiles that are asked for (lpend) and that nobody holds: no job of a worker, no read of a kept tile, no finished tile waiting to be
+  // taken. There must be none: such a tile is never asked for again, a hole for good. fix: they are let go (the next plan asks again).
+  // Every plan checks (a few hundred numbers) and writes what it finds into the log, so a report shows a leak instead of a player
+  // loading the page again.
+  lodLost(fix) {
+    if (!this.lpend.size) return 0; const R = new Set(); for (const r of this.lready) R.add(r.j); let n = 0;
+    for (const [id, j] of this.lpend) if (!LodPool.jobs.has(j) && !FarCache.out.has(j) && !R.has(j)) { n++; if (fix) this.lpend.delete(id); }
+    return n;
+  }
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
   lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new QMesh(); mesh.upload(d); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // The tiles only this thread can build: those the player has changed (modT) and those under lava. Everything else, the street row with
@@ -1356,12 +1369,23 @@ class Land {
   // already shows is due late; one over a place nothing shows yet (a hole) soon, except a tile of the 0.4 m level (one exact tile in size)
   // that exact voxels are wanted for: the columns are coming, so it is late too (on one worker at 60 m/s these stand-ins took a third of
   // the worker from the columns, and the exact land under the car was missing in a quarter of the frames instead of 4%)
-  lodDue(k, tx, tz) { return !this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due; }
+  // (a hole of a coarser level is farther away: due later by LODW.far of the base for every level, still well before a tile that is late, so
+  // the land fills in from the player outwards and the columns of the 3×3 are not kept waiting by the horizon)
+  lodDue(k, tx, tz) { return !this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due * (1 + k * LODW.far); }
   // far tile (k, tx, tz) would show a place nothing shows yet: no coarser tile is built over it, and the finer level (its four tiles, or
   // the exact voxels of the place for the 0.4 m level) is not all there either (the inner edge of a ring lies on the finer ring: on a
-  // drive those tiles counted as holes and took the worker from the columns ahead)
+  // drive those tiles counted as holes and took the worker from the columns ahead).
+  // A coarser tile counts only as a mesh (drawn wherever the finer level is missing, see draw): a field of the ray horizon (l.f) is
+  // drawn in its own ring alone, so under it a finer place is a hole. After a fast flight those fields lie everywhere, and up to build
+  // 487 every finer tile under them was "late": 3 s behind the columns, two hands a worker, with the ray drawing streaks there meanwhile.
   lodHole(k, tx, tz) { const L = this.lods; if (!L) return true;
-    if (k ? L[k - 1].has(ckey(2 * tx, 2 * tz)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz)) && L[k - 1].has(ckey(2 * tx, 2 * tz + 1)) && L[k - 1].has(ckey(2 * tx + 1, 2 * tz + 1)) : this.cols && this.fineReady(tx, tz)) return false; const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j); if (L[j].has(ckey(Math.floor(x / S), Math.floor(z / S)))) return false; } return true; }
+    // (a field itself shows only inside its own ring, and nothing else shows there: a hole exactly when it reaches into the ring, whatever
+    // is built under or over it; the rest of the plan's margin is seen nowhere)
+    if (this.rayK(k)) { const s = LODT * (2 << k), x0 = tx * s, z0 = tz * s, px = this.px, pz = this.pz, R = this.farR();
+      return Math.hypot(Math.max(x0 - px, 0, px - x0 - s), Math.max(z0 - pz, 0, pz - z0 - s)) < (k >= this.lodTop() ? R : Math.min(R, this.lodR(k + 1))) * 1.03 && Math.hypot(Math.max(px - x0, x0 + s - px), Math.max(pz - z0, z0 + s - pz)) > this.lodR(k) * .97; }
+    if (k) { const m = L[k - 1], a = m.get(ckey(2 * tx, 2 * tz)), b = m.get(ckey(2 * tx + 1, 2 * tz)), c = m.get(ckey(2 * tx, 2 * tz + 1)), d = m.get(ckey(2 * tx + 1, 2 * tz + 1)); if (a && b && c && d && !a.f && !b.f && !c.f && !d.f) return false; }
+    else if (this.cols && this.fineReady(tx, tz)) return false;
+    const s = LODT * (2 << k), x = (tx + .5) * s, z = (tz + .5) * s; for (let j = k + 1; j < LODN; j++) { const S = LODT * (2 << j), l = L[j].get(ckey(Math.floor(x / S), Math.floor(z / S))); if (l && !l.f) return false; } return true; }
   lodLocal(k, tx, tz) { return !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, LODT * (2 << k), tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
@@ -1593,6 +1617,7 @@ class Land {
   // what to build and what to drop: tiles of every level that touch its ring (with a margin: no thrash at the borders).
   // The order is by distance measured in the level's own cubes, so near detail and a coarse horizon come in together.
   lodPlan() {
+    { const n = this.lodLost(1); if (n) Log.add('warn', `far tiles: ${n} asked for and held by nobody, asked again`); }
     if (this.lodU) return this.lodPlanU();
     const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz;
     for (let k = 0; k < LODN; k++) {
@@ -1749,7 +1774,13 @@ class Land {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dz) continue; const x = cx + dx, z = cz + dz, nk = ckey(x, z); if (this.cols.has(nk)) continue;
       if (this.gpend.has(nk)) { ok = false; continue; }
-      if (this.genOk(x, z, nk)) { LodPool.gen(this, x, z, this.due(cx * 16 + 8, cz * 16 + 8, true)); ok = false; continue; }   // all busy: asked again on the next frame
+      if (this.genOk(x, z, nk)) {   // all busy: asked again on the next frame
+        // The hands of the workers go out in the order of the plan: a neighbour that is due later than the next column of the plan waits
+        // for it. This runs before the plan every frame and whenever a column comes back, so up to build 487 the neighbours of far
+        // columns took every hand that came free, and the columns of the 3×3 still in the plan waited behind them in the page.
+        const t = this.ft, Q = this.queue, p = t && Math.abs((cx >> 2) - t[0]) <= 1 && Math.abs((cz >> 2) - t[1]) <= 1 ? this.dueCol(cx, cz, true) : this.due(cx * 16 + 8, cz * 16 + 8, true);
+        if (!(Q.length && Q[0] && Q[0][3] < p)) LodPool.gen(this, x, z, p); ok = false; continue;
+      }
       this.col(x, z);
     }
     if (!ok) return; this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
@@ -1790,6 +1821,14 @@ class Land {
     const f = (dx * this.fx + dz * this.fz) / d;
     return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
   }
+  // How soon column (cx, cz) of a wanted tile is due. At rest or on foot the 3×3 around the player (core) comes before any far tile
+  // (under LODW.due, the nearest first): its 144 columns are a third of a second of one worker, the far tiles of a new place take ten
+  // times that, and up to build 487 the land under a player who had just arrived or stopped after a flight came after them (measured on
+  // one worker, a new place: exact voxels on the 3×3 after 3 s). On the move the columns ahead count, not the tiles behind: Land.due as it is.
+  dueCol(cx, cz, core) {
+    const x = cx * 16 + 8, z = cz * 16 + 8, u = this.due(x, z, core);
+    return core && this.vs <= LEAD.v0 ? Math.min(u, LODW.due * (.2 + .7 * Math.min(1, Math.hypot(x - this.px, z - this.pz) / 192))) : u;
+  }
   // a worker has a free hand: the next most urgent columns go to it at once, not on the next frame (a slow frame must not leave it idle)
   genFeed() {
     const Q = this.queue; if (!Q.length || !this.pid || !LodPool.ok || this.noGen) return;
@@ -1803,14 +1842,16 @@ class Land {
   }
   // the list of columns to make: the wanted tiles (the 3×3, the way ahead, the exact ring), the most urgent column first
   plan(t) {
-    this.qT = t; const W = [], seen = new Set(), tx = this.ft[0], tz = this.ft[1], px = this.px, pz = this.pz, q = [];
+    this.qT = t; const W = [], seen = new Set(), tx = this.ft[0], tz = this.ft[1], px = this.px, pz = this.pz, q = [], c0 = tx * 4 - 5, d0 = tz * 4 - 5;
     const add = (a, b) => { const k = ckey(a, b); if (!seen.has(k)) { seen.add(k); W.push([a, b, W.length < 9]); } };
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) add(tx + a, tz + b);
     if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
     this.want = W; this.wantK = seen;
     if (!this.noGen) for (const [a, b, core] of W) for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) {
       const k = ckey(cx, cz), c = this.cols.get(k); if (c ? c.ready || c.todo : this.gneed.has(k) && this.gpend.has(k)) continue;
-      const x = cx * 16 + 8, z = cz * 16 + 8; q.push([cx, cz, Math.hypot(x - px, z - pz), this.due(x, z, core)]);
+      // (the ring of columns round the 3×3 is due with it: the mesher of its border columns reads them, and behind the camera they
+      // would come 3.2 times later, after the far tiles)
+      const x = cx * 16 + 8, z = cz * 16 + 8; q.push([cx, cz, Math.hypot(x - px, z - pz), this.dueCol(cx, cz, core || cx >= c0 && cx <= c0 + 13 && cz >= d0 && cz <= d0 + 13)]);
     }
     // the way of a ride (data only, q[4]): in the order the car gets there, at its pace or faster
     if (!this.noGen && this.rway.size) { const v = LEAD.vref + Math.max(this.vs, this.road ? this.road.v || 0 : 0); for (const [k, d] of this.rway) { if (seen.has(k)) continue; const a = Math.floor(k / 65536) - 32768, b = k % 65536 - 32768;

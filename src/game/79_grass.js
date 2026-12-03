@@ -214,6 +214,9 @@ const Grass = {
     const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), dir = v < 0 ? -1 : 1, hl = (u.len || 8) / 2, hw = (u.wid || 6) / 2, by = Math.floor(u.y + .5);
     for (const a of [hl - .4, hl + .6, hl + 1.6 + Math.min(3, Math.abs(v) * .08)]) for (let b = -hw + .3; b <= hw - .3 + 1e-6; b += .9) {
       const X = Math.floor(u.x + fx * a * dir + fz * b), Z = Math.floor(u.z + fz * a * dir - fx * b);
+      // only where the exact voxels are there: reading a cell of a column that is not would make the column, on this thread (a flight
+      // high over a town, where no exact column is made: every moving car made the columns under it, up to 54 frames of 12 s with one)
+      if (!L.cols.has(ckey(X >> 4, Z >> 4))) continue;
       for (let Y = by; Y < by + 4; Y++) { const id = L.get(X, Y, Z); if (id && L.shroom[id] === 1) this.knock(L, X, Y, Z, T, src, u, v); }
     }
   },

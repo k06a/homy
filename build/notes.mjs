@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  488: {
+    ru: ["🗺️ После быстрого полёта земля больше не остаётся недорисованной до перезагрузки страницы: когда на лету менялась дальность обзора (её двигает удержание частоты кадров), дальние куски, которые уже были готовы и ждали показа, терялись, а игра считала их запрошенными и больше не просила. Теперь такие куски просятся заново, а план сам находит кусок, который никто не делает",
+      "🌫️ Там, где земля ещё не приехала, больше нет веера полос из точки под игроком и стен до неба: дальний горизонт не рисует то, что ближе его первого кольца, и не красит дыру цветом первой встречной колонки. В дыре видна дымка неба, пока её не закроет земля",
+      "⚡ На новом месте земля появляется от игрока наружу: точные воксели вокруг игрока теперь приходят раньше дальних кусков (на одном рабочем потоке через 1.8 с вместо 3.2 с), а мелкие дальние уровни под лучевым горизонтом считаются дырами и делаются сразу, а не через 3 с после всего остального",
+      "🚗 Высоко в полёте над городом машины больше не заставляют строить точные воксели под собой в основном потоке: до 54 кадров с рывком за 12 секунд полёта"],
+    en: ["🗺️ After a fast flight the land no longer stays unfinished until the page is loaded again: when the view distance changed on the way (the frame-rate keeper moves it), the far tiles that were ready and waiting to be shown were lost, while the game took them for asked and never asked again. Now they are asked for again, and the plan itself finds a tile that nobody is making",
+      "🌫️ Where the land has not arrived yet there is no fan of streaks from the point under the player and no walls up to the sky: the far horizon does not draw what is nearer than its first ring and does not paint a hole with the colour of the first column it meets. A hole shows the haze of the sky until the land covers it",
+      "⚡ At a new place the land comes from the player outwards: the exact voxels around the player now come before the far tiles (after 1.8 s instead of 3.2 s on one worker), and the fine far levels under the ray horizon count as holes and are made at once, not 3 s after everything else",
+      "🚗 High in flight over a town the cars no longer make the exact voxels under them on the main thread: up to 54 frames with a hitch in 12 seconds of flight"],
+  },
   487: {
     ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
     en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
