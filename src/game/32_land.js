@@ -1537,24 +1537,34 @@ class Land {
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
     return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
   }
+  // The faces of a group (2×2 columns) as one mesh. A brick's records live in memory only from its meshing to the next build of
+  // its group: then the card holds them (m.vo = m.vt = null, m.g = the group, m.oo / m.ot = where), and a later build copies
+  // them on the card (QMesh.join) beside the fresh records of the bricks that changed.
   buildGroup(gk) {
-    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = []; let no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1;
+    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = []; let g = this.groups.get(gk), no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1, old = 0;
     for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
       const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
       for (let cy = 0; cy < LNCY; cy++) {
         const sv = col.sm && col.sm[cy]; if (sv) { sl.push(sv); ns += sv.length >> 6; }
-        const m = col.mesh[cy]; if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
+        let m = col.mesh[cy]; if (m && !m.vo && !(g && m.g === g)) { this.meshChunk(col, cy); m = col.mesh[cy]; if (m && !m.vo) m = null; }   // (its records went with a mesh that is no more: made again, here or by the worker, whose answer builds the group once more)
+        if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; if (!m.vo) old++; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
       }
     }
-    let g = this.groups.get(gk);
     if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
     let sbuf = null; if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }   // the faces of shaped blocks as vertices (10_shape.js)
-    const buf = new Uint8Array((no + nt) * 16); let o = 0;
-    for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
-    for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
     if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
-    g.mesh.upload({ buf, nq: no, nt, sbuf, ns }); g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
+    const d = { nq: no, nt, sbuf, ns };
+    if (old) {
+      const parts = []; let run = null;
+      for (let t = 0; t < 2; t++) for (const m of list) { const n = (t ? m.nt : m.no) * 16; if (!n) continue;
+        if (m.vo) { parts.push(t ? m.vt : m.vo); run = null; } else { const at = t ? m.ot : m.oo; if (run && run[0] + run[1] === at) run[1] += n; else parts.push(run = [at, n]); } }
+      g.mesh.join(parts, (no + nt) * 16, d);
+    } else { const buf = d.buf = new Uint8Array((no + nt) * 16); let o = 0; for (const m of list) { buf.set(m.vo, o); o += m.vo.length; } for (const m of list) { buf.set(m.vt, o); o += m.vt.length; } g.mesh.upload(d); }
+    let o = 0; for (const m of list) { m.oo = o; o += m.no * 16; } for (const m of list) { m.ot = o; o += m.nt * 16; m.vo = m.vt = null; m.g = g; }
+    g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
+  // The records of a brick's faces wherever they are, in memory or on the card (tests and the verifier; null = no faces)
+  quads(col, cy) { const m = col.mesh && col.mesh[cy]; return !m ? null : m.vo ? { vo: m.vo, vt: m.vt } : { vo: m.g.mesh.read(m.oo, m.no * 16), vt: m.g.mesh.read(m.ot, m.nt * 16) }; }
   // ---- the land's own queue (29_jobs.js): what this thread makes of the land, in the order it is due ----
   // Two kinds of jobs. `mesh`: the dirty chunks of a column (LandDirty asks). `here`: a column only this thread may make (the home lot
   // and the neighbours' lots, a column under lava or a fire, one a worker failed at) or every column when there are no workers.
@@ -2193,7 +2203,7 @@ class Land {
     for (const c of this.cols.values()) {
       if (c.ch) for (const a of c.ch) if (typeof a !== 'number') n += 8192;
       if (c.occ) for (const a of c.occ) if (a) n += 8192;
-      if (c.mesh) for (const m of c.mesh) if (m) n += m.vo.length + m.vt.length;
+      if (c.mesh) for (const m of c.mesh) if (m && m.vo) n += m.vo.length + m.vt.length;   // (till the group is built: then the card holds them)
     }
     for (const o of this.occs.values()) for (const a of o) if (a) n += 8192;
     return n + Cold.bytes();

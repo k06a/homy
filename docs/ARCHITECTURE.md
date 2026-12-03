@@ -1622,6 +1622,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   every brick of cells (the mesher 27 ms a frame in a tunnel, found by the A/B of the queue, not by my own bench, which ran the slow
   path in both of its states). The kind of a brick is asked by `typeof` first; the unit test hands the kernels arrays that refuse
   to become a primitive, and the test in the game meshes with such arrays.
+- **What the card holds is not kept in memory beside it.** After the bricks were packed the largest part of the columns' memory
+  was a copy: the records of every brick's faces (16 bytes a face), kept only so that one changed brick could have its group of
+  2×2 columns uploaded again without meshing the others. The card has those records already. Now a brick's records live in memory
+  from its meshing to the next build of its group; then `m.vo` and `m.vt` are dropped and the record says where on the card they
+  lie (`m.g`, `m.oo`, `m.ot`). A later build puts the group's new buffer together on the card: fresh records are uploaded, the
+  records of the unchanged bricks are copied from the old buffer to the new (`QMesh.join`, `copyBufferSubData` of WebGL 2), runs
+  that lay side by side as one copy. No brick is meshed again for it and nothing is read back from the card; `Land.quads` and
+  `QMesh.read` read the card for tests only. This is how the block games that draw sections from shared buffers do it (Sodium's
+  region arenas keep each section as a segment of a card buffer and no copy in memory). A record whose group's mesh is no more
+  is meshed again where it is met. Test: `tools/quads.test.mjs` (no record in memory once the land has settled; every brick
+  read from the card is what its mesher makes; an edit and its undoing mesh the bricks they touch and join their groups, and the card
+  still holds what the mesher makes).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

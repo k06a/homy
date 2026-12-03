@@ -731,10 +731,20 @@ class QMesh {
     gl.bindVertexArray(null); return v;
   }
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
-  upload(d) {
-    if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null;
-    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); Mem.gpu += d.buf.byteLength - this.bytes; this.bytes = d.buf.byteLength;
-    this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
+  upload(d) { this._drop(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); this._set(d, d.buf.byteLength); }
+  // The same from pieces (d without buf): a piece is fresh records (Uint8Array) or a run of the records this mesh holds already,
+  // [offset, length] in bytes, copied on the card from the old buffer. So nobody keeps in memory what the card holds.
+  join(parts, bytes, d) {
+    const old = this.vbo, b = gl.createBuffer(); let o = 0; this._drop();
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); gl.bindBuffer(gl.COPY_READ_BUFFER, old);
+    for (const p of parts) if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); o += p.length; } else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); o += p[1]; }
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._set(d, bytes);
+  }
+  // the records as the card holds them (tests and the verifier only: a read from the card waits for it)
+  read(off, len) { const a = new Uint8Array(len); if (len) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a; }
+  _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; }
+  _set(d, bytes) {
+    Mem.gpu += bytes - this.bytes; this.bytes = bytes; this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
     if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
     if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
     if (d.gbuf) this.gm = new GridMesh(d.gbuf);
