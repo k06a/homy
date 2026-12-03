@@ -1282,6 +1282,23 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   perf pipeline on a full view, standing and moving (`tools/perf.mjs`, the system `RdFar.frame`), not from a test's small window.
   Test: `tools/rdfar.test.mjs` (9: whatever set a car is in, it is shown under a pixel from where the stream has it, and the far
   sets are in use; 10: the page works out no islands of a far road, and the worker's are the page's own; 8: the time of a frame).
+- **A level of detail leaves only when what replaces it is taken in: nothing that was drawn and is still in view stops being drawn.**
+  The far land is drawn in levels, each in its ring round the player (`Land.lodR`), so a place the player moves towards passes from a
+  coarser level to a finer one, and a place left behind the other way. Up to build 544 a tile was let go by its distance alone (nearer
+  than 0.6 of its ring, farther than 1.3 of it), and the first level of the ray horizon was drawn only outside its ring: whenever the
+  replacement was late, the place had nothing to draw and the sky showed through (reported 2026-12-03: a view flown to went blank and
+  came back seconds later; measured in that world with two workers working normally: 13 of 12,700 watched points lost their picture in
+  a flight, 2172 with one level made 1.5 s late). The order is now the one of every streaming renderer that keeps a parent until its
+  children are loaded (the replacement refinement of 3D Tiles, the "blocking" quadtree of chunked LOD terrain). (1) Towards the
+  player: a tile nearer than its ring goes only when the finer levels draw all of its place (`Land.lodPast`, `Land.covered`: the tile
+  below, or each of its quarters, down to the exact voxels). (2) Away from the player: a tile farther than its ring goes only when a
+  coarser tile that draws its place is there (`Land.lodOver`), or beyond 2.6 of its ring (a bound, so a stalled pool cannot pile up
+  memory). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
+  (`Land.rayIn` → `uIn`; the depth test hides it wherever a mesh is), and where a field of one level is not loaded the ray reads the
+  level above or below (`FS_RAY`). With everything loaded none of this draws a pixel: `rayIn` is 1 and every texel is its own level's.
+  A new level, layer or stand-in joins this rule by being counted in `Land.covered` / `lodOver`; no drop rule may look at the distance
+  alone. Test: `tools/handover.test.mjs` (a flight with a level made late and with the workers at work: no watched point loses its
+  picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
