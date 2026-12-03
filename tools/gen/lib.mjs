@@ -37,6 +37,10 @@ export function house(W, spec) {
   const { seed, furnish = true, ...o } = spec;
   for (const k of Object.keys(W.P)) delete W.P[k];
   Object.assign(W.P, DEF, W.GENV || {}, o);
+  // a world below the generator version floor does not exist any more (75_seed.js GFLOOR: the game lifts such a save or seed before it
+  // makes anything). A test that still asks for one would get a world no player can have: the rules below the floor are the current ones,
+  // the rules above it switched off (rare.test asked for gw 0 as "an old world" and checked a rule the floor had deleted)
+  if (W.Seed.old(W.P)) throw new Error(`tools/gen/lib.mjs: a world of gh ${W.P.gh | 0}, gl ${W.P.gl | 0}, gw ${W.P.gw | 0} is below the generator version floor (gh ${W.GFLOOR.gh}, gl ${W.GFLOOR.gl}, gw ${W.GFLOOR.gw}): no build makes it`);
   W.UIStart.demo = { seed: seed >>> 0, v: 0 };
   const b = W.UIStart.make(seed >>> 0);
   if (furnish && b.PP.furnish !== 0) W.furnishWorld(b.world, b.PP);

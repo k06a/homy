@@ -795,7 +795,17 @@
   "land in the town": "1d5b8a88",
   "roads": "ec409606"
  },
- "{\"seed\":3,\"type\":\"cottage\",\"site\":[\"island\"],\"biome\":\"meadow\",\"ferry\":1,\"gh\":9,\"gl\":9,\"gw\":86}": {
+ "{\"seed\":7,\"type\":\"cottage\",\"site\":[\"cliff\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":9,\"gw\":86}": {
+  "house": "30790b41",
+  "furniture": "8382e06b",
+  "terrain": "77903cd0",
+  "land at home": "d5619f7b",
+  "land in the wild": "5e226715",
+  "far tile level 2": "f6b6bf56",
+  "far tile level 5": "711f1da7",
+  "roads": "eed7eb77"
+ },
+ "{\"seed\":3,\"type\":\"cottage\",\"site\":[\"island\"],\"biome\":\"meadow\",\"ferry\":1,\"gh\":9,\"gl\":9,\"gw\":87}": {
   "house": "c017f2bf",
   "furniture": "e167e3c1",
   "terrain": "627e2306",
