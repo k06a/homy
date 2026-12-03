@@ -3,6 +3,42 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  575: {
+    ru: ["🧒 Малышей водят за руку. Ребёнка младше десяти лет в сад или школу отводит и забирает тот из семьи, кто в этот час свободен: у кого нет смены, чья смена начинается позже, бабушка или дедушка, старшая сестра или брат. Выходят из дома вместе и идут рядом",
+      "🛒 За продуктами ходят вдвоём: в некоторые дни двое из семьи идут в магазин вместе после работы обоих, в один час и рядом, оба с сумками",
+      "🧺 Семейные пикники: по выходным часть семей вместо прогулки расстилает клетчатый плед на свободной лужайке парка или на лугу недалеко от дома и сидит вокруг него час-другой. У каждой семьи своя лужайка, а в снежных краях пикников нет",
+      "🧪 Критик lives проверяет и это: малыша отводит свободный член семьи, пара в магазине вместе, семья на пикнике сидит вокруг одного пледа в один час, плед лежит на траве и не на чужом пледе",
+      "🚗 Машина жителя больше не выезжает задом с парковки через чужой двор: полоса на очень широкой улице ищет свободную линию по обе стороны от середины"],
+    en: ["🧒 Small children are taken by the hand. A child younger than ten is taken to the nursery or the school and fetched by whoever of the family is free at that hour: somebody with no shift, one whose shift starts later, a grandparent, a big sister or brother. They leave home together and walk together",
+      "🛒 Shopping in pairs: on some days two of a family go for the groceries together after the work of both, at one hour and together, both with bags",
+      "🧺 Family picnics: at weekends some families spread a checked blanket on a free lawn of the park or on the grass not far from the house instead of a walk and sit round it for an hour or two. Every family has a lawn of its own, and there are no picnics in the lands of snow",
+      "🧪 The critic lives checks these too: a small child is taken by a free member of the family, a pair is at the shop together, the family of a picnic sits round one blanket at one hour, the blanket lies on grass and not on another blanket",
+      "🚗 A resident's car no longer backs out of a car park through somebody's yard: a lane on a very wide street looks for a clear line on both sides of the middle"],
+  },
+  574: {
+    ru: ["🏥 У зданий появились посты. В больнице работают регистратор, врачи, фельдшер и водитель скорой, медсестра; в полиции дежурный, патрульные и следователь; в пожарной части диспетчер и пожарные; в школе учителя, директор и повар; в детском саду воспитатели и няня. Первый пост стоит там, куда приходит посетитель, остальные по своим местам в здании",
+      "📅 Там, где работают без выходных, люди отдыхают по очереди, а последний пост смены подменяет того, кто в отгуле: стойка занята каждый открытый день. Хозяин маленького кафе или трактира отдыхает раз в неделю вместе с заведением. Выходной виден в карточке жителя",
+      "📚 У каждого ребёнка есть где учиться. В деревне без школы детей учит дома сельский учитель, а малышей берёт к себе сосед: раньше деревенские дети не учились нигде",
+      "🚸 Класс и группа детского сада иногда выходят гулять с учителем: идут цепочкой в ближайший парк, делают круг по дорожке и возвращаются на уроки. Дни и часы у каждой группы свои",
+      "🚓 Патрульные в середине смены обходят улицы возле участка. Садовник и дворник, у дома которых нет ни парка, ни лавочек, работают на своих улицах, а не сидят без дела",
+      "🧪 Критик lives: в 34 поселениях (5420 жителей, 75 тысяч дней) у каждого открытого заведения занят первый пост, у каждого жителя есть дом и дело, у каждого ребёнка место учёбы с учителем, дни идут по порядку и не повторяются неделя в неделю"],
+    en: ["🏥 Buildings have posts now. A hospital has a receptionist, doctors, a paramedic and an ambulance driver, a nurse; a police station a duty officer, patrol officers and a detective; a fire station a dispatcher and firefighters; a school teachers, a head teacher and a cook; a nursery its teachers and an assistant. The first post stands where a visitor comes, the others at their own places in the building",
+      "📅 Where work goes on seven days a week people rest in turn, and the last post of a shift stands in for whoever has the day off: the desk is manned every open day. The keeper of a small café or a tavern rests once a week, and the place with them. The day off shows on the card of a resident",
+      "📚 Every child has a place to learn. In a village without a school the village teacher teaches the children at home, and a neighbour minds the little ones: village children used to learn nowhere",
+      "🚸 A class and a nursery group go out with their teacher now and then: in a file to the nearest park, a round of its walk and back to the lessons. Every group has its own days and hours",
+      "🚓 Patrol officers walk a round of the streets near the station in the middle of the shift. A gardener and a street sweeper with no park and no bench near the house work in their own streets instead of having nothing to do",
+      "🧪 The critic lives: in 34 settlements (5420 people, 75 thousand days) every open venue has its first post manned, everybody has a home and a job, every child a place to learn with a teacher there, the days are in order and no week repeats another"],
+  },
+  573: {
+    ru: ["🪑 Из транспорта никого не высаживают. Кто сидел на месте, которое занял игрок, пересаживается на ближайшее свободное и едет дальше: водитель машины рядом, ездок мотоцикла, велосипеда и коня вторым за спиной, самокатчик на деке сзади. Когда место освободится, каждый возвращается на своё. Раньше из полной машины человек выходил и ждал там, где его оставили",
+      "🙅 В транспорт, где заняты все места, сесть нельзя: никто не двигается, игрок остаётся снаружи",
+      "🌾 В кабине комбайна появилось второе сиденье, руль стоит правее: когда игрок берёт руль, фермер пересаживается и едет рядом",
+      "🧪 Тест cede: закон мест на каждом виде транспорта при любом числе людей (53 вида, 651 случай)"],
+    en: ["🪑 Nobody is put out of a vehicle. Whoever sat on the seat the player takes moves over to the nearest free one and rides along: the driver of a car to the seat beside, the rider of a motorcycle, a bicycle or a horse behind as the second one, the rider of a kick scooter back on the deck. When the seat is free again everybody takes their own. Before, somebody of a full vehicle got out and waited where they were left",
+      "🙅 A vehicle with every place taken cannot be got into: nobody moves, the player stays outside",
+      "🌾 The cab of the combine harvester has a second seat and its wheel stands right of the middle: when the player takes the wheel the farmer moves over and rides beside",
+      "🧪 Test cede: the law of the seats on every vehicle with every number of people aboard (53 vehicles, 651 cases)"],
+  },
   572: {
     ru: ["🌉 Мосты рушатся, когда разрушены их опоры. Гравитация теперь действует во всём мире: что потеряло опору от кирки, взрыва, удара машины или любого другого действия, падает. Срубленная опора виадука роняет пролёт (6686 блоков в тесте), срубленный ствол роняет крону",
       "🧱 Строить в воздухе по-прежнему можно: гравитация отвечает на потерю опоры, а не на её отсутствие. Блок, поставленный в воздух, стоит; блок, вынутый из парящей постройки, ничего за собой не тянет; парящая площадка, которой поставили столб, упадёт, когда столб уберут",

@@ -1276,10 +1276,80 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
 - **A line-up fits its ground.** The places of a mode are a function of the ground's size, never of a fixed step alone: the two teams of
   a tug of war stand closer and are pulled a shorter way on a short lawn (`SPORT_MD.tug`), so nobody of a full team leaves the ground.
 
+- **Every post has a worker, every worker a home, every child a place to learn: one table of posts.** Anton (2026-12-03) asked for
+  buildings thought through as places of work (a hospital has a reception, doctors and an ambulance crew, a police station its duty
+  desk and patrols, and so on for every kind), and for residents who all have a home, a legend and a timetable that holds. The model is
+  data, never code per building: `FOLK_POST` (`src/game/77_folk.js`) names the posts of a venue kind in order, the first post being the
+  one a venue cannot be open without (the desk a visitor comes to), with how many stand there in a village, a town and a city and what
+  the post does (`g` leads a group out, `r` walks a round of the streets); a kind without a row has the one job of its venue row. The
+  census (`Folk.pop`) turns posts into slots of a shift and gives each to the nearest grown-up without one, first posts of all venues
+  first. The interior holds the other half of the knowledge: its staff spots are in the order of the posts (`47_venue.js`: the first of
+  a hospital is the reception, the next are the doctors' rooms; of a school one per classroom), and a post beyond the spots walks the
+  hall. From there every rule is one sentence that holds for every kind:
+  - *the week*: a venue open seven days whose every shift has two people gives each a day off in turn (`job.off`), and the last post
+    of a shift stands in for whoever is away (`Folk.post`), so the first posts are manned every open day; a keeper alone rests one day
+    a week and the venue with them (`sh.rest`, `Folk.openOn`); a venue of two shifts with nobody for the second is kept by its keeper
+    the whole day;
+  - *a place to learn*: a child goes to the school or the nursery of the settlement; where there is none, one grown-up with no job
+    outside the house teaches the children at home (the trades `teach`, `mind`), so a hamlet has its one-room school;
+  - *out together*: a class of a school (by age) and a group of a nursery have the teacher who leads them, one seed for the group and
+    a place in the file behind the teacher; on some weekdays (`FOLK_OUT`, by the seed of the group and the day) they walk to the
+    nearest park and back (`Folk.outing`), everybody at the pace of the file;
+  - *irregular, and the same everywhere*: what differs from day to day is drawn from (the person or the group, the rule, the day), so
+    two weeks are never alike and every device sees the same day.
+  The shape follows designs that have held for decades: the place holds the knowledge of what is done there and whoever comes reads
+  it (the smart objects of The Sims: Forbus and Wright, "Some notes on programming objects in The Sims", 2001); work is a list of open
+  posts taken by the nearest free hand (the job lists of Dwarf Fortress and RimWorld); a day is a list of (hours, place, activity)
+  packages (Radiant AI of The Elder Scrolls IV); every citizen has one home and one place of work or study (Cities: Skylines). What
+  is ours is that nothing of it is stored: the posts, the week and the day are functions of the seed.
+  Measured before the rule (34 settlements): the 23 villages of three worlds had no school, and all of their 136 children had nowhere
+  to learn; in towns and cities 52 of 4436 open days of venues had nobody at work (the day off of a keeper alone), every worker of a
+  hospital was a doctor and every worker of a police station an officer, whatever spot they stood at; 220 working days of park gardeners
+  and street sweepers had no work in them (no park or bench near the house).
+
+- **What people do together is decided by the group, never by one of them.** Anton (2026-12-03): families with children, shopping in
+  pairs, picnics. A thing two or more people do at one hour cannot be a wish of each (the arbiter of a day lays wishes into the gaps
+  of one person, and two people have different gaps): it is a fixed appointment drawn from the seed of the group and the day, so
+  everybody of the group gets the same place and hour, and it carries the pace of the group and a place in it (`w: { sp, lag }`), so
+  they leave at one minute, from the door of the house (`hb`: home before it, `hm1`: home after it), and walk together.
+  **What the many decided comes first**: work, then the children of the household, then the outing of the whole family
+  (`Folk.fam`), then two of a household (`Folk.pair`), then two friends (`Folk.meet`). Every group asks `Folk.bound` for the hours its
+  members are held by the levels above and takes the nearest free hour (`Folk.slot`), or does not happen that day: it never takes
+  one of its members away from a bigger group. (Before the rule the appointments were laid into the day in the order they were
+  written, each person on their own: 56 of 357 pairs of a sample were at the shop at different hours, 41 of 148 picnics were a
+  picnic of one, a child of four among them, and whoever took a child to the nursery left the house 5 to 30 minutes apart from the
+  child, straight from the walk with the dog.) The rules of a household are rows of that one shape, in a file of their own
+  (`src/game/77_folk_fam.js`: a part with its own contract does not grow the file of the day, `read.files`):
+  - *small children are taken and fetched* (`Folk.escorts`, `FOLK_ESC`): for every weekday, a child younger than ten gets whoever of
+    the household is free at that hour, by the shifts of that day: nothing to do then, or a shift that starts after the way from the
+    nursery to work; a grown-up without a shift before a grandparent before one who works before a big sister or brother. Nobody
+    free: the child walks alone, as before;
+  - *shopping together* (`Folk.pair`, `FOLK_PAIR`): on some days two grown members go for the groceries after the work of both, and
+    the errand of the household for that day is theirs;
+  - *a picnic* (`FOLK_PICNIC` of the family outings): a blanket on the grass, everybody round it facing the middle (`ring` of the
+    place), sitting on the ground; the outing is at an hour when nobody of the family is at work (somebody works at a weekend: before
+    the shift or after it), else not that day. **A place on the ground is asked of the plan, and one place is one group's**: the
+    blanket lies only where the whole of it and of the sitters is grass with nothing standing on it (`grass`, `stood`: no building,
+    stall, slide, tree, bench or lamp of the plan; a sports ground is not a lawn), on a lawn of the nearest park (`lawns`) or, where
+    the settlement has no park with a free lawn, on open grass 30 to 70 cells from the house; the lawns of a settlement are given
+    out per day by the settlement (`Folk.rugs`): no two blankets of overlapping hours lie within a blanket of one another, and a
+    family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
+    bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
+  - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
+
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
 its place; no stall with two cars; every car home at night; the cars still used: a floor on car days and legs), `tools/folk.test.mjs`
 (cars on the move in the rush hour), `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
-comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground) and the other
+comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground),
+`tools/lives.test.mjs` (the critic of lives, no browser: in every settlement of its sample every shift of a venue has its first post
+manned on every open day, nobody shares a post or works seven days, everybody has a home among the dwellings and a job with a title,
+every child a place to learn with a teacher there on every weekday, every day ends at home with its visits in order, no work on a
+day off, a group out with its teacher is out together, a day made twice is the same day and two weeks are not alike; a small child
+is taken and fetched by whoever of the household is free, the two leave home at one minute and the one who takes the child still
+works; nine pairs in ten at the shops are there together; the family of a picnic sits round one blanket at one hour and no picnic
+is a picnic of one; every sitter of a picnic sits on grass, nothing of the plan stands under the blanket and no two blankets of one
+hour lie on one another) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person
@@ -1415,6 +1485,17 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   509). From gw 101 (`VP_WIDE_GW`) a unit 24 cells wide or more keeps a shallower floor (13 cells at least) and the strip gets its 7.
   A generator that cannot fit everything shrinks what scales (a floor, a yard, a row of seats) and keeps what the place is for. Test:
   `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count).
+- **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
+  a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
+  scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
+  player's device or somebody of the world (`Drive.cede`, `src/game/78_drive.js`): whoever sits there slides to the nearest free seat,
+  else stands up (a bus) or steps back on the deck (a scooter), keeps the seat to come back to (`o.back`) and takes it again when it is
+  free; with no place left the answer is no and nobody moves. Until build 558 the people of a full vehicle got out and stood beside it
+  until the player left it, wherever it had been driven to meanwhile. A vehicle one person has gets a second place where a real one has
+  it (the cab of the combine harvester: the farmer moves over when the player takes the wheel) or a reason why it cannot carry two (a
+  board, a pair of skis, a kayak). Taking is never removing: who wants what another holds makes room within the thing, and where there
+  is no room it stays with the one who has it. Test: `tools/cede.test.mjs` (every vehicle with every number of people aboard: 53
+  vehicles, 651 cases; red before: 382), `tools/machines.test.mjs` part 4, `tools/seats.test.mjs` (the places themselves).
 - **Nobody vanishes before the eyes; a vehicle at the end of its road drives on as a visitor.** Anton (2026-12-02): a motorcyclist who gave
   him a ride vanished the moment he got off. A vehicle of a road between towns (`rdn`, `src/game/74_town.js`) that is seen (`Town.seen`:
   the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a
@@ -1455,13 +1536,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
   is a street of the net). The nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a body go: what
-  stands on a street may leave only the kerb side free (a block built over the far half of a very wide street). A piece is judged
+  stands on a street may leave only the kerb side free (a block built over the far half of a very wide street), or only the roadway
+  beyond the lane of the other way (a block and its yard on the middle line itself): the search goes as far to the left of the middle
+  line as to the right, to the kerb on either side. A piece is judged
   together with the manoeuvre that leads onto it: the first piece from where the tail of a car that backs out of its stall comes to
   (`URB_BACK` behind its start). A corner whose straight pieces would run into one moves to the end of either moved line or onto the
   middle line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
   Found by `tools/roadin.test.mjs` (build 452): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
-  then at a lamp of that square. Tests: `tools/folk.test.mjs` (a lane round a building on the street; no point of the residents' drives
-  with a car's body on a building).
+  then at a lamp of that square; and by `tools/folk.test.mjs` (2026-12-03): a resident's car backed out of a car park with its side two
+  cells in a yard, the search for a clear line had stopped at the lane of the other way. Tests: `tools/folk.test.mjs` (a lane round a
+  building on the street; no point of the residents' drives with a car's body on a building).
 - **Every inhabitant runs its own deterministic algorithm; the player's influence is input, not state.** Anton (2026-12-02): an untouched
   agent is a function of the seed and the world clock, the same on every device; while a player acts on it, it follows the player's
   input, and only that input goes over the network (stamped events, `Lock`, `src/game/71_lock.js`); after they part it carries on
