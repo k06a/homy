@@ -2006,7 +2006,19 @@ what they make, in worlds nobody has looked at before.
   the dynamite, since it already worked fine on his iPhone, and the cap was taken back. What an action costs is measured and held by a ratchet that may only
   go down, and the way down is cheaper data (compact cell lists and undo records, streaming the work), not a smaller action. Test:
   `tools/boommem.test.mjs` (as a phone: every power stays reachable, the memory a power-14 blast takes at once and what it keeps
-  after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving).
+  after a collection stay under `tools/boommem.json`; `UPDATE=1` lowers the ceilings after a saving). A ratchet measures the thing
+  itself, not a moment of the clock: the memory a blast takes is what is alive (after a forced collection) at every quarter of a
+  second while its job and the gravity run, and the worst of those looks counts. Two looks at fixed seconds measured garbage and, on a
+  busy machine, the middle of the job: 149 to 193 MB for one build, where the live peak is 100 MB every time.
+- **How large an action may be is a choice of the design, one for every device and every way in.** The largest charge of dynamite is
+  50 cells across, 10 m (`BOOM.top` 9, `BOOM.R`): Anton (2026-12-03) set that size; the ladder went up to 200 cells across before,
+  a crater of 40 m that no dynamite makes. A limit of that kind is the same on a phone and a desktop (the rule above stays: a
+  device never gets a smaller action than another), and it stands at the one door every charge goes through (`Boom.add` clamps the
+  power of the player's buttons, of a saved game and of a charge that comes by the net alike), so no path has a larger charge
+  than the buttons show. The machinery made for the old top (the job over frames, typed work lists, the least number of undo steps)
+  stays: charges that go off in one frame are still one blast of any size. Tests: `tools/boommem.test.mjs` (the buttons stop at the
+  top on a phone, the top is 50 cells across, a charge from elsewhere is clamped), and every blast test takes its largest charge from
+  `BOOM.top`, not from a number.
 - **Nothing hangs in the air after a blow: support passes through faces only, and gravity is measured as far as the blow reaches.**
   Anton asked (2026-12-02) that everything within the reach of a blast and twice as far out fall under gravity. The gravity kernel
   (`src/game/77_fall.js`, the Rust twin `wasm/fall`) gives every block the cost of its cheapest way to the ground; that way goes only
@@ -2040,7 +2052,7 @@ what they make, in worlds nobody has looked at before.
   what a player must see at once (the flash, the sound, the dust, everybody running) is not part of the job. While a job waits, the
   history finishes it before an undo or a redo (`Boom.finish`) and the gravity picture is not sent off (`Crash.update`). The picture
   is sized by the highest chunk with anything in it, filled a row at a time through chunks of one block, and the cells noted go
-  straight into typed arrays. Test: `tools/boomframe.test.mjs` (power 14 and 10: no frame of
+  straight into typed arrays. Test: `tools/boomframe.test.mjs` (the largest charge and power 8; powers 14 and 10 until 2026-12-03: no frame of
   `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
   middle of carving finishes the blast and takes it back).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
@@ -2052,7 +2064,11 @@ what they make, in worlds nobody has looked at before.
   (`Land.held`, `Land.release`), and a column still missing when the job needs it is made by the job itself, a column a step under
   the same budget (`Boom.needG`). Tests: `tools/boomhang.test.mjs` (the same blast twice gives the same command, cell for cell, with
   the living world held still: cars and bodies are a part of the world, not of the blast), `tools/boomframe.test.mjs` (no frame over
-  the budget while the land is being made).
+  the budget while the land is being made). The land a piece of work asks for is the land every part of it reads, from one number:
+  the box staged in the core reaches as far as rubble flies (`BOOM.far`), farther than the gravity picture, and `BOOM.land` did not
+  count it, so staging made the columns between the two itself, all in one step (30 columns, 80 ms of a frame at the bang of the
+  largest charge; the test saw it once that charge was the first to go off in it). `BOOM.land` now covers both, and the job asks
+  for the whole staged box before it stages.
 - **Work lists of millions of cells are typed arrays, and nothing kept for later closes over them.** A blast of the top power (Anton's
   iPhone killed again after ×12 ➕, build 461) took 215-286 MB at once and kept ~100 MB: its cell lists were JS arrays (8 bytes a number
   plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it
@@ -2061,6 +2077,14 @@ what they make, in worlds nobody has looked at before.
   16-bit offsets, packed after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
   helper of its own (`Boom.opInst`, `Boom.opCar`), never inside a function that holds big data. Tests: `tools/boommem.test.mjs` (what
   stays after a collection), `tools/recs.test.mjs`.
+- **A budget of the history never takes the step that was just made, nor the few before it.** The history keeps 300 steps and
+  400 000 changed cells (`Hist.MAX`, `Hist.MAXC`, about 4 MB); a blast of the top power is 1.4 million cells in one step. It stayed
+  while it was the last step, but the living world makes steps too: a driver that bumped four blocks of a fence after the blast pushed
+  the blast out of the history, and nothing could take it back (the last case of `tools/boomhang.test.mjs`, one run in four: the
+  history held one step, the bump). The rule is the one of image editors (GIMP: a least number of undo levels is kept whatever the
+  undo memory says): the newest `Hist.KEEP` (8) steps stay whatever they weigh, the budget takes only older ones, and the newest have
+  a bound of their own (`Hist.HARD`, 1.6 million cells, 16 MB) so that two top blasts are not both kept. Test: `tools/undo.test.mjs`
+  (the model: a small step after a big one, the big one leaving when it is older than the newest, the hard bound).
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
@@ -2197,6 +2221,10 @@ what they make, in worlds nobody has looked at before.
   loaded (Anton, build 451, reported that the sea did not flow in and suspected the edge of the territory: a crater at the edge of the loaded land, or by a
   cell of swell, counted as a runoff and stayed half dry). A cell where rubble is about to land is on the way like any empty cell (the
   writer leaves it to the rubble), so the way does not depend on which device simulates the rubble (floodnet: 650 cells apart).
+  An opening told to a pour that is already finding its way is a start of its front like the first ones (`Flood.open`: the cell
+  goes into the search and into `P.seeds`), so the result does not depend on how many frames the news of a hole took: a blast tells
+  its own device of the hole in batches over frames and the other device in one message, and a cell told late with standing water on
+  every side used to be on the way with no front to reach it (an air bubble under the sea on one device only).
   Tests: `tools/floodk.test.mjs` 16, 17, `tools/floodnet.test.mjs`. The cells are then written in the order a
   stream reaches them from the opening (a step down 1 tick, aside or up 2, ticks at 2·√(2gh), `FLOOD.v0`..`FLOOD.v1` cells/s), gated
   by the Torricelli volume. Generalized: a liquid (or anything that spreads: fire, lava, smoke) never stops at the border of what is
@@ -2302,6 +2330,7 @@ a place asks it:
 | the nearest free pose | `Occ.fit(c, { R })` | deterministic: rings a cell apart, one fixed order of tries, bounded |
 | the door into the street | `Occ.add(c, 'skip' \| 'fit' \| 'must')` | instead of `Town.cars.push`: traffic and parked cars `skip` (not made now), restores and boats `fit`, the player's own vehicles, taxi, police, works trucks `must` (a vehicle that had to be let in without room counts in `Occ.miss`, which the test fails on) |
 | a body on foot | `Occ.foot`, `Occ.onCar`, `Occ.stand` | getting out of a vehicle lands on free floor beside the door, never in a wall or another car |
+| out of blocks that came | `Occ.out(box)`, `Occ.rise(q)` | `Hist.undo` / `Hist.redo` (a whole command of blocks at once), `Boom.up` (the living after a blast) |
 | what is wrong now | `Occ.scan(p, R)` → `[{ rule, what, a, b, x, z, at }]` | `tools/occ.test.mjs`, the console; `rule` ids: `occ.vehicle-block`, `occ.hull-water`, `occ.vehicle-vehicle`, `occ.body-block`, `occ.body-vehicle` |
 
 **Blocks that land keep it too.** The rule is symmetric: a body never goes into the blocks, and a block never comes into a body. Whatever
@@ -2311,6 +2340,23 @@ before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`
 by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on into its own rubble had the rubble land inside its body,
 was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
 (`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.
+
+**Blocks that come all at once keep it too.** An undo or a redo writes a whole command at once, and its blocks are history: they land
+exactly as they were, none of them may crumble on a body. So here the bodies give way, in the same call that wrote the blocks:
+`Hist.undo` and `Hist.redo` end with `Occ.out(cmd.box)`. Every vehicle in the box that is in blocks now is put out of them (up onto its
+wheels where it stands, `Drive.unstick` and `Drive.settle`; else the nearest free pose, `Occ.fit`), and everybody on foot (people,
+animals, pets, the player) stands up on the nearest free floor (`Occ.rise`, the same call that lifts the living out of the rubble of a
+blast, `Boom.up`). The question is asked of the blocks in memory, drawn or not (`Occ.ready(c, 1)`): the place of an undo may be far
+from the eye. Second layer, for whatever else brings blocks to a body between two looks of its guard: a vehicle that finds itself in
+blocks where it stands is put out of them and never breaks its way out (`Drive.glide`, before `Crash.hit`): a crash nobody drove into
+is a step of the history that nobody made. Found by the last case of `tools/boomhang.test.mjs` (one run in three): the undo of a blast
+put the ground back into the crater over a tow truck that had come for a wreck after the blast (so it was not among the vehicles the
+command itself puts back), the truck looked whether it was in blocks only four times a second, drove on in the next frame, hit the
+ground from inside and broke through; that crash was a new step of the history made after the undo, so the world was not the one
+before the blast, and the blast could not be redone (a new step cuts off the steps taken back). `node tools/undobody.test.mjs`: a car, an animal and the player in the
+crater of a blast stand on the lawn after its undo, before any frame and three seconds on, and the history has no step the undo made;
+a car parked where rubble lay is not left with the rubble inside after the redo; a car with speed in blocks is lifted out and breaks
+nothing.
 
 **Every driver keeps it, not only the player.** Vehicles driven by a program (traffic, buses, the taxi, police, works trucks, farm
 machines, a pet at the wheel) move by their own rules, but none of them may take a pose whose body is in blocks. One guard does it for

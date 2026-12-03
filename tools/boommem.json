@@ -1,5 +1,5 @@
 {
- "about": "MB a power-14 blast takes at once (mb) and keeps after a collection (kept) as a phone (tools/boommem.test.mjs); only ever lowered (UPDATE=1)",
- "mb": 175,
- "kept": 70
+ "about": "MB alive at once at the worst moment of a blast of the largest charge, the garbage collected at every look (mb), and keeps after a collection (kept) as a phone (tools/boommem.test.mjs); only ever lowered (UPDATE=1)",
+ "mb": 30,
+ "kept": 30
 }
