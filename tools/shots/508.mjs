@@ -1,4 +1,4 @@
-// v505: what the seed says of far cells comes from a worker (Facts, src/game/32_land.js): the ports and their voyages, the chairlifts.
+// v508: what the seed says of far cells comes from a worker (Facts, src/game/32_land.js): the ports and their voyages, the chairlifts.
 // The sea (seed 11, the port of Jodhsar): the port's own ship lying at its pier, found by a worker; a tap on it names its port (the port
 // of a home voyage was lost: the tap threw), and the 🛳️ button on the pier beside it. The mountains (seed 20261129, the world of
 // tools/lift.test.mjs): the chairs of the nearest lift going round, the lift found by a worker (the page's own answer is thrown away first).
