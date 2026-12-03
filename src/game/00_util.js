@@ -180,7 +180,7 @@ function toast(msg, ms) {
 // the quality still settles at 2 or more with its worker; at 110 and 90 MB (the old third and fourth rungs) it fell to 0 and stayed
 // there, the worker was gone, every column was made on the page, and the page died as before. A rung under the bottom takes the picture
 // and gives nothing.
-const MEM_FLOOR = 165, MEM_STEP = .65;
+const MEM_FLOOR = 165, MEM_STEP = .65, MEM_GOOD = 600, MEM_WAITS = 6;
 const Mem = {
   gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
   died: false, budget: 1024, phone: false,
@@ -193,19 +193,20 @@ const Mem = {
     // "I am alive" is written in two places: for this tab alone (it survives the reload the browser does after it has killed
     // the page) and for all tabs with the time (a tab closed after the crash; a fresh time means another tab of the game is open)
     const tab = { get() { try { return sessionStorage.getItem('hsh.run'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('hsh.run', v) : sessionStorage.removeItem('hsh.run'); } catch (e) {} } };
-    const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
+    const st = this.st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
     // The ladder has a bottom where a step still helps (MEM_FLOOR), and no rung under it: this.top is the deepest level of this device.
-    // A level stored deeper (by a build without the bottom) is brought up to it.
-    const top = this.top = this.rungs(base); st.lvl = Math.min(st.lvl, top);
-    if (st.n !== BUILD.n) { st.lvl = Math.max(0, st.lvl - 1); st.n = BUILD.n; }
+    // A level stored deeper (by a build without the bottom) is brought up to it. What this start makes of the stored level: turn().
+    const top = this.top = this.rungs(base);
     this.gone = !!run;   // (Log keeps the story of such a visit, tests included)
-    if (run && !navigator.webdriver) { st.lvl = Math.min(top, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
+    this.died = !!run && !navigator.webdriver;   // the last visit ended without a goodbye
+    this.turn(st, top, this.died, BUILD.n);
     this.lvl = st.lvl; store.set('mem', st); store.del('run'); tab.set(null); this.tab = tab;
     this.budget = this.at(base, this.lvl);
     // "I am alive" while the page is on screen; taken away on every ordinary way out
     const beat = () => { if (!document.hidden && !this.bye) { store.set('run', Date.now()); tab.set('1'); } };
-    setInterval(beat, 3000); beat();
-    const out = () => { store.del('run'); tab.set(null); };
+    // ... and every beat on screen is 3 s of play without a death: the time that gives a level back (turn()), kept once in 30 s and on the way out
+    let nb = 0; setInterval(() => { beat(); if (!document.hidden && !this.bye && this.owes(st)) { st.t = (st.t || 0) + 3; if (++nb % 10 === 0) store.set('mem', st); } }, 3000); beat();
+    const out = () => { store.del('run'); tab.set(null); if (this.owes(st)) store.set('mem', st); };
     addEventListener('pagehide', () => { this.bye = true; out(); }); addEventListener('beforeunload', () => { this.bye = true; out(); });
     addEventListener('pageshow', () => { this.bye = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) out(); else beat(); });
@@ -214,8 +215,22 @@ const Mem = {
   // under it keeps its base). rungs(): the deepest level that still changes the number.
   at(base, lvl) { return Math.max(Math.min(base, MEM_FLOOR), base * Math.pow(MEM_STEP, lvl)); },
   rungs(base) { let n = 0; while (n < 6 && this.at(base, n) > Math.min(base, MEM_FLOOR)) n++; return n; },
+  // The way back up. What a start makes of the stored state st = { lvl, n: the build, t: seconds of play on screen with no death since the
+  // level last changed (over any number of visits), up: the last change gave a level back, k: how many times the wait was doubled }:
+  // a death takes a level; a new build gives one back; wait(st) seconds of play without a death give one back too. A death that follows
+  // a level given back doubles the wait (up to MEM_WAITS times), a level that held for its wait halves it again: a device that has no room
+  // for its base budget tries it rarely, a device that died of something else is back at it within minutes of play.
+  wait(st) { return MEM_GOOD * Math.pow(2, clamp(st.k || 0, 0, MEM_WAITS)); },
+  owes(st) { return st.lvl > 0 || !!st.up || st.k > 0; },   // is there anything the time counts towards
+  turn(st, top, died, n) {
+    st.lvl = Math.min(st.lvl || 0, top); st.t = st.t || 0; st.k = st.k || 0; const was = st.up;
+    if (st.n !== n) { if (st.lvl > 0) { st.lvl--; st.up = 1; st.t = 0; } st.n = n; }
+    if (died) { st.lvl = Math.min(top, st.lvl + 1); if (was) st.k = Math.min(MEM_WAITS, st.k + 1); st.up = 0; st.t = 0; }
+    else if (st.t >= this.wait(st)) { if (st.up) st.k = Math.max(0, st.k - 1); if (st.lvl > 0) { st.lvl--; st.up = 1; } else st.up = 0; st.t = 0; }
+    return st;
+  },
   // a death the page saw coming (the graphics context is lost): counted here, so the next start is lighter
-  fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(this.top, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
+  fail() { const st = this.st || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(this.top, st.lvl + 1); if (st.up) st.k = Math.min(MEM_WAITS, (st.k || 0) + 1); st.up = 0; st.t = 0; st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
   // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
   texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
   mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },

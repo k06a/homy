@@ -14,6 +14,9 @@
 //    third of the budget: 260 → 169 → 110 → 90 MB; from 110 on the quality stood at 0, the picture was 189×342, the worker was gone,
 //    and the page died as before): the ladder has a bottom where the quality still has something to give. A phone whose store says
 //    six deaths starts at the bottom, keeps its worker, and its quality settles inside the budget at 2 or more.
+//    And the ladder has a way back up (build 525 on Anton's iPhone: the budget stayed at the bottom for good, since only a new build gave
+//    a level back): ten minutes of play on screen without a death give a level back; a death that follows a level given back doubles the
+//    wait, a level that held halves it again (Mem.turn, checked as a rule on plain objects and by a start with ten good minutes stored).
 // @parts ONLY=computer,phone,ladder
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
@@ -144,7 +147,13 @@ try {
     await T.page.close();
   }
   if (!ONLY || ONLY === 'ladder') { // ----- 7. a phone at the bottom of the ladder -----
-    const n = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).n, T = await open(true, { lvl: 6, n });
+    const n = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).n;
+    // (one page at a time: a second page beside a running game does not load in time on a software renderer)
+    { const B = await open(true, { lvl: 2, n, t: 600 }), b = await B.ev('({ lvl: G.Mem.lvl, budget: G.Mem.budget, t: G.Mem.st.t })'); await sleep(7500);
+      const b1 = await B.ev('({ t: G.Mem.st.t, owes: G.Mem.owes(G.Mem.st) })'); await B.page.close();
+      check(b.lvl === 1 && Math.round(b.budget) === 169 && b.t < 120, `a phone at the bottom that played ten minutes without a death starts a level higher: level ${b.lvl}, ${Math.round(b.budget)} MB`);
+      check(b1.owes && b1.t - b.t >= 3 && b1.t - b.t <= 9, `and its count began again, the page on screen counts its good time: ${b1.t - b.t} s in 7.5 s`); }
+    const T = await open(true, { lvl: 6, n });
     const L = await T.ev(`(() => { const M = G.Mem, at = b => [0, 1, 2, 3, 4, 5, 6].map(k => Math.round(M.at(b, k))); return { floor: Math.min(...at(260)), phone: at(260), pad: at(420), pc: at(2048), low: at(140), top: M.top, rungs: [M.rungs(260), M.rungs(420), M.rungs(2048), M.rungs(140)], lvl: M.lvl, wk: [0, 1, 2, 3, 4, 5, 6].map(k => G.LodPool.count(4, M.at(260, k))) }; })()`);
     console.log('7. the ladder'.padEnd(26), JSON.stringify(L));
     check(L.floor >= 165 && L.phone[0] === 260 && L.phone[1] === 169, `a phone's budget by deaths never goes under the bottom: ${L.phone.join(', ')} MB`);
@@ -152,6 +161,17 @@ try {
     check(L.low.every(v => v === 140) && L.rungs[3] === 0, `a device whose budget is under the bottom from the start keeps it: ${L.low[0]} MB, ${L.rungs[3]} rungs`);
     check(L.lvl === L.top && L.top === L.rungs[0] && L.top <= 2, `a level stored deeper is brought up to the deepest rung: ${L.lvl} of ${L.top}`);
     check(L.wk.every(k => k >= 1), `the worker stays at every level (the land is not made on the page): ${L.wk.join(', ')}`);
+    // the way back up, as a rule: starts in a row over one stored state (died / seconds of play since the last start)
+    const U = await T.ev(`(() => { const M = G.Mem, st = { lvl: 2, n: 7 }, go = (died, secs) => { st.t = (st.t || 0) + secs; M.turn(st, 2, died, 7); return [st.lvl, st.k, M.wait(st)]; };
+      const a = [go(0, 0), go(0, 590), go(0, 10), go(0, 600)];                       /* 600 s without a death: a level back, twice */
+      const b = [go(1, 100), go(0, 600), go(0, 600), go(0, 1200), go(1, 5), go(0, 600)];   /* a death after a level given back doubles the wait; a level that held halves it; a death after that doubles nothing */
+      const c = { lvl: 2, n: 7, t: 50 }; M.turn(c, 2, 0, 8); const d = { lvl: 0, n: 7, t: 9999 }; M.turn(d, 2, 0, 7); const e = { lvl: 0, n: 7 }; for (let i = 0; i < 20; i++) { e.t = 1e6; M.turn(e, 2, 0, 7); M.turn(e, 2, 1, 7); }
+      return { a, b, c: [c.lvl, c.t], d: [d.lvl, M.owes(d)], e: [e.lvl, e.k, M.wait(e)] }; })()`);
+    console.log('7. the way back up'.padEnd(26), JSON.stringify(U));
+    check(String(U.a.map(v => v[0])) === '2,2,1,0', `ten minutes of play without a death give a level back, and ten more the next one: levels ${U.a.map(v => v[0]).join(', ')}`);
+    check(String(U.b.map(v => v[0])) === '1,1,0,0,1,0' && String(U.b.map(v => v[2])) === '1200,1200,1200,600,600,600', `a death right after a level given back doubles the wait, a level that held halves it: levels ${U.b.map(v => v[0]).join(', ')}, waits ${U.b.map(v => v[2]).join(', ')} s`);
+    check(U.c[0] === 1 && U.c[1] === 0 && U.d[0] === 0 && !U.d[1], 'a new build gives a level back and starts the count again; at the top there is nothing to count');
+    check(U.e[0] === 1 && U.e[2] <= 600 * 64, `a device that dies every time it is given its level back is asked rarely, and the wait has an end: ${U.e[2] / 3600} h of play`);
     let s = await T.stat(); show('7. phone, six deaths', s);
     check(s.budget >= L.floor && s.workers === 1, `the phone starts at the bottom with its worker: ${r1(s.budget)} MB, ${s.workers} worker`);
     // (from the highest quality a small device starts at: the far cubes of quality 9 never come to rest in the caches of this budget)

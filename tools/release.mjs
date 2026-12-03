@@ -17,7 +17,7 @@ const OUT = path.join(ROOT, 'tmp', 'release'); fs.mkdirSync(OUT, { recursive: tr
 const gh = (...a) => { if (DRY) { console.log('gh', a.join(' ').slice(0, 200)); return ''; } return execFileSync('gh', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }); };
 const tryGh = (...a) => { try { return gh(...a); } catch { return null; } };
 
-// 1. screenshots: one browser session per scene, the steps of all its shots in a row. A list is one scene ({ start, shots, w, h, dpr })
+// 1. screenshots: one browser session per scene, the steps of all its shots in a row. A list is one scene ({ start, shots, w, h, dpr, ua, pre }: ua and pre make another device, see tools/shot.mjs)
 // or several ({ scenes: [...] }: other worlds or screen sizes); scenes run two at a time, SCENE=a,b takes only some of them (local checks)
 const file = path.join(ROOT, 'tools', 'shots', N + '.mjs');
 let shots = [], taken = [];
@@ -28,7 +28,7 @@ if (fs.existsSync(file)) {
   const run = c => new Promise(done => {
     const steps = [...(c.start || [])];
     for (const s of c.shots) steps.push(...s.steps.map(x => x.replace('{file}', path.join(OUT, fileOf(s)))), ...(s.file ? [] : ['shot:' + path.join(OUT, fileOf(s))]));   // a shot with a file (a sound sample) makes it by its own steps: 'audio:{file}=…'
-    const p = spawn('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', detached: true, env: { ...process.env, W: String(c.w || 1180), H: String(c.h || 820), DPR: String(c.dpr || process.env.DPR || 1) } });
+    const p = spawn('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', detached: true, env: { ...process.env, W: String(c.w || 1180), H: String(c.h || 820), DPR: String(c.dpr || process.env.DPR || 1), ...(c.ua ? { UA: c.ua } : {}), ...(c.pre ? { PRE: c.pre } : {}) } });
     // a page that stopped answering (the game hung while it made a world: builds 468 to 486) never ends its scene, and five such runs
     // held their runners for hours: a scene has SCENE_LIMIT seconds, then it is killed with its browser and its pictures are missing
     const kill = setTimeout(() => { console.log(`scene ${c.id}: killed after ${LIMIT / 1000} s (the page stopped answering)`); p.kill('SIGTERM'); setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch {} }, 5000).unref(); }, LIMIT);   // (SIGTERM first: puppeteer then closes its browser, which lives in a process group of its own)

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  527: {
+    ru: ["📱 Бюджет памяти возвращается сам: после падений страницы телефон больше не остаётся на нижней ступени до следующего обновления. Десять минут игры без падения возвращают одну ступень (на iPhone 165 → 169 → 260 МБ). Если после возвращённой ступени страница снова упала, следующее ожидание вдвое длиннее (до 11 часов игры), а ступень, которая удержалась, снова его сокращает: телефон, которому базовый бюджет правда тесен, пробует его редко, а телефон, упавший по другой причине, возвращается за минуты",
+      "🚓 Тест полицейской машины (pose) больше не красный на новых мирах: он требовал, чтобы место машины вдоль пути никогда не убывало, а машина законно сдаёт назад из угла и начинает новый путь с нуля. Теперь тест проверяет то, что обещано: место остаётся числом, поездка продолжается, машина едет дальше",
+      "🧪 Тесты: mem (часть ladder: путь наверх как правило и запуск телефона с десятью хорошими минутами), pose (часть car)"],
+    en: ["📱 The memory budget comes back by itself: after deaths of the page a phone no longer stays on the lowest rung until the next update. Ten minutes of play without a death give one rung back (on an iPhone 165 → 169 → 260 MB). If the page dies again after a rung was given back, the next wait is twice as long (up to 11 hours of play), and a rung that held shortens it again: a phone that truly has no room for its base budget tries it rarely, a phone that died of something else is back within minutes",
+      "🚓 The test of the police car (pose) is no longer red on the new worlds: it asked that the car's place along its way never goes back, while the car backs out of a corner by right and begins a new way from zero. The test now checks what is promised: the place stays a number, the ride goes on, the car drives on",
+      "🧪 Tests: mem (part ladder: the way back up as a rule and the start of a phone with ten good minutes), pose (part car)"],
+  },
   526: {
     ru: ["🚆 Магистрали без конца: в новых мирах через города идут двухпутные железные дороги, которые не кончаются. Поезд проходит станцию, уходит за горизонт и едет дальше от города к городу. Конец у магистрали только там, где кончается земля: там стоит обычная конечная станция, где локомотив обходит свой состав",
       "🕰️ Расписание как у настоящих тактовых линий: поезд каждые 5 минут в каждую сторону, в одну и ту же минуту на каждой станции. Встречные поезда расходятся на двух путях, а на конечную следующий поезд приходит только после того, как предыдущий её освободил",
