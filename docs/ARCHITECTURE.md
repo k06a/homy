@@ -74,6 +74,11 @@ The layers of `src/game`, bottom up:
     file needs at load time a name that no listed file declares and the test does not stand in for.
   - Browser tests use puppeteer on the built `index.html`; import `./chrome.mjs` before puppeteer. Wait for frames or for state, never
     for fixed sleeps (cloud machines draw at ~1 fps).
+  - A test that compares two devices compares what the design keeps the same on both, never what each device decides from its own
+    view (how far it has loaded, the quality it draws at, what it has made so far). Build 516: `tools/net.test.mjs` counted all the
+    things of the owner's and the guest's world; the furniture of a neighbour's lot is not sent, each device puts it from the seed
+    once its own loading has brought that lot whole (`Land.populate`), so on a run where the owner's land came sooner the owner had
+    174 things more and the test was red without a defect. It counts the things outside the lots a device furnished itself.
   - Split a test over ~5 minutes into pieces: `// @parts VAR=a,b,c` in its first lines (one CI job per piece).
   - `// @needs A,B` for a test that needs inputs most runs don't have.
   - Pick test spots by a property (flat dry ground, an empty street), never "the 5th tree" or a generated house: the generator moves them.
@@ -124,7 +129,7 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs` and `tools/vmfast.test.mjs` (seconds), before any test run and
+  Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs`, `tools/vmfast.test.mjs` and `tools/swallow.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
 - *changes workflow files*: the queue's token may not push those. Start the tests on the branch by hand (below, with no `tests`) and
@@ -671,10 +676,21 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
   and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
   by letting the hull pass through.
+- **The ship of a voyage is one that has room at every berth it uses.** The pier of a village is 76 m and its shore may come round
+  beside it: a ship drawn for a voyage by the dice lies alongside, moves sideways off the pier, runs ahead to its turning basin and
+  swings round there, and all of that has to be water under the whole hull (`Port.room`). When the drawn one has no room, the next of
+  its list sails (`Ships.fit`), and when none has, the voyage is not sailed. A 57 m catamaran had its stern over the beach of a village
+  pier and ran aground on the way out of every bay cruise there.
+- **A timetable is no faster than the helm can keep in its tightest bend**: the sideways pull v²/r stays within what the hull gives
+  (`Ships.pace`, `SHIP_LAT`; the bend is measured over chords, a hull answers its helm in seconds). A hovercraft at 64 cells/s on the
+  half circle of a bay cruise slid 19 cells out of its lane.
+- **The test of a plan goes through the path the game takes.** The voyages of the bay cruises were never in `tools/voyage.test.mjs`
+  (it built its own list of voyages), so the two defects above and a lost port (the comment rule in Robustness) stood from build 457
+  to 2026-12-03. The test asks `Ships.spec` and `Ships.build` now, as the game does.
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/voyage.test.mjs` (every voyage of four seeds, the bay cruises included, keeps the hull over water and the helm within 1.5 % of the length) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
@@ -1020,7 +1036,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   - **inside a frame** of the game (`Land.fr`, set by `frame()`) a read (`get`, `solid`, `occAt`, `raycast`) of a column that is not
     loaded finds nothing: air, no thing, the end of the ray. Every system sees a loaded column or nothing, and none can make one;
   - **the land itself makes columns**: its stream, mesher and light (`update`, `remesh`, `lightTick` are own scopes), every write
-    (`put`, `set`, `occPut`: what is put has to be kept) and whoever asks for the column itself (`col`, `own`);
+    of a block (`put`, `set`: what is put has to be kept) and whoever asks for the column itself (`col`, `own`); what a thing takes
+    (`occPut`) is kept without the column (see below);
   - **the player's own body may**: its physics on foot (`Walk.hitTest`) and in a vehicle the player is in (`Drive.phys`) open an own
     scope (`w.sg`), so the player never falls through land that is late;
   - **outside a frame** (the game being set up, a tool, a generator test, the console) a read makes the column, as ever.
@@ -1037,6 +1054,49 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   for (a car far ahead of the player: the mushrooms before its bumper, the roof over it) asks first whether the column is there
   (`Land.cols`, `Town.loaded`) and takes "nothing" for an answer: `Land.get` makes a missing column on the spot, 10 ms in the frame.
   Test: `tools/trample.test.mjs` PART=edge (a vehicle on the last loaded column: its tracks, its look ahead and its lamps make none).
+- **A frame never asks the generator about land the page holds none of.** One read of the ground (`Terr.at`) in a region the page
+  has no land of makes the roads and the town plans of that whole region for its answer: 0.2 to 0.45 s for one read. Anton, build 484,
+  reported a frame of half a second inside `Ships.update`: once a second the page looked for the sea ports of 7 × 7 settlement cells
+  around the player and tried their lanes over that landscape; and every new game began with a second in `Lift.update`, which looked
+  for the chairlifts of the cells around twice a second. A function of the seed that looks far is split in two: its FACTS, read
+  from the landscape, are plain data and a worker works them out; what the page builds from them is arithmetic (`Ships.build`, the
+  chairs of a lift). One mechanism carries every such fact: `Facts` (32_land.js). A kind is registered once with its `make(T, gx, gz)`
+  (the same function on both threads: `Ships.spec` for 'port', `Terr.liftOf` for 'lift'), `Facts.get(kind, gx, gz)` answers the
+  fact, null for nothing there, or undefined while it is not known: it is asked of a worker (`LodPool.fact`, a few of a kind at a
+  time), and until the answer comes there is nothing there rather than a frame that waits. **In the worker a fact waits for the
+  land:** it is due after every column and far tile asked at the same moment (`Land.dueAll`), because the eyes wait for those and
+  nobody waits to see a fact. Due in 2 s, the facts went ahead of every column more than 25 cells behind the player, and a device
+  with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
+  `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
+  fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
+  something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a
+  walk over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a
+  worker's answer is the page's own, field for field; the same voyages without workers), `tools/facts.test.mjs` (a new game in a
+  snowy mountain world: no `Walk.update` of the start as long as a freeze, it was 0.75 to 2 s; `Lift.update` looks for no lift
+  itself; beside a lift the answers come, each the page's own, and the chairs go round; a cell a scan without workers; the earliest fact handed to a worker is due after the latest column
+  and far tile).
+- **A body put into a world waits for its ground, and a frame of the start does one thing.** The first frame of a game used to do
+  everything at once: the body made the columns it touches, the look ahead made more, every system asked for the ground of the place,
+  the things of the saved game were put all together, and whoever asked first paid for the plans of the region. Anton, build 485,
+  reported 2.2 s in the first `Walk.update` after an update in place. `Walk.arriving` holds the body (no fall, no walk, no look
+  ahead, no system of the world) while the frames draw on, and each frame of the wait does one thing: nothing (the land's own start),
+  the page's plans of the place, the plans of the home town, then a few ms of the columns around the body, the nearest first (a
+  worker that has just started plans its region first and brings its first column seconds later, so the body's own ground is the
+  body's to make; what the workers bring meanwhile is taken). Work that comes as a batch (the things of a saved game) is done within
+  a few milliseconds of each frame (`Walk.things`). The wait ends with the ground under the body and the things beside it in place,
+  at once high in the air, after `ARRIVE_S` in any case. Whatever a new system needs at the start, it takes its turn in a frame of
+  its own or within a budget; it does not add itself to the first frame. Test: `tools/arrive.test.mjs` (a new game, and a game
+  saved far from home and resumed, on the ground and in the air: the longest `Walk.update` is under the 700 ms of a freeze, it was
+  1850; all the calls make the nine columns around the body at most, the first made 50; the player is where they were, on the
+  ground they stood on). The land asks for its workers before its first column (`Land.update`), or the first frame makes the
+  nearest columns on the page.
+- **What a thing takes of the land is kept without the land.** The cells a thing occupies are the land's own record, not a part of
+  a column's blocks: for a column that is not loaded they are kept aside (`Land.occOf`, `occs`) and handed to the column when it
+  comes, from this thread or from a worker. So putting a thing where no land is loaded, or taking one away from there, makes no
+  land: the furniture of a saved game used to make the 50 columns of the house in one frame of a game resumed far from home (0.7 s),
+  and a thing taken away from a column that had been dropped left its cells taken for good. Test: `tools/arrive.test.mjs` (a thing
+  put 3000 cells from the loaded land makes no column; every cell of it is taken when the land comes; none of a thing that was
+  taken away before, and none once it is taken away after).
 
 ## World generator
 
@@ -1394,6 +1454,12 @@ Design and migration: `docs/WORLDGEN.md`.
   (Anton, build 485). It is dropped once it was handed over (Copy or Share of a text that carries it: `Log.sent`; the card that shows it
   keeps it until the visit ends) and once a visit of a newer build ended well. A crash of the build that is running stays until taken.
   Test: `tools/log.test.mjs` (4b, 4c).
+
+- **No statement hides at the end of a comment.** A remark in brackets grows at the end of a line and the statement after it becomes
+  part of the comment: the code reads right and does nothing. It happened twice (the push of a worker's job to its queue; the port of a
+  home voyage in `77_ship.js`, so a tap on such a ship threw and nobody could board a cruise round the bay). Test:
+  `tools/swallow.test.mjs` (no line comment of the game or the build ends with a closing bracket, an assignment or a call, and a
+  semicolon; it is one of the checks of the whole source the merge queue runs on every combine).
 
 ## Liquids in the voxel world
 

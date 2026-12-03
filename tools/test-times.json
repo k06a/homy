@@ -93,5 +93,8 @@
  "wx": 0,
  "trample": 50,
  "perfgate": 115,
- "water": 125
+ "water": 125,
+ "arrive": 300,
+ "facts": 150,
+ "shipplan": 160
 }
