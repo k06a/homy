@@ -30,6 +30,47 @@ The layers of `src/game`, bottom up:
 | `80–83` | Catalog UI, multiplayer, voice, friends | `81_net`, `82_voice`, `83_pals` |
 | `90–99` | Start screen, the main loop | `90_ui_start`, `99_main` (`window.G`: the debug handle every test uses) |
 
+### The cost of reading: a contract or one member, never a whole file
+
+Code is read far more often than it is written, and every reader pays for what it has to read before it may change one thing. At
+build 533 the 50 latest pull requests that touched `src/game` changed 221 lines each (the median) in 6 files whose whole text is
+336 KB; the members those lines sit in are 61 KB. So the unit of reading is the member, and the way to it is the map:
+
+| Ask | Get |
+|---|---|
+| `node tools/api.mjs` | every file in one line: its size and what it declares |
+| `node tools/api.mjs Town` | the contract of `Town`: the head of its file, each member with its lines and the comment over it, who uses it |
+| `node tools/api.mjs Town.board` | the text of that one member |
+| `node tools/api.mjs --rules taxi` | the sections of this document that name a word, with their lines |
+| `node tools/api.mjs --cost` | the figures above, from the history, as they are now |
+
+The map is made from the sources each time (the way of aider's repository map: names and signatures within a small budget), so it
+is never stale and nothing of it is kept in git.
+
+RULES:
+
+- **Before a file is opened, the map is asked.** A change starts from `node tools/api.mjs Name`, then the members it needs by
+  `Name.member` (or by their lines). A file is read whole only when the change is to the whole file.
+- **The interface of a module is much smaller than what it hides** (Ousterhout, *A Philosophy of Software Design*: deep modules).
+  Another file calls a few members that say what they give; it does not write into the fields of a module's objects and does not
+  repeat what the module knows. A member that only passes its arguments on is not a member worth having.
+- **What a reader cannot get from the code stands in a comment, once, where the map shows it**: the head of a file says what the
+  module is and what it keeps true for everyone else (not its history: that is in git and the release notes); the comment over a
+  member says what it gives, in what units, and what it must not be asked. A member another file calls has such a comment.
+- **The layout the map reads is the layout of the code**: a declaration starts at column 0 (`const`, `let`, `var`, `class`,
+  `function`), a member two spaces in, each on a line of its own with its comment over it.
+- **A unit that must be read whole stays small.** No new file over 100 KB, no new member over 16 KB, no new line over 400
+  characters: a part with a contract of its own goes into a file of its own, a long member is cut into named steps, each of which
+  reads without the others. The ones there are (10 files, 12 members, 192 lines at build 533) are a debt that only goes down.
+- **Instructions for whoever writes the code are short and say only what the code does not** (Gloaguen et al. 2026, *Evaluating
+  AGENTS.md*: files that retell the repository made the work about 20% dearer and no better; only rules that cannot be seen in
+  the code paid for themselves). `CLAUDE.md` is such a file: how to find a thing and how a change lands, nothing else. A rule of a
+  system lives in its section here and is read by its lines.
+
+`tools/read.test.mjs` holds it: the map reads a made-up file as it should, every file of the game has a head, every member the map
+names lies inside its declaration, this document is cut into sections a word finds, and three numbers of
+`tools/rules/ratchet.json` may only go down: `read.files`, `read.units`, `read.lines`.
+
 ## 2. The rules every system follows
 
 1. **The world is the seed.** Terrain, settlements, roads, houses, who lives where and what they do at a given hour are pure functions
