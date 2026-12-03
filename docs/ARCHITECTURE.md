@@ -761,7 +761,26 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/rdfar.test.mjs` (each far car at its place in the stream and on its road; a living car made where its far look was the frame
   before, the same kind and seed, and no frame with both; the length, width and paint of the vehicle built from the same seed; a
   device that has just come works out the same cars; the count against the flow of the hour; no heights, no cars; lamps after dark;
-  a tenth of a millisecond a frame).
+  the time of a frame).
+- **A cost is claimed from where it is dearest, and a far look is worked out only as often as the eye could tell.** The far cars were
+  first measured in a small window standing still (0.1 ms a frame); on a full screen they cost 0.3 to 0.4 ms, 0.9 ms in flight, and a
+  frame of 60 to 100 ms now and then. Three causes, each a rule of its own. (1) Work that cannot be seen is not done: a car beyond
+  the reach is left alone until it can have come within it (the way a car and the player can have gone since, one comparison a
+  frame); a place is found from where it stood the frame before (`Town.rdGo`), not searched for anew; the cars are kept in four sets
+  by distance, filled anew every frame, every 2nd, 4th and 8th, each set beginning where the way a car goes meanwhile stays under
+  `RDFAR.lag` of a pixel (from the projection and the frame time). (2) The page plans nothing of the world for a thing it only
+  shows: the lanes go round the islands of roundabouts, which follow from the plans of the junctions (2 to 3 ms a road, 60 ms at an
+  interchange); they come from the worker together with the heights (`Xing.isl1`, LodPool `rdh`). (3) What is new to a frame is
+  taken in while the frame has time for it (`RDFAR.bud`, only that work is timed): the lanes and cars of a road that comes into
+  reach appear a few frames later, the nearest first, and no frame pays for a whole road at once. The numbers of a PR come from the
+  perf pipeline on a full view, standing and moving (`tools/perf.mjs`, the system `RdFar.frame`), not from a test's small window.
+  Test: `tools/rdfar.test.mjs` (9: whatever set a car is in, it is shown under a pixel from where the stream has it, and the far
+  sets are in use; 10: the page works out no islands of a far road, and the worker's are the page's own; 8: the time of a frame).
+- **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
+  (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
+  first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
+  order, placed the same car differently. Whatever is kept under a key is made from the key, never from the asker. Test:
+  `tools/rdfar.test.mjs` (4: two cars of one table asked in either order on a lane with no tables yet are at the same place).
 
 ## Performance
 
