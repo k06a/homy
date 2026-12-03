@@ -21,6 +21,6 @@ export default {
     { name: 'kick-longboard', title: 'A longboard: a long pintail deck, the trucks far apart, big soft wheels. The same leg takes it faster and it coasts half as far again', steps: ['board("longboard", -70, -13.5, Math.PI / 2)', 'push(170)', 'till(1, .55)', 'side(0, -.12, .9)', 'wait:7000'] },
     { name: 'kick-longboard-carve', title: 'A carve on the longboard: it leans into a wide arc, where a skateboard turns sharply', steps: ['till(0, 0, 0)', 'push(40, .8)', 'side(Math.PI / 2 + 2.4, -.3, .8)', 'wait:7000'] },
     { name: 'kick-scooter', title: 'A kick scooter is pushed the same way, by townsfolk too: one foot on the deck, the other on the road', steps: ['board("kick_scooter", -70, -13.5, Math.PI / 2)', 'push(120)', 'till(1, .5)', 'side(.5, -.2, .55)', 'wait:7000'] },
-    { name: 'kick-boards', title: 'The skateboard and the longboard side by side', steps: ['lay(["longboard", "skateboard"], -40, -13, -2.2)', 'look(-40, GY + 3.2, -19.5, 0, -1.1)', 'wait:8000'] },
+    { name: 'kick-boards', title: 'The skateboard and the longboard side by side', steps: ['lay(["longboard", "skateboard"], -40, -12.6, -3)', 'look(-40, GY + 3.2, -19.5, 0, -1.1)', 'wait:8000'] },
   ],
 };
