@@ -115,6 +115,9 @@ export const WORLDS = [
   // GENV gw 86 (a lake of the top held by the rim of the basin has an outlet that runs down the rise as a stream, 31_terrforms.js
   // Terr.outlet; "dry" in Terr.at is the land as it lay before the earthwork that lowered it)
   { seed: 7, type: 'cottage', site: ['cliff'], biome: 'meadow', gh: 9, gl: 9, gw: 86 },
+  // GENV gw 87 (a footpath keeps its own height at a line only under a deck or over a tunnel, 35_span.js FP_ROOM_GW; the field of an
+  // airport stands at the height of its town and holds its road as far as its pad reaches, AIR_RD_GW): a town with an airport road
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 87 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
