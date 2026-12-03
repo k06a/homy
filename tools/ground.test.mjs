@@ -22,7 +22,7 @@ const world = (col, o = {}) => ({
   get: (x, y, z) => { const c = y < 0 ? 1 : col(y, x, z); return c === 3 ? 9 : c; }, solid(x, y, z) { const c = y < 0 ? 1 : col(y, x, z); return c === 1 || c === LEAF; },
   transp: [0, 0, 2, 0, 0, 0, 0, 0, 0, 3], shp: [0, 0, 0, 0, 0, 0, 0, 0, 0, RAMP], nshp: 1, pm: [0, 1, 0, 0, 0, 7, 0, 0, 0, 1],
   T: { q: 3, at: () => o.land ?? 50, deck: () => !!o.deck, dk: o.dk || null, rdr: null },
-  look: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }),   // (the column as Ground.sky asks it)
+  look: () => ({ ch: Array.from({ length: 16 }, (_, cy) => { for (let y = cy * 16; y < cy * 16 + 16; y++) if (col(y, 0, 0)) return [1]; return 0; }) }), one: (c, cy) => typeof c.ch[cy] === 'number' ? c.ch[cy] : -1,   // (the column as Ground.sky asks it)
 });
 const on = (col, o) => (ctx.Walk.w = world(col, o));
 ctx.LNCY = 16;
