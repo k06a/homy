@@ -813,6 +813,7 @@ const Town = {
           const J = this.rdCar(Q, j), s = this.rdAt(P, J, t - j * Q.D), i = s | 0; if (i < 0 || s > P.n - 80 || Math.hypot(P.x[i] - p.x, P.z[i] - p.z) > R) continue;
           if (!fresh && Math.hypot(P.x[i] - me.x, P.z[i] - me.z) < see) continue;   // it would appear before the eyes: it stays a place in the stream
           if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) continue;   // a car of the lane is still there (held up): later
+          if (Shut.at(P.x[i], P.z[i])) continue;   // its place in the stream is where the way is closed (the arms of a crossing are down, a bascule span opens): it comes once the way is open
           if (this.rdMake(P, Q, j, s)) made.add(j);
         }
       }

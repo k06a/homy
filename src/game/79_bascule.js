@@ -5,6 +5,8 @@
 // further than the gate. A shut place is a strip across the road: the line through (x, z) along tR, hw to either side of it.
 const Shut = {
   L: [],
+  // is (x, z) in a strip that is closed now (nobody is put there: the cars of the stream of a road come when it is open, Town.rdTraffic)
+  at(x, z) { for (const G of this.L) { if (!G.on) continue; const dx = x - G.x, dz = z - G.z; if (dx * dx + dz * dz <= G.rr && Math.abs(dx * G.tR[1] - dz * G.tR[0]) <= G.hw) return true; } return false; },
   // how far a car on path P with its front at s may go
   stop(c, P, front) {
     let lim = 1e9; if (!this.L.length) return lim; const s0 = Math.min(P.n - 1, front | 0);
@@ -56,8 +58,9 @@ const Bascule = {
   update(dt, p) {
     const w = this.w, T = w && w.inf ? w.T : null; this.list.length = 0; if (!T || !Seaway.ok(T) || !Town.ready()) return;
     const e = Sim.eye(p);
-    // (only where ships sail: their ports are worked out by then, Ships.scan)
-    if ((this.scanT -= dt) <= 0) { this.scanT = BASCULE.scan; this.near = Ships.list.length ? Seaway.spans(T, e.x, e.z, BASCULE.R) : []; const keep = new Set(this.near); for (const X of this.m.keys()) if (!keep.has(X)) this.m.delete(X); }
+    // (from the first frame in a world: a span that is open when the player comes must hold the traffic before the first car of the
+    // stream of its road is put there, Town.rdTraffic; found in the game: cars were put on the open leaves and drove on over the sea bed)
+    if ((this.scanT -= dt) <= 0) { this.scanT = BASCULE.scan; this.near = Seaway.spans(T, e.x, e.z, BASCULE.R); const keep = new Set(this.near); for (const X of this.m.keys()) if (!keep.has(X)) this.m.delete(X); }
     const S = Wx.clock(), chk = (this.chkT -= dt) <= 0; if (chk) this.chkT = .25; let ring = null;
     for (const X of this.near) {
       const F = this.frame(X), st = Seaway.open(X, S, 1); let G = this.m.get(X);

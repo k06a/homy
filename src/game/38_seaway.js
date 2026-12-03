@@ -26,7 +26,7 @@
 // road); top: the highest a deck is held (cells over the water: 46 m); the seconds of an opening: lights before the gates (warn), the
 // gates coming down (gate), the span cleared (clear), the leaves rising (rise), open before the bow is there (lead) and after the
 // stern has left (tail)
-const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 6, rise: 16, lead: 8, tail: 4 };
+const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 10, rise: 16, lead: 8, tail: 4 };
 const Seaway = {
   ok(T) { return T.gw >= SEAWAY_GW && Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
   // ---- the strips the hulls of a voyage sweep: [{ xs, zs (a line), hw (half the width), x0, z0, x1, z1 }] ----

@@ -56,6 +56,7 @@ const DAY_S = 1080, NIGHT_S = 360;
   const G = { x: 200, z: 0, tR: [0, 1], hw: 50, R: 170, rr: 77 * 77, on: true, k: 0 }, car = (x, v) => ({ x, z: 0, v });
   Shut.L.length = 0; ok(Shut.stop(car(100, 10), P, 100) === 1e9, 'a car waits with nothing shut');
   Shut.L.push(G);
+  ok(Shut.at(200, 0) && Shut.at(245, 0) && !Shut.at(260, 0), 'a closed strip is no place to put a car of the stream'); G.on = false; ok(!Shut.at(200, 0), 'an open strip is a place like any other'); G.on = true;
   ok(Shut.stop(car(100, 10), P, 100) === 48, 'a car that can stop goes up to the strip', Shut.stop(car(100, 10), P, 100));
   ok(Shut.stop(car(140, 40), P, 140) === 1e9, 'a car too fast to stop at the lights is held');
   G.k = .5; ok(Shut.stop(car(140, 40), P, 140) === 8, 'the arms move: every car stops');
