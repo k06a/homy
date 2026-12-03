@@ -48,6 +48,15 @@ const ok = (c, m) => R.ok(c, m);
   let n = Q.run(0, j => { made.push(j.key); T += 3; }, clock);
   ok(n === 1 && made.length === 1, `a call with no time left made ${n} jobs (want 1: the queue always moves)`);
   n = Q.run(7, j => { made.push(j.key); T += 3; }, clock);
+  { // jobs that are due now may take a bounded time over the budget; a job due later may not
+    let T = 0; const clock = () => T, U = new JobQ(), made = []; for (let i = 0; i < 10; i++) U.put(i, i < 6 ? 100 + i * .01 : 200 + i);   // six due now (t = 100, soon .5), four due later
+    let n = U.run(3, j => { made.push(j.key); T += 3; }, clock, 100, 9, .5);
+    ok(n === 4 && made.join() === '0,1,2,3', `a budget of 3 ms and 9 ms over for jobs due now made ${n} jobs of 3 ms (want 4: one in the budget, three over it)`);
+    T = 0; made.length = 0; n = U.run(3, j => { made.push(j.key); T += 3; }, clock, 100, 30, .5);
+    ok(n === 2 && made.join() === '4,5', `with time over left and the next job due later, ${n} jobs were made (want the 2 due now: the time over is not for work that can wait)`);
+    T = 0; n = U.run(3, j => { T += 3; }, clock, 100);
+    ok(n === 1, `without time over a call made ${n} jobs (want 1)`);
+  }
   ok(n === 3 && made.join() === '0,1,2,3', `7 ms of jobs of 3 ms: ${n} made, in the order ${made} (want 3 more, 0 to 3)`);
   // a job that waits for another: put aside for this call, back with the time it gave
   const B = new JobQ(), log = []; B.put(1, 0); B.put(2, 1); B.put(3, 2); let wait = true;
@@ -126,8 +135,8 @@ const landMsg = id => structuredClone({ t: 'land', id, seed: L0.seed, opt: L0.op
   L.gen = function (cx, cz) { if (inMesh) genInMesh++; gens.push([cx, cz]); return gn.call(this, cx, cz); };
   const frames = (n, x, z, ms) => { for (let i = 0; i < n; i++) L.update(x, 60, z, ms, 1, 0); };
   frames(3, X, Z, 1);
-  ok(L.jq.size > 0 && L.jq.size <= 40 && L.jq.h.some(j => Jobs.kind(j.key) === JOB.here), `the first frames of a new place without workers asked ${L.jq.size} jobs of the land's queue (columns of this thread's own, a few ahead)`);
-  ok(gens.length >= 1 && gens.length <= 3, `the first three frames made ${gens.length} columns in 1 ms of budget each (want one a frame: the rest wait as jobs)`);
+  ok(L.jq.size > 0 && L.jq.size <= 400 && L.jq.h.some(j => Jobs.kind(j.key) === JOB.here), `the first frames of a new place without workers asked ${L.jq.size} jobs of the land's queue (columns of this thread's own: those due soon, and a few of the rest ahead)`);
+  ok(gens.length >= 1 && gens.length <= 12 && L.jq.size > gens.length, `the first three frames made ${gens.length} columns in 1 ms of budget each and 3 ms over for those due now, ${L.jq.size} jobs wait (want a few a frame: the rest wait as jobs)`);
   // an edit goes before every loading column
   let done = null; for (let f = 0; f < 600 && !done; f++) { frames(1, X, Z, 2); if (L.dirty.size > 24) for (const c of L.cols.values()) if (c.ready) { done = c; break; } }
   if (ok(!!done, `a column got ready while ${L.dirty.size} chunks still wait`)) {
@@ -148,5 +157,16 @@ const landMsg = id => structuredClone({ t: 'land', id, seed: L0.seed, opt: L0.op
   ok(old === 0 && oldM === 0, `after a jump 9000 cells away ${old} columns and ${oldM} chunks of the place left behind were still made (want none)`);
   ok(gens.length > 0 && gens.every(g => Math.abs(g[0] * 16 - X2) < 600), `the ${gens.length} columns made after the jump are all at the new place`);
   ok(L.jq.h.every(j => Math.abs(Jobs.x(j.key) * 16 - X2) < 700), 'every job left in the queue is of the new place');
+  // many chunks wait to be meshed: the columns the player is about to stand on are asked all the same (up to build 544 the plan
+  // stopped at 400 waiting chunks, and at speed with one worker the land under the player was not asked for)
+  { const X3 = X2 + 9000, tx = Math.floor(X3 / 64), tz = Math.floor(Z / 64); Object.defineProperty(L.dirty, 'size', { get() { return 1000; }, configurable: true });
+    frames(2, X3, Z, 2); delete L.dirty.size;
+    let asked = 0; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (L.cols.has(ckey(tx * 4 + i, tz * 4 + k)) || L.jq.has(Jobs.key(JOB.here, 0, tx * 4 + i, tz * 4 + k))) asked++;
+    ok(asked === 16, `with 1000 chunks waiting, ${asked} of the 16 columns of the player's tile were asked for or made in two frames`);
+    // no exact voxels are wanted (high over the land, the big map far out): the jobs wait, no column is made
+    ok(L.jq.size > 0, 'jobs wait at the new place'); L.noGen = true; gens.length = 0; order.length = 0; frames(30, X3, Z, 2);
+    ok(gens.length === 0, `${gens.length} columns were made while no exact voxels are wanted (want none)`);
+    L.noGen = false; frames(30, X3, Z, 2); ok(gens.length > 0, 'and they are made again when exact voxels are wanted');
+  }
 }
 process.exit(R.done() ? 0 : 1);

@@ -42,7 +42,8 @@ const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };
 // fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
 // hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
 const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
-const HERE_AHEAD = 12;   // columns of this thread's own asked ahead as jobs (the rest of the plan waits in its list: the plan changes with the player)
+const JOB_OVER = 3;   // a job that is due now (within LODW.due) may take the frame this many budgets over its budget (JobQ.run)
+const HERE_AHEAD = 12;   // columns of this thread's own that are due late (LODW.late) asked ahead as jobs: the rest of those wait in the plan's list, which changes with the player. One due sooner is always asked
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
 // Exact voxels on the move: they must be built before the player gets there. The wanted tiles are the 3×3 around the player, the 3×3
 // around every point of the way ahead for t seconds (at most max cells, from the speed v0 up), and the exact ring; every column is made
@@ -1574,6 +1575,7 @@ class Land {
   jmake(j, t0, ms) {
     const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
     if (Jobs.kind(key) === JOB.here) {
+      if (this.noGen && !this.cols.has(k)) return this.jnow() + 1;   // no exact voxels are wanted now (high over the land, the big map far out): it waits
       let col = this.cols.get(k); if (!col) { col = this.own(cx, cz); this.hereN++; GENW.no++; }
       if (j.d && !col.ready && !col.todo) { col.todo = LNCY; if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy); }
       this.gcheck(cx, cz); return;
@@ -1583,8 +1585,9 @@ class Land {
     const col = this.cols.get(k), D = this.dirty;
     if (!col) { for (let cy = 0; cy < LNCY; cy++) D.delete(k * 32 + cy); return; }
     let miss = 0; const t = this.jnow(), p = Math.max(0, j.due - t);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && !this.cols.has(ckey(cx + dx, cz + dz))) { miss++; this.need(cx + dx, cz + dz, p); }
-    if (miss) { this.meshWait++; return t + p + .05; }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && !this.cols.has(ckey(cx + dx, cz + dz))) { miss++; if (!this.noGen) this.need(cx + dx, cz + dz, p); }
+    if (miss && this.noGen) return t + 1;
+    if (miss) { this.meshWait++; return t + p + .001; }   // (right behind the columns it asked for)
     for (let cy = 0; cy < LNCY; cy++) if (D.has(k * 32 + cy)) {
       if (now() - t0 > ms && this.jn) return t + p;   // the budget ran out inside the column: the rest of it keeps its place
       D.delete(k * 32 + cy); this.meshChunk(col, cy); this.jn++;
@@ -1600,7 +1603,7 @@ class Land {
   }
   remesh(ms) {
     if (!this.jq.size && !this.gdirty.size) return true;
-    const t0 = now(); this.jn = 0; this.jq.run(ms, j => this.jmake(j, t0, ms), now, this.jnow());
+    const t0 = now(), end = ms + JOB_OVER * ms; this.jn = 0; this.jq.run(ms, j => this.jmake(j, t0, j.due <= this.jt + LODW.due ? end : ms), now, this.jt = this.jnow(), JOB_OVER * ms, LODW.due);
     for (const gk of this.gdirty) this.buildGroup(gk);
     this.gdirty.clear();
     return !this.dirty.size;
@@ -2364,16 +2367,24 @@ class Land {
     // (a column a worker may make is never made here: one the player is about to stand on takes an urgent hand, LodPool.gen. A
     // column only this thread may make, and every column when there are no workers, becomes a job of the land's queue, a few ahead)
     const Q = this.queue, held = []; let qi = 0, full = false, hn = this.jq.size - this.dirty.n.size;   // (hn: the columns of this thread asked already)
-    while (qi < Q.length && now() - t0 < ms && this.dirty.size < 400) {
+    // (many chunks wait to be meshed: nothing due late is added to them. What is due soon is asked all the same: the queue makes it
+    // first, and up to build 544 a backlog of meshes due later kept the columns under the player from being asked at all)
+    const busy = this.dirty.size >= 400;
+    while (qi < Q.length && now() - t0 < ms) {
       const q = Q[qi++], k = ckey(q[0], q[1]), has = this.cols.has(k);
+      if (busy && q[3] >= LODW.late) { held.push(q); continue; }
       if (!has && this.gpend.has(k)) { if (!q[4]) this.gneed.add(k); continue; }
+      if (!has && this.jq.has(Jobs.key(JOB.here, 0, q[0], q[1]))) continue;   // (asked of this thread already: one job)
       if (!has && this.genOk(q[0], q[1], k)) {   // generated in a worker (gotGen)
         if (full && q[2] > GENW.near) { held.push(q); continue; }
         if (LodPool.gen(this, q[0], q[1], q[3], q[2] <= GENW.near)) { if (!q[4]) this.gneed.add(k); continue; }
-        full = true; held.push(q); continue;
+        full = true;
+        // every hand of the workers is taken and the column is near: this thread is a hand too, through the queue and within its budget
+        if (q[2] <= GENW.near && (q[3] < LODW.late || hn < HERE_AHEAD)) { hn++; GENW.here++; this.hereAsk(q[0], q[1], q[3], q[4] ? 0 : 1, q[4] ? JOB_WHO.way : JOB_WHO.plan); continue; }
+        held.push(q); continue;
       }
-      if (q[4]) { if (!has) { if (hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 0, JOB_WHO.way); else held.push(q); } continue; }   // the way of a ride: data only
-      if (!has) { if (hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
+      if (q[4]) { if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 0, JOB_WHO.way); else held.push(q); } continue; }   // the way of a ride: data only
+      if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
       const col = this.cols.get(k);
       if (col.ready || col.todo) continue;
       col.todo = LNCY;

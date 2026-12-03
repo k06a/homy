@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  545: {
+    ru: ["🏎️ На устройствах с одним фоновым потоком (телефоны, ноутбуки с 4 ядрами) земля под машиной на скорости снова готова вовремя: после сборки 544 плитка под игроком на 216 км/ч была не готова в 20–28% кадров, теперь в 4–13% (до очереди задач было 9–21%)",
+      "⏱️ Бюджет кадра теперь для работы, которая может подождать: задача, срок которой уже пришёл (земля, на которую игрок вот-вот наступит), может занять кадр чуть дольше, с жёсткой границей. Длинный хвост сеток с поздним сроком больше не мешает заказать колонки под игроком",
+      "🛩️ Высоко в полёте и на далёкой большой карте страница снова не делает ни одной колонки: задачи ждут, пока точные блоки снова не понадобятся",
+      "🧪 jobs.test: время сверх бюджета только для задач со сроком «сейчас», колонки под игроком при 1000 ожидающих чанков, ожидание без точных блоков"],
+    en: ["🏎️ On devices with one background thread (phones, laptops with 4 cores) the land under the car is ready in time at speed again: after build 544 the tile under the player at 216 km/h was not ready in 20–28% of the frames, now in 4–13% (9–21% before the queue of jobs)",
+      "⏱️ The budget of a frame is now for work that can wait: a job whose time has come (the land the player is about to stand on) may take the frame a little longer, with a hard bound. A long tail of meshes due later no longer keeps the columns under the player from being asked for",
+      "🛩️ High in flight and on the big map far out the page makes no column again: the jobs wait until exact blocks are wanted",
+      "🧪 jobs.test: time over the budget only for jobs due now, the columns under the player with 1000 chunks waiting, the wait while no exact blocks are wanted"],
+  },
   544: {
     ru: ["🧵 Мир теперь строит одна очередь задач со сроками и отменой: у каждой задачи (колонка точных блоков, дальний тайл, сетка чанка) есть момент, к которому она нужна, и первой делается та, чей срок ближе. Срок двигается вместе с игроком, а работа, которая больше никому не нужна, снимается, в том числе уже отданная потоку",
       "🏎️ На скорости сетки строятся от машины вперёд, а не в порядке поступления: раньше на 216 км/ч в очереди стояло около 5000 чанков, и строились те, что остались позади",
