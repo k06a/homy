@@ -466,7 +466,10 @@ const Town = {
   shoo(c, dt, p, a) {
     if (!a) { c.shooT = 0; return; }
     if ((c.shooT = (c.shooT || 0) + dt) < 1.6) return; c.shooT = 0;
-    const u = c.units[0]; Fauna.shoo(a, u.x, u.z, u.yaw);
+    // off the way where the animal stands (square to it there, to the side it is on), not square to the vehicle: in a loop or a bend the
+    // side of the vehicle points across the way further on, and the animal ran back onto it (a bus waited minutes at a ferry turning place)
+    const u = c.units[0], P = c.route && c.route.path, W = P && Pilot.arr(P), q = W && W.at(Pilot.proj(W, a.x, a.z, c.route.s + 10, 10, 70));
+    if (q) Fauna.shoo(a, q[0], q[1], q[2]); else Fauna.shoo(a, u.x, u.z, u.yaw);
     if (c.kind === 'rider' || c.kind === 'wagon') Sfx.animal('horse', c); else Horn.toot(c);
   },
   // ---- everybody who has a body, for Nav.crowd: walkers give way to each other, to those who stand or sit, to the player and to vehicles ----
@@ -577,14 +580,24 @@ const Town = {
     const arc = (px, pz, ax, az, bx, bz, r) => { for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2, sn = Math.sin(t) * r, cs = Math.cos(t) * r; add(px - ax * r + bx * r + ax * sn - bx * cs, pz - az * r + bz * r + az * sn - bz * cs); } };
     // The street ends in a turning place on the home side (Terr.rdc.term, the quay of a ferry): the path is a closed loop. It starts on the street
     // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
-    const rc = N.term, tl = [];
-    if (rc) {
+    const rc = N.term, tl = [], bx = rc ? rc.bx || 42 : 0;
+    if (rc && rc.D) {
+      // since QUAY_GW (Terr.rdc.L, .D): the loop of radius L and the bend of the same radius back into the lane, both as wide as the longest bus turns.
+      // Drawn for sg > 0 (coming along zi towards the water, which lies on +x): the top of the circle, clockwise round to where the bend round D
+      // takes over, the bend up to the lane zo; for sg < 0 the same picture mirrored and driven the other way round
+      const L = rc.L, D = rc.D, zl = (zi - zo) * sg / (2 * L), T = 1.5 * Math.PI - Math.asin(zl), f0 = Math.asin(zl), dD = (D[0] - rc.x) * sg, Q = [[-(bx + 12), zi * (sg > 0) + zo * (sg < 0)]];
+      for (let i = 0; i <= 24; i++) { const t = T * i / 24; Q.push([L * Math.sin(t), rc.z + L * Math.cos(t)]); }
+      for (let i = 1; i <= 8; i++) { const f = f0 + (Math.PI / 2 - f0) * i / 8; Q.push([dD + L * Math.cos(f), D[1] + L * Math.sin(f)]); }
+      Q.push([-(bx + 16), zo * (sg > 0) + zi * (sg < 0)]);
+      if (sg < 0) Q.reverse();
+      for (const [x, z] of Q) tl.push(rc.x + sg * x, z);
+    } else if (rc) {
       const cx = rc.x, cz = rc.z, circ = (a, b) => { for (let i = 0; i <= 12; i++) { const t = a + (b - a) * i / 12; tl.push(cx + 28 * Math.sin(t), cz + 28 * Math.cos(t)); } };
       const bend = () => { for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; if (sg > 0) tl.push(cx - 42 + 14 * Math.cos(t), cz + 14 * Math.sin(t)); else tl.push(cx + 42 - 14 * Math.sin(t), cz + 14 * Math.cos(t)); } };
       if (sg > 0) { tl.push(cx - 40, zi); circ(0, 1.5 * Math.PI); bend(); } else { tl.push(cx + 56, zi); bend(); circ(.5 * Math.PI, TAU); }
       tl.push(cx - sg * 58, zo);
     }
-    if (rc) add(rc.x - sg * 58, zo); else add(kx + sg * N.far, zo);
+    if (rc) add(rc.x - sg * (bx + 16), zo); else add(kx + sg * N.far, zo);
     arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
     for (const [z, dx, h, tr, lot] of bi.slice().sort((p, q) => q[0] - p[0])) { if (lot) { stall(1, z, dx, tr, 1); continue; } add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
     const rr = a.rr, t0 = Math.asin(Math.min(.8, (L + 10) / rr)); add(kx + L, N.cz + rr + 12);
@@ -592,7 +605,7 @@ const Town = {
     add(kx - L, N.cz + rr + 12);
     for (const [z, dx, h, tr, lot] of bo.slice().sort((p, q) => p[0] - q[0])) { if (lot) { stall(-1, z, dx, tr, -1); continue; } add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
     arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9);
-    if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * 130, zo); } else add(kx + sg * N.far, zi);
+    if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * (bx + 88), zo); } else add(kx + sg * N.far, zi);
     const P = this.pathOf(V, marks), n = P.n, px = P.x, pz = P.z; for (let i = 4; i < n - 4; i++) if (pz[i] < pz[P.mid]) P.mid = i;
     const mid = P.mid;
     if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
@@ -702,9 +715,15 @@ const Town = {
     const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
     // (only where the blocks are made: a look ahead never makes land on this thread; past the land around the player nothing is known)
     // (each k from the height of the way there, when pt gives it: a long vehicle on a climbing deck, its middle 20 cells behind its front,
-    // took the road ahead of it for a wall and stood, the traffic queued behind it: seed 20261129, the viaduct into Königsstadt)
-    const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz, yw] = pt(k), y0 = yw == null ? y : Math.round(yw); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; if (!Ground.clear(w, X, Z, y0 + DRIVE_STEP, y0 + 7)) return (c.wd = k); } }
+    // took the road ahead of it for a wall and stood, the traffic queued behind it: seed 20261129, the viaduct into Königsstadt; a way that
+    // gives no height: over the ground under the middle of the way as it goes, from that under the front, Pilot.foot: a flight of steps or
+    // a slope is no wall)
+    let y = null; const hw = c.wid / 2 - .5;
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz, yw] = pt(k), X0 = Math.floor(x), Z0 = Math.floor(z);
+      if (yw != null) y = Math.round(yw);
+      else if (w.cols.has(ckey(X0 >> 4, Z0 >> 4))) { const y1 = y == null ? Pilot.foot(c, x, z, 1) : y; const t = Ground.cell(w, X0, Z0, y1 + DRIVE_STEP, y1 - 7); y = t >= 0 ? t : y1; }
+      if (y == null) continue;
+      for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; if (!Ground.clear(w, X, Z, y + DRIVE_STEP, y + 7)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,
@@ -1207,10 +1226,11 @@ const Town = {
     if (!c.ram && wd - Math.max(3, rg) < lim) { lim = Math.max(0, wd - Math.max(3, rg)); why = 'wall'; gk = null; }
     c.gb = why === 'wall' ? { d: wd, wall: 1 } : gk ? { d: gap, k: gk } : null;   // (what holds it up: Town.round looks at it at the next step)
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
-    // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf); on a road between towns a long straight
+    // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf), and as slow as this car needs to turn
+    // its wheels far enough for them (Pilot.lock: a long bus far slower than a car in a tight loop); on a road between towns a long straight
     // ahead lets the driver go a fifth over the limit, as far as the car and the driver's own pace allow
     const si = Math.min(P.n - 1, R.s | 0); let open = !!P.rd; for (let j = si; open && j < Math.min(P.n - 1, si + 60 + c.v * 2.5); j += 4) if (P.vm[j] < 55) open = false;
-    let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Math.sqrt(24 * lim));
+    let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Pilot.lock(c, W, R.s), Math.sqrt(24 * lim));
     const stand = st && st.s - R.s < .6 && c.v < 4;
     if (stand) {   // standing at the stop
       vt = 0; c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }
@@ -1225,6 +1245,7 @@ const Town = {
     if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)), P.one ? 5 : Math.max(0, this.behind(c) - 1.5) * 2);   // giving way: backing up to where the two can pass (pass)
     const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, sh && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : PILOT_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
+    if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }   // its path leads it to the water or over an edge (a bend too tight for it): a manoeuvre round it (Drive.pilotRoute)
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
     // the end of a road between towns, at the edge of the town it leads to: a vehicle seen there drives on into the town as a visitor
     // (roadIn), or pulls up and waits; one nobody sees is let go (it is made again from the same seed when it comes into sight)

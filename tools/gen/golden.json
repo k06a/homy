@@ -876,5 +876,17 @@
   "town euro": "d3ffbddc",
   "land in the town": "344793cd",
   "roads": "da21d2aa"
+ },
+ "{\"seed\":3,\"type\":\"cottage\",\"site\":[\"island\"],\"biome\":\"meadow\",\"ferry\":1,\"gh\":9,\"gl\":9,\"gw\":91}": {
+  "house": "c017f2bf",
+  "furniture": "e167e3c1",
+  "terrain": "7275ebb9",
+  "land at home": "f571acc3",
+  "land in the wild": "4ef780a9",
+  "far tile level 2": "23573dfc",
+  "far tile level 5": "277f46f0",
+  "town euro": "b45aca0b",
+  "land in the town": "48bc12f2",
+  "roads": "76594c56"
  }
 }

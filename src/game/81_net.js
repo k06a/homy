@@ -1213,27 +1213,31 @@ const Net = {
         if (Math.hypot(a[2] - p.x, a[4] - p.z) > (a[8] ? 440 : 330)) continue;   // too far to keep here
         try { if (a[9] < 0) Town.rdRevive(seed, a); else Town.revive({ seed, kind: a[1], x: a[2], y: a[3], z: a[4], yaw: a[5], v: a[6], mode: a[7], rs: a[8] ? Math.round(a[8]) : 0, rt: a[9], you: 0, own: 0 }, p); } catch (e) { console.error(e); }
         for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
-        if (!c) continue; this.trFix(c, a, mode, true);
+        if (!c) continue; this.trFix(c, a, mode, true, fl);
       } else if (c.mineH || c.mineT > t) continue;   // I am doing something to it myself
-      else if ((fl & 2) || from < this.pid) this.trFix(c, a, mode, false);
+      else if ((fl & 2) || from < this.pid) this.trFix(c, a, mode, false, fl);
       else continue;
       if (a.length === 13 && JSON.stringify(a[12]) !== JSON.stringify(Dent.row(c))) Dent.set(c, a[12]);   // its dents (78_dent.js)
       c.netT = t; c.netF = fl & 2 ? -1 : from; if (fl & 2) { c.heldT = t + 4000; if ((fl & 4) && (c.mode === 'lane' || c.mode === 'route')) { c.hail = Math.max(c.hail || 0, 1.5); c.hailT = 0; } }
     }
     return ok;
   },
-  // the vehicle c of this device against the row a of another one: a small difference is closed softly, a large one at once
-  trFix(c, a, mode, hard) {
-    const R = c.route;
+  // the vehicle c of this device against the row a of another one: a small difference is closed softly, a large one at once.
+  // A vehicle that waits for a player (fl 4, or waved down here: c.hail) only slows down: its speed from a row is never more than its own.
+  // A row is old when it comes (the link, and the frames of a slow device: a phone that stalls, a hidden tab), and while the driver brakes
+  // an old speed is a higher one; taken as it is, it kept the car rolling at the owner's until that player's device caught up (net.test,
+  // tools/hail.test.mjs). Where it stands is still taken from the row; how fast it goes there is the driver's own braking
+  trFix(c, a, mode, hard, fl) {
+    const R = c.route, v = (fl & 4 || c.hail > 0) && Math.abs(c.v) < Math.abs(a[6]) ? c.v : a[6];
     if (mode === 'route' && R && a[8] && c.mode === 'route') {
-      const ds = a[8] - 1 - R.s; if (hard || Math.abs(ds) > 60) R.s = a[8] - 1; else if (Math.abs(ds) > 2) R.s += ds * .5; c.v = a[6];
+      const ds = a[8] - 1 - R.s; if (hard || Math.abs(ds) > 60) R.s = a[8] - 1; else if (Math.abs(ds) > 2) R.s += ds * .5; c.v = v;
       if (hard || Math.abs(ds) > 60) Town.placeRoute(c, 0);
       return;
     }
     if (mode === 'route' && !(R && a[8])) mode = 'back';
     const d = Math.hypot(a[2] - c.x, a[4] - c.z), lane = mode === 'lane' && c.mode === 'lane' && c.dir === a[10];
-    if (lane && !hard && d < 40) { if (d > 1) c.x += (a[2] - c.x) * .5; c.v = a[6]; return; }
-    if (hard || c.mode !== mode || d > 1.5) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; c.v = a[6]; c.dir = a[10] < 0 ? -1 : 1; if (c.mode !== mode) { c.mode = mode; c.stuck = 0; c.rev = 0; c.lost = 0; } if (R && a[8]) R.s = a[8] - 1; if (mode === 'route') Town.placeRoute(c, 0); else Town.place(c, 1); }
+    if (lane && !hard && d < 40) { if (d > 1) c.x += (a[2] - c.x) * .5; c.v = v; return; }
+    if (hard || c.mode !== mode || d > 1.5) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; c.v = hard ? a[6] : v; c.dir = a[10] < 0 ? -1 : 1; if (c.mode !== mode) { c.mode = mode; c.stuck = 0; c.rev = 0; c.lost = 0; } if (R && a[8]) R.s = a[8] - 1; if (mode === 'route') Town.placeRoute(c, 0); else Town.place(c, 1); }
   },
   // ---- the police of a player are seen by everybody (79_law.js: Law.netRows / netIn) ----
   // four times a second while that player has any; one empty row list when they are gone, so the copies go at once

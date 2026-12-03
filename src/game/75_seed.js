@@ -102,7 +102,9 @@
 // gw 90: settlements of every size by the rank-size rule (34_settle.js SIZE_GW): a lattice of central places, hamlets, fewer cities, and
 //   highways along the way between neighbouring cities over the roads that exist (35_roads.js Roads.trunk); the way of a road into a
 //   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
-const GENV = { gh: 9, gl: 9, gw: 90 };
+// gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
+//   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
+const GENV = { gh: 9, gl: 9, gw: 91 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

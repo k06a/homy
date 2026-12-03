@@ -324,6 +324,31 @@ const Drive = {
     }
     return false;
   },
+  // the height, the tilt and the roll of the body of c at another pose (x, z, yaw) as its wheels would hold it there: the ground under each
+  // wheel (Susp.wheel, from the plane of the body now carried on), the middle of each axle for the height and the tilt, the fall across the
+  // axles for the roll. A look ahead with the body as it stands now (its height, its tilt) took the ground a bus is about to drive onto for
+  // a wall or a drop wherever the slope changes under it: at the foot and at the top of a flight of steps or of a ramp the nose of a long
+  // body ran into the ground or stood over air. Across as well: on a field that twists, the ground under the sides of a wide machine is a
+  // cell or two higher or lower a few cells on, and with the roll of now one end of a header was in the ground there (a combine stopped
+  // before nothing on its own field and went round it). [y, tilt, bank] (one array, for the caller to read at once); as now where a wheel
+  // finds no ground
+  poise(c, x, z, yaw) {
+    const o = this._po || (this._po = [0, 0, 0]), g = this._pg || (this._pg = [0, 0, 0, 0]); o[0] = c.y; o[1] = c.tilt || 0; o[2] = c.bank || 0;
+    if (typeof Susp === 'undefined' || !c.it || !c.it.model) return o;
+    const S = Susp.geo(c), af = S.A[0], ar = S.A[2]; if (af - ar < .5) return o;
+    const t = Math.tan(o[1]), r = S.lean ? 0 : Math.tan(clamp(o[2], -1.2, 1.2)), fx = Math.sin(yaw), fz = Math.cos(yaw), al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
+    for (let i = 0; i < 4; i++) {
+      const a = S.A[i], b = S.B[i]; if (S.lean && (i & 1)) { g[i] = g[i - 1]; continue; }
+      const h = Susp.wheel(x + fx * a + fz * b, z + fz * a - fx * b, fx, fz, c.y - t * (a + al) + r * b + 1, S.fp); if (h == null) return o;
+      g[i] = h;
+    }
+    const yf = (g[0] + g[1]) / 2, yr = (g[2] + g[3]) / 2, bw = (S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2;
+    o[0] = yr + (yf - yr) * -ar / (af - ar); o[1] = Math.atan((yr - yf) / (af - ar));
+    if (!S.lean && !(c.tp > 0) && bw > .5) o[2] = Math.atan((g[1] - g[0] + g[3] - g[2]) / 2 / bw);
+    return o;
+  },
+  // f() with the body of c put at a pose as its wheels would hold it there (poise)
+  poised(c, x, z, yaw, f) { const y0 = c.y, t0 = c.tilt, b0 = c.bank, q = this.poise(c, x, z, yaw); c.y = q[0]; c.tilt = q[1]; c.bank = q[2]; try { return f(); } finally { c.y = y0; c.tilt = t0; c.bank = b0; } },
   // ---- is there room for the vehicle at this pose ----
   // World: under a grid of points of every unit the ground is near the wheels and the space above it is empty. Other vehicles: rectangles.
   // Living things: nobody gets run over. Whatever already overlaps at the current pose does not count, so nothing ever gets stuck for good.
@@ -348,6 +373,26 @@ const Drive = {
     }
     return true;
   },
+  // the brink: would a vehicle on wheels at (x, z, yaw) stand with a wheel in the water or over an edge (the ground fallen away more than a
+  // metre under a corner or an end of its body)? Only where the land is made (elsewhere nothing is known). The drivers of the game never
+  // roll into either (Pilot.drive, Pilot.safe, Pilot.manIn feel along the way they take to stop)
+  brink(c, x, z, yaw) {
+    const w = Walk.w; if (!w || !this.wheels(c)) return false;
+    for (const u of c.units) {
+      const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), hl = Math.max(.3, u.len / 2 - .5), hw = Math.max(.2, u.wid / 2 - .5);
+      for (const [a, b] of [[hl, -hw], [hl, hw], [-hl, -hw], [-hl, hw], [hl, 0], [-hl, 0]]) {
+        const px = ux + us * a + uc * b, pz = uz + uc * a - us * b; if (!Town.loaded(px, pz)) continue;
+        const gy = uy - sl * a, X = Math.floor(px), Z = Math.floor(pz);
+        if (w.solid(X, Math.floor(gy) + 2, Z)) continue;   // a wall there (or a bank higher than a kerb): the physics' business, not a drop
+        const g = Ground.cell(w, X, Z, Math.floor(gy) + 3, Math.floor(gy) - 4);
+        if (g < 0) return true;
+        const id = w.get(X, g, Z); if (id && w.transp[id] === 2) return true;
+      }
+    }
+    return false;
+  },
+  // a vehicle that rolls on wheels (not a boat, a ship, a flier, a train on its rails or an animal that swims)
+  wheels(c) { const b = Veh.body(c) || Veh.body(c.units[0]); return !(c.boat || this.steed(c)) && (b == null || b === 'wheels' || b === 'board'); },
   // where unit u of vehicle c would be with c at (x, z, yaw): along the line of the vehicle; one on a hitch (78_hitch.js) moved with it as it
   // hangs now. [x, z, the height of its middle, sin and cos of its heading, the slope along it]
   // how much higher the body is a cell to the right: the roll of a vehicle on its springs on a side slope (Susp, u.bank; a two-wheeler's
@@ -407,7 +452,7 @@ const Drive = {
   free(c, x, z, yaw) {
     this.who = null;
     const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
-    if ((!c.ghost || Occ.ready(c)) && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;   // (a ghost too where its land is loaded: no driver passes through blocks, Occ.keep)
+    if ((!c.ghost || Occ.ready(c)) && !this.poised(c, x, z, yaw, () => this.worldFree(c, x, z, yaw, tol)) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;   // (a ghost too where its land is loaded: no driver passes through blocks, Occ.keep)
     const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
     for (const u of c.units) {
       const h = u.hk, ux = h ? u.x + x - c.x : x + s * u.off, uz = h ? u.z + z - c.z : z + cs * u.off, vx = h ? u.x : c.x + s0 * u.off, vz = h ? u.z : c.z + c0 * u.off, uy = h ? u.yaw : yaw, vy = h ? u.yaw : c.yaw;
@@ -502,7 +547,7 @@ const Drive = {
         if (!c.ghost && !k.ghost) Dent.meet(c, u, k, o);   // a blow: both bodies take a dent where they met (78_dent.js)
         const mk = Vcls.get(k).m, sh = Math.min(1.8, Math.max(.1, 2 * mc / (mc + mk))), lat = lat0 * sh, fwd = fwd0 * sh;   // equal masses: as before
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
-        if (k.ghost && k.mode !== 'taxi' || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (a taxi is never pushed into a wall: 79_taxi.js)
+        if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (nothing is pushed into a wall)
         if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && !ai && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); c.v *= 1 - Math.min(1, dt * 2 * mk / (mc + mk)); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
@@ -804,10 +849,11 @@ const Drive = {
     scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
     R.s = bi;
     const j = Math.min(P.n - 2, bi + 12), py = Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]);
-    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
+    if (bd < 1.2 && Math.abs(_wrap(py - c.yaw)) < .22 && !c.eg) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
     // stuck, or the path it has to take runs the other way (a cul-de-sac): a manoeuvre to a free point of the path ahead (see pilot)
-    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
-    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
+    // (c.eg: its own path led it to the water or an edge, Pilot.edge: a bend too tight for it. A manoeuvre to a point of the path further on)
+    const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.arr(P), bi), c.eg || c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(py - c.yaw)) > 1.75 && !(c.uf > 0));
+    if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; if (c.um) c.eg = 0; return u; }
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }

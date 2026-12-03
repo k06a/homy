@@ -5,7 +5,8 @@ export function lib() {
   const OX = Math.floor(sp.x), OZ = Math.floor(sp.z), Y0 = Math.floor(sp.y) + 70, HX = 90, HZ = 170;   // the floor: ±HX × ±HZ cells around (OX, OZ) at Y0 - 1
   const floor = w.bid(G.MAT.concrete, '#8c9096'), cone = w.bid(G.MAT.wood, '#ff7a1a'), line = w.bid(G.MAT.concrete, '#e8e4d8');
   const C = window.CONES = { ex: {}, plans: {}, made: false };
-  C.ground = () => { for (let x = -HX; x <= HX; x++) for (let z = -HZ; z <= HZ; z++) { const X = OX + x, Z = OZ + z; w.set(X, Y0 - 1, Z, floor); for (let Y = Y0; Y < Y0 + 8; Y++) if (w.get(X, Y, Z)) w.set(X, Y, Z, 0); } C.made = true; };
+  // (the floor goes on a car's length past ±HZ: a way of an exercise ends near there, and the car that stops at its end has its nose beyond it)
+  C.ground = () => { for (let x = -HX; x <= HX; x++) for (let z = -HZ - 14; z <= HZ + 14; z++) { const X = OX + x, Z = OZ + z; w.set(X, Y0 - 1, Z, floor); for (let Y = Y0; Y < Y0 + 8; Y++) if (w.get(X, Y, Z)) w.set(X, Y, Z, 0); } C.made = true; };
   // the exercises in local cells (x right, z ahead; yaw 0 faces +z), from the size of the car
   C.layout = c => {
     const L = c.len, Wd = c.wid, r = G.Kin.rmin(c), E = {}, P2 = Math.PI / 2;
@@ -16,7 +17,10 @@ export function lib() {
     { const S = Wd + 5, Lc = Math.ceil(Math.PI * Math.sqrt(S / 2 * 1.5 * r)), z0 = -HZ + 70, pts = [], cones = [], h = Wd / 2 + 3;
       for (let z = -HZ + 20; z <= z0 + Lc + 50; z += 1) { const t = clamp01((z - z0) / Lc); pts.push([S / 2 * (1 - Math.cos(Math.PI * t)), z]); }
       for (let z = -HZ + 34; z <= z0 - 4; z += 6) cones.push([-h, z], [h, z]);
-      for (let z = z0 + Lc + 6; z <= z0 + Lc + 46; z += 6) cones.push([S - h, z], [S + h, z]);
+      // (the second corridor begins a car's length after the change, where the body is straight again: the rear axle of a car whose front
+      // has left the bend is still in it, so 6 cells after the change the body stood .26 askew and its nose corner passed the first cone
+      // 0.1 of a cell away, or 0.01 inside it, as the frames fell: no driver that follows the way can do better there)
+      for (let z = z0 + Lc + Math.ceil(L); z <= z0 + Lc + 46; z += 6) cones.push([S - h, z], [S + h, z]);
       E.lane = { cones, way: pts, v: 30 }; }
     { const R = Math.ceil(r * 1.25), zt = 10, pts = [], cones = [], ar = -G.Kin.geo(c).ar, Rr = Math.sqrt(Math.max(1, R * R - ar * ar)), ro = Math.hypot(Rr + Wd / 2, L / 2 + ar) + 3, ri = Rr - Wd / 2 - 6;   // (the car turns about its rear axle: the front corner swings out wide)
       for (let z = -HZ + 20; z <= zt; z++) pts.push([-R, z]);

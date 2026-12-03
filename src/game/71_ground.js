@@ -76,7 +76,9 @@ const Ground = {
   // put there: it comes into view, it is brought back after a reload) from the highest way there is: a bridge deck of the road network
   // (T.dk, the decks over the point, of the road that is there: not an overpass of another road; T.rdb is cleared again by what Terr.at lays
   // after the decks, so it is not to be trusted here) or of the home street (T.deck: its deck is at LG, 32_land.js) over the land, not the
-  // river bed under it.
+  // river bed under it. With y the same decks, those no higher than a climb from y (on its own road a car rolls up the ramp onto the deck):
+  // where the blocks are not made yet the land alone was the water under a bridge, so a car going on across a bridge out there sank to
+  // it, and once the blocks came it stood under the deck (a taxi waiting with its roof through the road).
   // room (by default: when it is put there): never a floor with no room over it. Without a height the floor is looked for at the generator's
   // ground or water level, which under a deck (the street's bridge round an island) is the hollow under the slab: a car put there sat inside
   // the deck, saw a wall in the road at every step and never got out. The same under a road's bridge over a river: a car that went on while
@@ -84,10 +86,12 @@ const Ground = {
   // left for the first one above it with room (nothing hard from the wheels up to where the body starts: DRIVE_STEP + 1; leaves and rubble
   // are not hard)
   road(x, z, y, room) {
-    const w = Walk.w, T = w.T; let h = this.land(x, z);
-    if (y == null) { h = Math.max(h, T.deck(x, z, 0) ? LG : 0); if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) h = Math.max(h, Math.ceil(e.y)); }
+    const w = Walk.w, T = w.T; let h = this.land(x, z), dk = T.deck(x, z, 0) ? LG : -1e9;
+    if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y));
+    if (y == null || dk <= y + 3) h = Math.max(h, dk);
     if (!Town.loaded(x, z)) return h;
-    const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly), g = f != null && f > s - 60 ? f : h;
+    const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly); let g = f != null && f > s - 60 ? f : h;
+    if (g <= Math.ceil(WL) && dk > g) g = dk;   // (no car stands on the water, or under it: on a road with a deck over the water it is the deck)
     if (room == null ? y != null : !room) return g;
     const X = Math.floor(x), Z = Math.floor(z), G = Math.floor(g), free = Y => this.clear(w, X, Z, Y, Y + DRIVE_STEP + 2, 2);
     if (free(G)) return g;
