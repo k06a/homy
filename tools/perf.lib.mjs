@@ -45,16 +45,19 @@ export const METRICS = {
   'draws': [r => r.draws, .03, 5, true],
   'tris': [r => r.tris, .05, 20000, false],
   'dark': [r => r.dark, .5, .3, false],
+  // the memory the game counts as its own at the end of the scenario (Perf.mem: vertex buffers, fixed textures, columns, models), MB.
+  // Shown and compared, not gating yet: the quality number is free in these runs and moves the sum (render targets, how far the land is made)
+  'mem MB': [r => r.mem ? r.mem.all : null, .15, 12, false],
 };
 // in a scenario where the world fills in while it is measured (cold: a fresh region), a faster build has more to show in the same seconds:
 // what grows with the amount shown never gates there
-export const FILLED = new Set(['draws', 'tris', 'upload MB/s']);
+export const FILLED = new Set(['draws', 'tris', 'upload MB/s', 'mem MB']);
 const med = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n & 1 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
 export { med };
 // runs: [[report of scenario, …] per run] → { scenario: { metric: { med, lo, hi, n }, sys: { label: med mean } } }
 export function fold(runs) {
   const by = {};
-  for (const run of runs) for (const r of run) if (r && !r.skip) (by[r.name] = by[r.name] || []).push(r);
+  for (const run of runs) for (const r of run) if (r && !r.skip && !r.bench) (by[r.name] = by[r.name] || []).push(r);
   const out = {};
   for (const [name, rs] of Object.entries(by)) {
     const m = {};
@@ -112,10 +115,10 @@ export function markdown(B, cmp, o = {}) {
     for (const r of cmp.rows) if (r.verdict || o.all) L.push(`| ${r.scen} | ${r.key} | ${fmt(r.a)} | ${fmt(r.b)} | ${r.ratio === Infinity ? 'new' : ((r.ratio - 1) * 100).toFixed(0) + '%'} ${r.verdict === 'worse' ? (r.gate ? '❌' : '⚠️') : r.verdict === 'better' ? '✅' : ''} | ±${(r.thr * 100).toFixed(0)}% | ${r.n} |`);
     if (!cmp.rows.some(r => r.verdict)) L.push('| – | no change beyond the noise | | | | | |');
   }
-  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | read gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | read gens | draws | mem MB | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|');
   for (const [name, s] of Object.entries(B)) {
     const m = s.m, top = Object.entries(s.sys).filter(([l]) => !/^Render\.frame$|^Walk\.draw$/.test(l)).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `${l} ${fmt(v)}${s.budget[l] != null && v > s.budget[l] ? '⚠️' : ''}`).join(', ');
-    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${m['read gens'] && m['read gens'].n ? fmt(m['read gens'].med) : '–'} | ${fmt(m.draws.med)} | ${top} |`);
+    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${m['read gens'] && m['read gens'].n ? fmt(m['read gens'].med) : '–'} | ${fmt(m.draws.med)} | ${m['mem MB'] && m['mem MB'].n ? fmt(m['mem MB'].med) : '–'} | ${top} |`);
   }
   return L.join('\n');
 }

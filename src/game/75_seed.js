@@ -116,7 +116,11 @@
 // gw 94: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
 //   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
 //   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
-const GENV = { gh: 9, gl: 9, gw: 94 };
+// gw 95: a taxi reaches the middle of every settlement: a star city keeps the streets it grew beside the avenue from the home, and the ways
+//   that the street round its square does not join cross the square (34_weave.js WV_BODY_GW, SQ_THRU_GW, SQP_GW); the road to an estate
+//   goes round its wall to the gate, and the centrepiece of a village stands beside its crossing (34_vill.js VIL_EST_GW, VIL_MID_GW);
+//   a planted tree hangs nothing lower than 4.5 m over a carriageway (34_settle.js ST_CLEAR_GW)
+const GENV = { gh: 9, gl: 9, gw: 95 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
