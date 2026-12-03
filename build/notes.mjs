@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  505: {
+    ru: ["🐈 Кошка, белка или коза, которая лезет к своему месту прыжками, снова не бросает путь на полдороге: после сборки 497 зверь сдавался, если секунду не приближался к следующей точке пути (присел перед прыжком, ждал на полке), и оставался внизу. Теперь путь бросается, только когда его следующая точка оказалась внутри блока (её засыпало обломками) или зверь не продвинулся к ней за 4 секунды",
+      "🧪 Тест поведения животных etho.test снова зелёный на main: он падал целиком с ошибкой Evt is not defined (правило взрыва читает шину событий, которой в заглушках теста не было)"],
+    en: ["🐈 A cat, a squirrel or a goat on its way up by jumps no longer gives the way up half way: since build 497 an animal gave up when it got no nearer to the next point of its way for a second (crouched before a jump, waited on a shelf) and stayed below. A way is now given up only when its next point is inside a block (rubble has shut it) or the animal made no progress to it for 4 seconds",
+      "🧪 The animal behaviour test etho.test is green on main again: all of it failed with Evt is not defined (the blast rule reads the event bus, which the stubs of the test did not have)"],
+  },
   504: {
     ru: ["🦇 Глубокие пещерные системы внутри гор и плато: колодец, открытый в небо, с озерцом на дне; галереи на нескольких ярусах, соединённые каменными лестницами; залы с подземными озёрами; ручей в нижней галерее; выход наружу на склоне, где вода когда-то выходила родником. Любую систему можно пройти пешком от выхода до каждого зала",
       "🌋 В своде лавовой трубы бывает световое окно: провал, через который внутрь падает дневной свет",
