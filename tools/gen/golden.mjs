@@ -110,8 +110,10 @@ export const WORLDS = [
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 9, gw: 83 },
   // GENV gw 84 (the underground, KARST_GW: deep cave systems, skylights of lava tubes): a mountain home with caves and a volcano
   { seed: 4, type: 'any', site: ['mount', 'town'], biome: 'meadow', relief: ['cave', 'volcano'], gh: 9, gl: 9, gw: 84 },
-  // GENV gw 85 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
-  { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 85 },
+  // GENV gw 85 (lit signs in neon tubes by one rule: 19_neon.js NEON_GW, 47_venue.js sign)
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 85 },
+  // GENV gw 86 (the turning place at a ferry quay as big as a bus needs: a loop of 46 cells and the bend back into the lane, 31_terrain.js QUAY_GW)
+  { seed: 3, type: 'cottage', site: ['island'], biome: 'meadow', ferry: 1, gh: 9, gl: 9, gw: 86 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

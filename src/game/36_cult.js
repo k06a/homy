@@ -14,6 +14,7 @@ const CULT = (() => {
   // bio: weights per biome in the order of BIOMES (meadow, snow, desert, tropic, autumn, sakura, savanna, swamp, mushroom)
   // f: family (ST_STYLES key), b: the base character (index in Arch.G[f]); any other field replaces the one of the base character,
   // fa programs are merged key by key, st is merged into the traits of the family, to is merged into every building type's options
+  // neon: how electric the streets are when the street furniture (fur) does not say it (19_neon.js Neon.town): the signs of Kowloon, of Art Deco
   return [
     // ---- Europe ----
     { id: 'fachwerk', e: '🏰', f: 'euro', b: 0, bio: [3, 0, 0, 0, 3, 0, 0, 1, 2], sq: 'market', park: 'formal', fur: 'iron', pal: { stone: '#b8ae9c', accent: '#7a2a2a', water: '#4a90c0' } },
@@ -130,7 +131,7 @@ const CULT = (() => {
         [['house', 1, { n: [1, 1], fa: 'te', roof: ['hip', 'gf'], k: [1.1, 1.5], ov: 3, st: 5, fg: [9, 12], hw: [22, 30], hd: [18, 26], beds: 0, treeP: .9 }]],
         [['house', 1, { n: [1, 1], fa: 'te', roof: ['hip', 'gf'], k: [1.1, 1.5], ov: 3, st: 6, fg: [9, 12], hw: [22, 30], hd: [18, 26], beds: 0, treeP: .9 }]],
       ], names: [['Chiang', 'Ban', 'Nakhon', 'Sukho', 'Lam', 'Phra'], [' Mai', ' Rai', 'thai', 'pang', 'phun', ' Nan', ' Sak']] },
-    { id: 'kowloon', e: '🌃', f: 'modern', b: 0, bio: [0, 0, 0, 2, 0, 2, 0, 0, 0], sq: 'civic', park: 'zen', fur: 'modern', pal: { stone: '#c8c8c0', accent: '#d83a3a', water: '#3a8ab0' },
+    { id: 'kowloon', e: '🌃', f: 'modern', neon: 1.6, b: 0, bio: [0, 0, 0, 2, 0, 2, 0, 0, 0], sq: 'civic', park: 'zen', fur: 'modern', pal: { stone: '#c8c8c0', accent: '#d83a3a', water: '#3a8ab0' },
       walls: P(3, '#e8d8c0', '#c8d8e0', '#f0e0d0', '#d8e8d0', '#e0d0d8').concat(P(6, '#c8c8c0')), tr: P(6, '#a8a8a0'), ac: P(0, '#d83a3a', '#3a8ab0'), gm: P(6, '#8d8f92'), nw: 5,
       st: { lm: 'tower' },
       fa: { hk: { wp: 5, ww: 3, ws: 3, wh: 6, bd: 1, cm: 1, bk: 2, bp: .3, bd2: 1 } },
@@ -167,7 +168,7 @@ const CULT = (() => {
       walls: P(6, '#a8a6a0', '#8f8d88', '#b8b4ac', '#9c9a94'), tr: P(6, '#7a7874'), ac: P(6, '#6a6864'), gm: P(6, '#7a7874'),
       fa: { pn: { wp: 8, ww: 4, ws: 4, wh: 5, bd: 1, ck: 2, cn: 2, cm: 2, pi: 2, bk: 2, bp: .3, bd2: 2, bc: 0 }, pt: { wp: 6, ww: 3, ws: 4, wh: 5, bd: 1, ck: 2, cn: 2, cm: 2 } },
       names: [['Novo', 'Kon', 'Neu', 'Zen', 'Ost', 'Plat', 'Beton'], ['grad', 'burg', 'polis', 'stadt', ' Centre', 'ville', 'ia']] },
-    { id: 'deco', e: '🦩', f: 'modern', b: 0, bio: [0, 0, 1, 3, 0, 0, 1, 0, 0], sq: 'plain', park: 'tropic', fur: 'modern', pal: { stone: '#f0e8d8', accent: '#3ab0a0', water: '#3ab0c8' },
+    { id: 'deco', e: '🦩', f: 'modern', neon: 1.3, b: 0, bio: [0, 0, 1, 3, 0, 0, 1, 0, 0], sq: 'plain', park: 'tropic', fur: 'modern', pal: { stone: '#f0e8d8', accent: '#3ab0a0', water: '#3ab0c8' },
       walls: P(0, '#f6c8d0', '#bfe8e0', '#f6e8b0', '#f4f4ee', '#c8e0f4', '#e8d0f0'), tr: P(0, '#ffffff'), ac: P(0, '#3ab0a0', '#e87aa0', '#f2b830'), gm: P(0, '#f4f4ee'), nw: 4,
       st: { lm: 'dome', walk: [5, '#e8e0d0'], plaza: [5, '#ece4d4'] },
       fa: { dc: { wp: 6, ww: 4, ws: 3, wh: 6, bd: 2, cn: 2, ck: 1, pi: 2, bk: 3, bp: .25, cm: 3 } },
@@ -285,7 +286,7 @@ const Cult = {
     }));
     A.blvd = clamp((C.blvd != null ? C.blvd : base.blvd != null ? base.blvd : .6) + r.range(-.25, .25), 0, 1);
     A.arcT = clamp((A.arcT != null ? A.arcT : .5) + r.range(-.2, .2), 0, 1);
-    A.cu = C.id; A.e = C.e; A.sq = C.sq; A.park = C.park; A.fur = C.fur; A.pal = C.pal;
+    A.cu = C.id; A.e = C.e; A.sq = C.sq; A.park = C.park; A.fur = C.fur; A.pal = C.pal; A.neon = C.neon;
     return (s._ga = A);
   },
 };

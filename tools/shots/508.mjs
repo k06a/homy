@@ -1,4 +1,4 @@
-// Build 505 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
+// Build 508 (and the escape course, tools/escape.lib.mjs, for a bus backing out of a blind alley): the bus turns round at a ferry quay on a loop it can keep to (31_terrain.js QUAY_GW), the taxi as an ordinary car (79_taxi.js),
 // a car waved down that stands (81_net.js trFix). Each scene in its own world.
 import { game, TOWN } from './lib.mjs';
 import { lib } from '../escape.lib.mjs';

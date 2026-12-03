@@ -6,7 +6,8 @@
 import { game, land, seeds, many } from './lib.mjs';
 const SITES = [['town', 'sea'], ['forest', 'river'], ['mount', 'lake'], 'any'];
 export async function run(R, W) {
-  const LW = W.LODW || { per: 6, due: .5, late: 3 };   // (the sources of build 441 and before have no LODW: the test still runs on them and fails)
+  const LW = W.LODW || { per: 6, due: .5, late: 3 };
+  const D1 = LW.due * (1 + (LW.far || 0));   // a hole of the 0.8 m level (the level the checks below use)   // (the sources of build 441 and before have no LODW: the test still runs on them and fails)
   const list = seeds(many(2), 31).map((seed, i) => ({ seed, site: SITES[i % SITES.length], relief: i % 2 ? [] : ['volcano', 'sink'] }));
   // the levels the workers build: every level, and the near levels over the street row with the neighbours' houses in their real shape
   // (slotSky). Up to build 407 those were kept on the main thread (lodLocal), up to 130 ms a tile in a frame, though a worker builds them
@@ -62,22 +63,36 @@ export async function run(R, W) {
         let tiles = 0; while (tiles < 100 && P.send(Lp, [1, tiles, 0], tiles)) tiles++;
         R.ok(tiles === 2 * LW.per, () => `${id}: with every worker's hands full of columns, ${tiles} far tiles went out (want ${2 * LW.per}): far tiles starve on the move`);
         // a far tile over a place no coarser tile shows yet is due soon, one that only refines is due late (behind the columns due sooner)
-        if (Lp.lodDue) { const tl = sent.filter(m => m.t === 'lod'); R.ok(tl.length && tl.every(m => m.p === LW.due), () => `${id}: far tiles over nothing went out due ${tl.map(m => m.p)} (want ${LW.due})`);
+        if (Lp.lodDue) { const tl = sent.filter(m => m.t === 'lod'); R.ok(tl.length && tl.every(m => m.p === D1), () => `${id}: far tiles over nothing went out due ${tl.map(m => m.p)} (want ${D1})`);
           for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0;
           const S3 = W.LODT * (2 << 3), ck = (a, b) => (a + 32768) * 65536 + (b + 32768); Lp.lods[3].set(ck(0, 0), {});   // a level-3 tile over (0, 0)…
           P.send(Lp, [1, 0, 0], 900); P.send(Lp, [1, Math.ceil(S3 / (W.LODT * 4)) + 1, 0], 901);   // …covers level-1 tile (0, 0), not one beyond it
-          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === LW.due, () => `${id}: a far tile under a coarser one went out due ${sent[0] && sent[0].p}, one beyond it ${sent[1] && sent[1].p} (want ${LW.late}, ${LW.due})`);
+          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === D1, () => `${id}: a far tile under a coarser one went out due ${sent[0] && sent[0].p}, one beyond it ${sent[1] && sent[1].p} (want ${LW.late}, ${D1})`);
           // a tile whose four finer tiles are all built (the inner edge of its ring) is no hole either
           for (const [a, b] of [[20, 0], [21, 0], [20, 1], [21, 1]]) Lp.lods[0].set(ck(a, b), {});
           sent.length = 0; P.send(Lp, [1, 10, 0], 902); P.send(Lp, [1, 11, 0], 903);
-          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === LW.due, () => `${id}: a far tile over its four finer ones went out due ${sent[0] && sent[0].p}, its neighbour ${sent[1] && sent[1].p} (want ${LW.late}, ${LW.due})`);
+          R.ok(sent[0] && sent[0].p === LW.late && sent[1] && sent[1].p === D1, () => `${id}: a far tile over its four finer ones went out due ${sent[0] && sent[0].p}, its neighbour ${sent[1] && sent[1].p} (want ${LW.late}, ${D1})`);
           // late tiles take only LODW.lh hands of a worker: the rest stay free for tiles over holes
           for (const w of P.ws) w.lb = w.ll = 0; let nl = 0; while (nl < 50 && P.send(Lp, [1, 0, 0], 1000 + nl) === 1) nl++;
           R.ok(nl === 2 * (LW.lh || 0), () => `${id}: ${nl} late far tiles went out to 2 workers (want ${2 * LW.lh}: the other hands stay for holes)`);
-          R.ok(P.send(Lp, [1, 40, 0], 1100) === 1, `${id}: a far tile over a hole still goes out when the late hands are full`); }
+          R.ok(P.send(Lp, [1, 40, 0], 1100) === 1, `${id}: a far tile over a hole still goes out when the late hands are full`);
+          // a field of the ray horizon is drawn only in its own ring: under it the finer levels are holes, not refinements (after a fast
+          // flight the coarse fields are everywhere, and every finer tile under them waited 3 s behind the columns)
+          for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0; Lp.lods[4].set(ck(-3, -3), { f: 1 }); P.send(Lp, [1, -3 * 8, -3 * 8], 1200);
+          R.ok(sent[0] && sent[0].p === D1, () => `${id}: a far tile under a field of the ray horizon went out due ${sent[0] && sent[0].p} (want ${D1}: nothing shows there)`);
+          // the land fills in from the player outwards: a hole of a finer level is due before a hole of a coarser one, and all of them before a late tile
+          { const d = [0, 1, 2, 5].map(k => Lp.lodDue(k, 300 + k, 300)); R.ok(d[0] < d[1] && d[1] < d[2] && d[2] < d[3] && d[3] < LW.late, () => `${id}: holes of levels 0, 1, 2, 5 are due ${d} (want rising, under ${LW.late})`); }
+          // a field of the ray horizon is a hole exactly when it reaches into its own ring: there nothing else shows (not its four finer
+          // fields, not a coarser one over it), and inside the ring's inner margin it is seen nowhere
+          { const ray = { lods: [], rayK: k => k >= 3 ? 4 : 0, px: 0, pz: 0, lodC: 64, lodR: k => (2 << k) * 64, lodTop: () => 5, farR: () => 9000 }, H = W.Land.prototype.lodHole; for (let k = 0; k < 8; k++) ray.lods.push(new Map());
+            for (const [a, b] of [[2, 0], [3, 0], [2, 1], [3, 1]]) ray.lods[3].set(ck(a, b), { f: 1 }); ray.lods[5].set(ck(0, 0), { f: 1 });
+            R.ok(H.call(ray, 4, 1, 0) === true, `${id}: a field in its ring is a hole although its four finer fields and a coarser one are there`);
+            R.ok(H.call(ray, 3, 0, 0) === false, `${id}: a field wholly inside the inner margin of its ring is no hole (nothing shows it)`);
+            R.ok(H.call(ray, 3, 2, 0) === true && H.call(ray, 3, 9, 0) === false, `${id}: a field of the first ray level is a hole in its ring and none beyond it`); }
+          }
         // a tile that came back stays asked for until lodPump takes it: a plan made meanwhile must not ask for it again (up to build 442
         // it did, and a slow page piled up copies of the same tiles while the workers built them twice)
-        { const fogR = L.fogR, lodC = L.lodC, pid = L.pid; L.fogR = 700; L.lodC = 64; L.pid = 9; for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0;
+        { const fogR = L.fogR, lodC = L.lodC, pid = L.pid, px0 = L.px, pz0 = L.pz; L.fogR = 700; L.lodC = 64; L.pid = 9; L.px = L.pz = 0; for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0;
           try {
             L.lodPlan(); const t = L.ltodo[L.ltodo.length - 1], tid = t[0] + ((t[1] + 32768) * 65536 + t[2] + 32768) * 8;
             R.ok(P.send(L, t, tid) === 1, `${id}: a far tile of the plan went out`); const m = sent[sent.length - 1];
@@ -85,7 +100,37 @@ export async function run(R, W) {
             L.ltodo.length = 0; L.lodPlan();
             R.ok(L.lready.length === 1 && !L.ltodo.some(u => u[0] === t[0] && u[1] === t[1] && u[2] === t[2]), () => `${id}: far tile ${t} came back and waits to be taken (${L.lready.length}), and the next plan asks for it again`);
             L.lodPump(50, performance.now()); R.ok(L.lods[t[0]].size === 1 && !L.lpend.has(tid), () => `${id}: lodPump took the tile (${L.lods[t[0]].size}) and it is no longer asked for (${L.lpend.has(tid)})`);
-          } finally { L.fogR = fogR; L.lodC = lodC; L.pid = pid; L.lready.length = 0; L.lpend.clear(); L.ltodo.length = 0; for (const m of L.lods) { for (const l of m.values()) l.mesh && l.mesh.free && l.mesh.free(); m.clear(); } }
+            // the ray horizon changes the size of its texture (the frame-rate controller moved the view radius) and the tiles that wait to be
+            // taken are thrown away: they must be asked for again. In builds 460 to 502 they stayed "asked for" for ever, so after a fast
+            // flight the land under the player never came until the page was loaded again (Anton, 2026-12-03)
+            for (const m of L.lods) m.clear(); L.ltodo.length = 0; L.lodPlan(); const t2 = L.ltodo[L.ltodo.length - 1], tid2 = t2[0] + ((t2[1] + 32768) * 65536 + t2[2] + 32768) * 8;
+            for (const w of P.ws) w.lb = w.ll = 0; sent.length = 0; P.send(L, t2, tid2); const m2 = sent[sent.length - 1];
+            P.done(P.ws.find(w => w.lb), { j: m2.j, d: L.lodData(t2[1], t2[2], W.LODT * (2 << t2[0]), 2 << t2[0], Math.max(1, (2 << t2[0]) >> 1), 0), ms: 1 });
+            L.rayDrop(); L.ltodo.length = 0; L.lodPlan();
+            R.ok(!L.lpend.has(tid2) && L.ltodo.some(u => u[0] === t2[0] && u[1] === t2[1] && u[2] === t2[2]), () => `${id}: far tile ${t2} waited to be taken when the ray horizon dropped its tiles: it is still asked for (${L.lpend.has(tid2)}) and the plan never asks again`);
+            // nobody holds a tile that is asked for: the plan finds it, says so and asks again (a guard: such a tile would be a hole for good)
+            if (L.lodLost) { L.lpend.set(tid2, 987654321); R.ok(L.lodLost() === 1 && L.lodLost(1) === 1 && !L.lpend.has(tid2), () => `${id}: a far tile asked for that no worker, no read and no finished tile holds is found and let go`); }
+            else R.ok(false, `${id}: Land.lodLost is missing`);
+            // The land round a player at rest (just arrived, or stopped after a flight) comes before any far tile: the 3×3 and the ring of
+            // columns round it, which the mesher of its border columns reads, also behind the camera (there the plan counted them 3.2
+            // times later, after the far tiles: up to build 502 exact voxels stood on the 3×3 of a new place after 3.2 s on one worker)
+            { const s = {}; for (const f of ['ft', 'vs', 'vx', 'vz', 'fx', 'fz', 'xt', 'lead', 'noGen', 'queue', 'want', 'wantK', 'qT', 'cols', 'gneed', 'gpend', 'rway']) s[f] = L[f];
+              try {
+                const T0 = 100, c0 = T0 * 4; L.ft = [T0, T0]; L.px = L.pz = T0 * 64 + 32; L.vs = L.vx = L.vz = 0; L.fx = 0; L.fz = 1; L.noGen = false; L.lead = new Set(); L.rway = new Map(); L.xt = [[T0, T0 - 2], [T0, T0 + 2]]; L.cols = new Map(); L.gneed = new Set(); L.gpend = new Map();
+                if (L.dueCol) {
+                  L.plan(0); const due = new Map(L.queue.map(q => [q[0] + ',' + q[1], q[3]])), d = (a, b) => due.get((c0 + a) + ',' + (c0 + b));
+                  const core = Math.max(...L.queue.filter(q => q[0] >= c0 - 4 && q[0] < c0 + 8 && q[1] >= c0 - 4 && q[1] < c0 + 8).map(q => q[3]));
+                  R.ok(L.queue.length === 9 * 16 + 2 * 16 && core < LW.due, () => `${id}: at rest the ${L.queue.length} columns of the plan have the 3×3 due within ${core} s (want under ${LW.due}, the first far tile)`);
+                  R.ok(d(0, -5) < LW.due && d(0, 8) < LW.due && d(0, -6) > LW.late, () => `${id}: the ring of columns round the 3×3 is due ${d(0, -5)} behind the camera and ${d(0, 8)} ahead (want under ${LW.due}), the next column behind ${d(0, -6)}`);
+                  L.vs = L.vz = 100; R.ok(L.dueCol(c0, c0 - 4, true) === L.due(c0 * 16 + 8, (c0 - 4) * 16 + 8, true), `${id}: on the move a column of the 3×3 is due by the way ahead (Land.due), not before the far tiles`); L.vs = L.vz = 0;
+                  // the hands go out in the order of the plan: a neighbour of a far column waits while a column of the plan due sooner has no hand yet
+                  for (const w of P.ws) w.gb = 0; sent.length = 0; L.queue = [[c0, c0, 0, .05]]; L.gtest(c0 + 40, c0 + 40, 1); const n0 = sent.filter(m => m.t === 'gen').length;
+                  L.queue = []; L.gtest(c0 + 40, c0 + 40, 1); const n1 = sent.filter(m => m.t === 'gen').length;
+                  R.ok(n0 === 0 && n1 === 8, () => `${id}: the eight neighbours of a far column went out ${n0} times before a column of the plan due sooner and ${n1} times once the plan was empty (want 0, 8)`);
+                } else R.ok(false, `${id}: Land.dueCol is missing`);
+              } finally { for (const f in s) L[f] = s[f]; for (const w of P.ws) w.gb = w.busy = 0; }
+            }
+          } finally { L.fogR = fogR; L.lodC = lodC; L.pid = pid; L.px = px0; L.pz = pz0; L.lready.length = 0; L.lpend.clear(); L.ltodo.length = 0; for (const m of L.lods) { for (const l of m.values()) l.mesh && l.mesh.free && l.mesh.free(); m.clear(); } }
         }
       } finally { P.ws = keep.ws; P.ok = keep.ok; for (const [j, J] of [...P.jobs]) if (J.L === Lp || J.L === L) P.jobs.delete(j); }
     }
