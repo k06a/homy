@@ -123,7 +123,7 @@ const Leash = {
     if (c.go) {
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), k = Math.min(d - .3, c.sp * c.run * dt);
       if (d < .6) c.go = false;
-      else if (k > 0) { const g = Nav.go(c, c.tx, c.tz, k, c.no); if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); } else if (g < 0) c.go = false; }
+      else if (k > 0) { const g = Nav.go(c, c.tx, c.tz, k, c.no); if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) Drop.feet(c, fy, dt); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); } else if (g < 0) c.go = false; }
     } else if (H && L.m !== 'sniff' && L.m !== 'balk') { const a = Math.atan2(H[0] - c.x, H[2] - c.z); if (L.m === 'sit') c.yaw = _turn(c.yaw, a, dt * 2); }
     // the leash: past its length the excess is shared by the inverse masses (the rope may slant down to a pet below or up to one above)
     let taut = 0;
@@ -276,7 +276,7 @@ const Leash = {
   },
   // a rope: Verlet points under gravity, segments that only pull (slack sags and lies on the ground), the ends held by the hand and the collar
   sim(r, A, B, dt) {
-    const N = LEASH.N, P = r.P, Q = r.Q, seg = LEASH.L / (N - 1), w = Walk.w, g = 62 * dt * dt, last = (N - 1) * 3;
+    const N = LEASH.N, P = r.P, Q = r.Q, seg = LEASH.L / (N - 1), w = Walk.w, g = GRAV * dt * dt, last = (N - 1) * 3;
     const far = !r.n || Math.hypot(P[0] - A[0], P[1] - A[1], P[2] - A[2]) > 15 || Math.hypot(P[last] - B[0], P[last + 1] - B[1], P[last + 2] - B[2]) > 15;
     if (far) { r.n = 1; for (let i = 0; i < N; i++) { const f = i / (N - 1); for (let k = 0; k < 3; k++) P[i * 3 + k] = Q[i * 3 + k] = A[k] + (B[k] - A[k]) * f; } }
     for (let i = 1; i < N - 1; i++) { const o = i * 3; for (let k = 0; k < 3; k++) { const v = (P[o + k] - Q[o + k]) * .96; Q[o + k] = P[o + k]; P[o + k] += v; } P[o + 1] -= g; }

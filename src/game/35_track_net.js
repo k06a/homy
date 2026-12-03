@@ -101,7 +101,10 @@ Object.assign(Rail, {
       if (wi >= 0 && (mid.length > 3 || wa > .96)) mid.splice(wi, 1); else break;
     }
     // double track: the traffic between the towns of the line (a gravity model: the people of two towns over their distance squared)
-    const pop = s => (s.kind === 2 ? 3 : 1) * s.R * s.R / 1e4, stns = [A, ...mid.map(o => o.s), Z];
+    // (worlds since SIZE_GW, 34_settle.js: a region holds one city at most, the centre of its order, and a city stands for the market it
+    // serves: four times the people with every order above the second, the rank-size rule of the central places. By the ground of the
+    // town alone no line of such a world was double: the cities are as large as a cell lets them be whatever their order)
+    const pop = s => (s.kind === 2 ? (T.gw >= SIZE_GW ? 4 ** Math.max(1, (s.ord | 0) - 1) : 3) : 1) * s.R * s.R / 1e4, stns = [A, ...mid.map(o => o.s), Z];
     let g = 0; for (let a = 0; a < stns.length; a++) for (let b = a + 1; b < stns.length; b++) { const d = Math.hypot(stns[b].x - stns[a].x, stns[b].z - stns[a].z) / 1000; g += pop(stns[a]) * pop(stns[b]) / Math.max(1, d * d); }
     const tk = A.kind === 2 && Z.kind === 2 || g > LN_G2 ? 2 : 1;
     // the termini: the yard runs along the flank of its town, straight, its buffer stops past the town's middle, its throat towards the
