@@ -119,6 +119,9 @@ export const WORLDS = [
   // shore whose home stands in a night garden, and a mountain world with caves
   { seed: 777777, type: 'cottage', site: ['sea', 'forest'], biome: 'tropic', relief: ['cave'], gh: 9, gl: 9, gw: 87 },
   { seed: 4242, type: 'cottage', site: ['mount', 'lake'], biome: 'swamp', gh: 9, gl: 9, gw: 87 },
+  // GENV gw 88 (trunk lines, 35_track_trunk.js TR_GW; a railway decides a crossing only at a height its road can come to, 35_span.js
+  // XB_GW): a town world, its roads and railway near the home
+  { seed: 99, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 88 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
