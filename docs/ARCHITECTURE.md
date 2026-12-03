@@ -1734,6 +1734,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   and a thing taken away from a column that had been dropped left its cells taken for good. Test: `tools/arrive.test.mjs` (a thing
   put 3000 cells from the loaded land makes no column; every cell of it is taken when the land comes; none of a thing that was
   taken away before, and none once it is taken away after).
+- **A pair is culled before it is measured.** Whoever asks a question of every other body (a driver about every vehicle of the
+  street, a body about every body it may touch) first throws out the pairs that cannot meet, with a test that costs a few compares
+  and can never change an answer: the work of the asker that is the same for every pair is done once (its line walked once, with
+  the box around it), a body outside that box is answered at once, and the exact check of two bodies is asked only where the
+  circles round them meet (the broad and the narrow phase of collision detection). The exact check itself makes nothing: no array,
+  no object, no closure. `Town.avHit` (`74_town_round.js`) measured every vehicle within 80 cells 35 times along the line with
+  `Drive.rects` (`78_drive.js`), which made two arrays a call: 1.9 to 3.8% of the main thread in a town and 60 to 190 MB of
+  garbage in 15 s. The law is one for every kind of vehicle, of any number of units.
+  Test: `tools/avhit.test.mjs` (48 thousand pairs of bodies of five kinds on straight and bent lines answer as the check with no
+  cull does; the line of one look is walked once; vehicles beside the line cost no exact check; nothing is made).
 
 ### One queue builds the world
 

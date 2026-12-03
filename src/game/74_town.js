@@ -353,6 +353,7 @@ const Town = {
     const sh = c.loS != null, W = sh ? this.avWay(c, B) : B;
     let gap = 1e9, why = null, gk = null, gd = 0; const rg = this.roundGap(c);
     const obst = (r, b, w, k) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; gk = k || null; gd = r; } };
+    this.avS.c = null;   // (the line of the last look is not this one's: Town.avHit walks it again)
     for (const k of this.cars) {
       if (k === c) continue;
       if (k.mode === 'lane') {
