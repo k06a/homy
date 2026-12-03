@@ -2010,6 +2010,10 @@ class Land {
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
+    // the workers are asked for before the first column is: the pool used to be started further down, by the far tiles, so the first
+    // update of a land found no worker and made the nearest columns on this thread (5 of them and the plans of the region: 0.8 s of
+    // the first frame of a game resumed far from home)
+    const par = LodPool.use(this);
     if (!(++this.tick % COLD.every)) this.cool();
     Sea.tick(this, px, pz, 1);
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
@@ -2057,7 +2061,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    const par = LodPool.use(this); if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

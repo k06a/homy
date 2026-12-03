@@ -212,7 +212,7 @@ const Build = {
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
-const ARRIVE_S = 6;   // seconds at most that a body put into a world waits for its ground (Walk.arriving)
+const ARRIVE_S = 6, ARRIVE_MS = 8;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
 // how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
 // changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
@@ -961,17 +961,18 @@ const Walk = {
   // (1.8 s here: the body's columns 0.39 s, the columns for the look ahead 0.35 s, the ground under the feet 0.29 s, the things 0.7 s).
   // Now a frame of the wait does one thing: the first none (it is the land's own start), then the page's own plans of the place (the
   // roads and the town of the cell: every read of the ground here needs them) and of the home town, then the ground itself: the columns
-  // around the body, the nearest first, one a frame (the body's own ground is the body's to make: a worker that has just started plans
+  // around the body, the nearest first, a few ms of them a frame (the body's own ground is the body's to make: a worker that has just started plans
   // its region first and brings its first column seconds later; what it brings meanwhile is taken). The things of the saved game are
   // put a few a frame (things). The wait ends when the columns around the player are there and the things near them are put; at once
   // where the land makes no columns (high in the air: Land.aloft); after ARRIVE_S in any case. → true while the body waits
   arriving() {
-    const a = this.arr, w = this.w, p = this.p, cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4; let miss = null, md = 1e9;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) { const d = Math.hypot((cx + dx) * 16 + 8 - p.x, (cz + dz) * 16 + 8 - p.z); if (d < md) { md = d; miss = [cx + dx, cz + dz]; } }
+    const a = this.arr, w = this.w, p = this.p, cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4;
+    const next = () => { let m = null, md = 1e9; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) { const d = Math.hypot((cx + dx) * 16 + 8 - p.x, (cz + dz) * 16 + 8 - p.z); if (d < md) { md = d; m = [cx + dx, cz + dz]; } } return m; };
+    let miss = next();
     if (!w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000) miss = null;
     else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
     if (!miss) { this.arr = null; return false; }
-    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); } else if (n > 2) w.own(miss[0], miss[1]);
+    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); } else if (n > 2) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
     this.things(4);
     return true;
   },

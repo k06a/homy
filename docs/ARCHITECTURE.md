@@ -905,14 +905,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   the things of the saved game were put all together, and whoever asked first paid for the plans of the region. Anton, build 485,
   reported 2.2 s in the first `Walk.update` after an update in place. `Walk.arriving` holds the body (no fall, no walk, no look
   ahead, no system of the world) while the frames draw on, and each frame of the wait does one thing: nothing (the land's own start),
-  the page's plans of the place, the plans of the home town, then one column of the ground around the body, the nearest first (a
+  the page's plans of the place, the plans of the home town, then a few ms of the columns around the body, the nearest first (a
   worker that has just started plans its region first and brings its first column seconds later, so the body's own ground is the
   body's to make; what the workers bring meanwhile is taken). Work that comes as a batch (the things of a saved game) is done within
   a few milliseconds of each frame (`Walk.things`). The wait ends with the ground under the body and the things beside it in place,
   at once high in the air, after `ARRIVE_S` in any case. Whatever a new system needs at the start, it takes its turn in a frame of
   its own or within a budget; it does not add itself to the first frame. Test: `tools/arrive.test.mjs` (a new game, and a game
   saved far from home and resumed, on the ground and in the air: the longest `Walk.update` is under the 700 ms of a freeze, it was
-  1850; a call makes one column at most, nine in all, it made 50; the player is where they were, on the ground they stood on).
+  1850; all the calls make the nine columns around the body at most, the first made 50; the player is where they were, on the
+  ground they stood on). The land asks for its workers before its first column (`Land.update`), or the first frame makes the
+  nearest columns on the page.
 - **What a thing takes of the land is kept without the land.** The cells a thing occupies are the land's own record, not a part of
   a column's blocks: for a column that is not loaded they are kept aside (`Land.occOf`, `occs`) and handed to the column when it
   comes, from this thread or from a worker. So putting a thing where no land is loaded, or taking one away from there, makes no

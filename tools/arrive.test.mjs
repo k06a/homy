@@ -3,11 +3,11 @@
 // far from home, and the first frame made the land under the body itself (and the columns for the look ahead), and with them the plans
 // of the region for everybody who asked in that frame; then the furniture of the saved game was put, all of it in one frame, and
 // every thing made the columns of the house it stands in (50 of them, 0.7 s). Now the body waits for its ground (Walk.arriving): the
-// page's own plans of the place are made in a frame of their own, then the columns around the body, one a frame; the things are put a
+// page's own plans of the place are made in a frame of their own, then the columns around the body, a few ms a frame; the things are put a
 // few a frame (Walk.things), and what a thing takes of a column is kept without the column (Land.occOf).
 // 0. a new game: no call of Walk.update takes as long as a freeze (700 ms);
 // A game saved far from home, standing on the ground and flying high, then the page is loaded again and the game resumed:
-// 1. no call of Walk.update takes as long as a freeze, and none makes more than one column of the land (the nine around the body at most);
+// 1. no call of Walk.update takes as long as a freeze, and all of them make the nine columns around the body at most;
 // 2. the wait ends by itself, and the player is where they were: on the ground they stood on (not fallen through it), or in the air;
 // 3. a thing put where no land is loaded makes none; its cells are taken when the land comes, and free when it was taken away before.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -59,7 +59,7 @@ try {
     console.log(what, 'saved', JSON.stringify(was), 'resumed', JSON.stringify(r));
     assert.ok(Math.hypot(r.x - was.x, r.z - was.z) < 2, what + ': resumed where the game was saved');
     assert.ok(r.WU.long < LONG, `${what}: no Walk.update as long as a freeze: the longest (call ${r.WU.at} of ${r.WU.n}) took ${Math.round(r.WU.long)} ms (a freeze is ${LONG})`);
-    assert.ok(r.WU.most <= 1 && r.WU.gens <= 9, `${what}: Walk.update makes a column a call at most, the nine around the body at most (${r.WU.most} in a call, ${r.WU.gens} in all: ${JSON.stringify(r.WU.who)})`);
+    assert.ok(r.WU.gens <= 9, `${what}: Walk.update makes the nine columns around the body at most (${r.WU.gens}, ${r.WU.most} in a call: ${JSON.stringify(r.WU.who)})`);
     if (fly) assert.ok(r.fly && Math.abs(r.y - was.y) < 3, 'still in the air at the same height');
     else assert.ok(!r.fly && r.ground && Math.abs(r.y - was.y) < 2, `on the ground they stood on (y ${was.y.toFixed(1)} → ${r.y.toFixed(1)}, ground ${r.ground})`);
     pass(`${what}: the resumed game starts with frames (the longest Walk.update ${Math.round(r.WU.long)} ms, the body waited ${r.WU.held} frames, ${r.WU.wait} ms, and made ${r.WU.gens} of its columns)`);
