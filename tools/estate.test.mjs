@@ -22,6 +22,12 @@ let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, 
 const SM = X.SM, KEYS = Object.keys(X.EST_TY || { tf: 1, tr: 1, tc: 1, sd: 1, kp: 1, snt: 1, al: 1, kg: 1 });
 const world = (o) => { const L = fakeLand(X, null); L.T.gw = GW; return { L, s: town(X, L, o) }; };
 
+// how many street networks of more than 400 cells a plan has (cells a car drives, joined by their sides)
+function nets(P) {
+  const S = P.S, drv = v => v === SM.ROAD || v === SM.LINE, lab = new Int32Array(S * S); let pieces = 0, big = 0;
+    for (let i = 0; i < S * S; i++) { if (lab[i] || !drv(P.m[i])) continue; pieces++; let c = 0; const st = [i]; lab[i] = pieces; while (st.length) { const q = st.pop(); c++; const x = q % S, z = (q / S) | 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= S || nz >= S) continue; const k = nz * S + nx; if (!lab[k] && drv(P.m[k])) { lab[k] = pieces; st.push(k); } } } if (c > 400) big++; }
+  return big;
+}
 // walkers' grid of a plan: blocked = a building, water, or a fence / wall box (low, thin) standing on the cell
 function walk(P) {
   const S = P.S, bl = new Uint8Array(S * S);
@@ -76,12 +82,26 @@ if (X.Estate) X.Estate.force = null;
     const { L, s } = world({ style, kind, layout: 'grid', seed }); const P = X.Settle.plan(L, s); towns++;
     if (!P.est || !P.est.length) continue; n += P.est.length;
     // 6. the drivable cells outside the estates hang together (one network)
-    const S = P.S, drv = v => v === SM.ROAD || v === SM.LINE, lab = new Int32Array(S * S); let pieces = 0, big = 0;
-    for (let i = 0; i < S * S; i++) { if (lab[i] || !drv(P.m[i])) continue; pieces++; let c = 0; const st = [i]; lab[i] = pieces; while (st.length) { const q = st.pop(); c++; const x = q % S, z = (q / S) | 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= S || nz >= S) continue; const k = nz * S + nx; if (!lab[k] && drv(P.m[k])) { lab[k] = pieces; st.push(k); } } } if (c > 400) big++; }
+    const big = nets(P);
     ok(big <= 1, `6. ${style} k${kind} s${seed}: the streets of a town with ${P.est.length} estates fall into ${big} networks`);
   }
   console.log(`towns: ${n} estates in ${towns} towns`);
   ok(n > 0, '1. some towns have an estate inside');
+}
+// ---- 7: on rough land the lane from the street to the gate is built whole (EST_IN_GW; GW=82 shows 5 towns cut in two) ----
+// Found by the stream of the roads (tools/rdstream.test.mjs, build 499): a visitor found no stall in a town on hilly land. The estate was
+// graded, the streets have their own earthworks, and the lane between them was clipped by the land, so the estate and its car parks hung on a
+// piece of street no car of the town could reach.
+{
+  const NOW = GW > EGW ? GW : (await import('./genv.mjs')).GW; let n = 0, cut = 0;   // (the rules above run at EST_GW; this one at the world version of today, or the one asked for)
+  for (const [style, kind] of [['modern', 2], ['euro', 2], ['brick', 2], ['asian', 2], ['euro', 1], ['modern', 1]]) for (const seed of [3, 11, 29, 41]) {
+    const L = fakeLand(X, null); L.T.gw = L.opt.gw = NOW; L.T.natC = (x, z) => 70 + 10 * Math.sin(x / 61 + seed) * Math.sin(z / 47 + kind);   // hills of 2 m, 60 to 75 m apart
+    const s = town(X, L, { style, kind, layout: 'grid', seed }), P = X.Settle.plan(L, s); if (!P.est || !P.est.length) continue; n += P.est.length;
+    const big = nets(P); if (big > 1) cut++;
+    ok(big <= 1, `7. ${style} k${kind} s${seed}: on rough land the streets of a town with ${P.est.length} estates fall into ${big} networks`);
+  }
+  console.log(`rough land: ${n} estates, towns cut in two ${cut}`);
+  ok(n >= 5, `7. estates on rough land: ${n} (want at least 5 to test)`);
 }
 // ---- 1: villages of their own: a share of the villages of a culture are estates ----
 {

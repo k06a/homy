@@ -23,6 +23,7 @@
 // Lanes a car may use are streets of the town (Settle.plan's road(): sidewalks, lamps, the car net of Urban); gravel passages and
 // footpaths are painted. Houses are built by the town's architect (Arch.kit row / house), so they have doors, insides and residents.
 const EST_GW = 72;
+const EST_IN_GW = SIZE_GW;   // the lane from a street to the gate of an estate has its ground made like every street (it was clipped by rough land: an estate nobody could drive to)
 const EST_C = 5, EST_K = 1.2;
 const EST_GR = 2.5;   // an estate is graded: its land may lie this many times farther off the settlement's level than a block of houses
 // facade programs of the developers' houses (a town's own grammar may have programs of the same name: then those are used)
@@ -227,6 +228,7 @@ const Estate = {
       const i0 = Math.max(0, Math.floor((e.x0 - 40 - gx0) / G)), i1 = Math.min(GN - 1, Math.ceil((e.x1 + 40 - gx0) / G)), j0 = Math.max(0, Math.floor((e.z0 - 40 - gz0) / G)), j1 = Math.min(GN - 1, Math.ceil((e.z1 + 40 - gz0) / G));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = gx0 + i * G, z = gz0 + j * G, d = Math.max(Math.abs(x - cx) - hx, Math.abs(z - cz) - hz), q = j * GN + i; if (d < DL[q]) DL[q] = d; if (d < 0) EM[q] = 1; }
       capsule(DL, e.sx, e.sz, e.gx, e.gz, (e.LW >> 1) + 4);
+      if (c.DR) capsule(c.DR, e.sx, e.sz, e.gx, e.gz, (e.LW >> 1) + 4);   // EST_IN_GW: the lane from the street to the gate is a street of the town: its ground is made whatever the land is
     }
     return EM;
   },

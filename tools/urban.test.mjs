@@ -53,7 +53,7 @@ function day(P, A, D, T) {
 
 function test() {
   let n = 0, worstPlan = 0, worstNet = 0, worstPop = 0; const T = { jump: 0, worst: 0, at: '', cjump: 0, cworst: 0, share: 0, shareAt: '', ghost: 0, away: 0, legs: 0, out: 0, own: 0, over: 0, drive: 0, dn: 0, mvSteps: 0, drvSteps: 0 };
-  let groc = 0, resZ = 0, noOffice = 0, stalls = 0, gated = 0, cars = 0, people = 0, commute = 0;
+  let groc = 0, resZ = 0, noOffice = 0, stalls = 0, gated = 0, lots = 0, dead = 0, cars = 0, people = 0, commute = 0;
   const pick = process.env.FULL ? TOWNS : TOWNS.filter((t, i) => i % 3 === 0);
   for (const o of pick) {
     const id = [o.style, o.kind, o.layout, o.seed, o.link ? 'linked' : ''].join(' ');
@@ -68,7 +68,7 @@ function test() {
     if (!P.shops.some(sh => sh.kind === 'office')) noOffice++;
     for (const z of P.zones) if (z.role === 'res' && z.homes >= 8) { resZ++; if (P.shops.some(sh => sh.zn === z.i && (sh.kind === 'grocery' || sh.kind === 'general' || sh.kind === 'market'))) groc++; }
     // the net
-    for (const l of P.parking) for (const q of l.stalls) { stalls++; if (q.g) { gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } }
+    for (const l of P.parking) { lots++; let g = 0; for (const q of l.stalls) { stalls++; if (q.g) { g++; gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } } if (!g) dead++; }
     if (!own.length) throw new Error('nobody has a car: ' + id);
     for (const ag of own) { const c = ag.hh.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
     cars += own.length; people += B.length;
@@ -82,12 +82,17 @@ function test() {
   }
   const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(0) + '%';
   console.log(`towns ${n}: plan ≤ ${worstPlan | 0} ms, net ≤ ${worstNet | 0} ms, census ≤ ${worstPop | 0} ms`);
-  console.log(`quarters: grocery in ${groc}/${resZ} residential quarters, towns without an office ${noOffice}; stalls with a gate ${pct(gated, stalls)}`);
+  console.log(`quarters: grocery in ${groc}/${resZ} residential quarters, towns without an office ${noOffice}; stalls with a gate ${(100 * gated / Math.max(1, stalls)).toFixed(1)} %, car parks nobody can drive to ${dead} of ${lots}`);
   console.log(`people ${people}, cars ${cars} (${pct(cars, people)}), with a stall at work ${pct(commute, cars)}; car days ${pct(T.out, T.own)}, driven legs a car day ${(T.legs / Math.max(1, T.out)).toFixed(1)}, mean drive ${(T.drive / Math.max(1, T.dn)) | 0} cells`);
   console.log(`continuity: jumps ${T.jump} (worst ${T.worst.toFixed(1)} ${T.at}), car jumps ${T.cjump} (worst ${T.cworst.toFixed(1)}), driverless ${T.ghost}/${T.mvSteps}, shared stalls ${T.share} ${T.shareAt}, pool overflows ${T.over}, not home at night ${T.away}`);
   if (T.jump || T.cjump || T.ghost || T.share || T.away) throw new Error('the days of the residents are not consistent');
   if (groc < resZ * .9) throw new Error('residential quarters without a grocery');
   if (noOffice) throw new Error('a town without offices');
+  // A stall has a point of the street net in front of it, or no car ever stands there (found by tools/rdstream.test.mjs on build 499: a town
+  // whose only car parks hung on a lane the land had cut). Lots are upright boxes beside streets that run at any angle since WEAVE_GW, so a
+  // few still turn their front to a wall or a footway: a ceiling until lots are cut from the street's own frontage (measured 4.3 % and 6.0 %)
+  if (gated < stalls * .95) throw new Error(`stalls without a point of the street net: ${stalls - gated} of ${stalls} (at most 5 %)`);
+  if (dead > lots * .065) throw new Error(`car parks nobody can drive to: ${dead} of ${lots} (at most 6.5 %)`);
   console.log('ok');
 }
 

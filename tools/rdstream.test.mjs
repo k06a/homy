@@ -35,6 +35,7 @@ const fails = [];
 const town = await page.evaluate(() => {
   const W = G.Walk, p = W.p, T = G.Town, w = W.w, L = [];
   for (const r of G.Roads.list(w.T, p.x - 4000, p.z - 4000, p.x + 4000, p.z + 4000, 1)) if (!r.ring) for (const dir of [0, 1]) {
+    if (r.cls < 2) continue;   // a track carries a car in five minutes (rdPeak): no stream to tell by (since SIZE_GW the road between two small towns may be one)
     const P = T.rdPath(r, dir, 0), e = P.n - 1; if (P.n < 400) continue; const s = G.Settle.at(w.T, P.x[e], P.z[e]); if (!s) continue; const Q = G.Settle.plan(w, s); if (!Q || !Q.zones) continue;
     L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name });
   }

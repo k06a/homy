@@ -380,7 +380,7 @@ const Weave = {
       for (let k = 0; k < n - 2; k += 8) { const e = Math.min(n - 2, k + 8); capsule(DL, p[k], p[k + 1], p[e], p[e + 1], q.w + (q.lv === 2 ? 84 : 100) * (kind === 2 ? 1 : .85)); }
     }
     capsule(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 30);
-    const EM = est.length ? Estate.land(est, { DL, gx0, gz0, GN, G: WV_G, capsule }) : null;   // gw 72: the land of the estates is levelled with the blocks (graded)
+    const EM = est.length ? Estate.land(est, { DL, DR: (T.gw | 0) >= EST_IN_GW ? DR : null, gx0, gz0, GN, G: WV_G, capsule }) : null;   // gw 72: the land of the estates is levelled with the blocks (graded)
     const D = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
       const k = j * GN + i, x = gx0 + i * WV_G, z = gz0 + j * WV_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - TOL) * 6);
