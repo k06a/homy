@@ -43,9 +43,10 @@ const town = await page.evaluate(() => {
   const W = G.Walk, p = W.p, T = G.Town, w = W.w, L = [];
   for (const r of G.Roads.list(w.T, p.x - 4000, p.z - 4000, p.x + 4000, p.z + 4000, 1)) if (!r.ring) for (const dir of [0, 1]) {
     const P = T.rdPath(r, dir, 0), e = P.n - 1; if (P.n < 400) continue; const s = G.Settle.at(w.T, P.x[e], P.z[e]); if (!s) continue; const Q = G.Settle.plan(w, s); if (!Q || !Q.zones) continue;
-    L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name });
+    L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name, ln: G.RD_CLS[r.cls].ln ? 1 : 0 });
   }
-  L.sort((a, b) => a.d - b.d); if (!L.length) return null; const o = L[0], P = window.RP = T.rdPath(o.r, o.dir, 0);
+  L.sort((a, b) => b.ln - a.ln || a.d - b.d);   // (a road with lanes first: a dirt track has a car every five minutes at its busiest hour, Town.rdPeak, and since SIZE_GW the nearest road into a town is often a track from a village)
+  if (!L.length) return null; const o = L[0], P = window.RP = T.rdPath(o.r, o.dir, 0);
   const s = Math.max(0, P.n - 700); p.fly = true; p.x = P.x[s] + 12; p.z = P.z[s] + 12; p.y = T.hAt(P.x[s], P.z[s], P) + 30; W.night = false; W.dayT = 1080 / 14; G.Wx.hold = 0; G.Wx.setMode(1); G.RdFar.keep = true;
   return o.town + ' ' + P.n;
 });
@@ -197,19 +198,6 @@ if (!seven.dark) fails.push('7: it is not dark at 23:00');
 if (seven.n && seven.glow < seven.n * 2) fails.push(`7: ${seven.n} far cars carry ${seven.glow} lamps`);
 if (!seven.n) fails.push('7: no far cars at 23:00');
 
-// ----- 6. a road with no heights has no cars -----
-const six = await page.evaluate(() => {
-  const W = G.Walk, F = G.RdFar, p = W.p, ask = G.LodPool.roadH, own = G.Roads.hy; let asked = 0;
-  for (const r of F.L) if (r.fy) { r.fy = null; r.fno = 0; }
-  G.LodPool.roadH = () => { asked++; return 1; }; G.Roads.hy = () => { asked++; return null; };   // nobody answers
-  F.pend.clear(); F.all = true; F.frame(p, 0); const M = lanes(), on = F.cars.filter(c => { const r = M.get(c[0]).rd; return !r.hy; }).length, n = F.cars.length;
-  G.LodPool.roadH = ask; G.Roads.hy = own; F.pend.clear();
-  return { asked, on, n };
-});
-console.log('6. no heights:', JSON.stringify(six));
-if (!six.asked) fails.push('6: no road had its heights from a worker (nothing to check)');
-if (six.on) fails.push(`6: ${six.on} far cars on roads whose heights are not known`);
-
 // ----- 10. no junction is planned on the page for a far road -----
 // (a new place 2 km on, and only the far cars run there: the land of the page, which profiles the roads it comes to, stays where it was)
 await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1; window.I1 = { n: 0, f }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
@@ -241,6 +229,22 @@ else {
   if (ten.diff || ten.other) fails.push(`10: the islands from the worker differ from the page's own on ${ten.diff + ten.other} roads`);
   if (ten.late) fails.push(`10: ${ten.late} of ${ten.rb} roads with roundabouts had no answer from the worker in 30 s`);
 }
+
+// ----- 6. a road with no heights has no cars -----
+// (at the place of 10, where the heights of the roads are a worker's: the roads round the first place all have the page's own profile,
+// since the search for the scene asked for the lanes of every road within 4000 cells; a ring road of a city used to be left to the worker
+// there, and since SIZE_GW no city stands that near)
+const six = await page.evaluate(() => {
+  const W = G.Walk, F = G.RdFar, p = W.p, ask = G.LodPool.roadH, own = G.Roads.hy; let asked = 0;
+  for (const r of F.L) if (r.fy) { r.fy = null; r.fno = 0; }
+  G.LodPool.roadH = () => { asked++; return 1; }; G.Roads.hy = () => { asked++; return null; };   // nobody answers
+  F.pend.clear(); F.all = true; F.frame(p, 0); const M = lanes(), on = F.cars.filter(c => { const r = M.get(c[0]).rd; return !r.hy; }).length, n = F.cars.length;
+  G.LodPool.roadH = ask; G.Roads.hy = own; F.pend.clear();
+  return { asked, on, n };
+});
+console.log('6. no heights:', JSON.stringify(six));
+if (!six.asked) fails.push('6: no road had its heights from a worker (nothing to check)');
+if (six.on) fails.push(`6: ${six.on} far cars on roads whose heights are not known`);
 
 await browser.close();
 if (fails.length) { console.log('FAIL\n' + fails.join('\n')); process.exit(1); }

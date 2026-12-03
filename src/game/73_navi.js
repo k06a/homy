@@ -211,9 +211,8 @@ const Navi = {
   },
 
   // ---- level 2: the streets of a settlement ----
-  // what a car may drive on in a plan: asphalt (a street, its markings, a car park, a square the streets run across) and the dirt streets of
-  // a village (vil); not a sidewalk, a park or the paths in it (PATH in a town is a path of a park or a square, 38_plaza.js)
-  drv(v, vil) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA || vil && v === SM.PATH; },
+  // what a car may drive on in a plan: the one rule of the plan itself (Settle.drv)
+  drv(v, vil, ped) { return Settle.drv(v, vil, ped); },
   // The street pieces of its plan (P.sg, the avenue and the roundabout of the town on the home street) checked against the mask (a piece a car park
   // or a building was put over later is cut there) and cut where they meet (Urban.graph): { N, E, H: hash of the edges by 32-cell bucket }.
   // A walker may also cross the middle square: the streets that end at it are joined to its middle. Made once per plan.
@@ -226,9 +225,9 @@ const Navi = {
     const G = Urban.keep(P, Urban.ave(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]])), ok);   // g[7]: the profile of a street with lanes (Street)
     if (!G.length) return P._tg = null;
     const { N, E } = Urban.graph(G), cx = P.ox + (S >> 1), cz = P.oz + (S >> 1);
-    const vil = kind === 0, drv = v => this.drv(v, vil);
+    const vil = kind === 0, drv = v => this.drv(v, vil, P.sqp);
     const e2c = (w, p) => w < NAVI_CARW ? Infinity : p ? Street.cost(p) : w >= 7 ? 1 : w >= 5 ? 1.35 : w >= 4 ? 2 : 3;   // a car keeps to the broad streets, a narrow lane is the last resort
-    const free = (ax, az, bx, bz, sq, car) => { const d = Math.hypot(bx - ax, bz - az); for (let t = car ? 0 : 1; t < d + (car ? 1 : 0); t += 1.5) { const u = Math.min(t, d), v = at(ax + (bx - ax) * u / d, az + (bz - az) * u / d); if (car ? !drv(v) : !(ok(v) || sq && (v === SM.PARK || v === SM.WALK))) return false; } return true; };
+    const free = (ax, az, bx, bz, sq, car) => { const d = Math.hypot(bx - ax, bz - az); for (let t = car ? 0 : 1; t < d + (car ? 1 : 0); t += 1.5) { const u = Math.min(t, d), x = ax + (bx - ax) * u / d, z = az + (bz - az) * u / d, v = at(x, z); if (car ? !(drv(v) && Settle.offSq(P, x, z)) : !(ok(v) || sq && (v === SM.PARK || v === SM.WALK))) return false; } return true; };
     for (const e of E) { const A = N[e.a], B = N[e.b]; e.fc = e.len; e.cc = free(A.x, A.z, B.x, B.z, false, true) ? e.len * e2c(e.w, e.p) : Infinity; }
     const link = (i, j, w, d, sq) => { N[i].e.push(E.length); N[j].e.push(E.length); const A = N[i], B = N[j]; E.push({ a: i, b: j, w, len: d, fc: d, cc: free(A.x, A.z, B.x, B.z, false, true) ? d * (sq ? 2.5 : e2c(w)) : Infinity }); };
     // loose ends: a street that stops short of the one it was meant to join (the two come within a few cells, the mask between is street)
@@ -243,7 +242,8 @@ const Navi = {
       link(i, j, Math.min(w0, e.w), Math.max(.5, Math.hypot(N[j].x - q.x, N[j].z - q.z)), false);
     }
     const part = k => { for (const q of N) q[k] = -1; let nc = 0; for (let i = 0; i < N.length; i++) { if (N[i][k] >= 0) continue; const st = [i]; N[i][k] = nc; while (st.length) { const j = st.pop(); for (const ei of N[j].e) { const e = E[ei], o = e.a === j ? e.b : e.a; if (N[o][k] < 0 && !(k === 'g' && e.cc === Infinity)) { N[o][k] = nc; st.push(o); } } } nc++; } };
-    // the middle square: the streets that reach it are joined across it (a car pays more there and does not cross a park)
+    // the middle square: the streets that reach it are joined across it for a walker (a car too where the plan has no street round the
+    // square: it pays more there and does not cross a park)
     const sq = at(cx, cz); if (sq === SM.PLAZA || sq === SM.PARK || sq === SM.PATH) {
       const k = N.length; N.push({ x: cx, z: cz, e: [], g: -1 });
       for (let i = 0; i < k; i++) { const q = N[i], d = Math.hypot(q.x - cx, q.z - cz); if (d > 48 || !free(q.x, q.z, cx, cz, true)) continue; link(i, k, 4, Math.max(.5, d), true); }
@@ -270,7 +270,7 @@ const Navi = {
   town(w, s, a, b, J) {
     const q = this.town0(w, s, a, b, J); if (!q) return null;   // a car's way the streets do not join: across the plan off the streets (Navi.gap)
     const n = q.length, d = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]);
-    if (n > 2) { if (a === J.a) J.oa = d(a, q[1]); if (b === J.b) J.ob = d(b, q[n - 2]); }   // how far the ends are off the streets
+    if (n > 2) { if (a === J.a) J.oa = d(a, q[1]); if (b === J.b) J.ob = d(b, q[n - 1] === b ? q[n - 2] : q[n - 1]); }   // how far the ends are off the streets (the way of a car to a square ends at its kerb, town0)
     return q;
   },
   town0(w, s, a, b, J) {
@@ -285,17 +285,18 @@ const Navi = {
     // (an end the net does not reach, where the plan built a street piece otherwise than it was drawn and the net left it out: only the
     // stretch from that end to the net is found on the mask; the rest of the town keeps to the net, its lanes and its one-way pieces. The
     // whole crossing on the mask lay left of the middle of the streets it took: seed 20261140, the town at -2120,-565)
-    let pre = null, post = null;
+    // (the way of a car to a place on the square the plan gave a street round ends on the street, at the kerb: the rest is walked)
+    let pre = null, post = null; const kerb = car && b === J.b && Settle.inSq(P, b[0], b[1], 5);
     if (!sa) { const q = this.streets(w, s, a, b, car); return q || (car ? null : [a, [s.x, s.z], b]); }
     if (bd > 24) {
-      if (sa.d > 12) pre = this.streets(w, s, a, [sa.x, sa.z], car); if (sb.d > 12) post = this.streets(w, s, [sb.x, sb.z], b, car);
-      if (sa.d > 12 && !pre || sb.d > 12 && !post) { const q = this.streets(w, s, a, b, car); if (q) return q; pre = post = null; }
+      if (sa.d > 12) pre = this.streets(w, s, a, [sa.x, sa.z], car); if (sb.d > 12 && !kerb) post = this.streets(w, s, [sb.x, sb.z], b, car);
+      if (sa.d > 12 && !pre || sb.d > 12 && !kerb && !post) { const q = this.streets(w, s, a, b, car); if (q) return q; pre = post = null; }
     }
     // a car keeps to the kerb lane of a street with lanes (e.p) and drives a one-way piece only from its a to its b
     const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = pre ? pre.slice(0, -1) : [a]; out.push([sa.x, sa.z, lane(ea)]);
-    const fin = () => { out.push([sb.x, sb.z, lane(eb)]); if (post) for (let i = 1; i < post.length; i++) out.push(post[i]); else out.push(b); return out; };
+    const fin = () => { out.push([sb.x, sb.z, lane(eb)]); if (post) for (let i = 1; i < post.length; i++) out.push(post[i]); else if (!kerb) out.push(b); return out; };
     if (sa.e === sb.e && (!owA || sb.t >= sa.t)) return fin();
     // Dijkstra from the two ends of the first street piece to either end of the last (a binary heap on [cost, node])
     const n = N.length, d = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), via = new Int32Array(n).fill(-1), H = [];
@@ -483,7 +484,7 @@ const Navi = {
   streets(w, s, p, q, car) {
     const P = Settle.plan(w, s); if (!P || !P.m) return null;
     const G = 2, S = P.S, N = Math.ceil(S / G), K = car ? '_drv' : '_wlk', vil = s.kind === 0; let ok = P[K];
-    if (!ok) { ok = P[K] = new Uint8Array(N * N); const m = P.m; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * G, z = j * G; if (x >= S || z >= S) continue; const v = m[z * S + x]; ok[j * N + i] = (car ? this.drv(v, vil) : v === SM.ROAD || v === SM.LINE || v === SM.PLAZA || v === SM.PATH || v === SM.LOT) ? 1 : 0; } }
+    if (!ok) { ok = P[K] = new Uint8Array(N * N); const m = P.m; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * G, z = j * G; if (x >= S || z >= S) continue; const v = m[z * S + x]; ok[j * N + i] = (car ? this.drv(v, vil, P.sqp) : v === SM.ROAD || v === SM.LINE || v === SM.PLAZA || v === SM.PATH || v === SM.LOT) ? 1 : 0; } }
     let cl = P[K + 'c'];
     if (!cl) { cl = P[K + 'c'] = new Uint8Array(N * N); const Q0 = new Int32Array(N * N); let h0 = 0, t0 = 0; for (let c = 0; c < N * N; c++) if (ok[c]) cl[c] = 255; else Q0[t0++] = c;
       while (h0 < t0) { const c = Q0[h0++], i = c % N, j = (c / N) | 0, v = cl[c] + 1; if (v > 15) continue; for (let k = 0; k < 8; k++) { const ii = i + NAVI_D8[k * 2], jj = j + NAVI_D8[k * 2 + 1]; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue; const n = jj * N + ii; if (cl[n] > v) { cl[n] = v; Q0[t0++] = n; } } }

@@ -140,7 +140,7 @@ Object.assign(Folk, {
   carBody(ag, st, y) {
     const C = ag.hh.car, R = RNG(C.seed), c = Town.build(C.kind, st.x, st.z, st.yaw, { R, seed: C.seed, solo: true }); if (!c) return null;
     for (const u of c.units) { u.crew = []; u.occ = []; }   // nobody rides along: its driver is a resident with a life of their own
-    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; c.res = ag; c.steer = 0; Town.place(c, 1); return Occ.add(c, 'skip');   // its place taken (a block, a car, somebody there): it is not there now
+    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.res = ag; c.steer = 0; return Spawn.place(c, 'skip', y);   // its place taken (a block, a car, somebody there): it is not there now
   },
   // every frame: bodies for the cars near the player, each put where it is now
   carsTick(dt, p, P, D, h, y, pl) {   // p: where the bodies are made (the player or the eye of the map), pl: the player

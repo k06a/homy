@@ -14,6 +14,8 @@
 //   7. trunk roads (35_roads.js): two cities up to RD_FAR cells apart with no city nearer to both are joined by highways along the
 //      shortest way over the roads that exist (no new line, at most RD_VIA times the straight line), a chain from the one to the other,
 //      and the class of a road is the same whoever asks first
+//   8. the roads of the towns: 95 in 100 towns and cities with roads have a road with lanes (class 2 and up), and the roads of class 2
+//      are a tenth of all roads (fewer towns make fewer of them: 24 % before SIZE_GW, 12 % since)
 //   node tools/sizes.test.mjs            (about 2 min)
 import { load, fakeLand } from './doors.test.mjs';
 import fs from 'node:fs';
@@ -115,6 +117,22 @@ if (NEW && X.Roads.via) {
   console.log(`trunk roads: ${joined} of ${nb} pairs of neighbouring cities joined, ${hw} of ${roads} roads are highways`);
   ok(joined >= nb * .8, `only ${joined} of ${nb} pairs of neighbouring cities have a highway between them`);
   ok(hw >= roads * .04 && hw <= roads * .3, `${hw} of ${roads} roads are highways (4 to 30 %)`);
+}
+// 8. the roads of the towns: a town or a city that has roads has one with lanes (class 2 and up: a dirt track has a car every five
+// minutes at its busiest hour, Town.rdPeak, so a town on tracks alone would have no traffic coming in)
+if (NEW && X.Roads.via) {
+  let places = 0, made = 0, roads = 0; const by = [0, 0, 0, 0, 0];
+  for (const seed of SEEDS) {
+    const T = world(seed), R = X.Roads, NN = T._rn || R.init(T), M = 12;
+    for (let gz = -M; gz < M; gz++) for (let gx = -M; gx < M; gx++) {
+      for (const e of R.own(T, NN, gx, gz)) { roads++; by[e.cls]++; }
+      if (X.Settle.kmax(T, gx, gz) < 1 || near(T, gx, gz)) continue; const s = X.Settle.cell(T, gx, gz).s; if (!s || s.kind < 1) continue;
+      const E = R.ends(T, NN, s); if (!E.length) continue; places++; if (E.some(e => e.cls >= 2)) made++;
+    }
+  }
+  console.log(`roads of the towns: ${made} of ${places} towns and cities with roads have a road with lanes; of ${roads} roads ${by.slice(1).map((n, i) => `${n} of class ${i + 1}`).join(', ')}`);
+  ok(made >= places * .95, `only ${made} of ${places} towns and cities with roads have a road with lanes (95 % at least)`);
+  ok(by[2] >= roads * .09, `${by[2]} of ${roads} roads are of class 2 (at least 9 %)`);
 }
 console.log(bad.length ? `sizes: ${bad.length} of ${checks} checks failed` : `sizes: all ${checks} passed`);
 process.exit(bad.length ? 1 : 0);

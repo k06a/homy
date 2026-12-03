@@ -31,9 +31,10 @@ const roads = await page.evaluate(() => {
   for (const r of G.Roads.list(w.T, p.x - 4000, p.z - 4000, p.x + 4000, p.z + 4000, 1)) if (!r.ring) for (const dir of [0, 1]) {
     const P = T.rdPath(r, dir, 0), e = P.n - 1; if (P.n < 400) continue; const s = G.Settle.at(w.T, P.x[e], P.z[e]); if (!s) continue; const Q = G.Settle.plan(w, s); if (!Q || !Q.zones || Q.parking.reduce((a, l) => a + l.stalls.length, 0) < 12) continue;   // (a town with room for visitors: a grown village of 7 buildings has 2 stalls, build 454)
     { const net = G.Urban.net(Q), hx = P.x[e] - P.x[e - 8], hz = P.z[e] - P.z[e - 8], hl = Math.hypot(hx, hz) || 1; if (!net || !G.Urban.gate(Q, net, P.x[e], P.z[e], hx / hl, hz / hl)) continue; }   // (and a street where the road ends: since build 454 many roads end 130 to 540 cells short of the streets of their town)
-    L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name });
+    L.push({ d: Math.hypot(P.x[e] - p.x, P.z[e] - p.z), r, dir, town: s.name, ln: G.RD_CLS[r.cls].ln ? 1 : 0 });
   }
-  L.sort((a, b) => a.d - b.d); window.RL = L.slice(0, 6); return RL.map(o => o.town);
+  L.sort((a, b) => b.ln - a.ln || a.d - b.d);   // (a road with lanes first: a dirt track has a car every five minutes at its busiest hour, Town.rdPeak, and since SIZE_GW the nearest road into a town is often a track from a village)
+  window.RL = L.slice(0, 6); return RL.map(o => o.town);
 });
 if (!roads.length) { console.log('FAIL: no road ends at a planned town'); process.exit(1); }
 const go = (s, up) => page.evaluate((s, up) => { const W = G.Walk, p = W.p, P = RP; p.fly = true; p.x = P.x[s] + 8; p.z = P.z[s] + 8; p.y = G.Town.hAt(P.x[s], P.z[s], P) + up; W.night = false; return 1; }, s, up);
@@ -79,7 +80,8 @@ else {
 }
 
 // ----- 2. a minute of traffic at the end of the road -----
-await go(road.n - 60, 30); await sleep(6000);
+await go(road.n - 60, 30); await page.evaluate(() => { G.Walk.dayT = 1080 / 14; });   // (the morning peak, as rdfar.test.mjs: the busiest hour of the road)
+await sleep(6000);
 const watch = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, p = W.p, x = p.x, y = p.y, z = p.z, R = G.Sim.r(240); let last = new Map(), lost = [], seen = new Set(), frozen = 0, ends = 0;
   for (let f = 0; f < 30 * 60; f++) {
