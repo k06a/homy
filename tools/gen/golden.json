@@ -1002,5 +1002,27 @@
   "town rustic": "0312d025",
   "land in the town": "7cc9c7e9",
   "roads": "d03aadbe"
+ },
+ "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"outs\":[\"shed\",\"glass\"],\"extras\":[\"furnish\",\"garage\"],\"gh\":9,\"gl\":11,\"gw\":103}": {
+  "house": "6ece1074",
+  "furniture": "a2632e4b",
+  "terrain": "8563d7f9",
+  "land at home": "2d1e72ad",
+  "land in the wild": "de34d1a5",
+  "far tile level 2": "f117ac02",
+  "far tile level 5": "7a6be339",
+  "roads": "cd85e1e3"
+ },
+ "{\"seed\":987654321,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":11,\"gw\":103}": {
+  "house": "b41fde4d",
+  "furniture": "62bfc467",
+  "terrain": "bfd91b3a",
+  "land at home": "5556beae",
+  "land in the wild": "411eecc8",
+  "far tile level 2": "76ad65b7",
+  "far tile level 5": "e5bb0704",
+  "town rustic": "0312d025",
+  "land in the town": "7cc9c7e9",
+  "roads": "d03aadbe"
  }
 }

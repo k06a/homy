@@ -147,7 +147,11 @@
 //   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
 //   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
 //   the ones of gw 101
-const GENV = { gh: 9, gl: 10, gw: 102 };
+// gl 11, gw 103: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+const GENV = { gh: 9, gl: 11, gw: 103 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

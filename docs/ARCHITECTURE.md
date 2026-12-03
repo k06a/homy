@@ -2631,6 +2631,45 @@ or leaves over the asphalt up to the height of a bus in the real voxels.
 `node tools/occ.test.mjs`: headless worlds of different scenes run by themselves at the house, the mooring, a kayak rental and a town;
 `Occ.scan` must find nothing, `Occ.miss` must stay 0, and getting out of a vehicle must land the player on free floor.
 
+### Every thing has a haunt
+
+Asked for on 2026-12-03: boards should lie on lots and stand against the walls of shops, and then the general form of it: whatever
+the catalog holds can be found in the world. A census of the catalog against the generators showed why it could not: every maker
+of a place named the things it set down by their ids, so a thing joined the world only when somebody wrote its id into a kit. 417
+of the 1182 things stood nowhere.
+
+The practice it follows is the one of procedural interiors: a thing carries its class and where such a thing may stand (on the
+floor at a wall, on a wall, under the ceiling, on top of another), and a place asks for things by class, not by name (T. Tutenel,
+R. Bidarra, R. Smelik, K. J. de Kraker, *Rule-based layout solving and its application to procedural interior generation*, 2009;
+T. Germer, M. Schwarz, *Procedural arrangement of furniture for real-time walkthroughs*, Computer Graphics Forum 28(8), 2009).
+
+RULES:
+
+- **A shelf names its haunts; a place takes from the shelves.** `HAUNT` (`45_furnish.js`) gives every shelf of the catalog tree the
+  kinds of place where its things are found: the room types of the kits, `yard`, `shop:<kind>`, `front` (the wall by a shop door).
+  A shelf another law sets out says so in `HAUNT_ELSE` (the traffic, the animals by their biome, the stock of shops, the nests of
+  `Art`). Every shelf is in one of the two tables, so a thing joins the world by standing on its shelf and no generator learns its id.
+- **The kits keep what a room cannot do without; everything else comes by one law.** After its kit a room takes a few things more
+  from the shelves that haunt it, by its own seed (`furnKit` `spare`): the same call furnishes the rooms of a lot, the homes of
+  settlements and the floor of a shop. A yard takes its things by the rule of the yard (`yardFree`: off every way).
+- **How a thing is set down follows from its description, never from its id**: `anchor: 'wall'` hangs on a solid wall, `'ceil'`
+  under the ceiling, a small thing stands on a top that is at hand, the rest at a wall clear of doors and windows; `lean: 1` (a
+  board) stands on end against a wall where one is offered (`h === 2` of an instance: `instDims`, `instMatrix`, `maskCells`), and
+  lies flat on a lawn. Whether a thing can stand in a kind of place at all is one answer, `Haunt.fits`.
+- **Only dynamite is kept out by intent**: it is a tool of the player, not a thing of the catalog.
+- **Under a gate.** `FOUND_GL` (the player's lot) and `FOUND_GW` (the lots and shops of the street, the homes of settlements): an
+  older world holds what it held.
+
+Enforced by `tools/found.test.mjs`: every shelf is in exactly one of the two tables and every haunt is a place a generator fills;
+every thing of a haunted shelf fits one of its haunts (a list of exceptions that may only get shorter: empty today); in a fixed
+sample of lots and shops at least 95% of them are met; nothing taken from the shelves stands on a way of a yard, in the way in of
+a shop or inside another thing; a board at a shop front stands on end with its foot on the ground and its top at the wall, turned
+and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things.
+
+What is left: the parts of buildings (doors, windows, stairs, fences) are goods of the furniture shop and things of a yard until the
+houses choose theirs from the shelves; the things of the street stand before shops only, not along streets of settlements; three
+cars of the catalog are in no fleet, and ten models of the hidden street-life shelf have no maker.
+
 ### Nothing stands on a way
 
 A kennel of a new home stood on the path from the gate to the door (2026-12-03). The cause was not the kennel: whoever set a
