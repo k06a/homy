@@ -20,7 +20,7 @@ export function load() {
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   code = 'const StShare = { on: false, pre: null };\n' + code;   // (the street cells the page shares with workers, 32_land.js: not in this test)
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };', ctx);
   return ctx.X;
 }
 export function fakeLand(X) {

@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import { load } from './roads.mjs';
 const X = load(), G = X.ST_G, A = +(process.env.A || 3), V = process.env.V;
 const SEEDS = (process.env.SEEDS || '20261139,20261140,7,99,123456,5150,4242,1,2,3,4,5').split(',').map(Number), GW = +(process.env.GW || /gw: (\d+)/.exec(fs.readFileSync(new URL('../src/game/75_seed.js', import.meta.url), 'utf8').match(/const GENV = .*/)[0])[1]);
-// [step, lost, clash, close] per seed, worlds of gw 86 (settlements by rank, SIZE_GW: another layout of places, roads and loops, so the
+// [step, lost, clash, close] per seed, worlds of gw 87 (settlements by rank, SIZE_GW: another layout of places, roads and loops, so the
 // counts are those of its sample). Two are open classes of the junction planner, not of the layout: seed 1 clash 335 is one flyover
 // decided where the road is held by a roundabout nearer than its ramp needs (loop rl2147516416 under the highway of two adjacent cities,
 // 5 points from a station: Rail.slide finds no clear place and stays); seed 4242 lost 2. Every other count of the old sample went to 0.

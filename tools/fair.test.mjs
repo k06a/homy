@@ -7,7 +7,10 @@
 // the square during the show and face it; everybody gets there and back with no jumps.
 // @parts FAIR=a,b
 import fs from 'node:fs';
-process.env.GW = process.env.GW || /const GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(new URL('../src/game/75_seed.js', import.meta.url), 'utf8'))[1];
+// Towns of planned streets (worlds of gw 65), as tools/streets.test.mjs and tools/folk.test.mjs: since gw 66 a town grows from its land
+// (34_weave.js). The fake land of city.mjs has no world number of its own, so from 66 the plan grows a town on a land that does not know
+// it, a mix no player has (docs/ARCHITECTURE.md, the generator version floor): there too few towns have room for a fair, at 65 21 of 23
+process.env.GW = process.env.GW || '65';
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const stubs = () => ({ Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {},

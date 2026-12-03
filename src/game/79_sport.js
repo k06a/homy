@@ -165,6 +165,8 @@ const Sport = {
     }
   },
 
+  // the hour the last players of a game have to be home (its row r: w, the roles who play it)
+  eve(r) { let e = 0; for (const c of r.w) e = Math.max(e, Folk.eve(c)); return e; },
   // ---- 2. the timetable of day D: sessions { G, sp (the row), s, d (hours), n (players wanted), seed, i } ----
   day(P, D) {
     const key = D; let L = (P.sps || (P.sps = new Map())).get(key); if (L) return L;
@@ -175,9 +177,10 @@ const Sport = {
       let t = 7.6 + R() * 1.4;
       while (t < 20.6) {
         if (R() < (we ? .3 : .48)) { t += R.range(.4, 1.4); continue; }
-        const ok = rows.filter(r => t >= r.h[0] && t <= r.h[1] && (we || !r.w.match(/^k+$/) || t > 13.5) && (!SPORT_MD[r.m].need || (G.eq && G.eq[SPORT_MD[r.m].need]))); if (!ok.length) { t += .4; continue; }
+        // (a game ends by the hour the last of its players has to be home, Folk.eve: one that could not would be a game for nobody)
+        const ok = rows.filter(r => t >= r.h[0] && t <= r.h[1] && t + r.d[0] <= this.eve(r) && (we || !r.w.match(/^k+$/) || t > 13.5) && (!SPORT_MD[r.m].need || (G.eq && G.eq[SPORT_MD[r.m].need]))); if (!ok.length) { t += .4; continue; }
         let sum = 0; for (const r of ok) sum += r.p * (we ? r.we : 1); let u = R() * sum, sp = ok[0]; for (const r of ok) { u -= r.p * (we ? r.we : 1); if (u < 0) { sp = r; break; } }
-        const d = R.range(sp.d[0], sp.d[1]), n = R.int(sp.N[0], sp.N[1]);
+        const d = Math.min(R.range(sp.d[0], sp.d[1]), this.eve(sp) - t), n = R.int(sp.N[0], sp.N[1]);
         L.push({ G, sp, s: t, d, n, seed: R.int(0, 1e9), i: L.length, D });
         t += d + R.range(.1, .6);
       }
@@ -205,8 +208,11 @@ const Sport = {
         const h = ag.hh.home, d = Math.hypot(h.x - G.x, h.z - G.z); if (d > reach) continue;
         C.push([(d + 30) * (.55 + hash2(ag.i, se.seed & 0xffff, 17)) / Mind.like(ag, sp.v), ag]);
       }
-      if (C.length < sp.N[0]) { se.who = []; continue; }
-      C.sort((a, b) => a[0] - b[0]); se.who = C.slice(0, se.n).map(c => c[1]);
+      // the first of them whose day has room for the game (Folk.free: no meeting with a friend, no family walk then, home in time), so
+      // whoever is invited comes; asked in the order of the choice, the day of somebody further down the list is not looked at
+      C.sort((a, b) => a[0] - b[0]); const who = []; for (const c of C) { if (who.length >= se.n) break; if (Folk.free(P, c[1], D, se.s, se.s + se.d)) who.push(c[1]); }
+      if (who.length < sp.N[0]) { se.who = []; continue; }
+      se.who = who;
       se.who.forEach((ag, j) => { const L = M.get(ag.i) || []; L.push([se, j]); M.set(ag.i, L); n0.set(ag.i, (n0.get(ag.i) || 0) + 1); });
     }
     if (P.spi.size > 4) P.spi.delete(P.spi.keys().next().value);
@@ -251,7 +257,7 @@ const Sport = {
     let S = this.sims.get(se);
     if (!S) {
       if (tt !== undefined && this.bud <= 0) return undefined;
-      const on = this.here(se); if (!on.length) return null;
+      const on = this.here(se); if (on.length < se.sp.N[0]) return null;   // fewer came than the game needs: no game, they wait at their places (as a session with too few to invite is off)
       const M = this.mk(se, on), dur = se.d * HOUR_S, n = Math.ceil(dur * SPORT_REC) + 2, np = M.P.length, no = M.O.length + (M.b ? 1 : 0);
       const rec = { n, np, no, p: new Float32Array(n * np * 6), o: new Float32Array(n * no * 3), sc: [] };
       this.step(M, 1e-3);   // the rules place everyone first (a slide, a swing: where the cycle has them at the start)
