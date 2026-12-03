@@ -99,10 +99,13 @@
 // gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
 //   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
 //   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
-// gw 90: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): where a lane passes a road over water, the road is a high
+// gw 90: a sea port stands where nothing is built over its pier, its basin and the water its ships turn on (38_port.js PORT_OPEN_GW):
+//   from the point of the shore nearest its town it looks along the shore to either side for such a place (the bridge of the road out
+//   of a town left the shore at the very point its pier did, and the ring road of a city crossed its bay over the pier)
+// gw 91: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): where a lane passes a road over water, the road is a high
 //   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
 //   rise for every ship on the world clock; the ports and their lanes are worked out from the land without the ways
-const GENV = { gh: 9, gl: 9, gw: 90 };
+const GENV = { gh: 9, gl: 9, gw: 91 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

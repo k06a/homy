@@ -28,7 +28,7 @@ await sleep(4000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); localStorage.removeItem('hsh.bag'); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, TOWN, SEED);
 await sleep(8000); await until('G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
 await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w', 'the world');
-await page.evaluate(async () => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 60000;) { w.update(s.x, s.y, s.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } return 1; });   // yields: the workers' columns come back between updates
+await page.evaluate(async () => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); do { w.update(s.x, s.y, s.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } while (!w._idle && performance.now() - t < 60000); return 1; });   // yields: the workers' columns come back between updates
 await page.evaluate(() => { for (let i = 0; i < 120; i++) G.Walk.update(1 / 60); });
 
 let fails = 0; const ok = (c, what, v) => { console.log((c ? '✓ ' : '✗ ') + what + (v !== undefined ? '  ' + JSON.stringify(v) : '')); if (!c) fails++; };

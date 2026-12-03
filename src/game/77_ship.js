@@ -10,6 +10,7 @@
 // deck) and goes ashore with 🚶 at the other end.
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
+const SHIP_BEND = .1;   // rad/s: the fastest a ship comes about under way (the rudder gives .14 at full speed): a home voyage is no faster than its turn round the ground allows
 TOWN_EMO.ship = '🚢';
 const Ships = {
   w: null, m: new Map(), vg: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
@@ -90,8 +91,9 @@ const Ships = {
   // where no line calls, a passenger ship round the bay from the other berth
   all(T, P) {
     if (P.vy) return P.vy; const out = [], ln = Port.line(T, P), V = Port.loop(T, P);
-    if (ln) out.push(this.line(T, ln));
-    if (V) { out.push(this.home(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; out.push(this.home(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }
+    const add = G => { if (G) out.push(G); };   // (a voyage that is not sound has no ship: Ships.sound)
+    if (ln) add(this.line(T, ln));
+    if (V) { add(this.home(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; add(this.home(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }
     return P.vy = out;
   },
   line(T, ln) {
@@ -101,15 +103,41 @@ const Ships = {
       const V = [A.sx, A.sz, ...ln.V.slice(2, -2), B.sx, B.sz], P = this.path(V), keep = beam * .7 + 40, dw = SHIP_DWELL.line;
       A.P = ln.A; B.P = ln.B;
       const legs = [{ k: 'dock', T: dw, b: A }, ...this.way(A, B, P, false, q.v * 5, keep), { k: 'dock', T: dw, b: B }, ...this.way(B, A, P, true, q.v * 5, keep)];
-      return { id: 'l' + ln.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 };
+      return this.sound(T, { id: 'l' + ln.id, kind: 'line', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 2, ends: [A, B], ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 });
     });
   },
   home(T, P, sd, ship, V) {
     return this.voyage(T, 'h' + P.key + ':' + sd, () => {
       const q = SHIP.look(ship.id, ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(P, sd, len, beam, T), Pt = this.path([A.sx, A.sz, ...V.slice(2, -2), A.sx, A.sz]);   // (the lane from the turning basin: the swing point off the pier end, V's ends, is the basin's job now) A.P = P;
-      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, q.v * 5 * .8, 0)];
-      return { id: 'h' + P.key + ':' + sd, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 };
+      // (as fast as the turn round its ground lets it be: a hovercraft at 13 m/s went into a turn of 52 m at a third of g and slid 4 m off its line)
+      const legs = [{ k: 'dock', T: SHIP_DWELL.home, b: A }, ...this.way(A, A, Pt, false, Math.min(q.v * 5 * .8, SHIP_BEND * PORT_ROUND), 0)];
+      return this.sound(T, { id: 'h' + P.key + ':' + sd, kind: 'home', q, legs, T: legs.reduce((s, l) => s + l.T, 0), n: 1, ends: [A], ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 });
     });
+  },
+  // The passage plan is checked before anybody sails it, as a route is checked on the chart (the route check of an ECDIS, IMO resolution
+  // MSC.232(82): the whole planned track against the depth and against what stands in its way): the voyage itself, with the hull of
+  // its own ship, whatever the lanes and the basins it was put together from were checked for (a lane is checked as a strip between the
+  // ends of two piers, a ship sails it from its own turning basin, rounded at the bends and to the right of the ship coming the other
+  // way). Where it lies still (at a berth, at the start of every leg) the whole outline of the hull a step apart; under way, a step
+  // apart along its track, the bow, the stern and both sides (what crosses the strip a hull sweeps crosses the tracks of its sides);
+  // a turn on the spot is the turning circle's own check (Port.swing: its whole rim). Every point is open water (Port.open): deep, and
+  // nothing built over it. A voyage that fails is not sailed (null: its ship is not made), rather than sailed through a bridge.
+  sound(T, G) {
+    if (G.ends.some(b => !b.ok)) return null;
+    const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, la = len * .46, o = [0, 0, 0, 0, 0, 0], ST = PORT_STEP, pts = [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [0, hw], [0, -hw], [-len * .3, hw], [-len * .3, -hw]];   // (the points of Hull.free, and the middle of each side)
+    const at = (t, all) => {
+      this.pose(G, 0, t - G.ph, o); const s = Math.sin(o[2]), k = Math.cos(o[2]);
+      if (all) { for (let a = -la; a <= la; a += ST) for (const b of [-hw, 0, hw]) if (!Port.open(T, o[0] + s * a + k * b, o[1] + k * a - s * b, 1)) return false; return true; }
+      for (const [a, b] of pts) if (!Port.open(T, o[0] + s * a + k * b, o[1] + k * a - s * b, 1)) return false; return true;
+    };
+    let t0 = 0;
+    for (const g of G.legs) {
+      if (!at(t0 + 1e-3, true)) return null;
+      const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : 0, n = Math.ceil(D / ST);   // (the way made in equal steps of time: a start and a stop are slower)
+      for (let i = 1; i < n; i++) if (!at(t0 + g.T * i / n, false)) return null;
+      t0 += g.T;
+    }
+    return G;
   },
   // where ship i of a voyage is at clock S: o = [x, z, yaw, v, leg index, t in the leg]
   pose(G, i, S, o) {
