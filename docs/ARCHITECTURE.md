@@ -140,11 +140,6 @@ When the queue puts a PR out, its comment says why:
   ones: two PRs that both bump `GENV.gw`), queue again;
 - *a check of the whole source fails*: two PRs merged as text and not as meaning, usually a name one of them took away and the
   other still uses (build 481: the version floor dropped a constant the estates still read, and every town with an estate froze).
-  A name two of them gave two meanings is the same hole (build 525 made `Mem.top` a number, another change called it as a method, and
-  after the rename one caller in the land worker's code was left: the worker threw on every question about its memory, the page
-  waited for an answer that never came, and a picture run of the release was killed after 40 minutes): a member that is called is
-  given a function in plain sight somewhere, and `tools/members.test.mjs` holds both (a call of what is not there, a call of what is
-  there and is no function).
   Every combine runs `tools/undef.test.mjs`, `tools/members.test.mjs`, `tools/genv.test.mjs`, `tools/dupkeys.test.mjs`, `tools/quotes.test.mjs`, `tools/srclist.test.mjs`, `tools/vmfast.test.mjs` and `tools/swallow.test.mjs` (seconds), before any test run and
   also when PRs are put together by hand without CI; a check already red on the tip blames nobody;
 - *these tests go red*: run them locally with main merged in, fix the cause, queue again;
@@ -1703,6 +1698,12 @@ what they make, in worlds nobody has looked at before.
 
 ## Robustness
 
+- **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge
+  cleanly as text; the call then throws only where its line runs (once a minute in a frame, and in every worker, whose answer about
+  its memory never came). `tools/members.test.mjs` finds a method of a module that is also given a value, in every combine, and
+  a call of a member that is nowhere given a function in plain sight (a method, a function, a name that may hold one, the slot
+  `null`): after the method was renamed, the one caller left called a number, and no name was missing. And an
+  answer a worker owes is checked where it is counted: part `count` of `tools/leak.test.mjs` fails when the workers answer nothing.
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is
   derived from `pl.vu` in `Net.tick`; `Net.rideIn` dropped `pl.vu` but kept `pl.vn`, and every reader of `pl.vn ? pl.vu[i]` threw until
   the next tick (build 392 freeze). Whoever clears the source clears what is derived from it. Test: `tools/netride.test.mjs` (random

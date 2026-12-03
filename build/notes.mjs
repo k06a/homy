@@ -3,17 +3,21 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  538: {
+  539: {
     ru: ["⚓ Два корабля больше не занимают одну воду. Расписание гавани теперь составляется как одно целое: рейсы одного порта и обоих портов одной линии получают общий период, а отход каждого сдвигается шагами по 10 секунд, пока на всём периоде его корпус не разойдётся с остальными с запасом. Раньше каждый рейс получал расписание сам по себе, и вдали от игрока корпуса проходили друг сквозь друга",
       "🛟 Вода причала принадлежит кораблю, который там стоит: ни один маршрут и ни один разворот другого корабля над ней не проходит. Раньше пароход линии разворачивался поперёк носа эсминца, стоявшего у причала",
       "📊 В 7 мирах за 6 часов расписания: раньше корпуса пересекались у 31 пары среди 56 кораблей (на маршрутах, в местах разворота у одного пирса и над кораблём у причала), теперь ни у одной. Ни один рейс не отменён, и каждый корабль стоит у причала не меньше прежнего",
-      "🧪 Новый тест harbour: корпуса всех кораблей каждой гавани секунда за секундой, вода причалов, одно расписание линии из обоих её портов; на прежнем коде он находит 57 нарушений",
-      "🧰 Воркер земли больше не падает на вопросе о своей памяти: после переименования в коде остался вызов поля, которое стало числом. Страница ждала ответа, который не приходил, и съёмка картинок релиза обрывалась через 40 минут. Тест members теперь ловит вызов того, что есть, но не функция"],
+      "🧪 Новый тест harbour: корпуса всех кораблей каждой гавани секунда за секундой, вода причалов, одно расписание линии из обоих её портов; на прежнем коде он находит 57 нарушений"],
     en: ["⚓ Two ships no longer take the same water. The timetable of a harbour is now made as one: the voyages of one port, and of both ports of one line, get a common period, and the start of each is moved in steps of 10 seconds until its hull keeps clear of the others, with a margin, over the whole period. Each voyage used to get a timetable of its own, and far from the player hulls went through each other",
       "🛟 The water of a berth belongs to the ship that lies there: no lane and no turning basin of another ship is laid over it. The steamer of a line used to swing round across the bow of a destroyer lying at its berth",
       "📊 In 7 worlds over 6 hours of timetable: 31 pairs of ships among 56 had hulls that overlapped (on the lanes, in the turning basins off one pier, and over a ship at its berth); now none. No voyage is cancelled, and every ship lies at its berth at least as long as before",
-      "🧪 A new test, harbour: the hulls of all the ships of every harbour second by second, the water of the berths, one timetable of a line from both of its ports; on the code before it finds 57 faults",
-      "\ud83e\uddf0 The land worker no longer throws when asked about its memory: after a rename one call of a member that had become a number was left in the code. The page waited for an answer that never came, and the picture runs of a release were cut off after 40 minutes. The members test now catches a call of what is there and is no function"],
+      "🧪 A new test, harbour: the hulls of all the ships of every harbour second by second, the water of the berths, one timetable of a line from both of its ports; on the code before it finds 57 faults"],
+  },
+  538: {
+    ru: ["🧠 Счёт памяти потоков снова работает: после слияния двух правок поток не мог ответить, сколько он держит, и строка «Память» показывала только страницу, а граница кэшей потока не срабатывала",
+      "🚶 Поиск пути пешеходов держит одну рабочую память на все города вместо своей у каждого плана: на 7–9 МБ меньше на странице после полёта над несколькими городами"],
+    en: ["🧠 The count of the threads' memory works again: after two changes were merged a thread could not answer how much it holds, so the Memory row showed the page alone and the bound of a thread's caches never acted",
+      "🚶 The walkers' path search keeps one working memory for all towns instead of one with every plan: 7–9 MB less on the page after a flight over a few towns"],
   },
   537: {
     ru: ["🚕 Такси доезжает до центра каждого города и села. Главная площадь отдана пешеходам: машины объезжают её по улице вокруг, а раньше навигатор вёл их через фонтан, деревья и прилавки. Там, где улицу вокруг площади не построить с обеих сторон (вода, крутой склон), главная улица проходит через площадь, как на старых рыночных улицах",
