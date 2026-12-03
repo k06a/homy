@@ -1,4 +1,4 @@
-// A taxi reaches the middle of every settlement (worlds since GENV.gw 93: SQP_GW, VIL_MID_GW, ST_CLEAR_GW): the main square of a town
+// A taxi reaches the middle of every settlement (worlds since GENV.gw 95: SQP_GW, VIL_MID_GW, ST_CLEAR_GW): the main square of a town
 // with the street round it, and the middle of a village with its centrepiece beside the crossing
 import { game, TOWN, LOAD } from './lib.mjs';
 // PL(kind): the nearest place of that kind to the home ('village', 'town', 'city'); SKY(d, h, a): the camera d cells from the middle of
