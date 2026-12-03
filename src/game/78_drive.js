@@ -297,7 +297,7 @@ const Drive = {
   own(id, slots, x, y, z, yaw, vo) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    return Occ.add(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
+    return Spawn.place(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
   },
   // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
   mount(b) {
@@ -883,7 +883,7 @@ const Drive = {
   dragon(x, y, z, yaw, sl) {
     const u = Town.unit('dragon', sl ? sl === 1 ? null : sl : this.dr.sl ? JSON.parse(this.dr.sl) : null, x, z, yaw); if (!u) return null; u.bp = 20; u.bank = 0;
     Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
-    Town.cars.push(u); return u;
+    return Spawn.track(u);
   },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   // an open spot near the player, level with them: [x, y, z]

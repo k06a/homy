@@ -348,7 +348,7 @@ const Fix = {
     const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
     if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; Town.looks(c, sl); }
     Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
-    c.y = Ground.road(x, z); Town.place(c, 0); return Occ.add(c, 'must');
+    return Spawn.way(c, 'must');
   },
   body(s, p) {
     const pk = this.park(s);

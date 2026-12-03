@@ -163,7 +163,7 @@ const Coaster = {
     const c = unit(); if (!c) return null; c.units = [c]; for (let k = 1; k < COAST.n; k++) { const u = unit(); if (!u) return null; c.units.push(u); }
     for (const u of c.units) { u.car = c; u.far = 600; }
     Object.assign(c, { kind: 'coaster', mode: 'coast', ck: q.r.key, q, lap: lp.lap, open: lp.open, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, empty: false, far: 600, vmax: q.vmax });
-    this.ride(c, R); Town.cars.push(c); this.step(c, 0, Walk.p); return c;
+    this.ride(c, R); Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
   // riders of a lap: some seats taken by townsfolk (who they are follows from the lap); the player's seat is never given away
   ride(c, R) {

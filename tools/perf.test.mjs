@@ -31,6 +31,52 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     ok(r.dark < .01 && Math.abs(r.cpu.mean - 10) < .01, `the clocks add up to the frame (frame ${r.cpu.mean} ms of 10, dark ${r.dark} ms)`);
   } finally { performance.now = real; }
 }
+// ---- whose the draw calls are: the innermost system with a clock, the shadow pass apart; a system's draws can be left out; and what
+// the drawing of each system costs, found by leaving it out (Perf.gpu), on a made-up card whose costs are known ----
+{
+  const real = performance.now; let T = 5000; performance.now = () => T;
+  try {
+    const drawn = []; let ms = 0;   // the made-up card: a call of drawElements costs 1.5 ms, an instanced one 1.5 ms
+    const g = { drawElements(m, n) { drawn.push('e' + n); ms += 1.5; }, drawArrays(m, f, n) { drawn.push('a' + n); }, drawElementsInstanced(m, n, t, o, k) { drawn.push('i' + n * k); }, drawArraysInstanced(m, f, n, k) { drawn.push('s' + n * k); ms += 1.5; } };
+    const B = { draw() { g.drawArraysInstanced(5, 0, 4, 10); } }, A = { draw() { g.drawElements(4, 300); g.drawElements(4, 600); B.draw(); }, casters() { A.draw(); } };
+    W.G.DrawA = A; W.G.DrawB = B; P.hooked = false; P.hook(); delete W.G.DrawA; delete W.G.DrawB; P.hookDraw(g);
+    const ish0 = P.ish; P.ish = P.ix.get('DrawA.casters');
+    g.drawElements(4, 3); ok(drawn.length === 1 && P.dn.every(v => !v), 'the profiler off: a draw call goes through and nothing is counted');
+    P.begin('draws'); P.fb(T); A.draw(); A.casters(); g.drawArrays(4, 0, 30); P.fe(); let r = P.end();
+    const by = Object.fromEntries(r.by.map(e => [e[0], e[1] + ' ' + e[2]]));
+    ok(by['DrawA.draw'] === '2 300' && by['DrawB.draw'] === '1 20', `draws and triangles go to the innermost system with a clock (A ${by['DrawA.draw']}, B inside it ${by['DrawB.draw']})`);
+    ok(by['shadow DrawA.draw'] === '2 300' && by['shadow DrawB.draw'] === '1 20', `the same systems in the shadow pass are counted apart (${by['shadow DrawA.draw']}, ${by['shadow DrawB.draw']})`);
+    ok(by['(no clock)'] === '1 10', `a draw outside every clock has its own line (${by['(no clock)']})`);
+    P.begin('skip'); P.skip = new Uint8Array(P.dn.length); P.skip[P.ix.get('DrawB.draw')] = 1; drawn.length = 0; A.draw(); P.skip = null; r = P.end();
+    ok(drawn.join() === 'e300,e600' && r.by.some(e => e[0] === 'DrawB.draw'), `the draws of a system left out are counted and not drawn (drawn: ${drawn.join()})`);
+    // the bench: A's two calls 3 ms, B's one 1.5 ms, the shadows 2 ms, the pixels 4 ms (by their number), a little noise by turns
+    const R = W.G.Render, S = W.G.Shadow, pix0 = R.pixel, sh0 = S.on; let k = 0;
+    const draw = () => { ms = 0; A.draw(); if (S.on) ms += 2; ms += 4 * (R.pixel / pix0) ** 2; };
+    const res = await P.gpu({ draw, one: async () => { draw(); T += ms; return ms + (k++ % 2 ? .04 : -.04); }, rep: 7, settle: 1, view: 'made-up' });
+    const row = n => (res.rows.find(x => x.part.startsWith(n)) || {}).ms, near = (a, b) => Math.abs(a - b) < .15;   // (the noise of the made-up clock is ±.04, ×4/3 for the pixels)
+    ok(near(res.full, 10.5), `the whole frame of the made-up card: ${res.full} ms (10.5)`);
+    ok(near(row('DrawA.draw'), 3) && near(row('DrawB.draw'), 1.5), `the cost of a system is the frame less the frame without its draws (A ${row('DrawA.draw')} of 3, B ${row('DrawB.draw')} of 1.5)`);
+    ok(near(row('shadows'), 2) && near(row('the pixels'), 4), `the shadows and the pixels have their cost too (${row('shadows')} of 2, ${row('the pixels')} of 4: a quarter of the pixels drawn, scaled to all)`);
+    ok(res.rows[0].part.startsWith('the pixels') && res.rows[res.rows.length - 1].part === 'DrawB.draw', 'the dearest part leads the table');
+    ok(P.skip === null && S.on === sh0 && R.pixel === pix0 && !P.hold && !P.on, 'after the bench everything is as it was (nothing left out, the shadows, the picture size, the game\'s own frames)');
+    // a card that remakes what a change invalidated: after the size of the picture or the shadows changed, six frames cost 50 ms more
+    // (targets allocated again, the shadow maps redrawn one a frame). The part that changed it and the part after it must not pay for that
+    let lastPix = R.pixel, lastSh = S.on, redo = 0; k = 0;
+    const draw2 = () => { if (R.pixel !== lastPix || S.on !== lastSh) { lastPix = R.pixel; lastSh = S.on; redo = 6; } draw(); if (redo > 0) { redo--; ms += 50; } };
+    const res2 = await P.gpu({ draw: draw2, one: async () => { draw2(); T += ms; return ms + (k++ % 2 ? .04 : -.04); }, rep: 7, settle: 1, view: 'made-up' });
+    const row2 = n => (res2.rows.find(x => x.part.startsWith(n)) || {}).ms;
+    ok(near(res2.full, 10.5) && near(row2('DrawA.draw'), 3) && near(row2('DrawB.draw'), 1.5) && near(row2('shadows'), 2) && near(row2('the pixels'), 4),
+      `a change that the card answers by remaking things (the picture size, the shadows) is waited out before the timed frame, for the part and for the one after it (whole ${res2.full} of 10.5, A ${row2('DrawA.draw')} of 3, B ${row2('DrawB.draw')} of 1.5, shadows ${row2('shadows')} of 2, pixels ${row2('the pixels')} of 4)`);
+    P.ish = ish0;
+  } finally { performance.now = real; }
+}
+// the memory of a report: the game's own count, by part
+{
+  const M = W.Mem, g0 = M.gpu, t0 = M.texs.lv || 0; M.gpu = g0 + 10 * 1048576; M.setTex('lv', t0 + 31 * 1048576);
+  const a = P.mem(); M.gpu = g0; M.setTex('lv', t0); const b = P.mem();
+  ok(Math.abs(a.gpu - b.gpu - 10) < .11 && Math.abs(a.tex.lv - (b.tex.lv || 0) - 31) < .11 && Math.abs(a.all - b.all - 41) < .21, `the memory of a report follows the game's count (buffers +${(a.gpu - b.gpu).toFixed(1)} of 10, the light volume +${(a.tex.lv - (b.tex.lv || 0)).toFixed(1)} of 31, the sum +${(a.all - b.all).toFixed(1)} of 41 MB)`);
+  ok(/memory .* MB: buffers /.test(P.memLine(a)), 'and reads as one line');
+}
 // spikes: 60 frames of ~2 ms, one of 30 ms
 {
   P.begin('spk');
@@ -41,7 +87,7 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
 }
 P.on = false;
 // ---- the comparison ----
-const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, slow: o.slow || 0, miss: o.miss || 0, gens: o.gens || 0, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
+const rep = (name, cpu, o = {}) => ({ name, sec: 10, cpu: { mean: cpu, p95: cpu * 2, max: cpu * 4 }, spikes: o.spikes || 0, slow: o.slow || 0, miss: o.miss || 0, gens: o.gens || 0, mem: o.mem != null ? { all: o.mem } : undefined, upMB: 1, draws: o.draws || 500, tris: 3e5, dark: .2, sys: { 'Walk.scene': { mean: cpu / 3, budget: 2.5 }, 'Land.gen': { mean: o.gen || 0, budget: 0 } } });
 const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
 {
   const A = fold(runs([10, 11, 10.5])), same = fold(runs([10.4, 10.9, 10.2])), slow = fold(runs([12.5, 13, 12.8])), fast = fold(runs([8, 8.2, 8.1]));
@@ -53,6 +99,10 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 503 }))).verdict === 'ok', 'three more draws is under the floor');
   ok(compare(fold(runs([10, 10, 10], { draws: 500 })), fold(runs([10, 10, 10], { draws: 560 }))).worse.some(r => r.key === 'draws'), '60 more draws (12%) is a regression');
   ok(compare(fold(runs([10, 10, 10])), fold(runs([10, 10, 10], { gens: 20 }))).worse.some(r => r.key === 'sync gens'), 'columns made on the main thread where there were none: a regression');
+  // memory: shown and compared, not gating yet; a bench in the run (its own report) is left out of the fold
+  { const c = compare(fold(runs([10, 10, 10], { mem: 100 })), fold(runs([10, 10, 10], { mem: 130 })));
+    ok(c.rows.some(r => r.key === 'mem MB' && r.verdict === 'worse' && !r.gate) && c.verdict === 'ok', '30 MB more of counted memory is shown as worse and does not fail the check yet');
+    const f = fold([[rep('drive', 10), { name: 'gpu', bench: 1, views: {} }]]); ok(f.drive && !f.gpu, 'a bench among the reports is not folded with the scenarios'); }
   // a spike is relative to the running median: when every frame gets faster the same hitches stand out more and count as more spikes.
   // That must not fail a PR; frames over 50 ms (absolute, the hitch a player sees) are what gates.
   ok(compare(fold(runs([30, 30, 30], { spikes: 3, slow: 3 })), fold(runs([15, 15, 15], { spikes: 12, slow: 3 }))).verdict === 'ok', 'faster frames with the same hitches: more spikes by the median, no regression');

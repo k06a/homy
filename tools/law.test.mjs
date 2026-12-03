@@ -89,10 +89,10 @@ try {
   {
     const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0;
       for (let i = 0; i < 240 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
-      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done } })()`);
+      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done, at: c && [c.x, c.y, c.z].map(Math.round), v: c && +c.v.toFixed(1), s: c && c.lg && Math.round(c.lg.s), L: c && c.lg && c.lg.l && Math.round(c.lg.l.L), hid: c && c.hid, hit: c && c.hit, in: c && G.Town.cars.indexOf(c) >= 0, ld: c && G.Town.loaded(c.x, c.z), me: [p.x, p.y, p.z].map(Math.round) } })()`);
     assert(r.S && r.first, 'a station and a car: ' + JSON.stringify(r));
     assert(r.dS < 60, 'the car sets out from the station: ' + JSON.stringify(r)); assert(r.d0 > 300, 'not next to the player');
-    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives');
+    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives: ' + JSON.stringify(r));
     console.log(`the car set out ${Math.round(r.d0)} cells away at the station and came along ${r.road} points of road`);
   }
   // 4. two seconds to arrest
