@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  544: {
+    ru: ["🧵 Мир теперь строит одна очередь задач со сроками и отменой: у каждой задачи (колонка точных блоков, дальний тайл, сетка чанка) есть момент, к которому она нужна, и первой делается та, чей срок ближе. Срок двигается вместе с игроком, а работа, которая больше никому не нужна, снимается, в том числе уже отданная потоку",
+      "🏎️ На скорости сетки строятся от машины вперёд, а не в порядке поступления: раньше на 216 км/ч в очереди стояло около 5000 чанков, и строились те, что остались позади",
+      "🧱 В кадре больше никто не делает колонку «по ходу дела»: ни построитель сеток (соседние колонки), ни проверка ожидающей колонки, ни мебель участка. Колонку под ногами игрока поток берёт вне очереди, а те, что может сделать только страница, идут задачами в общем порядке и в бюджете кадра",
+      "🚀 После телепорта, такси или прыжка по карте поток сразу берётся за новое место: то, что он держал для старого (до 18 задач), отменяется",
+      "🧪 jobs.test: очередь против модели на 20 000 случайных шагов, бюджет кадра, отмена и новый срок через настоящие сообщения потока, порядок сеток на земле, прыжок в другое место"],
+    en: ["🧵 The world is now built by one queue of jobs with deadlines and cancelling: every job (a column of exact blocks, a far tile, the mesh of a chunk) has the moment it is needed by, and the one due first is made first. A deadline moves with the player, and work nobody needs any more is taken back, also when it is already out at a thread",
+      "🏎️ At speed the meshes are built from the car forward, not in the order they came: at 216 km/h some 5000 chunks used to wait, and the ones built were those left behind",
+      "🧱 Nothing in a frame makes a column on the side any more: not the mesher (the neighbour columns), not the test of a waiting column, not the furniture of a lot. A column under the player's feet takes a hand kept for it at a thread, and those only the page can make go as jobs in the common order, within the budget of the frame",
+      "🚀 After a teleport, a taxi or a jump on the map a thread turns to the new place at once: what it held for the old one (up to 18 jobs) is cancelled",
+      "🧪 jobs.test: the queue against a model over 20,000 random steps, the budget of the frame, cancelling and a new deadline through a thread's real messages, the order of meshes on a land, a jump to another place"],
+  },
   543: {
     ru: ["🌳 Мир как дерево, шаг 2а: одиночные клетки тоже читаются через дерево. Трава, вспаханное поле, миникарта, маска моря, строители, полиция, кран и сохранение больше не разбирают блоки колонки своими руками: они спрашивают землю (клетка, верхний блок, блок-заполнитель куска, колонка, какой её делает сид). На вид ничего не меняется: это освобождает формат хранения для следующих шагов",
       "🧹 Три собственных кэша «колонка от сида» (у строителей, полиции и крана, с разными размерами и сроками жизни) стали одним у земли; он сбрасывается, когда колонка строится заново",

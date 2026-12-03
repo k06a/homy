@@ -28,7 +28,7 @@ const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256)
 // Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
 const _mj = [0, 0, 0, 0];
 // columns of exact voxels made in the workers: how many each may have in hand, how near (cells) a column is made here when they are all busy
-const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // per: columns in hand per worker (it makes the most urgent job first, see LODW)
+const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };   // per: columns in hand per worker (it makes the most urgent job first, see LODW)
 // far tiles in the workers: hands of their own (per, apart from the columns), and how soon one is due (seconds after it reaches the worker).
 // A worker makes the job whose time is up first, columns (due Land.due seconds after they came) and far tiles alike. Up to build 441 a
 // far tile went out only to a worker with fewer than 6 jobs of any kind (columns take up to 12) and waited there behind every column:
@@ -42,6 +42,7 @@ const GENW = { on: true, per: 12, near: 40, tap: null, here: 0, no: 0 };   // pe
 // fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
 // hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
 const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
+const HERE_AHEAD = 12;   // columns of this thread's own asked ahead as jobs (the rest of the plan waits in its list: the plan changes with the player)
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
 // Exact voxels on the move: they must be built before the player gets there. The wanted tiles are the 3×3 around the player, the 3×3
 // around every point of the way ahead for t seconds (at most max cells, from the speed v0 up), and the exact ring; every column is made
@@ -132,10 +133,12 @@ const LodPool = {
   drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); this.forget(L); },
   // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
   // p: how soon the page needs it (seconds, Land.due): a worker makes the most urgent column it holds next, before any far tile
-  gen(L, cx, cz, p) {
-    let b = null; for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
+  // urgent: a column the player is about to stand on takes one of the few hands kept for such (GENW.urg): it never waits in the page
+  // behind the hands full of columns due later, and the page never makes it itself for that reason
+  gen(L, cx, cz, p, urgent) {
+    const per = GENW.per + (urgent ? GENW.urg : 0); let b = null; for (const w of this.ws) if (w.gb < per && (!b || w.gb < b.gb)) b = w;
     if (!b) return false;
-    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T }); L.gpend.set(k, j); b.busy++; b.gb++;
+    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 }); L.gpend.set(k, j); b.busy++; b.gb++;
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
@@ -148,9 +151,29 @@ const LodPool = {
     const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
     for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
     if (!b) return any ? 2 : 0;
-    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
+    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
     b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p });
     return 1;
+  },
+  // CANCEL AND NEW DEADLINES (29_jobs.js). A column or a far tile out at a worker that nobody wants any more (the player went away, a
+  // teleport, the plan changed) is cancelled there: if it has not begun, the worker drops it and answers with its number (done → gave),
+  // and the hand it held is free for what is wanted now; if it has begun, its answer comes and is judged as ever (gotGen, lodPump). Up
+  // to build 533 a worker made everything it had been handed in the order of the deadlines of the moment each was asked: after a
+  // jump to another place it first made the up to 18 jobs of the place left behind, each of them thrown away on arrival.
+  // aim: the deadline of a job out at a worker moves with the reason for it (the player turned or sped up). The messages of a frame
+  // go out together (flush).
+  cut(j) { const J = this.jobs.get(j); if (!J || J.cut || !J.w) return false; J.cut = 1; (J.w.xq || (J.w.xq = [])).push(j); this.xn = (this.xn || 0) + 1; return true; },
+  aim(j, p) { const J = this.jobs.get(j); if (!J || J.cut || !J.w) return false; if (Math.abs(p - J.p) < Math.max(.1, J.p * .25)) return false; J.p = p; (J.w.pq || (J.w.pq = [])).push(j, p); return true; },
+  flush() { if (!this.ok) return; for (const w of this.ws) { try { if (w.xq && w.xq.length) w.postMessage({ t: 'x', j: w.xq }); if (w.pq && w.pq.length) w.postMessage({ t: 'p', a: w.pq }); } catch (e) {} w.xq = w.pq = null; } },
+  // the worker dropped these jobs before it began them
+  gave(w, list) {
+    const Ls = new Set();
+    for (const j of list) {
+      const J = this.jobs.get(j); if (!J) continue; this.jobs.delete(j); w.busy--; this.cutN = (this.cutN || 0) + 1; Ls.add(J.L);
+      if (J.g != null) { w.gb--; if (J.L.gpend.get(J.g) === j) { J.L.gpend.delete(J.g); J.L.gneed.delete(J.g); } }
+      else { w.lb--; if (J.late) w.ll--; if (J.L.lpend.get(J.id) === j) J.L.lpend.delete(J.id); }
+    }
+    for (const L of Ls) if (L.pid) { L.genFeed(); L.lodFeed(); }
   },
   // a job of the gravity kernel (77_fall.js) for the least busy worker; 0 when there is none
   fall(m, tr) {
@@ -207,6 +230,7 @@ const LodPool = {
   jobsHeld() { for (const j of this.jobs.values()) if (!j.L) return true; return Crash.jobs.size > 0; },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
+    if (m.x) return this.gave(w, m.x);
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
@@ -471,6 +495,15 @@ const FarCache = {
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
 // a block id that belongs to a tree (bark, moss on the bark: wood and grass by material)
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
+// The chunks of the land waiting to be meshed: a set as ever (key of the column * 32 + the chunk), and with it one job per column in
+// the land's queue (29_jobs.js), so they are meshed in the order they are due and a column that left takes its job with it. A chunk of
+// a column that is drawn already (an edit) is due at once; the chunks of a column still loading are due when the player can be there.
+class LandDirty extends Set {
+  constructor(L) { super(); this.L = L; this.n = new Map(); }
+  add(v) { if (!super.has(v)) { super.add(v); const k = Math.floor(v / 32), n = this.n.get(k) | 0; this.n.set(k, n + 1); if (!n) this.L.meshAsk(k); } return this; }
+  delete(v) { if (!super.delete(v)) return false; const k = Math.floor(v / 32), n = (this.n.get(k) | 0) - 1; if (n > 0) this.n.set(k, n); else { this.n.delete(k); this.L.jq.cut(Jobs.key(JOB.mesh, 0, Math.floor(k / 65536) - 32768, k % 65536 - 32768)); } return true; }
+  clear() { for (const k of this.n.keys()) this.L.jq.cut(Jobs.key(JOB.mesh, 0, Math.floor(k / 65536) - 32768, k % 65536 - 32768)); this.n.clear(); super.clear(); }
+}
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
@@ -511,7 +544,7 @@ class Land {
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
+    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
@@ -850,7 +883,7 @@ class Land {
       const cx0 = s.x0 >> 4, cx1 = (s.x0 + s.sx - 1) >> 4, cz1 = (s.w.sz - 1) >> 4;
       if (!kept(cx0, 0) || !kept(cx1, 0) || !kept(cx0, cz1) || !kept(cx1, cz1)) continue;
       let gen = 0;
-      for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) { if (gen >= 2) return; this.own(cx, cz); gen++; }
+      for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) { this.hereAsk(cx, cz, LODW.due + gen * .05, 0, JOB_WHO.near); gen++; }   // (the columns of a lot are this thread's: jobs of the land's queue, never made on the spot)
       if (gen) return;
       // (the furniture of a lot follows from the seed on every device: it is not sent, and what another player has already taken away stays away)
       Net.mute++; try { for (const i of s.w.insts) if (i && !(Net.gone.size && Net.gone.has(Net.ik(i.id, i.x + s.x0, i.y + this.ly, i.z, i.r, i.h)))) this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h)); } finally { Net.mute--; }
@@ -1513,16 +1546,61 @@ class Land {
     if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
     g.mesh.upload({ buf, nq: no, nt, sbuf, ns }); g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
-  remesh(ms) {
-    if (!this.dirty.size && !this.gdirty.size) return true;
-    const t = now(); let over = false;
-    while (this.dirty.size && !over) {
-      const first = this.dirty.values().next().value, ck = Math.floor(first / 32), gx = (Math.floor(ck / 65536) - 32768) >> 1, gz = (ck % 65536 - 32768) >> 1;
-      for (let k = 0; k < 2 && !over; k++) for (let i = 0; i < 2 && !over; i++) {
-        const key = ckey(gx * 2 + i, gz * 2 + k), col = this.cols.get(key);
-        for (let cy = 0; cy < LNCY; cy++) if (this.dirty.delete(key * 32 + cy)) { if (col) this.meshChunk(col, cy); if (now() - t > ms) { over = true; break; } }
-      }
+  // ---- the land's own queue (29_jobs.js): what this thread makes of the land, in the order it is due ----
+  // Two kinds of jobs. `mesh`: the dirty chunks of a column (LandDirty asks). `here`: a column only this thread may make (the home lot
+  // and the neighbours' lots, a column under lava or a fire, one a worker failed at) or every column when there are no workers.
+  // RULE: nothing in the frame makes a column on the side, "because it is needed right now". Up to build 533 the mesher made the
+  // neighbours it found missing (a drive at 216 km/h: 183 columns in 12 s, 0.67 s of the frame, most of them next to columns the
+  // player had already passed), the test of a waiting column made the neighbours a worker may not make, all eight at once, and the
+  // furniture of a lot made its columns; and the chunks were meshed in the order they got dirty, so with thousands waiting the ones
+  // meshed were those behind the car. Now each of those is a job with a deadline: the queue makes the most urgent within the budget
+  // of the frame, a mesh whose neighbours are not there asks for them and waits, and what the player has left is cancelled.
+  // (The player's own body and a write still make the column they touch at once: Land.col, the own scopes.)
+  jnow() { return now() / 1000; }
+  // when the chunks of column k are due: an edit of a column that is drawn at once, a loading column when the player can be there
+  meshDue(k, t) { const c = this.cols.get(k); return !c || !c.todo ? -1e6 : t + this.dueCol(c.cx, c.cz, this.core(c.cx, c.cz)); }
+  meshAsk(k) { const t = this.jnow(); this.jq.put(Jobs.key(JOB.mesh, 0, Math.floor(k / 65536) - 32768, k % 65536 - 32768), this.meshDue(k, t), undefined, 1, t); }
+  // is column cx, cz of the 3×3 around the player or of the ring of columns round it (due with it: Land.dueCol)
+  core(cx, cz) { const t = this.ft; return !!t && cx >= t[0] * 4 - 5 && cx <= t[0] * 4 + 8 && cz >= t[1] * 4 - 5 && cz <= t[1] * 4 + 8; }
+  // ask for a column this thread makes itself, due in p seconds; draw: it is to be drawn (meshed when its neighbours are there)
+  hereAsk(cx, cz, p, draw, who) { const t = this.jnow(), j = this.jq.put(Jobs.key(JOB.here, 0, cx, cz), t + p, undefined, who || JOB_WHO.near, t); if (draw) j.d = 1; return j; }
+  // a column that is wanted and not there: from a worker when one may make it, else a job of this thread. Never made on the spot.
+  need(cx, cz, p) {
+    const k = ckey(cx, cz); if (this.cols.has(k)) return; this.mneed.add(k); if (this.gpend.has(k)) return;   // (mneed: it is kept when it comes, gotGen, though no wanted tile holds it)
+    if (this.genOk(cx, cz, k)) { LodPool.gen(this, cx, cz, p, p < LODW.due); return; }
+    this.hereAsk(cx, cz, p, 0, JOB_WHO.near);
+  }
+  // make one job of the land's queue → nothing, or the time it is due again (it waits for something)
+  jmake(j, t0, ms) {
+    const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
+    if (Jobs.kind(key) === JOB.here) {
+      let col = this.cols.get(k); if (!col) { col = this.own(cx, cz); this.hereN++; GENW.no++; }
+      if (j.d && !col.ready && !col.todo) { col.todo = LNCY; if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy); }
+      this.gcheck(cx, cz); return;
     }
+    // mesh: the dirty chunks of the column. Its eight neighbours must be there (the mesher reads their borders): a missing one is
+    // asked for and the column waits, a little behind it
+    const col = this.cols.get(k), D = this.dirty;
+    if (!col) { for (let cy = 0; cy < LNCY; cy++) D.delete(k * 32 + cy); return; }
+    let miss = 0; const t = this.jnow(), p = Math.max(0, j.due - t);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && !this.cols.has(ckey(cx + dx, cz + dz))) { miss++; this.need(cx + dx, cz + dz, p); }
+    if (miss) { this.meshWait++; return t + p + .05; }
+    for (let cy = 0; cy < LNCY; cy++) if (D.has(k * 32 + cy)) {
+      if (now() - t0 > ms && this.jn) return t + p;   // the budget ran out inside the column: the rest of it keeps its place
+      D.delete(k * 32 + cy); this.meshChunk(col, cy); this.jn++;
+    }
+  }
+  // the deadlines follow the player (called when the plan of wanted tiles is made anew): what is still wanted is aimed again, a
+  // column of this thread that no kept tile needs any more is cancelled (and the columns of the plan while no exact voxels are wanted:
+  // high over the land, the big map far out)
+  jaim(kept) {
+    const Q = this.jq, t = this.jnow(); if (!Q.size) return;
+    Q.cutIf(j => Jobs.kind(j.key) === JOB.here && this.noGen && !(j.w & JOB_WHO.near) || Jobs.kind(j.key) === JOB.here && !kept(Jobs.x(j.key) >> 2, Jobs.z(j.key) >> 2) && !this.gnear(Jobs.x(j.key), Jobs.z(j.key)) && !this.mneed.has(ckey(Jobs.x(j.key), Jobs.z(j.key))));
+    for (const j of Q.h.slice()) { const cx = Jobs.x(j.key), cz = Jobs.z(j.key); if (Jobs.kind(j.key) === JOB.mesh) Q.aim(j.key, this.meshDue(ckey(cx, cz), t)); else Q.aim(j.key, t + this.dueCol(cx, cz, this.core(cx, cz))); }
+  }
+  remesh(ms) {
+    if (!this.jq.size && !this.gdirty.size) return true;
+    const t0 = now(); this.jn = 0; this.jq.run(ms, j => this.jmake(j, t0, ms), now, this.jnow());
     for (const gk of this.gdirty) this.buildGroup(gk);
     this.gdirty.clear();
     return !this.dirty.size;
@@ -1948,7 +2026,7 @@ class Land {
     }
     const x0 = Math.floor((px - H[0]) / sK), x1 = Math.floor((px + H[0]) / sK), z0 = Math.floor((pz - H[1]) / sK), z1 = Math.floor((pz + H[1]) / sK), cx = px / sK - .5, cz = pz / sK - .5;
     for (let tz = z0; tz <= z1; tz++) for (let tx = x0; tx <= x1; tx++) if (!mK.has(ckey(tx, tz)) && !(this.lpend.size && this.lpend.has(K + ckey(tx, tz) * 8))) todo.push([K, tx, tz, Math.hypot(tx - cx, tz - cz)]);
-    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, this.farR(), 0, this.lodU, H[0], H[1]];
+    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, this.farR(), 0, this.lodU, H[0], H[1]]; this.lodCut();
     if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
   // what to build and what to drop: tiles of every level that touch its ring (with a margin: no thrash at the borders).
@@ -1970,10 +2048,18 @@ class Land {
         todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);
       }
     }
-    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0];
+    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0]; this.lodCut();
     // with worker threads the few tiles only this thread can build go to a list of their own
     if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
+  // is the far tile k, tx, tz wanted no more (the test a finished tile meets when it is taken in, lodPump)
+  lodGone(k, tx, tz) {
+    const top = this.lodTop(), size = LODT * (2 << k), x0 = tx * size, z0 = tz * size, far = this.farR();
+    if (this.lodU) return k !== top || this.mapOut(x0, z0, x0 + size, z0 + size, size);
+    return k > top || Math.hypot(Math.max(x0 - this.px, 0, this.px - x0 - size), Math.max(z0 - this.pz, 0, this.pz - z0 - size)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5;
+  }
+  // a new plan of far tiles: the tiles out at the workers that it wants no more are cancelled there (LodPool.cut)
+  lodCut() { if (!this.lpend.size || !LodPool.ok) return; for (const [id, j] of this.lpend) { const J = LodPool.jobs.get(j); if (J && J.L === this && J.id === id && !J.cut && this.lodGone(J.k, J.tx, J.tz)) LodPool.cut(j); } LodPool.flush(); }
   // One far tile built right here, on the main thread (the way without workers, and for the tiles only this thread can build).
   lodStep() {
     const T = this.ltodo;
@@ -2109,7 +2195,7 @@ class Land {
     if (!col) {
       const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
       if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
-      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
+      const t = this.ft; if (!need && !this.mneed.delete(k) && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))) && !this.lead.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.held.has(ckey(J.cx >> 2, J.cz >> 2)) && !this.rway.has(ckey(J.cx >> 2, J.cz >> 2)))) return;   // the player has gone far away
       col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick, fT: J.T };   // fT: the clock its fields were drawn for (79_farm.js)
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++; if (Grass.byCol.size) Grass.got(this, col);   // tyre tracks in it (79_grass.js)
@@ -2133,7 +2219,8 @@ class Land {
         const t = this.ft, Q = this.queue, p = t && Math.abs((cx >> 2) - t[0]) <= 1 && Math.abs((cz >> 2) - t[1]) <= 1 ? this.dueCol(cx, cz, true) : this.due(cx * 16 + 8, cz * 16 + 8, true);
         if (!(Q.length && Q[0] && Q[0][3] < p)) LodPool.gen(this, x, z, p); ok = false; continue;
       }
-      this.own(x, z);
+      // a neighbour only this thread may make (a lot, lava over it): a job of the land's queue, due with the column that waits for it
+      this.hereAsk(x, z, this.dueCol(cx, cz, this.core(cx, cz)), 0, JOB_WHO.near); ok = false;
     }
     if (!ok) return; this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
   }
@@ -2213,6 +2300,15 @@ class Land {
     // the way of a ride (data only, q[4]): in the order the car gets there, at its pace or faster
     if (!this.noGen && this.rway.size) { const v = LEAD.vref + Math.max(this.vs, this.road ? this.road.v || 0 : 0); for (const [k, d] of this.rway) { if (seen.has(k)) continue; const a = Math.floor(k / 65536) - 32768, b = k % 65536 - 32768;
       for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) { const ck = ckey(cx, cz); if (this.cols.has(ck) || this.gpend.has(ck)) continue; const x = cx * 16 + 8, z = cz * 16 + 8, e = Math.hypot(x - px, z - pz); q.push([cx, cz, e, Math.max(d, e) / v, 1]); } } }
+    // the jobs out at the workers and in the land's own queue follow the new plan: wanted ones get the deadline of now, the ones no
+    // kept tile needs are cancelled (they would be thrown away when they came: gotGen)
+    if (this.gpend.size && LodPool.ok) { const t = this.ft; for (const [k, j] of this.gpend) {
+      const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768, a = cx >> 2, b = cz >> 2, tk = ckey(a, b);
+      if (seen.has(tk)) { LodPool.aim(j, this.dueCol(cx, cz, this.core(cx, cz))); continue; }
+      if (this.mneed.has(k) || this.gnear(cx, cz) || Math.abs(a - t[0]) <= 2 && Math.abs(b - t[1]) <= 2 || this.xkeep && this.xkeep.has(tk) || this.lead.has(tk) || this.held.has(tk) || this.rway.has(tk)) continue;
+      LodPool.cut(j);
+    } }
+    if (this.kq) this.jaim(this.kq);
     q.sort((a, b) => a[3] - b[3]); this.queue = q;   // noGen: the big map moves or shows cells smaller than a pixel, exact voxels at its middle would be thrown away
   }
   // The eye high over the land (flying, on a dragon, in a plane): when no ground is nearer than the 0.4 m level starts (lodR(0), where
@@ -2248,12 +2344,14 @@ class Land {
       const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b)) || this.held.has(ckey(a, b)) || this.rway.has(ckey(a, b)) || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
       for (const [k, c] of this.cols) {
         const a = c.cx >> 2, b = c.cz >> 2; if (kept(a, b)) continue;
-        if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
+        // (a column still loading goes the same way: up to build 533 one with no mesh yet kept its chunks in the list, was meshed
+        // later for nobody and had its neighbours made for that)
+        if (c.mesh || c.todo) { if (c.mesh) this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); c.mesh = null; c.ready = false; c.todo = 0; this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
         // the blocks stay while a kept tile next to it may be meshed (its edge reads them; dropped, they would be made again on this thread)
         let nb = false; const i = c.cx & 3, j = c.cz & 3; for (let db = j === 0 ? -1 : 0; db <= (j === 3 ? 1 : 0) && !nb; db++) for (let da = i === 0 ? -1 : 0; da <= (i === 3 ? 1 : 0); da++) if ((da || db) && kept(a + da, b + db)) { nb = true; break; }
         if (!nb && !c.mod) { this.cfree(c); if (c.occ) this.occs.set(k, c.occ); this.cols.delete(k); }   // the blocks come back from the generator; only what the furniture takes is kept
       }
-      this.lastCol = null; this.trim();
+      this.lastCol = null; this.trim(); this.kq = kept; this.mneed.clear();   // (a mesh that still waits asks again)
     }
     // the columns still to make, the most urgent first: rebuilt when the wanted tiles change, and a few times a second on the move
     // (what is urgent shifts with the speed)
@@ -2262,22 +2360,26 @@ class Land {
     const gw = GENW.on && LodPool.ok && !!this.pid;
     if (this.gwait.size) for (const k of this.gwait) { const c = this.cols.get(k); if (!c || !c.todo) { this.gwait.delete(k); continue; } this.gtest(c.cx, c.cz, k); }
     // first generate and queue the nearest columns
-    const Q = this.queue, held = []; let qi = 0, full = false;
+    // (a column a worker may make is never made here: one the player is about to stand on takes an urgent hand, LodPool.gen. A
+    // column only this thread may make, and every column when there are no workers, becomes a job of the land's queue, a few ahead)
+    const Q = this.queue, held = []; let qi = 0, full = false, hn = this.jq.size - this.dirty.n.size;   // (hn: the columns of this thread asked already)
     while (qi < Q.length && now() - t0 < ms && this.dirty.size < 400) {
-      const q = Q[qi++], k = ckey(q[0], q[1]);
-      if (q[4]) { if (!this.cols.has(k) && !this.gpend.has(k)) { if (this.genOk(q[0], q[1], k) ? !LodPool.gen(this, q[0], q[1], q[3]) : !this.own(q[0], q[1])) held.push(q); } continue; }   // the way of a ride: data only, from the workers (held while they have enough in hand)
-      if (full && q[2] > GENW.near) { held.push(q); continue; }   // the workers have enough in hand: only the nearest are made here meanwhile
-      if (!this.cols.has(k) && this.genOk(q[0], q[1], k)) {   // generated in a worker (gotGen); the nearest are made here when the workers have enough in hand
-        if (this.gpend.has(k) || LodPool.gen(this, q[0], q[1], q[3])) { this.gneed.add(k); continue; }
-        full = true; if (q[2] > GENW.near) { held.push(q); continue; }
-        GENW.here++;
-      } else if (!this.cols.has(k)) GENW.no++;
-      const col = this.own(q[0], q[1]);
+      const q = Q[qi++], k = ckey(q[0], q[1]), has = this.cols.has(k);
+      if (!has && this.gpend.has(k)) { if (!q[4]) this.gneed.add(k); continue; }
+      if (!has && this.genOk(q[0], q[1], k)) {   // generated in a worker (gotGen)
+        if (full && q[2] > GENW.near) { held.push(q); continue; }
+        if (LodPool.gen(this, q[0], q[1], q[3], q[2] <= GENW.near)) { if (!q[4]) this.gneed.add(k); continue; }
+        full = true; held.push(q); continue;
+      }
+      if (q[4]) { if (!has) { if (hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 0, JOB_WHO.way); else held.push(q); } continue; }   // the way of a ride: data only
+      if (!has) { if (hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
+      const col = this.cols.get(k);
       if (col.ready || col.todo) continue;
       col.todo = LNCY;
       if (gw) { this.gwait.add(k); this.gtest(q[0], q[1], k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
     }
     if (qi) this.queue = held.length ? held.concat(Q.slice(qi)) : Q.slice(qi);
+    LodPool.flush();
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
