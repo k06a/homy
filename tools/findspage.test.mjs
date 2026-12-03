@@ -52,12 +52,13 @@ try {
   assert.equal(st.heads, st.shelves, 'a section lists its shelves');
   assert.deepEqual(st.got, ['fox'], 'the found kind is shown');
   assert.ok(st.un === (await ev(`G.Finds.count('animal')[1]`)) - 1 && st.q && /brightness\(0\)/.test(st.dark) && !st.names, 'the others are silhouettes named ???: ' + JSON.stringify(st));
-  await sleep(1500);
-  assert.ok(await ev(`[...document.querySelectorAll('#finds .fc img')].filter(i => i.src.startsWith('data:image')).length > 3`), 'the pictures in view are drawn');
+  await until(`[...document.querySelectorAll('#finds .fc img')].filter(i => i.src.startsWith('data:image')).length > 3`, 'the pictures in view are drawn');
   await ev(`document.querySelector('#finds [data-k=fox]').click(); 1`);
   st = await ev(`(() => { const c = document.querySelector('#finds .fcard'); return c && { txt: c.textContent, map: !!c.querySelector('[data-act=fd-map]') }; })()`);
   assert.ok(st && /Fox/.test(st.txt) && /Day \d+, \d+:\d\d/.test(st.txt) && /\d+ m from home/.test(st.txt) && st.map, 'the card of a find: when and where ' + JSON.stringify(st));
-  await ev(`document.querySelector('#finds [data-act=fd-map]').click(); 1`); await sleep(1200);
+  await ev(`document.querySelector('#finds [data-act=fd-map]').click(); 1`);
+  // (the sign shows when the map has drawn its place: waited for by the clock, a loaded machine takes seconds)
+  await until(`(() => { const pe = document.querySelector('#bmap .bmpin'); return G.BigMap.on && !!pe && !pe.classList.contains('hidden'); })()`, 'the sign of the find on the big map');
   st = await ev(`(() => { const B = G.BigMap, r = G.Finds.rec('fox'), pe = document.querySelector('#bmap .bmpin'); return { on: B.on, at: Math.hypot(B.cx - r.x, B.cz - r.z), pin: pe && !pe.classList.contains('hidden') && pe.textContent, panel: G.Finds.isOpen() }; })()`);
   assert.ok(st.on && st.at < 1 && st.pin === '🦊' && !st.panel, '🗺️ opens the big map on the place with its sign: ' + JSON.stringify(st));
   await ev(`G.BigMap.close(true); 1`);
