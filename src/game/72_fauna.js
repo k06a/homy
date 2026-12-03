@@ -140,9 +140,10 @@ const Fauna = {
         if (h.c[i]) continue;
         let c; const s = h.st[i]; if (s && s[11]) continue; const rnd = RNG(((l.key % 2147483647) * 48271 + i * 7919 + this.w.T.s) >>> 0);   // a new resident: where it is follows from its home and number, the same on every device
         if (s) { if (!this.loaded(s[0], s[2])) continue; c = this.make(it, s[0], s[1], s[2], s[3], null, false); c.in = !!s[4]; c.perch = !!s[5]; if (c.in) c.wait = 2; else this.aim(c, s[6], s[7], s[8], s[9], s[10]); }
-        else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (rnd() - .5) * 5, WL - .12, l.wz + (rnd() - .5) * 5, rnd() * TAU, null, false); }
-        else if (mv === 'fly') { c = this.make(it, l.x + .5 + (rnd() - .5) * 6, (nest ? l.top : l.y) + 4 + rnd() * 4, l.z + .5 + (rnd() - .5) * 6, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = this.loaded(x, z) ? Ground.drop(x, z, l.y + 9, 14) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        // (a new one: where it appears follows from the world and from the animal — its water, its air, its floor: Spawn.life, 71_spawn.js)
+        else if (mv === 'swim') { let x = l.wx + (rnd() - .5) * 5, z = l.wz + (rnd() - .5) * 5, y = Spawn.life(it, x, z); if (y == null) y = Spawn.life(it, x = l.wx, z = l.wz); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else if (mv === 'fly') { const x = l.x + .5 + (rnd() - .5) * 6, up = 4 + rnd() * 4, z = l.z + .5 + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: nest ? l.top : l.y, alt: up }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: l.y }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
@@ -291,11 +292,9 @@ const Fauna = {
     const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1)); let g0 = null;
     for (let i = 0; i < n && this.n < FAUNA_MAX; i++) {
       const sx = x + (i ? (Math.random() - .5) * 12 : 0), sz = z + (i ? (Math.random() - .5) * 12 : 0); if (!this.loaded(sx, sz)) continue;
-      const g = Math.floor(this.w.T.at(sx, sz)); let y;
-      if (mv === 'fly') y = Math.max(g, WL) + 10 + Math.random() * 20;
-      else if (mv === 'swim') { if (!this.water(sx, WL - 1, sz)) continue; y = it.id === 'fish' ? WL - 2.5 : WL - .12; }
-      else { y = Ground.drop(sx, sz, g + 8, 14); if (y == null || this.water(sx, y + 1, sz)) continue; }
-      const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = Math.max(g, WL) + c.alt;
+      // its water, its air or its floor at this very place (Spawn.life, 71_spawn.js); a low flyer comes at its own height
+      const air = mv === 'fly' ? 10 + Math.random() * 20 : 0, y = Spawn.life(it, sx, sz, mv === 'fly' ? { alt: air } : mv === 'swim' && it.id === 'fish' ? { deep: 2.5 } : null); if (y == null) continue;
+      const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = y - air + c.alt;
       if (!g0) g0 = c; c.grp = -g0.nid; c.lead = g0;   // those who came together are a group, the first one leads
       this.n++;
     }
