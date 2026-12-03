@@ -24,6 +24,7 @@ Settle.tree = () => {};
 const setH = (D, h) => { Life.h = h; Life.T = D * 24 + h; };
 const mk = (o, gw) => { const L = fakeLand(X, o.link || null); L.opt.gw = gw; const s = town(X, L, o), P = Settle.plan(L, s); return { L, s, P }; };
 const fail = m => { throw new Error(m); };
+const RUSH_CITY = .08, RUSH_ALL = .15;
 const TOWNS = [['euro', 1, 0], ['brick', 2, 0], ['modern', 2, 0], ['asian', 2, 1], ['medit', 1, 2], ['nordic', 1, 1]].map(([style, kind, li], i) => ({ style, kind, layout: ST_LAYOUTS[kind][li % ST_LAYOUTS[kind].length], seed: 7 + i * 5, link: i % 2 === 0 }));
 const T = { lanePts: 0, laneHits: 0, towns: 0, flats: 0, hh: 0, people: 0, cars: 0, kerbCars: 0, peak: 0, peakOf: 0, tall: 0, shopFlats: 0, desks: 0 };
 for (const o of TOWNS) {
@@ -64,8 +65,10 @@ for (const o of TOWNS) {
     const a = ag.hh.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
     for (let i = 0; i + 1 < n; i++) { if (r.L[i] < 30 || r.L[i] > r.len - 30) continue; const x = r.p[i * 2], z = r.p[i * 2 + 1], dx = r.p[i * 2 + 2] - x, dz = r.p[i * 2 + 3] - z, l = Math.hypot(dx, dz); if (l < .3) continue;
       T.lanePts++; for (const w of [-3, 0, 3]) { const ci = Math.round(x - dz / l * w - P.ox), cj = Math.round(z + dx / l * w - P.oz); if (ci >= 0 && cj >= 0 && ci < S && cj < S && SMb.has(m[cj * S + ci])) { T.laneHits++; break; } } } } }
-  // the rush hour: cars of the residents on the move
-  if (s.kind === 2) { Folk.rc = new Map(); let peak = 0; for (let h = 7.2; h < 9; h += .05) { setH(1, h); let mv = 0; for (const ag of own) { Folk.budget = 1e9; const c = Folk.carAt(P, ag, 1, h, null, {}); if (c && c.mv) mv++; } peak = Math.max(peak, mv); } T.peak += peak; T.peakOf += own.length; console.log(`  ${id}: households ${P.hh.length}, cars ${own.length}, on the move at the rush hour ${peak}`); if (peak < Math.max(2, own.length * .12)) fail(`${id}: only ${peak} of ${own.length} cars on the move in the rush hour`); }
+  // the rush hour: cars of the residents on the move. (The peak of one city is how many of its drivers happen to be on the way in the
+  // same three minutes: one town gave 13 and 9 of 85 for two censuses with as many morning drives, 14, so a city has a low floor,
+  // RUSH_CITY of its cars, and the cities together the number that holds, RUSH_ALL.)
+  if (s.kind === 2) { Folk.rc = new Map(); let peak = 0; for (let h = 7.2; h < 9; h += .05) { setH(1, h); let mv = 0; for (const ag of own) { Folk.budget = 1e9; const c = Folk.carAt(P, ag, 1, h, null, {}); if (c && c.mv) mv++; } peak = Math.max(peak, mv); } T.peak += peak; T.peakOf += own.length; console.log(`  ${id}: households ${P.hh.length}, cars ${own.length}, on the move at the rush hour ${peak}`); if (peak < Math.max(2, own.length * RUSH_CITY)) fail(`${id}: only ${peak} of ${own.length} cars on the move in the rush hour`); }
 }
 // a lane keeps a car's body off what was built on the street (Urban.lane with the plan; build 452: a kiosk on a wide street near the square
 // of Königsstadt, seed 20261129, held a visitor's car at its corner): a street 38 cells wide, a building 8 cells into it on the right
@@ -80,6 +83,7 @@ for (const o of TOWNS) {
 // a driver has a body as far as the car does
 { const p = { x: 0, z: 0 }; Folk.Rv = 230; for (const keep of [0, 1]) { const r = X.FOLK_CAR_R[keep] - 1; if (Folk.far({ x: r, z: 0, drv: 1 }, p, keep)) fail('a driving car without its driver at ' + r + ' cells'); if (!Folk.far({ x: r, z: 0, drv: 0 }, p, keep)) fail('walkers reach as far as cars (no reason for FOLK_CAR_R)'); } }
 console.log(`towns ${T.towns}: flats ${T.flats}, households ${T.hh}, people ${T.people}, tall buildings ${T.tall}, ways in over shops ${T.shopFlats}, at desks ${T.desks}`);
+if (T.peak < T.peakOf * RUSH_ALL) fail(`only ${T.peak} of the ${T.peakOf} cars of the cities on the move in the rush hour`);
 console.log(`cars ${T.cars} (${(100 * T.cars / T.hh) | 0}% of households, ${(100 * T.kerbCars / T.cars) | 0}% at the kerb), on the move at the rush hour of cities ${T.peak} of ${T.peakOf}`);
 console.log(`lanes: ${T.laneHits} of ${T.lanePts} points of the residents' drives have a car's body on a building, yard, park or water`);
 if (T.laneHits) fail(`lanes run into buildings: ${T.laneHits} of ${T.lanePts} points`);
