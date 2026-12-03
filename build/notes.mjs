@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  524: {
+    ru: ["🚕 Такси, полиция и пожарные объезжают кольцо по самому кольцу: дуга пути вокруг островка брала полосу той дороги, по которой машина приехала, и на дорогах в две и три полосы в каждую сторону путь шёл на 20–36 клеток (4–7 м) снаружи кольца: по траве, сквозь ограждения, а на эстакаде за край моста",
+      "🧪 Новые критики миров (critics.test): в каждом прогоне мир из случайного сида, машина едет от дома до каждого города, станции, аэропорта и порта по настоящим блокам. В пробном мире после этой правки достижимо 10 целей из 24 вместо 6; новая часть ring в ways.test держит дугу на кольце"],
+    en: ["🚕 The taxi, the police and the fire engine go round a roundabout on the ring itself: the arc of the way round the island took the lane of the road the car came by, and by roads of two and three lanes each way the way ran 20 to 36 cells (4 to 7 m) outside the ring: over the grass, through railings, and on a flyover past the edge of the deck",
+      "🧪 New critics of the worlds (critics.test): every run makes a world of a random seed and drives a car from the home to every town, station, airport and port on the real blocks. In a trial world 10 of 24 destinations are reached after this fix instead of 6; a new part, ring, of ways.test holds the arc on the ring"],
+  },
   523: {
     ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",
       "🧪 streets.test: правило перемычек проверяется юнит-тестом, доля точек поездок жителей левее оси улицы 1,03% → 0,91%"],

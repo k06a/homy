@@ -1355,6 +1355,38 @@ Design and migration: `docs/WORLDGEN.md`.
   devices, more memory never means fewer workers, a small worker's caches and bytes), `tools/wcost.bench.mjs` (memory and the `cold`
   times with an iPhone's profile).
 
+### Critics of the worlds
+
+Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by
+what they make, in worlds nobody has looked at before.
+
+- **A world is judged by critics that ask it what the game asks it.** A critic (`tools/critics/<name>.mjs`) looks at a made world and
+  lists what must never be there. It repairs nothing and knows nothing of how a thing was made: it asks the navigator for the way a
+  service car gets (`Navi.start` → `Navi.ends` → `Navi.carWay`), the one ground finder for where a wheel stands (`Ground.at`), the
+  blocks for what is in a body's way, with the limits of the driving physics (a step of two cells, the inner 70% of the width free).
+  So a fault it lists is a fault a player meets, and a critic never needs changing when a generator does. A new kind of thing that can
+  go wrong in a world is a new kind of a critic, not a check inside the generator that made it.
+- **Every run looks at a world nobody has seen.** `node tools/critics.test.mjs` makes the worlds of a small fixed panel and one of a
+  seed drawn anew, printed first; `SEED=<n>` makes that world again and `node tools/critics/view.mjs <seed> <x,z> out.png` draws the
+  place. The map has no end, so a critic samples it: the land round the home (seven settlement cells wide) and squares far away
+  drawn from the seed (up to 128 km). The practice is the one of property-based testing (a fresh input each run, the failing one
+  printed and replayed) and of the probes Hello Games sent over the planets of No Man's Sky.
+- **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all and the
+  kinds seen, as at the last change (one whole per world, as in `tools/drive.known.json`: a change of a generator moves findings
+  between kinds while the whole gets no worse). More of either, or a new kind, fails the run; fewer asks for `UPDATE=1` in the same
+  PR, which never raises a number. A kind that the panel and at least twelve random worlds show
+  clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in the random world of any run fails
+  that run. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
+  thing, fixed there (never by teaching the critic to look away), and the number is lowered in the PR that fixes it.
+- **A finding says whose it is.** Each names the seed, the place and what the generators say is there (on which road and how far from
+  its axis, on a deck, on which cell of which settlement's plan): a wall met 14 cells outside a carriageway belongs to whoever drew
+  the way, the same wall 5 cells from the axis to whoever put it there.
+- The critics today: **reach** (from the home to every settlement, railway station, airport and sea port within a kilometre, a car
+  body on the real blocks), **roads** (every road of the squares as the generator answers: lost, step, wet, clash, grade, bend, trees
+  and buildings on it; and as built: a bus along a lane), **sea** (the lanes of the ships: deep water as wide as a hull, no deck or
+  causeway across, the piers in deep water). They add to the tests of single rules (`seam`, `xing`, `drive`, `deck`, `water`, `ways`,
+  `navi`, `gen`), which keep their fixed worlds. The nightly workflow `critics` walks many random worlds and keeps their reports.
+
 ## Robustness
 
 - **A cached count or flag is reset in the same place as the thing it counts.** `pl.vn` (posed units of another player's vehicle) is

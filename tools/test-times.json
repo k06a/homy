@@ -96,5 +96,9 @@
  "water": 125,
  "arrive": 300,
  "facts": 150,
- "shipplan": 160
+ "shipplan": 160,
+ "critics:p0": 130,
+ "critics:p1": 70,
+ "critics:p2": 140,
+ "critics:rand": 140
 }
