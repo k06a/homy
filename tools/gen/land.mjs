@@ -3,14 +3,17 @@
 //  · no piece of blocks hangs in the air (26 neighbours count as support, a piece resting on water floats on purpose: lilies, boats;
 //    a few loose leaves of a crown are let through and counted);
 //  · no water stands on air;
-//  · the player stands at the spawn point, in the open.
+//  · the player stands at the spawn point, in the open;
+//  · (gw 88) no crown or tree hangs in the air by the two points of the roads within 500 m that dig deepest.
 // The worlds walk through the places, natures, relief and roads the start screen offers, in turn.
 import { land, seeds, many, dense, floating } from './lib.mjs';
 import { FOLIAGE_MAX } from './house.mjs';
 export async function run(R, W) {
   const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest', 'island', 'mount'], BIOMES = Object.keys(W.BIO || {}).filter(b => b !== 'any');
   const foliage = new Set([W.MAT.leaves, W.MAT.petal, W.MAT.biolum].filter(v => v != null));
-  let regions = 0, leaves = 0, wet = 0;
+  let regions = 0, leaves = 0, wet = 0, roadBoxes = 0, built = 0, twigs = 0;
+  const TWIGS_MAX = 120;   // cells: more is a crown or a tree, not twigs
+  const BUILT = new Set([W.MAT.metal, W.MAT.concrete, W.MAT.stone, W.MAT.brick, W.MAT.glass, W.MAT.tile, W.MAT.roof].filter(v => v != null));
   for (const [i, seed] of seeds(many(4), 5).entries()) {
     const spec = { seed, site: [SITES[i % 8], SITES[(i * 3 + 5) % 8]].filter((v, k, a) => a.indexOf(v) === k), biome: BIOMES.length ? BIOMES[i % BIOMES.length] : 'any', relief: i % 2 ? ['canyon', 'cave', 'volcano', 'rift', 'sink'] : [], way: ['any', 'track', 'road', 'highway'][i % 4] };
     let w; try { w = land(W, spec); } catch (e) { R.fail(`${JSON.stringify(spec)}: the world threw ${e.stack.split('\n').slice(0, 3).join(' ')}`); continue; }
@@ -32,6 +35,25 @@ export async function run(R, W) {
       for (let y = 1; y < D.H; y++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (water(at(x, y, z)) && !at(x, y - 1, z)) { hang++; ex = ex || [x + D.X0, y, z + D.Z0]; }
       R.ok(!hang, () => `${id} ${where}: ${hang} cells of water stand on air (one at ${ex})`);
     }
+    // gw 88 (31_terrain.js TRUNK_GW): nothing hangs by the two points of the roads within 500 m that dig deepest (cuttings, embankments,
+    // bridges: where the land is steepest, caves open and the clearance of a road cuts what is wild). A tree that lost its trunk to a cave
+    // mouth or to the hollow of an animal's home left its crown in the air (Anton's mountain screenshot)
+    if (T.gw >= 88) {
+      const RR = 2500, pts = [];
+      for (const r of W.Roads.list(T, -RR, -RR, RR, RR, 1)) for (let j = 0; j < r.n; j += 2) { const x = r.px[j], z = r.pz[j], q0 = T.q; T.q = 0; const dg = Math.abs(T.nat(x, z) - r.hy[j]) + (r.br && r.br[j] ? 20 : 0); T.q = q0; if (dg > 10) pts.push({ x, z, dg }); }
+      pts.sort((a, b) => b.dg - a.dg); const bx = [];
+      for (const p of pts) { if (bx.length >= 2) break; if (!bx.some(b => Math.hypot(b.x - p.x, b.z - p.z) < 128)) bx.push(p); }
+      for (const p of bx) {
+        regions++; roadBoxes++; let D; try { D = dense(L, Math.floor(p.x / 16) - 4, Math.floor(p.z / 16) - 4, 8); } catch (e) { R.fail(`${id} by the road at ${p.x | 0},${p.z | 0}: the land threw ${e.stack.split('\n').slice(0, 3).join(' ')}`); continue; }
+        for (const c of floating(D, solid, water)) {
+          if (c.wet || c.cnt <= FOLIAGE_MAX) continue;
+          const what = `${c.cnt} blocks hang in the air at ${c.at} by the road that digs ${p.dg | 0} cells at ${p.x | 0},${p.z | 0} (${[...c.ids.keys()].slice(0, 6).map(b => L.pal[b].join('')).join(' ')})`;
+          // a piece of a structure (steel, concrete, stone: the members of a bridge) is the business of its own generator: logged, not failed;
+          // a few twigs of a crown that leans over the road, cut off by its clearance (KEEP cells over the road), are counted
+          if ([...c.ids.keys()].every(b => BUILT.has(L.pm[b]))) { built++; R.log(`${id}: ${what}`); } else if (c.cnt <= TWIGS_MAX) twigs++; else R.fail(`${id}: ${what}`);
+        }
+      }
+    }
     // the spawn point
     const sp = L.meta.spawn, x = Math.floor(sp.x), y = Math.floor(sp.y), z = Math.floor(sp.z); let free = true;
     for (let k = 0; k < 9; k++) { const b = L.col(x >> 4, z >> 4).ch[(y + k) >> 4], v = typeof b === 'number' ? b : b[(((y + k) & 15) << 8) | ((z & 15) << 4) | (x & 15)]; if (solid(v)) free = false; }
@@ -50,5 +72,5 @@ export async function run(R, W) {
       R.ok((k ? mid <= 0 && mid >= -1 : mid === 0) && hi < .25, () => `${id}: the ${st * 20} cm far level stands ${mid} cells off the exact voxels in the middle (${(hi * 100).toFixed(0)}% of samples higher), tile ${tx},${tz}`);   // the 0.8 m level is in steps of two cells, rounded down: never over the exact voxels where the two overlap at its ring
     }
   }
-  R.log(`${regions} places, ${leaves} stray leaves, ${wet} pieces floating on water`);
+  R.log(`${regions} places (${roadBoxes} by the roads that dig deepest: ${built} pieces of structures and ${twigs} cut twigs hang there), ${leaves} stray leaves, ${wet} pieces floating on water`);
 }

@@ -94,7 +94,12 @@
 // gw 87: more that glows at night (31_terrain.js BIO_GW): glowing moss on the walls of caves and on the trunks, beads of light on lianas and
 //   beards of lichen, sea anemones, corals and sea pens on the bed of the sea and glowing weed in lakes, night gardens (Terr.glow)
 //   where all of it grows thicker, and waters where plankton blooms (Sea.bloom)
-const GENV = { gh: 9, gl: 9, gw: 87 };
+// gw 88: no crown hangs without its trunk (31_terrain.js TRUNK_GW): no tree grows where a cave opens to the sky, and no animal digs its
+//   cave, den or burrow by the trunk of a tree
+// gw 89: a footpath keeps its own height at a road or a railway only where one of them is on a deck or in a tunnel there (35_span.js
+//   FP_ROOM_GW): two lines on the ground cross on each other however far apart their heights; and the field of an airport stands at the
+//   height of its town and holds its road at that height as far as its pad reaches (38_air.js, AIR_RD_GW): the pad used to cut the road down
+const GENV = { gh: 9, gl: 9, gw: 89 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

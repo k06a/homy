@@ -1,46 +1,21 @@
-// The end of a road is nobody's parking place (74_town.js: Town.roam, rdTurn; the scenes of tools/rdend.test.mjs): the gate of a town
-// in the morning peak without the rule and with it, and a vehicle that turns round at the end of a track into a village
+// One step for everybody on foot (src/game/71_nav.js Nav.feet / Nav.foot / Nav.sink). A pit six cells deep is dug under a cow and a
+// sheep on a levelled meadow by the house: the floor fell away under them, the one step finder takes them to the bottom, and they stand there on
+// their feet. Falling into a pit was code of the animals alone (Fauna.foot); now it is the step every walker asks.
 import { game, TOWN, LOAD } from './lib.mjs';
-// the road ends within reach: into a planned town with streets and a gate (EA), tracks into villages (EB), nearest first
-const ends = `(()=>{const W=G.Walk,p=W.p,T=G.Town,w=W.w,A=[],B=[];
-  for(const r of G.Roads.list(w.T,p.x-5000,p.z-5000,p.x+5000,p.z+5000,1)) if(!r.ring) for(const dir of [0,1]){
-    const P=T.rdPath(r,dir,0),n0=P.n,e=n0-1; if(n0<500) continue; const x=P.x[e],z=P.z[e],s=G.Settle.at(w.T,x,z); if(!s) continue;
-    const Q=G.Settle.plan(w,s),d=Math.hypot(x-p.x,z-p.z); if(!Q) continue;
-    if(!Q.zones){ if(r.cls===1&&!r.home) B.push({d,r,dir,name:s.name}); continue; }
-    const net=G.Urban.net(Q); if(!net||!net.E.length||r.cls<2) continue; const hx=x-P.x[n0-8],hz=z-P.z[n0-8],hl=Math.hypot(hx,hz)||1; if(G.Urban.gate(Q,net,x,z,hx/hl,hz/hl)) A.push({d,r,dir,name:s.name});
-  }
-  A.sort((a,b)=>a.d-b.d); B.sort((a,b)=>a.d-b.d); window.EA=A; window.EB=B; return (A[0]&&A[0].name)+' / '+(B[0]&&B[0].name)})()`;
-// the camera over lane `which` (0 the road into the town, 1 the track into the village), `back` cells before its end, looking along
-// it to the end; 8:00, the morning peak, clear weather. HERE() holds it there while the frames run
-const cam = (which, back, side, up, pitch) => `(()=>{const W=G.Walk,p=W.p,T=G.Town,E=(${which}?EB:EA)[0],P=window.RP=T.rdPath(E.r,E.dir,0),e=P.n-${back},f=Math.min(P.n-1,e+60);
-  const yaw=Math.atan2(P.x[f]-P.x[e],P.z[f]-P.z[e]),x=P.x[e]+Math.cos(yaw)*${side},z=P.z[e]-Math.sin(yaw)*${side},y=T.hAt(P.x[e],P.z[e],P)+${up};
-  window.RQ=T.rdQ(P,E.r,E.dir,0); W.night=false; W.dayT=1/14*1080; G.Wx.hold=0; G.Wx.setMode(1);
-  window.HERE=()=>{p.fly=true; p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=${pitch};}; HERE(); return E.name})()`;
-// the frames of `sec` seconds of the game (or until `stop` holds), the camera held
-const run = (sec, stop) => `(async()=>{const W=G.Walk; let f=0; for(;f<30*${sec};f++){ HERE(); W.update(1/30); if(${stop || 'false'}) break; if(f%20===19) await new Promise(r=>setTimeout(r,4)); } HERE(); return f})()`;
-// every stall of the town taken; the cars of the stream made anew from here
-const full = `(()=>{const T=G.Town; T.held=()=>true; for(let i=T.cars.length-1;i>=0;i--) if(T.cars[i].rj!=null) T.cars.splice(i,1); for(const k of [0,1]){ const L=T.rdPath(EA[0].r,k,0); if(L.made) L.made.clear(); } return 1})()`;
-// the game as it was: with no stall to take a car pulls up in its lane and waits
-const old = `(()=>{const T=G.Town; T.roam=()=>null; T.rdTurn=()=>{}; return 1})()`;
-// a vehicle of the stream of a few minutes ago put on the track `at` cells before its end
-const make = at => `(()=>{const T=G.Town,P=RP,Q=RQ,M=P.made||(P.made=new Set()); let j=Math.floor(G.Wx.clock()/Q.D)-1,c=null;
-  for(let k=0;k<60&&!c;k++,j--){ if(M.has(j)) continue; c=T.rdMake(P,Q,j,P.n-${at}); if(c&&c.units.length>1){ T.cars.splice(T.cars.indexOf(c),1); c=null; } else if(c) M.add(j); }
-  window.RC=c; return c?c.kind:0})()`;
-// the camera by that vehicle: of the places round it, the one with the clearest line of sight to it (trees stand by the track)
-const by = () => `(()=>{const W=G.Walk,p=W.p,w=W.w,c=RC; let best=null,bn=1e9;
-  for(const [dist,up] of [[15,8],[12,12],[9,16]]) for(let k=0;k<12;k++){ const a=c.yaw+k*Math.PI/6+.3,x=c.x+Math.sin(a)*dist,z=c.z+Math.cos(a)*dist,y=c.y+up; let n=0;
-    for(let i=1;i<40;i++){ const t=i/40; if(w.get(Math.floor(x+(c.x-x)*t),Math.floor(y+(c.y+3-y)*t),Math.floor(z+(c.z-z)*t))) n++; } for(let i=-2;i<=2;i++) if(w.get(Math.floor(x),Math.floor(y+i),Math.floor(z))) n+=5;
-    if(n<bn){ bn=n; best={x,y,z,yaw:Math.atan2(c.x-x,c.z-z),pitch:-Math.atan2(up-2,dist)}; } }
-  window.HERE=()=>{p.fly=true; p.x=best.x; p.z=best.z; p.y=best.y; p.vy=0; p.yaw=best.yaw; p.pitch=best.pitch;}; HERE(); return bn})()`;
-// a car of the stream on the lane in front of the camera, on its way in
-const coming = `G.Town.cars.some(c=>c.rk===RP&&c.route&&c.route.path===RP&&c.route.s>RP.n-215&&c.route.s<RP.n-185)`;
-const world = [...game({ ...TOWN, site: ['town'] }, 20261129, true), ends];
+const PIT = `(()=>{ const W=G.Walk,p=W.p,w=W.w,T=w.T,F=G.Fauna,L=G.Lib.byId; W.night=false; if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); if(window._pit) return 'kept';
+  const why={}, no=k=>{ why[k]=(why[k]||0)+1; return null; };
+  const flat=(x,z)=>{ const g=G.Ground.at(x+.5,z+.5,T.at(x,z)+4); if(g==null) return no('ground'); if(g<T.wl+2) return no('low'); for(let a=-9;a<=9;a+=3) for(let b=-9;b<=9;b+=3){ if(!G.Town.loaded(x+a,z+b)) return no('unloaded'); const h=G.Ground.at(x+a+.5,z+b+.5,g+4); if(h==null||Math.abs(h-g)>2) return no('slope'); if(T.road(x+a,z+b)) return no('road'); if(w.pm[w.get(x+a,Math.floor(h)-1,z+b)]!==G.MAT.grass) return no('not grass'); if(!G.Ground.clear(w,x+a,z+b,Math.floor(h)+1,Math.floor(h)+14)) return no('roof'); } return Math.floor(g); };
+  let S=null; for(let r=24;r<300&&!S;r+=6) for(let k=0;k<32&&!S;k++){ const a=k*Math.PI/16, x=Math.floor(p.x+Math.sin(a)*r), z=Math.floor(p.z+Math.cos(a)*r), g=flat(x,z); if(g!=null) S=[x,g,z]; }
+  if(!S) return 'no flat place '+JSON.stringify(why);
+  const [x,g,z]=S, soil=w.get(x,g-1,z), D=6;
+  for(let X=x-9;X<=x+9;X++) for(let Z=z-9;Z<=z+9;Z++){ for(let Y=g-3;Y<g;Y++) if(!w.solid(X,Y,Z)) w.set(X,Y,Z,soil); for(let Y=g;Y<g+14;Y++) if(w.get(X,Y,Z)) w.set(X,Y,Z,0); }
+  for(let X=x-7;X<=x+7;X++) for(let Z=z-5;Z<=z+5;Z++) for(let Y=g-D;Y<g;Y++) w.set(X,Y,Z,0);
+  const c=F.make(L.cow,x-3.5,g,z+1.5,2.4,null,true), s=F.make(L.sheep,x+3.5,g,z-1.5,-2.2,null,true); for(const q of [c,s]){ q.hx=q.x; q.hz=q.z; q.wait=1e9; }
+  window._pit={x,g,z,c,s,D}; return S.join(' ')+' depth '+D })()`.replace(/\n/g, ' ');
+const AIM = `(()=>{ const p=G.Walk.p,q=window._pit; if(!q) return 'no pit'; Object.assign(p,{x:q.x+.5,z:q.z-13.5,y:q.g+13,vy:0,yaw:0,pitch:-.98}); return [q.c.y,q.s.y,q.c.pit||0,q.c.ldg||0].join(' ') })()`;
 export default {
-  scenes: [
-    { id: 'before', start: [...world, cam(0, 250, 9, 26, -.3), run(8), 'wait:4000', old, full], shots: [
-      { name: 'gate-row-before', note: 1, title: '🚗 Before: with every stall of the town taken, the cars of the morning peak pulled up in the lane at its gate and stood there in a row', steps: [run(150), LOAD, 'wait:3000', run(.2)] }] },
-    { id: 'after', start: [...world, cam(0, 250, 9, 26, -.3), run(8), 'wait:4000', full], shots: [
-      { name: 'gate-drive-on', note: 1, title: '🚗 Now: the same gate at the same hour: with no stall to take a car drives on along the streets, the lane stays clear', steps: [run(150), LOAD, run(90, coming), 'wait:2000'] },
-      { name: 'village-turn', note: 2, title: '↩️ At the end of a track into a village the driver turns round, forward and back, and drives off the way it came', steps: [cam(1, 60, 14, 22, -.5), run(8), 'wait:4000', make(120), run(60, 'RC.route&&RC.route.tb&&RC.route.tb.m'), by(), run(3), LOAD, 'wait:2500', run(.2)] }] },
+  start: game(TOWN, 20261139),
+  shots: [
+    { name: 'pit-upright', note: 1, title: 'One step for everybody on foot: the ground was dug away under a cow and a sheep; they went down to the bottom of the pit and stand there on their feet. The fall is a part of the step every walker asks now', steps: [LOAD, 'wait:8000', PIT, AIM, 'wait:6000', LOAD, AIM, 'wait:4000'] },
   ],
 };
