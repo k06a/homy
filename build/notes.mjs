@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  510: {
+    ru: ["🚜 За рулём комбайнов, тракторов и косилок теперь фермеры ближайшей деревни: тот же человек с тем же именем и лицом, что живёт в деревне. Один и тот же фермер ведёт один и тот же комбайн при каждом визите и у каждого игрока в мире",
+      "👋 Тап по водителю в поле: кто он, что делает и из какой он деревни. В деревне его в это время нет, в его карточке написано, что он пашет, сеет, косит или убирает урожай, а камера «Следовать» уходит к машине",
+      "🌾 У каждого блока полей свои два фермера: один на комбайне, плуге и косилке, второй на сеялке, так что никто не оказывается за двумя рулями сразу. Дальние поля, на которые фермеров деревни не хватает, обрабатывает наёмный водитель без имени"],
+    en: ["🚜 Combines, tractors and mowers are now driven by the farmers of the nearest village: the same person with the same name and face who lives there. The same farmer drives the same combine on every visit and for every player of the world",
+      "👋 Tap the driver in the field: who he is, what he is doing and which village he is from. He is not in the village meanwhile, his card says he is ploughing, sowing, mowing or harvesting, and the Follow camera goes to the machine",
+      "🌾 Every block of fields has two farmers of its own: one for the combine, the plough and the mower, one for the seeder, so nobody is at two wheels at once. Fields too far out for the village's farmers are worked by a hired driver with no name"],
+  },
   509: {
     ru: ["💧 У верхнего озера появился сток: озеро, которое держит борт котловины под обрывом, уходит через вырез в берегу на клетку ниже своего уровня и бежит вниз по склону ручьём с порогами, по клетке за шаг, до воды котловины или до своего пруда. Раньше верхняя вода просто кончалась у сухого борта",
       "🚂 Откос выемки железной дороги у берега больше не оставляет воду над сухой землёй: там, где он задевал выровненный участок над мелководьем, одни столбцы осушались, а другие уходили под воду. Теперь сухой считается земля, какой она была до выемки, а не только какой её сделала природа. Это нашёл тест воды",
