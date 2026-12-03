@@ -16,9 +16,8 @@ const LIB = `window.RS = { blocks: [], cars: [],
     return 'nobody in ' + max + ' s'; },
   cart() { const T = G.Town, c = T.build('wagon', this.X0 - 30, this.RD.ln[1], Math.PI / 2, { solo: 1, seed: 21 }); if (T.cars.indexOf(c) < 0) T.cars.push(c); c.y = this.Y; c.mode = 'park'; c.dir = 1; c.v = 0; T.place(c, 0); this.cars.push(c); const p = G.Walk.p, x = c.x + 34, y = this.Y + 13, z = c.z - 9; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(c.x + 4 - x, c.z - z), pitch: -.3 }); this.at = [x, y, z]; return c.kind; },
 }; 1`.replace(/\n/g, ' ');
-const there = 'until:G.Town.loaded(RS.X0 - 120, RS.RD.ln[1]) && G.Town.loaded(RS.X0 + 120, RS.RD.ln[1])';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return RS.init() })()', 'wait:8000', there, LOAD],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return RS.init() })()', 'wait:8000', LOAD, 'wait:5000', LOAD],
   shots: [
     { name: 'round-wall', note: 1, title: 'A wall across one lane: the driver goes round it through the other lane, which is free for the whole move', steps: ['RS.wall()', 'RS.go("by", 240)', LOAD, 'wait:12000'] },
     { name: 'round-wall-back', note: 1, title: 'Past it: back into its own lane, the next car pulls out behind it', steps: ['RS.go("back", 60)', 'RS.cam(-40, 34, -6, 30)', LOAD, 'wait:12000'] },
