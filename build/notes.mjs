@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  517: {
+    ru: ["🚢 Корабль больше не въезжает в мост. Рейс теперь проверяется целиком, корпусом своего корабля, до того как кто-то по нему пойдёт: вода под корпусом и ничего построенного над ней, ни дорожного или железнодорожного моста, ни пирса. Рейса, который не проходит проверку, просто нет, и корабль для него не появляется. Это работает и в мирах, созданных раньше",
+      "⚓ В новых мирах (версия мира 90) порт встаёт там, где над пирсом и причалами ничего не построено: от ближайшей к городу точки берега он ищет место вдоль берега в обе стороны. Раньше пирс выходил в море из той же точки, что и мост дороги из города, а у городов с кольцевой дорогой через залив пирс проходил под её мостом",
+      "🧱 Физика держит то же правило для любого корпуса: судно лежит только там, где воздух над водой свободен на его высоту. Корабль упирается в мост, даже если план ведёт под него, а каяк проходит под любым мостом, под который помещается",
+      "🔄 Разворот у причала больше не задевает пирс: круг разворота проверяется по всей окружности. Раньше 7 рейсов из 71 проводили нос или корму сквозь торец собственного пирса",
+      "🐢 Свой корабль порта огибает место лова не быстрее, чем позволяет поворот: судно на воздушной подушке входило в разворот радиусом 52 м на 13 м/с и сходило с линии на 4 м",
+      "📊 В 36 мирах: портов 42 → 51 (порт, которому мешал берег у ближайшей точки, теперь находит место рядом), своих кораблей у портов 39 → 44, линий 9 → 8, под мостом не проходит ни один рейс. Линию получает пара портов, у которых её корабль помещается у обоих причалов: раньше паром длиной 64 м мог стоять кормой над пляжем и не трогаться с места",
+      "🧪 voyage.test: шесть миров и мир находки в двух версиях; корпус на всём рейсе не под мостом и не в пирсе, пирс не под мостом, высокий корпус упирается в мост на полном ходу"],
+    en: ["🚢 A ship no longer drives into a bridge. A voyage is now checked as a whole, with the hull of its own ship, before anybody sails it: water under the hull and nothing built over it, no road or railway bridge and no pier. A voyage that fails the check does not exist, and no ship is made for it. This works in worlds made earlier too",
+      "⚓ In new worlds (world version 90) a port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks along the shore to either side. A pier used to go out to sea from the very point the bridge of the road out of the town did, and in cities with a ring road across the bay the pier ran under its bridge",
+      "🧱 The physics holds the same rule for every hull: a vessel lies only where the air over the water is clear to its own height. A ship stops at a bridge even when its plan leads under it, and a kayak goes under any bridge it fits under",
+      "🔄 Turning off a berth no longer clips the pier: the whole rim of the turning circle is checked. 7 voyages of 71 used to swing the bow or the stern through the end of their own pier",
+      "🐢 A port's own ship rounds its fishing ground no faster than the turn allows: a hovercraft went into a turn of 52 m at 13 m/s and slid 4 m off its line",
+      "📊 In 36 worlds: 42 → 51 ports (a port whose nearest point of the shore was no good now finds a place beside it), 39 → 44 ships of the ports' own, 9 → 8 lines, and no voyage passes under a bridge. A line goes to a pair of ports where its ship fits both berths: a 64 m ferry could lie with its stern over the beach and never move off",
+      "🧪 voyage.test: six worlds and the world of the find at both versions; the hull under no deck and through no pier on its whole voyage, no pier under a deck, a tall hull stops at a bridge full ahead"],
+  },
   516: {
     ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
       "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],

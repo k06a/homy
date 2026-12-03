@@ -667,14 +667,31 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   the way up is a load it pulls.
 - **Near the player the physics moves it; far away it sits exactly on the plan** (`Helm.keep`, `Hover.keep`), with the plan's velocity,
   so coming near never makes it jump. Nothing is stored: after a reload the plan puts it back.
-- **A voyage sweeps only water.** A ship turns in a turning basin off its berth (PIANC: a swing circle of 0.6 of its length plus a margin,
-  deep everywhere, `Port.swing`), goes astern onto the berth bow out, and a lane is checked against the landscape along its whole length
-  and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the generator, never
-  by letting the hull pass through.
+- **A voyage sweeps only open water: deep, and nothing built over it.** A ship turns in a turning basin off its berth (PIANC: a swing
+  circle of 0.6 of its length plus a margin, `Port.swing`), goes astern onto the berth bow out, and a lane is checked along its whole
+  length and its turns (`Port.clear`), so the hull that follows the plan never runs aground. Fix a plan that crosses land in the
+  generator, never by letting the hull pass through.
+- **What is built counts as the land does** (Anton, 2026-12-03: a ship lay at its berth across the roadway of a road bridge). The
+  generator of the ports and voyages read the landscape alone, and the road out of a town leaves the shore for its bridge at the very
+  point the town's pier does. One question now serves every level that puts a ship somewhere, `Port.open`: water deep enough with no
+  deck of a road, a railway or a footpath over it (`Terr.dk`: the deck with the margin its piers, towers and cables stand in) and no
+  pier in it. A port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks
+  along the shore to either side (`Port.find`, worlds since `PORT_OPEN_GW`). The whole rim of a turning circle is open (whatever is
+  built comes into a circle across its rim), and so is the strip of a lane. Then **the voyage is checked as a whole, with the hull of
+  its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the chart: the route check of an ECDIS, IMO
+  MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two piers), the ship sails from its own
+  turning basin, rounded at the bends and to the right of the ship coming the other way. A voyage that fails is not sailed: no ship
+  is made for it, in the worlds made before too. And **the physics holds the rule for every hull, whoever made the plan**: a hull lies
+  only where the air over the water is clear to its own height (`Hull.free`, `Hull.air`: the decks of the landscape, and where the
+  blocks are loaded whatever hangs over the water), so a ship stops at a bridge and a kayak goes under any bridge it fits under.
+  Generalisation: *a plan is checked against everything the world puts in its way (the land, what is built over it, the structures
+  of its own kind), and as the thing that will move, not as the pieces it was put together from.*
 
 Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three ships of 30 to 300 m and the ferry follow their plans within
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
-`tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length) and
+`tools/voyage.test.mjs` (every line and home voyage of six seeds and of the world of the find, as it was made and as it is made now:
+the hull over water, under no deck and through no pier, the helm within 1.5 % of the length; no pier under a deck; a tall hull has no
+place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths kept open for them) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
 ### Railways join towns; a train is moved the way real ones are
