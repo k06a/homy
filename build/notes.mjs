@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  523: {
+    ru: ["🚙 Жители больше не срезают через центральную площадь по левой половине проспекта: сеть улиц города не тянет перемычки от кольца у площади к концам кусков проспекта, и машины идут по кольцу и своей полосе",
+      "🧪 streets.test: правило перемычек проверяется юнит-тестом, доля точек поездок жителей левее оси улицы 1,03% → 0,91%"],
+    en: ["🚙 Residents no longer cut across the central square on the left half of the avenue: the car net of a town draws no spokes from the ring round the square to the ends of the avenue's pieces, and cars go round the ring in their own lane",
+      "🧪 streets.test: the rule of the joints has a unit test, the share of the points of the residents' drives left of the middle of a street went from 1.03 % to 0.91 %"],
+  },
   522: {
     ru: ["🍎 Одно падение для всех тел: звери, стада и животные в загонах, питомцы на поводке, жители и их собаки, пожарные, ремонтники, полиция, горожане у воронки и припаркованные машины падают по одному закону, с ускорением, как игрок. Раньше у каждого было своё правило: зверь опускался со скоростью 22 клетки в секунду, стадо притягивалось к земле почти мгновенно, житель 24 или 16, горожанин и машина падали с тяготением 45, а игрок, всадник и транспорт с 62",
       "⏱️ Что видно: с высоты 4 метра все долетают за 0,8 секунды и приземляются одновременно; раньше это занимало от 0,85 до 1,27 секунды, смотря кто падал. Житель, у которого под ногами выкопали пол над водой, теперь опускается к воде, а не стоит в воздухе",

@@ -1192,7 +1192,7 @@ const Street = {
   join(G, chk) {
     if (typeof Urban === 'undefined' || !G.some(g => g[5] && g[5].ow)) return G;
     for (let it = 0; it < 8; it++) {
-      const { N, E, main } = Urban.graph(G, chk), n = N.length, comp = this.scc(N, E, main);
+      const { N, E, main } = Urban.graph(G, chk, 1), n = N.length, comp = this.scc(N, E, main);
       const sz = new Map(); for (let i = 0; i < n; i++) if (comp[i] >= 0) sz.set(comp[i], (sz.get(comp[i]) || 0) + 1);
       let big = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; big = k; }
       const cut = new Map();   // piece → [[t0, t1], …] that become two-way

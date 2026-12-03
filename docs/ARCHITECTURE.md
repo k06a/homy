@@ -665,6 +665,17 @@ navi.test counts the crossings on the mask over 200 cells (a ratchet: 485 before
 of the net that are not joined). keepright.test measures the ways of the navigator against the asphalt as built: a street piece counts
 where the plan has asphalt out to its lanes on both sides of its line, and a roundabout with the mouths around it is nobody's side.
 
+
+**A joint of the car net is as long as its street is wide, no longer.** Urban.graph joins the end of a street piece to the body of
+another across that one's half width (a side street at the kerb of an avenue). Past the end of the other piece the joint reaches only
+as far as the narrower of the two: otherwise a ring of lanes round a square, 33 cells from the middle of a 62-cell avenue, gets a spoke
+to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
+has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
+The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
+with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
+land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
+under a new generator number.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own

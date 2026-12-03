@@ -117,7 +117,7 @@ const Urban = {
   // the street pieces G = [[x0, z0, x1, z1, half width, profile (see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
   // edge join the two points): { N: [{ x, z, e: [edge numbers], g: the part of the net }], E: [{ a, b, w, len, c (the price of a car: lanes are dear),
   // p: the profile (a one-way piece is driven from a to b), gi, t0, t1: the piece and the part of it }], main: the biggest part }. Also the streets of the navigator (73_navi.js)
-  graph(G, chk) {
+  graph(G, chk, old) {
     const n = G.length, cuts = G.map(() => [0, 1]), links = [], N = [], E = [], hash = new Map();
     const pt = (g, t) => [g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t];
     for (let i = 0; i < n; i++) {
@@ -127,7 +127,13 @@ const Urban = {
         const rx = a[2] - a[0], rz = a[3] - a[1], sx = b[2] - b[0], sz = b[3] - b[1], d = rx * sz - rz * sx, qx = b[0] - a[0], qz = b[1] - a[1];
         if (Math.abs(d) > 1e-6) { const t = (qx * sz - qz * sx) / d, u = (qx * rz - qz * rx) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) { cuts[i].push(t); cuts[j].push(u); links.push(i, t, j, u); continue; } }
         // an end of one piece on the body of the other: a T junction, or two pieces of one winding street
-        const end = (g, gi, t, h, hi) => { const p = pt(g, t), hx = h[2] - h[0], hz = h[3] - h[1], ll = hx * hx + hz * hz || 1, u = clamp(((p[0] - h[0]) * hx + (p[1] - h[1]) * hz) / ll, 0, 1), q = pt(h, u); if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= h[4] + 2.5) { cuts[hi].push(u); links.push(gi, t, hi, u); } };
+        // (beside the body the other piece reaches out to its half width; past its end only as far as the narrower of the two: a ring of
+        // lanes round a square 33 cells from the middle of a 62-cell avenue got a spoke to the end of every piece of the avenue, and the
+        // residents drove those spokes, along the avenue left of its middle: streets.test, 1.03 % of the points of their drives)
+        // old: the reach of before, past the ends too. The plan of a town is made with it for good (Street.join decides with this net
+        // which one-way pieces become two-way, the underground lays its tunnels along it: both are the land of worlds already made,
+        // and tools/gen.test.mjs golden holds them). What drives reads the net without the spokes (Urban.net, Navi.tg) in every world.
+        const end = (g, gi, t, h, hi) => { const p = pt(g, t), hx = h[2] - h[0], hz = h[3] - h[1], ll = hx * hx + hz * hz || 1, u0 = ((p[0] - h[0]) * hx + (p[1] - h[1]) * hz) / ll, u = clamp(u0, 0, 1), q = pt(h, u); if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= (!old && (u0 < 0 || u0 > 1) ? Math.min(g[4], h[4]) : h[4]) + 2.5) { cuts[hi].push(u); links.push(gi, t, hi, u); } };
         end(a, i, 0, b, j); end(a, i, 1, b, j); end(b, j, 0, a, i); end(b, j, 1, a, i);
       }
     }
