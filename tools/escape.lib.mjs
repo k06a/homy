@@ -13,7 +13,7 @@
 // parked car: a scrape), hits (people passed closer than a cell), broke (blocks broken), moves, cpu (ms spent planning), why.
 export function lib() {
   const W = G.Walk, w = W.w, sp = w.meta.spawn, P = G.Pilot, D = G.Drive;
-  const OX = Math.floor(sp.x), OZ = Math.floor(sp.z), Y0 = Math.floor(sp.y) + 90, HX = 120, HZ = 200;   // the floor: ±HX × ±HZ cells around (OX, OZ) at Y0 - 1
+  const OX = Math.floor(sp.x), OZ = Math.floor(sp.z), Y0 = Math.floor(sp.y) + 90, HX = 200, HZ = 200;   // the floor: ±HX × ±HZ cells around (OX, OZ) at Y0 - 1 (wide enough for the goal of a bus: deadend_car_bus ends 130 cells out and 30 more for its half length)
   const floor = w.bid(G.MAT.concrete, '#8c9096'), wall = w.bid(G.MAT.concrete, '#d9cdb8'), post = w.bid(G.MAT.wood, '#ff7a1a'), kerb = w.bid(G.MAT.concrete, '#b8b8b0'), crate = w.bid(G.MAT.wood, '#9a6a3a');
   const E = window.ESC = { made: false, cells: [], parked: [] };
   const clr = () => { for (let x = -HX; x <= HX; x++) for (let z = -HZ; z <= HZ; z++) { const X = OX + x, Z = OZ + z; if (w.get(X, Y0 - 1, Z) !== floor) w.set(X, Y0 - 1, Z, floor); for (let Y = Y0; Y < Y0 + 9; Y++) if (w.get(X, Y, Z)) w.set(X, Y, Z, 0); } };
@@ -60,6 +60,16 @@ export function lib() {
         for (const [k, h] of top) { const [x, z] = k.split(',').map(Number); if (h >= 100) B.box(x, x, z, z, 1, null, h - 100 - 1); else if (h > 0) B.box(x, x, z, z, h); }
         for (let x = Rc + 1; x <= Rc + 100; x++) for (const zz of [z0 + Rc - rw - 1, z0 + Rc + rw + 1]) B.box(x, x, zz, zz, 2, null, H);
       } }; } },
+    // a road that climbs in whole blocks, a step of one block at a time (the decks of the old worlds, rough ground): up at 1 in 5 (about the
+    // steepest road of any world, SP_CLIMB) with its crest and its dip rounded as the roads are (SP_VR; here half that radius: 200 cells, a
+    // vehicle's nose and tail clear them), 14 blocks up onto a level stretch and down again the same way. Every wheeled vehicle drives it at
+    // the pace of a road, and no driver takes the steps for a wall (Pilot.clear, Taxi.core, Town.ahead: c.blk 'wall', counted in res.wl
+    // while the car is on them). step: one block up onto a long level stretch and one down (a kerb, the end of a wooden deck)
+    stairs: { kind: 'car', f(L, Wd, r, sd, one) { const rw = 7, pts = [], hs = [], R = 200, g = .2, za = -120, c1 = R * g, s1 = 30, top = c1 * g / 2 * 2 + s1 * g, zp = za + 2 * c1 + s1, pl = 40;
+      const up = d => d <= 0 ? 0 : d < c1 ? d * d / (2 * R) : d < c1 + s1 ? c1 * g / 2 + (d - c1) * g : d < 2 * c1 + s1 ? top - (2 * c1 + s1 - d) ** 2 / (2 * R) : top;
+      const y = z => one ? (z >= -70 && z < 10 ? 1 : 0) : Math.min(up(z - za), up(zp + pl + 2 * c1 + s1 - z));
+      for (let z = -170; z <= 170; z++) { pts.push([0, z]); hs.push(Math.floor(y(z) + 1e-6)); }
+      return { start: [0, -165, 0], way: pts.slice(0, -30), v: 24, T: 60, H: Math.max(...hs), rw, hs, stairs: 1, lay: B => { pts.forEach((q, i) => { if (hs[i] > 0) B.box(-rw, rw, q[1], q[1], hs[i]); }); } }; } },
     // off the road beside the embankment of that bridge, facing away, between the road and a wall: back onto the road, facing along it
     offroad: { kind: 'car', f(L, Wd, r) { const g = BR(L, Wd, r);
       return { start: [-7 - Wd / 2 - 4, -100, Math.PI * .92], goal: [0, -70, 0], lay: B => { g.lay(B); B.box(-7 - Wd - 12, -7 - Wd - 11, -150, -30); B.box(-7 - Wd - 12, -8, -122, -121); } }; } },
@@ -88,6 +98,8 @@ export function lib() {
   };
   // the sizes: the same narrow street and blind alley for a small car, a van, a bus and a monster truck
   for (const k of ['car_mini', 'car_van', 'car_xl', 'car_bus', 'car_monster']) { SC['narrow_' + k] = { kind: k, f: SC.narrow.f }; SC['deadend_' + k] = { kind: k, f: SC.deadend.f }; }
+  SC.step = { kind: 'car', f: (L, Wd, r) => SC.stairs.f(L, Wd, r, 1, 1) };
+  for (const k of ['car_van', 'car_bus', 'car_taxi', 'car_xl']) { SC['stairs_' + k] = { kind: k, f: SC.stairs.f }; SC['step_' + k] = { kind: k, f: SC.step.f }; }
   // the driver of the run: as Drive.pilot steers a car of the traffic back to its lane, with the goal line instead of the lane
   const drive = (c, g, algo, dt) => {
     const gx = OX + g[0], gz = OZ + g[1], gy = g[2], fx = Math.sin(gy), fz = Math.cos(gy), ax = (c.x - gx) * fx + (c.z - gz) * fz, lat = (c.x - gx) * fz - (c.z - gz) * fx;
@@ -114,8 +126,9 @@ export function lib() {
     new: {},
   };
   // the touch test: the outline of the car (every half cell) in a solid cell at body height, or a parked car pushed
-  const touching = c => { const y = Math.round(c.y); for (const u of c.units) { const s = Math.sin(u.yaw), cs = Math.cos(u.yaw), hl = u.len / 2, hw = u.wid / 2, na = Math.ceil(u.len / .5), nb = Math.ceil(u.wid / .5);
-    const at = (a, b) => { const X = Math.floor(u.x + s * a + cs * b), Z = Math.floor(u.z + cs * a - s * b); for (let Y = y + 1; Y <= y + 4; Y++) if (w.solid(X, Y, Z) && (Y > y + 1 || w.solid(X, Y + 1, Z))) return true; return false; };   // (a step of one up: the slope the wheels climb)
+  // (the body as it is tilted on a slope or a flight of steps, c.tilt: its nose stands higher than its middle going up)
+  const touching = c => { const tl = Math.tan(c.tilt || 0); for (const u of c.units) { const s = Math.sin(u.yaw), cs = Math.cos(u.yaw), hl = u.len / 2, hw = u.wid / 2, na = Math.ceil(u.len / .5), nb = Math.ceil(u.wid / .5);
+    const at = (a, b) => { const X = Math.floor(u.x + s * a + cs * b), Z = Math.floor(u.z + cs * a - s * b), y = Math.round(c.y - tl * a); for (let Y = y + 1; Y <= y + 4; Y++) if (w.solid(X, Y, Z) && (Y > y + 1 || w.solid(X, Y + 1, Z))) return true; return false; };   // (a step of one up: the slope the wheels climb)
     for (let i = 0; i <= na; i++) { const a = -hl + u.len * i / na; if (at(a, -hw) || at(a, hw)) return true; } for (let j = 0; j <= nb; j++) { const b = -hw + u.wid * j / nb; if (at(-hl, b) || at(hl, b)) return true; } }
     for (const [k, x, z] of E.parked) if (Math.hypot(k.x - x, k.z - z) > .15) return true; return false; };
   E.ground = () => { clr(); E.made = true; };
@@ -152,12 +165,18 @@ export function lib() {
     let was = false;
     if (X.way) {   // a way to drive along (Pilot.go: the wheel, the pedals, a manoeuvre round whatever blocks it)
       const xs = Float32Array.from(X.way, q => OX + q[0]), zs = Float32Array.from(X.way, q => OZ + q[1]), Wy = G.Plan.way(xs, zs), Gw = { W: Wy, s: 0, v: X.v, o: { thr: 1 } }; res.off = 0; res.fell = 0;
+      const nl = X.stairs && G.Navi.line(X.way.map(q => [OX + q[0], OZ + q[1]])); if (nl) { res.wl = 0; res.vmin = 1e9; }
       for (let f = 0; f < T * 60; f++) {
         const fin = P.go(c, Gw, dt); res.t += dt;
+        if (nl && Gw.s > 30 && Gw.s < X.way.length - 40) {   // on the steps: what the drivers make of them (a wall is a wall for the taxi and the traffic alike)
+          const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), cw = G.Taxi.core(c, c.x + fx * 1.5, c.z + fz * 1.5, c.yaw, c.y, c.tilt);
+          G.Town.ahead(c, nl, Gw.s, { brk: 21, gap: 5 }); const tw = c.blk === 'wall' && [0, 10, 20, 30, 40, 50, 60, 70, 80].every(e => G.Town.loaded(c.x + fx * (c.len / 2 + e), c.z + fz * (c.len / 2 + e)));   // (Law.ground knows the blocks only where the land is made: here the course is laid by hand over land that mostly is not)
+          if (cw || tw) { res.wl++; if (!res.wlw) res.wlw = (cw ? 'Taxi.core' : 'Town.ahead ' + JSON.stringify(c.wbk)) + ' at z ' + (c.z - OZ).toFixed(1) + ' y ' + (c.y - Y0).toFixed(1) + ' tilt ' + (c.tilt || 0).toFixed(2); }
+          if (Gw.s > 60) res.vmin = Math.min(res.vmin, c.v); }
         const i = Math.max(0, Math.min(X.way.length - 1, Math.round(Gw.s))), q = Wy.at(Gw.s), d = Math.hypot(q[0] - c.x, q[1] - c.z), h = X.hs[i];
         if (d > X.rw - Wd / 2 + .5) res.off += dt; if (c.y < Y0 + h - 2.5 && !res.fell) { res.fell = 1; res.why = 'fell at ' + (c.x - OX).toFixed(0) + ',' + (c.z - OZ).toFixed(0) + ' y ' + (c.y - Y0).toFixed(1) + ' / ' + h; }
         const tc = touching(c); if (tc && !was) res.touch++; was = tc;
-      if (o.rec && f % 4 === 0) fr.push([+(c.x - OX).toFixed(2), +(c.z - OZ).toFixed(2), +c.yaw.toFixed(3), +(c.wa || 0).toFixed(3), tc ? 1 : 0, [], +(c.y - Y0).toFixed(2)]);
+      if (o.rec && f % 4 === 0) fr.push([+(c.x - OX).toFixed(2), +(c.z - OZ).toFixed(2), +c.yaw.toFixed(3), +(c.wa || 0).toFixed(3), tc ? 1 : 0, [], +(c.y - Y0).toFixed(2), +c.v.toFixed(1), +(Gw.wait || 0).toFixed(1), !!Gw.M]);
         if (fin) { res.out = !res.fell; break; }
         if (o.stop && res.t >= o.stop) break;
       }

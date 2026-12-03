@@ -3,7 +3,8 @@
 // ways as the navigator, the police and the builders) to the kerb nearest to the player, or right up to them when there is no road near.
 // It waits there: 🚕 Get in puts the player on a back seat (never at the wheel: the driver drives). Then it drives to the kerb nearest to the
 // mark (a mark on the water: to the nearest shore) and lets the player out. The first person view rides with the car (Drive.tick, Drive.up).
-// The whole way is driven, never skipped: faster on long straight roads, slower in bends and towns, and slower still where the land ahead
+// The taxi is a car like any other (the same model generator, physics, dents, shoves and driver, Pilot.drive: the pedals and the wheel),
+// the one difference is that the player never takes its wheel. The whole way is driven, never skipped: faster on long straight roads, slower in bends and towns, and slower still where the land ahead
 // is not made yet (the car never outruns the world). 🚪 Get out on the way: the taxi pulls up and lets them out there.
 // Only the player rides: in multiplayer the others see them in a car (Net.rideNow). A reload or a game update does not end the trip (Ent 'taxi'):
 // the car comes back where it was, the player on the same back seat, and drives on to the same place. No taxi while the police are after the player or holding them, nor on a flight of the timetable.
@@ -15,6 +16,7 @@
 // the rider is drawn on the way there, while waiting and driving away.
 const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
+const TAXI_DRV = { thr: .7 };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
@@ -106,7 +108,7 @@ const Taxi = {
     const s = all[0] && all[0][1], B = !s && Roads.snap(T, p.x, p.z, 900), a = Math.atan2(B ? B.x - p.x : 1, B ? B.z - p.z : 0), ax = s ? s.x : p.x + Math.sin(a) * 700, az = s ? s.z : p.z + Math.cos(a) * 700;
     const seed = (hash2(this.n, Math.floor(p.x) ^ Math.floor(p.z) * 31, (w.seed | 0) + 7177) * 4294967296) >>> 0;
     const c = Town.build('car_taxi', ax, az, 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) return;
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Ground.road(ax, az);
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Ground.road(ax, az);
     this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
   },
   // the ride: from where the car is to the kerb nearest to the place
@@ -126,13 +128,15 @@ const Taxi = {
   // ---- every frame ----
   // the car on its way (Town.update): along the line, slower before a bend and before the end, to a stop when the player asks to get out
   drive(c, dt) {
-    if (c.lk) return this.follow(c, dt);   // another player's taxi, drawn on its Lock rider
+    if (c.tlk) return this.follow(c, dt);   // another player's taxi, drawn on its Lock rider
     c.tg = 0; this.drive0(c, dt);
-    const L = c.lg, ag = c === this.car && this.ag(); if (ag && ag.s && L && L.r && ag.s.r === L.r) Lock.reckon(ag, L.s, c.tm ? 0 : c.v || 0, 1.5, 3, { o: TAXI_Q(c.lo || 0), h: c.tm || c.tj || c.tg <= 0 && Math.abs(c.v || 0) < .05 || L.rq || L.done ? 1 : 0 });   // (the rule rides on by itself; the real car tells everybody when it parts from it)
+    const L = c.lg, ag = c === this.car && this.ag(); if (ag && ag.s && L && L.r && ag.s.r === L.r) { const h = c.tm || c.tj || c.tg <= 0 && Math.abs(c.v || 0) < .05 || L.rq || L.done ? 1 : 0;
+      Lock.reckon(ag, L.s, c.tm ? 0 : c.v || 0, 1.5, 3, h ? { o: TAXI_Q(c.lo || 0), h, hx: TAXI_Q(c.x), hz: TAXI_Q(c.z), hy: TAXI_Q(c.yaw) } : { o: TAXI_Q(c.lo || 0), h }); }   // (the rule rides on by itself; the real car tells everybody when it parts from it. Held, standing or turning round, the car is where the physics put it, not on the way: its pose goes too)
   },
   drive0(c, dt) {
     if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
+    if (L.tq > 0) L.tq -= dt;
     if (c.tm || c.tj || this.facing(c, L)) return this.turn(c, L, dt);   // the way on starts the other way round: turn round first
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
@@ -155,7 +159,7 @@ const Taxi = {
     // (Drive.shove below: it moves over and drives back to its lane by itself)
     if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt; else if (blk !== 'car' && blk !== 'land') c.pt = 0;
     if (c.pt > 3) { lim = Math.min(TAXI.push, A({ off: c.lo || 0, cars: false })); blk = c.blk; be = c.be; }
-    if (c.pt > 9 && c.bo) { const q = c.bo; c.bw = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
+    if (c.pt > 9 && c.bo) { const q = c.bo; c.wbk = [Math.floor(q.x), 0, Math.floor(q.z)]; blk = 'wall'; }   // it would not move even when nudged (a bus, a lorry): as a wall
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
@@ -187,9 +191,13 @@ const Taxi = {
     // then longer and longer), and only when no way at all is left the player gets out
     if (L.bk != null && (L.s <= L.bk + .3 || c.stk > 9)) L.bk = null;
     if (blk === 'wall' && !R && c.stk > 2.5 && rest >= 80 && L.k !== 'leave' && L.bk == null) {
+      const bw = c.wbk || [c.x, 0, c.z], key = Math.round(bw[0] / 16) + ',' + Math.round(bw[2] / 16), tried = L.tried || (L.tried = {});
+      // driven by the physics, first what any driver of the game does when the way is shut close ahead (a car caught crossways on the verge,
+      // its nose in a bush): a manoeuvre forward and back to a free place on the way past it (Pilot.goal, Pilot.job: the same as turning
+      // round, see turn). Once per spot; a plan that finds no way falls through to the steps below
+      if (c.phy && !tried['m' + key]) { tried['m' + key] = 1; const q = Pilot.goal(c, Pilot.navi(l), L.s); if (q) { c.tj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.rnd = null; c.stk = 0; return Town.place(c, dt); } }
       if (be < 5 && !L.bk0 && L.s > 10) { L.bk0 = 1; L.bk = L.s - 8; }   // nose to the wall: back up a little first, for room to turn
-      const bw = c.bw || [c.x, 0, c.z], key = Math.round(bw[0] / 16) + ',' + Math.round(bw[2] / 16);
-      if (L.bk != null) { /* backing up first */ } else if (!(L.tried || (L.tried = {}))[key]) { L.tried[key] = 1; if (this.detour(c, L, be)) return Town.place(c, dt); }
+      if (L.bk != null) { /* backing up first */ } else if (!tried[key]) { tried[key] = 1; if (this.detour(c, L, be)) return Town.place(c, dt); }
       if (L.bk == null && (L.rr || 0) < TAXI.rr && !L.rq && c.stk > 5) { this.reroute(c, L, bw); return Town.place(c, dt); }
     }
     if (c.stk > (rest < 80 ? 8 : (L.rr || 0) < TAXI.rr && blk === 'wall' ? 1e9 : 30) && !L.done) { L.done = 1; c.v = 0; this.blocked = rest >= 80 ? blk : ''; if (L.k === 'go' && rest >= 80) toast(tr('🚕 Дальше не проехать: выходите здесь', '🚕 The way is blocked: please get out here'), 3000); return this.arrived(L.k); }
@@ -198,51 +206,61 @@ const Taxi = {
     if (lim < 0) tv = lim;
     if (L.bk != null) tv = -5;   // backing up before going round
     if (rest <= .05) tv = 0;
+    // never over the player on foot either: Town.ahead looks along the way from the front of the car on, so somebody beside a car that turns
+    // onto its way (a rider just let out by the door, while the taxi pulls away into the lane they stand in) is swept by the body itself.
+    // Rolling on as far as it takes to stop, would the body take the place where they stand (and does not now)? Then it waits for them
+    c.hme = 0;
+    if (dt && !c.hid && tv && !this.me(c, c.x, c.z, c.yaw)) { const v = Math.abs(c.v), d = Math.sign(tv) * (v * .3 + v * v / Vcls.get(c).brk + 1);
+      if (Pilot.sweep(c, d, (x, z, y) => this.me(c, x, z, y))) { tv = 0; c.hme = 1; } }
     c.tg = tv;
-    c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
-    L.s = clamp(L.s + c.v * dt, 0, l.L);
-    const a = Navi.at(l, L.s), mv = c.v > .05 && L.s < l.L;
-    // the front axle on the way (73_kin.js: the rear one trails it, so the body turns as a car does), shifted to the side while going round
-    // something; the shift grows only as the car rolls (a steer, not a slide)
+    // the shift to the side while going round something grows only as the car rolls (a steer, not a slide)
     const o0 = c.lo || 0; c.lo = o0 + clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt);
-    { const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(l, clamp(f, 0, l.L)), ex = rv ? 0 : Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
-      Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, rv, dt * clamp(Math.abs(c.v) / 8, .001, 1)); }   // (Kin closes a gap to the way as the car rolls, never while it stands: a standing car does not slide)   // (backing up: the rear axle leads, on its own point of the way)
-    // never a jump: the car moves no further in a frame than its speed takes it (a new way from where it stands, a lane offset: it steers
-    // over in a moment instead); Kin keeps its axles moved by the same amount
-    if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25 * Math.min(1, Math.abs(c.v) / 2);
-      if (d > mx) { const k = c.kt, ox = dx * (mx / d - 1), oz = dz * (mx / d - 1); c.x += ox; c.z += oz; if (k) { k.fx += ox; k.rx += ox; k.fz += oz; k.rz += oz; } } }
+    // driven as any car of the game: the pedals and the wheel through the one physics (Pilot.drive, Drive.phys) along the way, shifted by c.lo.
+    // Walls, kerbs, the water and other cars are what the physics says they are; what it touches it shoves as the player's car does
+    const N = Pilot.navi(l), lo = c.lo, W = Math.abs(lo) > .01 ? { L: N.L, at: t => { const q = N.at(t); return [q[0] + Math.cos(q[2]) * lo, q[1] - Math.sin(q[2]) * lo, q[2]]; } } : N;
+    const ns = dt && !c.hid ? Pilot.drive(c, W, L.s, tv, dt, TAXI_DRV) : null; if (ns == null) c.hit = 0;
+    if (ns != null) L.s = clamp(ns, 0, l.L);
+    else {   // far from the player (nothing to drive on there) or not shown yet: along the way, as everything far goes
+      c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
+      L.s = clamp(L.s + c.v * dt, 0, l.L);
+      { const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(l, clamp(f, 0, l.L)), ex = rv ? 0 : Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
+        Kin.track(c, A.x + sy * ex + cy * c.lo, A.z + cy * ex - sy * c.lo, A.yaw, rv, dt * clamp(Math.abs(c.v) / 8, .001, 1)); }
+      // never a jump: the car moves no further in a frame than its speed takes it (a new way from where it stands, a lane offset: it steers
+      // over in a moment instead); Kin keeps its axles moved by the same amount
+      if (dt && c.lp && !c.hid) { const dx = c.x - c.lp[0], dz = c.z - c.lp[1], d = Math.hypot(dx, dz), mx = Math.abs(c.v) * dt * 1.3 + .25 * Math.min(1, Math.abs(c.v) / 2);
+        if (d > mx) { const k = c.kt, ox = dx * (mx / d - 1), oz = dz * (mx / d - 1); c.x += ox; c.z += oz; if (k) { k.fx += ox; k.rx += ox; k.fz += oz; k.rz += oz; } } }
+      this.lay(c, dt); c.ps = L.s;   // (back near, the physics takes over from here: no ease for a jump that was not one)
+      // never into a house here either, where the blocks are made but the physics does not drive yet (the land ahead is still coming): a
+      // pose where the body is in the blocks while the last one was free is not taken. Straight on (or back) from where it was is, if free
+      // (a corner touching a wall backs away from it); else the car stays, stopped, and the next frame sees a wall
+      // (the body as the physics sees it, Drive.buried, the same that keeps every car out of the blocks: not a slimmer core)
+      if (dt && !c.hid && c.lq && Town.loaded(c.x, c.z) && this.body(c, c.x, c.z, c.yaw, c.y, c.tilt) && !this.body(c, ...c.lq.slice(0, 3), c.lq[5], c.lq[6])) {
+        const q = c.lq, d = c.v * dt, sx = Math.sin(q[2]) * d, sz = Math.cos(q[2]) * d;
+        if (Math.abs(d) > 1e-4 && !this.body(c, q[0] + sx, q[1] + sz, q[2], q[5], q[6])) { const k = q[3] && { ...q[3] }; if (k) { k.fx += sx; k.rx += sx; k.fz += sz; k.rz += sz; } c.x = q[0] + sx; c.z = q[1] + sz; c.yaw = q[2]; c.kt = k; c.y = q[5]; c.tilt = q[6]; }
+        else { c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.kt = q[3]; L.s = q[4]; c.y = q[5]; c.tilt = q[6]; c.v = 0; c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
+      }
+    }
     // a pose that is not a number (seen on the phones: then every look at the land under it failed, every frame) is never kept: back to the
     // last good one, standing, and the log gets one line about how it came (🧾)
-    if (!Number.isFinite(c.x + c.z + c.yaw + c.v + L.s + (c.lo || 0))) { const q = c.lq; if (!this.nan) { this.nan = 1; Log.add('err', 'taxi pose NaN · ' + JSON.stringify({ x: c.x, z: c.z, yaw: c.yaw, v: c.v, s: L.s, L: l.L, lo: c.lo, tv, kt: c.kt, q, rnd: c.rnd, k: L.k })); }
-      c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.kt = null; L.s = Number.isFinite(q[4]) ? q[4] : 0; c.y = q[5]; c.tilt = q[6]; c.v = 0; c.lo = 0; c.rnd = null; c.lp = null; if (!Number.isFinite(c.x + c.z + c.yaw)) { const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; } }
-    this.lay(c, dt);
-    // never into a house: a pose where the body is in the blocks (Drive.buried, the same test as for the player's car) while the last one was
-    // free is not taken; the car stays, stopped, and the next frame sees a wall (round it, off the road, another way)
-    c.hit = 0;
-    if (dt && !c.hid && c.lq && Town.loaded(c.x, c.z) && this.core(c, c.x, c.z, c.yaw, c.y, c.tilt) && !this.buried0(c)) {
-      // straight on (or straight back) from where it was, without the turn toward the way: free, then that is taken (a car touching a wall
-      // with a corner backs away from it, instead of standing there for good)
-      const q = c.lq, d = c.v * dt, sx = Math.sin(q[2]) * d, sz = Math.cos(q[2]) * d;
-      if (Math.abs(d) > 1e-4 && !this.core(c, q[0] + sx, q[1] + sz, q[2], q[5], q[6])) { const k = q[3] && { ...q[3] }; if (k) { k.fx += sx; k.rx += sx; k.fz += sz; k.rz += sz; } c.x = q[0] + sx; c.z = q[1] + sz; c.yaw = q[2]; c.kt = k; c.y = q[5]; c.tilt = q[6]; }
-      else {
-      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hit = 1; c.bw = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }
-    }
-    // never over the player on foot either: Town.ahead looks along the way from the front of the car on, so somebody beside a car that turns
-    // onto its way (a rider just let out by the door, while the taxi pulls away into the lane they stand in) is swept by the body itself. A
-    // pose whose body takes the place where they stand while the last one did not is not taken; the car waits for them to step aside
-    c.hme = 0;
-    if (dt && !c.hid && c.lq && this.me(c, c.x, c.z, c.yaw) && !this.me(c, c.lq[0], c.lq[1], c.lq[2])) {
-      c.x = c.lq[0]; c.z = c.lq[1]; c.yaw = c.lq[2]; c.kt = c.lq[3]; L.s = c.lq[4]; c.y = c.lq[5]; c.tilt = c.lq[6]; c.v = 0; c.hme = 1; }
+    if (!Number.isFinite(c.x + c.y + c.z + c.yaw + c.v + L.s + (c.lo || 0))) { const q = c.lq; if (!this.nan) { this.nan = 1; Log.add('err', 'taxi pose NaN · ' + JSON.stringify({ x: c.x, z: c.z, yaw: c.yaw, v: c.v, s: L.s, L: l.L, lo: c.lo, tv, kt: c.kt, q, rnd: c.rnd, k: L.k })); }
+      c.x = q[0]; c.z = q[1]; c.yaw = q[2]; c.kt = null; L.s = Number.isFinite(q[4]) ? q[4] : 0; c.y = q[5]; c.tilt = q[6]; c.v = 0; c.lo = 0; c.rnd = null; if (!Number.isFinite(c.x + c.z + c.yaw)) { const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; } }
+    // pressing against the blocks (the physics holds it there: a wall, a fence, a house): a wall on the way for the steps above (round it on
+    // the other side, off the road, another way)
+    if (ns != null) c.hit = 0;
+    if (ns != null && c.edgeT > 1.5) { c.edgeT = 0; c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }   // the water or an edge on the way (Pilot.edge): a wall
+    if (ns != null && Math.abs(tv) > 2 && Math.abs(c.v) < .5) { const sg = Math.sign(tv), fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg;
+      if (this.core(c, c.x + fx * 1.5, c.z + fz * 1.5, c.yaw, c.y, c.tilt)) { c.hit = 1; c.wbk = [Math.floor(c.x + fx * c.len / 2), 0, Math.floor(c.z + fz * c.len / 2)]; } }
     c.lp = [c.x, c.z];
-    if (Math.abs(c.v) > .3) Drive.shove(c, dt, c.v);   // whatever it touches moves over (a car it nudges, a person who did not step aside)
-    Town.place(c, dt);
-    // there: as near the end as the pace above stops it (rest ≤ .05 asks for no more speed; a last step taken back by a guard leaves the
-    // car a hair short of the end, where it would have waited for good: nothing ahead, no speed asked, never quite at l.L)
-    if (l.L - L.s <= .05 && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
+    if (ns == null) Town.place(c, dt);
+    // there: within a cell of the end, standing (the physics stops it where its brakes do; nothing ahead, no speed asked)
+    if (l.L - L.s < 1.5 && Math.abs(c.v) < .3 && !L.done) { L.done = 1; this.arrived(L.k); }
   },
   // a new way (another way after a wall, a way round, the way back) that starts the other way round from where the car faces: asked once a way
+  // Looked at once when a way starts, and all the way while the physics drives: a way that doubles back further on (a hairpin where it
+  // leaves a kerb, a dead end) is no bend a car takes at full lock (a circle 40 cells across, over whatever is there): the driver stops
+  // and turns round. Not again for 3 s after a turn, for 1 s after one that found no way on the physics (L.tq)
   facing(c, L) {
-    if (L.tc === L.l) return false; L.tc = L.l;
+    if (L.tc === L.l && !(c.phy && !(L.tq > 0))) return false; L.tc = L.l;
     const a = Navi.at(L.l, Math.min(L.l.L, L.s + 6));
     return Math.abs(_wrap(a.yaw - c.yaw)) > 1.75 && L.l.L - L.s > 40 && !c.hid && Town.loaded(c.x, c.z);
   },
@@ -252,9 +270,9 @@ const Taxi = {
   // the way is taken up again where the car got to. Other players see it wait at the start of the way meanwhile (Lock holds it)
   turn(c, L, dt) {
     c.tg = 0;
-    const end = () => { if (c.tg0 != null) { c.ghost = c.tg0; c.tg0 = null; } c.tm = null; c.tj = null; Kin.sync(c, false); c.lp = null; c.lo = 0; c.rnd = null; L.s = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L); c.stk = 0; c.pl = null; this.share(c, L); };
-    if (c.tj) { const M = c.tj.step(PILOT_MS); if (M === undefined) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); } c.tj = null; if (!M) return this.drive0(c, dt); c.tm = M; c.tg0 = c.ghost; c.ghost = false; }
-    if (!c.tm) { const q = Pilot.goal(c, Pilot.navi(L.l), L.s); if (!q) return this.drive0(c, dt); c.tj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
+    const end = () => { L.tq = 3; c.tm = null; c.tj = null; Kin.sync(c, false); c.lp = null; c.lo = 0; c.rnd = null; L.s = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L); c.stk = 0; c.pl = null; this.share(c, L); };
+    if (c.tj) { const M = c.tj.step(PILOT_MS); if (M === undefined) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); } c.tj = null; if (!M) { L.tq = c.phy ? 1 : 0; return this.drive0(c, dt); } c.tm = M; }
+    if (!c.tm) { const q = Pilot.goal(c, Pilot.navi(L.l), L.s); if (!q) { L.tq = c.phy ? 1 : 0; return this.drive0(c, dt); } c.tj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
     if (Pilot.man(c, c.tm, dt)) end();
   },
   // the height and the tilt of the car on the ground under its axles
@@ -285,6 +303,8 @@ const Taxi = {
     for (let e = 0; e <= d; e += 3) { const a = Navi.at(l, s + e), k = o0 + clamp(o - o0, -.45 * e, .45 * e), x = a.x + Math.cos(a.yaw) * k, z = a.z - Math.sin(a.yaw) * k; if (this.core(c, x, z, a.yaw, Ground.road(x, z, c.y), 0)) return false; }
     return true;
   },
+  // the body of the car in the blocks at a pose, as the physics of every vehicle sees it (Drive.buried, soft blocks do not count)
+  body(c, x, z, yaw, y, tilt) { const y0 = c.y, t0 = c.tilt; c.y = y; c.tilt = tilt; try { return Drive.buried(c, x, z, yaw, 1); } finally { c.y = y0; c.tilt = t0; } },
   // the other lane is taken only when it is free for the whole move: the gap rule of every driver (Town.avClear, 74_town_round.js), along
   // the taxi's own way; o: cells to the left (the kerb side has nobody coming)
   gapOk(c, l, s, d, o) {
@@ -292,7 +312,6 @@ const Taxi = {
     const W = l.avW || (l.avW = { L: l.L, at: u => { const a = Navi.at(l, u); return [a.x, a.z, a.yaw]; } });
     return Town.avClear(c, W, s, s + d, -o);
   },
-  buried0(c) { const q = c.lq; return this.core(c, q[0], q[1], q[2], q[5], q[6]); },
   // a side shift that keeps the car on the carriageway: where the way runs along a road of the network, the whole width of the car at offset o
   // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); on the home street
   // the same with its asphalt and markings (never onto the curb or the sidewalk with its lamps and posts: T.road 1 and 4, 5 a track);
@@ -402,15 +421,18 @@ const Taxi = {
     const l = Lock.line(s.r); if (!l) return; const sd = Lock.drawn(a, f);
     if (!c) {
       const P = Lock.pt(l, sd); c = Town.build('car_taxi', P.x, P.z, Math.atan2(P.dx, P.dz), { R: RNG(s.seed), seed: s.seed, solo: true, col: '#f2c230' }); if (!c) return;
-      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, lk: a.id }); c.y = Ground.road(P.x, P.z); Town.place(c, 0); a.v = c;
+      Object.assign(c, { mode: 'taxi', ghost: true, v: s.v, edge: false, dir: 1, empty: false, tlk: a.id }); c.y = Ground.road(P.x, P.z); Town.place(c, 0); a.v = c;
     }
     Occ.add(c, 'must');   // never into a wall or another car (71_occ.js)
-    c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0;
+    c.ll = l; c.ls = sd; c.lv = s.v; c.lo = s.o || 0; c.lh = s.h && s.hx != null ? [s.hx, s.hz, s.hy] : null;
   },
   unview(a) { const c = a.v; if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } a.v = null; },
   // the copy on its rider: the front axle on the way as the caller's car has it (73_kin.js turns the body as a car turns)
   follow(c, dt) {
     const l = c.ll; if (!l) return Town.place(c, dt);
+    // held (standing, turning round): the pose the caller's car has, eased to in a moment (the car stands off the way at a kerb, or noses
+    // against it while it turns round)
+    if (c.lh) { const [x, z, y] = c.lh, e = dt ? 1 - Math.exp(-dt * 6) : 1; c.x += (x - c.x) * e; c.z += (z - c.z) * e; c.yaw += _wrap(y - c.yaw) * e; c.v = 0; Kin.sync(c, false); this.lay(c, dt); return Town.place(c, dt); }
     const g = Kin.geo(c), rv = c.lv < 0, f = c.ls + (rv ? g.ar : g.af), P = Lock.pt(l, f), ex = rv ? 0 : Math.max(0, f - l.L), yaw = Math.atan2(P.dx, P.dz), sy = Math.sin(yaw), cy = Math.cos(yaw);
     Kin.track(c, P.x + sy * ex + cy * c.lo, P.z + cy * ex - sy * c.lo, yaw, rv, dt * clamp(Math.abs(c.lv) / 8, .001, 1)); c.v = c.lv;   // (as Taxi.drive: the gap to the way closes as the car rolls)
     this.lay(c, dt); Town.place(c, dt);
@@ -423,7 +445,7 @@ const Taxi = {
     this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
-    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(r.cx, r.cz, r.cy, 1); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;
+    Object.assign(c, { mode: 'taxi', ghost: false, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(r.cx, r.cz, r.cy, 1); Town.place(c, 0); Occ.add(c, 'must'); this.car = c;
     const o = r.ox != null ? r : null;
     if (r.s === 3) {
       const u = c.units[0], n = r.seat >= 2 && r.seat < u.veh.seats.length ? r.seat : this.seat(u, p), yaw = p.yaw, pitch = p.pitch;

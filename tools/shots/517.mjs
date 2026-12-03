@@ -1,32 +1,19 @@
-// build 517: where no road goes, a car's way leaves the roads for as little as the land allows (src/game/73_navi.js Navi.gap, Navi.off).
-// World 20261140 (a house by a river). Two points in the open country, each farther from any road than from the other: the way of a car
-// between them was one straight line, through water, up cliffs and through trees. Now it is found over the land with the limits of the
-// car's class: round the water it cannot ford and the slopes it cannot climb. The big map shows the way of the navigator at the wheel,
-// the same search the taxi, the police, the fire engine and the works truck ask (Navi.way).
-import { game } from './lib.mjs';
-const HOME = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: 'river', biome: 'meadow', town: 2, pets: 1 };
-// FIND: of the pairs of dry points on rings around the home, far from the roads and 300 to 700 cells apart, the first whose way is found
-// and is at least a quarter longer than the straight line, with cells on that line a car cannot take (shut: water, trees, rocks, a slope over its limit); kept in window._m. The world of the game is
-// searched, not assumed: the land changes with every generator version.
-const FIND = `(()=>{ const { Navi, Walk, Roads } = G, w = Walk.w, T = w.T, p = Walk.p; Navi.car = () => true; const Q = []; let n = 0;
-  const dry = (x, z) => G.Taxi.dry(T, x, z);
-  for (let r = 700; r <= 2600; r += 380) for (let k = 0; k < 20; k++) { const x = Math.round(p.x + Math.cos(k * .314 + r) * r), z = Math.round(p.z + Math.sin(k * .314 + r) * r); if (!dry(x, z)) continue; const s = Roads.snap(T, x, z, 900, false); if (s && s.d < 350) continue; Q.push([x, z]); }
-  for (let i = 0; i < Q.length && !window._m; i++) for (let j = 0; j < Q.length && !window._m; j++) { const a = Q[i], b = Q[j], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (i === j || d < 300 || d > 700 || n > 40) continue; n++;
-    const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); let c = 0; while (!Navi.step(w, J, 50) && c++ < 1e5);
-    if (!(J.out.gaps === 1 && !J.out.miss && J.out.len > d * 1.25)) continue;
-    const S = Navi.offStart(w, a, b, false, null, G.Vcls.lim('sedan')); let shut = 0; if (!S) continue;
-    for (let t = 0; t <= d; t += S.G) { const k = Math.round((a[1] + (b[1] - a[1]) * t / d - S.z0) / S.G) * S.nx + Math.round((a[0] + (b[0] - a[0]) * t / d - S.x0) / S.G); if (!Navi.offOpen(S, k) || Navi.offTilt(S, k) > S.lim.g) shut++; }
-    if (shut) window._m = { a, b, d: Math.round(d), len: Math.round(J.out.len), shut }; }
-  return JSON.stringify(window._m || 'none of ' + n + ' pairs, ' + Q.length + ' points') })()`.replace(/\n/g, ' ');
-// the player at the first point, the mark at the second, the big map over the two
-const WAY = `(()=>{ const { Navi, BigMap: B, Walk } = G, w = Walk.w, p = Walk.p, M = window._m; if (!M) return 0; p.x = M.a[0]; p.z = M.a[1]; p.y = w.T.at(p.x, p.z) + 3; p.vy = 0; if (!B.on) B.open(); Navi.add(w, M.b[0], M.b[1]); return 1 })()`;
-const FOUND = `until:(()=>{ const { Navi, Walk } = G; Navi.tick(Walk.w, Walk.p); return !!Navi.rt && Navi.rt.pts.length > 2 && !Navi.job })()`;
-const MAP = k => `(()=>{ const B = G.BigMap, M = window._m, R = G.Navi.rt; B.follow = false; B.cx = (M.a[0] + M.b[0]) / 2; B.cz = (M.a[1] + M.b[1]) / 2; const z = M.d * ${k} * B.k / Math.max(1, B.vw); B.zt = z; B.setZ(z); B.moved = true;
-  return 'straight ' + M.d + ', the way ' + Math.round(R.len) + ' cells, ' + (R.gaps || 0) + ' stretches off the roads, ' + (R.miss || 0) + ' not reached, z ' + z.toFixed(2) })()`.replace(/\n/g, ' ');
-export default {
-  start: [...game(HOME, 20261140), '(()=>{ G.Walk.night = false; G.Walk.dayT = 400; return 1 })()', 'wait:3000'],
-  shots: [
-    { name: 'way-over-land', note: 1, title: 'The way of a car between two points in the open country, far from any road: round the steep ground and the stream, along the streets it meets, where before it was one straight line', steps: [FIND, WAY, 'wait:4000', FOUND, MAP(2.2), 'wait:25000'] },
-    { name: 'way-over-land-wide', note: 1, title: 'The same way from farther up, with the land around it', steps: [MAP(4.5), 'wait:25000'] },
-  ],
-};
+// Settlements of every size (worlds since GENV.gw SIZE_GW, src/game/34_settle.js): a hamlet, a village, a town and a city of one world from
+// the same height, and the big map with the highways between the neighbouring cities (Roads.trunk)
+import { game, TOWN, LOAD } from './lib.mjs';
+// PL(kind): the nearest place of that kind to the home ('hamlet', 'village', 'town', 'city'); SKY(d, h, a): the camera d cells from its
+// middle in the direction a, h cells above it, looking at the middle
+const LIB = `window.PL = (kind) => { const W = G.Walk, w = W.w, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (G.Settle.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = G.Settle.cell(w.T, hx + gx, hz + gz).s; if (!q) continue; const k = q.ham ? 'hamlet' : ['village', 'town', 'city'][q.kind]; if (k !== kind) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } G.__s = s; if (!s) return 'none'; const P = G.Settle.plan(w, s); return kind + ' ' + s.name + ' R ' + s.R + ' buildings ' + P.bld.length; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
+const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
+const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
+export default { scenes: [
+  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
+    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
+  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
+    sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
+  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
+] };
