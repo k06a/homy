@@ -4,6 +4,8 @@
 //                                                      a scenario with a suspicion gets more turns until TURNS settle it (perf.lib.mjs)
 // Env: SCEN (comma list, default all), REP (turns per build, 2), TURNS (turns of each build a verdict needs, 8), SEC (seconds per scenario, the scenario's own by default), SEED,
 //   NODRAW (default 1: the draws are counted but not drawn; software WebGL would take seconds per frame and hide the CPU side),
+//   SCEN=gpu NODRAW=0 (what the drawing of each system costs, Perf.gpu: only by name, and the frames must really be drawn; GPU_REP turns,
+//   12 by default; here the card is software, so the shares are a hint and the numbers of a real device come from ?perf=gpu on it),
 //   PROF=1 (a CPU profile of the main thread and the workers per scenario: the top functions go into the report), OUT (tmp/perf),
 //   A / B (names of the two builds in the table), JSON=1 (print the folded result as JSON at the end),
 //   CORES (the cores the page is told it has: LodPool makes cores/2 - 1 workers), PRE (JS run in the page before the scenarios: an experiment, a stub, a probe), POST (JS whose value is printed after them).
@@ -56,8 +58,11 @@ async function once(html, label, scen = SCEN) {
     }
     if (process.env.PRE) await page.evaluate(process.env.PRE);
     const t0 = Date.now();
-    let res = await page.evaluate((names, o) => G.Perf.run(names, o), scen, { sec: SEC || undefined, seed: SEED || undefined });
+    let res = await page.evaluate((names, o) => G.Perf.run(names, o), scen, { sec: SEC || undefined, seed: SEED || undefined, gpu: process.env.GPU_REP ? { rep: +process.env.GPU_REP, settle: 3 } : undefined });
     if (PROF) { const pr = await page.evaluate(async () => { const o = {}; for (const k in window.__profs) o[k] = await window.__profs[k]; return o; }); for (const r of res) if (pr[r.name]) r.prof = JSON.parse(pr[r.name]); }
+    // a bench (SCEN=gpu: what the drawing of each system costs, Perf.gpu) has its own report: printed and kept beside the others
+    for (const r of res) if (r.bench) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `${r.name}.${label.replace(/\W+/g, '')}.json`), JSON.stringify(r, null, 1));
+      for (const [vn, v] of Object.entries(r.views || {})) console.log(`[${label}] ${r.name} · ${vn}: ${v.w}×${v.h}, whole frame ${v.full} ms ± ${v.noise} (${v.timer ? 'GPU timer' : 'wall'}), ${v.draws} draws, ${v.tris} triangles\n` + v.rows.map(x => `    ${x.part.padEnd(38)} ${String(x.ms).padStart(7)} ms` + (x.draws != null ? `  ${x.draws} draws, ${x.tris} triangles` : '')).join('\n')); }
     const env = await page.evaluate(() => ({ build: 0, workers: G.LodPool.ws ? G.LodPool.ws.length : 0, cores: navigator.hardwareConcurrency, q: G.Quality.cur() }));
     env.build = (res.find(r => r.build) || {}).build || 0;
     if (process.env.POST) console.log(`[${label}] POST`, JSON.stringify(await page.evaluate(process.env.POST)));

@@ -11,7 +11,8 @@
 //   Ground.sky(X, Z)         the top of the whole loaded column; -1: empty
 //   Ground.land(x, z)        the generator's answer where nothing is built yet: the land or the water level
 //   Ground.under(x, z, y)    what a flyer comes down on, what a vehicle seen from afar stands on: at() with GROUND.fly, else the land
-//   Ground.road(x, z, y)     the same for a car or a person on the roads, with the bridge decks when it is put there (no y)
+//   Ground.road(x, z, y)     the same for a car or a person on the roads: the way it keeps to (Ground.way), then the blocks where they are made
+//   Ground.way(x, z, y, by)  the level of the way over a column by the generator alone: the land, a deck, the floor of a bore
 //   Ground.cell / roof / room   the kernel in whole cells of a given world, for the searches that walk thousands of columns (Nav, Life, Pilot)
 //   Ground.hit / clear       is a stretch of a column free for a body: the first cell in its way from y0 up to y1 (-1: none) / none at all
 //   Ground.rim               the top of a wall in front of a body, within n cells (-1: higher)
@@ -75,26 +76,52 @@ const Ground = {
   // put there: it comes into view, it is brought back after a reload) from the highest way there is: a bridge deck of the road network
   // (T.dk, the decks over the point, of the road that is there: not an overpass of another road; T.rdb is cleared again by what Terr.at lays
   // after the decks, so it is not to be trusted here) or of the home street (T.deck: its deck is at LG, 32_land.js) over the land, not the
-  // river bed under it. With y the same decks, those no higher than a climb from y (on its own road a car rolls up the ramp onto the deck):
-  // where the blocks are not made yet the land alone was the water under a bridge, so a car going on across a bridge out there sank to
-  // it, and once the blocks came it stood under the deck (a taxi waiting with its roof through the road).
+  // river bed under it. With y it keeps to its way (Ground.way: the land, a deck or a bore, the nearest to its level): where the blocks
+  // are not made yet the land alone was the water under a bridge, so a car going on across a bridge out there sank to it, and once the
+  // blocks came it stood under the deck (a taxi waiting with its roof through the road). by: its road or its heading (Ground.way).
   // room (by default: when it is put there): never a floor with no room over it. Without a height the floor is looked for at the generator's
   // ground or water level, which under a deck (the street's bridge round an island) is the hollow under the slab: a car put there sat inside
   // the deck, saw a wall in the road at every step and never got out. The same under a road's bridge over a river: a car that went on while
   // the land there was not made yet took the water level, and with the blocks made it stood on the water under the deck. Such a floor is
   // left for the first one above it with room (nothing hard from the wheels up to where the body starts: DRIVE_STEP + 1; leaves and rubble
   // are not hard)
-  road(x, z, y, room) {
-    const w = Walk.w, T = w.T; let h = this.land(x, z), dk = T.deck(x, z, 0) ? LG : -1e9;
-    if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) dk = Math.max(dk, Math.ceil(e.y));
-    if (y == null || dk <= y + 3) h = Math.max(h, dk);
+  road(x, z, y, room, by) {
+    const w = Walk.w, h = this.way(x, z, y, by);
     if (!Town.loaded(x, z)) return h;
     const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly); let g = f != null && f > s - 60 ? f : h;
-    if (g <= Math.ceil(WL) && dk > g) g = dk;   // (no car stands on the water, or under it: on a road with a deck over the water it is the deck)
+    if (g <= Math.ceil(WL)) { const top = this.way(x, z); if (top > g) g = top; }   // (no car stands on the water, or under it: on a road with a deck over the water it is the deck)
     if (room == null ? y != null : !room) return g;
     const X = Math.floor(x), Z = Math.floor(z), G = Math.floor(g), free = Y => this.clear(w, X, Z, Y, Y + DRIVE_STEP + 2, 2);
     if (free(G)) return g;
     for (let Y = G + 1; Y <= G + 16; Y++) if (this.hard(w, X, Y - 1, Z, 2) && free(Y)) return Y;
     return g;
+  },
+  // ---- the level of the way over a column, as the generator knows it before any block is made ----
+  // A column can carry several ways one over another: the land (a road on the ground, a street), a deck over it, the floor of a bore
+  // under it. Which of them is the answer is decided by who asks, never by the column. by — what the subject keeps to:
+  //   by.r    its road (a bus of a route): the bore or the deck of that very road;
+  //   y       the level it comes from: the nearest way (a car on a deck stays on the deck, one that passes under it stays under);
+  //   by.yaw  its heading, when it is put there with no level known: the way that runs along it and whose middle is nearest (a car that
+  //           comes into the world on a line through a bore is in the bore, not on the mountain over it);
+  //   nothing the highest way of the road of the column, as road() always took it.
+  // Until build 518 a level was only asked of the blocks, and where they were not made yet the answer was the land of the column: a
+  // taxi that crossed a bridge before its blocks were there sank to the river under it and stood in the water when the deck appeared.
+  way(x, z, y, by) {
+    const T = Walk.w.T, q0 = T.q; T.q = 0; const raw = T.at(x, z); T.q = q0; const h = Math.ceil(Math.max(raw, WL)), wet = raw < WL - .5, dk = T.dk, tn = T.tn || 0, r = by && by.r;   // (as land(): at full detail)
+    if (r) { if (tn && T.tnr === r) return tn; if (dk) for (const e of dk) if (e.r === r) return e.y; }
+    if (y == null && by && by.yaw != null) {   // the way along the heading (within 35 degrees); of two, the one whose middle is nearer (two carriageways side by side), then the higher
+      const al = (r, i) => { i = clamp(Math.floor(i), 0, r.n - 2); return Math.abs(Math.cos(Math.atan2(r.px[i + 1] - r.px[i], r.pz[i + 1] - r.pz[i]) - by.yaw)); };
+      let b = null, bd = 0; const take = (v, r, i, d) => { if (al(r, i) < .82) return; d = Math.abs(d) / r.w; if (b == null || d < bd - .1 || d < bd + .1 && v > b) { b = v; bd = d; } };
+      if (T.rdg && T.rdr) take(h, T.rdr, T.rdt / RD_STEP, T.rdl); if (tn) take(tn, T.tnr, T.tnt / RD_STEP, T.tnl);
+      if (dk) for (const e of dk) if (e.d <= e.r.w + 1) take(e.y, e.r, e.i, e.d);
+      if (b != null) return b;
+    }
+    if (y == null) { let b = Math.max(h, T.deck(x, z, 0) ? LG : 0); if (dk) for (const e of dk) if (e.d <= e.r.w + 1 && (!T.rdr || e.r === T.rdr)) b = Math.max(b, Math.ceil(e.y)); return b; }
+    // (the land under a deck is a way only where a road lies on it: else the deck wins within a step; water under a deck is no way at all:
+    // no car stands on the water, or under it)
+    let b = h, d = wet ? 1e9 : Math.abs(h - y) + (T.rdg ? 0 : 2); const take = v => { const q = Math.abs(v - y); if (q < d) { d = q; b = v; } };
+    if (T.deck(x, z, 0)) take(LG); if (tn) take(tn);
+    if (dk) for (const e of dk) if (e.d <= e.r.w + 1) take(e.y);
+    return b;
   },
 };

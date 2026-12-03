@@ -164,13 +164,13 @@ const Urban = {
     }
     return out;
   },
-  // what a car of the town drives on: asphalt (a street, its markings, a car park, a square the streets run across)
-  drv(v) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA; },
+  // what a car of the town drives on: the rule of the plan (Settle.drv); the paving of a square only where no street goes round it (ped: P.sqp)
+  drv(v, ped) { return Settle.drv(v, false, ped); },
   net(P) {
     if (P.net) return P.net;
     // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out
-    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]); };
-    const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
+    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z); };
+    const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v, P.sqp)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
     Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere
     const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
