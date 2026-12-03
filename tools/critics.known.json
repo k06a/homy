@@ -43,6 +43,33 @@
    ]
   }
  },
- "strict": [],
+ "strict": [
+  "lane.edge",
+  "lane.hole",
+  "lane.scrape",
+  "lane.wet",
+  "rail.house",
+  "rail.throw",
+  "rail.tree",
+  "rail.wet",
+  "reach.none",
+  "reach.throw",
+  "road.house",
+  "road.offline",
+  "road.throw",
+  "road.tree",
+  "road.wet",
+  "sea.bridge",
+  "sea.land",
+  "sea.pier",
+  "sea.throw",
+  "town.blind",
+  "town.grown",
+  "town.throw",
+  "town.wet",
+  "way.edge",
+  "way.hole",
+  "way.wet"
+ ],
  "gw": 96
 }
