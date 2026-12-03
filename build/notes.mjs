@@ -10,14 +10,14 @@ export const NOTES = {
       "🧪 The critic lives checks the stalls of the houses: a stall lies on its plot and on the paving, holds only the car of its household, and a household with a free drive does not keep its car in a car park"],
   },
   574: {
-    ru: ["⏱️ Город больше не подвисает, когда игра начинается в нём: перепись жителей, сеть их пеших путей и стоянки машин на день строятся частями, по несколько миллисекунд в кадр, а не целиком в первом кадре (в отчёте с телефона кадр длился 881 мс)",
+    ru: ["⏱️ Город больше не подвисает, когда игра начинается в нём: перепись жителей, сеть улиц для машин, сеть пеших путей и стоянки машин на день строятся частями, по несколько миллисекунд в кадр, а не целиком в первом кадре (в отчёте с телефона кадр длился 881 мс)",
       "🚶 Поиск пешего пути через большой город продолжается в следующих кадрах: раньше два таких поиска могли занять кадр на 0.1 с каждый",
       "🌙 Стоянки на завтра раздаются заранее, в последние полчаса вечера: полночь проходит как обычный кадр",
-      "🧪 Новые тесты warm и townstart: самый долгий кадр города 26 мс вместо 150, а жители, их машины и дни те же, что при постройке сразу"],
-    en: ["⏱️ A town no longer stalls when the game starts in it: the census of its people, the net of their ways on foot and the stalls of the cars for the day are made in parts, a few milliseconds a frame, not all in the first frame (a frame took 881 ms in a report from a phone)",
+      "🧪 Новые тесты warm и townstart: самый долгий кадр города 22 мс вместо 150, а жители, их машины и дни те же, что при постройке сразу"],
+    en: ["⏱️ A town no longer stalls when the game starts in it: the census of its people, the net of the streets for cars, the net of their ways on foot and the stalls of the cars for the day are made in parts, a few milliseconds a frame, not all in the first frame (a frame took 881 ms in a report from a phone)",
       "🚶 The search of a way on foot across a big city goes on in the next frames: two such searches could hold a frame for 0.1 s each",
       "🌙 The stalls of tomorrow are given out ahead, in the last half hour of the evening: midnight is a frame like any other",
-      "🧪 New tests, warm and townstart: the longest frame of a town is 26 ms where it was 150, and the people, their cars and days are the ones of a build at once"],
+      "🧪 New tests, warm and townstart: the longest frame of a town is 22 ms where it was 150, and the people, their cars and days are the ones of a build at once"],
   },
   573: {
     ru: ["🚗 В машине едут вместе. Если ребёнка в сад или школу ведёт тот, у кого есть машина, и путь далёкий, они идут к машине вдвоём, ребёнок садится на своё место, и от стоянки они снова идут вместе. Так же вдвоём едут за продуктами: один за рулём, второй пассажиром",

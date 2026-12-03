@@ -279,7 +279,7 @@ const Folk = {
     const wpk = (q, L, w) => { let t = q() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= w[i]) < 0) return L[i]; return L[L.length - 1]; };
     yield 'friends';
     for (const a of A) { if (!(a.i & 255) && a.i) yield 'hobbies'; const q = RNG(a.seed + 9), L = hobs.filter(r => r.who.includes(a.role) && (typeof r.at === 'string' || P.shops.some(sh => r.at.includes(sh.kind)))), w = L.map(r => Mind.like(a, r.v)); if (L.length) a.hob = [wpk(q, L, w).id, wpk(q, L, w).id]; }
-    if (urb) { yield 'hobbies'; Urban.net(P); yield 'car net'; this.carPop(P, s, A, HH); }   // who has a car and where it sleeps (77_folk_cars.js)
+    if (urb) { yield 'hobbies'; if (!P.net) { const g = P.netg || (P.netg = Urban.netG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.netg = null; } yield 'car net'; Urban.kerbs(P); yield 'kerbs'; this.carPop(P, s, A, HH); }   // who has a car and where it sleeps (77_folk_cars.js)
     P.hh = HH; P.folk = A;
   },
   // some points in the fields around a village

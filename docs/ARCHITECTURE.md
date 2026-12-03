@@ -2421,9 +2421,12 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   the last half hour of the evening and their days handed over at midnight (`P.pd`, `Folk.day`). The page's plan of the town itself
   (`Settle.plan`, 0.1 to 0.8 s, one piece) is not spread: a game resumed in or near a town makes it while the body waits for its
   ground (`Walk.arriving`, a frame of its own), a town the player comes to later still pays for it in the frame that first asks;
-  the car net (`Urban.net`, up to 31 ms) is one step. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
-  towns it has not seen, the longest call 26 ms of the reference machine where it was 48 to 151; made at once, in steps, with
-  somebody asking in the middle of every part and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
+  the car net is a build of the same kind (`Urban.netG`, `Urban.graphG`; `Urban.net` and `Urban.graph` run them to their end,
+  `P.netg`), and **one who can come again does not make the rest**: a van of the frame (the post, the ice cream, the circus) asks
+  `Urban.wait`, which gives the build `URB_SOON` ms and tells it to come in the next frame; only one who cannot go on without the
+  answer (a car that reaches the town on its road) finishes it. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
+  towns it has not seen, the longest call 22 ms of the reference machine where it was 48 to 151; made at once, in steps, with
+  somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
   no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The

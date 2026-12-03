@@ -12,7 +12,8 @@
 //  2. The people are there within FRAMES frames, and then every frame asks residents for their place (the build does not starve).
 //  3. Built in steps = built at once: the same people with the same homes, jobs, friends, hobbies, cars and stalls, and the same day
 //     for everybody (visits, hours, driven legs, stalls, who rides along).
-//  4. The same when somebody asks in the middle of the steps (a card of a resident, a system that needs the census now): the rest
+//  4. The same when somebody asks in the middle of the steps (a card of a resident, a system that needs the census now, a car that
+//     comes into town and needs the car net: Urban.net while Urban.netG is under way): the rest
 //     is made at once, and it is the same census and the same day.
 //  5. The stalls of tomorrow are made ahead in the evening and handed over at midnight: the day is the one made at once, and the
 //     first frame of the new day makes no driver's day anew.
@@ -72,6 +73,9 @@ for (const o of [...pick(2, 2), ...pick(1, 1), ...pick(0, 1)]) {
   steps(C, D, () => { const P = C.P; once('census', !P.folk, () => F.pop(P, C.s)); once('ways', P.folk && !P.nav, () => F.nav(P)); once('stalls', P.own && P.own.length && P.nav && !(P.pm && P.pm.get(D)), () => { F.day(P, P.own[P.own.length >> 1], D); F.day(P, P.own[0], D + 5); }); });
   if (mid < (C.P.own && C.P.own.length > 3 ? 3 : 1)) fail(`${name(o)}: the test asked in the middle of ${mid} parts only`);
   same('the census with somebody asking in the middle', o, c0, census(C.P)); same('the days with somebody asking in the middle', o, d0, days(C.P, D));
+  // the car net is made within a frame or two here: its build is walked step by step and the net asked for after its first step
+  if (C.P.own) { const Q = mk(o), g = F.warmG(Q.P, Q.s, D); let asked = 0; for (let r; !(r = g.next()).done;) if (Q.P.netg && !asked) { asked = 1; X.Urban.net(Q.P); if (!Q.P.net || Q.P.netg) fail(`${name(o)}: the car net asked for in the middle of its build is not whole`); }
+    if (!asked) fail(`${name(o)}: the build of the car net has no step to ask in`); same('the census with the car net asked for in the middle', o, c0, census(Q.P)); same('the days with the car net asked for in the middle', o, d0, days(Q.P, D)); }
   // tomorrow made ahead while today goes on (every driver is asked for today in every frame, as the cars are), then midnight
   const E = mk(o); steps(E, D); days(E.P, D); const own = E.P.own || []; let ne = 0;
   if (own.length) { ne = steps(E, D + 1, () => { for (const ag of own) F.day(E.P, ag, D); }, 1); for (const ag of own) F.day(E.P, ag, D); }
