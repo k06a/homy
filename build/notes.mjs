@@ -13,7 +13,7 @@ export const NOTES = {
       "⛰️ Между точками, где дорогу держат развязки и города, она поднимается с уклоном своего класса. Раньше грунтовку с уклоном 1 к 6 «смягчали» до 1 к 10 на всём спуске, и остаток высоты она набирала у вершины рывком 1 к 4,5. В 17 мирах слишком крутых отрезков 260 → 159; остались шоссе к горным городам, которым не хватает длины",
       "📊 Критик дорог, 17 миров: дороги в одном коридоре на разных высотах 10 → 7, дороги без покрытия 5 → 1. Переезды и мосты через рельсы не на своей высоте: 11 → 9",
       "🚉 Там, где аэродрома больше нет, железная дорога прокладывает петли, которым он мешал. Станция при этом не встаёт на дорогу и там, где другого места у неё нет: город, у которого любое место платформы оказывается с дорогой под стоящим поездом, петля обходит",
-      "🆕 Для новых миров (версия мира 103); старые миры не меняются",
+      "🆕 Для новых миров (версия мира 104); старые миры не меняются",
       "🧪 Новый тест roadfit: дорога к городу без ступеней и помех, аэродромы на своей земле, развилки на земле, чистый проезд над настилом"],
     en: ["🚕 In worlds with rivers and mountains a car could not reach half of the villages: the critic drove from the home to every place of four such worlds and came to 50 of 86. Every cut was a seam between two generators, each right on its own. Now in three of the four worlds a car reaches every village, town, city and station (64 of 65 places); in the fourth the ring road of a city lies on the home street, which another change mends",
       "🛣️ The road from the home street to its town now starts at the middle of a narrow home street (a ridge 15 blocks high stood across its mouth), runs into the ground of its town (by a river a moat two blocks wide was left between its end and the town) and lies level under the viaduct of a ring road. An airfield no longer lies across this road: the terminal could stand right on the carriageway",
@@ -24,7 +24,7 @@ export const NOTES = {
       "⛰️ Between the points where junctions and towns hold it, a road climbs at the slope of its class. A dirt road at 1 in 6 was \"eased\" to 1 in 10 all the way down and made the rest of the height in one ramp of 1 in 4.5 at the top. In 17 worlds the stretches that are too steep: 260 → 159; what is left is highways to mountain cities that are too short for their climb",
       "📊 The roads critic, 17 worlds: roads in one corridor at different heights 10 → 7, roads with no surface 5 → 1. Crossings and bridges over rails off their decided heights: 11 → 9",
       "🚉 Where an airfield is no longer there, the railway lays the loops it stood in the way of. A station still does not stand on a road, even where it has no other place: a town where every place for its platform has a road under the standing train is passed by its loop",
-      "🆕 For new worlds (world version 103); existing worlds stay as they are",
+      "🆕 For new worlds (world version 104); existing worlds stay as they are",
       "🧪 A new test, roadfit: the road to town without steps or anything in its way, airfields on their land, forks on the ground, a clear way over a deck"],
   },
   576: {
