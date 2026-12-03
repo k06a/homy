@@ -7,8 +7,9 @@
 // Checked here, with a taxi in the near lane of the home street in front of the house and a person standing on the way 6 cells ahead of it:
 //  1. Town.ahead (which calls Pilot.life) leaves c.lq alone and names who it waits for in c.wq;
 //  1b. somebody walking along the road ahead is gone round as one standing is (blk 'wall'); somebody crossing is waited for ('life');
-//  2. frames of Taxi.drive0 where every pose past the start is "in the blocks" (Taxi.core patched): the guard takes the car back to where
-//     it was, the position stays finite, the car does not go through.
+//  2. frames of Taxi.drive0 where every pose past the start is "in the blocks" (Occ.solid patched, the one test of a body in the blocks):
+//     the car is held where it was, by the physics that drives it near the player as it holds any car, the position stays finite, the
+//     car does not go through.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
@@ -27,7 +28,7 @@ await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeou
 await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready() && G.Town.it("car_taxi")', { timeout: 0, polling: 500 }); await sleep(4000);
 await page.waitForFunction(() => { const p = G.Walk.p; return G.Town.loaded(p.x, p.z) && G.Town.loaded(p.x + 40, p.z); }, { timeout: 120000, polling: 500 });
 const r = await page.evaluate(() => {
-  const { Walk, Town, Taxi, Navi, Nav, Law, RNG } = G, p = Walk.p, x0 = Math.round(p.x), z0 = Math.round(G.dbg.ROAD.ln[1]), out = { fin: true, hit: 0, maxdx: 0 };
+  const { Walk, Town, Taxi, Navi, Nav, Law, RNG, Ground } = G, p = Walk.p, x0 = Math.round(p.x), z0 = Math.round(G.dbg.ROAD.ln[1]), out = { fin: true, hit: 0, maxdx: 0 };
   Taxi.drop();
   const c = Town.build('car_taxi', x0, z0, Math.PI / 2, { R: RNG(7), seed: 7, solo: true, col: '#f2c230' });
   Object.assign(c, { mode: 'taxi', ghost: true, v: 10, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Ground.road(x0, z0); Town.place(c, 0); Town.cars.push(c);
@@ -42,14 +43,16 @@ const r = await page.evaluate(() => {
   who.vx = 1.3; put(); Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.along = c.wq === who ? c.blk : 'other ' + c.blk;
   who.vx = 0; who.vz = 1.3; Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.cross = c.wq === who ? c.blk : 'other ' + c.blk; who.vz = 0;
   // 2. the guard against houses with that person there: every pose past the start is in the blocks
-  const X0 = c.x, core = Taxi.core; Taxi.core = function (q, x) { return q === c ? x > X0 + .05 : core.apply(this, arguments); };
+  // (Occ.solid is the one test of a body in the blocks: the physics that drives the taxi near the player, the guard of its far branch and
+  // Taxi.core all ask it)
+  const X0 = c.x, Occ = G.Occ, solid = Occ.solid; Occ.solid = function (q, x) { return q === c ? x > X0 + .05 : solid.apply(this, arguments); };
   try {
     for (let i = 0; i < 30; i++) {
       put(); c.v = Math.max(c.v, 6); Taxi.drive0(c, 1 / 30);
       if (!(Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(c.yaw))) { out.fin = false; out.at = [c.x, c.z, c.yaw, i]; break; }
       out.hit += c.hit ? 1 : 0; out.maxdx = Math.max(out.maxdx, c.x - X0);
     }
-  } finally { Taxi.core = core; const i = B.findIndex(e => e.o === who); if (i >= 0) B.splice(i, 1); Taxi.drop(); }
+  } finally { Occ.solid = solid; const i = B.findIndex(e => e.o === who); if (i >= 0) B.splice(i, 1); Taxi.drop(); }
   return out;
 });
 const f = [r.lq !== 'pose' && 'Town.ahead overwrote c.lq with ' + JSON.stringify(r.lq), !r.wq && 'c.wq does not name anybody in the way',

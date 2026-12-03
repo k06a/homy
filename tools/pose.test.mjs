@@ -16,7 +16,7 @@
 // 6. Where the number came from (the police car of build 484 and every driver's car since): the name c.bw was the rate of the body's
 //    roll for the springs (Susp, Roll) and the block that stopped the car for Occ.keep, Town.ahead and the taxi. A driver's car stopped
 //    at a block carried a list where the springs read a number: its roll, its height and its speed were no numbers one frame later, and
-//    the taxi read the springs' number as its block (no way round it was ever found). The block has its own name now (c.blkAt):
+//    the taxi read the springs' number as its block (no way round it was ever found). The block has its own name now (c.wbk):
 //    a) read without running: no line of the game gives a list, an object or words to a name of the pose;
 //    b) the list of a block written where the springs read their rate (as Occ.keep did): told once by that name, nothing made from it.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)

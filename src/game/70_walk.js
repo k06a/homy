@@ -1029,7 +1029,7 @@ const Walk = {
     if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); this.fvy += ((upK ? vv : 0) - (dnK ? vv : 0) - this.fvy) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.fvy) < .02) this.fvy = 0; p.vy = this.fvy + VR.climb(p, sp * mz); }
     else {
       this.fvy = 0;
-      p.vy -= (inWater ? 20 : 62) * dt;
+      p.vy -= (inWater ? 20 : GRAV) * dt;
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
