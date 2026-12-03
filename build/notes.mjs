@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  548: {
+    ru: ["🚉 Станция больше не встаёт на дорогу: её место вдоль пути теперь ищется сразу по двум правилам, чтобы платформа дотягивалась по уклону до соседних уровней и чтобы под стоящим поездом не проходила дорога. Раньше правила применялись по очереди, и станция, которую уклон сдвинул к дороге, там и оставалась: переезд оказывался прямо у платформы, а шоссе шло по настилу в трёх кубиках над рельсами",
+      "🛣️ Шоссе, которое город держит на своём уровне до кольца с развязкой, не может ни нырнуть под путь, ни подняться над ним рядом со станцией: путь тоже стоит на уровне города. Теперь станция держится от такого шоссе на длину подъёма пути, а где такого места нет, петля обходит город",
+      "⛰️ Рельеф стал третьим правилом того же поиска: станция стоит на уровне города, поэтому вдоль платформы земля не должна быть выше него на глубину тоннеля. Сдвиг от дороги больше не уводит станцию в гору",
+      "🔁 Петля, которая проходит мимо города без станции, разворачивается с той стороны, где городов нет, и обходит кольцевую. Раньше она могла пройти через середину такого города: дважды пересекала кольцевую на её уровне и через несколько точек должна была быть на этаж выше шоссе, в рельсах получалась ступень в 12 кубиков",
+      "📊 В 26 мирах: станций с дорогой под стоящим поездом 6 → 0 из 60, станций в выемке глубже 5 м 12 → 9, переездов петли через кольцевую чужого города 4 → 0, ступеней в рельсах 12 → 7. Городов со станцией на петле 22 → 21. Пересечений дороги и пути не на своей высоте: 13 → 11",
+      "🆕 Для новых миров (версия генератора 96); старые миры не меняются",
+      "🧪 Тест железной дороги считает такие станции и не даёт счёту расти"],
+    en: ["🚉 A station no longer stands on a road: its place along the line is now found by both rules at once, so that the platform reaches the levels next to it within the grade and no road crosses under the standing train. The rules were applied in turn, and a station its grade had moved up to a road stayed there: a level crossing right at the platform, a highway on a deck three blocks over the rails",
+      "🛣️ A highway its city holds at its own level as far as the ring with its roundabout can neither dip under the track nor rise over it next to a station: the track stands at the level of the city too. Now the station keeps the run of a track's climb from such a highway, and where there is no such place the loop passes the city by",
+      "⛰️ The land is the third rule of the same search: a station stands at the level of its town, so along the platform the land may not rise over it by more than the depth where a tunnel begins. A slide away from a road no longer takes a station into a hill",
+      "🔁 A loop that passes a city it has no station at turns back on the side clear of cities and goes round the ring road. It could run through the middle of such a city: it crossed the ring twice at its level and a few points on had to be a storey over the highway, a step of 12 blocks in the rails",
+      "📊 In 26 worlds: stations with a road under the standing train 6 → 0 of 60, stations in a cutting deeper than 5 m 12 → 9, level crossings of the ring road of a city the loop does not serve 4 → 0, steps in the rails 12 → 7. Cities with a station on a loop 22 → 21. Crossings of a road and a track off their decided heights: 13 → 11",
+      "🆕 For new worlds (generator version 96); existing worlds stay as they are",
+      "🧪 The railway test counts such stations and keeps the count from growing"],
+  },
   547: {
     ru: ["🛹 Скейт теперь толкают по-настоящему. Нога встаёт на дорогу рядом с доской и остаётся на своём месте, пока доска катится вперёд; толчок длится, пока нога дотягивается, поэтому чем быстрее едешь, тем он короче и слабее. Скорость набирается толчок за толчком и медленно гаснет на накате. Держи джойстик вперёд, чтобы толкаться раз за разом; наполовину отклонённый джойстик даёт редкие толчки и спокойный ход",
       "🦵 Райдер поворачивается лицом вперёд, приседает на опорной ноге и ставит толчковую ногу на землю, а на накате снова встаёт поперёк доски. Так же толкаются на самокате, и горожане тоже",
