@@ -90,6 +90,7 @@ plane_sea 15.8-20
 train_car 11-13.2
 train_loco 11-13.2
 rail_gate 3.0-6.0
+rail_signal 3.5-6.0
 bag 0.3-0.45
 shelf_board 0.2-0.3
 prop_plank 2.5-3.0

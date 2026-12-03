@@ -132,7 +132,7 @@ const Flood = {
     if (this.w !== w) { this.ps.length = 0; this.n = 0; this.w = w; }
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const P = this.ps[i]; if (P.f !== f || P.L !== L || P.c !== c) continue;
-      if (P.st <= 1 || !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first)
+      if (P.st <= 1 || P.st === 2 && !P.bh) { P.seeds.push(x, y, z); P.A++; return P; }   // its way has not started (invade makes the queue and takes the seeds first; once the way is found the queue is gone again, and a seed would never be read)
       if (P.st === 2) { P.A++; this.push(P, x, y, z, 2); return P; }   // still finding its way: it goes from here too (even if it was offered when still solid)
       if (this.has(P, x, y, z)) { P.A++; (P.late || (P.late = [])).push(x, y, z); return P; }   // offered once, maybe while a block stood there: looked at again at the end (build 457: dry cells under the water where a falling block had been)
     }
