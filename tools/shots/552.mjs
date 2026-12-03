@@ -29,9 +29,9 @@ export default { scenes: [
     { name: 'bascule-gates', note: 5, title: 'At the gates of the open bridge: everything that drives stops before the same closed strip, as before a level crossing', steps: ['look(-330, 30, 40)', ...land, 'look(-330, 30, 40)', 'seen()', 'wait:1500'] },
   ] },
   { id: 'rails', start: [...world(9), 'pick("open", true)', ...land], shots: [
-    { name: 'railway-span-open', note: 3, title: 'A railway over a sea lane beside its station cannot climb, so its span opens: the ship passes between two trains, its timetable fitted to the timetable of the line', steps: ['at(1)', 'look(-240, 260, 120)', ...land, 'look(-240, 260, 120)', 'seen()', 'wait:1500'] },
+    { name: 'railway-span-open', note: 3, title: 'A railway over a sea lane beside its station cannot climb, so its span opens: the ship passes between two trains, its timetable fitted to the timetable of the line', steps: ['at(1)', 'look(-300, 110, 70)', ...land, 'at(1)', 'look(-300, 110, 70)', 'seen()', 'wait:1500'] },
   ] },
   { id: 'viaduct', start: [...world(145), 'pick("high", true)', ...land], shots: [
-    { name: 'railway-high', note: 3, title: 'Where the line is free to climb, the railway crosses the lane on a high bridge: its deck over the masts of the tallest ship of the lane, no pier in the lane', steps: ['look(-420, 420, 60)', ...land, 'look(-420, 420, 60)', 'wait:1500'] },
+    { name: 'railway-high', note: 3, title: 'Where the line is free to climb, the railway crosses the lane on a high bridge: its deck over the masts of the tallest ship of the lane, no pier in the lane', steps: ['look(-220, 200, 30)', ...land, 'look(-220, 200, 30)', 'wait:1500'] },
   ] },
 ] };
