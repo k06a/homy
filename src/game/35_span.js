@@ -520,7 +520,7 @@ const Span = {
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet, put0 = put;
     if (sc > 0 && deckIn) { const p0 = put; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; p0(X, y, Z, Shape.id(P.L, id, sc)); } }; }   // the deck's own top, sloped, on its surface (Span.ramp)
     const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z, sc >= 0 && cls !== 5 ? Roads.px(r, t) : 0); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
-    if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5)) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
+    if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5) && !(sp.nav && sp.ty === BRT.BASC && a >= SEAWAY.tw && a <= Ls - SEAWAY.tw && Seaway.pose(sp.nav, typeof Farm !== 'undefined' ? Farm.T : 0))) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge (not in the air over a leaf that is up)
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); for (let k = 0; k < SP_RAIL - 2; k++) put(x, y + k, z, id); if (((t % 4) + 4) % 4 < 1) put(x, y + SP_RAIL - 2, z, P.rail); put(x, y + SP_RAIL - 1, z, P.rail); } };   // a parapet, posts and a top rail
     switch (ty) {

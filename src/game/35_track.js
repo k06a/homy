@@ -130,7 +130,7 @@ const Rail = {
     // the line: bent towards the cheaper ground between the corners, around the airports, rounded hard
     let V = [];
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; V.push(a[0], a[1]); this.bend(T, N, a[0], a[1], b[0], b[1], 0, V); }
-    V.push(P[0][0], P[0][1]); V = Port.dodge(T, Air.dodge(T, V, null));
+    V.push(P[0][0], P[0][1]); V = Air.dodge(T, V, null);
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
@@ -348,6 +348,7 @@ const Rail = {
     for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
     if (!r.ln) { br[m] = br[0]; tn[m] = tn[0]; }
+    Seaway.rail(T, r, near);   // over a sea lane: a high bridge with no pier in the lane, or a span that opens (38_seaway.js)
     Span.force(r, H); Span.runs(T, r);
     // a hall stands on the ground: a station whose widened stretch is on a bridge or in a tunnel keeps its bare platform
     if (r.ws) for (const q of r.st) if (q.hall) {

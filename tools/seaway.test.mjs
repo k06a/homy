@@ -65,19 +65,21 @@ const DAY_S = 1080, NIGHT_S = 360;
 // ---- the worlds ----
 // want: what the world must have (a regression of the forms: the numbers only go up when a seed is replaced)
 const WORLDS = [
-  { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { open: 1, stay: 2, sail: 2 } },   // the road to the port town: a bascule span; the railway yard beside the harbour holds its line down: those ships stay
-  { name: 'ring', spec: { seed: 100, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1 } },   // the level ring of a city over the turning basin
-  { name: 'stay', spec: { seed: 173, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { low: 1, stay: 1, rail: 1 } },   // a causeway neither form fits: the ships of that port stay
+  // the reported world: the road to the port town and the railway meet on a causeway in the bay, in the lane itself: neither can open there, the ships of that port stay
+  { name: 'report', code: '01ef797c292000461c0800101289410403000000000000000000000092249b0180', want: { low: 1, stay: 2, sail: 2 } },
+  { name: 'ring', spec: { seed: 87, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { open: 1, sail: 1 } },   // the level ring of a city over a lane: a bascule span
+  { name: 'rails', spec: { seed: 89, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { ropen: 1, sail: 1 } },   // a railway held down by its station: spans that open, the ships timed between the trains
+  { name: 'viaduct', spec: { seed: 173, site: ['town'], biome: 'meadow', type: 'cottage' }, want: { rail: 1, sail: 1 } },   // a railway that climbs: a high bridge
 ].filter(w => !process.env.WORLDS || process.env.WORLDS.split(',').includes(w.name));
 const specOf = w => { if (!w.code) return Object.assign({ gw: W.GENV.gw }, w.spec); const r = W.Seed.dec(w.code); return Object.assign({}, r.P, { seed: r.seed, gh: W.GENV.gh, gl: W.GENV.gl, gw: W.GENV.gw }); };
 const solid = (L, x, y, z) => { const id = vox(L, x, y, z); return !!id && L.pm[id] !== W.MAT.water; };
 for (const w of WORLDS) {
   const t0 = performance.now(), spec = specOf(w), mk = lt => { W.Farm.T = lt; return land(W, spec); }, h = mk(0), L = h.L, T = L.T, hx = Math.floor(T.lx / 2 / ST_G), hz = Math.floor(T.lz / 2 / ST_G);
-  const V = new Set(), ports = Port.around(T, hx, hz, 4), sum = { high: 0, open: 0, low: 0, sail: 0, stay: 0, rail: 0 }, forms = [];
+  const V = new Set(), ports = Port.around(T, hx, hz, 4), sum = { high: 0, open: 0, low: 0, sail: 0, stay: 0, rail: 0, ropen: 0 }, forms = [];
   for (const P of ports) for (const G of Ships.all(T, P)) { V.add(G); G.port = G.port || P.name; }
   const ways = new Set();
-  for (const G of V) { if (Seaway.sails(T, G)) sum.sail++; else { sum.stay++; console.log(`  ${w.name}: ${G.q.id} of ${G.port} stays in port: ${G.low.r.rail ? 'a railway' : 'a road of class ' + G.low.r.cls} at ${G.low.x | 0},${G.low.z | 0} is too low`); } for (const t of Seaway.tiles(G)) for (const r of [...Roads.list(T, ...t, 1), ...Rail.list(T, ...t, 1)]) ways.add(r); }
-  for (const r of ways) for (const X of Seaway.state(T, r)) { sum[X.st]++; if (r.rail && X.st === 'high') sum.rail++; forms.push([r.key, X.i0, X.i1, X.st].join()); }
+  for (const G of V) { if (Seaway.sails(T, G)) sum.sail++; else { sum.stay++; console.log(`  ${w.name}: ${G.q.id} of ${G.port} stays in port: ${G.low.r.rail ? 'a railway is too low' : G.low.r.cls ? 'a road of class ' + G.low.r.cls + ' is too low' : 'a way left land in its lane'} at ${G.low.x | 0},${G.low.z | 0}`); } for (const t of Seaway.tiles(G)) for (const r of [...Roads.list(T, ...t, 1), ...Rail.list(T, ...t, 1)]) ways.add(r); }
+  for (const r of ways) for (const X of Seaway.state(T, r)) { sum[X.st]++; if (r.rail && X.st === 'high') sum.rail++; if (r.rail && X.st === 'open') sum.ropen++; forms.push([r.key, X.i0, X.i1, X.st].join()); }
   // 5. the voyages of the report sail
   for (const nm of w.sail || []) ok([...V].filter(G => G.port === nm).length >= 2 && [...V].filter(G => G.port === nm).every(G => G.sail), w.name + ': the ships of', nm, 'do not sail');
   // 4. every sailing voyage, second by second
@@ -87,7 +89,8 @@ for (const w of WORLDS) {
     for (let S = 0; S < G.T; S += 1) {
       Ships.pose(G, i, S, o); const s = Math.sin(o[2]), k = Math.cos(o[2]);
       for (const [a, b] of [[len * .5, 0], [len * .25, hw], [len * .25, -hw], [0, 0], [-len * .25, hw], [-len * .25, -hw], [-len * .5, 0]]) {
-        const x = o[0] + s * a + k * b, z = o[1] + k * a - s * b; T.q = 0; const gh = T.at(x, z), D = T.dk; if (!(gh < T.wl - 1) && (!dry || gh > dry.h)) dry = { h: gh, G, S, x, z }; if (!D) continue;
+        const x = o[0] + s * a + k * b, z = o[1] + k * a - s * b; T.q = 0; { const xi = o[0] + s * a * .92 + k * b * .8, zi = o[1] + k * a * .92 - s * b * .8, gh = T.at(xi, zi); if (!(gh < T.wl - 1) && (!dry || gh > dry.h)) dry = { h: gh, G, S, x: xi, z: zi }; }   // (the points a hull is held to: Hull.free)
+        T.at(x, z); const D = T.dk; if (!D) continue;
         for (const e of D) {
           n4++; const r = e.r; if (e.d > (r.ring ? 48 : r.ln ? r.w : W.RD_CLS[r.cls] ? W.RD_CLS[r.cls].w : 8) + 2) continue;
           const room = e.y - 3 - WL0 - G.air; if (room >= 2) continue;
@@ -102,13 +105,15 @@ for (const w of WORLDS) {
   if (dry) bad(`${w.name}: ${dry.G.q.id} of ${dry.G.port} over land at ${dry.x | 0},${dry.z | 0}, second ${dry.S}: the ground stands at ${dry.h.toFixed(1)} (a bank or a pad of a way in the water of its lane)`);
   if (worst) bad(`${w.name}: ${worst.G.q.id} of ${worst.G.port} under ${worst.why} of ${worst.r.rail ? 'a railway' : 'a road'} at ${worst.x | 0},${worst.z | 0}, second ${worst.S}: ${worst.room.toFixed(1)} cells of room over its masts`);
   // 6. the blocks of the bascule spans
-  let nb = 0, idle = 0;
+  let nb = 0, idle = 0, nt = 0;
   for (const r of ways) for (const X of r.nv || []) {
     if (X.form !== 'open' || !X.sp) continue; nb++;
     // (a, b): cells along the way from the middle of the span and across it; the span follows the bends of its way
     const sp = X.sp, Ls = sp.L, c = (sp.i0 + sp.i1) / 2, mx = r.px[Math.round(c)], mz = r.pz[Math.round(c)];
     const at = (a, b) => { const f = Math.max(0, Math.min(r.n - 1.001, sp.i0 - .5 + (a + Ls / 2) / RD_STEP)), i = Math.floor(f), dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], l = Math.hypot(dx, dz) || 1; return [Math.floor(r.px[i] + dx * (f - i) - dz / l * b), Math.floor(r.pz[i] + dz * (f - i) + dx / l * b)]; };
     const hw = r.ring ? 48 : W.RD_CLS[r.cls].w, y = Math.floor(r.hy[Math.round(c)]), gap = (X.i1 - X.i0 + 1) * RD_STEP / 2, top = WL0 + Math.ceil(X.air) + SEAWAY.clr;
+    // a railway span: whenever its lights are on, no train is on it or due
+    if (r.rail) { let hit = null, per = 0; for (const G of X.G) per = Math.max(per, G.T); for (let S = 0; S < per * 3 && !hit; S += 1) { const st = Seaway.open(X, S); if (!st.on) continue; for (const q of [sp.i0, (sp.i0 + sp.i1) / 2, sp.i1]) if (Rail.xstate(r, q * RD_STEP, S).on) { hit = S; break; } } ok(hit == null, `${w.name}: a train is due on the railway span of ${r.key} while it is open or moving, second`, hit); nt++; }
     // the hours: one between ships, one with a hull at the span
     let lt0 = -1, lt1 = -1; for (let lt = 24; lt < 24 * 40 && (lt0 < 0 || lt1 < 0); lt += 1 / 240) { const q = Seaway.poseAt(X, lt); if (q === 0 && lt0 < 0) lt0 = lt; if (q === SEAWAY.steps && lt1 < 0) lt1 = lt; }
     if (!X.G.some(G => G.sail)) { ok(lt1 < 0, w.name + ': a bascule span opens for ships that stay in port'); idle++; continue; }
@@ -135,7 +140,7 @@ for (const w of WORLDS) {
   { const W2 = await game(), s2 = specOf(w); W2.Farm.T = 0; const T2 = land(W2, s2).L.T, f2 = [], seen = new Set();
     for (const P of W2.Port.around(T2, hx, hz, 4)) for (const G of W2.Ships.all(T2, P)) for (const t of W2.Seaway.tiles(G)) for (const r of [...W2.Roads.list(T2, ...t, 1), ...W2.Rail.list(T2, ...t, 1)]) { if (seen.has(r)) continue; seen.add(r); for (const X of W2.Seaway.state(T2, r)) f2.push([r.key, X.i0, X.i1, X.st].join()); }
     ok(forms.sort().join(';') === f2.sort().join(';'), w.name + ': a second run of the generator gives other crossings'); }
-  console.log(`${w.name}: ${ports.length} ports, ${sum.sail} voyages sail, ${sum.stay} stay; crossings: ${sum.high} high, ${sum.open} bascule, ${sum.low} low; ${nb} bascule spans in blocks (${idle} idle), ${n4} decks over hulls (${Math.round(performance.now() - t0)} ms)`);
+  console.log(`${w.name}: ${ports.length} ports, ${sum.sail} voyages sail, ${sum.stay} stay; crossings: ${sum.high} high, ${sum.open} bascule, ${sum.low} low; ${nb} bascule spans in blocks (${idle} idle, ${nt} of a railway), ${n4} decks over hulls (${Math.round(performance.now() - t0)} ms)`);
 }
 ok(!Seaway.blind, 'a way asked for the sea lanes while a harbour was worked out,', Seaway.blind, 'times: the harbour must come from land without ways');
 console.log(fails.length ? `FAIL: ${fails.length}` : '✓ no ship under a low closed span: the clock, the timetable of a span, the drivers, ' + WORLDS.length + ' worlds sailed second by second');

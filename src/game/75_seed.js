@@ -104,7 +104,7 @@
 //   grown town stays on the ground its streets may stand on (34_weave.js WV_RIM_GW)
 // gw 91: the turning place at a ferry quay is as big as a bus needs to turn round (31_terrain.js QUAY_GW): the bus line drives a loop of 46 cells
 //   and a bend of the same radius back into the lane, the paving follows both; before, a bus could not keep to the loop of 28 and ran out over the quay
-// gw 92: a sea port stands clear of the plans of the ways and a way lets the ships of a sea lane through (38_port.js PORT_OPEN_GW,
+// gw 92: a sea port stands clear of the plans of the ways and a way lets the ships of a sea lane through (38_port.js,
 //   38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways, where no line of a road, a ring or a railway
 //   crosses its pier and berths; where a lane passes a road over water, the road is a high bridge there (its deck over the air draught
 //   of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves rise for every ship on the world clock; a

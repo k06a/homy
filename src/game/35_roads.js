@@ -196,7 +196,7 @@ const Roads = {
     const P = fk && fk[0] ? this.away(fk[0], e.cls, q) : p, Q = fk && fk[1] ? this.away(fk[1], e.cls, p) : q;
     // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
     const av = W0 ? this.greater(T, N, e) : null; N.av = av;
-    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Port.dodge(T, Air.dodge(T, V, null));   // around the airports (38_air.js)
+    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
     if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
     let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
     const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
@@ -237,7 +237,7 @@ const Roads = {
     return M;
   },
   // the line of edge e with no fork, smoothed (corner points)
-  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Port.dodge(T, Air.dodge(T, V, null)); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
+  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
   // does line W (corner points) run within w of road r somewhere between the edge of s and 800 cells beyond it
   along(W, r, s, w) {
     const n = W.length >> 1; let hit = 0;
@@ -294,7 +294,7 @@ const Roads = {
         const d = Math.hypot(s.x - ex, s.z - z) + Math.abs(s.z - z) * .6 - s.kind * 250; if (d < bd) { bd = d; best = s; }
       }
       if (!best) continue;
-      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Port.dodge(T, Air.dodge(T, V, null));
+      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null);
       const W = this.clip(this.smooth(V), best, 1); W[0] = ex; W[1] = z;
       const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; N.roads.set(r.key, r); N.spur.push(r);
     }

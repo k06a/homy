@@ -162,7 +162,7 @@ Object.assign(Rail, {
     const P2 = this.detour(P, O, strt); if (!P2) return this.why = 'ln-detour', null;
     let V = [];
     for (let i = 0; i < P2.length; i++) { const a = P2[i]; V.push(a[0], a[1]); if (i + 1 < P2.length && !a.st) { const b = P2[i + 1]; this.bend(T, N, a[0], a[1], b[0], b[1], 0, V); } }
-    V = Port.dodge(T, Air.dodge(T, V, null)); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
+    V = Air.dodge(T, V, null); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
     V = this.skirt(T, V, ring, fix, [A, Z]); if (!V) return this.why = 'ln-skirt', null; V = this.roundO(V, 5);
     const r = Roads.mk('ln' + Roads.key(rx, rz), 7, V, null, null, false); if (r.len < 2 * U + 400) return this.why = 'ln-short2', null;
     r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [yA.sP, yZ.sP]; r.yd = [U, U]; r.rx = rx; r.rz = rz; r.g = g;

@@ -120,7 +120,7 @@ const Ships = {
   pace(P, v) { return Math.min(v, Math.sqrt(SHIP_LAT * this.bend(P))); },
   // the voyage of its facts, arithmetic only (b: its berths, each with its port P). tn: the timetable as a railway span fitted it
   // between its trains (Seaway.tune): the round and the phase, the time added shared by the stays at the berths
-  make(sp, b) {
+  voy(sp, b) {
     const q = SHIP.look(sp.ship.id, sp.ship.n), beam = q.B * 5, A = b[0]; let legs, n = 1;
     if (sp.kind === 'line') {
       // from basin to basin: the swing points off the pier ends (the ends of the lane V) are the turning basins' job now
@@ -135,7 +135,7 @@ const Ships = {
     return G;
   },
   // every berth knows its port (the name on the card of a ship, the pier a passenger boards from): the port this thread keeps for the cell
-  build(T, sp) { return this.voyage(T, sp.id, () => this.make(sp, sp.b.map((o, i) => Object.assign({}, o, { P: Port.take(T, sp.P[i].gx, sp.P[i].gz, sp.P[i]) || sp.P[i] })))); },
+  build(T, sp) { return this.voyage(T, sp.id, () => this.voy(sp, sp.b.map((o, i) => Object.assign({}, o, { P: Port.take(T, sp.P[i].gx, sp.P[i].gz, sp.P[i]) || sp.P[i] })))); },
   line(T, ln) { let v = this.vg.get('l' + ln.id); if (!v) { const sp = this.lineSpec(T, ln); v = sp && this.build(T, sp); } return v || null; },
   home(T, P, sd, ship, V) { let v = this.vg.get('h' + P.key + ':' + sd); if (!v) { const sp = this.homeSpec(T, P, sd, ship, V); v = sp && this.build(T, sp); } return v || null; },
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
@@ -149,12 +149,12 @@ const Ships = {
   },
   // the voyages of port P as the generator knows them (a way asks which ships pass under it, 38_seaway.js): made from the same facts,
   // kept with the land they are worked out from (a worker serves several lands), the line of two ports the same object from either
-  // end. Since PORT_OPEN_GW a voyage is checked whole with its hull (sound) and one that fails is not among them
+  // end. Since SEAWAY_GW a voyage is checked whole with its hull (sound) and one that fails is not among them
   all(T, P) {
     if (P.vy) return P.vy; const M = T._vg || (T._vg = new Map()), out = [];
     for (const sp of this.specs(T, P)) {
       let G = M.get(sp.id);
-      if (G === undefined) { G = this.make(sp, sp.b.map((o, i) => Object.assign({}, o, { P: sp.P[i] }))); G.sp = sp; if (T.gw >= PORT_OPEN_GW) G = this.sound(T, G); M.set(sp.id, G); }
+      if (G === undefined) { G = this.voy(sp, sp.b.map((o, i) => Object.assign({}, o, { P: sp.P[i] }))); G.sp = sp; if (T.gw >= SEAWAY_GW) G = this.sound(T, G); M.set(sp.id, G); }
       if (G) out.push(G);
     }
     return P.vy = out;
@@ -163,9 +163,9 @@ const Ships = {
     const q0 = T.q, w0 = WL; T.q = 0;
     try {
       const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs: [] };
-      // since PORT_OPEN_GW only the voyages that sail: sound, and let through by every way over their lanes (Seaway.sails; a railway
+      // since SEAWAY_GW only the voyages that sail: sound, and let through by every way over their lanes (Seaway.sails; a railway
       // span that opens gives the voyage its timetable between the trains, tn)
-      const vs = T.gw >= PORT_OPEN_GW ? this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.tn ? Object.assign({}, G.sp, { tn: G.tn }) : G.sp) : this.specs(T, P);
+      const vs = T.gw >= SEAWAY_GW ? this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.tn ? Object.assign({}, G.sp, { tn: G.tn }) : G.sp) : this.specs(T, P);
       return { gx, gz, P: Port.plain(P), vs };
     } finally { T.q = q0; WL = w0; }
   },

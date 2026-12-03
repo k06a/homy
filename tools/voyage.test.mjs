@@ -11,7 +11,7 @@
 // And nothing is built over that water (found 2026-12-03: a trawler lay at its berth across the roadway of a road bridge, 1.4 m over the
 // sea, that left the town at the very point of the shore its pier did; in 72 worlds 4 ports of 91 had a berth, a turning basin or a lane
 // under a road or railway bridge, and one city pier ran under the bridge of its ring road): no point of a hull on its voyage, and (in the
-// worlds since PORT_OPEN_GW, where a port looks for such a place along its shore) no point of a pier, has the deck of a bridge over it
+// worlds since SEAWAY_GW, where a port looks for such a place along its shore) no point of a pier, has the deck of a bridge over it
 // (Terr.dk); a port that had to move keeps its ships (the world of the find, at its own version and at the current one); and the physics
 // itself refuses the pose (Hull.free: a hull lies only where the air over the water is clear to its own height), whoever made the plan.
 import { game } from './gen/load.mjs';
@@ -27,9 +27,9 @@ for (const o of WORLDS) {
   const seed = o.seed, T = new W.Terr(seed, o.lx, o.lz, o.opt), hx = Math.floor(T.lx / 2 / W.ST_G), hz = Math.floor(T.lz / 2 / W.ST_G), S = W.Ships, t0 = performance.now(), tag = `seed ${seed} gw ${o.opt.gw}`;
   S.vg = new Map(); const STAY = new Set(), V = new Set(), Ps = W.Port.around(T, hx, hz, R);
   for (const P of Ps) {
-    np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); if (T.gw >= W.PORT_OPEN_GW) for (const G of W.Ships.all(T, P)) if (G.sail === false) STAY.add(G.id);   // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build)
-    // the pier: nothing built over it (a port of the worlds since PORT_OPEN_GW stands where its pier and its basin are open)
-    if (o.opt.gw >= W.PORT_OPEN_GW) { let hit = null; for (let v = 0; v <= P.PL && !hit; v += 6) for (const u of [-18, -9, 0, 9, 18]) { const [x, z] = W.Port.xz(P, u, v), d = over(T, x, z); if (d) { hit = { v, d }; break; } } if (hit) say(`${tag} ${P.name}: the pier runs under the deck of a ${hit.d.r.rail ? 'railway' : 'road of class ' + hit.d.r.cls} ${(hit.d.y - P.y).toFixed(1)} cells over it, ${hit.v} cells from its root`); }
+    np++; for (const sp of S.spec(T, P.gx, P.gz).vs) V.add(S.build(T, sp)); if (T.gw >= W.SEAWAY_GW) for (const G of W.Ships.all(T, P)) if (G.sail === false) STAY.add(G.id);   // (through the facts of each port cell, as the game takes them from a worker: Ships.spec → Ships.build)
+    // the pier: nothing built over it (a port of the worlds since SEAWAY_GW stands where its pier and its basin are open)
+    if (o.opt.gw >= W.SEAWAY_GW) { let hit = null; for (let v = 0; v <= P.PL && !hit; v += 6) for (const u of [-18, -9, 0, 9, 18]) { const [x, z] = W.Port.xz(P, u, v), d = over(T, x, z); if (d) { hit = { v, d }; break; } } if (hit) say(`${tag} ${P.name}: the pier runs under the deck of a ${hit.d.r.rail ? 'railway' : 'road of class ' + hit.d.r.cls} ${(hit.d.y - P.y).toFixed(1)} cells over it, ${hit.v} cells from its root`); }
   }
   stay += STAY.size;
   if (o.port && !Ps.some(P => P.name === o.port)) say(`${tag}: ${o.port} has no port`);
@@ -49,10 +49,11 @@ for (const o of WORLDS) {
     if (deck) say(`${tag} ${G.id} (${G.q.id}, ${G.q.L} m): the hull under the deck of a ${deck.d.r.rail ? 'railway' : 'road of class ' + deck.d.r.cls} ${(deck.d.y - T.wl).toFixed(1)} cells over the water on a '${deck.leg}' leg at ${deck.t.toFixed(0)} s (${Math.round(deck.x)}, ${Math.round(deck.z)})`);
     // sail it: the helm through the physics over the real water
     W.Boat.w = { T, solid: () => false }; W.Fauna.loaded = () => false;   // (no blocks: the landscape is the shore)
-    const H = W.Hull.make({ len, wid: G.q.B * 5, vmax: G.q.v * 5, acc: (G.q.v * 5) ** 2 / 720, draft: 1, turn: .22, rud: .14, side: 14 }), c = { x: 0, z: 0, yaw: 0, len, wid: G.q.B * 5, ht: 60, H, veh: { hw: G.q.B * 2.5 }, units: [], crew: [] }, ref = {};
+    const H = W.Hull.make({ len, wid: G.q.B * 5, vmax: G.q.v * 5, acc: (G.q.v * 5) ** 2 / 720, draft: 1, turn: .22, rud: .14, side: 14 }), c = { x: 0, z: 0, yaw: 0, len, wid: G.q.B * 5, ht: G.air != null ? G.air + 1 : 60, H, veh: { hw: G.q.B * 2.5 }, units: [], crew: [] }, ref = {};
     const plan = S0 => (t, q) => { const r = S.pose(G, 0, S0 + t - G.ph, [0, 0, 0, 0, 0, 0]); q[0] = r[0]; q[1] = r[1]; q[2] = r[2]; return q; };
     W.Helm.keep(c, W.Helm.ref(plan(0), 0, ref)); let off = 0, at = 0;
-    for (let t = 0; t < G.T; t += .05) { W.Helm.ref(plan(t + .05), 0, ref); W.Hull.phys(c, W.Helm.follow(c, ref, null), .05, null); const d = Math.hypot(c.x - ref.x, c.z - ref.z); if (d > off) { off = d; at = t; } }
+    let now = 0; W.Seaway.clock = () => now - G.ph;   // (a bascule span opens by the clock of the ships: here the clock of this sail)
+    for (let t = 0; t < G.T; t += .05) { now = t; W.Helm.ref(plan(t + .05), 0, ref); W.Hull.phys(c, W.Helm.follow(c, ref, null), .05, null); const d = Math.hypot(c.x - ref.x, c.z - ref.z); if (d > off) { off = d; at = t; } }
     const lim = 12 + len * .015, ow = S.pose(G, 0, at - G.ph, [0, 0, 0, 0, 0, 0]); if (off > lim) say(`${tag} ${G.id} (${G.q.id}, ${G.q.L} m): the helm falls ${off.toFixed(1)} cells off the timetable at ${at.toFixed(0)} s, ${G.legs[ow[4]].k} leg ${ow[4]} at ${ow[5].toFixed(1)} s (limit ${lim.toFixed(0)})`);
     mx = Math.max(mx, off / len);
     if (worst) say(`${tag} ${G.id} (${G.q.id}, ${G.q.L} m): the hull over ${(worst.wl - worst.h).toFixed(1)} cells of water on a '${worst.leg}' leg at ${worst.t.toFixed(0)} s (point ${worst.a.toFixed(0)}, ${worst.b.toFixed(0)})`);

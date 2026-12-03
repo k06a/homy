@@ -715,7 +715,7 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   point the town's pier does. One question now serves every level that puts a ship somewhere, `Port.open`: water deep enough with no
   deck of a road, a railway or a footpath over it (`Terr.dk`: the deck with the margin its piers, towers and cables stand in) and no
   pier in it. A port stands where nothing is built over its pier and its berths: from the point of the shore nearest its town it looks
-  along the shore to either side (`Port.find`, worlds since `PORT_OPEN_GW`). The whole rim of a turning circle is open (whatever is
+  along the shore to either side (`Port.find`, worlds since `SEAWAY_GW`). The whole rim of a turning circle is open (whatever is
   built comes into a circle across its rim), and so is the strip of a lane. Then **the voyage is checked as a whole, with the hull of
   its own ship, before anybody sails it** (`Ships.sound`, as a passage plan is checked on the chart: the route check of an ECDIS, IMO
   MSC.232(82)): the pieces were checked as pieces (a lane as a strip between the ends of two piers), the ship sails from its own

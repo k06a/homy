@@ -25,7 +25,7 @@
 // road); top: the highest a deck is held (cells over the water: 46 m); the seconds of an opening: lights before the gates (warn), the
 // gates coming down (gate), the span cleared (clear), the leaves rising (rise), open before the bow is there (lead) and after the
 // stern has left (tail)
-const SEAWAY = { clr: 10, side: 20, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 420, top: 235, R: 3, warn: 5, gate: 4, clear: 6, rise: 16, lead: 8, tail: 4 };
+const SEAWAY = { clr: 10, side: 20, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 6, rise: 16, lead: 8, tail: 4 };
 const Seaway = {
   ok(T) { return T.gw >= SEAWAY_GW && Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
   // ---- the strips the hulls of a voyage sweep: [{ xs, zs (a line), hw (half the width), x0, z0, x1, z1 }] ----
@@ -80,7 +80,7 @@ const Seaway = {
     }
     const out = [];
     for (let i = 0; i < n; i++) if (air[i]) {
-      let j = i, e = i; while (j + 1 < n && j + 1 - e <= 3) { j++; if (air[j]) e = j; }   // (two runs a few points apart are one lane: there and back)
+      let j = i, e = i; while (j + 1 < n && j + 1 - e <= 8) { j++; if (air[j]) e = j; }   // (two runs a few points apart are one lane: there and back)
       const X = { r, T, i0: i, i1: e, c: (i + e) / 2, air: 0, wl: -1e9, G: new Set(), form: '', j0: i, j1: e };
       for (let q = i; q <= e; q++) { if (air[q] > X.air) X.air = air[q]; if (who[q]) for (const G of who[q]) X.G.add(G); X.wl = Math.max(X.wl, wl(q)); }
       X.G = [...X.G]; const m = Math.min(n - 2, Math.floor(X.c)), f = X.c - m, dx = px[m + 1] - px[m], dz = pz[m + 1] - pz[m], l = Math.hypot(dx, dz) || 1;
@@ -91,15 +91,57 @@ const Seaway = {
   // a railway has one form, the high one: where a lane passes its line, the grade line (hy, before the junctions) is held at the height
   // the tallest ship needs, and the grade of the class brings the line up to it and down again. H: the holds of the line (Span.hold)
   lift(T, r, hy, wet, wl, H, closed) {
-    if (!(T.gw >= SEAWAY_GW)) return; const s = RD_CLS[7].sl * RD_STEP, m = r.n - 1, H0 = H.slice();
+    if (!(T.gw >= SEAWAY_GW)) return; const s = RD_CLS[7].sl * RD_STEP, m = r.n - 1, up = [];
     for (const X of this.cross(T, this.box(r), i => !!wet[i], i => wl[i])) {
       const need = X.wl + X.air + SEAWAY.clr, hk = (X.i1 - X.i0) / 2 + 1; let cur = 1e9; for (let i = X.i0; i <= X.i1; i++) cur = Math.min(cur, hy[i]);
-      if (cur >= need || X.air > SEAWAY.top) continue;
-      // (a line climbs to its bridge only where what already holds it lets it: a station stands at the height of its town. A line held
-      // down stays as it was, and the ships of that lane stay in port, Seaway.sails)
-      let can = need <= LSY - 40; for (const q of H0) { let d = Math.abs(q.c - X.c); if (closed) d = Math.min(d, m - d); if (Math.abs(need - q.y) > Math.max(0, d - hk - q.k) * s) { can = false; break; } }
-      if (can) H.push({ c: X.c, y: need, k: hk, kb: 0, j: { up: -1 } });
+      if (cur >= need) continue; if (X.air > SEAWAY.top || need > LSY - 40) return;
+      // (a line climbs to its bridge only where what already holds it lets it: a station stands at the height of its town. All its
+      // crossings or none: a line that climbs to one bridge past another lane leaves that lane under its ramp, neither high nor level;
+      // left level, it opens for the ships of both, Seaway.rail)
+      for (const q of H) { let d = Math.abs(q.c - X.c); if (closed) d = Math.min(d, m - d); if (Math.abs(need - q.y) > Math.max(0, d - hk - q.k) * s) return; }
+      up.push({ c: X.c, y: need, k: hk, kb: 0, j: { up: -1 } });
     }
+    for (const h of up) H.push(h);
+  },
+  // The crossings of a railway on its finished grade line (Rail.prof, before its bridges are cut into spans): high where the line came
+  // out high enough (Seaway.lift), else a bascule span where the deck lies level over the water and no station or junction is in the
+  // way (near): a railway that cannot climb to a high bridge beside its station opens for the ships, as the railways of harbours do
+  // (the trains keep their timetable: the ships are timed between them, Seaway.tune). Sets r.nv; the spans come from Span.runs
+  rail(T, r, near) {
+    if (!(T.gw >= SEAWAY_GW)) return; const NX = this.cross(T, this.box(r), i => !!r.wet[i], i => r.wl[i]); if (!NX.length) return;
+    const hy = r.hy, n = r.n, N = SEAWAY, cs = Math.cos(N.ang);
+    for (const X of NX) {
+      let lo = 1e9; for (let i = X.i0; i <= X.i1; i++) lo = Math.min(lo, hy[i]);
+      X.form = ''; X.j0 = Math.max(0, X.i0 - 1); X.j1 = Math.min(n - 1, X.i1 + 1); X.need = X.wl + X.air + N.clr;
+      if (lo >= X.need - .5) X.form = 'high';
+      else {
+        const wc = (X.i1 - X.i0 + 1) * RD_STEP, hp = Math.ceil((wc / 2 / (1 - cs) + N.tw + 8) / RD_STEP), b0 = Math.floor(X.c - hp + .5), b1 = b0 + 2 * hp - 1;
+        let ok = wc <= N.wmax && b0 >= 2 && b1 <= n - 3, a = 1e9, b = -1e9;
+        for (let i = b0; i <= b1 && ok; i++) { a = Math.min(a, hy[i]); b = Math.max(b, hy[i]); if (near(i)) ok = false; }
+        if (ok && b - a <= 1 && a >= X.wl + 4) { X.form = 'open'; X.j0 = b0; X.j1 = b1; }
+      }
+      if (X.form) for (let i = X.j0; i <= X.j1; i++) r.br[i] = 1;
+    }
+    r.nv = NX;
+  },
+  // The ships are timed between the trains. A railway span that opens (RX: such spans of one line on the lanes of voyage G) must be
+  // level whenever a train is due, and the trains run by their own timetable, the same every P / m seconds at any point of the line
+  // (Rail.tt). So the round of the voyage is made a whole number of those headways (its ships wait a little longer at the berth: for
+  // every ship of the voyage, T / n apart, the trains then stand the same at every round), and its phase is moved to the first second at
+  // which no train is at a span or due there from the first light of the signals to the last move of the leaves. False where there is
+  // no such second (the ships of that voyage stay in port). Real bridges are worked the same way: openings are fitted between the trains
+  tune(T, G, RX) {
+    const r = RX[0].r; if (RX.some(X => X.r !== r)) return false; const tt = Rail.tt(r), Hd = tt.P / tt.m, N = SEAWAY; if (!(Hd > 0)) return false;
+    const T1 = Math.ceil(G.T / (G.n * Hd) - 1e-9) * G.n * Hd, D = G.legs.filter(g => g.k === 'dock'); if (!D.length) return false;
+    for (const g of D) g.T += (T1 - G.T) / D.length; G.T = T1;
+    const pre = N.warn + N.gate + N.clear + N.rise + N.lead, post = N.tail + N.rise + N.gate, ph0 = G.ph, S0 = [];
+    for (const X of RX) { if (X.wn) X.wn.delete(G); const sp = X.sp, s0 = (sp ? sp.i0 : X.j0) * RD_STEP, s1 = (sp ? sp.i1 : X.j1) * RD_STEP; for (const [ta, tb] of this.win(X, G)) S0.push([ta - pre - 2, tb + post + 2, s0, (s0 + s1) / 2, s1]); }
+    for (let d = 0; d < Hd; d += 1) {
+      let ok = true;
+      for (const [a, b, s0, sc, s1] of S0) { for (let t = a; t <= b && ok; t += 1.5) for (const s of [s0, sc, s1]) { const q = Rail.xstate(r, s, t - ph0 - d); if (q.on || q.t < 6) { ok = false; break; } } if (!ok) break; }
+      if (ok) { G.ph = ph0 + d; G.tn = { T: T1, ph: G.ph }; return true; }   // (tn: what the facts of the voyage carry to the page, Ships.spec → Ships.voy)
+    }
+    return false;
   },
   // the bounds of a line of points (a road keeps its own)
   box(r) { if (r.x0 === undefined) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); } r.x0 = x0; r.z0 = z0; r.x1 = x1; r.z1 = z1; } return r; },
@@ -127,9 +169,22 @@ const Seaway = {
     while (J.i < J.tiles.length) {
       const [x0, z0, x1, z1] = J.tiles[J.i++];
       const W = Roads.list(T, x0, z0, x1, z1, 1).concat(Roads.paths(T, x0, z0, x1, z1), Rail.ok(T) ? Rail.list(T, x0, z0, x1, z1, 1) : []);
-      for (const r of W) { if (r.cls === 5 && !r.hy) Span.fprof(T, r); if (!r.hy) continue; for (const X of this.state(T, r)) if (X.st === 'low' && X.G.includes(G)) J.low = X; }
+      for (const r of W) { if (r.cls === 5 && !r.hy) Span.fprof(T, r); if (!r.hy) continue; for (const X of this.state(T, r)) if (X.G.includes(G)) { if (X.st === 'low') J.low = X; else if (X.st === 'open' && r.rail && X.nav) (J.rx || (J.rx = [])).push(X.nav); } }
       if (J.low) break; if (ms != null && now() - t0 > ms) return null;
     }
+    // ... and no way left a bank, a pad or a station in the water the hull sweeps: the whole voyage once more on the finished land (the
+    // lanes were laid on the land without ways; Ships.sound walked it there)
+    if (!J.low) {
+      if (!J.ts) { J.ts = []; J.k = 0; let t0 = 0; for (const g of G.legs) { const D = g.k === 'side' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) * 1.5 : g.k === 'run' || g.k === 'sail' ? g.P.len + 2 * g.acc : 0, m = Math.max(1, Math.ceil(D / 24)); for (let i = 0; i < m; i++) J.ts.push(t0 + g.T * i / m + 1e-3); t0 += g.T; } }
+      const len = G.q.L * 5, hw = G.q.B * 2, la = len * .46, o = [0, 0, 0, 0, 0, 0], q0 = T.q, w0 = WL; T.q = 0;
+      while (J.k < J.ts.length && !J.dry) {
+        Ships.pose(G, 0, J.ts[J.k++] - G.ph, o); const sn = Math.sin(o[2]), cs = Math.cos(o[2]);
+        for (const [a, b] of [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [-len * .3, hw], [-len * .3, -hw]]) { const x = o[0] + sn * a + cs * b, z = o[1] + cs * a - sn * b; if (!(T.at(x, z) < T.wl - 1)) { J.dry = { x, z, r: { cls: 0 } }; break; } }
+        if (ms != null && (J.k & 7) === 0 && now() - t0 > ms) { T.q = q0; WL = w0; return null; }
+      }
+      T.q = q0; WL = w0; if (J.dry) J.low = J.dry;
+    }
+    if (!J.low && J.rx && !this.tune(T, G, J.rx)) J.low = J.rx[0];   // (a railway span that opens: the voyage is timed between its trains)
     G.low = J.low; G.sj = null; return G.sail = !J.low;
   },
   // the land along the strips of a voyage in squares of 640 cells (each asked for its ways once)
@@ -169,13 +224,20 @@ const Seaway = {
     }
     return { on, k, a };
   },
+  // does the deck e (an entry of Terr.dk) let a hull through at this moment whatever its height: a bascule span with its leaves up
+  // (clock: the clock of the ships; a test that sails a voyage on its own clock puts its own here)
+  clock() { return Wx.clock(); },
+  lets(T, e) {
+    if (!(T.gw >= SEAWAY_GW)) return false; const r = e.r, sp = r.sp && r.spi ? r.sp[r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)]] : null;
+    return !!(sp && sp.nav && sp.ty === BRT.BASC) && this.open(sp.nav, this.clock()).a >= 1;
+  },
   // the pose the leaves are drawn in at world hour lt (Life.T): 0 level … SEAWAY.steps open. The generator draws a column for the hour it
   // is told (Farm.T), the keeper of the bridge (79_bascule.js) has the columns of the leaves made again when the pose has moved on
   poseAt(X, lt) { return Math.round(this.open(X, Wx.clockAt(lt || 0)).a * SEAWAY.steps); },
   pose(X, lt) { if (X.pt === lt) return X.pq; X.pt = lt; return X.pq = this.poseAt(X, lt); },   // (every column of a chunk asks for the same hour)
   // every bascule span near (x, z): [X] with X.sp (its span), for the keeper, the tests and the screenshots
   spans(T, x, z, R) {
-    const out = []; for (const r of Roads.list(T, x - R, z - R, x + R, z + R, 1)) if (r.nv) for (const X of r.nv) if (X.form === 'open' && X.sp && Math.abs(X.x - x) < R && Math.abs(X.z - z) < R) out.push(X);
+    const out = []; for (const r of Roads.list(T, x - R, z - R, x + R, z + R, 1).concat(Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 1) : [])) if (r.nv) for (const X of r.nv) if (X.form === 'open' && X.sp && Math.abs(X.x - x) < R && Math.abs(X.z - z) < R) out.push(X);
     return out;
   },
 };
