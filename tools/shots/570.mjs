@@ -1,7 +1,7 @@
 // Build 570: the route of a railway (35_track.js RL_MEET_GW, RL_TURN_GW, RL_SIDE_GW). The places of the critics' reports in the world
 // 987654321 "mount": the line that lay in the bed of a road for 544 cells (now it crosses the road and keeps off it), and the same line
 // where it went round a settlement and came back in a bend of radius 13 (now no bend under 40 cells: the camera takes its point nearest to that place). And the place of the report of 2026-12-03 in the
-// world 1045821913 "forest": a road bridge over a double line in a cutting, whose abutments stood on the outer rails (RL_BED_GW).
+// world 1045821913 "forest": a road bridge over a double line in a cutting, whose abutments stood on the outer rails (the lane walk of the critic found it; the deck is sized by Rail.bedW).
 import { game, TOWN, LOAD } from './lib.mjs';
 // run the world for secs of game time with the camera held where it is
 const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;

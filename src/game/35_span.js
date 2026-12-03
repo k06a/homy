@@ -376,7 +376,7 @@ const Span = {
       for (let q = 0; q < c.length; q += 3) {
         const fi = Xing.near(r, c[q + 1], c[q + 2]), i0 = Math.round(fi), fo = Xing.near(o, c[q + 1], c[q + 2]), yo = Xing.hy(o, fo);
         if (Math.abs(hy[i0] - yo) >= FP_CLR && (T.gw < FP_ROOM_GW || (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo)))) continue;
-        const ta = Xing.tan(r, fi), tb = Xing.tan(o, Xing.near(o, c[q + 1], c[q + 2])), sn = Math.max(.3, Math.abs(ta[0] * tb[1] - ta[1] * tb[0])), k = Math.ceil(((o.rail ? (T.gw >= RL_BED_GW ? Rail.bedW(o, fo, r, sn) : RL_W) : RD_CLS[o.ring ? 3 : o.cls].w) + 4) / sn / RD_STEP);
+        const ta = Xing.tan(r, fi), tb = Xing.tan(o, Xing.near(o, c[q + 1], c[q + 2])), sn = Math.max(.3, Math.abs(ta[0] * tb[1] - ta[1] * tb[0])), k = Math.ceil(((o.rail ? RL_W : RD_CLS[o.ring ? 3 : o.cls].w) + 4) / sn / RD_STEP);
         // (held from the point before the crossing to the point after it, each way k more: counted from the nearest point alone, the ramp
         // began up to half a step early, inside the bed of the line, and took two cells of it down, FP_ROOM_GW)
         const ia = T.gw >= FP_ROOM_GW ? Math.floor(fi) : i0, ib = T.gw >= FP_ROOM_GW ? Math.ceil(fi) : i0;
@@ -827,8 +827,7 @@ const Xing = {
     // (wo: the half width of the other road; of a railway the bed it has at the crossing, worlds since RD_FIT_GW, Rail.bedW: the deck of
     // a road over a double line by the yard of a terminus was made for one track, 8 cells to either side, the bed is 34: the far
     // tracks cut the embankment of the road and it had no surface for 15 cells, seed 987654321 at 6283,4752)
-    // (and where two railways cross, since RL_BED_GW, each the bed of the other: j.wA, j.wB)
-    const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = oth.rail && (j.wb || (me ? j.wA : j.wB)) || RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
+    const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = oth.rail && j.wb ? j.wb : RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
     // (an oblique crossing: the other road lies under the edges of this one over (wo + wu · cos) / sin of its length, which on the wide roads
     // is far more than wo / sin: a deck of wo / sin left the corners of the lower road under the embankment of the upper one)
     const wc = RD_CLS[r.ring ? 3 : r.cls].w * Math.sqrt(Math.max(0, 1 - j.sn * j.sn));
@@ -1408,7 +1407,7 @@ const Xplan = {
         for (const O of others) {
           if (O.x0 > x + 20 || O.x1 < x - 20 || O.z0 > z + 20 || O.z1 < z - 20) continue;
           let c0 = cn.get(O); if (c0 === undefined) { c0 = X.near(O, P[(P.length / 10 | 0) * 5], P[(P.length / 10 | 0) * 5 + 1]); cn.set(O, c0); }
-          const [fo, d] = this.nw(O, x, z, c0, 40), wO = O.rail ? (T.gw >= RL_BED_GW ? Rail.bedW(O, fo, { cls: 6 }, 1) : RL_W) + 2 : RD_CLS[O.ring ? 3 : O.cls].w;
+          const wO = O.rail ? RL_W + 2 : RD_CLS[O.ring ? 3 : O.cls].w, [fo, d] = this.nw(O, x, z, c0, 40);
           if (d > wO + wR + 14) continue;
           const yo = this.ah(T, O, fo, j), dy = Math.abs(y - yo), [ox, oz] = X.tan(O, fo), cs = Math.abs(ox * tx + oz * tz) / tl, par = O === r.a || O === r.b;
           if (d < wO + wR + 2) {

@@ -158,8 +158,7 @@
 // gw 104: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
-//   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside); what crosses a railway spans its whole bed, both tracks of a
-//   double line, a platform, a yard (RL_BED_GW, Rail.bedW)
+//   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
 const GENV = { gh: 9, gl: 10, gw: 104 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

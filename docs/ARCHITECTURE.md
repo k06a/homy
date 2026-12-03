@@ -2118,15 +2118,14 @@ Design and migration: `docs/WORLDGEN.md`.
     of five points, its next crossing 62 points on stood at the line's height, and the two could not be met together (a step of 45.6
     cells, seed 37). The slack of the track at that point (`Rail.slack`) is the whole of what it may move; the road takes the rest on
     its approach.
-  - *What crosses a railway spans its whole bed* (`Rail.bedW`, worlds since `RL_BED_GW`): the bed of a railway at a point is its
-    tracks, its platforms, its yard (`r.wb`), and a crossing is sized by it: the deck of a road over it and the flat piece of the
-    road under it (`Xing.hk` by the `wA`, `wB` a junction carries), the hold a road is asked for (`Rail.junc`), a footpath and a
-    ramp beside it (`Span.fx`, the ramps of an interchange). The width was a constant, the bed of one track (`RL_W`), so a deck over
-    a double line was as long as over a single one and the feet of its two abutments stood on the outer rails: a block a storey tall
-    on each track, that a train of that track climbed and came down from (the report of 2026-12-03; seed 1045821913 forest at
-    3692,1040). No special case of the double line: one width asked of the railway, wherever something crosses it.
+  - *The critic walks every track of a bed, and so does the test* (`lanes` of `tools/critics/rails.mjs`): a double line is two
+    tracks 12 cells apart, and what stands on one of them is not seen from the axis between them. A road bridge over a double line
+    was as long as over a single one and the feet of its two abutments stood on the outer rails: a block a storey tall on each
+    track, that a train of that track climbed and came down from (the report of 2026-12-03; seed 1045821913 forest at 3692,1040).
+    The deck is sized by the whole bed of the railway it crosses (`Rail.bedW`, `j.wb`, worlds since `RD_FIT_GW`); the steps that
+    rule leaves are the ones of a track whose holds could not be met together (`Rail.room`).
     `tools/rail.mjs test` ("far round the home") walks the land under every track of the double lines of its fifteen worlds as the
-    critic does: no step (34 at world version 100).
+    critic does: no step (34 at world version 102, 26 in one world with the deck rule alone).
   - *A track may cross a road but does not run along it* (`Rail.beside`, worlds since `RL_SIDE_GW`): a railway between two towns is
     planned over the same land by the same prices as the road between them, so the two chose the same ground, and the track lay in
     the bed of the road for hundreds of cells (seed 987654321 at 2467,2820: 544 cells; seed 55 at 2453,2668: 608), crossing it again

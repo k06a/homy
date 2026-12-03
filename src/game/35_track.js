@@ -69,10 +69,6 @@ const RL_MEET_GW = 104;
 // would sharpen under RL_RMIN (Rail.tight), and a corner between a short edge and a long one gets a point on the long edge that makes
 // its legs equal (Rail.ease). The critic of the railways found bends of radius 12 and 24 on a line and 9 on a loop (2026-12-03).
 const RL_TURN_GW = 104, RL_RMIN = 60;
-// RL_BED_GW: what crosses a railway spans its whole bed (Rail.bedW: both tracks of a double line, a platform, a yard), not the bed of one
-// track. A deck over a double line was as long as over a single one, and the feet of its two abutments stood on the outer rails: a block
-// a storey tall on each track (the report of 2026-12-03; seed 1045821913 forest, line ln2147516416 under road e2147647487:2147647488)
-const RL_BED_GW = 104;
 // (worlds since RL_SIDE_GW) a track may cross a road but does not run along it. A railway between two towns is planned over the same land
 // by the same prices as the road between them, so the two chose the same ground: the track lay in the bed of the road for 544 and 608
 // cells (seed 987654321 at 2467,2820, seed 55 at 2453,2668), crossing it again and again at angles no crossing can be built at. A piece
@@ -637,7 +633,7 @@ const Rail = {
     // (worlds since XB_GW: what holds the road is asked whole, Xing.band: its towns at any distance, a greater road alongside, its
     // junctions. A road 27 points from its town was asked to pass 36 cells over the town's level, a storey above a track on an
     // embankment; a dirt road was given a level crossing 18 cells above the greater road it joins five points on: neither got there)
-    const XB = T.gw >= XB_GW, BED = T.gw >= RL_BED_GW, k0 = O.rail ? 0 : (RD_CLS[O.ring ? 3 : O.cls].w + (BED ? this.bedW(R, iR, O, sn) : RL_W) + 12) / Math.max(.42, sn) / RD_STEP;
+    const XB = T.gw >= XB_GW, k0 = O.rail ? 0 : (RD_CLS[O.ring ? 3 : O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP;
     const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail && !XB ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
     const nJ = O.rail ? null : XB ? (pO == null ? X.band(T, O, iO, k0) : null) : X.jpin(T, O, iO, k0);   // an interchange on the road close by holds it at its level
     const rch = (n, y) => !n ? y : n.lo != null ? clamp(y, n.lo, n.hi) : clamp(y, n.y - n.d * n.s, n.y + n.d * n.s), rO = y => rch(nJ, rch(nO, y));
@@ -646,7 +642,6 @@ const Rail = {
     const nL = XB && nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = XB ? y => rch(nL, y) : rO;
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
     if (T.gw >= RD_FIT_GW && !O.rail) j.wb = this.bedW(R, iR, O, sn);
-    if (BED && O.rail) { j.wA = this.bedW(A, iA, B, sn); j.wB = this.bedW(B, iB, A, sn); }   // (two railways: each spans the bed of the other)
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // a road that runs in one corridor with a greater road of its settlement (Span.sib) crosses the track as that
     // one does, at its heights: decided one by one, the two of a corridor went one over the track and one under it, a storey apart side by side

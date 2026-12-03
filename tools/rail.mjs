@@ -71,10 +71,11 @@ if (cmd === 'test') {
     // road e2147647485:2147516414 at 14° at 1981,-2269 and is in its bed for 144 cells)
     const SIDE_KNOWN = 1;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0;
-    // (worlds since RL_BED_GW) the land under every track of every double line of these worlds, walked the way the critic of the railways walks it
+    // (worlds of the route rules) the land under every track of every double line of these worlds, walked the way the critic of the railways walks it
     // (tools/critics/rails.mjs lanes): no step. A road bridge over a double line was as long as over one track, and the feet of its abutments
-    // stood on the outer rails (the report of 2026-12-03; seed 1045821913 forest at 3692,1040: 14 cells up and down on each track. At world
-    // version 100 these fifteen worlds had 34 such steps in six of them)
+    // stood on the outer rails (the report of 2026-12-03; seed 1045821913 forest at 3692,1040: 14 cells up and down on each track). At world
+    // version 102 these worlds had 34 such steps in six of them; the deck sized by the whole bed (Rail.bedW of RD_FIT_GW) leaves 26 in one,
+    // the route rules none
     const { lanes } = await import('./critics/rails.mjs');
     const FAR = [[987654321, ['mount'], 6400], [20261129, ['town', 'mount'], 8000], [20261202, ['town'], 6400], [17, ['town'], 8000], [101, ['town'], 8000], [55, ['town'], 6400], [3418645655, ['town'], 6400], [123456, ['town'], 6400], [4, ['town'], 6400], [15, ['town'], 6400], [13, ['town'], 8000],
       // (and what the critic found in worlds of other sites: a step of 45.6 between two crossings, a line through a village of a forest, the throats of two yards)
@@ -128,12 +129,12 @@ if (cmd === 'test') {
         for (let i = 1; i < r.n; i++) { const d = Math.abs(r.hy[i] - r.hy[i - 1]); if (d > .4 * 2 + .3) { far++; if (far < 12) console.log('step', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), d.toFixed(2)); } }
         if (!r.ln) { const o = RL.unmet(T, r); if (o) { um++; console.log('unmet', seed, r.key, o.name); } }
         if (X.RL_SIDE_GW && GW >= X.RL_SIDE_GW) side += along(T, r);
-        if (X.RL_BED_GW && GW >= X.RL_BED_GW && r.ln && r.tk === 2) { dbl++; lanes({ G: X, T }, { add: (k, x, z, text) => { bed++; if (bed < 12) console.log('bed', seed, text, x + ',' + z); }, unit() {} }, r, () => true); }
+        if (X.RL_TURN_GW && GW >= X.RL_TURN_GW && r.ln && r.tk === 2) { dbl++; lanes({ G: X, T }, { add: (k, x, z, text) => { bed++; if (bed < 12) console.log('bed', seed, text, x + ',' + z); }, unit() {} }, r, () => true); }
         if (X.RL_TURN_GW && GW >= X.RL_TURN_GW) { const m = r.n - 1, w = i => r.ln ? i : ((i % m) + m) % m; for (let i = r.ln ? 1 : 0; i < (r.ln ? m : m); i++) { const a = w(i - 1), c = w(i + 1), R = rad(r.px[a], r.pz[a], r.px[i], r.pz[i], r.px[c], r.pz[c]); if (R < rmin) rmin = R; if (R < 40) { tight++; if (tight < 12) console.log('bend', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), 'radius', R.toFixed(0)); } } }
       }
     }
-    console.log(`far round the home: ${lines} railways in ${FAR.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (X.RL_TURN_GW && GW >= X.RL_TURN_GW ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '') + (X.RL_SIDE_GW && GW >= X.RL_SIDE_GW ? `, runs along a road ${side} (${sideL} cells)` : '') + (X.RL_BED_GW && GW >= X.RL_BED_GW ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : ''));
-    if (bed) fail(`${bed} steps of the land under a track of a double line (what crosses a railway spans its whole bed, Rail.bedW)`);
+    console.log(`far round the home: ${lines} railways in ${FAR.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (X.RL_TURN_GW && GW >= X.RL_TURN_GW ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '') + (X.RL_SIDE_GW && GW >= X.RL_SIDE_GW ? `, runs along a road ${side} (${sideL} cells)` : '') + (X.RL_TURN_GW && GW >= X.RL_TURN_GW ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : ''));
+    if (bed) fail(`${bed} steps of the land under a track of a double line (a deck spans the whole bed, Rail.bedW; a track meets its holds together, Rail.room)`);
     if (far) fail(`${far} steps in the grade lines far round the home`); if (um) fail(`${um} loops laid through a settlement whose level the track cannot meet`); if (tight) fail(`${tight} bends of a railway tighter than 40 cells`); if (side > SIDE_KNOWN) fail(`${side} runs of a track along a road in its bed, ${SIDE_KNOWN} known`); else if (side < SIDE_KNOWN) console.log(`fewer runs along a road than known (${side} < ${SIDE_KNOWN}): lower SIDE_KNOWN in tools/rail.mjs`);
   }
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
