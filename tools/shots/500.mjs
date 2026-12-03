@@ -1,19 +1,26 @@
-// Settlements of every size (worlds since GENV.gw SIZE_GW, src/game/34_settle.js): a hamlet, a village, a town and a city of one world from
-// the same height, and the big map with the highways between the neighbouring cities (Roads.trunk)
-import { game, TOWN, LOAD } from './lib.mjs';
-// PL(kind): the nearest place of that kind to the home ('hamlet', 'village', 'town', 'city'); SKY(d, h, a): the camera d cells from its
-// middle in the direction a, h cells above it, looking at the middle
-const LIB = `window.PL = (kind) => { const W = G.Walk, w = W.w, p = W.p, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (G.Settle.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = G.Settle.cell(w.T, hx + gx, hz + gz).s; if (!q) continue; const k = q.ham ? 'hamlet' : ['village', 'town', 'city'][q.kind]; if (k !== kind) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } G.__s = s; if (!s) return 'none'; const P = G.Settle.plan(w, s); return kind + ' ' + s.name + ' R ' + s.R + ' buildings ' + P.bld.length; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
-const scene = (id, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots });
-const sky = (kind, name, title, d, h, a, note) => ({ name, title, note, steps: [`PL('${kind}')`, `SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('small', [sky('hamlet', 'size-hamlet', 'A hamlet: a handful of farmsteads where two tracks meet, no church and no shop', 150, 330, .6, 2),
-    sky('village', 'size-village', 'A village from the same height: a dozen houses at a fork of lanes', 150, 330, .6, 1)]),
-  scene('big', [sky('town', 'size-town', 'A town from the same height: its square and the first streets round it', 150, 330, .6, 1),
-    sky('city', 'size-city', 'A city from the same height: it runs out of the picture', 150, 330, .6, 1)]),
-  scene('map', [{ name: 'size-map', title: 'The big map round a city: its ring and the highway (orange) to the neighbouring city, ordinary roads (white) to the towns', note: 3, steps: ["PL('city')", 'SKY(150, 330, .6)', 'size:1180,820', '(()=>{ G.BigMap.open(); G.BigMap.zoom(64, null, null, true); return 1 })()', 'wait:20000', LOAD, 'wait:20000', LOAD, 'wait:10000'] }]),
-] };
+// v495: what Anton's reports of builds 484 and 485 showed. A vehicle with beacons wears its dents in both of its looks (the second look was
+// drawn from a freed model: an error in the shadows and WebGL errors); a pose that is not a number stops at a gate that names who brought
+// it (the ears of the sound threw in every frame); another police car takes the arrested player when theirs is destroyed; a crash that was
+// copied or shared no longer heads every report
+import { game, TOWN } from './lib.mjs';
+import { DLIB } from '../dent.lib.mjs';
+// the shot helpers hide #news (tools/shots/lib.mjs game()): that one short style goes, the cards of the log and of an error are the picture here
+const SHOW = `(()=>{ for (const s of document.querySelectorAll('style')) if (s.textContent.includes('#ver,#upd,#news')) s.remove(); G.Guard.ui = true; return 1 })()`;
+const LIB = `window.cop = () => { const T = G.Town, c = G.Law.make('car_police', .5, 30, Math.PI / 2); c.y = Y0; c.mode = 'park'; c.v = 0; T.place(c, 0); T.cars.push(c); window.K = c;
+  G.Dent.blow(c, [c.x - 2, c.y + 2.6, c.z - 3], [0, 0, 1], 1.2e5, 4, 2, null); G.Dent.q.delete(c); G.Dent.bake(c, false); return 1; };
+window.side = () => aim(K.x + 9, Y0 + 9, K.z - 11, K.x, Y0 + 2.5, K.z);
+window.run = s => { const W = G.Walk; for (let i = 0; i < s * 30; i++) W.update(1 / 30); return 1; };
+window.jail = () => { const W = G.Walk, L = G.Law, K = G.Ent.kinds.law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } if (W.p.fly) W.act('fly'); L.reset(W.w); K.load([{ s: 3 }], 1, W.w); return 1; };
+window.oldCrash = () => { const r = G.Log.rec(); G.Log.crash = { ...r, n: r.n - 5, t0: Date.now() - 18e5, at: Date.now() - 17e5, why: 'freeze', frz: { c: 'walk' }, lines: [[5400, 'err', '[Walk.update] ReferenceError: an error of an older build'], [38200, 'err', '[frame] ReferenceError: an error of an older build', 5]] }; G.Log.told = false; return 1; }; 1`.replace(/\n/g, ' ');
+export default {
+  scenes: [
+    { id: 'main', start: [...game({ ...TOWN, site: ['town'] }, 20261129), DLIB, LIB, SHOW, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'], shots: [
+      { name: 'dent-police-look-a', note: 1, title: 'A police car with a dent in its side, the first look of its beacons (blue and red lit)', steps: ['strip()', 'cop()', '(()=>{ K.inst = K.instA; return side() })()', 'wait:8000'] },
+      { name: 'dent-police-look-b', note: 1, title: 'The same car in the second look of its beacons (red only): the same dent. This look used to keep the model from before, freed by then', steps: ['(()=>{ K.inst = K.instB; return side() })()', 'wait:8000'] },
+      { name: 'log-old-crash', note: 4, title: 'The log with the crash of an older build that nobody took yet', steps: ['(()=>{ G.Town.cars.length = 0; oldCrash(); G.News.log(); return 1 })()', 'wait:3000'] },
+      { name: 'log-after-copy', note: 4, title: 'After Copy the same log tells this visit only', steps: ['(()=>{ G.Log.sent(); G.News.log(); return 1 })()', 'wait:3000'] },
+      { name: 'police-nan-report', note: 2, title: 'The height of the police car carrying the player was made not a number: the car is back at its last pose, the report names it, the game goes on', steps: ['(()=>{ G.News.close(); return jail() })()', 'until:!G.Law.pend', 'run(3)', '(()=>{ G.Guard.errs.clear(); G.Law.car.y = NaN; return run(1) })()', 'wait:4000', '(()=>{ G.News.err(); return 1 })()', 'wait:3000'] },
+      { name: 'police-another-car', note: 3, title: 'The police car was destroyed on the way to the station: the arrested player rides on in another one', steps: ['(()=>{ G.News.close(); G.Guard.errs.clear(); const c = G.Law.car; window.C0 = c; G.Boom.hurt(c, 1, null, [], c.x + 4, c.z); return run(.5) })()', 'until:!G.Law.pend && !!G.Law.car && G.Law.car !== C0 && !!G.Walk.ride', 'run(2)', '(()=>{ const W = G.Walk; if (!W.tp) W.act("tp"); return run(1) })()', 'wait:9000'] },
+    ] },
+  ],
+};

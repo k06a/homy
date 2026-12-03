@@ -39,6 +39,7 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
 // of a forest road, seen from afar)
 const CLEAR_GW = 69;
+const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
@@ -935,7 +936,7 @@ class Terr {
     const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const fld = this.gw >= FARM_HL_GW && this.onField(x, z, 5);
-    const pn = this.gw >= PEN_GW && this.penNear(x, z, 14);   // no tree in a pen or on the pasture of a fold (79_pen.js)
+    const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 83: no crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
     if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
@@ -990,7 +991,7 @@ class Terr {
           else if (v < .12 + th * .08) { o.kind = 'stump'; o.R = 4; }
           else if (v < .26 + th * .1) { const L = BS.t, n = L.length; o.kind = 'sap'; o.sp = L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n]; o.H = Math.round(Math.max(6, Math.min(18, SP[o.sp].H[0] * (.35 + U(6) * .5)))); o.R = Math.ceil(Sp.reach(o.sp, o.H)); o.lot = 1; }
           else if (v < .66) { o.kind = 'fern'; o.R = 8; }
-          p = o;
+          p = this.gw >= PEN_WAY_GW && o.R > 6 && this.penNear(x, z, o.R) ? null : o;   // nothing reaches the fence of a pen or the drove way of a fold: a trunk lay across it (79_pen.js)
         }
       }
       this.q = q0; WL = w0;

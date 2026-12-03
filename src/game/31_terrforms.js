@@ -271,18 +271,22 @@ Object.assign(Terr.prototype, {
       if (l === undefined) { const q = this.q; this.q = 0; l = this.cave(gx, gz); this.q = q; if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
+    if (this.gw >= KARST_GW && this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },
   cave(gx, gz) {
     const G = CAVE_G, s = this.s, H = k => hash2(gx, gz, s + 500 + k), out = [], hx = this.lx / 2, hz = this.lz / 2;
     // a tunnel: from a point, a heading and a pitch, sphere by sphere; it ends where it would come out into a town, a road or the home lot
     const dig = (c, x, y, z, yaw, n, r0, seed, wet, depth) => {
-      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z;
+      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z; const nw = this.gw >= KARST_GW, sk = Math.max(3, Math.floor(n * .4));
       for (let i = 0; i < n; i++) {
         const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
-        if (i > 1) { const hs = this.at(x, z); if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
+        if (i > 1) { const hs = this.at(x, z);
+          if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
         const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
         c.n.push(x, yy, z, rr); y = yy;
+        // a skylight: the roof of a lava tube fell in, daylight comes down a shaft (the first place past the middle with a roof of rock over it)
+        if (nw && c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
         if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
         if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
         yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);
@@ -300,7 +304,7 @@ Object.assign(Terr.prototype, {
       }
       if (best) {
         const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
-        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
+        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? this.gw >= KARST_GW ? 4 + Math.floor(H(3) * 11) : 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
         if (c.n.length >= 12) out.push(c);
       }
     }

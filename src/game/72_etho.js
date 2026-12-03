@@ -588,10 +588,13 @@ const Etho = {
     const h = c.hp; if (!h) { c.em = null; return false; }
     const q = h.p[h.i]; if (!q) { return this.end3(c); }
     const dx = q[0] - c.x, dz = q[2] - c.z, d = Math.hypot(dx, dz), w = Fauna.w;
-    // the way is shut (a block came down on it after it was planned: rubble of a blast; the body is kept out of blocks and gets no
-    // nearer to the point for a second): it is given up and the animal thinks again from where it is
+    // the way is shut: a block came down on it after it was planned (rubble of a blast), so the next point lies in a block now. The
+    // way is given up and the animal thinks again from where it is. (Up to build 497 the sign was "no nearer to the point for a
+    // second": a cat that waits for a moment on a shelf before a step gave its way up too, and sat on fewer things; tools/etho.test.mjs
+    // climb.) A way shut between two points (the body is kept out of blocks and stands for four seconds) is given up as well
+    if (w.solid(Math.floor(q[0]), Math.floor(q[1]), Math.floor(q[2]))) { c.hp = null; c.em = null; c.cl = 0; return false; }
     if (h.bi !== h.i) { h.bi = h.i; h.bd = 1e9; h.bt = 0; }
-    { const dq = Math.abs(dx) + Math.abs(dz) + Math.abs(q[1] - c.y); if (dq < h.bd - .02) { h.bd = dq; h.bt = 0; } else if ((h.bt += dt) > 1) { c.hp = null; c.em = null; c.cl = 0; return false; } }
+    { const dq = Math.abs(dx) + Math.abs(dz) + Math.abs(q[1] - c.y); if (dq < h.bd - .02) { h.bd = dq; h.bt = 0; } else if ((h.bt += dt) > 4) { c.hp = null; c.em = null; c.cl = 0; return false; } }
     if (q[3] === 2) {   // a jump: a ballistic arc, longer for a higher or farther one
       const top = Math.max(c.y, q[1]) + 1.2 + Math.abs(q[1] - c.y) * .15;
       c.j = { x0: c.x, y0: c.y, z0: c.z, x1: q[0], y1: q[1], z1: q[2], top, t: 0, T: .26 + Math.sqrt(Math.max(.5, top - Math.min(c.y, q[1]))) * .12 + d * .03 };

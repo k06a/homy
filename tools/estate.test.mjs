@@ -88,7 +88,7 @@ if (X.Estate) X.Estate.force = null;
   console.log(`towns: ${n} estates in ${towns} towns`);
   ok(n > 0, '1. some towns have an estate inside');
 }
-// ---- 7: on rough land the lane from the street to the gate is built whole (EST_IN_GW; GW=82 shows 5 towns cut in two) ----
+// ---- 7: on rough land the lane from the street to the gate is built whole (EST_IN_GW; GW=<EST_IN_GW − 1> shows 5 towns cut in two) ----
 // Found by the stream of the roads (tools/rdstream.test.mjs, build 499): a visitor found no stall in a town on hilly land. The estate was
 // graded, the streets have their own earthworks, and the lane between them was clipped by the land, so the estate and its car parks hung on a
 // piece of street no car of the town could reach.

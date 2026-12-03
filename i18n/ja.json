@@ -1366,6 +1366,7 @@
 "🚓 The police are taking you home": "🚓 警察が家まで送っています",
 "🕊️ You are home. Parole: for 3 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ 家に着きました。仮釈放：3 分間は歩き回れますが、掘る、建てる、爆破する、塗る、置くことはできません",
 "🕊️ Your time is up: the tools are yours again": "🕊️ 期間終了：道具がまた使えます",
+"🚓 The car is wrecked: another one takes you": "🚓 パトカーが壊れました：別の車が迎えに来ます",
 "🚨 The police are after you: {0## officer|# officers} around": "🚨 警察に追われています：近くに{0##人の警官}",
 "🚨 The police are after you": "🚨 警察に追われています",
 "🚔 Under arrest": "🚔 逮捕",

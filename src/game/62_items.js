@@ -34,7 +34,7 @@ function decodeItem(it, meta, chunks, keep) {
   partGroups(parts, u8);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  it.model = new ItemModel(buf, total, { id: it.id, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
@@ -43,7 +43,9 @@ function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s o
 // the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
 class ItemModel {
   constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + o.hmap.length; Mem.cpu += this.bytes; }
-  get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); m.upload(this.buf, this.nq); } return m; }
+  // a model that kept no copy of its vertices (own) and was freed has nothing to draw: whoever still holds it is told by name, once, and
+  // draws nothing (build 484 uploaded null from here: a TypeError in the shadows every frame and WebGL errors)
+  get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); if (this.buf) m.upload(this.buf, this.nq); else { m.upload(new Uint8Array(0), 0); Guard.fail('ItemModel.mesh', new Error('a freed model is drawn: ' + (this.id || '?'))); } } return m; }
   // for a thing that is only ever drawn by itself (a person, a car on the road): its buffer is made now and the copy on this side is dropped
   own() { if (!this.buf) return; this.mesh; Mem.cpu -= this.buf.byteLength; this.bytes -= this.buf.byteLength; this.buf = this.i16 = this.u8 = null; }
   free() { if (this._mesh) { this._mesh.free(); this._mesh = null; } if (this.bytes) { Mem.cpu -= this.bytes; this.bytes = 0; } }
