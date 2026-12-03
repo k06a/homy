@@ -3,11 +3,17 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  569: {
+  570: {
     ru: ["🧵 Свет считается в своём потоке: окно света вокруг игрока больше не отнимает время у кадров (раньше каждый пересчёт, от 36 до 170 мс работы, шёл порциями внутри кадров и попадал в самые длинные из них). Поток и страница работают над одной памятью, без копий; свет байт в байт прежний",
       "🔓 Страница игры теперь изолирована на каждом заходе (раньше только с ?coi=1): это и открывает потоки. В ссылки-приглашения ничего дописывать не нужно; ?coi=0 возвращает прежнюю страницу, если что-то пойдёт не так"],
     en: ["🧵 The light is made on a thread of its own: the window of light around the player no longer takes time from the frames (each relight, 36 to 170 ms of work, used to run in portions inside the frames and sat in the longest of them). The thread and the page work over one memory, with no copies; the light is byte for byte the same",
       "🔓 The page of the game is now isolated on every visit (before: only with ?coi=1), which is what opens threads. Invitation links need nothing added; ?coi=0 gives the page as before if anything goes wrong"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
   },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
