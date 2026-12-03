@@ -13,6 +13,12 @@ export const NOTES = {
       "🐾 At most two stray animals of a kind on legs are around the player now (up to five before); birds and butterflies are as many as they were",
       "🧪 A new critic, roadlife, counts the animals of three worlds on the home street and in the nearest city: on a carriageway in 0.0% of 2430 looks; new checks in etho, spawn and herd"],
   },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
+  },
   568: {
     ru: ["🔧 The saucers take their level from Sim.step"],
     en: ["🔧 The saucers take their level from Sim.step"],
