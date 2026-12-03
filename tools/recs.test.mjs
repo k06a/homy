@@ -5,7 +5,8 @@
 // 2. a command in one place costs 10 bytes a change (16-bit offsets from its first cell); one cell beyond 32767 cells away switches the
 //    record to 32 bits without losing any change;
 // 3. do and undo write the world as before (undo walks backwards: the last change of a cell wins on undo, the first one's old id);
-// 4. size and pack keep the changes and drop the slack.
+// 4. size and pack keep the changes and drop the slack;
+// 5. a row that changes nothing (a landing that never happened) writes nothing on undo and redo.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -46,4 +47,12 @@ pass('do and undo write the world as before and after');
 // 4. size
 const S = new Recs(2); for (let i = 0; i < 9; i++) S.push(i, i, -i, i, i + 1); S.size(5); assert.equal(S.length, 5); assert.deepEqual(S.row(4), [4, 4, -4, 4, 5]); S.size(100); S.push(7, 7, 7, 7, 7); assert.deepEqual(S.row(5), [7, 7, 7, 7, 7]); S.pack(); assert.equal(S.bytes, 6 * 10);
 pass('size and pack keep the changes and drop the slack');
+// 5. a landing that never happened writes nothing (a blast of power 10 on a beach: two pieces of thrown water came to the same cell, the
+// second found it taken and its row was set to 0; a redo then emptied the cell the first had filled)
+{ const w = W(), R = new Recs(); w.set(5, 5, 5, 7);
+  R.push(5, 5, 5, 7, 0); w.set(5, 5, 5, 0);                       // the blast takes the cell
+  const a = R.push(5, 5, 5, 0, 83); w.set(5, 5, 5, 83);           // a piece comes to lie in it
+  const b = R.push(5, 5, 5, 0, 83); R.set(b, 0);                  // another was aimed there: it is gone, its row is 0 > 0
+  R.undo(w); assert.equal(w.get(5, 5, 5), 7, 'undo gives the cell back'); R.do(w); assert.equal(w.get(5, 5, 5), 83, 'redo: the cell holds what came to lie in it'); assert.equal(R.to(a), 83);
+  pass('a row that changes nothing writes nothing on undo and redo'); }
 console.log(`\n✅ ${ok} checks passed`);

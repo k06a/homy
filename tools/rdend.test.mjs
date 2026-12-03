@@ -1,0 +1,149 @@
+// A car at the end of its road always has somewhere to go on to (74_town.js: Town.stepRoute, roadIn, roam, rdTurn),
+// in headless Chrome:   node tools/rdend.test.mjs
+// A road between towns ends at the edge of a settlement. A car of its stream that comes there before the eyes drove on to a stall left to
+// strangers when one was free and the way to it clear; otherwise it pulled up in its lane and waited for good, and so did every car
+// behind it: at the gate of a town with its stalls taken a dozen cars stood in a row in the lane within two minutes (measured on the road
+// into Königsstadt, seed 20261129, at 8:00), and the same at every village, which has no stalls at all. The lane at the end of a road is
+// nobody's parking place:
+//   1. a town with streets and no stall for the car: it drives on along the streets, as one looking for a place does, leg after leg, and
+//      takes a stall when one is free; nobody stands in the lane, nobody vanishes before the eyes;
+//   2. no streets a car can take (a village): the driver turns round, forward and back as it takes, and drives back the other way;
+//   3. a car a player rides or has touched travels over the net as what it is (on along the streets, leg k; turned back): another device
+//      makes the same one of it;
+//   4. what a leg costs.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import { TOWN } from './shots/lib.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
+const page = await browser.newPage(); await page.setViewport({ width: 400, height: 300 });
+page.on('pageerror', e => console.log('[pageerror]', e.message));
+await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
+const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
+await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, +(process.env.SEED || 20261129));
+await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(3000);
+const fails = [];
+
+
+// every road end within reach: a planned town with streets and a gate (1), a village (2)
+const ends = await page.evaluate(() => {
+  const W = G.Walk, p = W.p, T = G.Town, w = W.w, A = [], B = [];
+  for (const r of G.Roads.list(w.T, p.x - 5000, p.z - 5000, p.x + 5000, p.z + 5000, 1)) if (!r.ring) for (const dir of [0, 1]) {
+    const P = T.rdPath(r, dir, 0), n0 = P.n, e = n0 - 1; if (n0 < 500) continue; const x = P.x[e], z = P.z[e], s = G.Settle.at(w.T, x, z); if (!s) continue;
+    const Q = G.Settle.plan(w, s), d = Math.hypot(x - p.x, z - p.z); if (!Q) continue;
+    if (!Q.zones) { if (r.cls === 1 && !r.home) B.push({ d, r, dir, name: s.name }); continue; }
+    const net = G.Urban.net(Q); if (!net || !net.E.length || r.cls < 2) continue; const hx = x - P.x[n0 - 8], hz = z - P.z[n0 - 8], hl = Math.hypot(hx, hz) || 1; if (G.Urban.gate(Q, net, x, z, hx / hl, hz / hl)) A.push({ d, r, dir, name: s.name });
+  }
+  A.sort((a, b) => a.d - b.d); B.sort((a, b) => a.d - b.d); window.EA = A; window.EB = B; return { town: A.length && A[0].name, vill: B.length && B[0].name };
+});
+if (!ends.town || !ends.vill) { console.log('FAIL: no road into a town with streets, or no track into a village', JSON.stringify(ends)); process.exit(1); }
+
+// the player stands by the end of lane o, the frames run for `sec` seconds of the game; what the cars of the stream do meanwhile:
+// stand — the longest any of them stood in its lane within 400 cells of the end (seconds), row — the most that stood or crept
+// there at once (slower than 3 cells a second), last — how many at the end of the watch,
+// gone — those that were taken away within sight (250 cells: well inside what counts as seen), on — those that drove on along the
+// streets, back — those that turned back, park — those that took a stall
+const watch = (which, sec, o) => page.evaluate(async (which, sec, o) => {
+  const W = G.Walk, T = G.Town, p = W.p, E = (which ? EB : EA)[0], P = window.RP = T.rdPath(E.r, E.dir, 0), Q = T.rdQ(P, E.r, E.dir, 0);
+  const e = P.n - 60, x = P.x[e] + 14, z = P.z[e] + 14, y = T.hAt(P.x[e], P.z[e], P) + 22, here = () => { p.fly = true; p.x = x; p.z = z; p.y = y; p.vy = 0; };
+  W.night = false; W.dayT = 1 / 14 * 1080; here();   // 8:00, the morning peak
+  for (let i = 0; i < 200; i++) { W.update(1 / 30); here(); if (i % 20 === 19) await new Promise(r => setTimeout(r, 30)); }   // the land and the plan of the town come
+  if (o.full) { T.held0 = T.held0 || T.held; T.held = () => true; } else if (T.held0) T.held = T.held0;   // every stall taken
+  if (o.fresh) { for (let i = T.cars.length - 1; i >= 0; i--) if (T.cars[i].rj != null) T.cars.splice(i, 1); for (const k of [0, 1]) { const L = T.rdPath(E.r, k, 0); if (L.made) L.made.clear(); } }
+  // (make: cars of the stream of a few minutes ago, which rdFind knows, put on the lane so many cells before its end; rig: one with something in tow)
+  window.RC = [];
+  if (o.make) { const t = G.Wx.clock(), M = P.made || (P.made = new Set()); let j = Math.floor(t / Q.D) - 1;
+    for (const m of o.make) { let c = null; for (let k = 0; k < 60 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - m.at); if (c && !!m.rig !== c.units.length > 1) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); } if (!c) return { err: 'no car made' }; RC.push(c); } }
+  const st = new Map(), out = { stand: 0, row: 0, gone: 0, on: new Set(), back: new Set(), park: new Set(), n: new Set(), ms: 0, legs: 0, why: [], kinds: [] }, was = new Map();
+  const MS = [], roam0 = T.roam, fld0 = T.rmField, lane0 = G.Urban.lane; let nf = 0, nl = 0; out.work = [0, 0]; out.sharp = 0;
+  if (roam0) { T.rmField = function (...a) { nf++; return fld0.apply(this, a); }; G.Urban.lane = function (...a) { nl++; return lane0.apply(this, a); };
+    T.roam = function (...a) { nf = nl = 0; const t0 = performance.now(), r = roam0.apply(this, a); MS.push(performance.now() - t0); out.legs++; if (!r) out.noleg = (out.noleg | 0) + 1; else if (T.rmSharp(r.path)) out.sharp++; out.work[0] = Math.max(out.work[0], nf); out.work[1] = Math.max(out.work[1], nl); return r; }; }
+  for (let f = 0; f < 30 * sec; f++) {
+    here(); W.update(1 / 30); if (f % 20 === 19) await new Promise(r => setTimeout(r, 4));
+    let row = 0; const now = new Set(T.cars);
+    for (const [c, q] of was) if (!now.has(c) && q.d < 250 && q.y > -1e8) { out.gone++; out.why.push(['gone', c.kind, Math.round(q.d), q.s, q.what]); }
+    was.clear();
+    for (const c of T.cars) {
+      if (c.rj == null || !c.route || c.mode !== 'route') continue; const R = c.route, d = Math.hypot(c.x - p.x, c.z - p.z);
+      was.set(c, { d, y: c.y, s: Math.round(R.s), what: R.rm != null ? 'on' : R.back ? 'back' : R.visit ? 'park' : 'lane' });
+      if (c.rk !== P) continue; out.n.add(c.seed);
+      if (R.rm != null) out.on.add(c.seed); if (R.back) out.back.add(c.seed); if (R.visit) out.park.add(c.seed);
+      if (R.path === P && R.s > P.n - 400 && !(R.tb && R.tb.m)) { const t = Math.abs(c.v) < .5 ? (st.get(c) || 0) + 1 / 30 : 0; st.set(c, t); if (t > out.stand) out.stand = t; if (Math.abs(c.v) < 3) row++; } else st.set(c, 0);
+    }
+    if (row > out.row) out.row = row; out.last = row;
+    for (const c of RC) { const R = c.route; if (R && R.then) c.how = 'round a loop'; else if (R && R.tb && R.tb.m) c.how = 'forward and back'; if (c.tBack == null && R && R.back && !R.then && R.s > 60) c.tBack = f / 30; }
+    if (o.make && RC.every(c => c.tBack != null)) break;
+  }
+  if (roam0) T.roam = roam0;
+  out.cars = RC.map(c => ({ kind: c.kind + (c.units.length > 1 ? ' with a ' + (c.units[1].id || c.units[1].kind) : ''), t: c.tBack, how: c.how, s: c.route && Math.round(c.route.s), v: +(+c.v).toFixed(1), dead: !!(c.route && c.route.dead), tb: c.route && c.route.tb ? { f: c.route.tb.f | 0, m: !!c.route.tb.m } : null }));
+  if (roam0) { T.rmField = fld0; G.Urban.lane = lane0; } MS.shift(); MS.sort((a, b) => a - b); out.ms = MS.length ? +MS[MS.length - 1].toFixed(2) : 0; out.p90 = MS.length ? +MS[Math.floor(MS.length * .9)].toFixed(2) : 0; out.med = MS.length ? +MS[MS.length >> 1].toFixed(2) : 0;   // (the first one makes what the plan keeps: the map of what stands on it)
+  out.dead = T.cars.filter(c => c.rk === P && c.route && c.route.dead).map(c => ({ kind: c.kind, s: Math.round(c.route.s), tb: c.route.tb ? { f: c.route.tb.f | 0, j: !!c.route.tb.j, m: !!c.route.tb.m, why: c.route.tb.why } : null }));
+  for (const k of ['on', 'back', 'park', 'n']) out[k] = out[k].size; out.stand = +out.stand.toFixed(1); out.name = E.name; out.no = T.roadNo; return out;
+}, which, sec, o);
+
+// 1. a town with every stall taken, three minutes of the morning peak at its gate
+{
+  const r = await watch(0, 180, { full: 1, fresh: 1 });
+  console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
+  if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
+  if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no})`);
+  if (r.row > 4) fails.push(`1: ${r.row} cars stood in a row in the lane at the end of the road`);
+  if (r.gone) fails.push(`1: ${r.gone} cars were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
+  if (r.on + r.back < r.n - 3) fails.push(`1: of ${r.n} cars only ${r.on} drove on and ${r.back} turned back`);
+  // 4. the cost of a leg
+  // (the work of a leg has a ceiling by construction, and that is what is held to: a single time in a headless browser is the collector's as often as the game's)
+  console.log(`4. ${r.legs} legs worked out (${r.noleg | 0} with no way on, ${r.sharp} with a turn on the spot), the usual one ${r.med} ms, nine in ten within ${r.p90} ms, the dearest ${r.ms} ms; at most ${r.work[0]} searches over the net and ${r.work[1]} lanes for one; nowhere to go on: ${JSON.stringify(r.dead)}`);
+  if (r.med > 3 || r.p90 > 6) fails.push(`4: a leg along the streets took ${r.med} ms to work out, nine in ten within ${r.p90} ms`);
+  if (r.work[0] > 2 || r.work[1] > 4) fails.push(`4: a leg took ${r.work[0]} searches over the net and ${r.work[1]} lanes (the ceiling is 2 and 4)`);
+  if (r.sharp * 5 > r.legs) fails.push(`4: ${r.sharp} of ${r.legs} legs turn round on the spot`);
+  // …and with the stalls as they are a car still parks
+  const q = await watch(0, 100, { fresh: 1 });
+  console.log(`   the stalls as they are, 100 s: ${q.n} cars came, ${q.park} took a stall, ${q.on} drove on; the longest in the lane ${q.stand} s`);
+  if (q.stand > 25) fails.push(`1: with the stalls as they are a car stood in the lane for ${q.stand} s (${q.no})`);
+}
+
+// 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
+for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
+  const r = await watch(1, sec, { make, fresh: 1 });
+  if (r.err) { fails.push(`2 (${what}): ${r.err}`); continue; }
+  console.log(`2. ${r.name}, ${what}: ` + r.cars.map(c => c.kind + (c.t != null ? ` ${c.how || 'turned'}, on its way back after ${c.t.toFixed(0)} s` : ' did not turn back ' + JSON.stringify(c))).join('; ') + `; the longest anybody stood in the lane ${r.stand} s; taken away in sight: ${r.gone}`);
+  for (const c of r.cars) if (c.t == null) fails.push(`2 (${what}): the ${c.kind} at the end of the track into ${r.name} did not turn back in ${sec} s: ${JSON.stringify(c)}`);
+  // (whoever comes behind waits for the turn of the one ahead: a wait with an end, as long as that turn takes)
+  const lim = make.length > 1 ? 45 : 25; if (r.stand > lim) fails.push(`2 (${what}): a vehicle stood in the track for ${r.stand} s (${lim} s at most)`);
+  if (r.gone) fails.push(`2 (${what}): ${r.gone} were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
+}
+
+// 3. over the net: the row of a car that drives on along the streets, and of one that has turned back, makes the same one on a device that has none
+{
+  const r = await page.evaluate(async () => {
+    const W = G.Walk, T = G.Town, N = G.Net, p = W.p, out = {};
+    const again = (c, what) => {
+      const a = N.trRow(c, 0), R = c.route, o = { rt: a[9], leg: R.rm, x: c.x, z: c.z }; T.cars.splice(T.cars.indexOf(c), 1); c.rk.made.delete(c.rj);
+      const d = T.rdRevive(c.seed >>> 0, a); if (!d || !d.route) return Object.assign(o, { err: 'not made again' });
+      T.placeRoute(d, 0); return Object.assign(o, { same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, back2: !!d.route.back, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d) });
+    };
+    const b = T.cars.find(c => c.rj != null && c.route && c.route.back); out.back = b ? again(b) : null;
+    return out;
+  });
+  const on = await watch(0, 60, { full: 1, fresh: 1 }).then(() => page.evaluate(() => {
+    const T = G.Town, N = G.Net, c = T.cars.find(c => c.rj != null && c.route && c.route.rm != null && c.route.s > 30); if (!c) return null;
+    const a = N.trRow(c, 0), o = { rt: a[9], leg: c.route.rm, x: c.x, z: c.z }; T.cars.splice(T.cars.indexOf(c), 1); c.rk.made.delete(c.rj);
+    const d = T.rdRevive(c.seed >>> 0, a); if (!d || !d.route) return Object.assign(o, { err: 'not made again' });
+    T.placeRoute(d, 0); return Object.assign(o, { same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d), keep: T.rdSame(d, a[9]) });
+  }));
+  console.log('3. over the net: on along the streets ' + JSON.stringify(on) + ', turned back ' + JSON.stringify(r.back));
+  if (!on) fails.push('3: no car on its way along the streets to send');
+  else { if (on.err) fails.push('3: the car that drives on along the streets: ' + on.err); else { if (!(on.rt <= -2e6) || on.rt2 !== on.rt || on.leg2 !== on.leg) fails.push(`3: it was sent as ${on.rt} (leg ${on.leg}) and made as ${on.rt2} (leg ${on.leg2})`); if (!on.same || on.off > 6) fails.push(`3: made again ${on.off} cells from where it was`); if (!on.keep) fails.push('3: the two devices do not agree about it (rdSame)'); } }
+  if (!r.back) fails.push('3: no car that has turned back to send');
+  else if (r.back.err) fails.push('3: the car that turned back: ' + r.back.err);
+  else { if (r.back.rt !== -1e6 || r.back.rt2 !== -1e6 || !r.back.back2) fails.push(`3: the car that turned back was sent as ${r.back.rt} and made as ${r.back.rt2}`); if (r.back.off > 6) fails.push(`3: the car that turned back was made again ${r.back.off} cells from where it was`); }
+}
+
+await browser.close();
+if (fails.length) { for (const f of fails) console.log('FAIL ' + f); process.exit(1); }
+console.log('ok: a car at the end of its road drives on along the streets or turns back; nobody stands in the lane');

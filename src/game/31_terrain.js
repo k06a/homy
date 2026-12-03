@@ -53,6 +53,13 @@ const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst
 // More that glows at night (since BIO_GW): moss on cave walls and trunks, lianas, the bed of the sea (32_land.js, 33_species.js), the glowing sea (23_sea.js)
 const BIO_GW = 87;
 const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
+// since QUAY_GW the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
+// back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
+// and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
+// still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
+// a bus could not follow them, drove wide, and its nose hung over the water
+const QUAY_GW = 91, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -510,12 +517,16 @@ class Terr {
       while (this.idist(xi, fz) < -3 && n++ < 400) xi += e; xm = xi; n = 0;
       while (this.idist(xm, fz) < this.iw + 15 && n++ < 600) xm += e; n = 0;
       while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
-      const cx = xm + e * 38; let slot = Math.floor((cx + e * 44) / SLOT) + (e > 0 ? 1 : -1);
+      // the turning place: a paved circle of R by the street on the far side (since QUAY_GW the top of its loop on the lane next to the houses), its loop L (the circle the bus line drives) and, since QUAY_GW,
+      // the bend of the same radius from the loop into the lane back: centre D, and bx — how far from cx (towards town) it meets that lane
+      const q = this.gw >= QUAY_GW, L = q ? QUAY_L : 28, R = L + (q ? QUAY_SW + 2 : 8), cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
+      const bx = q ? 2 * L * Math.sqrt(1 - zl * zl) : 42; let slot = Math.floor((xm + e * 82) / SLOT) + (e > 0 ? 1 : -1);
       this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
       rdk = rdk === 'track' ? 'track' : 'through';
-      this.rdc = { x: cx, z: ROAD.z1 - 35, R: 36, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - 36 - 8;
+      this.rdc = { x: cx, z: q ? ROAD.ln[1] - L : ROAD.z1 + 1 - R, R, L, bx, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - R - 8;
+      if (q) this.rdc.D = [cx + e * bx, this.rdc.z - 2 * L * zl];
       if (e > 0) { this.rdx0 = xm; this.rdi0 = Math.ceil(xm / SLOT); } else { this.rdx1 = xm; this.rdi1 = Math.floor(xm / SLOT) - 1; }
-      let hs = Math.round(cx + e * 62); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
+      let hs = Math.round(cx + e * (bx + 20)); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
       k.hs = hs;
     }
     if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town || this.isl)) rdk = 'through';
@@ -558,8 +569,8 @@ class Terr {
       else s = Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
     }
     const c = this.rdc;
-    if (c) {
-      const d = Math.hypot(x - c.x, z - c.z);
+    if (c && (!c.D || z <= ROAD.z1)) {   // (a big turning place of QUAY_GW stops at the edge of the street by the houses)
+      const d = c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z);
       if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
       else if (d <= c.R + 7 && !s) s = 2;
     }
@@ -574,6 +585,14 @@ class Terr {
       }
     }
     return s;
+  }
+  // the bend out of the loop of a ferry turning place (Terr.rdc.D, QUAY_GW) as a distance comparable with the one to the middle of the circle: R at
+  // the paved edge, less inside. The bend is the quarter of a circle L round D, on the side of the water above D; it is paved from QUAY_W inside
+  // its arc out to R round D (the swing of the front of a bus on its outer side)
+  rdcBend(x, z) {
+    const c = this.rdc, D = c.D, dx = (x - D[0]) * c.side, dz = z - D[1];
+    if (dx < 0 || dz < 0) return 1e9;
+    const r = Math.hypot(dx, dz); return c.R + Math.max(c.L - QUAY_W - r, r - c.R);
   }
   built(i) {
     if (i === 0) return false;
@@ -594,7 +613,7 @@ class Terr {
     if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 14, this.rdx1, ROAD.c + 14)));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
     const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
-    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
+    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, (c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z)) - c.R - 8));
     if (this.rdk === 'grid' && z > -50 && z < this.gz + 100) {
       fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -12 * SLOT + 66, this.gz + 8, 13 * SLOT + 110, this.gz + 53)));
       const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.gridX(k)) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, k * SLOT + 66, -1, k * SLOT + 110, this.gz + 53)));
@@ -689,11 +708,15 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;   // the road network (35_roads.js); looked up first as well
+    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined;   // the road network (35_roads.js); looked up first as well
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     const os = this.outsAt(x, z, this._os || (this._os = []));
+    // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
+    // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
+    // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp

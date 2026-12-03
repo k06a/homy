@@ -6,6 +6,9 @@ const IN_WORKER = typeof document === 'undefined';
 // The day and night cycle in real seconds (the clock itself is Walk.dayT): the sun crosses the sky in 18 minutes (7:00 → 21:00), the moon
 // in 6 minutes (21:00 → 7:00). HOUR_S is how long a game hour lasts by day; everything timed in game hours (walking speeds of the
 // residents, the ferry) is derived from it, so changing the length of the day here keeps their real pace.
+// The gravity of the world, cells/s² (a cell is 20 cm: 12.4 m/s², a little more than the Earth's, for the feel of a jump). Whatever
+// falls, jumps, flies as a ball, hangs as a rope or leans in a turn of a board reads this one number (the law of falling: 71_drop.js).
+const GRAV = 62;
 const DAY_S = 1080, NIGHT_S = 360, CYC_S = DAY_S + NIGHT_S, HOUR_S = DAY_S / 14;
 if (IN_WORKER) {
   const g = globalThis, hole = new Proxy(function () {}, {

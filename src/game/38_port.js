@@ -21,7 +21,7 @@ const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its g
 // shore at that very point, and the ring road of a city crosses its bay). Before it a pier went out wherever the water was deep.
 // PORT_BM, PORT_LM: the beam of the widest and the length of the longest ship a pier of each kind serves (cells; SHIP in
 // build/items/72_ships.mjs, tools/voyage.test.mjs holds them to the catalog): a ship lies alongside at the outer end of the pier
-const PORT_OPEN_GW = 90, PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
+const PORT_OPEN_GW = 92, PORT_ALONG = [0, 360, -360, 720, -720, 1080, -1080], PORT_BM = [90, 140, 180], PORT_LM = [340, 800, 995], PORT_STEP = 12;   // (STEP: no bridge is narrower than what a grid of 12 cells finds: a footbridge with its margin is 21 across)
 // the ships of each kind of place (ids of SHIP in build/items/72_ships.mjs): [what sails a line, what stays at home]
 const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river', 'paddle', 'hover', 'ferry'], ['container', 'tanker', 'bulk', 'lng', 'carrier', 'cruise', 'cruise', 'ferry', 'container']];
 const PORT_HOME = [['trawler', 'yacht', 'trawler', 'hover', 'yacht', 'tug'], ['trawler', 'tug', 'research', 'superyacht', 'tallship', 'barge', 'yacht', 'icebreaker'], ['tug', 'research', 'destroyer', 'icebreaker', 'superyacht', 'tallship', 'barge', 'trawler']];
@@ -91,6 +91,14 @@ const Port = {
     // the ship that stays at home, from the port alone
     const h = hash2(gx * 7 + 3, gz * 13 + 5, T.s + 4711), H = PORT_HOME[P.kind]; P.home = { id: H[Math.floor(h * H.length)], n: Math.floor(hash2(gx, gz, T.s + 4712) * 16) };
     return P;
+  },
+  // ---- a port as plain data: what one thread worked out and another takes (77_ship.js: a worker works out the ports far from the player) ----
+  plain(P) { return P ? { key: P.key, gx: P.gx, gz: P.gz, name: P.name, kind: P.kind, x: P.x, z: P.z, nx: P.nx, nz: P.nz, ux: P.ux, uz: P.uz, PL: P.PL, vw: P.vw, y: P.y, x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, home: P.home } : null; },
+  // the port of a cell as another thread found it (null: none there) becomes this thread's own answer where it has none yet: the same
+  // function of the seed on every thread, so Terr.at never has to find that port inside a frame. → the port this thread keeps for the cell
+  take(T, gx, gz, p) {
+    const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k); if (P !== undefined) return P;
+    P = p ? Object.assign({ s: null, I: null, ln: undefined }, p) : null; M.set(k, P); return P;
   },
   // the frame of a pier: u across it (+u its right side looking out to sea), v out to sea from its root on the shore
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
@@ -173,18 +181,8 @@ const Port = {
   // least 1.5 to 2 ship lengths across): straight out along the pier from the berth until such a circle is found (Port.swing)
   berth(P, sd, len, beam, T) {
     const v = P.PL - len / 2 - 14, u = sd * (PORT_PW / 2 + 3 + beam / 2), uo = sd * (PORT_PW / 2 + 3 + beam * 1.5 + 50), [x, z] = this.xz(P, u, v), [ox, oz] = this.xz(P, uo, v);
-    const vs = T ? this.swing(T, P, uo, len, beam) : P.PL + 170, ok = vs === vs && (!T || this.way(T, P, sd, len, beam, v, uo, vs)), [sx, sz] = this.xz(P, uo, vs === vs ? vs : P.PL + 170);
-    return { x, z, yaw: this.yaw(P, 0, 1), ox, oz, sx, sz, sd, v, vs, ok };   // (ok: a ship of this size can lie here and get to a turning basin; no voyage from a berth where it cannot, Ships.sound)
-  },
-  // can a ship len × beam lie at berth sd, move off it sideways and run out to its turning basin: open water (a cell under the hull, as
-  // Hull.wet asks, and nothing built) under all the hull sweeps on the way: the berth and the water beside it out to the line of the
-  // run, then the run. A pier too short for a ship leaves its stern over the beach: that ship has no berth here
-  way(T, P, sd, len, beam, v, uo, vs) {
-    const M = P._wy || (P._wy = new Map()), key = sd + ':' + len + ':' + beam; if (M.has(key)) return M.get(key);
-    const la = len * .46, hw = beam * .4, u0 = PORT_PW / 2 + 3 + beam / 2 - hw, u1 = Math.abs(uo) + hw, nu = Math.ceil((u1 - u0) / PORT_STEP), nv = Math.ceil(2 * la / PORT_STEP); let ok = true;
-    for (let j = 0; j <= nv && ok; j++) for (let i = 0; i <= nu; i++) { const [x, z] = this.xz(P, sd * (u0 + (u1 - u0) * i / nu), v - la + 2 * la * j / nv); if (!this.open(T, x, z, 1)) { ok = false; break; } }
-    for (let w = v + la; w <= vs + la && ok; w += PORT_STEP) for (const b of [-hw, 0, hw]) { const [x, z] = this.xz(P, uo + b, w); if (!this.open(T, x, z, 1)) { ok = false; break; } }
-    M.set(key, ok); return ok;
+    const vs = T ? this.swing(T, P, uo, len, beam) : P.PL + 170, ok = vs === vs, [sx, sz] = this.xz(P, uo, ok ? vs : P.PL + 170);
+    return { x, z, yaw: this.yaw(P, 0, 1), ox, oz, sx, sz, sd, v, vs, ok };   // (ok: a ship of this length has a turning basin off this pier; no voyage from a berth where it has none: Port.room, Ships.sound)
   },
   // how far out (v) along the line u of the pier frame the first turning circle for a ship of length len lies: the whole rim of the circle
   // .6 len round the middle is open water (Port.open: deep, and nothing built: a bridge, a pier, a breakwater comes into a circle only
@@ -200,6 +198,21 @@ const Port = {
       if (ok) { found = v; break; }
     }
     M.set(key, found); return found;
+  },
+  // has a hull len × beam open water (Port.open: deep, nothing built over it, no pier in it) under all of it on the way a berth gives it
+  // (b: Port.berth): lying alongside, moved sideways off the pier, run ahead to the turning basin, swung round there. The pier of a
+  // village is short and its shore may come round beside it, so not every ship of a list fits every berth (found 2026-12-03: a 57 m
+  // catamaran with its stern over the beach at a 76 m pier, aground on its way out; the same day a trawler at a berth the bridge of the
+  // road out of its town ran over): the ship of a voyage is one that has room at every berth it uses (Ships.fit). Asked a step apart
+  // (PORT_STEP), the rim of the circle too. Pure: Terr.at alone
+  room(T, P, b, len, beam) {
+    if (!b.ok) return false;
+    const deep = (u, v) => { const [x, z] = this.xz(P, u, v); return this.open(T, x, z); }, hw = beam / 2, hl = len / 2;
+    const [ub, vb] = this.uv(P, b.x, b.z), [uo] = this.uv(P, b.ox, b.oz), ua = Math.min(ub, uo) - hw, uc = Math.max(ub, uo) + hw;
+    const box = (u0, u1, v0, v1) => { const nu = Math.max(1, Math.ceil((u1 - u0) / PORT_STEP)), nv = Math.max(1, Math.ceil((v1 - v0) / PORT_STEP)); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (!deep(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)) return false; return true; };
+    if (!box(ua, uc, vb - hl, vb + hl) || !box(uo - hw, uo + hw, vb - hl, b.vs)) return false;
+    const r = len * .6 + 10, n = Math.max(32, Math.ceil(TAU * r / PORT_STEP)); for (let i = 0; i < n; i++) { const a = i / n * TAU; for (const k of [1, .5]) if (!deep(uo + Math.cos(a) * r * k, b.vs + Math.sin(a) * r * k)) return false; }
+    return true;
   },
   // ---- level 3: the sea lanes ----
   // the ports of the cells around (gx, gz) within r cells
@@ -230,8 +243,6 @@ const Port = {
     const C = this.around(T, P.gx, P.gz, 4).filter(Q => Q !== P).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
     for (const Q of C.slice(0, 6)) {
       const [bx, bz] = this.off(Q), V = this.lane(T, ax, az, bx, bz); if (!V) continue;
-      // the ship of that line has a berth at both ends (a nearer port where it has none does not take the line from a farther one where it has)
-      const sh = this.ship(T, P, Q), q = typeof SHIP !== 'undefined' ? SHIP.look(sh.id, sh.n) : null; if (q && !(this.berth(P, 1, q.L * 5, q.B * 5, T).ok && this.berth(Q, 1, q.L * 5, q.B * 5, T).ok)) continue;
       P.nr = { Q, V }; break;
     }
     return P.nr;

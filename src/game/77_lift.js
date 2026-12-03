@@ -47,7 +47,8 @@ const Lift = {
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
     if ((this.t -= dt) > 0) return; this.t = .5;
     const T = w.T, want = new Set(), mine = Walk.ride && Walk.ride.car;
-    for (const r of T.lifts(p.x - LIFT_NEAR, p.z - LIFT_NEAR, p.x + LIFT_NEAR, p.z + LIFT_NEAR, [])) {
+    Facts.begin();
+    for (const r of T.lifts(p.x - LIFT_NEAR, p.z - LIFT_NEAR, p.x + LIFT_NEAR, p.z + LIFT_NEAR, [], this.of)) {
       if (Math.hypot((r.x + r.x2) / 2 - p.x, (r.z + r.z2) / 2 - p.z) > LIFT_NEAR + r.D / 2) continue;
       want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, { r, L: this.loop(r) });
       for (let k = 0; k < SKI_RACK.length; k++) { const id = r.key * 8 + k; if (!this.live.has(id)) this.ski(id, r, k); }
@@ -96,5 +97,10 @@ const Lift = {
     Town.cars.push(u); this.live.set(id, u); return u;
   },
   // the lifts within reach, for the 🔍 list of the big map
+  // (the generator's own answer, whole: for a list somebody asked for, not for a frame)
   near(x, z, R) { const w = this.w; return w && w.T.gw >= SKI_GW ? w.T.lifts(x - R, z - R, x + R, z + R, []) : []; },
+  // the lift of a cell of the ski grid as far as the page knows it: a fact of the seed that a worker works out (Facts 'lift', 32_land.js).
+  // The page used to look for the lifts of the cells around itself, twice a second: a snowy slope is looked for at points all over a cell
+  // (Terr.lift), and every new game began with a second in here (the first frames of the walk: the plans of the regions those points lie in)
+  of(gx, gz) { return Facts.get('lift', gx, gz); },
 };

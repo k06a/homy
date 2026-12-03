@@ -858,7 +858,7 @@ SPORT_MD.dodge = {
       const dA = b.a - p.a, dB = b.b - p.b, d = Math.hypot(dA, dB), cl = (b.va * dA + b.vb * dB) < 0 && b.own < 0;
       if (d < 9 && cl) Sport.to(p, p.a, p.b + (dB > 0 ? -5 : 5), p.sp); else { const w = Sport.wob(p, S.t, 3); Sport.to(p, clamp(p.home[0] + w[0], -G.hl * .45, G.hl * .45), clamp(p.home[1] + w[1], -G.hw, G.hw), p.sp * .35); }
       if (d < 1.2 && b.own < 0 && b.y < 7 && Math.hypot(b.va, b.vb) > 8) { p.y = 1; p.q = 8; b.va *= -.3; b.vb *= -.3; }
-      else p.y = Math.max(0, p.y - dt * 3);
+      else Drop.to(p, 0, dt);   // (the one who jumped at the ball comes down as everybody does: 71_drop.js)
     }
     for (const t of [T0, T1]) {
       if (!t.ai) continue; const L = Sport.land(S), goes = b.own < 0 && Math.sign(L.a) === Math.sign(t.home[0]);

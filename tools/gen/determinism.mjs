@@ -32,6 +32,28 @@ export async function run(R, W) {
   { const G = W.G, Tr = G.Train, Lf = W.Life, Wk = W.Walk, t0 = Lf.T, d0 = Wk.dayT, v = [];
     for (const [T, d] of [[55, 0], [68.5, 0], [55, 700], [31.25, 1300]]) { Lf.T = T; Wk.dayT = d; v.push(Tr.c7(2)); }
     Lf.T = t0; Wk.dayT = d0; R.ok(v.every(x => x === v[0]), () => `Train.c7(2) depends on the live clock: ${v.join(', ')}`); }
+  // a point answers the same whoever asked the world before it, and whatever its own lookups ask. Terr.at looks up the things that may lie
+  // over a point (the road network, an airport, a sea port, a waterfall, the outlets of the top) before it works the point out, and finding
+  // one of them for the first time asks the world at other points. The flags of the point were cleared before those lookups: the first
+  // ask of a point near a sea port nobody had looked for came back with the road flags of the last point the search for the port sampled
+  // (a railway, class 7, where no way runs: tools/gen/town.mjs found a street lamp of a town "on a road of the world", builds 502-509).
+  { const FL = ['rd', 'rdb', 'rdg', 'rrl', 'rtn', 'tn', 'pool', 'rk', 'flat', 'wl', 'sand', 'lf'], read = (T, x, z) => [T.at(x, z), ...FL.map(k => +T[k] || 0)];
+    const same = (a, b) => { const d = a.findIndex((v, i) => v !== b[i]); return d < 0 ? null : `${d ? 'T.' + FL[d - 1] : 'the height'} ${a[d]}, then ${b[d]}`; };
+    // the place it was found at, in the world it was found in (the world version before the rank lattice moved the towns)
+    { const T = land(W, { seed: 7, site: ['town'], biome: 'meadow', gw: 86 }).L.T, d = same(read(T, 42011.5, 20011.5), read(T, 42011.5, 20011.5));
+      R.ok(!d, () => `seed 7 town meadow (gw 86), 42011.5,20011.5: the first ask of the point and the second differ: ${d}`); }
+    // by construction, in the world of now: each lookup of Terr.at in turn asks the world on a road before it answers; the point off every way stays as it was
+    { const T = land(W, { seed: 7, site: ['town'], biome: 'meadow' }).L.T; let on = null, off = null;
+      for (let z = -6000; z <= 6000 && !(on && off); z += 37) for (let x = -6000; x <= 6000 && !(on && off); x += 37) { T.at(x + .5, z + .5); if (T.rd && T.rd !== 5 && T.rdg) on = on || [x + .5, z + .5]; else if (!off && !T.rd && !T.flat && !W.Roads.near(T, x + .5, z + .5)) off = [x + .5, z + .5]; }
+      R.ok(on && off, () => 'no point on a road and no point off every way within 6000 cells of the home of seed 7');
+      if (on && off) { const want = read(T, off[0], off[1]);
+        for (const [o, name, what] of [[W.Port, 'at', 'Port.at'], [W.Air, 'at', 'Air.at'], [T, 'fallAt', 'Terr.fallAt'], [T, 'outsAt', 'Terr.outsAt']]) {
+          if (!o || !o[name]) { R.fail(`${what} is not there to be tested (renamed? Terr.at looks it up before it works a point out)`); continue; }
+          const f = o[name], own = Object.prototype.hasOwnProperty.call(o, name); let deep = 0;
+          o[name] = function (...a) { if (!deep) { deep = 1; T.at(on[0], on[1]); deep = 0; } return f.apply(this, a); };
+          let got; try { got = read(T, off[0], off[1]); } finally { if (own) o[name] = f; else delete o[name]; }
+          const d = same(want, got); R.ok(!d, () => `seed 7 town meadow, ${off}: ${what} asked the world on a road at ${on} and the point came back changed: ${d}`);
+        } } } }
   const list = seeds(many(3), 21).map((seed, i) => ({ seed, site: SITES[i % SITES.length], relief: i % 2 ? ['volcano', 'canyon'] : [] }));
   const B = await game();
   for (const [i, spec] of list.entries()) {
