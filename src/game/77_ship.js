@@ -84,7 +84,16 @@ const Ships = {
     return L;
   },
   // a voyage: { id, kind 'line' | 'home', q (the look of its ship), legs, T (the round trip), n (ships), names }
-  voyage(T, id, mk) { let v = this.vg.get(id); if (v === undefined) { v = mk(); this.vg.set(id, v); } return v; },
+  // (kept with the land they are worked out from: the generator asks for them too, 38_seaway.js, and a worker serves several lands)
+  voyage(T, id, mk) { const M = T._vg || (T._vg = new Map()); let v = M.get(id); if (v === undefined) { v = mk(); M.set(id, v); } return v; },
+  // every voyage of port P, from the landscape alone: its line (the same object from either end), its own ship out to sea and back, and
+  // where no line calls, a passenger ship round the bay from the other berth
+  all(T, P) {
+    if (P.vy) return P.vy; const out = [], ln = Port.line(T, P), V = Port.loop(T, P);
+    if (ln) out.push(this.line(T, ln));
+    if (V) { out.push(this.home(T, P, -1, P.home, V)); if (!ln) { const L = PORT_LINE[P.kind]; out.push(this.home(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }
+    return P.vy = out;
+  },
   line(T, ln) {
     return this.voyage(T, 'l' + ln.id, () => {
       const q = SHIP.look(ln.ship.id, ln.ship.n), len = q.L * 5, beam = q.B * 5, A = Port.berth(ln.A, 1, len, beam, T), B = Port.berth(ln.B, 1, len, beam, T);
@@ -146,9 +155,9 @@ const Ships = {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
       if (!M.has(Port.key(gx + dx, gz + dz)) && budget-- <= 0) continue;
       const P = Port.site(T, gx + dx, gz + dz); if (!P) continue;
-      const ln = P.ln !== undefined || budget-- > 0 ? Port.line(T, P) : null, V = Port.loop(T, P);
-      if (ln) out.add(this.line(T, ln));
-      if (V) { out.add(this.home(T, P, -1, P.home, V)); if (!ln && P.ln !== undefined) { const L = PORT_LINE[P.kind]; out.add(this.home(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); } }   // no line: a passenger ship takes people round the bay and back
+      if (P.ln === undefined && budget-- <= 0) continue;
+      // (a voyage sails once it is known that no way crosses its lane too low, Seaway.sails: a few milliseconds of it a scan)
+      for (const G of this.all(T, P)) { const ok = Seaway.sails(T, G, 6); if (ok) out.add(G); else if (ok === null) this.scanT = Math.min(this.scanT, .2); }
     }
     this.list = [...out];
   },

@@ -148,7 +148,7 @@ const Roads = {
     const P = fk && fk[0] ? this.away(fk[0], e.cls, q) : p, Q = fk && fk[1] ? this.away(fk[1], e.cls, p) : q;
     // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
     const av = W0 ? this.greater(T, N, e) : null; N.av = av;
-    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Port.dodge(T, Air.dodge(T, V, null));   // around the airports (38_air.js)
     if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
     let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
     const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
@@ -189,7 +189,7 @@ const Roads = {
     return M;
   },
   // the line of edge e with no fork, smoothed (corner points)
-  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
+  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Port.dodge(T, Air.dodge(T, V, null)); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
   // does line W (corner points) run within w of road r somewhere between the edge of s and 800 cells beyond it
   along(W, r, s, w) {
     const n = W.length >> 1; let hit = 0;
@@ -246,7 +246,7 @@ const Roads = {
         const d = Math.hypot(s.x - ex, s.z - z) + Math.abs(s.z - z) * .6 - s.kind * 250; if (d < bd) { bd = d; best = s; }
       }
       if (!best) continue;
-      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null);
+      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Port.dodge(T, Air.dodge(T, V, null));
       const W = this.clip(this.smooth(V), best, 1); W[0] = ex; W[1] = z;
       const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; N.roads.set(r.key, r); N.spur.push(r);
     }
@@ -271,6 +271,31 @@ const Roads = {
     if (r.hy) return r;
     if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js)
     return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
+  },
+  // the corner points of a line with a way around rectangle R = [x0, z0, x1, z1] where it passes through it: along the border, the shorter
+  // side, with a point every 40 cells so that the rounding stays outside (the airports, 38_air.js; the harbours, 38_port.js)
+  around(V, R) {
+    let i0 = -1, i1 = -1; for (let i = 0; i + 3 < V.length; i += 2) if (Roads.hits(V[i], V[i + 1], V[i + 2], V[i + 3], R)) { if (i0 < 0) i0 = i; i1 = i; }
+    if (i0 < 0) return V;
+    // where the line enters and leaves the grown rectangle (just outside its border)
+    const ins = (x, z) => x > R[0] && x < R[2] && z > R[1] && z < R[3];
+    const cut = (ax, az, bx, bz, first) => {
+      const f = t => ins(ax + (bx - ax) * t, az + (bz - az) * t), N = 64; let lo, hi;
+      if (first) { let k = 0; while (k < N && !f(k / N)) k++; if (!k) return [ax, az]; lo = (k - 1) / N; hi = k / N; }
+      else { let k = N; while (k > 0 && !f(k / N)) k--; if (k === N) return [bx, bz]; hi = k / N; lo = (k + 1) / N; }
+      for (let j = 0; j < 30; j++) { const m = (lo + hi) / 2; if (f(m)) hi = m; else lo = m; }
+      return [ax + (bx - ax) * lo, az + (bz - az) * lo];
+    };
+    const P = cut(V[i0], V[i0 + 1], V[i0 + 2], V[i0 + 3], true), Q = cut(V[i1], V[i1 + 1], V[i1 + 2], V[i1 + 3], false);
+    // around the border, the shorter way: a loop parameter 0..1 along z = R[1], 1..2 along x = R[2], 2..3 along z = R[3], 3..4 along x = R[0]
+    const W = R[2] - R[0], H = R[3] - R[1], per = (x, z) => { const e = [Math.abs(z - R[1]), Math.abs(x - R[2]), Math.abs(z - R[3]), Math.abs(x - R[0])], k = e.indexOf(Math.min(...e)); return k === 0 ? clamp((x - R[0]) / W, 0, 1) : k === 1 ? 1 + clamp((z - R[1]) / H, 0, 1) : k === 2 ? 2 + clamp((R[2] - x) / W, 0, 1) : 3 + clamp((R[3] - z) / H, 0, 1); };
+    const pt = t => { t = ((t % 4) + 4) % 4; const k = Math.floor(t), f = t - k; return k === 0 ? [R[0] + W * f, R[1]] : k === 1 ? [R[2], R[1] + H * f] : k === 2 ? [R[2] - W * f, R[3]] : [R[0], R[3] - H * f]; };
+    const ta = per(P[0], P[1]), tb = per(Q[0], Q[1]); let d = ((tb - ta) % 4 + 4) % 4; const dir = d <= 2 ? 1 : -1; if (dir < 0) d = 4 - d;
+    const ts = [ta]; if (dir > 0) for (let c = Math.floor(ta) + 1; c < ta + d - 1e-6; c++) ts.push(c); else for (let c = Math.ceil(ta) - 1; c > ta - d + 1e-6; c--) ts.push(c);
+    ts.push(ta + dir * d);
+    const out = V.slice(0, i0 + 2).concat(P);
+    for (let j = 1; j < ts.length; j++) { const a = pt(ts[j - 1]), b = pt(ts[j]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 40)); for (let q = 1; q <= n; q++) { const c = pt(ts[j - 1] + (ts[j] - ts[j - 1]) * q / n); out.push(c[0], c[1]); } }
+    return out.concat(Q, V.slice(i1 + 2));
   },
   // where the lines of two roads cross: [point number on r, x, z] (the same point for both, so both hold the same height there)
   cross(r, o, out) {

@@ -129,7 +129,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset(); RdFar.reset(w);
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Ferry.reset(w); Train.reset(w); Coaster.reset(w); Lift.reset(w); Plane.reset(w); Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Sport.reset(); Ball.reset(); Art.reset(w); Pen.reset(w); Herd.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Ferry.reset(w); Train.reset(w); Bascule.reset(w); Coaster.reset(w); Lift.reset(w); Plane.reset(w); Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Sport.reset(); Ball.reset(); Art.reset(w); Pen.reset(w); Herd.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
@@ -1175,7 +1175,7 @@ const Town = {
     while (R.i < R.stops.length && R.stops[R.i].s < R.s - 2) R.i++;
     const st = R.stops[R.i]; if (st) lim = Math.max(0, st.s - R.s);
     for (const l of P.lights) { const d = l.s - front; if (d > -2 && d < 90) { const g = this.sigState(l.g); if (g === 0 || g === 1 && d > c.v * c.v / 50) lim = Math.min(lim, Math.max(0, d)); } }
-    lim = Math.min(lim, Train.stop(c, P, front));   // a level crossing with its lights on (79_train.js)
+    lim = Math.min(lim, Shut.stop(c, P, front));   // a level crossing with its lights on, a bascule span about to open (79_bascule.js)
     // on a track with no lanes the car keeps to the middle and moves over to the right for one coming the other way (pass): its line is
     // the path moved by c.lo, for the wheel and for what is ahead
     const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;   // in a car park the neighbours stand a hand's breadth from the way in
@@ -1304,11 +1304,13 @@ const Town = {
     const seated = !!Walk.ride, ride = this.ride = seated || Ships.go ? null : this.rideOf(p), ry = ride ? ride.yaw : 0, rl = ride ? Drive.local(ride, p.x, p.z) : null, ry0 = ride ? ride.y + this.topU(ride, p.x, p.z) : 0;
     const N = this.net(); if (N) this.sigT += dt;
     Ferry.update(dt, p);   // the ferry of an island (77_ferry.js)
+    Shut.L.length = 0;   // the places where the traffic waits: those who keep them fill the list every frame (79_bascule.js)
     Train.update(dt, p);   // the trains of the railways (79_train.js)
     Coaster.update(dt, p);   // the roller coasters of the funfairs (79_coaster.js)
     Lift.update(dt, p);   // the chairlifts of the snowy slopes and their skis (77_lift.js)
     Plane.update(dt, p);   // airliners of the timetable and the pilot's plane (77_plane.js)
     Ships.update(dt, p);   // the ships of the sea lines (77_ship.js)
+    Bascule.update(dt, p);   // the bascule spans over their lanes (79_bascule.js)
     w.veh = 1;   // for the wheels a small mushroom is no wall: they knock it down (Land.solid, Grass.knock)
     try {
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode !== 'ferry' && c.mode !== 'air' && c.mode !== 'rail' && c.mode !== 'coast' && c.mode !== 'lift' && c.mode !== 'sea' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
@@ -1372,7 +1374,7 @@ const Town = {
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
       c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Pen.units) if (!c.hide) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); for (const c of Mind.props) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Pen.units) if (!c.hide) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); Bascule.each(one); for (const c of Mind.props) one(c); }
     // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows; on a scooter the second rider
     // stands behind and leans with it): the vehicles here and those of the other players (81_net.js: Net.crewOf)
     const aboard = (v, c) => { const lim = c.veh.ride ? Math.max(150, c.far || 120 + c.rad * 40) : 150; if (pass || v.empty || !c.crew || !c.crew.length || Math.hypot(c.x - e[0], c.z - e[2]) >= lim + (v.kind === 'ship' ? c.len / 2 : 0)) return; for (const o of c.crew) { if (c.veh.ride) o.far = lim;   /* (who rides in the open, on a motorcycle, a quad, a horse, is seen as far as the mount is) */ if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } if (v.kind === 'plane') { Plane.seatOf(c, o); if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); continue; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); const q = Drive.body(c, sz, sx, o.sy + (L ? L[1] * lk : 0), _crewP); o.x = q[0]; o.y = q[1]; o.z = q[2]; o.yaw = c.yaw + (o.ry || 0) + (c.veh.side ? Math.PI / 2 : 0); const tt = o.tilt; o.tilt = (c.tilt || 0) + (tt || 0); this.sitTo(o, c, v, t0); if (!c.veh.sway) { o.bank = c.bank || 0; o.bp = 0; o.bx = 0; } if (o.inst.hip) Grip.hold(o.inst, c, o.seat, t0, 1, o); one(o); o.tilt = tt; o.tp = 0; if (!c.veh.lean) o.bank = 0; } };   // (they ride the body on its springs and its tipping about the line of its outer wheels: Drive.body; the driver's hands on the controls, 63_grip.js)

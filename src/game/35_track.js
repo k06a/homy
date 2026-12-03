@@ -130,7 +130,7 @@ const Rail = {
     // the line: bent towards the cheaper ground between the corners, around the airports, rounded hard
     let V = [];
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; V.push(a[0], a[1]); this.bend(T, N, a[0], a[1], b[0], b[1], 0, V); }
-    V.push(P[0][0], P[0][1]); V = Air.dodge(T, V, null);
+    V.push(P[0][0], P[0][1]); V = Port.dodge(T, Air.dodge(T, V, null));
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
@@ -317,6 +317,7 @@ const Rail = {
     hy[m] = hy[0]; gn[m] = gn[0]; g[m] = g[0]; wl[m] = wl[0]; wet[m] = wet[0];
     // held: the platforms at the level of their towns; a settlement the line passes through (a village, a town of the next region) level with it
     const H = this.passes(T, r);
+    Seaway.lift(T, r, hy, wet, wl, H, true);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
     Span.hold({ n, hy, closed: true }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
     T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;

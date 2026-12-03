@@ -718,6 +718,36 @@ track, and every station served both ways. Every signal shows red and clears, an
 driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` runs its loop checks on lines too, and
 `tools/ways.test.mjs` holds lines to the rules of the one net (the band of a track, twin crossings, level platforms).
 
+### A way lets the ships through
+
+- **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton
+  (2026-12-03) reported a cargo ship lying across the roadway of a bridge and asked for bridges of two kinds, high ones and ones that
+  open. The cause was one of order: the lanes of the ships and the ways (roads, railways, footpaths) were each worked out from the land
+  alone, and neither knew of the other. Since `SEAWAY_GW` the order is fixed, each layer reads only the ones before it:
+  1. **the land without ways**: a harbour and its lanes (`Port.site`, `Port.lane`, `Ships.all`) come from the ground without roads,
+     without the pads of settlements and without the streams that wait on roads (`Port.h`). `Seaway.blind` counts a way that asked for
+     lanes while a harbour was being worked out; the test holds it at 0;
+  2. **the ways read the lanes** (`38_seaway.js`): a road or a railway goes round the water of a harbour (`Port.dodge`, the same
+     `Roads.around` an airport uses); where a way crosses a lane (`Seaway.cross`), it takes one of two forms, picked from the seed and
+     the style of the place: a **high bridge** (deck at the water + the air draught of the tallest ship of the lane + `SEAWAY.clr`, no
+     pier in the lane) or a **bascule span** (a level deck whose two leaves open the whole lane). A level city ring has only the second
+     form, a railway only the first, and only where the stations that already hold its grade let it climb (`Seaway.lift`);
+  3. **the ships read the ways**: a voyage whose lane is still crossed too low stays in port (`Seaway.sails`), and a span opens only
+     for voyages that sail.
+- **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
+  timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
+  2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`), the keeper
+  (`79_bascule.js`) has those columns made again when the pose has moved on. Nothing is stored and nothing is sent: host and guest see
+  the same span.
+- **One rule for everything that waits before a closed way.** A level crossing of a railway and a bascule span put the same record
+  into `Shut.L` (a strip across the road, closed or open); every driver stops before it by `Shut.stop`, the same call for cars, buses,
+  taxis and tractors. A new kind of gate adds a record, never a rule for one kind of vehicle.
+
+Tests: `tools/seaway.test.mjs` (the clock, the timetable of a span, the drivers before a closed strip; three worlds, among them the
+reported one: every sailing voyage second by second with its whole hull over water and under no deck lower than its masts or a span
+not yet open; a bascule span level is a whole road with no pier in the lane, open it leaves the lane free up to the mast tops; the
+same hour gives the same blocks; a second run of the generator gives the same crossings), `tools/voyage.test.mjs` (voyages that sail).
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a

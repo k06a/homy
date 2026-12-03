@@ -309,7 +309,7 @@ Object.assign(Terr.prototype, {
   },
   // the outlets whose stream may reach a point (looked up before the point itself: tracing one asks other points)
   outsAt(x, z, out) {
-    out.length = 0; if (!this.cliff || this.isl || this.gw < OUT_GW || this.q) return out;
+    out.length = 0; if (!this.cliff || this.isl || this.gw < OUT_GW || this.q || this._nr) return out;
     const c = this.lx / 2, ax = Math.abs(x - c), R = 780;
     const see = (side, u) => { for (let i = Math.floor((u - R) / OUT_G); i <= Math.floor((u + R) / OUT_G); i++) { const o = this.outlet(side, i); if (o && x >= o.st.x0 && x <= o.st.x1 && z >= o.st.z0 && z <= o.st.z1) out.push(o); } };
     if (ax > 1700 - R && ax < 1720) see(x > c ? 1 : 0, z);

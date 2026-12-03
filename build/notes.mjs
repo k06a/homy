@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  517: {
+    ru: ["🌉 Мосты пропускают корабли: там, где дорога пересекает фарватер, она становится либо высоким мостом (палуба выше мачт самого высокого судна этого пути, опоры стоят вне фарватера), либо разводным (две створки поднимаются и открывают весь фарватер). Форму выбирает сид и стиль места; ровное кольцо города бывает только разводным",
+      "🚦 Разводной мост живёт по часам мира: перед судном загораются огни, опускаются шлагбаумы, машины останавливаются, створки поднимаются, после прохода всё закрывается в обратном порядке. У хозяина и у гостей мост в одном и том же положении",
+      "⚓ Гавань теперь рассчитывается раньше дорог: дороги и рельсы обходят причалы и разворотный бассейн, железная дорога поднимается над фарватером там, где ей позволяют станции. Если путь всё же остаётся слишком низким, суда этого рейса стоят в порту и под мост не идут",
+      "🚗 Одно правило остановки для всего, что ждёт перед закрытым путём: железнодорожный переезд и разводной мост останавливают машины, автобусы, такси и тракторы одним и тем же кодом",
+      "🌱 В новых мирах (версия мира 90); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест seaway: три мира, каждое судно ведётся посекундно, и ни одно не оказывается под пролётом ниже своих мачт или под ещё не раскрытыми створками"],
+    en: ["🌉 Bridges let the ships through: where a road crosses a sea lane it becomes either a high bridge (its deck over the masts of the tallest ship of that lane, its piers outside the lane) or a bascule bridge (two leaves rise and open the whole lane). The seed and the style of the place pick the form; the level ring of a city is always a bascule",
+      "🚦 A bascule bridge runs by the world clock: before a ship the lights come on, the gates go down, cars stop, the leaves rise, and after it everything closes in reverse. Host and guests see the bridge in the same position",
+      "⚓ A harbour is now worked out before the roads: roads and railways go round the berths and the turning basin, and a railway climbs over a lane where its stations let it. Where a way still stays too low, the ships of that voyage stay in port and never sail under it",
+      "🚗 One stopping rule for everything that waits before a closed way: a level crossing and a bascule bridge stop cars, buses, taxis and tractors with the same code",
+      "🌱 In new worlds (world version 90); worlds made earlier stay as they were",
+      "🧪 A new test, seaway: three worlds, every ship followed second by second, none under a span lower than its masts or under leaves not yet open"],
+  },
   516: {
     ru: ["🌊 Вода в кратере встаёт быстрее и без пузырей: клетка, которая освободилась уже после того, как вода нашла путь (блок упал дальше, обломок унесло), сразу заливается. С сборки 468 такая клетка попадала в список, который никто уже не читал: в большом кратере у моря через 8 секунд под водой оставалось 95 сухих клеток из 177, а вода не успокаивалась и за полторы минуты. Теперь море встаёт меньше чем за минуту",
       "🧪 Снова зелёные тесты floodk, lava, scale, vmfast; vmfast теперь проверяется при каждом слиянии"],

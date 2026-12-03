@@ -24,6 +24,23 @@ const Port = {
   key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
   // how far (x, z) is from the nearest shore along the field, in cells (negative on land)
   sea(T, x, z) { const e = T.seaE(x, z), g = Math.hypot(T.seaE(x + 16, z) - e, T.seaE(x, z + 16) - e) / 16; return g < 1e-12 ? (e < 0 ? 1e9 : -1e9) : -e / g; },
+  // the ground a port and its lanes are worked out from: the land without the ways (worlds since SEAWAY_GW, 38_seaway.js). The ways read the
+  // lanes (a road that crosses one is a high bridge or a bascule there), so a lane may not read the ways: one direction, no loop
+  h(T, x, z) { if (!(T.gw >= SEAWAY_GW)) return T.at(x, z); T._nr = (T._nr || 0) + 1; try { return T.at(x, z); } finally { T._nr--; } },
+  // the water of a harbour no way crosses (worlds since SEAWAY_GW): the berths along the pier and the basin the ships turn in beyond its
+  // end, as a rectangle [x0, z0, x1, z1] along the axes. A road or a railway whose line passes through it goes round it (Roads.around),
+  // as a way goes round an airport: a ship that swings off its berth has no bridge to pass under
+  harbour(P) {
+    if (P.hb) return P.hb; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; const hu = PORT_PW / 2 + PORT_BW + 30, v1 = P.PL + 170 + [140, 480, 620][P.kind] + 30;
+    for (const [u, v] of [[-hu, 40], [hu, 40], [-hu, v1], [hu, v1]]) { const [x, z] = this.xz(P, u, v); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    return P.hb = [x0, z0, x1, z1];
+  },
+  dodge(T, V) {
+    if (!(T.gw >= SEAWAY_GW) || !this.ok(T) || V.length < 4) return V;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < V.length; i += 2) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); z0 = Math.min(z0, V[i + 1]); z1 = Math.max(z1, V[i + 1]); }
+    for (let gz = Math.floor(z0 / ST_G) - 1; gz <= Math.floor(z1 / ST_G) + 1; gz++) for (let gx = Math.floor(x0 / ST_G) - 1; gx <= Math.floor(x1 / ST_G) + 1; gx++) { const P = this.site(T, gx, gz); if (P) V = Roads.around(V, this.harbour(P)); }
+    return V;
+  },
   // ---- level 1: the port of a settlement cell (cached; always computed at full detail) ----
   site(T, gx, gz) {
     const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k);
@@ -42,11 +59,11 @@ const Port = {
     if (Math.hypot(x - s.x, z - s.z) > s.R + 500) return null;
     const g = Math.hypot(gxv, gzv), nx = -gxv / g, nz = -gzv / g, ux = -nz, uz = nx;
     // where the water really begins along that line (headlands and hills bend the shore of the field)
-    let vw = null; for (let v = -160; v <= 320; v += 4) if (T.at(x + nx * v, z + nz * v) < WL0 - 1) { vw = v; break; }
+    let vw = null; for (let v = -160; v <= 320; v += 4) if (this.h(T, x + nx * v, z + nz * v) < WL0 - 1) { vw = v; break; }
     if (vw == null) return null;
     const rx = Math.round(x + nx * (vw - 24)), rz = Math.round(z + nz * (vw - 24)), PL = PORT_PL[Math.max(0, Math.min(2, s.kind))];
     // open water along the pier and both berths, and room to swing out beyond its end
-    for (let v = 120; v <= PL + 200; v += 40) for (const u of [0, PORT_PW / 2 + 90, -PORT_PW / 2 - 90]) if (T.at(rx + nx * v + ux * u, rz + nz * v + uz * u) >= WL0 - .5) return null;
+    for (let v = 120; v <= PL + 200; v += 40) for (const u of [0, PORT_PW / 2 + 90, -PORT_PW / 2 - 90]) if (this.h(T, rx + nx * v + ux * u, rz + nz * v + uz * u) >= WL0 - .5) return null;
     if (this.sea(T, rx + nx * (PL + 300), rz + nz * (PL + 300)) < PORT_MIN) return null;
     const P = { key: this.key(gx, gz), gx, gz, s, name: s.name, kind: Math.max(0, s.kind), x: rx, z: rz, nx, nz, ux, uz, PL, vw: 24, y: WL0 + PORT_DECK, I: null, ln: undefined };
     const b0 = [[0, -12], [PORT_PW / 2 + PORT_BW, -12], [PORT_PW / 2 + PORT_BW, PL + 160], [0, PL + 160]], xs = [], zs = [];
@@ -144,7 +161,7 @@ const Port = {
   // of the middle is water at least PORT_SW deep (the hull keeps a cell of water under its ends: Hull.wet); and the straight way out to it
   // between the berth and there is water for the beam. Pure: the landscape and the dredged basin (Terr.at) alone
   swing(T, P, u, len, beam) {
-    const r = len * .6 + 10, deep = (x, z) => T.at(x, z) < WL0 - PORT_SW, M = P._sw || (P._sw = new Map()), key = u + ':' + len; if (M.has(key)) return M.get(key);
+    const r = len * .6 + 10, deep = (x, z) => this.h(T, x, z) < WL0 - PORT_SW, M = P._sw || (P._sw = new Map()), key = u + ':' + len; if (M.has(key)) return M.get(key);
     let found = P.PL + 170 + r;
     for (let v = P.PL + 170; v <= P.PL + 170 + 6 * len; v += 20) {
       let ok = true;
@@ -165,7 +182,7 @@ const Port = {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 60));
     for (let i = 0; i <= n; i++) { const t = i / n, d = t * L; if (d < e0 || L - d < e1) continue; if (this.sea(T, ax + (bx - ax) * t, az + (bz - az) * t) < PORT_MIN) return false; }
     const m = Math.max(2, Math.ceil(L / 24)), px = L ? -(bz - az) / L : 0, pz = L ? (bx - ax) / L : 0;
-    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!(T.at(x + px * k, z + pz * k) < WL0 - PORT_SW)) return false; }
+    for (let i = 0; i <= m; i++) { const t = i / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t; for (const k of [0, PORT_LW, -PORT_LW]) if (!(this.h(T, x + px * k, z + pz * k) < WL0 - PORT_SW)) return false; }
     return true;
   },
   // a lane between two swing points: straight, or with one bend to the side (round a headland, an island); [x, z, …] or null
