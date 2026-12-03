@@ -2069,7 +2069,8 @@ class Land {
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
-      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }   // (a tile of the other kind: the map was closed, or the ray failed; nearer than its ring: once the finer levels draw its place, Land.lodPast)
+      // (a tile of the other kind: the map was closed, or the ray failed; nearer than its ring: once the finer levels draw its place, Land.lodPast)
+      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
