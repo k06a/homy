@@ -834,6 +834,13 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
   residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
   of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
+  and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
+  where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
+  two-way road for 76 cells and drifted over the oncoming lane to the far edge before it left. A stretch off the roads that runs along
+  a road hands that run back to the road: its points become the points of the road with the lane of the road (`Navi.onRoad`, asked by
+  `Navi.gap`; the land names the road under a point and the place along it). A stretch that only crosses a road stays as it is.
+  Test: `tools/onroad.test.mjs` (lines that drift across real roads, there and back, and lines straight across).
 - **The driver sits on the left.** In every wheeled vehicle seat 0 is the left one of its row (or in the middle when the row has one
   seat), the steering wheel is in front of it, handlebars are on the middle line, and doors count from the driver's: even ones on the
   left, odd ones on the right. A model's +x is its left. Test: `tools/lhd.test.mjs` (every wheeled vehicle of `TOWN_VEH` and 24 looks
@@ -1621,7 +1628,7 @@ Design and migration: `docs/WORLDGEN.md`.
 - **A taxi reaches the middle of every settlement: the way of a car is the car's, the square is the walker's.** Anton, 2026-12-03, set
   the order of the work on the generators: the roads and what they serve come first, a taxi must reach every town, and a fault that a
   critic finds is mended where it is made. The critics of the worlds (`tools/critics.test.mjs`) drove a car from the home to every place
-  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Eight rules came out of that, each tested where the thing is made:
+  round it and reached 2 of 25, 1 of 3, 6 of 24 and 3 of 24 of them. Nine rules came out of that, each tested where the thing is made:
   - *The square is the walker's in every net.* A town that grew has a street round its main square, and the square is laid for people;
     but the car nets still counted its paving as a carriageway and joined the ways across it, through the fountain, the trees and the
     stalls. What a car drives on is one rule of the plan, `Settle.drv` (the navigator's net `Navi.tg`, the net of the town's own cars
@@ -1662,6 +1669,15 @@ Design and migration: `docs/WORLDGEN.md`.
     the street. A trench 15 cells long across the street stopped every car: 15 of the 21 destinations round the home of seed
     20261129, and 3 of 18 open ends of home streets in 10 worlds. (`ABUT_GW`, `Span.prof`; `tools/homeend.test.mjs` drives the
     critics' car body over both ends of every home street on the real blocks)
+  - *The ground of a settlement decides the junctions in its streets.* A settlement paves its streets at one level, and a road is
+    held at that level as far as the skirt of the settlement reaches. A junction of two roads that both lie in those streets (a road
+    and the ring road of its city) takes that level; the heights that hold either road elsewhere give way to it. The junction of a
+    road with the ring of a city of seed 20261129 had been brought 4 cells under the city, into the window left by the same road's
+    junction with the ring of the next city 33 points on: the ring dipped to it on a deck, the road lay 4 cells low for its first 12
+    points, its earthwork cut the land under the paving of the city, and a wall of 4 cells at the edge of the city (3412,1424) cut
+    another city and two villages off. (`XN_PIN_GW`, `Xplan.fit`; `tools/gatelevel.test.mjs`: the place each road hands over to
+    each settlement, `Edge.gates`, lies at the settlement's level: 2 of 470 did not in 10 worlds, the one left is a road taken over
+    a railway beside a town)
   Tests: `tools/clearway.test.mjs` (on the real blocks: along every car edge near the middle of a settlement nothing solid in a car's
   body and no tree lower than the clear height; the worlds before had 1326 such cells in 12 worlds; and the way of a car to the middle
   of a square ends on a street: 10 of 10 ended on the paving before), `tools/roadends.test.mjs` (every
