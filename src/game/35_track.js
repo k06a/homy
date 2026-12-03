@@ -49,7 +49,7 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz); if (r && T.gw >= TR_GW && this.trClash(T, r)) { this.why = 'trunk'; r = null; } T.q = q0; WL = w0;   // (a trunk line passes here: its towns have it, 35_track_trunk.js)
+    const q0 = T.q, w0 = WL; T.q = 0; let r = this.make(T, rx, rz); if (r && T.gw >= TR_GW && this.trClash(T, r)) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); r = null; } T.q = q0; WL = w0;   // (a trunk line passes here: its towns have it, 35_track_trunk.js)
     if (r && T.gw >= LN_GW) r.sg = 1; M.set(k, r); return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
@@ -161,7 +161,7 @@ const Rail = {
   passes(T, r) {
     const H = [], px = r.px, pz = r.pz, m = r.n - 1;   // (the terminus of a line, 35_track_net.js: its yard level all along, coaches left standing must not roll)
     for (const q of r.st) { const U = q.term ? r.yd[q.e] / RD_STEP : 0; H.push(q.term ? { c: q.e ? m - U / 2 : U / 2, y: q.y, k: U / 2 + 2, kb: 0, j: { up: -1 }, q } : { c: q.i, y: q.y, k: RL_PL + 2, kb: 0, j: { up: -1 }, q }); }
-    if (r.jn) for (const e of [0, 1]) if (r.jn[e] || r.jd[e]) { const k = TR_E / RD_STEP / 2; H.push({ c: e ? m - k : k, y: r.jy[e], k: k + 2, kb: 0, j: { up: -1 } }); }   // (the joint of a trunk line, 35_track_trunk.js: level, at the height both pieces agree on)
+    if (r.jn) for (const e of [0, 1]) if (r.jn[e]) { const k = TR_E / RD_STEP / 2; H.push({ c: e ? m - k : k, y: r.jy[e], k: k + 2, kb: 0, j: { up: -1 } }); }   // (the joint of a trunk line, 35_track_trunk.js: level, at the height both pieces agree on)
     for (let i = 0; i < m; i++) {
       const o = Settle.at(T, px[i], pz[i]); if (!o || Math.hypot(px[i] - o.x, pz[i] - o.z) > o.R + 40) continue;
       let j = i; while (j + 1 < m && Settle.at(T, px[j + 1], pz[j + 1]) === o && Math.hypot(px[j + 1] - o.x, pz[j + 1] - o.z) <= o.R + 40) j++;

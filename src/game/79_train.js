@@ -29,8 +29,9 @@ const Train = {
   // a point of loop r at t cells along it, l across (+ is the side of Rail station sides): [x, z, hy]
   pt(r, t, l) {
     const L = (r.n - 1) * RD_STEP;
-    if (r.jn && (t < 0 ? r.jn[0] : t > L && r.jn[1])) {   // beyond a joint of a trunk line (35_track_trunk.js): the next piece goes on straight and level, as this one came
-      const e = t < 0 ? 0 : 1, i = e ? r.n - 1 : 0, j = e ? r.n - 2 : 1, dx = (r.px[i] - r.px[j]) * (e ? 1 : -1), dz = (r.pz[i] - r.pz[j]) * (e ? 1 : -1), n = Math.hypot(dx, dz) || 1, u = e ? t - L : t;
+    if (r.jn && (t < 0 ? r.jn[0] : t > L && r.jn[1])) {   // beyond a joint of a trunk line (35_track_trunk.js): on the next piece's own track where that piece is known, else straight and level on, as this one came
+      const e = t < 0 ? 0 : 1, o = r.nb && r.nb[e]; if (o && o.hy) return this.pt(o, e ? t - L : t + (o.n - 1) * RD_STEP, l);
+      const i = e ? r.n - 1 : 0, j = e ? r.n - 2 : 1, dx = (r.px[i] - r.px[j]) * (e ? 1 : -1), dz = (r.pz[i] - r.pz[j]) * (e ? 1 : -1), n = Math.hypot(dx, dz) || 1, u = e ? t - L : t;
       return [r.px[i] + dx / n * u - dz / n * (l || 0), r.pz[i] + dz / n * u + dx / n * (l || 0), r.hy[i]];
     }
     t = r.ln ? clamp(t, 0, L - .001) : (t % L + L) % L; const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], n = Math.hypot(dx, dz) || 1;
