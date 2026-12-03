@@ -218,12 +218,21 @@ const Navi = {
     const NA = this.near(G, a[0], a[1], car), NB = this.near(G, b[0], b[1], car); let sa = null, sb = null, bd = 1e9;
     for (const [g, o] of NA) { const q = NB.get(g); if (q && o.d + q.d < bd) { bd = o.d + q.d; sa = o; sb = q; } }
     // no part of the net has both ends near it (a house was put over a junction): the street mask decides, else the nearest part all the same
-    if (!sa || bd > 24) { const q = this.streets(w, s, a, b, car); if (q) return q; if (!sa) return [a, [s.x, s.z], b]; }
+    // (an end the net does not reach, where the plan built a street piece otherwise than it was drawn and the net left it out: only the
+    // stretch from that end to the net is found on the mask; the rest of the town keeps to the net, its lanes and its one-way pieces. The
+    // whole crossing on the mask lay left of the middle of the streets it took: seed 20261140, the town at -2120,-565)
+    let pre = null, post = null;
+    if (!sa) { const q = this.streets(w, s, a, b, car); return q || [a, [s.x, s.z], b]; }
+    if (bd > 24) {
+      if (sa.d > 12) pre = this.streets(w, s, a, [sa.x, sa.z], car); if (sb.d > 12) post = this.streets(w, s, [sb.x, sb.z], b, car);
+      if (sa.d > 12 && !pre || sb.d > 12 && !post) { const q = this.streets(w, s, a, b, car); if (q) return q; pre = post = null; }
+    }
     // a car keeps to the kerb lane of a street with lanes (e.p) and drives a one-way piece only from its a to its b
     const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
-    const out = [a, [sa.x, sa.z, lane(ea)]];
-    if (sa.e === sb.e && (!owA || sb.t >= sa.t)) { out.push([sb.x, sb.z, lane(eb)], b); return out; }
+    const out = pre ? pre.slice(0, -1) : [a]; out.push([sa.x, sa.z, lane(ea)]);
+    const fin = () => { out.push([sb.x, sb.z, lane(eb)]); if (post) for (let i = 1; i < post.length; i++) out.push(post[i]); else out.push(b); return out; };
+    if (sa.e === sb.e && (!owA || sb.t >= sa.t)) return fin();
     // Dijkstra from the two ends of the first street piece to either end of the last (a binary heap on [cost, node])
     const n = N.length, d = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), via = new Int32Array(n).fill(-1), H = [];
     const push = (c, k) => { H.push([c, k]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
@@ -239,7 +248,7 @@ const Navi = {
     if (end2 < 0) return this.streets(w, s, a, b, car) || [a, [s.x, s.z], b];
     const seq = []; for (let k = end2; k >= 0; k = from[k]) seq.push(k); seq.reverse();
     for (let i = 0; i < seq.length; i++) { const q = N[seq[i]], e = i + 1 < seq.length ? E[via[seq[i + 1]]] : eb; out.push([q.x, q.z, lane(e)]); }
-    out.push([sb.x, sb.z, lane(eb)], b); return out;
+    return fin();
   },
 
   // ---- ways for the cars of the services: the police (79_law.js) and the fire brigade (74_town.js) ----

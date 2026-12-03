@@ -112,7 +112,7 @@ const Herd = {
   },
   // where a hoof may go: the land, as for any animal, but not into the water
   pass(c, x, z) {
-    const y0 = c.y; c.y = c.sy != null ? c.sy : c.y; const y = Fauna.foot(c, x, z); c.y = y0;
+    const y0 = c.y; c.y = c.sy != null ? c.sy : c.y; const y = Nav.foot(c, x, z); c.y = y0;
     if (y == null || Fauna.water(x, y, z)) return null;
     return y;
   },

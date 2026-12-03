@@ -17,7 +17,7 @@
 const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_DRV = { thr: .7 };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
-const TAXI_OFF = [-4, 4, -7, 7, -10, 10, -14, 14, -20, 20];
+const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
   busy() { return this.st > 0; },
@@ -163,7 +163,7 @@ const Taxi = {
     // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
     // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
     if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
-      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
+      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, be) && this.clear(c, l, be < 14 ? Math.max(0, L.s - 16 + be) : L.s, o, be + c.len + 16 + (be < 14 ? 16 - be : 0), c.lo || 0) && A({ off: o }) > 12 && this.gapOk(c, l, L.s, be + c.len + 16, o)) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; }   // the smallest shift that leaves the body free
       c.wt = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'wall') c.wt = 0;
     // a slow one ahead going the same way (a cyclist, a tractor, a car crawling along): passed on the other side as a driver does, once
@@ -172,7 +172,7 @@ const Taxi = {
     const ahd = q => { const a = Navi.at(l, L.s); return (q.x - c.x) * Math.sin(a.yaw) + (q.z - c.z) * Math.cos(a.yaw); };   // how far ahead of the taxi's middle, along the way
     if (!R && blk === 'car' && c.bo && L.k === 'go' && be < 30 && rest > 160 && (c.bo.v || 0) < V * .5 && (c.ot = (c.ot || 0) + dt) > 1.5) {
       const q = c.bo, d = be + c.len + (q.len || 8) + 24;
-      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, d) && this.clear(c, l, L.s, o, d, c.lo || 0) && A({ off: o }) >= Math.min(V, TAXI.pass)) { R = c.rnd = { o, s: L.s + d, ov: q }; break; }
+      for (const o of TAXI_OFF) if (this.paved(c, l, L.s, o, d) && this.clear(c, l, L.s, o, d, c.lo || 0) && A({ off: o }) >= Math.min(V, TAXI.pass) && this.gapOk(c, l, L.s, d, o)) { R = c.rnd = { o, s: L.s + d, ov: q }; break; }
       c.ot = 0; A({ off: c.lo || 0 });
     } else if (blk !== 'car') c.ot = 0;
     if (R) {
@@ -305,6 +305,13 @@ const Taxi = {
   },
   // the body of the car in the blocks at a pose, as the physics of every vehicle sees it (Drive.buried, soft blocks do not count)
   body(c, x, z, yaw, y, tilt) { const y0 = c.y, t0 = c.tilt; c.y = y; c.tilt = tilt; try { return Drive.buried(c, x, z, yaw, 1); } finally { c.y = y0; c.tilt = t0; } },
+  // the other lane is taken only when it is free for the whole move: the gap rule of every driver (Town.avClear, 74_town_round.js), along
+  // the taxi's own way; o: cells to the left (the kerb side has nobody coming)
+  gapOk(c, l, s, d, o) {
+    if (o <= 0) return true;
+    const W = l.avW || (l.avW = { L: l.L, at: u => { const a = Navi.at(l, u); return [a.x, a.z, a.yaw]; } });
+    return Town.avClear(c, W, s, s + d, -o);
+  },
   // a side shift that keeps the car on the carriageway: where the way runs along a road of the network, the whole width of the car at offset o
   // stays on its lanes (never onto the verge or the median of a divided road; the other lane of a two-way road is fine); on the home street
   // the same with its asphalt and markings (never onto the curb or the sidewalk with its lamps and posts: T.road 1 and 4, 5 a track);

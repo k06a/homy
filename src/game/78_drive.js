@@ -367,7 +367,7 @@ const Drive = {
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
         // the ground found far below is a drop only if nothing stands between it and the body (Ground.at looks down from a little over
         // the wheels: the face of a step a cell too high for them reads as a pit under it)
-        if (-e > tol) { const yb = Math.floor(gy) + DRIVE_STEP; for (let Y = g; Y <= yb; Y++) if (w.solid(X, Y, Z)) return false; }
+        if (-e > tol && !Ground.clear(w, X, Z, g, Math.floor(gy) + DRIVE_STEP + 1)) return false;
         for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
       }
     }
@@ -422,7 +422,7 @@ const Drive = {
       let h = y0 - 6;
       for (let Y = ym + 1; Y >= y0 - 6; Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) return -1; if (w.solid(X, Y, Z)) { h = Y + 1; break; } }
       if (h > ym + 1) return -1;
-      const y1 = Math.max(h, y0); for (let Y = y1; Y < y1 + 5; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return -1;
+      const y1 = Math.max(h, y0); if (!Ground.clear(w, X, Z, y1, y1 + 5, soft ? 2 : 0)) return -1;
       if (h - 1 > gy) k = Math.max(k, (h - 1 - gy) / d);
     }
     return Math.min(k, kx);
@@ -892,7 +892,7 @@ const Drive = {
     for (let n = 0; n < 14; n++) {
       const a = p.yaw + (Math.random() - .5) * (n < 6 ? 1.6 : 6.3), r = 9 + Math.random() * (n < 6 ? 11 : 17), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, g = Ground.at(x, z, p.y);
       if (g == null || Math.abs(g - p.y) > 4 || [0, 3, -3].some(o => { const k = w.T.road(x + o, z + o); return k === 1 || k === 4; })) continue;   // not on the roadway
-      let ok = true; for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz), id = w.get(X, g - 1, Z); if (!id || w.transp[id] === 2) ok = false; for (let k = 0; k < 8 && ok; k++) if (w.solid(X, g + k, Z)) ok = false; }
+      let ok = true; for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz), id = w.get(X, g - 1, Z); if (!id || w.transp[id] === 2) ok = false; if (ok && !Ground.clear(w, X, Z, g, g + 8)) ok = false; }
       if (ok) return [x, g, z];
     }
     return null;
