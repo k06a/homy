@@ -78,7 +78,7 @@ const Boom = {
   list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null, fk: 0,
   reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; this.jobs.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
-  land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } if (Occ.body(x, y, z)) { R.set(i, 0); return; }   /* never inside a body (71_occ.js) */ Net.cr = 1; w.set(x, y, z, p.id); },
+  land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.pm[p.id] === MAT.water) return Crash.damp(p.cmd, i, x, y, z, p.id, 0);   /* water comes down with the rest of the command's water, when its solids lie (Crash.wets) */ if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } if (Occ.body(x, y, z)) { R.set(i, 0); return; }   /* never inside a body (71_occ.js) */ Net.cr = 1; Crash.lay(w, x, y, z, p.id, p.cmd); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
   setPow(n) { n = clamp(n | 0, 1, BOOM.top); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
   // the free cell a charge would stand in for this hit of the crosshair
@@ -234,7 +234,11 @@ const Boom = {
     else if (!loose.length) fl = cells; else { fl = new Int32Array(cells.length + loose.length); fl.set(cells); fl.set(loose, cells.length); }
     const rc = cmd.rec, need = rc.n + (n0 >> 2) + (fl.length >> 2) + 16; if (rc.a.length < need) rc.size(need);   // room for the removals and the landings at once, not doubling on the way
     for (let i = 0; i < n0; i += 4) { rc.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); if (!(i & 65535)) yield; }   // all removals come first: undo walks backwards
-    this.ph = 'clear'; for (let i = 0; i < n0; i += BOOM.cut) { Flood.cur = cmd; try { w.clear(i || n0 > BOOM.cut ? cells.slice(i, i + BOOM.cut) : cells); } finally { Flood.cur = null; } if (i + BOOM.cut < n0) yield; }   // the water that runs in belongs to this command (77_flood.js)
+    // the hole is cleared in several goes; the water is told when all of it is there (the ball is torn out as one: water that ran
+    // into the first slices from cells the next ones take would be a wall of water standing in the middle of the blast). The water
+    // that runs in belongs to this command (77_flood.js)
+    this.ph = 'clear'; for (let i = 0; i < n0; i += BOOM.cut) { Flood.cur = cmd; try { w.clear(i || n0 > BOOM.cut ? cells.subarray(i, i + BOOM.cut) : cells, true); } finally { Flood.cur = null; } if (i + BOOM.cut < n0) yield; }   // (the edits travel with the number of this command: the other devices keep the water they run into the hole in its record)
+    this.ph = 'water'; for (let i = 0; i < n0; i += BOOM.cut) { yield; Flood.cur = cmd; try { Flood.holed(w, cells, i, Math.min(n0, i + BOOM.cut)); } finally { Flood.cur = null; } }
     this.ph = 'fling'; yield* this.flingG(fl, cx, cy, cz, R, cmd, sd);
     this.ph = 'push'; yield; cmd.grow(0); cmd.rec.pack(); Build.push(cmd);   // (the share of the ball that turned to dust leaves no room behind)
   },
@@ -256,7 +260,7 @@ const Boom = {
     let cells = new Int32Array(1 << 16), n = 0; const cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     for (let y = d.y - E; y <= d.y + E; y++, yield) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
-      const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
+      const id = w.get(x, y, z); if (!id || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays (water is a block like the rest: it goes with the ball)
       const b = Math.sqrt(r2) / R + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06; if (b > 1.16 || b > .84 && b + this.rag(x, y, z, R, sd) > 1) continue;
       if (n === cells.length) { const o = new Int32Array(n * 2); o.set(cells); cells = o; }
       cells[n++] = x; cells[n++] = y; cells[n++] = z; cells[n++] = id;
@@ -393,7 +397,7 @@ const Boom = {
     const show = Math.max(0, Math.min(140 + 12 * R, CRASH.max - Crash.list.length - 90)), ps = show / n; let puffs = 50, got = null, g0 = 0, gN = 0, js = -1;   // the core's answers for the cells g0 … g0 + gN; js: the cell it could not aim
     for (let j = 0; j < n; j++) {
       if ((j & 127) === 127) yield;
-      const i = j * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);
+      const i = j * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id0 = cells[i + 3], id = Flood.water(w, id0) ? Flood.deep(w, Flood.fam(w, id0), id0) : id0, h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);   // (thrown water is the deep shade of its family, the one a pour fills with: a cell holds the same water whichever came first)
       if (h2 < .03 && puffs > 0) { puffs--; const dx = X + .5 - cx, dz = Z + .5 - cz, a0 = Math.sqrt(dx * dx + dz * dz) > .7 ? datan2(dx, dz) : h * TAU; Crash.dust(X, Y, Z, id, dsin(a0) * 9, 6 + h * 8, dcos(a0) * 9); }
       let to;
       if (kc && j >= g0 + gN && j !== js) { let m; [got, gN, m] = BoomCore.fling(cells, j, cx, cy, cz, R, sd); g0 = j; if (gN < m) js = j + gN; }

@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  521: {
+    ru: ["🌊 Взрыв разбрасывает и воду, как всё остальное: вода в радиусе взрыва вылетает вместе с грунтом, часть её разлетается брызгами и падает обратно водой. Море возвращается в воронку фронтом и встаёт на свой уровень, брызги на суше стекают в низины лужами. Раньше взрыв воду пропускал: воронка вырезалась под висящей водой. Отмена и повтор взрыва у воды точные",
+      "🔭 Правка видна издалека сразу, а не когда мир затихнет: воронка, срубленное дерево или построенная башня появляются на дальних плитках не позже чем через 4 секунды, даже пока обломки ещё падают, вода течёт и строители чинят дом. Над изменённым местом издалека больше не рисуются старый сад, деревья и дом, которых там уже нет",
+      "👥 При игре вдвоём вода после взрыва одинакова на обоих устройствах: вода ложится после того, как улеглись обломки, а блок, упавший в воду, занимает её клетку",
+      "🧪 Новые тесты boomwater (взрыв на пляже: вода вылетает, море возвращается на свой уровень, отмена и повтор точные) и faredit (после взрыва, срубленного дерева и башни ни один дальний уровень не рисует ничего над настоящими блоками; место, которое меняется каждые 200 мс, перестраивается издалека, пока меняется)"],
+    en: ["🌊 A blast throws water like everything else: the water within its reach goes out with the ground, part of it flies as spray and comes down as water again. The sea runs back into the crater as a front and stands at its level, spray on land runs into hollows as puddles. A blast used to skip water: the crater was carved under water left hanging. Undo and redo of a blast by the water are exact",
+      "🔭 An edit is seen from afar at once, not when the world goes quiet: a crater, a tree cut down or a tower built shows on the far tiles within 4 seconds, even while rubble still falls, water runs and builders repair the house. Over an edited place the far view no longer draws the old garden, trees and house that are not there any more",
+      "👥 Playing together, the water after a blast is the same on both devices: water comes to rest after the rubble has, and a block that falls into water takes its cell",
+      "🧪 New tests boomwater (a blast on a beach: the water goes out, the sea comes back to its level, undo and redo are exact) and faredit (after a blast, a tree cut down and a tower built no far level draws anything above the real blocks; a place that changes every 200 ms is built again from afar while it changes)"],
+  },
   520: {
     ru: ["⚡ Корабли и порты больше не останавливают кадр: что ходит из порта далёкой клетки (сам порт, фарватеры, причалы), считает воркер, а страница берёт готовый ответ. Раньше раз в секунду игра сама перебирала порты 7 × 7 клеток поселений и примеряла их фарватеры к рельефу: кадр до полусекунды (Ships.update 692 мс → 2 мс)",
       "🛳️ Тап по кораблю порта снова называет его порт, а на пирсе рядом с ним снова есть кнопка «На борт»: у прогулочных рейсов терялся порт приписки, и на прогулку по заливу нельзя было сесть",

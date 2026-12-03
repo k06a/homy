@@ -1012,6 +1012,28 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **The main thread builds only the far tiles a worker cannot**: those the player has edited (`modT`) and those under lava
   (`Land.lodLocal`). Anything that follows from the seed, the street row with the neighbours' houses in their real shape included,
   is a worker's job, because the worker's tile is byte for byte the same. Test: `tools/gen.test.mjs workers` (street tiles at levels 0 and 1).
+- **What was edited is seen edited from afar, at every far level and after every kind of edit.** Anton, 2026-12-02, on a phone
+  budget saw the old garden and its trees drawn over a power-14 crater from some 200 cells away. A far tile comes from the seed, and over
+  the columns somebody edited it takes the real blocks (`Land.modLay`). Three things let the old picture through, all rules now:
+  (1) an edited column shows its real blocks and nothing the generator knows of the place: no box of a house, a tree or a town, no wood
+  grown into the ground, in the faces and in the field of the ray-traced horizon alike (`Land.lodData`: a box is cut along the
+  columns it crosses and drawn only over those nobody edited); on the levels that draw every tree in its own cubes a tree is drawn
+  where the real blocks still have it (`Land.lodTrees`, `Land.modAt`), so one blown away is gone and one standing by the crater keeps
+  its shape, and the leaves are not the ground there (a crown over an edited column was a green pillar down to the grass);
+  (2) a tile of generated land only is never taken for a place that is built here: a worker's answer or a kept tile that arrives after
+  the edit goes back to the list of this thread (`Land.lodPump`), and a tile of a plan made before the edit is not asked from a worker or
+  from the tiles kept (`Land.lodFeed`). Every writer of blocks marks its column (`Land.set`, `Land.clear`, `Flood.wr`: `modMark`,
+  `modEdit`), so this holds for the pickaxe, a blast, water, rubble and builders alike;
+  (3) the rebuild of a far tile does not wait for the world to go quiet. It waited for a second and a half without any edit anywhere,
+  and after a blast there is no such moment for a long time (rubble lands, water runs, crews repair), so the crater stayed the old
+  garden from afar. Each tile waits for its own edits only (`MODQ.calm`), and never longer than `MODQ.max` after the first edit it does
+  not show yet; one tile a frame, the one that has waited longest (`Land.modEdit`, `Land.modPump`). Generalized twice: a coarser
+  picture of the world is a reading of the same blocks, never a second copy of the place that an edit has to remember to correct;
+  and a wait for quiet always has an upper bound, because a living world is never quiet. Test:
+  `tools/faredit.test.mjs` (as a phone: after a blast, a tree taken away cell by cell and a tower built, no far level draws anything
+  above the real blocks of an edited column; a generated tile arriving late is not taken; a tile of an old plan is built here; from
+  200 cells away every far tile over an edit is the tile the real blocks give or has waited no longer than the rule allows; a place
+  edited every 200 ms is built again from afar while it changes).
 - **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
   (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
   hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
@@ -1528,6 +1550,37 @@ Design and migration: `docs/WORLDGEN.md`.
   cover its floor, a cube in a piece of furniture is not copied, two cubes at different heights are no river, undo and redo across a
   chunk border), 24 (a puddle in the mouth of a cave is no wall) and 12 (a block of 96 cells built in the air by a guest: the same cells
   on both devices at other frame times, undo and redo; it caught an uneven heap of cubes read as a river that made water from nothing).
+- **A blast throws water like every other material, and thrown water is water again where it comes down.** Anton, 2026-12-02,
+  asked that water fly apart in a blast like everything else in the world. The ball of a blast used to skip water (`Boom.scanG`, the
+  Rust twin `ball` in `wasm/src/world.rs`): the crater was carved under a body of water that stood in the air until the water engine
+  had run it down. Now a cell of water in the ball is a block of the command like stone: it is taken out with the rest, part of it flies
+  as pieces on the shared throw (`Boom.flingG`) and comes down through the one door every landing piece takes (`Crash.lay`), as water of
+  the same command. The water engine is told of the hole once the whole of it is there (`Flood.holed`: a cell that held water, or stood
+  between water, is no opening unless water still stands beside it), and the sea runs back into the crater as a front by its own rules.
+  Thrown water that comes down is water put like any other (`Land.set` › `Flood.hang`), with no door of its own, so every device the
+  cell comes to treats it alike: put on water with a side open it stands above the level of the water under it and is a drop at once,
+  which the body takes in, so the sea never rises by what fell on it; on land it runs to the lowest place and lies as a puddle. It is
+  thrown as the deep shade of its family, the one a pour fills with (`Boom.flingG`), so a cell holds the same water whether the piece
+  or the sea came to it first. The water a command threw comes down last and all at once, when its solid pieces lie (`Crash.damp`,
+  `Crash.wets` at the end of `Crash.firm`; a piece that arrives earlier is spray until then): the water engine takes it from a world
+  that stands still, so its drops run the same on every device the cells travel to (put while rubble was still landing, a drop went
+  one way on the device that threw it and another way where that rubble had already arrived: 28 cells of puddles apart in
+  `tools/floodnet.test.mjs`). A block that comes down into a cell of water takes it, whichever came there first (`Crash.land`, as a
+  fallen body does in `Crash.put`): the builders put their blocks on every device by itself while the water runs at its own pace on
+  each, and a block left out where the sea had already come back was there on one device only. A row of a command that changes
+  nothing writes nothing on undo and redo (`Recs.do`, `Recs.undo`): a landing that never happened keeps its cell in the record, and
+  another piece may lie there since. A drop still on its way is no water for a hole to fill from
+  (`Flood.near`: a crater by a beach filled one layer above the sea, 4175 cells, from a drop lying on its surface). The record of a
+  command keeps one net change a cell whoever wrote it (`Wet.add`, the one way in for pours, drains and drops), so undo and redo are
+  exact where thrown water, a drop and a pour cross the same cell. And an opening offered to a pour is never lost by the stage the
+  pour is at (`Flood.open`: a pour past its search took the cell as a seed nobody read, a dry cell under the water; test 20 of
+  floodk was red for it). Generalized: no material is left out of a physical event because another engine owns it; the event moves it
+  by the shared rules and hands it back to its engine through one door, and that engine's record is one net change a cell. Tests:
+  `tools/boomwater.test.mjs` (a charge on a beach: the water in the ball is taken out with it, water flies, the sea runs back and
+  stands at its level, thrown cells come down as water and none over air, one undo gives the world back, redo gives the world of the
+  first time, a block that comes down into water takes its cell), `tools/floodk.test.mjs` 25 (the net record, water put on the sea, a hole by a drop, water on land), `tools/floodnet.test.mjs`
+  (a guest's blast on a beach: the same water and the same cells on both devices, after the blast, the undo and the redo),
+  `tools/flood.test.mjs` (no water stands on the sea above its level), `tools/recs.test.mjs` 5 (a row that changes nothing).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02, reported that water runs slowly into a huge dynamite pit (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
