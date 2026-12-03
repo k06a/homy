@@ -1414,7 +1414,9 @@ what they make, in worlds nobody has looked at before.
 - **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all and the
   kinds seen, as at the last change (one whole per world, as in `tools/drive.known.json`: a change of a generator moves findings
   between kinds while the whole gets no worse). More of either, or a new kind, fails the run; fewer asks for `UPDATE=1` in the same
-  PR, which never raises a number. A kind that the panel and at least twelve random worlds show
+  PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
+  worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
+  the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
   clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in the random world of any run fails
   that run. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
   thing, fixed there (never by teaching the critic to look away), and the number is lowered in the PR that fixes it.
