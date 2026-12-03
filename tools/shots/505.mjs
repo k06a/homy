@@ -19,7 +19,7 @@ export default {
     { id: 'outlet-after', start: cliff(0), shots: [
       { name: 'outlet', note: 1, title: '💧 Now: the same place in the same seed. The lake leaves through a notch in its bank and runs down the rise as a stream', steps: view(OUT(0), 0, 20000, true) },
       { name: 'rapids', note: 1, title: '💧 The same stream from its bed, looking up its steepest stretch: a step of a cell at a time on its way into the basin', steps: view(OUT(1), 0, 20000, true) }] },
-    { id: 'lot-before', start: code(false), shots: [{ name: 'lot-before', note: 2, title: '🏡 Before: a levelled lot by the shore, with the slope of a railway cutting dipping into it. Half of it was drained, half flooded: water over dry land', steps: look(985, 60, 84, 945, 122, -.55) }] },
-    { id: 'lot-after', start: code(true), shots: [{ name: 'lot-after', note: 2, title: '🏡 Now: the same place in the same seed. The lot is dry up to the bank of the cutting', steps: look(985, 60, 84, 945, 122, -.55) }] },
+    { id: 'lot-before', start: code(false), shots: [{ name: 'lot-before', note: 2, title: '🏡 Before: a levelled lot by the shore, with the slope of a railway cutting dipping into it. Half of it was drained, half flooded: water over dry land', steps: look(985, 88, 128, 940, 128, -.95) }] },
+    { id: 'lot-after', start: code(true), shots: [{ name: 'lot-after', note: 2, title: '🏡 Now: the same place in the same seed. The lot is dry up to the bank of the cutting', steps: look(985, 88, 128, 940, 128, -.95) }] },
   ],
 };
