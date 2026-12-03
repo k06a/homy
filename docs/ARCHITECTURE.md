@@ -1154,6 +1154,27 @@ that only go down: `sim.own` (7 places that still keep radii and a law of their 
 families, townsfolk and their cars, lifts, `Helm.keep`, `Hover.keep`; they move under `Sim.step` one by one) and `sim.end`
 (0 places that end a mover for good).
 
+### Chance and time in a rule have a key
+
+The simulation is what must come out the same on two devices and on two runs: where a mover is, what it decides, what it does to
+the world. Everything else is the look of a frame. The border between the two is drawn at the sources of difference:
+
+- **Chance in a rule is `Sim.rnd(seed, id, t, stream)`** (`src/game/71_sim.js`): a number that is a function of the world's seed,
+  the mover, the tick or step of the plan the draw belongs to, and which question of that mover it answers. It does not depend on
+  who drew before, so adding a draw somewhere never shifts the draws of anything else, and a mover that was not simulated for an
+  hour draws what it would have drawn. A generator that already holds a seeded stream of its own (`RNG(seed)`) for one thing it
+  makes in one go keeps it.
+- **`Math.random` belongs to the eye**: a spark, the wobble of a leaf, which of two equal sounds plays. Nothing drawn from it may
+  be read by a rule, stored, sent or compared between devices.
+- **A rule reads the world clock or the tick it is given**, never `Date.now`, `performance.now` or the length of a frame, which
+  differ on every device.
+- **The living systems still draw 211 times from `Math.random` and read the device's clock 24 times** (`src/game/7*.js`, build 560):
+  some of it is the look of things, the rest is debt. Both counts only go down (`sim.random`, `sim.clock` in
+  `tools/rules/ratchet.json`): a new rule comes with a key, and a module that is moved under `Sim.step` moves its draws with it.
+
+`tools/sim.test.mjs` holds it: the same key gives the same number in any order of calls, any part of the key changes it, a mover
+may be named by a string, 20 000 draws are even and draws at neighbouring ticks are not alike, and the two counts above.
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a

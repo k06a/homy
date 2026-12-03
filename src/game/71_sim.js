@@ -11,6 +11,7 @@
 // mend. It is kept in memory alone (never saved, never sent), and it is forgotten once no eye is within SIM.KEEP cells of the place:
 // the mover is on its plan again. So nothing a player does ends a mover for good: there is no death, and what was damaged stays
 // damaged only until it is repaired (the builders, 79_fix.js; the edits of the land are the player's and are kept by Hist / DB).
+// Chance in a rule is Sim.rnd(seed, id, t, stream): a function of its key, so two devices and two runs draw the same.
 // Sim.live(x, z) and Sim.R are the older question (is the point near an eye); the modules that still keep radii and a law of their
 // own are listed in tools/sim.test.mjs and move here one by one.
 const SIM = { PLAN: 0, COARSE: 1, EXACT: 2, H: .12, KEEP: 400, SWEEP: 256 };
@@ -52,6 +53,15 @@ const Sim = {
     else if (lv === SIM.COARSE && kit.coarse && this.dev.has(o.id)) kit.coarse(o, t, dt);
     else kit.plan(o, t);
     return lv;
+  },
+  // ---- chance in the rules: a number in [0, 1) that is a function of its key, never of who asked first ----
+  // seed = the world's, id = the mover (a number or a string), t = the tick or the step of the plan the draw belongs to, stream = which
+  // question of that mover it answers (0, 1, 2…: two questions never share a draw). The same key gives the same number on every device,
+  // in any order of calls and after a reload. Math.random is for what only the eye sees (sparks, a wobble of a leaf) and decides nothing.
+  rnd(seed, id, t, stream) {
+    let k = id | 0; if (typeof id === 'string') { k = 2166136261; for (let i = 0; i < id.length; i++) k = Math.imul(k ^ id.charCodeAt(i), 16777619); }
+    let h = Math.imul(seed | 0, 374761393) ^ Math.imul(k, 668265263) ^ Math.imul(t | 0, 1274126177) ^ Math.imul((stream | 0) + 1, 2246822519);
+    h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   },
   // ---- deviations: what a player did to a mover, kept only while an eye is near ----
   dev: new Map(), n: 0,

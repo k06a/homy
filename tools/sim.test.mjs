@@ -9,7 +9,9 @@
 //  4. the layer is memory alone: 71_sim.js saves nothing and sends nothing (no Ent, DB, Net, Lock, localStorage in it);
 //  5. the ratchet (tools/rules/ratchet.json), which only goes down:
 //     sim.own   modules that still keep radii and a law of their own for when a mover has a body (the list below),
-//     sim.end   places where a mover is ended for good (a function or a field named for dying or killing).
+//     sim.end   places where a mover is ended for good (a function or a field named for dying or killing),
+//     sim.random, sim.clock   draws of Math.random and reads of the device's clock in the living systems (src/game/7*.js);
+//  6. chance in a rule is Sim.rnd(seed, id, t, stream): the same for the same key in any order, different for any other key, even.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -80,6 +82,21 @@ const at = (px, o, t) => { Walk.p.x = px; Walk.p.z = 0; log.length = 0; return S
   ok(!m, `71_sim.js saves or sends something (${m && m.join(' ')}): a deviation lives in memory alone`);
 }
 
+// ---- 6. chance with a key ----
+{
+  const a = [], b = []; for (let i = 0; i < 2000; i++) a.push(Sim.rnd(77, i % 50, i, i % 3));
+  for (let i = 1999; i >= 0; i--) b[i] = Sim.rnd(77, i % 50, i, i % 3);
+  ok(a.every((v, i) => v === b[i]), 'Sim.rnd depends on the order of the calls');
+  ok(a.every(v => v >= 0 && v < 1), 'Sim.rnd leaves [0, 1)');
+  ok(Sim.rnd(77, 'folk:12', 5, 0) === Sim.rnd(77, 'folk:12', 5, 0) && Sim.rnd(77, 'folk:12', 5, 0) !== Sim.rnd(77, 'folk:13', 5, 0), 'Sim.rnd does not take a name for the mover');
+  const base = Sim.rnd(1, 2, 3, 4); ok([Sim.rnd(2, 2, 3, 4), Sim.rnd(1, 3, 3, 4), Sim.rnd(1, 2, 4, 4), Sim.rnd(1, 2, 3, 5)].every(v => v !== base), 'a part of the key (seed, mover, tick, stream) does not change the draw');
+  // even: 20 000 draws over movers and ticks fall into 20 bins within 15 % of their share, and neighbours in a key are not alike
+  const bins = new Array(20).fill(0); let cor = 0, pv = 0, n = 0;
+  for (let id = 0; id < 100; id++) for (let t = 0; t < 200; t++) { const v = Sim.rnd(20261203, id, t, 0); bins[v * 20 | 0]++; if (t) cor += (v - .5) * (pv - .5); pv = v; n++; }
+  ok(bins.every(c => Math.abs(c - n / 20) < n / 20 * .15), 'Sim.rnd is not even: ' + bins.join(' '));
+  ok(Math.abs(cor / n * 12) < .05, 'draws of one mover at ticks next to each other are alike: correlation ' + (cor / n * 12).toFixed(3));
+}
+
 // ---- 5. the ratchet ----
 // modules with radii and a law of their own for when a mover has a body or is moved by the physics: 'file:CONSTANT — what it decides'
 const OWN = [
@@ -92,7 +109,7 @@ const OWN = [
   '78_hover.js:Hover.keep — a saucer on the plan far away',
 ];
 const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();
-const now = { 'sim.own': 0, 'sim.end': 0 }, where = { 'sim.own': [], 'sim.end': [] };
+const now = { 'sim.own': 0, 'sim.end': 0, 'sim.random': 0, 'sim.clock': 0 }, where = { 'sim.own': [], 'sim.end': [], 'sim.random': [], 'sim.clock': [] };
 for (const e of OWN) {
   const [f, n] = e.split(' — ')[0].split(':'), t = src(f), name = n.split('.').pop();
   if (new RegExp(n.includes('.') ? `^\\s*${name}\\s*\\(` : `^const [^\\n]*\\b${name}\\b`, 'm').test(t)) { now['sim.own']++; where['sim.own'].push(e); }
@@ -101,16 +118,21 @@ for (const e of OWN) {
 const END = /\b(?:die|dies|died|kill|kills|killed|death|corpse)\w*\s*[(:=]|\.(?:killed|died|corpse)\b/g;
 for (const f of files) if (/^7\d_/.test(f)) {
   const t = src(f).split('\n');
-  t.forEach((l, i) => { const c = l.replace(/\/\/.*$/, ''), m = c.match(END); if (m) { now['sim.end'] += m.length; where['sim.end'].push(`${f}:${i + 1} ${m.join(' ')}`); } });
+  const per = { 'sim.random': 0, 'sim.clock': 0 };
+  t.forEach((l, i) => {
+    const c = l.replace(/\/\/.*$/, ''), m = c.match(END); if (m) { now['sim.end'] += m.length; where['sim.end'].push(`${f}:${i + 1} ${m.join(' ')}`); }
+    per['sim.random'] += (c.match(/\bMath\.random\b/g) || []).length; per['sim.clock'] += (c.match(/\bDate\.now\b|\bperformance\.now\b|\bnew Date\b/g) || []).length;
+  });
+  for (const k in per) if (per[k]) { now[k] += per[k]; where[k].push(`${f} ${per[k]}`); }
 }
 const RF = path.join(ROOT, 'tools/rules/ratchet.json'), RT = JSON.parse(fs.readFileSync(RF, 'utf8')), lower = [];
 for (const k of Object.keys(now)) {
   if (RT[k] == null) { say(`tools/rules/ratchet.json has no '${k}': add it (${now[k]})`); continue; }
-  if (now[k] > RT[k]) say(`${k} went up: ${now[k]} > ${RT[k]}. ${k === 'sim.own' ? 'A mover gets its level from Sim.level and changes it by Sim.step, with its radii as data' : 'Nothing a player does ends a mover for good: it is a deviation (Sim.bend) and is forgotten when the player leaves'}\n    ${where[k].join('\n    ')}`);
+  if (now[k] > RT[k]) say(`${k} went up: ${now[k]} > ${RT[k]}. ${{ 'sim.own': 'A mover gets its level from Sim.level and changes it by Sim.step, with its radii as data', 'sim.end': 'Nothing a player does ends a mover for good: it is a deviation (Sim.bend) and is forgotten when the player leaves', 'sim.random': 'Chance in a rule is Sim.rnd(seed, id, t, stream); Math.random is for what only the eye sees, and that lives in the drawing', 'sim.clock': 'A rule reads the world clock or the tick it is given, never the clock of the device' }[k]}\n    ${where[k].join('\n    ')}`);
   else if (now[k] < RT[k]) lower.push(`${k} ${RT[k]} → ${now[k]}`);
 }
 if (process.argv.includes('--list')) for (const k of Object.keys(now)) console.log(`${k} ${now[k]}:\n  ${where[k].join('\n  ')}`);
 if (lower.length) console.log(`the ratchet can go down, lower it in tools/rules/ratchet.json: ${lower.join(', ')}`);
 
 if (bad.length) { console.error(`sim.test: ${bad.length} failed\n  ` + bad.join('\n  ')); process.exit(1); }
-console.log(`sim.test ok: levels, change of level, deviations forgotten; own laws left ${now['sim.own']}, endings ${now['sim.end']}`);
+console.log(`sim.test ok: levels, change of level, deviations forgotten, keyed chance; own laws left ${now['sim.own']}, endings ${now['sim.end']}, Math.random ${now['sim.random']}, device clock ${now['sim.clock']}`);
