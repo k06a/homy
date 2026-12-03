@@ -24,6 +24,21 @@ const Motes = (k, max, part) => ({
     }
     this.n++;
   },
+  // a box turned about the vertical: its middle at (x, z), its bottom at y; w across, h high, d along the way it heads (cs, sn: the cosine
+  // and the sine of its yaw). The light of the world is worked out per face of a cube: every side takes the face nearest to where it looks
+  obox(x, y, z, w, h, d, cs, sn, r, g, b, m) {
+    if (this.n >= this.max) return; if (!this.buf) this.alloc();
+    const F = Crash.faces(), i16 = this.i16, u8 = this.u8, k = this.k, X = (x - this.ox) * k, Y = Math.round((y - this.oy) * k), Z = (z - this.oz) * k;
+    if (Math.abs(X) > 32000 || Math.abs(Y) > 32000 || Math.abs(Z) > 32000) return;
+    const W = Math.max(1, w * k), H = Math.max(1, Math.round(h * k)), D = Math.max(1, d * k), ax = (a, c) => Math.abs(a) >= Math.abs(c) ? (a > 0 ? 0 : 1) : c > 0 ? 4 : 5;
+    const N = this._on || (this._on = [0, 1, 2, 3, 4, 5]); N[0] = ax(cs, -sn); N[1] = ax(-cs, sn); N[4] = ax(sn, cs); N[5] = ax(-sn, -cs); let v = this.n * 24;
+    for (let f = 0; f < 24; f++, v++) {
+      const s = v * 8, q = v * 16, e = f * 3, lx = (F[e] - .5) * W, lz = (F[e + 2] - .5) * D;
+      i16[s] = Math.round(X + lx * cs + lz * sn); i16[s + 1] = Y + F[e + 1] * H; i16[s + 2] = Math.round(Z - lx * sn + lz * cs); i16[s + 3] = 0;
+      u8[q + 8] = r; u8[q + 9] = g; u8[q + 10] = b; u8[q + 11] = 255; u8[q + 12] = N[f >> 2]; u8[q + 13] = m || 0; u8[q + 14] = 255; u8[q + 15] = 0;
+    }
+    this.n++;
+  },
   // the boxes from i on are forgotten; the earlier ones stay (part), with the origin they were put with
   cut(i) { this.n = Math.min(this.n, i); this.dl = Math.min(this.dl, this.n); this.fr++; },
   // a cube of side s centred on (x, y, z)

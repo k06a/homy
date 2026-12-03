@@ -10,7 +10,7 @@ const AT = (target, d, h, a, secs = 6) => `(()=>{ const W = G.Walk, w = W.w, p =
 const BOAT = `G => { const m = G.Walk.w.T.moor(); return m ? [m.x, m.z] : [] }`;
 const RENT = `G => { const p = G.Walk.p, r = G.Rent.near(p.x, p.z, 1500).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return r ? [r.x + r.dx * (r.b + 9), r.z + r.dz * (r.b + 9)] : [] }`;
 // a car parked against the house wall; the player gets in and out at the side of the wall: out onto free floor round the car, not into the wall
-const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive, R = G.dbg.ROAD, z = R.ln[1], x = w.T.lx / 2 + 30, g = T.ground(x, z, w.meta.spawn.y + 2); W.night = false; if (p.fly) W.act('fly');
+const OUT = `(()=>{ const T = G.Town, W = G.Walk, w = W.w, p = W.p, D = G.Drive, R = G.dbg.ROAD, z = R.ln[1], x = w.T.lx / 2 + 30, g = G.Ground.at(x, z, w.meta.spawn.y + 2); W.night = false; if (p.fly) W.act('fly');
   const c = T.build('car', x, z, Math.PI / 2, { solo: 1, seed: 4242 }); c.y = g; c.mode = 'park'; c.v = 0; c.empty = true; T.place(c, 0); G.Occ.add(c, 'fit');
   const B = G.Occ.box(c.units[0]), wz = Math.floor(c.z + Math.max(-B[2], B[3]) + .6), st = w.bid(G.MAT.stone, '#9a9a9a'); for (let a = -12; a <= 12; a++) for (let y = g; y < g + 12; y++) w.set(Math.floor(c.x) + a, y, wz, st);   // a wall right at the driver's door, a touch off the body
   Object.assign(p, { x: c.x, y: g, z: c.z - 5 }); D.enter({ u: c, n: 0, now: 1 }); D.exit(1); c.mode = 'park'; c.v = 0; for (let i = 0; i < 30; i++) W.update(1 / 60);

@@ -397,6 +397,10 @@ const Walk = {
     </div>`);
     $('#ui').appendChild(h);
     h.classList.toggle('desk', !!Mouse.desk);   // a computer: the buttons wear the letters of their keys (data-k)
+    // HDR that cannot be shown after all says why at once, and the switch of an open menu follows it (20_hdr.js: the switch shows what the screen shows)
+    Hdr.onoff = () => { this.hdrSay(Hdr.why()); const m = $('#menu', h); if (m && !m.classList.contains('hidden')) this.menu(1); };
+    // the picture was lost with HDR on (the page came back without it): said once, the switch is off and a press tries again
+    if (Hdr.user && Hdr.why() === 'lost' && store.get('hdrLostSaid', 0) !== BUILD.n) { store.set('hdrLostSaid', BUILD.n); setTimeout(() => this.hdrSay('lost'), 4000); }
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
     // the layout runs in the next frame, never inside the observer's callback: a size it changes there is observed again at once and the
     // browser reports a ResizeObserver loop (Anton's iPhone, build 461; tools/resize.test.mjs)
@@ -523,9 +527,10 @@ const Walk = {
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
       case 'night': { if (!Net.admin()) { Net.owner(); break; } const n = !this.night; this.setNight(n); if (Net.role) Net.clockT = 0; toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // the clock is the owner's: guests get the jump with it
-      case 'm-hdr':   // 🌈 light over white on an HDR screen (20_hdr.js); a screen without HDR only says so
-        if (!Hdr.can()) { toast('🌈 HDR: ' + tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')); break; }
-        Hdr.set(!Hdr.user); this.said('🌈 ', 'HDR', Hdr.user); this.menu(1); break;
+      case 'm-hdr': {   // 🌈 light over white on an HDR screen (20_hdr.js). The switch shows what the screen shows (Hdr.lit), so a press asks
+        // for the other; when HDR cannot come on, the reason is said instead of "on" (hdrSay) and the switch stays off
+        const on = !Hdr.lit(); Hdr.set(on); const y = on && Hdr.why();
+        if (y) this.hdrSay(y); else this.said('🌈 ', 'HDR', on); this.menu(1); break; }
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': if (!Wx.setMode(+b.dataset.m || 0)) Net.owner(); this.menu(1); break;   // the weather: as the world goes, or the one chosen here (by the owner of a shared world)
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
@@ -595,6 +600,13 @@ const Walk = {
   },
   // an icon-only switch of the menu was tapped: say its name and the new state
   said(e, n, on) { toast(e + n + ': ' + (on ? tr('вкл', 'on') : tr('выкл', 'off'))); },
+  // why HDR is not shown (Hdr.why), in words; what the browser or the clock said goes after them as it is
+  hdrSay(y) {
+    const t = y === 'screen' ? tr('этот экран не показывает ярче белого', 'this screen shows nothing brighter than white')
+      : y === 'glow' ? tr('свечение выключено, ярче белого нечему быть', 'Glow is off, so nothing is brighter than white')
+      : tr('этот браузер не смог вывести HDR', 'this browser could not show HDR');
+    toast('🌈 HDR: ' + t + (Hdr.err && y === 'fail' ? ' (' + Hdr.err + ')' : y === 'lost' ? ' (context lost)' : y === 'gpu' ? ' (no WebGPU)' : y === 'url' ? ' (?hdr=0)' : ''), 5000);
+  },
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min + '';
@@ -626,7 +638,15 @@ const Walk = {
     try { const x = gl.getExtension('WEBGL_debug_renderer_info'); p.push(Walk.gpuName(String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)))); } catch (e) {}
     if (n.hardwareConcurrency) p.push(tr('{0} ядер', '{0} cores', n.hardwareConcurrency));
     if (n.deviceMemory) p.push(tr('{0} ГБ', '{0} GB', n.deviceMemory));
-    p.push(tr('память игры {0} МБ', 'game memory {0} MB', Math.round(Mem.budget)));
+    return p.join(' · ');
+  },
+  // ☰ → System, the 🧠 row: the memory the page takes now. First what the browser tells (the whole page where it measures one, the JS
+  // heap in Chromium; Safari and Firefox tell neither), then what the game counts itself (meshes, textures, the world) of its budget
+  ramLine() {
+    Mem.measure(); const p = [], mb = n => Math.round(n / 1048576), h = Mem.heap();
+    if (Mem.page) p.push(tr('страница {0} МБ', 'page {0} MB', mb(Mem.page)));
+    if (h) p.push(tr('JS {0} МБ', 'JS {0} MB', mb(h)));
+    p.push(tr('игра {0} из {1} МБ', 'game {0} of {1} MB', Math.round(Mem.mb()), Math.round(Mem.budget)));
     return p.join(' · ');
   },
   // the graphics chip in a few words: "ANGLE (vendor, chip (0x…) api, driver)" → the chip ("ANGLE (Apple, ANGLE Metal Renderer: Apple M1,
@@ -685,7 +705,7 @@ const Walk = {
         `<div class="mrow mw${adm ? '' : ' lk'}"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}${lock}</div>` +
         `<div class="mrow mw${adm ? '' : ' lk'}"><i>🌦️</i><span>${tr('Погода', 'Weather')}</span>${WX_UI.map((q, i) => `<button class="btn sm${Wx.mode === i ? ' on' : ''}" data-act="m-wx" data-m="${i}" title="${q[1]}">${q[0]}</button>`).join('')}${lock}</div>` +
         `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
-        (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
+        (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><b class="msz" title="${tr('Размер сохранения', 'Size of the save')}">${Save.fmt(Save.size(Save.id))}</b><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
       (T === 'n' ? (Net.tabH = Net.tab()) : '') +
       (T === 'c' ?
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
@@ -693,7 +713,7 @@ const Walk = {
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
-      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.user && Hdr.can())}</div>` +
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}${ic('🌈', 'HDR', 'm-hdr', Hdr.lit())}</div>` +
       // ✨ how bright what shines with its own light is (19_glow.js Glow.k): bloom on an ordinary screen, light over white on an HDR one
       sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
@@ -705,6 +725,8 @@ const Walk = {
       // crashes and errors: when the game last broke off, ⚠️ the errors of this visit (only when there are some), 🧾 the log to copy or share
       `<div class="mrow"><i>💥</i><span>${tr('Сбои', 'Crashes')}</span><b class="mcrash">${this.crashAt()}</b>${Guard.errs.size ? `<button class="btn sm" data-act="m-err" title="${tr('⚠️ Ошибка в игре', '⚠️ Something broke')}">⚠️ ${[...Guard.errs.values()].reduce((n, E) => n + E.n, 0)}</button>` : ''}<button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
+      // the memory of the page right now (ramLine); the device line below says what the device is
+      `<div class="mrow"><i>🧠</i><span>${tr('Память', 'Memory')}</span><b class="mram">${this.ramLine()}</b></div>` +
       `<div class="mrow"><small class="mdev">📱 ${esc(this.devLine())}</small></div>` : '') +
       `</div><div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },
@@ -840,7 +862,9 @@ const Walk = {
     if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
+    const sg = w.sg; w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col)
+    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
+    w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);   // cars and everything else that drives along the street; the gate leaves of the pens (79_pen.js)
   },
   // jumping onto a vehicle: in the air the player climbs up to 4 cells (80 cm) of a bonnet, a truck bed or a roof per jump
@@ -921,7 +945,7 @@ const Walk = {
   // The water at the player: the height of its surface, which is the still level plus the wave standing on it here (see 23_sea.js), or null
   // on dry land. `wave` keeps the height of that wave.
   surf(p) {
-    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.get(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };
+    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.peek(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };   // (peek: no water where the land is not loaded yet)
     let Y = Math.floor(p.y + 3), h = Sea.h(p.x, p.z); this.wave = h;
     if (at(Y) === 2) { for (let n = 0; n < 96 && at(Y + 1) === 2; n++) Y++; return Y + 1 + h; }
     if (h <= 0) return null;
@@ -1017,7 +1041,7 @@ const Walk = {
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
     Airway.frame(p, dt);   // the long-haul airliners high over, with their contrails (77_airway.js)
-    Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
+    Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -1058,7 +1082,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); Airway.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); RdFar.draw(cam); Airway.draw(cam); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;

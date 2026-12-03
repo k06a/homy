@@ -17,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); land.sg++; try { Fauna.starter(lot.meta, PP); } finally { land.sg--; }   // (the pets of a new home are put on its floor at once: the land of the home itself is made for it, 32_land.js col)
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -244,13 +244,13 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 // frozen picture). The systems inside are guarded one by one (Guard.arm), so what reaches here is the frame's own skeleton (drawing);
 // Guard times the frame (a freeze names the system that took the time) and beats the watchdog
 function frame() {
-  const t0 = Guard.begin();
+  const t0 = Guard.begin(); Land.fr = 1;   // inside a frame a read never makes land (32_land.js, block access)
   try { frameBody(); }
   catch (e) {
     Guard.fail('frame', e);
     if (VR.session && VR.mode === 'xr') throw e;   // (in a headset nobody reads it: VR.raf leaves the session to show it)
   } finally {
-    VR.raf(frame);   // inside an XR session the frames come from the headset
+    Land.fr = 0; VR.raf(frame);   // inside an XR session the frames come from the headset
     if (Guard.grabQ) Guard.grab(); Guard.end(t0);
   }
 }
@@ -297,7 +297,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { SP, Sp, BIO_GW, Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND, Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, SPD_GW, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Airway, SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { SP, Sp, BIO_GW, Edge, BUILD, Ground, GROUND, RdFar, RDFAR, Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND, Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, SPD_GW, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Airway, SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
@@ -324,7 +324,7 @@ if (IN_WORKER) {
     if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
   };
   globalThis.onmessage = e => {
-    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st') return one(m);
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile)
     // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
     const t = now() / 1000; m.pr = m.t === 'st' ? -1e9 + ++seq : t + (m.p != null ? +m.p || 0 : LODW.due) + ++seq * 1e-9;
     Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }

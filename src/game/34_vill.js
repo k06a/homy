@@ -30,6 +30,7 @@ const VIL_SK = 56;    // the skirt: cells over which the land blends back from t
 const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
 const VIL_FS = 16, VIL_G = 8;
 // VIL_NET_GW: worlds since it join the pieces of a village's streets into one net (Vill.grow)
+const VIL_IN_GW = 82;   // since VIL_IN_GW every road that ends at a village gets its way in (Vill.grow)
 const VIL_NET_GW = 71;   // the grids of the land's fit and of the distance field
 const Vill = {
   force: null,   // tests: a plan type by name
@@ -242,6 +243,18 @@ const Vill = {
     for (const e of E) if (!e.used) {
       const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
       if (q && !EW) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
+    }
+    // (worlds since VIL_IN_GW) a way in always arrives: every road that ends at the village has a street up to its end, whichever plan
+    // drew it. An arm of the main street sent to a road stops when it meets another street or comes round to itself, and a road that met
+    // the edge at a slant found no first step inside it (the trace stops at the rim): either way the road ended with no street, a
+    // hundred cells of open ground from the nearest one (navi.test, seed 20261139, Porto Sole at 3066,2461). Then a lane winds from the
+    // nearest street out to the road's end, and closes the last steps straight
+    if (T.gw >= VIL_IN_GW && st.length) for (const e of E) {
+      let bd = 1e18, bx = cx, bz = cz; for (const o2 of st) for (let m = 0; m < o2.p.length; m += 2) { const d = (o2.p[m] - e.x) ** 2 + (o2.p[m + 1] - e.z) ** 2; if (d < bd) { bd = d; bx = o2.p[m]; bz = o2.p[m + 1]; } }
+      if (bd < 9) continue;
+      const p = trace(bx, bz, Math.atan2(e.z - bz, e.x - bx), Math.sqrt(bd) * 1.5, { road: 1, to: [e.x, e.z], pull: 12, free: 1e9 });
+      for (;;) { const x = p[p.length - 2], z = p[p.length - 1], d = Math.hypot(e.x - x, e.z - z); if (d < 1) break; const k = Math.min(1, 12 / d); p.push(x + (e.x - x) * k, z + (e.z - z) * k); }
+      add(p, e.cls > 1 ? 1 : 2, { cin: 1 });
     }
     // (worlds since VIL_NET_GW) a footpath of the network that ends here winds its way in to the nearest street as a lane, like a road that
     // comes in (no houses along it): the plan levels and paints it. Before, Settle.plan drew it straight in and painted only its last run on

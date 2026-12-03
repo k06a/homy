@@ -63,6 +63,7 @@
  "queue": 3,
  "radio": 5,
  "rail": 559,
+ "readgen": 330,
  "relief": 15,
  "roomy": 470,
  "scale": 0,
@@ -90,6 +91,7 @@
  "walls": 180,
  "way": 8,
  "wx": 0,
- "trample": 40,
- "perfgate": 115
+ "trample": 50,
+ "perfgate": 115,
+ "water": 125
 }

@@ -12,7 +12,7 @@ export default {
   shots: [
     { name: 'ride-after-update', title: 'The game was updated during the ride home: the player is still on the back seat of the police car, and it drives on', steps: [
       // what the new build reads back (Ent 'law', the player's own rows), restored once the town is there
-      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; off(); L.reset(w); const p = W.p; p.fly = false; const [gx, gz] = L.gate(); p.x = gx + 260; p.z = gz + 30; p.y = L.ground(p.x, p.z) + 1; TK(1);
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; off(); L.reset(w); const p = W.p; p.fly = false; const [gx, gz] = L.gate(); p.x = gx + 260; p.z = gz + 30; p.y = G.Ground.road(p.x, p.z) + 1; TK(1);
         K.load([{ s: 5 }], 2, w); return 1 })()`,
       'until:(()=>{ TK(.1); return !G.Law.pend })()',
       'until:(()=>{ TK(2); const c = G.Law.car; return c && c.lg && c.lg.l && c.lg.s > 60 })()',

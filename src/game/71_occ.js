@@ -33,8 +33,15 @@ const Occ = {
   // middle, up to 8 cells (what Drive.buried always looked at); fine (spawns, restores, the scan): every column of the model at four
   // points, to its full height. soft: leaves, glass and cloth do not count either (a car does not get lifted out of a crown).
   // Returns [X, Y, Z] of the first solid cell inside, or null.
+  // Inside a frame the land it reads is the loaded land (Land.look): a column that is not there yet holds nothing for a body. Only the
+  // vehicle the player drives is the player's own body and makes the land it stands on.
   solid(c, x, z, yaw, o) {
-    const w = Walk.w, fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c); if (!w) return null;
+    const w = Walk.w; if (!w) return null;
+    if (c.mode !== 'you') return this.inside(w, c, x, z, yaw, o);
+    const sg = w.sg; w.sg = 1; try { return this.inside(w, c, x, z, yaw, o); } finally { w.sg = sg; }
+  },
+  inside(w, c, x, z, yaw, o) {
+    const fine = o && o.fine, soft = o && o.soft, sk = o && o.slack != null ? o.slack : this.slack(c);
     for (const u of c.units) {
       const [ux, uz, uy, us, uc, sl] = Drive.upose(c, u, x, z, yaw), [hl, hw, sh, T] = Drive.shape(c, u), rb = Drive.rollK(c, u);
       // a tool (the header of a combine, a plough: veh.tl) floats over the soil on its own lift: Drive.tool looks at it, not the columns
@@ -141,7 +148,7 @@ const Occ = {
   // the height vehicle c rests at on (x, z): afloat at its draft, else on the ground under its middle (y0: the height it comes from)
   rest(c, x, z, y0) {
     if (this.hull(c)) { const wl = Walk.w.T.wl; return wl - (c.veh && c.veh.draft != null ? c.veh.draft : .45); }
-    const g = Town.ground(x, z, y0 != null ? y0 : c.y); return g == null ? null : g;
+    const g = Ground.at(x, z, y0 != null ? y0 : c.y); return g == null ? null : g;
   },
   // ---- the nearest free pose: rings a cell apart up to o.R cells (24 by default), points along a ring a cell apart starting from the
   // heading of the vehicle, at each point the heading it has and then turned round; the vehicle is moved there. false: nowhere ----
@@ -212,8 +219,7 @@ const Occ = {
       const rr = ri / 2, n = ri ? Math.max(6, Math.ceil(TAU * rr * 2)) : 1;
       for (let k = 0; k < n; k++) {
         const a = k * TAU / n, px = x + Math.sin(a) * rr, pz = z + Math.cos(a) * rr; if (!Fauna.loaded(px, pz)) continue;
-        const X = Math.floor(px), Z = Math.floor(pz); let fy = null;
-        for (let Y = Math.floor(y) + 3; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { fy = Y; break; }
+        const X = Math.floor(px), Z = Math.floor(pz), fy = Ground.drop(px, pz, y + 3, 9);
         if (fy == null || this.wet(w, X, fy, Z) && this.wet(w, X, fy + 1, Z)) continue;
         if (!this.foot(px, fy, pz, hh, r) && !this.onCar(px, fy, pz, hh)) return [px, fy, pz];
       }

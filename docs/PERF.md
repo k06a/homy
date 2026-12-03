@@ -10,7 +10,7 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
 | Scenarios | `PERF_SCEN` in the same file | `idle`, `night` (lights, traffic), `drive` (216 km/h over the land), `flight` (100 m/s at 120 m), `tunnel` (a lit road tunnel at 90 km/h), `taxi` (a real ride to a town 0.5 km+ away), `map` (big map drag) |
 | On a device | `?perf` / `?perf=drive,night` | live per-system overlay, or the scenarios with a 📋 copy of the full JSON report: real GPUs (Anton's M5 Max, phones) |
 | Headless runner | `tools/perf.mjs` | one build or A/B by turns on one machine; `NODRAW` (default) counts draws without drawing; `PROF=1` adds the top functions of the main thread and the workers |
-| Arithmetic | `tools/perf.lib.mjs` | medians of the turns, comparison with a threshold that grows with the noise, tables |
+| Arithmetic | `tools/perf.lib.mjs` | medians of the turns; a difference counts by its size (tolerance, floor) and only when the turns of the two builds stand apart, eight turns each; a suspicion after two turns gets more turns of its scenario alone; tables |
 | CI | `.github/workflows/perf.yml` | each PR: PR vs main by turns, one updated comment, the check fails on a gating regression (the ratchet); nightly: main, all scenarios, 3 turns + CPU profiles → `history.json` on the `perf-data` branch |
 | Dashboard | `perf/index.html` (Pages: /homy/perf/) | the nights per scenario, the systems over budget |
 | Loop | scheduled task "Homy perf loop" | daily: read the latest night, take the top bottleneck no other thread owns, fix the cause, A/B, merge only objective wins, log it below |
@@ -23,6 +23,9 @@ Anton (2026-12-02): regular profiling in the pipeline, finding the bottlenecks, 
 - Gating metrics: CPU mean and p95 per frame, frames over 50 ms per minute (spikes, three times the running median, only point at the system that jumped: faster frames make the same hitches count as more spikes), frames with the near land missing, columns made synchronously on
   the main thread, draws. A change counts only past both its tolerance and its absolute floor (`METRICS` in `tools/perf.lib.mjs`).
 - Budgets (`PERF_BUDGET`): mean ms per frame at 60 fps. `Land.gen` has 0: the main thread never makes a column (workers do).
+- A read never makes land: inside a frame a read of a column that is not loaded finds nothing; only the land itself, a write and the
+  player's own body make columns (docs/ARCHITECTURE.md, Performance). `read gens` (columns made inside a frame outside the own scopes)
+  gates at zero; `blind reads` (looks past the loaded land, with who looked) are reported; `tools/readgen.test.mjs` tests the rule.
 - Fix causes, not symptoms (Anton): a spike is explained by the systems that grew in that frame (`spikeList[].top`), a slow system by
   its CPU profile; architecture changes are welcome when the numbers show the structure is the limit.
 - Merge a perf change only when the A/B shows an objective win beyond the noise; bring the rest as numbers.

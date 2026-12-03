@@ -26,16 +26,11 @@ const Roll = {
     const P = [[-w, 0, 1], [w, 0, 1], [W, H * .32, 0], [W * .82, H, 0], [-W * .82, H, 0], [-W, H * .32, 0]];
     return (m.roll = { P, hc: Math.min(T.h, H * .7), k2: Math.max(.5, T.k2), H });
   },
-  // the top of the ground in the column at (x, z) at most a little above y; null: nothing to stand on (a void, water)
-  top(x, z, y) {
-    const w = Walk.w, X = Math.floor(x), Z = Math.floor(z);
-    for (let Y = Math.floor(y) + 2; Y > y - 40; Y--) { if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; }
-    return null;
-  },
-  // the highest ground across the body's length at lateral offset X (cells to the right of c.x, c.z)
+  // the highest ground across the body's length at lateral offset X (cells to the right of c.x, c.z): Ground.at at three points of it;
+  // null: nothing to stand on (a void, water)
   ground(c, X, y) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), x = c.x + fz * X, z = c.z - fx * X, hl = c.len * .3; let g = null;
-    for (let k = -1; k <= 1; k++) { const q = this.top(x + fx * hl * k, z + fz * hl * k, y); if (q != null && (g == null || q > g)) g = q; }
+    for (let k = -1; k <= 1; k++) { const q = Ground.at(x + fx * hl * k, z + fz * hl * k, y, GROUND.roll); if (q != null && (g == null || q > g)) g = q; }
     return g;
   },
   // over it goes (Drive.tip, the weight past the outer wheels): from the turn about the outer wheels to a free body. ph, om: the tip and
@@ -102,7 +97,7 @@ const Roll = {
     // lying still on its side or its roof: rocked back after a while
     if (Math.abs(w) < .4 && Math.abs(u) < 1 && Math.abs(vy) < 2 && Math.abs(c.v) < .5 && (body || wheels)) { if ((S.t += dt) > P.rest) { S.fix = 1; if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); } } else S.t = 0;
     // along its heading it goes on as it went: a wall at the front (or the back, going backwards) stops it with a thump
-    const d = c.v * dt; if (d) { const a = Math.sign(d) * c.len / 2 + d, gw = this.top(c.x + fx * a + fz * Xc, c.z + fz * a - fx * Xc, Yc + 1);
+    const d = c.v * dt; if (d) { const a = Math.sign(d) * c.len / 2 + d, gw = Ground.at(c.x + fx * a + fz * Xc, c.z + fz * a - fx * Xc, Yc + 1, GROUND.roll);
       if (gw != null && gw > Yc + 1.5) { if (Math.abs(c.v) > 6) { Sfx.play('crash', c); c.shake = 1; } c.v *= -.15; } else { c.x += fx * d; c.z += fz * d; } }
     // the line under the middle of the body moves with it: sideways over the ground (a wall it rolls into stops it)
     const Xo = Xc + hc * Math.sin(th), nx = c.x + fz * Xo, nz = c.z - fx * Xo, Yo = Yc - hc * Math.cos(th);

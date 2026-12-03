@@ -2,8 +2,20 @@
 // compared metric by metric with a threshold that grows with the noise the runs themselves show. Pure functions: tools/perf.test.mjs.
 //
 // Why A/B on one machine: a cloud runner differs from the next by tens of percent and a run differs from the next by up to 30% (the workers,
-// the clock of the page); a stored baseline cannot be compared with that. Both builds run by turns on the same machine, the medians of the
-// turns are compared, and a change counts only when it is bigger than the spread between turns of the same build.
+// the clock of the page); a stored baseline cannot be compared with that. Both builds run by turns on the same machine.
+//
+// What counts as a change (compare): the medians differ by more than the tolerance and the floor of the metric (the size that matters),
+// AND the turns of the two builds stand apart: of the n × n pairs (a turn of one, a turn of the other) at most LEAK(n) stand the wrong
+// way round, AND there are TURNS turns of each build.
+// Why so many: two turns of the same build against two more of it stand wholly apart, one way, once in 6 runs; a run compares some
+// forty numbers, fifteen of them noisy, so two turns call the same build slower in most runs (measured on the PRs of 2 December 2026:
+// 65% of 110 runs where both sides were one file, by the older rule "beyond the range of the two turns"). Eight turns with at most
+// three pairs the wrong way round happen by chance once in 1840 (7 of the C(16, 8) orders), under 1% a run; and a build 30% slower
+// under 8% of noise is still caught 9 times in 10, where "wholly apart" would lose it to one unlucky turn.
+// How it stays cheap (ab): every scenario gets REP turns; a metric that looks worse after them is a suspicion, and only its scenario
+// gets two more turns of each build, until its turns mix (cleared) or TURNS of them still stand apart (a regression).
+export const TURNS = 8;
+const LEAK = n => n >= 8 ? 3 : n >= 6 ? 2 : n >= 4 ? 1 : 0;
 export const METRICS = {
   // key: [read(report), tolerance (relative), floor (absolute: smaller changes never count), gating (a regression fails the check), better]
   'cpu.mean': [r => r.cpu.mean, .10, .3, true],
@@ -25,6 +37,10 @@ export const METRICS = {
   'all done s': [r => r.ready ? r.ready.all : null, .2, 1, false],
   'worker ms': [r => r.work ? r.work.genMs + r.work.lodMs : null, .2, 200, false],
   'sync gens': [r => r.gens, .3, 3, true],
+  // columns made inside a frame outside the own scopes of the land and the player's body (Land.fgen, 32_land.js block access): a read
+  // cannot make one, so this is a system calling col directly; there should be none, one more is a regression whatever the noise
+  // (a build that does not report them: no comparison then)
+  'read gens': [r => r.reads, 0, 1, true],
   'upload MB/s': [r => r.upMB, .25, .5, false],
   'draws': [r => r.draws, .03, 5, true],
   'tris': [r => r.tris, .05, 20000, false],
@@ -42,34 +58,48 @@ export function fold(runs) {
   const out = {};
   for (const [name, rs] of Object.entries(by)) {
     const m = {};
-    for (const [k, [get]] of Object.entries(METRICS)) { const v = rs.map(get).filter(x => x != null && !isNaN(x)); m[k] = { med: med(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length }; }
+    for (const [k, [get]] of Object.entries(METRICS)) { const v = rs.map(get).filter(x => x != null && !isNaN(x)); m[k] = { med: med(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length, v }; }
     const sys = {}; for (const r of rs) for (const [l, s] of Object.entries(r.sys || {})) (sys[l] = sys[l] || []).push(s.mean);
     for (const l in sys) sys[l] = med(sys[l]);
     out[name] = { m, sys, sec: med(rs.map(r => r.sec).filter(x => x > 0)), note: rs[0].note || '', fill: !!rs[0].fill, budget: Object.fromEntries(Object.entries(rs[0].sys || {}).filter(([, s]) => s.budget != null).map(([l, s]) => [l, s.budget])) };
   }
   return out;
 }
-// the relative spread of one build's turns: (hi − lo) / med
-const spread = x => x && x.med > 0 && x.n > 1 ? (x.hi - x.lo) / x.med : 0;
-// a vs b (folded): per scenario and metric { a, b, ratio, thr, verdict: 'worse' | 'better' | '' }; verdict of the whole: worse if any gating
-// metric of any scenario is worse
+// a vs b (folded): per scenario and metric { a, b, ratio, thr, n, verdict: 'worse' | 'better' | '', suspect: the same before there are
+// o.turns turns of each (default TURNS) }; verdict of the whole: worse if any gating metric of any scenario is worse.
+// suspect (of the whole): the gating rows that look worse and need more turns to be told
 export function compare(A, B, o = {}) {
-  const rows = [], k = o.noiseK != null ? o.noiseK : 1;
+  const rows = [], need = o.turns != null ? o.turns : TURNS;
   for (const name of Object.keys(B)) {
     if (!A[name]) continue;
     const sec = Math.min(A[name].sec || Infinity, B[name].sec || Infinity);
     for (const [key, [, tol, floor0, gate, events]] of Object.entries(METRICS)) {
       const a = A[name].m[key], b = B[name].m[key]; if (!a || !b || isNaN(a.med) || isNaN(b.med)) continue;
       const floor = events && sec < Infinity ? Math.max(floor0, events / Math.max(.1, sec / 60)) : floor0;   // (a rate of counted frames: at least so many frames)
-      const thr = Math.max(tol, k * Math.max(spread(a), spread(b))), d = b.med - a.med, ratio = a.med > 0 ? b.med / a.med : (b.med > 0 ? Infinity : 1);
-      let verdict = '';
-      if (Math.abs(d) >= floor && (a.med === 0 || Math.abs(ratio - 1) > thr)) verdict = d > 0 ? 'worse' : 'better';
-      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr, gate: B[name].fill && FILLED.has(key) ? false : gate, verdict });
+      const d = b.med - a.med, ratio = a.med > 0 ? b.med / a.med : (b.med > 0 ? Infinity : 1), n = Math.min(a.n, b.n);
+      let u = 0; for (const x of a.v) for (const y of b.v) if (d > 0 ? x >= y : y >= x) u++;   // pairs of turns the wrong way round
+      const apart = u <= LEAK(n);
+      const is = Math.abs(d) >= floor && (a.med === 0 || Math.abs(ratio - 1) > tol) && apart ? (d > 0 ? 'worse' : 'better') : '';
+      rows.push({ scen: name, key, a: a.med, b: b.med, ratio, thr: tol, n, gate: B[name].fill && FILLED.has(key) ? false : gate, verdict: n >= need ? is : '', suspect: n >= need ? '' : is });
     }
   }
+  // spikes gate unless the frames got faster: while the frame time itself is only a suspicion of faster, the spikes wait for its turns too
   for (const r of rows) if (r.gate === 'jank') r.gate = !rows.some(c => c.scen === r.scen && c.key === 'cpu.mean' && c.verdict === 'better');
   const worse = rows.filter(r => r.gate && r.verdict === 'worse');
-  return { rows, worse, better: rows.filter(r => r.verdict === 'better'), verdict: worse.length ? 'worse' : 'ok' };
+  return { rows, worse, better: rows.filter(r => r.verdict === 'better'), suspect: rows.filter(r => r.gate && r.suspect === 'worse'), verdict: worse.length ? 'worse' : 'ok' };
+}
+// An A/B to a verdict. turn(scen) runs one turn of each build (scen: the names of the scenarios, null = all of the run) and gives
+// [reports of A, reports of B]. → { F: [folded A, folded B], cmp, turns: how many were run, more: { scenario: turns beyond rep } }
+export async function ab(turn, o = {}) {
+  const rep = o.rep || 2, need = o.turns != null ? o.turns : TURNS, runs = [[], []], more = {};
+  const add = async scen => { const t = await turn(scen); runs[0].push(t[0] || []); runs[1].push(t[1] || []); };
+  for (let i = 0; i < rep; i++) await add(null);
+  for (;;) {
+    const F = runs.map(fold), cmp = compare(F[0], F[1], { turns: need }), sus = [...new Set(cmp.suspect.map(r => r.scen))];
+    if (!sus.length) return { F, cmp, turns: runs[0].length, more };
+    for (const s of sus) more[s] = (more[s] || 0) + 2;
+    await add(sus); await add(sus);
+  }
 }
 const fmt = v => v == null || isNaN(v) ? '–' : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
 // a markdown table of a comparison (a PR comment) or of one build (no a)
@@ -77,14 +107,15 @@ export function markdown(B, cmp, o = {}) {
   const L = [];
   if (cmp) {
     L.push(cmp.verdict === 'worse' ? `❌ **Slower than ${o.a || 'main'}** in ${cmp.worse.length} gating metric(s)` : `✅ No regression against ${o.a || 'main'}` + (cmp.better.length ? ` · faster in ${cmp.better.length}` : ''));
-    L.push('', '| scenario | metric | ' + (o.a || 'base') + ' | ' + (o.b || 'head') + ' | Δ | threshold |', '|---|---|---:|---:|---:|---:|');
-    for (const r of cmp.rows) if (r.verdict || o.all) L.push(`| ${r.scen} | ${r.key} | ${fmt(r.a)} | ${fmt(r.b)} | ${r.ratio === Infinity ? 'new' : ((r.ratio - 1) * 100).toFixed(0) + '%'} ${r.verdict === 'worse' ? (r.gate ? '❌' : '⚠️') : r.verdict === 'better' ? '✅' : ''} | ±${(r.thr * 100).toFixed(0)}% |`);
-    if (!cmp.rows.some(r => r.verdict)) L.push('| – | no change beyond the noise | | | | |');
+    if (o.more && Object.keys(o.more).length) L.push('', 'More turns to settle a suspicion: ' + Object.entries(o.more).map(([s, n]) => `${s} +${n}`).join(', ') + ' (a difference counts when the turns of the two builds stand apart, ' + (o.turns || TURNS) + ' turns each).');
+    L.push('', '| scenario | metric | ' + (o.a || 'base') + ' | ' + (o.b || 'head') + ' | Δ | threshold | turns |', '|---|---|---:|---:|---:|---:|---:|');
+    for (const r of cmp.rows) if (r.verdict || o.all) L.push(`| ${r.scen} | ${r.key} | ${fmt(r.a)} | ${fmt(r.b)} | ${r.ratio === Infinity ? 'new' : ((r.ratio - 1) * 100).toFixed(0) + '%'} ${r.verdict === 'worse' ? (r.gate ? '❌' : '⚠️') : r.verdict === 'better' ? '✅' : ''} | ±${(r.thr * 100).toFixed(0)}% | ${r.n} |`);
+    if (!cmp.rows.some(r => r.verdict)) L.push('| – | no change beyond the noise | | | | | |');
   }
-  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+  L.push('', '| scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | read gens | draws | top systems (ms/frame) |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|');
   for (const [name, s] of Object.entries(B)) {
     const m = s.m, top = Object.entries(s.sys).filter(([l]) => !/^Render\.frame$|^Walk\.draw$/.test(l)).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `${l} ${fmt(v)}${s.budget[l] != null && v > s.budget[l] ? '⚠️' : ''}`).join(', ');
-    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${fmt(m.draws.med)} | ${top} |`);
+    L.push(`| ${name} | ${fmt(m['cpu.mean'].med)} | ${fmt(m['cpu.p95'].med)} | ${fmt(m['cpu.max'].med)} | ${fmt(m['slow/min'].med)} | ${fmt(m['spikes/min'].med)} | ${(m.miss.med * 100).toFixed(0)}% | ${fmt(m['sync gens'].med)} | ${m['read gens'] && m['read gens'].n ? fmt(m['read gens'].med) : '–'} | ${fmt(m.draws.med)} | ${top} |`);
   }
   return L.join('\n');
 }

@@ -86,8 +86,8 @@ const Drive = {
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
       if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || Veh.has(i.id, 'steed') || Veh.has(i.id, 'towed')) continue;
-      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6 || this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) continue;   // (a car left on the bottom of a lake is not driven again)
-      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
+      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
+      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3 && !this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) { bd = r; best = { inst: i, n: 0 }; }   // (a car left on the bottom of a lake is not driven again; the water is looked at for the one within reach only)
     }
     return best;
   },
@@ -208,7 +208,7 @@ const Drive = {
   // for the player (a car of the road at the edge of a bridge, build 452)
   aside(u, a, b) {
     const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
-    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Town.ground(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
+    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Ground.at(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
     const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
   },
   cede(u, seat, say) {
@@ -245,9 +245,9 @@ const Drive = {
     this.halt = 0;
     if (c.own && c.units.length < 2 && !force && !Net.heir(c) && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
-    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, c.tr.r.st[c.tr.k].side) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
+    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, Train.side(c, c.tr.r.st[c.tr.k])) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
-      const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
+      const [x, z] = this.world(u, qa, qb), y = Ground.at(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z) && !Occ.onCar(x, y, z)) { done = [x, y, z]; break; }   // (no other vehicle there either: 71_occ.js)
     }
     // the climb out: the door opens and the player steps to that spot; the rest happens when they stand there (see leave)
@@ -276,7 +276,7 @@ const Drive = {
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; c.bank = 0; Walk.syncButtons(); }
     if (c.fa) {   // somebody else's dragon: back to its own life right here; a settled one now lives around this place
       const f = c.fa, i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1);
-      f.x = c.x; f.y = c.y; f.z = c.z; f.yaw = c.yaw; f.go = false; f.wait = 2; f.tx = c.x; f.ty = c.y; f.tz = c.z; if (f.own) { f.hx = c.x; f.hy = this.floor(c.x, c.z, c.y); f.hz = c.z; }
+      f.x = c.x; f.y = c.y; f.z = c.z; f.yaw = c.yaw; f.go = false; f.wait = 2; f.tx = c.x; f.ty = c.y; f.tz = c.z; if (f.own) { f.hx = c.x; f.hy = Ground.under(c.x, c.z, c.y); f.hz = c.z; }
       if (Fauna.list.indexOf(f) < 0) Fauna.list.push(f); Save.touch();
     }
     p.vy = 0; if (!at) Sfx.play('door', Walk.p); if (Walk.me) Walk.me.inst.legs = 0;
@@ -307,7 +307,7 @@ const Drive = {
   },
   // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
   release(c) {
-    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Town.ground(c.x, c.z, c.y + 1);
+    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Ground.at(c.x, c.z, c.y + 1);
     Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
     if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
     if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);
@@ -336,11 +336,11 @@ const Drive = {
       if (T && this.tool(u, T, ux, uz, uy, us, uc, sl, rb, 0) < 0) return false;
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Town.ground(px, pz, gy);
+        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Ground.at(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
-        // the ground found far below is a drop only if nothing stands between it and the body (Town.ground looks down from a little over
+        // the ground found far below is a drop only if nothing stands between it and the body (Ground.at looks down from a little over
         // the wheels: the face of a step a cell too high for them reads as a pit under it)
         if (-e > tol) { const yb = Math.floor(gy) + DRIVE_STEP; for (let Y = g; Y <= yb; Y++) if (w.solid(X, Y, Z)) return false; }
         for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
@@ -431,7 +431,7 @@ const Drive = {
   settle(c) {
     if (c.ghost || !c.it || !Walk.w) return false;
     const S = Susp.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), h = [0, 0, 0, 0];
-    for (let i = 0; i < 4; i++) { const a = S.A[i], b = S.B[i], g = this.bed(c.x + fx * a + fz * b, c.z + fz * a - fx * b, c.y + 4); if (g == null || g < c.y - 12) return false; h[i] = g; }
+    for (let i = 0; i < 4; i++) { const a = S.A[i], b = S.B[i], g = Ground.drop(c.x + fx * a + fz * b, c.z + fz * a - fx * b, c.y + 4, 72); if (g == null || g < c.y - 12) return false; h[i] = g; }
     const t = S.A[0] - S.A[2] > .5 ? ((h[2] + h[3]) - (h[0] + h[1])) / 2 / (S.A[0] - S.A[2]) : 0, r = S.lean || S.B[1] - S.B[0] < .5 ? 0 : ((h[1] + h[3]) - (h[0] + h[2])) / 2 / ((S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2);
     let y = 0; for (let i = 0; i < 4; i++) y += h[i] + t * S.A[i] - r * S.B[i]; y /= 4;
     const o = [c.y, c.tilt, c.bank]; c.y = y; c.tilt = clamp(Math.atan(t), -.6, .6); if (!S.lean) c.bank = clamp(Math.atan(r), -.6, .6);
@@ -561,7 +561,13 @@ const Drive = {
   // wheels and the turn about the rear axle (Kin.drive), the body against the blocks (glide: it slides along a wall or breaks through it by
   // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
+  // The vehicle the player is in (at the wheel, or carried: a taxi, a bus) is the player's own body: its physics makes the land it runs
+  // onto, as the player's feet do (Land.look, 32_land.js); every other vehicle finds a loaded column or nothing
   phys(c, thr, st, dt) {
+    const w = Walk.w; if (!w || !(c.mode === 'you' || Walk.ride && Walk.ride.car === c)) return this.physIn(c, thr, st, dt);
+    const sg = w.sg; w.sg = 1; try { return this.physIn(c, thr, st, dt); } finally { w.sg = sg; }
+  },
+  physIn(c, thr, st, dt) {
     const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
     // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
     if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }
@@ -601,7 +607,7 @@ const Drive = {
         if (Math.random() < dt * 10) { const top = this.horseSurf(c.x, c.z, c.y); if (top != null) Splash.bubbles(c.x, c.y + 2, c.z, top, 2, 1.5); }
       }
       const y1 = c.y + c.vy * dt, hl = c.len * .35; let g = null;
-      for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
+      for (let k = -1; k <= 1; k++) { const q = Ground.drop(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1, 72); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
       if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; c.air = 0; } else c.y = y1;
       return;
     }
@@ -694,7 +700,7 @@ const Drive = {
     const v = dt > 0 && u.px != null ? Math.hypot(u.x - u.px, u.z - u.pz) / dt : 0; u.px = u.x; u.pz = u.z; u.dv = (u.dv || 0) + (Math.min(v, 60) - (u.dv || 0)) * Math.min(1, dt * 5);
     this.stride(u, u.dv, dt);
     if (!u.veh.sway) return;
-    const g = Town.ground(u.x, u.z, u.y + CAMEL_KNEEL + 1); u.inst.act = g == null || u.dv > 2 ? 0 : clamp((g - u.y - 2) / (CAMEL_KNEEL - 2), 0, 1);   // (up to 2 under: its legs on lower ground, see horse)
+    const g = Ground.at(u.x, u.z, u.y + CAMEL_KNEEL + 1); u.inst.act = g == null || u.dv > 2 ? 0 : clamp((g - u.y - 2) / (CAMEL_KNEEL - 2), 0, 1);   // (up to 2 under: its legs on lower ground, see horse)
   },
   // kneeling, kn 0…1: the legs fold under the body and it sinks to the ground; going down the front goes first, getting up the hind legs
   // do (both tip the nose down on the way)
@@ -752,7 +758,7 @@ const Drive = {
     }
     c.dist += c.v * dt; if (you) this.shove(c, dt, v0);
     // drawing: on the ground the body lies on what is under the front and the hind legs; in the air it follows the arc of the jump
-    const gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
+    const gf = Ground.at(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Ground.at(c.x - fx * hl, c.z - fz * hl, c.y + 1);
     let vo = 0, tilt = -Math.atan2(c.vy, Math.max(20, Math.abs(c.v))) * .8;
     if (swim) tilt = -.1 + Math.sin(Anim.t * 3) * .04;
     else if (c.gnd) { const a = gf == null ? c.y - 4 : Math.min(gf, c.y), b = gr == null ? c.y - 4 : Math.min(gr, c.y); vo = clamp((a + b) / 2 - c.y, -2, 0); tilt = Math.atan2(b - a, hl * 2); }
@@ -833,19 +839,12 @@ const Drive = {
     Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
     Town.cars.push(u); return u;
   },
-  // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
-  // the first solid thing under (x, y, z) within a fall, water passed through; null: nothing loaded there
-  bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
-  floor(x, z, y) {
-    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) { const id = w.get(X, Y - 1, Z); if (id && !w.solid(X, Y, Z)) return w.shp && w.shp[id] ? Y - 1 + Shape.h(w.shp[id], x - X, z - Z) : Y; } return y - 70; }   // the sloped top of a road ramp (10_shape.js)
-    return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
-  },
   // an open spot near the player, level with them: [x, y, z]
   landing(p) {
     const w = Walk.w;
     for (let n = 0; n < 14; n++) {
-      const a = p.yaw + (Math.random() - .5) * (n < 6 ? 1.6 : 6.3), r = 9 + Math.random() * (n < 6 ? 11 : 17), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, g = Town.ground(x, z, p.y);
+      const a = p.yaw + (Math.random() - .5) * (n < 6 ? 1.6 : 6.3), r = 9 + Math.random() * (n < 6 ? 11 : 17), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, g = Ground.at(x, z, p.y);
       if (g == null || Math.abs(g - p.y) > 4 || [0, 3, -3].some(o => { const k = w.T.road(x + o, z + o); return k === 1 || k === 4; })) continue;   // not on the roadway
       let ok = true; for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz), id = w.get(X, g - 1, Z); if (!id || w.transp[id] === 2) ok = false; for (let k = 0; k < 8 && ok; k++) if (w.solid(X, g + k, Z)) ok = false; }
       if (ok) return [x, g, z];
@@ -879,7 +878,7 @@ const Drive = {
     let lk = 0, look = 0;
     if (you) { const k = Walk.keys; st = this.in[0]; thr = this.in[1]; up = (k.hold_up || k.Space ? 1 : 0) - (k.hold_down || k.ShiftLeft ? 1 : 0); c.ghost = false; }
     else { [thr, st, up] = this.petAI(c, dt, p); c.ghost = true; if (Town.cars.indexOf(c) < 0) return; }   // on its own it never gets stuck in the scenery
-    const g = this.floor(c.x, c.z, c.y), air = c.y > g + .3, top = air ? DRIVE_TOP.dragon : 12;
+    const g = Ground.under(c.x, c.z, c.y), air = c.y > g + .3, top = air ? DRIVE_TOP.dragon : 12;
     // Pushed forward, it flies where the rider looks (a finger, the mouse or the head in a headset): it turns to the gaze and climbs or
     // sinks along it. The view itself is not carried by that turn (yaw0), so the gaze stays where the rider put it and the dragon lines up
     // with it. A few degrees around the horizon fly level; on the ground it takes a clear look up to take off.
@@ -901,7 +900,7 @@ const Drive = {
       if (Math.abs(c.v) > .5 && (w.solid(hx, Math.floor(c.y + 3), hz) || w.solid(hx, Math.floor(c.y + 5), hz))) { nx = c.x; nz = c.z; c.v = 0; }
       if (c.vy > 0 && w.solid(Math.floor(nx), Math.floor(ny + c.ht + 2), Math.floor(nz))) { ny = c.y; c.vy = 0; }
     }
-    const g2 = this.floor(nx, nz, Math.max(ny, c.y)); if (ny <= g2) { ny = Math.min(g2, c.y + 30 * dt); c.vy = Math.max(0, c.vy); }
+    const g2 = Ground.under(nx, nz, Math.max(ny, c.y)); if (ny <= g2) { ny = Math.min(g2, c.y + 30 * dt); c.vy = Math.max(0, c.vy); }
     c.x = nx; c.y = ny; c.z = nz; c.dist += c.v * dt;
     const up2 = c.y > g2 + .3;
     c.gait += ((up2 ? 1 : Math.abs(c.v) > 1 ? .6 : 0) - c.gait) * Math.min(1, dt * 5);
@@ -914,7 +913,7 @@ const Drive = {
     if (D.row) { const r = D.row; D.row = null; const c = this.dragon(r.x, r.y, r.z, r.yaw); if (c) { c.met = 1; c.pet = r.st === 2 ? 'visit' : 'come'; if (r.st === 3) { const yaw = p.yaw, pitch = p.pitch; this.enter({ u: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } } return; }
     if (Town.cars.some(c => c.kind === 'dragon' && !c.fa)) return;
     if ((D.t -= dt) > 0) return;
-    const a = Math.random() * TAU, x = p.x + Math.cos(a) * 230, z = p.z + Math.sin(a) * 230, c = this.dragon(x, Math.max(this.floor(x, z, p.y + 40), p.y) + 70, z, Math.atan2(p.x - x, p.z - z));
+    const a = Math.random() * TAU, x = p.x + Math.cos(a) * 230, z = p.z + Math.sin(a) * 230, c = this.dragon(x, Math.max(Ground.under(x, z, p.y + 40), p.y) + 70, z, Math.atan2(p.x - x, p.z - z));
     if (c) c.v = 30; else D.t = 5;
   },
   tick(dt, p) {

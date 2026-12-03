@@ -7,15 +7,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
+import { GW as GENV_GW } from './genv.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_tunnel', '38_air', '38_port', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_tunnel', '38_air', '38_port', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.ROAD = ROAD;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
-// The routes are checked in worlds of gw 65: towns of planned streets, where the ratchet below was counted (89 routes). In a town that
-// grew (34_weave.js, worlds since gw 66) many more routes leave the network (262 at gw 70): those are counted and fixed with their own
-// counter by the work on the navigator and the railway generator (PR #504), which moves this test to the current numbers.
-const GW = +(process.env.GW || 65);
+// The routes are checked in the worlds the game makes now (GENV of tools/genv.mjs); GW=<n> shows an older world.
+const GW = +(process.env.GW || GENV_GW);
 const NAVI_PED = +(process.env.PED ?? 0);   // samples of a car's way that may lie on what is the walker's
 const DRV = new Set([SM.ROAD, SM.LINE, SM.LOT, SM.PLAZA]), OKF = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT, SM.PARK]);   // a walker may cross a park and a square
 

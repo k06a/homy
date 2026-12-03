@@ -48,6 +48,8 @@ class World {
   }
   inb(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
   get(x, y, z) { return this.inb(x, y, z) ? this.blk[(y * this.sz + z) * this.sx + x] : 0; }
+  // (a lot is all there at once; the endless land answers these for its loaded columns only: 32_land.js col)
+  has(x, z) { return true; } hasBox(x0, z0, x1, z1) { return true; } peek(x, y, z) { return this.get(x, y, z); } firm(x, y, z) { return this.solid(x, y, z); }
   put(x, y, z, id) { if (this.inb(x, y, z)) this.blk[(y * this.sz + z) * this.sx + x] = id; }
   // fill (inclusive), without marking chunks: for generation
   fill(x0, y0, z0, x1, y1, z1, id) {
