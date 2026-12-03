@@ -1870,6 +1870,16 @@ what they make, in worlds nobody has looked at before.
   quiet time itself (`Guard.begin`). What a report says about the page's own time must not depend on the order of two events of the
   browser. Test: `tools/guard.test.mjs` (page part 8b: hidden, 9 s without a frame, a frame, then "visible": no freeze; the same gap on
   the screen: a freeze).
+- **Whoever waits for the land waits for the place it will use.** A ride of the arrested player that comes back (a reload, another car
+  after a blast) stands on the road nearest to the player. `Law.restore` waited until the land under the PLAYER was there, asked whether
+  the piece of road 31 cells away was there too, and when it was not yet (a worker's land comes a moment later) put the car beside the
+  player instead: inside the house, from where the physics threw it onto the roof. It stood there for good, the player in handcuffs on
+  its back seat (red `pose:car` on main from build 537 on, once the workers lived again). The wait now names the place that will be
+  used (the snapped point of the road), and the second choice is asked the same question as the first: with no road in reach the car
+  takes the nearest place around the player where its body is in nothing (`Law.clear`). A fallback that skips the question its first
+  choice had to pass is where bodies end up inside things. Test: `tools/pose.test.mjs` (part car: the road "not there yet" by
+  `Town.loaded` itself, the ride waits; then the car stands on that road in nothing; the place the player starts at, inside the house,
+  gives a clear place within 40 cells).
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
