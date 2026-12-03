@@ -1,15 +1,22 @@
-// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
-import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
-const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
-// a clear noon over the bridge, the player held in the air south-east of it
-const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
-// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
-const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
-const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
-export default {
-  start: byCode(CODE),
-  shots: [
-    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
-    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
-  ],
-};
+// Build 566: the finish of every building of a settlement (src/game/36_detail.js): gutters, downpipes, chimneys with pots, roof windows,
+// what stands on flat roofs, the landing and the canopy of a door
+import { game, TOWN, LOAD } from './lib.mjs';
+const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
+// The building of the settlement of the home that fits `pick` (a JS arrow over (b, v, n): the building, its lowest volume with a door, the
+// boxes of its finish) and has the most boxes, seen from dist cells before the corner of its front, side cells along it, dy over the ground
+const cam = (pick, dist, dy, side) => `(()=>{ const w=G.Walk.w,T=w.T,S=G.Settle,D=G.Detail; let s=null; for(const q of S.over(T,-900,-900,900,900,[])){ const d=Math.hypot(q.x,q.z); if(!s||d<s.d) s=Object.assign(q,{d}); } if(!s) return 'no settlement';
+  const P=S.plan(w,s); let best=null; for(const b of P.bld){ const v=b.vols.find(v=>v.door>=0&&v.y0<=3&&!(v.F&&v.F.pr)); if(!v) continue; const n=D.plan(P,s,b).length/7; if(!(${pick})(b,v,n)) continue; if(!best||n>best.n) best={b,v,n}; } if(!best) return 'no such building';
+  const v=best.v, d=v.door, nx=[0,1,0,-1][d], nz=[-1,0,1,0][d], cx=(v.x0+v.x1)/2, cz=(v.z0+v.z1)/2, hw=(d&1?v.x1-v.x0:v.z1-v.z0)/2, W=G.Walk, p=W.p; W.night=false; W.dayT=400; p.fly=true;
+  p.x=cx+nx*(hw+${dist})-nz*(${side}); p.z=cz+nz*(hw+${dist})+nx*(${side}); p.y=s.y+${dy}; p.vy=0; p.yaw=Math.atan2(p.x-cx,p.z-cz); p.pitch=Math.atan2(s.y+v.y0+v.h*.7-p.y, Math.hypot(cx-p.x,cz-p.z)); return s.name+' '+s.style+' boxes '+best.n+' at '+[cx,cz].map(Math.round) })()`.replace(/\n/g, ' ');
+const shot = (name, note, title, pick, dist, dy, side) => ({ name, note, title, steps: [cam(pick, dist, dy, side), run(2), LOAD, 'wait:15000', LOAD, 'wait:8000'] });
+const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed, true), '(()=>{ G.Fp.on = false; return 1 })()', cam('()=>1', 40, 30, 20), run(2), LOAD], shots });
+export default { scenes: [
+  scene('gable', 20261139, [
+    shot('gutters', 1, 'Gutters along the eaves and downpipes at the corners of a house with a gable roof', '(b,v)=>v.rt==="gable"&&v.h<60', 56, 30, 30),
+    shot('chimney', 2, 'A chimney on the ridge near the end wall, a metre over it, under a crown with clay pots', '(b,v)=>!!v.ch', 62, 62, 34),
+    shot('door', 3, 'The door of a home: a paved landing, a canopy, a lamp', '(b,v)=>!v.gf&&v.rt!=="flat"', 34, 14, 10),
+  ]),
+  scene('flat', 20261140, [
+    shot('roof', 1, 'On a flat roof: vent pipes, air conditioners, a dish, a roof light; a downpipe down the back wall', '(b,v)=>v.rt==="flat"&&v.par>0&&v.h<80', 60, 84, 40),
+  ]),
+].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };

@@ -67,10 +67,10 @@ class Wet {
 }
 
 const Flood = {
-  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
+  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, tk: null, big: null, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
   ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
-  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; },
-  busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
+  reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; this.tk = null; this.big = null; },
+  busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || !!this.tk || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
   water(w, id) { return id && w.pm[id] === MAT.water; },
   // one body of water: the shades of the sea (by depth) are one family, so are those of lakes (Land.B.sea / B.lake, w.wave 12..15 /
   // 8..11); any other water is its own. The water poured is the deep shade of its family (a pit has steep sides, no shallow band)
@@ -176,7 +176,7 @@ const Flood = {
     this.ps.push(P); this.n = this.ps.length; return P;
   },
   // the commands undone take their water along, and what was still to run in for them is forgotten
-  cancel(c) { for (let i = this.ps.length - 1; i >= 0; i--) if (this.ps[i].c === c) this.ps.splice(i, 1); if (this.dr.some(d => d.c === c)) { this.dr = this.dr.filter(d => d.c !== c); this.dk = new Set(this.dr.map(d => this.key(d.x, d.y, d.z))); } this.hq = this.hq.filter((v, j, q) => q[j - j % 4 + 3] !== c); this.n = this.ps.length + this.dr.length; if (this.rq.length) { const q = []; for (let j = 0; j < this.rq.length; j += 4) if (this.rq[j + 3] !== c) q.push(this.rq[j], this.rq[j + 1], this.rq[j + 2], this.rq[j + 3]); this.rq = q; } },
+  cancel(c) { for (let i = this.ps.length - 1; i >= 0; i--) if (this.ps[i].c === c) this.ps.splice(i, 1); if (this.dr.some(d => d.c === c)) { this.fold(); this.dr = this.dr.filter(d => d.c !== c); this.dk = new Set(this.dr.map(d => this.key(d.x, d.y, d.z))); } this.hq = this.hq.filter((v, j, q) => q[j - j % 4 + 3] !== c); this.n = this.ps.length + this.dr.length; if (this.rq.length) { const q = []; for (let j = 0; j < this.rq.length; j += 4) if (this.rq[j + 3] !== c) q.push(this.rq[j], this.rq[j + 1], this.rq[j + 2], this.rq[j + 3]); this.rq = q; } },
 
   // ---- the cells: per chunk of 16³ the cells the water was offered (bits) and the cells it took (F); word j = y·8 + z/2, bit = (z & 1)·16 + x
   at(P, cx, cy, cz) {
@@ -526,30 +526,51 @@ const Flood = {
     return keep;
   },
   // where a drop at (x, y, z) standing on water goes: the lowest empty cell below y beside the water it stands on (null: none; -1: too big)
+  // A body found too big is looked through once, not once for every drop that comes down on it (this.big: its cells looked at, for the
+  // drops of this go of the tick; they come lowest first and still water only grows while they move, so what was too big below one
+  // drop is too big below the next: the answer is the one the whole look would give). Build 566: a rain of thrown water on the sea
+  // looked through 4096 cells of the same sea for each of its drops, 1.5 s of one frame for 1300 drops
   low(w, x, y, z) {
-    const seen = new Set(), q = [x, y - 1, z], k0 = this.key(x, y - 1, z), G = this.big; seen.add(k0); let best = null;
-    if (G && G.has(k0)) return -1;   // a body found too big earlier in this tick (the drops go lowest first, so it is as big from here)
+    const big = this.big, k0 = this.key(x, y - 1, z); if (big && big.has(k0)) return -1;
+    const seen = new Set(), q = [x, y - 1, z]; seen.add(k0); let best = null;
+    const known = () => { if (big) for (let h = 0; h < q.length; h += 3) big.add(this.key(q[h], q[h + 1], q[h + 2])); return -1; };
     for (let h = 0; h < q.length; h += 3) {
-      if (seen.size > DRIP.bfs) { if (G) for (let j = 0; j < q.length; j += 3) G.add(this.key(q[j], q[j + 1], q[j + 2])); return -1; }
+      if (seen.size > DRIP.bfs) return known();
       const X = q[h], Y = q[h + 1], Z = q[h + 2];
       for (let d = 0; d < 6; d++) {
         const a = X + (d === 0) - (d === 1), b = Y + (d === 2) - (d === 3), e = Z + (d === 4) - (d === 5); if (b >= y || b < 1) continue;
         const kk = this.key(a, b, e); if (seen.has(kk)) continue; seen.add(kk);
         if (this.free(w, a, b, e)) { if (!best || b < best[1]) best = [a, b, e]; }
-        else if (this.water(w, this.peek(w, a, b, e)) && !this.dk.has(kk)) q.push(a, b, e);
+        else if (this.water(w, this.peek(w, a, b, e)) && !this.dk.has(kk)) { if (big && big.has(kk)) return known(); q.push(a, b, e); }
       }
     }
     return best;
   },
   drips(w, dt) {
-    if (!w || !w.inf) { this.dr = []; this.dk.clear(); return; }
+    if (!w || !w.inf) { this.dr = []; this.dk.clear(); this.tk = null; this.big = null; return; }
     this.dt = Math.min(this.dt + dt, 4 / DRIP.hz); const end = now() + DRIP.ms;
-    while (this.dt >= 1 / DRIP.hz && this.dr.length && now() < end) { this.dt -= 1 / DRIP.hz; this.tick(w); }
+    while (now() < end) {
+      if (!this.tk) { if (this.dt < 1 / DRIP.hz || !this.dr.length) break; this.dt -= 1 / DRIP.hz; }
+      if (!this.tick(w, end)) break;   // the time of this frame is used up in the middle of a tick: on in the next one
+    }
   },
-  tick(w) {
-    const D = this.dr.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x), keep = [], wake = []; this.big = new Set();   // (big: the water cells of bodies no drop of this tick can look through, see low)
-    for (const d of D) {
-      let { x, y, z } = d; const k0 = this.key(x, y, z), id = this.peek(w, x, y, z);
+  // a tick in progress is put away (a command is taken back in the middle of it): the drops not looked at yet stay drops, the cells
+  // the others left are looked at once the water has settled
+  fold() {
+    const T = this.tk; if (!T) return; this.tk = null; this.big = null;
+    if (!T.ph) this.dr = T.keep.concat(this.dr.slice(T.i));
+    for (let j = T.j; j < T.wake.length; j += 4) this.rq.push(T.wake[j], T.wake[j + 1], T.wake[j + 2], T.wake[j + 3]);
+  },
+  // One tick of the drops, in goes: with `end` (the clock of the frame, Flood.drips) it stops when that time is used up and goes on
+  // from the same drop in the next frame (false: not done yet). The order of the drops is the order of the tick as it began, so the
+  // water ends the same whatever the frame times; a tick has no size of its own (build 566: one tick took all the drops there were,
+  // 8 s of one frame). Drops that come while it is under way (this.dr past T.n) wait for the next tick
+  tick(w, end) {
+    let T = this.tk, first = true; if (!T) { this.dr.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x); T = this.tk = { n: this.dr.length, i: 0, keep: [], wake: [], j: 0, ph: 0 }; }
+    const D = this.dr, keep = T.keep, wake = T.wake; this.big = new Set();
+    for (; !T.ph && T.i < T.n; T.i++) {
+      if (end !== undefined && !first && now() >= end) return false; first = false;
+      const d = D[T.i]; let { x, y, z } = d; const k0 = this.key(x, y, z), id = this.peek(w, x, y, z);
       if (!this.water(w, id)) { this.dk.delete(k0); continue; }   // taken away meanwhile
       let to = null;
       if (this.free(w, x, y - 1, z)) {   // it falls: 9.8 m/s² (49 cells/s², a cell is 20 cm), at most DRIP.vt
@@ -580,18 +601,19 @@ const Flood = {
       this.dk.delete(k0); wake.push(x, y, z, d.c);
       d.x = to[0]; d.y = to[1]; d.z = to[2]; d.a++; const k1 = this.key(d.x, d.y, d.z); if (!this.dk.has(k1)) { this.dk.add(k1); keep.push(d); }
     }
-    this.dr = keep; this.big = null;
+    if (!T.ph) { T.ph = 1; this.dr = T.n < D.length ? keep.concat(D.slice(T.n)) : keep; }
     // the cells a drop left: the water over it or beside it follows (near: a few cubes as drops, a body as a pour)
-    for (let j = 0; j < wake.length; j += 4) {
-      const x = wake[j], y = wake[j + 1], z = wake[j + 2], c = wake[j + 3]; if (this.peek(w, x, y, z) !== 0) continue;
+    for (; T.j < wake.length; T.j += 4) {
+      if (end !== undefined && !first && now() >= end) return false; first = false;
+      const j = T.j, x = wake[j], y = wake[j + 1], z = wake[j + 2], c = wake[j + 3]; if (this.peek(w, x, y, z) !== 0) continue;
       this.rq.push(x, y, z, c);   // looked at again once all the water has settled (a pour running now may pass it by)
       this.near(w, x, y, z, c);
     }
-    this.n = this.ps.length + this.dr.length;
+    this.tk = null; this.big = null; this.n = this.ps.length + this.dr.length; return true;
   },
   update(dt) {
     if (this.hq.length) this.fall(Walk.w);
-    if (this.dr.length) this.drips(Walk.w, dt); else this.dt = 0;
+    if (this.dr.length || this.tk) this.drips(Walk.w, dt); else this.dt = 0;
     if (!this.ps.length && !this.rq.length) { this.n = this.dr.length; return; } const w = this.w || (this.w = Walk.w); if (w !== Walk.w) return this.reset(); if (Crash.hold) return;
     const end = now() + FLOOD.ms;
     for (let i = 0; i < this.ps.length; i++) {
@@ -602,7 +624,7 @@ const Flood = {
       if (P.st === 3) { if (!this.flow(P, Math.min(dt, .1))) continue; if (P.dry) { P.st = 4; P.fq = null; } else { this.done(w, P, i--); continue; } }
       if (P.st === 4 && now() <= end && this.dry(P, Math.min(dt, .1))) this.done(w, P, i--);
     }
-    if (!this.ps.length && !this.dr.length && this.rq.length) this.recheck(w);   // once the pours and the drops have all settled
+    if (!this.ps.length && !this.dr.length && !this.tk && this.rq.length) this.recheck(w);   // once the pours and the drops have all settled
     this.n = this.ps.length + this.dr.length;
   },
 };

@@ -1209,8 +1209,9 @@ more than the plan is computed for it depends only on how near an eye is, and th
 `tools/sim.test.mjs` holds it: the levels by distance with hysteresis, the law of the change on a made-up mover, deviations kept
 while the player is near and gone once the player left (also when nobody asked about that mover), a bent mover left alone is where
 an untouched one is at the same time, `71_sim.js` touches no store and no network, and two numbers of `tools/rules/ratchet.json`
-that only go down: `sim.own` (7 places that still keep radii and a law of their own: the cars of `73_pilot.js`,
-families, townsfolk and their cars, lifts, `Helm.keep`, `Hover.keep`; they move under `Sim.step` one by one) and `sim.end`
+that only go down: `sim.own` (6 places that still keep radii and a law of their own: the cars of `73_pilot.js`,
+families, townsfolk and their cars, lifts, the hulls of `Helm.keep`; they move under `Sim.step` one by one, the saucers of
+`79_ufo.js` were the first) and `sim.end`
 (0 places that end a mover for good).
 
 ### Chance and time in a rule have a key
@@ -2142,7 +2143,39 @@ what they make, in worlds nobody has looked at before.
   body on the real blocks), **roads** (every road of the squares as the generator answers: lost, step, wet, clash, grade, bend, trees
   and buildings on it; and as built: a bus along a lane), **sea** (the lanes of the ships: deep water as wide as a hull, no deck or
   causeway across, the piers in deep water). They add to the tests of single rules (`seam`, `xing`, `drive`, `deck`, `water`, `ways`,
-  `navi`, `gen`), which keep their fixed worlds. The nightly workflow `critics` walks many random worlds and keeps their reports.
+  `navi`, `gen`), which keep their fixed worlds. **homes** (every building, storey, room and garden of the settlements of the squares walked by a bot from the streets: see "One finish for every building"). The nightly workflow `critics` walks many random worlds and keeps their reports.
+
+### One finish for every building
+
+Asked for on 2026-12-03: the houses of the world are to be detailed, all of them, by generators and not by hand.
+
+- **What a builder adds once the walls and the roof stand follows from the mass by rules, in one place.** Every building of a
+  settlement is a list of volumes whichever generator made it (the town grammars, the estates, the villages, the building types, the
+  landmarks), and `src/game/36_detail.js` reads only volumes: the roof (`Detail.roof`, the numbers `Settle.vol` draws it by), the
+  party walls, the door. So a gutter, a downpipe, a roof window, a thing on a flat roof, the landing, the canopy and the lamp of a
+  door are never written in a building type: a new type, or a new generator of lots, gets them by being made of volumes. The method
+  is the one of the split grammars for architecture (Müller, Wonka, Haegler, Ulmer, Van Gool, *Procedural Modeling of Buildings*,
+  2006; Wonka et al., *Instant Architecture*, 2003): the mass first, then rules that refine it and ask what else stands there.
+- **A rule is a building rule with its number.** One downpipe per 12 m of eaves; a pipe ends on the ground or on the roof under
+  it, never in the air; a chimney stands on the ridge and ends 1 m over it (a flue near a ridge ends 0.6 m or more above it,
+  Approved Document J); nothing of a finish stands in a doorway, in the two cells before it, on a carriageway or inside another
+  mass (a course is left out where a taller wing or the house next door stands in it).
+- **What a region builds is a row of a table** (`DETAIL_ST`: gutters, canales of an adobe roof, rain chains of a temple roof,
+  what stands on its flat roofs), and the dice of a building are hashes of its own seed: the finish takes nothing from the dice of
+  the plan, so a plan with it has the streets, lots and volumes it had without.
+- **It costs what is near.** The finish of a building is a flat list of boxes made when a column near it is first drawn (7 boxes a
+  building, under 200 bytes; a city of 128 buildings: 24 KB, the drawing of its columns no slower than the run-to-run noise) and
+  the far tiles never ask for it.
+- **A bot walks every home.** The critic `homes` lets the one walker of the towns (`tools/doors.test.mjs` `walkTown`: a body of
+  the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
+  (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
+  houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+
+Enforced by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
+every box inside its building's bounds; every pipe on the ground or a roof; nothing in another mass or a doorway; every eaves that
+is no party wall has its gutter; every chimney over its ridge; the walker gets into as many buildings, rooms and gardens with the
+finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic
+`homes` of `tools/critics.test.mjs`.
 
 ## Robustness
 
@@ -2346,6 +2379,13 @@ what they make, in worlds nobody has looked at before.
   dozen systems: before a field is added, `grep 'c\.<name>\b'`; a name of the pose (`POSE`) holds a number or nothing. Test:
   `tools/pose.test.mjs` (read without running: no line gives a list, an object or words to a name of the pose; and the list written
   there is told once by its name, nothing made from it).
+  The same again in build 566: `c.rl` was the way of an emergency call along the roads (`Town.dispatch`, build 239) and, since the
+  tumble, the record of a body that went over (`Roll`, `78_roll.js`). From the moment the way of a call was found the fire engine
+  "tumbled" with a way for its record, its height was no number, the gate put it back, and the next frame made it again: one report
+  a frame. The way of a call has its own names (`c.cwy`, `c.cwb`, `c.cwV`). Two rules from it: a record of the body's physics
+  (`c.rl` the tumble, `c.sg` the springs) is made in the files of the body alone, any other file may only take it away (`= null`;
+  read without running, part 7a of the same test); and what the gate puts back is whole (`Town.sane` ends the tumble too: a record
+  inside the vehicle that holds no numbers would make the same pose again, and "told once" would be told every frame).
 - **An adaptation has a bottom where a step still helps.** A page that died without a goodbye starts with a third less memory budget
   (`Mem.lvl`), and the quality gives the memory back. But the quality gives back only the picture and the reach of the land: on a phone
   about 70 MB of textures (light volume, shadow map, horizon), a worker and the columns under the feet stay at any quality. Four deaths
@@ -2464,7 +2504,11 @@ what they make, in worlds nobody has looked at before.
   pour from, each of its cells is a drop: it falls as a body falls (9.8 m/s², a cell is 20 cm), else steps down aside to one of the 8
   cells around and below (a corner only past an open side), else, standing on water, goes to the lowest empty cell beside that water
   below itself (a stack spreads into a puddle, a pit fills from its floor), else it rests; every move goes strictly down, so it always
-  ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it. A big body keeps
+  ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it (that body is
+  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: it goes on
+  in the next frame from the same drop when the time of the frame is used up (`Flood.tick(w, end)`, `DRIP.ms`), in the order it
+  began, so the water ends the same whatever the frame times (build 566: one tick took every drop there was, and each drop on the
+  sea looked through 4096 cells of it: a rain of thrown water stopped the page for 8 s; `tools/floodk.test.mjs` part 26). A big body keeps
   the pour (above). Water put by an edit (`Land.set` → `Flood.hang`) is looked at once the whole edit is in; what stood over or beside
   a cell a drop left follows (a few cubes as drops, a body as a pour). A small water on the way of a pour (a puddle, what drops left of
   a pocket) is passable like the pour's own water. The record of a command keeps the net change of each cell (what it held before, what
@@ -2520,19 +2564,16 @@ what they make, in worlds nobody has looked at before.
   on it), so it depends on no order and is the same wherever it is asked: a pit covered wall to wall keeps its layer, a dimple keeps
   its cell, a pond under its rim rises by a whole layer; a pit covered in part, flat ground and the surface of a river or the sea keep
   nothing. What does not stay writes nothing (its row of the command is empty, the spray was seen in the air). Only the cells that
-  stay travel to the other devices, as the edits they are. The same report held a frame of 8.1 s in `Flood.tick`: every drop that
-  stood on the sheet searched the whole sheet for a lower place. Thrown water is no longer thousands of drops, and a drop that stands
-  on a body another drop of the same tick found too big to look through takes that answer (`Flood.big`: the drops go lowest first,
-  so the body is as big from any drop after it). Generalized: what falls from the air in small pieces (the water of a blast, rain
+  stay travel to the other devices, as the edits they are. The frame of 8.1 s in `Flood.tick` of the same report was this sheet
+  too: every drop that stood on it searched all of it (the tick's own bounds are the rule on drops and frame time). Generalized: what falls from the air in small pieces (the water of a blast, rain
   when it comes to leave puddles, snow that melts) is measured against what can hold it before it becomes a part of the world; a
   quantity too thin for a cell is no cell, and a way is never the basin it happens to look like. A puddle shallower than a cell
   needs thin water that the renderer draws, not a block. The model: a body of water on a grid with spray as particles that give
   their volume back only where they fall into the body (Chentanez and Müller 2010, *Real-time Simulation of Large Bodies of Water with
   Small Scale Details*), and the depression storage of hydrology (surface water stands in closed depressions up to their rim; Jenson
   and Domingue 1988; Barnes et al. 2019, fill-spill-merge).
-  Tests: `tools/floodk.test.mjs` 26 (a sheet of 399 cells on flat ground, cells on the sea, a dimple, a pit covered whole and in
-  part, a hole two deep, a layer onto a pond, plants, the order of the cells; 576 drops on the sea cost 147 000 looks at the world,
-  4.7 million before), `tools/spray.test.mjs` (the world of the report: a charge of power 9 in the river by the bridge; the water
+  Tests: `tools/floodk.test.mjs` 27 (a sheet of 399 cells on flat ground, cells on the sea, a dimple, a pit covered whole and in
+  part, a hole two deep, a layer onto a pond, plants, the order of the cells), `tools/spray.test.mjs` (the world of the report: a charge of power 9 in the river by the bridge; the water
   flies, no sheet lies on the road, no water above the river has an open side, a handful of drops, undo),
   `tools/boomwater.test.mjs` (a charge on a beach: what stays above the sea is closed on every side).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,

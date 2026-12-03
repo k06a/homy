@@ -3,13 +3,39 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  567: {
+  570: {
     ru: ["💦 Взрыв в реке больше не заливает улицу. Вода, выброшенная зарядом, это брызги: кубом воды она становится только там, где её держит земля (лунка, яма, закрытая от стенки до стенки). На дороге, газоне, склоне и на поверхности реки она не остаётся. Раньше каждый вылетевший куб воды падал кубом воды: один заряд силы 9 у моста давал 8400 кубов, и 5000 из них ложились на дорогу слоем",
-      "⏱️ Игра не замирает после такого взрыва: тысячи капель больше не появляются, а капля, упавшая на большую воду, не обходит её заново. Раньше кадр мог стоять 8 секунд",
-      "🧪 Новый тест spray.test повторяет взрыв в реке у моста в мире из отчёта; floodk 26 проверяет правило без браузера"],
+      "⏱️ После такого взрыва водному движку почти нечего двигать: вместо двух тысяч капель разом их три десятка",
+      "🧪 Новый тест spray.test повторяет взрыв в реке у моста в мире из отчёта; floodk 27 проверяет правило без браузера"],
     en: ["💦 A blast in a river no longer floods the street. Water thrown by a charge is spray: it becomes a cube of water only where the land holds it (a dimple, a pit covered wall to wall). It does not stay on a road, a lawn, a slope or the surface of the river. Before, every cube of water that flew came down as a cube of water: one charge of power 9 by the bridge gave 8400 cubes, and 5000 of them lay on the road as a sheet",
-      "⏱️ The game no longer freezes after such a blast: the thousands of drops are gone, and a drop that falls on a big water does not search it all over again. A frame could stand for 8 seconds before",
-      "🧪 A new test, spray.test, repeats the blast in the river by the bridge in the world of the report; floodk 26 checks the rule without a browser"],
+      "⏱️ After such a blast the water engine has next to nothing to move: some thirty drops at once instead of two thousand",
+      "🧪 A new test, spray.test, repeats the blast in the river by the bridge in the world of the report; floodk 27 checks the rule without a browser"],
+  },
+  569: {
+    ru: ["🚒 Пожарная машина по вызову снова едет по дорогам на колёсах: с момента, когда находился её путь по дорогам, кузов считался перевернувшимся, и игра в каждом кадре сообщала, что высота машины не число",
+      "💧 Дождь из брызг больше не останавливает игру: капли воды двигаются частями в пределах кадра, а море, в которое они падают, просматривается один раз, а не для каждой капли (раньше кадр мог длиться 8 секунд)"],
+    en: ["🚒 A fire engine on a call drives its roads on its wheels again: from the moment its way along the roads was found its body counted as rolled over, and the game reported in every frame that its height was not a number",
+      "💧 A rain of thrown water no longer stops the game: the drops move in parts within the time of a frame, and the sea they fall into is looked through once, not once for every drop (a frame could last 8 seconds)"],
+  },
+  568: {
+    ru: ["🔧 The saucers take their level from Sim.step"],
+    en: ["🔧 The saucers take their level from Sim.step"],
+  },
+  567: {
+    ru: ["🏠 У каждого здания городов, деревень и посёлков появилась отделка: водосточные желоба вдоль карнизов и трубы по углам до земли, конёк на двускатных крышах, мансардные окна, а на плоских крышах стоят вентиляционные трубы, кондиционеры, тарелки и световые фонари",
+      "🧱 Дымоход теперь стоит на коньке у торцевой стены и поднимается на метр выше конька, сверху каменный оголовок и глиняные колпаки. Раньше это был голый столб в случайном месте крыши",
+      "🚪 У двери жилого дома мощёная площадка, над дверью бывает козырёк, рядом фонарь",
+      "🌍 Отделка зависит от региона: в глинобитных городах из парапетов торчат деревянные водосливы, под углами восточных крыш висят дождевые цепи, у тростниковых крыш тропиков желобов нет",
+      "🤖 Новый критик мира homes: бот ростом с игрока идёт от улицы в каждое здание, на каждый этаж, в каждую комнату и в каждый двор и называет всё, куда не попал",
+      "🌱 Отделка есть в новых мирах (версия мира 102); улицы, участки и сами дома в них те же, что были бы без неё. Миры, созданные раньше, остаются как были",
+      "🧪 Новый тест detail: 798 зданий в 22 поселениях, 763 водосточные трубы стоят на земле или на крыше своего дома, ни одна деталь не попала в дверной проём или в соседний дом; на здание уходит 7 коробок (меньше 200 байт) и 30 микросекунд"],
+    en: ["🏠 Every building of the towns, villages and estates has a finish now: gutters along the eaves and downpipes at the corners down to the ground, a ridge course on gable roofs, roof windows, and on flat roofs vent pipes, air conditioners, dishes and roof lights",
+      "🧱 A chimney stands on the ridge near an end wall and ends a metre over it, under a stone crown with clay pots. It used to be a bare shaft at a random place of the roof",
+      "🚪 The door of a home has a paved landing, sometimes a canopy over it, a lamp beside it",
+      "🌍 The finish follows the region: wooden spouts stand out of the parapets of adobe towns, rain chains hang under the corners of eastern roofs, the thatch of the tropics has no gutters",
+      "🤖 A new critic of the worlds, homes: a bot as tall as the player walks from the street into every building, onto every storey, into every room and every garden, and names whatever it did not reach",
+      "🌱 The finish comes with new worlds (world version 102); their streets, lots and houses are the ones they would have without it. Worlds made earlier stay as they were",
+      "🧪 A new test, detail: 798 buildings in 22 settlements, 763 downpipes stand on the ground or on a roof of their own house, no detail stands in a doorway or in the house next door; a building takes 7 boxes (under 200 bytes) and 30 microseconds"],
   },
   566: {
     ru: ["👥 В сетевой игре тени снова рисуются целиком: тело другого игрока, идущего пешком, прерывало проход теней каждый кадр, и тени машин и людей за ним пропадали",
