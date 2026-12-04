@@ -121,6 +121,13 @@ function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filt
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
+// TILL_GW: a record that is kept is made from the land itself, whoever asks for it first. Terr.tillable keeps its answer for a plot and
+// read the land at the scale of its asker: a far tile asks at its own coarse scale (Land.lodData, T.q: the octaves finer than two of
+// its cells are left out), the smoother land let a plot pass that the land itself refuses, and the answer stayed. A world seen from
+// afar first had fields, and no trees on them, where a world walked into first had a meadow with its trees (seed 2599230369
+// ['town', 'river'], four trees at 596,376 to 680,369 and a far tile of 1024 cells with other heights and colours: found by
+// tools/ringorder.test.mjs). Worlds made before keep the answer of their first asker.
+const TILL_GW = 115;
 class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
@@ -1119,11 +1126,12 @@ class Terr {
   // asked for before is left as it was
   tillable(gx, gz) {
     const M = this._till || (this._till = new Map()), key = gx * 100003 + gz; let v = M.get(key); if (v !== undefined) return v;
-    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;
+    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2, q0 = this.q;
+    if (this.gw >= TILL_GW) this.q = 0;   // the land itself, whoever asks first (TILL_GW)
     v = true;   // (and dry all over: a plot that runs down into a lake or the sea is no field — a machine would drive into the water)
     for (let k = 0; k < 19; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i] = this.natC(x0 + Math.round(i * 6.1), z0 + Math.round(k * 109 / 18)); if (h < this.wl + 1) v = false; }
     for (let k = 0; k < 19 && v; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i]; if (i && Math.abs(h - H[k * n + i - 1]) > 1.8 || k && Math.abs(h - H[(k - 1) * n + i]) > 1.8) { v = false; break; } }
-    [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b] = sv; WL = wl0;
+    [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b] = sv; WL = wl0; this.q = q0;
     if (M.size > 8192) M.clear(); M.set(key, v); return v;
   }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach

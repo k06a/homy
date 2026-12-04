@@ -130,6 +130,16 @@ const ST_KIND_UI = [[tr('Деревня', 'Village'), '🏡'], [tr('Городо
 const SIZE_GW = 90;
 const ST_ORD = 4;    // the highest order: one centre per 16 × 16 cells (5.12 km, the region chunk of 30_lv.js)
 const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the level of a place and still be levelled for it: a village, a town, a city (34_vill.js, 34_weave.js)
+// TOWN_LAND_GW: a town takes the land its place offers. A cell of the lattice holds one place, and a city fills its cell (a disc of up to
+// 712 cells and a skirt of 96 in a half cell of 800) where a town used 336 to 484 of the 600 and more the cell would give it. When the
+// houses got the room people need (ROOMY_GW, 49_dwell.js: lots of 28 × 27 cells and up) the same ground held 43 % fewer residents, and
+// the towns were to get more land for them. So the size of a town is tried from the largest down (TOWN_LAND: 1.35, 1.18 and 1 times the
+// size its dice give) and the first the land takes stands: the flat share of its ground (ST_LVL), the water, the levels of the places
+// beside it (LVL_GW) refuse a size as they refuse a spot. The last size is the one a town had before, so no town is lost to the rule;
+// the first keeps the largest town under the largest city. A village has reached as far as its cell lets it since VIL_NET_GW (vilR),
+// a city has no more land in its cell to take. Measured on 12 worlds of 9 cells (tools/townland.test.mjs): the 19 towns of world
+// version 114 had 1091 residents (1784 before the roomy houses), the 22 of this rule 2314; all places 3047 → 4245 (4677 before).
+const TOWN_LAND_GW = 115, TOWN_LAND = [1.35, 1.18, 1], ST_ONE = [1];
 const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
 const ST_JIT = 2;    // how much the hash of a cell weighs against the land when a centre is chosen (the land counts 0 to 11.5)
 const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of hamlets (the rest are villages)
@@ -261,10 +271,10 @@ const Settle = {
     let kind = RK ? RK[0] : near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     const CEN = RK && RK[2] >= 2 && !near;   // SIZE_GW: a centre of order 2 and up is rare already: it looks harder for its place and no dice makes it smaller
     const E = T.gw >= LVL_GW ? this.earlier(T, gx, gz) : null;
-    for (; kind >= 0; kind--) {
+    for (; kind >= 0; kind--) for (const grow of kind === 1 && T.gw >= TOWN_LAND_GW ? TOWN_LAND : ST_ONE) {
       const ham = RK && RK[1] && !kind ? 1 : 0;   // a hamlet: a handful of houses at a crossing or a ford
       const hs = RK && kind === 2 ? (RK[2] >= 3 ? .7 + .3 * h(1) : h(1)) : h(1);   // SIZE_GW: of the cities, the centres of a higher order are the larger ones
-      let R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1));
+      let R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1) * grow);
       // a city in one of the two rows of cells the home street runs between is as large as the room between the street's margin and the far
       // side of its cell lets it be (RING_OFF_GW): pushed off the street it reached over the border of its cell, where the land does not know it
       const CR = kind === 2 && T.gw >= RING_OFF_GW; if (CR && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK - RD_RING - RD_CLS[3].w - RD_CLS[3].sk + HS_BAND - 2) / 2.12));
