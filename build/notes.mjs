@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  589: {
+    ru: ["🌍 На маленькой планете больше не видно землю «с обратной стороны»: пока ближняя земля ещё грузится, в её дырах раньше рисовалась дальняя земля, ушедшая за изгиб планеты. Теперь всё, что лежит за горизонтом, скрывает сама планета: игра считает, где горизонт стоит для глаза на его высоте, и не рисует ничего дальше и ниже этой линии",
+      "🧭 Закон один для всех слоёв: точные воксели, дальние уровни, горизонт лучом, вещи, жители, машины, огни фонарей. Вершины, которые поднимаются над горизонтом, видны как раньше, и целый мир выглядит точно так же",
+      "🧪 Новые тесты horizon и horizonpage: линия горизонта сверена с перебором на 400 камерах и 24 тысячах точек; в кадре без ближней земли под линией горизонта не остаётся ни одного пикселя дальней земли, а кадр целого мира с законом и без него совпадает пиксель в пиксель"],
+    en: ["🌍 On the little planet the land of “the other side” no longer shows: while the near land was still loading, the far land that had gone behind the bend of the planet was drawn into its holes. Now whatever lies behind the horizon is hidden by the planet itself: the game works out where the horizon stands for an eye at its height and draws nothing farther and lower than that line",
+      "🧭 One law for every layer: exact voxels, far levels, the ray horizon, things, townsfolk, vehicles, the lights of lamps. Peaks that stand over the horizon are seen as before, and a whole world looks exactly the same",
+      "🧪 New tests, horizon and horizonpage: the line of the horizon is checked against a search for 400 cameras and 24 thousand points; in a frame without the near land not one pixel of the far land is left under the line, and a frame of the whole world is the same pixel for pixel with the law and without"],
+  },
   588: {
     ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
       "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",

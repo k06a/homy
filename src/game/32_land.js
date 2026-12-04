@@ -2078,6 +2078,13 @@ class Land {
   // finer towards the middle only waste work (cubes of a thirtieth of a pixel in the middle, coarse ones at the edges). There one
   // level fits the whole screen: lodU = that level + 1 (0: the rings of the walk), mapH = half the screen rectangle in cells, and
   // only the tiles of that level under the rectangle are wanted. Its ring starts at 0 and ends nowhere.
+  // the step of heights (cells) of the coarsest far level drawn nearer than d: a level stands on steps of half its cube (lodPump, lodData),
+  // and what is drawn that much lower than the land hides that much less (Horizon.set, 19_horizon.js)
+  lodQ(d) { let k = 0; const top = this.lodTop(); while (k < top && this.lodR(k + 1) < d) k++; return 1 << k; }
+  // the lowest level the wide surface of the land has within d of (x, z): the still water of the world, and the water of the basin under
+  // the cliff of the home where that is near (Terr.nat: the basin lies before the cliff, within 1700 cells of the home along the street
+  // and 2300 out). Narrow things cut lower (a rift crack, a pit) hide nothing wide: they do not count.
+  hzFloor(x, z, d) { const T = this.T; return T && T.cliff && Math.abs(x - T.lx / 2) < 1700 + d && z > -200 - d && z < 2700 + d ? WLB - 1 : WL0 - 1; }
   lodR(k) { const u = this.lodU; return u ? (k < u ? 0 : 1e7) : (2 << k) * this.lodC; }
   lodTop() { if (this.lodU) return this.lodU - 1; let k = 0; while (k < LODN - 1 && this.lodR(k + 1) < this.farR()) k++; return k; }
   // a far tile lies outside the map's rectangle widened by m cells
@@ -2514,15 +2521,14 @@ class Land {
     }
     if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
     if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }   // under a town (35_under.js): the exact voxels only; a far level is a surface, seen through the end of a tunnel
-    // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
-    // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
-    const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
-    if (bk > 0 && E > g && Math.abs(cam.bx - px) < 1 && Math.abs(cam.bz - pz) < 1) { dH = Math.sqrt(bw * bw + (E - g) / bk); aH = (g - E - bk * (dH - bw) * (dH - bw)) / dH; if (dH > this.farR() * .9) dH = 1e9; }
+    // Beyond the curved horizon a far tile is hidden by the globe itself (Horizon, 19_horizon.js: the same law cuts every pixel
+    // and every box of Camera.boxVisible); here the tiles it takes are counted (this.hid).
+    const ex = cam.eye[0], ez = cam.eye[2];
     const far = l => {
-      const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1), d2 = dx * dx + dz * dz;
-      if (d2 > R * R) return true; if (d2 < dH * dH) return false;
-      const d = Math.sqrt(d2), num = l.y1 - bk * (d - bw) * (d - bw) - E;
-      if (num / (num > 0 ? d : d + Math.hypot(l.x1 - l.x0, l.z1 - l.z0)) < aH) { this.hid++; return true; }
+      const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1);
+      if (dx * dx + dz * dz > R * R) return true;
+      const d = Math.hypot(Math.max(l.x0 - ex, 0, ex - l.x1), Math.max(l.z0 - ez, 0, ez - l.z1));
+      if (cam.bk > 0 && Horizon.box(cam, d, d + Math.hypot(l.x1 - l.x0, l.z1 - l.z0), l.y1)) { this.hid++; return true; }
       return false;
     };
     if (!pass) this.hid = 0;

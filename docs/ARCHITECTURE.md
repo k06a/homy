@@ -1701,6 +1701,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   texture changes its side; the land left behind with its coarser levels late, and the bound of what is kept). A test that makes a
   thing late counts the lateness on the clock the thing under test moves by (here the flight's, not the wall's), or the same test is
   another test on another machine.
+- **What lies behind the horizon is hidden by the globe, not by the land that happens to be drawn.** The picture of the little
+  planet is bent down with the distance (`Render.planetK`), so it has a horizon; while the near land of a place was on its way, its
+  holes showed the far levels of the land behind the bend (build 588). The body of the globe is the lowest level the wide surface of
+  the land has (the still water; the water of the basin under the cliff of the home where that is near, `Land.hzFloor`; under the
+  lowest step of the coarsest far level drawn nearer than the horizon, `Land.lodQ`), bent as everything is. From an eye at the height
+  E over it the body rises to the slope `a = −2k(d − w)` at `d = √(w² + (E − g)/k)`, and a point farther than d under that line is
+  not drawn (`Horizon`, `src/game/19_horizon.js`; the horizon culling of globe renderers, where the smooth body under all terrain is
+  the occluder). One law, asked by every layer: per pixel in the main shader (exact voxels, far meshes, things and movers, the sea),
+  in the lamps and in the ray horizon (a ray under the line stops at d), per box in `Camera.boxVisible`. A layer that bends its
+  picture and does not ask the law is a defect, and so is a horizon worked out anywhere else. The body is inside all the land that
+  is drawn, so the law hides only what a whole world hides anyway: a body set too high cuts a band of sky into the far land (found
+  on the way: a sea 40 cells under the sea of the world, a shore drawn a coarse step down). Tests: `tools/horizon.test.mjs` (the
+  line against a search, points and boxes, the shader against the law, the sources of every layer), `tools/horizonpage.test.mjs`
+  (only the land behind the horizon drawn: no pixel of it under the line with the law, many without; the pixels over the line the
+  same; a whole world the same picture with the law and without).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
