@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  606: {
+    ru: ["🌫️ Люди, машины, звери, птицы и всё, что движется, больше не выскакивают в кадр и не пропадают из него разом: каждое тело проявляется и растворяется пикселями за полсекунды. Раньше житель возникал в 34 метрах уже ростом в десятки пикселей, и глаз читал это как подгрузку мира",
+      "📏 Дальность, с которой тело рисуется, теперь выводится из его размера и экрана одной формулой, той же, что у ландшафта: вещь видна, пока занимает хотя бы пиксель. Своих чисел у видов больше нет, поэтому житель виден так же далеко, как его создаёт игра (46 м вместо 34), а на большом экране всё видно дальше",
+      "🧪 Новые тесты vis и visfade: закон сверен с кольцами ландшафта, а в картинке машина, созданная в 16 метрах, не меняет ни пикселя в кадре своего появления и приходит шагами не больше трети себя за кадр"],
+    en: ["🌫️ People, cars, animals, birds and everything that moves no longer jump into the picture or drop out of it at once: every body comes and goes pixel by pixel over half a second. A townsman used to appear 34 m away already tens of pixels tall, and the eye read that as the world loading",
+      "📏 How far a body is drawn now follows from its size and the screen by one formula, the one the land uses: a thing is shown while it covers a pixel. Kinds have no numbers of their own any more, so a townsman is seen as far as the game makes him (46 m instead of 34), and a larger screen shows everything further",
+      "🧪 New tests, vis and visfade: the law is checked against the rings of the land, and in the picture a car made 16 m ahead changes no pixel in the frame it is made and comes by steps of at most a third of itself a frame"],
+  },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
       "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",

@@ -1425,6 +1425,48 @@ the world. Everything else is the look of a frame. The border between the two is
 `tools/sim.test.mjs` holds it: the same key gives the same number in any order of calls, any part of the key changes it, a mover
 may be named by a string, 20 000 draws are even and draws at neighbouring ticks are not alike, and the two counts above.
 
+### One law of sight: how far a thing is shown follows from its size, and nothing comes or goes in one frame
+
+The land has always had one law of distance: a cube of the far levels is as large as the eye allows at its distance (`Land.lodR`,
+"Performance"). Whatever has a body had none: every maker of bodies kept a circle of its own in cells, every draw loop a formula of
+its own (so many cells plus so many per cell of radius), and none of them knew the screen or the device. A person appeared at 34 m,
+tens of pixels tall, a car in a stream at 88 m, a train at 124 m, and each in one frame. The eye reads every such frame as the world
+loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`):
+
+- **How far follows from the size.** A thing s cells across at d cells covers `Vis.px(s, d)` = s·f / d pixels of the game (f: the
+  focal length of the picture, its height over 2·tan(fov / 2)). It is worth showing as far as `Vis.far(s)` = s·`Vis.k`, where it
+  covers half the error the land allows itself (`Quality.err()`), which is exactly where a cube of that size leaves the land. The
+  size of a body is the larger of its footprint and its height (`Vis.size`). No kind has a number: a bird, a person, a bus and a
+  train are told apart by their sizes alone, and a finer screen shows all of them further.
+- **Nothing comes or goes in one frame.** A device cannot hold every body out to where it covers a pixel, so a maker may keep a
+  nearer circle (a budget). There a body is tens of pixels tall when it is made, so it must not be made visible at once. Whatever
+  draws a body asks `Vis.see(c, d, cam, cap)` for the share of it to show and gives that share to the shader (`Vis.put`, `uShow` in
+  `FS_MAIN`: an ordered dither of the pixels, no blending and no sorting, fitting a picture made of pixels). The share is continuous:
+  it rises over the last `VIS.band` of the limit; a body that came into being inside its limit dissolves in over `VIS.born`
+  seconds; a body taken away while it was shown dissolves out where it stood over `VIS.gone` (`Vis.ghosts`). A shadow is cast by
+  the same share of the body, through the same dither in the map of the light. `FS_POST` draws no outlines through the dither (the pixels are marked), or the body would come as a dark cloud.
+- **A change of representation carries the picture over.** A body that takes over from a stand-in already shown (a living car for
+  the far box of the stream) is whole at once (`c.whole`), and a body that takes the place of another on its spot (the states of a
+  traffic light) leaves no ghost. The stand-in owes the same mean look as what replaces it; where it does not yet, that is a
+  defect of the stand-in, not a reason for a dissolve.
+- **A picture taken on purpose shows everything**: the map looking straight down and `cam.all` get every body whole; under
+  automation the fades in time are off unless a test turns them on (`Vis.live`), because pictures are taken right after a thing is made.
+- **The circles of the makers are a debt that only shrinks.** `vis.own` in `tools/rules/ratchet.json` counts the radii the living
+  systems still keep as numbers (a circle a maker fills with bodies, a limit of drawing given to a unit). A new maker asks `Vis`;
+  an old one moves under it together with its budget, and the count goes down.
+
+Built on: screen-space error as the one measure of a level of detail (Lindstrom et al. 1996 and the hierarchical LOD of 3D Tiles),
+the screen-size thresholds and dithered LOD transitions of Unreal Engine and the cross-fade of Unity's LOD Group (a transition is
+a dither over a short time, not a swap), Cesium's dithered opacity masking for tiles, and the significance manager of Unreal
+Engine (a budget of bodies is spent on what is largest on the screen).
+
+`tools/vis.test.mjs` holds it without a browser: the law and its agreement with the far levels of the land, the share continuous in
+distance and in time (in and out, at 30 frames a second), what must not fade, shadows and second cameras, that every file of the
+living world that draws bodies asks `Vis.see` and no formula of a kind is left, the shader, and the ratchet. `tools/visfade.test.mjs`
+holds it in the picture: a car made 16 m ahead on a street changes no pixel in the frame it is made, comes and goes by small steps
+between frames drawn a fifteenth of a second apart, leaves the picture as it was, and with the dissolve off the same test sees the
+whole car arrive in one frame.
+
 ### A way lets the ships through
 
 - **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton

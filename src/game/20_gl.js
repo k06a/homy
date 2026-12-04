@@ -157,6 +157,7 @@ flat in vec3 vSea;
 flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW, uBio; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
+uniform float uShow;   // the share of a body that is shown (71_vis.js): 1 all of it, less while it dissolves in or out
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
 uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
@@ -251,6 +252,9 @@ vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
 }
 void main(){
   if (vWorld.y > uClipY || hzHid(vWorld, uEye)) discard;   // (behind the horizon of the little planet: the globe itself hides it, 19_horizon.js)
+  // a body that dissolves in or out (Vis.see): the share of its pixels kept by an ordered dither fixed on the screen, so no blending and no sorting
+  float show = uShow > 1.5 ? uShow - 2. : uShow;   // (2 + the share in the pass of the see-through parts, where the alpha is the blend and carries no mark)
+  if (show < 1.) { ivec2 sq = ivec2(gl_FragCoord.xy) & 3; if ((FOGB[sq.x + sq.y*4] + .5)/16. > show) discard; }
   // (uLod.x != 0: up to build 579 the test was uLod.x > 0, so the hard cut of the far layer (a negative uLod.x) was made only for a tile
   // that also had an outer cut. A 0.8 m tile kept near the player after its parent had gone was drawn whole under the exact voxels,
   // and wherever its cubes stood out in front of a wall set back, the wall flickered with them: a phone, where the far layer is on)
@@ -519,7 +523,7 @@ void main(){
   c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
   }
   c = mix(c, uTint.rgb, uTint.a);
-  o = vec4(c, al*uAlpha);
+  o = vec4(c, uShow < 1. ? .5 : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha
 }`;
 
 const VS_FS = `#version 300 es
@@ -677,6 +681,13 @@ void main(){
   float e = uOrtho > .5 ? max(lx, ly)*.03 : max(lx, ly)/w;   // from above: the edge of whatever stands 2 cells or more over its neighbour
   // the screen door over the player is no edge: its pixels next to the ones it lets through would all be outlined
   if (uOccP.z > 0. && distance(vec2(p), uOccP.xy) < uOccP.z + 2. && min(min(w, min(W(p + ivec2(1,0)), W(p - ivec2(1,0)))), min(W(p + ivec2(0,1)), W(p - ivec2(0,1)))) < uOccP.w) e = 0.;
+  // a body that dissolves in or out (71_vis.js) is no edge either: every pixel of its dither would be outlined and the body would come as a
+  // dark cloud. Its pixels carry the alpha .5 (FS_MAIN); looked at only where an edge is about to be drawn
+  if (e > .03) {
+    ivec2 hi = ivec2(uRes) - 1; float m = abs(texelFetch(uTex, p, 0).a - .5);
+    m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(1,0), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(1,0), ivec2(0), hi), 0).a - .5)));
+    m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(0,1), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(0,1), ivec2(0), hi), 0).a - .5)));
+    if (m < .02) e = 0.; }
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
@@ -1008,7 +1019,7 @@ const Render = {
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
-    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
+    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uShow, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
     gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip); if (u.uBio) gl.uniform4fv(u.uBio, Sea.bio);
     if (o.uw) { gl.uniform4f(u.uUW, o.uw[0], o.uw[1], 0, 1); gl.uniform3f(u.uUWC, o.uw[2], o.uw[3], o.uw[4]); } else gl.uniform4f(u.uUW, 0, 0, 0, 0);
   },

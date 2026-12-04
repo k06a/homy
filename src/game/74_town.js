@@ -890,7 +890,7 @@ const Town = {
   },
   rdMake(P, Q, j, s) {
     const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed }); if (!c) return null;
-    c.dv = J.dv; c.vmax = Math.min(J.top, Vcls.get(c).top); c.v = Math.min(c.v, c.vmax); c.rdn = 1; c.rk = P; c.rj = j; for (const u of c.units) u.far = 1e6; return c;   // (the driver of the stream: as its place in the stream reckons; drawn as long as it is there: beyond the circle its far look goes on, RdFar)
+    c.dv = J.dv; c.vmax = Math.min(J.top, Vcls.get(c).top); c.v = Math.min(c.v, c.vmax); c.rdn = 1; c.rk = P; c.rj = j; for (const u of c.units) { u.far = 1e6; u.whole = 1; }; return c;   // (the driver of the stream: as its place in the stream reckons; drawn as long as it is there: beyond the circle its far look goes on, RdFar)
   },
   // a car of the stream leaves the circle of the living ones on its lane: its place in the stream is free again (it is made anew should
   // the player catch it up; meanwhile its far look drives on, RdFar). Not when its place is still in the circle (it was held up far
@@ -1603,10 +1603,12 @@ const Town = {
     const t0 = Anim.t, e = cam.eye; if (!pass) { Grip.reins.length = 0; Grip.fr++; }
     const one = c => {
       const r = Math.max(c.rad, c.ht, c.reach || 0) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);   // reach: an arm out (79_arm.js)
-      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + Math.max(c.ht, c.reach || 0) + 2, c.z + r)) return;
-      const old = this.mat(c);
+      if (c === Feed.skip) return;
+      const sh = Vis.see(c, d, cam, c.far);   // the one law of sight: how far by its size, and no body comes or goes in one frame (71_vis.js)
+      if (!sh || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + Math.max(c.ht, c.reach || 0) + 2, c.z + r)) return;
+      const old = this.mat(c); if (sh < 1) Vis.put(sh, pass);
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
-      c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
+      c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass); if (sh < 1) Vis.put(1);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) if (!c.gu) one(c); else { const l0 = c.tilt; this.sitTo(c, c.gu, c.gu, t0); Grip.hold(c.inst, c.gu, c.gn, t0, 1, null); one(c); c.tilt = l0; c.tp = 0; } for (const c of Sport.units) one(c); for (const c of Ball.units) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Fest.units) one(c); for (const c of Pen.units) if (!c.hide) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); Train.each(one); Bascule.each(one); for (const c of Mind.props) one(c); }
     // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows; on a scooter the second rider
@@ -1628,7 +1630,7 @@ const Town = {
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { const y0 = c.y, l0 = c.tilt; if (c.gu) this.sitTo(c, c.gu, c.gu.car || c.gu, t0); if (c.inst.hip) Grip.hold(c.inst, c.gu, c.gn, t0, c.gu ? 1 : 0, c); one(c); c.y = y0; c.tilt = l0; c.tp = 0; aboard(c.car || c, c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) { one(me); const h = Fp.held(me); if (h) one(h); } }   // with the tool in the hand that leads (79_fp.js)
-    { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
+    { const L = this.lights(); if (L) for (const l of L) { const u = l.st[this.sigState(l.g)]; u.whole = 1; one(u); } }   // (a state takes the place of the one before it: whole at once, Vis.see)
     if (Law.H) one(Law.H); for (const h of Law.air) one(h);
     for (const c of Art.units.values()) if (!Art.view || Art.view.u !== c) one(c);   // the things lying about (79_art.js; not the telescope one looks through): lenses and jars in the second pass   // the police helicopters (79_law.js): their glass in the second pass
     for (const v of this.cars) for (const c of v.units) {
@@ -1639,8 +1641,10 @@ const Town = {
     }
     Anim.t = t0;
     // the picnic blankets with what is on them
-    for (const i of Life.props) if (Math.hypot(i.x - e[0], i.z - e[2]) < 160) drawInst(i, pass);
+    for (const i of Life.props) { const sh = Vis.see(i, Math.hypot(i.x - e[0], i.z - e[2]), cam, 0); if (!sh) continue; if (sh < 1) Vis.put(sh, pass); drawInst(i, pass); if (sh < 1) Vis.put(1); }
   },
+  // a body that was taken away while it was shown, as it stood (Vis.ghosts): its matrix is as its last frame left it
+  ghost(c) { const t0 = Anim.t; Anim.t = t0 + (c.ph || 0); drawInst(c.inst, 0); Anim.t = t0; },
   // the leashes are ropes of voxels (79_leash.js); the strings of kites are thin lines
   drawLines(cam) {
     let on = false; const e = cam.eye;

@@ -34,6 +34,8 @@ Published from `main` by GitHub Pages.
    renumbers gates in the order of landing ("Generator version floor").
 7. **Simulation**: a level of detail of a mover comes from `Sim.step` (`src/game/71_sim.js`), chance in a rule from `Sim.rnd`
    with a key, never `Math.random()` or the wall clock ("One simulation level", "Chance and time in a rule have a key").
+   Whatever draws a body asks `Vis.see` (`src/game/71_vis.js`): how far by its size, and it comes and goes by a dissolve, never
+   in one frame ("One law of sight").
 8. **Nothing in a frame makes land**, and work that can leave the frame leaves it ("Threads for the kernels", `docs/PERF.md`).
 9. **Words**: code comments, docs and GitHub in English, replies to Anton in Russian. Never quote Anton's words on GitHub
    (PRs, commits, releases, docs, test comments): say the rule in your own words. No model names in the repository.

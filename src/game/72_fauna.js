@@ -392,7 +392,8 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || pass && !c.it.model.see) continue; const sh = Vis.see(c, d, cam, 0);   // the one law of sight (71_vis.js)
+      if (!sh || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq || c.lg ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
@@ -409,7 +410,7 @@ const Fauna = {
         M[12] += cx - (M[0] * hx + M[8] * hz); M[14] += cz - (M[2] * hx + M[10] * hz);
       }
       if (c.lie > .01) M[13] -= c.lie * c.ht * .2;   // lying down: lower to the ground (Etho rest, chewing the cud, basking)
-      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; drawInst(I, pass);
+      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
     }
     Anim.t = t0;
   },
