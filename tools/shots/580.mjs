@@ -1,23 +1,15 @@
-// In the car together (Folk.rides in src/game/77_folk_cars.js): a child driven to the nursery or the school by whoever takes it, two
-// of a household on the way to the groceries by car.
-import { FOLK_START } from './folk.lib.mjs';
-// rideOut(kid): the first leg of a town on which a child (kid) or a grown-up rides along with a driver of the household. AIM() puts
-// the clock a moment before the two reach the car in its stall (the clock runs on while the land loads; a car put into the middle of
-// its drive by a jump of the clock would stand inside whatever drives there), then the scene runs on: they get in and the car leaves.
-// LOOK() waits until the car drives forward and puts the camera ahead of it and a little aside, so the picture shows who sits in it
-const LIB = `window.rideOut = kid => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s), A = F.pop(P, s), D0 = weekday();
-  for (let D = D0; D < D0 + 21; D++) for (const a of A) { if ((a.role === 'k') !== !!kid) continue; const day = F.day(P, a, D), k = day.V.findIndex(v => v.ride); if (k < 0) continue;
-    F.budget = 1e9; const tp = F.trip(P, a, day, k), ed = F.left(P, a, day, k); if (!tp || !tp.car || tp.t2 < .012) continue; const c = day.V[k].ride.ag, at = G.Urban.at2(tp.r2, 5, {}), pos = { x: at.x, z: at.z };
-    const aim = () => { setDay(D, ed + tp.t1 - .02); F.budget = 1e9; view(P, s, pos, 12, 6.5, -.45); return 1; }; aim(); window.AIM = aim; window.S0 = s; window.P0 = P; window.WHO = a;
-    return s.name + ', day ' + D + ': ' + a.i + ' (' + a.role + a.age + ') rides with ' + c.i + ' in a ' + c.car.kind + ' at ' + F.hm(G.Life.h); } } return 0; };
-window.LOOK = () => { const F = G.Folk, st = F.state(P0, WHO, F.dayN(), G.Life.h), c = st && st.v && st.v.ride && st.v.ride.ag, u = c && F.cb.get(c.i); if (!u) return 0; let n = 0; while (!(u.v > 2) && n++ < 40) run(15);
-  const x0 = u.x, z0 = u.z; run(6); let dx = u.x - x0, dz = u.z - z0; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const at = { x: u.x + dx * 4, z: u.z + dz * 4 }, free = k => { const cx = at.x + dx * 11 - dz * 6 * k, cz = at.z + dz * 11 + dx * 6 * k, m = P0.m[(Math.round(cz) - P0.oz) * P0.S + Math.round(cx) - P0.ox]; return m !== 11 && !G.Town.cars.some(c => c !== u && Math.hypot(c.x - cx, c.z - cz) < 10); };
-  const k = free(1) ? 1 : free(-1) ? -1 : free(.2) ? .2 : 1; see(S0, at, 1, 6, -.42, dx * 11 - dz * 6 * k, dz * 11 + dx * 6 * k);
-  return u.kind + ' at ' + u.v.toFixed(1) + ' cells a second, ' + n + ' waits, side ' + k + ', aboard ' + F.list.filter(o => !o.hide && Math.hypot(o.x - u.x, o.z - u.z) < 4).map(o => o.ag.i + (o.ag === WHO ? ' rider' : o.ag === c ? ' driver' : '')).join(', '); }; 1`.replace(/\n/g, ' ');
+// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
+import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
+const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
+// a clear noon over the bridge, the player held in the air south-east of it
+const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
+// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
+const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
+const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
 export default {
-  start: [...FOLK_START, LIB],
+  start: byCode(CODE),
   shots: [
-    { name: 'ride-child', note: 1, title: 'A morning by car: the child rides to the nursery beside whoever of the family takes it', steps: ['rideOut(1)', 'run(150)', 'wait:20000', 'AIM()', 'run(200)', 'LOOK()', 'run(2)', 'wait:700'] },
-    { name: 'ride-pair', note: 1, title: 'Two of a household drive to the groceries: one at the wheel, the other beside', steps: ['rideOut(0)', 'run(150)', 'wait:20000', 'AIM()', 'run(200)', 'LOOK()', 'run(2)', 'wait:700'] },
+    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
+    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
   ],
 };

@@ -7,7 +7,7 @@ const SHOPS = {
   flowers: { e: '🌷', n: tr('Цветы', 'Flower shop'), wall: '#f4efe6', acc: '#f77bba', floor: [MAT.tile, '#d9e6dc'] },
 };
 const SHOP_KINDS = Object.keys(SHOPS);
-function buildShop(seed, kind, lot) {   // lot: a car park in front, three places on each side of the entrance (Town.shopLot knows the places)
+function buildShop(seed, kind, lot, found) {   // found: the shop takes things from the shelves (45_furnish.js Haunt, FOUND_GW); lot: a car park in front, three places on each side of the entrance (Town.shopLot knows the places)
   const R = RNG(seed), T = SHOPS[kind], SX = 120, SZ = 124, w = new World(SX, GY + 40, SZ), B = (m, c) => w.bid(m, c);
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966')); w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c')); w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
   const x0 = 20, x1 = 100, z0 = 30, z1 = 90, top = GY + 18;
@@ -25,7 +25,7 @@ function buildShop(seed, kind, lot) {   // lot: a car park in front, three place
   const glow = B(MAT.glow, T.acc); w.fill(38, GY + 15, z0 - 1, 82, GY + 16, z0 - 1, glow); w.fill(37, GY + 14, z0 - 1, 83, GY + 14, z0 - 1, white); w.fill(37, GY + 17, z0 - 1, 83, GY + 17, z0 - 1, white);   // glowing sign
   const hd = B(MAT.leaves, '#3d8a3c'); for (let x = 10; x < SX - 10; x++) if (x < x0 - 4 || x > x1 + 4) w.fill(x, GY, z0 + 2, x, GY + 3 + (R() < .3 ? 1 : 0), z0 + 3, hd);
   for (let i = 0; i < 3; i++) growTree(w, R, R.int(8, SX - 10), R.int(z1 + 10, SZ - 10), R.pick(['oak', 'birch', 'sakura', 'apple']));
-  w.meta = { ox: x0, oz: z0, plan: null, shop: kind, lot: lot ? 1 : 0, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
+  w.meta = { ox: x0, oz: z0, plan: null, seed, found: found ? 1 : 0, shop: kind, lot: lot ? 1 : 0, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
     box: { x0, z0, x1: x1 + 1, z1: z1 + 1, h: 19, rh: 1, wm: MAT.plain, wc: T.wall, rm: MAT.concrete, rc: '#8d8f92' } };
   return w;
 }
@@ -71,6 +71,22 @@ function furnishShop(w) {
     back(['planter_box', 'flower_pot_big'], 1); side(['flower_pot_big', 'plant', 'cactus'], 2);
     for (const z of [46, 60]) for (let x = 32; x < 86; x += 9) put(R.pick(['planter_box', 'flower_pot_big', 'plant', 'vase_flowers', 'cactus']), x, z, 0);
     put('counter', 28, 36, 2); put('counter', 31, 36, 2); const hp = L('hanging_plant'); if (hp) for (const x of [34, 50, 66, 82]) put('hanging_plant', x, 40, 0, GY + 18 - hp.model.ch); lamps('ceiling_lamp');
+  }
+  if (m.found) {
+    // the goods of this shop alone: things of the shelves that haunt a shop of its kind, set down by the law of every room (furnKit
+    // spare: at a wall, on a wall, under the ceiling, on a counter), clear of the way in from the door …
+    const Q = RNG((m.seed ^ 0x5f0d) >>> 0), keep = [], add = (it, X, Y, Z, r, vo, h) => { if (!w.canPlace(it, X, Y, Z, r, 0, h)) return null; const i = makeInst(it, X, Y, Z, r, null, vo, h); i.inside = true; w.addInst(i); return i; };
+    for (let z = z0; z < z0 + 12; z++) for (let x = 53; x <= 66; x++) for (let Y = y; Y < y + 2; Y++) { const q = (Y * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } }
+    furnKit(w, Q, L, add, { seed: m.seed, TH: THEMES[0], acc() {} }).spare({ t: 'shop:' + kind, y, X0: x0, X1: x1, Z0: z0, Z1: z1, ch: 17 }, w.insts.filter(i => i && i.inside), 7);
+    for (const q of keep) w.occ[q] = 0;
+    // … and what stands before a shop (the haunt 'front') by the wall beside its door: a board on end against the wall (meta.lean), a
+    // bicycle along it, a thing of the street with its back to it (one taller than the awning stands before the awning)
+    const F = Haunt.pool('front');
+    for (let n = Q.int(1, 3), t = 0; n > 0 && t < 30 && F.length; t++) {
+      const it = Q.pick(F), z = it.def.meta.size, on = it.def.meta.lean ? 2 : 0, r = on || z[2] <= z[0] ? 2 : Q.chance(.5) ? 1 : 3, d = instDims(it, r, on), x = Q.chance(.5) ? Q.int(24, 52 - d[0]) : Q.int(67, 96 - d[0]), Z = (d[1] > 13 ? 24 : 30) - d[2];
+      if (!w.canPlace(it, x, GY, Z, r, 0, on)) continue;
+      w.addInst(makeInst(it, x, GY, Z, r, null, 0, on)); n--;
+    }
   }
   for (const x of w.meta.lot ? [47, 68] : [30, 86]) { const b = L('bench'), z = w.meta.lot ? 24 : 18; if (b) { const i = makeInst(b, x, GY, z, 0); if (w.canPlace(b, x, GY, z, 0, 0)) w.addInst(i); } }
 }
