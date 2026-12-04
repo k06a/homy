@@ -2147,12 +2147,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer).
   **What a read of the ground needs is there before the read:** the ground record of a settlement (`Vill` `s.vg`, `Weave` `s.wv`:
   where it stands and how the land is levelled for it, 30 to 350 ms to grow) was grown by the first `Terr.at` inside the place, in
-  whatever frame that read fell (855 ms on a phone on the way into a village; a third of the freeze of a new cell of the road net,
-  whose heights read the ground of the settlements a road passes). It is the kind 'grd' (`Settle.rec`, `Settle.put`): `Settle.warm`
+  whatever frame that read fell (855 ms on a phone on the way into a village; a third of the freeze of a new cell of the road net). It is the kind 'grd' (`Settle.rec`, `Settle.put`): `Settle.warm`
   asks, every frame, for the settlements of the cells within `ST_REC` of the player's that have none, the nearest first, the cells
   beside the player due as the land there is. A record beside the player is in use (`Settle.trim` keeps it); one farther out is asked
   for once on the way and goes by its age. A record that did not come in time is grown by the read, as before, and counted
-  (`Settle.late`): the number is the measure of what is left. Guard: `tools/grdfact.test.mjs`. The wild herds were the third system
+  (`Settle.late`): the number is the measure of what is left. Guard: `tools/grdfact.test.mjs`. The cell of the road net is the
+  other half of the same read (`Roads.near` → `Roads.cell`: the lines of the roads, railways and footpaths of a cell of 320 m, their
+  heights and junctions, 0.5 to 1.9 s where nothing of the net is known): the kind 'rdc'. A worker packs the cell (`Roads.pack`:
+  plain data; the settlements go as their cells, the roads of other cells as their keys, functions and caches stay behind), the
+  page takes it (`Roads.take`) and `Roads.warm` asks for the cells within `RD_WARM` of the player's. **A copy that came from a
+  worker serves the one reader it was sent for:** the cell is what `Terr.at` lays the land by; the lines the navigator and the
+  traffic ask for are still the page's own, so a road may be two objects on the page, and whoever compares the land's road with
+  a vehicle's compares keys (`Roads.same`), never objects. One key is one object among the copies (`N.sh`: a road crosses many
+  cells and comes with each). A cell that did not come is made by the read and counted (`Roads.late`). Guard:
+  `tools/rdcell.test.mjs` (285,000 points of the land and 14 columns on roads, bridges and railways read from cells that came are
+  the worker's; the page makes no line and no profile for them). The wild herds were the third system
   found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
   all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
   a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact

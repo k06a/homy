@@ -27,6 +27,7 @@ const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class 
 const RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the roads of the towns is a highway only while it is at most this × the straight line
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
+const RD_WARM = 2, RD_WARM_O = (() => { const a = []; for (let dz = -RD_WARM; dz <= RD_WARM; dz++) for (let dx = -RD_WARM; dx <= RD_WARM; dx++) a.push([dx, dz]); return a.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); })();   // the cells of the road net this far around the player's cell are asked of a worker ahead (Roads.warm), the nearest first
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 // RD_FIT_GW: worlds since it lay the lines and the junctions of the network by what is already known of the roads they meet (found by
 // the critics of the worlds, tools/critics.test.mjs: two roads a storey apart side by side, a road at twice the slope of its class,
@@ -463,6 +464,7 @@ const Roads = {
   // ---- a cell of the world: its roads with heights, and which pieces of them pass every RD_BK × RD_BK bucket ----
   cell(T, N, gx, gz) {
     const k = this.key(gx, gz); let c = N.cells.get(k); if (c) return c;
+    if (typeof Land !== 'undefined' && Land.fr) this.late++;   // (made inside a frame: no worker had sent it, warm)
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), { roads, isl } = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G);
     for (const r of roads) {
@@ -474,6 +476,57 @@ const Roads = {
       }
     }
     T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl }; N.cells.set(k, c); T._std = 1; return c;
+  },
+  // ---- a cell made by a worker (Facts 'rdc', 32_land.js) ----
+  // A cell is 0.5 to 1.9 s of work where nothing of its net is known: the lines of its roads, railways and footpaths, their heights,
+  // their junctions. The first Terr.at in a new cell did all of it in whatever frame it fell (Town.update → Terr.at → Roads.near: the
+  // longest frames of a walk into a town). A cell is a function of the seed, so a worker makes the cells around the player ahead (warm)
+  // and the page keeps a copy (take). The copy is what Terr.at lays the land by and nothing else: the lines the navigator and the
+  // traffic ask for are made by the page as before (list, paths, arcs), and one road is one key in both (same).
+  // pack: the cell as plain data. A road is a graph: its ends are settlements, its junctions name the roads they join, a cache holds
+  // functions. The settlements go as their cells ($s) and are the page's own there, the roads of other cells as their keys ($k: one
+  // key is one object on the page, filled in when its own cell comes), the functions and the caches (_f) stay behind.
+  pack(T, c) {
+    const own = new Set(c.roads), M = new Map(), ix = new Map(c.roads.map((r, i) => [r, i]));
+    const enc = v => {
+      if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+      if (ArrayBuffer.isView(v)) return v;
+      let o = M.get(v); if (o) return o;
+      if (typeof v.key === 'string' && v.px && !own.has(v)) o = { $k: v.key };
+      else if (v.gx !== undefined && v.kind !== undefined && Settle.cell(T, v.gx, v.gz).s === v) o = { $s: [v.gx, v.gz] };
+      if (o) { M.set(v, o); return o; }
+      if (Array.isArray(v)) { o = []; M.set(v, o); for (let i = 0; i < v.length; i++) o.push(enc(v[i])); return o; }
+      o = {}; M.set(v, o); for (const k in v) { if (k === '_f') continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; } return o;
+    };
+    const bk = new Array(c.bk.length); for (let o = 0; o < bk.length; o++) { const b = c.bk[o]; if (b) { const a = bk[o] = new Int32Array(b.length); for (let q = 0; q < b.length; q += 2) { a[q] = ix.get(b[q]); a[q + 1] = b[q + 1]; } } }
+    return { roads: c.roads.map(enc), isl: c.isl.map(enc), bk };
+  },
+  // take: a packed cell becomes the cell of the page, unless the page made it meanwhile. N.sh: every road that came, by its key (a
+  // road crosses many cells and comes with each: the first copy is the road, the later ones are let go)
+  take(T, gx, gz, m) {
+    const N = T._rn || this.init(T), k = this.key(gx, gz); if (!m || N.cells.has(k)) return null;
+    const S = N.sh || (N.sh = new Map()), C = new Map(), fresh = [], seen = new Set();
+    for (const a of m.roads) { const h = S.get(a.key); if (!h) { S.set(a.key, a); C.set(a, a); fresh.push(a); } else if (h.stub) { Object.assign(h, a); delete h.stub; C.set(a, h); fresh.push(h); } else C.set(a, h); }
+    const dec = v => {
+      if (v === null || typeof v !== 'object' || ArrayBuffer.isView(v)) return v;
+      const c = C.get(v); if (c) return c;
+      if (v.$k !== undefined) { let r = S.get(v.$k); if (!r) S.set(v.$k, r = { key: v.$k, stub: 1 }); return r; }
+      if (v.$s) return Settle.cell(T, v.$s[0], v.$s[1]).s;
+      if (!seen.has(v)) { seen.add(v); if (Array.isArray(v)) for (let i = 0; i < v.length; i++) v[i] = dec(v[i]); else for (const q in v) v[q] = dec(v[q]); }
+      return v;
+    };
+    for (const r of fresh) { seen.add(r); for (const q in r) r[q] = dec(r[q]); }
+    const roads = m.roads.map(a => C.get(a)), bk = new Array(m.bk.length);
+    for (let o = 0; o < bk.length; o++) { const a = m.bk[o]; if (a) { const b = bk[o] = new Array(a.length); for (let q = 0; q < a.length; q += 2) { b[q] = roads[a[q]]; b[q + 1] = a[q + 1]; } } }
+    const c = { gx, gz, bk, roads, isl: dec(m.isl), sh: 1 }; N.cells.set(k, c); return c;
+  },
+  // is it one road? (a road of a cell that came from a worker and the page's own line of it are two objects with one key)
+  same(a, b) { return a === b || !!a && !!b && a.key === b.key; },
+  // every frame of the game's land: the cells within RD_WARM of the player's that the page has not are asked of a worker, the nearest first
+  wc: [0, 0], late: 0,
+  warm(L, px, pz) {
+    const T = L.T; if (!this.ok(T)) return; const N = T._rn || this.init(T), cx = this.wc[0] = Math.floor(px / ST_G), cz = this.wc[1] = Math.floor(pz / ST_G);
+    for (const o of RD_WARM_O) { const gx = cx + o[0], gz = cz + o[1]; if (!N.cells.has(this.key(gx, gz))) Facts.get('rdc', gx, gz); }
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {

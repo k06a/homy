@@ -20,7 +20,8 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 assert.ok(WB.Facts.kinds.grd, 'the ground record is a kind of fact');
 const cells = []; for (let gz = -R; gz <= R; gz++) for (let gx = -R; gx <= R; gx++) cells.push([gx, gz]);
 const key = (gx, gz) => (gx + 32768) * 65536 + (gz + 32768), siteB = (gx, gz) => WB.Settle.cell(TB, gx, gz).s;
-for (const c of cells) siteB(c[0], c[1]);   // (the page knows the cells: StShare brings them in the game)
+for (let gz = -R - 8; gz <= R + 8; gz++) for (let gx = -R - 8; gx <= R + 8; gx++) WA.Settle.cell(TA, gx, gz);
+WB.StShare.put(TB, structuredClone(WA.StShare.all(TA)));   // (the page knows the cells as in the game: made by a worker, StShare)
 let grown = 0; for (const [M, f] of [[WB.Vill, 'grow'], [WB.Weave, 'grow']]) { const g = M[f]; M[f] = function () { grown++; return g.apply(this, arguments); }; }
 // 1
 const facts = new Map(); let nrec = 0, bytes = 0;
@@ -44,7 +45,8 @@ assert.equal(grown, 0, 'the page grew nothing to ask');
 assert.equal([...WB.Facts.got.keys()].filter(k => k.startsWith('grd')).length, 0, 'a record that came is not kept among the facts');
 const n1 = asked.length; siteB(R + 3, 0); WB.Settle.warm(B.L, px, pz); assert.equal(asked.length, n1, 'nothing more is asked while the player stays');
 pass(`Settle.warm asked for ${asked.length} records in ${rounds} scans, the nearest first, none twice`);
-// 2, 4
+// 2, 4 (the cells of the road net came from the worker as well, tools/rdcell.test.mjs: the page makes no road, so it reads no ground farther out)
+for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) WB.Roads.take(TB, gx, gz, structuredClone(WA.Facts.kinds.rdc.make(TA, gx, gz)));
 const read = (W, T, s) => { const o = []; for (let z = s.z - s.R - 30; z <= s.z + s.R + 30; z += 13) for (let x = s.x - s.R - 30; x <= s.x + s.R + 30; x += 13) o.push(T.at(x, z)); return o; };
 let pts = 0; WB.Settle.late = 0; WB.Land.fr = 1;
 const near = (gx, gz) => Math.max(Math.abs(gx), Math.abs(gz)) <= 1; let nn = 0;
@@ -53,7 +55,7 @@ try { for (const [gx, gz] of cells) { if (!near(gx, gz) || !facts.get(key(gx, gz
   WA.Land.fr = 0; const a = read(WA, TA, WA.Settle.cell(TA, gx, gz).s), b = read(WB, TB, sb); pts += a.length; assert.deepEqual(b, a, `the ground of the settlement of ${gx},${gz} is the worker's`); } } finally { WB.Land.fr = 0; }
 assert.equal(grown, 0, 'the page grew no record'); assert.equal(WB.Settle.late, 0, 'and none inside a frame');
 assert.ok(nn > 0, 'there are settlements beside the player');
-pass(`${pts} points of the ${nn} settlements beside the player read inside a frame: the worker's ground, nothing grown (their roads read the settlements farther out)`);
+pass(`${pts} points of the ${nn} settlements beside the player read inside a frame: the worker's ground, nothing grown`);
 { let n = 0; for (const [gx, gz] of cells) { if (near(gx, gz) || !facts.get(key(gx, gz))) continue; const sb = siteB(gx, gz); assert.ok(sb.vg || sb.wv, `the settlement of ${gx},${gz} holds the record that came`); assert.deepEqual(read(WB, TB, sb), read(WA, TA, WA.Settle.cell(TA, gx, gz).s), `the ground of the settlement of ${gx},${gz} is the worker's`); n++; }
   pass(`the ${n} settlements farther out: the worker's ground too`); grown = 0; WB.Settle.late = 0; }
 const hc = cells.find(c => near(c[0], c[1]) && facts.get(key(c[0], c[1]))), sh = siteB(hc[0], hc[1]); sh.vg = sh.wv = null;   // (one that did not come)

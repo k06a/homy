@@ -111,6 +111,7 @@
  "facts": 150,
  "grdfact": 30,
  "lookcol": 20,
+ "rdcell": 60,
  "seafill": 200,
  "shipplan": 160,
  "critics:p0": 340,

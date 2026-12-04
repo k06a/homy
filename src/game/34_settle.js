@@ -105,7 +105,7 @@ const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of
 // the page and in each worker). Above n records, one that nothing has read for age seconds and that has no built plan is let go: it is
 // made again, the same, if the place is asked once more. Bounded by what is in use now, not by where the player has been.
 const ST_KEEP = { n: 48, age: 90 };
-const ST_REC = 3;   // the ground records of the cells this far around the player's cell are asked of a worker ahead (Settle.warm): the reach of the roads of the cells beside the player
+const ST_REC = 2;   // the ground records of the cells this far around the player's cell are asked of a worker ahead (Settle.warm)
 const Settle = {
   on: true, stamp: 0, lru: [], now: 0,
   // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
@@ -173,8 +173,7 @@ const Settle = {
   put(T, gx, gz, r) { const c = T._stm && T._stm.get((gx + 32768) * 65536 + (gz + 32768)), s = c && c.s; if (!r) return; Facts.drop('grd', gx, gz); if (!s) return; if (s.kind === 0) { if (!s.vg) s.vg = r; } else if (!s.wv) s.wv = r; s.wt = this.now; },   // (the settlement holds it: not kept among the facts; a cell whose record failed stays there as nothing and is not asked again)
   // every frame of the game's land: the settlements of the cells within ST_REC of the player's that have no record are asked for (only
   // cells the page knows: StShare brings them). Beside the player a record is in use (trim keeps it, and one let go is asked for again);
-  // farther out it serves the roads that run to the cells beside the player (their heights read the ground of the settlements they
-  // pass), so it is asked for once on the way there and let go by its age. late: records a frame grew itself
+  // farther out it is there before the player is, asked for once on the way and let go by its age. late: records a frame grew itself
   wc: [0, 0], late: 0,
   warm(L, px, pz) {
     const T = L.T, M = T._stm; if (!M || !this.on) return; const cx = Math.floor(px / ST_G), cz = Math.floor(pz / ST_G), W = T._wa || (T._wa = new Map());
