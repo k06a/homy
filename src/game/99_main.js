@@ -307,7 +307,7 @@ window.G = { CHAIN_GH, CHAIN_GW, Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Sh
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
-addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
+addEventListener('pagehide', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); Save.now(); } });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
 // (a lost context nearly always means the graphics memory ran out: Mem.fail makes the next start lighter, so the reloads do not go in a circle)
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Log.lost(); Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });

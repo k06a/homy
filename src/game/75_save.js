@@ -92,6 +92,7 @@ const Save = {
   ent() {
     const w = Walk.w; if (!this.id || !w || !w.inf || Game.state !== 'walk' || this.entBusy) return;
     let d; try { d = Ent.pack(w); } catch (e) { console.error(e); return; }
+    store.set('ent.' + this.id, d);
     this.entBusy = true; const done = () => { this.entBusy = false; }; DB.put(this.id + '.e', d).then(done, done);
   },
   // the player position: synchronously and often, so a page reload returns exactly to the same spot
@@ -220,7 +221,8 @@ const Save = {
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
       // (the player's own story, as the police holding them, goes on even then: Ent own kinds)
-      let ent = null; try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
+      let ent = store.get('ent.' + id);
+      if (!ent) { try { ent = await DB.get(id + '.e'); } catch (e) {} } if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
       const mine = w.old ? Ent.mine(ent) : undefined; if (w.old) ent = null;
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();

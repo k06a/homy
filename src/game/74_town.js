@@ -1730,7 +1730,7 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route', 'tow'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice(), idx = new Map();
-    for (const c of Town.cars) { if (Veh.has(c, 'apart') || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'farm' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; out.push(Town.row(c)); idx.set(c, out.length);
+    for (const c of Town.cars) { if (Veh.has(c, 'apart') || (Net.pk && Walk.ride && Walk.ride.car === c)) continue; out.push(Town.row(c)); idx.set(c, out.length);
       for (const u of c.units) if (u.hk && (u.seed != null || u.own)) out.push(Hitch.row(u, idx.get(c))); }   // what is on its hitch comes right after it
     Hitch.mark(out, idx);
     return out;

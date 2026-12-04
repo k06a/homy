@@ -763,3 +763,28 @@ const Folk = {
   aside(c, dx, dz) { const x = c.px + dx, z = c.pz + dz; if (x * x + z * z < 12 && Folk.open(Folk.P, c.x + dx, c.z + dz)) { c.px = x; c.pz = z; c.x += dx; c.z += dz; } },
   tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },   // (c.fv: the driver of a machine of the fields, a resident of the village of those fields)
 };
+
+Ent.reg('folk', {
+  v: 1,
+  q: { x: 8, y: 8, z: 8, yaw: 40, stress: 10, vMeme: 1 },
+  save() {
+    const out = [];
+    if (Folk.act) {
+      for (const [key, c] of Folk.act) {
+        if (!c || !c.ag) continue;
+        out.push({
+          id: c.ag.i,
+          x: c.x, y: c.y, z: c.z,
+          yaw: _ang(c.yaw),
+          stress: Math.round((c.ag.stress || 0) * 10),
+          vMeme: c.ag.vMeme || 5,
+        });
+      }
+    }
+    return out;
+  },
+  load(rows) {
+    Folk.savedAct = new Map();
+    for (const r of rows) Folk.savedAct.set(r.id, r);
+  }
+});
