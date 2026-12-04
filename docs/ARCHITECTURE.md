@@ -966,6 +966,36 @@ version for the characters of the world.
 Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
 townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
 
+- **No driver comes to a wall faster than a crawl.** Whoever drives (traffic, a bus, a taxi, the police, a farmer) and whatever way
+  it was given, `Pilot.drive` first rolls the driver's own car forward in its head (`Pilot.wall`: the bicycle of `Kin.drive` under the
+  driver's own wheel rule, pulling away as it means to, a little further than it takes to stop) and keeps the speed to what the brakes
+  take off, down to `PILOT_CRAWL`, in the room the body has before it would stand in a wall (`Pilot.into`: a column more than a wheel's
+  step above the line of the ground under the body; hills, ramps, humps and kerbs are ground). This is the assured clear distance ahead
+  of the traffic law, put in the one place every caller goes through, so a caller with no look of its own is safe too: a taxi whose way
+  ran two cells too near a house went through its corner at speed, because it trusted the physics to say what a wall is, and the
+  physics of a car at speed says a wall breaks. At a crawl nothing changes: squeezing through a tight place, pulling up a cell from a
+  wall and sliding along a kerb are the physics' business as before (a first version that also stopped a crawling car before any touch
+  left a car standing for good at the mouth of a sunken lane it had entered askew). A way too near a wall is still a fault of whoever
+  made the way; the driver just never pays for it with a house.
+  Test: `tools/arena.test.mjs` (driver `bare`, `Pilot.drive` alone, breaks nothing on any stand; stand `house` is that corner).
+- **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
+  `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
+  the driver of the game on the same stands by `node tools/arena.mjs board` before any of it moves into `Pilot`: hairpins, a narrow
+  street, fast bends, a hill with a corner at its foot, humps and a ramp, a half-shut street, a house in the way. The score counts what
+  a passenger and a town count: finished, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
+  their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
+  (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
+  Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
+  now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
+  loop inside a generator runs unoptimised, every number of it an object. And a candidate is tried before anything is made of it:
+  the words are flat numbers (`RS.fill`), a word is driven pose by pose against the room (`RS.walk`, a quick look at every sixth
+  pose first), and only the one that fits becomes poses (`RS.sample`). What a search costs is `Plan.work`, the bodies set against a
+  room: not a clock, so the same on every machine. `tools/plancost.test.mjs` (no page) holds the work of seven scenes, 20 KB of
+  objects a pose looked at at the most (150 before) and the way in slices being the way at once; the arena scores `think` (the
+  work of a driver's planning, a second of the run for every 100 thousand) and its ratchet holds it for the driver of the game.
+  Shots at the goal rarer with the distance (Dolgov et al. 2010) were measured and left out: in a manoeuvre nearly every pose is
+  near its goal.
 - **A driver's look-ahead measures the way from the height of the way, not from its own.** `Town.wallAhead` takes every cell of the
   way ahead against the way's height there (`Town.hAt` on the path), the same for every kind and length of vehicle: measured from the
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
@@ -1681,8 +1711,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   children are loaded (the replacement refinement of 3D Tiles, the "blocking" quadtree of chunked LOD terrain). (1) Towards the
   player: a tile nearer than its ring goes only when the finer levels draw all of its place (`Land.lodPast`, `Land.covered`: the tile
   below, or each of its quarters, down to the exact voxels). (2) Away from the player: a tile farther than its ring goes only when a
-  coarser tile that draws its place is there (`Land.lodOver`), or beyond 2.6 of its ring (a bound, so a stalled pool cannot pile up
-  memory). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
+  coarser tile that draws its place is there (`Land.lodOver`). The bound of what is kept meanwhile is memory, not distance: a level
+  keeps past its ring at most `LODKEEP` times the tiles of the ring, and over that the farthest go; and the coarser tiles such a tile
+  waits for are asked as soon as the tiles ahead of the player (a debt is paid first, or it grows). Up to build 568 the bound was a
+  distance (2.6 of the ring), and a bound by distance is a drop rule that looks at the distance alone: in a flight the workers are
+  busy ahead, the coarser tile of a place left behind is asked late, and the fine tile went at the bound whether or not it had come
+  (a point 950 cells behind the player lost its picture in one flight of four; with the coarser mesh levels late by 832 cells of
+  flight: 14 of 12,731 watched points, every time). (3) The ray horizon stands in: its first level is drawn inside its ring from the nearest place the meshes do not cover
   (`Land.rayIn` → `uIn`; the depth test hides it wherever a mesh is), and where a field of one level is not loaded the ray reads the
   level above or below (`FS_RAY`). With everything loaded none of this draws a pixel: `rayIn` is 1 and every texel is its own level's.
   (4) The rings themselves move: the size of a cell on the screen changes with the binoculars, the window and the frame-rate
@@ -1697,7 +1732,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   alone. Test: `tools/handover.test.mjs` (a flight with a level made late and with the workers at work: no watched point loses its
   picture; the picture with the stand-in against the final one; nothing is kept once the finer tiles are there; the far levels
   handing over to the exact voxels, in a low flight and down from high up; the binoculars and back; the picture when the ray horizon's
-  texture changes its side).
+  texture changes its side; the land left behind with its coarser levels late, and the bound of what is kept). A test that makes a
+  thing late counts the lateness on the clock the thing under test moves by (here the flight's, not the wall's), or the same test is
+  another test on another machine.
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
@@ -1878,7 +1915,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
-  something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a
+  something of far cells registers a kind; it does not read the far ground in its update. The wild herds were the third system
+  found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
+  all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
+  a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact
+  asks the generator alone, never what one thread has made and another has not: the grounds of a herd keep off a settlement by
+  its disc and off a way by the generator's flags (`Ground.drive` with a generator), not by a plan the asking thread may hold. Tests:
+  `tools/herdstart.test.mjs` (a game resumed in a city: no `Herd.update` over 20 ms, it was 74 on the reference gauge; the page
+  works out no cell of herds; the cells round the player are all known), `tools/herd.test.mjs herd` (a generator without models
+  gives the page's herd, a cell is not known before its answer, the page's generator is not asked), `tools/shipplan.test.mjs` (on a
   walk over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a
   worker's answer is the page's own, field for field; the same voyages without workers), `tools/facts.test.mjs` (a new game in a
   snowy mountain world: no `Walk.update` of the start as long as a freeze, it was 0.75 to 2 s; `Lift.update` looks for no lift
@@ -1906,6 +1951,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   and a thing taken away from a column that had been dropped left its cells taken for good. Test: `tools/arrive.test.mjs` (a thing
   put 3000 cells from the loaded land makes no column; every cell of it is taken when the land comes; none of a thing that was
   taken away before, and none once it is taken away after).
+- **A pair is culled before it is measured.** Whoever asks a question of every other body (a driver about every vehicle of the
+  street, a body about every body it may touch) first throws out the pairs that cannot meet, with a test that costs a few compares
+  and can never change an answer: the work of the asker that is the same for every pair is done once (its line walked once, with
+  the box around it), a body outside that box is answered at once, and the exact check of two bodies is asked only where the
+  circles round them meet (the broad and the narrow phase of collision detection). The exact check itself makes nothing: no array,
+  no object, no closure. `Town.avHit` (`74_town_round.js`) measured every vehicle within 80 cells 35 times along the line with
+  `Drive.rects` (`78_drive.js`), which made two arrays a call: 1.9 to 3.8% of the main thread in a town and 60 to 190 MB of
+  garbage in 15 s. The law is one for every kind of vehicle, of any number of units.
+  Test: `tools/avhit.test.mjs` (48 thousand pairs of bodies of five kinds on straight and bent lines answer as the check with no
+  cull does; the line of one look is walked once; vehicles beside the line cost no exact check; nothing is made).
 
 ### One queue builds the world
 
@@ -2273,6 +2328,12 @@ Design and migration: `docs/WORLDGEN.md`.
     (`LodPool.ask`); `Mem.js` and `Mem.wk` stand in the Memory row of the menu and in a `mem` line of the log once a minute, so a
     report of a page that died names who was big. They do not steer the quality (the quality gives back only what it draws; a
     constant in its sum would blunt it): they bound the caches. Part `count` holds the own count within 35% of what the browser says.
+  - *The count keeps its own pace.* A measure is taken as often as its reader reads it, never as often as the frame comes: the
+    readers of the count read once in five seconds, so `Mem.step` goes round the parts once in `Mem.round` (5 s), one part at a
+    time, and the frames between pay one comparison; only the first round after a start goes a part a frame. Weighed a part a
+    frame, the parts that walk what they weigh (the lots, the far tiles, the plans) were walked six times a second: 1 to 6% of the
+    main thread's work by scene and megabytes of garbage a second. The same holds for any gauge added to a frame: its period is
+    its reader's. `tools/memcount.test.mjs`.
   - *Bounded.* A memo keyed by a place has a size above which it starts over; a memo keyed by a body is a `WeakMap` (a `Map` kept every
     townsman and vehicle that ever came near a ball); a cache sized in bytes takes the device's class (`Mem.small()`). What follows
     the land a worker has made has one bound for all of it: over `WK_CAP` MB a worker, the lands are dropped there and told again
@@ -2416,8 +2477,31 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
   (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
   houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+- **One law for every house, whichever generator made it; no house is a chosen one.** Remarked on 2026-12-03, when the home got a
+  rain of its own, written apart from the one of the towns and smarter than it. The rule: a law of the finish is written once and
+  never learns what kind of house it serves. `Detail.rain` is that law for rain. A generator only describes its house to it: its
+  eaves as a list (a run along a wall, its level, its overhang, what kind of roof ends there) and four answers about its blocks
+  (is this cell air; is the wall whole here; is this cell under another roof; how far down may a pipe come here). The buildings of
+  the settlements answer from their volumes (`Detail.site`: the wall is the function `Settle.vol` draws it by), the house on a lot
+  of its own (the home, the neighbours: `buildHouse`) answers from its blocks. The law is the same lines of code for both: a gutter
+  lies where the cell beside the eaves is empty and under no other roof; a downpipe comes down a piece of wall that is whole from
+  its foot to the eaves (no window, door, shutter, porch or bay in its way) and reaches the gutter by a swan neck under the soffit;
+  where no such wall is, the run has no pipe; upturned eaves hang rain chains at their corners, a parapet roof has a pipe down its
+  back wall or spouts. What a tradition builds is one table (`DETAIL_ST`; `DETAIL_CUL` names its row for the `cul` of a house
+  type). A better rule is therefore a change of the law and reaches every house at once, behind one version gate; a generator that
+  wants a finish writes an adapter, never a rule. A finish goes on before the garden is planted: a tree gives way to a gutter,
+  never the other way round. (Worlds before `HFIN_GW` keep the rain their version was released with. The villas, built by
+  `villaBody`, hand in no eaves yet.)
 
-Enforced by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
+Enforced by `tools/housefin.test.mjs` for the houses on lots (every type that is not a villa over seeds, storeys, wings and
+garages: nothing before `HFIN_GH`, and since it only air becomes a block; the same seed gives the same finish; every pipe is whole
+from the ground to its eaves on a whole wall; nothing in the doorway; gutters, chains, spouts or nothing by the tradition; a bot
+that walks the lot reaches every cell it reached without the finish; the neighbours get it since `HFIN_GW`), by
+`tools/roomy.test.mjs` (the houses of gh 9 keep their hash) and
+by `tools/detail.test.mjs` (the one pass: in a world of `HFIN_GW` every mass with eaves of every settlement building goes through
+`Detail.rain`, every gutter, pipe, chain and spout of the plan comes out of it, with the law switched off none is left, and every
+pipe is read against the blocks `Settle.vol` draws: air where it stands, a whole wall behind it; `housefin` proves the same for the
+lot houses: with the law off the house is, block for block, the house before the gate; no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
 every box inside its building's bounds; every pipe on the ground or a roof; nothing in another mass or a doorway; every eaves that
 is no party wall has its gutter; every chimney over its ridge; the walker gets into as many buildings, rooms and gardens with the
 finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic
@@ -2839,7 +2923,7 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   between water, is no opening unless water still stands beside it), and the sea runs back into the crater as a front by its own rules.
   Thrown water that comes down is water put like any other (`Land.set` › `Flood.hang`), with no door of its own, so every device the
   cell comes to treats it alike: put on water with a side open it stands above the level of the water under it and is a drop at once,
-  which the body takes in, so the sea never rises by what fell on it; on land it runs to the lowest place and lies as a puddle. It is
+  which the body takes in, so the sea never rises by what fell on it; on land it stays only where the land holds it (the next rule). It is
   thrown as the deep shade of its family, the one a pour fills with (`Boom.flingG`), so a cell holds the same water whether the piece
   or the sea came to it first. The water a command threw comes down last and all at once, when its solid pieces lie (`Crash.damp`,
   `Crash.wets` at the end of `Crash.firm`; a piece that arrives earlier is spray until then): the water engine takes it from a world
@@ -2861,6 +2945,32 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   first time, a block that comes down into water takes its cell), `tools/floodk.test.mjs` 25 (the net record, water put on the sea, a hole by a drop, water on land), `tools/floodnet.test.mjs`
   (a guest's blast on a beach: the same water and the same cells on both devices, after the blast, the undo and the redo),
   `tools/flood.test.mjs` (no water stands on the sea above its level), `tools/recs.test.mjs` 5 (a row that changes nothing).
+- **Water that came down from the air is spray: it is water again only where the land holds it.** Anton, 2026-12-03, build 566, found a
+  street of his town under a sheet of water one cell deep and 600 cells long, with cars driving through it, and asked whether rain
+  could have done it: rain may leave puddles in pits, never a flooded road. Rain puts no water into the world. The water was the
+  river's: charges set off in the river by the bridge tore balls of water out of it, each cell that flew came down as a cell of water
+  (8400 from one charge of power 9; the river is endless and filled the hole at once, so the thrown volume was new water), and
+  the cells ran as drops to the lowest place around, the street between its banks: 5000 lay on the road after one charge. A cell is
+  20 cm of water. That much stands only in a hollow; on a road, a lawn or a slope the same volume is a film that runs off and soaks
+  away. So at the one door where thrown water comes down (`Crash.wets`, the whole fall of a command at once, in a world that stands
+  still) the water engine is asked which cells stay (`Flood.holds`): a cell stays when a block of the world or water at rest lies
+  under it and closes each of its four sides, or another cell of the same fall that stays does; a plant, a thing of a house and land
+  not loaded hold nothing. The answer is the largest set that holds itself (a cell with an open side goes, then those that leaned
+  on it), so it depends on no order and is the same wherever it is asked: a pit covered wall to wall keeps its layer, a dimple keeps
+  its cell, a pond under its rim rises by a whole layer; a pit covered in part, flat ground and the surface of a river or the sea keep
+  nothing. What does not stay writes nothing (its row of the command is empty, the spray was seen in the air). Only the cells that
+  stay travel to the other devices, as the edits they are. The frame of 8.1 s in `Flood.tick` of the same report was this sheet
+  too: every drop that stood on it searched all of it (the tick's own bounds are the rule on drops and frame time). Generalized: what falls from the air in small pieces (the water of a blast, rain
+  when it comes to leave puddles, snow that melts) is measured against what can hold it before it becomes a part of the world; a
+  quantity too thin for a cell is no cell, and a way is never the basin it happens to look like. A puddle shallower than a cell
+  needs thin water that the renderer draws, not a block. The model: a body of water on a grid with spray as particles that give
+  their volume back only where they fall into the body (Chentanez and Müller 2010, *Real-time Simulation of Large Bodies of Water with
+  Small Scale Details*), and the depression storage of hydrology (surface water stands in closed depressions up to their rim; Jenson
+  and Domingue 1988; Barnes et al. 2019, fill-spill-merge).
+  Tests: `tools/floodk.test.mjs` 27 (a sheet of 399 cells on flat ground, cells on the sea, a dimple, a pit covered whole and in
+  part, a hole two deep, a layer onto a pond, plants, the order of the cells), `tools/spray.test.mjs` (the world of the report: a charge of power 9 in the river by the bridge; the water
+  flies, no sheet lies on the road, no water above the river has an open side, a handful of drops, undo),
+  `tools/boomwater.test.mjs` (a charge on a beach: what stays above the sea is closed on every side).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02, reported that water runs slowly into a huge dynamite pit (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
@@ -2953,6 +3063,45 @@ or leaves over the asphalt up to the height of a bus in the real voxels.
 `node tools/occ.test.mjs`: headless worlds of different scenes run by themselves at the house, the mooring, a kayak rental and a town;
 `Occ.scan` must find nothing, `Occ.miss` must stay 0, and getting out of a vehicle must land the player on free floor.
 
+### Every thing has a haunt
+
+Asked for on 2026-12-03: boards should lie on lots and stand against the walls of shops, and then the general form of it: whatever
+the catalog holds can be found in the world. A census of the catalog against the generators showed why it could not: every maker
+of a place named the things it set down by their ids, so a thing joined the world only when somebody wrote its id into a kit. 417
+of the 1182 things stood nowhere.
+
+The practice it follows is the one of procedural interiors: a thing carries its class and where such a thing may stand (on the
+floor at a wall, on a wall, under the ceiling, on top of another), and a place asks for things by class, not by name (T. Tutenel,
+R. Bidarra, R. Smelik, K. J. de Kraker, *Rule-based layout solving and its application to procedural interior generation*, 2009;
+T. Germer, M. Schwarz, *Procedural arrangement of furniture for real-time walkthroughs*, Computer Graphics Forum 28(8), 2009).
+
+RULES:
+
+- **A shelf names its haunts; a place takes from the shelves.** `HAUNT` (`45_furnish.js`) gives every shelf of the catalog tree the
+  kinds of place where its things are found: the room types of the kits, `yard`, `shop:<kind>`, `front` (the wall by a shop door).
+  A shelf another law sets out says so in `HAUNT_ELSE` (the traffic, the animals by their biome, the stock of shops, the nests of
+  `Art`). Every shelf is in one of the two tables, so a thing joins the world by standing on its shelf and no generator learns its id.
+- **The kits keep what a room cannot do without; everything else comes by one law.** After its kit a room takes a few things more
+  from the shelves that haunt it, by its own seed (`furnKit` `spare`): the same call furnishes the rooms of a lot, the homes of
+  settlements and the floor of a shop. A yard takes its things by the rule of the yard (`yardFree`: off every way).
+- **How a thing is set down follows from its description, never from its id**: `anchor: 'wall'` hangs on a solid wall, `'ceil'`
+  under the ceiling, a small thing stands on a top that is at hand, the rest at a wall clear of doors and windows; `lean: 1` (a
+  board) stands on end against a wall where one is offered (`h === 2` of an instance: `instDims`, `instMatrix`, `maskCells`), and
+  lies flat on a lawn. Whether a thing can stand in a kind of place at all is one answer, `Haunt.fits`.
+- **Only dynamite is kept out by intent**: it is a tool of the player, not a thing of the catalog.
+- **Under a gate.** `FOUND_GL` (the player's lot) and `FOUND_GW` (the lots and shops of the street, the homes of settlements): an
+  older world holds what it held.
+
+Enforced by `tools/found.test.mjs`: every shelf is in exactly one of the two tables and every haunt is a place a generator fills;
+every thing of a haunted shelf fits one of its haunts (a list of exceptions that may only get shorter: empty today); in a fixed
+sample of lots and shops at least 95% of them are met; nothing taken from the shelves stands on a way of a yard, in the way in of
+a shop or inside another thing; a board at a shop front stands on end with its foot on the ground and its top at the wall, turned
+and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things.
+
+What is left: the parts of buildings (doors, windows, stairs, fences) are goods of the furniture shop and things of a yard until the
+houses choose theirs from the shelves; the things of the street stand before shops only, not along streets of settlements; three
+cars of the catalog are in no fleet, and ten models of the hidden street-life shelf have no maker.
+
 ### Nothing stands on a way
 
 A kennel of a new home stood on the path from the gate to the door (2026-12-03). The cause was not the kennel: whoever set a
@@ -2975,3 +3124,48 @@ a pool, a pond, a terrace and a garage by turns): the ways are found by the test
 of a thing of the yard lies on them, the record holds every such cell, and every place the rule gives the kennel is off them. The
 build before the rule: 4 things on a way in 13 lots (a bench, a planter and a grill of a terrace before the garden door, a picnic
 table in the back gate), and 1776 of the 3867 places the kennel could take lay on the path or the driveway.
+
+### A way of vehicles is crossed, never lived on
+
+The streets of a city were full of stray dogs, cats and squirrels (2026-12-03). The census of `tools/roadlife.test.mjs` on the
+build before the rule: in the middle of a city the animals on legs spent 62% of their time on a carriageway, one stood on it for
+70 seconds in a row, and up to five of a kind were within 100 cells. The cause was not the dogs. Nothing an animal did knew what a
+road is: it appeared at a random free point (in a city most of the free ground is street), wandered to a random point, sat down
+where it arrived, and a cat chose its perch and a herd its pasture the same way.
+
+**The rule.** One question, `Ground.drive(x, z)` (`71_ground.js`): is this a way of vehicles — the carriageway of a street or a
+road, a car park, a railway track. It is answered from the records of the generator alone (the mask of the plan of a settlement
+by its one rule `Settle.way`, the roads and tracks `Terr.at` flags, the link road, the surface of the home street), so it is known
+before any block is made and is the same on every device. A sidewalk, a footpath and the paving of a square are for feet and are
+not ways of vehicles. Every animal on legs, wild, stray, of a lair or somebody's own, keeps to it in the same four places, and
+no kind has a rule of its own:
+
+- **It does not appear there.** `Spawn.life` gives an animal that belongs to no place (no home, pen or saddle) no floor on a way.
+- **It does not choose a place there.** Every new place to go passes `Fauna.kerb`, whoever chose it (the wandering, a rule of the
+  species in `Etho`, the owner it runs to). Two half minutes of three (the mood of the animal, the same for every choice of
+  that time) a place on a way or across one is cut back to where its own side ends; in the third (`FAUNA_CROSS`) it crosses: a
+  place across the way is taken, and a place on the way becomes the first ground beyond it. A perch or a place to come down to is never on a way (`Etho.reach`; a balcony over the street is
+  not on it: `Fauna.onWay` looks at the level), and no ground of a wild herd lies on one or within the spread of the herd
+  (`Herd.way`).
+- **It does not stay there.** One that stands, eats, rests, watches, stalks or barks on a way (`FAUNA_STAY`) walks off to the
+  nearest ground beside it.
+- **It does cross.** A third of its time it is in the mood to (above), and a flight, the sprint of a hunt, a jump and the way
+  home are reactions, not places: they go across. A vehicle waits for it or shoos it, as before: a driver who lets a dog cross is
+  a sight of the streets to keep, and the critic fails when nobody crosses any more as well as when the street is lived on. This is how animals treat a road surface: they avoid it and cross when
+  something drives them (road surface avoidance in Jaeger et al. 2005, "Predicting when animal populations are at risk from
+  roads: an interactive model of road avoidance behavior", Ecological Modelling 185).
+
+A dog on the leash is where its owner walks: it is counted with the people on foot, whose ways are the business of `Folk.route`.
+
+**How many.** Of the ambient animals on legs at most `FAUNA_KIND` (2) of a kind are around the player: the ground is shared with
+people and wheels. In the air and on the water five of a kind stay. Since no stray appears on a way, a city of streets and walls
+has fewer of them than a suburb of gardens, by the same law and no number of its own.
+
+Enforced by `tools/roadlife.test.mjs` (the built game in a browser: three worlds, the home street and the nearest settlement in
+the morning and at noon; once a second every animal on legs within 100 cells is looked at, a carriageway told by the generator's
+records and never by the code under test; the share of looks on a carriageway over all places — under 12% and over 0.5%: 4.8% of 2168 looks with the rule — and at each, the longest stay, the
+most of a kind and of all ambient walkers at once), by part `road` of `tools/etho.test.mjs` (ten animals of ten kinds beside a
+street for six minutes of four hours of the day: nobody stays on it, they are on it a small part of the time and cross it at
+least four times; one set down on it walks off; an own dog keeps by its owner in mid street from the kerb; a deer in flight crosses), by
+`tools/spawn.test.mjs` (a stray on a carriageway: nobody; a mount let go there, a bird, a person: as before) and by
+`tools/herd.test.mjs` (no ground of 57 herds within 12 cells of a road).

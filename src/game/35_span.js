@@ -16,7 +16,7 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [], _spH = new Float32Array(39);
 const SPD_GW = 77;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
-const DKSNOW_GW = 105;   // worlds since this GENV.gw: in a land of snow the deck of a bridge lies under the same cell of snow as the road on the land (Span.cell); before it every deck was bare
+const DKSNOW_GW = 107;   // worlds since this GENV.gw: in a land of snow the deck of a bridge lies under the same cell of snow as the road on the land (Span.cell); before it every deck was bare
 const SPW_GW = 81;   // worlds since this GENV.gw: a road is as wide as the segment a point is nearest to makes it, whichever segment gives it its height (Span.lay iw)
 const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap

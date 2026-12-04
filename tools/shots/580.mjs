@@ -1,20 +1,15 @@
-// v580: in a land of snow the deck of a bridge lies under the same snow as the road that runs onto it (35_span.js DKSNOW_GW, gw 105).
-// Seed 20261129 with a home in the snow: the camera stands on the road a little before the nearest bridges of the wide roads and of the
-// tracks and looks along the road onto the deck. The pictures find their places themselves (the roads move with the generator).
-import { game, TOWN, LOAD } from './lib.mjs';
-// the camera `back` cells before the start of the n-th nearest bridge among the roads of classes c0..c1 whose both ends lie in the snow,
-// `up` cells over the road and `side` cells to its right, looking along the road at the deck
-const DECK = (c0, c1, n, back, up, side) => `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,{Roads,Xing}=G; W.night=false; G.Wx.mode=1; G.Wx.dirty=true; if(W.ride){ G.Drive.exit(true); G.Drive.end(); } if(W.tp) W.act('tp'); if(!p.fly) W.act('fly'); T._rn||Roads.init(T);
-  const L=[]; for(const R of Roads.list(T,-5000,-5000,5000,5000,1)) if(!R.rail&&R.cls>=${c0}&&R.cls<=${c1}) for(const S of R.sp||[]){ if(S.i1-S.i0<3||S.ty===7||S.i0<3) continue; const [ax,az]=Xing.pt(R,S.i0),[bx,bz]=Xing.pt(R,S.i1); if(T.biome(ax,az)!==1||T.biome(bx,bz)!==1) continue; L.push({R,S,d:Math.hypot(ax,az)}); }
-  L.sort((a,b)=>a.d-b.d); const o=L[Math.min(${n},L.length-1)]; if(!o) return 1; const r=o.R,f0=Math.max(0,o.S.i0-${back}/16),f1=o.S.i0+2,[x,z]=Xing.pt(r,f0),[tx,tz]=Xing.tan(r,f0),[ax,az]=Xing.pt(r,f1);
-  Object.assign(p,{x:x-tz*${side},y:Xing.hy(r,f0)+${up},z:z+tx*${side},vy:0}); p.yaw=Math.atan2(ax-p.x,az-p.z); p.pitch=Math.atan2(Xing.hy(r,f1)+1-p.y,Math.hypot(ax-p.x,az-p.z)); return 1 })()`;
-const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:8000'];
+// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
+import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
+const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
+// a clear noon over the bridge, the player held in the air south-east of it
+const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
+// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
+const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
+const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
 export default {
-  scenes: [
-    { id: 'snow', start: game({ ...TOWN, biome: 'snow' }, 20261129), shots: [
-      { name: 'deck-snow-road', title: 'The snow of the road runs on over the bridge: the deck is as white as the road before it', steps: [DECK(2, 4, 0, 70, 16, 4), ...SETTLE] },
-      { name: 'deck-snow-wide', title: 'A wide road and its viaduct under one snow', steps: [DECK(3, 4, 0, 90, 22, 0), ...SETTLE] },
-      { name: 'deck-snow-track', title: 'A plank bridge of a track in winter', steps: [DECK(1, 1, 0, 50, 10, 3), ...SETTLE] },
-    ] },
+  start: byCode(CODE),
+  shots: [
+    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
+    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
   ],
 };
