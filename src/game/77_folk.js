@@ -696,7 +696,7 @@ const Folk = {
     if (!this.warm(P, s, D, FOLK_WARM)) return;   // (the census, the ways and the stalls of the day come a few ms a frame: nobody has a body before they are whole)
     if (P.own && h > FOLK_AHEAD) this.warm(P, s, D + 1, FOLK_WARM / 2, 1);   // (and those of tomorrow late in the evening, so that midnight is a frame like any other)
     const pop = P.folk; this.budget = FOLK_WAYS; this.due = now() + FOLK_WARM;   // (the searches of ways of this frame: so many begin, and they end at this hour, Folk.route)
-    if (P.own) this.carsTick(dt, p, P, D, h, y, pl);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
+    if (P.own) { this.carsTick(dt, p, P, D, h, y, pl); this.garTick(dt, p, P, D, h, y, pl); }   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
     this.pp = pl;
     const born = ag => { if (FarmFolk.busy(P, ag) !== null) return;   // (at the wheel of a machine of the fields, or not known yet: 79_farm_folk.js)
       const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || this.far(st, p, 0)) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };

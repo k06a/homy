@@ -8,6 +8,8 @@
 //   · the kerb bays are stalls of the residents: a car leaves one forwards and comes into one from behind, nose with the traffic;
 //   · the rush hour has cars on the move (the root of "no drivers": a city had 14 to 22 cars for 60 households, 2 to 5 on the move);
 //   · a driver keeps a body as far as the car does (Folk.far): no car is seen driving with nobody at the wheel;
+//   · a way is driven by the axles of the car on it (Urban.at2): a drive begins and ends in the middle of its stall with the nose where
+//     the stall has it, and the body never jumps or spins between, not where backing out ends either;
 // Towns of planned streets (worlds of gw 65), as tools/streets.test.mjs: the fake land of city.mjs is for those (docs/ARCHITECTURE.md,
 // the generator version floor). The towns were built with gw 49 until the floor deleted its rules; with a number the game still makes,
 // a town with a road in has its wide avenue, and the lanes check below found one place (town euro): a block stands on the far half of
@@ -26,7 +28,7 @@ const mk = (o, gw) => { const L = fakeLand(X, o.link || null); L.opt.gw = gw; co
 const fail = m => { throw new Error(m); };
 const RUSH_CITY = .08, RUSH_ALL = .15;
 const TOWNS = [['euro', 1, 0], ['brick', 2, 0], ['modern', 2, 0], ['asian', 2, 1], ['medit', 1, 2], ['nordic', 1, 1]].map(([style, kind, li], i) => ({ style, kind, layout: ST_LAYOUTS[kind][li % ST_LAYOUTS[kind].length], seed: 7 + i * 5, link: i % 2 === 0 }));
-const T = { lanePts: 0, laneHits: 0, towns: 0, flats: 0, hh: 0, people: 0, cars: 0, kerbCars: 0, peak: 0, peakOf: 0, tall: 0, shopFlats: 0, desks: 0 };
+const T = { poses: 0, lanePts: 0, laneHits: 0, towns: 0, flats: 0, hh: 0, people: 0, cars: 0, kerbCars: 0, peak: 0, peakOf: 0, tall: 0, shopFlats: 0, desks: 0 };
 for (const o of TOWNS) {
   const id = `${o.style} ${o.kind} ${o.layout} ${o.seed}`;
   const { P, s } = mk(o, GW), A = Folk.pop(P, s), DW = P.dws;
@@ -63,6 +65,14 @@ for (const o of TOWNS) {
   // a lane laid over a wide street ran into the corner of a kiosk built on it, and a visitor's car stood there for good)
   { const SMb = new Set([11, 10, 8, 9]), m = P.m, S = P.S; for (const ag of own.slice(0, 40)) for (const lt of lots.slice(0, 6)) {
     const a = ag.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
+    // (a way is driven by the axles of the car on it, Urban.at2: the body begins in its stall with its nose where the stall has it and ends
+    // in the other, and between them it never jumps and never spins, not where backing out ends and going on begins either)
+    { const o = {}, q = {}, dt = .05, da = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v))); Urban.at2(r, 0, o); const y0 = r.rev > 0 ? Math.atan2(r.p[0] - r.p[2], r.p[1] - r.p[3]) : Math.atan2(r.p[2] - r.p[0], r.p[3] - r.p[1]);
+      if (Math.hypot(o.x - a.x - .5, o.z - a.z - .5) > .1 || da(o.yaw, y0) > .05) fail(`${id}: a drive begins ${Math.hypot(o.x - a.x - .5, o.z - a.z - .5).toFixed(2)} cells from the middle of its stall, turned ${da(o.yaw, y0).toFixed(2)} from it`);
+      for (let t = dt; t <= r.dur + dt; t += dt) { Urban.at2(r, t, q); T.poses++; const d = Math.hypot(q.x - o.x, q.z - o.z), w = da(q.yaw, o.yaw);
+        if (d > 28 * dt + .3 || w > .2) fail(`${id}: a car jumps ${d.toFixed(2)} cells and turns ${w.toFixed(2)} in ${dt} s, ${t.toFixed(2)} s into a drive of ${r.dur.toFixed(1)} s (backing ends at ${r.revT.toFixed(2)} s)`);
+        o.x = q.x; o.z = q.z; o.yaw = q.yaw; }
+      const k = r.p.length, y1 = Math.atan2(r.p[k - 2] - r.p[k - 4], r.p[k - 1] - r.p[k - 3]); if (Math.hypot(o.x - b.x - .5, o.z - b.z - .5) > .1 || da(o.yaw, y1) > .05) fail(`${id}: a drive ends ${Math.hypot(o.x - b.x - .5, o.z - b.z - .5).toFixed(2)} cells from the middle of its stall, turned ${da(o.yaw, y1).toFixed(2)} from it`); }
     for (let i = 0; i + 1 < n; i++) { if (r.L[i] < 30 || r.L[i] > r.len - 30) continue; const x = r.p[i * 2], z = r.p[i * 2 + 1], dx = r.p[i * 2 + 2] - x, dz = r.p[i * 2 + 3] - z, l = Math.hypot(dx, dz); if (l < .3) continue;
       T.lanePts++; for (const w of [-3, 0, 3]) { const ci = Math.round(x - dz / l * w - P.ox), cj = Math.round(z + dx / l * w - P.oz); if (ci >= 0 && cj >= 0 && ci < S && cj < S && SMb.has(m[cj * S + ci])) { T.laneHits++; break; } } } } }
   // the rush hour: cars of the residents on the move. (The peak of one city is how many of its drivers happen to be on the way in the
@@ -87,5 +97,6 @@ console.log(`towns ${T.towns}: flats ${T.flats}, households ${T.hh}, people ${T.
 if (T.peak < T.peakOf * RUSH_ALL) fail(`only ${T.peak} of the ${T.peakOf} cars of the cities on the move in the rush hour`);
 console.log(`cars ${T.cars} (${(100 * T.cars / T.hh) | 0}% of households, ${(100 * T.kerbCars / T.cars) | 0}% at the kerb), on the move at the rush hour of cities ${T.peak} of ${T.peakOf}`);
 console.log(`lanes: ${T.laneHits} of ${T.lanePts} points of the residents' drives have a car's body on a building, yard, park or water`);
+console.log(`axles: ${T.poses} poses of those drives, none jumps or spins, every drive begins and ends in the middle of its stall`);
 if (T.laneHits) fail(`lanes run into buildings: ${T.laneHits} of ${T.lanePts} points`);
 console.log('ok');

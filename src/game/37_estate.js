@@ -36,6 +36,14 @@ const EST_IN_GW = 90;   // the lane from a street to the gate of an estate has i
 //  · a shed holds a find or does not, by its seed (Estate.find, EST_FINDS): a bicycle, a workshop, a drum kit, a telescope …
 //    (the furniture of the room 'shed', 45_furnish.js furnKit, put in by Dwell like the rooms of every house of a town).
 const YARD_GW = 103;
+// A garage is a room a car drives into (GENV.gw GAR_GW): walls one cell thick and an opening EST_GDH high towards its drive, where it was
+// a solid box with a dark face. The car of the household stands inside (plots[].pk with the room it has there), the door that rolls up
+// is a thing of the residents (Folk.doors, 77_folk_gar.js), not of the walls
+const GAR_GW = 105, EST_GDH = 12;
+// And a quarter of homes has a row of garages for those who live in flats (34_settle.js garrow, placed by Urban.lots): one of its car
+// parks, where the land behind it is free, is rooms GAR_PIT wide in a row GAR_DEEP deep, each with its opening to the street (P.grow)
+const GAR_PIT = 18, GAR_DEEP = 36, GAR_FORE = 16, GAR_ROAD = 6, GAR_WIDE = 14;
+const EST_SEAM = [0, SM.YARD];   // (a yard or nothing: the line of cells between a plot and its way that a drive crosses is paving too, GAR_GW)
 const EST_BP = 5, EST_PW = 4, EST_GATE = 4;
 // the finds of a shed: [key, weight, the things]; what is left of 100 is a shed with its garden tools only
 const EST_FINDS = [['bike', 12, ['bicycle', 'bicycle']], ['mower', 8, ['lawn_mower', 'wheelbarrow']], ['work', 8, ['workbench', 'tool_rack']], ['band', 5, ['drum_kit', 'amp', 'mic_stand']], ['art', 5, ['easel', 'pottery_wheel']],
@@ -288,7 +296,7 @@ const Estate = {
     const T = g.T, F = this.fr(r, r.dir), S = P.S, m = P.m, A = o.A, K = A.K, I = P.I, L = P.L, snow = s.b === 1, dry = s.b === 2 || s.b === 6, ox = P.ox, oz = P.oz;
     const ent = this.street(P, F, g.uE, o.sf); if (!ent) return false;
     const E = { k: key, e: T.e, x0: r.x0 + ox, z0: r.z0 + oz, x1: r.x1 + ox, z1: r.z1 + oz, dir: r.dir, homes: [], plots: [], gate: null, lanes: [], outs: [] };
-    const YD = ((L.opt || 0).gw | 0) >= YARD_GW; g.BP = YD && g.row && !g.rear ? EST_BP : 0;
+    const YD = ((L.opt || 0).gw | 0) >= YARD_GW, GR = ((L.opt || 0).gw | 0) >= GAR_GW; g.BP = YD && g.row && !g.rear ? EST_BP : 0;
     const paint = (u0, w0, u1, w1, v, only) => { const q = F.rc(u0, w0, u1, w1); for (let z = Math.max(0, q.z0); z <= Math.min(S - 1, q.z1); z++) for (let x = Math.max(0, q.x0); x <= Math.min(S - 1, q.x1); x++) { const i = z * S + x; if (only == null || only.includes(m[i])) m[i] = v; } };
     const W2 = (u, w) => { const p = F.pt(u, w); return [p[0] + ox, p[1] + oz]; };
     const box = (u0, w0, y0, u1, w1, y1, id, lod) => { const a = W2(u0, w0), b = W2(u1, w1); return A.box(a[0], y0, a[1], b[0], y1, b[1], id, lod); };
@@ -358,7 +366,7 @@ const Estate = {
     }
     for (const q of fit) this.ITEM[q.k].mk(this, { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry }, q);
     // ---- the plots ----
-    const pk = { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry, E, YD };
+    const pk = { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry, E, YD, GR };
     const fa = this.facade(o.st, T, R);
     for (let ci = 0; ci < g.k; ci++) for (const sd of [-1, 1]) {
       const u0 = sd < 0 ? g.cols[ci] : g.cols[ci] + g.PD + g.LW, face = sd < 0 ? F.pu : F.mu;   // the left plots look +u (to the spine), the right ones −u
@@ -405,10 +413,10 @@ const Estate = {
     const loc = (a0, bA, a1, bB) => { const p = B(a0, bA), p2 = B(a1, bB); return F.rc(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), run.face); };
     // the land of every unit: the front yard (a parking pad or a garden), the house, the garden, the garage on the alley
     for (let i = 0; i < run.nb; i++) {
-      const a0 = run.a0 + i * g.PW, a1 = a0 + g.PW - 1, mid = (a0 + a1) >> 1;
-      const pad = (aa, ab, bb0, bb1, v) => { const p = B(aa, bb0), p2 = B(ab, bb1); paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), v); };
+      const a0 = run.a0 + i * g.PW, a1 = a0 + g.PW - 1, mid = (a0 + a1) >> 1; let rg = null;
+      const pad = (aa, ab, bb0, bb1, v, only) => { const p = B(aa, bb0), p2 = B(ab, bb1); paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), v, only); };
       const fbx = (aa, bb0, y0, ab, bb1, y1, id, lod) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(p[0], p[1], y0, p2[0], p2[1], y1, id, lod); };
-      if (T.park === 'drive') { pad(a0 + 1, a1 - 1, 0, b0 - 1, SM.LOT); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
+      if (T.park === 'drive') { pad(a0 + 1, a1 - 1, 0, b0 - 1, SM.LOT); if (q.GR) pad(a0 + 1, a1 - 1, -2, -1, SM.LOT, EST_SEAM); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       else { pad(a0, a1, 0, b0 - 1, SM.YARD); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       // the garden behind: fenced from the neighbours, a shed or a tree
       const g0 = b1 + 1, g1 = g.PD - 1 - (g.rear ? g.GD : 0) - g.BP, ga = a0 + 3;   // (ga: the gate onto the passage behind, away from the shed)
@@ -419,13 +427,16 @@ const Estate = {
       this.garden(q, B, a0 + 2, g0 + 2, a1 - 2, g1 - 2, run.bi * 31 + i, run, g.BP ? [a0 + 2, a0 + 8, g1 - 8, g1 - 2] : null);
       if (g.rear) {   // the garage on the alley: its door to the alley, a gate in the back fence beside it
         const gb0 = g.PD - g.GD, gb1 = g.PD - 1, gw = Math.min(g.PW - 6, 30);
-        fbx(a0 + 1, gb0, 0, a0 + gw, gb1, 14, C.wall, 1); fbx(a0 + 3, gb1, 1, a0 + gw - 2, gb1, 11, I.dark, 1); fbx(a0 + 1, gb0 - 1, 15, a0 + gw, gb1 + 1, 15, I.slab, 1);
+        const GR = q.GR && gw >= 18;
+        if (GR) this.garage(q, fbx, a0 + 1, gb0, a0 + gw, gb1, 14, a0 + 3, a0 + gw - 2, gb1); else { fbx(a0 + 1, gb0, 0, a0 + gw, gb1, 14, C.wall, 1); fbx(a0 + 3, gb1, 1, a0 + gw - 2, gb1, 11, I.dark, 1); }
+        fbx(a0 + 1, gb0 - 1, 15, a0 + gw, gb1 + 1, 15, I.slab, 1);
         pad(a0 + 1, a0 + gw, gb0, gb1, SM.BLD); pad(a0 + gw + 1, a1 - 1, gb0, gb1, SM.YARD);
+        if (GR) { pad(a0 + 2, a0 + gw - 1, gb0 + 1, gb1 - 1, SM.LOT); pad(a0 + 3, a0 + gw - 2, gb1, gb1, SM.LOT); pad(a0 + 3, a0 + gw - 2, gb1 + 1, gb1 + 2, SM.LOT, EST_SEAM); rg = [[a0 + (gw + 1) / 2, (gb0 + gb1) / 2, { fb: gb1 + 6, L: gb1 - gb0 - 1, W: gw - 2, d0: a0 + 3, d1: a0 + gw - 2, db: gb1 }]]; }
         // (the gap stood behind the garage, mid + 2..6 of a fence that begins past it: the garden had no way in. Since YARD_GW the gate is in the fence)
         const gA = q.YD ? a0 + gw + 2 : mid + 2, gB = q.YD ? Math.min(a1 - 1, gA + EST_GATE - 1) : mid + 6;
         this.fenceB(q, B, a0 + gw + 1, gb0 - 1, a1, gb0 - 1, [gA, gB]); if (q.YD) this.gate(q, B, gA, gB, gb0 - 1, -1);
       }
-      E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g0 + 1, a1 - 1, g1 - 1], g.BP && T.fe !== 'none' ? [ga + 1, g1] : null, T.park === 'drive' && mid - a0 >= 14 && b0 >= 24 ? [[(a0 + mid - 1) / 2, b0 / 2], [(mid + 1 + a1) / 2, b0 / 2]] : null));
+      E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g0 + 1, a1 - 1, g1 - 1], g.BP && T.fe !== 'none' ? [ga + 1, g1] : null, rg || (T.park === 'drive' && mid - a0 >= 14 && b0 >= 24 ? [[(a0 + mid - 1) / 2, b0 / 2], [(mid + 1 + a1) / 2, b0 / 2]] : null)));
     }
     // the building: units wall to wall (Arch.kit row: own colours, a door and insides each, one family each)
     const r0 = loc(run.a0, b0, run.a1, b1), r = q.A.gar.W(r0);
@@ -457,24 +468,32 @@ const Estate = {
     if (!T.liv) { for (let i = nb; i < P.bld.length; i++) P.bld[i].arb = 1; }
     void nh;
     if (gw) {   // the garage beside the house, its door to the drive; the drive itself
-      fbx(gA0, g.FS, 0, gA1, g.FS + Math.min(g.HD, 36) - 1, 14, C.wall, 1); fbx(gA0 + 2, g.FS - 1, 1, gA1 - 2, g.FS - 1, 11, I.dark, 1);
+      if (q.GR) this.garage(q, fbx, gA0, g.FS, gA1, g.FS + Math.min(g.HD, 36) - 1, 14, gA0 + 2, gA1 - 2, g.FS); else { fbx(gA0, g.FS, 0, gA1, g.FS + Math.min(g.HD, 36) - 1, 14, C.wall, 1); fbx(gA0 + 2, g.FS - 1, 1, gA1 - 2, g.FS - 1, 11, I.dark, 1); }
       const p = B(gA0, 0), p2 = B(gA1, g.FS - 1); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.LOT);
       const p3 = B(gA0, g.FS), p4 = B(gA1, g.FS + Math.min(g.HD, 36) - 1); q.paint(Math.min(p3[0], p4[0]), Math.min(p3[1], p4[1]), Math.max(p3[0], p4[0]), Math.max(p3[1], p4[1]), SM.BLD);
+      if (q.GR) { const s0 = B(gA0, -2), s1 = B(gA1, -1); q.paint(Math.min(s0[0], s1[0]), Math.min(s0[1], s1[1]), Math.max(s0[0], s1[0]), Math.max(s0[1], s1[1]), SM.LOT, EST_SEAM); }
+      if (q.GR) { const p5 = B(gA0 + 1, g.FS + 1), p6 = B(gA1 - 1, g.FS + Math.min(g.HD, 36) - 2), p7 = B(gA0 + 2, g.FS), p8 = B(gA1 - 2, g.FS); q.paint(Math.min(p5[0], p6[0]), Math.min(p5[1], p6[1]), Math.max(p5[0], p6[0]), Math.max(p5[1], p6[1]), SM.LOT); q.paint(Math.min(p7[0], p8[0]), Math.min(p7[1], p8[1]), Math.max(p7[0], p8[0]), Math.max(p7[1], p8[1]), SM.LOT); }
     } else if (T.park === 'drive') { const p = B(gA0, 0), p2 = B(gA1, g.FS - 2); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.LOT); }
     // the garden behind the house
     this.garden(q, B, a0 + g.SD, g.FS + g.HD + 4, a1 - g.SD, g.PD - 3, run.bi * 7 + run.ci * 3 + (run.sd > 0 ? 1 : 0), run);
-    E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g.FS + g.HD + 1, a1 - 1, g.PD - 2], null, dw >= 14 && g.FS >= 24 && T.liv ? [[(gA0 + gA1) / 2, (g.FS - 1) / 2]] : null));
+    E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g.FS + g.HD + 1, a1 - 1, g.PD - 2], null, dw >= 14 && g.FS >= 24 && T.liv ? [q.GR && gw ? [(gA0 + gA1) / 2, g.FS + (Math.min(g.HD, 36) - 1) / 2, { fb: g.FS - 6, L: Math.min(g.HD, 36) - 2, W: gw - 2, d0: gA0 + 2, d1: gA1 - 2, db: g.FS, ab: (g.FS - 1) / 2 }] : [(gA0 + gA1) / 2, (g.FS - 1) / 2]] : null));
   },
   // the record of a plot (world cells): its land, the way its front looks; gd: its garden [x0, z0, x1, z1], gate: a cell of its gate onto the passage behind
   // pk: where a car of the household stands on the plot ([a, b] in the frame of the plot: the middle of each half of the pad of a row
   // unit, of the drive before a garage) → [x, z, the side its street is on (0 north, 1 east, 2 south, 3 west: the car's tail)] of the land.
+  // A stall inside a garage (GAR_GW) has a fourth member: { L, W: the room inside along and across the car, x0, z0, x1, z1: the cells of
+  // its opening, ax, az: the stall on the drive before it for a car the room does not hold (null: none) }.
   // A record only: nothing is built from it; the residents take these stalls before any car park (Folk.homeLots, 77_folk_cars.js)
   plotRec(q, B, a0, a1, run, gd, gt, pk) {
     const wr = (aA, bA, aB, bB) => { const p = B(aA, bA), p2 = B(aB, bB), w = q.W2(p[0], p[1]), w2 = q.W2(p2[0], p2[1]); return [Math.min(w[0], w2[0]), Math.min(w[1], w2[1]), Math.max(w[0], w2[0]), Math.max(w[1], w2[1])]; };
     const r = wr(a0, 0, a1, q.g.PD - 1), o = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], dir: run.face };
     if (gd) o.gd = wr(gd[0], gd[1], gd[2], gd[3]); if (gt) o.gate = wr(gt[0], gt[1], gt[0], gt[1]).slice(0, 2);
     const at = (a, b) => { const c = B(a, b); return q.W2(c[0], c[1]); };
-    o.pk = (pk || []).map(([a, b]) => { const c = at(a, b), f = at(a, b - 6), dx = f[0] - c[0], dz = f[1] - c[1]; return [Math.floor(c[0]), Math.floor(c[1]), Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz < 0 ? 0 : 2]; });
+    o.pk = (pk || []).map(([a, b, G]) => {
+      const c = at(a, b), f = at(a, G ? G.fb : b - 6), dx = f[0] - c[0], dz = f[1] - c[1], r = [Math.floor(c[0]), Math.floor(c[1]), Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz < 0 ? 0 : 2];
+      if (G) { const d0 = at(G.d0, G.db), d1 = at(G.d1, G.db), al = G.ab != null ? at(a, G.ab) : null; r.push({ L: G.L, W: G.W, x0: Math.floor(Math.min(d0[0], d1[0])), z0: Math.floor(Math.min(d0[1], d1[1])), x1: Math.floor(Math.max(d0[0], d1[0])), z1: Math.floor(Math.max(d0[1], d1[1])), ax: al ? Math.floor(al[0]) : null, az: al ? Math.floor(al[1]) : null }); }
+      return r;
+    });
     return o;
   },
   // a gate in the fence of a plot (YARD_GW): the gap aA..aB of the fence that runs along the spine at depth b; two posts, and a leaf
@@ -484,6 +503,13 @@ const Estate = {
     const w = aB - aA + 1, two = w > 5, n = two ? (w + 1) >> 1 : w;
     for (const a of [aA - 1, aB + 1]) fbx(a, b, 0, a, b, 7, I.dark2);
     fbx(aA - 1, b + sg, 1, aA - 1, b + sg * n, 5, I.floor); if (two) fbx(aB + 1, b + sg, 1, aB + 1, b + sg * n, 5, I.floor);
+  },
+  // a garage a car drives into (GAR_GW) on a0..a1 × b0..b1 of the plot frame: walls one cell thick up to its flat roof at H, in the
+  // wall on the line bd (b0 or b1: the side of its drive) an opening d0..d1 wide and EST_GDH high
+  garage(q, fbx, a0, b0, a1, b1, H, d0, d1, bd) {
+    const w = q.C.wall, bo = bd === b0 ? b1 : b0;
+    fbx(a0, bo, 0, a1, bo, H - 1, w, 1); fbx(a0, b0, 0, a0, b1, H - 1, w, 1); fbx(a1, b0, 0, a1, b1, H - 1, w, 1);
+    fbx(a0, bd, 0, d0 - 1, bd, H - 1, w, 1); fbx(d1 + 1, bd, 0, a1, bd, H - 1, w, 1); fbx(d0, bd, EST_GDH, d1, bd, H - 1, w, 1); fbx(a0, b0, H, a1, b1, H, w, 1);
   },
   // a building of a garden (YARD_GW): a shed, an outhouse, a bath house on a..ab × bb0..bb1 of the plot frame, its door to the spine
   // (to the house); k is the room Dwell gives it ('shed', 'wc', 'banya'): one room, no household

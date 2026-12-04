@@ -163,7 +163,9 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-const GENV = { gh: 9, gl: 10, gw: 104 };
+// gw 105: a garage is a room a car drives into (37_estate.js GAR_GW): walls, a roof and an opening towards its drive where a solid box
+//   with a dark face stood; the car of the household stands inside when the room holds it, and the door rolls up for it (Folk.doors)
+const GENV = { gh: 9, gl: 10, gw: 105 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

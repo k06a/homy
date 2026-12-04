@@ -1636,6 +1636,7 @@ const Town = {
     Anim.t = t0;
     // the picnic blankets with what is on them
     for (const i of Life.props) if (Math.hypot(i.x - e[0], i.z - e[2]) < 160) drawInst(i, pass);
+    for (const i of Folk.gl || []) drawInst(i, pass);   // the doors of the garages (Folk.garTick)
   },
   // the leashes are ropes of voxels (79_leash.js); the strings of kites are thin lines
   drawLines(cam) {

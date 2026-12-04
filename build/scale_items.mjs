@@ -682,6 +682,7 @@ door_glass_w 2.1-2.4
 door_double 2.0-2.4
 door_arch 2.1-2.4
 door_barn 2.0-2.4
+door_garage 3.0-4.2
 door_shoji 1.8-2.2
 door_saloon 2.0-2.2
 door_moroccan 2.1-2.5

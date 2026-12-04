@@ -309,7 +309,7 @@ const Settle = {
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall && !WVON ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, ug: kind > 0 && typeof Under !== 'undefined' ? Math.max(1, (L.opt || 0).gw | 0) : 0 };   // ug: tunnels, manholes and basements under a town (35_under.js), the world version (its gates above the floor)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall && !WVON ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], grow: [], parks: [], homes: [], seats: [], play: [], sw: 0, ug: kind > 0 && typeof Under !== 'undefined' ? Math.max(1, (L.opt || 0).gw | 0) : 0 };   // ug: tunnels, manholes and basements under a town (35_under.js), the world version (its gates above the floor)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.neon = typeof Neon !== 'undefined' && Neon.on(L) ? Neon.town(GA, s.style, kind) : 0;   // how electric its streets are: the lit signs of its venues (19_neon.js)
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
@@ -633,7 +633,7 @@ const Settle = {
       if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
       Plaza.park(PX, x0, z0, w, d, n); n++;
     }
-    if (URB) Urban.lots(P, s, { place, carpark: r => A.carpark(r), segs, m, S, resat });
+    if (URB) Urban.lots(P, s, { place, carpark: r => A.carpark(r), garrow: (L.opt.gw | 0) >= GAR_GW ? r => A.garrow(r) : null, segs, m, S, resat });
     if (URB) Garage.plan(P, s, { place, A, m, S, segs, resat, clear: (x0, z0, x1, z1) => { for (const list of [lamps, benches, stops]) for (let i = list.length - 1; i >= 0; i--) if (list[i][0] >= x0 && list[i][0] <= x1 && list[i][1] >= z0 && list[i][1] <= z1) list.splice(i, 1); P.trees = P.trees.filter(t => t.x < ox + x0 || t.x > ox + x1 || t.z < oz + z0 || t.z > oz + z1); } });   // multistorey car parks (37_garage.js)
     resat();   // the parks are taken: houses will face them like they face a street
     // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
@@ -706,13 +706,14 @@ const Settle = {
       for (let t = 2; t <= len; t += 2) { const j = jn(t); if (j && !was) put(t - 7); else if (!j && was) put(t + 5); else if (!j && t - free > 150) put(t - 60); if (j) free = t; was = j; }
     }
     // --- street lamps ---
+    const fore = (x, z, pad) => P.grow.some(g => ox + x >= g.fc[0] - pad && ox + x <= g.fc[2] + pad && oz + z >= g.fc[1] - pad && oz + z <= g.fc[3] + pad);   // before the doors of a row of garages: the way of its cars
     const underRd = (x, z, pad) => typeof Roads !== 'undefined' && Roads.on && L.T && Roads.on(L.T, ox + x + .5, oz + z + .5, pad);   // a road of the world over a sidewalk (see Roads.on)
-    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || underRd(x, z, 3) || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
-    for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2)) A.lamp(ox + x, oz + z); }
+    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || underRd(x, z, 3) || fore(x, z, 2) || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
+    for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2) && !fore(x, z, 2)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
-    for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
-    for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
+    for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || fore(x, z, 5) || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
+    for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK || fore(x, z, 3)) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     // --- the one-way lanes that would cut a part of the town off become two-way there (Street.join), then the markings. After the
     // buildings: one stands now and then over a joint of two streets, and the net of the town (Urban.net) does not drive through it ---
     if (kind > 0) {
@@ -942,6 +943,30 @@ const Settle = {
         for (let u = 0; u < len; u += PIT) { const a = front(r, dir, u, 0), b = front(r, dir, u, -22); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + PIT < len) { const c = front(r, dir, u + PIT / 2, -12); lot.stalls.push({ x: c[0], z: c[1] }); } }
         const p = front(r, dir, 0, -25), q = front(r, dir, 2, -25); box(p[0], 0, p[1], p[0], 14, p[1], I.dark, 1); box(p[0], 11, p[1], q[0], 14, q[1], P.L.bid(MAT.plain, '#2f6fd8'), 1);   // the blue P sign
         P.parking.push(lot);
+      },
+      // a row of garages (GAR_GW): rooms GAR_PIT wide side by side behind an apron, each with walls, a flat roof and an opening
+      // EST_GDH high and as wide as the room to the street (a car turns out of it with its nose still inside: no jamb to strike).
+      // The apron is 3 cells, more where the carriageway is nearer than GAR_ROAD cells to the doors. No car park of the town (not in
+      // P.parking: no visitor, no pool of the day): the stalls are the residents' (Folk.homeLots).
+      // P.grow: [{ x, z, dir, fc: the ground before the doors out to the carriageway (world cells, nothing of the street stands on it),
+      //   stalls: [{ x, z, gar: { L, W: the room, x0, z0, x1, z1: the opening, far: cells from the opening to the carriageway } }] }]
+      garrow(r0) {
+        const r = W(r0), dir = r.dir, len = flen(r, dir), dep = flen(r, dir ^ 1), n = Math.floor((len - 1) / GAR_PIT), u0 = (len - 1 - n * GAR_PIT) >> 1, wl = P.L.bid(MAT.concrete, '#a8a69f'), row = { x: (r.x0 + r.x1) >> 1, z: (r.z0 + r.z1) >> 1, dir, stalls: [] };
+        const at = (u, v) => { const a = front(r, dir, u, v), x = a[0] - ox, z = a[1] - oz; return x < 0 || z < 0 || x >= P.S || z >= P.S ? SM.ROAD : P.m[z * P.S + x]; }, reach = u => { for (let v = 1; v < 40; v++) { const k = at(u, v); if (k === SM.ROAD || k === SM.LINE) return v; } return 40; };
+        let near = 40, wide = 0; for (let u = u0; u <= u0 + n * GAR_PIT; u++) { const v = reach(u); near = Math.min(near, v); if (v < 40) wide = Math.max(wide, v); }
+        const A = clamp(GAR_ROAD - near, 3, 5), D = Math.min(dep - A - 1, 36);
+        for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) P.m[z * P.S + x] = SM.LOT;
+        const wall = (ua, oa, ub, ob, y0, y1) => { const a = front(r, dir, ua, -oa), b = front(r, dir, ub, -ob); box(a[0], y0, a[1], b[0], y1, b[1], wl, 1); if (!y0) for (let z = Math.min(a[1], b[1]); z <= Math.max(a[1], b[1]); z++) for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) P.m[(z - oz) * P.S + x - ox] = SM.BLD; };
+        wall(u0, A + D - 1, u0 + n * GAR_PIT, A + D - 1, 0, 13);   // the back
+        for (let k = 0; k <= n; k++) wall(u0 + k * GAR_PIT, A, u0 + k * GAR_PIT, A + D - 1, 0, 13);   // between the rooms
+        for (let k = 0; k < n; k++) {
+          const a0 = u0 + k * GAR_PIT, d0 = a0 + 1, d1 = a0 + GAR_PIT - 1; wall(d0, A, d1, A, EST_GDH, 13);
+          const c = front(r, dir, a0 + GAR_PIT / 2, -(A + (D - 1) / 2)), p = front(r, dir, d0, -A), q = front(r, dir, d1, -A);
+          row.stalls.push({ x: Math.floor(c[0]), z: Math.floor(c[1]), gar: { L: D - 2, W: GAR_PIT - 1, x0: Math.min(p[0], q[0]), z0: Math.min(p[1], q[1]), x1: Math.max(p[0], q[0]), z1: Math.max(p[1], q[1]), ax: null, az: null, far: A + reach(a0 + GAR_PIT / 2) } });
+        }
+        wall(u0, A, u0 + n * GAR_PIT, A + D - 1, 14, 14);   // the roof
+        { const a = front(r, dir, u0, 0), b = front(r, dir, u0 + n * GAR_PIT, wide); row.fc = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
+        P.grow.push(row);
       },
       lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
       // the landmark next to the main square
