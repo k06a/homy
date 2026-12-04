@@ -745,13 +745,33 @@ by side with different levels are one water stepping down (a cascade), while sta
 borders test tells them apart by that mark, not by a tolerance.
 The boulders and the curtains are local rules of `Land.gen` over the pool levels of neighbouring columns, so they hold for every stream.
 
+**Running water cuts the land and never builds it.** What water makes of a slope is taken out of the slope: a bed, a basin, a gorge, a
+plunge pool. Nothing that belongs to a stream stands higher than the natural land beside it (within 8 cells: a bank holds water that
+the slope next to it brought there), and water never stands where no ground above it could have sent it. So a waterfall is not a form
+of its own with rock of its own: it is a step in the bed of a brook that the falling water has worn back into the slope (worlds since
+the gate `FALL_GW`, `Terr.knick`): a source up the slope (the line of steepest ascent from the lip, taken backwards, so the brook never
+climbs), the brook down to the lip, the head wall of a gorge with a round head (after Lamb & Dietrich 2009, "The persistence of
+waterfalls in fractured rock": a fall retreats upstream and leaves an amphitheatre-headed gorge), the plunge pool under it, the floor of
+the gorge at the level of the ground at its mouth, and the stream on from there. The height of the fall is what the slope gives over
+the length of the gorge (30 to 130 cells); where the slope gives less than 30, where no ground rises above the lip, or where a way or
+levelled ground lies in the gorge, there is no waterfall and nothing is cut. The falling sheet is the cascade rule of every stream
+(`Land.gen`), not water put there for the fall. Before the gate a waterfall was a slab of rock 60 cells wide and 110 to 170 cells tall
+set on the mountain side, with its water in a channel on the top: in three worlds 57 of 61 stood over the land on all four sides, 22 m
+on average, and read as stone blocks with a spring on them. The same holds for every form of the land: it is made by its process out
+of the land that is there (a stone of the rocks is the land's own outcrop, a gorge is cut, a fan is laid where the slope ends), never
+set on the land as a thing.
+
 **Applies to** every further source or sink of running water (the spring at the mouth of a cave system, a brook out of a tarn, a glacier
 stream): give `Terr.stream` a place and a level.
 
 **Tests.** `tools/relief.test.mjs` part 6 (every stream, of a waterfall or a spring, is the same whatever was asked first, never climbs,
 and no water cell has a lower dry neighbour); `tools/spring.test.mjs` (in voxels of real worlds: water in the basin and along the line,
 no standing water with air beside and under it, no brook over levelled ground, boulders in the rapids; no spring on a way);
-`tools/seam.test.mjs` (water at one level on both sides of a border, running water excepted by its mark).
+`tools/seam.test.mjs` (water at one level on both sides of a border, running water excepted by its mark);
+`tools/falls.test.mjs` (around every waterfall and spring of six worlds the land with the water is nowhere higher than the natural land
+within 8 cells; the water of a fall never climbs, drops once, at the lip, by 30 cells or more, from a basin at its source into its
+pool; the same falls in a fresh game asked from the other end; in voxels every cell of water above the level of its place has natural
+land as high within 8 cells, none has air under it, a sheet stands at the lip, the brook and the pool are wet).
 
 
 ### What a river leaves: a rule over the bed, never over the water

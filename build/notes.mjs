@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  558: {
+    ru: ["⛰️ Водопады больше не торчат каменными столбами. Раньше водопад был плитой 12 × 11 м высотой 22–34 м, поставленной на склон, с водой в канавке наверху: в трёх мирах 57 из 61 стояли выше земли со всех сторон, и вода бралась на вершине из ниоткуда",
+      "💧 Теперь водопад врезан в гору своей водой: источник выше по склону, ручей бежит вниз до уступа, падает по стене ущелья в чашу и уходит дальше по дну ущелья. Высота падения та, что даёт сам склон: от 6 до 26 м; где склон не даёт и шести или выше нет земли, водопада нет",
+      "🪨 Ничего не поднимается над естественным склоном: ущелье с круглой головой только вырезано, как их и делает отступающий водопад",
+      "🌱 Новые водопады в новых мирах (версия мира 101); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест falls: у 20 водопадов и 10 родников шести миров земля нигде не выше естественной рядом, вода нигде не течёт вверх и падает один раз, у уступа; в вокселях у каждой клетки воды есть земля не ниже неё в 8 клетках"],
+    en: ["⛰️ Waterfalls no longer stand as stone pillars. A waterfall used to be a slab 12 × 11 m and 22 to 34 m tall set on the slope, with its water in a channel on top: in three worlds 57 of 61 stood over the land on every side, and the water began on the top out of nowhere",
+      "💧 Now a waterfall is cut into the mountain by its own water: a source up the slope, a brook running down to a lip, a fall down the wall of a gorge into a plunge pool, and on along the floor of the gorge. The fall is as tall as the slope makes it: 6 to 26 m; where the slope gives less than six, or no ground rises above, there is no waterfall",
+      "🪨 Nothing rises over the natural slope: the gorge with its round head is only cut, the way a retreating waterfall makes one",
+      "🌱 The new waterfalls are in new worlds (world version 101); worlds made earlier stay as they were",
+      "🧪 A new test, falls: at 20 waterfalls and 10 springs of six worlds the land is nowhere higher than the natural land beside it, the water never runs uphill and falls once, at the lip; in voxels every cell of water has land as high as itself within 8 cells"],
+  },
   557: {
     ru: ["🚕 К каждой станции ведёт дорога: от бордюра привокзальной площади перед вокзалом до улиц своего города. Раньше станции стояли за городом без единой дороги, и такси, автобус или пожарная машина доехать до поезда не могли (критик мира: дорога не доходила ни до одной из 20 станций)",
       "🔄 В большом городе дорога от вокзала выходит на кольцевую через круговой перекрёсток, как любая дорога этого города; у городка это короткий подъезд от крайней улицы",

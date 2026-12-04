@@ -136,7 +136,11 @@
 // gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
-const GENV = { gh: 9, gl: 9, gw: 100 };
+// gw 101: a waterfall is cut into the slope by its water (31_terrforms.js Terr.knick, FALL_GW): a brook from a source up the slope comes
+//   to a lip, falls down the head wall of a gorge it has worn back into the land, into its plunge pool, and runs on from the mouth of
+//   the gorge; its height is what the slope gives. Before, a slab of rock 60 cells wide and 110 to 170 tall was set on the slope with
+//   the water in a channel on its top
+const GENV = { gh: 9, gl: 9, gw: 101 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
