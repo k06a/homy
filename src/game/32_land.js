@@ -939,6 +939,9 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
   steam() { const R = this.rfx(); return R.steam || (R.steam = this.bid(MAT.plain, '#f2f5f7')); }   // made apart from the rest: the palettes of worlds saved before it keep their order
   // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach;
   // lf — the ground of a landform (1 red rock, 2 basalt, 3 ash, 4 a lava flow: hot — the lava is running, otherwise it has cooled)
+  // the ground a trail of the woods is trodden into (the grass of a biome, the floor of a wood) and the earth it is trodden to
+  trod(s) { const B = this.B; return s === B.grass || s === B.fgrass || s === B.dirt || s === B.tgrass || s === B.agrass || s === B.pgrass || s === B.sgrass || s === B.wgrass; }
+  trail() { return this._trl || (this._trl = this.bid(MAT.dirt, '#8f7250')); }
   surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot) {
     const B = this.B; let s, u = B.dirt;
     if (lf) { const R = this.rfx();
@@ -1151,10 +1154,12 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     let top = Math.max(hmax + 1, wmax, pmax); const reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
+    // the trails of the woods and meadows that cross the column (33_species.js Wood): trodden earth, nothing wild on it or low over it
+    const trl = T.gw >= WOOD_GW ? Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []) : null, tw = trl && trl.length ? WOOD.tw : 0;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s, u, rk, rd = 1; _rc[k * 16 + i] = 0;
+      let s, u, rk, rd = 1, tr = 0; _rc[k * 16 + i] = 0;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
       else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > ROAD.c + .5 ? x === lk.x - lk.w - 3 || x === lk.x - lk.w - 4 : z < ROAD.c - .5 && (x === lk.x + lk.w + 3 || x === lk.x + lk.w + 4))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
@@ -1166,9 +1171,10 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       } else if (_rd[q] && _rg[q] && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone; if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4 && T.gw >= SPD_GW) { _rc[k * 16 + i] = 1; rd = 1; } }   // the grass between the ruts of a track is part of the road since SPD_GW: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4 && T.gw >= SPD_GW) { _rc[k * 16 + i] = 1; rd = 1; }
+        if (tw && !rd && this.trod(s) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); } }   // the grass between the ruts of a track is part of the road since SPD_GW: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
       if (rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
-      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
+      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : tr ? h + 14 : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     // the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
     // (the cell of the lowest corner, which may be a cell lower or higher than the floor of its own height); where the road is level all round

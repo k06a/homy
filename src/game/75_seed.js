@@ -230,6 +230,9 @@
 //   times the size its dice give, and the first the land takes stands (the roomy houses left the towns with 43 % fewer residents)
 //   And the plots of the fields are judged by the land itself (31_terrain.js TILL_GW): whether machines can work a plot was kept as
 //   its first asker saw it, and a far tile sees a smoother land: a place seen from afar first had a field where the land has a meadow
+//   And a wood is a stand (33_species.js WOOD_GW, Wood): old trees 20–37 m tall on bare trunks no closer than a walker passes with
+//   room to spare, a roof of crowns with gaps where the sun comes down, a clear floor under it, meadows with lone trees between
+//   the woods, and trodden trails through both (before: scattered trees 8 m tall, a fifth of the ground under crowns)
 const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
