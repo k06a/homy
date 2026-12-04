@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  601: {
+    ru: ["🏠 Дома больше не мерцают полосами, пока вокруг догружается мир (было заметно на телефоне: полосы по окнам и первым этажам, которые менялись от кадра к кадру, иногда минутами). Грубая дальняя копия места рисовалась поверх уже построенного дома. Теперь у каждого места один хозяин: построенную колонку рисуют только её точные блоки, и дом виден в полной детализации сразу, как построен сам, не дожидаясь соседей"],
+    en: ["🏠 Houses no longer flicker in stripes while the world around them is still loading (seen on a phone: stripes over windows and ground floors that changed from frame to frame, sometimes for minutes). The coarse far copy of a place was drawn over a house already built. Every place has one owner now: a built column is drawn by its exact blocks alone, and a house shows in full detail as soon as it is built itself, without waiting for its neighbours"],
+  },
   600: {
     ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
     en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],

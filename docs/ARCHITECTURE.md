@@ -1857,6 +1857,27 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   texture changes its side; the land left behind with its coarser levels late, and the bound of what is kept). A test that makes a
   thing late counts the lateness on the clock the thing under test moves by (here the flight's, not the wall's), or the same test is
   another test on another machine.
+- **One owner for every place: in every state of loading a place of the land is drawn once.** The rule above keeps a level until
+  its replacement has come; this one says who draws while both are there. A coarse cube is thicker than the wall it stands for, so
+  the depth test does not hide the coarser copy of a place behind the finer one: it stands out in front of every wall set back (a
+  window, a ground floor under an overhang) and shares the pixels of every wall in its plane. Reported on build 579 from a phone:
+  houses in stripes that change from frame to frame, for minutes, until the last column round them was built. Two gaps of a rule
+  that was written level by level in `Land.drawPass`: a 0.8 m tile kept near the player after its parent had gone was never cut in
+  the far layer (the shader made a hard inner cut only for a tile that also had an outer one), and a tile with columns still to
+  come and no 0.4 m tile yet drew its exact voxels and the 0.8 m tile over them. The law is now one, in `src/game/32_own.js`, and
+  it is the cut of every chunked level of detail (a parent gives a quarter to its children only when they draw all of it):
+  (1) a column of exact voxels that is built is drawn by them and by nothing else: every far level is cut there, per column, out to
+  where the exact voxels end (`Land.ownPut` keeps the map of built columns as groups are built and go, `FS_MAIN` reads it: `uOwn`,
+  `uOwnT`); so a house shows in full detail as soon as its own columns are built, whatever its neighbours wait for;
+  (2) between far levels a tile gives a quarter to the finer level only when that level draws all of it (`Own.covered`), a tile
+  draws only where every mesh tile over it has given its quarter (`Own.place`), and it ends where the first tile over it that draws
+  starts (`Own.above`).
+  `Land.drawPass` decides nothing about owners itself: it asks `Own.near` for a group and `Own.tile` for a far tile. A new level,
+  layer or stand-in joins by being asked there, never by a test of its own in the draw loop. The ray horizon stays outside this
+  law on purpose: it is drawn at the far plane, so it shows only where nothing else drew a pixel.
+  Test: `tools/own.test.mjs` (no browser: thousands of states of loading, the real decisions, the cuts of the shader; no column
+  drawn twice, none left undrawn, a built column by its exact voxels; the rule of build 579 kept as it was written fails on the
+  two states of the report). Picture: `tools/shots/own.mjs` stages the state on a phone.
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
