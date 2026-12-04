@@ -1,24 +1,15 @@
-// Build 580: the builders mend with their hands (79_fix.js): armfuls of blocks carried on foot, a stepladder as tall as the work,
-// the wall growing from what stands
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['town'], biome: 'meadow', town: 1, roof: 'any', style: 'any' };
-// a blast on the wall of a neighbour's house (the wall is found as tools/fixhand.test.mjs finds it); window.RUN runs the world
-const setup = `(()=>{ const W=G.Walk, w=W.w, F=G.Fix, T=w.T; G.Law.harm=()=>false; G.FIX.wait=3; G.Wx.hold=0; G.Wx.setMode(1); W.night=false; G.Fp.on=false;
-  window.RUN = s => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return 1; };
-  window.crew = () => { const out = []; for (const a of G.Lock.A.values()) if (a.k === 'fix' && !a.gone && a.v && a.v.crew) for (const o of a.v.crew) out.push(o); return out; };
-  const gen = (x, y, z) => w.baseAt(x, y, z), gtop = (x, z) => { let y = 300; while (y > 0 && !gen(x, y, z)) y--; return y; };
-  let at = null;
-  for (let x = -60; x > -400 && !at; x--) for (let z = 6; z < 60; z++) { if (!F.lot(T, x, z)) continue; const y = gtop(x, z); if (F.roof(x, z) >= 0 && y > 20 && w.get(x, y, z) && !F.plant(w.get(x, y, z)) && !F.wild(w.get(x, y, z))) { let h = 0, y0 = y; while (y0 > 0 && gen(x, y0, z) && !F.wild(gen(x, y0, z))) { y0--; h++; } if (h >= 30) { at = [x, y0 + 1, z]; break; } } }
-  if (!at) return 0; window._at = at;
-  Object.assign(W.p, { x: at[0] + 14, y: at[1] + 30, z: at[2] - 30, fly: true }); RUN(1);
-  G.Boom.blast({ x: at[0] + .5, y: at[1] + 12, z: at[2] + .5, n: 4, own: true }); G.Crash.settle(); RUN(.5); return 1 })()`;
-// the world runs until a builder fits `pick`; then the camera stands by him (dx, dy, dz off him), looking at him
-const till = (pick, dx, dy, dz) => `until:(()=>{ RUN(2); const o = crew().find(o => ${pick}); if (!o) return 0; const p = G.Walk.p; Object.assign(p, { x: o.x + ${dx}, y: o.y + ${dy}, z: o.z + ${dz}, fly: true, vy: 0 }); p.yaw = Math.atan2(o.x - p.x, o.z - p.z); p.pitch = -.14; G.Walk.update(0); return 1 })()`;
-const wall = `(()=>{ const a = window._at, p = G.Walk.p; Object.assign(p, { x: a[0] + 22, y: a[1] + 16, z: a[2] - 34, fly: true, vy: 0 }); p.yaw = Math.atan2(a[0] - p.x, a[2] + 4 - p.z); p.pitch = -.08; G.Walk.update(0); return 1 })()`;
-export default { scenes: [
-  { id: 'hands', start: [...game(P, 20261129, true), setup], shots: [
-    { name: 'armful', note: 1, title: 'A builder carries an armful of blocks from the heap to the wall', steps: [till('o.hn > 2 && !o.lad && !o.cl', 7, 3, -9), LOAD] },
-    { name: 'ladder', note: 2, title: 'High blocks are set from a stepladder as tall as the work needs', steps: [till('o.lad && o.y - o.lad.f >= 8', 14, 5, -18), LOAD] },
-    { name: 'grows', note: 3, title: 'The wall grows from what stands: no block hangs in the air', steps: ['RUN(40)', wall, LOAD] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
+import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
+const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
+// a clear noon over the bridge, the player held in the air south-east of it
+const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
+// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
+const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
+const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
+export default {
+  start: byCode(CODE),
+  shots: [
+    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
+    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
+  ],
+};

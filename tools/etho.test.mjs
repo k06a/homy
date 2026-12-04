@@ -1,6 +1,6 @@
 // The ways of the animals without a browser (src/game/72_etho.js with 72_fauna.js and 71_nav.js in a Node vm, on a small voxel world made here).
 //   node tools/etho.test.mjs            — all the checks
-//   ETHO=climb node tools/etho.test.mjs — one part: rules, clock, flight, alarm, hunt, climb, cars, people, year, same
+//   ETHO=climb node tools/etho.test.mjs — one part: rules, clock, flight, alarm, hunt, climb, cars, people, year, road, same
 // Checked, each on its own little stage:
 //   rules  every species line parses, every prey is a known species, the predators follow from the prey lists
 //   clock  diurnal, nocturnal and crepuscular clocks, cows lie down to chew at noon, bears sleep through the winter
@@ -14,8 +14,11 @@
 //   cars   at night a deer stares into a car's lamps and bolts only when it is close; by day it runs at once
 //   people curious cows come to look at a calm person; a running person scares from further than a walking one
 //   year   the seasons go round, butterflies and bees are away in winter, deer bellow in autumn
+//   road   a way of vehicles is crossed, never lived on: animals of several kinds wander beside a street for minutes: nobody stands, eats
+//          or rests on it, they are on it a small part of the time and do cross it now and then; one left standing on it walks off;
+//          an own dog whose owner stands in the street keeps by them from the kerb; flight goes across (a reaction is not a place)
 //   same   the same start gives the same life twice (deterministic)
-// @parts ETHO=rules,clock,flight,alarm,hunt,climb,cars,people,year,same
+// @parts ETHO=rules,clock,flight,alarm,hunt,climb,cars,people,year,road,same
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -43,7 +46,7 @@ function mkWorld() {
     set(x, y, z, id) { const i = ix(x, y, z); if (i >= 0) blk[i] = id; },
     fill(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); },
     cols: { get: () => ({ ready: true }) },
-    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: GW, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0 },
+    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: GW, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0, rd: 0, lk: 0, q: 0, deck: () => false, road(x, z) { return w.way && w.way(x, z) ? 1 : 0; } },   // (w.way: the carriageway of a stage, part road)
   };
   for (let x = OX; x < OX + SX; x++) for (let z = OZ; z < OZ + SZ; z++) for (let y = 0; y < G; y++) w.set(x, y, z, ID.stone);
   return w;
@@ -266,6 +269,31 @@ if (want('year')) {
   X.ctx.Life.T = 7 * 24; ok(!E.present('butterfly', 0) && !E.present('bee', 0) && E.present('deer', 0) && E.present('butterfly', 2), 'in winter: no butterflies or bees in a meadow, deer stay, the desert keeps its butterflies');
   { const S = stage(), d = S.add('deer', 0, 0); d.nid |= 1; S.day(4); S.hour(18); S.p.x = 150; S.X.sounds.length = 0; S.run(60);
     ok(S.X.sounds.filter(s => s === 'deer').length >= 1, 'a stag bellows in the autumn rut', S.X.sounds.length); }
+}
+
+if (want('road')) {
+  console.log('road');
+  // a street 14 cells wide along x at z 0..13; the animals live on both sides of it
+  const street = w => { w.way = (x, z) => z >= 0 && z < 14; };
+  const on = c => c.z >= 0 && c.z < 14;
+  { const S = stage(street), L = [['pet_dog', -10, -12], ['pet_cat', 12, -9], ['squirrel', 0, 22], ['cow', -20, 26], ['sheep', 18, 24], ['rabbit', 6, -14], ['hedgehog', -14, -8], ['chicken', 20, -12], ['fox', -4, 24], ['deer', 10, 28]].map(([id, x, z]) => S.add(id, x, z));
+    S.p.x = 100; S.p.z = -100;   // (nobody near: no flight; but within the reach of Fauna, which drops the wild ones 185 cells from the player)
+    // (staying: at a place of its choice; a fright that stops it there for a moment is a reaction)
+    let n = 0, onN = 0, still = 0, worst = '', cross = 0; const side = new Map(), stay = new Map();
+    for (const h of [10, 13, 16, 22]) { S.hour(h); S.run(90, t => { if (Math.round(t * 30) % 15) return; for (const c of L) { if (c.in) continue; n++;
+      if (on(c)) { onN++; const k = (stay.get(c) || 0) + (!c.go && (c.em == null || c.em === 'rest' || c.em === 'eat' || c.em === 'feed' || c.em === 'watch') ? .5 : 0); stay.set(c, k); if (k > still) { still = k; worst = c.it.id + ' ' + (c.em || 'idle'); } } else { stay.delete(c); const s = c.z < 0 ? -1 : 1; if (side.has(c) && side.get(c) !== s) cross++; side.set(c, s); } } }); }
+    ok(still <= 1.5, 'nobody stands, eats or rests on the carriageway', { still, worst });
+    ok(onN / n < .08, 'ten animals beside a street are on it a small part of the time', +(onN / n).toFixed(3));
+    ok(cross >= 4, 'and they do cross it now and then: a driver has somebody to wait for', cross); }
+  // one that finds itself standing on the carriageway (set down there, a chase that ended there) walks off
+  { const S = stage(street); S.p.x = 100; S.p.z = -100; S.hour(12); const L = ['cow', 'pet_cat', 'hedgehog'].map((id, i) => { const c = S.add(id, i * 12 - 12, 6); c.hx = c.x; c.hz = -20; c.go = false; c.wait = 30; return c; });
+    S.run(8); for (const c of L) ok(!on(c), 'a ' + c.it.id + ' left standing on the carriageway walks off it', [c.x, c.z].map(Math.round)); }
+  // its own dog comes to its owner who stands in the middle of the street as far as the kerb
+  { const S = stage(street), d = S.add('pet_dog', 0, -25, { own: 1 }); S.p.x = 0; S.p.z = 7; S.hour(12); let onT = 0, tot = 0; S.run(60, () => { tot++; if (on(d)) onT++; });
+    ok(onT / tot < .3 && Math.abs(d.z - 7) < 30, 'the own dog keeps by its owner from the kerb and runs across past them now and then, it does not live on the carriageway', { share: +(onT / tot).toFixed(3), z: Math.round(d.z) }); }
+  // flight is a reaction, not a place: a deer runs across the street from a person who walks up to it
+  { const S = stage(street), d = S.add('deer', 0, -8); S.p.x = 0; S.p.z = -50; S.hour(12); let far = 0; S.walk(0, -14, 5, () => { far = Math.max(far, d.z); }); S.run(6, () => { far = Math.max(far, d.z); });
+    ok(far > 14, 'a deer that runs from a person crosses the street', Math.round(far)); }
 }
 
 if (want('same')) {
