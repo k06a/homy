@@ -39,3 +39,23 @@ export const holdNear = (up = 320, pitch = -1.25) => `(()=>{ const W = G.Walk, p
 export const TOWN = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: 'town', biome: 'meadow', town: 2, pets: 1 };
 // fly the camera to [x, z, y, yaw, pitch] = view(G) (a JS arrow function as text), run the world for secs of game time, then let the picture settle
 export const view = (fn, secs = 0, settle = 30000, idle = false) => [`(()=>{ const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); const put=()=>{p.x=x; p.z=z; p.y=y; p.vy=0}; put(); p.yaw=yaw; p.pitch=pitch; for(let i=0;i<60*${secs};i++){ W.update(1/60); put(); } return 1 })()`, 'wait:' + settle, ...(idle ? [LOAD, 'wait:15000'] : [])];
+// The horizon of the little planet (src/game/19_horizon.js) in pictures and in tools/horizonpage.test.mjs. hzMode(m) says what of the
+// land the next frames draw: 'full' all of it; 'holes' the near land not there yet (no exact voxels, no 0.4 m level: the far levels
+// show through, as on a place just come to); 'far' only the land farther than the horizon stands (HZ.d: far tiles wholly behind it,
+// the ray horizon from there on, 12% farther: its rings start within 5% of their radius by a dither); 'none' no land. hzLine() works the line of the eye out by search, apart from the law (the body at window.HZG, 59 when not set).
+// hzFrame(law) draws one frame with the law on or off and reads it; hzSlope(i) is the slope of the sight line of pixel i of it.
+export const HZ_LIB = `(()=>{ const W = G.Walk, w = W.w, R = G.Render, gl = document.getElementById('c').getContext('webgl2'), F = G.RayFar, dp = w.drawPass.bind(w), ri = w.rayIn.bind(w), fd = F.draw.bind(F); window.HZM = 'full'; window.HZ = { d: 1e9, a: 0 };
+  const dist = (l, e) => Math.hypot(Math.max(l.x0 - e[0], 0, e[0] - l.x1), Math.max(l.z0 - e[2], 0, e[2] - l.z1));
+  w.drawPass = (cam, pass) => { const m = window.HZM; if (m === 'full') return dp(cam, pass); const g = w.groups, L = w.lods, e = W.cam.eye; w.groups = new Map();
+    w.lods = L.map((t, k) => { if (m === 'holes' && k) return t; const o = new Map(); if (m === 'far') for (const [key, l] of t) if (dist(l, e) > HZ.d) o.set(key, l); return o; });
+    try { dp(cam, pass); } finally { w.groups = g; w.lods = L; } };
+  w.rayIn = () => window.HZM === 'far' ? Math.max(ri(), HZ.d * 1.12 / (16 * w.lodC)) : ri();
+  F.draw = (L, cam, ro) => { if (window.HZM !== 'none') fd(L, cam, ro); };
+  window.hzMode = m => { window.HZM = m; return m; };
+  window.hzLine = () => { const c = W.cam, k = c.bk, bw = c.bw, E = c.eye[1], g = window.HZG == null ? 59 : window.HZG, far = w.farR() * 2; let a = -1e9, d = 0; if (!(k > 0)) return window.HZ = { d: 1e9, a: 0 };
+    for (let j = 1; j <= 400000; j++) { const t = far * j / 400000, s = (g - k * Math.max(0, t - bw) ** 2 - E) / t; if (s > a) { a = s; d = t; } } return window.HZ = { d, a, k, w: bw, E, R: w.farR() }; };
+  window.hzFrame = law => { const H = G.Horizon, rt = R.rt; const on0 = H && H.on; if (H) H.on = law ? 1 : 0; R.frame(window.TF || (window.TF = performance.now()), 0); gl.finish(); if (H) H.on = on0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); const a = new Uint8Array(rt.w * rt.h * 4); gl.readPixels(0, 0, rt.w, rt.h, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return a; };
+  window.hzSlope = i => { const c = W.cam, rt = R.rt, t = Math.tan(c.fov / 2), sx = c.sx || t * c.aspect, sy = c.sy || t, f = c.sf || c.f, px = (i % rt.w + .5) / rt.w * 2 - 1, py = (Math.floor(i / rt.w) + .5) / rt.h * 2 - 1;
+    const x = f[0] + px * c.r[0] * sx + py * c.u[0] * sy, y = f[1] + px * c.r[1] * sx + py * c.u[1] * sy, z = f[2] + px * c.r[2] * sx + py * c.u[2] * sy; return y / Math.hypot(x, z); };
+  return 1 })()`.replace(/\n/g, ' ');
