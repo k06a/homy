@@ -115,7 +115,7 @@ const Weave = {
   make(T, s) {
     s.wt = Settle.now; if (s.wv) return s.wv;
     const q0 = T.q, w0 = WL; T.q = 0;
-    try { s.wv = this.grow(T, s); } finally { T.q = q0; WL = w0; }
+    try { s.wv = this.grow(T, s); Settle.took(T, s, s.wv); } finally { T.q = q0; WL = w0; }
     return s.wv;
   },
   // Settle.pad for a grown town: level where it stands, blend over VIL_SK cells, leave the rest of the land as it is (as Vill.pad)

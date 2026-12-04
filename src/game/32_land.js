@@ -56,7 +56,10 @@ const LEAD = { t: 1.2, max: 192, v0: 12, vref: 40, jump: 3000 };   // here, no: 
 // until it has passed. The driver looks for walls and brakes for missing land over its whole stopping distance, far beyond the
 // 3×3 and the exact ring (RIDE). step: cells between the points of the way, side: cells to each side, every: cells moved before the band is renewed.
 const RIDE = { step: 16, side: 16, every: 32, old: 1000 };
-const WK_CAP = { small: 45, big: 110, rest: 120 };   // MB of land a worker may hold before its lands are renewed (LodPool.renew), and the least seconds between two renewals
+// What a worker may hold for the land: `part` of the device's budget and no more than `max` MB (Mem.share); `rest`: the least seconds
+// between two renewals (LodPool.renew); a pool with no work for `idle` seconds that holds over `low` of its share is renewed too;
+// `nap`: seconds a page with a large budget is hidden before its workers rest (LodPool.nap; a small budget: at once).
+const WK_CAP = { part: .25, max: 110, rest: 120, idle: 30, low: .3, nap: 20 };
 // THE POOL OUTLIVES ITS FAILURES (the way of a supervisor: Erlang/OTP restarts a failed child, Kubernetes waits longer before every
 // restart of a container that keeps failing and forgets it once it has run well). Two kinds of failure, two answers:
 //   · a question failed (LodPool.serve threw in a worker): the failure belongs to that question alone (LodPool.bad). The worker lives,
@@ -101,6 +104,21 @@ const LodPool = {
     const t = now(); this.back = this.upT && t - this.upT > POOLW.calm * 1000 ? POOLW.t0 : Math.min(POOLW.max, this.back ? this.back * 2 : POOLW.t0); this.reT = t + this.back * 1000; this.downs++;
     Log.add('worker', `far tiles: the workers are down, started again in ${this.back} s`);
   },
+  // THE WORKERS REST WITH THE PAGE. A page nobody looks at, whose world stands still (no shared world to keep going: Bg in
+  // 99_main.js), makes no land, and a phone's system ends the hidden pages that hold the most. The workers are the part of the page
+  // that can be had again for nothing: each a copy of the game with caches of its own and the garbage of whatever it made last,
+  // which a suspended page never collects. So they are ended when the page is hidden (after WK_CAP.nap seconds where the budget
+  // is large and the timers of a hidden page still run; at once on a small budget, where the system suspends the page within
+  // seconds) and started by the first land that needs them when it is shown again (use): the lands are told anew and ask again
+  // what was on its way, as after any restart of the pool. Not a failure: no wait before the start, nothing in the report but a
+  // line of the log. Not while a job is out that a restart would lose for good (jobsHeld). → were they ended
+  nap() {
+    if (IN_WORKER || !this.ok || !this.ws.length || this.jobsHeld()) return false;
+    this.ok = false; for (const w of this.ws) try { w.terminate(); } catch (e) {} this.ws = []; this.jobs.clear();
+    for (const L of Mem.lands()) if (L.pid) this.forget(L);
+    Facts.ask.clear(); Facts.n = {}; Mem.wk = Mem.wover = 0; this.reT = now(); this.naps = (this.naps || 0) + 1;
+    Log.add('mem', 'the workers rest while the page is hidden'); return true;
+  },
   // a land is no longer known to the workers: nothing of it is on its way from them
   forget(L) { StShare.end(L); FarShare.end(L); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
   // A question failed in a worker (m.q: what was asked). The report gets it; the pool and the worker stay (POOLW).
@@ -122,7 +140,7 @@ const LodPool = {
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
   use(L) {
     if (!this.ws) this.init();
-    else if (!this.ok && this.reT && now() >= this.reT) { this.reT = 0; this.init(); if (this.ok) Log.add('worker', 'far tiles: ' + this.ws.length + ' workers started again'); }
+    else if (!this.ok && this.reT && now() >= this.reT && !(document.hidden && !Bg.want())) { this.reT = 0; this.init(); if (this.ok) Log.add('worker', 'far tiles: ' + this.ws.length + ' workers started again'); }
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
@@ -218,24 +236,34 @@ const LodPool = {
   // sends the settlements it knows with the land, so the region is not planned anew): everything of the old land goes at once, so no
   // cache is left pointing at a half of it. The jobs in flight are asked again by the land (lpend, gpend). No sooner than WK_CAP.rest s
   // after the last time, so a region that needs more than the cap does not renew for ever.
+  // This is the last resort, not the bound: up to build 579 it was the only one, the cap was a constant (45 MB on a phone) and a long
+  // view needed more (the ground records and the road buckets of 12 km around: 73 to 107 MB), so the worker of a phone at quality 13.5
+  // was renewed every WK_CAP.rest seconds for ever, planned the region anew each time and stood at 110 MB and more in between. The
+  // caches that follow the view are now trimmed by last use after every piece of work (wtrim), and the cap is a part of the budget.
   renew() {
     if (!this.ok || !this.ws.length) return; let n = 0; for (const w of this.ws) n += w.mland || 0;
-    const cap = (Mem.small() ? WK_CAP.small : WK_CAP.big) * 1048576 * this.ws.length, t = now();
-    if (n <= cap || t - (this.renT || 0) < WK_CAP.rest * 1000 || this.jobsHeld()) return;
-    this.renT = t; this.renN = (this.renN || 0) + 1; Log.add('mem', `workers hold ${Math.round(n / 1048576)} MB for the land: renewed`);
+    // NOT IN USE, GIVEN BACK. A worker's caches serve the land it is making. With the view complete and the player standing there is
+    // nothing to make, and what the worker read on the way (60 to 80 MB by its own count on a phone with a long view, 200 to 350 MB
+    // by the browser's, most of it garbage its idle thread does not collect) would stay for as long as the player stands. So a pool
+    // that has had no work for WK_CAP.idle seconds and holds over WK_CAP.low of its share is renewed as well: measured, 53 MB by the
+    // browser's count afterwards. The next step of the player plans the region again in a worker, from the settlements the page sends.
+    const cap = Mem.share() * this.ws.length, t = now(), idle = !this.jobs.size && t - (this.jobT || 0) > WK_CAP.idle * 1000 && n > cap * WK_CAP.low;
+    if ((n <= cap && !idle) || t - (this.renT || 0) < WK_CAP.rest * 1000 || this.jobsHeld()) return;
+    this.renT = t; this.renN = (this.renN || 0) + 1; Log.add('mem', `workers hold ${Math.round(n / 1048576)} MB for the land: renewed${n <= cap ? ' (nothing to make)' : ''}`);
     for (const L of Mem.lands()) if (L.pid) { this.drop(L); this.use(L); }
     Facts.ask.clear(); Facts.n = {};   // the facts asked of the old land are asked anew (their answers come back for a land that is gone)
-    for (const w of this.ws) w.mland = 0;
+    for (const w of this.ws) w.mland = 0; Mem.wover = 0;
   },
   // jobs that a drop would lose for good (a gravity region, a ship model): not while one is out
   jobsHeld() { for (const j of this.jobs.values()) if (!j.L) return true; return Crash.jobs.size > 0; },
   lavaFree() { if (this.ok && this.ws && this.ws.length) try { this.ws[0].postMessage({ t: 'lava', free: 1 }); } catch (e) {} },
   done(w, m) {
+    if (!m.mem) this.jobT = now();   // (the last time a worker had something to say: renew)
     if (m.x) return this.gave(w, m.x);
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }   // (not counted in busy: far tiles are handed out meanwhile, they wait behind these in the worker)
-    if (m.mem) { if (m.dbg) w.mdbg = m.dbg; w.mem = m.js + m.cpu; w.mland = m.land; w.mtop = m.top; w.mheld = m.held; w.memQ = 0; let n = 0; for (const o of this.ws) n += o.mem || 0; Mem.wk = n; this.renew(); return; }
+    if (m.mem) { if (m.dbg) w.mdbg = m.dbg; w.mem = m.js + m.cpu; w.mland = m.land; w.mtop = m.top; w.mheld = m.held; w.memQ = 0; let n = 0, ov = 0; const sh = Mem.share(); for (const o of this.ws) { n += o.mem || 0; ov += Math.max(0, (o.mland || 0) - sh); } Mem.wk = n; Mem.wover = ov; this.renew(); return; }
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.fact) { w.busy--; Facts.took(m); return; }
@@ -259,7 +287,14 @@ const LodPool = {
   wfree(L) { Settle.forget(L); if (Lava.wk && Lava.wk.T === L.T) { Lava.wk = null; LavaW.free(); } },
   // the lands this thread still holds through its global lists though the page has dropped them (0 is the rule; tools/leak.test.mjs)
   held() { const live = new Set(this.lands.values()), old = new Set(); for (const s of Settle.lru) if (s.plan && s.plan.L && !live.has(s.plan.L)) old.add(s.plan.L); if (Lava.wk && ![...live].some(L => L.T === Lava.wk.T)) old.add(Lava.wk.T); return old.size; },
-  serve(m) {
+  // THE SHARE OF A THREAD. After every piece of work the caches that follow the view (the ground records of the settlements, the
+  // buckets of the road cells) are brought back inside their parts of what this thread may hold for the land (Mem.share: a part of
+  // the device's budget, sent with the land). By last use and by weight, never by age alone: a worker reads all of a long view
+  // inside any age, and what it needs for the next tile is what it read for the last one. Both are pure functions of the seed, so
+  // a thing let go is made again the same (tools/wkmem.test.mjs part `same`). Two sums looked at: nothing is walked while they fit.
+  wtrim() { const sh = Mem.share(); for (const L of this.lands.values()) { Settle.fit(L.T, sh * ST_KEEP.part); Roads.fit(L.T, sh * RD_KEEP.part); } },
+  serve(m) { Settle.now = performance.now() / 1000; const r = this.serve1(m); if (m.t !== 'land' && m.t !== 'drop' && m.t !== 'mem') this.wtrim(); return r; },
+  serve1(m) {
     if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
@@ -274,7 +309,7 @@ const LodPool = {
     // hold it (P.L) and the flow of its volcano holds its terrain: without this a worker kept the whole world it had made for as long
     // as those lists did not turn over (measured on a phone's one worker: +8 MB of heap and +19 MB of buffers per world left)
     if (m.t === 'drop') { const L = this.lands.get(m.id); this.lands.delete(m.id); if (L) this.wfree(L); return null; }
-    if (m.t === 'mem') { for (const L of this.lands.values()) Settle.trim(L.T, performance.now() / 1000); return { j: m.j, mem: 1, js: Mem.all(), cpu: Mem.cpu, land: (Mem.jsv.terrain || 0) + (Mem.jsv.lots || 0) + (Mem.jsv.plans || 0), top: Mem.heavy(5), lands: this.lands.size, held: this.held(), dbg: m.dbg ? Mem.dbg() : null }; }
+    if (m.t === 'mem') { for (const L of this.lands.values()) Settle.trim(L.T, performance.now() / 1000); this.wtrim(); return { j: m.j, mem: 1, js: Mem.all(), cpu: Mem.cpu, land: (Mem.jsv.terrain || 0) + (Mem.jsv.lots || 0) + (Mem.jsv.plans || 0), top: Mem.heavy(5), lands: this.lands.size, held: this.held(), dbg: m.dbg ? Mem.dbg() : null }; }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'st') { const L = this.gland(m.id); if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} } return { j: m.j, stj: 1, st: L ? StShare.take(L.T) : null }; }

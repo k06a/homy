@@ -245,7 +245,13 @@ const Mem = {
     if (this.meas || !self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return;
     this.meas = true; performance.measureUserAgentSpecificMemory().then(r => { this.page = r.bytes || 0; this.meas = false; }, () => { this.meas = false; });
   },
-  over() { return this.mb() / this.budget; },
+  // ONE BUDGET FOR ALL THREADS. A worker's caches follow the reach of the view just as the page's buffers do, so its land has a part
+  // of the same budget (share, bytes: WK_CAP in 32_land.js) and trims itself to it (LodPool.wtrim). What the workers hold beyond
+  // their shares (wover, from their answers to LodPool.ask) weighs on over() like anything of the page: the quality takes the reach
+  // down, and the reach is what fills a worker. A worker inside its share weighs nothing here, as before.
+  wover: 0,
+  share() { return Math.min(WK_CAP.max, WK_CAP.part * this.budget) * 1048576; },
+  over() { return (this.mb() + this.wover / 1048576) / this.budget; },
   small() { return this.budget < 400; },
   // ---- what JavaScript itself holds: the part of the page's memory the sum above leaves out ----
   // mb() is what the quality can give back (the picture, the reach of the land). The plans of the towns, the caches of the terrain and

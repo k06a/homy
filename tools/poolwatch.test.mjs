@@ -13,6 +13,11 @@
 //    as many workers, the land told to them anew; the land of a new place comes from them;
 // 5. it keeps dying: every wait is twice the last one and never over POOLW.max; after a calm time the first wait again;
 // 6. a worker that cannot take the land (the 'land' message fails): all of them are started anew, and the land comes.
+// And the pool gives back what is not in use (tools/wkmem.test.mjs holds the bounds of a worker itself):
+// 7. the page is hidden with no shared world to keep going: the workers are ended, not as a failure (nothing reported, no wait), and
+//    none is started while it stays hidden; shown again, as many are started at once, the land is told to them and comes from them;
+// 8. the view is complete and nothing is asked for WK_CAP.idle seconds: the lands of the workers are told anew (LodPool.renew), and
+//    the land of a new place comes from them.
 // PAGE=/path/old.html runs it on another build, LOG=1 prints the log of the game at the end.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
@@ -118,6 +123,25 @@ try {
   const s6 = await st(); console.log('after a failed land', JSON.stringify(s6));
   assert.ok(s6.ok && s6.n === N && s6.cnt - c2 > 20, `the workers made the land: ${s6.cnt - c2} far tiles`);
   pass(`a worker that could not take the land: all started anew, the land came (${s6.cnt - c2} far tiles)`);
+  // 7. hidden and shown
+  const vis = on => ev(`(() => { const on = ${on}; Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); })()`);
+  const d7 = (await st()).downs, e7 = (await st()).errs.length;
+  await ev('G.WK_CAP.nap0 = G.WK_CAP.nap; G.WK_CAP.nap = 1; 1'); await vis(true);
+  await until('!G.LodPool.ok && G.LodPool.ws.length === 0 && !G.Walk.w.pid', 'the workers rest once the page is hidden', 30);
+  await sleep(4000); const s7 = await st();
+  assert.ok(!s7.ok && s7.n === 0 && s7.downs === d7 && s7.errs.length === e7, `hidden: no worker, none started, nothing reported as a failure: ${JSON.stringify(s7)}`);
+  await vis(false); await until(`G.LodPool.ok && G.LodPool.ws.length === ${N} && !!G.Walk.w.pid`, 'the workers are back when the page is shown', 30);
+  const c7 = (await st()).cnt; await ev('G.WK_CAP.nap = G.WK_CAP.nap0; jump(3000); 1'); await sleep(1000); await until('SETTLED()', 'the land after the rest', 900);
+  const s7b = await st(); assert.ok(s7b.ok && s7b.n === N && s7b.cnt - c7 > 20 && s7b.downs === d7, `the land came from the workers started again: ${JSON.stringify(s7b)}`);
+  pass(`hidden: the ${N} workers rest; shown: they are back at once and made the land (${s7b.cnt - c7} far tiles)`);
+  // 8. nothing to make
+  const r8 = await ev('G.LodPool.renN || 0');
+  await ev('G.WK_CAP.keep = [G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest]; G.WK_CAP.idle = 2; G.WK_CAP.low = 0; G.WK_CAP.rest = 0; 1'); await sleep(3000);
+  await ev('G.Mem.askT = 0; 1'); await until(`(G.LodPool.renN || 0) > ${r8}`, 'the idle workers are renewed', 60);
+  await ev('[G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest] = G.WK_CAP.keep; 1');
+  const c8 = (await st()).cnt; await ev('jump(3000); 1'); await sleep(1000); await until('SETTLED()', 'the land after the renewal', 900);
+  const s8 = await st(); assert.ok(s8.ok && s8.n === N && s8.cnt - c8 > 20, `the land came from the renewed workers: ${JSON.stringify(s8)}`);
+  pass(`nothing to make: the lands of the workers are told anew, the next land came from them (${s8.cnt - c8} far tiles)`);
   if (process.env.LOG) console.log(await ev('G.Log.lines.map(l => l.join(" ")).join("\\n")'));
   const bad = errs.filter(e => !/boom/.test(e)); assert.equal(bad.length, 0, 'no error of the page: ' + bad.join(' | '));
   console.log('\nall ' + ok + ' passed');

@@ -104,7 +104,10 @@ const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of
 // They were kept for every settlement a thread had ever sampled, so a long flight or the far map only added to them (tens of MB an hour on
 // the page and in each worker). Above n records, one that nothing has read for age seconds and that has no built plan is let go: it is
 // made again, the same, if the place is asked once more. Bounded by what is in use now, not by where the player has been.
-const ST_KEEP = { n: 48, age: 90 };
+// A thread that makes the far tiles of a long view reads every settlement of the view inside that age (a phone at quality 13.5: 1,092
+// records, 31 MB in its one worker), so the records also have a weight to stay under: part of what the thread may hold for the land
+// (Mem.share). Over it the records read longest ago go first, down to `low` of it, whatever their age.
+const ST_KEEP = { n: 48, age: 90, part: .15, low: .7 };
 const Settle = {
   on: true, stamp: 0, lru: [], now: 0,
   // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
@@ -160,7 +163,20 @@ const Settle = {
     this.now = now; const M = T && T._stm; if (!M) return 0; let n = 0, cut = 0;
     for (const c of M.values()) if (c.s && (c.s.wv || c.s.vg)) n++;
     if (n <= ST_KEEP.n) return 0;
-    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { s.wv = s.vg = null; s.wt = undefined; cut++; } }
+    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { this.shed(T, s); cut++; } }
+    return cut;
+  },
+  // a ground record was made (Vill.make, Weave.make): its weight is taken once and kept in the sum of its terrain (T._gb)
+  took(T, s, V) { if (!T) return; const n = Mem.weigh(V, 5, 4000); s.wb = (s.wb || 0) + n; T._gb = (T._gb || 0) + n; },
+  shed(T, s) { T._gb = Math.max(0, (T._gb || 0) - (s.wb || 0)); s.wb = 0; s.wv = s.vg = null; s.wt = undefined; },
+  // The weight rule of ST_KEEP: over `cap` bytes of records the ones read longest ago are let go, down to ST_KEEP.low of it (so the
+  // list is sorted once per many records made, not for each). Never one under a built plan. Only between two pieces of work of a
+  // thread: a record is read all through the making of a column or a tile. → how many went
+  fit(T, cap) {
+    if (!T || !T._stm || (T._gb || 0) <= cap) return 0; const A = []; let cut = 0;
+    for (const c of T._stm.values()) { const s = c.s; if (s && (s.wv || s.vg) && !s.plan) A.push(s); }
+    A.sort((a, b) => (a.wt || 0) - (b.wt || 0));
+    for (const s of A) { if (T._gb <= cap * ST_KEEP.low) break; this.shed(T, s); cut++; }
     return cut;
   },
   forget(L) { this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },

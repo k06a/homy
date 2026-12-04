@@ -84,8 +84,8 @@ try {
     check(d <= LIMIT.count, `count: the page's own count ${a.js.toFixed(1)} MB against the browser's ${truth.toFixed(1)} MB (off by ${(d * 100).toFixed(0)}% ≤ ${LIMIT.count * 100}%)`);
     check(dw <= LIMIT.count, `count: the workers' own count ${a.wk.toFixed(1)} MB against the browser's ${w1.toFixed(1)} MB (off by ${(dw * 100).toFixed(0)}% ≤ ${LIMIT.count * 100}%)`); }
   // renew: with a cap of nothing the next answer of the workers has their lands told anew; the land then loads on from them
-  { const r0 = await ev('G.LodPool.renN || 0'); await ev('G.WK_CAP.keep = [G.WK_CAP.small, G.WK_CAP.big, G.WK_CAP.rest]; G.WK_CAP.small = G.WK_CAP.big = 0; G.WK_CAP.rest = 0; 1'); await ask(); await sleep(500);
-    const r1 = await ev('G.LodPool.renN || 0'); await ev('[G.WK_CAP.small, G.WK_CAP.big, G.WK_CAP.rest] = G.WK_CAP.keep; 1');
+  { const r0 = await ev('G.LodPool.renN || 0'); await ev('G.WK_CAP.keep = [G.WK_CAP.max, G.WK_CAP.rest]; G.WK_CAP.max = 0; G.WK_CAP.rest = 0; 1'); await ask(); await sleep(500);
+    const r1 = await ev('G.LodPool.renN || 0'); await ev('[G.WK_CAP.max, G.WK_CAP.rest] = G.WK_CAP.keep; 1');
     check(r1 === r0 + 1, `renew: over the cap the workers' lands are told anew (${r1 - r0} time)`);
     // fly a kilometre off: new columns and far tiles must come from the renewed workers
     const c0 = await ev('G.LodPool.cnt'); await ev('(() => { const p = G.Walk.p; p.fly = true; p.x += 1000; p.y = Math.max(G.Walk.w.T.at(p.x, p.z) + 30, 60); return 1; })()'); await ev(LOAD); await sleep(2000); await ev(LOAD);

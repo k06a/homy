@@ -199,6 +199,8 @@ const Lava = {
   },
   // the step an eruption is at now: the whole of it (the stone it left) between eruptions
   target(v) { const a = Volc.age(v), end = VOLC.dur + VOLC.cool; return Math.floor(Math.min(a, end) * LAVA.sph); },
+  // the step at which a flow has set: stone from there on, until the next eruption begins again from step 0
+  last() { return Math.floor((VOLC.dur + VOLC.cool) * LAVA.sph); },
   // is the flow of this volcano drawn from the simulation (then its traced beds are plain stone)
   on(v) { return this.ready && !!this.v && this.v.sd === v.sd; },
   update(dt, w, v) {
@@ -206,7 +208,13 @@ const Lava = {
     if (!v || !v.act || !v.lp) { if (this.v) { const old = this.pic; this.reset(); this.redraw(w, old, null); } return; }
     if (!this.v || this.v.sd !== v.sd) { const old = this.pic; this.reset(); this.v = v; this.redraw(w, old, null); }
     this.want = this.target(v);
+    // THE KERNEL LIVES WHILE THE LAVA MOVES. A picture of the step wanted is all there is to know until the clock moves the step on:
+    // nothing is asked and nothing is run for it. Between two eruptions (17 hours of every 24) the step stands at last(), and the
+    // simulation with the kernel's 23 MB is let go on the thread that ran it (here, or in serve): up to build 579 the page asked the
+    // worker for the same picture twice a second for as long as a volcano was near, and the worker kept the kernel for the answer.
+    const have = !!this.pic && this.pic.sd === v.sd && this.pic.k === this.want;
     if (this.hold) ;
+    else if (have) { if (this.sim && this.want >= this.last()) { this.sim = null; LavaW.free(); } }
     else if (LodPool.ok && w.pid) {   // in a worker: one question at a time, about twice a second (a lost answer is given up after 20 s)
       if (this.sim) { this.sim = null; LavaW.free(); }   // a flow begun here before the land had its worker: the worker has its own
       if (this.job && now() - this.jt > 20000) this.job = 0;
@@ -230,6 +238,7 @@ const Lava = {
       S = this.wk = new LavaSim(L.T, v, LavaW.get() || LavaK);
     }
     S.run(m.k, Infinity); const p = S.pic();
+    if (m.k >= this.last()) { this.wk = null; LavaW.free(); }   // the flow has set: the next question comes with the next eruption, from step 0 (Lava.update)
     return { j: m.j, lava: 1, pic: p, tr: [p.top.buffer, p.rk.buffer, p.ht.buffer, p.dir.buffer] };
   },
   // an answer of the worker

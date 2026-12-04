@@ -55,7 +55,7 @@ const Vill = {
   make(T, s) {
     s.wt = Settle.now; if (s.vg) return s.vg;
     const q0 = T.q, w0 = WL; T.q = 0;
-    try { s.vg = this.grow(T, s); } finally { T.q = q0; WL = w0; }
+    try { s.vg = this.grow(T, s); Settle.took(T, s, s.vg); } finally { T.q = q0; WL = w0; }
     return s.vg;
   },
   // Settle.pad for a village of these worlds: level where the plan stands, blend over VIL_SK cells, leave the rest of the land as it is

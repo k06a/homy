@@ -293,6 +293,9 @@ const Bg = {
   parts: [dt => Walk.update(dt), dt => Walk.meTick(dt), (dt, t) => Anim.tick(t / 1000), dt => Net.tick(dt)],
 };
 if (!IN_WORKER) { document.addEventListener('visibilitychange', () => Bg.sync()); setInterval(() => Bg.sync(), 1000); }
+// the workers of the land rest with a hidden page whose world stands still (LodPool.nap)
+if (!IN_WORKER) { let napT = 0; const nap = () => { if (document.hidden && !Bg.want()) LodPool.nap(); };
+  document.addEventListener('visibilitychange', () => { clearTimeout(napT); if (!document.hidden) return; if (Mem.small()) nap(); else napT = setTimeout(nap, WK_CAP.nap * 1000); }); }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
 function bench(n) {
   const px = new Uint8Array(4), t0 = now();
