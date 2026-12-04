@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  590: {
+    ru: ["🚇 Тоннель шоссе мог оказаться перекрыт каменной стеной там, где над ним, высоко по горе, проходит чей-то мост. Колонка земли строила что-то одно, мост или тоннель, и выбирала мост, сколько бы скалы ни лежало между ними. В одном горном мире шоссе под хребтом пересекали сверху мост железной дороги (на 34 блока выше), мост домашней дороги (на 80) и пешеходный мостик (на 73): три пробки в одном тоннеле, и ни одна машина не доезжала до городка Сан-Адзурро",
+      "⛏️ Теперь тоннель и мост строятся оба везде, где проёму хватает места под мостом и под землёй, на которой стоят его опоры. Если мост близко, свод тоннеля срезается плоско; мост забирает колонку только там, где не прошёл бы автобус, а такого пересечения планировщик не оставляет",
+      "📊 Перепись: в горном мире 20 точек тоннеля из 294 были без проёма, теперь ни одной",
+      "🆕 Для новых миров (версия мира 108); существующие миры остаются как были",
+      "🧪 Новый тест tnunder: у каждой точки дорожного тоннеля есть проём, названный тоннель открыт на настоящих блоках под тремя мостами, и мосты стоят как стояли"],
+    en: ["🚇 A motorway tunnel could be shut by a wall of rock where somebody's bridge passes high over it on the mountain. A column of the land built one of the two, the bridge or the tunnel, and chose the bridge however much rock lay between them. In one mountain world the bridge of a railway (34 blocks up), the bridge of the home road (80) and a footbridge (73) passed over a motorway under the ridge: three plugs in one tunnel, and no car reached the town of San Azzurro",
+      "⛏️ Now both are built wherever the bore has room under the bridge and under the land its piers stand on. Under a near bridge the crown of the tunnel is cut flat; the bridge takes the column only where a bus would not pass, and the planner leaves no such crossing",
+      "📊 The census: 20 of 294 points of tunnels in that mountain world had no bore, now none",
+      "🆕 For new worlds (world version 108); existing worlds stay as they are",
+      "🧪 A new test, tnunder: every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three bridges, and the bridges stand as they stood"],
+  },
   589: {
     ru: ["🏘️ Деревня рядом с домашней улицей могла остаться совсем без дороги: дом и его улица забирают все дороги, чьи прямые их пересекают, а единственный сосед такой деревни лежал как раз за улицей. Теперь поселение без единой дороги получает дорогу к ближайшему соседу на своей стороне от дома, а если такого нет, одна из забранных дорог обходит домашнюю зону по её углам",
       "🚕 В мире, где это нашёл критик, машина ехала к деревне 620 блоков по полям и через реку; теперь туда ведёт грунтовка вдоль долины, и машина доезжает до 17 мест из 18 вместо 16",

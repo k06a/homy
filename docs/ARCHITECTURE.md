@@ -941,6 +941,14 @@ heights a road can have at a crossing are those within its slope of every point 
 (`Xplan.reach`): level where both roads can be at one height, else apart, by the arrangement that moves the two roads least
 from what the land asked, the decided one first.
 
+A tunnel is bored under a deck that clears it (`TN_UNDER_GW`). A column of the land took one of the two, the deck, whatever lay
+between them: a motorway in its tunnel 34 cells under the bridge of a railway was left unbored in the columns of the bridge, a
+wall of rock across the tunnel as wide as the deck over it. Two ways at two levels are two things in one column. `Span.apply`
+keeps the tunnel wherever its bore has room under the structure of the lowest deck (`TN_SLAB`) and under the land the piers
+stand on; the room is the height of the bore there (`T.tnc`: `Tunnel.draw` cuts the crown flat under a near deck), and the deck
+takes the column only where the room is less than the side walls of a tunnel, which a planned crossing never leaves
+(`XG_CLR`).
+
 **Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
@@ -949,6 +957,8 @@ station of a loop with a road under its train), `tools/footbed.test.mjs` (a foot
 `tools/roadclimb.test.mjs` (no line of a road too short for its climb, the named roads at the levels of their places and
 at the slope of their class, a searched line no tighter than a bus turns and never across itself, every crossing held where its
 two roads can be),
+`tools/tnunder.test.mjs` (every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three
+bridges),
 `tools/critics.test.mjs`.
 
 ### No settlement without a road
