@@ -14,6 +14,7 @@
 //         quality keeps under it (Mem.over);
 //  lava:  the kernel of the lava flow (23 MB) is held while an eruption runs and let go once the flow has set.
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { game } from './gen/load.mjs';
 import { land, fnv } from './gen/lib.mjs';
 const PART = process.env.PART || '', VIEW = +(process.env.VIEW || 60000), LODC = 83, MB = 1048576;
@@ -71,7 +72,7 @@ if (!PART || PART === 'budget') {
   Object.assign(P, keep); M.wover = 0;
   // the count itself: a sample that reaches what many entries share is not multiplied by the size of its map
   // (made inside the game's own realm: the count knows a map and an array by the realm's classes)
-  const T = vm.runInContext('(() => { const town = { rec: new Uint8Array(200000) }, T = { _stm: new Map([[0, town]]), ports: new Map() }; for (let i = 0; i < 1000; i++) T.ports.set(i, { i, s: town }); return T; })()', W.ctx);
+  const T = vm.runInContext(VM_FAST + '(() => { const town = { rec: new Uint8Array(200000) }, T = { _stm: new Map([[0, town]]), ports: new Map() }; for (let i = 0; i < 1000; i++) T.ports.set(i, { i, s: town }); return T; })()', W.ctx);
   const seen = new Set(), a = M.weigh(T._stm, 6, 1000, seen), e1 = M.est(T, 3, ['_stm'], 0, seen), e0 = M.est(T, 3, ['_stm']);
   check(a >= 200000 && e1 < 200000 && e0 > 100 * MB, `a thing weighed already counts for nothing in the sampled part: the town ${Math.round(a / 1024)} KB, the thousand ports that point at it ${Math.round(e1 / 1024)} KB (${Math.round(e0 / MB)} MB when it is not told)`);
 }
