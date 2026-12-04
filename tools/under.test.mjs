@@ -45,6 +45,7 @@ const skyScenes = () => {
     ['a stream under a low and wide bridge', mk(deck(52, 55, 30)), [0, bed + 1, 0], true],
     ['under a viaduct higher than a roof can be', mk(deck(120, 124, 40)), [0, bed + 1, 0], true],
     ['a pit dug in a street', mk((x, y, z) => y <= GY && !(Math.abs(x) <= 2 && Math.abs(z) <= 2 && y > 60)), [0, 61, 0], true],
+    ['the slope of a canyon inside a town, under a crown', mk((x, y, z) => y <= Math.min(GY, 40 + Math.max(0, x)) || (y >= 60 && y <= 75 && Math.abs(x - 10) <= 8 && Math.abs(z) <= 8)), [10, 51, 0], true],
     ['a diver in a pond under the open sky', mk((x, y, z) => y <= 60, { water: (x, y, z) => y > 60 && y <= 90 }), [0, 70, 0], true],
     ['a tunnel under a street', mk(tube(0)), [0, 71, 40], false],
     ['a flooded tunnel', mk(tube(0), { water: (x, y, z) => Math.abs(x) <= 6 && y > 70 && y <= 82 }), [0, 75, 40], false],
@@ -58,7 +59,7 @@ const skyScenes = () => {
   // the answer kept per cube (Under.lit) is the answer of the flood, and is asked once per cube
   { const w = S[0][1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; const a = X.Under.lit(w2, 0, bed + 1, 0), n1 = n, b = X.Under.lit(w2, 1, bed + 1, 1); if (a !== true || b !== true || n !== n1) bad.push('the kept answer is asked again inside its cube'); }
   // a dark answer serves the cells of its flood near its start without a new flood, and never a cell behind a wall or far away
-  { const w = S[5][1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; X.Under.lit(w2, 0, 71, 40); const n1 = n, a = X.Under.lit(w2, 2, 72, 44), n2 = n, b = X.Under.lit(w2, 0, 71, 60);
+  { const w = S.find(s => s[0] === 'a tunnel under a street')[1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; X.Under.lit(w2, 0, 71, 40); const n1 = n, a = X.Under.lit(w2, 2, 72, 44), n2 = n, b = X.Under.lit(w2, 0, 71, 60);
     if (a !== false || n2 !== n1) bad.push('a step in a tunnel floods again'); if (b !== false || n === n2) bad.push('a dark answer is taken far from where it was made'); }
   return { bad, old, n: S.length, ms };
 };

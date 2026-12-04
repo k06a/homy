@@ -828,8 +828,8 @@ engines: M. Lysenko, "Voxel lighting" (0fps.net, 2018); B. Arnold, "Fast flood f
 ice, the floors of a house over its basement, the ground over a tunnel, and what a player builds or digs. A new state of a place (in a
 cave, indoors) asks the same flood, not a height.
 
-**Test.** `node tools/under.test.mjs` (`SKY=1` the scenes alone): eleven scenes of blocks (a tall and a low wide bridge, a viaduct, a
-pit, a pond, a tunnel dry and flooded, an open shaft, a basement, land not loaded), six of them the underground by the old rule; then
+**Test.** `node tools/under.test.mjs` (`SKY=1` the scenes alone): twelve scenes of blocks (a tall and a low wide bridge, a viaduct, a
+pit, the slope of a canyon under a crown, a pond, a tunnel dry and flooded, an open shaft, a basement, land not loaded), seven of them the underground by the old rule; then
 on the blocks of every town of the test: the foot of every shaft and the floor of every basement are shut off from the sky, and every
 place lower than the streets outside the underground is under it. Picture: `tools/shots/under-sky.mjs`.
 
