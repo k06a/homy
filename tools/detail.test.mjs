@@ -9,12 +9,17 @@
 //   6. the rules are met: in a style with gutters every eaves that is no party wall has one; a chimney ends over its ridge under pots;
 //   7. the walker of the towns (doors.test.mjs) gets into as many buildings as without the finish, and reports a room walled in by the test;
 //   8. the cost: boxes per building and the time to plan them (the budget of a phone: a town near the player plans in a few ms).
+//   9. a world of DETAIL_GW keeps the finish that version was released with (the places of its boxes, pinned);
+//  10. ONE PASS (docs/ARCHITECTURE.md "One finish for every building"): in a world of HFIN_GW every mass with eaves goes through
+//      Detail.rain, the law of every house; every gutter, pipe, chain and spout of a plan comes out of it and with the law switched
+//      off none is left; every downpipe is read against the blocks Settle.vol draws: air where it stands, a whole wall behind it.
+// Checks 2 … 8 run twice: in a world of DETAIL_GW (the rain by the rules of that version) and in a world of HFIN_GW (by the one law).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand, walkTown } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(ROOT, 'src/game/36_detail.js'), 'utf8'), GW = +/const DETAIL_GW = (\d+)/.exec(src)[1];
+const src = fs.readFileSync(path.join(ROOT, 'src/game/36_detail.js'), 'utf8'), GW = +/const DETAIL_GW = (\d+)/.exec(src)[1]; const HGW = +/HFIN_GW = (\d+)/.exec(src)[1];
 const X = load(); let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const D = X.Detail, SM = X.SM;
 const seeds = (process.env.SEEDS || '20261139,7,123456,99,4242,31337').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
@@ -29,8 +34,11 @@ const old = new Map(); let n0 = 0;
 towns(GW - 1, (L, s, P) => { old.set(s.x + ',' + s.z, [P.bld.length, P.bld.reduce((a, b) => a + b.vols.length, 0)]); if (D.on(L.T)) n0++; });
 ok(old.size > 5 && !n0, `1. ${old.size} settlements of a world of version ${GW - 1}: the finish is off`);
 
-// 2 … 6, 8
-let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, moved = 0, nt = 0; const first = {};
+// 2 … 6, 8: once in a world of DETAIL_GW (the rain by the rules of that version) and once in a world of HFIN_GW (the rain by the one law)
+const rain0 = D.rain, MAT = X.MAT;
+const pass = (GW, one, pin) => {
+const old = new Map(); towns(GW - 1, (L, s, P) => { old.set(s.x + ',' + s.z, [P.bld.length, P.bld.reduce((a, b) => a + b.vols.length, 0)]); });
+let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, moved = 0, nt = 0, calls = 0, left = 0, stub = 0, pchk = 0, pbad = 0, gcell = 0, gmiss = 0, hs = 0, chains = 0, spouts = 0; const first = {};
 const note = (k, m) => { if (!first[k]) first[k] = m; };
 const stat = {};
 towns(GW, (L, s, P) => {
@@ -40,6 +48,19 @@ towns(GW, (L, s, P) => {
   for (const b of P.bld) {
     const t0 = performance.now(), q = D.plan(P, s, b); ms += performance.now() - t0; nb++; st.b++; st.box += q.length / 7; nbox += q.length / 7; maxBox = Math.max(maxBox, q.length / 7);
     b.dt = null; const q2 = D.plan(P, s, b); if (q.length === q2.length && q.every((v, i) => v === q2[i])) same++; else differ++;
+    for (let i = 0; i < q.length; i++) if (i % 7 !== 6) hs = (hs * 31 + q[i]) | 0;   // (the places only: the numbers of the blocks move with the palette)
+    if (one) {   // the one pass: every piece of rain of the building comes out of Detail.rain, and nothing of it from anywhere else
+      const got = [], fins = []; D.rain = function (o) { calls++; const bx = o.site.box; o.site.box = (x0, y0, z0, x1, y1, z1, id) => { got.push([Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id].join()); bx(x0, y0, z0, x1, y1, z1, id); }; const f = rain0.call(this, o); fins.push(f); return f; };
+      b.dt = null; D.plan(P, s, b); D.rain = () => null; b.dt = null; const q0 = D.plan(P, s, b); D.rain = rain0; b.dt = q;
+      const ms = new Map(), add = (k, d) => ms.set(k, (ms.get(k) || 0) + d); for (let i = 0; i < q.length; i += 7) add(q.subarray(i, i + 7).join(), 1); for (let i = 0; i < q0.length; i += 7) add(q0.subarray(i, i + 7).join(), -1); for (const k of got) add(k, -1);
+      for (const [k, d] of ms) if (d) { left++; note('left', `${s.name}: box ${k} (${d > 0 ? 'not from the law' : 'lost'})`); }
+      for (let i = 0; i < q0.length; i += 7) { const lx = q0[i + 3] - q0[i], lz = q0[i + 5] - q0[i + 2], ly = q0[i + 4] - q0[i + 1], id = q0[i + 6]; if ((id === I.pipe && !lx && !lz && ly >= 5) || (id === I.gut && Math.max(lx, lz) >= 7 && !Math.min(lx, lz) && !ly) || (id === I.wood && Math.max(lx, lz) === 1 && !Math.min(lx, lz) && !ly)) { stub++; note('stub', `${s.name}: box ${q0.subarray(i, i + 7)} with the law off`); } }
+      for (const f of fins) { chains += f.chains; spouts += f.spouts; }
+      // every downpipe before a whole wall: the building drawn by Settle.vol (the blocks the game makes), read block by block
+      if (fins.some(f => f.pipes.length)) { const cells = new Map(), put = (x, y, z, id) => cells.set(x + ',' + y + ',' + z, id), at = (x, y, z) => cells.get(x + ',' + y + ',' + z) || 0;
+        for (const v of b.vols) X.Settle.vol(v, 0, b.x0 - 8, b.z0 - 8, b.x1 + 8, b.z1 + 8, put); for (const v of b.vols) X.Settle.door(v, 0, b.x0 - 8, b.z0 - 8, b.x1 + 8, b.z1 + 8, put);
+        for (const f of fins) for (const [cx, cz, top, qx, qz, y0] of f.pipes) { pchk++; let bad = ''; for (let y = y0; y <= top && !bad; y++) { if (at(cx, y, cz)) bad = 'a block in its way at ' + y; const w = at(qx, y, qz); if (y < top - 1 && (!w || (L.pal[w] && L.pal[w][0] === MAT.glass))) bad = (w ? 'glass' : 'a hole') + ' behind it at ' + y; } if (bad) { pbad++; const k = 'pw' + pbad; if (process.env.V) console.log(`   ${s.name} ${s.style}: the pipe at ${cx},${cz} (wall ${qx},${qz}) from ${y0} to ${top}: ${bad}; volumes ${b.vols.map(v => [v.x0, v.z0, v.x1, v.z1, v.y0, v.h, v.rt, v.pw, v.F ? 'F' : ''].join(' ')).join(' | ')}`); note('pwall', `${s.name} ${s.style}: the pipe at ${cx},${cz} from ${y0} to ${top} of the building ${[b.x0, b.z0, b.x1, b.z1]}: ${bad}`); } } }
+    }
     for (let i = 0; i < q.length; i += 7) {
       const [x0, y0, z0, x1, y1, z1, id] = q.subarray(i, i + 7);
       if (x0 < b.x0 || z0 < b.z0 || x1 > b.x1 || z1 > b.z1) { out++; note('out', `${s.name} ${s.style}: box ${[x0, y0, z0, x1, y1, z1]} outside ${[b.x0, b.z0, b.x1, b.z1]}`); }
@@ -57,7 +78,7 @@ towns(GW, (L, s, P) => {
     for (const v of b.vols) {
       if (v.lo || (v.F && v.F.pr) || v.h < v.fh - 1 || v.gt) continue; const r = D.roof(v);
       if (v.ch) { chim++; const yg = r.Y - r.drop, pk = v.rt === 'hip' ? Math.min(v.cap, Math.floor(Math.min(r.lx, r.lz) / 2 * r.k)) : r.ridge; const crown = P.boxes.find(q => q[0] === v.ch[0] - 1 && q[2] === v.ch[1] - 1 && q[6] === P.I.stone && q[1] === q[4]); if (!crown || crown[1] < yg + Math.min(pk, 40) + 3) { chimLow++; note('chim', `${s.name}: the chimney at ${v.ch} ends at ${crown && crown[1]}, its ridge at ${yg + pk}`); } }
-      if (R.gut === 1 && (v.rt === 'gable' || (v.rt === 'hip' && !v.lift && !(v.cap < 999 && v.h <= v.fh)))) for (const sd of v.rt === 'hip' ? [0, 1, 2, 3] : r.ax ? [0, 2] : [1, 3]) { if (v.pw >> sd & 1) continue; eaves++; const yg = r.Y - r.drop, n = sd & 1 ? r.lz : r.lx; let g = 1; for (let u = 0; u < n; u++) { const c = D.cell(v, sd, u, r.o + 1); let got = inVol(P, c[0], c[1], yg, v); for (let i = 0; i < q.length && !got; i += 7) if (q[i + 6] === I.gut && q[i + 1] === yg && c[0] >= q[i] && c[0] <= q[i + 3] && c[1] >= q[i + 2] && c[1] <= q[i + 5]) got = true; if (!got) g = 0; } if (!g) { noGut++; note('gut', `${s.name}: a cell of the eaves with neither a gutter nor another mass on side ${sd} of ${[v.x0, v.z0, v.x1, v.z1]}`); } }
+      if (R.gut === 1 && (v.rt === 'gable' || (v.rt === 'hip' && !v.lift && !(v.cap < 999 && v.h <= v.fh)))) for (const sd of v.rt === 'hip' ? [0, 1, 2, 3] : r.ax ? [0, 2] : [1, 3]) { if (v.pw >> sd & 1) continue; eaves++; const yg = r.Y - r.drop, n = sd & 1 ? r.lz : r.lx; let g = 1; for (let u = 0; u < n; u++) { const c = D.cell(v, sd, u, r.o + 1); let got = inVol(P, c[0], c[1], yg, v); for (let i = 0; i < q.length && !got; i += 7) if (q[i + 6] === I.gut && q[i + 1] === yg && c[0] >= q[i] && c[0] <= q[i + 3] && c[1] >= q[i + 2] && c[1] <= q[i + 5]) got = true; gcell++; if (!got) { g = 0; gmiss++; } } if (!g && !one) { noGut++; note('gut', `${s.name}: a cell of the eaves with neither a gutter nor another mass on side ${sd} of ${[v.x0, v.z0, v.x1, v.z1]}`); } }
       if (v.rt === 'flat' && v.par > 0) for (let i = 0; i < q.length; i += 7) if (q[i + 1] === r.Y && q[i] >= v.x0 && q[i + 3] <= v.x1 && q[i + 2] >= v.z0 && q[i + 5] <= v.z1) roofT++;
     }
     for (let i = 0; i < q.length; i += 7) if (q[i + 6] && q[i + 4] === q[i + 1] && q[i + 1] > 8 && q[i + 1] < 20 && (q[i + 3] - q[i] >= 4 || q[i + 5] - q[i + 2] >= 4) && Math.min(q[i + 3] - q[i], q[i + 5] - q[i + 2]) === 1) canop++;
@@ -69,11 +90,19 @@ ok(!differ && same === nb, `2. the finish of every building made twice is the sa
 ok(!out, `3. every box inside the bounds of its building${out ? ': ' + out + ', e.g. ' + first.out : ''}`);
 ok(pipes > 100 && !hang && !road, `4. ${pipes} downpipes: each stands on the ground or on a roof of its building${hang ? ', ' + hang + ' hang: ' + first.hang : ''}${road ? ', ' + road + ' on carriageways: ' + first.road : ''}`);
 ok(!inWall && !inDoor, `5. nothing inside another mass${inWall ? ' (' + inWall + ' cells: ' + first.wall + ')' : ''}, nothing in a doorway${inDoor ? ' (' + inDoor + ': ' + first.door + ')' : ''}`);
-ok(eaves > 100 && !noGut, `6. ${eaves} eaves that are no party walls, each with a gutter${noGut ? ' but ' + noGut + ': ' + first.gut : ''}`);
+if (!one) ok(eaves > 100 && !noGut, `6. ${eaves} eaves that are no party walls, each with a gutter${noGut ? ' but ' + noGut + ': ' + first.gut : ''}`);
+else ok(eaves > 100 && gmiss / gcell < .03, `6. ${eaves} eaves that are no party walls: ${gcell - gmiss} of ${gcell} cells have a gutter or stand in another mass (the rest: runs under 8 cells and what stands out of a wall)`);
 ok(chim > 20 && !chimLow, `6. ${chim} chimneys, each ends 3 cells or more over its ridge under a crown${chimLow ? ' but ' + chimLow + ': ' + first.chim : ''}`);
 ok(sky > 10 && roofT > 20 && canop > 10 && land > 20, `6. also made: ${sky} cells of roof windows, ${roofT} things on flat roofs, ${canop} canopies, ${land} landings`);
 console.log('   per style: ' + Object.keys(stat).map(k => `${k} ${(stat[k].box / stat[k].b).toFixed(1)}`).join(', ') + ' boxes a building');
 ok(nbox / nb <= 40 && maxBox <= 600 && ms / nb < .5, `8. ${(nbox / nb).toFixed(1)} boxes a building (at most ${maxBox}; ${(nbox * 28 / nb).toFixed(0)} bytes), ${(ms / nb * 1000).toFixed(0)} µs to plan one (bars: 40 boxes, 600, 500 µs)`);
+if (pin) ok(hs === pin, `9. the finish of a world of version ${GW} is the one that version was released with (${hs})`);
+if (one) { ok(calls > 300 && !left && !stub, `10. one pass: ${calls} masses with eaves went through Detail.rain, every piece of rain comes out of it${left ? ' but ' + left + ': ' + first.left : ''}, with the law off none is left${stub ? ' but ' + stub + ': ' + first.stub : ''}`);
+  ok(pchk > 100 && !pbad, `10. ${pchk} downpipes read against the drawn blocks: each in air before a whole wall${pbad ? ' but ' + pbad + ': ' + first.pwall : ''}`);
+  ok(chains > 3 && spouts > 10, `10. also from the law: ${chains} corners with rain chains, ${spouts} spouts`); }
+};
+pass(GW, false, process.env.SEEDS ? 0 : 1253984624);
+pass(HGW, true);
 
 // 7. the walker
 { // a city with storeys of several rooms (few houses of a town have them): found by that property within 3 settlement cells of the homes
