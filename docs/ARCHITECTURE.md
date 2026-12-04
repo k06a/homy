@@ -1468,6 +1468,16 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     stall at work and every car park of a place the real way against the count; a car park near by the ruler and far on foot
     in the sample; the same cars made at once and in steps; red with the question taken out) and by the hours of every driven
     leg in `tools/urban.test.mjs`.
+  - **A thing done for another reason than time gets its hours from whoever decides it** (`Folk.big`, `Folk.pairAt`): a day is
+    laid out on foot and the car may only make it quicker, and in a town the car seldom is (the stall is a walk from the door,
+    the streets go round): two in a car to the shop were 5 rides in 37 settlements in two weeks. So a household with a car has
+    the big shopping of the week: on a day of its own that two of it have off, the driver and one more go to a food shop with
+    a car park of its own, by car for what it carries. The pair keeps the hours of the drive free before and after (`w.lead`),
+    the day of each of the two keeps them (`Folk.day`), the other one rides along both ways (`Folk.rides`), and with what was
+    bought one goes home first, whatever comes next (`hm1`: also when the next thing is at home at a later hour, where one
+    waited at the shop for it). A full car park is walked to, as every day works on foot. Generally: a rule that is to be seen
+    is counted by its test, not only allowed by it. Enforced by `tools/lives.test.mjs` (check 15: who, where, which day, the
+    first week has one, the two in the car there and back, half of all by car at least).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of

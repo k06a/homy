@@ -35,11 +35,15 @@
 //     places than its driver, on the driver's seat or a seat the class of the car does not have (FOLK_SEATS), or two ride on one
 //     seat; or no child and no grown-up of the sample ever rides along (Folk.rides; for a grown-up the five weeks after are looked
 //     through too: the shop is round the corner in most towns, two in the car to it are rare).
+// 15. the big shopping of the week (Folk.big) is not of the driver of the household's car and one more of the house, at a shop
+//     without a car park, on a day one of the two works or the shop is shut; a household that has one has none in the first week
+//     (more than a tenth of them); when the driver drives to it the other one does not ride along or the car does not bring home
+//     what was bought; or fewer than BIG_CAR of the big shoppings of the sample are by car (a full car park is walked to).
 // V=1 prints the counts and the pairs apart, V=2 also the mornings of a child and of whoever takes it that differ.
 import assert from 'node:assert';
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
 const city = await import('./city.mjs'), doors = await import('./doors.test.mjs');
-const EVERY = +(process.env.EVERY || 5), DAYS = +(process.env.DAYS || 14), MAX_BARE = +(process.env.MAX_BARE || .02), PAIR_APART = +(process.env.PAIR_APART || .02), V = +(process.env.V || 0);
+const EVERY = +(process.env.EVERY || 5), DAYS = +(process.env.DAYS || 14), MAX_BARE = +(process.env.MAX_BARE || .02), PAIR_APART = +(process.env.PAIR_APART || .02), BIG_CAR = +(process.env.BIG_CAR || .5), V = +(process.env.V || 0);
 const Life = { T: 0, h: 12, person: () => null };
 const MORE = () => ({ Walk: {}, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true, loaded: () => false }, _turn: (a, b) => b, lifeOn: () => true });
@@ -123,6 +127,21 @@ function check(X, P, s, name) {
       if (pic.length < Math.min(2, hh.mem.length)) { add('picnics alone'); if (V > 1) console.log(`  ${name}: a picnic of one, household ${hh.i} day ${D}: ` + hh.mem.map(m => m.role + m.age + ' ' + DY.get(m.i + ':' + D).V.map(v => `${v.e} ${(+v.s).toFixed(1)}-${(+v.t).toFixed(1)}`).join(' ')).join(' | ')); } }
   }
   for (let i = 0; i < rugs.length; i++) for (let j = 0; j < i; j++) { const a = rugs[i], b = rugs[j]; if (a[0] === b[0] && a[3] < b[4] && b[3] < a[4] && Math.abs(a[1] - b[1]) < 12 && Math.abs(a[2] - b[2]) < 8) say(`${name}: the picnics of households ${a[5]} and ${b[5]} on day ${a[0]} lie on one another`); }
+  // 15. the big shopping of the week (Folk.big): the first week of the sample
+  if (P.own) for (const hh of P.hh) {
+    const bg = Folk.big(P, hh), id = `${name}: the big shopping of household ${hh.i}`; if (!bg) { if ((hh.cars || []).length) add('households with a car and no big shopping'); continue; } add('households with a big shopping');
+    if (bg.a.hh !== hh || bg.b.hh !== hh || bg.a === bg.b || bg.a.car !== hh.car) say(`${id} is not of the driver of its car and one more of the house`);
+    if (!P.parking.some(l => l.shop === bg.pl.sh && l.ok)) say(`${id} is at a shop without a car park`);
+    if (Folk.shift(bg.a, bg.wd) || Folk.shift(bg.b, bg.wd) || !Folk.openOn(bg.pl.sh, bg.wd)) say(`${id} is on a day one of the two works or the shop is shut`);
+    let D = 0; while (D < 7 && wdOf(D) !== bg.wd) D++; const pr = D < 7 && Folk.pair(P, hh, D, bg.wd);
+    if (!pr || !pr.w.big) { add('big shoppings missed'); continue; } add('big shoppings');
+    if (pr.a !== bg.a || pr.b !== bg.b || pr.w.p !== bg.pl) say(`${id} on day ${D} is of other people or at another shop`);
+    const va = DY.get(pr.a.i + ':' + D).V, ka = va.findIndex(v => v.big), vb = DY.get(pr.b.i + ':' + D).V, kb = vb.findIndex(v => v.big);
+    if (ka < 0 || kb < 0) { say(`${id} on day ${D} is not in the day of both`); continue; }
+    if (!va[ka].car) { add('big shoppings on foot'); if (V) console.log(`  ${id} on day ${D} is walked (${Math.hypot(bg.pl.x - hh.home.x, bg.pl.z - hh.home.z).toFixed(0)} cells)`); continue; } add('big shoppings by car');
+    if (!vb[kb].ride || vb[kb].ride.ag !== pr.a) say(`${id} on day ${D}: one drives and the other one walks`);
+    if (!(va[ka + 1] && va[ka + 1].hm && va[ka + 1].car)) say(`${id} on day ${D}: the car does not bring home what was bought`);
+  }
   // 11. the cars of the households
   { const stalls = new Set();
     for (const hh of P.hh) { const C = hh.cars || [], dr = new Set(); if (!C.length) continue; add('households with a car'); add('cars', C.length); if (C.length > 1) add('households with two cars');
@@ -214,6 +233,8 @@ function check(X, P, s, name) {
 if (tot['shifts bare'] > MAX_BARE * tot.shifts) say(`${tot['shifts bare']} of ${tot.shifts} shifts of venues have nobody at the first post (at most ${(MAX_BARE * 100).toFixed(0)} %)`);
 if (!tot.outings) say('no class and no nursery group of the whole sample ever goes out with its teacher');
 if (!tot.pairs || tot['pairs together'] < tot.pairs * (1 - PAIR_APART)) say(`${tot['pairs together'] || 0} of ${tot.pairs || 0} pairs who go for the groceries together are together`);
+if (!tot['big shoppings'] || (tot['big shoppings by car'] || 0) < tot['big shoppings'] * BIG_CAR) say(`${tot['big shoppings by car'] || 0} of ${tot['big shoppings'] || 0} big shoppings of the week are by car (at least ${BIG_CAR * 100} %; ${tot['households with a big shopping'] || 0} households have one)`);
+if ((tot['big shoppings missed'] || 0) > tot['households with a big shopping'] * .1) say(`${tot['big shoppings missed']} of ${tot['households with a big shopping']} households with a big shopping of the week have none in the first week`);
 if (!tot.picnics || tot['picnics alone']) say(`${tot.picnics || 0} picnics, ${tot['picnics alone'] || 0} of them of one person`);
 if (!tot['households with two cars']) say('no household of the sample has a second car');
 if (!tot['cars in a garage'] || !tot['legs through a garage door']) say(`no car of the sample sleeps in a garage or none drives out of one (${tot.garages | 0} garages, ${tot['cars in a garage'] | 0} cars, ${tot['legs through a garage door'] | 0} legs)`);

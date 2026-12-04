@@ -165,7 +165,8 @@ Object.assign(Folk, {
       const est = this.carEst(P, ag, A, cl, tg || lot, B, v.w && v.w.sp);
       // with somebody along nobody is made to leave much earlier for the car than they would on foot (CAR_WITH: they are at home that long
       // before by the rule that brought them together); the first way of a morning with a child follows the rule of every driven leg
-      if (cg && !v.hm && !(v.esc && k === 0) && v.s - est * 1.1 - .03 < v.dep - CAR_WITH) continue;
+      // (the big shopping of the week is by car for what it carries, not for the time: the two kept the hours of the drive free, v.lead)
+      if (cg && !v.hm && !(v.esc && k === 0) && v.s - est * 1.1 - .03 < Math.min(v.dep, v.s - (v.lead || 0)) - CAR_WITH) continue;
       if (this.carLate(v, est, tt(A, B)) > (tg === J.st ? CAR_HOME : CAR_TOL)) { if (B === home) undo(); continue; }          // it does not fit: on foot; and the way home that does not fit means the car should not have gone
       if (!out) trip.length = 0; trip.push(v, v.dep);
       v.cr = v.car = { a: pv ? null : hs, pv, b: tg, lot, d0: v.dep, d1: 0, est };   // (d0: when one would leave on foot, d1: by car; v.cr: the leg as planned here, Folk.pool starts from it)

@@ -31,7 +31,7 @@ function day(P, A, D, T) {
       const st = Folk.state(P, ag, D, h); if (st === undefined) throw new Error('a way was not found in time');
       const pr = last.get(ag.i);
       if (st && pr) { const d = Math.hypot(st.x - pr.x, st.z - pr.z), lim = st.drv || pr.drv ? 14 : 9; if (d > lim) { T.jump++; if (d > T.worst) { T.worst = d; T.at = `${T.id} · ${ag.name} D${D} ${h.toFixed(3)} ${pr.drv}->${st.drv} ${pr.tx} -> ${st.v.tx}`; } } }
-      last.set(ag.i, st ? { x: st.x, z: st.z, drv: st.drv, tx: st.v.tx } : null);
+      last.set(ag.i, st ? { x: st.x, z: st.z, drv: st.drv, ps: st.ps, tx: st.v.tx } : null);
       if (st && st.drv) T.drvSteps++;
     }
     const used = new Map();
@@ -40,8 +40,8 @@ function day(P, A, D, T) {
       const pc = lastC.get(ag.i); if (pc) { const d = Math.hypot(c.x - pc.x, c.z - pc.z); if (d > 6) { T.cjump++; T.cworst = Math.max(T.cworst, d); } }
       lastC.set(ag.i, { x: c.x, z: c.z });
       const st = last.get(ag.i);
-      if (c.mv) { T.mvSteps++; if (!st || !st.drv || Math.hypot(st.x - c.x, st.z - c.z) > .01) T.ghost++; }   // a car drives: its driver is in it
-      else { const k = Math.round(c.x * 2) * 100003 + Math.round(c.z * 2); if (used.has(k)) { T.share++; T.shareAt = `${ag.name} + ${used.get(k)} D${D} ${h.toFixed(2)}`; } used.set(k, ag.name); if (st && st.drv) T.ghost++; }
+      if (c.mv) { T.mvSteps++; if (!st || !st.drv || st.ps || Math.hypot(st.x - c.x, st.z - c.z) > .01) T.ghost++; }   // a car drives: its driver is in it, at the wheel
+      else { const k = Math.round(c.x * 2) * 100003 + Math.round(c.z * 2); if (used.has(k)) { T.share++; T.shareAt = `${ag.name} + ${used.get(k)} D${D} ${h.toFixed(2)}`; } used.set(k, ag.name); if (st && st.drv && !st.ps) T.ghost++; }   // (a car stands: its driver is not at a wheel; in another car of the household as a passenger, the big shopping of the week, is fine)
       if (h < 6.9 + dt) home.set(ag.i, [c.x, c.z]);
     }
   }

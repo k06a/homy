@@ -465,7 +465,7 @@ const Folk = {
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
-    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p, w.w && w.w.sp) * 1.1 - .05));   // an early shift gets one out of bed earlier
+    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - Math.max(tt(home, w.p, w.w && w.w.sp) * 1.1, w.lead || 0) - .05));   // an early shift gets one out of bed earlier
     const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : this.eve(ag.role), p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
     W.forEach((w, i) => w.o = i); W.sort((a, b) => (b.fx | 0) - (a.fx | 0) || (b.pri || 0) - (a.pri || 0) || a.o - b.o);
     for (const w of W) {
@@ -475,8 +475,8 @@ const Folk = {
         if (w.fx) { if (a.t > w.s + .01) break; if (w.s + w.d > b.s + .01) continue; w.t = w.s + w.d; }
         else {
           const v = w.w && w.w.sp, bv = b.w && b.w.sp;
-          const s = Math.max(w.h0, a.t + ((w.hb || a.hm1) && a.p !== home ? tt(a.p, home, a.hm1 && (a.w2 || a.w || 0).sp) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break;
-          const on = b.hb && b.fx && b.p !== home ? tt(w.p, home, v) + .12 + tt(home, b.p, bv) * 1.1 : w.hb && b.p !== home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p);
+          const s = Math.max(w.h0, a.t + ((w.hb || a.hm1) && a.p !== home ? Math.max(tt(a.p, home, a.hm1 && (a.w2 || a.w || 0).sp), a.lead || 0) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break;   // (lead: a way that takes longer than the walk, the big shopping by car: Folk.pairAt)
+          const on = b.hb && b.fx && b.p !== home ? tt(w.p, home, v) + .12 + Math.max(tt(home, b.p, bv) * 1.1, b.lead || 0) : w.hb && b.p !== home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p);
           if (s + w.d + on > b.s) continue; w.s = s; w.t = s + w.d; if (w.pri < 5) extra--;
         }
         B.splice(i + 1, 0, w); break;
@@ -487,7 +487,8 @@ const Folk = {
     const V = []; let c = 0;
     for (let i = 1; i < B.length; i++) {
       const a = B[i - 1], b = B[i], last = i === B.length - 1;
-      if (i > 1 && !last && a.p !== home && b.p !== home) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
+      // (hm1: home first from here, whatever comes next: also when the next thing is at home at a later hour, or one would wait for it where one is)
+      if (i > 1 && !last && a.p !== home && (b.p !== home || a.hm1)) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
       const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w2 || pr.w } : b, from = b.hb && b.fx && pr.p.yard ? home : pr.p;   // (from: whoever leaves with somebody leaves from the door, not from the yard)
       if (pr.p === home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
       v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(from, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
