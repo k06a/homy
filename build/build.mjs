@@ -110,11 +110,22 @@ let finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).spl
 if (process.env.COMPACT === '1') {
   const combined = js + '\n;' + langzJs;
   const gz = zlib.gzipSync(combined, { level: 9 });
-  const b64 = gz.toString('base64');
-  const bootloader = `(async()=>{const d=document.getElementById("homy_blob").textContent.trim();const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));const s=new DecompressionStream("gzip");const w=s.writable.getWriter();w.write(b);w.close();const t=await new Response(s.readable).text();self.SELF_SRC=t;const sc=document.createElement("script");sc.textContent=t;document.body.appendChild(sc);})();`;
+  const A = "!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+  let b = 0, n = 0, b91 = "";
+  for (let i = 0; i < gz.length; i++) {
+    b |= gz[i] << n; n += 8;
+    if (n > 13) {
+      let v = b & 8191;
+      if (v > 88) { b >>= 13; n -= 13; }
+      else { v = b & 16383; b >>= 14; n -= 14; }
+      b91 += A[v % 91] + A[(v / 91) | 0];
+    }
+  }
+  if (n) { b91 += A[b % 91]; if (n > 7 || b > 90) b91 += A[(b / 91) | 0]; }
+  const bootloader = "(async()=>{const A=" + JSON.stringify(A) + ";const d=document.getElementById('homy_blob').textContent.trim();const t=new Int16Array(256).fill(-1);for(let i=0;i<91;i++)t[A.charCodeAt(i)]=i;const out=[];let v=-1,b=0,n=0;for(let i=0;i<d.length;i++){const c=t[d.charCodeAt(i)];if(c===-1)continue;if(v<0)v=c;else{v+=c*91;b|=v<<n;n+=(v&8191)>88?13:14;do{out.push(b&255);b>>=8;n-=8;}while(n>7);v=-1;}}if(v>-1)out.push((b|(v<<n))&255);const bytes=new Uint8Array(out);const s=new DecompressionStream('gzip');const w=s.writable.getWriter();w.write(bytes);w.close();const c=await new Response(s.readable).text();self.SELF_SRC=c;const sc=document.createElement('script');sc.textContent=c;document.body.appendChild(sc);})();";
   finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css)
     .replace('<script>/*GAME*/</script>\n<script>/*LANGZ*/</script>',
-             `<script id="homy_blob" type="text/plain">\n${b64}\n</script>\n<script id="homy_boot">${bootloader}</script>`);
+             () => `<script id="homy_blob" type="text/plain">\n${b91}\n</script>\n<script id="homy_boot">${bootloader}</script>`);
 }
 
 html = finalHtml;
