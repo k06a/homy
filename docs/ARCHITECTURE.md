@@ -443,6 +443,35 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   noon and with a low sun: the picture is the one drawn with maps that reach eight times as far; the player's own shadow is whole from 12 m,
   paler from 60 m, gone from 300 m).
 
+### Smoke is not matter
+
+Two things fly through the air of the world, and they are never drawn alike. **Matter** on its way to the ground (the rubble of a
+crash, a lava bomb, a droplet, a spark) is a solid cube of `Crash.dust`: opaque, it falls and may land as a block. **A gas** (smoke,
+ash, steam, fumes) is a puff of `Smoke` (`src/game/24_smoke.js`): one sees through it, it grows, thins and is carried off by the
+wind. A gas drawn as flying cubes reads as blocks leaving the place, whatever its colour (a report, 2026-12-04: the smoke of a
+resting crater looked like bricks flying away).
+
+- **One law for every source.** The crater of a volcano, steam where lava meets water, the cloud of a blast, the smoke a flame
+  leaves, a jar of smoke: each calls `Smoke.puff(kind, …)`, and what differs between them is a row of `SMOKE.kinds` (colour,
+  optical depth, heat), never code. A new source of smoke (a chimney, an exhaust, a camp fire) is a call and, at most, a row.
+- **The law** (plume theory: Morton, Taylor & Turner 1956; the bent-over plume of Briggs 1969): a puff takes the speed of the air
+  (the wind of the world, a function of the world clock, plus the rise of its own heat); it entrains the air it moves through, so
+  its size grows by `SMOKE.ent` of the way gone against the air and a column opens as a cone and leans downwind; what it carries
+  is conserved, so the cover falls as `1 − exp(−tau·(r0/r)²)` (Beer–Lambert through the diluted puff) and never passes
+  `SMOKE.amax`; it stops at walls and ceilings; it is gone when it has thinned out, never with a pop.
+- **The look stays voxel**: a puff is a cube on the axes of the world, drawn translucent in the blended pass after everything
+  solid (depth tested, not written, far to near), as two nested cubes so that its edge is a step of density; the material
+  `MAT_SMOKE` exists only in the shader, no block has it. No depth read and no extra render target (soft particles and weighted
+  blended transparency were weighed and left out: a phone pays for every target), at most `SMOKE.max` puffs, six quads each, no
+  shadow map lookups.
+- A puff is the look of a frame: nothing of it is stored or sent, and no rule reads it.
+
+Test: `tools/smoke.test.mjs` (every kind over six launches: the cover within `amax`, the size never shrinking, the cover only
+falling after the puff has appeared, under 3 % when it leaves; twice the size covers under two thirds; the wind is taken within
+five seconds; a ceiling holds; 30 and 120 frames a second agree; a column is a widening, thinning, leaning cone; no call of
+`Crash.dust` in `src/game` names smoke, steam or ash, every `Smoke.puff` names a kind of the table, and the puffs are drawn in the
+blended pass).
+
 ### Finds: one signal, one law of sight, a book read from the registers
 
 Anton asked on 2026-12-03 for a structured catalog of the unique kinds, things, buildings and everything else the player comes

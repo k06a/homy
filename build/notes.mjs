@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  610: {
+    ru: ["💨 Дым стал дымом: над кратером вулкана поднимаются полупрозрачные клубы, а не серые кубы, похожие на улетающие кирпичи. Клуб растёт, редеет и растворяется, а ветер мира сносит его в сторону",
+      "🌋 При извержении столб пепла расширяется с высотой и клонится по ветру; лава и вулканические бомбы остались твёрдыми",
+      "♨️ Закон один для всего, что в воздухе является газом: пар там, где лава встречает воду, облако взрыва, дым от пламени огнемёта, дымные пузыри. Дым не проходит сквозь стены и потолки, а растекается под ними",
+      "🧪 Новый тест smoke: клуб никогда не закрывает собой больше 62 % того, что за ним, не уменьшается, редеет с ростом и не исчезает хлопком; ни один источник больше не бросает дым летящими кубами"],
+    en: ["💨 Smoke is smoke now: translucent puffs rise over the crater of a volcano, not grey cubes that looked like bricks flying away. A puff grows, thins and melts away, and the wind of the world carries it off",
+      "🌋 In an eruption the column of ash widens with height and leans downwind; the lava and the bombs stay solid",
+      "♨️ One law for everything that is a gas in the air: steam where lava meets water, the cloud of a blast, the smoke of a flamethrower's flame, smoke bubbles. Smoke does not pass through walls and ceilings, it spreads under them",
+      "🧪 A new test, smoke: a puff never covers more than 62 % of what is behind it, never shrinks, thins as it grows and never goes with a pop; no source throws smoke as flying cubes any more"],
+  },
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
       "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",

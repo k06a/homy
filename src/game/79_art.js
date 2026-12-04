@@ -309,6 +309,7 @@ const ArtFx = {
     const ids = this.ids(w, col, glow), n = lazy ? Math.max(1, Math.round((A.n || 3) / 3)) : A.n || 3;
     for (let i = 0; i < n; i++) {
       const r = Math.random, sp = (A.big ? 2 : 5) * (.6 + .6 * r()), s = (A.s || .5) * (.7 + .6 * r());
+      if (col === 'smoke') { Smoke.puff('fume', x + (r() - .5) * .6, y + (r() - .5) * .4, z + (r() - .5) * .6, dx * sp + (r() - .5) * 2, dy * sp + 1 + r(), dz * sp + (r() - .5) * 2, s, (A.life || 6) * (.6 + .7 * r())); continue; }   // smoke is a puff of the one law (24_smoke.js), not a bubble
       Jet.bubble({ x: x + (r() - .5) * .6, y: y + (r() - .5) * .4, z: z + (r() - .5) * .6, vx: dx * sp + (r() - .5) * 2, vy: dy * sp + 1 + r() * (A.low ? .3 : 1.5), vz: dz * sp + (r() - .5) * 2, T: (A.life || 6) * (.6 + .7 * r()), s, pal: ids, bounce: !!A.bounce, frost: col === 'frost', smoke: col === 'smoke', face: !!A.face, pair: A.pair && i === 0 });
     }
   },
