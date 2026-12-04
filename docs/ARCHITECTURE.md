@@ -962,6 +962,13 @@ span that another road joins at its level (a level junction, the two roads of a 
 one, a slab on piers or a viaduct, as the span over another road is: a junction is built on a deck with nothing over it, and
 no suspension bridge has a fork between its hangers. A bridge that opens for ships stays one.
 
+A tunnel begins outside the junction of its road (`TN_JUNC_GW`). The tunnel points of a road were those where the natural land
+lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its roundabout in an
+open cutting, and its tunnel began inside the roundabout: the wall between the two tubes and the lining of the mouth stood across
+the ring. `Tunnel.mark` leaves no tunnel point inside what a junction at the road's level holds of it (`Xing.holds`): the mouth
+stands past the junction and the road between is in the cutting the junction is in. A road that passes another in its tunnel
+with no junction keeps its tunnel.
+
 **Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
@@ -974,6 +981,7 @@ two roads can be),
 at its level is a plain one; the named lanes clear on the real blocks),
 `tools/tnunder.test.mjs` (every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three
 bridges),
+`tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
 ### No settlement without a road

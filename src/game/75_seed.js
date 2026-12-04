@@ -183,6 +183,7 @@
 //   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
 //   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
 //   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
+//   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
 const GENV = { gh: 10, gl: 11, gw: 108 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

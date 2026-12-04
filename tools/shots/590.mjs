@@ -16,4 +16,8 @@ const A = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, 
 // over the lake, where a track leaves it. The eye stands over the lane a car takes, 60 cells before the fork
 const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['forest'] }, 1532667026, gw), shots: [
   { name: 'fork-' + t, note: 4, title: t === 'before' ? 'Before: the hangers of the track\'s suspension bridge stand in the lane of the home road, where the track leaves it over the lake' : 'After: one plain deck where the two roads part, both lanes clear', steps: at(2300, -464, 76, 2380, -527, 70) }] });
-export default { scenes: [A('tunnel-before', 107, 'before'), A('tunnel-after', 108, 'after'), B('fork-before', 107, 'before'), B('fork-after', 108, 'after')] };
+// a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW, gw 108): the roundabout of seed 2224388239 (river + mount)
+// where the road to Bir Rimal meets the ring of the city under a mountain. The eye stands over the island and looks at the mouth
+const C = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 2224388239, gw), shots: [
+  { name: 'ring-' + t, note: 7, title: t === 'before' ? 'Before: the mouth of a tunnel stands inside a roundabout, its wall between the two tubes across the ring' : 'After: the tunnel begins past the roundabout, the ring is clear all the way round', steps: at(-2215, -3462, 108, -2214, -3400, 98) }] });
+export default { scenes: [A('tunnel-before', 107, 'before'), A('tunnel-after', 108, 'after'), B('fork-before', 107, 'before'), B('fork-after', 108, 'after'), C('ring-before', 107, 'before'), C('ring-after', 108, 'after')] };
