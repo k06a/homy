@@ -19,6 +19,15 @@ const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 
 const TAXI_DRV = { thr: .7 };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
 const Taxi = {
+  moodKind(c) {
+    const seed = c && c.seed ? c.seed : 12345;
+    const m = hash2(seed, 91, 13);
+    return m < 0.35 ? 0 : m < 0.75 ? 1 : 2; // 0: patient, 1: normal, 2: hurried
+  },
+  moodWait(c) {
+    const k = this.moodKind(c);
+    return k === 0 ? 210 : k === 1 ? 120 : 60; // 3.5 min, 2 min, or 1 min
+  },
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0, lid: null, lst: -1,
   busy() { return this.st > 0; },
   // why there is no taxi now ('' — there is)
@@ -376,10 +385,28 @@ const Taxi = {
       // the player went away from where the taxi was called to: it follows them (a place it cannot reach: it waits as near as it gets)
       const q = Walk.ride ? Walk.ride : p;
       if (!c.hid && c.lg && c.lg.l && this.q && Math.hypot(q.x - this.q[0], q.z - this.q[1]) > TAXI.far && this.t > 2) { this.st = 1; this.t = 0; this.road('come', q.x, q.z); }
-      if (this.st === 2 && this.t > TAXI.wait) { toast(tr('🚕 Такси не дождалось и уехало', '🚕 The taxi waited and drove off'), 2600); this.leave(); }
+      const maxWait = this.waitLimit || TAXI.wait;
+      if (this.st === 2 && this.t > maxWait) { toast(tr('🚕 Такси не дождалось и уехало', '🚕 The taxi waited and drove off'), 2600); this.leave(); }
     } else if (this.st === 3 || this.st === 4) {
       if (this.st === 3 && !c.hid) { this.dd = (this.dd || 0) + Math.max(0, c.v || 0) * dt; this.dt3 = (this.dt3 || 0) + dt; }   // the pace of this ride (ui: the time left)
-      if (!inside && !Drive.tr) { if (this.st === 3) toast(tr('🚕 Вы вышли: такси уезжает', '🚕 You got out: the taxi drives off'), 2000); return this.leave(); }
+      if (!inside && !Drive.tr) {
+        if (this.st === 3) {
+          // Early exit mid-ride: taxi parks by the curb and waits based on driver mood!
+          this.st = 2;
+          this.t = 0;
+          this.waitLimit = this.moodWait(c);
+          c.v = 0;
+          const mins = Math.max(1, Math.round(this.waitLimit / 60));
+          const mood = this.moodKind(c);
+          const ru = typeof I18N !== 'undefined' && I18N.lang === 'ru';
+          if (mood === 0) toast(ru ? `🚕 Водитель в хорошем настроении: подождёт вас ${mins} мин!` : `🚕 The driver is in a good mood: will wait ${mins} min for you!`, 3200);
+          else if (mood === 1) toast(ru ? `🚕 Такси подождёт вас около ${mins} мин у обочины` : `🚕 The taxi will wait ~${mins} min by the roadside`, 3000);
+          else toast(ru ? `🚕 Водитель торопится: ждёт только ${Math.round(this.waitLimit)} с!` : `🚕 The driver is in a hurry: waiting only ${Math.round(this.waitLimit)} s!`, 3000);
+          this.ui();
+          return;
+        }
+        return this.leave();
+      }
       if (this.st === 4 && this.t > .6 && inside && !Drive.tr && (this.ready(w, c) || this.t > 10)) Drive.exit(this.t > 15);   // (a door that finds no room to step out: out all the same after a while)   // the doors open: out onto the pavement (once the blocks there are made)
     } else if (this.st === 5) {
       if (!c.hid && Math.hypot(c.x - p.x, c.z - p.z) > TAXI.gone || this.t > 90) this.drop();
@@ -470,7 +497,7 @@ const Taxi = {
     // what the car really makes (towns, bends, waits for the land) as the seconds go by
     const left = L && L.l ? Math.max(0, L.l.L - L.s) : c ? Math.hypot(this.x - c.x, this.z - c.z) : 0, pace = ((this.dd || 0) + TAXI.avg * 10) / ((this.dt3 || 0) + 10), sec = Math.round(left / Math.max(pace, 4)), mmss = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · ⏱{0} · {1}', '🚕 The taxi is coming · ⏱{0} · {1}', Math.floor(Math.round(left / L.V) / 60) + ':' + String(Math.round(left / L.V) % 60).padStart(2, '0'), km(left)) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
-      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') : s === 3 ? tr('🚕 Едем · ⏱{0} · {1}', '🚕 On the way · ⏱{0} · {1}', mmss, km(left)) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
+      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') + ' (' + Math.floor(Math.max(0, Math.round((this.waitLimit || TAXI.wait) - this.t)) / 60) + ':' + String(Math.max(0, Math.round((this.waitLimit || TAXI.wait) - this.t)) % 60).padStart(2, '0') + ')' : s === 3 ? tr('🚕 Едем · ⏱{0} · {1}', '🚕 On the way · ⏱{0} · {1}', mmss, km(left)) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
     const sp = b.firstChild; if (sp._t !== String(txt)) { sp._t = String(txt); sp.textContent = txt; }
     b.classList.toggle('hidden', !s || s >= 4);
   },
