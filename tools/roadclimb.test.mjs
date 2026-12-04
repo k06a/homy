@@ -9,13 +9,16 @@
 //      tighter than a bus turns;
 //   3. every line the search laid in these worlds bends no tighter than a bus turns (a hairpin is one a bus takes) and does not
 //      cross itself (the search keeps within 90° of the way to its goal: it winds, it never loops).
+//   4. the crossings (worlds since XS_REACH_GW, src/game/35_span.js Xplan.reach): every crossing of two roads in these worlds is
+//      held at heights both roads can have from the grounds of their places (Xing.cone). The track of Santa Sole, a village 92
+//      cells over its valley, was planned under a motorway 25 points on and came out of the village 42 cells under it.
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since RD_CLIMB_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, RD_CLS, RD_CL_TOL, KIN_R } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.RD_CLIMB_GW;
+const W = await game(), { Roads, Xing, RD_CLS, RD_CL_TOL, KIN_R } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.RD_CLIMB_GW;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, TOL = 1.5, WORLDS = [[880612074], [1532667026, 'forest'], [1188258139, 'mount'], [3477181103, 'river', 'mount']];
-const NAMED = { 880612074: ['e2147581953:2147647489'], 1532667026: ['e2147516413:2147516414'], 1188258139: ['e2147581950:2147647486'], 3477181103: ['e2147385344:2147385345'] };
+const NAMED = { 880612074: ['e2147581953:2147647489'], 1532667026: ['e2147516413:2147516414'], 1188258139: ['e2147581950:2147647486'], 3477181103: ['e2147385344:2147385345', 'e2147385346:2147450882', 'e2147385346:2147385347'] };
 // the tightest bend of a line (the radius of the circle through three points in a row, as the roads critic measures it) and its steepest step off a deck
 const bend = r => { let m = 1e9; for (let i = 1; i + 1 < r.n; i++) { const ux = r.px[i] - r.px[i - 1], uz = r.pz[i] - r.pz[i - 1], vx = r.px[i + 1] - r.px[i], vz = r.pz[i + 1] - r.pz[i], cr = Math.abs(ux * vz - uz * vx); if (cr > 1e-6) m = Math.min(m, Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(ux + vx, uz + vz) / (2 * cr)); } return m; };
 const grade = r => { let m = 0; for (let i = 0; i + 1 < r.n; i++) if (!(r.br && (r.br[i] || r.br[i + 1]))) m = Math.max(m, Math.abs(r.hy[i + 1] - r.hy[i]) / (Math.hypot(r.px[i + 1] - r.px[i], r.pz[i + 1] - r.pz[i]) || 1)); return m; };
@@ -23,11 +26,12 @@ const grade = r => { let m = 0; for (let i = 0; i + 1 < r.n; i++) if (!(r.br && 
 const cross = r => { const n = r.n, s = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
   for (let i = 0; i + 1 < n; i++) for (let j = i + 2; j + 1 < n; j++) { const a = s(r.px[i], r.pz[i], r.px[i + 1], r.pz[i + 1], r.px[j], r.pz[j]), b = s(r.px[i], r.pz[i], r.px[i + 1], r.pz[i + 1], r.px[j + 1], r.pz[j + 1]), c = s(r.px[j], r.pz[j], r.px[j + 1], r.pz[j + 1], r.px[i], r.pz[i]), d = s(r.px[j], r.pz[j], r.px[j + 1], r.pz[j + 1], r.px[i + 1], r.pz[i + 1]); if (a * b < 0 && c * d < 0) return [Math.round(r.px[i]), Math.round(r.pz[i])]; }
   return null; };
-let lines = 0, short = 0, laid = 0;
+let lines = 0, short = 0, laid = 0, xs = 0, xo = 0;
 for (const [seed, ...site] of WORLDS) {
   const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T } = K; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), want = new Set(NAMED[seed] || []);
   let n = 0, s = 0, first = '';
-  for (const r of Roads.all(T, N, -R, -R, R, R).roads) { if (r.cls > 2 || r.rail || r.ramp || r.ring || !r.a || !r.b) continue; n++;
+  const ALL = Roads.all(T, N, -R, -R, R, R).roads;
+  for (const r of ALL) { if (r.cls > 2 || r.rail || r.ramp || r.ring || !r.a || !r.b) continue; n++;
     // 1. the line is as long as its climb
     const d = Roads.short(T, r); if (d > RD_CL_TOL) { s++; if (!first) first = `the line of road ${r.key} (class ${r.cls}, ${r.a.name} at ${r.a.y} to ${r.b.name} at ${r.b.y}, ${(r.n - 1) * 16} cells) breaks the slope of its class by ${d.toFixed(1)} cells a step`; }
     // 3. a searched line is one a bus takes
@@ -41,10 +45,17 @@ for (const [seed, ...site] of WORLDS) {
     if (V) console.log(`  seed ${seed}: road ${r.key} (class ${r.cls}) ${r.a.name} at ${r.a.y} to ${r.b.name} at ${r.b.y}: ${(r.n - 1) * 16} cells, ends ${e0.toFixed(1)} and ${e1.toFixed(1)} off, steepest 1 in ${(1 / g).toFixed(1)}, tightest bend ${b.toFixed(0)}`);
   }
   for (const k of want) fail(`seed ${seed}: the named road ${k} is not in the world`);
+  // 4. a crossing is held where its two roads can be
+  { const M = ALL.filter(r => !r.rail && !r.ramp && r.cls <= 4); let x = 0, o = 0, f1 = '';
+    for (let a = 0; a < M.length; a++) for (let b = a + 1; b < M.length; b++) { const A = M[a], B = M[b]; if (A.x1 < B.x0 || A.x0 > B.x1 || A.z1 < B.z0 || A.z0 > B.z1) continue;
+      for (const j of Xing.pair(T, N, A, B)) { if (j.sg || j.far) continue; x++; const sm = Math.max(.42, j.sn), cs = Math.sqrt(Math.max(0, 1 - j.sn * j.sn));
+        for (const [P, i, y, O] of [[j.A, j.iA, j.yA, j.B], [j.B, j.iB, j.yB, j.A]]) { const wP = RD_CLS[P.ring ? 3 : P.cls].w, wO = RD_CLS[O.ring ? 3 : O.cls].w, c = Xing.cone(P, i, (wO + wP * cs + 6) / sm / 16); if (!c || y >= c.lo - TOL && y <= c.hi + TOL) continue;
+          o++; if (!f1) f1 = `road ${P.key} (class ${P.cls}) is held at ${y.toFixed(1)} where it crosses ${O.key} at ${Math.round(j.x)},${Math.round(j.z)}, and can be between ${c.lo.toFixed(1)} and ${c.hi.toFixed(1)} there`; } } }
+    xs += x; xo += o; if (o) miss(`seed ${seed}: ${o} holds of ${x} crossings lie where their road cannot be: ${f1}`); else if (V) console.log(`  seed ${seed}: ${x} crossings of roads, each held where its two roads can be`); }
   lines += n; short += s;
   if (s) miss(`seed ${seed}: ${s} of ${n} lines of tracks and roads are too short for their climb: ${first}`); else if (V) console.log(`  seed ${seed}: ${n} lines of tracks and roads, each as long as its climb`);
   forget(K);
 }
-console.log(`  ${lines} lines of tracks and roads, ${short} too short for their climb, ${laid} laid by the search`);
+console.log(`  ${lines} lines of tracks and roads, ${short} too short for their climb, ${laid} laid by the search; ${xs} crossings of roads, ${xo} holds where the road cannot be`);
 if (ON && !laid) fail('the search laid no line in the worlds of the list: the rule is not tried');
 console.log(bad ? `\n${bad} FAILED` : '\n✓ roadclimb'); process.exit(bad ? 1 : 0);

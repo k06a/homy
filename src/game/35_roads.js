@@ -66,10 +66,15 @@ const RD_LONE_GW = 105, RD_HZ_M = 160;
 // a wall across its only road (Akurnes, seed 880612074; 18 of 1966 gates of 40 worlds, tools/gatelevel.test.mjs). The rule, for the
 // tracks and the roads of a lane each way (a motorway has its viaducts and tunnels): where the free profile of the line (Span.free
 // on the natural land: the heights of its two places, the water, the gorges) cannot keep the slope of the class (Roads.short), the
-// line is searched on the land itself (Roads.climb): the cheapest way over a grid of RD_CG cells where a step steeper than the
-// class is dear, and where the heading is part of the place, a step turns 45° at most: no bend is tighter than a bus turns. The
-// hairpins and the ways round a hill come out of the price. The searched line is kept when it measures better than the bent one.
+// line is searched on the land itself (Roads.climb): the cheapest way over a grid of RD_CG cells for a road that keeps its slope,
+// the height of the road and its heading being part of each place of the search. The hairpins and the ways round a hill come out
+// of the price. The searched line is kept when it measures better than the bent one. tools/roadclimb.test.mjs
 // (An anisotropic shortest path with the slope in its cost: Galin, Peytavie, Marechal, Guerin, Procedural Generation of Roads, 2010.)
+// RD_CL_TOL: the break of slope that makes a line too short (cells a step; the rounding of Span.free leaves 1.1 at a held point);
+// RD_CL_C, RD_CL_F: the price of a cell of cutting and of fill; RD_CL_LO, RD_CL_HI: how far under and over its two places the
+// road may go; RD_CL_MAX: the most places a search may have; RD_CL_SL: the share of the slope of the class the line is laid at
+// (the rest is the room of the junctions and of the vertical curves); RD_CL_RB: the ground of a city reaches this far out of its
+// ring for a road (the roundabout it meets the ring at lies flat)
 const RD_CLIMB_GW = 106, RD_CG = 40, RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
