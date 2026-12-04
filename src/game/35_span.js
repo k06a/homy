@@ -178,7 +178,7 @@ const Span = {
     this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) { br[i] = sb.b[i]; if (r.mt && br[i]) r.mt.push(i); }   // (alongside the greater road on its bridge: one deck, SP_WAY_GW)
     if (T.gw >= ABUT_GW) for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
     this.runs(T, r);
-    if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
+    if (op) Tunnel.mark(r, gn, pin, T.gw >= TN_JUNC_GW ? H : null);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
   },
   // two roads of one settlement that leave it the same way (a road and a track to places in one direction, a road that runs on along the

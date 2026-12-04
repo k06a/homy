@@ -20,6 +20,14 @@ const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, 
 // height of the bore in that column (T.tnc: the crown is cut flat where a deck is near), and only where it is less than the side
 // walls of a tunnel (TN_HS, a bus is 13 cells) does the deck take the column (Span.apply). tools/tnunder.test.mjs
 const TN_UNDER_GW = 108, TN_SLAB = 4;
+// A tunnel begins outside the junction of its road (worlds since TN_JUNC_GW, Tunnel.mark). The tunnel points of a road were those where
+// the natural land lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its
+// roundabout in an open cutting, and its tunnel began 61 cells from the middle of a roundabout whose ring runs at 66: the wall between
+// the two tubes and the lining of the mouth stood across the ring, a wall of concrete 28 cells high (seed 2224388239 river + mount at
+// -2212,-3408; four of seven mountain worlds have such a roundabout). A road has no tunnel point inside what a junction at its level
+// holds of it (Xing.holds: the junction with its flat, a point more): the mouth stands past the junction, the road between is in the
+// cutting the junction is in. A road that passes another in its tunnel with no junction (far) keeps its tunnel
+const TN_JUNC_GW = 108;
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnc = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
@@ -38,11 +46,13 @@ const Tunnel = {
     return any ? o : null;
   },
   // the tunnel points of a laid road: r.tn (0/1 per point), r.tns its runs [{ i0, i1 }], r.tni the run of each point (-1 none)
-  mark(r, gn, pin) {
-    const n = r.n, hy = r.hy, br = r.br, tn = new Uint8Array(n); let any = 0;
-    for (let i = 0; i < n; i++) if (!br[i] && isNaN(pin[i]) && gn[i] - hy[i] > TN_DEEP) { tn[i] = 1; any = 1; }
+  // (H: the holds of the road's junctions, worlds since TN_JUNC_GW: no tunnel point inside a junction at the road's level)
+  mark(r, gn, pin, H) {
+    const n = r.n, hy = r.hy, br = r.br, tn = new Uint8Array(n); let any = 0, jn = null;
+    if (H) for (const h of H) { if (!h.j || h.j.far || h.j.up >= 0) continue; if (!jn) jn = new Uint8Array(n); for (let i = Math.max(0, Math.ceil(h.c - h.k - 1)); i <= Math.min(n - 1, Math.floor(h.c + h.k + 1)); i++) jn[i] = 1; }
+    for (let i = 0; i < n; i++) if (!br[i] && isNaN(pin[i]) && gn[i] - hy[i] > TN_DEEP && !(jn && jn[i])) { tn[i] = 1; any = 1; }
     if (!any) return;
-    for (let i = 1; i < n - 1; i++) if (!tn[i] && tn[i - 1]) { let j = i; while (j < n && !tn[j] && j - i < 3) j++; if (j < n && tn[j] && !br.subarray(i, j).some(v => v)) for (let q = i; q < j; q++) tn[q] = 1; }   // short gaps close
+    for (let i = 1; i < n - 1; i++) if (!tn[i] && tn[i - 1]) { let j = i; while (j < n && !tn[j] && j - i < 3) j++; if (j < n && tn[j] && !br.subarray(i, j).some(v => v) && !(jn && jn.subarray(i, j).some(v => v))) for (let q = i; q < j; q++) tn[q] = 1; }   // short gaps close
     const tns = [], tni = new Int16Array(n).fill(-1);
     for (let i = 0; i < n; i++) if (tn[i]) { let j = i; while (j + 1 < n && tn[j + 1]) j++; if (j - i + 1 < TN_MIN) { for (let q = i; q <= j; q++) tn[q] = 0; } else { for (let q = i; q <= j; q++) tni[q] = tns.length; tns.push({ i0: i, i1: j, L: (j - i + 1) * RD_STEP }); } i = j; }
     if (tns.length) { r.tn = tn; r.tns = tns; r.tni = tni; }
