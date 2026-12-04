@@ -279,7 +279,7 @@ const Drive = {
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
-    const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    const d = i.d, yaw = -(i.r * 2 + (i.h === 1 ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
     if (i.on) u.inst.on = u.inst.use = i.on;   // its state goes along (a boat trailer whose boat is on the water: 79_slip.js)
     Walk.w.removeInst(i); Save.touch(); return u;
   },
@@ -431,12 +431,13 @@ const Drive = {
     const s = Math.sin(yaw), cs = Math.cos(yaw), sl = Math.tan(c.tilt || 0); return [x + s * u.off, z + cs * u.off, c.y - sl * u.off, s, cs, sl];
   },
   inside(u, ux, uz, yaw, x, z, pad) { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz; return Math.abs(dx * s + dz * c) < u.len / 2 + pad && Math.abs(dx * c - dz * s) < u.wid / 2 + pad; },
-  // do two units overlap: the outline points of each inside the rectangle of the other
+  // do two units overlap: the outline points of each inside the rectangle of the other. Asked for every pair of bodies along every line a
+  // driver looks down, so it makes nothing (no array, no closure) and takes the sine of each body once ("A pair is culled before it is measured")
   rects(u, ux, uz, yaw, o) {
-    const s = Math.sin(yaw), c = Math.cos(yaw), hl = u.len / 2, hw = u.wid / 2, na = Math.max(1, Math.ceil(hl / 1.5));
-    for (let i = -na; i <= na; i++) for (const j of [-1, 1]) { const a = hl * i / na, b = hw * j; if (this.inside(o, o.x, o.z, o.yaw, ux + s * a + c * b, uz + c * a - s * b, 0)) return true; }
-    const os = Math.sin(o.yaw), oc = Math.cos(o.yaw), nb = Math.max(1, Math.ceil(o.len / 3));
-    for (let i = -nb; i <= nb; i++) for (const j of [-1, 1]) { const a = o.len / 2 * i / nb, b = o.wid / 2 * j; if (this.inside(u, ux, uz, yaw, o.x + os * a + oc * b, o.z + oc * a - os * b, 0)) return true; }
+    const s = Math.sin(yaw), c = Math.cos(yaw), os = Math.sin(o.yaw), oc = Math.cos(o.yaw), hl = u.len / 2, hw = u.wid / 2, ol = o.len / 2, ow = o.wid / 2;
+    const na = Math.max(1, Math.ceil(hl / 1.5)), nb = Math.max(1, Math.ceil(o.len / 3));
+    for (let i = -na; i <= na; i++) for (let j = -1; j <= 1; j += 2) { const a = hl * i / na, b = hw * j, dx = ux + s * a + c * b - o.x, dz = uz + c * a - s * b - o.z; if (Math.abs(dx * os + dz * oc) < ol && Math.abs(dx * oc - dz * os) < ow) return true; }
+    for (let i = -nb; i <= nb; i++) for (let j = -1; j <= 1; j += 2) { const a = ol * i / nb, b = ow * j, dx = o.x + os * a + oc * b - ux, dz = o.z + oc * a - os * b - uz; if (Math.abs(dx * s + dz * c) < hl && Math.abs(dx * c - dz * s) < hw) return true; }
     return false;
   },
   free(c, x, z, yaw) {

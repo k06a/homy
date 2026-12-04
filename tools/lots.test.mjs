@@ -31,7 +31,7 @@ for (const spec of SPECS) {
   const L = land(W, spec).L, T = L.T, ly = L.ly; let h = 2166136261 >>> 0;
   for (let i = -3; i <= 3; i++) {
     if (!i || !T.built(i)) continue; const s = L.slot(i); lots++;
-    const w = s.shop ? D.buildShop(s.seed, s.shop, !T.noRoad) : D.buildHouse(s.plan, s.P); if (s.shop) D.furnishShop(w); else D.furnishWorld(w, s.P);
+    const w = s.shop ? D.buildShop(s.seed, s.shop, !T.noRoad, (T.gw | 0) >= W.FOUND_GW) : D.buildHouse(s.plan, s.P); if (s.shop) D.furnishShop(w); else D.furnishWorld(w, s.P);
     const p = Runs.of(w.blk, w.sx, w.sy, w.sz); dense += w.blk.byteLength + (w.occ ? w.occ.byteLength : 0); worst = Math.max(worst, Runs.bytes(p) / w.blk.byteLength);
     for (let y = 0; y < w.sy; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) { cellsL++; if (Runs.at(p, x, y, z) !== w.blk[(y * w.sz + z) * w.sx + x]) diff++; }
     // the outline from the dense world, as the code before the runs took it

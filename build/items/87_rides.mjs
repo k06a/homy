@@ -27,7 +27,7 @@ item('kayak', { name: 'Каяк', en: 'Kayak', cat: 'town', emoji: '🛶', size:
 
 // ---------- a skateboard (80 cm) and a pair of roller skates: the rider stands on them (src/game/78_glide.js) ----------
 // The skateboard: a deck with both ends turned up (the kicktails), two trucks, four wheels that spin with the speed. Ridden sideways.
-item('skateboard', { name: 'Скейтборд', en: 'Skateboard', cat: 'carts', emoji: '🛹', size: [6, 6, 18], grip: [{ f: [[2, 5, 13.5], [4, 5, 4.5]] }], slots: [['Дека', '#d8443c', 'plain'], ['Шкурка', '#2a2a30', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#f2d24a', 'plain']] }, m => {
+item('skateboard', { lean: 1, name: 'Скейтборд', en: 'Skateboard', cat: 'carts', emoji: '🛹', size: [6, 6, 18], grip: [{ f: [[2, 5, 13.5], [4, 5, 4.5]] }], slots: [['Дека', '#d8443c', 'plain'], ['Шкурка', '#2a2a30', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#f2d24a', 'plain']] }, m => {
   m.box(0, 3, 2, 6, 1, 14, 0);                                                               // the deck
   for (const z of [0, 1, 16, 17]) m.box(0, z === 0 || z === 17 ? 5 : 4, z, 6, 1, 1, 0, z & 1 ? 2 : 0);   // the kicktails, turned up
   m.box(1, 4, 2, 4, 1, 14, 1);                                                               // the grip tape on top
@@ -38,7 +38,7 @@ item('skateboard', { name: 'Скейтборд', en: 'Skateboard', cat: 'carts',
 });
 // A longboard (1.2 m): a long pintail deck that tapers to both ends, the trucks far apart under it, big soft wheels that stand out beside
 // the narrow ends of the deck (nothing for them to bite into in a deep carve). Ridden sideways; pushed along with a foot (Kick, 78_glide.js)
-item('longboard', { name: 'Лонгборд', en: 'Longboard', cat: 'carts', emoji: '🛹', size: [8, 5, 24], grip: [{ f: [[3, 5, 17.5], [5, 5, 6.5]] }], slots: [['Дека', '#c98a4a', 'wood'], ['Шкурка', '#23262c', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#ff7a3c', 'plain'], ['Полоса', '#2f8fd0', 'plain']] }, m => {
+item('longboard', { lean: 1, name: 'Лонгборд', en: 'Longboard', cat: 'carts', emoji: '🛹', size: [8, 5, 24], grip: [{ f: [[3, 5, 17.5], [5, 5, 6.5]] }], slots: [['Дека', '#c98a4a', 'wood'], ['Шкурка', '#23262c', 'plain'], ['Траки', '#c9ccd2', 'metal'], ['Колёса', '#ff7a3c', 'plain'], ['Полоса', '#2f8fd0', 'plain']] }, m => {
   m.box(1, 3, 3, 6, 1, 17, 0);                                                               // the deck: widest between the trucks
   m.box(2, 3, 1, 4, 1, 2, 0); m.box(3, 3, 0, 2, 1, 1, 0, 2);                                 // the tail tapers
   m.box(2, 3, 20, 4, 1, 2, 0); m.box(3, 3, 22, 2, 1, 2, 0, 2);                               // the nose is longer
@@ -86,7 +86,7 @@ item('ski_pair', { name: 'Горные лыжи', en: 'Alpine skis', cat: 'carts
   for (const x of [0, 9]) { m.box(x, 0, 21, 1, 9, 1, 3); m.box(x - (x ? 0 : 0), 1, 21, 1, 1, 1, 3); }   // the poles
 });
 // a snowboard 1.5 m long with both ends turned up and two bindings across it: ridden sideways, as the skateboard
-item('snowboard', { name: 'Сноуборд', en: 'Snowboard', cat: 'carts', emoji: '🏂', size: [7, 6, 30], slots: [['Доска', '#e8862a', 'plain'], ['Рисунок', '#2a2a30', 'plain'], ['Крепления', '#3a3a40', 'metal']] }, m => {
+item('snowboard', { lean: 1, name: 'Сноуборд', en: 'Snowboard', cat: 'carts', emoji: '🏂', size: [7, 6, 30], slots: [['Доска', '#e8862a', 'plain'], ['Рисунок', '#2a2a30', 'plain'], ['Крепления', '#3a3a40', 'metal']] }, m => {
   m.box(0, 0, 2, 7, 1, 26, 0); for (const z of [0, 1, 28, 29]) m.box(1, z === 0 || z === 29 ? 2 : 1, z, 5, 1, 1, 0);   // the deck, the ends turned up
   m.box(1, 1, 6, 5, 1, 18, 1);                                                                 // the print on top
   for (const z of [8, 20]) { m.box(0, 1, z, 7, 2, 3, 2); m.box(0, 3, z, 1, 2, 3, 2); m.box(6, 3, z, 1, 2, 3, 2); }   // the bindings with their high backs
