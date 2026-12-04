@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  600: {
+  601: {
     ru: ["⏱️ Въезд в город больше не замирает. План поселения (улицы, кварталы, участки, дома) делался целиком в том кадре, где его впервые спросили: 0,1–0,8 с на телефоне. Теперь он строится по шагам в общей очереди земли, заранее, пока игрок ещё в пути: самый длинный шаг около 30 мс там, где самый большой план занимал 0,35–0,55 с одним куском",
       "🚗 Если игрок добрался до поселения раньше, чем готов его план, земля поселения и сам игрок ждут план несколько кадров (как при возобновлении игры вдали от дома), а кадры идут. Раньше план делался целиком и в очереди земли, и под ногами игрока",
       "🗺️ Автобусы до города, большая карта, фермеры и цирк берут готовый план и не делают его сами внутри кадра",
@@ -16,6 +16,10 @@ export const NOTES = {
       "🌍 Worlds do not change: made in steps or whole, it is the same plan, byte for byte",
       "🧪 A new test, townplan: 20 settlements of 3 worlds give one plan in steps and whole; nobody sees a half-made plan; no step is longer than 40 ms",
       "🧪 A new test, townwalk, in the page of the game: a new game beside a village, a flight to a city at the speed of a car through a village on the way, a jump into a city without a plan: no plan is made inside a frame, the city's plan is made in steps and is whole before the player is at its edge"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
