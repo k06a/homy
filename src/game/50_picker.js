@@ -45,7 +45,7 @@ const Picker = {
     let cl = null;
     if (L) {
       cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.far = far; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
-      L.update(tx, ty + L.ly, tz, Math.max(3, budget));
+      L.gaze(cl); L.update(tx, ty + L.ly, tz, Math.max(3, budget));   // (the camera before the update: what it sees is made first, LOOK)
       // everything taller than the ground between the camera and the lot is cut away (giant trees across the street would hide the house)
       // only what rises above the line of sight from the camera to the near edge of the lot: a neighbour's house a little way off stays whole
       const rl = .5 * Math.hypot(w.sx, w.sz) + 6, de = Math.max(0, R0 * cp - rl);

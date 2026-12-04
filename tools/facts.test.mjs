@@ -29,8 +29,9 @@ try {
   await page.setViewport({ width: 400, height: 300, deviceScaleFactor: 1 });
   // every Walk.update from the first one: how long it took; every Lift.update: the lifts the page looked for inside it
   // every job handed to a worker: how soon it is due (p, seconds): the latest column and far tile, the earliest fact
+  // (the road net and the ground record of a cell are the land itself, what its columns are made of: due as the land is, tools/rdcell.test.mjs)
   await page.evaluateOnNewDocument(() => { window.WQ = { gens: 0, gen: 0, lod: 0, facts: 0, fact: 1e9 }; const pm = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact') { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
+    Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact' && m.k !== 'rdc' && m.k !== 'grd') { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
   await page.evaluateOnNewDocument(() => { window.WU = { n: 0, long: 0, at: -1, lifts: 0, scans: 0 }; let inL = 0, TP = null; const iv = setInterval(() => {
     if (!window.G || !G.Walk || !G.Lift || G.Walk.__w) return; clearInterval(iv); const W = G.Walk, f = W.update, L = G.Lift, lu = L.update; W.__w = 1;
     const terr = () => { const q = W.w && W.w.T && Object.getPrototypeOf(W.w.T); if (!q || q === TP || !q.lift) return; TP = q; const g = q.lift; q.lift = function () { if (inL) WU.lifts++; return g.apply(this, arguments); }; };
