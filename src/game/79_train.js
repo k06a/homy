@@ -5,7 +5,7 @@
 // At a station the doors open: some passengers step out and walk off along the platform, those who waited on the platform walk to the
 // nearest door and get in, and the player may board too (Drive.find) and ride to another town; the doors stay shut between stations.
 // At a level crossing (Rail.xstate) the two red lights flash in turn, the bell rings and the arms come down; the cars of the roads stop in
-// front of the crossing like at a red light (Train.stop from Town.stepRoute) and go on when the arms are up again.
+// front of the crossing like at a red light (Shut.stop from Town.stepRoute, 79_bascule.js) and go on when the arms are up again.
 // Every vehicle of a train is two half models back to back (build/items/96_train.mjs, TRAIN: a model is at most 12.5 m, a coach is 20 m):
 // the front half faces ahead, the back half is turned round (u.flip), both on one rigid chord of the loop. The places of a half coach follow
 // from its body (96_train.mjs TRAIN): 11 rows of 2 + 2 seats facing its outer end, the middles at x 10, 22, 46, 58 of the 68 wide body,
@@ -64,7 +64,7 @@ const Train = {
     for (const u of c.units) if (u.coach) this.fill(u, R.int(4, 20), R);
     Object.assign(c, { kind: 'train', mode: 'rail', tk: r.key + ':' + j, tr: { r, j, k: -2, xk: new Set(), lost: 0 }, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, seed, vmax: RL_V, empty: false, y: 0, far: 900 });
     for (const u of c.units) u.far = 900;
-    Town.cars.push(c); this.step(c, 0, Walk.p); return c;
+    Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
   // n more passengers take free seats, then standing places
   fill(u, n, R) {
@@ -255,7 +255,7 @@ const Train = {
       const ss = st.i * RD_STEP; if (nx.dt > 45) continue;
       const sd = r.ln ? Rail.pside(r, st, q.d) : st.side, so = st.off || 0;
       const mid = this.pt(r, ss); if (Math.hypot(mid[0] - p.x, mid[1] - p.z) > 280) continue;
-      const R = RNG((c.seed ^ Math.imul(nk + 7, 7919)) >>> 0), list = [], y = this.floor(mid[0], mid[1], st);
+      const R = RNG((c.seed ^ Math.imul(nk + 7, 7919)) >>> 0), list = [];
       // the residents of the town who leave on this train, and those who come back on it (they get seats now, away from the player)
       const Sd = this.depJ(r, nk, tr.j, S), out = Sd != null ? this.riders(c, nk, Sd, 0) : [], back = Sd != null ? this.riders(c, nk, Sd, 1) : [], D = Folk.D;
       for (const ag of back) {
@@ -267,7 +267,7 @@ const Train = {
         const a = (R() - .5) * ((st.term ? LN_LC : RL_LEN) - 40), l = sd * (so + RL_PW[0] + 2.5 + R() * 5), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, sd * so), ag = out[n - 1];
         const o = ag ? Folk.body(ag, x, z, D) : Life.person(R, R.chance(.62) ? 'a' : R.chance(.5) ? 'o' : 'k', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), x, z); if (!o) continue;
         if (ag) o.fk = { ag, to: nx.to };
-        o.x = x; o.z = z; o.y = this.floor(x, z, st) || y; o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;
+        o.x = x; o.z = z; o.y = Spawn.life(null, x, z, { y: st.y + RL_PH, near: 3, body: 0 }) ?? st.y + RL_PH;   /* on the platform of their station; its blocks not made: at its level by the record (71_spawn.js) */ o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;
         const w = { o, q: st, pts: null, t: 0, gone: 0, wait: 1 }; list.push(w); this.walk.push(w);
       }
       this.crowd.set(key, list);
@@ -292,21 +292,22 @@ const Train = {
   },
   // ---- the level crossings near the player ----
   // Each has two gates, one at the kerb of each lane, before the track for the cars coming that way; three looks of a gate: the lights off,
-  // the left one or the right one lit. The state comes from the timetable (Rail.xstate). Town.stepRoute asks Train.stop.
+  // the left one or the right one lit. The state comes from the timetable (Rail.xstate). Town.stepRoute asks Shut.stop (79_bascule.js).
   gate(dt, p, S) {
     const R = Sim.r(420), seen = new Set(); let ring = null;
     for (const r of this.L) for (const j of r.xs) {
       if (Math.abs(j.x - p.x) > R || Math.abs(j.z - p.z) > R) continue; seen.add(j.key);
       let G = this.gates.get(j.key); if (!G) { G = this.mkGate(r, j); if (!G) continue; this.gates.set(j.key, G); }
-      const st = Rail.xstate(r, G.s, S); G.on = st.on; G.k = st.k; this.xs.push(G);
+      const st = Rail.xstate(r, G.s, S); G.on = st.on; G.k = st.k; this.xs.push(G); Shut.L.push(G);   // (the cars wait at it: 79_bascule.js Shut)
       const look = st.on ? 1 + (Math.floor(Render.time * 1.7) & 1) : 0;
-      for (const g of G.g) { if (g.y == null) g.y = this.gy(g.x, g.z, j); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; }
+      for (const g of G.g) { if (g.y == null) g.y = this.gy(g.x, g.z, j.yA + 4); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; }
       if (st.on && Math.hypot(j.x - p.x, j.z - p.z) < 160 && (!ring || Math.hypot(j.x - p.x, j.z - p.z) < Math.hypot(ring.x - p.x, ring.z - p.z))) ring = G;
     }
     for (const k of this.gates.keys()) if (!seen.has(k)) this.gates.delete(k);
     if (ring && (this.bellT -= dt) <= 0) { this.bellT = .55; Sfx.play('xbell', ring.g[0]); }
   },
-  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, j.yA + 4); return g == null ? null : g; },
+  // what the post of a gate stands on beside its way (a level crossing here, an opening bridge in 79_bascule.js): asked from above y, once the blocks are there
+  gy(x, z, y) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, y); return g == null ? null : g; },
   mkGate(r, j) {
     const it = Town.it('rail_gate'); if (!it) return null;
     const rA = !!j.A.rail, O = rA ? j.B : j.A, tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];
@@ -315,7 +316,7 @@ const Train = {
       const st = [0, 1, 2].map(q => { const sl = defSlots(it); sl[2][0] = q === 1 ? '#ff3a2a' : '#4a1512'; sl[3][0] = q === 2 ? '#ff3a2a' : '#4a1512'; const o = Town.make(it, sl, x, 0, z, yaw); o.rad = 10; return o; });
       g.push({ x, z, y: null, st, cur: null });
     }
-    return { j, x: j.x, z: j.z, tR, s: (rA ? j.iA : j.iB) * RD_STEP, g, on: false, k: 0 };
+    return { j, x: j.x, z: j.z, tR, hw: RL_W + 3, R: 120, rr: 900, s: (rA ? j.iA : j.iB) * RD_STEP, g, on: false, k: 0 };
   },
   // the block signals near the player (Rail.sigs, Rail.aspect): a post beside the track the trains of its way run on, its lights towards them
   sig(p, S) {
@@ -337,21 +338,6 @@ const Train = {
   },
   // drawn with the street (Town.draw)
   each(one) { for (const w of this.walk) one(w.o); for (const G of this.xs) for (const g of G.g) if (g.cur) { g.cur.y = g.y; one(g.cur); } for (const o of this.ss) if (o.cur) { o.cur.y = o.y; one(o.cur); } },
-  // ---- the cars of the roads at a closed crossing ----
-  // How far a car on path P with its front at s may go: up to the gate, once the lights flash and it can still stop (or the arms move)
-  stop(c, P, front) {
-    let lim = 1e9; if (!this.xs.length) return lim; const s0 = Math.min(P.n - 1, front | 0);
-    for (const G of this.xs) {
-      if (!G.on || Math.abs(G.x - c.x) > 120 || Math.abs(G.z - c.z) > 120) continue;
-      for (let d = 0; d < 90; d++) {
-        const i = Math.min(P.n - 1, s0 + d), dx = P.x[i] - G.x, dz = P.z[i] - G.z; if (dx * dx + dz * dz > 900) continue;
-        if (Math.abs(dx * G.tR[1] - dz * G.tR[0]) > RL_W + 3) continue;   // not on the track yet
-        if (d > 1 && (G.k > 0 || d > c.v * c.v / 50 + 2)) lim = Math.min(lim, Math.max(0, d - 2));
-        break;
-      }
-    }
-    return lim;
-  },
   // ---- townsfolk who go by train (the station halls) ----
   // Now and then a resident of a town with a station spends a day in the next town of the line: out on a morning train, back on an
   // afternoon one (Train.plan, a fixed visit of Folk.day to the gate: the point of the town's streets nearest the hall). The person walks

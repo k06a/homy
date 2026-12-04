@@ -190,7 +190,7 @@ const Farm = {
   // last one a while after (FARM.pre, FARM.post). That window is all a machine exists for: before and after it the farmer is at home.
   // Near the player the driver works the pedals and the wheel of the one physics of every vehicle (Pilot.go: it never passes through
   // anything, goes round what blocks it) and keeps up with the clock; further away it is placed on the clock (Kin.track), as every
-  // driver of the game is. The player may take the wheel: the driver gets out and waits, and takes the machine back to its way after.
+  // driver of the game is. The player may take the wheel: the driver moves over to the second seat and takes the machine back to its way after.
   plan(bx, bz, op) {
     const key = bx + ':' + bz + ':' + op; if (this.plans.has(key)) return this.plans.get(key);
     const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
@@ -274,7 +274,7 @@ const Farm = {
   put(c, W, s, dt) {
     const g = Kin.geo(c), a = W.at(s + (g.rs ? g.ar : g.af)); Kin.track(c, a[0], a[1], a[2], !!g.rs, dt);   // (rear-wheel steering: the front axle is the pivot, the rear one trails it)
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, T = this.w.T;
-    const gy = (x, z) => { const h = Ground.land(x, z); return Town.loaded(x, z) ? Ground.under(x, z, h + 1) : h; }, gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
+    const gy = (x, z) => Ground.road(x, z, c.y), gf = gy(c.x + fx * hl, c.z + fz * hl), gr = gy(c.x - fx * hl, c.z - fz * hl), e = dt ? Math.min(1, dt * 10) : 1;
     const hw = c.wid * .35, gL = gy(c.x - fz * hw, c.z + fx * hw), gR = gy(c.x + fz * hw, c.z - fx * hw), k = dt ? Math.min(1, dt * 6) : 1;   // (and across: a wide machine on a side slope leans with it, so the physics takes it over as it stands, Pilot.near)
     c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * k; c.bank = (c.bank || 0) + (clamp(Math.atan2(gR - gL, hw * 2), -.45, .45) - (c.bank || 0)) * k; c.dist += Math.abs(c.v) * dt;
     if (c.veh.tl && Town.loaded(c.x, c.z)) Drive.lift(c, dt, !c.fon);
@@ -286,7 +286,7 @@ const Farm = {
     const a = P.W.at(q.s), seed = (hash2(P.bx * 7 + P.op, P.bz, this.w.T.s + 160 + q.n) * 4294967296) >>> 0;
     const c = Town.build(FARM_MACH[P.op], a[0], a[1], a[2], { R: RNG(seed), seed, solo: true, farm: key }); if (!c) return null;
     Object.assign(c, { mode: 'farm', fk: key, fp: P, v: 0, edge: false, dir: 1, empty: false });
-    c.y = this.w.T.at(a[0], a[1]); this.put(c, P.W, q.s, 0); Town.cars.push(c); return c;
+    c.y = Spawn.level(c, a[0], a[1]); this.put(c, P.W, q.s, 0); return Spawn.track(c);   // its rows are its track (71_spawn.js)
   },
   // the machines around the player: made where the clock has them once they come within FARM.see on loaded land; one the player took
   // before a reload comes back from the save with its key (Town.revive) and is not made twice

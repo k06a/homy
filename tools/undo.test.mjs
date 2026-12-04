@@ -48,7 +48,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   Hist.reset(); for (let i = 0; i < Hist.MAX + 20; i++) Hist.exec(w, Cmd.blocks('add', [[i, 9, 9, 0, 1]]));
   assert.equal(Hist.list.length, Hist.MAX); assert.equal(Hist.at, Hist.MAX); assert.equal(Hist.cells, Hist.MAX);
   Hist.reset(); const big = n => Cmd.blocks('add', Array.from({ length: n }, (_, i) => [i, 20, 0, 0, 1]));
-  Hist.exec(w, big(Hist.MAXC - 10)); Hist.exec(w, big(20)); assert.equal(Hist.list.length, 1); assert.equal(Hist.cells, 20);
+  // a step over the whole budget (a blast of the top power: 1.4 million cells) is not lost to the next small one (a car that bumps a
+  // fence after the blast is a step too): the newest Hist.KEEP steps stay whatever they weigh, the budget takes the older ones
+  const keeps = () => Hist.list.map(c => c.cells).join(' ');
+  Hist.exec(w, big(30)); Hist.exec(w, big(Hist.MAXC + 10)); Hist.exec(w, big(20));
+  assert.equal(keeps(), `30 ${Hist.MAXC + 10} 20`, 'a small step after a big one: the big one can still be taken back'); assert.equal(Hist.at, 3);
+  for (let i = 0; i < Hist.KEEP - 2; i++) Hist.exec(w, big(1));
+  assert.equal(Hist.list.length, Hist.KEEP, 'the newest steps stay'); assert.equal(Hist.list[0].cells, Hist.MAXC + 10, 'the big step is the oldest of them'); assert.equal(Hist.at, Hist.KEEP);
+  Hist.exec(w, big(1)); assert.equal(Hist.list.length, Hist.KEEP, 'one more step'); assert.equal(Hist.cells, 20 + Hist.KEEP - 1, 'the big step is older than the newest now: the budget takes it'); assert.equal(Hist.at, Hist.KEEP);
+  // the newest steps have a bound of their own (Hist.HARD): two steps that are over it together do not both stay
+  Hist.reset(); Hist.exec(w, big(Hist.HARD - 5)); Hist.exec(w, big(3)); assert.equal(Hist.list.length, 2);
+  Hist.exec(w, big(10)); assert.equal(keeps(), '3 10', 'over the hard bound the oldest leaves at once'); assert.equal(Hist.cells, 13);
+  Hist.exec(w, big(Hist.HARD + 7)); assert.equal(keeps(), String(Hist.HARD + 7), 'the step just made always stays'); assert.equal(Hist.at, 1);
   console.log('ok: history model');
 }
 

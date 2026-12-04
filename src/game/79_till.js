@@ -132,7 +132,7 @@ const Till = {
   // ---- a record of a tool against its column (called by Grass.show for records of a kind): the first time it finds what it changes and keeps
   // the cells as they were (r.was: Y, id, …), then shows its age; true when the land changed. Done (all back): the record is dropped ----
   show(G, L, c, r, T) {
-    const o = (r.z & 15) << 4 | (r.x & 15), at = Y => { if (Y < 0 || Y >= LSY) return 0; const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; };
+    const o = (r.z & 15) << 4 | (r.x & 15), at = Y => L.cell(c, o, Y);
     const K = r.tk, I = this.pal(L), H = T > r.t ? (T - r.t) : 0;
     if (!r.ap) {
       let gy = -1; for (let Y = r.y + 3; Y >= r.y - 5; Y--) { const id = at(Y); if (id && !L.soft[id] && !L.plant[id] && L.transp[id] !== 2) { gy = Y; break; } }
@@ -191,6 +191,7 @@ const Till = {
       L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = want; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
     }
     if (ch && c.mesh) for (let cz = (r.z - 1) >> 4; cz <= (r.z + 1) >> 4; cz++) for (let cx = (r.x - 1) >> 4; cx <= (r.x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(k * 32 + q); }
+    if (ch && L.twin) L.twin.touch(L);   // (written past the doors of the land: a copy of it is staged again, 79_boom.js)
     if (done) { G.drop(r); return ch > 0; }
     // the next change: the next whole step of its clock
     const nx = K === TILL_K.plow ? (H < TILL.plow ? TILL.plow : (step(TILL.mow) + 1) * TILL.mow) : K === TILL_K.mow ? (step(TILL.mow) + 1) * TILL.mow : r.v ? (step(TILL.melt) + 1) * TILL.melt : TILL.snow;
@@ -200,7 +201,7 @@ const Till = {
   unshow(L, c, r) {
     const W = r.was; if (!W) return; const o = (r.z & 15) << 4 | (r.x & 15), I = this.pal(L), mine = new Set([I.ridge, I.groove, L.B.snow, 0]);
     let y0 = 1e9, y1 = -1;
-    for (let i = 0; i < W.length; i += 2) { const Y = W[i], a = c.ch[Y >> 4], cur = typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; if (cur === W[i + 1] || !mine.has(cur) && cur !== r.cut) continue; L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = W[i + 1]; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    for (let i = 0; i < W.length; i += 2) { const Y = W[i], cur = L.cell(c, o, Y); if (cur === W[i + 1] || !mine.has(cur) && cur !== r.cut) continue; L.poke(c, o, Y, W[i + 1]); if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     if (y1 >= 0 && c.mesh) for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
   },
   // how long a record of a kind lives at most, world hours (a record of a column not loaded is forgotten after that)

@@ -2,11 +2,16 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
+// RD_FIT_GW: worlds since it fit the network to what it meets (35_roads.js, where the rule is told; docs/ARCHITECTURE.md "The network
+// fits what it meets"). Here: the road to town reaches the middle of a home street that is a track and 4 cells into the ground of its
+// town (Terr.at), and lies level across the ring of a city (mkLink)
+const RD_FIT_GW = 104;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
 const SPRING_GW = 93;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
 const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin holds has an outlet (Terr.outlet), and a pad never lowers land under the water of its place
+const SEAWAY_GW = 107;   // since SEAWAY_GW the ways let the ships of the sea lanes through (38_seaway.js): a harbour and its lanes come from the land without ways, a way over a lane is a high bridge or a bascule span
 const OUT_G = 160;   // one outlet of the water of the top at most per OUT_G cells of the line where the rise of the basin begins (Terr.outlet)
 const OUT_CUT = 5;   // the deepest notch an outlet cuts through the bank that holds its lake (cells over the water)
 const OUT_DROP = 8;   // an outlet runs down that many cells at least
@@ -39,7 +44,8 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // The road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too: the link 40 cells
 // between its edge lines, the avenue lane centres 10 cells off the middle. The link climbs evenly to a town that stands high or near: the flats
 // at its two ends are 3 steps and the grade grows to what the height asks, instead of a wall where the slope ran out.
-// The roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js). The island bridge deck spans the whole width of the
+// The roads of a snowy land lie under a cell of snow, on the land and on the deck of a bridge alike (35_span.js DKSNOW_GW; a snowplough
+// clears it, 79_till.js). The island bridge deck spans the whole width of the
 // street, a level street lies exactly at LG.
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
@@ -678,13 +684,14 @@ class Terr {
     this.falls.set(key, w); return w;
   }
   springAt(x, z) {
-    if (this.q || this.gw < SPRING_GW) return null;
+    if (this.q || this._nr || this.gw < SPRING_GW) return null;   // (_nr: the ground of a harbour, as in fallAt below)
     const w = this.spring(Math.floor(x / 900), Math.floor(z / 900)); if (!w) return null;
     const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
     return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
   }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
+    if (this._nr) return null;   // the ground a harbour is worked out from (Port.h) has no ways and none of the waters that wait on the ways
     const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
     for (let i = 0; i < 2; i++) {
       const w = i ? this.fall(gx, gz, false) : h; if (!w) continue;
@@ -712,7 +719,9 @@ class Terr {
       const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1);
       // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells). With 6 + 14 flat steps and
       // 1 per 8 a high or near town did not fit: the two ends pulled apart and the land between them kept a wall (half the worlds)
-      let fa = 6, fb = 14, u = 1; const dy = Math.abs(s.y - LG);
+      // (worlds since RD_FIT_GW: at a city the flat reaches across its ring road, 22 steps. With 14 the road was still climbing under the
+      // outer half of the ring, 3 cells under it: where the ring passed on a viaduct its parapet stood across the road, seed 1548020161)
+      let fa = 6, fb = this.gw >= RD_FIT_GW && s.kind === 2 ? 22 : 14, u = 1; const dy = Math.abs(s.y - LG);
       if (n - fa - fb + 2 < dy + 2) { fa = fb = 3; u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
       const pin = i => i < fa ? LG : i > n - fb ? s.y : null;
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
@@ -721,7 +730,7 @@ class Terr {
       for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + u);
       for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - fa + 1) * u, s.y - Math.max(0, n - fb + 1 - i) * u, WL + 3 - Math.max(0, 5 - i) * 9);
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
-      const ka = fa > 3 ? 3 : 1, kb = fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
+      const ka = fa > 3 ? 3 : 1, kb = fb > 14 ? 18 : fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < ka || i > n - kb)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
       this.link = { s, x, z0, z1, n, pr, w: 20, sg, hs };
@@ -731,7 +740,7 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined;   // the road network (35_roads.js); looked up first as well
+    const rn = Roads.on && this.q <= 64 && !this._nr ? Roads.near(this, x, z) : undefined;   // the road network (35_roads.js); looked up first as well
     const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
@@ -740,12 +749,12 @@ class Terr {
     // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
     // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
     // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
-    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; this.tnc = 0;
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.run = 0; this.rk = this.crk;   // run: the water of this point runs (Terr.bed): its level steps down along the stream
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
-    else if (this.q <= 400 && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
+    else if (this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
@@ -769,7 +778,14 @@ class Terr {
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
     if (this.cl) { this.pool = this.cl; this.rk = 1; }   // the lake of a sleeping volcano
     const k = this.link; this.lk = 0;
-    if (k && z <= k.z0 + 1 && z >= k.z1 && x > k.x - 56 && x < k.x + 56) {
+    // (worlds since RD_FIT_GW: where the home street is a track, level only 14 cells either side of its middle, the road to town is
+    // levelled up to that middle. It began at the far edge of a full street, 12 cells beyond what a track levels: where the track lies in
+    // a cutting its bank stood across the mouth of the road, a ridge 15 cells high, seed 567378838 at 810,-53.
+    // And at its town the road reaches 4 cells into the town's own ground. It ended at R - 10 while the ground of a grown town ends at
+    // R - 12, and the skirt of a town leaves water alone: over a river the two rows between were a moat 27 deep across the avenue,
+    // seed 1548020161 at 2207,-1967)
+    const lg = this.gw >= RD_FIT_GW;
+    if (k && z <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z >= k.z1 - (lg ? 4 : 0) && x > k.x - 56 && x < k.x + 56) {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
       if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5 && d > k.w && this.gw >= CUT_DRY_GW && h < wl + 1) h = wl + 1;   // (the bank of a way, as Span.lay)
         if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }

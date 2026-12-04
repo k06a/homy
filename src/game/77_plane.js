@@ -49,7 +49,7 @@ const Plane = {
     }
     if (this.pend) this.rejoin();
     this.parked(T, e);
-    if (this.go) this.walk(dt, p);
+    if (this.go) this.onWay(dt, p);
     this.trip(S);
     if ((this.deskT -= dt) <= 0) {
       this.deskT = .2; const k = this.atDesk(T, p) ? 1 : 0; if (k !== this.desk) { this.desk = k; Walk.refreshActs(); if (!k) this.hide(); }
@@ -79,7 +79,7 @@ const Plane = {
     const K = PLANE_TY[R.ty] || PLANE_TY.jet, u = Town.unit(K.id, this.livery(R, K.id), o[0], o[2], o[3]); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'air', dir: 1, tilt: 0, bank: 0, bp: K.P.c, y: o[1], seed: R.id * 2 + i, empty: false, R, i, far: PLANE_VIS + 400, sndT: 0, pr: 0, prw: 0 });
     this.crew(u, RNG((R.id * 2 + i) * 7919 + 17));
-    Town.cars.push(u); this.step(u, 0); return u;
+    Spawn.track(u); this.step(u, 0); return u;
   },
   // the captain and the first officer; the passengers in about half of the seats
   crew(u, R) {
@@ -245,18 +245,11 @@ const Plane = {
     P[0][1] = y; at(0, TV + 33); at(0, TV + 5); at(uk + 23, TV + 5); at(uk + 23, TV - 6); this.stairs(A, uk, at); at(uk, this.row(c, n), AIR_FL);
     return P;
   },
-  // the walk between the desk and the plane: the player is led along the points at a walking pace, looking ahead
-  walk(dt, p) {
+  // between the desk and the plane the player is led along the points (Walk.lead: the one led walk); at the end of the way in, the seat
+  // (Drive.enter)
+  onWay(dt, p) {
     const G = this.go, c = G.c; if (Town.cars.indexOf(c) < 0) { if (c.occ[G.seat] === 'held') c.occ[G.seat] = null; this.go = null; return; }
-    let d = PLANE_WALK * dt;
-    while (d > 0 && G.i < G.P.length) {
-      const B = G.P[G.i], dx = B[0] - p.x, dz = B[2] - p.z, L = Math.hypot(dx, dz);
-      if (L <= d) { p.x = B[0]; p.z = B[2]; p.y = B[1]; G.i++; d -= L; continue; }
-      const A = G.P[G.i - 1], f = d / L; p.x += dx * f; p.z += dz * f; const tot = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; p.y = A[1] + (B[1] - A[1]) * clamp(1 - Math.hypot(B[0] - p.x, B[2] - p.z) / tot, 0, 1);
-      p.yaw += _wrap(Math.atan2(dx, dz) - p.yaw) * Math.min(1, dt * 5); p.pitch *= 1 - Math.min(1, dt * 3); d = 0;
-    }
-    p.vy = 0; p.ground = true; if (Walk.me) Walk.me.gait = 1;
-    if (G.i < G.P.length) return;
+    if (!Walk.lead(G, PLANE_WALK, dt)) return;
     this.go = null;
     if (G.k === 'in') {
       if (c.occ[G.seat] === 'held') c.occ[G.seat] = null; const yaw = c.yaw; Drive.enter({ u: c, n: G.seat, now: 1 }); p.yaw = yaw; p.pitch = 0;
@@ -331,7 +324,7 @@ const Plane = {
     const it = Town.it('plane'); if (!it) return null; const sl = it.meta.slots.map(s => [s[1], s[2]]); sl[2][0] = '#e8eaee'; sl[3][0] = '#2a8f4a'; sl[6][0] = '#2a8f4a';
     const u = Town.unit('plane', sl, x, z, yaw); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, vy: 0, pw: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, bank: 0, bp: PLANE.c, y, seed: 77, empty: true, far: PLANE_VIS, air: 0, sndT: 0, home: A });
-    return Occ.add(u, 'must');
+    return Spawn.place(u, 'must');
   },
   // one step of a plane flown by the player (or left to itself: it rolls to a stop on the ground, glides down in the air)
   fly(c, dt, p) {

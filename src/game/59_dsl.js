@@ -21,7 +21,7 @@ const CAT_TREE = [
   ['street', '🚗', tr('Улица', 'Street'), [['cars', tr('Машины', 'Cars')], ['carts', tr('Велосипеды и повозки', 'Bikes and carts')], ['sfurn', tr('Городская среда', 'Street furniture')]]],
   ['tale', '✨', tr('Сказка', 'Fairy tale'), [['castle', tr('Замок', 'Castle')], ['magic', tr('Волшебство', 'Magic')]]],
   ['animal', '🐾', tr('Животные', 'Animals'), [['pets', tr('Домашние', 'Pets')], ['farm', tr('Ферма', 'Farm')], ['wild', tr('Дикие', 'Wild')], ['birds', tr('Птицы и насекомые', 'Birds and insects')], ['aqua', tr('Водные', 'Water animals')], ['exotic', tr('Экзотические', 'Exotic')], ['myth', tr('Сказочные', 'Fairy-tale creatures')], ['legend', tr('Легенды', 'Legends')]]],
-  ['town', '', '', [['town', ''], ['art', '']]],   // art: the things found in the world (build/items/99_art.mjs, 79_art.js)
+  ['town', '', tr('В мире', 'Out in the world'), [['town', tr('Жизнь улиц', 'Street life')], ['art', tr('Артефакты', 'Artifacts')]]],   // art: the things found in the world (build/items/99_art.mjs, 79_art.js)
 ];
 // a picture for every shelf: the rows of the open folder read at a glance, also by those who cannot read yet
 const CAT_E = { sofa: '🛋️', seat: '💺', ltable: '☕', shelf: '🗄️', media: '📺', rug: '🧶', heat: '🔥', hall: '🧥', beds: '🛏️', bstore: '👔', mirror: '🪞', curtain: '🪟', baby: '🍼', toys: '🧸', play: '🛝',

@@ -117,7 +117,7 @@ const Crash = {
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
-      const ri = cmd.rec.push(to[0], to[1], to[2], 0, id); this.rc.add(this.ck(to[0], to[1], to[2]));
+      const ri = cmd.rec.push(to[0], to[1], to[2], 0, id); this.keep(to[0], to[1], to[2]);
       const dy = Y - to[1], dist = Math.hypot(to[0] - X, to[2] - Z);
       this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1, ri });
     }
@@ -176,14 +176,14 @@ const Crash = {
     const w = Walk.w, r = cells.nyA ? cells : this.reg(cells, reach), { x0, y0, z0, nx, nz } = r;
     // the highest chunk with anything in it bounds the picture (the region reaches FALL.up over the blow, mostly air: a power-14 blast
     // allocated 66 MB where 25 do)
-    let hc = -1; for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) { const col = w.own(cx, cz); for (let cy = Math.min(LNCY - 1, r.y1 >> 4); cy > hc; cy--) if (col.ch[cy] !== 0 || col.occ && col.occ[cy]) { hc = cy; break; } }
+    let hc = -1, nq = 0; for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) { const col = w.own(cx, cz); for (let cy = Math.min(LNCY - 1, r.y1 >> 4); cy > hc; cy--) if (w.one(col, cy) !== 0 || col.occ && col.occ[cy]) { hc = cy; break; } if (!(++nq & 7)) yield; }   // (a column kept packed is unpacked here: a few at a time)
     const y1 = r.y1, yc = Math.max(y0 + 2, Math.min(y1, (hc << 4) + 15)), nyA = yc - y0 + 2;
     const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     yield;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++, yield) {
       const col = w.own(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
       for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= yc >> 4; cy++) {
-        const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, yc);
+        const ch = w.brick(col, cy), oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, yc);
         if (uni && !oc) {   // a chunk of one block (rock underground): whole rows at once
           let v = cls[ch]; if (!v) { const m = pm[ch]; v = cls[ch] = tp[ch] === 2 ? 1 : fallCls(m); } if (v === 1) continue;
           for (let Y = Y0; Y <= Y1; Y++) {
@@ -223,8 +223,19 @@ const Crash = {
     if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
-  solved(j, r) { const b = this.jobs.get(j); if (!b) return; this.jobs.delete(j); this.collapse(b, r); },
+  solved(j, r) { const b = this.jobs.get(j); if (!b) return; this.jobs.delete(j); this.answer(b, r); },
+  // (a question of the world's gravity, 78_bear.js, may ask again with a larger picture before anything comes down)
+  answer(b, r) { if (b.gv && !Bear.heard(b, r)) { if (b.gv.sent) Bear.done(b); return; } this.collapse(b, r); if (b.gv) Bear.done(b); },
   ck(x, y, z) { return (y * 65536 + z + 32768) * 65536 + x + 32768; },
+  // the cell is kept for a block on its way to it: nothing else comes to rest there (rest), here and in the copy of the land the
+  // blasts work on (BoomCore.mark: a crash or a fall in the middle of a blast's work kept its cells in JS only, and the core laid
+  // the rubble of the next charge into them)
+  keep(x, y, z) { this.rc.add(this.ck(x, y, z)); if (typeof BoomCore !== 'undefined') BoomCore.mark(x, y, z); },
+  // … and let go when that block will never come (it crumbled on a body, went into the water, came to rest elsewhere): a cell kept
+  // for nothing held up whatever was laid on it (loose: "a block still on its way there"), one cell over the ground, for good:
+  // stones in the air after a blast where people or cars stood (tools/rubble.test.mjs, the blast among bodies). (No copy in the
+  // core to tell: nothing lands while the blasts that staged one still work, update)
+  free(x, y, z) { this.rc.delete(this.ck(x, y, z)); },
   open(w, x, y, z) { return !w.get(x, y, z) && !w.occAt(x, y, z) && !this.rc.has(this.ck(x, y, z)); },
   // where a block let go at (X, ys, Z) comes to rest: down its column to the first thing that holds it; roll: how many times it may
   // slide off into a lower neighbouring column on the way (that makes heaps with slopes instead of towers). Null: lost (water, no room)
@@ -247,7 +258,7 @@ const Crash = {
     for (let c = 0; c + 1 < r.comp.length; c++) {
       const cells = [];
       for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
-      for (let i = 0; i < cells.length; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); }
+      Bear.mute++; try { for (let i = 0; i < cells.length; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); } } finally { Bear.mute--; }   // (what falls is the answer of gravity, not a new question to it)
       if (cells.length) P.push(cells, r.att[c]);
     }
     let all = 0;
@@ -271,7 +282,7 @@ const Crash = {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), dustM = CRASH_DUST[w.pm[id]];
       if (dustM || h < CRASH.lose) { if (o % 3 === 0) this.dust(X, Y, Z, id, (h - .5) * 5, 1 + h * 3, (hash2(Z, X + Y, sd + 5) - .5) * 5); continue; }
       const to = this.rest(w, X, Y, Z, 2, (h * 64) | 0); if (!to) continue;
-      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = cmd.rec.push(to[0], to[1], to[2], 0, id);
+      this.keep(to[0], to[1], to[2]); const rec = cmd.rec.push(to[0], to[1], to[2], 0, id);
       const d = Y - to[1]; if (d <= 0 && to[0] === X && to[2] === Z) { w.set(X, Y, Z, id); continue; }   // it lies on something after all
       if ((to[0] !== X || to[2] !== Z) && this.list.length < CRASH.max - 200) { this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -(Y - yb) * .012, T: Math.sqrt(2 * Math.max(1, d) / CRASH.G) + .12, h: .4, id, cmd, s: 1 }); continue; }
       let g = G.get(d); if (!g) G.set(d, g = { src: [], fin: [] }); g.src.push(X, Y, Z, id); g.fin.push(rec);
@@ -294,7 +305,7 @@ const Crash = {
     for (let o = 0; o < n; o++) {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], a = f + 1 + Y - hy; src.push(X, Y, Z, id);
       const to = this.rest(w, dx ? dx * a : X, ys[ord[o]], dz ? dz * a : Z, 0, 0); if (!to) continue;
-      this.rc.add(this.ck(to[0], to[1], to[2])); fin.push(cmd.rec.push(to[0], to[1], to[2], 0, id));
+      this.keep(to[0], to[1], to[2]); fin.push(cmd.rec.push(to[0], to[1], to[2], 0, id));
     }
     const H = y1 - hy + 1;
     this.piece({ k: 1, cmd, c: b.c, src, fin, t: -.1, T: .75 + Math.sqrt(H) * .13, dx, dz, px: dx ? (dx > 0 ? f + 1 : -f) : hx + .5, py: hy, pz: dz ? (dz > 0 ? f + 1 : -f) : hz + .5 });
@@ -318,13 +329,54 @@ const Crash = {
     const before = R.length; let k = 0; Net.cr = 1;
     for (const i of L) {
       const X = R.x(i), Y = R.y(i), Z = R.z(i), id = R.to(i); if (w.get(X, Y, Z) !== id || !this.loose(w, X, Y, Z)) continue;
-      Flood.cur = cmd; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; } R.set(i, 0); k++;
+      Flood.cur = cmd; Bear.mute++; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; Bear.mute--; } R.set(i, 0); k++;
       const to = this.rest(w, X, Y, Z, 2, (hash2(X + Y * 57, Z, 11) * 64) | 0); if (!to) continue;   // into the water: gone, as a thrown block
       if (Occ.body(to[0], to[1], to[2])) { this.dust(to[0], to[1] + 1, to[2], id, 0, 3, 0); continue; }   // never into a body (71_occ.js): it crumbles on it
       R.push(to[0], to[1], to[2], w.get(to[0], to[1], to[2]), id); w.set(to[0], to[1], to[2], id);
     }
-    this.wets(cmd, w);   // then its water, onto what lies now
+    // A heap is settled from the bottom up, a layer a look: a piece that lay on one that just went down had something under it when the
+    // list was made, and has nothing now. So the caller looks again while anything moved (Crash.update), and the water comes last
+    // (stones thrown onto a roof that then came down stayed in the air in a layer, 13 to 15 cells over the ground: only the ones at the bottom of the heap were let down)
+    if (!k) this.wets(cmd, w);   // then its water, onto what lies now
     cmd.grow(before); Save.touch(); Walk.refreshHist(); return k;
+  },
+  // A THING IS MATTER (docs/ARCHITECTURE.md). A thing that nothing holds comes down as cubes: it leaves (a step of block command cmd: undo
+  // puts it back) and each of its cubes, the lowest first, comes to rest as a block where a block let go there would (rest: down its
+  // column, a roll or two off a heap), a row of the command. → how many cubes lie
+  melt(w, i, cmd) { const B = Cmd.cells(w, i); Cmd.swap(cmd, w, i, null, 1, 0); return this.down(w, B, null, cmd); },
+  // the cubes B (x, y, z, id, …; only the ones K marks, when given) come to rest as blocks, rows of cmd
+  down(w, B, K, cmd) {
+    const O = []; for (let q = 0; q < B.length; q += 4) if (!K || K[q >> 2]) O.push(q); O.sort((a, b) => B[a + 1] - B[b + 1] || a - b);
+    let n = 0; Net.cr = 1;
+    for (const q of O) {
+      const id = B[q + 3], to = w.inb(B[q], B[q + 1], B[q + 2]) ? this.rest(w, B[q], B[q + 1], B[q + 2], 2, (hash2(B[q] + B[q + 1] * 57, B[q + 2], 11) * 64) | 0) : null; if (!to) continue;   // into the water: gone, as a thrown block
+      if (Occ.body(to[0], to[1], to[2])) { this.dust(to[0], to[1] + 1, to[2], id, 0, 3, 0); continue; }   // never into a body (71_occ.js): it crumbles on it
+      cmd.rec.push(to[0], to[1], to[2], w.get(to[0], to[1], to[2]), id); this.lay(w, to[0], to[1], to[2], id, cmd); n++;
+    }
+    return n;
+  },
+  // A part of a thing that a cut left joined to nothing that holds it comes down the same way, and the thing goes on without it (a step
+  // of cmd). Held: a cube that rests on a block or on another thing, or touches a block beside or above it, and every cube joined to
+  // such a one by a face. Asked only of a thing some cubes of which were taken, and only of the cubes that were joined to a taken one:
+  // a part that hangs by itself in the drawing of the item (the shade of a lamp) stays. → the thing as it is then (null: nothing left)
+  shed(w, i, cmd) {
+    const it = i.it, cut = it.cut; if (!cut || !it.model) return i;
+    const m = it.model, cw = m.cw, cd = m.cd, L = cw * cd, B = m.body, n = B.length, Q = [], P = Cmd.cells(w, i, [], Q), me = w.insts.indexOf(i) + 1;
+    const key = (x, y, z) => (y * 65536 + z + 32768) * 65536 + x + 32768, own = new Set(); for (let k = 0; k < Q.length; k++) own.add(key(P[k * 4], P[k * 4 + 1], P[k * 4 + 2]));
+    const S = new Uint8Array(n), C = new Uint8Array(n), st = [];
+    const flood = A => { while (st.length) { const q = st.pop(), x = q % cw, z = ((q / cw) | 0) % cd; for (const d of [x > 0 ? -1 : 0, x < cw - 1 ? 1 : 0, z > 0 ? -cw : 0, z < cd - 1 ? cw : 0, -L, L]) { const o = q + d; if (d && o >= 0 && o < n && B[o] && !A[o]) { A[o] = 1; st.push(o); } } } };
+    for (let k = 0; k < Q.length; k++) {
+      const q = Q[k]; if (S[q]) continue; const x = P[k * 4], y = P[k * 4 + 1], z = P[k * 4 + 2]; let on = !own.has(key(x, y - 1, z)) && Boom.busy(w, x, y - 1, z, me);
+      for (let j = 1; j < 6 && !on; j++) { const d = CRASH_N[j === 5 ? 0 : j]; if (d[1] < 0) continue; const id = w.get(x + d[0], y + d[1], z + d[2]); on = !!id && w.transp[id] !== 2; }
+      if (on) { S[q] = 1; st.push(q); }
+    }
+    flood(S);
+    for (let k = 0; k < cut.length; k += 2) if (!cut[k + 1]) { C[cut[k]] = 2; st.push(cut[k]); }   // (2: a taken cube, the flood starts beside it)
+    flood(C);
+    const off = [], K = new Uint8Array(Q.length); for (let q = 0; q < n; q++) if (C[q] === 1 && !S[q]) off.push(q); if (!off.length) return i;
+    for (let k = 0; k < Q.length; k++) if (C[Q[k]] === 1 && !S[Q[k]]) K[k] = 1;
+    const o = Cmd.recut(i, off, null); if (o === i) return i;
+    Cmd.swap(cmd, w, i, o, 1, 0); this.down(w, P, K, cmd); return o;
   },
   // a block with air (or water) under it: nothing there holds it (a thing standing there does, as does a block still on its way there)
   loose(w, x, y, z) { if (y < 2) return false; const id = w.get(x, y - 1, z); return !(id && w.transp[id] !== 2) && !w.occAt(x, y - 1, z) && !this.rc.has(this.ck(x, y - 1, z)); },
@@ -386,21 +438,8 @@ const Crash = {
   },
   dust(X, Y, Z, id, vx, vy, vz, T, s0 = 1, g = 20) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: T || .45 + (vy % 1) * .3, id, cmd: null, s: s0, s0, g }); },   // T, s0: its own lifetime and size (droplets of a splash)
   // the command of a crash: the diff grows while the crash goes on (rec: [x, y, z, old id, new id])
-  cmd() {
-    const C = { e: '💥', n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0,
-      grow(from) {
-        const R = this.rec, b = this.box, n = R.length;
-        for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
-        const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
-        Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
-        this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out);
-      },
-      do(w) { this.on = true; this.rec.do(w); Fix.rec(this, 0); Dent.redo(this); },
-      undo(w) { this.on = false; this.rec.undo(w); Crash.cancel(this); Dent.undo(this); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
-    };
-    return C;
-  },
-  cancel(cmd) { this.wait.delete(cmd); cmd.wq = null; this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
+  cmd() { return Cmd.diff('💥'); },
+  cancel(cmd) { Bear.cancel(cmd); this.wait.delete(cmd); cmd.wq = null; this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
   land(p) {
     if (!p.cmd || !p.cmd.on) return; const w = Walk.w;
     if (p.ri != null && p.cmd.rec && !p.cmd.det && w.pm[p.id] === MAT.water) return this.damp(p.cmd, p.ri, p.x1, p.y1, p.z1, p.id, 1);   // water: it comes down with the rest of the command's water (wets)
@@ -411,11 +450,11 @@ const Crash = {
     if (p.cmd.det) { Net.det++; try { w.set(p.x1, p.y1, p.z1, p.id); } finally { Net.det--; } return; }   // a block every device puts by itself (the builders, 79_fix.js): it does not travel (and the same on every device: no local bodies asked)
     // a body moved under it while it flew (the vehicle that broke it drives on into its own rubble, somebody walks by): it crumbles on
     // the body instead of landing inside it (nothing is inside anything, 71_occ.js), and its row of the command writes nothing
-    if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
+    if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.free(p.x1, p.y1, p.z1); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
     Net.cr = 1; this.lay(w, p.x1, p.y1, p.z1, p.id, p.cmd);
   },
-  // a piece comes down as a block of the world; one of water is water again and goes on by the water's own rules (it runs off a ledge,
-  // spreads into a puddle: Land.set › Flood.hang), as a part of the command that threw it (one undo takes it back with the rest)
+  // a piece comes down as a block of the world; one of water is water again where the land holds it (wets) and goes on by the water's
+  // own rules (Land.set › Flood.hang), as a part of the command that threw it (one undo takes it back with the rest)
   lay(w, x, y, z, id, cmd) { const c = Flood.cur; Flood.cur = cmd; try { w.set(x, y, z, id); } finally { Flood.cur = c; } },
   // The water a command threw comes down last and all at once, when its solid pieces lie (firm). A piece of it that has arrived is
   // spray until then (damp), its row of the command waits. So the water engine takes the water from a world that stands still, and
@@ -423,27 +462,36 @@ const Crash = {
   // another way on a device where that rubble had already arrived (floodnet: 28 cells of puddles apart after a blast on a beach)
   damp(cmd, i, x, y, z, id, seen) { (cmd.wq || (cmd.wq = [])).push(i); if (seen) this.dust(x, y + 1, z, id, 0, 3, 0); },
   wets(cmd, w) {
-    const q = cmd.wq; if (!q || !q.length) return; cmd.wq = null; const R = cmd.rec; q.sort((a, b) => a - b);
+    const q = cmd.wq; if (!q || !q.length) return; cmd.wq = null; const R = cmd.rec, C = [], I = [], seen = new Set(); q.sort((a, b) => a - b);
     for (const i of q) {
       const id = R.to(i); if (!id) continue; let x = R.x(i), y = R.y(i), z = R.z(i);
       if (w.get(x, y, z)) { const to = this.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); continue; } R.move(i, x = to[0], y = to[1], z = to[2]); }   // its place was taken meanwhile (into the water: gone)
-      if (Occ.body(x, y, z)) { R.set(i, 0); continue; }   // never inside a body (71_occ.js)
-      Net.cr = 1; this.lay(w, x, y, z, id, cmd);
+      let k = this.ck(x, y, z), up = 0; while (seen.has(k) && up++ < 8 && !w.get(x, y + 1, z)) k = this.ck(x, ++y, z);   // onto the piece that came down there before it
+      if (seen.has(k) || Occ.body(x, y, z)) { R.set(i, 0); continue; }   // never inside a body (71_occ.js), one piece a cell
+      if (up) R.move(i, x, y, z); seen.add(k); C.push(x, y, z); I.push(i);
     }
+    // thrown water is spray: it is water again only where the land holds it (Flood.holds), the rest writes nothing
+    const keep = Flood.holds(w, C);
+    for (let j = 0; j < I.length; j++) { const i = I[j]; if (!keep[j]) { R.set(i, 0); continue; } Net.cr = 1; this.lay(w, C[j * 3], C[j * 3 + 1], C[j * 3 + 2], R.to(i), cmd); }
   },
   // everything still in the air lands at once (before the world is written)
-  settle() { if (typeof Boom !== 'undefined') Boom.finish(); if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) this.firm(c); this.wait.clear(); },   // dust and droplets write nothing: they fly on
+  settle() { if (typeof Boom !== 'undefined') Boom.finish(); if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) for (let k = 0; k < 256 && this.firm(c); k++);   /* (a heap settles a layer a look) */ this.wait.clear(); },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
+    Bear.update(dt);   // whatever lost its support since the last frame (78_bear.js)
     const b = this.bat; if (b && !(typeof Boom !== 'undefined' && Boom.jobs.length)) { b.t += dt; b.T += dt; if (b.t > .12 || b.T > .4) this.flush(); }   // (a blast still being carved adds its cells first, Boom.work)
     const P = this.parts; if (P.length) { let k = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p.t += dt; if (p.t >= p.T) this.put(p); else P[k++] = p; } P.length = k; }
-    if (this.wait.size && !this.bat && !this.jobs.size) for (const c of this.wait) if (this.idle(c)) { this.wait.delete(c); this.firm(c); }
+    if (this.wait.size && !this.bat && !this.jobs.size) for (const c of this.wait) if (this.idle(c)) { this.wait.delete(c); if (this.firm(c)) this.wait.add(c); }   // (a piece went down: what lay on it is looked at next frame, until nothing moves)
     const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size && !(typeof Boom !== 'undefined' && Boom.q.length)) this.rc.clear(); return; }
-    let n = 0;
+    // NOTHING LANDS IN THE WORK OF A BLAST. The charges of a frame are carved over many frames (Boom.work), and what they do must not
+    // depend on how many: a block that came down between two of them was taken by the second on a slow device and lay in its crater
+    // on a fast one. While that work goes on a block that has arrived stays a cube at its place, and is laid when the work is done
+    // (as in the blast of one frame, where every charge went off before anything landed)
+    const busy = typeof Boom !== 'undefined' && Boom.jobs.length > 0; let n = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; p.t += dt;
-      if (p.t >= p.T) { this.land(p); continue; }
+      if (p.t >= p.T) { if (!busy || !p.cmd) { this.land(p); continue; } p.t = p.T; }
       const k = Math.max(0, p.t / p.T);
       if (p.cmd) { p.x = p.x0 + (p.x1 - p.x0) * k; p.z = p.z0 + (p.z1 - p.z0) * k; p.y = p.y0 + (p.y1 - p.y0) * k * k + p.h * 4 * k * (1 - k); }
       else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - p.g * p.t * p.t; p.s = p.s0 * (p.s0 < 1 ? Math.min(1, 3 * (1 - k)) : 1 - k); }

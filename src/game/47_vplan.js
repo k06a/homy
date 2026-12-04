@@ -20,6 +20,8 @@ const VP_TRADE = {
   burger: { m: 'kitchen', k: .3, q: 1.2 }, kebab: { m: 'kitchen', k: .3, q: 1.2 },
 };
 // the critic: weight of a finding, whether it is an error (the test fails on it), and what it means
+const VP_WIDE_GW = 101;   // since this world version a wide unit gets its back strip behind a shallower floor (Vplan.lay)
+const VP_BAKE_GW = 101;   // since this world version the kneading table of a bakery whose back room is 8 cells deep stands a cell nearer the oven (Vplan.fit)
 const VP_COST = { lost: 20, way: 10, thru: 14, aisle: 8, stock: 6, wc: 6, guestwc: 8, kitchen: 8, seat: 3, share: 2 };
 const VP_ERR = { lost: 1, way: 1, thru: 1, aisle: 1, stock: 1, wc: 1, guestwc: 1, kitchen: 1 };
 const Vplan = {
@@ -29,8 +31,8 @@ const Vplan = {
   hall(P, sh, inv) {
     const b = P.bld.find(o => o.shop === sh), d = b && typeof Dwell !== 'undefined' && Dwell.lay(P, b), st = d && d.st; if (!st || d.sb >= d.s0) return null;
     const lr = r => { const p = inv(r[0], r[1]), q = inv(r[2], r[3]); return { u0: Math.min(p[0], q[0]), w0: Math.min(p[1], q[1]), u1: Math.max(p[0], q[0]), w1: Math.max(p[1], q[1]) }; };
-    const o = lr(st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
-    o.ap = lr(st.rect(st.u0 - 8, st.wr - 2, st.u0 - 6, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
+    const o = lr(st.rect(st.u0 - st.ft - 5, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
+    o.ap = lr(st.rect(st.u0 - st.ft - 5, st.wr - 2, st.u0 - st.ft - 3, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
     // a hall wider than the shop: its way in runs beside the side wall of the shop (the three cells inside it)
     const v = sh.v, len = sh.dir & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, ap = o.ap;
     if (ap.u0 < 1) { ap.u0 = 1; ap.u1 = 3; } else if (ap.u1 > len - 2) { ap.u1 = len - 2; ap.u0 = len - 4; }
@@ -51,6 +53,10 @@ const Vplan = {
   lay(K) {
     const { kind, a, b, e, H } = K, T = VP_TRADE[kind]; if (!T) return null;
     const food = !!T.k, FLOOR = 14;
+    // a wide unit (4.8 m and more along the front) may keep a shallower floor, 2.4 m, when its back strip would not fit otherwise: a wide
+    // shallow room, or the floor in front of a stair core that stands in the middle of the unit (VP_WIDE_GW; before, such a café or bar
+    // of 25 m² and more had no kitchen at all: three in a row in Wan Tau of seed 2718, tools/venue.test.mjs)
+    const roomy = (K.gw | 0) >= VP_WIDE_GW && b - a + 1 >= 24;
     // the depth of the strip: the trade's, never over 0.36 of the unit (a shallow unit keeps its floor); a kitchen ≈ k × the dining room,
     // at least a galley (a line 0.6 m deep and 1.2 m to work in front of it)
     let db = Math.min(T.d || 12, Math.max(7, Math.round(e * .36)));
@@ -60,7 +66,7 @@ const Vplan = {
     // a hall along a side wall stands in the sales floor (its foot) and the back zone beside it
     const wide = H && H.u1 - H.u0 + 1 > .4 * (b - a + 1);
     if (wide && H.w0 - 1 < wb) wb = H.w0 - 1;
-    if (wb - 1 < FLOOR) { if (wide) { if (H.w0 - 1 < 8) return this.none(e, H, a, b, food, T.m); wb = H.w0 - 1; } else { db = e - FLOOR - 1; wb = e - db; if (db < 7) return this.none(e, H, a, b, food, T.m); } }
+    if (wb - 1 < FLOOR) { if (wide) { if (H.w0 - 1 < 8) return this.none(e, H, a, b, food, T.m); wb = H.w0 - 1; } else { db = e - FLOOR - 1; if (db < 7 && roomy && e - 13 >= 7) db = 7; wb = e - db; if (db < 7) return this.none(e, H, a, b, food, T.m); } }
     const w0 = wb + 1, w1 = e;
     // the free runs of the back zone along u (the stair hall and the way to its door taken out)
     let runs = [[a, b]];
@@ -74,7 +80,7 @@ const Vplan = {
     runs.sort((p, q) => W(q) - W(p) || p[0] - q[0]);
     // the stair hall across the back leaves only a sliver beside it (or a kitchen under its share): the back zone stands in front of the
     // hall instead, a corridor through it to the hall's door (a stair core at the back of a shop: the usual plan of such a building)
-    if (wide && !K.front && H.w0 - 1 >= FLOOR + 8 && (!runs.length || W(runs[0]) < minMain || food && W(runs[0]) * (w1 - w0 + 1) < .6 * T.k * (b - a + 1) * wb)) {
+    if (wide && !K.front && H.w0 - 1 >= (roomy ? 20 : FLOOR + 8) && (!runs.length || W(runs[0]) < minMain || food && W(runs[0]) * (w1 - w0 + 1) < .6 * T.k * (b - a + 1) * wb)) {
       const fr = this.lay({ ...K, e: H.w0 - 1, front: 1, H: { u0: H.ap.u0, u1: H.ap.u1, w0: 0, w1: H.w0 + 1, ap: H.ap } });
       if (fr && fr.wb) { fr.H = H; fr.hc = [H.ap.u0, H.ap.u1]; return fr; }
     }
@@ -196,7 +202,9 @@ const Vplan = {
     if (t === 'bake') {
       // the oven against the back wall with its chimney, a kneading table, sacks of flour
       const ou = clamp(mu - 3, u0, u1 - 6); F(ou, 0, w1 - 2, ou + 6, 7, w1, I.stone); F(ou + 2, 2, w1 - 2, ou + 4, 4, w1 - 2, C.fire); F(ou + 2, 8, w1 - 1, ou + 4, K.H, w1, I.stone);
-      if (D >= 8) { const tu = clamp(mu - 3, u0 + 1, u1 - 7); F(tu, 0, w1 - 6, tu + 6, 3, w1 - 5, I.floor); spot('staff', tu + 3, w1 - 7, 2); }
+      // (the baker stands before the table with a way two cells wide along the partition: the oven is 3 deep, the table 2, and in a room
+      // 8 deep the table two cells off the oven left the baker one row, which nobody walks into. There it stands one cell off the oven)
+      if (D >= 8) { const tw = D === 8 && (((K.L && K.L.opt) || 0).gw | 0) >= VP_BAKE_GW ? w1 - 5 : w1 - 6, tu = clamp(mu - 3, u0 + 1, u1 - 7); F(tu, 0, tw, tu + 6, 3, tw + 1, I.floor); spot('staff', tu + 3, tw - 1, 2); }
       const su = free(u0, u0 + 1) ? u0 : u1 - 1; F(su, 0, w0 + 1, su + 1, 2, w0 + 2, C.white);
       return;
     }

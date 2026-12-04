@@ -14,6 +14,8 @@
 //      that only say "which build is this" are made anew instead of merged: the PR's new release notes get the next free number
 //      (build/notes.mjs), its screenshot list is renamed to that number (tools/shots/<n>.mjs), index.html and version.json are rebuilt.
 //      Lists that every PR adds a line to are merged by meaning: flat JSON files by key (language packs, tools/test-times.json), the
+//      ratchets (tools/rules/ratchet.json) by key and the lower number, the
+//      EXPOSE list of tools/gen/load.mjs by name, the
 //      window.G line of 99_main.js by name, docs (*.md) keeping both sides. Any other conflict is a real one: the PR leaves the queue
 //      with the list of files, its thread merges main and queues it again;
 //   2. the tests: the whole suite (tests.yml) on the tip of the train, failed jobs run once more (a test that passes the second time is
@@ -83,6 +85,24 @@ export function jsonMerge(Bt, Mt, Pt, prefer) {
   }
   return { text: ser(out) };
 }
+// tools/rules/ratchet.json: numbers that may only go down, one line per family (movers.*, split.*, read.*). Two PRs that each lower a
+// number always collide on its line. Per key: the side that changed it against the base; where both did, the lower (a ratchet never
+// goes up, and the test that owns the number says so if the two together reach lower still). A key one side added is kept.
+// → the text | null (not such a file, or a side raised a number: that is for a reader)
+export function ratchetMerge(Bt, Mt, Pt) {
+  let B, M, P; try { B = Bt == null ? {} : JSON.parse(Bt); M = JSON.parse(Mt); P = JSON.parse(Pt); } catch (e) { return null; }
+  if ([B, M, P].some(o => !o || typeof o !== 'object' || Array.isArray(o) || Object.values(o).some(v => typeof v !== 'number'))) return null;
+  const out = {};
+  for (const k of [...Object.keys(M), ...Object.keys(P).filter(k => !(k in M))]) {
+    const b = B[k], m = M[k], p = P[k];
+    if ((b != null && m != null && m > b) || (b != null && p != null && p > b)) return null;
+    if (m == null) { if (b == null) out[k] = p; }                 // new in the PR (taken away on main: stays away)
+    else if (p == null) { if (b == null) out[k] = m; }            // new on main (taken away in the PR: goes)
+    else out[k] = Math.min(m, p);
+  }
+  const fam = new Map(); for (const k of Object.keys(out)) { const f = k.split('.')[0]; if (!fam.has(f)) fam.set(f, []); fam.get(f).push(JSON.stringify(k) + ': ' + out[k]); }
+  return '{ ' + [...fam.values()].map(l => l.join(', ')).join(',\n  ') + ' }\n';
+}
 // git merge-file on three texts → the merged text, or null on a conflict (union: both sides' lines are kept instead)
 export function mergeFile(Bt, Mt, Pt, union) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'homy-mf-')), f = n => path.join(d, n);
@@ -102,6 +122,20 @@ export function gMerge(Bt, Mt, Pt) {
   if (t == null) return null;
   const add = p.filter(x => !b.includes(x) && !m.includes(x)), del = b.filter(x => !p.includes(x));
   return t.replace(G_HOLE, () => 'window.G = { ' + [...add, ...m.filter(x => !del.includes(x))].join(', ') + ', dbg: ');
+}
+// tools/gen/load.mjs: what the tests may see of the game is one list, `const EXPOSE = ['A', 'B', …];`, and a PR with a new module adds
+// its names there: two PRs always collide on it (three times in the trains of 2026-12-03). Merged as a set like the G line: the PR's
+// new names first, main's list as it is written, without what the PR took away; the rest of the file as text.
+const X_RE = /^const EXPOSE = \[([^\]]*)\];$/m, X_HOLE = 'const EXPOSE = [@@X@@];';
+export function exposeMerge(Bt, Mt, Pt) {
+  const names = t => { const m = X_RE.exec(t); return m ? m[1].match(/'[^']+'/g) || [] : null; }, b = names(Bt), m = names(Mt), p = names(Pt);
+  if (!b || !m || !p) return null;
+  const hole = t => t.replace(X_RE, () => X_HOLE), t = mergeFile(hole(Bt), hole(Mt), hole(Pt));
+  if (t == null) return null;
+  const add = p.filter(x => !b.includes(x) && !m.includes(x)), del = b.filter(x => !p.includes(x));
+  let list = X_RE.exec(Mt)[1];
+  for (const x of del) { const q = x.replace(/[$]/g, '\\$&'); list = list.replace(new RegExp(q + ',\\s*'), '').replace(new RegExp(',\\s*' + q + '$'), ''); }
+  return t.replace(X_HOLE, () => 'const EXPOSE = [' + add.map(x => x + ', ').join('') + list + '];');
 }
 
 // ---------- one PR on top of the train ----------
@@ -142,6 +176,8 @@ export async function combine(cur, pr, { build = true, fix = null } = {}) {
     const B = show(base, f), M = show(cur, f), P = show(pr.head, f); let t = null;
     if (M != null && P != null) {
       if (f === 'src/game/99_main.js' && B != null) t = gMerge(B, M, P);
+      else if (f === 'tools/gen/load.mjs' && B != null) t = exposeMerge(B, M, P);
+      else if (f === 'tools/rules/ratchet.json') t = ratchetMerge(B, M, P);
       else if (f.endsWith('.json')) { const r = jsonMerge(B, M, P, f === 'tools/test-times.json' ? 'theirs' : ''); if (r && r.text) t = r.text; }
       else if (f.endsWith('.md')) t = mergeFile(B ?? '', M, P, true);
     }
@@ -228,8 +264,17 @@ export async function waitRun(get, attempt, stale, end, nap) {
   for (;;) { const r = get(); if (r && r.status === 'completed' && r.run_attempt >= attempt) return r; if (stale && stale()) { end(); throw new Stale('main moved'); } await nap(); }
 }
 const done = (id, attempt = 1, stale = null) => waitRun(() => ghTry(`repos/${REPO}/actions/runs/${id}`), attempt, stale, () => ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/cancel`), () => sleep(POLL));
-// the tests that failed in a run: a share's log names them ("failed: a b"), in a run of chosen tests the job is the test
-function failed(id) {
+// What a share's log says: the tests it names as failed ("failed: a b"), and whether it is a log at all. GitHub answers 200 with an XML
+// error (BlobNotFound) for a log it has not stored yet: read as a log it names no test, and a failure without a name was once laid at
+// the door of the one PR in the train (#616, 2026-12-03, eleven shares "red" that nobody had read).
+export function logFailed(log) {
+  const real = /^\d{4}-\d\d-\d\dT[\d:.]+Z /m.test(log), tests = [];
+  for (const x of log.matchAll(/^\S+Z failed: ([\w:.\- ]+?)\r?$/gm)) for (const t of x[1].trim().split(/\s+/)) tests.push(t);
+  return { real, tests };
+}
+// the tests that failed in a run: a share's log names them, in a run of chosen tests the job is the test. A log that cannot be read is
+// asked for again; when it never comes the round ends: nobody is blamed for a failure nobody has read
+async function failed(id) {
   const F = new Set();
   for (let p = 1; ; p++) {
     const J = gh(`repos/${REPO}/actions/runs/${id}/jobs?per_page=100&page=${p}`).jobs;
@@ -237,9 +282,11 @@ function failed(id) {
       if (j.conclusion === 'success' || j.conclusion === 'skipped' || j.name === 'tests ok') continue;
       if (j.name === 'list' || j.name === 'bundle') { F.add('job:' + j.name); continue; }
       if (!/^\d+\/\d+$/.test(j.name)) { F.add(j.name); continue; }
-      let log = ''; try { log = ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`]); } catch (e) {}
-      const m = [...log.matchAll(/^\S+Z failed: ([\w:.\- ]+?)\r?$/gm)];
-      if (m.length) for (const x of m) for (const t of x[1].trim().split(/\s+/)) F.add(t); else F.add('job:' + j.name);
+      let L = { real: false, tests: [] };
+      // (asked for ten minutes: the log of a share that was cut at its time limit comes late)
+      for (let i = 0; i < 30 && !L.real; i++) { if (i) await sleep(20e3); try { L = logFailed(ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`])); } catch (e) {} }
+      if (!L.real) throw Object.assign(new Error(`the log of share ${j.name} of run ${id} cannot be read: which tests failed there is not known`), { fatal: true });
+      if (L.tests.length) for (const t of L.tests) F.add(t); else F.add('job:' + j.name);
     }
     if (J.length < 100) break;
   }
@@ -249,10 +296,10 @@ function failed(id) {
 async function measure(ref, sha, only = '', stale = null) {
   const id = await start(ref, sha, only), url = `https://github.com/${REPO}/actions/runs/${id}`; console.log(`  tests of ${ref}${only ? ' (' + only + ')' : ''}: ${url}`);
   let r = await done(id, 1, stale); if (r.conclusion === 'success') return { id, url, F: [], flaky: [] };
-  const F1 = failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
+  const F1 = await failed(id); console.log('  failed: ' + F1.join(' ') + ' → once more');
   if (!ghTry('-X', 'POST', `repos/${REPO}/actions/runs/${id}/rerun-failed-jobs`)) return { id, url, F: F1, flaky: [] };
   await sleep(20e3); r = await done(id, 2, stale);
-  const F = r.conclusion === 'success' ? [] : failed(id);
+  const F = r.conclusion === 'success' ? [] : await failed(id);
   return { id, url, F, flaky: F1.filter(t => !F.includes(t)) };
 }
 // state.json on the branch queue-data: { main: the commit `red` is true for, red: [tests red on main], flaky: { test: times }, log: [the last trains] }
@@ -351,6 +398,13 @@ async function work() {
       sh('git', ['push', '-q', remote(), ':refs/heads/queue/train']); single = false; return;
     }
     // red, and not main's: whose is it?
+    // a share that ended without naming a test (cut off at its time limit) is nobody's by what is known: with one PR in the train the
+    // round ends for a person to look, with several the next trains take one PR at a time
+    const blind = fresh.filter(t => t.startsWith('job:'));
+    if (blind.length && train.length === 1) {
+      S.log.push({ t: new Date().toISOString(), blind, train: [train[0].number], run: T.url }); save(S);
+      throw Object.assign(new Error(`with #${train[0].number} alone ${blind.join(', ')} ended twice without naming a test (${T.url}): not known whose that is, nobody is put out`), { fatal: true });
+    }
     let who = train.length === 1 ? train[0] : null;
     if (!who && !fresh.some(t => t.startsWith('job:'))) {
       const steps = train.slice(0, -1); for (const [i, c] of steps.entries()) push(c.sha, `queue/step-${i}`, true);
@@ -386,7 +440,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'run') await loop();
   else if (cmd === 'try' && rest.length) process.exit(await tryOut(rest.map(Number)) ? 0 : 1);
-  else if (cmd === 'failed' && rest.length) console.log(failed(+rest[0]).join(' ') || 'nothing failed');   // (the tests that failed in a run of tests.yml)
+  else if (cmd === 'failed' && rest.length) console.log((await failed(+rest[0])).join(' ') || 'nothing failed');   // (the tests that failed in a run of tests.yml)
   else if (cmd === 'state') console.log(JSON.stringify({ waiting: queued().map(p => p.number), ...load() }, null, 1));
   else { console.error('usage: node tools/queue.mjs try <pr>... | state | failed <run id> | run'); process.exit(2); }
 }

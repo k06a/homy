@@ -35,6 +35,47 @@ function themeSlots(it, TH, accent) {
   return sl;
 }
 
+// ---------- every thing of the catalog has a haunt: the places of the world where it is found ----------
+// The kits below name what a room cannot do without (a bed, a sofa before the TV). Everything else the catalog holds is found by one
+// law: a shelf of the catalog (CAT_TREE) names its haunts here, and every place of a kind (a room of a home, a yard, the floor of a
+// shop, the wall by its door) takes a few things more from the shelves that haunt it, by its own seed. So a thing joins the world by
+// standing on its shelf, and no generator names it. How a thing is set down follows from its description alone (anchor: wall, ceil;
+// small: on a top; lean: on end at a wall), never from its id.
+// Haunts: the room types of 45_furnish.js, 'yard' (the lots), 'shop:<kind>' (46_shop.js), 'front' (the wall by a shop door).
+// The parts of buildings (doors, windows, stairs) are goods of the furniture shop until the houses choose theirs from the shelves.
+const FOUND_GL = 11;   // the player's lot since this GENV.gl takes things from the shelves
+const FOUND_GW = 106;   // … and since this GENV.gw the world around does: the lots and shops of the street, the homes of settlements (P.found)
+const HAUNT = {
+  sofa: 'living majlis shop:furniture', seat: 'living bed office majlis shop:furniture', ltable: 'living majlis shop:furniture', shelf: 'living office hall shop:furniture shop:books',
+  media: 'living play shop:furniture', rug: 'living bed dining majlis shop:furniture', heat: 'living shop:furniture', hall: 'hall corr', beds: 'bed maid shop:furniture',
+  bstore: 'bed wardrobe maid shop:furniture', mirror: 'bed hall wardrobe bath', curtain: 'bed living', baby: 'play bed', toys: 'play shop:books', play: 'yard',
+  desks: 'office shop:furniture', tech: 'office', books: 'office living shop:books', kcab: 'kitchen', kapp: 'kitchen shop:cafe', dining: 'dining kitchen shop:cafe shop:furniture', dish: 'kitchen dining shop:cafe',
+  plumb: 'bath wc', laundry: 'laundry bath storage', bathacc: 'bath wc', lceil: 'living bed dining office', lfloor: 'living bed office shop:furniture', lwall: 'corr hall living', lout: 'yard',
+  wallart: 'living corr bed office dining hall', clocks: 'living kitchen office hall', vases: 'living dining hall shop:flowers', statue: 'living office yard', holiday: 'living yard',
+  pot: 'living office hall shop:flowers', flowers: 'yard hall shop:flowers', trees: 'yard', music: 'living play', gym: 'gym yard play', games: 'play living office storage shop:books',
+  gfurn: 'yard', bbq: 'yard', water: 'yard bath', yard: 'yard storage hall', pavil: 'yard', carts: 'yard front', sfurn: 'front', fence: 'yard', doors: 'shop:furniture', windows: 'shop:furniture', stairs: 'yard shop:furniture', castle: 'yard corr hall', magic: 'yard play',
+};
+// the shelves another law of the world sets out: [the law, where it is written]
+const HAUNT_ELSE = {
+  cars: ['the traffic of roads and car parks', '74_town.js'], town: ['the people and the life of streets', '76_life.js'], art: ['the nests of things to pick up', '79_art.js Art'],
+  ffruit: 0, fveg: 0, fbake: 0, fdairy: 0, fmeat: 0, ffroz: 0, fdrink: 0, fsweet: 0, fcan: 0, fdry: 0,   // the stock of shops and venues (48_stock.js, FOODS)
+  pets: 1, farm: 1, wild: 1, birds: 1, aqua: 1, exotic: 1, myth: 1, legend: 1,   // the animals by their biome (72_fauna.js, 72_aqua.js, 72_legend.js)
+};
+const HAUNT_BIG = 40, HAUNT_FRONT = 16;   // a thing wider than this (cells: 8 m, 3.2 m) is no thing of a yard, of a shop front
+const Haunt = {
+  by: null,
+  wide(it) { const z = it.def && it.def.meta.size; return z ? Math.ceil(Math.max(z[0], z[2]) / 4) : 99; },   // the longer side in cells, without drawing the model
+  // can the thing stand in a place of this kind at all: under the sky only what stands on the ground, and nothing too wide for the place
+  fits(it, h) { const fl = (it.def.meta.anchor || 'floor') === 'floor', w = this.wide(it); return h === 'yard' ? fl && w <= HAUNT_BIG : h === 'front' ? fl && w <= HAUNT_FRONT : w <= 30; },
+  // the things of a haunt: every item of the shelves that name it and fits it (animals are set out by their biome)
+  pool(k) {
+    if (!this.by) { this.by = {}; for (const it of Lib.items) if (!(it.def && it.def.meta.animal)) for (const h of (HAUNT[it.cat] || '').split(' ')) if (h && this.fits(it, h)) (this.by[h] || (this.by[h] = [])).push(it); }
+    return this.by[k] || [];
+  },
+  small(it) { const m = it.model; return m.cw <= 3 && m.cd <= 3 && m.ch <= 4; },   // stands on a table, not on the floor
+  top(i) { const m = i.it.model, c = i.it.cat; return (c === 'ltable' || c === 'dining' || c === 'desks' || c === 'kcab' || c === 'bstore' || c === 'shelf') && m.ch >= 2 && m.ch <= 6; },   // a top at hand
+};
+
 // The furnishing of a single room, shared by the houses of lots (furnishWorld) and the houses of towns (49_dwell.js).
 // w — a world with get / transp (the walls, windows and doors around the room are read from it); add(it, x, y, z, r, vo, h) — puts an
 // item if it fits and returns the instance; S — { seed, TH: the colour scheme, acc(c): the fabric colour of the current room }.
@@ -133,7 +174,7 @@ function furnKit(w, R, L, add, S) {
   const noDoor = i => (i.door ? -5 : 0) + i.n * .04, blind = i => (i.door ? -5 : 0) + (i.win ? -2.5 : 0) + i.n * .04, sunny = i => i.win ? 2 : 0;
 
   let bedN = 0;
-  const room = (rm, open, mat) => {
+  const room0 = (rm, open, mat) => {
     const t = rm.t, sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, big = sx * sz > 500, mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
     S.acc(TH.a);
     if (t === 'living') {
@@ -249,6 +290,11 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); lamp(rm, 'ceiling_lamp');
     }
     else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'bookcase_low', 'center'); lamp(rm, 'ceiling_lamp'); }
+    else if (t === 'shed') {   // a shed of a garden (37_estate.js): its garden tools, and the find it holds by its seed, if it holds one
+      const f = EST_FINDS.find(q => q[0] === Estate.find(S.seed)); wallAny(rm, 'tool_rack', 'center'); wallAny(rm, 'watering_can', 'corner');
+      for (const id of f ? f[2] : []) wallAny(rm, id, 'center') || wallAny(rm, id, 'corner') || mid(rm, id, 0);
+    }
+    else if (t === 'banya') { wallAny(rm, 'bench', 'center'); wallAny(rm, 'bench', 'center'); wallAny(rm, 'towel_rail', 'center'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'rain_barrel', 'corner'); }
     else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
     else if (t === 'corr') {
       // hallway: runners down the middle, sconces and pictures on the solid parts of the walls
@@ -259,9 +305,42 @@ function furnKit(w, R, L, add, S) {
     }
     else if (t === 'stairs') lamp(rm, 'ceiling_lamp', null, rm.Z0 + 3);
   };
-  return { room, lo, hi, gap, rank, atWall, wallAny, mid, lamp, onTop, inFront, diag, corner, table4, deskSet, cen, FR, blind, sunny, noDoor };
+  // what a room holds beyond its kit: a few things of the shelves that haunt a room of its type (Haunt), each set down as its
+  // description says: on the wall, under the ceiling, on a top of what stands in the room, at a wall or on the free floor
+  const spare = (rm, got, n) => {
+    const P = Haunt.pool(rm.t); if (!P.length) return;
+    const sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1; if (n == null) n = 1 + (sx * sz > 300 ? 1 : 0) + (sx * sz > 700 ? 1 : 0);
+    const tops = got.filter(Haunt.top);
+    for (let q = 0, t = 0; q < n && t < n * 5; t++) {
+      const it = R.pick(P), m = it.model, an = it.meta.anchor; let i = null;
+      if (Math.max(m.cw, m.cd) > Math.min(sx, sz) * .6 || m.ch > (rm.ch || 13) + (rm.up || 0)) continue;
+      if (an === 'wall') i = wallAny(rm, it, 'center', 5 + R.int(0, 2));
+      else if (an === 'ceil') i = lamp(rm, it, rm.X0 + 2 + R() * (sx - 4), rm.Z0 + 2 + R() * (sz - 4));
+      else if (Haunt.small(it) && tops.length) i = onTop(R.pick(tops), it, R());
+      else i = wallAny(rm, it, R.chance(.5) ? 'corner' : 'center', 0) || (m.ch <= 1 ? mid(rm, it, R.int(0, 1), rm.X0 + sx * (.3 + R() * .4), rm.Z0 + sz * (.3 + R() * .4)) : null);
+      if (i) q++;
+    }
+  };
+  const add0 = add; let got = null; add = (...a) => { const i = add0(...a); if (i && got) got.push(i); return i; };
+  const room = (rm, open, mat) => { got = S.spare ? [] : null; room0(rm, open, mat); if (got) spare(rm, got); got = null; };
+  return { room, spare, lo, hi, gap, rank, atWall, wallAny, mid, lamp, onTop, inFront, diag, corner, table4, deskSet, cen, FR, blind, sunny, noDoor };
 }
 
+// One rule for whatever is set down in a yard (the garden things of furnishWorld, the kennel of the dog: Fauna.starter, 72_fauna.js).
+// yardWay: the footprint (x, z, cw × cd cells, pad cells round it) lies on a way the lot keeps: the path from the gate to the door, the
+// driveway, the ground before a door, the back gate (meta.ways, 40_house.js). Nothing stands there, set by the plan or scattered.
+// yardFree: a thing with no place of its own in the plan stands on the lawn: its footprint and a cell round it lie on the bare ground
+// of the lot with nothing on it, off every way. w: the lot, or the land the lot is stitched into (its blocks by the land's numbers)
+function yardWay(m, x, z, cw, cd, pad) { for (const a of m.ways || []) if (x - pad <= a[2] && x + cw - 1 + pad >= a[0] && z - pad <= a[3] && z + cd - 1 + pad >= a[1]) return true; return false; }
+function yardFree(w, m, y, x, z, cw, cd) {
+  if (yardWay(m, x, z, cw, cd, 1)) return false;
+  const lot = w.lot || w, gid = lot.groundId && (w.lotMap ? w.lotMap[lot.groundId] : lot.groundId);
+  for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) {
+    if (xx < 0 || zz < 0 || xx >= lot.sx || zz >= lot.sz || w.get(xx, y, zz) || (w.occAt ? w.occAt(xx, y, zz) : w.occ[(y * w.sz + zz) * w.sx + xx])) return false;
+    const b = w.get(xx, y - 1, zz); if (!b || (gid ? b !== gid : w.pm[b] !== MAT.grass)) return false;
+  }
+  return true;
+}
 function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
@@ -307,7 +386,7 @@ function furnishWorld(w, P) {
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + plan.door.w - 1, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + plan.gdoor.w - 1, oz + D);
 
-  const K = furnKit(w, R, L, add, { seed: plan.seed, TH, acc: c => { accent = c; } }), { lo, hi, atWall } = K;
+  const found = !!P.found || (P.gl | 0) >= FOUND_GL, K = furnKit(w, R, L, add, { seed: plan.seed, TH, spare: found, acc: c => { accent = c; } }), { lo, hi, atWall } = K;
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const tk = plan.vil ? 0 : 1;   // the outer walls of a villa are one block thick
@@ -329,7 +408,7 @@ function furnishWorld(w, P) {
   });
   for (const q of keep) w.occ[q] = 0;
   // --- garden ---
-  const g = (id, x, z, r, y) => add(L(id), x, y == null ? GY : y, z, r || 0);
+  const g = (id, x, z, r, y) => { const it = L(id), d = it && instDims(it, r || 0); return it && !yardWay(m, x, z, d[0], d[2], 0) ? add(it, x, y == null ? GY : y, z, r || 0) : null; };
   if (m.pool) {
     const p = m.pool;
     for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
@@ -358,9 +437,9 @@ function furnishWorld(w, P) {
     g('bbq_grill', t.x0 + 30, t.z0 + 1, 0, y); g('planter_box', t.x0 + 38, t.z0 + 1, 0, y);
   }
   // around the lot: whatever the catalog has, wherever it is free (random spots on the grass)
-  const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || (w.groundId ? b !== w.groundId : w.pm[b] !== MAT.grass)) return false; } return true; };
+  const free = (x, z, cw, cd) => yardFree(w, m, GY, x, z, cw, cd);
   const scatter = (id, back) => {
-    const it = L(id); if (!it) return;
+    const it = typeof id === 'string' ? L(id) : id; if (!it) return;
     const fit = (x, z, r) => add(it, x, GY, z, r);
     for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && fit(x, z, r)) return; }
   };
@@ -372,4 +451,6 @@ function furnishWorld(w, P) {
   scatter('bicycle', false); scatter('garden_gnome', false);
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
   scatter('skateboard', false); scatter('roller_skates', false);   // to ride (78_glide.js)
+  // … and the things of the shelves that haunt a yard (Haunt): whatever the catalog has may lie on a lot
+  if (found) { const Y = Haunt.pool('yard'); for (let i = 0, n = 3 + R.int(0, 2) + (w.sx * w.sz > 40000 ? 2 : 0); i < n && Y.length; i++) scatter(R.pick(Y), R.chance(.7)); }
 }

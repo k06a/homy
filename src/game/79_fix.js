@@ -24,11 +24,11 @@ const FIX = {
 const FIX_COL = { vest: '#f07a1a', legs: '#2c3a52', hat: '#f6c516', boots: '#4a3626' };
 const FIX_PUT = { on: true, det: 1 }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block (on every device by itself: det), the other only flies
 const Fix = {
-  sites: [], units: [], gc: new Map(), rc: new Map(), bkc: [], cmds: new WeakMap(), looks: new Map(), n: 0, on: 1, later: [], got: new Map(), pf: 0,
+  sites: [], units: [], rc: new Map(), bkc: [], cmds: new WeakMap(), looks: new Map(), n: 0, on: 1, later: [], got: new Map(), pf: 0,
   deb: new Set(),   // debris (Crash.ck keys): the blocks a crash put down, here (rec) or on another device (its edits carry a mark, 81_net.js)
   reset(w) {
     for (const s of this.sites) this.unbody(s);
-    this.sites = []; this.units = []; this.gc.clear(); this.rc.clear(); this.bkc = []; this.cmds = new WeakMap(); this.n = 0; this.w = w; this.deb.clear(); this.later = []; this.got.clear();
+    this.sites = []; this.units = []; this.rc.clear(); this.bkc = []; this.cmds = new WeakMap(); this.n = 0; this.w = w; this.deb.clear(); this.later = []; this.got.clear();
   },
   debAdd(k) { const D = this.deb; D.add(k); if (D.size > FIX.debs) D.delete(D.values().next().value); },
   debIn(x, y, z) { this.debAdd(Crash.ck(x, y, z)); },
@@ -61,8 +61,8 @@ const Fix = {
   // the highest block people built in the generated column (x, z); -1: nature's only
   roof(x, z) {
     const k = x * 65536 + z, R = this.rc; let r = R.get(k); if (r !== undefined) return r;
-    const g = this.gen(x >> 4, z >> 4), i0 = (z & 15) << 4 | (x & 15); r = -1;
-    for (let cy = g.length - 1; cy >= 0 && r < 0; cy--) { const b = g[cy]; if (typeof b === 'number') { if (b && !this.wild(b)) r = cy * 16 + 15; continue; } for (let y = 15; y >= 0; y--) { const v = b[y << 8 | i0]; if (v && !this.wild(v)) { r = cy * 16 + y; break; } } }
+    const w = Walk.w, g = w.base(x >> 4, z >> 4), i0 = (z & 15) << 4 | (x & 15); r = -1;
+    for (let y = w.topOf(g, i0, LSY - 1); y >= 0; y = w.topOf(g, i0, y - 1)) if (!this.wild(w.cell(g, i0, y))) { r = y; break; }
     if (R.size > 65536) R.clear(); R.set(k, r); return r;
   },
   // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
@@ -149,22 +149,17 @@ const Fix = {
     return true;
   },
   // ---- the list of work: the difference between the world and the generator inside the site, one column a frame ----
-  gen(cx, cz) {
-    const k = ckey(cx, cz); let g = this.gc.get(k); if (g) return g;
-    if (this.gc.size > 12) this.gc.delete(this.gc.keys().next().value);
-    g = Walk.w.gen(cx, cz).ch; this.gc.set(k, g); return g;
-  },
   prep(s) {
     const w = Walk.w;
     if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [], pl: [], bb: [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1] }; s.job = null; }
     const P = s.P, [bx0, bx1, bz0, bz1, by0, by1] = P.bb, D = this.deb;   // (the debris: the same on every device, so the list is too)
     while (P.i < P.cols.length) {
-      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
-      const g = this.gen(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
+      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
+      const g = w.base(cx, cz), X0 = Math.max(bx0, cx * 16), X1 = Math.min(bx1, cx * 16 + 15), Z0 = Math.max(bz0, cz * 16), Z1 = Math.min(bz1, cz * 16 + 15);
       for (let cy = Math.max(0, by0 - 2) >> 4; cy <= Math.min(LNCY - 1, (by1 + 2) >> 4); cy++) {
-        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
+        if (!(col.mod >> cy & 1)) continue;
         for (let y = Math.max(cy * 16, by0 - 2); y <= Math.min(cy * 16 + 15, by1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
-          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v && !(u && this.plant(u) && D.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
+          const i = (z & 15) << 4 | (x & 15), u = w.cell(col, i, y), v = w.cell(g, i, y); if (u === v && !(u && this.plant(u) && D.has(Crash.ck(x, y, z)))) continue; const own = this.own(x, z);   // (a fallen tree may lie where it grew)
           if (!own && this.mends(x, y, z, v)) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in; a tree is not grown back, nor nature's ground)
           else if (u && D.has(Crash.ck(x, y, z))) { if (this.plant(u)) P.pl.push(x, y, z, u); else if (this.clears(x, z, u)) P.out.push(x, y, z, u, 0); }   // a fallen tree: below, as a whole
         }
@@ -348,7 +343,7 @@ const Fix = {
     const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
     if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; Town.looks(c, sl); }
     Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
-    c.y = Ground.road(x, z); Town.place(c, 0); return Occ.add(c, 'must');
+    return Spawn.way(c, 'must');
   },
   body(s, p) {
     const pk = this.park(s);
@@ -369,7 +364,7 @@ const Fix = {
   // the crew gets out at the doors of the cab
   out(s) {
     const c = s.car; if (!c) return; s.crew = [];
-    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Ground.road(x, z, c.y), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
+    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Spawn.life(null, x, z, { y: c.y, way: 1 }), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
     c.crew.length = 0; Sfx.play('door', c);
   },
   // and back in when the work is done; whoever is not back in time comes on board unseen
@@ -503,11 +498,9 @@ const Fix = {
     const w = Walk.w, Q = s.td || (s.td = { cx: s.x0 >> 4, cz: s.z0 >> 4 });
     while (Q.cz <= s.z1 >> 4) {
       const cx = Q.cx, cz = Q.cz; if (++Q.cx > s.x1 >> 4) { Q.cx = s.x0 >> 4; Q.cz++; }
-      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col); const g = this.gen(cx, cz);
+      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
       for (let cy = 0; cy < LNCY; cy++) {
-        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy]; let same = a === b;
-        if (!same && typeof a !== 'number') { same = true; if (typeof b === 'number') { for (let i = 0; i < 4096; i++) if (a[i] !== b) { same = false; break; } } else for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } }
-        if (same) { col.ch[cy] = typeof b === 'number' ? b : b.slice(); col.mod &= ~(1 << cy); }
+        if (col.mod >> cy & 1 && w.asBase(col, cy)) w.back(col, cy);
       }
       Save.touch(); return false;
     }

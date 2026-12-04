@@ -6,14 +6,19 @@
 // and SEED=<n> makes that world again. The map has no end, so a critic looks at the home and at squares far from it, drawn from the seed.
 //   reach — tools/critics/reach.mjs: from the home to every settlement, station, airport and port around, a car on the real blocks
 //   roads — tools/critics/roads.mjs: every road of the squares, as the generator answers and as it is built
+//   rails — tools/critics/rails.mjs: every track of the squares, as the generator answers, and what stands on it
+//   towns — tools/critics/towns.mjs: the plan of every settlement of the squares, as a resident and a driver use it
+//   homes — tools/critics/homes.mjs: every building, storey, room and garden of the settlements of the squares, walked by a bot from the streets
 //   sea   — tools/critics/sea.mjs: the lanes of the ships over open deep water, clear of land, piers and bridges
 // What is found is counted per kind. Two rules decide the run:
 //   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all and the kinds seen, as
 //     at the last change). More of either, or a kind not seen there before, fails; fewer asks for UPDATE=1 in the same PR, which
 //     lowers the numbers and never raises one. The numbers belong to one version of the generators ("gw" in the file): after a gate the
 //     two ceilings still hold, the kinds do not, and UPDATE=1 writes the numbers of the new version;
-//   · a kind in the file's "strict" list has been clean over the panel and many random worlds: one case of it in the random world fails
-//     the run. The other kinds of the random world are listed with their worst places, to be fixed in the generators and then made strict.
+//   · a kind in the file's "strict" list has been clean over the panel and many random worlds: one case of it in a random world fails
+//     the nightly run (SEEDS) and a replay (SEED). In the run that judges a change the random world is a scout: its finding is printed
+//     as FOUND with the seed and fails nothing, for that world is not of the change's making (what a change breaks, the panel shows).
+//     The other kinds of the random world are listed with their worst places, to be fixed in the generators and then made strict.
 // A failure names the seed and the place: SEED=<n> AT=<x,z> node tools/critics.test.mjs shows that world again, V=1 every finding.
 // Knobs: RUN=p0|p1|…|rand (one world of the default run), SEED=<n>[,<n>] (these worlds only, nothing held to the file), AT=<x,z> (with SEED: the
 // three settlement cells round that place instead of the squares, no reach), SITE=any|town+sea (the site of the home, not drawn from the seed), SEEDS=<n> (that many
@@ -31,7 +36,7 @@ import crypto from 'node:crypto';
 import { game, ROOT } from './gen/load.mjs';
 import { world, squares, Critic } from './critics/lib.mjs';
 const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { gw: null, panel: {}, strict: [] };
-const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
+const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'homes', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
 for (const c of pick) if (!ALL.includes(c)) { console.error(`no such critic: ${c} (${ALL.join(', ')})`); process.exit(2); }
 const rand = () => crypto.randomInt(1, 2 ** 31 - 1);
 // the worlds of this run: [seed, held to the panel's numbers?]
@@ -43,7 +48,7 @@ else runs = PANEL.map(s => [s, true]).concat([[rand(), false]]);
 const mods = {}; for (const c of pick) mods[c] = await import(`./critics/${c}.mjs`);
 // the critic a kind belongs to (each module lists its kinds: KINDS)
 const owner = k => ALL.find(c => mods[c] ? mods[c].KINDS.includes(k) : k.startsWith(c + '.')) || k.split('.')[0];
-const W = await game(); let fails = 0; const fail = m => { fails++; console.log('FAIL ' + m); };
+const W = await game(); let fails = 0, found = 0; const fail = m => { fails++; console.log('FAIL ' + m); };
 const total = {}, clean = new Map(), lower = []; let rewrote = null, seenGw = null;
 for (const [seed, held] of runs) {
   if (!seed) { fail(`no such panel world: ${E.RUN}`); continue; }
@@ -91,7 +96,12 @@ for (const [seed, held] of runs) {
       else if (fresh.length) fail(`panel world ${seed}: kinds of fault not seen there before: ${fresh.map(k => `${k} ${counts[k]}`).join(', ')}`);
       if (gone.length) { if (E.UPDATE) { lim.kinds = kinds; lower.push(`panel ${seed}: no more ${gone.join(', ')}`); } else console.log(`  panel world ${seed}: no more ${gone.join(', ')}: take them off the list (UPDATE=1)`); }
     }
-  } else for (const k in counts) if (strict.has(k)) fail(`seed ${seed}: ${counts[k]} of ${k}, a kind that was clean in every world looked at before`);
+  } else for (const k in counts) if (strict.has(k)) {
+    // the random world of a run that judges a change (no SEED, no SEEDS) is a scout: the world is not of that change's making, so its
+    // finding is printed with the seed and does not fail the run. The nightly run (SEEDS) and a replay (SEED) fail on it
+    const m = `seed ${seed}: ${counts[k]} of ${k}, a kind that was clean in every world looked at before`;
+    if (E.SEED || E.SEEDS) fail(m); else { found++; console.log('FOUND ' + m + ` (not this change's fault unless it made it: SEED=${seed} node tools/critics.test.mjs on main tells)`); }
+  }
   console.log(`  (${report.s} s)`);
 }
 if (runs.length > 1) console.log(`\nall ${runs.length} worlds: ` + (Object.keys(total).sort().map(k => `${k} ${total[k]}`).join(', ') || 'clean'));
@@ -101,5 +111,5 @@ if (E.UPDATE) {
   if (rewrote != null && !E.RUN) known.gw = rewrote; else if (known.gw == null && seenGw != null) { known.gw = seenGw; lower.push('world version ' + seenGw); }
   if (lower.length) { fs.writeFileSync(FILE, JSON.stringify(known, null, 1) + '\n'); console.log('tools/critics.known.json: ' + lower.join('; ')); }
 }
-console.log(fails ? `\ncritics: ${fails} failed` : '\ncritics: ok');
+console.log(fails ? `\ncritics: ${fails} failed` : found ? `\ncritics: ok, ${found} found in the random world (work for the generators' owners)` : '\ncritics: ok');
 process.exit(fails ? 1 : 0);

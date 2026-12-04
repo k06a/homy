@@ -211,7 +211,11 @@ const News = {
 
 // block page gestures (zoom/scroll) on iPad
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.opts,input')) e.preventDefault(); }, { passive: false });
+// A touch move is the browser's only where something under the finger really scrolls (scrollsAt, 00_util.js); the answer is taken
+// once, when the finger comes down, so a move over the view of the world asks no style of the page.
+const touchScroll = new WeakMap();
+document.addEventListener('touchstart', e => { touchScroll.set(e.target, scrollsAt(e.target)); }, { passive: true, capture: true });
+document.addEventListener('touchmove', e => { let ok = touchScroll.get(e.target); if (ok === undefined) touchScroll.set(e.target, ok = scrollsAt(e.target)); if (!ok) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -255,6 +259,7 @@ function frame() {
   }
 }
 function frameBody() {
+  if (Perf.hold) { lastT = now(); return; }   // a bench draws its own still frames (Perf.gpu, 98_perf.js)
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   if (Perf.on) Perf.fb(t);   // the profiler (98_perf.js): one test per frame while it is off
   if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); if (t - (Mem.askT || 0) > 5000) { Mem.askT = t; LodPool.ask(); Mem.note(t); if (Walk.w) Settle.trim(Walk.w.T, t / 1000); } }
@@ -298,7 +303,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { WK_CAP, ST_KEEP, MEM_BASE, ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, BIO_GW, FarmFolk, Neon, NEON, NEON_GW, Edge, BUILD, Ground, GROUND, RdFar, RDFAR, Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND, Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, SPD_GW, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Airway, SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { CHAIN_GH, CHAIN_GW, Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_GW, DETAIL_CUL, HFIN_GH, HFIN_GW, Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE, ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, BIO_GW, FarmFolk, Neon, NEON, NEON_GW, Edge, BUILD, Ground, GROUND, RdFar, RDFAR, Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND, Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD, Ball, BALL, Shape, SHC, SPD_GW, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT, Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN, Circus, CIRCUS, Dent, DENT, dentModel, Odds, ODD_KIND, Ice, ICE, Quake, QUAKE, Bloom, BLOOM, Farm, FARM, Night, NIGHT, Nest, NEST, Mote, Art, ART, ArtFx, ArtUI, ART_USE, Optic, Planets, ART_PLANETS, MIND_TOY, toast, Beam, Lamps, LAMP, Grip, Flare, Fest, FEST, FEST_FOOD, FEST_ACT, IceVan, ICEVAN, Mind, MIND_SAY, Lock, LOCK, Dm, Bg, Grass, GRASS, Log, Jet, JET, Kin, Pilot, Plan, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Wet, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Tunnel, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Etho, ETHO, Leash, LEASH, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Rent, Glide, Coaster, Lift, LIFT, Plane, Air, Airway, SKY, Boat, Drive, Susp, SUSP, Roll, ROLL, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, yardFree, yardWay, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
@@ -316,19 +321,21 @@ else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не �
 // behind the columns that keep coming on the move.
 // Everything else is answered at once, in the order it comes.
 if (IN_WORKER) {
-  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
-  const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
-  ch.port1.onmessage = () => {
-    on = false; if (!Q.length) return;
-    let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i;
-    const m = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); one(m);
-    if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
-  };
+  globalThis.G = { LodPool, Mem };   // (what a test reaches in a worker, as window.G on the page: tools/poolwatch.test.mjs makes an answer fail)
+  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, q: m.t, err: String(err && err.stack || err) }; }   /* q: what was asked, so the page settles that question alone (LodPool.bad) */ if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+  // the worker's queue (JobQ, 29_jobs.js): the job due first is made next; between two jobs the messages that came meanwhile are read,
+  // so a cancel ('x') or a new deadline ('p') from the page reaches a job that still waits. A job that was cancelled is answered with
+  // its number (the page frees the hand that held it); one that has begun is made and answered as ever.
+  const Q = new JobQ(), ch = new MessageChannel(); let on = false, seq = 0;
+  const kick = () => { if (Q.size && !on) { on = true; ch.port2.postMessage(0); } };
+  ch.port1.onmessage = () => { on = false; const j = Q.take(); if (!j) return; one(j.d); kick(); };   // the next job after the messages that came meanwhile
   globalThis.onmessage = e => {
-    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'ffk' && m.t !== 'fact') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile; ffk: the farmers of a block of fields, 79_farm_folk.js; fact: a fact of the seed, Facts in 32_land.js, due after the land asked at the same moment (Land.dueAll): the lanes of a port take a while, and no column waits behind them)
+    const m = e.data;
+    if (m.t === 'x') { const g = []; for (const j of m.j) if (Q.cut(j)) g.push(j); if (g.length) postMessage({ x: g }); return; }
+    if (m.t === 'p') { const t = now() / 1000, a = m.a; for (let i = 0; i < a.length; i += 2) Q.aim(a[i], t + a[i + 1]); return; }
+    if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'ffk' && m.t !== 'fact') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile; ffk: the farmers of a block of fields, 79_farm_folk.js; fact: a fact of the seed, Facts in 32_land.js, due after the land asked at the same moment (Land.dueAll): the lanes of a port take a while, and no column waits behind them)
     // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
-    const t = now() / 1000; m.pr = m.t === 'st' ? -1e9 + ++seq : t + (m.p != null ? +m.p || 0 : LODW.due) + ++seq * 1e-9;
-    Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }
+    Q.put(m.j, m.t === 'st' ? -1e9 + ++seq : now() / 1000 + (m.p != null ? +m.p || 0 : LODW.due), m); kick();
   };
 }
 // start: if the player was in a world, return them right there (a page reload loses nothing)

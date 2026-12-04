@@ -171,9 +171,10 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44,
 // feeder, the grain tank on top, big drive wheels in front and small steering ones at the back. 6.2 × 3.8 × 8 m
 item('combine', { name: 'Комбайн', en: 'Combine harvester', cat: 'carts', emoji: '🌾', size: [124, 76, 160], slots: [['Кузов', '#c8402e', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Стекло', '#9fc6d8', 'glass'], ['Лопасти', '#e8c040', 'metal'], ['Рама', '#2a2a30', 'metal'], ['Фары', '#fff2c0', 'glow']] }, m => {
   m.box(32, 16, 18, 60, 40, 92, 0); m.box(34, 56, 28, 56, 12, 54, 0); m.box(36, 68, 30, 52, 2, 50, 3);   // the body, the grain tank and its lid
-  m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder
+  m.box(46, 16, 96, 32, 26, 26, 0); m.box(44, 42, 98, 36, 26, 24, 4); m.del(45, 43, 99, 34, 25, 22); m.box(42, 68, 96, 40, 4, 30, 3);   // the cab over the feeder: panes round a hollow
+  m.box(44, 42, 98, 36, 1, 24, 0); m.box(44, 43, 98, 36, 13, 1, 0); for (const x of [44, 79]) m.box(x, 43, 98, 1, 13, 12, 0);   // its floor, and its walls where the body stands behind them (a pane opens into air on both sides: tools/windows.test.mjs)
   m.box(49, 42, 99, 26, 18, 1, 6); m.box(60, 42, 99, 2, 26, 1, 6);   // the seat back and the post of the cab
-  m.box(61, 42, 115, 2, 10, 2, 6); steerWheel(m, 62, 53, 114, 6, 2);   // the column and the wheel, within the reach of the driver (tools/grip.test.mjs)
+  m.box(65, 42, 115, 2, 10, 2, 6); steerWheel(m, 66, 53, 114, 6, 2);   // the column and the wheel, within the reach of the driver (tools/grip.test.mjs): right of the middle, the second seat is on the left
   // the header on its feeder is lifted about the front axle (inst.hd, Drive.lift in 78_drive.js): it floats over the humps of the
   // field, the reel goes up with it
   const HD = { k: 'hd', axis: 'x', p: [62, 28, 96], ang: -1 };   // (about the front axle, as the feeder of a real one)

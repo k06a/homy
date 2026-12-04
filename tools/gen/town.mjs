@@ -32,6 +32,8 @@ export async function run(R, W) {
     // 2. the streets (carriageways and village paths; car parks join them across the sidewalk, see tools/urban.test.mjs): one net (8 neighbours: a diagonal street is drawn in steps)
     // the footpaths of parks (38_plaza.js, PATH cells inside P.parks) are walks of their own, not streets
     const pk = new Uint8Array(S * S); for (const k of P.parks || []) if (k.fl) for (let z = Math.floor(k.z - k.d / 2) - 1; z <= k.z + k.d / 2 + 1; z++) for (let x = Math.floor(k.x - k.w / 2) - 1; x <= k.x + k.w / 2 + 1; x++) { const i = x - ox, j = z - oz; if (inP(i, j)) pk[j * S + i] = 1; }
+    // so are the paths trodden from the doorsteps of houses no street comes up to (34_settle.js doors, P.dp)
+    for (const q of P.dp || []) pk[q] = 1;
     const comp = new Int32Array(S * S); let nc = 0; const sizes = [];
     for (let q = 0; q < S * S; q++) if (pk[q] && m[q] === SM.PATH) comp[q] = -1;
     for (let q = 0; q < S * S; q++) { if (comp[q] || !NET.has(m[q])) continue; nc++; let n = 0; const st = [q]; comp[q] = nc;

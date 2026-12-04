@@ -7,7 +7,9 @@
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
 // or saw the player alone near the blast; 9. so does a car blown up (not the player's own); 10. caught by the SWAT team, the player is flown
 // to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
-// @parts LAW=a,b,c
+// 11. the car that takes the arrested player: its officers walk to the doors of their seats and get in by them (Drive.board), the car
+// stands meanwhile and sets off when they are in.
+// @parts LAW=a,b,c,d
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -31,12 +33,13 @@ try {
   await ev(`(() => {
     const W = G.Walk, w = W.w, T = w.T, L = G.Law;
     window.run = (s, cond) => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return L.st; };
+    window.NEED = (c, len) => len / (.4 * G.Vcls.get(c).top);   // the seconds a way of len cells needs: at two fifths of the top speed of the car's class (parts 3 and 5)
     window.gy = (x, z) => { let y = Math.floor(T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
     window.put = (x, z, n) => { const y = gy(x, z) - 1; W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; G.Build.tap({ x, y, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y, z) }); W.setMode('look'); return G.Boom.list.length; };
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
     window.called = () => L.st || (L.alarm ? 1 : 0);
     return 1; })()`);
-  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10 (each its own job)
+  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10, d = 11 (each its own job)
   if (on('a')) {
   // 1. the own lot
   {
@@ -87,13 +90,17 @@ try {
   }
   // 3. the cars come from the station along the roads
   {
-    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0;
-      for (let i = 0; i < 240 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
-      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done } })()`);
+    // the station is where the world has it (in this one 2450 cells away, 8400 by road), so the time the car has is the time its way
+    // needs: NEED of a way is its length at two fifths of the top speed of the car's class (a car that keeps to the bends of a road
+    // makes about two thirds of its top; one that is stuck makes nothing). 90 s for the call and the search of the way before that.
+    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0, t = 0, t0 = -1, cap = 90, len = 0;
+      for (; t < cap && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); t += 1 / 30) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z];
+        if (c && c.lg && c.lg.l) { far = Math.max(far, c.lg.l.pts.length); if (t0 < 0) t0 = t; len = Math.max(len, c.lg.l.L); cap = t0 + NEED(c, len) + 10; } }
+      const c = L.cars[0]; return { S: S && [S.x, S.z], first, t: Math.round(t - t0), cap: Math.round(cap - t0), len: Math.round(len), d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done, at: c && [c.x, c.y, c.z].map(Math.round), v: c && +c.v.toFixed(1), s: c && c.lg && Math.round(c.lg.s), L: c && c.lg && c.lg.l && Math.round(c.lg.l.L), hid: c && c.hid, hit: c && c.hit, in: c && G.Town.cars.indexOf(c) >= 0, ld: c && G.Town.loaded(c.x, c.z), me: [p.x, p.y, p.z].map(Math.round) } })()`);
     assert(r.S && r.first, 'a station and a car: ' + JSON.stringify(r));
     assert(r.dS < 60, 'the car sets out from the station: ' + JSON.stringify(r)); assert(r.d0 > 300, 'not next to the player');
-    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives');
-    console.log(`the car set out ${Math.round(r.d0)} cells away at the station and came along ${r.road} points of road`);
+    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives in the time its way needs: ' + JSON.stringify(r));
+    console.log(`the car set out ${Math.round(r.d0)} cells away at the station and came along ${r.road} points of road: ${r.len} cells in ${r.t} s (its way had ${r.cap} s)`);
   }
   // 4. two seconds to arrest
   {
@@ -139,11 +146,14 @@ try {
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, G.Ground.road(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
       let chase = 0, best = 1e9; const wet = () => { const R = W.ride && W.ride.car || c; for (let d = 0; d <= 60; d += 10) { const x = R.x + Math.sin(R.yaw) * d, z = R.z + Math.cos(R.yaw) * d; if (w.T.at(x, z) < w.T.wl + .5) return true; } return false; };   // (it brakes before the water: a chase by car, not by boat)
       for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { const R = W.ride && W.ride.car || c; G.Drive.tank = 1, W.joy = [0, !wet() ? -1 : R.v > .5 ? 1 : 0]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
-      G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
-    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
-    // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
-    for (let k = 0; k < 200 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
-    Object.assign(r, await ev(`(() => { const L = G.Law; return { m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
+      G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; window.HF = chase; window.HN = 0; return { chase } })()`);
+    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile). A car
+    // still far away on its way from the station keeps that way while it ends near enough to the player (Law.pursue: within three tenths
+    // of what is left of it) and takes a way after them when it does not: so "a car follows them" is seen any time until they are caught,
+    // and the time the cars have is 120 s and what the longest of their ways needs (NEED, as in part 3)
+    for (let k = 0; k * 2 < 120 + await ev('HN') && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30);
+      for (const q of L.cars) { if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); if (q.lg && q.lg.k === 'chase') HF = 1; if (q.lg && q.lg.l && !q.boat) HN = Math.max(HN, NEED(q, q.lg.l.L)); } } return 1 })()`); await sleep(250); }
+    Object.assign(r, await ev(`(() => { const L = G.Law; return { chase: HF, need: Math.round(HN), m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
     assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
     console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
   }
@@ -225,6 +235,36 @@ try {
     assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
     console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+  }
+  }
+  if (on('d')) {
+  // 11. the ride of the arrested: nobody is put into a seat. A patrol car is made on the street by the gate with its two officers, they get
+  // out, one of them arrests the player (the arrest itself is case 4), the car comes up to them. From the moment the player is told to get
+  // in: the officers of the car are outside and walk to their doors, each gets in through the opening of the door of the seat and that door
+  // opens, the car stands until both are in, then it leaves with them and the player
+  {
+    const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+      const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+      const c = L.make('car_police', p.x + 16, p.z, -Math.PI / 2); if (!c) return null; G.Spawn.way(c, 'must'); L.cars.push(c); const u = c.units[0];
+      L.out(c); run(6, () => L.cops.length === 2 && !L.cops.some(o => o.brd)); const o = L.cops[0]; if (!o || L.cops.length !== 2) return { out: L.cops.length };
+      o.x = p.x + 1; o.z = p.z; o.y = p.y; L.arrest(o); out.st = run(90, () => L.st === 3);
+      out.at = { crew: u.crew.filter(q => q.cop).length, outside: L.cops.filter(q => q.cop === c).length, k: c.lg && c.lg.k };
+      let t = 0, far = 0; out.door = [0, 0]; out.by = 0; out.moved = 0; const x0 = c.x, z0 = c.z, was = new Set();
+      for (; t < 45 * 30; t++) {
+        W.update(1 / 30); const O = L.cops.filter(q => q.cop === c); if (!O.length) break;
+        for (const q of O) if (q.brd && !was.has(q)) { was.add(q); const e = G.Drive.doorP(u, q.brd.seat); far = Math.max(far, Math.hypot(q.brd.at[0] - e[0], q.brd.at[2] - e[1])); out.by++; }
+        const d = u.inst.dr || []; out.door[0] = Math.max(out.door[0], d[0] || 0); out.door[1] = Math.max(out.door[1], d[1] || 0); out.moved = Math.max(out.moved, Math.hypot(c.x - x0, c.z - z0));
+      }
+      out.wait = +(t / 30).toFixed(1); out.far = +far.toFixed(2); run(3);
+      out.after = { crew: u.crew.filter(q => q.cop).length, seats: u.crew.filter(q => q.cop).map(q => q.seat).sort().join(), k: c.lg && c.lg.k, v: +c.v.toFixed(1), ride: !!(W.ride && W.ride.car === c), st: L.st };
+      return out; })()`);
+    assert(r && r.st === 3, 'two officers out of a car, the arrest, the car comes up: ' + JSON.stringify(r));
+    assert(r.at.crew === 0 && r.at.outside === 2 && r.at.k !== 'go' && r.at.k !== 'home', 'when the player is told to get in, the officers of the car are still outside and the car has not set off (nobody is put into a seat): ' + JSON.stringify(r));
+    assert(r.by === 2 && r.far < 2.5, 'each officer gets in from beside the door of their seat (Drive.board from within reach of its opening): ' + JSON.stringify(r));
+    assert(r.door[0] > .95 && r.door[1] > .95, 'the doors of both front seats open for them: ' + JSON.stringify(r));
+    assert(r.moved < .5, 'the car stands until its crew is in: ' + JSON.stringify(r)); assert(r.wait < 31, 'and does not wait for ever: ' + JSON.stringify(r));
+    assert(r.after.crew === 2 && r.after.seats === '0,1' && r.after.ride && r.after.st === 3 && (r.after.k === 'go' || r.after.k === 'home') && r.after.v > 1, 'then it leaves with both officers in the front seats and the player on board: ' + JSON.stringify(r));
+    console.log(`the ride of the arrested: the officers got in by their doors (from ${r.far} cells of the opening, doors open ${r.door.map(x => x.toFixed(2))}), the car stood ${r.wait} s and left with them`);
   }
   }
   assert.deepEqual(errs, [], 'no errors');

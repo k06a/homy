@@ -124,7 +124,10 @@ const Plaza = {
     let rp = 4; while (rp < 70 && all(rp + 1)) rp++;
     const ext = (dx, dz) => { let k = 0; while (k < 90 && K.mv(x + dx * (k + 1), z + dz * (k + 1)) === (kind ? PLA : SM.PATH)) k++; return k; };
     const hx = Math.min(ext(1, 0), ext(-1, 0)), hz = Math.min(ext(0, 1), ext(0, -1)), rect = Math.min(hx, hz) > rp + 6;
-    if (kind === 0) return this.village(K, x, z, rp);
+    if (kind === 0) {   // P.mid: where the centrepiece stands (none where the streets leave it no room: the court at the gate of an estate stays clear)
+      if (K.L.T && (K.L.T.gw | 0) >= VIL_MID_GW) { const q = this.aside(K, x, z); if (!q) return; [x, z] = q; }
+      P.mid = [x, z]; return this.village(K, x, z, rp);
+    }
     if (K.mv(x, z) === SM.PARK) {   // the middle block of a grid town left as a lawn: it becomes a park of the town's kind
       const e = (dx, dz) => { let k = 0; while (k < 90 && K.mv(x + dx * (k + 1), z + dz * (k + 1)) === SM.PARK) k++; return k; }, a = e(-1, 0), b = e(1, 0), c = e(0, -1), d = e(0, 1);
       if (a + b > 30 && c + d > 30) return this.park(X, x - a - P.ox, z - c - P.oz, a + b + 1, c + d + 1, 1);
@@ -184,6 +187,22 @@ const Plaza = {
     let b = H * N + H, bv = -1;
     for (let q = 0; q < N * N; q++) { const i = q % N, k = (q / N) | 0, sc = Math.min(D[q], 40) - Math.hypot(i - H, k - H) * .08; if (sc > bv) { bv = sc; b = q; } }
     return D[H * N + H] >= Math.min(D[b], 40) * .8 ? [x0, z0] : [x0 - H + b % N, z0 - H + ((b / N) | 0)];
+  },
+  // (worlds since VIL_MID_GW, 34_vill.js) where the centrepiece of a village stands: the free spot nearest the middle (x, z) that lies
+  // VIL_OFF cells and more from the middle line of every street a car takes, on the ground of the village (a path or bare ground: the
+  // corner of the crossing); the ground round it becomes a path. null when there is no such spot within 150 cells
+  aside(K, x, z) {
+    const P = K.P, PA = SM.PATH, V = typeof Vill !== 'undefined' && K.s.vg, sg = (P.sg || []).map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4]]);
+    const G = (typeof Urban !== 'undefined' ? Urban.ave(P, sg) : sg).filter(g => g[4] >= NAVI_CARW);   // the pieces the car net is made of (Navi.tg): the streets, the avenue from home and its roundabout
+    const off = (px, pz) => { let d = 1e9; for (const g of G) { const ax = g[0], az = g[1], ux = g[2] - g[0], uz = g[3] - g[1], t = clamp(((px - ax) * ux + (pz - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); d = Math.min(d, Math.hypot(px - ax - ux * t, pz - az - uz * t) - Math.max(0, g[4] - 14)); } return d; };   // (a street broader than a village lane: as far from its edge)
+    const by = (px, pz) => { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (K.mv(px + Math.cos(a) * 11, pz + Math.sin(a) * 11) === PA) return true; } return false; };   // beside a way: its ground joins a street or a path (never a patch shut inside the village)
+    const a0 = K.R() * TAU;
+    for (let r = 0; r <= 150; r += 6) for (let i = 0, n = r ? Math.max(8, Math.round(TAU * r / 12)) : 1; i < n; i++) {
+      const px = Math.round(x + Math.cos(a0 + i / n * TAU) * r), pz = Math.round(z + Math.sin(a0 + i / n * TAU) * r);
+      if (off(px, pz) < VIL_OFF || !K.ok(px, pz, 12, [PA, 0]) || V && Vill.d(V, px, pz) > -12 || !by(px, pz)) continue;
+      K.paint(px, pz, 12, PA, [0]); return [px, pz];
+    }
+    return null;
   },
   village(K, x, z, rp) {
     const R = K.R, PA = SM.PATH, what = R.pick(['well', 'oak', 'cross', 'well']);
@@ -326,11 +345,12 @@ const Plaza = {
   // a pergola along a walk from a to b (along x or along z): posts, beams, slats, and vines with flowers over it
   pergola(K, a, b, c, alongX) {
     const R = K.R, lo = Math.min(a, b), hi = Math.max(a, b), B = (u0, y0, v0, u1, y1, v1, id) => alongX ? K.box(u0, y0, c + v0, u1, y1, c + v1, id) : K.box(c + v0, y0, u0, c + v1, y1, u1, id);
-    for (let u = lo; u <= hi; u += 4) { B(u, 0, -3, u, 6, -3, K.wood); B(u, 0, 3, u, 6, 3, K.wood); if (R() < .5) B(u, 1, R() < .5 ? -3 : 3, u, R.int(3, 6), R() < .5 ? -3 : 3, K.vine); }
-    B(lo, 7, -3, hi, 7, -3, K.wood); B(lo, 7, 3, hi, 7, 3, K.wood);
-    for (let u = lo; u <= hi; u += 2) B(u, 8, -4, u, 8, 4, K.wood);
-    for (let u = lo; u <= hi;) { const n = R.int(2, 6); B(u, 9, R.int(-4, -1), Math.min(hi, u + n), 9, R.int(1, 4), K.vine); if (R() < .6) B(u + 1, 9, R.int(-3, 3), u + 1, 9, R.int(-3, 3), R.pick(K.rose)); u += n + R.int(0, 2); }
-    K.P.perch.push(alongX ? [lo, 10, c] : [c, 10, lo]);
+    const up = ((K.P.L.opt || 0).gw | 0) >= FACE_GW ? 3 : 0;   // the beams clear a head: 2 m under them (they stood at 1.4 m: nobody walked the walk they cover, and a door that opened onto it was shut by them)
+    for (let u = lo; u <= hi; u += 4) { B(u, 0, -3, u, 6 + up, -3, K.wood); B(u, 0, 3, u, 6 + up, 3, K.wood); if (R() < .5) B(u, 1, R() < .5 ? -3 : 3, u, R.int(3, 6), R() < .5 ? -3 : 3, K.vine); }
+    B(lo, 7 + up, -3, hi, 7 + up, -3, K.wood); B(lo, 7 + up, 3, hi, 7 + up, 3, K.wood);
+    for (let u = lo; u <= hi; u += 2) B(u, 8 + up, -4, u, 8 + up, 4, K.wood);
+    for (let u = lo; u <= hi;) { const n = R.int(2, 6); B(u, 9 + up, R.int(-4, -1), Math.min(hi, u + n), 9 + up, R.int(1, 4), K.vine); if (R() < .6) B(u + 1, 9 + up, R.int(-3, 3), u + 1, 9 + up, R.int(-3, 3), R.pick(K.rose)); u += n + R.int(0, 2); }
+    K.P.perch.push(alongX ? [lo, 10 + up, c] : [c, 10 + up, lo]);
   },
   // a pond of an irregular outline (a sum of a few waves round its centre); returns its centre and mean radius
   pond(K, x, z, r) {

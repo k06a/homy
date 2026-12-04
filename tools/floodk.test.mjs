@@ -21,6 +21,9 @@
 // 23. water never hangs in the air: a block of water put over a hole falls as one body and keeps its volume, runs over a ledge, stays on flat ground;
 // 25. water thrown by a blast is water like any other: come down on the sea it is taken in and the sea stays at its level, a drop on its
 //     way is no water for a hole to fill from, the record keeps one net change a cell (redo gives the same world as the first time);
+// 26. a rain of thrown water on the sea: every frame of the drops stays in its budget, the sea takes all of it in and is as it was;
+// 27. water that came down from the air is spray: it stays only where the land holds it (a pit covered wall to wall, a dimple), never
+//     as a sheet on flat ground or on the sea;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -30,11 +33,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 const LSY = 384, LNCY = 24, MAT = { water: 7 }, ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const Net = { role: '', mute: 0, sent: [], live: () => true, cast(o, b) { this.sent.push([o, new Uint8Array(b)]); } };
-const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, now = () => performance.now();
+const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, CLOCK = { f: null }, now = () => CLOCK.f ? CLOCK.f() : performance.now();   // (CLOCK.f: the clock of a slow device, part 26)
 const tr = (ru, en) => en, instDims = () => [1, 1, 1], instColors = () => {};
 const { Recs, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
 const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist);
 let { Flood, FLOOD, Wet } = mk();
+const Vox = new Function('LSY', 'LNCY', read('32_vox.js') + '; return Vox;')(LSY, LNCY);   // the land's doors of a column are the game's own kernels
 Hist.reset = function () { this.list = []; this.at = 0; this.cells = 0; };
 
 const W = 1, S = 2, F = 3;   // water, stone, furniture marker
@@ -45,6 +49,7 @@ class Land {
     for (let cz = z0 >> 4; cz < z1 >> 4; cz++) for (let cx = x0 >> 4; cx < x1 >> 4; cx++) this.cols.set(ckey(cx, cz), { cx, cz, ch: new Array(LNCY).fill(0), mod: 0, sv: 0, z: null, occ: null });
   }
   bid(a) { return a; }
+  cell(c, o, y) { return Vox.at(c.ch, o, y); } one(c, cy) { return Vox.uni(c.ch, cy); } brick(c, cy) { return Vox.brick(c.ch, cy); } fillBrick(c, cy, id) { Vox.fill(c.ch, cy, id); } fold(c, cy) { return Vox.fold(c.ch, cy); }
   arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   col(cx, cz) { return this.cols.get(ckey(cx, cz)); }
   get(x, y, z) { const c = this.col(x >> 4, z >> 4); if (!c || y < 0 || y >= LSY) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
@@ -368,6 +373,71 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   w = sea(); h0 = snap(w); c = blast(w, [[60, 44, 30], [70, 47, 30]], [[70, 43, 30, S], [70, 42, 30, S]]); run([1 / 60]);
   assert.equal(w.get(60, 44, 30), W, 'on the ground it lies as a puddle'); assert.equal(w.get(70, 42, 30), W, 'over a hole it falls to its bottom'); assert.equal(w.count(W, 32, 96, 30, 50, 0, 64), 2, 'two cubes stay two cubes'); both(w, c, h0, 'water on land');
   console.log('thrown water: ok');
+}
+{ // 26. a rain of thrown water on the sea (Anton, build 566: `Flood.tick 8118 ms`, the page stood for 8 seconds; then 746 ms). Each
+  // drop come down on water looked through that water for a lower place by itself (up to DRIP.bfs cells, the same sea again for
+  // every drop), and one tick took all the drops there were, however long that lasted. A frame of the drops has a budget like a
+  // frame of a pour: the worst frame stays under it, the sea takes every drop in and is as it was, and the end is the same whatever
+  // the frame times
+  const sea = () => { const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0); return w; };
+  const rain = []; for (let z = 1; z < 63; z++) for (let x = 1; x < 31; x++) { if ((x + z) & 1) rain.push([x, 40, z]); if ((x * 7 + z * 3) % 5 === 0) rain.push([x, 43 + (x + z) % 3 * 2, z]); }
+  const pour = dts => { const w = sea(), h0 = w.hash(), c = { cells: rain.length, do: w => rain.forEach(([x, y, z]) => w.set(x, y, z, W)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length;
+    let worst = 0, sum = 0, t = 0, i = 0; while (Flood.busy() && t < 120) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += dt; }
+    return { w, h0, worst, sum, t }; };
+  const A = pour([1 / 60]); assert(!Flood.busy(), 'the rain comes to rest'); assert.equal(A.w.count(W, 0, 96, 40, 50, 0, 64), 0, 'the sea takes every drop in'); assert.equal(A.w.hash(), A.h0, 'the sea is as it was');
+  const B = pour([1 / 20, 1 / 144, 1 / 30]); assert.equal(B.w.hash(), B.h0, 'whatever the frame times');
+  console.log('rain on the sea:', { drops: rain.length, game_s: +A.t.toFixed(2), work_ms: Math.round(A.sum), worst_ms: +A.worst.toFixed(1), worst2_ms: +B.worst.toFixed(1) });
+  assert(A.worst < 60 && B.worst < 60, 'a frame of work: ' + A.worst.toFixed(1) + ' ms, ' + B.worst.toFixed(1) + ' ms (' + rain.length + ' drops)');
+  // the same rain over a hollow in dry land (20 × 4 × 20 cells): a puddle is no body too big to look through, every drop standing
+  // on it looks for its lower place. The tick goes on over as many frames as it needs: no frame over its budget, not a drop lost,
+  // the hollow filled from its floor, and the same water whatever the frame times (the order of the drops is the order of the tick)
+  // ... and the same water at every moment of the game whatever the clock of the device (mid: after 40 frames): a go of the tick is
+  // measured in work, so on a device where the clock runs a third of a millisecond with every look at it the drops are where they
+  // are on a fast one (cut by the clock, a blast into water still on its way moved other cells on a slower device)
+  const land = (dts, slow) => { const w = new Land(0, 96, 0, 64); fresh(w); let tc = 0; CLOCK.f = slow ? () => (tc += .34) : null; w.box(0, 96, 0, 44, 0, 64, S); w.box(40, 60, 40, 44, 20, 40, 0);
+    const R = []; for (let z = 16; z < 44; z++) for (let x = 36; x < 64; x++) if ((x + z) & 1) for (let k = 0; k < 3; k++) R.push([x, 46 + k * 2 + (x * 3 + z) % 2, z]);
+    const c = { cells: R.length, do: w => R.forEach(([x, y, z]) => w.set(x, y, z, W)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length;
+    let worst = 0, t = 0, i = 0, frames = 0, mid = 0; while (Flood.busy() && t < 240) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); worst = Math.max(worst, performance.now() - a); t += dt; if (++frames === 40) mid = w.hash(); }
+    CLOCK.f = null; return { w, n: R.length, worst, t, frames, mid, wet: w.count(W, 0, 96, 30, 60, 0, 64), floor: w.count(W, 40, 60, 40, 41, 20, 40), hash: w.hash() }; };
+  const C = land([1 / 60]), D = land([1 / 20, 1 / 144, 1 / 30]), E = land([1 / 60], 1);
+  assert.equal(E.hash, C.hash, 'the same water on a device with a slow clock'); assert(C.mid && E.mid === C.mid, 'and the same water after 40 frames of it: ' + C.mid + ' and ' + E.mid);
+  console.log('rain on a hollow:', { drops: C.n, game_s: +C.t.toFixed(2), frames: C.frames, worst_ms: +C.worst.toFixed(1), worst2_ms: +D.worst.toFixed(1), floor: C.floor });
+  assert(!Flood.busy(), 'the rain on the land comes to rest'); assert.equal(C.wet, C.n, 'not a drop is lost or made'); assert.equal(C.floor, 400, 'the hollow fills from its floor');
+  assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < 60 && D.worst < 60, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');
+}
+{ // 27. water that came down from the air is spray: it stays only where the land holds it (Anton, build 566: a street under a sheet of
+  // water one cell deep, 600 cells long, after charges in the river by the bridge: every cell of river water a blast threw came down
+  // as a cell of water, 8400 of them from one charge, and lay on the road as a sheet, each on its way a drop the engine moved).
+  // Flood.holds answers for the cells of one fall: a cell stays when something lies under it and all four sides are closed
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);   // the sea at 39 for x < 32, land up to 43
+  w.put(50, 43, 10, 0);   // a dimple of one cell
+  w.box(60, 63, 43, 44, 20, 23, 0);   // a pit 3 × 3, one deep
+  w.box(70, 73, 43, 44, 20, 23, 0);   // another one
+  w.box(80, 81, 42, 44, 40, 41, 0);   // a hole one cell wide, two deep
+  w.box(40, 44, 41, 44, 40, 44, 0); w.box(40, 44, 41, 42, 40, 44, W);   // a pond 4 × 4 in a pit, its surface two under the rim
+  const cells = [], put = (x, y, z) => cells.push(x, y, z), at = (x, y, z) => { for (let i = 0; i < cells.length; i += 3) if (cells[i] === x && cells[i + 1] === y && cells[i + 2] === z) return keep[i / 3]; return -1; };
+  for (let z = 30; z < 50; z++) for (let x = 50; x < 70; x++) if (!(x === 60 && z === 40)) put(x, 44, z);   // a sheet of 399 cells on flat ground (a road)
+  put(10, 40, 10); put(11, 40, 10);   // on the sea
+  put(50, 43, 10); put(50, 44, 10);   // into the dimple, and one on top of it
+  for (let z = 20; z < 23; z++) for (let x = 60; x < 63; x++) put(x, 43, z);   // the first pit covered wall to wall
+  for (let z = 20; z < 23; z++) for (let x = 70; x < 73; x++) if (x !== 71 || z !== 21) put(x, 43, z);   // the second with one cell missing
+  put(80, 42, 40); put(80, 43, 40);   // two in the hole, one on the other
+  for (let z = 40; z < 44; z++) for (let x = 40; x < 44; x++) put(x, 42, z);   // a whole layer onto the pond
+  put(90, 50, 50);   // one with nothing under it
+  const G = 4; w.pm[G] = 0; w.plant = []; w.plant[G] = 1; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) w.put(20 + dx + 60, 44, 55 + dz, G); put(80, 44, 55); w.put(85, 44, 55, G); put(85, 45, 55);   // one among four tufts of grass, one on a tuft
+  const keep = Flood.holds(w, cells), kept = keep.reduce((a, b) => a + b, 0);
+  for (let z = 30; z < 50; z++) for (let x = 50; x < 70; x++) if (!(x === 60 && z === 40)) assert.equal(at(x, 44, z), 0, `a sheet on flat ground is no water: (${x}, ${z}) would stay`);
+  assert.equal(at(10, 40, 10) + at(11, 40, 10), 0, 'nothing stays on the surface of the sea');
+  assert.equal(at(50, 43, 10), 1, 'a cell in a dimple stays: a puddle'); assert.equal(at(50, 44, 10), 0, 'the one on top of it stands over the rim: it goes');
+  for (let z = 20; z < 23; z++) for (let x = 60; x < 63; x++) assert.equal(at(x, 43, z), 1, 'a pit covered wall to wall keeps its layer');
+  for (let z = 20; z < 23; z++) for (let x = 70; x < 73; x++) if (x !== 71 || z !== 21) assert.equal(at(x, 43, z), 0, 'a pit covered in part keeps nothing: every cell leans on one with an open side');
+  assert.equal(at(80, 42, 40) + at(80, 43, 40), 2, 'two cells in a hole two deep both stay');
+  for (let z = 40; z < 44; z++) for (let x = 40; x < 44; x++) assert.equal(at(x, 42, z), 1, 'a whole layer onto a pond under its rim stays: the pond rises');
+  assert.equal(at(90, 50, 50), 0, 'a cell with nothing under it does not stay');
+  assert.equal(at(80, 44, 55) + at(85, 45, 55), 0, 'plants hold no water: not as walls, not as a floor');
+  assert.equal(kept, 1 + 9 + 2 + 16, 'that is all that stays');
+  { const r = cells.slice(), n = r.length / 3, o = []; for (let i = n - 1; i >= 0; i--) o.push(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]); assert.deepEqual([...Flood.holds(w, o)].reverse(), [...keep], 'the answer does not depend on the order of the cells'); }
+  console.log('spray: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);

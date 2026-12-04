@@ -7,10 +7,13 @@
 // Species without a home (butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
 // Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
+const FAUNA_CROSS = 1 / 3;   // the share of its time an animal on legs is in the mood to cross a way of vehicles (Fauna.kerb)
+const FAUNA_KIND = 2;   // …and of one kind of those on legs among them: the ground is shared with people and wheels (five stray dogs within a stone's throw was a crowd; in the air and on the water five stay)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
-const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
+const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'),
+  surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'), owl: tr('ух-ху-у!', 'hoo-hoo!'),
   alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
 // Categories of living creatures, each one is switched on and off on its own (the start screen and the ☰ menu):
 // pet — pets and farm animals, wild — wildlife, people — the neighbours on the street, alien — visitors from space, magic — fairy-tale creatures
@@ -26,6 +29,7 @@ const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
 const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6, hoard: 26 };
 const FAUNA_TALE = new Set(RARE_LAIR.map(q => q.sp));   // the creatures of fairy tales live only in their rare homes (Terr.rare), they never just turn up
 const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1, fairy: 1 };   // these do not sleep at night (fairies dance over their ring)
+const FAUNA_STAY = { rest: 1, eat: 1, feed: 1, watch: 1, stalk: 1, bay: 1 };   // the states of Etho in which an animal is at a place of its choice or creeps to one (the others are reactions: flight, the sprint of a hunt, a jump)
 const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'camel', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
@@ -76,16 +80,23 @@ const Fauna = {
     // a free floor cell in a rectangle (a few attempts: the spot may be taken by furniture)
     const put = (id, x0, z0, x1, z1) => {
       const it = L(id); if (!it) return;
-      for (let t = 0; t < 30; t++) { const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = Ground.drop(x, z, GY + ly + 2, 14); if (y != null && y >= GY + ly && !this.w.solid(x, y + 1, z)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; } }
+      // (on the floor of the home or on what stands on it, a duck on its pond: Spawn.life, 71_spawn.js)
+      for (let t = 0; t < 30; t++) {
+        const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = Spawn.life(it, x + .5, z + .5, { y: GY + ly });
+        if (y != null && (it.meta.animal.move === 'swim' || y >= GY + ly && y <= GY + ly + 2)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; }
+      }
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
-    const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
-    // the dog gets a kennel next to the porch: it sleeps there at night
-    const dog = this.list.find(c => c.it.id === 'pet_dog'), kn = Lib.byId.dog_house, w = this.w;
-    if (dog && kn && kn.state === 2) for (let t = 0; t < 40; t++) {
-      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14);
-      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
+    // the dog gets a kennel next to the porch (it sleeps there at night). The kennel is set first and the dog after it: who appears
+    // asks the world as it is made, so nothing of the home is put down where somebody already stands
+    const sx = Math.floor(m.spawn.x), kn = L('pet_dog') && Lib.byId.dog_house, w = this.w; let den = null;
+    if (kn && kn.state === 2) for (let t = 0; t < 40 && !den; t++) {
+      const x = sx - 12 + Math.floor(Math.random() * 29), z = 4 + Math.floor(Math.random() * 14), y = Ground.drop(x, z, GY + ly + 2, 14), d = instDims(kn, 2);
+      // (on the lawn, off the path to the door and off the driveway: the one rule of what is set down in a yard, 45_furnish.js)
+      if (y != null && y === GY + ly && yardFree(w, m, y, x, z, d[0], d[2]) && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); den = [x + 2.5, z - 2]; Save.touch(); }
     }
+    put('pet_dog', sx + 5, 8, sx + 12, 20);
+    { const dog = den && this.list.find(c => c.it.id === 'pet_dog'); if (dog) { dog.hx = den[0]; dog.hz = den[1]; dog.den = 1; } }
     { const pd = this.w.lot && this.w.lot.meta.pond; if (pd) { for (let i = 0; i < 2; i++) put('duck', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); put('frog', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); } }
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
@@ -140,9 +151,13 @@ const Fauna = {
         if (h.c[i]) continue;
         let c; const s = h.st[i]; if (s && s[11]) continue; const rnd = RNG(((l.key % 2147483647) * 48271 + i * 7919 + this.w.T.s) >>> 0);   // a new resident: where it is follows from its home and number, the same on every device
         if (s) { if (!this.loaded(s[0], s[2])) continue; c = this.make(it, s[0], s[1], s[2], s[3], null, false); c.in = !!s[4]; c.perch = !!s[5]; if (c.in) c.wait = 2; else this.aim(c, s[6], s[7], s[8], s[9], s[10]); }
-        else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (rnd() - .5) * 5, WL - .12, l.wz + (rnd() - .5) * 5, rnd() * TAU, null, false); }
-        else if (mv === 'fly') { c = this.make(it, l.x + .5 + (rnd() - .5) * 6, (nest ? l.top : l.y) + 4 + rnd() * 4, l.z + .5 + (rnd() - .5) * 6, rnd() * TAU, null, false); }
-        else { const x = e.x + (rnd() - .5) * 6, z = e.z + (rnd() - .5) * 6, y = this.loaded(x, z) ? Ground.drop(x, z, l.y + 9, 14) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        // (a new one: where it appears follows from the world and from the animal — its water, its air, its floor: Spawn.life, 71_spawn.js)
+        else if (mv === 'swim') { let x = l.wx + (rnd() - .5) * 5, z = l.wz + (rnd() - .5) * 5, y = Spawn.life(it, x, z); if (y == null) y = Spawn.life(it, x = l.wx, z = l.wz); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else if (mv === 'fly') { const x = l.x + .5 + (rnd() - .5) * 6, up = 4 + rnd() * 4, z = l.z + .5 + (rnd() - .5) * 6, y = Spawn.life(it, x, z, { y: nest ? l.top : l.y, alt: up }); if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false); }
+        else {   // (no room at the first place by the door — a wall, a bush: a few more, each a little further out)
+          let x, z, y = null; for (let t = 0; t < 6 && y == null; t++) { x = e.x + (rnd() - .5) * (6 + t * 2); z = e.z + (rnd() - .5) * (6 + t * 2); y = Spawn.life(it, x, z, { y: l.y }); }
+          if (y == null) continue; c = this.make(it, x, y, z, rnd() * TAU, null, false);
+        }
         c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null; c.grp = l.key + 1;   // the residents of a home are one group (a herd, a pack, a colony)
         if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
         else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
@@ -166,6 +181,11 @@ const Fauna = {
     if (c.surfer) return this.surf(c, dt);
     // a camel rests kneeling (by its oasis, at night) and gets up before it goes anywhere (the legs fold, see build/items/95_animals.mjs)
     if (c.it.id === 'camel') { const rest = !c.go && (c.wait > 5 || Walk.night && c.wait > 1); c.kn = clamp((c.kn || 0) + (rest ? .7 : -1.2) * dt, 0, 1); if (c.go && c.kn > 0) { c.gait = 0; return; } }
+    // a way of vehicles is crossed, never lived on: one that stays on it (stands, eats, rests) walks off, and a new place to go is looked at (kerb)
+    if (this.legs(c) && !Net.led(c)) {
+      if (c.go) { if (c.tx !== c.kx || c.tz !== c.kz) { if (!c.goHome && (c.em == null || FAUNA_STAY[c.em])) this.kerb(c); c.kx = c.tx; c.kz = c.tz; } }
+      else if ((c.kT = (c.kT || 0) - dt) <= 0) { c.kT = .6; if ((c.em == null || FAUNA_STAY[c.em]) && this.onWay(c.x, c.y, c.z) && this.offWay(c, c.x, c.z)) { c.em = null; c.go = true; c.run = 1.3; c.stuck = 0; c.nv = null; c.wait = 0; } }
+    }
     // its species' ways (72_etho.js): flight, the hunt, the herd, a jump or a climb; true — it moved the animal itself this frame
     if (c.eth && Etho.step(c, dt, p)) return;
     // shy ones run away from the player (those without rules of their own)
@@ -212,6 +232,33 @@ const Fauna = {
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
+  },
+  // ---- a way of vehicles is crossed, never lived on (docs/ARCHITECTURE.md): every animal on legs, wild, stray or somebody's own ----
+  legs(c) { return (c.mv === 'walk' || c.mv === 'hop') && !c.surfer && !c.in; },
+  // is a body at (x, y, z) on a way of vehicles: over a cell of one (Ground.drive) and at its level (a cat on a balcony over the street is not)
+  onWay(x, y, z) { return Ground.drive(x, z) && y - Ground.way(x, z, y) < 3; },
+  // the nearest place off the ways of vehicles round (x, z) becomes where it goes; false: none within reach
+  offWay(c, x, z) {
+    for (let r = 2; r <= 18; r += 2) for (let k = 0, a0 = Etho.rnd(c) * TAU; k < 8; k++) { const a = a0 + k * TAU / 8, qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r; if (this.loaded(qx, qz) && !Ground.drive(qx, qz)) { c.tx = qx; c.tz = qz; return true; } }
+    return false;
+  },
+  // A new place to go, whoever chose it (the wandering, the rules of its species, its owner): never a place on a way of vehicles, and
+  // two half minutes of three (its mood, the same for every choice it makes in that time: a stalk aims anew four times a second) not
+  // one across a way either: it goes as far as its own side reaches and stays there. In the third it does cross: a place across the
+  // way is taken, and a place on the way becomes the ground beyond it. A driver who waits for a dog to cross is a sight worth keeping
+  // (FAUNA_CROSS: how often); a street where the animals live was not. So a road is crossed now
+  // and then and for a reason, as animals do (road surface avoidance, Jaeger et al. 2005), and nobody stands, eats or sleeps on one.
+  // Not looked at: the way home (a home never stands on a way) and what is a reaction, not a place: flight, a hunt, a jump.
+  kerb(c) {
+    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, on0 = Ground.drive(c.x, c.z), end = Ground.drive(c.tx, c.tz); let off = !on0, lx = c.x, lz = c.z, cross = false;
+    for (let s = 2; s < d && !cross; s += 2) { const x = c.x + ux * s, z = c.z + uz * s; if (Ground.drive(x, z)) cross = off; else { off = true; lx = x; lz = z; } }
+    if (!cross && !end) return;
+    if (_eh(c.nid, Math.floor(Etho.t / 30)) < FAUNA_CROSS) {   // in the mood to cross: a place on the way becomes the first ground beyond it, straight on
+      if (!end) return;
+      for (let s = d + 2; s < d + 60; s += 2) { const x = c.x + ux * s, z = c.z + uz * s; if (!this.loaded(x, z)) break; if (!Ground.drive(x, z)) { c.tx = c.x + ux * (s + 2); c.tz = c.z + uz * (s + 2); if (Ground.drive(c.tx, c.tz)) { c.tx = x; c.tz = z; } return; } }
+    }
+    if (off) { c.tx = lx; c.tz = lz; if (Math.hypot(lx - c.x, lz - c.z) < 2) { c.go = false; c.wait = 1 + Etho.rnd(c) * 4; } }   // as far as its own side reaches
+    else this.offWay(c, c.x, c.z);   // (it stands on the way and so does all of the line: off to the nearest side)
   },
   // a vehicle is waiting for this animal to get off the road: it trots away to the side it is nearer to
   shoo(c, x, z, yaw) {
@@ -284,18 +331,16 @@ const Fauna = {
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
     const surf = it.meta.animal.surf; if (surf && (Walk.night || this.w.T.site !== 'sea')) return;
-    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : 5)) return;   // no crowds of one species
+    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : /^(walk|hop)$/.test(it.meta.animal.move) ? FAUNA_KIND : 5)) return;   // no crowds of one species
     // visitors and fairy-tale creatures stay a rare sight: a few of each category around the player at most
     const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
     if (!Etho.present(it.id, this.w.T.b)) return;   // insects and migrants are away in winter
     const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1)); let g0 = null;
     for (let i = 0; i < n && this.n < FAUNA_MAX; i++) {
       const sx = x + (i ? (Math.random() - .5) * 12 : 0), sz = z + (i ? (Math.random() - .5) * 12 : 0); if (!this.loaded(sx, sz)) continue;
-      const g = Math.floor(this.w.T.at(sx, sz)); let y;
-      if (mv === 'fly') y = Math.max(g, WL) + 10 + Math.random() * 20;
-      else if (mv === 'swim') { if (!this.water(sx, WL - 1, sz)) continue; y = it.id === 'fish' ? WL - 2.5 : WL - .12; }
-      else { y = Ground.drop(sx, sz, g + 8, 14); if (y == null || this.water(sx, y + 1, sz)) continue; }
-      const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = Math.max(g, WL) + c.alt;
+      // its water, its air or its floor at this very place (Spawn.life, 71_spawn.js); a low flyer comes at its own height
+      const air = mv === 'fly' ? 10 + Math.random() * 20 : 0, y = Spawn.life(it, sx, sz, mv === 'fly' ? { alt: air } : mv === 'swim' && it.id === 'fish' ? { deep: 2.5 } : null); if (y == null) continue;
+      const c = this.make(it, sx, y, sz, Math.random() * TAU, null, false); if (mv === 'fly' && c.alt < 12) c.y = y - air + c.alt;
       if (!g0) g0 = c; c.grp = -g0.nid; c.lead = g0;   // those who came together are a group, the first one leads
       this.n++;
     }

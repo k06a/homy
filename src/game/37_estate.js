@@ -24,6 +24,22 @@
 // footpaths are painted. Houses are built by the town's architect (Arch.kit row / house), so they have doors, insides and residents.
 const EST_GW = 72;
 const EST_IN_GW = 90;   // the lane from a street to the gate of an estate has its ground made like every street (it was clipped by rough land: an estate nobody could drive to)
+// Every yard is entered and everything built in it is a building (worlds since YARD_GW):
+//  · rows of plots that stand back to back keep a passage between their back fences (each plot gives EST_BP cells of its depth: 2 m
+//    between two rows, 1 m along the edge of the estate), a footpath that runs the length of the row and comes out at both its ends
+//    (the gap between the row and the lane); every garden opens onto it by a gate of EST_GATE cells. A terraced house has one door, to its street: its garden was a
+//    piece of land fenced on every side, nobody got into it;
+//  · a gate is two posts and a leaf standing open, at every gap a person walks through in the fence of a plot (Estate.gate);
+//  · what stands in a garden (a shed, an outhouse, a bath house, a greenhouse) is built as a building is: walls, a door to the
+//    garden, windows, a floor, a roof, an inside (Estate.out: the town's architect, like the arbour of an allotment). They were
+//    solid boxes;
+//  · a shed holds a find or does not, by its seed (Estate.find, EST_FINDS): a bicycle, a workshop, a drum kit, a telescope …
+//    (the furniture of the room 'shed', 45_furnish.js furnKit, put in by Dwell like the rooms of every house of a town).
+const YARD_GW = 103;
+const EST_BP = 5, EST_PW = 4, EST_GATE = 4;
+// the finds of a shed: [key, weight, the things]; what is left of 100 is a shed with its garden tools only
+const EST_FINDS = [['bike', 12, ['bicycle', 'bicycle']], ['mower', 8, ['lawn_mower', 'wheelbarrow']], ['work', 8, ['workbench', 'tool_rack']], ['band', 5, ['drum_kit', 'amp', 'mic_stand']], ['art', 5, ['easel', 'pottery_wheel']],
+  ['sport', 6, ['skis', 'surfboard', 'skateboard']], ['gym', 4, ['weight_bench', 'punching_bag']], ['game', 4, ['pinball', 'dartboard']], ['stars', 3, ['telescope']], ['craft', 3, ['sewing_machine', 'loom']], ['hoard', 2, ['treasure', 'armor']]];
 const EST_C = 5, EST_K = 1.2;
 const EST_GR = 2.5;   // an estate is graded: its land may lie this many times farther off the settlement's level than a block of houses
 // facade programs of the developers' houses (a town's own grammar may have programs of the same name: then those are used)
@@ -271,7 +287,8 @@ const Estate = {
   build(P, s, o, r, g, key, R) {
     const T = g.T, F = this.fr(r, r.dir), S = P.S, m = P.m, A = o.A, K = A.K, I = P.I, L = P.L, snow = s.b === 1, dry = s.b === 2 || s.b === 6, ox = P.ox, oz = P.oz;
     const ent = this.street(P, F, g.uE, o.sf); if (!ent) return false;
-    const E = { k: key, e: T.e, x0: r.x0 + ox, z0: r.z0 + oz, x1: r.x1 + ox, z1: r.z1 + oz, dir: r.dir, homes: [], plots: [], gate: null, lanes: [] };
+    const E = { k: key, e: T.e, x0: r.x0 + ox, z0: r.z0 + oz, x1: r.x1 + ox, z1: r.z1 + oz, dir: r.dir, homes: [], plots: [], gate: null, lanes: [], outs: [] };
+    const YD = ((L.opt || 0).gw | 0) >= YARD_GW; g.BP = YD && g.row && !g.rear ? EST_BP : 0;
     const paint = (u0, w0, u1, w1, v, only) => { const q = F.rc(u0, w0, u1, w1); for (let z = Math.max(0, q.z0); z <= Math.min(S - 1, q.z1); z++) for (let x = Math.max(0, q.x0); x <= Math.min(S - 1, q.x1); x++) { const i = z * S + x; if (only == null || only.includes(m[i])) m[i] = v; } };
     const W2 = (u, w) => { const p = F.pt(u, w); return [p[0] + ox, p[1] + oz]; };
     const box = (u0, w0, y0, u1, w1, y1, id, lod) => { const a = W2(u0, w0), b = W2(u1, w1); return A.box(a[0], y0, a[1], b[0], y1, b[1], id, lod); };
@@ -282,10 +299,10 @@ const Estate = {
     const lane = (u0, w0, u1, w1, alley) => {
       if (T.lane === 'road') { const a = F.pt(u0, w0), b = F.pt(u1, w1); o.lane(a[0], a[1], b[0], b[1], alley); }
       else { const h = (alley ? g.AW : g.LW) >> 1; if (u0 === u1) paint(u0 - h, Math.min(w0, w1), u0 + h, Math.max(w0, w1), SM.PATH); else paint(Math.min(u0, u1), w0 - h, Math.max(u0, u1), w0 + h, SM.PATH); }
-      E.lanes.push([W2(u0, w0), W2(u1, w1)]);
+      E.lanes.push([W2(u0, w0), W2(u1, w1), T.lane === 'road' ? 0 : (alley ? g.AW : g.LW) >> 1]);   // (the third: the half width of a lane that is a path, 0 for a street of the plan)
     };
     const eu = g.uE, wG = g.cross ? g.GZ + (g.LW >> 1) : g.wE + (g.HL >> 1);
-    { const a = F.pt(eu, 0); if (T.lane === 'road') o.lane(ent[0], ent[1], a[0], a[1]); else { const n = Math.ceil(Math.hypot(a[0] - ent[0], a[1] - ent[1])), h = g.LW >> 1; for (let i = 0; i <= n; i++) { const x = Math.round(ent[0] + (a[0] - ent[0]) * i / n), z = Math.round(ent[1] + (a[1] - ent[1]) * i / n); for (let dz = -h; dz <= h; dz++) for (let dx = -h; dx <= h; dx++) { const q = (z + dz) * S + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < S && z + dz < S && (m[q] === 0 || m[q] === SM.YARD || m[q] === SM.WALK)) m[q] = SM.PATH; } } } }
+    { const a = F.pt(eu, 0); if (T.lane === 'road') o.lane(ent[0], ent[1], a[0], a[1]); else { const n = Math.ceil(Math.hypot(a[0] - ent[0], a[1] - ent[1])), h = g.LW >> 1; for (let i = 0; i <= n; i++) { const x = Math.round(ent[0] + (a[0] - ent[0]) * i / n), z = Math.round(ent[1] + (a[1] - ent[1]) * i / n); for (let dz = -h; dz <= h; dz++) for (let dx = -h; dx <= h; dx++) { const q = (z + dz) * S + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < S && z + dz < S && (m[q] === 0 || m[q] === SM.YARD || m[q] === SM.WALK)) m[q] = SM.PATH; } } E.lanes.push([[ent[0] + ox, ent[1] + oz], W2(eu, 0), h]); } }
     lane(eu, 0, eu, wG);
     if (g.cross) {
       const ends = g.sp.concat(g.al), lo = Math.min(...ends), hi = Math.max(...ends), wF = g.wE + (g.LW >> 1);
@@ -295,6 +312,15 @@ const Estate = {
     }
     paint(0, 0, g.W - 1, g.D - 1, SM.YARD, [0, SM.PARK]);   // the rest of the estate is its land (no lot of the town is put in it)
     paint(-2, -2, g.W + 1, g.D + 1, SM.YARD, [0]);
+    // the passages behind the rows (YARD_GW): a walk of flags EST_PW cells wide along the backs of the plots of every side of every spine,
+    // and across the end gaps of the rows (g.EG) out to the lane. It is laid in the ground and the plan keeps the passage as yard: a
+    // path in the plan of a village is a street a car takes (Settle.drv: the taxi of the reach critic drove into the hedges), and at
+    // the end wall of a row it would be a way the front of the end house should look at (tools/front.test.mjs).
+    if (g.BP) for (let ci = 0; ci < g.k; ci++) {
+      const c0 = g.cols[ci], c1 = c0 + 2 * g.PD + g.LW - 1, h = EST_PW >> 1;
+      for (const [u0, u1] of [ci ? [c0, c0 + h - 1] : [c0 + 1, c0 + EST_PW], ci < g.k - 1 ? [c1 - h + 1, c1] : [c1 - EST_PW, c1 - 1]]) box(u0, g.wS, -1, u1, g.wE - 1, -1, I.walk);
+      for (const w of [g.wS + 1, g.wE - 3]) { box(c0 + 1, w, -1, c0 + g.PD - 1, w + 1, -1, I.walk); box(c1 - g.PD + 1, w, -1, c1 - 1, w + 1, -1, I.walk); }
+    }
     // ---- the fence round it, the gate ----
     const gh = (g.LW >> 1) + 2;
     E.gate = { x: W2(eu, 0)[0], z: W2(eu, 0)[1] };
@@ -305,14 +331,17 @@ const Estate = {
     }
     // ---- the gate zone: the shared things, packed out from the entry lane on both sides ----
     const zn = P.zoneAt ? P.zoneAt((r.x0 + r.x1) >> 1, (r.z0 + r.z1) >> 1) : null, h0 = P.homes.length, s0 = P.shops.length;
-    const cur = [eu - gh - 2, eu + gh + 2], fit = [], heads = [];
+    // (YARD_GW: a building of the gate zone stands at a lane its door opens onto: at the entry lane, one on each side of it; the next ones
+    // at the cross lane inside, their fronts to it; with no cross lane, by the turning head. Before, the second one on a side faced the back
+    // wall of the first)
+    const cur = [eu - gh - 2, eu + gh + 2], fit = [], heads = [], at = [0, 0];
     for (const k of T.com) {
       if ((k === 'pool' && snow) || (k === 'green' && dry)) continue;
       const it = this.ITEM[k], wd = typeof it.wd === 'function' ? it.wd(g) : it.wd; if (wd > g.GZ - 4) { heads.push(k); continue; }
-      let put = false;
-      for (const sd of [0, 1]) {
-        const a = cur[sd], b = sd ? a + it.wu - 1 : a - it.wu + 1; if (sd ? b > g.W - 3 : b < 2) continue;
-        fit.push({ k, u0: Math.min(a, b), u1: Math.max(a, b), w0: 2, w1: 2 + wd - 1, face: sd ? F.mu : F.pu }); cur[sd] = sd ? b + 3 : b - 3; put = true; break;
+      let put = false; const hut = YD && it.hut;
+      for (const sd of hut && at[0] && !at[1] ? [1, 0] : [0, 1]) {
+        const a = cur[sd], b = sd ? a + it.wu - 1 : a - it.wu + 1, far = hut && at[sd]; if ((sd ? b > g.W - 3 : b < 2) || (far && !g.cross)) continue;
+        fit.push({ k, u0: Math.min(a, b), u1: Math.max(a, b), w0: 2, w1: 2 + wd - 1, face: far ? F.in : sd ? F.mu : F.pu, sd }); cur[sd] = sd ? b + 3 : b - 3; at[sd]++; put = true; break;
       }
       if (!put) heads.push(k);
     }
@@ -329,7 +358,7 @@ const Estate = {
     }
     for (const q of fit) this.ITEM[q.k].mk(this, { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry }, q);
     // ---- the plots ----
-    const pk = { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry, E };
+    const pk = { P, s, o, A, K, I, L, C, F, R, box, paint, W2, g, T, snow, dry, E, YD };
     const fa = this.facade(o.st, T, R);
     for (let ci = 0; ci < g.k; ci++) for (const sd of [-1, 1]) {
       const u0 = sd < 0 ? g.cols[ci] : g.cols[ci] + g.PD + g.LW, face = sd < 0 ? F.pu : F.mu;   // the left plots look +u (to the spine), the right ones −u
@@ -382,18 +411,21 @@ const Estate = {
       if (T.park === 'drive') { pad(a0 + 1, a1 - 1, 0, b0 - 1, SM.LOT); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       else { pad(a0, a1, 0, b0 - 1, SM.YARD); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       // the garden behind: fenced from the neighbours, a shed or a tree
-      const g0 = b1 + 1, g1 = g.PD - 1 - (g.rear ? g.GD : 0);
-      if (T.fe !== 'none') { this.fenceB(q, B, a0, g0, a0, g1); if (i === run.nb - 1) this.fenceB(q, B, a1, g0, a1, g1); if (!g.rear) this.fenceB(q, B, a0, g1, a1, g1); }
+      const g0 = b1 + 1, g1 = g.PD - 1 - (g.rear ? g.GD : 0) - g.BP, ga = a0 + 3;   // (ga: the gate onto the passage behind, away from the shed)
+      if (T.fe !== 'none') { this.fenceB(q, B, a0, g0, a0, g1); if (i === run.nb - 1) this.fenceB(q, B, a1, g0, a1, g1); if (!g.rear) this.fenceB(q, B, a0, g1, a1, g1, g.BP ? [ga, ga + EST_GATE - 1] : undefined); }
+      if (g.BP && T.fe !== 'none') this.gate(q, B, ga, ga + EST_GATE - 1, g1, -1);
       if (T.park === 'drive' && T.fe === 'glass') { this.fenceB(q, B, a0, 0, a0, b0 - 2); if (i === run.nb - 1) this.fenceB(q, B, a1, 0, a1, b0 - 2); }
       if (T.park !== 'drive' && T.fe === 'hedge') { this.fenceB(q, B, a0, 0, mid - 3, 0); this.fenceB(q, B, mid + 3, 0, a1, 0); }
-      this.garden(q, B, a0 + 2, g0 + 2, a1 - 2, g1 - 2, run.bi * 31 + i);
+      this.garden(q, B, a0 + 2, g0 + 2, a1 - 2, g1 - 2, run.bi * 31 + i, run, g.BP ? [a0 + 2, a0 + 8, g1 - 8, g1 - 2] : null);
       if (g.rear) {   // the garage on the alley: its door to the alley, a gate in the back fence beside it
         const gb0 = g.PD - g.GD, gb1 = g.PD - 1, gw = Math.min(g.PW - 6, 30);
         fbx(a0 + 1, gb0, 0, a0 + gw, gb1, 14, C.wall, 1); fbx(a0 + 3, gb1, 1, a0 + gw - 2, gb1, 11, I.dark, 1); fbx(a0 + 1, gb0 - 1, 15, a0 + gw, gb1 + 1, 15, I.slab, 1);
         pad(a0 + 1, a0 + gw, gb0, gb1, SM.BLD); pad(a0 + gw + 1, a1 - 1, gb0, gb1, SM.YARD);
-        this.fenceB(q, B, a0 + gw + 1, gb0 - 1, a1, gb0 - 1, [mid + 2, mid + 6]);
+        // (the gap stood behind the garage, mid + 2..6 of a fence that begins past it: the garden had no way in. Since YARD_GW the gate is in the fence)
+        const gA = q.YD ? a0 + gw + 2 : mid + 2, gB = q.YD ? Math.min(a1 - 1, gA + EST_GATE - 1) : mid + 6;
+        this.fenceB(q, B, a0 + gw + 1, gb0 - 1, a1, gb0 - 1, [gA, gB]); if (q.YD) this.gate(q, B, gA, gB, gb0 - 1, -1);
       }
-      E.plots.push(this.plotRec(q, B, a0, a1, run));
+      E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g0 + 1, a1 - 1, g1 - 1], g.BP && T.fe !== 'none' ? [ga + 1, g1] : null, T.park === 'drive' && mid - a0 >= 14 && b0 >= 24 ? [[(a0 + mid - 1) / 2, b0 / 2], [(mid + 1 + a1) / 2, b0 / 2]] : null));
     }
     // the building: units wall to wall (Arch.kit row: own colours, a door and insides each, one family each)
     const r0 = loc(run.a0, b0, run.a1, b1), r = q.A.gar.W(r0);
@@ -411,10 +443,10 @@ const Estate = {
     const mid = (hA0 + hA1) >> 1;
     if (T.fe !== 'none') {
       const front = T.fe === 'privacy' ? null : [[mid - 3, mid + 3]].concat(dw ? [[gA0 - 1, gA1 + 1]] : []);
-      if (front) this.fenceB(q, B, a0, 0, a1, 0, front[0], front[1]);
+      if (front) { this.fenceB(q, B, a0, 0, a1, 0, front[0], front[1]); if (q.YD) this.gate(q, B, front[0][0], front[0][1], 0, 1); }
       const fb = T.fe === 'privacy' ? g.FS + g.HD + 2 : 0;   // a suburb: the lawn in front is open, the back yard is fenced
       this.fenceB(q, B, a0, fb, a0, g.PD - 1); if (run.bi === g.seq.length - 1) this.fenceB(q, B, a1, fb, a1, g.PD - 1); this.fenceB(q, B, a0, g.PD - 1, a1, g.PD - 1);
-      if (fb) { this.fenceB(q, B, a0, fb, hA0 - 1, fb); this.fenceB(q, B, hA1 + 1, fb, a1, fb, [hA1 + 2, hA1 + 6]); }
+      if (fb) { this.fenceB(q, B, a0, fb, hA0 - 1, fb); this.fenceB(q, B, hA1 + 1, fb, a1, fb, [hA1 + 2, hA1 + 6]); if (q.YD && a1 - hA1 > 7) this.gate(q, B, hA1 + 2, hA1 + 6, fb, 1); }
     }
     // the house (Arch.kit house: a path from the gate to the door, a porch now and then); on stilts in a kampong
     const r0 = loc(hA0, 0, hA1, g.PD - 1);
@@ -430,10 +462,40 @@ const Estate = {
       const p3 = B(gA0, g.FS), p4 = B(gA1, g.FS + Math.min(g.HD, 36) - 1); q.paint(Math.min(p3[0], p4[0]), Math.min(p3[1], p4[1]), Math.max(p3[0], p4[0]), Math.max(p3[1], p4[1]), SM.BLD);
     } else if (T.park === 'drive') { const p = B(gA0, 0), p2 = B(gA1, g.FS - 2); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.LOT); }
     // the garden behind the house
-    this.garden(q, B, a0 + g.SD, g.FS + g.HD + 4, a1 - g.SD, g.PD - 3, run.bi * 7 + run.ci * 3 + (run.sd > 0 ? 1 : 0), hA0, hA1);
-    E.plots.push(this.plotRec(q, B, a0, a1, run));
+    this.garden(q, B, a0 + g.SD, g.FS + g.HD + 4, a1 - g.SD, g.PD - 3, run.bi * 7 + run.ci * 3 + (run.sd > 0 ? 1 : 0), run);
+    E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g.FS + g.HD + 1, a1 - 1, g.PD - 2], null, dw >= 14 && g.FS >= 24 && T.liv ? [[(gA0 + gA1) / 2, (g.FS - 1) / 2]] : null));
   },
-  plotRec(q, B, a0, a1, run) { const p = B(a0, 0), p2 = B(a1, q.g.PD - 1), w = q.W2(Math.min(p[0], p2[0]), Math.min(p[1], p2[1])), w2 = q.W2(Math.max(p[0], p2[0]), Math.max(p[1], p2[1])); return { x0: Math.min(w[0], w2[0]), z0: Math.min(w[1], w2[1]), x1: Math.max(w[0], w2[0]), z1: Math.max(w[1], w2[1]), dir: run.face }; },
+  // the record of a plot (world cells): its land, the way its front looks; gd: its garden [x0, z0, x1, z1], gate: a cell of its gate onto the passage behind
+  // pk: where a car of the household stands on the plot ([a, b] in the frame of the plot: the middle of each half of the pad of a row
+  // unit, of the drive before a garage) → [x, z, the side its street is on (0 north, 1 east, 2 south, 3 west: the car's tail)] of the land.
+  // A record only: nothing is built from it; the residents take these stalls before any car park (Folk.homeLots, 77_folk_cars.js)
+  plotRec(q, B, a0, a1, run, gd, gt, pk) {
+    const wr = (aA, bA, aB, bB) => { const p = B(aA, bA), p2 = B(aB, bB), w = q.W2(p[0], p[1]), w2 = q.W2(p2[0], p2[1]); return [Math.min(w[0], w2[0]), Math.min(w[1], w2[1]), Math.max(w[0], w2[0]), Math.max(w[1], w2[1])]; };
+    const r = wr(a0, 0, a1, q.g.PD - 1), o = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], dir: run.face };
+    if (gd) o.gd = wr(gd[0], gd[1], gd[2], gd[3]); if (gt) o.gate = wr(gt[0], gt[1], gt[0], gt[1]).slice(0, 2);
+    const at = (a, b) => { const c = B(a, b); return q.W2(c[0], c[1]); };
+    o.pk = (pk || []).map(([a, b]) => { const c = at(a, b), f = at(a, b - 6), dx = f[0] - c[0], dz = f[1] - c[1]; return [Math.floor(c[0]), Math.floor(c[1]), Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz < 0 ? 0 : 2]; });
+    return o;
+  },
+  // a gate in the fence of a plot (YARD_GW): the gap aA..aB of the fence that runs along the spine at depth b; two posts, and a leaf
+  // standing open into the plot (sg: +1 the plot is deeper than the fence, −1 it is nearer the spine); a wide gap has two leaves
+  gate(q, B, aA, aB, b, sg) {
+    const { I, box } = q, fbx = (aa, bb0, y0, ab, bb1, y1, id) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), y0, Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), y1, id); };
+    const w = aB - aA + 1, two = w > 5, n = two ? (w + 1) >> 1 : w;
+    for (const a of [aA - 1, aB + 1]) fbx(a, b, 0, a, b, 7, I.dark2);
+    fbx(aA - 1, b + sg, 1, aA - 1, b + sg * n, 5, I.floor); if (two) fbx(aB + 1, b + sg, 1, aB + 1, b + sg * n, 5, I.floor);
+  },
+  // a building of a garden (YARD_GW): a shed, an outhouse, a bath house on a..ab × bb0..bb1 of the plot frame, its door to the spine
+  // (to the house); k is the room Dwell gives it ('shed', 'wc', 'banya'): one room, no household
+  out(q, B, k, aa, bb0, ab, bb1, run, o) {
+    const { K, F, E } = q, P = q.P, p = B(aa, bb0), p2 = B(ab, bb1), r0 = F.rc(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), run.face);
+    const R = [r0.x0 + P.ox, r0.z0 + P.oz, r0.x1 + P.ox, r0.z1 + P.oz], mm = K.mass(R, r0.dir, Object.assign({ n: 1, fa: 'dch', roof: 'gf', k: .7 }, o));
+    const b = q.A.gar.build(mm.vols); b.out = k;
+    for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) if (x >= 0 && z >= 0 && x < P.S && z < P.S) P.m[z * P.S + x] = SM.BLD;
+    E.outs.push({ k, x0: R[0], z0: R[1], x1: R[2], z1: R[3], seed: mm.G.seed | 0, dir: r0.dir });   // (dir: the side its door is on)
+  },
+  // has this shed a find? → its key ('' none): a pure function of the seed of the shed (the seed of its ground volume)
+  find(seed) { let h = hash2(seed | 0, 7701, 513) * 100; for (const f of EST_FINDS) { if (h < f[1]) return f[0]; h -= f[1]; } return ''; },
   // a fence of a plot in its own frame (a along the spine, b into the plot); gaps: [from, to] along it
   fenceB(q, B, aA, bA, aB, bB, gap, gap2) {
     const p = B(aA, bA), p2 = B(aB, bB), k = q.T.fe;
@@ -456,7 +518,8 @@ const Estate = {
     for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) P.m[z * P.S + x] = SM.BLD;
   },
   // what grows and stands in a garden: rect a0..a1 × b0..b1 of the plot frame (hA: the house's span, kept free at the front)
-  garden(q, B, a0, b0, a1, b1, seed) {
+  garden(q, B, a0, b0, a1, b1, seed, run, keep) {
+    if (q.YD) return this.yard(q, B, a0, b0, a1, b1, run, keep);
     const { T, C, R, snow, dry, A, I, box } = q; if (a1 - a0 < 8 || b1 - b0 < 8) return;
     const fbx = (aa, bb0, y0, ab, bb1, y1, id, lod) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(p[0], p[1], y0, p2[0], p2[1], y1, id, lod); };
     const wpt = (a, b) => { const p = B(a, b); return q.W2(p[0], p[1]); };
@@ -476,13 +539,50 @@ const Estate = {
     }
     void seed; void A;
   },
+  // (since YARD_GW) the same garden laid out: every thing takes its own piece of it from the back forwards (take: a span along the
+  // spine, a depth, an apron kept free before its door), so nothing stands in anything and no door opens onto a wall; what is built
+  // is a building (Estate.out), the greenhouse is glass on a frame with a door. keep: a piece to leave free (the gate at the back)
+  yard(q, B, a0, b0, a1, b1, run, keep) {
+    const { T, C, R, snow, dry, I, box, K } = q; if (a1 - a0 < 8 || b1 - b0 < 8) return;
+    const fbx = (aa, bb0, y0, ab, bb1, y1, id, lod) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(p[0], p[1], y0, p2[0], p2[1], y1, id, lod); };
+    const wpt = (a, b) => { const p = B(a, b); return q.W2(p[0], p[1]); };
+    const used = keep ? [keep] : [], hit = (aa, ab, e0, e1) => used.find(r => r[0] <= ab + 1 && r[1] >= aa - 1 && r[2] <= e1 + 1 && r[3] >= e0 - 1);
+    const take = (aa, ab, d, ap) => { let e1 = b1; for (let h; (h = hit(aa, ab, e1 - d + 1 - ap, e1));) e1 = h[2] - 2; if (e1 - d + 1 - ap < b0) return null; used.push([aa, ab, e1 - d + 1 - ap, e1]); return [e1 - d + 1, e1]; };
+    const free = (a, b) => a > a0 + 2 && a < a1 - 2 && b > b0 + 2 && b < b1 - 1 && !hit(a - 2, a + 2, b - 2, b + 2);
+    const cols = () => ({ wl: R.pick([C.board, I.dark2, C.wall]), w2: I.dark2, ac: R.pick(K.TH.ac) });
+    for (const k of T.gd) {
+      if (k === 'veg' && !snow && !dry) { const ab = Math.min(a1 - 1, a0 + 1 + Math.round((a1 - a0) * .6)); for (let i = 0; i < 3; i++) { const r = take(a0 + 1, ab, 3, 3); if (!r || r[0] - b0 < 9) break; fbx(a0 + 1, r[0], 0, ab, r[1], 0, C.soil); for (let a = a0 + 2; a < ab; a += 2) fbx(a, r[0] + 1, 1, a, r[0] + 1, 1, C.veg); } }
+      else if (k === 'green' && a1 - a0 > 24) {   // a greenhouse: glass on a frame, a door at its front end, two beds along the sides
+        const r = take(a1 - 20, a1 - 2, Math.min(33, b1 - b0 - 8), 4); if (!r || r[1] - r[0] < 14) continue;
+        const s0 = a1 - 20, s1 = a1 - 2, e0 = r[0], e1 = r[1], dm = (s0 + s1) >> 1;
+        fbx(s0, e0, 0, s1, e1, 0, C.conc);
+        for (const a of [s0, s1]) fbx(a, e0, 1, a, e1, 12, C.glass, 1);
+        fbx(s0, e1, 1, s1, e1, 12, C.glass, 1); fbx(s0, e0, 1, dm - 2, e0, 12, C.glass, 1); fbx(dm + 2, e0, 1, s1, e0, 12, C.glass, 1); fbx(dm - 1, e0, 11, dm + 1, e0, 12, C.glass, 1);
+        fbx(s0, e0, 13, s1, e1, 13, C.glass, 1);
+        for (const a of [s0, s1]) for (const bb of [e0, e1]) fbx(a, bb, 1, a, bb, 13, I.dark, 1);
+        for (const [aa, ab] of [[s0 + 1, s0 + 5], [s1 - 5, s1 - 1]]) { fbx(aa, e0 + 3, 1, ab, e1 - 1, 1, C.soil); for (let bb = e0 + 4; bb < e1 - 1; bb += 2) fbx(aa + 1, bb, 2, ab - 1, bb, 2 + (bb & 2 ? 1 : 0), C.veg); }
+        const w = wpt(s0, e0), w2 = wpt(s1, e1); q.E.outs.push({ k: 'green', x0: Math.min(w[0], w2[0]), z0: Math.min(w[1], w2[1]), x1: Math.max(w[0], w2[0]), z1: Math.max(w[1], w2[1]), seed: 0 });
+      }
+      else if (k === 'fruit' && !dry) { for (let i = 0; i < 2; i++) for (let t = 0; t < 6; t++) { const a = R.int(a0 + 4, Math.max(a0 + 4, a1 - 4)), b = R.int(b0 + 4, Math.max(b0 + 4, b1 - 4)); if (!free(a, b)) continue; const p = wpt(a, b); q.K.tree(p[0], p[1], R.int(10, 14)); used.push([a - 1, a + 1, b - 1, b + 1]); break; } }
+      else if (k === 'tree' && R() < .6) { for (const [a, b] of [[(a0 + a1) >> 1, b1 - 3], [a0 + ((a1 - a0) >> 2) + 2, b1 - 9], [(a0 + a1) >> 1, (b0 + b1) >> 1]]) { if (!free(a, b)) continue; const p = wpt(a, b); q.K.tree(p[0], p[1], R.int(11, 16)); used.push([a - 1, a + 1, b - 1, b + 1]); break; } }
+      else if (k === 'shed' && a1 - a0 > 16) { const sw = a1 - a0 >= 24 ? 14 : 12, r = take(a1 - sw, a1 - 1, sw + 4, 5); if (r) this.out(q, B, 'shed', a1 - sw, r[0], a1 - 1, r[1], run, cols()); }
+      else if (k === 'loo') { const r = take(a0, a0 + 8, 10, 4); if (r) this.out(q, B, 'wc', a0, r[0], a0 + 8, r[1], run, Object.assign(cols(), { wl: I.dark2 })); }
+      else if (k === 'barrel') fbx(a1 - 3, b0, 0, a1 - 1, b0 + 2, 5, C.blue, 1);
+      else if (k === 'compost') { const r = take(a0, a0 + 5, 6, 0); if (r) fbx(a0, r[0], 0, a0 + 5, r[1], 3, I.dark2, 1); }
+      else if (k === 'tramp' && R() < .35 && a1 - a0 > 30) { const r = take(a0 + 5, a0 + 19, 15, 0); if (!r) continue; const ca = a0 + 12, cb = r[0] + 7;
+        for (const [da, db] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) fbx(ca + da, cb + db, 0, ca + da, cb + db, 3, I.dark); fbx(ca - 7, cb - 7, 4, ca + 7, cb + 7, 4, I.dark); fbx(ca - 7, cb - 7, 5, ca + 7, cb - 7, 5, C.blue); fbx(ca - 7, cb + 7, 5, ca + 7, cb + 7, 5, C.blue); }
+      else if (k === 'pool' && !snow && R() < .3 && a1 - a0 > 40 && b1 - b0 > 30) { const r = take(a0 + 6, a1 - 6, 19, 3); if (!r) continue; const p = B(a0 + 6, r[0]), p2 = B(a1 - 6, r[1]); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.PLAZA);
+        const p3 = B(a0 + 9, r[0] + 3), p4 = B(a1 - 9, r[1] - 3); q.paint(Math.min(p3[0], p4[0]), Math.min(p3[1], p4[1]), Math.max(p3[0], p4[0]), Math.max(p3[1], p4[1]), SM.WATER); }
+      else if (k === 'bath' && R() < .6 && a1 - a0 > 30) { const r = take(a1 - 26, a1 - 2, 21, 5); if (r) this.out(q, B, 'banya', a1 - 26, r[0], a1 - 2, r[1], run, Object.assign(cols(), { wl: I.dark2, chim: 2 })); }   // a banya (a log sauna)
+    }
+  },
   // the shared things: wu × wd cells in the estate frame (u across, w in), mk builds one on fit q (u0..u1, w0..w1, face: where its front looks)
   ITEM: {
-    guard: { wu: 28, wd: 28, mk(E, c, q) { E.hut(c, q, 24, 24, 'tnh', null); } },
-    board: { wu: 42, wd: 36, mk(E, c, q) { E.hut(c, q, 38, 32, 'dch', null); } },
-    shop: { wu: 42, wd: 40, mk(E, c, q) { E.hut(c, q, 38, 36, 'dch', 'general'); } },
-    hall: { wu: 56, wd: 56, mk(E, c, q) { E.hut(c, q, 50, 50, 'dch', VENUES.chapel ? 'chapel' : null); } },
-    club: { wu: 66, wd: 52, mk(E, c, q) { E.hut(c, q, 62, 48, c.T.fa === 'dch' ? 'dch' : 'tnh', c.T.lane === 'path' ? 'tavern' : VENUES.gym ? 'gym' : 'cafe'); } },
+    guard: { hut: 1, wu: 28, wd: 28, mk(E, c, q) { E.hut(c, q, 24, 24, 'tnh', null); } },
+    board: { hut: 1, wu: 42, wd: 36, mk(E, c, q) { E.hut(c, q, 38, 32, 'dch', null); } },
+    shop: { hut: 1, wu: 42, wd: 40, mk(E, c, q) { E.hut(c, q, 38, 36, 'dch', 'general'); } },
+    hall: { hut: 1, wu: 56, wd: 56, mk(E, c, q) { E.hut(c, q, 50, 50, 'dch', VENUES.chapel ? 'chapel' : null); } },
+    club: { hut: 1, wu: 66, wd: 52, mk(E, c, q) { E.hut(c, q, 62, 48, c.T.fa === 'dch' ? 'dch' : 'tnh', c.T.lane === 'path' ? 'tavern' : VENUES.gym ? 'gym' : 'cafe'); } },
     car: { wu: 28, wd: g => clamp((g.GZ - 6) / 14 | 0, 3, 5) * 14 + 1, mk(E, c, q) {
       const n = Math.max(3, Math.min(5, (q.w1 - q.w0) / 14 | 0)), r0 = c.F.rc(q.u0, q.w0, q.u1, q.w0 + n * 14, q.face);
       c.A.carpark(r0); c.P.parking[c.P.parking.length - 1].est = 1;
@@ -517,7 +617,8 @@ const Estate = {
   },
   // a small building of the estate (a guard house, the board, a shop, the club): its front to the lane; k: the venue in it (null: none)
   hut(c, q, wu, wd, fa, k) {
-    const { F, P, K, A, R } = c, u1 = q.face === F.pu ? q.u1 : q.u0 + wu - 1, u0 = u1 - wu + 1, r0 = F.rc(u0, q.w0, u1, Math.min(q.w1, q.w0 + wd - 1), q.face);
+    const { F, P, K, A, R } = c, in_ = q.face === F.in && !q.head, u1 = (in_ ? !q.sd : q.face === F.pu) ? q.u1 : q.u0 + wu - 1, u0 = u1 - wu + 1, w1 = in_ ? c.g.GZ - 3 : Math.min(q.w1, q.w0 + wd - 1);   // (in_: at the cross lane, its front to it)
+    const r0 = F.rc(u0, in_ ? w1 - wd + 1 : q.w0, u1, w1, q.face);
     const mm = K.mass([r0.x0 + P.ox, r0.z0 + P.oz, r0.x1 + P.ox, r0.z1 + P.oz], r0.dir, { n: 1, fa, roof: fa === 'dch' ? 'gf' : 'flat', k: .8, wl: R.pick(K.TH.walls), w2: R.pick(K.TH.tr), ac: R.pick(K.TH.ac) });
     const bd = A.gar.build(mm.vols); if (k && VENUES[k]) A.shop(bd, mm.G, r0.dir, k);
     for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) if (x >= 0 && z >= 0 && x < P.S && z < P.S) P.m[z * P.S + x] = SM.BLD;

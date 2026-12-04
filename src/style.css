@@ -760,3 +760,13 @@ body.clean #netj{display:none!important}
 #bagp .ag{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}#bagp .ab{min-height:94px}#bagp .ab img{width:56px;height:56px}#bagp .ab i{font-style:normal;font-size:34px;line-height:56px}
 #bagp .ab mark{position:absolute;right:2px;top:2px;font-size:11px;padding:0 4px}#bagp .mt{color:var(--mut);font-size:12px;margin:6px 2px}
 #bagp .tmap{display:block;margin:4px auto;width:min(320px,80vw);height:auto;aspect-ratio:1;image-rendering:pixelated;border:3px solid var(--line)}
+#finds{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat));width:min(620px,94vw);max-height:min(74vh,680px,calc(100% - 64px - var(--sat) - var(--sab)));overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:8px 10px;z-index:30}
+#finds .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;position:sticky;top:-8px;background:var(--panel);z-index:1;padding:4px 0}#finds .hd b{flex:1;font-size:15px}
+#finds .fsecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+#finds .fs{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 10px;position:relative;min-height:84px;overflow:hidden}#finds .fs i{font-style:normal;font-size:26px;line-height:30px}#finds .fs span{font-size:12px;line-height:1.1;text-align:center}#finds .fs small{font-size:11px;color:var(--mut)}
+#finds .fs u{position:absolute;left:0;bottom:0;height:5px;background:var(--acc)}
+#finds .fh{margin:10px 2px 4px;font-size:13px;border-top:2px solid var(--line);padding-top:6px}
+#finds .fg{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}#finds .fc{min-height:94px}#finds .fc img{width:56px;height:56px}#finds .fc i{font-style:normal;font-size:34px;line-height:56px}
+#finds .fc.on{border-color:var(--acc)}#finds .fc.un img,#finds .fc.un i{filter:brightness(0);opacity:.4}#finds .fc.un span{color:var(--mut)}
+#finds .fcard{display:flex;align-items:center;gap:10px;border:3px solid var(--acc);background:var(--panel2);padding:6px 8px;margin:4px 0}#finds .fcard img{width:64px;height:64px;image-rendering:pixelated}#finds .fcard i{font-style:normal;font-size:40px}#finds .fcard div{flex:1;min-width:0}#finds .fcard b{display:block;font-size:15px}#finds .fcard small{color:var(--mut);font-size:12px}
+#finds .mt{color:var(--mut);font-size:12px;margin:8px 2px}

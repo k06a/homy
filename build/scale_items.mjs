@@ -590,6 +590,7 @@ kicksled 1.5-1.8
 totora 3.0-5.0
 outrigger 4.0-6.0
 skateboard 0.78-0.84
+longboard 0.95-1.25
 roller_skates x worn on the feet: sized to the shoes of our people (semi-chibi feet)
 ski_pair 1.6-1.9
 snowboard 1.4-1.65

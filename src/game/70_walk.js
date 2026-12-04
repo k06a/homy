@@ -36,7 +36,7 @@ const Build = {
       if (this.mode === 'add') { if (!cur && !w.solid(x, y, z) && !Walk.overlaps(x, y, z, 1, 1, 1)) cells.push([x, y, z, id]); }
       else if (cur) cells.push([x, y, z, id]);
     }
-    const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
+    const k = this.setBlocks(cells, bx); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
   },
   // --- history (see 68_hist.js): every edit of the world is a command; exec does it and remembers it, push remembers one that is already done ---
   exec(c) { Hist.exec(Walk.w, c); this.histed(true); },
@@ -45,12 +45,30 @@ const Build = {
     if (this.sel && !Walk.w.insts.includes(this.sel)) this.select(null);
     Save.touch(); Walk.refreshHist(); if (typeof HistPanel !== 'undefined') { if (fresh) HistPanel.hide(); else HistPanel.render(); }
   },
-  setBlocks(cells) {
-    const w = Walk.w, rec = [];
+  // bx: in the hands of the pickaxe and of the brush, the box the tool works on. A THING IS MATTER (docs/ARCHITECTURE.md): the cubes of
+  // the things in it go the way of the blocks in it (taken, or made of the block in the hand), as steps of the same command, and what is
+  // left of a thing is the thing it was (Cmd.recut). T: [[thing, the numbers of its cubes], …] named by the caller
+  setBlocks(cells, bx, T) {
+    const w = Walk.w, rec = [], md = this.mode;
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
-    if (rec.length && this.mode === 'del') Fix.rec(rec, 0);   // somebody else's house: the builders put it back later (79_fix.js); a pickaxe does not call the police (79_law.js harm)
-    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
-    return rec.length;
+    T = T || [];
+    if (bx && (md === 'del' || md === 'paint')) for (const i of w.insts) {
+      if (!i || !i.it || !i.it.model) continue; const b = Cmd.ibox(i); if (b[0] > bx[3] || b[3] < bx[0] || b[1] > bx[4] || b[4] < bx[1] || b[2] > bx[5] || b[5] < bx[2]) continue;
+      const Q = [], B = Cmd.cells(w, i, [], Q), q = []; for (let j = 0; j < Q.length; j++) { const x = B[j * 4], y = B[j * 4 + 1], z = B[j * 4 + 2]; if (x >= bx[0] && x <= bx[3] && y >= bx[1] && y <= bx[4] && z >= bx[2] && z <= bx[5]) q.push(Q[j]); }
+      if (q.length) T.push([i, q]);
+    }
+    let C = null, at = rec[0] || null; const N = [];
+    for (const [i, q] of T) { const n = Cmd.recut(i, q, md === 'paint' ? [this.blk.c, this.blk.m] : null); if (n === i) continue; if (!C) C = Cmd.blocks(md, rec); Cmd.swap(C, w, i, n, 0, q.length); if (n && md === 'del') N.push(n); if (!at) at = [i.x + i.d[0] / 2 - .5, i.y + i.d[1] / 2 - .5, i.z + i.d[2] / 2 - .5]; }
+    if (!C && rec.length) C = Cmd.blocks(md, rec);
+    if (C) {
+      if (C.tq) C.grow(C.rec.length); this.exec(C);
+      // (a part of a thing the pickaxe cut off from what held it comes down as cubes, rows of the same command)
+      if (N.length) { const from = C.rec.length; for (const n of N) Crash.shed(w, n, C); if (C.rec.length > from) C.grow(from); }
+      // (taken from somebody else's house: the builders put it back later, 79_fix.js through the command; a pickaxe does not call the
+      // police, 79_law.js harm)
+      Sfx.play(md === 'del' ? 'break' : md === 'paint' ? 'paint' : 'block', [at[0] + .5, at[1] + .5, at[2] + .5]);
+    }
+    return C ? rec.length + C.tq : 0;
   },
   undoLast() {
     const c = Hist.undo(Walk.w); if (!c) return toast(tr('Нечего отменять', 'Nothing to undo'));
@@ -94,7 +112,11 @@ const Build = {
     if (TOOLS[this.mode]) return Tool.use(this.mode, hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
-    if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
+    if (this.pick) {   // the pipette takes the block it points at; of a thing, the block its cube there is made of
+      let pc = hit.id ? w.pal[hit.id] : null; const i = pc ? null : hit.thing || (hit.inst ? w.insts[hit.inst - 1] : null);
+      if (i) { const B = Cmd.cells(w, i); for (let q = 0; q < B.length && !pc; q += 4) if (B[q] === hit.x && B[q + 1] === hit.y && B[q + 2] === hit.z) pc = w.pal[B[q + 3]]; }
+      if (pc) { this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return;
+    }
     if (this.area) { // picking an area with two taps
       const c = this.mode === 'add' ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : [hit.x, hit.y, hit.z];
       if (!this.reg || this.reg.b) this.reg = { a: c, b: null, ext: 0 }; else this.reg.b = c;
@@ -105,15 +127,18 @@ const Build = {
       if (!w.inb(x, y, z) || w.solid(x, y, z)) return;
       if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast(tr('🙃 Тут стоишь ты', '🙃 You are standing here'));
       this.setBlocks([[x, y, z, w.bid(this.blk.m, this.blk.c)]]);
-    } else if (this.mode === 'del') {
-      if (hit.id && this.dig > 1) {
-        const bx = this.digBox(hit), cells = [];
-        for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) if (w.get(x, y, z)) cells.push([x, y, z, 0]);
-        this.setBlocks(cells);
-      } else if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast(tr('Мебель убирается в режиме 👆', 'Remove furniture in 👆 mode'));
+    } else if (this.mode === 'del') {   // the pickaxe takes the cubes in its box: blocks of the world and cubes of things alike (setBlocks)
+      const bx = this.dig > 1 ? this.digBox(hit) : [hit.x, hit.y, hit.z, hit.x, hit.y, hit.z], cells = [];
+      for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) if (w.get(x, y, z)) cells.push([x, y, z, 0]);
+      this.setBlocks(cells, bx);
     } else if (this.mode === 'paint') {
-      if (!hit.id) { if (hit.inst && typeof Catalog !== 'undefined') Catalog.editInst(w.insts[hit.inst - 1]); return; }
-      const id = w.bid(this.blk.m, this.blk.c);
+      const id = w.bid(this.blk.m, this.blk.c), i = hit.id ? null : hit.thing || (hit.inst ? w.insts[hit.inst - 1] : null);
+      if (i) {   // the cube of a thing is made of the block in the hand; with the fill, every cube of the thing in the colour of that one
+        const Q = [], B = Cmd.cells(w, i, [], Q), m = i.it.model; let q = []; for (let j = 0; j < Q.length; j++) if (B[j * 4] === hit.x && B[j * 4 + 1] === hit.y && B[j * 4 + 2] === hit.z) q.push(Q[j]);
+        if (this.fill && q.length) { const v = m.body[q[0]]; q = []; for (let k = 0; k < m.body.length; k++) if (m.body[k] === v) q.push(k); }
+        if (q.length) this.setBlocks([], null, [[i, q]]); return;
+      }
+      if (!hit.id) return;
       this.setBlocks(this.fill ? this.flood(hit, id) : [[hit.x, hit.y, hit.z, id]]);
     }
   },
@@ -212,15 +237,20 @@ const Build = {
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
-const ARRIVE_S = 6, ARRIVE_MS = 8;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
+const ARRIVE_S = 6, ARRIVE_MS = 8, ARRIVE_TOWN = 300;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
 // how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
 // changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
 const TIME_SPEEDS = [1, 2, 4, 8, 15, 30, 60, 120];
+// the names of the plain places of the land, as the hint line says them (Walk.where) and the book of finds lists them
+const PLACE_UI = {
+  nb: tr('🏘️ Соседи', '🏘️ Neighbours'), street: tr('🛣️ Улица', '🛣️ Street'), water: tr('💧 Вода', '💧 Water'), summit: tr('🏔️ Вершина', '🏔️ Summit'),
+  mount: tr('⛰️ Горы', '⛰️ Mountains'), beach: tr('🏖️ Пляж', '🏖️ Beach'), forest: tr('🌲 Лес', '🌲 Forest'), meadow: tr('🌿 Луг', '🌿 Meadow'),
+};
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, jr: false, runL: false, runK: 0, keys: {}, hud: null, eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
-  fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, tk: 1, dayK: .25, _night: false, helpOn: false,
+  fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), st: store.get('st', null), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, tk: 1, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
@@ -229,7 +259,7 @@ const Walk = {
     Lock.reset();   // the world tick starts at 0 (71_lock.js)
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ice.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
+    Finds.reset(w); Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ice.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
     // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
     this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
@@ -381,7 +411,7 @@ const Walk = {
     this.w.free(); this.w = null; Game.toStart();
   },
   // close the passing panels of the HUD (the open ☰ menu is no setting: it is never remembered between games)
-  shut() { $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close(true); },
+  shut() { $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; Finds.close(); if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close(true); },
   buildHud() {
     if (this.hud) return;
     const h = this.hud = el(`<div id="hud">
@@ -498,7 +528,7 @@ const Walk = {
       if (this.ride && e.code === 'KeyX' && !e.repeat && Arm.mine()) return this.act('arm');   // the arm of the vehicle out or folded
       if (this.ride && e.code === 'KeyT' && Till.has(this.ride.car)) { if (!e.repeat) Till.toggle(); return; }   // T: the tool of a work vehicle (79_till.js); in any other vehicle the hitch
       if (this.ride && (e.code === 'KeyH' || e.code === 'KeyR' || e.code === 'KeyT')) { if (e.code === 'KeyR' && !e.repeat) Radio.next(e.shiftKey ? -1 : 1); if (e.code === 'KeyT' && !e.repeat) Hitch.act(); return; }   // in a vehicle: H is the horn (held, see Horn.frame), R the radio, T the hitch (78_hitch.js)
-      const m = { KeyB: 'cat', KeyI: 'art-bag', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
+      const m = { KeyB: 'cat', KeyI: 'art-bag', KeyJ: 'fd-open', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
@@ -519,6 +549,7 @@ const Walk = {
       case 'use': if (B.sel && Use.can(B.sel)) Use.tap(B.sel); break;
       case 'rc': { const s = this.slot, it = s && s.i && Lib.get(s.i); if (it) { if (typeof Catalog !== 'undefined') Catalog.close(); B.startPlace(it, s.s); } else this.act('cat'); break; }
       case 'zv': { const z = +b.dataset.z, v = this.zm; this.setZoom(z === 0 ? 0 : z > 0 ? (v <= 0 ? (this.zmL || .5) : v < .3 ? .5 : v < .65 ? 1 : .2) : (v >= 0 ? -.5 : v > -.75 ? -1 : -.5), true); break; }
+      case 'm-st': this.st = b && b.dataset && b.dataset.h != null ? +b.dataset.h : null; store.set('st', this.st); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); break;   // the stance on a board: which foot pushes (63_side.js)
       case 'm-hand': this.lh = b && b.dataset && b.dataset.h != null ? +b.dataset.h : this.lh ? 0 : 1; store.set('lh', this.lh); this.hud.classList.toggle('lh', !!this.lh); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); this.layoutHud(); break;
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
@@ -564,7 +595,8 @@ const Walk = {
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (Art.view) Art.unlook(); else if (ArtUI.isOpen()) ArtUI.close(); else if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'esc': if (Art.view) Art.unlook(); else if (ArtUI.isOpen()) ArtUI.close(); else if (Finds.isOpen()) Finds.close();
+        else if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'pow-': case 'pow+': Boom.setPow(Boom.pow + (a === 'pow+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
@@ -596,7 +628,7 @@ const Walk = {
       case 'm-seed': Save.copy(Save.code(this.w) || String(this.w.seed >>> 0)); break;
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
       case 'm-tab': this.mtab = b.dataset.t; this.helpOn = false; store.set('mtab', this.mtab); this.menu(1); break;
-      default: if (a.startsWith('art-')) Art.act(a, b); else if (a.startsWith('m-life-')) { if (Net.admin()) { Fauna.toggle(a.slice(7)); if (Net.role) Net.clockT = 0; } else Net.owner(); this.menu(1); } else if (a.startsWith('jam')) Jam.act(a); else if (a.startsWith('net')) Net.act(a, b);
+      default: if (a.startsWith('art-')) Art.act(a, b); else if (a.startsWith('fd-')) Finds.act(a, b); else if (a.startsWith('m-life-')) { if (Net.admin()) { Fauna.toggle(a.slice(7)); if (Net.role) Net.clockT = 0; } else Net.owner(); this.menu(1); } else if (a.startsWith('jam')) Jam.act(a); else if (a.startsWith('net')) Net.act(a, b);
     }
   },
   // an icon-only switch of the menu was tapped: say its name and the new state
@@ -698,7 +730,7 @@ const Walk = {
     const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · Ctrl / C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · Ctrl / C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : []), tr('🏃 бег: Shift · W дважды · джойстик за край круга · клик левого стика', '🏃 run: Shift · W twice · the joystick past the edge of its ring · a click of the left stick')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
     // the tiles stand in as many columns as make full rows (3 → one row of three, also on a low wide screen; 4 → four, or two by two there).
     // (the 📷 photo tile is gone, Anton 2026-12-02: the key H still hides the interface on a computer)
-    const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
+    const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('fd-open', '📖', tr('Находки', 'Finds')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
       `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}" title="${t[2]}" aria-label="${t[2]}"><i>${t[1]}</i></button>`).join('')}</div><div class="mbody">` + help +
       (T === 'w' ?
@@ -712,6 +744,8 @@ const Walk = {
       (T === 'n' ? (Net.tabH = Net.tab()) : '') +
       (T === 'c' ?
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
+      // which foot pushes a board or a kick scooter: it follows the hand until it is chosen (63_side.js)
+      `<div class="mrow"><i>🛹</i><span>${tr('Толчок', 'Push foot')}</span><button class="btn sm${Side.mine() & 2 ? ' on' : ''}" data-act="m-st" data-h="1">${tr('левой', 'left')}</button><button class="btn sm${Side.mine() & 2 ? '' : ' on'}" data-act="m-st" data-h="0">${tr('правой', 'right')}</button></div>` +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) : '') +
       (T === 'd' ?
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button><button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
@@ -842,14 +876,20 @@ const Walk = {
     for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) return r[1];
     return '';
   },
+  // The name of the place the player stands in, outside their lot ('' on it or in a world with none): the first thing of the hint line.
+  // Every module that knows places answers with its label, the nearest claim first; the book of finds (79_finds.js) keeps what was named.
+  where() {
+    const w = this.w, p = this.p, lot = w && w.lot; if (!lot || !w.T || !(p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz)) return '';
+    const T = w.T; T.at(p.x, p.z);
+    const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? w.slot(si) : null;
+    return Under.hint(p) || Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z) || Odds.label(T, p.x, p.z) || (T.isleName && T.isleName(p.x, p.z)) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : PLACE_UI.nb) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? PLACE_UI.street : T.pool || T.h < WL ? PLACE_UI.water : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.snk ? RELIEF_UI.sink.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? PLACE_UI.summit : PLACE_UI.mount) : T.sand ? PLACE_UI.beach : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? PLACE_UI.forest : PLACE_UI.meadow);
+  },
   roomHint() {
     if (Build.mode !== 'look') return;
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
     const lot = this.w.lot, out = lot && (p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz);
     if (out) { // outside the lot: the name of the area
-      const T = this.w.T; T.at(p.x, p.z);
-      const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
-      txt = Under.hint(p) || Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z) || Odds.label(T, p.x, p.z) || (T.isleName && T.isleName(p.x, p.z)) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
+      txt = this.where();
       txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
       const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / (m.fh || FH)), x = p.x - m.ox, z = p.z - m.oz;
@@ -895,6 +935,22 @@ const Walk = {
     if (hold) { p.hang = 1; p.hyaw = ax ? (sg > 0 ? 0 : Math.PI) : sg * Math.PI / 2; }
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
+  // ---- the player led along points to the way in of a big vehicle and back (the gangway of a ship, the hall, the stairs and the aisle of
+  // a plane): one walk for whoever leads. G: { P: [[x, y, z], ...], i: the point walked to }, sp: the pace; the height follows the leg, the
+  // eyes look ahead and level out. True when the last point is reached. Walk moves nobody who is led (leader, tick) ----
+  lead(G, sp, dt) {
+    const p = this.p; let d = sp * dt;
+    while (d > 0 && G.i < G.P.length) {
+      const B = G.P[G.i], dx = B[0] - p.x, dz = B[2] - p.z, L = Math.hypot(dx, dz);
+      if (L <= d) { p.x = B[0]; p.z = B[2]; p.y = B[1]; G.i++; d -= L; continue; }
+      const A = G.P[G.i - 1], f = d / L; p.x += dx * f; p.z += dz * f; const tot = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; p.y = A[1] + (B[1] - A[1]) * clamp(1 - Math.hypot(B[0] - p.x, B[2] - p.z) / tot, 0, 1);
+      p.yaw += _wrap(Math.atan2(dx, dz) - p.yaw) * Math.min(1, dt * 5); p.pitch *= 1 - Math.min(1, dt * 3); d = 0;
+    }
+    p.vy = 0; p.ground = true; if (this.me) this.me.gait = 1;
+    return G.i >= G.P.length;
+  },
+  // who leads the player now (nobody: null): their own walk does not move them meanwhile
+  leader() { return Plane.go || Ships.go || Ufo.me || Under.cl || null; },
   shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)), p = this.p, x0 = p.x, z0 = p.z; for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); if (this.tpL) { this.tpL[0] += p.x - x0; this.tpL[1] += p.z - z0; } },   // being carried is not walking: the body keeps still
   // walking onto a ledge without a jump: up to STEP cells, when the body fits both above the old spot and on the new one.
   // The feet move at once; stepY is how far the drawn body is still below them (it eases to zero, see update)
@@ -962,7 +1018,8 @@ const Walk = {
   // the plans of the region for whoever asked first. Anton, build 485, reported 2.2 s in the first Walk.update after an update in place
   // (1.8 s here: the body's columns 0.39 s, the columns for the look ahead 0.35 s, the ground under the feet 0.29 s, the things 0.7 s).
   // Now a frame of the wait does one thing: the first none (it is the land's own start), then the page's own plans of the place (the
-  // roads and the town of the cell: every read of the ground here needs them) and of the home town, then the ground itself: the columns
+  // roads and the town of the cell: every read of the ground here needs them), of the home town and of the settlement the body
+  // stands in or near (a game resumed in a town made that plan in its first frame, 0.1 to 0.8 s), then the ground itself: the columns
   // around the body, the nearest first, a few ms of them a frame (the body's own ground is the body's to make: a worker that has just started plans
   // its region first and brings its first column seconds later; what it brings meanwhile is taken). The things of the saved game are
   // put a few a frame (things). The wait ends when the columns around the player are there and the things near them are put; at once
@@ -973,8 +1030,10 @@ const Walk = {
     let miss = next();
     if (!w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000) miss = null;
     else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
-    if (!miss) { this.arr = null; return false; }
-    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); } else if (n > 2) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
+    if (!miss && (a.n > 3 || !w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000)) { this.arr = null; return false; }   // (not before the plans of the place are made: a.n)
+    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); }
+    else if (n === 3) { const s = Settle.at(w.T, p.x, p.z); if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + ARRIVE_TOWN) Settle.plan(w, s); }   // the settlement the body stands in or near: its streets and people are asked for in the first frame of the game
+    else if (n > 3 && miss) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
     this.things(4);
     return true;
   },
@@ -1006,7 +1065,7 @@ const Walk = {
     if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.input(mx, mz, dt); mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the keys are the pedals and the wheel, the stick is where to go (Drive.input, 73_aim.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
-    const led = !!Plane.go || !!Ships.go || !!Ufo.me || !!Under.cl; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
+    const led = !!this.leader(); if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
     // the keys by context (keyMap): running = Shift, W twice, the joystick pushed past the edge of its ring (touch, the big map, bare hands
     // in VR: Walk.jr) or a click of the left stick (gamepads, VR controllers: Walk.runL, it lasts until the stick is let go)
     const km = this.keyMap(k, { fly: p.fly, ride: this.ride, sit: Sit.on, own: this.shiftOwn(), ww: this.ww, jr: this.jr, runL: this.runL });
@@ -1080,10 +1139,22 @@ const Walk = {
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
     Airway.frame(p, dt);   // the long-haul airliners high over, with their contrails (77_airway.js)
-    Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
+    Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
+  },
+  // where a ray first meets a cube of a thing that lets bodies through (a door, a rug: no cell of the world is taken by it): the hit of
+  // a block with no block in it, thing — whose cube it is. The cubes are the body of the thing (Cmd.cells): the leaf of a door as it is shut
+  cubeRay(i, e, d, far) {
+    const B = Cmd.cells(this.w, i); let h = null;
+    for (let q = 0; q < B.length; q += 4) {
+      let t0 = 0, t1 = far, ax = 0;
+      for (let a = 0; a < 3; a++) { const inv = 1 / d[a]; let ta = (B[q + a] - e[a]) * inv, tb = (B[q + a] + 1 - e[a]) * inv; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > t0) { t0 = ta; ax = a; } if (tb < t1) t1 = tb; }
+      if (t0 > t1) continue;
+      far = t0; h = { x: B[q], y: B[q + 1], z: B[q + 2], nx: 0, ny: 0, nz: 0, t: t0, id: 0, inst: 0, thing: i }; h[ax === 0 ? 'nx' : ax === 1 ? 'ny' : 'nz'] = d[ax] > 0 ? -1 : 1;
+    }
+    return h;
   },
   // a ray from a screen point → hit on a block / furniture / a "flat" item
   pick(sx, sy, crt) {
@@ -1091,13 +1162,14 @@ const Walk = {
     const reach = REACH + this.tpD;   // the third person camera hangs behind the player: the hand reaches just as far
     let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], reach, 0);
     if (Build.mode === 'look') { const a = Art.pickRay(c.eye, d, hit ? hit.t : reach); if (a) hit = a; }   // the things lying about (79_art.js)
-    if (Build.mode === 'look') { // rugs and doors have no collision: test them by their bounds
+    const cube = Build.mode === 'del' || Build.mode === 'paint';   // the pickaxe and the brush meet a thing at its cubes (cubeRay)
+    if (Build.mode === 'look' || cube) { // rugs and doors have no collision: test them by their bounds
       let best = hit ? hit.t : reach;
       for (const inst of w.insts) if (inst && inst.it.meta.walk) {
         const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
         let t0 = 0, t1 = best;
         for (let a = 0; a < 3; a++) { const inv = 1 / d[a]; let ta = (lo[a] - c.eye[a]) * inv, tb = (hi[a] - c.eye[a]) * inv; if (ta > tb) { const t = ta; ta = tb; tb = t; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
-        if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
+        if (t0 <= t1) { if (cube) { const h = this.cubeRay(inst, c.eye, d, best); if (h) { best = h.t; hit = h; } } else { best = t0; hit = { winst: inst, t: t0 }; } }
       }
     }
     if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : reach) || (hit ? null : Town.pick(c.eye, d, 160, true)); if (n) hit = n; }   // animals
@@ -1107,6 +1179,7 @@ const Walk = {
   // leaves blending on, so the caller can draw its translucent overlays
   scene(cam, ro, vis) {
     const w = this.w, u = PM.u, fl = !Render.ug && FarLayer.begin(cam, w);
+    Finds.live = true;   // the bodies of the world are being drawn (not a thumbnail, not the picker): the book of finds looks at them from the player's eye (79_finds.js)
     if (fl) {   // the solid far levels and the ray horizon in their own coarser target, laid under the near world by depth (see FarLayer);
       // water stays with the near pass, over both: it is a few big flat faces, and the sea sheet must cover the still water under it
       Render.main(cam, ro); Feed.bind(u); w.layer = 2; w.drawOpaque(cam);
@@ -1128,7 +1201,7 @@ const Walk = {
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0;   // head torches (79_lamps.js), the lamps as points of light (57_flare.js)
+    Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0; Finds.live = false;   // head torches (79_lamps.js), the lamps as points of light (57_flare.js)
   },
   // whatever casts a shadow, as seen from the light: i = 0..2 — the still world (the land and, for the two nearer maps, the furniture),
   // 3 — everything that moves (door leaves, animals, people, cars, the player's own body)
@@ -1226,7 +1299,7 @@ const Walk = {
     // the lean turns the body around its middle, not around the feet: the player stays inside their own body
     const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
     me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
-    me.inst.flat = p.fly && tl > .9; me.inst.arms = Law.cuff ? 8 : p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : Leash.c ? 6 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
+    me.inst.flat = p.fly && tl > .9; me.inst.arms = Law.cuff ? 8 : p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : Fp.holds() ? 22 : Leash.c ? 6 : 0; me.inst.lsh = Leash.c ? 1 : 0; me.inst.sw = Fp.sw > 0 ? Math.sin(Math.PI * Fp.sw) : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
   // the pace of the steps of a body (the player's own one, other players): from 1.25 on the gait is a run, up to 30% quicker steps.
   // The swinging parts follow Anim.t + c.ph (74_town.js), so the extra pace goes into the phase
@@ -1289,7 +1362,7 @@ const Walk = {
     if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {
       const c = hex2rgb(B.blk.c).map(v => v / 255);
       if (B.mode === 'add' && !B.pick) { const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz; Render.box(cam, x, y, z, 1, 1, 1, [c[0], c[1], c[2], .5]); Render.box(cam, x, y, z, 1, 1, 1, [1, 1, 1, 1], 1); }
-      else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
+      else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
     if (B.mode === 'boom') { const c = Boom.cell(hit); if (c) { const R = BOOM.R(Boom.pow), e = .02; Render.box(cam, c[0] - e, c[1] - e, c[2] - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, .25, .2, .45]); Render.box(cam, c[0] + .5 - R, c[1] + .5 - R, c[2] + .5 - R, 2 * R, 2 * R, 2 * R, [1, .35, .2, .9], 1); } }   // the charge and how far the blast reaches

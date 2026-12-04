@@ -20,18 +20,17 @@ const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();
 const SPLIT = {
   enter: {
     seen: 'a person gets into or out of a vehicle',
-    rule: 'Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders',
-    shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP'],
+    rule: 'to the way in, then the place. Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders. Walk.lead: the player led along points to the way in of a big vehicle (the gangway of a ship; the hall, the stairs and the aisle of a plane, then the seat by Drive.enter)',
+    shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP', '70_walk.js:lead'],
     apart: [
       '74_town.js:board — bus passengers appear in a seat, no door',
-      '77_plane.js:board — plane passengers',
-      '77_ship.js:board — ship passengers',
-      '79_law.js:board — the officers who arrest the player sit down at once',
-      '79_law.js:ride — the prisoner is placed in the back seat',
-      '79_train.js:board — train passengers',
-      '79_coaster.js:ride — coaster riders',
+      '79_law.js:ride — the prisoner of the SWAT team is winched up to their helicopter and carried by a rule of its own',
+      '79_train.js:board — train passengers walk to the door of a coach by a path of their own',
+      '79_coaster.js:ride — coaster riders appear in a seat',
       '81_net.js:aboard — other players in a vehicle: placed, no door',
     ],
+    // the led walk was written out twice (the plane's, the ship's): it is Walk.lead
+    gone: ['77_plane.js:walk', '77_ship.js:walk'],
   },
   ground: {
     seen: 'the height a foot or a wheel stands on (ground, floor, bridge deck)',
@@ -65,7 +64,7 @@ const SPLIT = {
     seen: 'the way from here to there',
     rule: 'Nav (on foot) and the road graph (on wheels) for everybody; a task only picks the goal',
     shared: ['71_nav.js:find', '73_pilot.js:plan'],
-    apart: ['74_town.js:path — the street graph of town cars, apart from Navi.way', '77_folk.js:route — townsfolk clock paths', '79_law.js:chase — police pursuit steering'],
+    apart: ['74_town.js:path — the street graph of town cars, apart from Navi.way', '77_folk_ways.js:route — townsfolk clock paths', '79_law.js:chase — police pursuit steering'],
   },
   row: {
     seen: 'how a moving thing is sent over the network',
@@ -88,6 +87,17 @@ const SPLIT = {
     shared: ['71_drop.js:under', '71_drop.js:v', '71_drop.js:to', '71_drop.js:feet'],
     apart: [],
   },
+  // (vehicles come into the world through Spawn; animals, people and the player take the level they appear at from Spawn.life:
+  // tools/spawn.test.mjs fails on any other door, on any maker of an animal it does not know and on a known place of people that
+  // stops asking. What a track carries (a school of fish, a legend, the life of the night, townsfolk at the place of their hour, an
+  // officer on the rope) is put by its track every frame, and the player at the start of a world is where they were left: named in
+  // that test, not apart. What is still asked of the ground by a module for a body of its own is counted below: `stand`)
+  spawn: {
+    seen: 'where somebody appears in the world, and at which level',
+    rule: 'Spawn (71_spawn.js): the place follows from the world and from the subject: its body (the door), its medium (water or a floor), what it belongs to (a way, a place, a track)',
+    shared: ['71_spawn.js:level', '71_spawn.js:way', '71_spawn.js:on', '71_spawn.js:place', '71_spawn.js:track', '71_spawn.js:life'],
+    apart: [],
+  },
 };
 // detectors: second ways that are written inline rather than as a named function
 const DETECT = {
@@ -98,9 +108,26 @@ const DETECT = {
   // loops that look up a column (or through a box of cells) for something solid in the way of a body. The column is looked at by Ground.hit /
   // clear / room, with what the body goes through as data; the ones left ask more of each cell (water too, every second cell, a box)
   room: { seen: 'loops that look for solid cells in the way of a body by hand', home: '71_ground.js', re: /for \((?:let )?\w+ ?=[^;\n]*;[^;\n]*; ?\w+(?:\+\+| ?\+= ?\d+)\)[^\n]{0,80}?if \(!?(?:w\.)?solid\(/g },
+  // the bricks of a column (col.ch: a number or 4096 ids for each 16 cells of height) walked by hand outside the land. A region is read by
+  // Land.box (32_vox.js, docs/VOXTREE.md): the ones left are next, so the land can keep its bricks any way it likes
+  // (the bricks are seen by who holds them, `c.ch`, `col.ch`, `gen(…).ch`, not by one spelling of a walk: `const ch = c.ch` hid seven)
+  bricks: { seen: 'places that walk the bricks of a column by hand', home: '32_land.js', re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
+  // a column is kept packed or spread out as the land sees fit (32_cold.js): every read is the same over both forms, so nobody outside
+  // asks which one it is, spreads one by hand or skips a packed one (the water once left packed columns dry, the minimap and the sea's
+  // mask left them unread: packed was "far away" then, and is every idle column now)
+  packed: { seen: 'places that spread a column, pack it or ask whether it is packed', home: '32_land.js', re: /(?<!Object)\.(?:thaw|freeze|cfree)\(|\b(?:col|c0)\.z\b(?! ?[-+*\/<>=!,;)\]])|[!&|] ?!?c\.z\b(?= ?[)?;&|])/g },
   gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
   // a height that comes down to a floor at a rate written on the spot (`Math.max(g, o.y - dt * 16)`): a fall with a law of its own. The
   // one left is not a fall: a climber on its 3D way lowers itself over an edge (72_etho.js walk3). On main before build 517 this saw 8
+  // a way asked of a column with nothing known about who asks (`Ground.road(x, z)`): the highest way there, which is the wrong one
+  // under a bridge and over a bore. Who is put somewhere brings its level, its road or its heading (Spawn, Ground.way); the ones left
+  // are the helicopters and the officers of the police and the player put at home (79_law.js) and the look of a repair site (79_fix.js)
+  bare: { seen: 'ways asked of a column with no level, no road and no heading', home: '71_ground.js', re: /\bGround\.road\([^,()]+,[^,()]+\)/g },
+  // a floor asked of the blocks by a module outside the shared layer of the world (71_*: Ground, Nav, Occ, Drop, Spawn). Each one is a
+  // step, a fall or a place of appearing with a rule of its own: the wheels of the player's vehicles (78_drive.js, 78_glide.js,
+  // 78_susp.js), a walk along a path of its own (a ferry's gangway, a platform, a repair site), a work put on the ground. The known
+  // places where somebody appears went into Spawn.life; this number only goes down
+  stand: { seen: 'floors asked of the blocks outside the shared layer of the world', home: /^71_/, re: /\bGround\.(?:at|drop|under|land)\(/g },
   sink: { seen: 'heights that come down at a rate written on the spot', home: '71_drop.js', re: /Math\.max\(\s*[\w.\[\]]+,\s*[\w.]+\.y\s*-\s*(?:dt\s*\*\s*[\d.]+|[\d.]+\s*\*\s*dt|[\w.]+\s*\*\s*dt)/g },
 };
 
@@ -127,7 +154,7 @@ for (const [k, C] of Object.entries(SPLIT)) {
   }
 }
 const hits = {};
-for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
+for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (D.home instanceof RegExp ? D.home.test(f) : f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
 
 const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8'));
 for (const [k, n] of Object.entries(count)) {

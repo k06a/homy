@@ -545,8 +545,9 @@ const Net = {
     const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
     for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
       const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
-      let g = Ground.under(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Ground.land(x, z); }
-      const y = Ground.at(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      // a floor near the level of the host, free for a body (Spawn.life, 71_spawn.js); the host in the air: the land under them
+      let y = Spawn.life(null, x, z, { y: by }); if (y == null && air) y = Spawn.life(null, x, z);
+      if (y == null || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5))) continue;
       return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
     }
     return w.meta.spawn;
@@ -665,13 +666,14 @@ const Net = {
   clearPlayers() { for (const pl of this.players.values()) this.unbody(pl); this.players.clear(); },
   unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.free(); } catch (e) {} },
   lookSet(pl, q) { pl.me = this.lookIn(q); this.unbody(pl); },
-  // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6 | handcuffed << 7 | riding along << 8, n,
+  // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6 | handcuffed << 7 | riding along << 8 | the leading side << 18, n,
   // then n × (x, y, z, yaw, bank) for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)].
   // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9 | (v.car.tl ? (v.car.tl.on ? 1 << 16 : 0) | (v.car.tl.ld ? 1 << 17 : 0) : 0)); }   // << 9: the lamps of my vehicle (79_lamps.js); << 16, 17: the tool of a work vehicle down, its body loaded (79_till.js)
-    else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9 | (v.car.tl ? (v.car.tl.on ? 1 << 16 : 0) | (v.car.tl.ld ? 1 << 17 : 0) : 0)) | Side.mine() << 18; }   // << 9: the lamps of my vehicle (79_lamps.js); << 16, 17: the tool of a work vehicle down, its body loaded (79_till.js)
+    // 128: handcuffed (79_law.js); << 18, 19: the side of the body that leads, hand and foot (63_side.js); << 20: a tool in the hand
+    else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms === 22 ? 0 : me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0) | (me.inst.arms === 22 ? 1 << 20 : 0) | Side.mine() << 18; }
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
     return a;
@@ -769,7 +771,7 @@ const Net = {
     const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
     c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0; c.gu = u; c.gn = n;   // gu, gn: where the hands hold (63_grip.js)
     if (u.kind === 'plane') return Plane.seatOf(u, c);
-    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw + (u.veh && u.veh.side ? Math.PI / 2 : 0); c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
+    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw + Kick.face(u, c); c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : u.veh.sway ? (u.bp || 0) - c.sy * 4 : 0;
   },
   // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now
   paxTick() {
@@ -843,7 +845,9 @@ const Net = {
     if (!Town.ready() || !Town.w || Town.pend || !['x', 'y', 'z', 'yaw', 'v', 'mode', 'seed'].every(k => Number.isFinite(r[k])) || typeof r.kind !== 'string' || !Town.it(r.kind)) return;
     try { c = Town.revive({ seed: r.seed >>> 0, kind: r.kind, x: r.x, y: r.y, z: r.z, yaw: r.yaw, v: r.v, mode: r.mode | 0, you: 0, rs: 0, rt: r.rt, own: r.own ? 1 : 0, vo: r.vo | 0, sl: typeof r.sl === 'string' ? r.sl : '', dn: typeof r.dn === 'string' ? r.dn : '' }, Walk.p, true); } catch (e) { console.error('vh', e); }
     const u = c && c.units[ui]; if (!u || !u.veh.seats || !u.veh.seats[n]) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } return; }   // (paxTick gets me out)
-    if (u.occ[n] && typeof u.occ[n] !== 'string') Drive.cede(u, n);   // somebody of this world born in my seat moves over (the driver gives up the wheel)
+    // somebody of this world born in my seat moves over (the driver gives up the wheel). With no place left for them (the crew is made
+    // anew from the seed and may be fuller than the one I got into, a bus somebody had left) they were not aboard: nobody is put out
+    if (u.occ[n] && typeof u.occ[n] !== 'string' && !Drive.cede(u, n)) { const o = u.occ[n], i = u.crew.indexOf(o); if (i >= 0) u.crew.splice(i, 1); Town.vacate(u, o); }
     v.occ[n] = null; u.occ[n] = 'you'; Walk.ride = u; c.empty = false; if (Drive.tr) Drive.tr.u = u; this.paxGone = 0;
     if (!n && u === c) { c.mode = 'you'; c.stuck = 0; c.rev = 0; }
     const t = now(); for (const q of o.s) {
@@ -888,13 +892,13 @@ const Net = {
       U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0; if (TILL_TOOL[U[0].id]) { const s = U[0].tl || (U[0].tl = { on: 0, k: 0, ld: 0 }); s.on = a[7] >> 16 & 1; s.ld = a[7] >> 17 & 1; }   // its lamps as the driver's device has them (79_lamps.js)
       { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
       if (U[0].veh.per) Drive.paced(U[0], dt);   // an animal steps here on its own clock (a camel also sways, and kneels where the pose puts it low)
-      { const c = U[0]; if (c.veh.wr) { const d = c.rx == null ? 0 : (Math.sin(c.yaw) * (c.x - c.rx) + Math.cos(c.yaw) * (c.z - c.rz)); c.rx = c.x; c.rz = c.z; c.rd = (c.rd || 0) + d; Legs.roll(c, c.rd, dt > 0 ? d / dt : 0, dt); } }   // the wheels and the pedals turn with the way it is seen to go (63_legs.js)
+      { const c = U[0]; if (c.veh.wr) { const d = c.rx == null ? 0 : (Math.sin(c.yaw) * (c.x - c.rx) + Math.cos(c.yaw) * (c.z - c.rz)); c.rx = c.x; c.rz = c.z; c.rd = (c.rd || 0) + d; Legs.roll(c, c.rd, dt > 0 ? d / dt : 0, dt); } if (Kick.of(c) && dt > 0) { const d = c.kx == null ? 0 : Math.sin(c.yaw) * (c.x - c.kx) + Math.cos(c.yaw) * (c.z - c.kz); c.kx = c.x; c.kz = c.z; Kick.seen(c, d / dt, dt); } }   // the wheels and the pedals turn with the way it is seen to go (63_legs.js)
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {
       let a = pl.to; const c = a && this.body(pl); if (!c) continue;
       const ld = this.lead(pl); if (ld > 0) { a = a.slice(); const v = pl.pv; for (let i = 1; i < 4; i++) a[i] += v[i] * ld; }   // where the body is now (see poseV)
-      c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7;
+      c.inst.arms = a[7] & 128 ? 8 : a[7] >> 20 & 1 ? 22 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.sdn = a[7] >> 18 & 3;   // sdn: the side that leads, as their device has it (63_side.js)
       const u = a[7] & 320 ? this.seatOf(pl, a) : null; c.gu = null;
       if (u) { this.sitIn(c, u, a[6] & 63); pl.e = 1; continue; }
       if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }

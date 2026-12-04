@@ -34,6 +34,12 @@ if (!PART || PART === 'unit') {
   for (let i = 0; i < 3; i++) Gd.run('T.bad', () => { throw new TypeError("null is not an object (evaluating 'e.vu[0]')"); }, null, []);
   assert.equal(E.n, 4, 'the same error is one kind with a count');
   pass('run: result, this, a throw counted per kind with its stack');
+  // (the stack of the report shows who asked: the address of the page is cut from every line, the name of a file kept, so 40 calls fit)
+  { const st = Gd.trace({ stack: 'TypeError: x\n    at Object.near4 (https://k06a.github.io/homy/?coi=1:807:730658)\n    at Object.walk (blob:https://k06a.github.io/0192178f-ec27:8:677276)\n    at f (file:///a/b/guard.test.mjs:31:46)' });
+    assert.ok(!/https?:|blob:|file:/.test(st) && st.includes('near4 :807:730658') && st.includes('walk :8:677276') && st.includes('guard.test.mjs:31:46'), 'the stack of the report without the address of the page: ' + st);
+    const long = 'E: x\n' + Array.from({ length: 40 }, (_, i) => '    at Object.f' + i + ' (https://k06a.github.io/homy/?coi=1:807:' + (700000 + i) + ')').join('\n');
+    assert.ok(Gd.trace({ stack: long }).includes('f39 :807:700039'), 'a stack of 40 calls is kept whole');
+    pass('the stack of a report: 40 calls, no address of the page'); }
 
   // ---- 2. the circuit breaker ----
   Object.assign(C, { burst: 5, win: 1000, back0: 150, backMax: 1000, heal: 400 });

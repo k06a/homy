@@ -118,7 +118,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить метку: 🧭 путь к ней или 🚕 такси', '📍 Tap the map to set a mark: 🧭 the way there or 🚕 a taxi'), 2600);
   },
   // cut: at once, with no flight (another world, the walk is left)
-  close(cut) { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
+  close(cut) { if (!this.on) return; this.on = false; this.pin = null; Sim.E = null; this.stick(null); this.find(false); Walk.hud.classList.remove('bmap', 'bmplay'); Walk.layoutHud(); if (cut || !this.flyTo(0)) { this.flt = null; this.flk = -1; this.el.classList.add('hidden'); this.el.style.opacity = this.el.style.pointerEvents = ''; } },
   // ---- the flight out of the body to the map and back ----
   // Anton: the view flies out of the body to show the map and back, easing in and out along a curve as Apple does. The view of the walk
   // turns to look down, glides over the middle of the map and rises until its picture is the map's own: k = 0 is the eyes, 1 the map.
@@ -295,6 +295,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
       const a = this.at(m.x, m.z), c = 'bmm' + (i === this.w.mark ? ' on' : '') + (i === this.sel ? ' sel' : ''); if (e.className !== c) e.className = c;
       if (e._i !== m.ic) e.textContent = NAVI_IC[e._i = m.ic]; e.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)`;
     }
+    const q = this.pin, pe = this.pe || (this.pe = box.parentNode.appendChild(el('<i class="bmm on bmpin hidden"></i>')));   // the place shown by show()
+    pe.classList.toggle('hidden', !q); if (q) { const a = this.at(q.x, q.z); if (pe.textContent !== q.e) pe.textContent = q.e; pe.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)`; }
   },
   // the way to the current mark, over the roads
   drawWay(f, ox, oz) {
@@ -313,7 +315,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) { const k = Roads.key(gx, gz), c = this.rcd.get(k); if (c !== undefined && (c & 1 << mode)) continue; const d = Math.hypot(gx - cx, gz - cz); if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; } }
       if (best) {
         const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
-        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
+        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, via: e.via, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
         else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); for (const r of Rail.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
@@ -380,7 +382,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       for (const r of this.rds.values()) {
         if (r.dot || r.cls !== cls || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue;
         if (r.px) { if (mode) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n - 1; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); }
-        else { if (!mode) continue; c.moveTo(r.a.x * f + ox, r.a.z * f + oz); c.lineTo(r.b.x * f + ox, r.b.z * f + oz); }
+        else { if (!mode) continue; c.moveTo(r.a.x * f + ox, r.a.z * f + oz); if (r.via) for (const v of r.via) c.lineTo(v[0] * f + ox, v[1] * f + oz); c.lineTo(r.b.x * f + ox, r.b.z * f + oz); }
         any = true;
       }
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
@@ -506,6 +508,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     $('.bmsl', this.el).innerHTML = L.map((q, i) => `<button class="btn" data-bm="fi" data-i="${i}"><i>${q.e}</i><span>${esc(q.n)}</span><b>${this.dist(d(q) / 5)}</b></button>`).join('') + (this.fi < this.fc.length ? '<div class="bmsw">…</div>' : '');
   },
   // the map flies to a place of the list: a settlement fills the screen, a point keeps a close scale
+  show(q) { this.open(); if (!this.on) return; this.goTo(q); this.pin = q; },   // open on a place and stand a sign there until the map is closed: q { x, z, k, e: the sign }
   goTo(q) {
     if (!q) return; this.find(false); this.browse(); this.follow = false; this.vx = this.vz = 0; this.cx = q.x; this.cz = q.z; this.moved = true;
     this.zoom(q.k ? q.k * 2.6 * this.k / Math.min(this.vw, this.vh) : Math.min(this.zt, 2)); Sfx.play('ui');

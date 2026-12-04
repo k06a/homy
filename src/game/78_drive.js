@@ -9,10 +9,11 @@
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
 // what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
-const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_crane', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'tractor', 'tractor_plow', 'tractor_mower', 'combine', 'truck_dump', 'truck_plow', 'horse', 'unicorn', 'camel', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'skateboard', 'longboard', 'roller_skates', 'escooter', 'scooter', 'car_tow', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
+const SEAT_ROW = 2;     // a seat of another row counts as this many times farther than one of the same row: whoever gives a seat up slides over to the seat beside before climbing to the row behind
 const DRIVE_STEP = 2;   // cells: a step the wheels climb (a kerb, a terrace of a hill); anything higher is hit (78_crash.js)
 const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // cells: a ledge the horse steps over, how high its jump lifts it, how deep it sits in the water when it swims; and its speed there
 const CAMEL_JUMP = 3.4, CAMEL_KNEEL = 4.8, CAMEL_T = 2.6;   // cells: a camel only hops over a low wall; how far its body sinks when it kneels (the belly on the ground); seconds to kneel, take the rider on or off and rise
@@ -99,7 +100,7 @@ const Drive = {
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${n.n ? e + tr(' Сесть пассажиром', ' Ride as a passenger') : e + tr(' За руль', ' Drive')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : id === 'skateboard' ? tr('🛹 Встать на скейт', '🛹 Get on the skateboard') : id === 'roller_skates' ? tr('🛼 Надеть ролики', '🛼 Put on the roller skates') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'camel' ? tr('🐪 В седло', '🐪 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : id === 'kayak' ? tr('🛶 Сесть в каяк', '🛶 Get in the kayak') : id === 'skateboard' ? tr('🛹 Встать на скейт', '🛹 Get on the skateboard') : id === 'longboard' ? tr('🛹 Встать на лонгборд', '🛹 Get on the longboard') : id === 'roller_skates' ? tr('🛼 Надеть ролики', '🛼 Put on the roller skates') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -194,39 +195,29 @@ const Drive = {
     else if (c.kind === 'lift') toast(tr('🚠 Кресло подхватило тебя, рама опустилась. Наверху оно само высадит на площадку', '🚠 The chair scooped you up and the bar came down. At the top it sets you down on the platform by itself'), 3600);
     else if (c.kind === 'coaster') toast(tr('🎢 Рама опустилась, держись крепче! Поезд сам поедет на подъём', '🎢 The lap bar is down, hold on tight! The train sets off up the lift by itself'), 3600);
     else if (seat === 0 && u === c && u.id === 'kayak') { c.mode = 'you'; toast(tr('🛶 Тяни джойстик, куда грести. Река сама несёт каяк по течению: против течения грести тяжелее', '🛶 Pull the joystick where to paddle. A river carries the kayak downstream by itself: against the current paddling is harder'), 4200); }
-    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'ski_pair' ? tr('🎿 На снегу лыжи скользят сами, склон разгоняет. Тяни джойстик, куда ехать: резкая дуга гасит скорость, на ходу назад — плуг. ⤴️ прыжок', '🎿 On snow the skis glide by themselves and the slope speeds you up. Pull the joystick where to go: a sharp turn sheds speed, pulled back while moving it is the snowplough. ⤴️ jumps') : c.id === 'snowboard' ? tr('🏂 На снегу доска скользит сама, склон разгоняет. Тяни джойстик, куда ехать: дуга на канте, резкая гасит скорость, на ходу назад — тормоз. ⤴️ прыжок', '🏂 On snow the board glides by itself and the slope speeds you up. Pull the joystick where to go: carve on the edge, a sharp turn sheds speed, pulled back while moving it brakes. ⤴️ jumps') : c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
+    else if (seat === 0 && u === c && c.veh.glide) { c.mode = 'you'; c.air = false; c.gr = null; c.vy = 0; c.gy = null; toast(c.id === 'ski_pair' ? tr('🎿 На снегу лыжи скользят сами, склон разгоняет. Тяни джойстик, куда ехать: резкая дуга гасит скорость, на ходу назад — плуг. ⤴️ прыжок', '🎿 On snow the skis glide by themselves and the slope speeds you up. Pull the joystick where to go: a sharp turn sheds speed, pulled back while moving it is the snowplough. ⤴️ jumps') : c.id === 'snowboard' ? tr('🏂 На снегу доска скользит сама, склон разгоняет. Тяни джойстик, куда ехать: дуга на канте, резкая гасит скорость, на ходу назад — тормоз. ⤴️ прыжок', '🏂 On snow the board glides by itself and the slope speeds you up. Pull the joystick where to go: carve on the edge, a sharp turn sheds speed, pulled back while moving it brakes. ⤴️ jumps') : c.id === 'longboard' ? tr('🛹 Держи джойстик вперёд: нога толкает раз за разом, отпусти и катись. В гору толчков не хватит. На ходу назад — тормоз', '🛹 Hold the joystick forward: the leg pushes again and again; let go and coast. Pushes will not take you up a steep hill. Pulled back while rolling, it brakes') : c.id === 'skateboard' ? tr('🛹 Тяни джойстик, куда ехать, на ходу назад — тормоз. ⤴️ олли: прыгни на перила или край бордюра, и скейт поедет по нему', '🛹 Pull the joystick where to ride; pulled back while rolling, it brakes. ⤴️ is an ollie: jump onto a rail or a ledge and the board grinds along it') : tr('🛼 Тяни джойстик, куда катиться, на ходу назад — тормоз. ⤴️ прыжок: на перилах ролики скользят', '🛼 Pull the joystick where to skate; pulled back while rolling, it brakes. ⤴️ jumps: on a rail the skates grind'), 4200); }
     else if (seat === 0 && u === c && c.kind === 'camel') { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐪 Верблюд опустился на колени, чтобы ты сел. Джойстик правит, ⤴️ прыжок через низкую стенку. Разгоняется не спеша и идёт иноходью, покачиваясь', '🐪 The camel knelt for you to get on. The joystick steers, ⤴️ hops a low wall. It is slow to get going and paces with a sway'), 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Тяни джойстик, куда ехать: чем дальше, тем быстрее. Назад на ходу — тормоз, с места — задний ход', '🕹️ Pull the joystick where to drive: the farther, the faster. Pulled back while rolling it brakes, from a standstill it reverses'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
-  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
-  // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
-  // where somebody who gave their seat up waits: a step behind the door on their side, else on the other side, else on the road behind the
-  // vehicle (where it has just been, so there is ground). Never nowhere: a driver with no place to stand was drawn nowhere and was gone
-  // for the player (a car of the road at the edge of a bridge, build 452)
-  aside(u, a, b) {
-    const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
-    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Ground.at(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
-    const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
-  },
+  // The one law of the seats, for whoever wants a place (the player, another player, somebody of the world): whoever sits in this seat
+  // moves over to the nearest free seat (the one beside before the row behind, SEAT_ROW), stands up in a bus or steps back on the deck of a scooter and rides along; on a horse, a
+  // bicycle or a motorcycle the rider becomes the second one. Nobody is ever put out of a vehicle: one with no free place is full, and
+  // nobody gets into it (false; also for a seat kept for somebody). They take their own seat again when the place is free (see leave)
   cede(u, seat, say) {
     const o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
-      if (typeof o === 'string') { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
+      const no = () => { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; };
+      if (typeof o === 'string') return no();
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
-      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
+      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot((q[0] - a) * SEAT_ROW, q[1] - b); if (d < fd) { fd = d; free = j; } }
       const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
       // a full bus: they stand up next to the seat; a scooter: its rider steps back on the deck and rides along behind the player
       if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(u.veh.floor == null ? (TOWN_EMO[u.id] || '🛴') + tr(' Самокатчик встал сзади и едет с тобой, пока ты не сойдёшь', ' The rider stepped back on the deck and rides along until you get off') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2600); }
-      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
-        const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
-        u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
-        // they wait next to the vehicle, a step behind the door
-        o.wp = this.aside(u, a, b);
-        if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
-      } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
+      else if (free < 0) return no();   // a full vehicle
+      else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
     return true;
   },
@@ -282,14 +273,13 @@ const Drive = {
     p.vy = 0; if (!at) Sfx.play('door', Walk.p); if (Walk.me) Walk.me.inst.legs = 0;
     if (gave) { this.label = ''; this.nearT = 0; return; }   // (its people are theirs now)
     // everybody takes their own seat again; the driver drives back to the lane and goes on
-    if (u.out) { for (const o of u.out) { u.crew.push(o); o.wp = null; } u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { this.move(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
     if (c.mode === 'you') { c.mode = c.fk && c.units[0].occ[0] ? 'farm' : c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; if (c.fg) c.fg.re = 1; }   // a machine of the farming year: its driver takes it back to its field (79_farm.js)
     this.label = ''; this.nearT = 0;
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
-    const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    const d = i.d, yaw = -(i.r * 2 + (i.h === 1 ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
     if (i.on) u.inst.on = u.inst.use = i.on;   // its state goes along (a boat trailer whose boat is on the water: 79_slip.js)
     Walk.w.removeInst(i); Save.touch(); return u;
   },
@@ -297,7 +287,7 @@ const Drive = {
   own(id, slots, x, y, z, yaw, vo) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    return Occ.add(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
+    return Spawn.place(u, 'must');   // one's own vehicle never vanishes: in a wall after a reload it stands at the nearest free place (71_occ.js)
   },
   // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
   mount(b) {
@@ -307,7 +297,7 @@ const Drive = {
   },
   // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
   release(c) {
-    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Ground.at(c.x, c.z, c.y + 1);
+    const y = Spawn.life(c.it, c.x, c.z, { y: c.y, body: 0 }), b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo);   // (the floor under the saddle; the place is its own already: 71_spawn.js)
     Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
     if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
     if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);
@@ -441,12 +431,13 @@ const Drive = {
     const s = Math.sin(yaw), cs = Math.cos(yaw), sl = Math.tan(c.tilt || 0); return [x + s * u.off, z + cs * u.off, c.y - sl * u.off, s, cs, sl];
   },
   inside(u, ux, uz, yaw, x, z, pad) { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz; return Math.abs(dx * s + dz * c) < u.len / 2 + pad && Math.abs(dx * c - dz * s) < u.wid / 2 + pad; },
-  // do two units overlap: the outline points of each inside the rectangle of the other
+  // do two units overlap: the outline points of each inside the rectangle of the other. Asked for every pair of bodies along every line a
+  // driver looks down, so it makes nothing (no array, no closure) and takes the sine of each body once ("A pair is culled before it is measured")
   rects(u, ux, uz, yaw, o) {
-    const s = Math.sin(yaw), c = Math.cos(yaw), hl = u.len / 2, hw = u.wid / 2, na = Math.max(1, Math.ceil(hl / 1.5));
-    for (let i = -na; i <= na; i++) for (const j of [-1, 1]) { const a = hl * i / na, b = hw * j; if (this.inside(o, o.x, o.z, o.yaw, ux + s * a + c * b, uz + c * a - s * b, 0)) return true; }
-    const os = Math.sin(o.yaw), oc = Math.cos(o.yaw), nb = Math.max(1, Math.ceil(o.len / 3));
-    for (let i = -nb; i <= nb; i++) for (const j of [-1, 1]) { const a = o.len / 2 * i / nb, b = o.wid / 2 * j; if (this.inside(u, ux, uz, yaw, o.x + os * a + oc * b, o.z + oc * a - os * b, 0)) return true; }
+    const s = Math.sin(yaw), c = Math.cos(yaw), os = Math.sin(o.yaw), oc = Math.cos(o.yaw), hl = u.len / 2, hw = u.wid / 2, ol = o.len / 2, ow = o.wid / 2;
+    const na = Math.max(1, Math.ceil(hl / 1.5)), nb = Math.max(1, Math.ceil(o.len / 3));
+    for (let i = -na; i <= na; i++) for (let j = -1; j <= 1; j += 2) { const a = hl * i / na, b = hw * j, dx = ux + s * a + c * b - o.x, dz = uz + c * a - s * b - o.z; if (Math.abs(dx * os + dz * oc) < ol && Math.abs(dx * oc - dz * os) < ow) return true; }
+    for (let i = -nb; i <= nb; i++) for (let j = -1; j <= 1; j += 2) { const a = ol * i / nb, b = ow * j, dx = o.x + os * a + oc * b - ux, dz = o.z + oc * a - os * b - uz; if (Math.abs(dx * s + dz * c) < hl && Math.abs(dx * c - dz * s) < hw) return true; }
     return false;
   },
   free(c, x, z, yaw) {
@@ -511,6 +502,9 @@ const Drive = {
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
+    // in blocks where it stands: the blocks came to it (an undo put the ground back, something was built round it) between two looks of
+    // its driver. It is put out of them; it does not break its way out (a crash nobody drove into)
+    if (!c.ghost && c.mode !== 'you' && this.buried(c, c.x, c.z, c.yaw, 1)) { this.unstick(c); c.buT = .25; return; }
     // fast and heavy enough: straight through it (78_crash.js)
     const h = c.ghost ? 0 : Crash.hit(c, c.x + fx * d, c.z + fz * d, ny);
     if (h === 1 && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
@@ -676,9 +670,11 @@ const Drive = {
     const N = K.nos, k = Walk.keys, on = !!(N && c.mode === 'you' && Walk.ride && Walk.ride.car === c && Walk.seat === 0 && (k.nitro || k.Space) && thr > .05 && c.v > 1 && c.nq > .02);
     if (N) { c.nq = c.nq == null ? 1 : clamp(c.nq + (on ? -dt / N[2] : dt / N[3]), 0, 1); if (on && !c.nos) Sfx.play('swish', c); c.nos = on; this.nosBar(c); }
     const top = K.top * (on ? N[1] : 1), f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2, acc = K.acc * (on ? 1 + N[0] : 1);
+    // a kick scooter is pushed with a foot, push after push (Kick, 78_glide.js): the leg adds kd in this step, the wheels lose a little all the time
+    const kp = KICK_VEH[c.id], kd = kp ? Kick.step(c.kk || (c.kk = Kick.make()), kp, c.v, Math.max(0, thr), dt) : 0; if (kp) c.kq = 1;
     if (c.v > top) c.v = Math.max(top, c.v - (thr < -.05 ? K.brk : 14) * dt);   // above the top (after the nitro): the drag takes it back gently
     else {   // the brake pedal pressed as far as the stick is pulled (a key: all the way); it stops the car, it does not pull it the other way in the same moment
-      if (thr > .05) c.v = c.v < 0 ? Math.min(0, c.v + K.brk * Math.min(1, thr) * dt) : c.v + acc * f * thr * dt;
+      if (thr > .05) c.v = c.v < 0 ? Math.min(0, c.v + K.brk * Math.min(1, thr) * dt) : kp ? Math.max(0, c.v + kd - 1.2 * dt) : c.v + acc * f * thr * dt;
       else if (thr < -.05) c.v = c.v > 0 ? Math.max(0, c.v - K.brk * Math.min(1, -thr) * dt) : c.v - K.acc * .6 * f * -thr * dt;
       else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
       c.v = clamp(c.v, -K.top * .3, top);
@@ -883,7 +879,7 @@ const Drive = {
   dragon(x, y, z, yaw, sl) {
     const u = Town.unit('dragon', sl ? sl === 1 ? null : sl : this.dr.sl ? JSON.parse(this.dr.sl) : null, x, z, yaw); if (!u) return null; u.bp = 20; u.bank = 0;
     Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
-    Town.cars.push(u); return u;
+    return Spawn.track(u);
   },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   // an open spot near the player, level with them: [x, y, z]

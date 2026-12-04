@@ -10,7 +10,7 @@ import path from 'node:path';
 process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
-const X = load(['77_folk', '77_folk_cars', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
+const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true }, 'X.Folk = Folk; X.HOUR_S = HOUR_S; X.FOLK_DO = FOLK_DO');
 const { Folk, Urban, Settle, HOUR_S } = X;
 Settle.tree = () => {};
@@ -45,16 +45,24 @@ function day(P, A, D, T) {
       if (h < 6.9 + dt) home.set(ag.i, [c.x, c.z]);
     }
   }
-  for (const ag of own) { const c = Folk.carAt(P, ag, D, 23.9, null, o), q = ag.hh.car.st; if (c.mv || Math.abs(c.x - q.x - .5) > .01 || Math.abs(c.z - q.z - .5) > .01) { T.away++; T.awayAt = `${ag.name} D${D} ${P.s ? '' : ''}`; if (process.env.DBG) console.log('AWAY', ag.name, D, Folk.day(P, ag, D).V.map(v => `${v.tx.slice(0, 30)} dep ${v.dep.toFixed(2)} ed ${v.ed == null ? '-' : v.ed.toFixed(2)} ${v.car ? 'CAR' + (v.car.b === q ? 'H' : '') : ''}${v.w ? ' w' : ''}${v.hm ? ' HM' : ''}`).join(' | ')); } }
+  for (const ag of own) { const c = Folk.carAt(P, ag, D, 23.9, null, o), q = ag.car.st; if (c.mv || Math.abs(c.x - q.x - .5) > .01 || Math.abs(c.z - q.z - .5) > .01) { T.away++; T.awayAt = `${ag.name} D${D} ${P.s ? '' : ''}`; if (process.env.DBG) console.log('AWAY', ag.name, D, Folk.day(P, ag, D).V.map(v => `${v.tx.slice(0, 30)} dep ${v.dep.toFixed(2)} ed ${v.ed == null ? '-' : v.ed.toFixed(2)} ${v.car ? 'CAR' + (v.car.b === q ? 'H' : '') + (v.tp ? `[walk ${v.tp.r1.len | 0} drive ${v.tp.r2.len | 0} in ${(v.tp.t2 * 60).toFixed(0)} min walk ${v.tp.r3.len | 0}; ${(v.tp.dur * 60).toFixed(0)} min]` : '') : ''}${v.w ? ' w' : ''}${v.hm ? ' HM' : ''}`).join(' | ')); } }
   // what the day held
-  for (const ag of own) { const V = Folk.day(P, ag, D).V; let n = 0; for (const v of V) if (v.car) { n++; T.legs++; if (v.tp) { T.drive += v.tp.r2.len; T.dn++; } } if (n) T.out++; T.own++; }
+  for (const ag of own) { const V = Folk.day(P, ag, D).V; let n = 0; for (let k = 0; k < V.length; k++) { const v = V[k]; if (v.car) { n++; T.legs++; if (v.tp) { T.drive += v.tp.r2.len; T.dn++; const A = k ? V[k - 1].p : ag.hh.pl, sl = Math.hypot(A.x - v.tp.a.x, A.z - v.tp.a.z) + Math.hypot(v.p.x - v.tp.b.x, v.p.z - v.tp.b.z); T.wk = (T.wk || 0) + v.tp.r1.len + v.tp.r3.len; T.sl = (T.sl || 0) + sl; T.late = Math.max(T.late || 0, (v.ed != null ? v.ed : v.dep) - v.dep);
+        // (the leg as it really is against the hours the plan gave it: a visit begins at its hour, or when the walk of the plan would have
+        // got there; from the hour the plan leaves at, so a walk before it that ran late is not counted against the drive)
+        const dy = Folk.day(P, ag, D), ed = v.ed != null ? v.ed : v.dep, came = v.hm ? 0 : v.car.d1 + v.tp.dur - Math.max(v.s, v.car.d0 + Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.4 / dy.sp + .04) - (v.car.b === ag.job.st ? 1.2 : .25);
+        // (and by the plan's own count, the estimate of the leg, it fits them exactly: the rule itself. The way as it really is may add to
+        // that: the walks of a leg are counted by the straight line, and a bench behind a row of houses is three times that away)
+        if (!v.hm) { const by = v.car.d1 + v.car.est - Math.max(v.s, v.car.d0 + Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.4 / dy.sp + .04) - (v.car.b === ag.job.st ? 1.2 : .25); if (by > T.rule) { T.rule = by; T.ruleAt = `${T.id} · ${ag.name} D${D} ${v.tx}`; } }
+        if (came > T.came) { T.came = came; T.cameAt = `${T.id} · ${ag.name} D${D} ${v.tx} [walk ${v.tp.r1.len | 0} (straight ${Math.hypot(A.x - v.tp.a.x, A.z - v.tp.a.z) | 0}), drive ${v.tp.r2.len | 0} in ${(v.tp.t2 * 60).toFixed(0)} min, walk ${v.tp.r3.len | 0} (straight ${Math.hypot(v.p.x - v.tp.b.x, v.p.z - v.tp.b.z) | 0}); ${(v.tp.dur * 60).toFixed(0)} min in all, on foot ${((Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.4 / dy.sp + .04) * 60).toFixed(0)}]`; } if (ed - v.dep > T.slip) { T.slip = ed - v.dep; T.slipAt = `${T.id} · ${ag.name} D${D} ${v.tx}`; }
+        if (v.car.pool) T.reach = Math.max(T.reach, Math.hypot(v.p.x - v.tp.b.x, v.p.z - v.tp.b.z)); if (v.hm && v.t > 90) T.night = Math.max(T.night, ed + v.tp.dur); } } } if (n) T.out++; T.own++; }
   T.over += P.over | 0;
 }
 
 function test() {
-  let n = 0, worstPlan = 0, worstNet = 0, worstPop = 0; const T = { jump: 0, worst: 0, at: '', cjump: 0, cworst: 0, share: 0, shareAt: '', ghost: 0, away: 0, legs: 0, out: 0, own: 0, over: 0, drive: 0, dn: 0, mvSteps: 0, drvSteps: 0 };
+  let n = 0, worstPlan = 0, worstNet = 0, worstPop = 0; const T = { jump: 0, worst: 0, at: '', cjump: 0, cworst: 0, share: 0, shareAt: '', ghost: 0, away: 0, legs: 0, out: 0, own: 0, over: 0, drive: 0, dn: 0, mvSteps: 0, drvSteps: 0, came: 0, cameAt: '', rule: -9, ruleAt: '', slip: 0, slipAt: '', reach: 0, night: 0 };
   let groc = 0, resZ = 0, noOffice = 0, stalls = 0, gated = 0, lots = 0, dead = 0, cars = 0, people = 0, commute = 0;
-  const pick = process.env.FULL ? TOWNS : TOWNS.filter((t, i) => i % 3 === 0);
+  const pick = (process.env.FULL ? TOWNS : TOWNS.filter((t, i) => i % 3 === 0)).filter(o => !process.env.ONLY || [o.style, o.kind, o.layout, o.seed].join(' ').includes(process.env.ONLY));   // ONLY='adobe 2 mixed': one town
   for (const o of pick) {
     const id = [o.style, o.kind, o.layout, o.seed, o.link ? 'linked' : ''].join(' ');
     let t = performance.now(); const a = mk(o); worstPlan = Math.max(worstPlan, performance.now() - t);
@@ -70,22 +78,34 @@ function test() {
     // the net
     for (const l of P.parking) { lots++; let g = 0; for (const q of l.stalls) { stalls++; if (q.g) { g++; gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } } if (!g) dead++; }
     if (!own.length) throw new Error('nobody has a car: ' + id);
-    for (const ag of own) { const c = ag.hh.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
+    for (const ag of own) { const c = ag.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
     cars += own.length; people += B.length;
     // the two towns must live the same day
     Folk.reset(); setH(2, 12); const s1 = [], s2 = [];
     for (const [pp, AA, out] of [[a.P, A, s1], [b.P, B, s2]]) { Folk.rc = new Map(); for (const ag of AA.slice(0, 40)) { Folk.budget = 1e9; const st = Folk.state(pp, ag, 2, 12); out.push(st ? Math.round(st.x * 8) + ',' + Math.round(st.z * 8) : '-'); } for (const ag of pp.own) { const c = Folk.carAt(pp, ag, 2, 12, null, {}); out.push(Math.round(c.x * 8) + ';' + Math.round(c.z * 8)); } }
     if (s1.join() !== s2.join()) throw new Error('two copies of the town live differently: ' + id);
     Folk.rc = new Map();
-    T.id = id; for (const D of process.env.FULL ? [0, 1, 2, 3, 4, 5, 6] : [1, 5]) day(P, B, D, T);
+    { const o0 = T.over, s0 = T.share; T.id = id; for (const D of process.env.FULL ? [0, 1, 2, 3, 4, 5, 6] : [1, 5]) day(P, B, D, T);
+      if (process.env.V) console.log(`  ${id}: ${P.zones.length} quarters, ${P.parking.length} car parks, ${(P.pools || []).reduce((n, l) => n + l.pool.length, 0)} pool stalls in ${(P.pools || []).length} pools, ${own.length} cars, ${B.length} people, ${P.shops.length} venues; overflows ${T.over - o0}, shared ${T.share - s0}; walks to and from the car ${(T.wk / Math.max(1, T.sl)).toFixed(2)} times the straight line, the latest leg ${(T.late || 0).toFixed(1)} h late`); T.wk = T.sl = T.late = 0; }
     n++;
   }
   const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(0) + '%';
   console.log(`towns ${n}: plan ≤ ${worstPlan | 0} ms, net ≤ ${worstNet | 0} ms, census ≤ ${worstPop | 0} ms`);
   console.log(`quarters: grocery in ${groc}/${resZ} residential quarters, towns without an office ${noOffice}; stalls with a gate ${(100 * gated / Math.max(1, stalls)).toFixed(1)} %, car parks nobody can drive to ${dead} of ${lots}`);
   console.log(`people ${people}, cars ${cars} (${pct(cars, people)}), with a stall at work ${pct(commute, cars)}; car days ${pct(T.out, T.own)}, driven legs a car day ${(T.legs / Math.max(1, T.out)).toFixed(1)}, mean drive ${(T.drive / Math.max(1, T.dn)) | 0} cells`);
-  console.log(`continuity: jumps ${T.jump} (worst ${T.worst.toFixed(1)} ${T.at}), car jumps ${T.cjump} (worst ${T.cworst.toFixed(1)}), driverless ${T.ghost}/${T.mvSteps}, shared stalls ${T.share} ${T.shareAt}, pool overflows ${T.over}, not home at night ${T.away}`);
+  console.log(`continuity: jumps ${T.jump} (worst ${T.worst.toFixed(1)} ${T.at}), car jumps ${T.cjump} (worst ${T.cworst.toFixed(1)}), driverless ${T.ghost}/${T.mvSteps}, shared stalls ${T.share} ${T.shareAt}, rounds given up for want of a stall ${T.over}, not home at night ${T.away}`);
   if (T.jump || T.cjump || T.ghost || T.share || T.away) throw new Error('the days of the residents are not consistent');
+  // A driven leg fits the hours the plan gave it (docs/ARCHITECTURE.md "The car only makes a day quicker"). Found on build 523 in the
+  // largest town of this list: the way home and the way to work were driven whatever they took, the car was left 750 cells behind and
+  // fetched on foot, a car park that was full sent the car to any other of the town: legs came in up to 3 hours late, 143 of 348 more
+  // than 6 minutes, a stall was held past its hours and the next car stood in it too.
+  console.log(`the hours of a driven leg: the worst took ${(T.came * 60).toFixed(0)} min more than it was given ${T.cameAt}; the latest left ${(T.slip * 60).toFixed(0)} min after the plan ${T.slipAt}; a pool stall at most ${T.reach | 0} cells from its place; the last car home at ${T.night.toFixed(2)}`);
+  if (T.rule > .001) throw new Error(`a driven leg is ${(T.rule * 60).toFixed(1)} min over its hours by the plan's own estimate: ${T.ruleAt}`);
+  if (T.came > .25) throw new Error(`a driven leg took ${(T.came * 60).toFixed(0)} min more than the plan gave it (the estimate may be a quarter of an hour out, as much as a leg may be late by it): ${T.cameAt}`);
+  if (T.reach > 190) throw new Error(`a car was left ${T.reach | 0} cells from the place it was driven to (a car park within 150)`);
+  if (T.over > T.legs * .1 + 2) throw new Error(`${T.over} rounds were given up for want of a stall (of ${T.legs} driven legs, at most a tenth)`);
+  // (and the cars are still used: a floor, 32 % of the days and 2.2 legs a day when the rule came in; 30 % and 2.3 before, with the late ones)
+  if (T.out < T.own * .2 || T.legs < T.out * 1.8) throw new Error(`the cars stand: ${T.out} car days of ${T.own}, ${T.legs} driven legs`);
   if (groc < resZ * .9) throw new Error('residential quarters without a grocery');
   if (noOffice) throw new Error('a town without offices');
   // A stall has a point of the street net in front of it, or no car ever stands there (found by tools/rdstream.test.mjs on build 499: a town

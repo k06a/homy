@@ -3,9 +3,12 @@
 // agent, no deviceMemory: Mem.budget 260 MB) a power-14 blast (reach 100 cells) took ~215 MB at once (the JS heap of its cell lists, the
 // undo record, the columns of the crater). Build 452 capped phones at power 10; Anton asked not to limit the dynamite,
 // since it already worked fine on his iPhone (build 459 on), so the cap went and the cost is what may only go down (docs/ARCHITECTURE.md):
-// 1. as a phone, ➕ reaches every power (BOOM.top);
-// 2. the blast of the top power takes at once (JS heap not yet collected + array buffers + WebAssembly memory, against the world
-//    before it) at most the ceiling in tools/boommem.json; UPDATE=1 writes a lower ceiling after a saving, never a higher one;
+// 1. as a phone, ➕ reaches every power (BOOM.top), and the largest charge is 50 cells across (10 m), the same on every device: the
+//    size of the largest blast is a choice of the game's design (Anton, 2026-12-03), never a limit of one device;
+// 2. the blast of the top power holds at once (JS heap + array buffers + WebAssembly memory alive at the worst moment of its job and
+//    of the gravity after it, against the world before it) at most the ceiling in tools/boommem.json; UPDATE=1 writes a lower ceiling
+//    after a saving, never a higher one. (Until build 515 this was two looks at fixed times without a collection: the same build gave
+//    149 to 193 MB, and on a slow machine the first look fell in the middle of the job: red on main without any change of the blast);
 // 3. what it keeps after a collection (its undo record, the chunks it wrote) stays under the second ceiling there.
 // Anton, build 461 on the iPhone again: killed right after ×12 ➕ (237 of 260 MB before). The blast took 215-286 MB at once and kept
 // ~100 MB: its cell lists were JS arrays (8 bytes a number and the doubling slack), the undo record 16 bytes a change with the slack of
@@ -44,6 +47,9 @@ try {
   console.log(`phone budget ${budget} MB: ➕ reaches power ${top} (reach ${await ev(`G.BOOM.R(${top})`)}) of ${await ev('G.BOOM.top')}`);
   assert.equal(top, await ev('G.BOOM.top'), 'a phone reaches every power');
   pass('a phone reaches every power: ' + top);
+  assert.equal(2 * await ev(`G.BOOM.R(${top})`), 50, 'the largest charge is 50 cells across');
+  assert.equal(await ev(`(() => { const B = G.Boom; B.setPow(99); const a = B.pow; B.add(0, -500, 0, 99, .05, false); const d = B.list.pop(); B.unbody(d); return [a, d && d.n].join(); })()`), top + ',' + top, 'no way round the largest charge: neither the buttons nor a charge that comes from elsewhere');
+  pass('the largest charge is 50 cells across, whoever sets it');
   await ev(`(() => {
     const W = G.Walk, w = W.w;
     window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
@@ -55,10 +61,17 @@ try {
   const X = 78, Z = (await ev('wall(78, 23)')) - 1, Y = await ev(`gy(${X}, ${Z})`);
   await gc(); const u0 = await use();
   assert.equal(await ev(`(() => { const w = G.Walk.w, k = G.Boom.list.length; G.Boom.last = 0; G.Build.tap({ x: ${X}, y: ${Y} - 1, z: ${Z}, nx: 0, ny: 1, nz: 0, id: w.get(${X}, ${Y} - 1, ${Z}) }); return G.Boom.list.length - k; })()`), 1, 'the charge is set');
-  await ev('run(10.4)'); const u1 = await use();   // (not collected yet: what the blast made, garbage included, is still there)
-  await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await ev('run(2)'); const u2 = await use();
-  const took = Math.max(u1.js, u2.js) - u0.js + Math.max(u1.ext, u2.ext) - u0.ext + Math.max(u1.wasm, u2.wasm) - u0.wasm;
-  console.log(`power ${top}: took ${took.toFixed(0)} MB (js ${u0.js.toFixed(0)}→${Math.max(u1.js, u2.js).toFixed(0)}, buffers ${u0.ext.toFixed(0)}→${Math.max(u1.ext, u2.ext).toFixed(0)}, wasm ${u0.wasm.toFixed(0)}→${Math.max(u1.wasm, u2.wasm).toFixed(0)}), ${await ev('G.Hist.cells')} cells in the undo record`);
+  // (the job of the blast takes BOOM.ms of real time a frame, so a busy machine needs more frames for it: measured when it is over, not
+  // after a fixed time. Measured in the middle of the job, its work lists are still alive and count as kept)
+  // What the blast holds at once: the most that is alive at any moment of its job and of the gravity after it, looked at every quarter
+  // of a second of game time with the garbage collected first. (Two looks at fixed times without a collection measured the collector as
+  // much as the blast: 149 to 193 MB for the same build, and the first look fell in the middle of the job on a slow machine)
+  const U = []; const look = async () => { await gc(); U.push(await use()); };
+  await ev('run(10.4)'); await look(); let more = 0; for (; more < 480 && await ev('G.Boom.jobs.length'); more++) { await ev('run(.25)'); await look(); }
+  assert.equal(await ev('G.Boom.jobs.length'), 0, 'the job of the blast is over');
+  await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await look(); await ev('run(2)'); await look();
+  const peak = k => Math.max(...U.map(u => u[k])), took = Math.max(...U.map(u => u.js + u.ext + u.wasm)) - u0.js - u0.ext - u0.wasm;
+  console.log(`power ${top}: holds ${took.toFixed(0)} MB at once (js ${u0.js.toFixed(0)}→${peak('js').toFixed(0)}, buffers ${u0.ext.toFixed(0)}→${peak('ext').toFixed(0)}, wasm ${u0.wasm.toFixed(0)}→${peak('wasm').toFixed(0)}; ${U.length} looks), ${await ev('G.Hist.cells')} cells in the undo record, the job took ${(.4 + more * .25).toFixed(1)} s of game time after the bang`);
   // what stays once the garbage is collected: the undo record, the chunks the blast and its rubble wrote, nothing of the work lists
   await gc(); const u3 = await use(), kept = u3.js - u0.js + u3.ext - u0.ext + u3.wasm - u0.wasm;
   console.log(`power ${top}: keeps ${kept.toFixed(0)} MB after a collection (js ${u3.js.toFixed(0)}, buffers ${u3.ext.toFixed(0)}, wasm ${u3.wasm.toFixed(0)})`);
@@ -69,8 +82,8 @@ try {
   }
   assert.ok(kept <= ceil.kept, `a power-${top} blast keeps ${kept.toFixed(0)} MB after a collection, over the ceiling of ${ceil.kept} MB (tools/boommem.json): something holds the work of the blast (a closure in the history keeps its context)`);
   pass(`a power-${top} blast keeps ${kept.toFixed(0)} MB once collected (ceiling ${ceil.kept} MB)`);
-  assert.ok(took <= ceil.mb, `a power-${top} blast took ${took.toFixed(0)} MB at once, over the ceiling of ${ceil.mb} MB (tools/boommem.json): make it cheaper`);
-  pass(`a power-${top} blast takes ${took.toFixed(0)} MB at once (ceiling ${ceil.mb} MB, phone budget ${budget} MB)`);
+  assert.ok(took <= ceil.mb, `a power-${top} blast holds ${took.toFixed(0)} MB at once, over the ceiling of ${ceil.mb} MB (tools/boommem.json): make it cheaper`);
+  pass(`a power-${top} blast holds ${took.toFixed(0)} MB at once (ceiling ${ceil.mb} MB, phone budget ${budget} MB)`);
   assert.deepEqual(errs, [], 'no page errors');
   console.log(`\n✅ ${ok} checks passed`);
 } finally { await browser.close(); }

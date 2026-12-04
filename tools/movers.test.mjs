@@ -43,7 +43,7 @@ for (const n of items) for (const t in OLD) {
   // kinds of solo bikes); everything the old lists said must still hold
   const was = OLD[t](n), is = Veh.has(n, t);
   if (was && !is) say(`VEH lost '${t}' for '${n}' (the code before 73_veh.js had it)`);
-  const ok = { solo: ['bike', 'scoot', 'rider', 'skateboard', 'roller_skates'], steed: ['rider'] }[t] || [];
+  const ok = { solo: ['bike', 'scoot', 'rider', 'skateboard', 'longboard', 'roller_skates'], steed: ['rider'] }[t] || [];
   if (!was && is && !ok.includes(n)) say(`VEH gives '${t}' to '${n}', which the code before 73_veh.js did not: check every place that asks for '${t}'`);
 }
 
@@ -52,7 +52,8 @@ const named = new Set(MOVERS.flatMap(m => m.src));
 for (const f of named) if (!files.includes(f)) say(`MOVERS names ${f}, which does not exist`);
 for (const f of files) {
   if (f === '73_veh.js') continue; const s = src(f);
-  const makes = /Town\.cars\.push\(|Fauna\.list\.push\(|Night\.place(\.call)?\(/.test(s) || f === '74_town.js' && /this\.cars\.push\(/.test(s);
+  const makes = /Town\.cars\.push\(|Spawn\.(?:way|on|place|track)\(|Fauna\.list\.push\(|Night\.place(\.call)?\(/.test(s)   // (a vehicle comes into the world through Spawn, 71_spawn.js)
+    || f === '74_town.js' && /this\.cars\.push\(/.test(s);
   if (makes && !named.has(f) && !/@not-a-mover/.test(s)) say(`${f} puts something that moves into the world and no row of MOVERS (src/game/73_veh.js) names it`);
 }
 const disp = block('74_town.js', /\n(\s+if \(c\.mode === 'ferry'\)[^\n]*)/);

@@ -29,6 +29,7 @@ const URB_MUST = {
   fun: [[], ['cafe', 'bar', 'pizza', 'ice', 'bar', 'cafe', 'tavern']],
   work: [['office', 'office', 'works', 'cafe', 'office', 'works'], ['office', 'office', 'works', 'cafe', 'office', 'works', 'office', 'office']],
 };
+const URB_SOON = 2;   // ms of the build of a car net a call of one who can come again gives (Urban.soon)
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_V = [28, 21, 11, 5];
 const URB_HW = 5;   // half the width of a car (1.8 m) with a hand's breadth to spare, in cells of 20 cm: Urban.hits
@@ -117,10 +118,13 @@ const Urban = {
   // the street pieces G = [[x0, z0, x1, z1, half width, profile (see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
   // edge join the two points): { N: [{ x, z, e: [edge numbers], g: the part of the net }], E: [{ a, b, w, len, c (the price of a car: lanes are dear),
   // p: the profile (a one-way piece is driven from a to b), gi, t0, t1: the piece and the part of it }], main: the biggest part }. Also the streets of the navigator (73_navi.js)
-  graph(G, chk, old) {
+  graph(G, chk, old) { const g = this.graphG(G, chk, old); let r; while (!(r = g.next()).done); return r.value; },
+  // (the same in steps: a yield every 16 pieces of each pass; who asks at once runs it to its end, so the net is the same net)
+  *graphG(G, chk, old) {
     const n = G.length, cuts = G.map(() => [0, 1]), links = [], N = [], E = [], hash = new Map();
     const pt = (g, t) => [g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t];
     for (let i = 0; i < n; i++) {
+      if (!(i & 15) && i) yield;
       const a = G[i], ax0 = Math.min(a[0], a[2]), ax1 = Math.max(a[0], a[2]), az0 = Math.min(a[1], a[3]), az1 = Math.max(a[1], a[3]);
       for (let j = i + 1; j < n; j++) {
         const b = G[j], e = a[4] + b[4] + 4; if (Math.min(b[0], b[2]) > ax1 + e || Math.max(b[0], b[2]) < ax0 - e || Math.min(b[1], b[3]) > az1 + e || Math.max(b[1], b[3]) < az0 - e) continue;
@@ -143,8 +147,8 @@ const Urban = {
       const k = N.length, key = gx * 65536 + gz; N.push({ x, z, e: [] }); let L = hash.get(key); if (!L) hash.set(key, L = []); L.push(k); return k;
     };
     const edge = (a, b, w, p, gi, t0, t1) => { if (a === b || chk && !chk(N[a].x, N[a].z, N[b].x, N[b].z)) return; for (const k of N[a].e) { const e = E[k]; if ((e.a === a ? e.b : e.a) === b) { if (e.p && e.p.ow && !(p && p.ow && e.a === a)) e.p = p && !p.ow ? p : Street.two(e.p); return; } } const len = Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); N[a].e.push(E.length); N[b].e.push(E.length); E.push({ a, b, w, len, c: len * (p ? Street.cost(p) : w >= 7 ? 1 : w >= 5 ? 1.35 : 3), p, gi, t0, t1 }); };
-    for (let i = 0; i < n; i++) { const g = G[i], ts = cuts[i].sort((a, b) => a - b); let pr = -1, tp = 0; for (const t of ts) { const p = pt(g, t), k = node(p[0], p[1]); if (pr >= 0) edge(pr, k, g[4], g[5], i, tp, t); pr = k; tp = t; } }
-    for (let k = 0; k < links.length; k += 4) { const p = pt(G[links[k]], links[k + 1]), q = pt(G[links[k + 2]], links[k + 3]); edge(node(p[0], p[1]), node(q[0], q[1]), Math.min(G[links[k]][4], G[links[k + 2]][4])); }
+    for (let i = 0; i < n; i++) { if (!(i & 15) && i) yield; const g = G[i], ts = cuts[i].sort((a, b) => a - b); let pr = -1, tp = 0; for (const t of ts) { const p = pt(g, t), k = node(p[0], p[1]); if (pr >= 0) edge(pr, k, g[4], g[5], i, tp, t); pr = k; tp = t; } }
+    for (let k = 0; k < links.length; k += 4) { if (!(k & 63) && k) yield; const p = pt(G[links[k]], links[k + 1]), q = pt(G[links[k + 2]], links[k + 3]); edge(node(p[0], p[1]), node(q[0], q[1]), Math.min(G[links[k]][4], G[links[k + 2]][4])); }
     // the parts of the net that hang together
     let nc = 0; for (const q of N) q.g = -1;
     for (let i = 0; i < N.length; i++) { if (N[i].g >= 0) continue; const st = [i]; N[i].g = nc; while (st.length) { const k = st.pop(); for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a; if (N[o].g < 0) { N[o].g = nc; st.push(o); } } } nc++; }
@@ -164,19 +168,26 @@ const Urban = {
     }
     return out;
   },
-  // what a car of the town drives on: asphalt (a street, its markings, a car park, a square the streets run across)
-  drv(v) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA; },
-  net(P) {
-    if (P.net) return P.net;
+  // what a car of the town drives on: the rule of the plan (Settle.drv); the paving of a square only where no street goes round it (ped: P.sqp)
+  drv(v, ped) { return Settle.drv(v, false, ped); },
+  net(P) { if (!P.net) { const g = P.netg || (P.netg = this.netG(P)); while (!g.next().done); P.netg = null; } return P.net; },
+  // The net for one who can come again (a van that plans its round): URB_SOON ms of its build a call, null until it is whole. A frame
+  // that first asks for the net of a city does not make all of it (docs/ARCHITECTURE.md: a first build comes in steps)
+  soon(P) { if (P.net) return P.net; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
+  // true while the net of a town with streets is not whole (a van of the frame comes again; the call gives the build its URB_SOON ms)
+  wait(P) { return !P.net && !!(P.rd && P.rd.length) && !this.soon(P); },
+  *netG(P) {
     // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out
-    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]); };
-    const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
-    Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere
-    const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
+    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z); };
+    const G = this.keep(P, P.rd, v => this.drv(v, P.sqp)); yield 'car net';
+    const gg = this.graphG(G, (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
+    let r; while (!(r = gg.next()).done) yield 'car net'; const { N, E, main } = r.value;
+    Street.fix(N, E, main); yield 'car net';   // a street built over later: no one-way piece that leads nowhere
+    const net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
-    const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
-    P.parking.forEach((lot, li) => { lot.i = li; lot.ok = 0; const dx = FX[lot.dir & 3], dz = FZ[lot.dir & 3]; for (const q of lot.stalls) { q.id = id++; q.lot = lot; q.g = this.gate(P, net, q.x + .5, q.z + .5, dx, dz); if (q.g) lot.ok = 1; } });
-    return net;
+    const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0, li = 0;
+    for (const lot of P.parking) { lot.i = li++; lot.ok = 0; const dx = FX[lot.dir & 3], dz = FZ[lot.dir & 3]; for (const q of lot.stalls) { q.id = id++; q.lot = lot; q.g = this.gate(P, net, q.x + .5, q.z + .5, dx, dz); if (q.g) lot.ok = 1; } yield 'car net'; }
+    P.net = net;   // (handed over whole: nobody sees a net without its stalls)
   },
   // The kerb bays of the streets (P.kerb, 34_settle.js Street.bays) as stalls of the residents (since build 443, 77_folk_cars.js): one lot
   // of one stall each, the car parallel to the kerb with its nose the way the traffic of that side goes; it pulls out forwards into the
@@ -220,7 +231,7 @@ const Urban = {
   // ---- 3. a drive from stall a to stall b ----
   // { p: [x, z, …], L: the length driven at every point, T: the time (seconds) at every point, len, dur, rev: the length of the backing out }; null — no way
   drive(P, a, b) {
-    const net = this.net(P), key = a.id * 4096 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
+    const net = this.net(P), key = a.id * 65536 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
     r = null;
     if (a.g && b.g && a !== b) { const pts = this.way(P, a.g, b.g) || (a.kerb || b.kerb ? this.way(P, a.g, b.g, 1) : null); if (pts) r = this.lane(pts, a, b, P); }   // (a bay in a dead end: turned round)
     if (net.rc.size > 500) net.rc.delete(net.rc.keys().next().value);
@@ -307,9 +318,12 @@ const Urban = {
     // And what stands on the street may leave the kerb side free (a block built over the far half of a very wide street, with its yard
     // along the middle of the roadway): the nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a
     // car's body go. The first piece is looked at from where the tail of a car that backs out of its stall onto it comes to (URB_BACK
-    // before its start): a car swung its tail over the corner of a yard that began just behind the first point of its way
+    // before its start): a car swung its tail over the corner of a yard that began just behind the first point of its way.
+    // Both sides means as far on the left of the middle line as on the right: where the block and its yard take the middle line itself,
+    // all that is left of the street is a roadway beyond the lane of the other way (the search stopped at that lane, and a car backed
+    // out of a car park with its side 2 cells in the yard)
     if (P) for (let i = 0; i < dir.length; i++) {
-      const d = dir[i], p0 = i === 0 && a && !a.kerb ? [C[0][0] - d[0] * URB_BACK, C[0][1] - d[1] * URB_BACK] : C[i], lo = -d[2], hi = Math.max(d[2], C[i][2] - URB_HW); let best = d[2], bn = 1e9;
+      const d = dir[i], p0 = i === 0 && a && !a.kerb ? [C[0][0] - d[0] * URB_BACK, C[0][1] - d[1] * URB_BACK] : C[i], hi = Math.max(d[2], C[i][2] - URB_HW), lo = -hi; let best = d[2], bn = 1e9;
       for (let s = 0; bn && (d[2] - s >= lo || d[2] + s <= hi); s++) for (const o of s ? [d[2] - s, d[2] + s] : [d[2]]) { if (o < lo || o > hi) continue; const k = this.hits(P, p0, C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; }
       d[2] = best;
     }

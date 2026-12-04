@@ -1,0 +1,15 @@
+// A bridge lands on an abutment, street trees are limbed up (worlds since GENV.gw 96: ABUT_GW, ST_LIMB_GW): the east end of the street of
+// the home where the road to the next settlement runs on over a wet hollow, and a street tree of a town beside its way
+import { game, TOWN, LOAD, view } from './lib.mjs';
+const LIB = `window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; };
+window.TREE = () => { const W = G.Walk, w = W.w, p = W.p, S = G.Settle, hx = Math.floor(p.x / 1600), hz = Math.floor(p.z / 1600); let s = null; for (let gz = -9; gz <= 9; gz++) for (let gx = -9; gx <= 9; gx++) { if (S.kmax(w.T, hx + gx, hz + gz) < 0) continue; const q = S.cell(w.T, hx + gx, hz + gz).s; if (!q || q.ham || q.kind !== 1) continue; if (!s || Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(s.x - p.x, s.z - p.z)) s = q; } if (!s) return 'none'; const P = S.plan(w, s), cx = s.wv ? s.wv.cx : s.x, cz = s.wv ? s.wv.cz : s.z; let best = null, bd = -1e9; for (const g of P.grid.values()) for (const t of g.t || []) { const rr = t.rr || 12, d = rr * 60 - Math.hypot(t.x - cx, t.z - cz); if (d <= bd) continue; let n = 0, ax = 0, az = 0; for (let dz = -rr; dz <= rr; dz += 2) for (let dx = -rr; dx <= rr; dx += 2) if (dx * dx + dz * dz <= rr * rr && S.way(P, false, t.x + dx, t.z + dz)) { n++; ax += dx; az += dz; } if (n < 12) continue; best = [t.x, t.z, Math.atan2(ax, -az), t.y]; bd = d; } G.__t = best; return best ? s.name + ' tree ' + best[0] + ',' + best[1] : 'no tree over a way'; }; 1`.replace(/\n/g, ' ');
+const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); return SETH(10.5) })()`;
+// the camera d cells from [cx, cz] in the direction a, h cells over the ground there, looking at it
+const AT = (c, d, h, a) => `G => { const [cx, cz] = (${c})(G), y = G.Walk.w.T.at(cx, cz) + ${h}, x = cx + Math.sin(${a}) * ${d}, z = cz - Math.cos(${a}) * ${d}; return [x, z, y, Math.atan2(cx - x, cz - z), -Math.atan2(${h}, ${d})]; }`;
+const END = `G => [G.Walk.w.T.rdx1 + 6, G.dbg.ROAD.c]`;
+// from the way under the crown, 40 cells from the trunk, the eye at the height of a car's roof and looking up into the crown
+const UNDER = `G => { const [tx, tz, a, ty] = G.__t, x = tx + Math.sin(a) * 40, z = tz - Math.cos(a) * 40; return [x, z, ty + 7, Math.atan2(tx - x, tz - z), .2]; }`;
+export default { scenes: [
+  { id: 'abutment', start: [...game({ ...TOWN, site: ['town', 'mount'] }, 20261129), LIB, day, 'wait:3000'], shots: [{ name: 'home-street-end', title: 'The east end of the street of the home: the road runs on at the level of the street and its bridge begins past the end, on an abutment', note: 0, steps: [...view(AT(END, 85, 42, .35), 0, 20000, true)] }] },
+  { id: 'limbed', start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, day, 'wait:3000'], shots: [{ name: 'limbed-trees', title: 'A street tree of a town: its crown keeps off the ways beside it, over a street nothing of it hangs lower than 4.5 m', note: 2, steps: ['TREE()', ...view(UNDER, 0, 20000, true)] }] },
+] };
