@@ -11,6 +11,5 @@ const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', J
 const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
 const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
 const A = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 4242, gw), shots: [
-  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 34 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3316, -1954, 76, -3262, -1899, 73) },
-  { name: 'bridge-' + t, note: 1, title: t === 'before' ? 'Before: the bridge of the railway in its rift, over the tunnel' : 'After: the bridge stands as it stood, the tunnel passes under the floor of the rift', steps: at(-3350, -1800, 150, -3288, -1870, 100) }] });
+  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 34 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3316, -1954, 76, -3262, -1899, 73) }] });
 export default { scenes: [A('tunnel-before', 107, 'before'), A('tunnel-after', 108, 'after')] };
