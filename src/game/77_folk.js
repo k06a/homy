@@ -133,6 +133,21 @@ const FOLK_DO = {};
 })();
 
 const Folk = {
+  // ---- real ground height at (x, z) so nobody hovers over slopes or water ----
+  groundAt(x, z, defY) {
+    if (typeof Walk !== 'undefined' && Walk.w) {
+      const w = Walk.w;
+      if (typeof Town !== 'undefined' && Town.loaded && Town.loaded(x, z) && typeof Ground !== 'undefined') {
+        const g = Ground.at(x, z, (defY || LG) + 6);
+        if (g != null) return g;
+      }
+      if (w.T) {
+        const h = w.T.at(x, z);
+        if (h != null) return h;
+      }
+    }
+    return defY;
+  },
   // ---- dynamic vehicle dodging based on closing speed & time-to-impact (TTI) ----
   dodgeVeh(c, dt) {
     if (typeof Town === 'undefined' || !Town.cars || !Town.cars.length) return;
@@ -694,15 +709,16 @@ const Folk = {
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 || st.pose === 4 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 || st.pose === 4 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
     // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
-    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
+    const gy = this.groundAt(c.x, c.z, y);
+    c.y = Boom.sink(c, c.x, c.z, gy, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
     c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the hand that leads (63_side.js), in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } { const hs = 1.45 * Side.hand(c); b.x = c.x + cs * hs; b.z = c.z - sn * hs; } b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
     // the blanket of a picnic lies in the middle of the family (whoever is first of the household brings it)
-    if (st.rx != null && st.v.p.rug) { const b = c.rug || (c.rug = this.prop('rug', c, '#d8443c')); if (b) { if (!b.chk) { b.chk = 1; b.inst.slots[0] = ['#d8443c', MAT.checker]; instColors(b.inst); } b.x = st.rx; b.z = st.rz; b.y = c.y - (2 - hip) / 4; b.yaw = 0; b.on = 1; } } else if (c.rug) c.rug.on = 0;
+    if (st.rx != null && st.v.p.rug) { const b = c.rug || (c.rug = this.prop('rug', c, '#d8443c')); if (b) { if (!b.chk) { b.chk = 1; b.inst.slots[0] = ['#d8443c', MAT.checker]; instColors(b.inst); } b.x = st.rx; b.z = st.rz; b.y = this.groundAt(b.x, b.z, gy) - (2 - hip) / 4; b.yaw = 0; b.on = 1; } } else if (c.rug) c.rug.on = 0;
     // the bicycle: ridden on the way, left at the door while its owner is inside
-    if (st.bike) { const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length])); if (b) { b.on = 1; b.y = y; if (ride) {
+    if (st.bike) { const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length])); if (b) { b.on = 1; b.y = ride ? c.y - (TOWN_VEH.bicycle.hip - hip) / 4 : gy; if (ride) {
       // the saddle under the rider (the seat of the bicycle, as in Town.seat), the wheels and the pedals turn with the way made (Legs.roll),
       // and the rider holds the bars and pedals by the rule of every rider (Grip.hold in Town.draw, 63_legs.js)
       const S = b.veh.seats ? b.veh.seats[0] : [0, b.it.model.size[2] / 2], sz = (S[1] - b.it.model.size[2] / 2) / 4, d = b.rx == null || dt <= 0 ? 0 : Math.hypot(c.x - b.rx, c.z - b.rz);
@@ -712,7 +728,7 @@ const Folk = {
     // the dog trots ahead on the leash and sits down next to its owner
     if (st.dog) {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
-      if (d) { d.on = 1; d.y = y; if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }   // along the trail of its owner, a few steps behind (79_leash.js)
+      if (d) { d.on = 1; d.y = this.groundAt(d.x, d.z, gy); if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }   // along the trail of its owner, a few steps behind (79_leash.js)
     } else if (c.pet) c.pet.on = 0;
   },
   // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
