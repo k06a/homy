@@ -12,6 +12,8 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
+const KEEL_GW = 111, PORT_UKC = 1.1;   // since KEEL_GW a voyage is sailed by a ship the water of its whole track carries: the depth is at least PORT_UKC draughts of the hull (the
+// depth to draught ratio of a sheltered channel at concept design, PIANC report 121 "Harbour approach channels: design guidelines", 2014)
 const PORT_SW = 2, PORT_LW = 90;   // cells of water a lane and a turning basin keep under a hull at least; half the width of a lane
 const PORT_NONE = [], PORT_OFF = 110, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
@@ -58,6 +60,8 @@ const Port = {
   // While a port is being worked out (Port.find) the ground is the ground without any port; the place it tries is asked as it will be
   // with that port and the ports that come before it (T._pw, Port.leaves): their basins dredged (Port.pad), their piers in the water,
   // the water of their berths kept (Port.moor).
+  // the cells of water the hull of look q needs under its waterline (a hovercraft draws nothing: the water of a lane, PORT_SW)
+  keel(q) { return Math.max(PORT_SW, Math.ceil(q.T * 5 * PORT_UKC)); },
   open(T, x, z, sw) {
     // (since SEAWAY_GW the water of ships is laid out on the land without ways, Port.h: the ways come after and let the ships through,
     // 38_seaway.js; what a way still bars is found on the finished way, Seaway.sails)

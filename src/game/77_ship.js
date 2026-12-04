@@ -276,7 +276,7 @@ const Ships = {
     if (G.ends.some(b => !b.ok)) return null;
     const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, la = len * .46, o = [0, 0, 0, 0, 0, 0], ST = PORT_STEP, pts = [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [0, hw], [0, -hw], [-len * .3, hw], [-len * .3, -hw]];   // (the points of Hull.free, and the middle of each side)
     // (mo: out at sea and swinging round in a basin the hull keeps off the water of every berth too, Port.moor: a ship lying there cannot give way)
-    const ok = (x, z, mo) => Port.open(T, x, z, 1) && !(mo && Port.moor(T, x, z));
+    const kw = T.gw >= KEEL_GW ? Port.keel(G.q) : 1, ok = (x, z, mo) => Port.open(T, x, z, kw) && !(mo && Port.moor(T, x, z));
     const at = (t, all, mo) => {
       this.pose(G, 0, t - G.ph, o); const s = Math.sin(o[2]), k = Math.cos(o[2]);
       if (all) { for (let a = -la; a <= la; a += ST) for (const b of [-hw, 0, hw]) if (!ok(o[0] + s * a + k * b, o[1] + k * a - s * b, mo)) return false; return true; }

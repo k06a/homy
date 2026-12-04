@@ -196,7 +196,10 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 10, gl: 11, gw: 110 };
+// gw 111: the water carries the ship that sails it (38_port.js KEEL_GW): the whole track of a voyage is at least 1.1 draughts of its own hull
+//   deep, the berth included; a voyage whose ship would touch the bed is sailed by the next ship of its list that the water carries
+//   (an icebreaker sailed a bay half as deep as it draws, its keel through the bed)
+const GENV = { gh: 10, gl: 11, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
