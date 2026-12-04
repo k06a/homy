@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  600: {
+  601: {
     ru: ["🚉 Дорога не пересекает тупиковую станцию там, где стоит поезд: ни в уровне, ни мостом, ни под путями. У станций на кольце и на линии так было и раньше, теперь правило одно для всех станций. Раньше дорога могла пройти этажом выше прямо над перроном и вокзалом, и её насыпь обрывалась у площадки вокзала. В 49 мирах таких дорог было 15, не осталось ни одной",
       "🔁 Кольцо, которое не может соблюсти высоты двух своих остановок сразу и которому нечего обойти, оставляет меньший из двух городов и строится заново. Раньше оно оставалось как было, со ступенью в 14 блоков между перроном одного города и окраиной другого",
       "📐 Дорога, которая не может подойти к пути, стала опорной точкой его профиля: если дорогу держит её город или перекрёсток рядом, и она не может быть ни в уровне пути, ни этажом ниже, ни этажом выше, то сдвигается сам путь, ещё до того, как решается любое пересечение, и соседние пересечения решаются уже по новой линии. Опорные точки одного пути выбираются вместе, чтобы между ними хватало уклона. Раньше такой дороге назначалась высота, на которую она не могла попасть, и насыпь пути ложилась поперёк неё. В 49 мирах таких пересечений было 92, стало 67; у 43 из оставшихся пути некуда сдвинуться, это вопрос трассы",
@@ -14,6 +14,10 @@ export const NOTES = {
       "📐 A road that cannot come to a track is now a control point of the track's profile: where a road is held by its town or by a junction close by and can be neither level with the track, nor a storey under it, nor a storey over it, the track itself moves, before any crossing is decided, and the crossings close by are decided from the new line. The control points of one track are chosen together, so the grade between them is enough. Such a road used to be given a height it could not get to, and the bank of the track lay across it. In 49 worlds there were 92 such crossings, 67 are left; at 43 of those the track has no room to move, which is a matter of the route",
       "🌱 The rules hold in new worlds (world version 111); worlds made before stay as they were",
       "🧪 rail.mjs: no road across a standing train in 21 worlds, the choice of control points and the town a loop leaves out are checked on made cases; railx.test holds by name the crossing the rule began with; rtrunk.test: trunk lines without steps"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
