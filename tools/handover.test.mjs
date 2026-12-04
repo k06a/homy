@@ -27,7 +27,13 @@
 //    RayFar.resize; the levels over the new top one went at once, Land.lodAbove);
 // 8. the picture itself when that texture changes its side: the next frame is the same picture (0.1% of the pixels differ much;
 //    5.7% on build 551, the far land gone).
-// ZOOM=1 runs parts 7 and 8 alone.
+// 9. the land left behind (found on build 568: a point 950 cells behind the player lost its picture in one flight of four): a tile
+//    farther than its ring went at 2.6 of the ring whether or not a coarser tile of its place had come. With the mesh levels over the
+//    finest one late by 832 cells of the flight no point loses its picture (it failed every time before); the tiles those tiles wait
+//    for are asked as soon as the tiles ahead (owe in Land.lodPlan);
+// 10. and the bound of what is kept is memory: with no coarser level at all the finest level keeps LODKEEP of its ring and no more.
+// The lateness is counted on the clock of the flight (FLY.t), not on the wall: the same stretch of land on any machine.
+// ZOOM=1 runs parts 7 and 8 alone, BACK=1 parts 9 and 10.
 // PAGE=/path/old.html runs it on another build (1 and 2 fail there; SOFT=1 goes on past 1 to the picture), SHOT=dir keeps the two
 // pictures of part 2.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -77,14 +83,14 @@ const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.Ray
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const x = a * G0 + 48, z = b * G0 + 48; if (Math.hypot(x - px, z - pz) > R) continue; const key = a + ',' + b, e = W.ever.get(key), c = COV(x, z);
       if (c) { if (e === undefined) W.ever.set(key, 1); } else if (e === 1) { W.ever.set(key, 2); if (x < W.x0) { W.back++; continue; } W.lost++; { const b = Math.floor(Math.hypot(x - px, z - pz) / 500); W.byD[b] = (W.byD[b] | 0) + 1; } if (W.worst.length < 6) W.worst.push([Math.round(x - px), Math.round(z - pz), W.n, WHY(x, z)]); } }
     for (const [key, e] of W.ever) { const q = key.split(','), x = q[0] * G0 + 48, z = q[1] * G0 + 48; if (Math.hypot(x - px, z - pz) > R) W.ever.delete(key); } };
-  window.FLY = { v: 0, y: 190, left: 0 };
-  { const W = G.Walk, f = W.update; W.update = function (dt) { const p = W.p; if (FLY.left > 0) { const s = Math.min(FLY.left, FLY.v * Math.min(dt, .05)); p.x += s; FLY.left -= s; } p.y = FLY.y; p.vy = 0; const r = f.apply(this, arguments); if (WATCH.on && W.w && !(WATCH.t = (WATCH.t | 0) + 1 & 3)) watch(); return r; }; }
+  window.FLY = { v: 0, y: 190, left: 0, t: 0, dir: 1 };
+  { const W = G.Walk, f = W.update; W.update = function (dt) { const p = W.p; FLY.t += Math.min(dt, .05); if (FLY.left > 0) { const s = Math.min(FLY.left, FLY.v * Math.min(dt, .05)); p.x += s * FLY.dir; FLY.left -= s; } p.y = FLY.y; p.vy = 0; const r = f.apply(this, arguments); if (WATCH.on && W.w && !(WATCH.t = (WATCH.t | 0) + 1 & 3)) watch(); return r; }; }
   window.farSt = () => { const w = G.Walk.w; return { x: Math.round(w.px), lodC: Math.round(w.lodC), far: Math.round(w.farR()), ring: Math.round(w.lodR(3)), top: w.lodTop(), todo: w.ltodo.length, loc: w.lloc.length, out: w.lpend.size, ready: w.lready.length, idle: !!w._idle, lods: w.lods.map(m => m.size).join(','), rin: w.rin === undefined ? null : +w.rin.toFixed(3), workers: G.LodPool.ws.length,
     ever: WATCH.ever.size, byD: Array.from(WATCH.byD, v => v | 0).join(' '), lost: WATCH.lost, back: WATCH.back, worst: WATCH.worst }; };
   window.SETTLED = () => { const s = farSt(), w = G.Walk.w; return !s.todo && !s.loc && !s.out && !s.ready && s.idle; };
-  /* the mesh level next to the ray horizon is held back: no worker and no kept tile gives one of its tiles sooner than LATE ms after it was first asked for (on = 2: never) */
+  /* the mesh level next to the ray horizon is held back: no worker and no kept tile gives one of its tiles sooner than LATE ms after it was first asked for (on = 2: never). ONE CLOCK: the ms are those of the flight (FLY.t, the time the game steps by), so a tile is late by the same stretch of the flight on a fast machine and a slow one */
   window.LATE = 1500; window.ASKED = new Map();
-  window.late = (on, id) => { if (on === 2) return true; let t = ASKED.get(id); if (t === undefined) ASKED.set(id, t = performance.now()); return performance.now() - t < LATE; };
+  window.late = (on, id) => { if (on === 2) return true; const n = FLY.t * 1000; let t = ASKED.get(id); if (t === undefined) ASKED.set(id, t = n); return n - t < LATE; };
   window.HOLDK = [2]; window.hold = on => { const P = G.LodPool, F = G.FarCache; if (!P.send0) { P.send0 = P.send; F.kept0 = F.kept; } P.send = on ? function (L, t, id, p) { return HOLDK.includes(t[0]) && late(on, id) ? 0 : P.send0.call(P, L, t, id, p); } : P.send0; F.kept = on ? function (L, t) { return HOLDK.includes(t[0]) ? false : F.kept0.call(F, L, t); } : F.kept0; return 1; };
   /* one frame drawn and read back */
   window.snap = () => { const c = document.getElementById('c'), g = c.getContext('webgl2'); G.frame(performance.now()); const w = c.width, h = c.height, px = new Uint8Array(w * h * 4); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return { w, h, px }; };
@@ -108,8 +114,9 @@ try {
   assert.ok(s0.top >= 4, 'the view reaches past the first two levels of the ray horizon: top level ' + s0.top);
   const reset = `WATCH.ever.clear(); WATCH.lost = 0; WATCH.x0 = -1e9; WATCH.back = 0; WATCH.worst = []; WATCH.byD = []; WATCH.log = []; ASKED.clear();`;
   if (!process.env.ZOOM) {   // (ZOOM=1: part 7 alone)
-  // 1. a flight with the mesh levels held back
   const D = Math.round(s0.ring * 1.5);
+  if (!process.env.BACK) {   // (BACK=1: parts 9 and 10 alone)
+  // 1. a flight with the mesh levels held back
   await ev(`hold(1); WATCH.on = 1; watch(); FLY.v = 104; FLY.left = ${D}; 1`);
   await until('FLY.left <= 0', 'the flight', 600); await ev('hold(2); watch(); 1'); await sleep(1000); await ev('watch(); 1');
   const s1 = await st(); console.log('after the flight, the mesh levels held back', JSON.stringify(s1));
@@ -144,6 +151,29 @@ try {
   const s4 = await st(); console.log('after a flight with the workers at work', JSON.stringify(s4));
   if (!process.env.SOFT) assert.equal(s4.lost, 0, `no point lost its picture in a flight with the workers at work: ${s4.lost} of ${s4.ever} (sample: ${JSON.stringify(s4.worst)})`);
   pass(`a flight of ${D * 2} cells with ${s4.workers} workers at work: none of the watched points lost its picture`);
+  } else { await ev('G.Walk.p.x = 6048; 1'); await sleep(3000); }   // (where part 4 ends: the land west of the start is as high as the flight)
+  // 9. the land left behind: the two mesh levels over the finest one 8 s of the flight late (832 cells: the workers busy ahead)
+  await until('SETTLED()', 'the land before the flight away', 1200);
+  // (back over the land of the flight before: the way on is shut by a mountain higher than the flight)
+  await ev(`${reset} window.X4 = G.Walk.p.x; G.Walk.p.yaw = -Math.PI / 2; FLY.dir = -1; HOLDK = [1, 2]; LATE = 8000; hold(1); watch(); FLY.v = 104; FLY.left = 1500; 1`);
+  await until('FLY.left <= 0', 'the flight away', 900); await ev('watch(); 1');
+  const s9 = await st(), x9 = await ev('X4 - G.Walk.p.x'), k9 = await ev('JSON.stringify(G.Walk.w.lkeep || null)'); console.log('after a flight with the land behind late', JSON.stringify(s9), 'kept past their rings by level', k9);
+  if (s9.lost) console.log('  when:', await ev('WATCH.log.map(l => l.join(" | ")).join("\\n")'));
+  assert.ok(s9.ever > 300 && x9 > 1400, 'the land was watched and flown over: ' + s9.ever + ' points, ' + x9 + ' cells');
+  if (!process.env.SOFT) assert.equal(s9.lost, 0, `left behind: no point that was drawn and is still in view lost its picture: ${s9.lost} of ${s9.ever} did (dx, dz from the player, sample: ${JSON.stringify(s9.worst)})`);
+  pass(`left behind: a flight of 1500 cells with the coarser mesh levels 832 cells late: none of ${s9.ever} watched points lost its picture`);
+  if (process.env.SHOT) {   // (the look back at the land left behind, the late levels kept away meanwhile)
+    await ev('hold(2); G.Walk.p.yaw = Math.PI / 2; G.Walk.p.pitch = -.42; FLY.y = 520; 1'); await sleep(600); await ev(DRAW); await sleep(2500); fs.mkdirSync(process.env.SHOT, { recursive: true });
+    await page.screenshot({ path: path.join(process.env.SHOT, 'behind.png') }); await ev(NODRAW); await ev('G.Walk.p.yaw = -Math.PI / 2; G.Walk.p.pitch = -.3; FLY.y = 190; 1');
+  }
+  // 10. and what is kept is bounded: no coarser level is there or comes at all (those tiles are let go here), the flight goes on, the finest level keeps no more than LODKEEP of its ring
+  await ev(`(() => { const w = G.Walk.w; HOLDK = [1, 2, 3]; hold(2); for (const k of HOLDK) { for (const l of w.lods[k].values()) l.mesh.free(); w.lods[k].clear(); } w.lplan = null; FLY.left = 2500; return 1; })()`); await until('FLY.left <= 0', 'the flight on', 900); await ev('G.Walk.w.lplan = null; 1'); await sleep(1500);
+  const b10 = JSON.parse(await ev(`(() => { const w = G.Walk.w, rout = w.lodR(1), lim = rout * 1.3 + 32; let n = 0, all = 0; for (const l of w.lods[0].values()) { all++; if (Math.hypot(Math.max(l.x0 - w.px, 0, w.px - l.x1), Math.max(l.z0 - w.pz, 0, w.pz - l.z1)) > lim) n++; } return JSON.stringify({ n, all, cap: Math.ceil(2 * Math.PI * rout * rout / 4096), keep: w.lkeep }); })()`));
+  console.log('after a flight with no coarser level at all: tiles of the finest level past their ring', JSON.stringify(b10));
+  if (!process.env.SOFT) assert.ok(b10.n > b10.cap * .5 && b10.n <= b10.cap, `the finest level keeps its tiles past the ring up to the bound and no more: ${b10.n} kept, bound ${b10.cap}`);
+  pass(`no coarser level at all: the finest level keeps ${b10.n} tiles past its ring (the bound ${b10.cap}, ${b10.all} tiles in all)`);
+  await ev('hold(0); HOLDK = [2]; LATE = 1500; FLY.dir = 1; G.Walk.p.yaw = Math.PI / 2; G.Walk.p.x = X4; G.Walk.w.lplan = null; 1'); await sleep(2000);
+  if (!process.env.BACK) {
   // 5. from the far levels to the near ones: the two finest far levels 1.5 s late on a flight low over the land (exact voxels wanted)
   await until('SETTLED()', 'the land before the low flight', 1200);
   await ev(`${reset} HOLDK = [0, 1]; hold(1); watch(); FLY.v = 104; FLY.left = ${D}; 1`);
@@ -163,7 +193,8 @@ try {
   assert.ok(s6.ever > 300, 'the land was watched: ' + s6.ever + ' points');
   assert.equal(s6.lost, 0, `down to the ground: no point lost its picture while the exact voxels were built: ${s6.lost} of ${s6.ever} (sample: ${JSON.stringify(s6.worst)})`);
   pass(`down from high over the land to the ground: none of ${s6.ever} watched points lost its picture while the exact voxels took over`);
-  }
+  } }
+  if (process.env.BACK) { console.log('\nall ' + ok + ' passed (parts 9 and 10)'); process.exitCode = 0; } else {
   // 7. the binoculars and back: the rings of all the levels grow and shrink at once
   await ev(`FLY.y = 190; WATCH.on = 1; 1`); await sleep(1500); await until('SETTLED()', 'the land before the binoculars', 1200);
   const c0 = (await st()).lodC, calm = async what => { let c = -1; for (let i = 0; i < 240; i++) { const n = await ev('G.Walk.w.lodC'); if (Math.abs(n - c) < .5 && await ev('SETTLED()')) return; c = n; await sleep(500); } throw new Error('timed out: ' + what + ' ' + JSON.stringify(await st())); };
@@ -189,6 +220,6 @@ try {
   assert.ok(rsA === rs1 && rsB === rs0, `the side of the texture changed: ${rs0} → ${rsA} → ${rsB}`);
   if (!process.env.SOFT) assert.ok(d2 < SAME && d3 < SAME, `the picture stays when the texture of the ray horizon changes its side: ${(d2 * 100).toFixed(1)}% and ${(d3 * 100).toFixed(1)}% of the pixels differ much (at most ${SAME * 100}%)`);
   pass(`the side of the ray horizon's texture ${rs0} → ${rsA} → ${rsB}: the picture stays (${(d2 * 100).toFixed(1)}% and ${(d3 * 100).toFixed(1)}% of the pixels differ much)`);
+  console.log('\nall ' + ok + ' passed'); }
   const bad = errs; assert.equal(bad.length, 0, 'no error of the page: ' + bad.join(' | '));
-  console.log('\nall ' + ok + ' passed');
 } finally { await browser.close(); }

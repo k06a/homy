@@ -28,7 +28,7 @@ const LN_XBAD = 1000;   // Rail.xcount: what a road that cannot pass a yard coun
 // since this world version a railway across a yard is asked what a road across it is asked (Rail.xcount, Rail.xrail): a loop held at the
 // height of the town it passes ran through the yard of that town's terminus, both at one level, and one of the two was lifted a storey
 // inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7 cells in the yard)
-const LN_XR_GW = 105;
+const LN_XR_GW = 107;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance

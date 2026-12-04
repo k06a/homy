@@ -1,27 +1,15 @@
-// Build 580: the route of a railway (35_track.js RL_MEET_GW, RL_TURN_GW, RL_SIDE_GW). The places of the critics' reports in the world
-// 987654321 "mount": the line that lay in the bed of a road for 544 cells (now it crosses the road and keeps off it), and the same line
-// where it went round a settlement and came back in a bend of radius 13 (now no bend under 40 cells: the camera takes its point nearest to that place). And the place of the report of 2026-12-03 in the
-// world 1045821913 "forest": a road bridge over a double line in a cutting, whose abutments stood on the outer rails (the lane walk of the critic found it; the deck is sized by Rail.bedW).
-import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the railway nearest to x, z and its point there: window._r = { r, i }
-const find = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-1500,${z}-1500,${x}+1500,${z}+1500,1)) for(let i=0;i<r.n;i++){ const d=Math.hypot(r.px[i]-(${x}),r.pz[i]-(${z})); if(!b||d<b.d) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' at '+Math.round(b.d) : 'none' })()`;
-// the camera over the point back points before it along the track, a cells aside and dy over the land, looking at the point ahead points on
-const cam = (back, a, dy, ahead) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, k=Math.max(0,Math.min(n,c-(${back}))), l=Math.max(0,Math.min(n,c+(${ahead}))), k0=Math.max(0,k-1), k1=Math.min(n,k+1), tx=o.px[k1]-o.px[k0], tz=o.pz[k1]-o.pz[k0], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[l],o.pz[l]); p.yaw=Math.atan2(o.px[l]-p.x,o.pz[l]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[l]-p.x,o.pz[l]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-// the crossing of a double line under a road bridge nearest to x, z (off the tunnels and yards of the line): window._r = { r, i }
-const under = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail, N=T._rn||G.Roads.init(T); let b=null; for(const r of RL.list(T,${x}-6000,${z}-6000,${x}+6000,${z}+6000,1)){ if(!r.ln||r.tk!==2) continue; for(const o of G.Roads.cand(T,N,r.x0,r.z0,r.x1,r.z1,[])){ if(o.rail||o.cls===5) continue; for(const j of G.Xing.pair(T,N,r,o)){ const me=j.A===r, i=Math.round(me?j.iA:j.iB); if(j.lc||j.up!==(me?1:0)||i<8||i>r.n-9) continue; let t=0; for(let q=i-6;q<=i+6;q++) if(r.rtun[q]||r.br[q]||RL.yard(r,q*16)>=0) t=1; if(t) continue; const d=Math.hypot(j.x-(${x}),j.z-(${z})); if(!b||d<b.d) b={r,i,d,o}; } } } window._r=b; return b ? b.r.key+' point '+b.i+' under '+b.o.key+' class '+b.o.cls+' at '+Math.round(b.r.px[b.i])+','+Math.round(b.r.pz[b.i])+', '+Math.round(b.d)+' away' : 'none' })()`;
-// the point of a railway nearest to the border of an airfield it goes round (outside the box Rail.airs keeps it out of): window._r = { r, i }
-const byair = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail, B=RL.airs(T,[${x}-8000,${z}-8000,${x}+8000,${z}+8000]).map(a=>a.b); let b=null; for(const r of RL.list(T,${x}-8000,${z}-8000,${x}+8000,${z}+8000,1)) for(let i=10;i<r.n-10;i++) for(const q of B){ const d=Math.hypot(Math.max(q[0]-r.px[i],0,r.px[i]-q[2]),Math.max(q[1]-r.pz[i],0,r.pz[i]-q[3])); if(d>0&&d<160&&(!b||d<b.d)) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' '+Math.round(b.d)+' from the box of an airfield at '+Math.round(b.r.px[b.i])+','+Math.round(b.r.pz[b.i]) : 'none' })()`;
-export default { scenes: [
-  { id: 'route', start: [...game({ ...TOWN, site: ['mount'] }, 987654321, true), '(()=>{ G.Fp.on = false; return 1 })()', find(2467, 2820), cam(10, 40, 150, 6), run(2), LOAD], shots: [
-    { name: 'track-and-road', note: 3, title: 'A track and the road between the same two towns: the track crosses the road and keeps off it (it lay in the bed of the road for 544 cells)', steps: [find(2467, 2820), cam(12, 60, 170, 8), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-    { name: 'wide-curve', note: 2, title: 'The same line: it went round a settlement and came back in a bend of radius 13, now it has no bend under 40 cells (its curve nearest to that place)', steps: [find(3978, 2816), cam(14, 80, 200, 6), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'bed', start: [...game({ ...TOWN, site: ['forest'] }, 1045821913, true), '(()=>{ G.Fp.on = false; return 1 })()', under(3692, 1040), cam(5, 0, 18, 1), run(2), LOAD], shots: [
-    { name: 'bridge-over-two-tracks', note: 9, title: 'A road bridge over a double line in a cutting: both tracks run clear under it (the feet of its abutments stood on the outer rails, a block a storey tall on each track)', steps: [under(3692, 1040), cam(5, 0, 18, 1), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'air', start: [...game({ ...TOWN }, 12, true), '(()=>{ G.Fp.on = false; return 1 })()', byair(0, 0), cam(10, 50, 110, 8), run(2), LOAD], shots: [
-    { name: 'round-the-airfield', note: 6, title: 'A railway goes round an airfield outside the road of the field, and the way round stays as it was drawn (a double line lay on the field for 584 cells)', steps: [byair(0, 0), cam(10, 50, 110, 8), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
+import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
+const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
+// a clear noon over the bridge, the player held in the air south-east of it
+const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
+// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
+const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
+const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
+export default {
+  start: byCode(CODE),
+  shots: [
+    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
+    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
+  ],
+};

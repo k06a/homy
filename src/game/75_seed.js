@@ -163,14 +163,22 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-// gw 105: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, the one law Detail.rain): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
+//   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
+// gl 11, gw 106: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+// gw 107: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
 //   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
 //   A railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
 //   stands where a loop that passes its town can go a storey over or under it, or where none crosses it
 //   And a span of a road with a point a junction holds is no pontoon (35_span.js SP_HELD_GW): the deck came down to the water under a level crossing
-const GENV = { gh: 9, gl: 10, gw: 105 };
+const GENV = { gh: 10, gl: 11, gw: 107 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

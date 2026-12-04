@@ -144,15 +144,15 @@ let lifeN = 0, lifeOld = 0, lifeCmp = 0;
 {
   const ctx = vm.createContext({ console, Math });
   vm.runInContext(VM_FAST + `var WL = 60, LG = 64, DRIVE_STEP = 2, RD_STEP = 4, TAU = Math.PI * 2, PH = 8.6, MAT = { leaves: 7, petal: 8, biolum: 9 }, CRASH_DUST = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    var cells = new Map(), lands = new Map(), unmade = new Set(), K = (X, Y, Z) => X + ',' + Y + ',' + Z;
+    var cells = new Map(), lands = new Map(), unmade = new Set(), ways = new Set(), K = (X, Y, Z) => X + ',' + Y + ',' + Z;
     var w = { get: (X, Y, Z) => cells.get(K(X, Y, Z)) || 0, solid: (X, Y, Z) => { const id = cells.get(K(X, Y, Z)); return id === 1 || id === 3; }, transp: [0, 0, 2, 1], pm: [0, 1, 2, 7],
-      T: { q: 0, deck: () => 0, at(x, z) { const l = lands.get(Math.floor(x)) || [70, 60]; WL = l[1]; this.wl = l[1]; return l[0]; } } };
+      T: { q: 0, rd: 0, lk: 0, road: x => ways.has(x) ? 1 : 0, deck: () => 0, at(x, z) { const l = lands.get(Math.floor(x)) || [70, 60]; WL = l[1]; this.wl = l[1]; return l[0]; } } };
     var Shape = { lift: () => 0, h: () => 1 }, Walk = { w, p: { x: 1e6, y: 0, z: 0 }, ride: null }, Town = { cars: [], loaded: (x, z) => !unmade.has(Math.floor(x)), nearU: (u, x, z) => Math.abs(u.x - x) < 4 && Math.abs(u.z - z) < 4, topU: () => 4 },
       Drive = { inside: (u, ux, uz, yaw, x, z) => Math.abs(ux - x) < 3 && Math.abs(uz - z) < 3 }, Fauna = { list: [], loaded: (x, z) => Town.loaded(x, z) };
     // a column: stone up to land - 1 (from 40), then water up to its level - 1, then what is said: [y, id] cells (1 stone, 2 water, 3 leaves, 0 air)
     var col = (X, land, wl, more) => { lands.set(X, [land, wl]); for (const Z of [-1, 0, 1]) { for (let Y = 40; Y < land; Y++) cells.set(K(X, Y, Z), 1); for (let Y = land; Y < wl; Y++) cells.set(K(X, Y, Z), 2); if (Z === 0) for (const [y, id] of more || []) id ? cells.set(K(X, y, Z), id) : cells.delete(K(X, y, Z)); } };\n`
-    + read('71_ground.js') + '\n' + read('71_nav.js') + '\n' + read('71_occ.js') + '\n' + read('71_spawn.js') + '\n;globalThis.S = { Spawn, Ground, col, w, unmade, Town, cells, K, get WL() { return WL; } };', ctx);
-  const { Spawn, Ground, col, w, unmade, Town, cells, K } = ctx.S;
+    + read('71_ground.js') + '\n' + read('71_nav.js') + '\n' + read('71_occ.js') + '\n' + read('71_spawn.js') + '\n;globalThis.S = { Spawn, Ground, col, w, unmade, ways, Town, cells, K, get WL() { return WL; } };', ctx);
+  const { Spawn, Ground, col, w, unmade, ways, Town, cells, K } = ctx.S;
   const cow = { id: 'cow', model: { size: [10, 12, 22] }, meta: { animal: { move: 'walk' } } }, duck = { id: 'duck', model: { size: [3, 3, 4] }, meta: { animal: { move: 'swim' } } },
     crow = { id: 'crow', model: { size: [3, 2, 3] }, meta: { animal: { move: 'fly' } } }, man = { id: 'npc', model: { size: [4, 34, 4] } };
   // the rule before: the first floor from 8 over the land of the generator down (a crown, a roof), water at the level asked last
@@ -177,6 +177,9 @@ let lifeN = 0, lifeOld = 0, lifeCmp = 0;
   col(14, 70, 60, [[78, 1]]); ask('a person under a ceiling', man, 14, null, 70); col(15, 70, 60, [[75, 1]]); ask('a person where the ceiling is too low for them stands on it', man, 15, null, 76);
   // a low bush: leaves are no floor, and no body is put into them; the place that is its own already (the door of a lair of leaves) is
   col(22, 70, 60, [[70, 3], [71, 3]]); ask('a hen where a low bush stands: nobody', cow, 22, null, null); ask('and a hedgehog at the door of its lair of leaves', cow, 22, { y: 70, body: 0 }, 70);
+  // a way of vehicles (Ground.drive): an animal on legs that belongs to no place does not appear on it; one whose place it is (a mount
+  // let go where it stands), a bird, a person out of a car do
+  col(23, 70, 60); ways.add(23); ask('a stray dog on a carriageway: nobody', cow, 23, null, null, 70); ask('a mount let go on a carriageway', cow, 23, { y: 70, body: 0 }, 70); ask('a crow over a carriageway', crow, 23, { alt: 6 }, 76); ask('a person on a carriageway', man, 23, null, 70);
   // people with no item of their own (a resident of a plan, a player who joins): a person, on foot
   col(16, 70, 60); ask('a person of a plan (no item) on open land', null, 16, null, 70); ask('at the door of a home two cells over the land', null, 16, { y: 72, body: 0 }, 70);
   // a pond of a garden: the generator has no water there (its level is 60 under land at 70), the blocks have: a duck asked at the level of the garden is on the pond
