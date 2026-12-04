@@ -1167,7 +1167,7 @@ const Walk = {
     Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Mote.begin(p.x, p.y, p.z);   // fireflies, bats' kin, insects, chicks: boxes put anew every frame (24_mote.js)
     Airway.frame(p, dt);   // the long-haul airliners high over, with their contrails (77_airway.js)
-    Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
+    Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p); Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p); Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt); Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -1228,6 +1228,7 @@ const Walk = {
     Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    Smoke.draw(cam);   // smoke, ash and steam: translucent, after everything solid (24_smoke.js)
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0; Finds.live = false;   // head torches (79_lamps.js), the lamps as points of light (57_flare.js)
   },

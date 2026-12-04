@@ -19,7 +19,8 @@ const Jet = {
   list: [], on: null, onT: 0, src: null, hsrc: null, ext: [], acc: 0, mesh: null, buf: null, n: 0, eye: [0, 0, 0], fx: 0, wx: 0, heat: new Map(), L: new Float32Array(4), LC: new Float32Array(4),
   M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]), light: null, hold: 0,
   reset() { this.list.length = 0; this.on = null; this.onT = 0; this.heat.clear(); this.light = null; Sfx.jet(null); },
-  // the palettes: fire from white-hot to dark red (they shine by themselves), smoke, steam and water
+  // the palettes: fire from white-hot to dark red (they shine by themselves) and water. (The rows smoke and steam are no longer drawn:
+  // smoke is a puff of 24_smoke.js. They stay so that the block colours made after them keep their numbers in a world)
   ids(w) {
     if (w._jet) return w._jet; const G = c => w.bid(MAT.glow, c), P = c => w.bid(MAT.plain, c);
     return w._jet = { fire: ['#fffbe8', '#fff2b0', '#ffe066', '#ffc23a', '#ff9a24', '#ff6a1a', '#e8441a', '#b8301a', '#7a2414'].map(G), smoke: ['#3e3a37', '#524d49', '#68635e', '#827d78'].map(P), steam: ['#e8eef2', '#c8d2da'].map(P), water: ['#e6f6ff', '#9ed8ff', '#5cb4f4', '#3590e0', '#2470c4'].map(P) };
@@ -69,28 +70,26 @@ const Jet = {
       const p = L[i]; p.t += dt; const u = p.t / p.T;
       if (p.k === 3) { if (this.bub(p, dt, w)) L[n++] = p; continue; }
       if (u >= 1) {   // a tongue of fire that burnt out leaves smoke; a drop is gone
-        if (p.k === 0 && p.h < .28) { p.k = 1; p.t = 0; p.T = 1.2 + p.h * 3; p.vx *= .3; p.vy = 3 + p.h * 4; p.vz *= .3; p.s = 1.2; } else continue;
+        if (p.k === 0 && p.h < .28) Smoke.puff('soot', p.x, p.y, p.z, p.vx * .3, 3 + p.h * 4, p.vz * .3, 1.2, 1.6 + p.h * 4); continue;
       }
-      const J = p.J || (p.k === 2 ? JET.water : JET.flame), dr = Math.exp(-(p.k === 1 ? 1.2 : J.drag * (p.hit ? 2.5 : 1)) * dt);
+      const J = p.J || (p.k === 2 ? JET.water : JET.flame), dr = Math.exp(-J.drag * (p.hit ? 2.5 : 1) * dt);
       p.vx *= dr; p.vz *= dr; p.vy *= p.k === 0 ? dr : Math.exp(-.4 * dt);
       if (p.k === 0) p.vy += (u < .25 ? -J.g : J.lift * Math.min(1, (u - .25) * 2.5)) * dt;   // the burning fuel falls a little at first, then the fire rises
-      else if (p.k === 1) p.vy += 2 * dt;
       else p.vy -= J.g * dt;
       // a move axis by axis: what runs into a block stops on that axis and spreads along the face (fire licks it, water splashes)
       const X = p.x + p.vx * dt, Y = p.y + p.vy * dt, Z = p.z + p.vz * dt;
       if (this.solid(w, X, p.y, p.z)) { this.bump(p, 'vx', 'vy', 'vz'); } else p.x = X;
       if (this.solid(w, p.x, Y, p.z)) { this.bump(p, 'vy', 'vx', 'vz'); } else p.y = Y;
       if (this.solid(w, p.x, p.y, Z)) { this.bump(p, 'vz', 'vx', 'vy'); } else p.z = Z;
-      if (p.k !== 1 && this.wet(w, p.x, p.y, p.z)) {   // into water: a drop is swallowed, fire turns to steam
+      if (this.wet(w, p.x, p.y, p.z)) {   // into water: a drop is swallowed, fire turns to steam
         if (p.k === 2) { if (p.y < this.wy) this.wy = p.y; this.wx++; this.wp = p; continue; }
-        p.k = 1; p.st = 1; p.t = 0; p.T = .8 + p.h; p.vy = 6; p.vx *= .2; p.vz *= .2; p.s = .9;
+        if (p.h < .4) Smoke.puff('steam', p.x, p.y + .5, p.z, p.vx * .2, 6, p.vz * .2, .9, 1.2 + p.h * 2); continue;
       }
       // the size: fire swells from a thin rod, smoke grows as it rises, the stream breaks into drops
       const v = p.t / p.T;
       if (p.k === 0) { p.s = JET.flame.s[0] + (JET.flame.s[1] - JET.flame.s[0]) * Math.min(1, Math.pow(v * 1.5, 1.3)) * (v > .8 ? 1 - (v - .8) * 2.5 : 1) * (.8 + .4 * p.h); lx += p.x; ly += p.y; lz += p.z; lw++; }
-      else if (p.k === 1) p.s = ((p.st ? .9 : 1) + 1.1 * v) * (v > .7 ? 1 - (v - .7) * 2.6 : 1);   // and thins out at the end
       else p.s = (J.s[0] + (J.s[1] - J.s[0]) * Math.min(1, v * 3) * (.6 + .6 * p.h)) * (p.hit ? 1 - v * .5 : 1) * (J.foam && p.hit ? 1.6 : 1);
-      p.id = p.k === 0 ? ids.fire[v < .035 ? 0 : clamp(Math.floor(1 + (v + (Math.random() - .5) * .14) * 8.4 + p.h * .7 - .35), 1, 8)] : p.k === 1 ? (p.st ? ids.steam[p.h < .5 ? 0 : 1] : ids.smoke[clamp(Math.floor(p.h * 3 + v * 1.5), 0, 3)]) : J.pal ? J.pal[clamp(Math.floor(v * 3 + p.h * 2.2), 0, J.pal.length - 1)] : ids.water[clamp(Math.floor(v * 3 + p.h * 2.2), 0, 4)];
+      p.id = p.k === 0 ? ids.fire[v < .035 ? 0 : clamp(Math.floor(1 + (v + (Math.random() - .5) * .14) * 8.4 + p.h * .7 - .35), 1, 8)] : J.pal ? J.pal[clamp(Math.floor(v * 3 + p.h * 2.2), 0, J.pal.length - 1)] : ids.water[clamp(Math.floor(v * 3 + p.h * 2.2), 0, 4)];
       L[n++] = p;
     }
     L.length = n;
@@ -161,7 +160,7 @@ const Jet = {
   },
   // a bubble bursts: a few specks of soap (or a puff of smoke) and a tiny pop
   pop(p, w) {
-    if (p.smoke) { const ids = this.ids(w); for (let i = 0; i < 4; i++) this.list.push({ k: 1, x: p.x, y: p.y, z: p.z, vx: (Math.random() - .5) * 2, vy: 1 + Math.random(), vz: (Math.random() - .5) * 2, t: 0, T: 1.2 + Math.random(), h: Math.random(), hit: 0, s: .5, id: ids.smoke[1] }); }
+    if (p.smoke) for (let i = 0; i < 4; i++) Smoke.puff('fume', p.x, p.y, p.z, (Math.random() - .5) * 2, 1 + Math.random(), (Math.random() - .5) * 2, p.s * .7, 1.6 + Math.random());
     else Crash.dust(p.x, p.y, p.z, p.id, 0, 1, 0, Math.min(.9, p.s), .15);
     if (Math.hypot(p.x - Walk.p.x, p.z - Walk.p.z) < 30) Sfx.play('pop', [p.x, p.y, p.z]);
     return false;

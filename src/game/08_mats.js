@@ -8,6 +8,8 @@ const MAT = {
 // the glass of a model (a vehicle window, a cabinet door) is drawn clear: a thin sheet one sees through, a rare glint (20_gl.js). A house window
 // keeps MAT.glass, tinted and streaked like a thick pane. Only the shader sees this id: everything else asks for MAT.glass (62_items.js instColors)
 const MAT_CLEAR = 26;
+// smoke, ash and steam in the air (24_smoke.js): a translucent puff whose cover comes with the vertex. Only the shader sees this id: no block has it
+const MAT_SMOKE = 29;
 // materials the player can pick in the editor: [id, emoji, ru label, en label]
 const MAT_UI = [
   [0, '⬜', 'Краска', 'Paint'], [2, '🪵', 'Дерево', 'Wood'], [19, '🏚️', 'Вагонка', 'Siding'], [1, '🧱', 'Кирпич', 'Brick'], [3, '🔲', 'Плитка', 'Tile'], [22, '🏁', 'Шашечки', 'Checker'],

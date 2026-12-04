@@ -11,6 +11,16 @@ export const NOTES = {
       "🚜 Tow trucks and vehicle recovery",
       "🏛️ Vehicle navigation accurately routes around obstacles on town plazas"],
   },
+  627: {
+    ru: ["💨 Дым стал дымом: над кратером вулкана поднимаются полупрозрачные клубы, а не серые кубы, похожие на улетающие кирпичи. Клуб растёт, редеет и растворяется, а ветер мира сносит его в сторону",
+      "🌋 При извержении столб пепла расширяется с высотой и клонится по ветру; лава и вулканические бомбы остались твёрдыми",
+      "♨️ Закон один для всего, что в воздухе является газом: пар там, где лава встречает воду, облако взрыва, дым от пламени огнемёта, дымные пузыри. Дым не проходит сквозь стены и потолки, а растекается под ними",
+      "🧪 Новый тест smoke: клуб никогда не закрывает собой больше 62 % того, что за ним, не уменьшается, редеет с ростом и не исчезает хлопком; ни один источник больше не бросает дым летящими кубами"],
+    en: ["💨 Smoke is smoke now: translucent puffs rise over the crater of a volcano, not grey cubes that looked like bricks flying away. A puff grows, thins and melts away, and the wind of the world carries it off",
+      "🌋 In an eruption the column of ash widens with height and leans downwind; the lava and the bombs stay solid",
+      "♨️ One law for everything that is a gas in the air: steam where lava meets water, the cloud of a blast, the smoke of a flamethrower's flame, smoke bubbles. Smoke does not pass through walls and ceilings, it spreads under them",
+      "🧪 A new test, smoke: a puff never covers more than 62 % of what is behind it, never shrinks, thins as it grows and never goes with a pop; no source throws smoke as flying cubes any more"],
+  },
   619: {
     ru: ["🌫️ Люди, машины, звери, птицы и всё, что движется, больше не выскакивают в кадр и не пропадают из него разом: каждое тело проявляется и растворяется пикселями за полсекунды. Раньше житель возникал в 34 метрах уже ростом в десятки пикселей, и глаз читал это как подгрузку мира",
       "🏞️ Земля тоже не выскакивает: точные воксели участка (разметка, цветы, фонари, окна), который достроился уже в кадре, проявляются поверх дальних кубов за полсекунды тем же рисунком пикселей. Заметнее всего в полёте и на телефоне",

@@ -304,7 +304,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
+  vec3 c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0., ao = vAO;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -334,6 +334,9 @@ void main(){
   else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
   else if (m == 8) { al = .26; if (mod(ab.x - ab.y, 13.) < 2.) { c = mix(c, vec3(1.), .5); al = .42; } }
   else if (m == 26) { al = .09; if (mod(ab.x - ab.y, 37.) < 1.) { c = mix(c, vec3(1.), .4); al = .2; } }   // the clear glass of a model (MAT_CLEAR)
+  else if (m == 29) { // smoke (24_smoke.js): the vertex carries how much the puff covers; coarse texels of it are thinner or thicker
+    al = vAO*(.72 + .56*h3(floor((vWorld - vWN*.5)*.5))); ao = 1.; c *= .95 + .08*n1;
+  }
   else if (m == 9) { // water
     float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7), stir = 0.;   // stir: how much the water is stirred here (foam, a crest, a splash)
     c *= .92 + .07*floor(wv + .5); al = .66;
@@ -470,17 +473,18 @@ void main(){
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
-    if (ndl > 0. && !(cov && lg.r < .004)) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;   // (under a cover no sun: the far part of the mountain over it is in no shadow map)
+    if (m == 29) { wn = normalize(vWN*.4 + vec3(0., 1., 0.)); ndl = dot(wn, uSun); }   // smoke takes the light as a soft body: its faces differ little, and it asks no shadow map
+    if (ndl > 0. && !(cov && lg.r < .004)) sh = uShOn > .5 && m != 29 ? shadow(sp, vWN, n1, lg.r) : lg.r;   // (under a cover no sun: the far part of the mountain over it is in no shadow map)
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
     wo = lg.a; c = wxWet(c, wx, wo);   // wet in the rain
     vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*wl.x) + uSunC*(max(ndl, 0.)*sh*wl.y);   // a cloud takes the sun away, a thundercloud the light of the sky too
     // the classic light: no sun as such, faces are simply toned by where they look
     if (uShOn < -.5) lit = uAmb*wl.z*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
-    c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
-    c += alb*vec3(.3,.95,.8)*lg.b*vAO*ad;   // in the dark: the soft light of glowing plants on everything around them (their own glow below)
+    c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*ao;
+    c += alb*vec3(.3,.95,.8)*lg.b*ao*ad;   // in the dark: the soft light of glowing plants on everything around them (their own glow below)
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
-      if (by > 0. && bd < br && shade(uXO[2], uXO[3], sp, wn, uBm.xyz - sp) > 0.) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO*ad;
+      if (by > 0. && bd < br && shade(uXO[2], uXO[3], sp, wn, uBm.xyz - sp) > 0.) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*ao*ad;
     }
     // moving lights (57_beam.js: headlights, brake lamps, beacons, head torches): the lights of the tile of the ground under this texel
     // (any number of them over the view, a short list per tile), or the short list of the nearest that matter most
@@ -493,10 +497,10 @@ void main(){
           vl += vlight(texelFetch(uClL, ivec2(0, li), 0), texelFetch(uClL, ivec2(1, li), 0), texelFetch(uClL, ivec2(2, li), 0), texelFetch(uClL, ivec2(3, li), 0), texelFetch(uClL, ivec2(4, li), 0), texelFetch(uClL, ivec2(5, li), 0), sp, wn, lg.a); }
       }
     } else for (int i = 0; i < 16; i++) { if (i >= uVN) break; vl += vlight(uVL[i], uVD[i], uVC[i], uVS[i], texelFetch(uClL, ivec2(4, i), 0), texelFetch(uClL, ivec2(5, i), 0), sp, wn, lg.a); }
-    c += alb*vl*vAO*ad;
+    c += alb*vl*ao*ad;
     if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
       vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
-      if (jk > 0. && shade(uXO[0], uXO[1], sp, wn, jd) > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO*ad; }
+      if (jk > 0. && shade(uXO[0], uXO[1], sp, wn, jd) > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*ao*ad; }
     }
     // lit, not shining: a surface gives back at most white (the lamps were tuned against that limit); glowing plants add their own glow,
     // white at most as well, and only what emit() makes of it over that (the one way over white)

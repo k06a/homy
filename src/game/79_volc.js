@@ -52,23 +52,23 @@ const Volc = {
       this.acc += dt * (pw > 0 ? 55 * pw : d < 1300 ? 4 : 0);
       for (; this.acc >= 1; this.acc--) {
         const a = rn() * TAU, r = rn() * v.rc * .55, x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r, u = rn();
-        if (pw <= 0) Crash.dust(x, v.lv + 2, z, R.ash, (rn() - .5) * 3 + 3, 10 + rn() * 6, (rn() - .5) * 3, 9, 5 + rn() * 5, -.5);
+        if (pw <= 0) Smoke.puff('fume', x, v.lv + 4, z, (rn() - .5) * 3, 7 + rn() * 5, (rn() - .5) * 3, 5 + rn() * 4, 14);
         else if (u < .68) Crash.dust(x, v.lv + 1, z, u < .2 ? R.crys[2] : R.lava, Math.cos(a) * (4 + rn() * 16), (48 + rn() * 62) * (.6 + .4 * pw), Math.sin(a) * (4 + rn() * 16), 2.6 + rn() * 2.4, 2 + rn() * 3, 13);
-        else if (u < .95) Crash.dust(x, v.lv + 6, z, rn() < .5 ? R.ash : R.bas[1], (rn() - .5) * 8 + 5, 26 + rn() * 26, (rn() - .5) * 8, 8 + rn() * 4, 7 + rn() * 9, -1.2);
+        else if (u < .95) Smoke.puff('ash', x, v.lv + 8, z, (rn() - .5) * 8, 30 + rn() * 30, (rn() - .5) * 8, 6 + rn() * 6, 14);
         else Crash.dust(x, v.lv + 2, z, R.cool, Math.cos(a) * (25 + rn() * 35), 60 + rn() * 40, Math.sin(a) * (25 + rn() * 35), 6, 3 + rn() * 2, 11);   // a bomb: a block of half-cooled lava thrown far out
       }
       // lava at the water: steam boils off the black stone it froze into, thick while the lava runs there, a wisp while it cools
-      if (v.lp && d < 1500) { const ag = this.age(v), hot = this.reach(v) > .88 ? 1 : ag < VOLC.dur + VOLC.cool ? .2 : 0, st = hot ? w.steam() : 0;
+      if (v.lp && d < 1500) { const ag = this.age(v), hot = this.reach(v) > .88 ? 1 : ag < VOLC.dur + VOLC.cool ? .2 : 0;
         if (hot && !Lava.on(v)) for (const F of v.lp) if (F.dr) {
           this.stm = (this.stm || 0) + dt * 26 * hot;
-          for (; this.stm >= 1; this.stm--) { const a = rn() * TAU, r = F.dr * (.55 + rn() * .6); Crash.dust(F.dx + Math.cos(a) * r, F.wl + rn() * 2, F.dz + Math.sin(a) * r, st, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 3 + rn() * 3.5, 1.5 + rn() * 2.5, -.8); }
+          for (; this.stm >= 1; this.stm--) { const a = rn() * TAU, r = F.dr * (.55 + rn() * .6); Smoke.puff('steam', F.dx + Math.cos(a) * r, F.wl + 1 + rn() * 2, F.dz + Math.sin(a) * r, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 1.5 + rn() * 2.5, 7); }
           if (hot === 1 && (this.hiss = (this.hiss || 0) - dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && Math.hypot(F.dx - p.x, F.dz - p.z) < 260) { this.hiss = .5 + rn() * .7; Sfx.noise(.7, .12 * clamp(1.2 - Math.hypot(F.dx - p.x, F.dz - p.z) / 260, 0, 1), 2600 + rn() * 1800); }
         } }
       // steam where the simulated lava runs into water (steamAt): thick while it pours in, gone a few seconds after it stops
-      if (this.sp.length) { const st = w.steam();
+      if (this.sp.length) {
         for (let i = this.sp.length - 1; i >= 0; i--) { const s = this.sp[i]; if ((s.t -= dt) <= 0) { this.sp.splice(i, 1); continue; }
           s.acc += dt * Math.min(18, 3 + s.a / 40);
-          for (; s.acc >= 1; s.acc--) Crash.dust(s.x + (rn() - .5) * 4, s.y + rn(), s.z + (rn() - .5) * 4, st, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 3 + rn() * 3.5, 1.5 + rn() * 2.5, -.8);
+          for (; s.acc >= 1; s.acc--) Smoke.puff('steam', s.x + (rn() - .5) * 4, s.y + 1 + rn(), s.z + (rn() - .5) * 4, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 1.5 + rn() * 2.5, 7);
           if ((this.hiss = (this.hiss || 0) - dt / this.sp.length) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && Math.hypot(s.x - p.x, s.z - p.z) < 260) { this.hiss = .5 + rn() * .7; Sfx.noise(.7, .12 * clamp(1.2 - Math.hypot(s.x - p.x, s.z - p.z) / 260, 0, 1), 2600 + rn() * 1800); }
         } }
       if (pw > 0) {
