@@ -43,6 +43,7 @@ const ends = await page.evaluate(() => {
   }
   A.sort((a, b) => a.d - b.d); B.sort((a, b) => a.d - b.d); window.EA = A; window.EB = B; return { town: A.length && A[0].name, vill: B.length && B[0].name };
 });
+const ONLY = +(process.env.ONLY || 0);   // (one part alone, while working on it: ONLY=5)
 if (!ends.town || !ends.vill) { console.log('FAIL: no road into a town with streets, or no track into a village', JSON.stringify(ends)); process.exit(1); }
 
 // the player stands by the end of lane o, the frames run for `sec` seconds of the game; what the cars of the stream do meanwhile:
@@ -61,6 +62,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
   window.RC = [];
   if (o.make) { const t = G.Wx.clock(), M = P.made || (P.made = new Set()); let j = Math.floor(t / Q.D) - 1;
     for (const m of o.make) { let c = null; for (let k = 0; k < 60 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, P.n - m.at); if (c && !!m.rig !== c.units.length > 1) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); } if (!c) return { err: 'no car made' }; RC.push(c); } }
+  const sc0 = q => { const u = {}; for (const k in q) { const v = q[k]; if (typeof v === 'number') u[k] = +v.toFixed(1); else if (typeof v === 'string' || typeof v === 'boolean') u[k] = v; else if (v && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v)) u[k] = '{' + Object.keys(v).slice(0, 8).join(' ') + '}'; } return u; };
   const st = new Map(), out = { stand: 0, row: 0, gone: 0, jump: 0, dh: 0, on: new Set(), back: new Set(), park: new Set(), n: new Set(), ms: 0, legs: 0, why: [], kinds: [] }, was = new Map(), ws = new Map();
   if (!T._wall0) { T._wall0 = T.wallAhead; T.wallAhead = function (c, dt, pt) { c._pt = pt; return T._wall0.apply(this, arguments); }; }
   if (!T._round0) { T._round0 = T.round; T.round = function (c, B, s, dt, off) { const g = c.gb, k = g && g.k; c._gb = g ? { d: +g.d.toFixed(1), wall: g.wall | 0, off: !!off, k: k ? [k.kind, k.mode, Math.round(k.x - c.x), Math.round(k.z - c.z), +(k.v || 0).toFixed(1), k.route ? (k.route.visit ? 'stall' : k.route.rm != null ? 'leg' : 'way') : '-', Math.round(k.rest || 0), k.route && k.route.at ? 'at' : '', !!T.stood(k)] : null } : off ? { off: true } : null; return T._round0.apply(this, arguments); }; }   // (what held a driver up at its last look: told with the one that stood)
@@ -89,7 +91,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
         const ww = W.w, hw = c.wid / 2 - .5, tr = []; let y = null; if (c._pt) for (let k = 0; k < 14; k++) { const [x, z, sx, sz, yw] = c._pt(k), X0 = Math.floor(x), Z0 = Math.floor(z); let how = 'given';
           if (yw != null) y = Math.round(yw); else { const y1 = y == null ? G.Pilot.foot(c, x, z, 1) : y, t2 = G.Ground.cell(ww, X0, Z0, y1 + 2, y1 - 7); how = (y == null ? 'foot ' + y1 : 'from ' + y1) + ' cell ' + t2; y = t2 >= 0 ? t2 : y1; }
           const hits = [-hw, 0, hw].map(b => { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b), h = G.Ground.hit(ww, X, Z, y + 2, y + 7); return h < 0 ? '-' : `${X},${h},${Z}:${ww.get(X, h, Z)}`; }); tr.push([k, +x.toFixed(1), +z.toFixed(1), y, how, hits.join(' ')].join(' ')); }
-        out.wallTrace = tr; }
+        out.wallTrace = tr; out.wallCar = { c: sc0(c), R: sc0(R), stop: R.stops && R.stops[R.i] ? sc0(R.stops[R.i]) : null, n: R.path.n, one: !!R.path.one, near: T.cars.filter(d => d !== c && Math.hypot(d.x - c.x, d.z - c.z) < 60).map(d => [d.kind, d.mode, Math.round(d.x - c.x), Math.round(d.z - c.z), +(d.v || 0).toFixed(1), d.route ? (d.route.rm != null ? 'leg' : d.route.visit ? 'stall' : d.route.back ? 'back' : d.route.path === P ? 'lane' : 'other') : '-']) }; }
       } else ws.delete(c);
       if (c.rk !== P) continue; out.n.add(c.seed);
       if (R.rm != null) out.on.add(c.seed); if (R.back) out.back.add(c.seed); if (R.visit) out.park.add(c.seed);
@@ -111,13 +113,14 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
 }, which, sec, o, COST_REF);
 
 // 1. a town with every stall taken, three minutes of the morning peak at its gate
-{
+if (!ONLY || ONLY === 1) {
   const r = await watch(0, 180, { full: 1, fresh: 1 });
   console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back, ${r.way} still in the lane when the time was up; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
   if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
   if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no})`);
   if (r.dh > 3) fails.push(`1: the way of a car along the streets is ${r.dh.toFixed(1)} cells off the ground the car drives on ${JSON.stringify(r.dhAt)}`);
   if (r.wall) fails.push(`1: a car stood before a wall across a street of the town ${JSON.stringify(r.wall)}`);
+  if (r.wallCar && process.env.DBG) console.log('   the car that stood: ' + JSON.stringify(r.wallCar) + '\n   who stood: ' + JSON.stringify(r.who));
   if (r.row > 4) fails.push(`1: ${r.row} cars stood in a row in the lane at the end of the road`);
   if (r.gone) fails.push(`1: ${r.gone} cars were taken away within sight: ${JSON.stringify(r.why.slice(0, 4))}`);
   // (the bar was "all but three": with 16 cars in three minutes the last four are still in the lane, and the test stood on its own threshold)
@@ -143,7 +146,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
 }
 
 // 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
-for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
+if (!ONLY || ONLY === 2) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
   const r = await watch(1, sec, { make, fresh: 1 });
   if (r.err) { fails.push(`2 (${what}): ${r.err}`); continue; }
   console.log(`2. ${r.name}, ${what}: ` + r.cars.map(c => c.kind + (c.t != null ? ` ${c.how || 'turned'}, on its way back after ${c.t.toFixed(0)} s` : ' did not turn back ' + JSON.stringify(c))).join('; ') + `; the longest anybody stood in the lane ${r.stand} s; taken away in sight: ${r.gone}`);
@@ -154,7 +157,7 @@ for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another al
 }
 
 // 3. over the net: the row of a car that drives on along the streets, and of one that has turned back, makes the same one on a device that has none
-{
+if (!ONLY || ONLY === 3) {
   const r = await page.evaluate(async () => {
     const W = G.Walk, T = G.Town, N = G.Net, p = W.p, out = {};
     const again = (c, what) => {
@@ -179,6 +182,54 @@ for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another al
   if (!r.back) fails.push('3: no car that has turned back to send');
   else if (r.back.err) fails.push('3: the car that turned back: ' + r.back.err);
   else { if (r.back.rt !== -1e6 || r.back.rt2 !== -1e6 || !r.back.back2) fails.push(`3: the car that turned back was sent as ${r.back.rt} and made as ${r.back.rt2}`); if (r.back.off > 6) fails.push(`3: the car that turned back was made again ${r.back.off} cells from where it was`); }
+}
+
+// 5. an animal that stands by the lane. A driver leaves people and animals more room than the body of the car takes (Pilot.life: half a
+// width and 1.3 cells), and the look ahead that names what holds a car up counted only what stands in the body's own way: an animal in
+// the strip between the two stopped the car with no reason told, so nobody sent it off the road, the car stood for as long as the
+// animal did (57 s with seven cars behind it in a run of part 1), and a car that stands with its way free was told it stood at a wall
+// (the honk at a wall, later the ram). side: cells from the middle of the lane, + to one side, − to the other; 0: in the lane
+if (!ONLY || ONLY === 5) {
+  const r = await page.evaluate(async () => {
+    const W = G.Walk, T = G.Town, F = G.Fauna, p = W.p, E = EA[0], P = T.rdPath(E.r, E.dir, 0), Q = T.rdQ(P, E.r, E.dir, 0), out = [];
+    const sA = P.n - 190, e = sA - 20, px = P.x[e] + 16, pz = P.z[e] + 16, py = T.hAt(P.x[e], P.z[e], P) + 24, here = () => { p.fly = true; p.x = px; p.z = pz; p.y = py; p.vy = 0; };
+    const walks = i => i.meta && i.meta.animal && i.meta.animal.move === 'walk' && i.meta.animal.speed > 0 && i.model && i.state === 2, it = G.Lib.items.find(i => i.id === 'sheep' && walks(i)) || G.Lib.items.find(walks);   // (one that can walk off: a thing with no speed is a figure) if (!it) return { err: 'no animal that walks in the library' };
+    const dx = P.x[sA + 1] - P.x[sA], dz = P.z[sA + 1] - P.z[sA], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+    here(); for (let i = 0; i < 900 && (i < 60 || !F.loaded(P.x[sA], P.z[sA])); i++) { W.update(1 / 30); here(); if (i % 20 === 19) await new Promise(r => setTimeout(r, 30)); }   // (the land by the lane: an animal on land not loaded is put away)
+    for (const side of [-5, 0, 5, 6, 6.5, 7, 7.5, 8]) {   // (cells from the middle of the road. The lane lies to one side of it: the last five places step across the edge of what a car's own body takes there)
+      for (let i = T.cars.length - 1; i >= 0; i--) if (T.cars[i].rj != null) T.cars.splice(i, 1); for (const k of [0, 1]) { const L = T.rdPath(E.r, k, 0); if (L.made) L.made.clear(); }
+      const t0 = G.Wx.clock(), M = P.made || (P.made = new Set()); let c = null, j = Math.floor(t0 / Q.D) - 1;
+      for (let k = 0; k < 80 && !c; k++, j--) { if (M.has(j)) continue; c = T.rdMake(P, Q, j, sA - 130); if (c && (c.units.length > 1 || c.wid < 11 || c.wid > 12.5)) { T.cars.splice(T.cars.indexOf(c), 1); c = null; } else if (c) M.add(j); }
+      if (!c) return { err: 'no car made' };
+      const off = side, x = P.x[sA] + nx * off, z = P.z[sA] + nz * off, g = G.Ground.at(x, z, T.hAt(P.x[sA], P.z[sA], P) + 12), y = g == null ? T.hAt(P.x[sA], P.z[sA], P) : g;
+      const a = F.make(it, x, y, z, 0, null, false); a.wait = 1e9; let sent = 0, wall = 0, stood = 0, st = 0, past = null, held = 0;
+      // (the animal stays where it is until a driver sends it off: Fauna.shoo. Not taken away with land that is not loaded, not led off by its own mind)
+      const shoo0 = F.shoo; F.shoo = function (c) { if (c === a && !sent) sent = -1; return shoo0.apply(this, arguments); };
+      for (let f = 0; f < 45 * 30 && past == null; f++) {
+        if (sent < 0) sent = f / 30;
+        if (!sent) { a.x = x; a.z = z; a.y = y; a.wait = 1e9; a.go = false; a.gone = 0; a.in = false; if (!F.list.includes(a)) F.list.push(a); }
+        W.update(1 / 30); here(); if (f % 20 === 19) await new Promise(r => setTimeout(r, 15));
+        if (!T.cars.includes(c)) { past = -1; break; }
+        const R = c.route; if (!R || R.path !== P) { past = f / 30; break; }
+        if (c.wallT > wall) wall = c.wallT; if (c.wq === a) held = 1;
+        st = Math.abs(c.v) < .5 ? st + 1 / 30 : 0; if (st > stood) stood = st;
+        if (R.s - c.len / 2 > sA + 6) past = f / 30;
+      }
+      out.push({ side, kind: c.kind, wid: c.wid, off: +off.toFixed(1), past, stood: +stood.toFixed(1), wall: +wall.toFixed(1), sent: +(+sent).toFixed(1), held, s: c.route ? Math.round(c.route.s - sA) : null, animal: it.id });
+      F.shoo = shoo0; const k = F.list.indexOf(a); if (k >= 0) F.list.splice(k, 1); if (T.cars.includes(c)) T.cars.splice(T.cars.indexOf(c), 1);
+    }
+    return { out };
+  });
+  if (r.err) fails.push('5: ' + r.err);
+  else {
+    console.log('5. an animal that stands by the lane, cells from the middle of the road: ' + r.out.map(o => `${o.off} (${o.kind}): ${o.past == null ? 'not past in 45 s' : o.past < 0 ? 'taken away' : 'past after ' + o.past.toFixed(1) + ' s'}${o.stood > .5 ? ', stood ' + o.stood + ' s' : ''}${o.sent ? ', the animal sent off after ' + o.sent + ' s' : ''}${o.held && !o.sent ? ', the driver slowed for it' : ''}${o.wall ? ', told it stood at a wall for ' + o.wall + ' s' : ''}`).join('; '));
+    if (!r.out.some(o => o.sent)) fails.push('5: no driver had to send the animal off the road: the test put it nowhere in a way');
+    for (const o of r.out) {
+      if (o.past == null || o.past < 0) fails.push(`5: a ${o.kind} did not get past a ${o.animal} that stood ${o.off} cells aside of the middle of its lane in 45 s ${JSON.stringify(o)}`);
+      if (o.stood > 8) fails.push(`5: a ${o.kind} stood ${o.stood} s behind a ${o.animal} ${o.off} cells aside of the middle of its lane (it is sent off the road after a moment)`);
+      if (o.wall > 0) fails.push(`5: a ${o.kind} with no wall ahead was told it stood at a wall for ${o.wall} s (a ${o.animal} stood ${o.off} cells aside)`);
+    }
+  }
 }
 
 await browser.close();

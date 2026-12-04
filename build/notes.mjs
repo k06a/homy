@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  583: {
+    ru: ["🐑 Машина больше не стоит перед животным у края дороги. Водитель уступал животному, которое стояло чуть в стороне от полосы, но сигналил не ему, а несуществующей стене, и ждал, пока оно уйдёт само: за ним собиралась очередь (до минуты на въезде в город). Теперь он сигналит животному, и оно уходит с дороги",
+      "🧪 Тест rdend ставит животное в восьми местах поперёк полосы: каждая машина проезжает, ни одна не стоит дольше восьми секунд"],
+    en: ["🐑 A car no longer stands before an animal at the edge of the road. The driver gave way to an animal that stood a little aside of the lane, but honked at a wall that was not there and waited until it left by itself: a queue grew behind (up to a minute at the way into a town). Now the driver honks at the animal, and it leaves the road",
+      "🧪 Test rdend puts an animal at eight places across the lane: every car gets past, none stands longer than eight seconds"],
+  },
   582: {
     ru: ["🏡 Машина у своего дома. В усадебных кварталах мощёный подъезд перед домом (площадка у секции рядного дома, подъезд к гаражу отдельного дома) теперь принадлежит семье, которая там живёт: её первая машина ночует на своём участке, а не на общей стоянке. Чужие туда не паркуются: ни гости города, ни машины с работы",
       "🧪 Критик lives проверяет стоянки у домов: место лежит на своём участке и на мощении, занято только своей семьёй, и семья со свободным подъездом не держит машину на общей стоянке"],

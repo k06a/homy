@@ -1585,6 +1585,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   of a town with every stall taken: everybody drives on, nobody stands in the lane, nobody is taken away in sight; one vehicle and two in
   a row at the end of a village track turn round and are on their way back; the rows of both kinds of car make the same car on another
   device; the cost of a leg).
+- **What holds a vehicle up is told by whoever stopped it; a reason nobody gave is not a wall.** A step of a car asks several
+  judges how far it may go (the look ahead for bodies in its own way, the look for walls, the driver who leaves people and animals
+  room: `Pilot.life`), and what follows a stop (the horn, sending an animal off the road: `Town.shoo`, the ram of a driver whose
+  road is walled up) reads one reason. Two of the judges gave none. The driver leaves an animal half a cell more room than the
+  look ahead counts as the body's own way, so an animal in that strip stopped the car with no reason told: nobody sent it off, the
+  car stood for as long as the animal did (57 s with seven cars behind it at the end of a road), and the look for walls, which
+  compared "no wall" with "no limit" (the same number), called every car with a free way one before a wall: a car that stood for
+  anything unnamed honked at a wall and, in the end, would have rammed the air. Now a judge that stops the car names its reason
+  (`Town.heldBy`: who the driver waits for, when nothing nearer was named), and a wall is a wall the look ahead saw. Enforced by
+  `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
+  lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
+  standing at one of the places, told of a wall all that time).
 - **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
