@@ -2111,7 +2111,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`Life.buildGrid` builds no grid of a lot that is not loaded). `Land.rmiss` counts the looks past the loaded land and `Perf` names
   who looked (`blind reads` in `?perf` and in a scenario's report): free, but worth knowing. `Land.fgen` counts the columns made
   inside a frame outside every own scope (a system calling `w.col` directly): the scenarios report it as `read gens`, the perf ratchet
-  gates on it. Test: `tools/readgen.test.mjs` (the rule itself inside a frame and outside one, then the start and the scenarios).
+  gates on it. Test: `tools/readgen.test.mjs` (the rule itself inside a frame and outside one, then the start and the scenarios). The door of a
+  read is cheap for whoever reads cell by cell: `Land.look` answers with the column just read before it asks the map of columns
+  (a key and a lookup a read were 12% of a frame in a town with traffic: bodies of vehicles feeling the ground); a read of air
+  through `solid` went from 23 to 12 ns. Test: `tools/lookcol.test.mjs` (the map is asked at most twice in 12,000 reads of one
+  column; the answers are those of a land without a last column).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md). A system that looks at the land round an agent it did not load the land

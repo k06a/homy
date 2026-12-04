@@ -109,6 +109,7 @@
  "water": 125,
  "arrive": 300,
  "facts": 150,
+ "lookcol": 20,
  "seafill": 200,
  "shipplan": 160,
  "critics:p0": 340,

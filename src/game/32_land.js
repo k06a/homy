@@ -591,6 +591,7 @@ class Land {
   own(cx, cz) { this.sg++; try { return this.col(cx, cz); } finally { this.sg--; } }
   // the column for a read: the loaded one, or null inside a frame where it is not loaded (see above)
   look(cx, cz) {
+    const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;   // (the column just read: whoever feels the world cell by cell reads one column many times running)
     if (Land.fr && !this.sg) { const k = ckey(cx, cz); if (!this.cols.has(k)) { if (k !== this.mk) { this.mk = k; this.rmiss++; if (Land.spy) Land.spy(this, cx, cz); } return null; } }
     return this.col(cx, cz);
   }
