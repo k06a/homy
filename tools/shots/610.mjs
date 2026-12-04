@@ -19,12 +19,12 @@ const town = (out, side, up) => `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = 
   const q = best.q, s = best.s, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, nx = q.sd === 1 ? 1 : q.sd === 3 ? -1 : 0, nz = q.sd === 0 ? -1 : q.sd === 2 ? 1 : 0, x = cx + .5, z = cz + .5, y = s.y + q.y;
   p.x = x + nx * ${out} - nz * ${side}; p.z = z + nz * ${out} + nx * ${side}; p.y = y + ${up}; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = Math.atan2(y + 3 - p.y, Math.hypot(p.x - x, p.z - z));
   return s.name + ' (' + s.style + '): large ' + n + ' small ' + sm + ' at ' + [p.x, p.y, p.z].map(Math.round); })()`.replace(/\n/g, ' ');
-const scene = (id, P, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['river'], town: 0, garage: 0, trees: 0, flowers: 0, ...P }, seed, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; return 1 })()', LOAD], shots });
+const scene = (id, P, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['river'], town: 0, garage: 0, trees: 0, flowers: 0, ...P }, seed, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; G.Wx.mode = 1; G.Wx.hold = 0; G.Wx.dirty = true; return 1 })()', LOAD], shots });
 const shot = (name, note, title, step) => ({ name, note, title, steps: [step, run(2), LOAD, 'wait:15000', LOAD, 'wait:8000'] });
 export default { scenes: [
   scene('chalet', { type: 'chalet', floors: 2 }, 20261204, [
     shot('balcony-large', 1, 'A large balcony of a chalet: a deck at the level of the floor, a guard 1.2 m high, a door to step out through', lot(0, 26, 12, 8)),
-    shot('balcony-seat', 1, 'The same balcony from its end: the chair, the box of flowers and the door of the house', lot(0, 2, 9, 9)),
+    shot('balcony-seat', 1, 'The same balcony from its end: the chair, the box of flowers and the door of the house', lot(0, 12, 20, 13)),
   ]),
   scene('villa', { type: 'villa', floors: 2 }, 20261207, [
     shot('balcony-villa', 1, 'A large balcony of a villa, with a glass guard', lot(0, 26, 12, 8)),
@@ -32,7 +32,7 @@ export default { scenes: [
   scene('mansard', { type: 'french', floors: 3 }, 20261205, [
     shot('balcony-small', 2, 'Small balconies of a mansard house: a shelf and a rail before each French window, no door', front(44, 20, 14)),
   ]),
-  { id: 'town', start: [...game({ ...TOWN, site: ['town'], town: 2 }, 123456, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; return 1 })()', LOAD], shots: [
+  { id: 'town', start: [...game({ ...TOWN, site: ['town'], town: 2 }, 123456, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; G.Wx.mode = 1; G.Wx.hold = 0; G.Wx.dirty = true; return 1 })()', LOAD], shots: [
     shot('balcony-town', 1, 'A large balcony of a town house: the people of the flat step out through its door', town(30, 14, 8)),
   ] },
 ].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
