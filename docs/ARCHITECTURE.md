@@ -1506,6 +1506,17 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
     bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
   - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  - *a meeting of friends is kept by both or by none* (`Folk.meet`, `Folk.meetOf`, `Folk.meetOk`, `Folk.hard`): to decide the place
+    and the hour as a group is half of the rule, the other half is who keeps the appointment. Each of the two used to lay it into
+    their own day by their own arbiter, so whoever had something else at that hour (a second friend, a shift, an early evening)
+    dropped it alone, and the other one came to a home whose host was out or sat at a table for two alone: 1,859 of 21,873 meetings
+    of a week of the sample. And the hours were counted from the caller's own seat of the bench, so a margin of one cell could send
+    one of the two to another hour. Now a meeting is a record of the pair, made once for the day (`P.mt`), with one hour for the two
+    seats. It holds only if it fits what more people decided for each of the two (`Folk.hard`: the levels above, by the arbiter's
+    own rule `Folk.fits`) and the evening of each, and no meeting of one of them with another friend that ranks before it (`pri`, a
+    draw of the pair and the day, so no friend loses every time) is kept at that hour. The general form: a thing of a group has one
+    record and one verdict, nobody of the group keeps it or drops it alone. `tools/lives.test.mjs` check 17: every meeting in a
+    day is in the day of the other one at the same hour and place (0 of 19,516 alone).
   - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
     by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
     longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a

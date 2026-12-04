@@ -396,33 +396,57 @@ const Folk = {
   // the venue of one of the kinds nearest to a point
   near(P, pt, kinds, R0, wd, not) { let b = null, bd = R0; for (const sh of P.shops) if (sh !== not && kinds.includes(sh.kind) && this.openOn(sh, wd)) { const d = Math.hypot(sh.x - pt.x, sh.z - pt.z); if (d < bd) { bd = d; b = sh; } } return b ? this.shopPl(b) : null; },
   nearSeat(P, pt, R0, R) { let b = -1, bd = R0; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - pt.x, q.z - pt.z) * (.6 + .8 * R()); if (d < bd) { bd = d; b = j; } }); return b < 0 ? null : this.seatPl(P, b); },
-  // a meeting of two friends: decided by the pair, so both get the same place and hour. Returns the wish of person a (or null)
+  // A meeting of two friends is a thing of the pair. Its place and hour are decided once for both (meetOf, kept by the day on the plan:
+  // the seats of the two differ, the hours do not), and it is kept by both or by none (meetOk): only if it fits what more people decided
+  // for each of the two (Folk.hard) and the evening of each, and no meeting of one of them with another friend that comes before it
+  // (pri, by the pair and the day) is kept at that hour. Returns the wish of person a (or null)
   meet(P, a, b, D, wd) {
-    const lo = a.i < b.i ? a : b, hi = lo === a ? b : a, we = wd > 4, R = this.R(lo.seed ^ (hi.seed >>> 3), 60, D), kid = lo.role === 'k';
+    const M = this.meetOf(P, a, b, D, wd); if (!M || !this.meetOk(P, M, D, wd)) return null;
+    const me = a === M.lo ? 0 : 1;
+    return { fx: 1, p: M.p[me], s: M.s, d: M.d, e: M.e, tx: M.e + ' ' + (M.p[0].home && !me ? tr('принимает гостей', 'has a guest') : M.n) + ': ' + b.full, sit: 1, mt: b, si: M.si + me };
+  },
+  meetOf(P, a, b, D, wd) {
+    const lo = a.i < b.i ? a : b, hi = lo === a ? b : a, T = P.mt || (P.mt = new Map()), key = lo.i * 65536 + hi.i; let C = T.get(D);
+    if (!C) { if (T.size > 1) T.delete(T.keys().next().value); T.set(D, C = new Map()); }
+    let M = C.get(key); if (M === undefined) C.set(key, M = this.meet0(P, lo, hi, D, wd, key));
+    return M;
+  },
+  meet0(P, lo, hi, D, wd, key) {
+    const we = wd > 4, R = this.R(lo.seed ^ (hi.seed >>> 3), 60, D), kid = lo.role === 'k';
+    if (kid && (lo.age < 8 || hi.age < 8)) return null;   // (a small kid does not walk the town alone)
     if (lo.hh === hi.hh || R() > (.16 + .2 * (lo.soc + hi.soc) / 2) * (we ? 1.6 : 1)) return null;
-    const mid = { x: (lo.hh.home.x + hi.hh.home.x) / 2, z: (lo.hh.home.z + hi.hh.home.z) / 2 }, k = R(), d = R.range(.6, 1.1);
-    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, e = '🫖', n = tr('в гостях', 'is visiting'), bench = -1;
+    const mid = { x: (lo.hh.home.x + hi.hh.home.x) / 2, z: (lo.hh.home.z + hi.hh.home.z) / 2 }, k = R(), d = R.range(.6, 1.1), G = [lo, hi];
+    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, p2 = null, e = '🫖', n = tr('в гостях', 'is visiting'), bench = -1;
     if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = tr('встреча', 'is meeting'); } }
-    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
+    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench); p2 = bench + 1 < P.seats.length ? this.seatPl(P, bench + 1) : pl; e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
     if (!pl) pl = lo.hh.pl;   // at the home of the first of the two
-    for (const g of [lo, hi]) { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + Math.hypot(pl.x - g.hh.home.x, pl.z - g.hh.home.z) * 1.4 / g.sp + .3; }
+    const p = [pl, p2 || pl], way = i => Math.hypot(p[i].x - G[i].hh.home.x, p[i].z - G[i].hh.home.z) * 1.4 / G[i].sp;
+    G.forEach((g, i) => { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + way(i) + .3; });
     // not while one of the two is with the children, out with the family or shopping with somebody of the house (Folk.bound)
     const B = [...this.bound(P, lo, D, wd, 2), ...this.bound(P, hi, D, wd, 2)];
-    if (B.length) { const g = Math.max(...[lo, hi].map(m => Math.hypot(pl.x - m.hh.home.x, pl.z - m.hh.home.z) * 1.4 / m.sp)) + .12, t = this.slot(B, s - g, d + g * 2, 9, 19), s0 = s; if (t == null) return null;
-      if (Math.abs(t + g - s0) > .001) { s = t + g; if (pl.sh && !Venue.open(pl.sh.kind, s) || pl.sh && !Venue.open(pl.sh.kind, s + d)) return null; for (const m of [lo, hi]) { const f = this.shift(m, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) return null; } } }
+    if (B.length) { const g = Math.max(way(0), way(1)) + .12, t = this.slot(B, s - g, d + g * 2, 9, 19), s0 = s; if (t == null) return null;
+      if (Math.abs(t + g - s0) > .001) { s = t + g; if (pl.sh && !Venue.open(pl.sh.kind, s) || pl.sh && !Venue.open(pl.sh.kind, s + d)) return null; } }
+    if (G.some(g => { const f = this.shift(g, wd); return f && s < f[1] + .5 && s + d > f[0] - .5; })) return null;   // (moved out of the shift of one into the shift of the other)
     if (s > (kid ? 17.6 : 19)) return null;
-    const host = pl.home && a === lo;
-    return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : n) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
+    return { lo, hi, key, p, s, d, e, n, si: R() * 64 | 0, pri: hash2(lo.i, hi.i, D * 7 + 3), ok: -1 };
+  },
+  meetOk(P, M, D, wd) {
+    if (M.ok >= 0) return M.ok;
+    for (const g of [M.lo, M.hi]) {
+      if (!this.fits(this.hard(P, g, D).F, M, this.eve(g.role))) return M.ok = 0;
+      for (const f of g.fr) { const Q = f && f !== M.lo && f !== M.hi && this.meetOf(P, g, f, D, wd);
+        if (Q && (Q.pri > M.pri || Q.pri === M.pri && Q.key > M.key) && Q.s + Q.d > M.s + .01 && M.s + M.d > Q.s + .01 && this.meetOk(P, Q, D, wd)) return M.ok = 0; }
+    }
+    return M.ok = 1;
   },
 
   // ---- 3. the arbiter: one person's day out of everybody's wishes ----
   // the hour a person is home by: the end of the day the arbiter plans (a late wish, a jog after dark, moves it for that one day)
   eve(role) { return role === 'k' ? 19.6 : role === 'o' ? 19.4 : 20.6; },
-  // The appointments of a person's day that are settled before the games of the town: work, the meetings with friends, a day out by train,
-  // the family walk; each a function of the seed and the day. The arbiter (day) places them first. F: those of them that find their place
-  // in the day, by the arbiter's own rule for a fixed thing (it starts when the one before it has ended, and ends by the next one)
-  appts(P, ag, D) {
-    if (ag.ap && ag.ap.D === D) return ag.ap;
+  // What more people than the person decided for the day: work, the small children of the household, the outing of the family, the
+  // groceries for two. What fewer decide (two friends: Folk.meetOk) gives way to it. F as in appts
+  hard(P, ag, D) {
+    if (ag.hd && ag.hd.D === D) return ag.hd;
     const wd = ((D % 7) + 7) % 7, we = wd > 4, hh = ag.hh, home = hh.pl, W = [], kid = ag.role === 'k';
     const js = ag.job.sh, far = js && Math.hypot(js.x - home.x, js.z - home.z) > 190 && this.works(ag, wd);   // a long way to work or school: by bicycle, whoever it is
     const drv = !!ag.car, bk = !(drv && ag.job.st) && (far || ag.bike && !we && this.R(ag.seed, 90, D)() < .6), sp = ag.sp * (bk ? 2.1 : 1), tt = (a, b, v) => a === b ? 0 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / (v || sp) + .04;
@@ -440,11 +464,21 @@ const Folk = {
       if (fm.q) W.push({ fx: 1, p: { x: fm.q.x, z: fm.q.z, snap: 1, nm: fm.q.nm, ring: [Math.sin(a) * 4.8, Math.cos(a) * 3.3], fy: a + Math.PI, rug: !i }, s: fm.s, d: fm.d, e: '🧺', tx: '🧺 ' + tr('на пикнике с семьёй', 'is having a picnic with the family'), w, hb: 1, pose: 4 });
       else { W.push({ fx: 1, p: fm.pl, s: fm.s, d: fm.d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (fm.p2) W.push({ fx: 1, p: fm.p2, s: fm.s2, d: fm.d2, e: VENUES[fm.p2.sh.kind].e, tx: VENUES[fm.p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); } }
     const pr = !kid || ag.age > 11 ? this.pair(P, hh, D, wd) : null; if (pr && (pr.a === ag || pr.b === ag)) W.push(Object.assign({ w: { sp: pr.sp, lag: pr.b === ag ? 3.6 : 0 }, cg: this.pairDrv(pr) === ag ? 1 : 0 }, pr.w));   // for the groceries together
+    const eve = this.eve(ag.role), F = []; for (const w of W) if (this.fits(F, w, eve)) F.push(w);
+    return ag.hd = { D, wd, we, kid, drv, bk, sp, tt, W, F };
+  },
+  // does one more fixed thing find its place among those that have theirs (F), by the arbiter's rule, and end by the evening?
+  fits(F, w, eve) { return w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh ? f.lead : 0) + .01); },
+  // The appointments of a person's day that are settled before the games of the town: work, the meetings with friends, a day out by train,
+  // the family walk; each a function of the seed and the day. The arbiter (day) places them first. F: those of them that find their place
+  // in the day, by the arbiter's own rule for a fixed thing (it starts when the one before it has ended, and ends by the next one)
+  appts(P, ag, D) {
+    if (ag.ap && ag.ap.D === D) return ag.ap;
+    const H = this.hard(P, ag, D), { wd, kid } = H, W = H.W.slice(), F = H.F.slice(), eve = this.eve(ag.role), put = w => { W.push(w); if (this.fits(F, w, eve)) F.push(w); };
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
-    if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
-    if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) W.push(t); }   // a day in the next town by train (79_train.js)
-    const eve = this.eve(ag.role), F = []; for (const w of W) if (w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh ? f.lead : 0) + .01)) F.push(w);
-    return ag.ap = { D, wd, we, kid, tot, drv, bk, sp, tt, W, F };
+    if (!tot) for (const f of ag.fr) { const m = f && this.meet(P, ag, f, D, wd); if (m) put(m); }
+    if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) put(t); }   // a day in the next town by train (79_train.js)
+    return ag.ap = Object.assign({}, H, { tot, W, F });
   },
   // is the person free from hour s to hour t of day D for one more fixed thing (a game of the town, 79_sport.js)? The answer the arbiter
   // gives such a wish: whoever is invited to a game comes to it

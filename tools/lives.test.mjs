@@ -44,6 +44,9 @@
 //     have other rounds, the driver drives a stop and the other one does not ride along, the car is taken to anything but a stop of
 //     the round, it is not back in its stall after the round, somebody not of the crew rides in it, a call is not at a door of a
 //     home or a beat not at a venue; or the sample has no ambulance, no patrol car, or fewer than DUTY_CAR of the rounds are driven.
+// 17. a meeting of two friends (Folk.meet) is in the day of one of them and not of the other (the guest comes to a home whose host is
+//     at work or with another friend; somebody sits at a table for two alone), the two have it at different hours or places, at a
+//     home of neither; or nobody of the sample meets at a home, at a venue or on a bench.
 // V=1 prints the counts and the pairs apart, V=2 also the mornings of a child and of whoever takes it that differ.
 import assert from 'node:assert';
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
@@ -101,7 +104,7 @@ function check(X, P, s, name) {
       if (!w && job.length) say(`${name}: person ${a.i} (${a.job.k}) works on day ${D}, a day off`);
       if (w && !job.length) { add('working days without work'); add('  no work: ' + a.job.k + (a.job.sh ? ' ' + a.job.sh.kind : '')); }
       const o = Vs.find(v => v.e === '🚸'); if (a.job.gs != null && w) { const k = a.job.gs + ':' + D; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([a, o]); }
-      if (D === 0) { a.day = null; a.ap = null; if (sig(Folk.day(P, a, 0)) !== S[0]) say(`${name}: the day of person ${a.i} made twice is not the same`); }
+      if (D === 0) { a.day = null; a.ap = null; a.hd = null; P.mt = null; if (sig(Folk.day(P, a, 0)) !== S[0]) say(`${name}: the day of person ${a.i} made twice is not the same`); }
     }
     if (a.role === 'a' && DAYS >= 14) { cmp++; if (S.slice(0, 7).join('/') === S.slice(7, 14).join('/')) same++; }
   }
@@ -169,6 +172,12 @@ function check(X, P, s, name) {
           if (dr[dr.length - 1].car.b !== car.st) say(`${id} is not back in its stall after the round of day ${D}`);
           Va.forEach((v, k) => { if (!v.du || !v.car) return; const u = Vb.find(u => u.ride && u.ride.ag === drv && u.ride.k === k); if (!u) say(`${id}: the driver drives to ${v.tx} on day ${D} and the other one of the crew does not ride along`); else add('rides of crews'); });
         } }); } }
+  // 17. the meetings of friends: whoever has one in the day finds the other one there
+  for (const a of A) for (let D = 0; D < 7; D++) { const Va = DY.get(a.i + ':' + D).V;
+    for (const v of Va) { if (!v.mt) continue; add('meetings in the days'); const b = v.mt, Vb = DY.get(b.i + ':' + D).V, u = Vb.find(u => u.mt === a);
+      if (!u) { const at = Vb.find(u => !u.hm && u.s < v.s + v.d && (u.t == null || u.t > v.s)); add('meetings alone'); say(`${name}: person ${a.i} (${a.job.t}) is at a meeting with ${b.i} (${b.job.t}) on day ${D} at ${v.s.toFixed(2)}, and ${b.i} is ${at ? 'at: ' + at.tx : 'at home'}`); continue; }
+      if (v.p.home && v.p.home !== a.hh && v.p.home !== b.hh) say(`${name}: persons ${a.i} and ${b.i} meet at a home of neither of them on day ${D}`); add(v.p.home ? 'meetings at a home' : v.p.sh ? 'meetings at a venue' : 'meetings on a bench');
+      if (Math.abs(u.s - v.s) > .02 || Math.hypot(u.p.x - v.p.x, u.p.z - v.p.z) > 30) say(`${name}: persons ${a.i} and ${b.i} meet on day ${D} at different hours or places (${v.s.toFixed(2)} at ${v.p.x | 0}, ${v.p.z | 0} and ${u.s.toFixed(2)} at ${u.p.x | 0}, ${u.p.z | 0})`); } }
   // 11. the cars of the households
   { const stalls = new Set();
     for (const hh of P.hh) { const C = hh.cars || [], dr = new Set(); if (!C.length) continue; add('households with a car'); add('cars', C.length); if (C.length > 1) add('households with two cars');
@@ -265,6 +274,7 @@ if ((tot['big shoppings missed'] || 0) > tot['households with a big shopping'] *
 if (!tot.picnics || tot['picnics alone']) say(`${tot.picnics || 0} picnics, ${tot['picnics alone'] || 0} of them of one person`);
 if (!tot.car_ambulance || !tot.car_police) say(`the sample has ${tot.car_ambulance | 0} ambulances and ${tot.car_police | 0} patrol cars`);
 if ((tot['crew rounds driven'] || 0) < (tot['crew rounds'] || 0) * DUTY_CAR) say(`${tot['crew rounds driven'] || 0} of ${tot['crew rounds'] || 0} rounds of the crews of the cars of posts are driven (at least ${DUTY_CAR * 100} %)`);
+for (const k of ['a home', 'a venue', 'a bench']) if (!tot['meetings ' + (k === 'a bench' ? 'on ' : 'at ') + k]) say(`no two friends of the sample meet ${k === 'a bench' ? 'on' : 'at'} ${k}`);
 if (!tot['households with two cars']) say('no household of the sample has a second car');
 if (!tot['cars in a garage'] || !tot['legs through a garage door']) say(`no car of the sample sleeps in a garage or none drives out of one (${tot.garages | 0} garages, ${tot['cars in a garage'] | 0} cars, ${tot['legs through a garage door'] | 0} legs)`);
 if (!tot['cars on their drive']) say(`no car of the sample sleeps on the drive of its house (${tot.drives | 0} drives, ${tot['drives with a way to the street'] | 0} with a way to the street)`);
