@@ -43,12 +43,18 @@ Object.assign(Terr.prototype, {
     this.fc.clear(); this.fl0 = null; this.cvc.clear();
   },
   mkVolc(x, z, act, r, home) {
-    const sd = (hash2(x, z, this.s + 131) * 1e6) | 0, h = i => hash2(sd, i, 7), R = home ? 400 + r * 40 : 430 + r * 130, H = home ? 235 + h(1) * 30 : 225 + h(1) * 60, rc = 34 + h(2) * 14;
+    const sd = (hash2(x, z, this.s + 131) * 1e6) | 0, h = i => hash2(sd, i, 7);
+    const vtype = Math.floor(h(6) * 3); // 0: stratovolcano, 1: caldera, 2: shield volcano
+    let R = home ? 400 + r * 40 : 430 + r * 130, H = home ? 235 + h(1) * 30 : 225 + h(1) * 60, rc = 34 + h(2) * 14;
+    if (vtype === 1) { // Caldera: collapsed vast crater
+      R = Math.round(R * 1.15); rc = Math.round(rc * 2.1); H = Math.round(H * 0.88);
+    } else if (vtype === 2) { // Shield volcano: broader, gentler basalt dome
+      R = Math.round(R * 1.25); H = Math.round(H * 0.78); rc = Math.round(rc * 1.35);
+    }
     const a0 = home ? Math.atan2(this.lz / 2 - z, this.lx / 2 - x) + (h(3) - .5) * 1.2 : h(3) * TAU, n = act ? 2 + Math.floor(h(4) * 3) : 0, fl = [];
     for (let i = 0; i < n; i++) fl.push({ a: a0 + (i ? (i * TAU / n) + (h(10 + i) - .5) * .9 : 0), len: R * (i ? .45 + h(20 + i) * .5 : .8 + h(20) * .25), w: 3 + h(30 + i) * 2.5 });
     const rim = LG + 6 + H * vcone(rc / R);
-    // h0 — the hour of the day at which it erupts (see Volc)
-    return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - 15), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim) };
+    return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - (vtype === 1 ? 26 : 15)), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim), vtype };
   },
   // the landforms that reach into a cell of the sparse grid (its own and those of the cells around), cached
   forms(gx, gz) {
@@ -115,8 +121,13 @@ Object.assign(Terr.prototype, {
         let t = LG + 6 + cone * mk; const da = Math.abs(((an - f.a0) % TAU + TAU + Math.PI) % TAU - Math.PI);
         if (d < f.rc) {   // the crater: a bowl below the rim (the rim is lower at the notch the main flow leaves through)
           const bowl = f.rim - (da < .5 ? 9 * (1 - da * 2) : 0) - 38 * Math.pow(1 - (d / f.rc) * (d / f.rc), .7);
-          if (bowl < f.lv) { if (f.act) { t = f.lv; this.lf = 4; this.lq = .001; } else { t = bowl; this.cl = f.lv; this.lf = 2; } }
-          else { t = bowl; this.lf = 2; }
+          let t = bowl;
+          if (f.vtype === 1 && d < f.rc * 0.38) { // Caldera resurgent dome in the center of the crater lake!
+            const dome = (f.lv + 14) * Math.pow(1 - (d / (f.rc * 0.38)), 2);
+            if (dome > t) t = dome;
+          }
+          if (bowl < f.lv) { if (f.act) { t = Math.max(t, f.lv); this.lf = 4; this.lq = .001; } else { t = Math.max(t, bowl); this.cl = f.lv; this.lf = 2; } }
+          else { this.lf = 2; }
           h = t; m = 1; this.vq = f; this.fk = 0; continue;
         }
         if (t > h) {

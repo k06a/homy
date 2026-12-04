@@ -936,7 +936,14 @@ class Land {
   surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot) {
     const B = this.B; let s, u = B.dirt;
     if (lf) { const R = this.rfx();
-      if (lf === 4) return this._u = hot ? R.lava : R.cool;
+      if (lf === 4) {
+        if (hot) {
+          const clumping = hash2(x, z, 73);
+          if (clumping < 0.38) { this._u = R.lava; return R.bas[(clumping * 7 | 0) % 3]; } // floating basalt crust over molten lava!
+          return this._u = R.lava;
+        }
+        return this._u = R.cool;
+      }
       if (lf === 2) return this._u = R.bas[(hash2(x >> 1, z >> 1, 31) * 3) | 0];
       if (lf === 3) { this._u = R.bas[0]; return R.ash; }
       if (rk) return this._u = R.red[1]; }
@@ -1012,8 +1019,35 @@ class Land {
       const mound = (r, hg, id, cap) => { if (d >= r) return; const t = y + Math.round(hg * (1 - d * d / (r * r))); fill(Math.min(g, y), t, id); if (cap && t > g) put(x, t - 1, z, cap); };
       const nest = (r, Y) => { if (d < r) put(x, Y, z, B.twig); if (d >= r - 1.2 && d < r) put(x, Y + 1, z, B.twig); else if (d < 1.2 && n < .7) put(x, Y + 1, z, B.dot); };
       const reed = () => { if (g < WL - 3) return; const t = Math.max(g, WL) + 3 + (n * 1000 & 7); fill(g, t, B.reed); if ((n * 100 & 7) < 3) fill(t, t + 2, B.cat); };
-      if (k === 'burrow') { mound(4.6, 3, n < .3 ? B.bg[l.b] : B.dirt); if (av === 0 && u >= 1) fill(y, y + 2, 0); else if (av === 0 && u === 0) fill(y, y + 2, B.hole); }
-      else if (k === 'den') { mound(7.2, 5, B.dirt, B.bg[l.b]); if (av <= 1 && u >= 2) fill(y, y + 3, 0); else if (av <= 1 && u === 1) fill(y, y + 3, B.hole); else if (av === 2 && u >= 3 && u <= 6) fill(g, y + (u < 5 ? 4 : 2), B.bark); }
+      if (k === 'burrow') {
+        // an organic warren: low natural mound, excavated ramp dipping under slope, cozy bedding chamber
+        mound(5.5, 2.6, n < .4 ? B.bg[l.b] : B.dirt, B.bg[l.b]);
+        if (av <= 1 && u >= -1 && u <= 5) {
+          const fl = y - Math.floor(Math.max(0, u) * 0.5);
+          fill(fl, y + 2, 0);
+          if (u === -1 && n < .5) put(x, fl, z, B.dirt);
+        }
+        if (u >= 3 && u <= 6 && av <= 2) {
+          const fl = y - 2;
+          fill(fl, fl + 2, 0);
+          put(x, fl - 1, z, n < .6 ? B.hay : B.dry);
+        }
+        if (Math.hypot(u - 4, v - 3.2) < 1.3) fill(y - 1, y + 2, 0); // secondary escape hole
+      } else if (k === 'den') {
+        // predator den sheltered under tree roots and stone overhang
+        mound(8.2, 3.8, B.dirt, B.bg[l.b]);
+        if (av <= 3 && u >= -1 && u <= 3) put(x, y + 3, z, n < .5 ? B.bark : B.stone);
+        if (av <= 1 && u >= -2 && u <= 4) {
+          const fl = y - Math.floor(Math.max(0, u) * 0.6);
+          fill(fl, y + 3, 0);
+        }
+        if (u >= 3 && u <= 7 && av <= 2.5) {
+          const fl = y - 2;
+          fill(fl, fl + 3, 0);
+          put(x, fl - 1, z, n < .7 ? B.aleaf[n * 6 | 0] : B.dry);
+          if (n > .91 && u === 5 && av === 1) put(x, fl, z, B.bone);
+        }
+      }
       else if (k === 'cave') {
         mound(11.5, 11, n < .45 ? B.rock : B.stone, l.b === 1 ? B.snow : n < .25 ? B.tuft : 0);
         const hh = 8 - (av === 4 ? 3 : av === 3 ? 1 : 0); if (av <= 4 && u >= -3) fill(y, y + hh, 0); else if (av <= 4 && u === -4) fill(y, y + hh, B.hole);
@@ -1220,12 +1254,15 @@ class Land {
       if (c1 >= c0) for (let o = 0; o < 256; o++) { const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
         for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 3); Y++) {
           if (at(o, Y) || (trd && trd.has(Y << 8 | o))) continue; const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);   // (nothing grows on the treads of a stair)
-          if (dn && tr[dn] !== 2) {   // a floor
-            if (r < .012) { wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]); if (r < .004 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]); }
-            else if (r < .02) { const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 3 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id); }
-            else if (r < .045) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, B.stone); }
+          if (dn && tr[dn] !== 2) {   // cave floor: stalagmites, glowing crystals, bioluminescent mushrooms
+            if (r < .035) { wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]); if (r < .015 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]); }
+            else if (r < .065) { const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 3 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id); }
+            else if (r < .12) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, B.stone); }
             else if (hot && r < .07) wr(o, Y - 1, R.lava);
-          } else if (up && tr[up] !== 2 && r > .95) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, B.rock); }   // a stalactite
+          } else if (up && tr[up] !== 2 && r > .88) { // cave ceiling: stalactites and glowing tips
+            const n = 1 + ((r * 1e4) % 4 | 0);
+            for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, k === n - 1 && r > .97 ? B.bio[6] : B.rock);
+          }   // a stalactite
         }
       }
       // the moss, last: on what faces the hollows as they are now, with the stalagmites and stalactites in them
@@ -1433,8 +1470,8 @@ class Land {
       }
       // plants that glow at night grow in glades: a few cells are candidates, a slow noise picks the glades (dense forest has more of them)
       const rg = hash2(x, z, sdg);
-      if (rg < .14 && s !== B.rock && s !== B.sand || rg < .012) {
-        const gd = vnoise(x / 19, z / 19, sdg) - (s === B.fgrass || bi === 8 || bi === 7 ? .5 : bi === 3 ? .56 : .63), u = rg * 7.14, k = (rg * 9973 | 0) & 7;
+      if (rg < .25 && s !== B.rock && s !== B.sand || rg < .028) {
+        const gd = vnoise(x / 19, z / 19, sdg) - (s === B.fgrass || bi === 8 || bi === 7 ? .42 : bi === 3 ? .48 : .52), u = rg * 4.0, k = (rg * 9973 | 0) & 7;
         if (gd > 0 && u < gd * (bi === 8 ? 5 : 3.2)) {
           const stalk = (st, n, top) => { for (let j = 0; j < n; j++) put(x, h + j, z, st, true); put(x, h + n, z, top, true); };
           if (s === B.fgrass) { if (k < 4) put(x, h, z, BIO[7], true); else stalk(B.dot, 1 + (k & 1), BIO[k & 2 ? 1 : 0]); }   // forest floor: moss cushions and foxfire mushrooms
@@ -1678,7 +1715,7 @@ class Land {
     const T = this.T, B = this.B;
     // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
     if (what & 1) for (const t of T.giants(X0, Z0, X1, Z1, [])) {
-      if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
+      if (t.b === 8 && (t.seed % 10) < 4) {   // 40% are giant glowing mushrooms; rest are ancient branching trees
         const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th, gl = (t.seed >>> 6) % 5 < 3 ? B.bio[[0, 3, 2][(t.seed >>> 6) % 5]] : 0;   // three giants out of five glow at night: gills and spots
         for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
           const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
