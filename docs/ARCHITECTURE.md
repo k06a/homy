@@ -916,6 +916,37 @@ worlds (raise only inside the bed, dig only outside and only within reach of an 
 island, islands low, fords and oxbows shallow), every oxbow is a horseshoe (water along the loop, a dry plug by the bank, never a part
 of one), and all three kinds occur.
 
+### Rock standing free: a height the far view sees, and a cut the near view adds
+
+**Rule.** A rock form that stands on the land (a hoodoo, a fin with an arch, a tor, an erratic boulder) is two things over the mechanisms
+the land already has, never a model put on the ground. Its body is a rule of height (`Terr.form`), so the far cubes, the map, the
+walkers and the roads all meet the same stone. What makes it more than a column (the neck of a hoodoo under its cap, the window of an
+arch) is a carved volume (`Terr.rockCave`), cut by the loop that cuts caves; the far view shows the stone whole, as it shows a hill
+with a cave in it. A kind stands in the nature that makes it: spires and fins of layered rock in the dry lands, granite tors in the
+temperate lands, boulders left by the ice in the cold.
+
+Nothing may be left in the air. What is cut out of a stone is exact (no roughness of a cave wall) and is shaped so that every layer of
+what remains is joined to the core or stands on the ground: the neck of a hoodoo is cut by upright hollows that stand outside the
+spire, storey by storey, never by spheres stacked on each other (the first version left chips of rock between the spheres; the test
+found them). A window is cut only where rock stays over all of it and the ground is level on both sides.
+
+A form does not become a place for other rules by accident: a cave never takes the side of a stone for its hillside (the
+form marks its columns, `Terr.sf`, and a cave skips a place with a marked column at its mouth), an oxbow lake treats them as ground. The
+mark is a fact of the column, read like any other: a switch that made the land answer differently for one asker left what was cached
+under it (the stream of a spring traced on the land without stones) to everyone else, and the land then depended on who asked first.
+
+**How.** `Terr.mkRocks`, `Terr.rockCaves`, `Terr.rockCave` (`src/game/31_terrforms.js`, worlds since the gate `ROCK_GW`); `Land.gen`
+takes `c.rock` (an exact cut) and `c.cy` (an upright hollow instead of a sphere). A cut marked `c.rock` stands in the open air: what
+grows in the dark of a cave (stalagmites, stalactites, crystals, glowing mushrooms and moss) does not grow in it, so the window of an
+arch stays clear down to its floor.
+
+**Applies to** every further stone that stands free (a butte, a sea stack, a balanced rock, basalt columns): a height, and a cut if it
+needs one.
+
+**Test.** `tools/rocks.test.mjs`: the forms are the same in a fresh game asked in another order and whether caves were asked first;
+each kind in its nature; the land with the rule against the land without it (only raised, only within a form); in voxels no cell of
+the land hangs in the air, a hoodoo has a cap wider than its neck, the window of an arch is open for a person right through the wall
+with rock over it; every kind occurs.
 ### A crossing is decided inside what holds its roads
 
 **Rule.** A crossing of two roads is decided at heights both roads can have there. What holds a road at a point (a crossing decided

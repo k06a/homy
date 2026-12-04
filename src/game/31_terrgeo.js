@@ -52,7 +52,7 @@ Object.assign(Terr.prototype, {
       const d = Math.abs(n0) / Math.max(Math.hypot(f(x + 12, z) - n0, f(x, z + 12) - n0) / 12, GEO_GR * .3), wr = 15 + 20 * vnoise(x / 3000, z / 3000, s + 163);
       if (!(d > wr + 24 + r * .15 && d < wr + 24 + r * .6)) continue;
       const w = wr * .55, R = r + w + 60; let free = 1;   // as wide as the river that left it, a little silted up; not where a landform (a volcano, a sinkhole, a rift) has its ground
-      for (let j = 0; j < 5 && free; j++) for (const F of this.forms(Math.floor((x + [0, R, -R, 0, 0][j]) / FORM_G), Math.floor((z + [0, 0, 0, R, -R][j]) / FORM_G))) if (Math.hypot(F.x - x, F.z - z) < R + (F.t === 0 ? F.R : F.t === 1 ? F.R + 12 : F.L + 300)) { free = 0; break; }
+      for (let j = 0; j < 5 && free; j++) for (const F of this.forms(Math.floor((x + [0, R, -R, 0, 0][j]) / FORM_G), Math.floor((z + [0, 0, 0, R, -R][j]) / FORM_G))) if (F.t < 3 && Math.hypot(F.x - x, F.z - z) < R + (F.t === 0 ? F.R : F.t === 1 ? F.R + 12 : F.L + 300)) { free = 0; break; }   // (stones, t 3 and 4, stand on a flood plain as on any other)
       if (free) o = { x, z, r, w, sg: n0 > 0 ? 1 : -1 };   // sg: its side of the river
     }
     this.gc.set(k, o); return o;

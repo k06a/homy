@@ -1205,16 +1205,16 @@
   "land in the town": "a42309e0",
   "roads": "2447d574"
  },
- "{\"seed\":880612074,\"type\":\"any\",\"site\":[\"river\",\"mount\"],\"biome\":\"any\",\"town\":2,\"gh\":11,\"gl\":11,\"gw\":117}": {
-  "house": "f2069a45",
-  "furniture": "2d14f060",
-  "terrain": "1c3d13b7",
-  "land at home": "1b2a8622",
-  "land in the wild": "51b61fea",
-  "far tile level 2": "fe2a12d0",
-  "far tile level 5": "6663d817",
-  "town euro": "af6692a7",
-  "land in the town": "c6388174",
-  "roads": "c0f4ae26"
+ "{\"seed\":3,\"type\":\"any\",\"site\":[\"town\"],\"biome\":\"desert\",\"gh\":11,\"gl\":11,\"gw\":117}": {
+  "house": "2357a0c2",
+  "furniture": "9da15889",
+  "terrain": "ddeaca23",
+  "land at home": "69b688f9",
+  "land in the wild": "4ef780a9",
+  "far tile level 2": "b86be50f",
+  "far tile level 5": "7d2966a5",
+  "town nordic": "a20d5369",
+  "land in the town": "4da979c1",
+  "roads": "b9628d8a"
  }
 }
