@@ -3,11 +3,13 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  616: {
-    ru: ["🏬 Квартиры над магазинами в запланированных кварталах: над заведением первого этажа надстраиваются жилые квартиры со своим входом",
-      "🚪 Двери не перекрываются деревьями и козырьками: выход на улицу всегда свободен"],
-    en: ["🏬 Flats over shops in planned quarters: residential flats built above ground-floor venues with their own doors",
-      "🚪 Doorsteps kept clear of trees and low overhangs: exit to the street is always free"],
+  617: {
+    ru: ["💨 Ветропарки на продуваемых хребтах и равнинах: ряды белых ветряков высотой до 60 метров. Лопасти плавно вращаются по ветру и тихо гудят",
+      "⚡ Ветряки поворачиваются навстречу воздушным потокам (Wind.angle)",
+      "🌍 Появляется в новых мирах (версия мира 117); старые миры остаются без изменений"],
+    en: ["💨 Wind farms along windy ridges and open plains: rows of white turbines up to 60 meters tall with sweeping blades humming in the wind",
+      "⚡ Turbines yaw to face the prevailing wind direction (Wind.angle)",
+      "🌍 Appears in new worlds (world version 117); earlier worlds stay as they were"],
   },
   },
   612: {

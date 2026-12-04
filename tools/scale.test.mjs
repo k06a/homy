@@ -16,6 +16,10 @@ const GENV = new Function('return ' + grab('75_seed', /const GENV = (\{[^}]*\})/
 const M = {};   // id → measured value (metres, or degrees for stairs)
 const V = n => n * VOXEL, Cl = n => n * CELL;
 
+// ---- windmills and wind turbines ----
+{ const mk = k => { const m = grab('35_mill', new RegExp('\\n  ' + k + ': \\{[^}]*R: (\\d+), hub: (\\d+)'), 'MILL_KIND.' + k); return [Cl(2 * +m[1]), Cl(+m[2])]; };
+  [M['mill.turbine.rotor'], M['mill.turbine.hub']] = mk('turbine'); [M['mill.dutch.span'], M['mill.dutch.hub']] = mk('dutch'); M['mill.tower.span'] = mk('tower')[0]; M['mill.medit.span'] = mk('medit')[0]; M['mill.post.span'] = mk('post')[0]; [M['mill.pump.wheel'], M['mill.pump.hub']] = mk('pump'); }
+
 // ---- people ----
 const H = q => q.leg + q.body + q.head;
 M['person.kid.h'] = V(H(PPL.build[0])); M['person.adult.h'] = V(H(PPL.build[2])); M['person.tall.h'] = V(H(PPL.build[3]));

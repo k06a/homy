@@ -1,12 +1,24 @@
-// Flats over the shops of a town (SHOPLOT_GW, docs/ARCHITECTURE.md "A building is as large as what is inside it needs"): the same town
-// by the generators of the version before (gw 116) and by the new ones (gw 117): one block of the city of that world from above
-// (flats over its shops 7 → 19 in the whole city; the towns of that world that have no planned quarter stay as they were).
-import { TOWN, LOAD, READY } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE];
-const town = `(()=>{const W=G.Walk,p=W.p; G.Wx.hold = 0; G.Wx.setMode(1); W.night=false; W.dayT=300; p.fly=true; p.x=5984+75; p.z=4346+75; p.y=77+150; p.vy=0; p.yaw=Math.atan2(-1,-1); p.pitch=-.95; return 1})()`;
-const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
-const T = { before: 'Before', after: 'After' };
-export default { scenes: ['before', 'after'].map(k => ({ id: 'shops-' + k, w: 1280, h: 720, dpr: 1, start: [...start(TOWN, 20261133, { gh: 11, gl: 11, gw: k === 'before' ? 116 : 117 }), town, 'wait:3000'],
-  shots: [{ name: `shops-${k}`, note: 1, title: `${T[k]}: one block of a city from above${k === 'after' ? ': its shops stand on deeper lots and have flats over them' : ''}`, steps: [LOAD, run(60), 'wait:25000'] }] })) };
+// Build 613: windmills by the villages and wind farms (src/game/35_mill.js, 77_mill.js, MILL_GW)
+import { game, TOWN, LOAD, view } from './lib.mjs';
+// the sites of the land around the home, the nearest first (the generator of the page itself: a picture is no frame)
+const R = 7000, scan = `(()=>{ const w = G.Walk.w, T = w.T, p = G.Walk.p; G.Fp.on = false; window.SITES = T.mills(p.x - ${R}, p.z - ${R}, p.x + ${R}, p.z + ${R}, []).map(r => ({ r, d: Math.hypot(r.x - p.x, r.z - p.z) })).sort((a, b) => a.d - b.d); return window.SITES.map(s => s.r.kind + ':' + s.r.ms.length + '@' + (s.d | 0)).join(' '); })()`;
+// the camera dist cells from the middle machine of the nearest site of a kind, da round from where the wind comes, up cells over its floor
+const at = (kind, dist, up, da, look = .62) => `G => { const p = G.Walk.p, s = window.SITES.filter(s => s.r.kind === '${kind}')[0]; if (!s) throw new Error('no ${kind} within ${R} cells'); const r = s.r, m = r.ms[r.ms.length >> 1], K = G.MILL_KIND[r.kind], a = G.Mill.into(G.Wx.clock()) + ${da}; window.MILL = m;
+  const x = m.x + .5 + Math.sin(a) * ${dist}, z = m.z + .5 + Math.cos(a) * ${dist}, y = Math.max(m.y + ${up}, G.Walk.w.T.at(x, z) + 9); G.Walk.dayT = 400; return [x, z, y, Math.atan2(m.x - x, m.z - z), -Math.atan2(y - m.y - K.hub * ${look}, ${dist})]; }`.replace(/\n/g, ' ');
+const shot = (name, note, title, kind, dist, up, da, look) => ({ name, note, title, steps: [...view(at(kind, dist, up, da, look), 3, 12000), LOAD, 'wait:9000', LOAD, 'wait:5000'] });
+export default { scenes: [
+  { id: 'mills', start: [...game({ ...TOWN, town: 1 }, 2026, true), scan], shots: [
+    shot('mill-dutch', 1, 'A Dutch windmill on the rise by its village: brick to the stage, boards above, the cap and four sails turning in the wind', 'dutch', 150, 44, .6),
+    shot('mill-dutch-stage', 1, 'The same mill from its yard: the sails pass over the rail of the stage', 'dutch', 74, 12, -.5),
+    shot('mill-tower', 1, 'A tower mill with its white cap', 'tower', 118, 30, .6),
+    shot('mill-medit', 1, 'A white Mediterranean windmill under its cone of thatch', 'medit', 104, 24, .5),
+    shot('mill-post', 1, 'A wooden post mill: the whole buck turns on its post into the wind', 'post', 86, 20, .6),
+    shot('mill-pump', 1, 'A wind pump of the ranch lands with its water tank', 'pump', 62, 22, .7),
+    shot('mill-storm', 3, 'In a storm the miller stops the sails in their rest position, a cross, and holds them on the brake', 'dutch', 120, 30, .3),
+  ] },
+  { id: 'farm', start: [...game({ ...TOWN, town: 1 }, 2026, true), scan], shots: [
+    shot('farm-row', 2, 'A turbine of a wind farm on the shore: a rotor of 52 m on a tower of 65 m; the next of its row stands three rotor diameters away across the wind', 'turbine', 1050, 230, .1, .5),
+    shot('farm-foot', 2, 'At the foot of a turbine: the blades pass far over the trees', 'turbine', 210, 12, .9, .7),
+  ] },
+].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
 

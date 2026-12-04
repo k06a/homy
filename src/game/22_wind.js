@@ -7,18 +7,31 @@ const Wind = {
   u: new Float32Array(4), ph: new Float32Array(2), cl: new Float32Array(2),
   // every world has its own climate: how windy it is on the whole and where the wind mostly blows from come from the seed;
   // the weather of the moment (calm spells, gusts, squalls) is added in tick(). There is no setting for it.
-  world(seed) { this.seed = seed | 0; this.k = .6 + .8 * hash2(seed | 0, 71, 9); this.dir0 = hash2(seed | 0, 72, 9) * TAU; },
+  world(seed) { this.seed = seed | 0; this.k = this.kOf(seed); this.dir0 = this.dirOf(seed); },
+  // the climate of a seed for who has no world at hand (the generator on any thread: where the wind farms stand and how their rows lie)
+  kOf(seed) { return .6 + .8 * hash2(seed | 0, 71, 9); },
+  dirOf(seed) { return hash2(seed | 0, 72, 9) * TAU; },
+  // THE WIND OF THE CLOCK. The slow part of the wind is a pure function of the world clock t, with no state behind it: base — the
+  // "weather" of the strength (the gusts and what the smoothing of tick adds ride on it), mean — where it blows to without the quick
+  // wobble, run — the wind run, the integral of base from the start of the clock in closed form (what the counter of a cup anemometer
+  // shows: how far the air has gone by). Whatever must be the same on every device and after any pause of a frame is worked out from
+  // these: the angle the sails of a mill have turned is the wind run times a constant (77_mill.js), not a sum over the frames.
+  top: .83,   // the most base(t) reaches
+  base(t) { return .4 + .26 * Math.sin(t * .021 + 1.3) + .17 * Math.sin(t * .057 + 4.1); },
+  rise(t) { return .26 * .021 * Math.cos(t * .021 + 1.3) + .17 * .057 * Math.cos(t * .057 + 4.1); },   // how fast base changes
+  run(t) { return .4 * t - .26 / .021 * Math.cos(t * .021 + 1.3) - .17 / .057 * Math.cos(t * .057 + 4.1); },
+  mean(t) { return this.dir0 + .9 * Math.sin(t * .008 + 2.1) + .35 * Math.sin(t * .031); },
   // The wind of a world is a function of its clock (the weather's real seconds, Wx.clock): every device that plays the world feels
   // the same gusts at the same moment, the kites, the vanes and the sails of the mills agree, and a reload finds the same weather.
   // Outside a world (the start screen, the catalog) it runs on a clock of its own.
   tick(dt) {
     const inW = typeof Walk !== 'undefined' && Walk.w && Walk.w.inf, t = this.t = inW ? Wx.clock() : (this.t0 += dt), k = this.k;
-    const base = .4 + .26 * Math.sin(t * .021 + 1.3) + .17 * Math.sin(t * .057 + 4.1);                                              // "weather": now calmer, now windier
+    const base = this.base(t);                                                                                                       // "weather": now calmer, now windier
     const gusts = .2 * Math.sin(t * .31 + 2 * Math.sin(t * .13)) + .12 * Math.sin(t * .83 + 1.7) + .06 * Math.sin(t * 2.3 + .5);     // gusts
     this.gust = this.squall(t);
     const target = clamp((base + gusts) * (1 + this.gust), .04, 1.9) * k * (1 + this.wx);   // wx: rain and thunder bring wind (25_wx.js)
     this.s += (target - this.s) * Math.min(1, dt * (target > this.s ? 2.2 : .9));                                                     // comes in faster than it dies down
-    this.dir = this.dir0 + .9 * Math.sin(t * .008 + 2.1) + .35 * Math.sin(t * .031) + .12 * Math.sin(t * .19 + 1);
+    this.dir = this.mean(t) + .12 * Math.sin(t * .19 + 1);
     const s = this.s, dx = Math.cos(this.dir), dz = Math.sin(this.dir), W = TAU * 4096;
     this.ph[0] = (this.ph[0] + dt * (.45 + s * 1.5)) % W; this.ph[1] = (this.ph[1] + dt * (1.1 + s * 3.4)) % W;
     this.cl[0] += dx * dt * (.1 + s * .45); this.cl[1] += dz * dt * (.1 + s * .45);

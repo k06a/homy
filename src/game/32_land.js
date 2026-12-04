@@ -1427,7 +1427,8 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     }
     if (T.gw >= STAIR_GW && T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
     { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
-      if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
+      if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
+      if (T.gw >= MILL_GW) for (const r of T.mills(X0, Z0, X1, Z1, [])) MillGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // windmills and wind turbines: what stands still (35_mill.js)
     made = false; wild = true;
     this.trees(X0, Z0, X1, Z1, put);
     // --- homes of wild animals and landscape props ---
@@ -2151,6 +2152,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // airports
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the piers of sea ports
     Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // seaplane docks
+    MillGen.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the towers of windmills
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };

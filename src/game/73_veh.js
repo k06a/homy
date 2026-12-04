@@ -40,7 +40,7 @@ const VEH = {};
   put('hull', 'dry', 'boat_police');
   put('hull', 'dry roam apart', 'ship');
   put('hull', 'dry solo', 'rowboat', 'kayak');
-  put('rail', 'dry roam apart', 'train', 'coaster', 'lift');   // (a chair lift runs on its cable as a train on its rails)
+  put('rail', 'dry roam apart', 'train', 'coaster', 'lift', 'mill');   // (a chair lift runs on its cable as a train on its rails)
   put('rotor', 'dry fly', 'heli_police');
   put('saucer', 'fly roam apart', 'ufo');
   if (typeof CAR !== 'undefined') for (const id in CAR.cat) if (!VEH[id]) VEH[id] = { body: 'wheels', m: 0 };   // every car of the generator (71_cars.mjs) is a car
@@ -86,6 +86,7 @@ const MOVERS = [
   { id: 'planes', what: 'airliners of the timetable', body: 'wing', phys: 'clock', agent: 'none', src: ['77_plane.js'], mode: 'air', owner: 'Fly planes between cities', note: 'Air.pose from the clock; one\'s own plane flies by Plane.fly' },
   { id: 'hooked', what: 'a vehicle hanging on the hook of a truck crane', body: '*', phys: 'hitch', agent: 'none', src: ['79_arm.js'], mode: 'hook', note: 'cargo: the rope and the boom of the crane move it (79_arm.js), the crane itself is a vehicle on the pipeline' },
   { id: 'lift', what: 'chair lifts of the ski slopes', body: 'rail', phys: 'own', agent: 'none', task: 'up the slope and round', src: ['77_lift.js'], mode: 'lift', owner: 'Put ships, ferries, coasters and UFOs on shared physics', note: 'Lift.step moves the chairs along the cable; the skis of its rack are parked vehicles' },
+  { id: 'mill', what: 'windmills, wind pumps and wind turbines', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the rotor on the wind run of the clock, the head into the wind', src: ['77_mill.js', '09_rphys.js'], mode: 'mill', note: 'the rotor is a rail body on the circle of its tips (RailPhys.follow); the miller is its agent' },
   { id: 'coaster', what: 'roller coaster trains of the funfairs', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the lap: tyres, chain and brakes', src: ['79_coaster.js', '09_rphys.js'], mode: 'coast', note: 'Coaster.step: gravity along its own track; the lap bar and the station are the task, the physics should be the one of the rails' },
   { id: 'trains', what: 'trains on the railway loops', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the timetable', src: ['79_train.js'], mode: 'rail', note: 'Train.drive keeps the timetable with throttle and brake only (RailPhys.follow, 09_rphys.js)' },
   { id: 'ufo', what: 'flying saucers at night', body: 'saucer', phys: 'hover', agent: 'pilot', task: 'the night visit', src: ['79_ufo.js', '78_hover.js'], note: 'Hover.phys / Hover.seek' },

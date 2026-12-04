@@ -1414,6 +1414,49 @@ port sails a voyage and the ports are the same in either order of asking, and in
 existed has changed and the idle piers are counted) and
 `tools/liftcab.test.mjs` (the cable on the clock, a rider's load, catching up without overshoot, the same at any frame rate).
 
+### What the wind turns is a body on the wind run of the clock, and it stands where its wind is
+
+A thing the world obviously has and the game lacks is asked for as one sentence, and the answer is never one prop: it is the place
+the thing has in the world, the body that moves, and the clock both agree on. Windmills and wind turbines (worlds since
+`MILL_GW`, `35_mill.js`, `77_mill.js`) are the case that wrote the rule down.
+
+- **A machine stands where its reason is.** A mill is built by the culture that ground by wind (`MillGen.kindOf`: the stage mill
+  of the Low Countries, the tower mill, the white tower of the Mediterranean with jib sails, the wooden post mill of the north and
+  the east, the wind pump of dry ranch lands; a city has none at its edge) on the highest ground just outside its village where one
+  may stand (`Terr.mill`). A wind farm stands where the wind is better than anywhere: on a ridge (the topographic position index,
+  `Terr.tpi`), by the sea or on an open plain, as a row across the prevailing wind of the world (`Wind.dirOf`) with three rotor
+  diameters between the towers (the rule of thumb of wind farm layout is 3 to 5 across the wind), every tower on the highest
+  ground a few steps along the wind from its place (`Terr.windFarm`). A place is refused where anything was before the mills: ways,
+  settlements, fields, water, ports, airports, the homes of animals, the odd things of the land.
+- **The room of what turns is part of the place.** The sails sweep a volume that depends on the wind, so the place answers for
+  every heading: the land, the trees as tall as the lowest point of the sails, the houses of the village and the mill's own tower
+  and stage stay out of it (`MillGen.sweep`, `MillGen.low`, `Mill.at`).
+- **Sizes are real, so the voxel is chosen by the thing.** A rotor of 52 m on a hub 65 m up does not fit the 5 cm voxels of the
+  furniture nor the height of the land: what stands still and is as high as a house is built of blocks with the land
+  (`MillGen.draw`: towers with floors, a door, windows, millstones; the trestle of a post mill; the mast and the tank of a pump;
+  the pad of a turbine), and what turns, with the head that carries it and the steel tower of a turbine, are units of a vehicle
+  whose models say how large their voxel is (`model.vs`).
+- **Nobody sets the angle.** The rotor is a rail body (`RailPhys`, as a train and the cable of a chairlift): its way is the circle
+  of its tips. Its plan is the *wind run* of the world clock (`Wind.run`, the closed integral of the slow wind `Wind.base`: what the
+  counter of a cup anemometer shows) times the tip speed ratio of the kind, never faster than the tips were made for
+  (`Mill.plan`). Its agent, the miller, has throttle (the sail set, the pitch) and brake: he keeps the plan while the wind is
+  between the wind the machine starts in and the wind it is stopped in, and otherwise parks the rotor in its rest position and
+  holds it (`Mill.miller`); a storm over the mill stops it. The head follows the mean wind (`Wind.mean`) no faster than its drive
+  turns. Everything is a function of the clock and the place, so two devices see the same sail at the same angle, after any pause
+  and at any frame rate, and a device that joins late finds the nearest of the places that look the same.
+- **No second picture of the same thing.** The sails of blocks on the mill house of a village square are not built in the same
+  worlds: what turns by the wind is a body.
+
+Enforced by `tools/millrot.test.mjs` (for every kind: the speed of the plan is the derivative of its place and bounded by the tip
+speed; the rotor stays on the plan through the changes of the wind; 20 and 90 frames a second give the same angle; a rotor found
+anywhere joins the plan in seconds; it is parked in its rest position in a calm and held, and finds the plan again; the wind gives
+more than the plan asks; the turns a minute are those of real machines; the head never falls behind the wind) and
+`tools/mill.test.mjs` (over six worlds: the sites are the same on a second run, none in an older world; every machine on dry
+natural ground off the ways and outside every settlement; the towers whole with room inside; nothing of the drawn land in the
+sweep of any rotor at any heading; the rows of the farms across the wind and no closer than 2.5 diameters; the kinds by culture).
+
+A tile never waits for a far place. Where the row of a wind farm would run is read from the natural land alone (`Terr.farmPlan`: the anchor, the number of turbines, the box no turbine leaves), and the row is sited, which reads the whole land under every turbine and so the plans of the towns and ways there, only for a box that plan reaches. Before this the first tile of a world asked for the farms of cells a kilometre away and the start of the world took seconds longer; `tools/mill.test.mjs` holds that a box at the home sites no farm out of its reach and that every sited farm stays in the box of its plan.
+
 ### Railways join towns; a train is moved the way real ones are
 
 The rule (2026-12-02, build 488): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
