@@ -142,8 +142,55 @@ export const WORLDS = [
   { seed: 70, type: 'any', site: ['town', 'sea'], biome: 'meadow', gh: 9, gl: 9, gw: 99 },
   // GENV gw 100 (every station has a road, 35_track.js RL_RD_GW): a town world, its station roads in the net and in the land
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 9, gw: 100 },
-  117: { v: 117, sx: 4000, sz: 4000, desc: 'town land, stands of woods, rock forms, flats over shops, wind farms, and knickpoint waterfalls' },
-
+  // GENV gl 10 (the lot keeps a record of its ways and nothing of the yard stands on one: 40_house.js YARD_GL, tools/yard.test.mjs):
+  // a cottage with outbuildings and a garage, a villa
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 10, gw: 100 },
+  { seed: 4242, type: 'villa', site: ['lake'], biome: 'tropic', gh: 9, gl: 10, gw: 100 },
+  // GENV gw 102 (the finish of every building of a settlement, 36_detail.js DETAIL_GW): the same town world with gutters, pipes and chimney pots
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 102 },
+  // GENV gw 103 (a door opens onto its street, 34_settle.js FACE_GW; every yard has its gate and garden buildings are buildings,
+  // 37_estate.js YARD_GW): a town world
+  { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
+  // GENV gw 104 (the network fits what it meets, 31_terrain.js RD_FIT_GW): a town by a river, its road to town and the roads round the home
+  { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 10, gw: 104 },
+  // GENV gh 10, gw 105 (one law of rain for every house, 36_detail.js HFIN_GH, HFIN_GW): the home, its neighbours and the town with gutters and pipes from Detail.rain
+  { seed: 20261204, type: 'cottage', site: ['town'], biome: 'meadow', nb: 'street', gh: 10, gl: 10, gw: 105 },
+  // GENV gl 11, gw 106 (every thing of the catalog has a haunt: 45_furnish.js Haunt, FOUND_GL, FOUND_GW, tools/found.test.mjs): the things a
+  // lot, the street and a town take from the shelves
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 11, gw: 106 },
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
+  // GENV gw 107 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
+  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 107 },
+  // GENV gw 108 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
+  { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 108 },
+  // GENV gw 109 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
+  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
+  // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
+  { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
+  // GENV gw 111 (a building is as large as what is inside it needs, 49_dwell.js ROOMY_GW): a town world, its houses sized by their stairs and rooms
+  { seed: 20261205, type: 'cottage', site: ['town'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
+  // GENV gw 112 (the snow of a road is the road's, on a deck as on the land, 35_span.js DKSNOW_GW): a town in the land of snow, as it
+  // was made before and after
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 110 },
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 112 },
+  // GENV gw 113 (a house on posts takes its ground in the plan of its settlement, 36_arch.js POST_GW, tools/dwell.test.mjs): a village of
+  // kampong houses beside the home, the trees of its yards drawn anew around the houses
+  { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
+  // GENV gh 11, gw 114 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
+  { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 114 },
+  // GENV gw 115 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
+  // XS_REACH_GW): a mountain world with a village 116 cells over its neighbour
+  { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 11, gl: 11, gw: 115 },
+  // GENV gw 116 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
+  // its tunnel under three bridges
+  { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 11, gl: 11, gw: 116 },
+  // GENV gw 116 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
+  // a bridge over a lake
+  { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 11, gl: 11, gw: 116 },
+  // GENV gw 117 (wind farms along windy ridges, 35_mill.js MILL_GW)
+  { seed: 2026, type: 'cottage', site: [], biome: 'meadow', gh: 11, gl: 11, gw: 117 },
+  // GENV gw 117 (the water carries the ship that sails it, 38_port.js KEEL_GW: the ship of a voyage changes, the land does not; a port reads a footpath as its plan, PORT_FP_GW): a town by the sea at this version
+  { seed: 70, type: 'cottage', site: ['town'], biome: 'meadow', gh: 11, gl: 11, gw: 117 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

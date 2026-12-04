@@ -1683,6 +1683,24 @@ may be named by a string, 20 000 draws are even and draws at neighbouring ticks 
   opening. A ship of the port's own whose bridge still cannot let it through goes the other way round its bay (`Ships.final`: the tour
   that crosses the plan of no way, checked on the finished land with the decks over the whole axis of the hull, `Seaway.ways`), and
   only then stays in port. So no port lies idle because of a bridge (`tools/idle.test.mjs` holds it at the newest world version).
+- **A layer asks the layers before it for plans only, and a test spies on it.** A world did not build (found by the roads thread, seed
+  3895057066): a port asked for the lines of the footpaths, the line of a footpath goes round the islands of the junctions, a junction
+  asks the height of a railway, the railway asks its sea lanes, and the lane asks the port. The rule above already said that a port knows
+  no heights; a laid line is as much a work of the later layer as a height is. Since `PORT_FP_GW` `Port.plans` takes a footpath as
+  `Roads.trails` gives it: where from and where to, one straight piece. Whoever adds a question to an early layer checks what the
+  answer is made from, not only what it looks like. `tools/seaway.test.mjs` builds that world before the gate (the circle must show, as a throw or as lanes asked of a harbour in the making, `Seaway.blind`: the
+  scene is still there) and after it, and counts with spies that `Port.plans` lays out no footpath (`Roads.walk`) and no junction
+  (`Xing.near4`).
+- **A body is checked with its own measures, never with one number for all.** The critics of the worlds found a line over water
+  shallower than a ship draws: a lane was laid in water two cells deep and a voyage was checked for one cell under the hull, whatever
+  the ship (an icebreaker draws 25). Since `KEEL_GW` the check of a voyage (`Ships.sound`) asks for the water its own hull needs,
+  `Port.keel(q)`: 1.1 draughts, the depth to draught ratio of a sheltered channel (PIANC report 121, 2014), along the whole track and at
+  the berth. The choice stays where it was: `Ships.fit` gives the voyage the next ship of its list that the water carries, so a shallow
+  bay is served by a hovercraft or a yacht and a deep one by a tanker, and no port falls idle for it. The same holds for the height
+  (the air draught of each ship against each deck, `Seaway`) and the room at a berth (`Port.room`): wherever a body meets the world, the
+  question carries the measures of that body. `tools/voyage.test.mjs` works the needed depth out of the catalog by itself, follows
+  every hull over its track, and keeps two worlds from before the rule where voyages are aground, to prove that it sees them; the sea
+  critic (`tools/critics/sea.mjs`) measures a lane with the beam and the keel of the ship that sails it.
 - **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
   timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
   2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`; the hour of the

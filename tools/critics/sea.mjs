@@ -14,20 +14,22 @@ export function run(K, C, sq) {
   const { W, T } = K, Port = W.Port, Seaway = W.Seaway; if (!Port || !Port.ok(T)) return;
   const seen = run.seen && run.seen.K === K ? run.seen : (run.seen = { K, s: new Set() });
   const at = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(Math.round(x), Math.round(z)); return { h, wl: Math.max(T.pool || 0, W.getWL()), dk: T.dk, rd: T.rd, rdb: T.rdb }; };
-  const lane = (V, what) => {
+  // (q: the look of the ship that sails the lane: the strip is as wide as its hull and the water as deep as its keel needs, Port.keel)
+  const lane = (V, what, q) => {
+    const HW = q ? Math.max(6, q.B * 2.5) : HULL, DR = q && Port.keel && T.gw >= (W.KEEL_GW || 1e9) ? Port.keel(q) : DRAFT;
     let land = 0, la = null, br = 0, ba = null, bc = 0, cells = 0;
     for (let i = 0; i + 3 < V.length; i += 2) {
       const ax = V[i], az = V[i + 1], bx = V[i + 2], bz = V[i + 3], L = Math.hypot(bx - ax, bz - az) || 1, px = -(bz - az) / L, pz = (bx - ax) / L, n = Math.ceil(L / 6);
-      for (let k = 0; k <= n; k++) { const t = k / n; cells += 6; for (const o of [0, HULL, -HULL]) {
+      for (let k = 0; k <= n; k++) { const t = k / n; cells += 6; for (const o of [0, HW, -HW]) {
         const x = ax + (bx - ax) * t + px * o, z = az + (bz - az) * t + pz * o, c = at(x, z);
         const deck = c.dk && c.dk.find(e => e.d <= e.r.w + 2 && e.r.cls !== 5);
         if (deck) { const clr = deck.y - c.wl, st = Seaway && Seaway.state ? Seaway.state(T, deck.r) : clr < AIR ? 'low' : 'high'; if (st === 'low') { br++; if (!ba || clr < bc) { ba = [x, z]; bc = clr; } } }
         else if (c.rd && c.rd !== 5 && c.h >= c.wl - 1) { br++; if (!ba) { ba = [x, z]; bc = 0; } }
-        else if (c.h > c.wl - DRAFT) { land++; la = la || [x, z, c.wl - c.h]; }
+        else if (c.h > c.wl - DR) { land++; la = la || [x, z, c.wl - c.h]; }
       } }
     }
     C.unit('lane cells of the sea', cells);
-    if (land) C.add('sea.land', la[0], la[1], `${what}: ${land * 6} cells of its strip on land or in water under ${DRAFT} cells deep (${Math.max(0, la[2]).toFixed(0)} here)`, 2 + land / 10);
+    if (land) C.add('sea.land', la[0], la[1], `${what}: ${land * 6} cells of its strip on land or in water under ${DR} cells deep (${Math.max(0, la[2]).toFixed(0)} here)`, 2 + land / 10);
     if (br) C.add('sea.bridge', ba[0], ba[1], `${what}: crossed by a road or a railway ${bc.toFixed(0)} cells over the water (${br * 6} cells of its strip)`, 6 + (AIR - bc) / 10);
   };
   for (const P of Port.around(T, sq.gx, sq.gz, PORTS)) {
@@ -38,6 +40,6 @@ export function run(K, C, sq) {
     const sp = W.Ships && W.Ships.spec ? W.Ships.spec(T, P.gx, P.gz) : null, vs = sp ? sp.vs : [];
     if (sp && !vs.length) C.add('sea.idle', P.x, P.z, `port ${P.name}: no voyage sails from it (no lane over open water, or no ship that its berths hold)`, 4);
     for (const v of vs) { const id = v.kind + v.V.slice(0, 6).map(Math.round).join(','); if (seen.s.has(id)) continue; seen.s.add(id);   // (the two ships of a port's bay share one lane)
-      C.unit(v.kind === 'line' ? 'lines' : 'home voyages'); lane(v.V, v.kind === 'line' ? `the line ${v.P[0].name} – ${v.P[1].name}` : `the home voyage of ${P.name}`); }
+      C.unit(v.kind === 'line' ? 'lines' : 'home voyages'); lane(v.V, (v.kind === 'line' ? `the line ${v.P[0].name} – ${v.P[1].name}` : `the home voyage of ${P.name}`) + ` (${v.ship.id})`, W.SHIP.look(v.ship.id, v.ship.n)); }
   }
 }
