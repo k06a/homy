@@ -81,7 +81,7 @@ const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort(), life = 
 for (const f of life) if (f !== '70_walk.js') { const t = src(f), n = (t.match(/\bdrawInst\(/g) || []).length; if (n && !/\bVis\.see\(/.test(t)) say(`${f} draws bodies (drawInst) and never asks Vis.see: every body of the living world is shown by the one law`); }
 { const g = src('20_gl.js'), w = src('70_walk.js');
   ok(/uniform float uShow;/.test(g) && /if \(show < 1\.\) \{[^}]*FOGB\[[^\]]+\][^}]*> show\) discard;/.test(g), 'FS_MAIN keeps the share uShow of the pixels of a body by the ordered dither');
-  ok(/o = vec4\(c, uShow < 1\. \? \.5 : al\*uAlpha\);/.test(g) && /if \(e > \.03\) \{[^}]*\.a - \.5[^}]*if \(m < \.02\) e = 0\.; \}/.test(g), 'a body that dissolves is marked in the picture and FS_POST draws no outlines through its dither (it would come as a dark cloud)');
+  ok(/o = vec4\(c, uShow < 1\. \? \.5 : /.test(g) && /if \(e > \.03\) \{[^}]*\.a - \.5[^}]*e \*= clamp\(m\/\.24, 0\., 1\.\); \}/.test(g), 'a body that dissolves is marked in the picture and FS_POST draws no outlines through its dither (it would come as a dark cloud)');
   { const sn = src('21_sun.js'); ok(/uShow < 1\. && h3\([^)]*\)[^;]*> uShow\) discard;/.test(sn) && /gl\.uniform1f\(u\.uShow, 1\);\n\s*casters\(cam, i\)/.test(sn), 'FS_SHADOW casts the share uShow of a body, and the pass of the light starts with the share 1 (a uniform never set would be 0: no shadows)'); }
   ok(/gl\.uniform1f\(u\.uShow, 1\)/.test(g), 'Render.uni sets uShow to 1 for every view: a uniform never set would be 0 and hide the world');
   ok(/Vis\.set\(cam, Render\.rt\.h \/ \(2 \* Math\.tan\(wf \/ 2\)\), Quality\.err\(\)/.test(w), 'Walk.draw gives Vis the focal length of the picture and the error of the land, each frame');

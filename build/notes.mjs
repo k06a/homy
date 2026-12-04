@@ -5,9 +5,11 @@
 export const NOTES = {
   613: {
     ru: ["🌫️ Люди, машины, звери, птицы и всё, что движется, больше не выскакивают в кадр и не пропадают из него разом: каждое тело проявляется и растворяется пикселями за полсекунды. Раньше житель возникал в 34 метрах уже ростом в десятки пикселей, и глаз читал это как подгрузку мира",
+      "🏞️ Земля тоже не выскакивает: точные воксели участка (разметка, цветы, фонари, окна), который достроился уже в кадре, проявляются поверх дальних кубов за полсекунды тем же рисунком пикселей. Заметнее всего в полёте и на телефоне",
       "📏 Дальность, с которой тело рисуется, теперь выводится из его размера и экрана одной формулой, той же, что у ландшафта: вещь видна, пока занимает хотя бы пиксель. Прежние пределы рисования пока остались как бюджет устройства и посчитаны: их число может только уменьшаться",
       "🧪 Новые тесты vis и visfade: закон сверен с кольцами ландшафта, а в картинке машина, созданная в 16 метрах, не меняет ни пикселя в кадре своего появления и приходит шагами не больше трети себя за кадр"],
     en: ["🌫️ People, cars, animals, birds and everything that moves no longer jump into the picture or drop out of it at once: every body comes and goes pixel by pixel over half a second. A townsman used to appear 34 m away already tens of pixels tall, and the eye read that as the world loading",
+      "🏞️ The land does not jump in either: the exact voxels of a place that is built while it is in the picture (road paint, flowers, lamp posts, windows) come over the far cubes in half a second by the same pattern of pixels. Seen most in flight and on a phone",
       "📏 How far a body is drawn now follows from its size and the screen by one formula, the one the land uses: a thing is shown while it covers a pixel. The old limits of drawing stay for now as the budget of the device and are counted: their number can only go down",
       "🧪 New tests, vis and visfade: the law is checked against the rings of the land, and in the picture a car made 16 m ahead changes no pixel in the frame it is made and comes by steps of at most a third of itself a frame"],
   },
