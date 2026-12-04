@@ -129,7 +129,6 @@ const OWN = [
   '73_pilot.js:PILOT_R — cars driven through the physics within it',
   '76_life.js:LIFE_R — a family appears when its house is this close',
   '77_folk.js:FOLK_R — bodies of the townsfolk',
-  '77_folk.js:FOLK_CAR_R — cars of the residents, made and kept',
   '77_lift.js:LIFT_NEAR — chairs and riders of a lift',
   '77_hull.js:Helm.keep — a hull on the plan far away (who calls it decides by a radius of its own)',
 ];

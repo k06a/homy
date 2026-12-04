@@ -43,7 +43,7 @@ for (const [seed, ...site] of WORLDS) {
   for (const r of roads) { if (r.cls === 5 || r.ramp || !r.hy) continue; for (const h of Xing.holds(T, N, r)) { const j = h.j; if (!j || j.far || !(j.sg || j.up < 0) || done.has(j)) continue; done.add(j);
     for (const q of [j.A, j.B]) if (!q.hy) Span.prof(T, N, q);
     { const a = ya(j.A, j.iA), b = ya(j.B, j.iB), dk = q => q.br && q.br[Math.max(0, Math.min(q.n - 1, Math.round(q === j.A ? j.iA : j.iB)))]; if ((dk(j.A) || dk(j.B)) && Math.abs(a - b) > 1.5) { st++; if (!fst) fst = `${j.A.key} is at ${a.toFixed(1)} and ${j.B.key} at ${b.toFixed(1)} where they meet on a deck at ${Math.round(j.x)},${Math.round(j.z)}`; } }
-    for (const [q, c] of [[j.A, j.iA], [j.B, j.iB]]) { const i = Math.max(0, Math.min(q.n - 1, Math.round(c))); if (!q.br || !q.br[i] || !q.sp) continue; const sp = q.sp[q.spi[i]]; if (!sp) continue; m++;
+    for (const [q, c] of [[j.A, j.iA], [j.B, j.iB]]) { const i = Math.max(0, Math.min(q.n - 1, Math.round(c))); if (!q.br || !q.br[i] || !q.sp) continue; const sp = q.sp[q.spi[i]]; if (!sp || sp.nav) continue; m++;   // (a span over a sea lane keeps its one form, 38_seaway.js)
       if (!PLAIN.has(sp.ty)) { f++; if (!ff) ff = `the ${KIND[sp.ty]} span of ${q.key} (class ${q.cls}, ${Math.round(sp.L)} cells) is joined at its level by ${(q === j.A ? j.B : j.A).key} at ${Math.round(q.px[i])},${Math.round(q.pz[i])}`; } } } }
   // 3. the named places on the real blocks: a bus (13 cells) over both lanes
   for (const [key, i0, i1, lane, what] of NAMED[seed] || []) { const r = roads.find(r => String(r.key) === key); if (!r) { fail(`seed ${seed}: the named road ${key} is not in the world`); continue; } let wall = 0, deck = 0, at = '';

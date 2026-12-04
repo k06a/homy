@@ -159,17 +159,23 @@ export const WORLDS = [
   // lot, the street and a town take from the shelves
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 11, gw: 106 },
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
-  // GENV gw 107 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
-  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 107 },
-  // GENV gw 107 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
+  // GENV gw 107 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
+  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 107 },
+  // GENV gw 108 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
+  { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 108 },
+  // GENV gw 109 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
+  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
+  // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
+  { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
+  // GENV gw 111 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
   // XS_REACH_GW): a mountain world with a village 116 cells over its neighbour
-  { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 107 },
-  // GENV gw 108 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
+  { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
+  // GENV gw 112 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
   // its tunnel under three bridges
-  { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 108 },
-  // GENV gw 108 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
+  { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 112 },
+  // GENV gw 112 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
   // a bridge over a lake
-  { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 10, gl: 11, gw: 108 },
+  { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 10, gl: 11, gw: 112 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

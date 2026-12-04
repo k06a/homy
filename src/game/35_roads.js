@@ -59,7 +59,10 @@ const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 //     no road to is no way round (as a place over the open sea is none);
 //   · or, with no such neighbour, the nearest of the roads the zone took, led round the zone by its corners, RD_HZ_M outside it
 //     (Roads.round, Roads.legs, e.via)
-const RD_LONE_GW = 107, RD_HZ_M = 160;
+const RD_LONE_GW = 109, RD_HZ_M = 160;
+// since AIR_GATE_GW a settlement knows the road of its airport (Roads.into asked Air.roads round its centre only, where no such
+// road is: the road ended at the edge of the settlement and no street came to meet it)
+const AIR_GATE_GW = 110;
 // RD_CLIMB_GW: a road is as long as its climb. The line of a road is bent on the coarse relief (Roads.cost: the land every RD_LAT
 // cells), and nothing asked whether a road of its class gains the height of its place on it: a track of 528 cells to a village 116
 // cells over its neighbour (a track climbs 1 in 6: 696 cells) kept its slope all the way and came in 35 cells under the village,
@@ -75,7 +78,7 @@ const RD_LONE_GW = 107, RD_HZ_M = 160;
 // road may go; RD_CL_MAX: the most places a search may have; RD_CL_SL: the share of the slope of the class the line is laid at
 // (the rest is the room of the junctions and of the vertical curves); RD_CL_RB: the ground of a city reaches this far out of its
 // ring for a road (the roundabout it meets the ring at lies flat)
-const RD_CLIMB_GW = 107, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
+const RD_CLIMB_GW = 111, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -717,7 +720,7 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
     for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
-    for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
+    { const m = T.gw >= AIR_GATE_GW ? s.R + 40 : 1; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
     for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
     N.inc.set(k, L); return L;

@@ -19,7 +19,7 @@ const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, 
 // the structure of the lowest deck (TN_SLAB cells under its surface) and under the land its piers stand on. The room is the
 // height of the bore in that column (T.tnc: the crown is cut flat where a deck is near), and only where it is less than the side
 // walls of a tunnel (TN_HS, a bus is 13 cells) does the deck take the column (Span.apply). tools/tnunder.test.mjs
-const TN_UNDER_GW = 108, TN_SLAB = 4;
+const TN_UNDER_GW = 112, TN_SLAB = 4;
 // A tunnel begins outside the junction of its road (worlds since TN_JUNC_GW, Tunnel.mark). The tunnel points of a road were those where
 // the natural land lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its
 // roundabout in an open cutting, and its tunnel began 61 cells from the middle of a roundabout whose ring runs at 66: the wall between
@@ -27,7 +27,7 @@ const TN_UNDER_GW = 108, TN_SLAB = 4;
 // -2212,-3408; four of seven mountain worlds have such a roundabout). A road has no tunnel point inside what a junction at its level
 // holds of it (Xing.holds: the junction with its flat, a point more): the mouth stands past the junction, the road between is in the
 // cutting the junction is in. A road that passes another in its tunnel with no junction (far) keeps its tunnel
-const TN_JUNC_GW = 108;
+const TN_JUNC_GW = 112;
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnc = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
