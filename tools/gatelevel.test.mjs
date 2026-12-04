@@ -18,7 +18,7 @@ const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 
 // seed 880612074 river+mount (a world named here, met by the reach critic as a stone wall 33 cells high at 3362,2783): village Akurnes
 // stands on a shelf at level 185, its only road e2147581953:2147647489 (class 1, 506 cells long) starts at level 69 and cannot cover
 // 116 cells of rise at its class slope: it comes in 66 cells under the village. The line of a road has to be as long as its rise asks
-const KNOWN = 3;
+const KNOWN = 2;
 const SITES = [['town', 'mount'], ['town'], ['river'], ['town', 'lake'], ['mount'], ['town', 'sea'], ['forest'], ['town', 'river'], ['lake', 'forest'], ['river', 'mount']];
 const list = process.env.SEED ? [[+process.env.SEED, (process.env.SITE || 'town+mount').split('+')]] : [[20261129, ['town', 'mount']], ...seeds(N - 1, 211).map((s, i) => [s, SITES[(i + 1) % SITES.length]]), [880612074, ['river', 'mount']]];
 let bad = 0, gates = 0, off = 0; const lines = [], fail = m => { bad++; console.log('✗ ' + m); }, KIND = ['village', 'town', 'city'];

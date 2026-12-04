@@ -2384,6 +2384,23 @@ Design and migration: `docs/WORLDGEN.md`.
   back with the road class of the last point a search for a port had sampled, and a town test read a street lamp as standing on a
   railway. The same holds for any function that keeps its answer in shared fields: clear them after the last call that may ask others.
   Test: `tools/gen.test.mjs determinism` (the place it was found at, and each lookup made to ask a point on a road before it answers).
+- **A world is the same whichever way it is walked.** Anton asked (2026-12-04) whether flying a large closed circle and only then
+  going into the middle of it leaves faults where the pieces meet. A cell is made when somebody first comes to it, so the cells of the
+  circle are made knowing nothing of the middle and the middle is made with all its neighbours standing; and the middle is seen from
+  afar (far tiles) before anybody stands in it. Nothing a cell is made of may depend on what was made before it: a cell reads the
+  level above it and the records of its borders, pure functions of the seed and the place, and whatever it needs to know of another
+  cell it asks for, and asking makes the same thing as coming there. *A record that is kept is made from the land itself, never at
+  the scale of its asker* (`TILL_GW`, gw 115): `Terr.tillable` keeps for every plot of the fields whether machines can work it, and
+  read the land at the scale of whoever asked first (`T.q`: a far tile leaves out the octaves finer than two of its cells). The
+  smoother land let a plot pass that the land itself refuses, so a place seen from afar first had a field with no trees where a
+  place walked into first had a meadow with its trees (seed 2599230369 with a town and a river: four trees at 596,376 to 680,369, a
+  far tile with other heights and colours). **Applies to** every function that keeps its answer (a `Map` on the terrain, a record
+  of a cell, a cache of a plan): it sets the registers its reads depend on (`T.q`, the water level) to those of the land itself
+  before it reads, and puts them back. Test: `tools/ringorder.test.mjs` makes one world in two fresh copies of the game, the far
+  tiles of the middle and the ring of cells first and then inwards in one, the middle first and outwards (each ring the other way
+  round, the far tiles last) in the other, and wants the same bytes for every cell: the place, its plan, its gates, the ways that
+  pass with their heights, the records of two borders, the ground and whole columns of blocks across them (6 worlds, 150 cells,
+  2028 records).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
@@ -2809,6 +2826,18 @@ Design and migration: `docs/WORLDGEN.md`.
     that stops at the border. `tools/footgate.test.mjs` starts at every gate of kind `foot` and wants a street among the ways of the
     plan that hang together with it (0 of 118); `tools/navi.test.mjs`: no route leaves the network inside a grown town (2 known
     before, the ratchet is at 0).
+  - *A place takes the land its cell offers: its size is tried from the largest down* (`TOWN_LAND_GW`, gw 115, `Settle.geoSite`).
+    A cell of the lattice holds one place. A city fills its cell (a disc of up to 712 cells and a skirt of 96 in a half cell of 800);
+    a town used a radius of 336 to 484 where its cell gives 600 and more, and when the houses got the room people need (`ROOMY_GW`)
+    the same ground held 43 % fewer residents. Anton chose (2026-12-04) more land for the towns over more storeys. The size of a town
+    is tried at 1.35, 1.18 and 1 times the size its dice give and the first the land takes stands: the land refuses a size as it
+    refuses a spot (the flat share of the ground, the water, the levels of the places beside it), the last size is the one the town
+    had before, so no town is lost, and the first keeps the largest town under the largest city. A village reaches as far as its
+    cell lets it already (`Settle.vilR`); a city has no land left in its cell, its residents come back when a city may reach over a
+    border. 12 worlds of 9 cells: the towns held 1784 residents before the roomy houses, 1091 after, 2314 with the rule (22 towns,
+    12 of them larger than a town was); all places 4677, 3047, 4245. `tools/townland.test.mjs`: every place inside its cell, no
+    town under the least, a third of the towns and more larger than a town was, the towns hold what they held before the roomy
+    houses, all places 0.88 of it (a floor that only rises).
   - *A thing of the street stands at the kerb it serves, never on a carriageway* (`STOP_KERB_GW`, gw 115, `Settle.plan`). The
     stops of an avenue stood at two fixed places along it and the stop of a street where its middle cell was pavement; where another
     street joins there, the glass back of the shelter stood across the mouth of that street (seed 1950325096, town São Real, the

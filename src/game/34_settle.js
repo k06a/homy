@@ -136,7 +136,7 @@ const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the lev
 // the towns were to get more land for them. So the size of a town is tried from the largest down (TOWN_LAND: 1.35, 1.18 and 1 times the
 // size its dice give) and the first the land takes stands: the flat share of its ground (ST_LVL), the water, the levels of the places
 // beside it (LVL_GW) refuse a size as they refuse a spot. The last size is the one a town had before, so no town is lost to the rule;
-// the first keeps the largest town under the largest city. A village has reached as far as its cell lets it since VIL_NET_GW (vilR),
+// the first keeps the largest town under the largest city. A village reaches as far as its cell lets it already (vilR),
 // a city has no more land in its cell to take. Measured on 12 worlds of 9 cells (tools/townland.test.mjs): the 19 towns of world
 // version 114 had 1091 residents (1784 before the roomy houses), the 22 of this rule 2314; all places 3047 → 4245 (4677 before).
 const TOWN_LAND_GW = 115, TOWN_LAND = [1.35, 1.18, 1], ST_ONE = [1];
@@ -278,6 +278,9 @@ const Settle = {
       // a city in one of the two rows of cells the home street runs between is as large as the room between the street's margin and the far
       // side of its cell lets it be (RING_OFF_GW): pushed off the street it reached over the border of its cell, where the land does not know it
       const CR = kind === 2 && T.gw >= RING_OFF_GW; if (CR && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK - RD_RING - RD_CLS[3].w - RD_CLS[3].sk + HS_BAND - 2) / 2.12));
+      // (a town that takes the land of its cell, TOWN_LAND_GW, meets the same two walls: kept off the street by its radius and its skirt, it ends at
+      // the far side of its cell. Seed 4067292587 ['town', 'sea'], Haarvoort at 5639,1001 with the radius 648: 49 cells over the border)
+      if (kind === 1 && grow > 1 && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK) / 2.12));
       const Rs = R + ST_SK, C = [], has = {}, bd = (x, z) => E && E.length ? this.band(E, x, z, kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind) : null;
       // how far from its middle the place holds the land beside the home street: a city counts its ring with the earthwork (RING_OFF_GW)
       const Rf = Math.round(R * 1.12), Kh = CR ? Math.max(Rs, Rf + RD_RING + RD_CLS[3].w + RD_CLS[3].sk - HS_BAND) : Rs, lnk = CR && gz === -1 && Math.abs(gx - Math.floor(hx / ST_G)) <= 2;

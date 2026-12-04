@@ -218,6 +218,10 @@
 //   And a bus stop stands at a kerb (34_settle.js STOP_KERB_GW): it looks along its street for a place free of carriageways, and a
 //   footpath of the network that ends at a town is brought in to a street like a road (34_weave.js FOOT_IN_GW): by the cheapest way
 //   over the land, on ground levelled along it, as a path of the plan
+//   And a town takes the land its cell offers (34_settle.js TOWN_LAND_GW): its size is tried from the largest down, 1.35, 1.18 and 1
+//   times the size its dice give, and the first the land takes stands (the roomy houses left the towns with 43 % fewer residents)
+//   And the plots of the fields are judged by the land itself (31_terrain.js TILL_GW): whether machines can work a plot was kept as
+//   its first asker saw it, and a far tile sees a smoother land: a place seen from afar first had a field where the land has a meadow
 const GENV = { gh: 11, gl: 11, gw: 115 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
