@@ -6,6 +6,9 @@
 //   piece by piece into a spare layer (a budget of triangles per frame), and is swapped in when complete. A nearer map holds only what stands
 //   close by; what casts from further away is found in the next one. The farthest is drawn from the coarse far tiles of the land.
 //   Whatever moves (people, cars, animals, door leaves, the player's own body) goes into a map of its own every frame.
+//   A map answers only for its box (the square across the light, the range along it): outside it the next map is asked, past the last
+//   one the light is the open sky of the light volume (shStill in 20_gl.js). The movers' map reaches ZM cells along the light; a
+//   shadow in it keeps the size of its caster and pales as the caster covers less of the sun's disc (shMove).
 //   Leaves let the light through in patches (see FS_SHADOW): the forest floor is dark with spots of sun on it.
 // The beams of light in the air are added in the post pass (FS_POST marches through the two nearer maps).
 const Sky = {
@@ -72,7 +75,7 @@ void main(){
 const PSH = compile(VS_MAIN.replace('gl_Position = uVP * w;', 'gl_Position = uVP * w; gl_Position.z = max(gl_Position.z, -1.);'), FS_SHADOW);   // whatever stands between the map and the light still casts
 
 const Shadow = {
-  R: [96, 384, 1600, 160], Z: [160, 640, 0], BUD: 110000, size: 0, tex: null, def: null, fbo: [], cam: [], st: [],
+  R: [96, 384, 1600, 160], Z: [160, 640, 0], ZM: [1040, 400], zk: 1, BUD: 110000, size: 0, tex: null, def: null, fbo: [], cam: [], st: [],
   M: new Float32Array(64), P: new Float32Array(16), Lr: new Float32Array([0, 1, 2, 4]), Nr: new Float32Array(3),
   ok: false, last: 1, job: null, back: 3, views: [], nv: 0, on: true, tri: [0, 0],
   init() {
@@ -102,18 +105,23 @@ const Shadow = {
   // the light's own view of the square of side 2R around c: an orthographic camera looking down the light, moved in whole texels
   // (a shadow that slid by a fraction of a texel every frame would shimmer)
   fit(cam, i, L, c, R) {
-    const m = cam.vp, ZR = R + 360, tx = 2 * R / this.size;
+    // (zk: the ranges made longer for a test, which compares the picture with one whose maps reach everything: tools/shade.test.mjs)
+    // the range along the light. A still map: as far to the light as from it. The movers' map (i = 3): ZM[1] cells towards the light
+    // and all the rest of 2·ZM[0] away from it, for the shadow of whoever flies must reach the land far below (shMove in 20_gl.js)
+    const m = cam.vp, ZR = (i === 3 ? this.ZM[0] : R + 360) * this.zk, tx = 2 * R / this.size, zs = i === 3 ? ZR - this.ZM[1] : 0;
     let xx = L[2], xz = -L[0]; const xl = Math.hypot(xx, xz) || 1; xx /= xl; xz /= xl;            // X = up × L
     const yx = L[1] * xz, yy = L[2] * xx - L[0] * xz, yz = -L[1] * xx;                              // Y = L × X
     const cx = Math.round((c[0] * xx + c[2] * xz) / tx) * tx, cy = Math.round((c[0] * yx + c[1] * yy + c[2] * yz) / tx) * tx, cz = c[0] * L[0] + c[1] * L[1] + c[2] * L[2];
     m[0] = xx / R; m[1] = yx / R; m[2] = -L[0] / ZR; m[3] = 0; m[4] = 0; m[5] = yy / R; m[6] = -L[1] / ZR; m[7] = 0; m[8] = xz / R; m[9] = yz / R; m[10] = -L[2] / ZR; m[11] = 0;
-    m[12] = -cx / R; m[13] = -cy / R; m[14] = cz / ZR; m[15] = 1;
+    m[12] = -cx / R; m[13] = -cy / R; m[14] = (cz - zs) / ZR; m[15] = 1;
     cam.eye[0] = c[0]; cam.eye[1] = c[1]; cam.eye[2] = c[2]; cam.bk = 0; cam.coarse = i === 2;
     cam.L[0] = L[0]; cam.L[1] = L[1]; cam.L[2] = L[2]; cam.c[0] = c[0]; cam.c[1] = c[1]; cam.c[2] = c[2]; cam.R = R;
     cam.zn = this.Z[i] ? this.Z[i] / ZR : 1;   // how far towards the light casters are taken, in map depth units (the next, coarser map has whatever stands further)
     // for the receivers: half-side, depth range, depth bias, offset along the normal
     const P = cam.P; P[0] = R; P[1] = 2 * ZR; P[2] = (tx * .6 + .03) / (2 * ZR); P[3] = i ? tx * .9 : .1;
   },
+  // the radius of the sun's disc as seen from a texel, D cells behind what shades it (the mirror of shMove in 20_gl.js)
+  disc(D) { return D * SUN_TAN; },
   // the culling planes of the map: its square, and no further towards the light than the map takes casters
   planes(cam) {
     const m = cam.vp, pl = cam.pl, zn = cam.zn;

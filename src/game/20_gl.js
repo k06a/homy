@@ -143,6 +143,8 @@ float fgn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
 float fogN(vec3 d, float t){ vec3 q = floor(d*70.)/70.; return fgn(q*4.5 + vec3(t*.05, -t*.03, t*.04))*.62 + fgn(q*11. - vec3(t*.08, t*.03, -t*.06))*.38; }
 vec3 fogC(vec3 base, float n){ return mix(base, mix(vec3(.06,.07,.14), vec3(.76,.84,.94), base.r), floor(smoothstep(.36, .6, 1. - n)*3. + .5)/3.); }
 `;
+// the sun as the eye sees it: a disc SUN_DISC degrees across (the tangent of half of it: the radius of the disc a cell away)
+const SUN_DISC = .53, SUN_TAN = Math.tan(SUN_DISC / 2 * Math.PI / 180);
 const FS_MAIN = `#version 300 es
 precision highp float;
 in vec3 vPos, vWorld, vCol;
@@ -178,24 +180,21 @@ out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
-// How much of the sun reaches p (the centre of a 5 cm texel just off the surface with the normal n): 1 — all of it.
-// The movers have a map of their own; the still world has three, and the nearest that covers the point is used.
-// The edge of a shadow is soft in proportion to the distance to whatever casts it (sharp at the foot of a wall, blurred under
-// a tall crown); the blur is an ordered dither that is fixed per texel, so it does not crawl.
 float shTap(vec2 uv, float l, float z){ return step(z, texture(uShT, vec3(uv, l)).r); }
-float shadow(vec3 p, vec3 n, float rnd){
-  vec3 s = (uShM[3]*vec4(p + n*uShP[3].w, 1.)).xyz;
-  if (max(abs(s.x), abs(s.y)) < .98) { s = s*.5 + .5; if (shTap(s.xy, uShL.w, s.z - uShP[3].z) < .5) return 0.; }
-  int l = 0; s = (uShM[0]*vec4(p + n*uShP[0].w, 1.)).xyz;
-  if (max(abs(s.x), abs(s.y)) > .95) { l = 1; s = (uShM[1]*vec4(p + n*uShP[1].w, 1.)).xyz;
-    if (max(abs(s.x), abs(s.y)) > .95) { l = 2; s = (uShM[2]*vec4(p + n*uShP[2].w, 1.)).xyz; } }
-  float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.;
+// A map answers only for its box: the square across the light and its range along it. A point further down the light than the
+// range of a map is not in its shade (the cleared depth is no caster): the next map is asked, and past the last one the answer is
+// open — the open sky of the light volume, as with the shadows off.
+float shStill(vec3 p, vec3 n, float rnd, float open){
+  int l = 0; vec3 s = (uShM[0]*vec4(p + n*uShP[0].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) > .95 || s.z > 1.) { l = 1; s = (uShM[1]*vec4(p + n*uShP[1].w, 1.)).xyz;
+    if (max(abs(s.x), abs(s.y)) > .95 || s.z > 1.) { l = 2; s = (uShM[2]*vec4(p + n*uShP[2].w, 1.)).xyz; } }
+  float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.; if (s.z > 1.) return open;
   s = s*.5 + .5; vec4 P = uShP[l]; float L = uShL[l], z = s.z - P.z;
   if (l == 2) return mix(shTap(s.xy, L, z), 1., smoothstep(.85, .99, edge));
   // a nearer map holds only what stands close by: is there anything in the next map that casts from beyond its reach?
   vec3 f = (uShM[l + 1]*vec4(p + n*uShP[l + 1].w, 1.)).xyz*.5 + .5; vec4 Q = uShP[l + 1];
   float fd = texture(uShT, vec3(f.xy, uShL[l + 1])).r;
-  if (fd < f.z - Q.z && s.z - (f.z - fd)*Q.y/P.y < uShN[l]) return 0.;
+  if (f.z < 1. && fd < f.z - Q.z && s.z - (f.z - fd)*Q.y/P.y < uShN[l]) return 0.;
   float a = .4 + 1.5708*floor(rnd*4.)*.25, sr = .6/P.x; vec2 r0 = vec2(cos(a), sin(a)), r1 = vec2(-r0.y, r0.x);
   float zb = 0., nb = 0., d;
   d = texture(uShT, vec3(s.xy, L)).r; if (d < z) { zb += d; nb++; }
@@ -206,6 +205,27 @@ float shadow(vec3 p, vec3 n, float rnd){
   if (nb < .5) return 1.;
   float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
   return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
+// What moves, in its own map. The rays of the sun are parallel, so the shadow has the size of its caster at any height; the sun
+// is a disc ${SUN_DISC}° across, so the further the caster, the less of the disc it covers and the paler its shadow: the share of
+// nine taps over the disc as seen from the texel (its radius there: the distance to the caster × SUN_TAN, Shadow.disc) that the
+// caster covers. A person 50 m up shades the ground by half, a wide wing as far up still fully. The last fifth of the range fades out.
+float shMove(vec3 p, vec3 n, float rnd){
+  vec3 s = (uShM[3]*vec4(p + n*uShP[3].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) >= .98 || s.z >= 1.) return 1.;
+  s = s*.5 + .5; float L = uShL.w, z = s.z - uShP[3].z, d = texture(uShT, vec3(s.xy, L)).r; if (d >= z) return 1.;
+  float r = (s.z - d)*uShP[3].y*${SUN_TAN.toFixed(6)}*.5/uShP[3].x; if (r*uShP[3].x < .1) return 0.;
+  float a = .4 + 1.5708*rnd; vec2 r0 = vec2(cos(a), sin(a))*r, r1 = vec2(-r0.y, r0.x);
+  float k = 9. - shTap(s.xy + r0*.4, L, z) - shTap(s.xy - r0*.4, L, z) - shTap(s.xy + r1*.4, L, z) - shTap(s.xy - r1*.4, L, z)
+               - shTap(s.xy + (r0 + r1)*.6, L, z) - shTap(s.xy - (r0 + r1)*.6, L, z) - shTap(s.xy + (r0 - r1)*.6, L, z) - shTap(s.xy - (r0 - r1)*.6, L, z);
+  return 1. - k/9.*(1. - smoothstep(.8, 1., s.z));
+}
+// How much of the sun reaches p (the centre of a 5 cm texel just off the surface with the normal n): 1 — all of it.
+// The movers have a map of their own; the still world has three, and the nearest whose box holds the point is used.
+// The edge of a shadow is soft in proportion to the distance to whatever casts it (sharp at the foot of a wall, blurred under
+// a tall crown); the blur is an ordered dither that is fixed per texel, so it does not crawl.
+float shadow(vec3 p, vec3 n, float rnd, float open){
+  float m = shMove(p, n, rnd); return m > 0. ? m*shStill(p, n, rnd, open) : 0.;
 }
 // one moving light on the texel sp (57_beam.js): whole bands like the rest of the light, brighter near and on the faces turned to it; a beam
 // fades out over the outer third of its cone. One under the open sky lights only what is under it too (la: the A channel of the light volume).
@@ -413,7 +433,7 @@ void main(){
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
-    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
+    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
     wo = lg.a; c *= 1. - .16*wx.g*wo*(1. - uWxE.y);   // wet in the rain
     vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*(1. - .2*wc - .22*wx.b)) + uSunC*(max(ndl, 0.)*sh*(1. - .88*wc));   // a cloud takes the sun away, a thundercloud the light of the sky too
@@ -633,7 +653,7 @@ uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the 
 // A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
 uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
-float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
+float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 && a.z < 1. ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 && b.z < 1. ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }   // outside the box of a map (also along the light) the next one answers
 // What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom with its mip levels, uGlow: x — its strength, z — the top of the HDR range (E), w — the levels.
 // o — the picture for an ordinary screen (the tone curve: up to white as it was, over it the hue washed towards white), o2 — the
 // codes of the HDR picture (value / E, in the same whole steps)
