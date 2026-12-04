@@ -217,7 +217,10 @@
 //   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
 //   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
 //   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
-const GENV = { gh: 11, gl: 11, gw: 116 };
+// gw 117: a wood is a stand (33_species.js WOOD_GW, Wood): old trees 20–37 m tall on bare trunks no closer than a walker passes with
+//   room to spare, a roof of crowns with gaps where the sun comes down, a clear floor under it, meadows with lone trees between
+//   the woods, and trodden trails through both (before: scattered trees 8 m tall, a fifth of the ground under crowns)
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

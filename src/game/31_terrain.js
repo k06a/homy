@@ -357,7 +357,7 @@ class Terr {
   // of lichen carry beads of light, the caves below are mossy and the bed of the water is a garden. One field of the seed: 0 outside,
   // up to 1 in the middle of a garden (about a fifth of the land), so the glowing kinds are found together and a place is known by them.
   glow(x, z) { return this.gw >= BIO_GW ? sstep(.6, .72, vnoise(x / 170, z / 170, this.s + 779)) : 0; }
-  clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true); }
+  clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true) && !(this.gw >= WOOD_GW && Wood.on(this, x, z, pad + 1)); }   // (nor on a trail of the woods, 33_species.js Wood)
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
   brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2)); if (!this.isl || this.fer) return false;
@@ -831,6 +831,8 @@ class Terr {
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
     if (this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
+    // (worlds since WOOD_GW) in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
+    if (this.gw >= WOOD_GW && (b === 0 || WOOD_LO[b])) { const c = Wood.stand(this, x, z, b, this.f, this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
     return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
   }
@@ -1038,23 +1040,30 @@ class Terr {
     const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 83: no crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
     if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 2))) {
-      const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
-      const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
-      if (r <= dens) {
+      const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
+      let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
+      // (worlds since WOOD_GW) a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
+      const wc = this.gw >= WOOD_GW && BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
+      if (wc >= 0) { th = ww * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); dens = Math.max(ww > 0 ? wc : WOOD.lone, ed * .6); }
+      if (r <= dens && (wc < 0 || Wood.keep(this, gx, gz))) {
         const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
-        let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17;
+        let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17, st = 0;
         if (BS && !palm && !sand && !(b === 3 && k < 1)) {
           const L = BS.t, n = L.length, r2 = U(116);
-          sp = BS.w && h < wl + 4 && r2 < .7 ? BS.w : BS.a && m > .3 && r2 < .75 ? BS.a : BS.d && th > .5 && r2 < .6 ? BS.d : r2 < .62 ? L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n] : L[Math.floor(U(117) * n)];
+          sp = BS.w && h < wl + 4 && r2 < .7 ? BS.w : BS.a && m > .3 && r2 < .75 ? BS.a : BS.d && th > .5 && r2 < .6 ? BS.d : r2 < (wc > .5 ? .82 : .62) ? L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n] : L[Math.floor(U(117) * n)];
           const S = SP[sp]; let cap = LSY - y - 28, a = clamp(vnoise(x / 260, z / 260, s + 133) * 1.7 - .35 + th * .35 + (U(114) - .5) * .6, 0, 1);
-          if (wood < .5) a = a * .55 + .15;   // open land: a middling tree with room around it
-          if (U(118) < .13) a *= .15;
+          st = wc > .5 && S.f !== 'g' && !S.dead && U(118) >= .04 ? 1 : 0;   // a tree of the stand (one in 25 is a young one under the roof)
+          if (st) a = clamp(.5 + .5 * vnoise(x / 260, z / 260, s + 133) + (U(114) - .5) * .24, 0, 1);
+          else if (wc >= 0 ? ww < .5 : wood < .5) a = a * .55 + .15;   // open land: a middling tree with room around it
+          if (!st && U(118) < .13) a *= .15;
           const dl = dRect(x, z, 0, 0, this.lx, this.lz); if (ed > 0 || dl < 70) cap = Math.min(cap, 14 + dl * 2.2);
-          if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }
-          H = Math.round(Math.min(cap, S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
-          if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H));
+          if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (st) { if (d < g.r + 5 + WOOD.D) cap = 0; } else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }   // (a tree of a stand keeps a walker's way off a giant and grows on beside it)
+          H = Math.round(Math.min(cap, st ? S.H[1] * (.88 + .46 * a) : S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
+          if (st && H < S.H[1] * .8) { st = 0; H = Math.min(H, S.H[1]); }   // (kept low by the lot or a giant: the tree of the open land)
+          if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H, st ? Sp.he(sp, H, seed) : 0));
         }
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
+        if (t && st && sp) t.st = 1;
         if (t && sp && this.gw >= FARM_HL_GW && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
       }
     }
@@ -1077,10 +1086,15 @@ class Terr {
       const pn = this.gw >= PEN_GW && this.penNear(x, z, 6);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
       if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.gw >= FARM_HL_GW && this.onField(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 1))) {
-        const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) > .2 ? 1 : .4 : sstep(.3, .5, f), th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
-        if (r < (wood > .3 ? .2 * wood + th * .46 : .045)) {
+        const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
+        // (worlds since WOOD_GW, Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
+        // young trees, ferns and bushes, thick; 2 under the closed roof — ferns and a stump now and then: the floor stays clear to walk
+        let zone = -1;
+        if (this.gw >= WOOD_GW && (b === 0 || WOOD_LO[b])) { const c = Wood.stand(this, x, z, b, f, m), w = Wood.w; zone = w <= 0 ? 0 : c > .5 ? 2 : 1; th = w * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); }
+        if (r < (zone < 0 ? wood > .3 ? .2 * wood + th * .46 : .045 : zone === 2 ? .1 + th * .08 : zone ? .42 : .045)) {
           const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };
-          if (wood <= .3) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
+          if (zone < 0 ? wood <= .3 : !zone) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
+          else if (zone === 2) { if (v < .05) { o.kind = 'stump'; o.R = 4; } else { o.kind = 'fern'; o.R = 8; } }
           else if (v < .07 + th * .07) {
             o.kind = 'log'; o.len = 5 + U(6) * 8 + th * 5; o.rad = 1 + U(7) * (1 + th); o.R = Math.ceil(o.len + o.rad * 3 + 3);
             o.y0 = Math.floor(this.at(x - Math.cos(o.a) * o.len, z - Math.sin(o.a) * o.len)); o.y1 = Math.floor(this.at(x + Math.cos(o.a) * o.len, z + Math.sin(o.a) * o.len));

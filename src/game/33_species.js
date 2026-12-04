@@ -141,11 +141,22 @@ const Sp = {
     return 1 + ((hash2(t.x >> 7, t.z >> 7, T.s + 793) * 5) | 0);
   },
   // radius of the crown (for the woods seen from afar) and how far from the trunk the tree may reach (crown, roots)
-  cr(t) { const S = SP[t.sp], g = S.g; return S.dead ? 0 : S.f === 'b' ? t.H * g[2] * (g[4] ? 1.12 : 1) : S.f === 'c' ? t.H * g[1] * .7 : 2 + t.H * .08; },
-  reach(sp, H) { const S = SP[sp], g = S.g; return S.f === 'b' ? Math.max(H * g[2] * 1.5 + 8, H * (S.rt ? S.rt[1] : .22) + 4) : S.f === 'c' ? H * g[1] + 3 : H * (g[0] + .22) + 5; },
+  cr(t) { const S = SP[t.sp], g = S.g, H = t.st ? this.he(t.sp, t.H, t.seed) : t.H; return S.dead ? 0 : S.f === 'b' ? H * g[2] * (g[4] ? 1.12 : 1) : S.f === 'c' ? H * g[1] * .7 : 2 + t.H * .08; },
+  // he: (a tree of a stand, Wood) the height its crown is made by, see Sp.he
+  reach(sp, H, he) {
+    const S = SP[sp], g = S.g, C = he || H;
+    return S.f === 'b' ? Math.max(C * g[2] * 1.5 + 8, (he ? he * (S.rt ? S.rt[1] : .22) + H * g[5] * 2 : H * (S.rt ? S.rt[1] : .22)) + 4) : S.f === 'c' ? C * g[1] + 3 : H * (g[0] + .22) + 5;
+  },
+  // A tree of a closed stand (t.st, worlds since WOOD_GW) carries the crown of an open-grown tree of height he on a bare trunk: he is
+  // the height at which the species' crown is as wide as the roof of the wood leaves it (WOOD.cr, by the tree's seed)
+  he(sp, H, seed) {
+    const S = SP[sp], g = S.g, rc = WOOD.cr[0] + (WOOD.cr[1] - WOOD.cr[0]) * hash2(seed & 1023, 3, 11);
+    return Math.min(H * .8, S.f === 'c' ? rc / g[1] : rc / (g[2] * (g[4] ? 1.12 : 1)));
+  },
   // the skeleton of a branching tree (memoised)
   skel(T, t) {
-    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : ''), () => {
+    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : '') + (t.st ? 'w' : ''), () => {
+      if (t.st) return this.skelW(T, t);
       const S = SP[t.sp], g = S.g, H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((H - 30) / 80, 0, 1);
       const rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y + H * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
       for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
@@ -153,6 +164,16 @@ const Sp = {
       return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: H * g[0], env, n: Math.round(70 + H * 3 + 340 * big), D, di: Math.max(7, H * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: S.lean || .05,
         tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) });
     });
+  },
+  // the skeleton of a tree of a closed stand: the measures of the crown come from he (Sp.he), lifted H - he; the trunk is as thick as
+  // a tree of H is, its roots short and low (a walker steps over them)
+  skelW(T, t) {
+    const S = SP[t.sp], g = S.g, H = t.H, C = this.he(t.sp, H, t.seed), up = H - C, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((C - 30) / 80, 0, 1);
+    const rx = Math.max(3, C * g[2]), ry = Math.max(2.5, C * g[3]), cy = y + up + C * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
+    for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
+    const r0 = Math.max(.6, H * g[5]), rt = S.rt || [3 + (t.seed >>> 7) % 3, .22, .75], D = 2 + 2 * big;
+    return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: up + C * g[0], env, n: Math.round(70 + C * 3 + 340 * big), D, di: Math.max(7, C * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: (S.lean || .05) * C / H,
+      tropism: [0, g[6], 0], leaf: 2.6 + C * .035, roots: rt[0], rootL: C * rt[1] + r0 * 2, rootR: Math.min(r0 * rt[2], S.rt ? 3 : 1.6), ground: (x, z) => Math.floor(T.at(x, z)) });
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
@@ -214,7 +235,9 @@ const Sp = {
   // a conifer: a tapering trunk and tiers of boughs that droop outwards; every tier is cut into boughs, snow lies on them in the snowy land
   // tie: a green leader runs on from the top of the trunk to the tip, so the top tier does not hang above a gap
   conic(t, S, I, X0, Z0, X1, Z1, put, tie) {
-    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, H * g[1]), rt = Math.max(.55, H * g[4]), y0 = Math.max(2, Math.round(H * (g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0)))), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
+    // (a tree of a closed stand, t.st: bare to nearly half its height, no wider than the roof of the wood leaves it, Sp.he)
+    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, (t.st ? this.he(t.sp, H, t.seed) : H) * g[1]), rt = Math.max(.55, H * g[4]), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
+    const y0 = Math.max(2, Math.round(H * (t.st ? .45 : g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0))));
     const x0 = Math.max(X0, Math.floor(cx - R0 - 1)), x1 = Math.min(X1, Math.ceil(cx + R0)), z0 = Math.max(Z0, Math.floor(cz - R0 - 1)), z1 = Math.min(Z1, Math.ceil(cz + R0)); if (x0 > x1 || z0 > z1) return;
     const sd = t.seed, snow = t.b === 1, gap = S.gap || 0, span = H + 1 - y0, ns = H > 40 ? 9 : 7, th = t.th || 0, ms = t.lot ? 0 : H * (th > 0 ? .12 + th * .2 : 0);
     const far = this.far, mb = H >= 56 ? 1 : 0;   // a tall conifer is made of 2-cell blocks (like the crowns of big broadleaf trees): four times fewer faces
@@ -250,3 +273,101 @@ const Sp = {
     }
   },
 };
+
+// ---------- the wood as a stand (worlds since GENV.gw WOOD_GW): old woods with a closed roof, open land between them, trodden trails ----------
+// Before, a "wood" was scattered trees 8 m tall whose crowns covered a fifth of the ground (tools/woods.test.mjs measures a stand).
+// Now the land with trees is a mosaic of two states with a narrow edge between them:
+//   a wood — every cell of the tree grid (6 m) holds a candidate, thinned to a hard-core pattern (Matérn 1960, type II: of two
+//     candidates nearer than WOOD.D the one with the lower hash goes), so no two trunks stand closer than a walker with room to
+//     spare (WOOD.walk between the barks). The trees are the old ones of their species: nine tenths to one and a third of the
+//     greatest height, the crown of an open-grown tree of the same crown width carried up on a bare trunk (the lower boughs die
+//     in the shade: crown ratio a third, as in an old stand), crowns 4–5.5 m in radius that close the roof to about 85%;
+//   gaps — where an old tree fell (a noise of WOOD.gap cells): no tall tree, a fallen trunk, young trees, ferns, and the sun
+//     reaches the floor through the hole in the roof (5–10% of an old wood is gaps: Runkle 1982);
+//   open land — meadows with a tree here and there, grown wide.
+// Under the closed roof the floor is clear: ferns, moss and a stump now and then, no bushes (they grow at the edge and in gaps).
+// Trails: nodes on a jittered grid of WOOD.G cells, joined to the next node east and south where the hash says so and where the way
+// is dry and no steeper than WOOD.slope between samples (points of interest, a proximity graph and a walker's price of the slope, as
+// in the footpaths of 35_roads.js); the line is a gently bent curve. A trail is bare trodden earth a few cells wide; no tree,
+// bush or fallen trunk stands on it (Terr.clear) and nothing wild grows over it lower than a walker.
+const WOOD_GW = 117;
+const WOOD = { D: 16, walk: 6, cr: [23, 29], gap: [58, .7, .74], lone: .035, G: 256, N: 16, tw: 1.5, pad: 5, slope: .5, pass: .68 };
+const WOOD_LO = [0, .42, 0, .3, .44, 0, 0, .4, 0];   // per biome: the level of the slow noise above which the land is a wood (0: the biome has its own rule)
+const Wood = {
+  w: 0,   // (after stand) how much of a wood the place is before its gaps: 0 open land … 1 inside a wood
+  // how closed the roof is wanted at (x, z): 0 — no tall tree (open land or a gap), 1 — an old stand. b, f, m — the biome, the
+  // forest and the mountain measure of the point (Terr.at)
+  stand(T, x, z, b, f, m) {
+    const s = T.s, lo = WOOD_LO[b]; let w = b === 0 ? sstep(.4, .5, f) : lo ? sstep(lo, lo + .07, vnoise(x / 330, z / 330, s + 135)) : 0;
+    if (w > 0) w *= 1 - sstep(.3, .46, m);
+    this.w = w; if (w <= 0) return 0;
+    const G = WOOD.gap; return w * (1 - sstep(G[1], G[2], vnoise(x / G[0], z / G[0], s + 136)));
+  },
+  // does the candidate of cell (gx, gz) of the tree grid stay (a hard-core thinning): no candidate of a higher hash within WOOD.D
+  keep(T, gx, gz) {
+    const s = T.s, G = 30, p = hash2(gx, gz, s + 119), x = (gx + .1 + hash2(gx, gz, s + 112) * .8) * G, z = (gz + .1 + hash2(gx, gz, s + 113) * .8) * G;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz || hash2(gx + dx, gz + dz, s + 119) <= p) continue;
+      const ox = (gx + dx + .1 + hash2(gx + dx, gz + dz, s + 112) * .8) * G, oz = (gz + dz + .1 + hash2(gx + dx, gz + dz, s + 113) * .8) * G;
+      if (Math.hypot(ox - x, oz - z) < WOOD.D) return false;
+    }
+    return true;
+  },
+  // ---- trails ----
+  // the land as the coarse levels see it at a few points, the sample Terr was asked for before left as it was (as Terr.tillable)
+  ask(T, fn) {
+    const sv = [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b], wl0 = WL, r = fn();
+    [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b] = sv; WL = wl0; return r;
+  },
+  mem(T) { return T._wd || (T._wd = { n: new Map(), e: new Map() }); },
+  // the node of cell (i, j): { x, z, h, ok — dry walkable land }
+  node(T, i, j) {
+    const M = this.mem(T).n, key = i * 100003 + j; let n = M.get(key); if (n) return n;
+    const G = WOOD.G, x = Math.floor((i + .2 + .6 * hash2(i, j, T.s + 150)) * G), z = Math.floor((j + .2 + .6 * hash2(i, j, T.s + 151)) * G);
+    n = this.ask(T, () => { const h = T.natC(x, z); return { x, z, h, ok: h > T.wl + 2 && T.m < .46 }; });
+    if (M.size > 4096) M.clear(); M.set(key, n); return n;
+  },
+  // the trail from the node of (i, j) to the next one east (d = 0) or south (d = 1): null or { P: [x, z, …], x0, z0, x1, z1 }
+  edge(T, i, j, d) {
+    const M = this.mem(T).e, key = (i * 100003 + j) * 2 + d; let e = M.get(key); if (e !== undefined) return e;
+    const a = this.node(T, i, j), b = this.node(T, i + 1 - d, j + d), N = WOOD.N; e = null;
+    if (a.ok && b.ok && hash2(i, j, T.s + 152 + d) < WOOD.pass) {
+      const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), k = (hash2(i, j, T.s + 154 + d) - .5) * .7, cx = (a.x + b.x) / 2 - dz * k, cz = (a.z + b.z) / 2 + dx * k;
+      const P = new Float32Array(N * 2 + 2); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+      for (let q = 0; q <= N; q++) {
+        const t = q / N, u = 1 - t, x = u * u * a.x + 2 * u * t * cx + t * t * b.x, z = u * u * a.z + 2 * u * t * cz + t * t * b.z;
+        P[q * 2] = x; P[q * 2 + 1] = z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      const ok = this.ask(T, () => {   // dry all the way and never steeper than a walker takes
+        let h0 = a.h; for (let q = 2; q <= N; q += 2) { const h = q === N ? b.h : T.natC(P[q * 2], P[q * 2 + 1]), st = l / N * 2; if (h < T.wl + 2 || Math.abs(h - h0) > st * WOOD.slope) return false; h0 = h; }
+        return true;
+      });
+      if (ok) e = { P, x0, z0, x1, z1 };
+    }
+    if (M.size > 4096) M.clear(); M.set(key, e); return e;
+  },
+  // the trails that pass within pad cells of the rectangle → out
+  near(T, x0, z0, x1, z1, pad, out) {
+    const G = WOOD.G, R = G * .8;   // (a line bends at most .175 of its length off the chord, its ends lie within their cells)
+    for (let j = Math.floor((z0 - pad - R) / G); j <= Math.floor((z1 + pad + R) / G); j++) for (let i = Math.floor((x0 - pad - R) / G); i <= Math.floor((x1 + pad + R) / G); i++) for (let d = 0; d < 2; d++) {
+      const e = this.edge(T, i, j, d); if (e && e.x0 - pad <= x1 && e.x1 + pad >= x0 && e.z0 - pad <= z1 && e.z1 + pad >= z0) out.push(e);
+    }
+    return out;
+  },
+  // the distance from (x, z) to the nearest of the trails E
+  dist(E, x, z) {
+    let best = 1e9;
+    for (const e of E) {
+      if (x < e.x0 - best || x > e.x1 + best || z < e.z0 - best || z > e.z1 + best) continue;
+      const P = e.P;
+      for (let q = 0; q + 3 < P.length; q += 2) {
+        const ax = P[q], az = P[q + 1], dx = P[q + 2] - ax, dz = P[q + 3] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  },
+  // is a trail within pad cells of (x, z)
+  on(T, x, z, pad) { const E = this.near(T, x, z, x, z, pad, _wdE); const r = E.length > 0 && this.dist(E, x, z) < pad; E.length = 0; return r; },
+};
+const _wdE = [];
