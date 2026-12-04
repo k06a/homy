@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  584: {
+    ru: ["🗺️ Земля позади игрока больше не пропадает в полёте: мелкий тайл оставленного места уходит только тогда, когда его место нарисовал более крупный. Раньше он уходил в 190 м за спиной в любом случае, и если рабочие потоки были заняты землёй впереди, на его месте оставалась полоса неба",
+      "📦 Сколько таких тайлов хранится, ограничено памятью, а не расстоянием: уровень держит за своим кольцом не больше двух колец тайлов, сверх этого уходят самые дальние. Крупные тайлы, которых ждёт оставленная земля, запрашиваются наравне с землёй впереди",
+      "🧪 handover.test: полёт, где крупные уровни опаздывают на 830 клеток пути, ни одна из 12 733 точек не теряет картинку (было 14); граница памяти держится (171 тайл). Задержка в тесте считается по часам полёта, а не по настенным: один и тот же тест на быстрой и медленной машине"],
+    en: ["🗺️ The land behind the player no longer goes missing in a flight: the fine tile of a place left behind goes only when a coarser one has drawn its place. It used to go 190 m behind the player whatever had come, and with the workers busy with the land ahead a band of sky was left in its place",
+      "📦 How many such tiles are kept is bounded by memory, not by distance: a level keeps past its ring no more than two rings of tiles, over that the farthest go. The coarser tiles the land left behind waits for are asked as soon as the land ahead",
+      "🧪 handover.test: a flight with the coarser levels late by 830 cells of the way, none of 12,733 watched points loses its picture (14 did); the bound of memory holds (171 tiles). The lateness in the test is counted on the clock of the flight, not on the wall: the same test on a fast machine and a slow one"],
+  },
   583: {
     ru: ["🚗 Водители в городе быстрее понимают, кто у них на пути: объезжая препятствие, водитель больше не сверяет точно свой кузов с каждой машиной улицы, далёкие отсеиваются сразу. Поведение машин то же, а игра тратит на это меньше времени и не оставляет мусора в памяти"],
     en: ["🚗 Drivers in a town see sooner who is in their way: going round an obstacle, a driver no longer measures its body exactly against every vehicle of the street, the far ones are thrown out at once. The cars behave as before, and the game spends less time on it and leaves no garbage in memory"],
