@@ -200,7 +200,7 @@ Object.assign(Rail, {
     const P2 = this.detour(P, O, strt); if (!P2) return this.why = 'ln-detour', null;
     let V = [];
     if (T.gw >= RL_SIDE_GW) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of P2) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } this.rdn = this.roadsBy(T, N, x0 - 800, z0 - 800, x1 + 800, z1 + 800); }
-    try { for (let i = 0; i < P2.length; i++) { const a = P2[i], l = V.length; V.push(a[0], a[1]); if (i + 1 < P2.length && !a.st) { const b = P2[i + 1], c = P2[i + 2]; this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : NaN, l ? V[l - 1] : NaN, c ? c[0] : NaN, c ? c[1] : NaN] : undefined); } } } finally { this.rdn = null; }
+    const I = this.rdn; try { for (let i = 0; i < P2.length; i++) { const a = P2[i], l = V.length; V.push(a[0], a[1]); if (i + 1 < P2.length && !a.st) { const b = P2[i + 1], c = P2[i + 2]; this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : NaN, l ? V[l - 1] : NaN, c ? c[0] : NaN, c ? c[1] : NaN] : undefined); } } } finally { this.rdn = null; }
     V = TURN ? this.around(T, V) : Air.dodge(T, V, null); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
     V = this.skirt(T, V, ring, fix, TURN ? (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)) : o.own); if (!V) return this.why = 'ln-skirt', null;
     // (the way round the settlements knows no airfield: it drew the way round a village anew straight along the edge of an airfield the line
@@ -210,7 +210,8 @@ Object.assign(Rail, {
     // at the town's level 43 points from its own yard a storey higher: steps of 10 and 48, seed 8086 at 2745,3042)
     if (TURN) { const own = (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)), box = a => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); z0 = Math.min(z0, a[i + 1]); z1 = Math.max(z1, a[i + 1]); } return [x0, z0, x1, z1]; };
       const D = this.sdiscs(T, ring, own, ...box(V)).filter(d => !own.includes(d.o)), W = [RL_AIR, 0].map(far => this.around(T, V, far)).find(U => this.kept(D, V, U)); if (W) V = W;
-      V = this.ease(V, 0, fix, (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b)); }   // (what the way round the settlements and the airfields went round stays gone round)
+      const keep = (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b); if (I) V = this.square(V, I, fix, keep);
+      V = this.ease(V, 0, fix, keep); }   // (what the way round the settlements and the airfields went round stays gone round)
     V = this.roundO(V, 5);
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;
     if (ends[0].j || ends[1].j) this.even(r, V);

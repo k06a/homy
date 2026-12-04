@@ -29,6 +29,60 @@ Object.assign(Rail, {
     }
     return hit / (n + 1) * L * RL_SIDE;
   },
+  // A track crosses a road at RL_XA or wider (worlds since RL_SIDE_GW). A piece of the polygon V ([x, z, ...]) that crosses a piece of a road
+  // (I: Rail.roadsBy) at a sharper angle turns aside before the crossing, crosses at RL_XT and turns back: two points, RL_XL to either
+  // side of the crossing at most, a corner's room (RL_RMIN) from the ends. Where the crossing lies by a corner of the polygon the corner goes
+  // and the two points stand between its neighbours: rounded, such a corner lay along the road. A crossing at 13° lies in the bed of the
+  // road for a hundred cells, and a road that must go over it needs its flat piece all that way: it came into its town 9.6 cells over the
+  // gate (seed 226864369 town + sea at -641,-3710). The way is drawn anew only where that leaves fewer sharp crossings, no corner under
+  // RL_RMIN, and what the way went round gone round (keep: Rail.kept); the straight of a platform or a yard (both ends in fix) stays
+  square(V, I, fix, keep) {
+    const G = RL_SIDE_G, m = V.length, fx = j => !!fix && fix.has(V[j] + ',' + V[j + 1]), out = [V[0], V[1]];
+    // the sharp crossings of the piece a → b: [where along it, the cosine of the angle, the direction of the road there (x, z)]
+    const sharp = (ax, az, bx, bz) => {
+      const L = Math.hypot(bx - ax, bz - az), R = []; if (L < 1) return R; const tx = (bx - ax) / L, tz = (bz - az) / L, S = new Set();
+      for (let k = 0, n = Math.ceil(L / 32); k <= n; k++) { const E = I.get(Math.floor((ax + (bx - ax) * k / n) / G) * 65536 + Math.floor((az + (bz - az) * k / n) / G)); if (E) for (const e of E) S.add(e); }
+      for (const e of S) {
+        const dx = e[2] - e[0], dz = e[3] - e[1], den = tx * dz - tz * dx, l = Math.hypot(dx, dz); if (l < 1e-6 || Math.abs(den) < 1e-9) continue;
+        const s = ((e[0] - ax) * dz - (e[1] - az) * dx) / den, u = ((e[0] - ax) * tz - (e[1] - az) * tx) / den; if (s < 0 || s > L || u < 0 || u > 1) continue;
+        const c = Math.abs(tx * dx + tz * dz) / l; if (c > RL_XA) R.push([s, c, dx / l, dz / l]);
+      }
+      return R;
+    };
+    const count = q => { let k = 0; for (let j = 0; j + 3 < q.length; j += 2) k += sharp(q[j], q[j + 1], q[j + 2], q[j + 3]).length; return k; };
+    const rc = (a, b, c) => this.rcorner(a[0], a[1], b[0], b[1], c[0], c[1]);
+    for (let i = 0; i + 3 < m; i += 2) {
+      const A = [V[i], V[i + 1]], B = [V[i + 2], V[i + 3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), R = fx(i) && fx(i + 2) || L < 1 ? [] : sharp(A[0], A[1], B[0], B[1]); let done = false;
+      const n = out.length, P0 = n >= 4 ? [out[n - 4], out[n - 3]] : null, P00 = n >= 6 ? [out[n - 6], out[n - 5]] : null, D = i + 5 < m ? [V[i + 4], V[i + 5]] : null, D2 = i + 7 < m ? [V[i + 6], V[i + 7]] : null;
+      // the spans the two points may stand in: [from, to, the old way between them, the point before, the point after, drops a, drops b]
+      let X = null, ex = 0, ez = 0; const spans = [];
+      if (R.length) {
+        R.sort((p, q) => q[1] - p[1]); const s = R[0][0]; ex = R[0][2]; ez = R[0][3]; X = [A[0] + (B[0] - A[0]) * s / L, A[1] + (B[1] - A[1]) * s / L];
+        spans.push([A, B, [A, B], P0, D, 0, 0]); if (L - s < RL_XL + RL_RMIN && D && !fx(i + 2)) spans.push([A, D, [A, B, D], P0, D2, 0, 1]); if (s < RL_XL + RL_RMIN && P0 && !fx(i)) spans.push([P0, B, [P0, A, B], P00, D, 1, 0]);
+      } else if (D && !fx(i + 2) && L >= 1) {
+        // (no piece of the polygon does, but the rounded corner at b may: the parabola from the middle of a → b to the middle of b → d, in eight pieces.
+        // A piece that ran beside a road and a next one that crossed it at 35° made a crossing at 13° between them, seed 4 at 1881,-2259)
+        const q = t => [(1 - t) * (1 - t) * (A[0] + B[0]) / 2 + 2 * t * (1 - t) * B[0] + t * t * (B[0] + D[0]) / 2, (1 - t) * (1 - t) * (A[1] + B[1]) / 2 + 2 * t * (1 - t) * B[1] + t * t * (B[1] + D[1]) / 2];
+        for (let k = 0; k < 8 && !X; k++) { const u = q(k / 8), v = q((k + 1) / 8), r = sharp(u[0], u[1], v[0], v[1])[0], l = Math.hypot(v[0] - u[0], v[1] - u[1]); if (r) { X = [u[0] + (v[0] - u[0]) * r[0] / l, u[1] + (v[1] - u[1]) * r[0] / l]; ex = r[2]; ez = r[3]; } }
+        if (X) spans.push([A, D, [A, B, D], P0, D2, 0, 1]);
+      }
+      if (X) {
+        // (the longest crossing piece and the widest angle that fit: a shorter one leaves the corners at the ends their legs)
+        find: for (const [p, q, old, bef, aft, back, fwd] of spans) {
+          const Ls = Math.hypot(q[0] - p[0], q[1] - p[1]); if (Ls < 1) continue; const tx = (q[0] - p[0]) / Ls, tz = (q[1] - p[1]) / Ls, sx = (X[0] - p[0]) * tx + (X[1] - p[1]) * tz;
+          const c = tx * ex + tz * ez, sg = Math.sign(tx * ez - tz * ex) * Math.sign(c), ang = Math.acos(Math.min(1, Math.abs(c))), o = old.flat();
+          for (const xt of [RL_XT, RL_XT * .85]) for (const al of [RL_XL, RL_XL * .7, RL_XL * .5, RL_XL * .35]) {
+            const d = -sg * Math.max(0, xt - ang), ux = tx * Math.cos(d) - tz * Math.sin(d), uz = tx * Math.sin(d) + tz * Math.cos(d), a = Math.min(al, (Math.min(sx, Ls - sx) - RL_RMIN) / Math.cos(d)); if (a < RL_XL * .35) continue;
+            const p1 = [X[0] - ux * a, X[1] - uz * a], p2 = [X[0] + ux * a, X[1] + uz * a], nw = [p[0], p[1], p1[0], p1[1], p2[0], p2[1], q[0], q[1]];
+            const ok = count(nw) < Math.max(1, count(o)) && rc(p, p1, p2) >= RL_RMIN && rc(p1, p2, q) >= RL_RMIN && (!bef || rc(bef, p, p1) >= Math.min(RL_RMIN, rc(bef, p, old[1]))) && (!aft || rc(p2, q, aft) >= Math.min(RL_RMIN, rc(old[old.length - 2], q, aft))) && (!keep || keep(o, nw));
+            if (!ok) continue; if (back) out.length -= 2; out.push(p1[0], p1[1], p2[0], p2[1], q[0], q[1]); if (fwd) i += 2; done = true; break find;
+          }
+        }
+      }
+      if (!done) out.push(B[0], B[1]);
+    }
+    return out;
+  },
   // The tightest radius of the rounded line at a corner of its polygon. The rounding (Chaikin: a quadratic B-spline) lays a parabola from
   // the middle of one edge to the middle of the next: legs d1 and d2 (the half edges), turning by th. Its speed vector runs straight from
   // 2u to 2v (u, v: the legs as vectors), the turning is the same all along (4 u × v), so the tightest place is where the speed is

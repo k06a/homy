@@ -67,12 +67,14 @@ if (cmd === 'test') {
   // that road's bridge three points on (seed 17 at -4153,-8382, a step of 14 cells), a track was lifted to a level crossing within the flat
   // of the next one (seed 101 at 6996,-2666). No step in any grade line, and every loop meets the holds of its line (Rail.unmet)
   if (X.RL_MEET_GW && GW >= X.RL_MEET_GW) {
-    // the runs of a track along a road in the worlds below: a ceiling that only falls. The three left: seed 4, the loop rl2147516415 crosses the dirt
-    // road e2147647485:2147516414 at 14° at 1981,-2269 and is in its bed for 144 cells; seed 1469671222 river, the loop rl2147450879 and the dirt
-    // road e2147385342:2147385343 at -2356,-1921, 176 cells (both: a crossing at an acute angle, a piece of the plan too short to be bent);
+    // the runs of a track along a road in the worlds below: a ceiling that only falls. The two left: seed 4, the loop rl2147516415 runs beside the dirt
+    // road e2147647485:2147516414 at 1981,-2269 for 144 cells and crosses it by a corner of its plan with a short leg (Rail.square has no room);
     // seed 12, the line ln2147516416 goes round the airfield of its town where the town's ring road o2147581954 passes the field, 288 cells at 3097,3707
-    const SIDE_KNOWN = 3;
-    let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0;
+    const SIDE_KNOWN = 2;
+    // the crossings of a railway and a road under 30° in the same worlds, a ceiling that only falls: those Rail.square has no room to turn (a corner of a
+    // plan with a short leg, a platform's straight, a road that passes an airfield where the line goes round it)
+    const SHARP_KNOWN = 11;
+    let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
     // (worlds of the route rules) the land under every track of every double line of these worlds, walked the way the critic of the railways walks it
     // (tools/critics/rails.mjs lanes): no step. A road bridge over a double line was as long as over one track, and the feet of its abutments
     // stood on the outer rails (the report of 2026-12-03; seed 1045821913 forest at 3692,1040: 14 cells up and down on each track). At world
@@ -147,6 +149,16 @@ if (cmd === 'test') {
         X.Air.dodge = (T, V) => [V[0], V[1], V[2], V[3], 105, 0, V[4], V[5], 400, 0]; const A2 = RL.around({ gw: GW }, [0, 0, 100, 0, 110, 0]);
         if (A1.join() !== '6892,-3882,7528,-4084,8092,-3713' || A2.join() !== '0,0,100,0,110,0,400,0') fail(`Rail.around: a nick ${A1.join(' ')}, own points ${A2.join(' ')}`);
       } finally { X.Air.dodge = d0; } }
+      // Rail.square, a track crosses a road at 30° or wider: a road along z = 0. A piece that crosses it at 15° gets two points and crosses at 40°,
+      // its ends where they were; one that crosses at 60° and the straight of a platform (both ends fixed) stay; a corner beside the road whose
+      // pieces do not cross sharply but whose rounding does (at 13°) goes, the two points stand between its neighbours
+      { const I = new Map(), e = [-1000, 0, 1000, 0, 20]; for (let gx = -8; gx <= 7; gx++) for (const gz of [-1, 0]) I.set(gx * 65536 + gz, [e]);
+        const ang = (E, k) => Math.atan2(Math.abs(E[k + 3] - E[k + 1]), Math.abs(E[k + 2] - E[k])) * 180 / Math.PI;
+        const S1 = RL.square([-600, -160, 600, 160], I, null, null), S2 = RL.square([-300, -520, 300, 520], I, null, null), S3 = RL.square([-600, -160, 600, 160], I, new Set(['-600,-160', '600,160']), null);
+        const S4 = RL.square([-700, -30, 0, -30, 500, 330], I, null, null), S5 = RL.square([-600, -160, 600, 160], I, null, () => false);
+        if (S1.length !== 8 || S1[0] !== -600 || S1[7] !== 160 || Math.abs(ang(S1, 2) - 40) > .5 || corners(S1) < X.RL_RMIN) fail(`Rail.square of a crossing at 15°: ${Array.from(S1, v => Math.round(v)).join(' ')}, the crossing at ${S1.length === 8 ? ang(S1, 2).toFixed(1) : '?'}°`);
+        if (S2.length !== 4 || S3.length !== 4 || S5.length !== 4) fail(`Rail.square: a crossing at 60° ${S2.length / 2} points, a fixed straight ${S3.length / 2}, a way that must be kept ${S5.length / 2} (2 each expected)`);
+        if (S4.length !== 8 || S4[0] !== -700 || S4[6] !== 500 || Math.abs(ang(S4, 2) - 40) > .5 || corners(S4) < X.RL_RMIN) fail(`Rail.square of a corner beside a road: ${Array.from(S4, v => Math.round(v)).join(' ')}`); }
       // Rail.cuts, the plan of a loop stays a simple polygon (a square 0..100; a way round in place of its third side): through the first
       // side: cut; outside the square: none; along the second side (touching it all along): none
       { const P = [[0, 0], [100, 0], [100, 100], [0, 100]], c1 = RL.cuts(P, [100, 100], [50, -50], 2), c2 = RL.cuts(P, [100, 100], [50, 150], 2) || RL.cuts(P, [50, 150], [0, 100], 2), c3 = RL.cuts(P, [100, 100], [100, 0], 2);
@@ -161,6 +173,19 @@ if (cmd === 'test') {
     const rad = (ax, az, bx, bz, cx, cz) => { const a = Math.hypot(bx - cx, bz - cz), b = Math.hypot(ax - cx, az - cz), c = Math.hypot(ax - bx, az - bz), s = Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)); return s < 1e-9 ? 1e9 : a * b * c / (2 * s); };
     // a run of a track along a road: four points or more in a row inside the two beds of one road and within 17° of its direction (a
     // track crosses a road, it does not share its ground: the critics of the roads and of the railways, 2026-12-03)
+    // the crossings of a railway with a road at under 30°, by the two ways as they are laid (the direction over the points either side)
+    const sharps = (T, r) => {
+      let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, n = 0; for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
+      const dir = (w, i) => { const a = Math.max(0, i - 1), b = Math.min(w.n - 1, i + 2), x = w.px[b] - w.px[a], z = w.pz[b] - w.pz[a], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+      for (const o of new Set(X.Roads.cand(T, T._rn, x0, z0, x1, z1, []))) {
+        if (o.rail || o.cls === 7 || o.cls === 5) continue;
+        for (let k = 0; k + 1 < o.n; k++) { const ex = o.px[k], ez = o.pz[k], dx = o.px[k + 1] - ex, dz = o.pz[k + 1] - ez; if (ex < x0 - 40 || ex > x1 + 40 || ez < z0 - 40 || ez > z1 + 40) continue;
+          for (let i = 0; i + 1 < r.n; i++) { const ax = r.px[i], az = r.pz[i]; if (Math.abs(ax - ex) > 48 || Math.abs(az - ez) > 48) continue; const tx = r.px[i + 1] - ax, tz = r.pz[i + 1] - az, den = tx * dz - tz * dx; if (Math.abs(den) < 1e-9) continue;
+            const s = ((ex - ax) * dz - (ez - az) * dx) / den, u = ((ex - ax) * tz - (ez - az) * tx) / den; if (s < 0 || s >= 1 || u < 0 || u >= 1) continue;
+            const a = dir(r, i), b = dir(o, k), g = Math.asin(Math.min(1, Math.abs(a[0] * b[1] - a[1] * b[0]))) * 180 / Math.PI; if (g < 30) { n++; if (process.env.V) console.log('sharp', r.key, o.key, 'class', o.cls, Math.round(ax) + ',' + Math.round(az), g.toFixed(0) + '°'); } } }
+      }
+      return n;
+    };
     const along = (T, r) => {
       let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, n = 0; for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
       for (const o of X.Roads.cand(T, T._rn, x0 - 100, z0 - 100, x1 + 100, z1 + 100, [])) {
@@ -182,7 +207,7 @@ if (cmd === 'test') {
       for (const r of RL.list(T, -D, -D, D, D, 1)) { lines++;
         for (let i = 1; i < r.n; i++) { const d = Math.abs(r.hy[i] - r.hy[i - 1]); if (d > .4 * 2 + .3) { far++; if (far < 12) console.log('step', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), d.toFixed(2)); } }
         if (!r.ln) { const o = RL.unmet(T, r); if (o) { um++; console.log('unmet', seed, r.key, o.name); } }
-        if (gSIDE) side += along(T, r);
+        if (gSIDE) { side += along(T, r); sharp += sharps(T, r); }
         if (gMEET) { knot += knots(r); lcb += lcbr(r); }
         if (gTURN && r.ln && r.tk === 2) { dbl++; lanes({ G: X, T }, { add: (k, x, z, text) => { bed++; if (bed < 12) console.log('bed', seed, text, x + ',' + z); }, unit() {} }, r, () => true); }
         if (gTURN) { const m = r.n - 1, w = i => r.ln ? i : ((i % m) + m) % m;
@@ -190,10 +215,11 @@ if (cmd === 'test') {
       }
     }
     console.log(`far round the home: ${lines} railways in ${FAR.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (gTURN ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '')
-      + (gSIDE ? `, runs along a road ${side} (${sideL} cells)` : '') + (gMEET ? `, railways that cross themselves ${knot}, bridges at level crossings ${lcb}` : '') + (gTURN ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : ''));
+      + (gSIDE ? `, runs along a road ${side} (${sideL} cells), crossings of a road under 30° ${sharp}` : '') + (gMEET ? `, railways that cross themselves ${knot}, bridges at level crossings ${lcb}` : '') + (gTURN ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : ''));
     if (knot) fail(`${knot} places where a railway crosses itself (the plan of a loop is a simple polygon, Rail.cuts)`); if (lcb) fail(`${lcb} roads on a bridge at their level crossing with a track (Span.emb)`);
     if (bed) fail(`${bed} steps of the land under a track of a double line (a deck spans the whole bed, Rail.bedW; a track meets its holds together, Rail.room)`);
     if (far) fail(`${far} steps in the grade lines far round the home`); if (um) fail(`${um} loops laid through a settlement whose level the track cannot meet`); if (tight) fail(`${tight} bends of a railway tighter than 40 cells`);
+    if (sharp > SHARP_KNOWN) fail(`${sharp} crossings of a railway and a road under 30°, ${SHARP_KNOWN} known (Rail.square): V=1 lists them`); else if (sharp < SHARP_KNOWN) console.log(`fewer sharp crossings than known (${sharp} < ${SHARP_KNOWN}): lower SHARP_KNOWN in tools/rail.mjs`);
     if (side > SIDE_KNOWN) fail(`${side} runs of a track along a road in its bed, ${SIDE_KNOWN} known`); else if (side < SIDE_KNOWN) console.log(`fewer runs along a road than known (${side} < ${SIDE_KNOWN}): lower SIDE_KNOWN in tools/rail.mjs`);
   }
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses

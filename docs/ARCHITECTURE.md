@@ -2122,6 +2122,18 @@ Design and migration: `docs/WORLDGEN.md`.
     of five points, its next crossing 62 points on stood at the line's height, and the two could not be met together (a step of 45.6
     cells, seed 37). The slack of the track at that point (`Rail.slack`) is the whole of what it may move; the road takes the rest on
     its approach.
+  - *The same where the road cannot move at all* (`pin` of `Rail.junc`, worlds since `RL_MEET_GW`): a road whose height is pinned
+    (a gate, an interchange) and a track without the room for a storey cross level, and the track was set to the road's height whole.
+    On a loop coming down at its full grade a lift of .7 of a cell gave it a flat piece, and the next hold along it could not be met (a
+    step of 14.6 cells, seed 99 river at 4136,123). The track comes to the pinned road by its slack only; what is left, a cell at
+    most, is the road's kerb, and a greater difference leaves the track on its line. Test: `tools/rail.mjs test` (no steep step in
+    the loops round the home, seed 99 among them).
+  - *A crossing is made level only where the road is at the track's height* (`may` of `Rail.chain`, worlds since `RL_MEET_GW`): the
+    crossings of one road with one railway are settled together, and a chain that could not climb between two of them made both
+    level. Where the track lies 23 cells down in a cutting the road has no way down to it: it stayed on its bridge with a level
+    crossing written under it (seed 37 at 4838,258). A crossing joins the level ones of its chain only if the road's free height
+    there is within 14 cells of the track, as `Rail.junc` asks of any level crossing; else the road goes over. Test:
+    `tools/rail.mjs test`, part "far round the home" (no road on a bridge at its level crossing).
   - *The critic walks every track of a bed, and so does the test* (`lanes` of `tools/critics/rails.mjs`): a double line is two
     tracks 12 cells apart, and what stands on one of them is not seen from the axis between them. A road bridge over a double line
     was as long as over a single one and the feet of its two abutments stood on the outer rails: a block a storey tall on each
@@ -2181,6 +2193,15 @@ Design and migration: `docs/WORLDGEN.md`.
     and again at angles no crossing can be built at. What is laid first is part of the land of what is laid after it: a piece of a
     track inside the two beds of a road and within 17° of its direction costs `RL_SIDE` a cell (the land itself costs 10, at most 50),
     a piece that crosses at a greater angle nothing. The same test counts the runs of four points and more (a ceiling that only falls).
+  - *A track crosses a road at 30° or wider* (`Rail.square`, worlds since `RL_SIDE_GW`): a price cannot turn a piece too short to be
+    bent, and a crossing at 13° is a run along the road by another name: the track is in the bed of the road for a hundred cells, a
+    road that must go over it needs its flat piece all that way and came into its town 9.6 cells over the gate (seed 226864369 town +
+    sea at -641,-3710, found by `tools/gatelevel.test.mjs`). Where a piece of the plan crosses a road sharper, the track turns aside
+    before the road, crosses it at 40° and turns back (two points, by the measure of `Rail.rmin`); where the crossing lies by a corner
+    of the plan, or is made only by the rounding of a corner (a piece beside a road, the next one across it), the corner goes and the
+    two points stand between its neighbours. The way is drawn anew only where that leaves fewer sharp crossings and keeps what the
+    way went round (`Rail.kept`). Tests: `tools/rail.mjs test` (unit checks on a made road; the sharp crossings of 19 worlds against
+    a ceiling that only falls), `tools/gatelevel.test.mjs`.
   - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net

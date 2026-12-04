@@ -73,7 +73,7 @@ const RL_TURN_GW = 104, RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes r
 // by the same prices as the road between them, so the two chose the same ground: the track lay in the bed of the road for 544 and 608
 // cells (seed 987654321 at 2467,2820, seed 55 at 2453,2668), crossing it again and again at angles no crossing can be built at. A piece
 // of a track inside the two beds of a road and within RL_SIDE_A of its direction costs RL_SIDE a cell (the land itself: 10, at most 50).
-const RL_SIDE_GW = 104, RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128;
+const RL_SIDE_GW = 104, RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128, RL_XA = Math.cos(Math.PI / 6), RL_XT = Math.PI / 4.5, RL_XL = 150;   // (a crossing: no sharper than 30°, drawn anew at 40°)
 // RL_RD_GW: worlds since it give every station a road (Rail.sroad): from the streets of its town to the forecourt before its hall, so a
 // taxi, a bus or a fire engine gets to the trains. A station used to stand 80 to 350 cells outside its town with no road to it at all
 // (the critics of reach, tools/critics/reach.mjs: 0 of 20 stations reached in 4 worlds)
@@ -211,12 +211,14 @@ const Rail = {
     let V = []; this.av = AV.length ? AV : null;
     const TURN = T.gw >= RL_TURN_GW, np = P.length;
     if (T.gw >= RL_SIDE_GW) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } this.rdn = this.roadsBy(T, N, x0 - 800, z0 - 800, x1 + 800, z1 + 800); }
-    try { for (let i = 0; i < np; i++) {
+    const I = this.rdn; try { for (let i = 0; i < np; i++) {
       const a = P[i], b = P[(i + 1) % np], c = P[(i + 2) % np], l = V.length; V.push(a[0], a[1]);
       // (the point before a: the last one laid, for the first piece the corner before it; the point after b: the next corner, for the last piece the first one laid)
       this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]] : undefined);
     } } finally { this.av = null; this.rdn = null; }
-    V.push(P[0][0], P[0][1]); V = TURN ? this.around(T, V) : Air.dodge(T, V, null); if (TURN) V = this.ease(V, 1, new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b));
+    V.push(P[0][0], P[0][1]); V = TURN ? this.around(T, V) : Air.dodge(T, V, null); 
+    if (TURN) { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
+      if (I) V = this.square(V, I, fix, keep); V = this.ease(V, 1, fix, keep); }
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
@@ -674,8 +676,11 @@ const Rail = {
     // no level crossing where a train stands at a platform: there the road goes over the track
     const inY = this.yard(R, iR * RD_STEP) >= 0, atSt = R.st && R.st.some(q => this.dI(R, iR, q.i) <= RL_NOX) || inY;   // (nor in the yard of a terminus, ever)
     const big0 = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt || R.tk === 2, big = big0 || this.twin(X, T, R, O, iR, iO, sn); if (big && !big0) j.tw = 1;   // (a double line crosses no road on the level. j.tw: a bridge for its neighbour's sake alone, Rail.chain)
+    // (since RL_MEET_GW) to a road that cannot move the track comes by its slack only; what is left, a cell at most, is the road's kerb. A track on its
+    // full grade, lifted .7 to a ring road with a flat piece, had no way down under a motorway 19 points on: a step of 14.6 (seed 99 river at 4136,123)
+    const pin = () => { if (T.gw < RL_MEET_GW) return pO; const q = this.slack(T, R, iR, pO - yR, 1), y = yR + clamp(pO - yR, -q, q); return Math.abs(pO - y) <= 1 ? y : pO; };
     if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rL(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
-      const d = rL(yR) - yR, sl = XB && pO == null ? this.slack(T, R, iR, d, 1) : 0, y = pO != null ? pO : yR + clamp(d, -sl, sl); set(y, y); j.lc = 1;   // (towards the height the road reaches, as far as the track's slack lets it come)
+      const d = rL(yR) - yR, sl = XB && pO == null ? this.slack(T, R, iR, d, 1) : 0, y = pO != null ? pin() : yR + clamp(d, -sl, sl); set(y, pO != null ? pO : y); j.lc = 1;   // (towards the height the road reaches, as far as the track's slack lets it come)
       return j;
     }
     // a bridge: the road over the track (motorways, rings, a road high above, a track on the ground), or the track over the road
@@ -699,7 +704,7 @@ const Rail = {
       // road two points on, and the station of Österdal 25 points on was not level, seed 99)
       // (since RL_MEET_GW: whenever the level is nearer than the storey. A double line three cells over the road of an airfield, level all its
       // length, took the whole storey without the room for it, 21 cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4, seed 12 at 3181,3495)
-      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= (T.gw >= RL_MEET_GW ? Math.max(2, Math.abs(yr - yR) - .01) : 2) && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pO, pO); j.lc = 1; return j; } }
+      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= (T.gw >= RL_MEET_GW ? Math.max(2, Math.abs(yr - yR) - .01) : 2) && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pin(), pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;
@@ -767,6 +772,7 @@ const Rail = {
     const gap = (a, b) => Math.abs(yo(a) - yo(b)) - Math.max(0, io(b) - io(a) - X.hk(O, a).k - X.hk(O, b).k) * s;   // over 0: what the road lacks between the two
     const may = j => {
       const i = ir(j), y = this.yat(T, R, i, Z); if (j.lc || R.tk === 2 || O.cls >= 3 || T.nat(j.x, j.z) < WL - 1 || Span.gnd(T, j.x, j.z) - y > RL_TUN || this.yard(R, i * RD_STEP) >= 0 || R.st && R.st.some(q => this.dI(R, i, q.i) <= RL_NOX)) return false;
+      if (T.gw >= RL_MEET_GW && Math.abs(X.free(T, O, io(j)) - y) > 14) return false;   // (as Rail.junc asks of a level crossing: a track 23 cells down in a cutting, the road stayed on its bridge, seed 37 at 4838,258)
       const B = X.band(T, O, io(j), (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, j.sn) / RD_STEP); return !B || y >= B.lo - 2 && y <= B.hi + 2;
     };
     const level = j => { const y = this.yat(T, R, ir(j), Z); j.lc = 1; j.ty = XG.CROSS; j.up = -1; j.rmp = null; j.isl = []; set(j, y, y); };

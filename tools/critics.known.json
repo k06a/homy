@@ -2,19 +2,16 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 3,
+   "faults": 1,
    "kinds": [
-    "home.shut",
-    "rail.stop"
+    "home.shut"
    ]
   },
   "20261129": {
    "unreached": 1,
-   "faults": 43,
+   "faults": 38,
    "kinds": [
     "home.shut",
-    "rail.grade",
-    "rail.stop",
     "reach.cut",
     "road.grade",
     "town.empty",
@@ -27,11 +24,11 @@
   },
   "987654321": {
    "unreached": 0,
-   "faults": 22,
+   "faults": 21,
    "kinds": [
     "home.shut",
-    "rail.bend",
-    "rail.stop",
+    "home.storey",
+    "rail.clash",
     "road.bend",
     "road.grade",
     "town.step",
@@ -60,5 +57,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 103
+ "gw": 104
 }
