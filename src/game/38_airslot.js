@@ -42,12 +42,31 @@ Object.assign(Air, {
     if (k >= 2) { const B = this.nb(T, X, k); return B ? this.fact(T, B, k - 2) : true; }
     if (X.rw && X.rw[k] !== undefined) return true; this.raw(T, X, k); return false;
   },
+  // ---- the places come from a worker (Facts kind 'air', 77_plane.js): the chain of a route (the flights of up to sixty routes round
+  // it, a second of work) is not made in a frame. A region's fact: the places of the routes its airport and its dock own (east and
+  // south), [out, ph, g] or null each; the page then makes only the two flights of a route it shows (Air.raw) ----
+  places(T, rx, rz) { const o = []; for (const A of [this.site(T, rx, rz), this.dok(T) ? this.dsite(T, rx, rz) : null]) for (let k = 0; k < 2; k++) { const R = A ? (this.route(T, A, k), A.rw[k]) : null; o.push(R ? [R.out, R.ph, R.g] : null); } return o; },
+  take(T, rx, rz, r) { if (r) (T._airp || (T._airp = new Map())).set(this.key(rx, rz), r); },
+  // the place a worker gave the route of A in direction k (0, 1), or undefined
+  given(T, A, k) { const r = T._airp && T._airp.get(this.key(A.rx, A.rz)); return r ? r[(A.dock ? 2 : 0) + k] || undefined : undefined; },
+  // whether the places of A's routes are told: true, undefined while a worker is at it, null where nobody tells (no workers, another
+  // land, a failure there: the page makes the chain itself, a piece at a time)
+  asked(T, A) {
+    if (T._airp && T._airp.has(this.key(A.rx, A.rz))) return true;
+    if (typeof Facts === 'undefined' || !Facts.w || Facts.w.T !== T || !LodPool.use(Facts.w)) return null;
+    const r = Facts.get('air', A.rx, A.rz); return r === undefined ? undefined : r && T._airp && T._airp.has(this.key(A.rx, A.rz)) ? true : null;
+  },
+  // a route whose place is told: known once its two flights are made (one piece)
+  told(T, A, k) { if (this.asked(T, A) === undefined) return false; this.route(T, A, k); return true; },
   // route(T, A, k) is known; else one piece of what it needs is worked out (→ false): a fact of a route of its two airports, or the
   // place of a route that goes into the timetable before it
   step(T, A, k) {
+    if (!this.near(T, A, k)) return false;
+    if (k < 2 && A.rt[k] === undefined && this.asked(T, A) !== null) return this.told(T, A, k);
     if (!this.fact(T, A, k)) return false;
     if (k >= 2) { const B = this.nb(T, A, k); return B ? this.step(T, B, k - 2) : true; }
-    if (A.rt[k] !== undefined) return true; const R = A.rw[k]; if (!R) { A.rt[k] = null; return true; }
+    if (A.rt[k] !== undefined) return true;
+    const R = A.rw[k]; if (!R) { A.rt[k] = null; return true; }
     for (const X of [R.A, R.B]) for (let j = 0; j < 4; j++) if (!this.fact(T, X, j)) return false;
     for (const Q of this.before(T, R)) if (Q.A.rt[Q.k] === undefined) { this.step(T, Q.A, Q.k); return false; }
     this.route(T, A, k); return true;

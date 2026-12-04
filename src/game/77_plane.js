@@ -455,3 +455,5 @@ Plane.beams = function (cam) {
 };
 Flare.on('plane', (F, cam, t) => Plane.lights(F, cam, t));
 Beam.on('plane', cam => Plane.beams(cam));
+// the places of the routes of an airport region in the timetable, worked out by a worker (Air.places, 38_airslot.js)
+Facts.kind('air', (T, rx, rz) => Air.places(T, rx, rz), (T, rx, rz, r) => Air.take(T, rx, rz, r));

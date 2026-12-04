@@ -356,6 +356,7 @@ const Air = {
     if (k >= 2) { const B = this.nb(T, A, k); return B ? this.route(T, B, k - 2) : null; }
     if (A.rt[k] !== undefined) return A.rt[k];
     const R = this.raw(T, A, k); if (!R) return A.rt[k] = null;
+    const F = this.given(T, A, k); if (F) { R.out = F[0]; R.ph = F[1]; R.g = F[2]; return A.rt[k] = R.out ? null : R; }   // its place came from a worker (38_airslot.js)
     const put = []; for (const Q of this.before(T, R)) { const D = this.route(T, Q.A, Q.k); if (D) put.push(D); }
     this.slot(T, R, put); return A.rt[k] = R.out ? null : R;   // a route with no place in the timetable is not flown
   },

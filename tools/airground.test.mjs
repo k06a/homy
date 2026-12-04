@@ -94,6 +94,15 @@ for (const gw of [GW, W.AIR_APART_GW - 1]) {
         const A1 = L.find(q => q.key === A.key), R1 = Air.route(T, A1, k); if (fact(R) !== fact(R1)) say(`${tag} ${A.name} direction ${k}: asked the other way round it is another route: ${fact(R)} and ${fact(R1)}`);
       }
       S.steps = Math.max(S.steps || 0, steps);
+      // the places a worker tells (Air.places) are those of the chain, and a page that is told makes only the flights it shows
+      const W3 = await game(), T3 = new W3.Terr(seed, 120, 124, { site: ['town'], gw }), L3 = fields(W3.Air, T3), A3 = L3.find(q => !q.dock && [0, 1].some(k => Air.route(T, L.find(a => a.key === q.key), k)));
+      if (A3) {
+        const A1 = L.find(q => q.key === A3.key), pl = Air.places(T, A3.rx, A3.rz); W3.Air.take(T3, A3.rx, A3.rz, JSON.parse(JSON.stringify(pl)));
+        const raw = W3.Air.raw; let n = 0; W3.Air.raw = function (t, a, k) { const f = !(a.rw && a.rw[k] !== undefined); const R = raw.call(this, t, a, k); if (f && R) n++; return R; };
+        for (let k = 0; k < 2; k++) { const R = W3.Air.route(T3, A3, k), R1 = Air.route(T, A1, k); if (fact(R) !== fact(R1)) say(`${tag} ${A3.name} direction ${k}: told its place it is another route: ${fact(R)} and ${fact(R1)}`); }
+        if (n > 2) say(`${tag} ${A3.name}: told the places of its two routes, the page still made the flights of ${n} routes`);
+        W3.Air.raw = raw;
+      }
     }
     // the clock: every aircraft of every route, and those that stand
     const pl = []; for (const R of RS.values()) for (let i = 0; i < 2; i++) pl.push({ R, i, ty: R.ty, x: 0, z: 0, yaw: 0, at: null, st: 0, rw: 0 });
