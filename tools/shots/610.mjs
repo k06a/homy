@@ -1,55 +1,32 @@
-// The garage of a house (GAR_GW in src/game/37_estate.js, "the garage of a house" in src/game/77_folk_cars.js): a room a car drives
-// into, the car of the household inside, the door that rolls up for it. And the car of a post (FOLK_DUTY and Folk.duty there): the
-// ambulance of a hospital and the patrol car of a police station, each with the two of its shift.
-import { FOLK_START } from './folk.lib.mjs';
-// garHome(): the first town around with a car that sleeps in a garage and drives on a working day. OUT() puts the clock to the moment
-// of its first leg at which the middle of the car is on the line of the door, NIGHT() to three in the night, both with the camera on
-// the side of the way, 38 cells from the door; NEAR() a few minutes before the leg with the camera at the height of a person, 17 cells from the door (a player
-// within 16 opens it). DOOR(): how far up the door is (0 down, 1 up).
-// bigShop(): the first town around with a household whose big shopping of the week is driven (Folk.big); BIG() puts the clock to the
-// way back from the shop to the car, the camera on the clearest side of the car park.
-const LIB = `window.garHome = () => { const F = G.Folk, W = G.Walk, FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s); F.pop(P, s); const D = weekday();
-  for (const d of F.gars(P)) { const q = d.q, hh = q.gar === d.G && q.own, c = hh && (hh.cars || []).find(c => c.st === q); if (!c) continue;
-    F.budget = 1e9; const day = F.day(P, c.drv, D), j = day.V.findIndex(v => v.car && (v.car.a || v.car.pv.car.b) === q); if (j < 0) continue; const ed = F.left(P, c.drv, day, j), tp = ed === undefined ? null : F.trip(P, c.drv, day, j); if (!tp) continue;
-    let h = null; const o = {}; for (let t = ed + tp.t1; t < ed + tp.t1 + 60 / 77; t += .25 / 77) { const st = F.carAt(P, c.drv, D, t, null, o); if (st && st.mv && Math.hypot(st.x - d.x, st.z - d.z) < 3) { h = t; break; } } if (h == null) continue;
-    const fx = FX[d.dir], fz = FZ[d.dir], cam = (k, r, y, pt) => see(s, d, r || 46, y || 13, pt || -.25, fx * .82 - fz * .57 * k, fz * .82 + fx * .57 * k);
-    window.OUT = () => { setDay(D, h); F.budget = 1e9; return cam(1); }; window.NIGHT = () => { setDay(D, 3); G.Walk.night = false; return cam(1); }; window.NEAR = () => { setDay(D, h - .1); return cam(.25, 17, -9, -.05); }; window.D0 = d; window.S0 = s; window.P0 = P; OUT();
-    return s.name + ': the ' + c.kind + ' of household ' + hh.i + ' in its garage at ' + q.x + ', ' + q.z + ', the door at ' + d.x + ', ' + d.z + ' towards ' + d.dir + ', out at ' + F.hm(h); } } return 0; };
-window.bigShop = () => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s); F.pop(P, s);
-  for (const hh of P.hh) { const bg = F.big(P, hh); if (!bg) continue; let D = F.dayN() + 1; while (((D % 7) + 7) % 7 !== bg.wd) D++;
-    F.budget = 1e9; const pr = F.pair(P, hh, D, bg.wd); if (!pr || !pr.w.big) continue; const day = F.day(P, bg.a, D), k = day.V.findIndex(v => v.big); if (k < 0 || !day.V[k].car || !day.V[k + 1] || !day.V[k + 1].car) continue;
-    const ed = F.left(P, bg.a, day, k + 1), tp = ed === undefined ? null : F.trip(P, bg.a, day, k + 1); if (!tp || !tp.a || tp.t1 < .03) continue;
-    const q = tp.a, mid = { x: (q.x + bg.pl.x) / 2, z: (q.z + bg.pl.z) / 2 }, h = ed + tp.t1 * .28;
-    window.BIG = () => { setDay(D, h); F.budget = 1e9; const at = F.state(P, bg.a, D, h), tg = at ? { x: (at.x + q.x) / 2, z: (at.z + q.z) / 2 } : mid; view(P, s, tg, 15, 4.5, -.12); return [bg.a, bg.b].map(m => { const st = F.state(P, m, D, h); return st ? Math.round(st.x) + ',' + Math.round(st.z) + (st.drv ? ' in the car' : ' on foot') + (st.carry ? ' with a bag' : '') : 'nowhere'; }).join(' | '); }; window.S0 = s; window.P0 = P; BIG();
-    return s.name + ': household ' + hh.i + ' (' + bg.a.name + ' and ' + bg.b.name + ') at the ' + bg.pl.sh.kind + ' at ' + Math.round(bg.pl.x) + ', ' + Math.round(bg.pl.z) + ' on day ' + D + ', back to the car at ' + F.hm(h) + ', the stall at ' + q.x + ', ' + q.z; } } return 0; };
-window.DOOR = () => D0.inst ? 'the door is ' + D0.inst.use.toFixed(2) + ' up' : 'no door made'; 1`.replace(/\n/g, ' ');
-// crew(kind): the first town around with a venue of the kind whose car goes out on a round on one of the next days. RIDE() puts the
-// clock to the middle of the drive to the first stop, BACK() to the last steps of the two from the door of the stop to the car; both with
-// the camera on the car. Returns who is where.
-const CREW = `window.crew = kind => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s); F.pop(P, s);
-  for (const drv of P.own) { const C = drv.car; if (!C.duty || C.duty.kind !== kind) continue;
-    for (let D = F.dayN() + 1; D < F.dayN() + 8; D++) { F.budget = 1e9; const day = F.day(P, drv, D), k = day.V.findIndex(v => v.du && v.car); if (k < 0 || !day.V[k + 1] || !day.V[k + 1].car) continue;
-      const e1 = F.left(P, drv, day, k), t1 = e1 === undefined ? null : F.trip(P, drv, day, k), e2 = F.left(P, drv, day, k + 1), t2 = e2 === undefined ? null : F.trip(P, drv, day, k + 1); if (!t1 || !t2 || t2.t1 < .03) continue;
-      const who = h => [drv, C.mate].map(m => { const st = F.state(P, m, D, h); return m.name + ' ' + (st ? Math.round(st.x) + ',' + Math.round(st.z) + (st.drv ? ' in the car' : ' on foot') : 'indoors'); }).join(' | ');
-      const at = (h, r, y, pt, mid) => { setDay(D, h); F.budget = 1e9; const o = {}, c = F.carAt(P, drv, D, h, null, o), w = mid && F.state(P, drv, D, h); view(P, s, w ? { x: (c.x + w.x) / 2, z: (c.z + w.z) / 2 } : { x: c.x, z: c.z }, r, y, pt); return F.hm(h) + ': ' + who(h); };
-      window.RIDE = () => at(e1 + t1.t1 + t1.t2 * .4, 24, 8, -.2); window.BACK = () => at(e2 + Math.max(t2.t1 * .3, t2.t1 - 4.5 / 77), 17, 5, -.13, 1); window.S0 = s; window.P0 = P; RIDE();
-      return s.name + ': the ' + C.kind + ' of the ' + kind + ' at ' + C.duty.x + ', ' + C.duty.z + ' (' + drv.name + ' and ' + C.mate.name + ') on day ' + D + ', out at ' + F.hm(e1) + ' to ' + F.plName(day.V[k].p); } } } return 0; }; 1`.replace(/\n/g, ' ');
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
 export default {
-  scenes: [
-    { id: 'garage', start: [...FOLK_START, LIB], shots: [
-      { name: 'garage-out', note: 0, title: 'A working morning: the door of the garage is up and the family car backs out onto its drive', steps: ['garHome()', 'run(150)', 'wait:20000', 'OUT()', 'run(70)', 'OUT()', 'run(3)', 'DOOR()', 'wait:700'] },
-      { name: 'garage-near', note: 0, title: 'A few minutes before the drive: whoever walks up to the door has it rolled up, the car stands inside', steps: ['NEAR()', 'run(90)', 'NEAR()', 'run(3)', 'DOOR()', 'wait:700'] },
-      { name: 'garage-night', note: 0, title: 'The same garage in the night: the car inside, the door down', steps: ['NIGHT()', 'run(90)', 'DOOR()', 'wait:700'] },
-    ] },
-    { id: 'big', start: [...FOLK_START, LIB], shots: [
-      { name: 'big-shop', note: 5, title: 'The big shopping of the week: the two of a household walk back to their car in the car park of the market with what they bought', steps: ['bigShop()', 'run(150)', 'wait:15000', 'BIG()', 'run(60)', 'BIG()', 'run(3)', 'wait:700'] },
-    ] },
-    { id: 'ambulance', start: [...FOLK_START, CREW], shots: [
-      { name: 'ambulance-ride', note: 7, title: 'The ambulance of the hospital on its way to a call: the driver at the wheel, the paramedic beside', steps: ['crew("hospital")', 'run(150)', 'wait:15000', 'RIDE()', 'run(60)', 'RIDE()', 'run(3)', 'wait:700'] },
-      { name: 'ambulance-call', note: 7, title: 'The call is over: the two of the crew walk back from the door to the ambulance in the car park', steps: ['BACK()', 'run(60)', 'BACK()', 'run(3)', 'wait:700'] },
-    ] },
-    { id: 'patrol', start: [...FOLK_START, CREW], shots: [
-      { name: 'patrol-ride', note: 8, title: 'The patrol car of the police station on its round, the two officers of the shift in it', steps: ['crew("police")', 'run(150)', 'wait:25000', 'RIDE()', 'run(60)', 'RIDE()', 'run(3)', 'wait:700'] },
-    ] },
-  ],
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
 };
