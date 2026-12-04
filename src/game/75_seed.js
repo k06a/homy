@@ -171,7 +171,10 @@
 //   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
 //   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
 //   third of the catalog stood nowhere in the world
-const GENV = { gh: 10, gl: 11, gw: 106 };
+// gw 107: a house on posts takes its ground in the plan of its settlement whatever the height of its posts (36_arch.js POST_GW): the
+//   kampong house of an estate stands on posts of 9 cells and was left out of the mask, so the trees of the yards grew through its floor
+//   and one stood in its doorway; with the house in the mask the trees of such a village are drawn anew from the same seed
+const GENV = { gh: 10, gl: 11, gw: 107 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
