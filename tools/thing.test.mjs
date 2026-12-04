@@ -111,7 +111,7 @@ try {
       for (let z = ${dz} - 12; z > ${dz} - 34 && !pl; z--) for (let x = ${dx} - 14; x < ${dx} + 20 && !pl; x++) { let g = ${dy} + 2; while (g > 1 && !w.get(x, g, z)) g--; let ok = true;
         for (let k = -1; k <= m.cd && ok; k++) for (let i = -1; i <= m.cw && ok; i++) { if (!w.solid(x + i, g, z + k)) ok = false; for (let j = 1; j <= m.ch + 1 && ok; j++) if (w.get(x + i, g + j, z + k) || w.occAt(x + i, g + j, z + k)) ok = false; }
         if (ok) pl = [x, g + 1, z]; }
-      if (!pl) return 'no free flat ground in the yard'; window.U = G.dbg.makeInst(it, pl[0], pl[1], pl[2], 0); w.addInst(U); const h = G.Hist.at;
+      if (!pl) return 'no free flat ground in the yard'; window.TI = it; window.PL = pl; window.U = G.dbg.makeInst(it, pl[0], pl[1], pl[2], 0); w.addInst(U); const h = G.Hist.at;
       B.mode = 'del'; const n = B.setBlocks([], [pl[0], pl[1] + 2, pl[2], pl[0] + m.cw - 1, pl[1] + 2, pl[2] + m.cd - 1]); B.mode = 'look';
       const u = at(U), b = u ? body(u) : [], c = G.Hist.list[G.Hist.at - 1]; let top = 0, lie = 0, hang = 0; for (let q = 1; q < b.length; q += 4) if (b[q] > top) top = b[q];
       for (let i = 0; i < c.rec.length; i++) if (c.rec.to(i) && w.get(c.rec.x(i), c.rec.y(i), c.rec.z(i)) === c.rec.to(i)) { lie++; if (G.Crash.loose(w, c.rec.x(i), c.rec.y(i), c.rec.z(i))) hang++; }
@@ -122,6 +122,22 @@ try {
     check(r[4] === r[1] * r[3] && r[5] === r[1] * r[3] * 2 && r[6] === 1, 'the layers under the cut are the thing: ' + r[5] + ' cubes, two high');
     check(r[7] === r[1] * r[3] * (r[2] - 3) && r[8] === 0 && r[9] === 1, 'the part over the cut came down as cubes that lie on something, in the same step: ' + r[7]);
     check(r[10] === 1 && r[11] === r[1] * r[2] * r[3], 'undo: the thing is whole'); }
+
+  // 4c. a thing that stands on end at a wall (h 2) is matter as well: what blocks is the box around it, its body is every cube of the
+  // model, each once, inside that box, whichever way it is turned; the pickaxe takes cubes of it, one step, and the undo gives it back
+  { const r = await ev(`(() => { const w = G.Walk.w, B = G.Build, it = TI, m = it.model, n0 = m.body.reduce((a, v) => a + (v ? 1 : 0), 0), out = [];
+      for (let r = 0; r < 4; r++) { const u = G.dbg.makeInst(it, PL[0], PL[1], PL[2], r, null, 0, 2), Q = new Set(); let n = 0, ins = 1, box = 0;
+        G.dbg.maskCells(it, r, (x, y, z, v, q) => { n++; Q.add(q); if (!(x >= 0 && y >= 0 && z >= 0 && x < u.d[0] && y < u.d[1] && z < u.d[2])) ins = 0; }, 2, 1);
+        G.dbg.maskCells(it, r, () => box++, 2);
+        out.push(n === n0 && Q.size === n0 && ins && box === u.d[0] * u.d[1] * u.d[2] ? 1 : 0); }
+      const U = G.dbg.makeInst(it, PL[0], PL[1], PL[2], 0, null, 0, 2); w.addInst(U); const h = G.Hist.at;
+      B.mode = 'del'; const n = B.setBlocks([], [PL[0], PL[1] + 1, PL[2], PL[0], PL[1] + 1, PL[2] + U.d[2] - 1]); B.mode = 'look';
+      const u = w.insts.find(i => i && i !== U && i.it.base === (it.base || it) && i.x === U.x && i.y === U.y && i.z === U.z);
+      out.push(n, u ? u.h : -1, u ? body(u).length / 4 : 0, n0, G.Hist.at - h, w.insts.includes(U) ? 1 : 0); B.undoLast(); out.push(w.insts.includes(U) ? 1 : 0, body(U).length / 4); w.removeInst(U); return out; })()`);
+    console.log('a thing on end [its body is its cubes in its box for r 0..3, cubes the pickaxe took, what is left: on end, cubes; cubes of the whole, steps, the old one there; undone: there, cubes]', JSON.stringify(r));
+    check(r[0] && r[1] && r[2] && r[3], 'on end: the body is every cube of the model once, inside the box that blocks, whichever way it is turned');
+    check(r[4] > 0 && r[6] < r[7] && (r[5] === 2 || r[6] === 0) && r[8] === 1 && r[9] === 0, 'on end: the pickaxe took ' + r[4] + ' cubes, what is left stands on end, one step');
+    check(r[10] === 1 && r[11] === r[7], 'on end, undo: the thing is whole'); }
 
   // 5. a blast beside the door: a charge of reach 8 on the ground 6 cells to the left of the door, one cell in front of the wall. The near
   // post and the near half of the leaf are in its ball, the far post is 11 cells away, out of it (the ball ends at 1.16 of its reach)

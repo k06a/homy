@@ -453,8 +453,8 @@ const Crash = {
     if (Occ.body(p.x1, p.y1, p.z1)) { if (p.ri != null && p.cmd.rec) p.cmd.rec.set(p.ri, 0); this.free(p.x1, p.y1, p.z1); this.dust(p.x1, p.y1 + 1, p.z1, p.id, 0, 3, 0); return; }
     Net.cr = 1; this.lay(w, p.x1, p.y1, p.z1, p.id, p.cmd);
   },
-  // a piece comes down as a block of the world; one of water is water again and goes on by the water's own rules (it runs off a ledge,
-  // spreads into a puddle: Land.set › Flood.hang), as a part of the command that threw it (one undo takes it back with the rest)
+  // a piece comes down as a block of the world; one of water is water again where the land holds it (wets) and goes on by the water's
+  // own rules (Land.set › Flood.hang), as a part of the command that threw it (one undo takes it back with the rest)
   lay(w, x, y, z, id, cmd) { const c = Flood.cur; Flood.cur = cmd; try { w.set(x, y, z, id); } finally { Flood.cur = c; } },
   // The water a command threw comes down last and all at once, when its solid pieces lie (firm). A piece of it that has arrived is
   // spray until then (damp), its row of the command waits. So the water engine takes the water from a world that stands still, and
@@ -462,13 +462,17 @@ const Crash = {
   // another way on a device where that rubble had already arrived (floodnet: 28 cells of puddles apart after a blast on a beach)
   damp(cmd, i, x, y, z, id, seen) { (cmd.wq || (cmd.wq = [])).push(i); if (seen) this.dust(x, y + 1, z, id, 0, 3, 0); },
   wets(cmd, w) {
-    const q = cmd.wq; if (!q || !q.length) return; cmd.wq = null; const R = cmd.rec; q.sort((a, b) => a - b);
+    const q = cmd.wq; if (!q || !q.length) return; cmd.wq = null; const R = cmd.rec, C = [], I = [], seen = new Set(); q.sort((a, b) => a - b);
     for (const i of q) {
       const id = R.to(i); if (!id) continue; let x = R.x(i), y = R.y(i), z = R.z(i);
       if (w.get(x, y, z)) { const to = this.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); continue; } R.move(i, x = to[0], y = to[1], z = to[2]); }   // its place was taken meanwhile (into the water: gone)
-      if (Occ.body(x, y, z)) { R.set(i, 0); continue; }   // never inside a body (71_occ.js)
-      Net.cr = 1; this.lay(w, x, y, z, id, cmd);
+      let k = this.ck(x, y, z), up = 0; while (seen.has(k) && up++ < 8 && !w.get(x, y + 1, z)) k = this.ck(x, ++y, z);   // onto the piece that came down there before it
+      if (seen.has(k) || Occ.body(x, y, z)) { R.set(i, 0); continue; }   // never inside a body (71_occ.js), one piece a cell
+      if (up) R.move(i, x, y, z); seen.add(k); C.push(x, y, z); I.push(i);
     }
+    // thrown water is spray: it is water again only where the land holds it (Flood.holds), the rest writes nothing
+    const keep = Flood.holds(w, C);
+    for (let j = 0; j < I.length; j++) { const i = I[j]; if (!keep[j]) { R.set(i, 0); continue; } Net.cr = 1; this.lay(w, C[j * 3], C[j * 3 + 1], C[j * 3 + 2], R.to(i), cmd); }
   },
   // everything still in the air lands at once (before the world is written)
   settle() { if (typeof Boom !== 'undefined') Boom.finish(); if (typeof Arm !== 'undefined') Arm.settle(); this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (this.list.some(p => p.cmd)) { this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; } this.rc.clear(); for (const c of this.wait) for (let k = 0; k < 256 && this.firm(c); k++);   /* (a heap settles a layer a look) */ this.wait.clear(); },   // dust and droplets write nothing: they fly on
