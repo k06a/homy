@@ -4,6 +4,8 @@
 // 1. the first visit is not isolated: the kernel runs on the page as before and the light is made;
 // 2. a visit under the worker is isolated: the kernel runs on its thread over a shared memory, and the light is made;
 // 3. the thread gives the bytes the page's kernel gives for the same window (the world does not depend on the number of threads);
+// 3b. a move of the window and an edit are made on the thread too (the volume is moved there, a box is lit) and give the bytes of a
+//    whole solve;
 // 4. while the thread spreads, the light takes no time of a frame: Land.lightTick returns at once;
 // 5. a thread that fails hands the volume to the kernel of the page, and the light is made again;
 // 6. the patch itself: a module whose memory is declared shared still has one memory, shared, and nothing else is changed.
@@ -59,7 +61,7 @@ try {
   // ----- 3. the same bytes -----
   const same = await b.page.evaluate(async () => {
     const w = G.Walk.w, lv = w.lv, n = lv.sx * lv.sy * lv.sz, out = [];
-    const wait = async () => { for (const t0 = performance.now(); performance.now() - t0 < 120000;) { if (w.lightTick(1) && !lv.job) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
+    const wait = async () => { for (const t0 = performance.now(); performance.now() - t0 < 120000;) { if (w.lightTick(1) && !lv.job && !w.ltDirty) return true; await new Promise(r => setTimeout(r, 20)); } return false; };   // (not the end of a job that was under way)
     let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296, ids = {};
     for (let id = 1; id < w.pal.length; id++) { const m = w.pm[id]; if (w.transp[id] === 1 && ids.g == null) ids.g = id; if (w.transp[id] === 2 && ids.wt == null) ids.wt = id; if ((m === G.MAT.glow || m === G.MAT.lava) && ids.l == null) ids.l = id; if (m === G.MAT.biolum && ids.b == null) ids.b = id; }
     const box = w.box;
@@ -68,19 +70,43 @@ try {
       w.box = function (blk, ...a) { const r = box.call(this, blk, ...a); if (kind === 'sprinkled') { let t = 777; const q = () => (t = (t * 1103515245 + 12345) >>> 0) / 4294967296; for (let k = 0; k < 4000; k++) { const i = Math.floor(q() * n), r = q(); const id = r < .3 ? ids.g : r < .6 ? ids.wt : r < .8 ? ids.l : ids.b; if (id) blk[i] = id; } } return r; };
       // (the lamps of the things that move are where they were when the thread was started: the page's kernel gets the same ones)
       const T = lv.W, go = T.go; let S = null; T.go = function (q) { S = Int32Array.from(q); return go.call(this, q); };
-      w.ltDirty = true; w.ltT = -1e9; if (!await wait() || !S) return { err: 'the thread did not finish: ' + kind };
+      w.ltDirty = true; w.ltT = -1e9; if (!await wait() || !S) return { err: 'the thread did not finish: ' + kind + (G.LightT.err ? ' (' + G.LightT.err + ')' : '') };
       T.go = go; const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer;
       // the kernel of the page over the same blocks, tables and lamps
       const x = G.LightW.get(); x.size(lv.sx, lv.sy, lv.sz); const v = new G.LightVol(lv.sx, lv.sy, lv.sz); v.W = x; v.wb = null; v.view().set(blk);
       for (const k of ['tr_ptr', 'sf_ptr', 'glow_ptr']) new Uint8Array(x.memory.buffer, x[k](), 65536).set(new Uint8Array(M, T[k](), 65536));
       const t0 = performance.now(); new Int32Array(x.memory.buffer, x.seeds(S.length / 3), S.length).set(S); x.begin(); while (!x.tick(65536)); const ms = performance.now() - t0; v.wb = null;
-      const R = v.view() && v.L; let d = 0, lit = 0; for (let i = 0; i < n * 4; i++) { if (L[i] !== R[i]) d++; if (L[i] && (i & 3) !== 3) lit++; }
+      v.view(); v.sky([0, 0, 0, lv.sx, lv.sy, lv.sz]);   /* (columns not there yet are shown as open sky, LightVol.sky) */ const R = v.L; let d = 0, lit = 0; for (let i = 0; i < n * 4; i++) { if (L[i] !== R[i]) d++; if (L[i] && (i & 3) !== 3) lit++; }
       out.push({ kind, d, lit, ms });
     }
     w.box = box; return { out };
   });
   assert.ok(!same.err, same.err); for (const r of same.out) { assert.equal(r.d, 0, `the thread and the page differ in ${r.d} bytes (${r.kind})`); assert.ok(r.lit > 10000, 'the window is lit: ' + r.lit); }
   pass('the thread gives the bytes of the page\'s kernel: ' + same.out.map(r => `${r.kind} ${r.lit} lit bytes`).join(', '));
+
+  // ----- 3b. a move and an edit on the thread: the volume is moved and a box is lit there, and the light is the one of a whole solve -----
+  const part = await b.page.evaluate(async () => {
+    const w = G.Walk.w, lv = w.lv, n = lv.sx * lv.sy * lv.sz, out = [], T = lv.W, go = T.go, sh = T.shift; let S = null, boxes = 0, moves = 0;
+    const wait = async () => { for (const t0 = performance.now(); performance.now() - t0 < 120000;) { w.ltT = -1e9; if (w.lightTick(1) && !lv.job && !lv.slab && !w.ltDirty && !w.ltBox && !w.ltIn) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
+    T.go = function (q, B) { S = Int32Array.from(q); if (B) boxes++; return go.call(this, q, B); }; T.shift = function (dx, dz) { moves++; return sh.call(this, dx, dz); };
+    const whole = () => {   // the kernel of the page over the same blocks, tables and lamps, the whole window
+      const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer, x = G.LightW.get(); x.size(lv.sx, lv.sy, lv.sz); const v = new G.LightVol(lv.sx, lv.sy, lv.sz); v.W = x; v.wb = null; v.view().set(blk);
+      for (const k of ['tr_ptr', 'sf_ptr', 'glow_ptr']) new Uint8Array(x.memory.buffer, x[k](), 65536).set(new Uint8Array(M, T[k](), 65536));
+      new Int32Array(x.memory.buffer, x.seeds(S.length / 3), S.length).set(S); x.begin(); while (!x.tick(65536)); v.wb = null; v.view(); v.sky([0, 0, 0, lv.sx, lv.sy, lv.sz]);
+      // (away from the faces of the window by the reach of the light: a window that moved keeps the light of what has just left it, a
+      // whole solve of the same window knows nothing outside, and the shaders fade the light out towards the faces)
+      const R = v.L, M0 = 32; let d = 0; for (let y = 0; y < lv.sy; y++) for (let z = M0; z < lv.sz - M0; z++) for (let x = M0, i = ((y * lv.sz + z) * lv.sx + M0) * 4; x < lv.sx - M0; x++, i += 4) if (L[i] !== R[i] || L[i + 1] !== R[i + 1] || L[i + 2] !== R[i + 2] || L[i + 3] !== R[i + 3]) d++;
+      return d; };
+    const P = G.Walk.p, px = P.x, pz = P.z, fly = P.fly; P.fly = true; const frame = async () => { for (let i = 0; i < 400 && (Math.abs(w.px - P.x) > 1 || Math.abs(w.pz - P.z) > 1); i++) await new Promise(r => setTimeout(r, 50)); };   // (the land takes the place of the player with its next frames)
+    for (const [kind, f] of [['a move along x', async () => { P.x += 48; await frame(); }], ['a move along z', async () => { P.z -= 48; await frame(); }], ['an edit', async () => { const x = Math.floor(P.x) + 5, z = Math.floor(P.z) + 5; let y = Math.floor(P.y) + 12; for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) w.set(x + k, y, z + j, 1); }]]) {
+      const b0 = boxes; S = null; await f(); w.ltT = -1e9; if (!await wait() || !S) { out.push({ kind, err: 'the thread did not finish' }); break; }
+      out.push({ kind, d: whole(), boxes: boxes - b0, bad: T.bad });
+    }
+    T.go = go; T.shift = sh; P.x = px; P.z = pz; P.fly = fly; return { out, moves };
+  });
+  for (const r of part.out) { assert.ok(!r.err, r.kind + ': ' + r.err); assert.equal(r.d, 0, `${r.kind} on the thread: ${r.d} cells differ from a whole solve`); assert.ok(r.boxes >= 1, r.kind + ': lit as a box'); assert.equal(r.bad, 0); }
+  assert.equal(part.moves, 2, 'the volume was moved on its thread twice');
+  pass('a move and an edit on the thread: the volume moves there, a box is lit, the bytes are those of a whole solve (' + part.out.map(r => `${r.kind} ${r.boxes} box`).join(', ') + ')');
 
   // ----- 4. no time of a frame -----
   const cost = await b.page.evaluate(async () => {

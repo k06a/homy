@@ -21,4 +21,3 @@ export default { scenes: [
     shot('farm-foot', 2, 'At the foot of a turbine: the blades pass far over the trees', 'turbine', 210, 12, .9, .7),
   ] },
 ].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
-

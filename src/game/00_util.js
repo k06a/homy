@@ -25,6 +25,7 @@ const SELF_SRC = (typeof self !== 'undefined' && self.SELF_SRC) || (!IN_WORKER &
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lmod = (a, n) => (a % n + n) % n;   // the remainder that is never negative
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
 // Sine, cosine and arctangent from + − × ÷ and floor alone, so the Rust core (wasm/src/world.rs) gives the very same bits: Math.sin and

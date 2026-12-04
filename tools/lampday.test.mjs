@@ -45,7 +45,7 @@ const PREP = `(()=>{ const W = G.Walk, w = W.w, T = G.Town; T.carT = 1e9; T.rout
 const AT = k => `(()=>{ const s = LD['${k}']; eye(s.x + .5, s.y + 6, s.z + .5, 0, -1.5); return 1 })()`;
 // one reading: the middle of the picture the game itself drew last (the float target before the post pass), and the state it was drawn in
 const SET = (k, h, on) => `(()=>{ LD.on = ${on ? `LD['${k}']` : 0}; LD.n0 = LD.n; return night(${h}) })()`;
-const DRAWN = 'until:LD.n >= LD.n0 + 3';   // the producer of the lamp is asked once a frame: two whole frames were drawn in the new state
+const DRAWN = 'until:LD.n >= LD.n0 + 12';   // the producer of the lamp is asked once a frame: whole frames were drawn in the new state, and enough of them for what follows the hour over several frames (the shadows of the sun: after a night the first frames of a noon still drew the open road in shade)
 const READ = (k, nm, on) => `(()=>{ const W = G.Walk, w = W.w, R = G.Render, rt = R.rt, gl = document.querySelector('canvas').getContext('webgl2'), s = LD['${k}'], lv = w.lv, n = 7, a = new Float32Array(n * n * 4);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo); gl.readPixels((rt.w - n) >> 1, (rt.h - n) >> 1, n, n, gl.RGBA, gl.FLOAT, a); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   const c = [0, 0, 0]; for (let i = 0; i < n * n; i++) for (let j = 0; j < 3; j++) c[j] += a[i * 4 + j] / (n * n);

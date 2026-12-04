@@ -3,13 +3,19 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  630: {
+  640: {
     ru: ["🚖 Такси плавно прибывает на эстакады и мосты, не проваливаясь под пролёт",
       "🚜 Эвакуатор и буксировка транспорта",
       "🏛️ Навигация автомобилей аккуратно огибает препятствия на городских площадях"],
     en: ["🚖 Taxis smoothly arrive on viaduct decks and bridge spans without dropping underneath",
       "🚜 Tow trucks and vehicle recovery",
       "🏛️ Vehicle navigation accurately routes around obstacles on town plazas"],
+  },
+  615: {
+    ru: ["💡 Свет вокруг игрока больше не пересчитывается целиком при каждом шаге окна. Окно света сдвигается вместе с тем, что в нём уже посчитано, и досчитывается только полоса, которая в него вошла; правка мира пересчитывает только своё место с запасом на дальность света, а на видеокарту уходят только изменившиеся клетки (в поездке в 10 раз меньше данных). Свет при этом тот же, клетка в клетку",
+      "🧱 Колонна мира, которой ещё нет, для света стоит стеной и показывается открытым небом: когда она приходит, свет вокруг может только прибавиться, и досчитывается только её место"],
+    en: ["💡 The light around the player is no longer made whole at every step of its window. The window moves with what it already holds and only the slab that came in is lit; an edit of the world relights only its own place with the reach of the light around it, and the graphics card takes only the cells that changed (ten times less data on a drive). The light is the same, cell for cell",
+      "🧱 A column of the world that is not there yet stands as a wall for the light and is shown as open sky: when it comes, the light around it can only grow, and only its own place is lit"],
   },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",

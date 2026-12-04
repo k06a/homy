@@ -15,7 +15,7 @@ const Use = {
   set(inst, on) {
     inst.on = on ? 1 : 0;
     if (inst.it.model.use && inst.id !== 'light_switch') { if (this.act.indexOf(inst) < 0) this.act.push(inst); return; }
-    inst.use = inst.on; instColors(inst); const w = Walk.w; if (w) { w.markInst(inst); w.ltDirty = true; }
+    inst.use = inst.on; instColors(inst); const w = Walk.w; if (w) { w.markInst(inst); w.ltInst(inst); }
   },
   tap(inst) {
     if (Camp.is(inst)) return Camp.tap(inst);

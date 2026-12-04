@@ -416,7 +416,7 @@ const Flood = {
     }
     if (!n) return 0;
     if (w.twin) w.twin.touch(w);   // (water written a chunk at a time, past Land.set: a copy of the land is staged again, 79_boom.js)
-    col.sv = (col.sv | 0) + 1; if (!col.mod) w.modMark(cx, cz); col.mod |= 1 << cy; w.ltDirty = true; w.modEdit(cx * 16 + 8, cz * 16 + 8);
+    col.sv = (col.sv | 0) + 1; if (!col.mod) w.modMark(cx, cz); col.mod |= 1 << cy; w.ltAt(cx * 16, cy * 16, cz * 16, cx * 16 + 16, cy * 16 + 16, cz * 16 + 16); w.modEdit(cx * 16 + 8, cz * 16 + 8);
     if (w.ed && w.ed.length < 8192) w.ed.push(cx * 16 + 8, cz * 16 + 8);   // the walkers learn about it (Nav.edits)
     for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) { const k = ckey(x, z); for (let c = cy - 1; c <= cy + 1; c++) if (c >= 0 && c < LNCY) w.dirty.add(k * 32 + c); }
     return n;

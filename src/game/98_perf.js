@@ -46,10 +46,12 @@ const Perf = {
     // the GL uploads: their own label, and the bytes
     if (typeof gl !== 'undefined' && gl && gl.bufferData) {
       const ui = this.lab.length; this.lab.push('gl.upload'); this.ix.set('gl.upload', ui);
-      const bytes = a => { for (const x of a) if (x && typeof x === 'object' && x.byteLength != null) return x.byteLength; return typeof a[1] === 'number' ? a[1] : 0; };
+      // (a part of a texture taken out of a larger array, as the light sends its box: the part, not the array)
+      const part = (x, a, k) => k === 'texSubImage3D' ? Math.min(x.byteLength, a[5] * a[6] * a[7] * 4) : k === 'texSubImage2D' ? Math.min(x.byteLength, a[4] * a[5] * 4) : x.byteLength;
+      const bytes = (a, k) => { for (const x of a) if (x && typeof x === 'object' && x.byteLength != null) return part(x, a, k); return typeof a[1] === 'number' ? a[1] : 0; };
       for (const k of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) {
         const f = gl[k]; if (typeof f !== 'function' || f.__perf) continue;
-        const g = (...a) => { if (!P.on) return f.apply(gl, a); const st = P.stack, t0 = now(); try { return f.apply(gl, a); } finally { const d = now() - t0; P.row[ui] += d; if (st.length) st[st.length - 1] += d; P.gl.b += bytes(a); P.gl.n++; } };
+        const g = (...a) => { if (!P.on) return f.apply(gl, a); const st = P.stack, t0 = now(); try { return f.apply(gl, a); } finally { const d = now() - t0; P.row[ui] += d; if (st.length) st[st.length - 1] += d; P.gl.b += bytes(a, k); P.gl.n++; } };
         g.__perf = f; gl[k] = g;
       }
     }
