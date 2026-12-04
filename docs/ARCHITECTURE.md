@@ -2887,6 +2887,13 @@ wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
    `SHOPLOT_GW`): such shops too shallow for flats 255 to 127, residents 8119 to 8799. `tools/pop.test.mjs` holds the residents of
    the towns against those before the rule, a floor that only rises. Generalised: what decides the use of a lot is asked before the
    lot is cut, never after.
+   A door takes a side whose step is free of everything, whatever was laid out first: what hangs lower than a person over the two
+   cells before a door shuts that side as a wall does (`Settle.plan`, doors, `DOORTREE_GW`; the cap of a park lantern stood over
+   the step of an office built beside the park after it), and no tree of the plan stands in the way out of a door once the doors
+   have their sides (`Settle.doorRect`). The test is `tools/doorway.test.mjs`, step: no door at all may fail it.
+   A storey is built only if its own room is one to live in (`OWNROOM_GW`, `Dwell.finish`): where the volume of an upper storey is
+   set back from the ground floor's and leaves less than 2.4 m in front of the stairs, the plan takes the stairs that leave the
+   room its depth, or is that much lower. The panel of the critics holds it (`home.small`, the world of seed 7).
 4. **A storey is planned in its own volume.** The rooms and partitions of a storey are laid inside the walls of the volume that
    holds that storey (the shaft of a tower, the storey behind a terrace), not inside the ground floor's. Rooms planned in the frame
    of the ground floor lay across the walls of a narrower storey and got no furniture.

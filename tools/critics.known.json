@@ -23,7 +23,7 @@
   },
   "987654321": {
    "unreached": 0,
-   "faults": 8,
+   "faults": 7,
    "kinds": [
     "home.shut",
     "road.bend",
@@ -52,5 +52,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 114
+ "gw": 115
 }

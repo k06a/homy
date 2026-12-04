@@ -53,6 +53,7 @@ const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
 // over a way nothing of it is lower than the clear height, wood or leaves, at any distance from the trunk; and a tree whose trunk would
 // stand within ST_TRUNK cells of a way is not planted (the trunk itself needs its place off the carriageway)
 const ST_LIMB_GW = 96;
+const DOORTREE_GW = 115;   // no tree is planted in the way out of a door
 const ST_TRUNK = 3;
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
@@ -289,6 +290,11 @@ const Settle = {
   label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.cu ? ' ' + CULT_BY[s.cu].e : '') + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- the plan ----
+  // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
+  doorRect(v, d = v.door) {
+    const m = (d & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1) >> 1, h = (v.dw | 0) + 2, c = d & 1 ? v.z0 + m : v.x0 + m;
+    return d === 0 ? [c - h, v.z0 - 4, c + h, v.z0 - 1] : d === 2 ? [c - h, v.z1 + 1, c + h, v.z1 + 4] : d === 1 ? [v.x1 + 1, c - h, v.x1 + 4, c + h] : [v.x0 - 4, c - h, v.x0 - 1, c + h];
+  },
   plan(L, s) {
     if (s.plan) return s.plan;
     const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
@@ -726,6 +732,10 @@ const Settle = {
     if (URB) Urban.finish(P, s, { segs, c });
     if (VD) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const q = z * S + x; if (!m[q]) continue; const d = Vill.d(VD, ox + x, oz + z); if (d > 0 || (d > -1 && m[q] !== ROAD && m[q] !== LINE && m[q] !== PATH)) m[q] = 0; }   // nothing is painted off the levelled ground (a path keeps its last cell on the edge of it)
     A.doors();   // a door that opens onto another building moves to a free side
+    // no tree is planted in the way out of a door: once the doors have their sides, a tree whose trunk stands in the four cells before
+    // one is not planted (a low tree of a park may stand two cells before a door laid out after it)
+    if (((L.opt || 0).gw | 0) >= DOORTREE_GW) { const rs = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) rs.push(Settle.doorRect(v));
+      if (rs.length) P.trees = P.trees.filter(t => !rs.some(r => t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); }
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
@@ -820,6 +830,10 @@ const Settle = {
         // (ROOMY_GW: and what hangs lower than a person is tall, the bowl of a fountain 1.2 m up: nobody walks under it)
         const low = Dwell.roomy(P.L), wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1 || low && q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         const pass = q => !occ[q] && !wall[q] && m[q] !== SM.WATER;
+        // (DOORTREE_GW) what hangs lower than a person over the step of a door shuts that side as a building does: the cap of a stone
+        // lantern of a park stood over the step of an office built beside the park after it, and nobody could step out
+        // (tools/doorway.test.mjs, step). A fence is not this: its gate is looked for by look()
+        const hang = ((P.L.opt || 0).gw | 0) >= DOORTREE_GW ? new Uint8Array(S * S) : null; if (hang) for (const q of P.boxes) if (q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) hang.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         // a flood from the streets over a queue of cell numbers (a city is up to 1400² cells: no array per step)
         const SS = S * S, WA = SM.WATER; let qn = 0;
         for (let q = 0; q < SS; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q[qn++] = q; } }
@@ -828,7 +842,7 @@ const Settle = {
         const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
         // (a door into another volume of its own building is a door inside: the nave of a church behind its tower. Before FACE_GW it was
         // taken for shut and moved to the back of the nave)
-        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };
+        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER || hang && hang[q]) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };
         // (since FACE_GW, towns and cities) what a door of side d would look at: the cells straight before it that are free, up to DOOR_SEE
         // (a way that begins sooner is the end of the look: the door has come out; so is a volume of its own building: a door inside).
         // Then the steps from the streets to it. → the worth of the side, 0: no door there
@@ -1135,8 +1149,7 @@ const Settle = {
     // nor in the way out of a door: four cells before it, as high as a person and a half, unless the trunk itself stands there (a low limb
     // of a park tree shut the door of an office)
     const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
-      const d = v.door, m = (d & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1) >> 1, h = (v.dw | 0) + 2, c = d & 1 ? v.z0 + m : v.x0 + m;
-      drs.push(d === 0 ? [c - h, v.z0 - 4, c + h, v.z0 - 1] : d === 2 ? [c - h, v.z1 + 1, c + h, v.z1 + 4] : d === 1 ? [v.x1 + 1, c - h, v.x1 + 4, c + h] : [v.x0 - 4, c - h, v.x0 - 1, c + h]);
+      drs.push(this.doorRect(v));
     }
     const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
     const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };

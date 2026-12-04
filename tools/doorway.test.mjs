@@ -38,7 +38,10 @@ const FACE = +/const FACE_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/
 // In cities the same doors fail as the version before (9 ahead and 8 front: car washes, fire stations, car dealers, warehouses; 9 and 8 of 942
 // doors there, over the bar already), now among 711 doors: the bars of a city follow the count of its doors)
 const ROOMY = +/const ROOMY_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/49_dwell.js'), 'utf8'))[1];
-const MAX = GW >= FACE ? { step: [0, 0, 0], ahead: [.014, GW >= ROOMY ? .012 : .009, GW >= ROOMY ? .014 : .008], way: [.002, .001, .001], front: [.007, .008, GW >= ROOMY ? .012 : .008] } : { step: [1, 1, 1], ahead: [1, 1, 1], way: [1, 1, 1], front: [1, 1, 1] };
+// (since SHOPLOT_GW, 36_arch.js, the lots that will hold a shop are deeper and a city holds fewer lots again: the same eight doors of a
+// city fail "front" and one fuel station more whose door looks at its own forecourt (a class named above), 9 of 680 doors)
+const SHOPLOT = +/const SHOPLOT_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/36_arch.js'), 'utf8'))[1];
+const MAX = GW >= FACE ? { step: [0, 0, 0], ahead: [.014, GW >= ROOMY ? .012 : .009, GW >= ROOMY ? .014 : .008], way: [.002, .001, .001], front: [.007, .008, GW >= SHOPLOT ? .014 : GW >= ROOMY ? .012 : .008] } : { step: [1, 1, 1], ahead: [1, 1, 1], way: [1, 1, 1], front: [1, 1, 1] };
 const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, t0 = performance.now(); let towns = 0, pics = 0;
 for (const [i, seed] of seeds.entries()) {
   const site = SITES[i % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
