@@ -268,7 +268,7 @@ const Mem = {
   // own sum when asked (LodPool.ask), and tools/leak.test.mjs holds the count against what the browser says. js and wk do not steer the
   // quality (a constant in the sum would only blunt over()); they bound the caches (LodPool.renew), stand in the Memory row of the menu
   // and go into the log, so a report of a page that died names who was big.
-  parts: [], jsv: {}, js: 0, jsN: 0, wk: 0, wks: [],
+  parts: [], jsv: {}, js: 0, jsN: 0, jsT: -1e9, round: 5000, wk: 0, wks: [],
   reg(name, fn, every = 0) { this.parts.push([name, fn, every * 1000, -1e9]); },   // every: a part that walks much is weighed no more often than that, seconds
   // the log keeps the whole picture once a minute and whenever it has grown by a tenth: the last such line of a page that died says
   // what it held (the game's sum of its budget, JavaScript by part, the workers)
@@ -276,8 +276,16 @@ const Mem = {
     const all = this.mb() + (this.js + this.wk) / 1048576; if (t - (this.noteT || 0) < 60000 && all < (this.noteV || 0) * 1.1) return; this.noteT = t; this.noteV = all;
     Log.add('mem', `game ${Math.round(this.mb())}/${Math.round(this.budget)} js ${Math.round(this.js / 1048576)} (${this.heavy(4).join(', ')}) workers ${Math.round(this.wk / 1048576)}${typeof LodPool !== 'undefined' && LodPool.ws ? ' ×' + LodPool.ws.length + (LodPool.ws[0] && LodPool.ws[0].mtop ? ' (' + LodPool.ws[0].mtop.slice(0, 3).join(', ') + ')' : '') : ''}`);
   },
-  // one part a call (the page: one a frame, so no frame pays for the whole count; a worker counts all of them when it is asked)
-  step(force) { const P = this.parts; if (!P.length) return; const p = P[this.jsN++ % P.length], k = p[0], t = now(); if (!force && t - p[3] < p[2]) return; p[3] = t; let v = 0; try { v = +p[1]() || 0; } catch (e) { v = 0; } this.js += v - (this.jsv[k] || 0); this.jsv[k] = v; },
+  // The page calls this every frame, and the count keeps a pace of its own: its readers (the Memory row of the menu, the line of the
+  // log) read once in five seconds, so a round over all the parts takes `round` ms, one part at a time (no frame pays for the whole
+  // count, and a frame between two parts pays one comparison). The first round goes a part a frame: the count is whole right after a
+  // start. Weighed a part a frame, the parts that walk what they weigh (lots, tiles, plans) were 1-6% of the frame's work and megabytes
+  // of garbage a second (tools/memcount.test.mjs). A worker counts all of them when it is asked (all).
+  step(force, t = now()) {
+    const P = this.parts; if (!P.length) return; if (!force) { if (this.jsN >= P.length && t - this.jsT < this.round / P.length) return; this.jsT = t; }
+    const p = P[this.jsN++ % P.length], k = p[0]; if (!force && t - p[3] < p[2]) return; p[3] = t;
+    let v = 0; try { v = +p[1]() || 0; } catch (e) { v = 0; } this.js += v - (this.jsv[k] || 0); this.jsv[k] = v;
+  },
   all() { for (let i = 0; i < this.parts.length; i++) this.step(true); return this.js; },
   // for a test or a hunt: the terrain's count key by key, KB (the biggest)
   dbg() { const o = []; for (const L of this.lands()) for (const k of Object.keys(L.T)) { const v = Math.round(this.est({ [k]: L.T[k] }, 3) / 1024); if (v > 200) o.push([k, v]); } return o.sort((a, b) => b[1] - a[1]).slice(0, 14).map(e => e.join(' ')).join(', '); },

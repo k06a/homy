@@ -19,6 +19,7 @@
 //      in a hollow (its best way to where the water runs off never climbs above it) is taken away as a front from the opening down.
 //   5. drops: a body of at most DRIP.small cells (a few cubes built in the air, a cube whose post was knocked away) is no lake to pour
 //      from: each cell falls as itself, runs off ledges and spreads into a puddle; the number of cells never changes (see 5. below).
+//   6. spray: water that came down from the air (thrown by a blast) is water again only where the land holds it (holds, see 6. below).
 // Water never climbs above its source: a pit above the surface stays dry. One rule and the world as it is: nothing random, the order
 // of the cells is the order of the invasion and the front, the same water everywhere and whatever the frame times. The water that ran
 // in (and the lake that ran out) belongs to the command that opened the way (c.wet, chunk bitsets): one undo step takes it away
@@ -506,6 +507,25 @@ const Flood = {
     return true;
   },
   free(w, x, y, z) { return y > 0 && y < LSY && this.live(w, x, z) && this.peek(w, x, y, z) === 0 && !w.occAt(x, y, z) && !(Crash.rc && Crash.rc.size && Crash.rc.has(this.key(x, y, z))); },
+  // ---- 6. spray: water that came down from the air stays only where the land holds it ----
+  // Water thrown through the air (a blast in a river, later rain) comes down as spray: a cell of it is 20 cm of water, and that much
+  // stands only in a hollow. A cell that comes down is water again when something lies under it and each of its four sides is closed:
+  // by a block of the world (a plant is none), by water at rest, or by another cell of the same fall that stays. The rest is a film that runs off and soaks away:
+  // it writes nothing. The answer is the largest set that holds itself (cells with an open side go, then those they held, to the end),
+  // so it depends on no order: a pit covered wall to wall keeps its layer, a pit covered in part, a road, a lawn, a slope and the
+  // surface of a lake or the sea keep nothing. C: x, y, z, … of the cells coming down (each once); → a Uint8Array, 1 where water stays
+  holds(w, C) {
+    const n = C.length / 3, keep = new Uint8Array(n), at = new Map(), q = [];
+    for (let i = 0; i < n; i++) { keep[i] = 1; at.set(this.key(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]), i); q.push(i); }
+    const shut = (x, y, z) => { const j = at.get(this.key(x, y, z)); if (j !== undefined) return keep[j] === 1; const id = this.peek(w, x, y, z); return id !== 0 && !(w.plant && w.plant[id]) && !this.dk.has(this.key(x, y, z)); };   // (a plant, a thing of the house and land not loaded hold no water)
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h]; if (!keep[i]) continue; const x = C[i * 3], y = C[i * 3 + 1], z = C[i * 3 + 2];
+      if (shut(x, y - 1, z) && shut(x + 1, y, z) && shut(x - 1, y, z) && shut(x, y, z + 1) && shut(x, y, z - 1)) continue;
+      keep[i] = 0;   // what leaned on it is looked at again
+      for (let d = 0; d < 5; d++) { const j = at.get(this.key(x + (d === 0) - (d === 1), y + (d === 4), z + (d === 2) - (d === 3))); if (j !== undefined && keep[j]) q.push(j); }
+    }
+    return keep;
+  },
   // where a drop at (x, y, z) standing on water goes: the lowest empty cell below y beside the water it stands on (null: none; -1: too big)
   // A body found too big is looked through once, not once for every drop that comes down on it (this.big: its cells looked at, for the
   // drops of this go of the tick; they come lowest first and still water only grows while they move, so what was too big below one
