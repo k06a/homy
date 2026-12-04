@@ -1,15 +1,15 @@
-// ---------- procedural relaxation & natural terrain recovery ----------
-// Anton's principle: nature recovers by itself; builders mend what people made.
-// Where crashes, blasts or digging alter wild terrain (sand, dirt, stone, water) outside player lots
-// and built structures, nature slowly settles and reclaims the land over time.
-// As natural cells return to their generator baseline, matching chunks are released from the modified set
-// via Land.back(c, cy), shrinking the save delta (Save.pack) and keeping the world footprint minimal.
-// Player-built structures (wood, bricks, glass, roads, furniture) and player lots are NEVER touched.
+// ---------- realistic surface recovery & save delta pruning ----------
+// Nature recovers only what naturally regenerates over time:
+//  - Grass regrowing over trodden or stripped ground
+//  - Snow drifting and settling over tracks, footprints and ruts
+// All intentional terrain changes (rock excavations, mines, quarries, craters in stone, terraforming)
+// and all player-built structures (wood, bricks, stone, roads, fences, lots) are PERMANENT.
+// When surface tracks or worn grass naturally return to the generator baseline, matching chunks
+// are released via Land.back(c, cy), pruning them from the save delta and keeping saves compact.
 const RELAX = {
-  cooldown: 30,    // seconds after last edit before nature begins to relax a column
-  stepRate: 0.1,   // seconds between relaxation steps
-  batch: 2,        // natural cells restored per step
-  maxDist: 320,    // cells from player: far columns are relaxed quietly without graphics
+  cooldown: 20,    // seconds after last edit before grass/snow begins to recover
+  stepRate: 0.1,   // seconds between recovery steps
+  batch: 2,        // surface cells restored per step
 };
 
 const Relax = {
@@ -29,12 +29,31 @@ const Relax = {
     if (this.lastEdit.size > 2048) this.lastEdit.delete(this.lastEdit.keys().next().value);
   },
 
-  // check if a block id is purely natural terrain that belongs to the wild
-  isWildTerrain(w, id) {
-    if (!id) return true; // air is neutral
-    if (typeof Fix !== 'undefined' && Fix.wild) return Fix.wild(id);
-    const m = w.pm[id];
-    return m === MAT.grass || m === MAT.dirt || m === MAT.sand || m === MAT.stone || m === MAT.water;
+  // Only surface cover that naturally regenerates in the real world:
+  // 1. Grass growing back over exposed dirt / trodden grass
+  // 2. Snow settling and blowing back over trodden snow / snow tracks
+  isNaturallyRecoverable(w, curId, genId) {
+    if (!genId) return false;
+    const genMat = w.pm[genId];
+    const isGenGrass = genMat === MAT.grass || (w.B && genId === w.B.grass);
+    const isGenSnow = (w.B && genId === w.B.snow);
+
+    // Stone, rock, sand quarries, wood, brick, etc. NEVER naturally recover!
+    if (!isGenGrass && !isGenSnow) return false;
+
+    // For grass: curId can be bare dirt or air (flattened/cleared vegetation layer)
+    if (isGenGrass) {
+      const curMat = curId ? w.pm[curId] : 0;
+      return !curId || curMat === MAT.dirt;
+    }
+
+    // For snow: curId can be air, exposed ground or ice under a track
+    if (isGenSnow) {
+      const curMat = curId ? w.pm[curId] : 0;
+      return !curId || curMat === MAT.dirt || curMat === MAT.grass || curMat === MAT.stone || (w.B && curId === w.B.ice);
+    }
+
+    return false;
   },
 
   // returns true if cell is safe to relax (in the wild, not player owned, not a road/built)
@@ -56,7 +75,6 @@ const Relax = {
     this.t = 0;
 
     const curTime = now();
-    // find a modified column that has cooled down
     for (const c of w.cols.values()) {
       if (!c.mod) continue;
       const k = ckey(c.cx, c.cz);
@@ -69,14 +87,12 @@ const Relax = {
       for (let cy = 0; cy < LNCY; cy++) {
         if (!(c.mod >> cy & 1)) continue;
 
-        // check if this chunk already matches the generator baseline
         if (w.asBase(c, cy)) {
           w.back(c, cy);
           columnChanged = true;
           continue;
         }
 
-        // if the chunk has player-placed artificial blocks, we preserve them
         const rawCh = w.raw(c).ch[cy];
         const baseCh = baseCol.ch[cy];
         if (typeof rawCh === 'number' || typeof baseCh === 'number') continue;
@@ -92,22 +108,18 @@ const Relax = {
           const lx = i & 15, lz = (i >> 4) & 15, ly = (i >> 8) & 15;
           const wx = ox + lx, wy = oy + ly, wz = oz + lz;
 
-          // do not touch player lots, roads, or non-wild structures
           if (!this.isRelaxable(w, wx, wy, wz)) continue;
-          if (!this.isWildTerrain(w, curId) || !this.isWildTerrain(w, genId)) continue;
+          if (!this.isNaturallyRecoverable(w, curId, genId)) continue;
 
-          // naturally restore this cell to generator baseline
           rawCh[i] = genId;
           c.sv = (c.sv | 0) + 1;
           restored++;
           columnChanged = true;
 
-          // mark mesh dirty
           const k32 = k * 32 + cy;
           w.dirty.add(k32);
         }
 
-        // if after restoring it now matches base, release the edit flag!
         if (w.asBase(c, cy)) {
           w.back(c, cy);
           columnChanged = true;
@@ -116,10 +128,13 @@ const Relax = {
 
       if (columnChanged) {
         if (typeof Save !== 'undefined' && Save.touch) Save.touch();
-        break; // process one column per step to avoid any frame spikes
+        break;
       }
     }
   }
 };
 
-if (typeof globalThis !== 'undefined') { globalThis.Relax = Relax; globalThis.RELAX = RELAX; }
+if (typeof globalThis !== 'undefined') {
+  globalThis.Relax = Relax;
+  globalThis.RELAX = RELAX;
+}

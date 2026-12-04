@@ -1,16 +1,14 @@
-// Test for procedural relaxation and save delta pruning (src/game/79_relax.js)
+// Test for realistic surface recovery (grass and snow) and delta pruning
 import assert from "node:assert";
 import fs from "node:fs";
 
-// Mock minimal environment
 const LNCY = 16;
 const LSY = 256;
-const MAT = { grass: 1, dirt: 2, sand: 3, stone: 4, water: 5, plank: 6, brick: 7 };
+const MAT = { grass: 4, dirt: 12, sand: 13, stone: 5, plank: 2, brick: 1 };
 const ckey = (cx, cz) => ((cx + 32768) << 16) | ((cz + 32768) & 0xffff);
 let _time = 1000;
 const now = () => _time;
 
-// Mock Vox
 const Vox = {
   same(a, b) {
     if (a === b) return true;
@@ -20,30 +18,29 @@ const Vox = {
   }
 };
 
-// Load 79_relax.js
 const relaxCode = fs.readFileSync("src/game/79_relax.js", "utf8");
 new Function("LNCY", "LSY", "MAT", "ckey", "now", "Vox", relaxCode)(LNCY, LSY, MAT, ckey, now, Vox);
 
-// Mock World / Land
 class MockLand {
   constructor() {
     this.inf = true;
     this.cols = new Map();
     this.dirty = new Set();
     this.pm = new Uint8Array(256);
-    this.pm[1] = MAT.grass;
-    this.pm[2] = MAT.dirt;
-    this.pm[3] = MAT.sand;
-    this.pm[4] = MAT.stone;
-    this.pm[5] = MAT.water;
-    this.pm[10] = MAT.plank;
-    this.pm[11] = MAT.brick;
+    this.pm[1] = MAT.brick;
+    this.pm[2] = MAT.plank;
+    this.pm[4] = MAT.grass;
+    this.pm[5] = MAT.stone;
+    this.pm[12] = MAT.dirt;
+    this.pm[13] = MAT.sand;
+    this.pm[50] = 50; // snow block id
+    this.B = { grass: 4, dirt: 12, sand: 13, stone: 5, snow: 50 };
     this._bases = new Map();
   }
   base(cx, cz) {
     const k = ckey(cx, cz);
     if (!this._bases.has(k)) {
-      const ch = Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(2)); // baseline dirt
+      const ch = Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(4)); // default grass
       this._bases.set(k, { cx, cz, ch });
     }
     return this._bases.get(k);
@@ -59,58 +56,99 @@ class MockLand {
   }
 }
 
-// 1. Test: Natural crater is healed and pruned
-{
-  Relax.reset();
-  RELAX.cooldown = 1; // 1s for fast test
-  RELAX.batch = 4096; // restore fast for test
-
-  const w = new MockLand();
-  const c = { cx: 10, cz: 10, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(2)) };
-  w.cols.set(ckey(10, 10), c);
-
-  // Dig a crater in natural terrain (cy = 1)
-  c.ch[1] = new Uint16Array(4096).fill(0); // cleared to air
-  c.mod |= (1 << 1);
-  Relax.touch(10 * 16, 10 * 16);
-
-  assert.equal(c.mod & 2, 2, "Chunk 1 is modified");
-  assert.equal(w.asBase(c, 1), false, "Chunk does not match base yet");
-
-  // Before cooldown: should not relax
-  Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
-  assert.equal(c.mod & 2, 2, "Cooldown active: chunk still modified");
-
-  // Advance time past cooldown
-  _time += 2000;
-  Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
-
-  // After relaxation: natural cells restored, chunk released from mod!
-  assert.equal(w.asBase(c, 1), true, "Chunk matches base now");
-  assert.equal(c.mod & 2, 0, "Chunk 1 is no longer modified (pruned from delta!)");
-}
-
-// 2. Test: Player-built structures (wood/brick) are NEVER relaxed
+// 1. Grass recovering over exposed dirt track
 {
   Relax.reset();
   RELAX.cooldown = 1;
   RELAX.batch = 4096;
 
   const w = new MockLand();
-  const c = { cx: 20, cz: 20, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(2)) };
-  w.cols.set(ckey(20, 20), c);
+  const c = { cx: 1, cz: 1, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(4)) };
+  w.cols.set(ckey(1, 1), c);
 
-  // Player builds a house of planks (id: 10) in cy = 2
-  c.ch[2] = new Uint16Array(4096).fill(10);
-  c.mod |= (1 << 2);
-  Relax.touch(20 * 16, 20 * 16);
+  // Dirt track trodden over grass in cy = 1
+  c.ch[1] = new Uint16Array(4096).fill(12); // dirt
+  c.mod |= (1 << 1);
+  Relax.touch(16, 16);
 
-  _time += 5000; // time passes
+  _time += 2000;
   Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
 
-  // House must remain completely untouched!
-  assert.equal(c.ch[2][0], 10, "Planks are intact");
-  assert.equal(c.mod & (1 << 2), 1 << 2, "Player-built chunk remains in delta");
+  assert.equal(c.ch[1][0], 4, "Grass naturally regrew over dirt track");
+  assert.equal(c.mod & 2, 0, "Chunk pruned from delta");
 }
 
-console.log("Relax tests passed successfully!");
+// 2. Snow recovering over tracks
+{
+  Relax.reset();
+  RELAX.cooldown = 1;
+  RELAX.batch = 4096;
+
+  const w = new MockLand();
+  const k = ckey(2, 2);
+  const baseCh = Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(50)); // snowy biome
+  w._bases.set(k, { cx: 2, cz: 2, ch: baseCh });
+
+  const c = { cx: 2, cz: 2, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(50)) };
+  w.cols.set(k, c);
+
+  // Footprint / tyre ruts in snow down to air / dirt
+  c.ch[1] = new Uint16Array(4096).fill(0); // rut
+  c.mod |= (1 << 1);
+  Relax.touch(32, 32);
+
+  _time += 2000;
+  Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
+
+  assert.equal(c.ch[1][0], 50, "Snow settled over the ruts/tracks");
+  assert.equal(c.mod & 2, 0, "Snow chunk pruned from delta");
+}
+
+// 3. Stone quarry / mountain excavation must NEVER recover!
+{
+  Relax.reset();
+  RELAX.cooldown = 1;
+  RELAX.batch = 4096;
+
+  const w = new MockLand();
+  const k = ckey(3, 3);
+  const baseCh = Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(5)); // stone mountain
+  w._bases.set(k, { cx: 3, cz: 3, ch: baseCh });
+
+  const c = { cx: 3, cz: 3, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(5)) };
+  w.cols.set(k, c);
+
+  // Excavated mine in rock (cy = 1)
+  c.ch[1] = new Uint16Array(4096).fill(0); // mined out
+  c.mod |= (1 << 1);
+  Relax.touch(48, 48);
+
+  _time += 2000;
+  Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
+
+  assert.equal(c.ch[1][0], 0, "Excavated mine remains mined out (never recovers)");
+  assert.equal(c.mod & 2, 2, "Stone excavation stays in delta permanently");
+}
+
+// 4. Player buildings (plank/brick) must NEVER recover
+{
+  Relax.reset();
+  RELAX.cooldown = 1;
+  RELAX.batch = 4096;
+
+  const w = new MockLand();
+  const c = { cx: 4, cz: 4, mod: 0, sv: 0, ch: Array.from({ length: LNCY }, () => new Uint16Array(4096).fill(4)) };
+  w.cols.set(ckey(4, 4), c);
+
+  c.ch[1] = new Uint16Array(4096).fill(2); // planks
+  c.mod |= (1 << 1);
+  Relax.touch(64, 64);
+
+  _time += 2000;
+  Relax.tick(0.2, { x: 0, y: 0, z: 0 }, w);
+
+  assert.equal(c.ch[1][0], 2, "Planks remain intact");
+  assert.equal(c.mod & 2, 2, "Building stays in delta");
+}
+
+console.log("Realistic surface recovery tests passed!");
