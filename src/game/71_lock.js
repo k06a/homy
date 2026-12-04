@@ -74,7 +74,7 @@ const Lock = {
   // faster than real time); a guest runs the owner's clock as its answers say: the quickest answer of the last eight, at the owner's
   // pace measured between answers in the guest's own game seconds
   at() { const B = this.B; return B && this.synced && this.me() !== 0 && this.net() ? B.k + (this.gs - B.t) * this.rate : this.gt; },   // (a guest counts on its own game seconds: a page that runs slow or stops for a while does not run away)
-  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.gs = 0; this.B = null; this.rate = LOCK.HZ; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; this.asked.clear(); },
+  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.gs = 0; this.B = null; this.rate = LOCK.HZ; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; this.asked.clear(); if (typeof SimState !== 'undefined') SimState.reset(); },
   stop() { for (const a of this.A.values()) this.unview(a); this.A.clear(); this.live = false; },
   me() { return typeof Net !== 'undefined' && Net.role === 'guest' ? Net.pid : 0; },
   net() { return typeof Net !== 'undefined' && !!Net.role && (Net.role === 'guest' ? Net.inWorld : Net.peers.size > 0); },
@@ -98,7 +98,7 @@ const Lock = {
       while (a.at < t) this.adv(a, a.at + 1);
       if (a.gone && t - a.gone > LOCK.keep) { this.A.delete(a.id); this.unview(a); }
     }
-    this.hashTick(t);
+    this.hashTick(t); if (typeof SimState !== 'undefined') SimState.snapshot(t);
     if (this.trace && this.trace.size > 6000) this.trace.delete(this.trace.keys().next().value);
   },
   // one tick of one agent: its events of that tick, then its rule
