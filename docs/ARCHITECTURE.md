@@ -947,7 +947,9 @@ wall of rock across the tunnel as wide as the deck over it. Two ways at two leve
 keeps the tunnel wherever its bore has room under the structure of the lowest deck (`TN_SLAB`) and under the land the piers
 stand on; the room is the height of the bore there (`T.tnc`: `Tunnel.draw` cuts the crown flat under a near deck), and the deck
 takes the column only where the room is less than the side walls of a tunnel, which a planned crossing never leaves
-(`XG_CLR`).
+(`XG_CLR`). And a road is one thing in a column: where its tunnel comes out onto its own bridge the tunnel has the column up to
+the middle of the step and the deck from there, so the deck of the road's next step is no deck over its own tunnel (half a step
+at such a mouth was neither's: a lump of rock across the carriageway).
 
 A bridge keeps the clear way of every other way (`SP_WAY_GW`). Each bridge was drawn alone: across another road at its level only
 its parapet, kerb beam and lamps were left out, and whatever else a kind of bridge has over its deck stood in the other
@@ -980,7 +982,7 @@ two roads can be),
 `tools/clearway.test.mjs` (the column maker asked in every column two ways share: no block in a clear way; every span a road joins
 at its level is a plain one; the named lanes clear on the real blocks),
 `tools/tnunder.test.mjs` (every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three
-bridges),
+bridges; every column of the seam of a tunnel and a bridge of one road is the tunnel's or the deck's, the named mouth open),
 `tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
