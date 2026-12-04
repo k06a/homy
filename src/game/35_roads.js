@@ -60,6 +60,17 @@ const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 //   · or, with no such neighbour, the nearest of the roads the zone took, led round the zone by its corners, RD_HZ_M outside it
 //     (Roads.round, Roads.legs, e.via)
 const RD_LONE_GW = 105, RD_HZ_M = 160;
+// RD_CLIMB_GW: a road is as long as its climb. The line of a road is bent on the coarse relief (Roads.cost: the land every RD_LAT
+// cells), and nothing asked whether a road of its class gains the height of its place on it: a track of 528 cells to a village 116
+// cells over its neighbour (a track climbs 1 in 6: 696 cells) kept its slope all the way and came in 35 cells under the village,
+// a wall across its only road (Akurnes, seed 880612074; 18 of 1966 gates of 40 worlds, tools/gatelevel.test.mjs). The rule, for the
+// tracks and the roads of a lane each way (a motorway has its viaducts and tunnels): where the free profile of the line (Span.free
+// on the natural land: the heights of its two places, the water, the gorges) cannot keep the slope of the class (Roads.short), the
+// line is searched on the land itself (Roads.climb): the cheapest way over a grid of RD_CG cells where a step steeper than the
+// class is dear, and where the heading is part of the place, a step turns 45° at most: no bend is tighter than a bus turns. The
+// hairpins and the ways round a hill come out of the price. The searched line is kept when it measures better than the bent one.
+// (An anisotropic shortest path with the slope in its cost: Galin, Peytavie, Marechal, Guerin, Procedural Generation of Roads, 2010.)
+const RD_CLIMB_GW = 106, RD_CG = 40, RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -270,10 +281,77 @@ const Roads = {
     const P = fk && fk[0] ? this.away(fk[0], e.cls, q) : p, Q = fk && fk[1] ? this.away(fk[1], e.cls, p) : q;
     // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
     const av = W0 ? this.greater(T, N, e) : null; N.av = av;
-    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.legs(T, N, e, P.x, P.z, Q.x, Q.z, V); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
-    if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
-    let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
-    const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
+    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.legs(T, N, e, P.x, P.z, Q.x, Q.z, V); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z);
+    const fin = V => { V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+      if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
+      let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
+      return this.mk(e.key, e.cls, W, a, b); };
+    let r = fin(V);
+    // (worlds since RD_CLIMB_GW) a track or a road too short for its climb is led over the land itself
+    if (T.gw >= RD_CLIMB_GW && e.cls <= 2) { const d = this.short(T, r); if (d > RD_CL_TOL) { N.av = av; const U = this.climb(T, N, e, p, P, Q, q); N.av = null; if (U) { const u = fin(U), du = this.short(T, u); if (du < d * .5 || du <= RD_CL_TOL) { r = u; r.climb = 1; } } } }
+    e.r = r; r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
+  },
+  // by how much a step of the free profile of a line breaks the slope of its class (cells): over 0 the line is too short for its
+  // climb. The natural land (a settlement's own ground asks for its roads) and no junction: the network asks while it draws lines
+  short(T, r) {
+    const nf = T._nf, q0 = T.q, w0 = WL; T._nf = 1; T.q = 0; const B = Span.free(T, r, Span.land(T, r, true)); T._nf = nf; T.q = q0; WL = w0;
+    const s = RD_CLS[r.cls].sl * RD_STEP, hy = B.hy; let d = 0; for (let i = 1; i < r.n; i++) d = Math.max(d, Math.abs(hy[i] - hy[i - 1]) - s); return d;
+  },
+  // the line of a road that climbs, as corner points from p to q (P, Q: where it leaves a fork, else p, q), or null: the cheapest
+  // way over the land for a road that keeps the slope of its class. A place of the search is a point of a grid of RD_CG cells, one
+  // of 8 headings and a height of the road (steps of dl: half of what one step of the grid may climb). A step keeps its heading or
+  // turns it 45° (so the rounded line bends no tighter than RD_CG allows) and climbs two steps of height at most (so the road keeps
+  // its slope whatever the land does). The price of a step is its length, times: 1 on the land; more by RD_CL_C a cell of cutting
+  // and by RD_CL_F a cell of fill beyond 2 (Span.free cuts through what is too steep and fills only towards a held height, so a
+  // fill is the dearer; a deck at 8 at most); 5 over water, its deck 7 over the level; 40 in the home zone, an airfield, a
+  // settlement it does not go to; a turn costs a third of a step. In the grounds of its two places the road lies at their heights,
+  // as Span.free holds it: the way is as long as its climb, on the land where the land lets it and over it where not
+  climb(T, N, e, p, P, Q, q) {
+    const G = RD_CG, a = e.a, b = e.b, sl = RD_CLS[e.cls].sl * RD_CL_SL, hz = N.hz, av = N.av, lk = T.link, dy = b.y - a.y, d0 = sl * G / 2, dl = Math.abs(dy) >= d0 ? Math.abs(dy) / Math.ceil(Math.abs(dy) / d0) : d0;
+    const ka = Math.ceil((Math.max(0, -dy) + RD_CL_LO) / dl), Y0 = a.y - ka * dl, K = ka + Math.ceil((Math.max(0, dy) + RD_CL_HI) / dl) + 1, kb = Math.round((b.y - Y0) / dl);
+    let m = clamp(Math.hypot(Q.x - P.x, Q.z - P.z) * .5, 320, 800), X0, Z0, W, H, n;
+    for (;; m -= 80) { X0 = Math.floor((Math.min(P.x, Q.x) - m) / G); Z0 = Math.floor((Math.min(P.z, Q.z) - m) / G); W = Math.ceil((Math.max(P.x, Q.x) + m) / G) - X0 + 1; H = Math.ceil((Math.max(P.z, Q.z) + m) / G) - Z0 + 1; n = W * H; if (n * 5 * K <= RD_CL_MAX) break; if (m <= 240) return null; }
+    const Ra = a.R + (a.kind === 2 ? RD_RING + RD_CL_RB : 30), Rb = b.R + (b.kind === 2 ? RD_RING + RD_CL_RB : 30), ap = Air.ok(T), hh = new Float32Array(n).fill(NaN), kd = new Uint8Array(n), nf = T._nf, q0 = T.q, w0 = WL; T._nf = 1; T.q = 0;
+    // the land of a point: its height (the deck over water, the height of a place in its grounds) and its kind: 1 water, 2 no way, 4 dearer (beside a greater road, the road to town), 8 and 16 the grounds of a and b
+    const ht = o => { let v = hh[o]; if (v === v) return v; const x = (X0 + o % W) * G, z = (Z0 + (o / W | 0)) * G;
+      if (Math.hypot(x - a.x, z - a.z) < Ra) { kd[o] = 8; return hh[o] = a.y; } if (Math.hypot(x - b.x, z - b.z) < Rb) { kd[o] = 16; return hh[o] = b.y; }
+      v = T.nat(x, z); if (v < WL - 1) { kd[o] = 1; v = WL + 7; }
+      const s = Settle.at(T, x, z), A = ap && Air.at(T, x, z);
+      if (x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || A && Air.inside(A, x, z, 40) || s && s !== a && s !== b && Math.hypot(x - s.x, z - s.z) < s.R + 60) kd[o] |= 2;
+      else if (lk && Math.abs(x - lk.x) < 80 && z < lk.z0 && z > lk.z1 - 60 || av && av.has(Math.floor(x / RD_AV) * 100003 + Math.floor(z / RD_AV))) kd[o] |= 4;
+      return hh[o] = v; };
+    const D = [1, 0, 1, 1, 0, 1, -1, 1, -1, 0, -1, -1, 0, -1, 1, -1], dir = (x, z) => Math.round(Math.atan2(z, x) / (Math.PI / 4)) & 7, near = (d, to) => to < 0 || !((d - to + 1) & 6), dr = dir(Q.x - P.x, Q.z - P.z);
+    // (a road comes into a city with a ring along a radius, Roads.radial: where the radius begins the way heads for the middle
+    // of the city, and nearer it keeps within 45° of that, so the line bends into its radius and not round a corner)
+    const Ca = a.kind === 2 ? a.R + RD_RING + RD_RAD : 0, Cb = b.kind === 2 ? b.R + RD_RING + RD_RAD : 0;
+    const rad = (o, dd) => { const x = (X0 + o % W) * G, z = (Z0 + (o / W | 0)) * G; let r;
+      if (Ca && (r = Math.hypot(x - a.x, z - a.z)) < Ca + 2 * G && r > 1) { const t = (dd - dir(x - a.x, z - a.z)) & 7; if (t && (r > Ca - G || t !== 1 && t !== 7)) return false; }
+      if (Cb && (r = Math.hypot(x - b.x, z - b.z)) < Cb + 2 * G && r > 1) { const t = (dd - dir(b.x - x, b.z - z)) & 7; if (t && (r > Cb - G || t !== 1 && t !== 7)) return false; }
+      return true; };
+    const s = Math.round(P.z / G - Z0) * W + Math.round(P.x / G - X0), en = Math.round(Q.z / G - Z0) * W + Math.round(Q.x / G - X0), ex = en % W, ez = en / W | 0, he = ht(en), ke = kd[en] & 16 ? kb : Math.round((he - Y0) / dl), ye = Y0 + ke * dl;
+    const S = n * 5 * K, g = new Float32Array(S).fill(1e30), from = new Int32Array(S).fill(-1), shut = new Uint8Array(S), hp = [], hk = [];
+    const push = (q, k) => { let i = hp.length; hp.push(q); hk.push(k); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hp[i] = hp[p]; hk[i] = hk[p]; i = p; } hp[i] = q; hk[i] = k; };
+    const pop = () => { const q = hp[0], lq = hp.pop(), lk = hk.pop(); if (hp.length) { let i = 0; const L = hp.length; for (;;) { let c = 2 * i + 1; if (c >= L) break; if (c + 1 < L && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; hp[i] = hp[c]; hk[i] = hk[c]; i = c; } hp[i] = lq; hk[i] = lk; } return q; };
+    // (what is left at least: the straight line, and the length the height still to make takes at the slope of the class)
+    const est = (o, k) => Math.max(Math.hypot(o % W - ex, (o / W | 0) - ez) * G, Math.abs(Y0 + k * dl - ye) / sl), d0s = P !== p ? dir(P.x - p.x, P.z - p.z) : -1, d1 = Q !== q ? dir(q.x - Q.x, q.z - Q.z) : -1;
+    { ht(s); const ks = kd[s] & 8 ? ka : clamp(Math.round((hh[s] - Y0) / dl), 0, K - 1), fk = d0s >= 0 && ((d0s - dr + 2) & 7) < 5; for (let i = 0; i < 5; i++) if (!fk || ((dr + i - 2) & 7) === d0s) { const c = (s * 5 + i) * K + ks; g[c] = 0; push(c, est(s, ks)); } }
+    let it = 0, end = -1;
+    while (hp.length && it++ < RD_CL_MAX) {
+      const c = pop(); if (shut[c]) continue; shut[c] = 1; const k = c % K, od = (c - k) / K, o = od / 5 | 0, hi = od - o * 5; if (o === en && near((dr + hi - 2) & 7, d1) && Math.abs(k - ke) <= (kd[en] & 16 ? 0 : 1)) { end = c; break; }
+      const ox = o % W, oz = o / W | 0;
+      for (let t = -1; t <= 1; t++) {
+        const h1i = hi + t; if (h1i < 0 || h1i > 4) continue; const dd = (dr + h1i - 2) & 7, x = ox + D[dd * 2], z = oz + D[dd * 2 + 1]; if (x < 0 || z < 0 || x >= W || z >= H) continue; const o1 = z * W + x; if ((Ca || Cb) && !rad(o1, dd)) continue; const h1 = ht(o1), k1 = kd[o1], L = (dd & 1 ? Math.SQRT2 : 1) * G, b1 = (o1 * 5 + h1i) * K;
+        for (let j = -2; j <= 2; j++) {
+          const kk = k + j; if (kk < 0 || kk >= K || shut[b1 + kk] || k1 & 8 && kk !== ka || k1 & 16 && kk !== kb) continue; const f = Y0 + kk * dl - h1;
+          if (k1 & 1 && f < -dl / 2) continue;   // (no deck under the water)
+          let w = k1 & 2 ? 40 : k1 & 1 ? 5 : k1 & 24 ? 1 : 1 + (f > 2 ? Math.min((f - 2) * RD_CL_F, 8) : f < -2 ? Math.min((-f - 2) * RD_CL_C, 12) : 0); if (k1 & 4) w += 6;
+          const v = g[c] + (w + .05 * Math.abs(j)) * L + (t ? G / 3 : 0); if (v < g[b1 + kk]) { g[b1 + kk] = v; from[b1 + kk] = c; push(b1 + kk, v + est(o1, kk)); }
+        }
+      }
+    }
+    T._nf = nf; T.q = q0; WL = w0; if (end < 0) return null;
+    const pa = []; for (let c = end; c >= 0; c = from[c]) pa.push(Math.floor(c / K / 5)); pa.reverse();
+    const V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); for (let i = 1; i + 1 < pa.length; i++) V.push((X0 + pa[i] % W) * G, (Z0 + (pa[i] / W | 0)) * G); if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); return V;
   },
   // two roads that leave a settlement the same way are one road there. Close parallel roads merge and part at a junction
   // (as in Galin et al., Authoring hierarchical road networks, 2011): the lesser of the two leaves the greater at a fork where the greater
