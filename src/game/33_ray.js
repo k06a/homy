@@ -18,7 +18,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_RAY = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec4 uRect, uPl; uniform vec3 uF, uR, uU, uEye, uSun, uAmb, uSunC, uFogCol, uDirt, uBark;
-uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uHi, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
+uniform vec4 uHz; uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uHi, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
 out vec4 o;
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 ${typeof FOG_GLSL === 'undefined' ? '' : FOG_GLSL}
@@ -43,6 +43,10 @@ void main(){
   // the side of the first column it started in, every pixel of one bearing the same one, and the land under the player was a fan of
   // streaks from the point below (Anton, 2026-12-03). So the ray looks three columns back (the fields are kept that far inside the ring):
   // well under the ground there means no picture; above it there, a column it starts inside is a real wall (a cliff at the border).
+  // Behind the horizon of the little planet the globe itself hides the land (19_horizon.js). In the bent picture this ray is a straight
+  // line of the slope sl: under the line of the horizon (uHz.y) it has nothing to show farther than the horizon stands (uHz.x). Up to
+  // build 588 it went on, bent up, and painted the land of the far side into every hole of the near land.
+  float hzS = sl < uHz.y ? uHz.x : 1e9;
   float s0 = s; bool known = false;
   { float st = float(2 << k), sp = s0 - st*3.;
     if (sp > 0.) { ivec2 c = ivec2(floor((e + dir*sp)/st)); uint v = U32(texelFetch(uClip, ivec3(c & uMsk, 0), 0));
@@ -50,6 +54,7 @@ void main(){
   for (int i = 0; i < 900; i++) {
     if (s >= sEnd) { if (k >= uTop) break; k++; sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth); continue; }
     float st = float(2 << k), yin = uEye.y + sl*s + bend(s);
+    if (s >= hzS) break;   // behind the horizon: the globe hides the rest of the way
     if (yin > 400. && sl + 2.*uPl.z*max(0., s - uPl.w) > 0.) break;   // above everything and rising
     ivec2 c = ivec2(floor((e + dir*(s + st*.002))/st));
     // a new tile: its highest top is known (a tiny texture, zero for a tile not loaded), and a ray that stays above it crosses
@@ -103,7 +108,7 @@ void main(){
     } else hp = -1.;
     ax = tb.x < tb.y ? 0 : 1; s = max(se, s + st*.001);
   }
-  if (kind == 0) discard;
+  if (kind == 0 || hs > hzS) discard;
   vec3 c = kind < 3 ? vec3(float((w >> 13) & 63u)/63., float((w >> 19) & 127u)/127., float((w >> 26) & 63u)/63.) : kind == 6 ? uBark : vec3(float((w >> 16) & 31u)/31., float((w >> 21) & 63u)/63., float((w >> 27) & 31u)/31.);
   if (kind == 1 && c.g > c.r*1.12 && c.g > c.b*1.25 && drop > 5.*float(1 << k)) c = uDirt;   // a tall step of a grassy slope shows earth, as the meshes do
   if (kind == 6) ax = tax;
@@ -207,7 +212,7 @@ const RayFar = {
     gl.useProgram(this.P.p);
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
-    gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uPl, L.px, L.pz, cam.bk || 0, cam.bw || 0);
+    gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uPl, L.px, L.pz, cam.bk || 0, cam.bw || 0); Horizon.uni(u, cam);
     gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Sky.classic ? -1 : 0);
     gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.planet ? 1e9 : ro.fogR);
     gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uIn, L.rayIn()); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top); { let hi = LODN - 1; while (hi > top && !L.lods[hi].size) hi--; gl.uniform1i(u.uHi, hi); }

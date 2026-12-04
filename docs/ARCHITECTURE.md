@@ -427,6 +427,21 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   input of that rule. A block tells the shader its program through the palette (`'#rrggbb~n'`), in the one per-block byte every mesher
   already carries (`Land.wave`: JS, the Rust core, the mesh workers), never in a table only one of them knows. Test: `tools/neon.test.mjs` (`rule`: the order of quarters, cultures and hours, the share of lit signs, every
   program's law and its seam at the wrap of the clock, old worlds untouched; `page`: the shader against `Neon.lit`).
+- **A shadow map answers for its box, and a shadow has the size of what casts it** (`Shadow` in `src/game/21_sun.js`, `shStill`
+  and `shMove` of `FS_MAIN` in `src/game/20_gl.js`). A map of the sun's shadows is a box: a square across the light and a range
+  along it. Outside the box, in any of the three directions, the map says nothing: the next, larger map is asked, and past the last
+  one the light is the open sky of the light volume, exactly as with the shadows off. Never is a point in the shade because a map
+  has nothing there (the cleared depth is no caster), and every new reader of the maps (the beams of the post pass are one) tests
+  the range along the light together with the square. The rays of the sun are parallel, so a shadow keeps the size of its caster
+  at any height, for whatever casts (a person, a car, a dragon, a plane, the player's own body): what changes with the height is
+  how dark it is, by the share of the sun's disc (0.53° across, `SUN_DISC`) the caster covers as seen from the lit texel, counted
+  with taps over that disc (percentage-closer soft shadows, Fernando 2005). The movers' map reaches 336 m down the light for that.
+  (A report, 2026-12-04: a dark band across the land below and ahead in a flight, taken for the player's own giant shadow.
+  Measured: the maps were boxes around the eye with ranges of 91 to 392 m along the light, and land under their squares but past
+  the range was compared with the cleared depth and came out shaded, in the outline of the relief: from 60 m up at noon, from
+  15 m up with a low sun.) Test: `tools/shade.test.mjs` (over open sea with nothing towards the sun, from 12 to 300 m up, at
+  noon and with a low sun: the picture is the one drawn with maps that reach eight times as far; the player's own shadow is whole from 12 m,
+  paler from 60 m, gone from 300 m).
 
 ### Finds: one signal, one law of sight, a book read from the registers
 
@@ -545,6 +560,19 @@ sign on the big map).
   their icons alone (Anton found the icons clear without names, the same day): the name is the tooltip and the `aria-label`, so a new
   tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: four tiles, five tabs of icons only, the
   System controls on System only, no control on two tabs, no photo mode).
+
+- **Whatever does not fit scrolls, and nobody keeps a list of what may.** Anton found on 2026-12-04 that the sections of the book of
+  finds could not be scrolled. The page stops the browser's touch gestures so that the game has them, and the exception was a list of
+  classes (`.scroll`, `.opts`): a panel written later with `overflow: auto` and without the class looked scrollable and was not, and
+  the book, the bag, the cards of players and of flights all were such panels. The exception is now a question asked of the element
+  under the finger, `scrollsAt` (00_util.js): does it, or anything it stands in, really scroll right now (overflow `auto` or `scroll`
+  along either axis and more content than room), or is it a field of text. It is asked once, when the finger comes down
+  (99_main.js), never on a move, so a look round the world asks no style of the page. A new panel needs `overflow` and a
+  `max-height` that fits the screen and nothing else; no class, no line in the guard. The same on a computer: a panel that takes
+  clicks or the wheel is named in `Mouse.free`, so a captured pointer is given back while it is open and the wheel scrolls it
+  instead of changing the tool. Tests: `tools/scroll.test.mjs` (the law on plain records; the guard has one question and no
+  list), `tools/findspage.test.mjs` (a real finger scrolls the shelves and, on a low screen, the sections; the wheel scrolls them;
+  everything that overflows on the screen passes the guard and the view of the world does not).
 
 - **A saved world says how much it weighs, and the number is measured where the record is written.** Anton asked on 2026-12-02 for the
   size on every save and on the World tab of ☰. The weight of a record is taken in `DB.put` (`bytesOf`, `DB.w`), the one door every
@@ -834,6 +862,36 @@ away from the home, one network; on the voxels of the land a walk from the mouth
 a lake holds water, no cave water has air under or beside it; the heights are the same after the systems are made; arches are sea caves,
 skylights reach the surface.
 
+
+### Under the ground is where the sky is shut off
+
+**Rule.** A state of a place (under the ground, indoors, under water, in the dark) is read from what encloses it, never from a height
+or from what merely stands overhead. Somebody is under the ground of a town when they are lower than its streets **and** the air round
+them is not joined to the open sky. Everything that hangs on the state follows this one answer: the name of the place on the HUD, the
+picture (no sky and no far levels, whose surfaces would show through the end of a tunnel), the cut of the big map, what the police see.
+
+**Why.** The first rule was a height: lower than the streets by 6 cells, anywhere in the disc of a town. The ice of a river under a
+tall road bridge, the bed of a canal, a quay, a pit dug in a street are all lower than the streets: by day the sky there was black and
+the far land was not drawn, and the officers of a hunt lost sight of a player standing in the open. Asking for a roof overhead instead
+would have been wrong the other way: a deck, a viaduct, a crown, a balcony stand over open air.
+
+**How.** `Under.sky(w, x, y, z)` (`src/game/35_under.js`) is the sky light of a voxel world asked for one cell: a column is lit from
+above down to its first block (nothing over a cell for `UG.SKH` cells is the sky: a viaduct higher than that is no roof), and the light
+floods on through the cells sight passes (air and water, the rule of `Land.raycast`), a cell a step, `UG.SKY` steps at most. The flood is
+breadth first and ends at the first lit cell, so in the open it costs one column. A column that is not loaded passes no light (a read
+there would be made up). `Under.lit` keeps the answer per cube of `UG.SKQ` cells for `UG.SKT` frames, and a dark answer for every cell
+its flood passed within `UG.SKN` of its start (a walker in a tunnel, the eye and the officers behind share one flood a second); `Under.under(o)` is the only
+question the rest of the game asks, for the player, the eye and every officer alike. Built on the flood-fill sky light of voxel
+engines: M. Lysenko, "Voxel lighting" (0fps.net, 2018); B. Arnold, "Fast flood fill lighting in a blocky voxel game" (Seed of Andromeda).
+
+**Applies to** every overhead thing at once, with no list of kinds: bridge decks, viaducts, flyovers, station roofs, awnings, crowns,
+ice, the floors of a house over its basement, the ground over a tunnel, and what a player builds or digs. A new state of a place (in a
+cave, indoors) asks the same flood, not a height.
+
+**Test.** `node tools/under.test.mjs` (`SKY=1` the scenes alone): twelve scenes of blocks (a tall and a low wide bridge, a viaduct, a
+pit, the slope of a canyon under a crown, a pond, a tunnel dry and flooded, an open shaft, a basement, land not loaded), seven of them the underground by the old rule; then
+on the blocks of every town of the test: the foot of every shaft and the floor of every basement are shut off from the sky, and every
+place lower than the streets outside the underground is under it. Picture: `tools/shots/under-sky.mjs`.
 
 ### Running water: one traced stream, whatever its source
 
@@ -1872,6 +1930,46 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   texture changes its side; the land left behind with its coarser levels late, and the bound of what is kept). A test that makes a
   thing late counts the lateness on the clock the thing under test moves by (here the flight's, not the wall's), or the same test is
   another test on another machine.
+- **One owner for every place: in every state of loading a place of the land is drawn once.** The rule above keeps a level until
+  its replacement has come; this one says who draws while both are there. A coarse cube is thicker than the wall it stands for, so
+  the depth test does not hide the coarser copy of a place behind the finer one: it stands out in front of every wall set back (a
+  window, a ground floor under an overhang) and shares the pixels of every wall in its plane. Reported on build 579 from a phone:
+  houses in stripes that change from frame to frame, for minutes, until the last column round them was built. Two gaps of a rule
+  that was written level by level in `Land.drawPass`: a 0.8 m tile kept near the player after its parent had gone was never cut in
+  the far layer (the shader made a hard inner cut only for a tile that also had an outer one), and a tile with columns still to
+  come and no 0.4 m tile yet drew its exact voxels and the 0.8 m tile over them. The law is now one, in `src/game/32_own.js`, and
+  it is the cut of every chunked level of detail (a parent gives a quarter to its children only when they draw all of it):
+  (1) a column of exact voxels that is built is drawn by them and by nothing else: every far level is cut there, per column, out to
+  where the exact voxels end (`Land.ownPut` keeps the map of built columns as groups are built and go, `FS_MAIN` reads it: `uOwn`,
+  `uOwnT`); so a house shows in full detail as soon as its own columns are built, whatever its neighbours wait for;
+  (2) between far levels a tile gives a quarter to the finer level only when that level draws all of it (`Own.covered`), a tile
+  draws only where every mesh tile over it has given its quarter (`Own.place`), and it ends where the first tile over it that draws
+  starts (`Own.above`).
+  `Land.drawPass` decides nothing about owners itself: it asks `Own.near` for a group and `Own.tile` for a far tile. A new level,
+  layer or stand-in joins by being asked there, never by a test of its own in the draw loop. The ray horizon stays outside this
+  law on purpose: it is drawn at the far plane, so it shows only where nothing else drew a pixel.
+  Test: `tools/own.test.mjs` (no browser: thousands of states of loading, the real decisions, the cuts of the shader; no column
+  drawn twice, none left undrawn, a built column by its exact voxels; the rule of build 579 kept as it was written fails on the
+  two states of the report). Picture: `tools/shots/own.mjs` stages the state on a phone.
+- **What lies behind the horizon is hidden by the globe, not by the land that happens to be drawn.** The picture of the little
+  planet is bent down with the distance (`Render.planetK`), so it has a horizon; while the near land of a place was on its way, its
+  holes showed the far levels of the land behind the bend (build 588). The body of the globe is the lowest level the wide surface of
+  the land has (the still water; the water of the basin under the cliff of the home where that is near, `Land.hzFloor`; under the
+  lowest step of the coarsest far level drawn nearer than the horizon, `Land.lodQ`), bent as everything is. From an eye at the height
+  E over it the body rises to the slope `a = −2k(d − w)` at `d = √(w² + (E − g)/k)`, and a point farther than d under that line is
+  not drawn (`Horizon`, `src/game/19_horizon.js`; the horizon culling of globe renderers, where the smooth body under all terrain is
+  the occluder). One law, asked by every layer: per pixel in the main shader (exact voxels, far meshes, things and movers, the sea),
+  in the lamps and in the ray horizon (a ray under the line stops at d), per box in `Camera.boxVisible`. A layer that bends its
+  picture and does not ask the law is a defect, and so is a horizon worked out anywhere else. And what is never drawn is never made:
+  the plan of the far tiles (`Land.lodPlan`, `Land.hzPast`) does not ask for a tile whose whole box lies behind the horizon whatever
+  may stand on it (the highest thing the world can have; the plan knows no top before a tile is made), and is made anew when the
+  line moves (`Land.hzMoved`). The body is inside all the land that
+  is drawn, so the law hides only what a whole world hides anyway: a body set too high cuts a band of sky into the far land (found
+  on the way: a sea 40 cells under the sea of the world, a shore drawn a coarse step down). Tests: `tools/horizon.test.mjs` (the
+  line against a search, points and boxes, the shader against the law, the sources of every layer), `tools/horizonpage.test.mjs`
+  (only the land behind the horizon drawn: no pixel of it under the line with the law, many without; the pixels over the line the
+  same; a whole world the same picture with the law and without; the far land made again with the law: fewer tiles, each one left
+  unmade hidden whole by its real top).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
@@ -2063,7 +2161,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
-  something of far cells registers a kind; it does not read the far ground in its update. The wild herds were the third system
+  something of far cells registers a kind; it does not read the far ground in its update. **A fact that is drawn says when it is
+  seen:** a kind may carry `due(L, gx, gz)`, and then its job is due by that and not after the land. The depth field of the sea is
+  such a kind ('sea', 'sea4': blocks of 32 × 32 texels, `Sea.block`): `Sea.fill` sampled the ground texel by texel inside `Sea.tick`
+  under a budget of 1 ms looked at every 64 reads, and on land the page held nothing of one tick took half a second (the first read
+  planned a region). The page copies the blocks that came (`Sea.take`) and lets the fact go (`Facts.drop`: the field is the copy);
+  a block within the rings of waves is due at once, nearest first, the rest after the land. A fact may be asked for another land
+  than the game's (the start screen's: `Facts.get(kind, gx, gz, L)`, kept under that land's number). Guard: `tools/seafill.test.mjs`
+  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer). The wild herds were the third system
   found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
   all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
   a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact

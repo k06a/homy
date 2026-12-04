@@ -52,6 +52,34 @@ try {
   assert.equal(st.heads, st.shelves, 'a section lists its shelves');
   assert.deepEqual(st.got, ['fox'], 'the found kind is shown');
   assert.ok(st.un === (await ev(`G.Finds.count('animal')[1]`)) - 1 && st.q && /brightness\(0\)/.test(st.dark) && !st.names, 'the others are silhouettes named ???: ' + JSON.stringify(st));
+
+  // ----- whatever does not fit scrolls: under a finger, under the wheel, and with the mouse given back -----
+  const cdp = await page.createCDPSession(); await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  const drag = async (sel, dy) => {   // a finger put on the middle of sel and moved by dy
+    const r = await ev(`(() => { const b = document.querySelector('${sel}').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`), pt = y => ({ touchPoints: [{ x: r[0], y, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...pt(r[1]) });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...pt(r[1] + dy * i / 8) }); await sleep(30); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(400);
+  };
+  const top = () => ev(`document.querySelector('#finds').scrollTop`);
+  assert.ok(await ev(`(() => { const e = document.querySelector('#finds'); return e.scrollHeight > e.clientHeight + 100; })()`), 'a section holds more than the panel shows');
+  await drag('#finds', -160);
+  assert.ok(await top() > 60, 'a finger scrolls the shelves of a section: ' + await top());
+  await ev(`document.querySelector('#finds').scrollTop = 0`);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  { const r = await ev(`(() => { const b = document.querySelector('#finds').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`); await page.mouse.move(r[0], r[1]); await page.mouse.wheel({ deltaY: 240 }); }
+  await until(`document.querySelector('#finds').scrollTop > 60`, 'the wheel scrolls them');   // (the browser animates a wheel step over frames, and a software renderer has few)
+  assert.ok(await ev(`G.Mouse.free()`), 'an open book has the pointer: the wheel is not the tool wheel of a captured mouse');
+  // the sections themselves, on a screen too low for all of them (a phone on its side)
+  await ev(`G.Finds.act('fd-up'); 1`); await page.setViewport({ width: 700, height: 330 }); await sleep(300);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  assert.ok(await ev(`(() => { const e = document.querySelector('#finds'); return e.scrollHeight > e.clientHeight + 100; })()`), 'the sections do not fit a low screen');
+  await drag('#finds .fs', -120);
+  assert.ok(await top() > 40, 'a finger scrolls the sections: ' + await top());
+  // the same law for every panel: the touch guard of the page asks what really scrolls, it keeps no list of panels
+  assert.ok(await ev(`(() => { const L = [...document.querySelectorAll('#hud *')].filter(e => { const s = getComputedStyle(e); return e.offsetParent && /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1; }); return L.length > 0 && L.every(e => G.scrollsAt(e)) && !G.scrollsAt(document.querySelector('#look')); })()`), 'whatever overflows on the screen is let to scroll, the view of the world is not');
+  await page.setViewport({ width: 1000, height: 700 }); await sleep(300);
+  await ev(`document.querySelector('#finds [data-act=fd-sec][data-k=animal]').click(); 1`);
   await until(`[...document.querySelectorAll('#finds .fc img')].filter(i => i.src.startsWith('data:image')).length > 3`, 'the pictures in view are drawn');
   await ev(`document.querySelector('#finds [data-k=fox]').click(); 1`);
   st = await ev(`(() => { const c = document.querySelector('#finds .fcard'); return c && { txt: c.textContent, map: !!c.querySelector('[data-act=fd-map]') }; })()`);
