@@ -278,7 +278,9 @@ Object.assign(Folk, {
     const pick = (L, of) => { let tries = 0;
       for (const [, q] of L.map((q, j) => [hash2(j, key, D), q]).sort((a, b) => a[0] - b[0])) {
         const p = of(q); if (!p || Math.hypot(p.x - pl.x, p.z - pl.z) < 130 || Math.hypot(p.x - pl.x, p.z - pl.z) > DUTY_FAR || Math.hypot(p.x - hs.x, p.z - hs.z) < CAR_REACH) continue;
-        if (p._lot === undefined && !P.pools.some(l => Math.hypot(l.x - p.x, l.z - p.z) <= DUTY_NEAR)) continue;   // (by the ruler first: the walk is asked only of a place that may pass)
+        // (by the ruler first: the walk is asked only of a place that may pass. Asked of every place, whether somebody has asked for its car
+        // park before or not: the tries are counted after it, and a round is the same whoever lays it out and whenever)
+        if (!P.pools.some(l => Math.hypot(l.x - p.x, l.z - p.z) <= DUTY_NEAR)) continue;
         if (++tries > n + 3) break; const lot = this.lotOf(P, p); if (!lot || lot === hs.lot || Math.hypot(lot.x - p.x, lot.z - p.z) > DUTY_NEAR) continue; S.push({ p, lot }); if (S.length >= n) break;
       } };
     if (T.home) pick(P.hh, hh => hh !== drv.hh && hh !== C.mate.hh ? hh.pl : null);

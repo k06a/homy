@@ -81,9 +81,9 @@ const Urban = {
   // car parks of the quarters, each beside a street a car can drive: homes get places for the cars of those who live there, the business quarter for
   // those who work there. o: { place, carpark, segs, m, S } of Settle.plan
   lots(P, s, o) {
-    const R = P.urb.R, city = s.kind === 2, m = o.m, S = o.S;
+    const R = P.urb.R, city = s.kind === 2, m = o.m, S = o.S, cm = P.urb.c;
     for (const zn of P.zones) {
-      let need = zn.role === 'res' ? (city ? 4 : 3) : zn.role === 'work' ? 3 : zn.role === 'fun' ? 2 : 1, rowed = 0; const C = [], got = [];
+      let need = zn.role === 'res' ? (city ? 4 : 3) : zn.role === 'work' ? 3 : zn.role === 'fun' ? 2 : 1; const C = [], got = [];
       for (const [ax, az, bx, bz, w, sw, len] of o.segs) {
         if (w < 4) continue; const ux = (bx - ax) / len, uz = (bz - az) / len;
         for (let t = Math.min(6, len / 2); t < len; t += 12) for (const sd of [1, -1]) { const px = Math.round(ax + ux * t - uz * (w + sw + 15) * sd), pz = Math.round(az + uz * t + ux * (w + sw + 15) * sd); if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || P.zoneAt(px, pz) !== zn) continue; C.push([Math.hypot(px - zn.lx, pz - zn.lz) + R() * 50 + (w < 5 ? 80 : 0), px, pz]); }
@@ -92,8 +92,11 @@ const Urban = {
       for (const q of C) {
         if (!need) break; if (m[q[2] * S + q[1]] || got.some(g => Math.hypot(g[0] - q[1], g[1] - q[2]) < 70)) continue;
         const n = zn.role === 'work' ? R.int(5, 7) : R.int(5, 7), r = o.place(q[1], q[2], n * 12 + 1, 26, 0, 1) || o.place(q[1], q[2], 37, 26, 0, 1); if (!r) continue;
-        // (GAR_GW: every other car park of a quarter of homes, the first one first, is a row of garages where the land behind it is free, Urban.garLot)
-        if (o.garrow && zn.role === 'res' && !(rowed++ & 1) && this.garLot(r, m, S, GAR_DEEP - 26)) o.garrow(r); else { o.carpark(r); P.parking[P.parking.length - 1].zn = zn.i; }
+        // (GAR_GW: a car park of a quarter of homes that lies further from the middle of the town than the middle of its quarter is a row of
+        // garages where the land behind it is free, Urban.garLot. A row is deeper than a car park, and the land towards the middle is the
+        // land of the tall houses: with every other car park a row, the first one first, two rows of a city of 48 homes stood where three
+        // blocks of flats had been, 34 of its 158 people were gone and nine shifts of its venues had nobody)
+        if (o.garrow && zn.role === 'res' && Math.hypot(q[1] - cm, q[2] - cm) > Math.hypot(zn.lx - cm, zn.lz - cm) && this.garLot(r, m, S, GAR_DEEP - 26)) o.garrow(r); else { o.carpark(r); P.parking[P.parking.length - 1].zn = zn.i; }
         got.push([q[1], q[2]]); need--;
       }
       o.resat(1);

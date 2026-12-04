@@ -150,6 +150,8 @@ function check(X, P, s, name) {
     if (pr.a !== bg.a || pr.b !== bg.b || pr.w.p !== bg.pl) say(`${id} on day ${D} is of other people or at another shop`);
     const va = DY.get(pr.a.i + ':' + D).V, ka = va.findIndex(v => v.big), vb = DY.get(pr.b.i + ':' + D).V, kb = vb.findIndex(v => v.big);
     if (ka < 0 || kb < 0) { say(`${id} on day ${D} is not in the day of both`); continue; }
+    // (the ways of the shopping are part of it: whoever asks finds neither of the two free in the hours of the drive there and back, Folk.fits)
+    { const w = pr.w, l = w.lead || 0; if (l > .2) for (const m of [pr.a, pr.b]) for (const [s, t] of [[w.s - l + .05, w.s - .05], [w.s + w.d + .05, w.s + w.d + l - .05]]) { add('asks in the hours of the drive of a big shopping'); if (Folk.free(P, m, D, s, t)) say(`${id} on day ${D}: person ${m.i} is found free at ${s.toFixed(2)} to ${t.toFixed(2)}, in the hours of the drive`); } }
     if (!va[ka].car) { add('big shoppings on foot'); if (V) console.log(`  ${id} on day ${D} is walked (${Math.hypot(bg.pl.x - hh.home.x, bg.pl.z - hh.home.z).toFixed(0)} cells)`); continue; } add('big shoppings by car');
     if (!vb[kb].ride || vb[kb].ride.ag !== pr.a) say(`${id} on day ${D}: one drives and the other one walks`);
     if (!(va[ka + 1] && va[ka + 1].hm && va[ka + 1].car)) say(`${id} on day ${D}: the car does not bring home what was bought`);
@@ -250,7 +252,10 @@ function check(X, P, s, name) {
         if (Math.abs(u.dep - v.dep) > 1e-6) say(`${name}: ${id} leaves at ${v.dep.toFixed(2)}, the driver at ${u.dep.toFixed(2)}`);
         if (!same(u.p, v.p) || !same(v.ride.k ? Vc[v.ride.k - 1].p : c.hh.pl, k ? Va[k - 1].p : a.hh.pl)) say(`${name}: ${id} rides between other places than the driver`);
         if (v.ride.seat < 1 || v.ride.seat >= (X.FOLK_SEATS[c.car.kind] || 1)) say(`${name}: ${id} rides on seat ${v.ride.seat} of a ${c.car.kind}`);
-        if (taken.has(key)) say(`${name}: ${id} rides on a seat somebody else of the family has`); taken.add(key); }); } }
+        if (taken.has(key)) say(`${name}: ${id} rides on a seat somebody else of the family has`); taken.add(key);
+        // (the car leaves when its people are in it: by the real ways, whoever rides has come to where the leg starts, Folk.ready, Folk.left)
+        if (k) { Folk.budget = 1e9; const r = Folk.ready(P, a, Folk.day(P, a, D), k), ed = Folk.left(P, c, Folk.day(P, c, D), v.ride.k); add('rides after another place');
+          if (r !== undefined && ed !== undefined) { if (r > v.dep + 1e-6) add('rides the car waits for'); if (r > ed + 1e-6) say(`${name}: ${id} is still on the way (${r.toFixed(2)}) when the car leaves (${ed.toFixed(2)})`); } } }); } }
   // (Two of a household in the car to the shop are rare: the shop is round the corner in most towns, and a car that sleeps in a garage
   // of the row is further from the door than one on the kerb. Where the days of the sample have nobody yet, the weeks after are looked
   // through in the households with a car, the driver's leg checked as above.)

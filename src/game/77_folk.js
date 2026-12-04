@@ -467,9 +467,14 @@ const Folk = {
     const eve = this.eve(ag.role), F = []; for (const w of W) if (this.fits(F, w, eve)) F.push(w);
     return ag.hd = { D, wd, we, kid, drv, bk, sp, tt, W, F };
   },
-  // does one more fixed thing find its place among those that have theirs (F), by the arbiter's rule, and end by the evening? (lead: the
-  // hours one of them keeps free before it for a way that is not one's own walk: the round of a post's car, the call of an ambulance)
-  fits(F, w, eve) { return w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh || f.amb ? f.lead : 0) + .01); },
+  // does one more fixed thing find its place among those that have theirs (F), by the arbiter's rule, and end by the evening? A fixed
+  // thing is its hours and the ways that are part of it (lead: the hours of a way that is not one's own walk): before the round of a
+  // post's car and the call of an ambulance, before and after the big shopping by car. (Asked with the hours of the shopping alone, the
+  // players of a game of cricket were found free until 20 minutes before it: one of the two was still on the pitch when the car left,
+  // walked after it, and was in it for the way home a tenth of an hour later, 400 cells from where she was.)
+  fits(F, w, eve) { const a = w.s - this.wayIn(w), b = w.s + w.d + this.wayOut(w); return w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d + this.wayOut(f) > a + .01 && b > f.s - this.wayIn(f) + .01); },
+  wayIn(f) { return f.nh || f.amb || f.big ? f.lead || 0 : 0; },
+  wayOut(f) { return f.big ? f.lead || 0 : 0; },
   // The appointments of a person's day that are settled before the games of the town: work, the meetings with friends, a day out by train,
   // the family walk; each a function of the seed and the day. The arbiter (day) places them first. F: those of them that find their place
   // in the day, by the arbiter's own rule for a fixed thing (it starts when the one before it has ended, and ends by the next one)
@@ -592,18 +597,37 @@ const Folk = {
   },
   // when the person really leaves for visit k: as planned, or later if the way to the place before took longer than the plan thought
   // (the plan measures distances as the crow flies; the real way is looked at only where it could matter). undefined — a way is not computed yet
+  // A car leaves when everybody who rides in it is at its start. (With the buildings of build 606 one of the two who go for the groceries
+  // of the week was still on a way of 1000 cells round a block to a bench when the car left, and sat in it 400 cells away the next moment.)
   left(P, ag, day, k) {
     const V = day.V, v = V[k]; if (v.ed != null) return v.ed;
     if (v.ride) { const c = v.ride.ag, ed = this.left(P, c, this.day(P, c, day.D), v.ride.k); return ed === undefined ? undefined : v.ed = ed; }   // who rides along leaves when the driver does
-    if (!k) return v.ed = v.dep;
+    let ed = this.ready(P, ag, day, k), gs = this._gs; if (ed === undefined) return undefined;
+    // (and the driver not before everybody who rides is there, Folk.aboard: a car leaves with its people in it)
+    if (v.car) for (const [m, j] of v.ab || (v.ab = this.aboard(P, ag, day, k))) { const r = this.ready(P, m, this.day(P, m, day.D), j); if (r === undefined) return undefined; gs = gs || this._gs; if (r > ed) ed = r; }
+    return gs ? ed : (v.ed = ed);
+  },
+  // when one could leave for visit k on one's own account: at the hour of the plan, or once the real way to the place before is done and
+  // one has stayed there a little. this._gs: the answer is a guess (see below) and is not to be kept
+  ready(P, ag, day, k) {
+    const V = day.V, v = V[k]; if (!k) { this._gs = 0; return v.dep; }
     const pd = this.left(P, ag, day, k - 1); if (pd === undefined) return undefined;
     const a = V[k - 1], A = k > 1 ? V[k - 2].p : ag.hh.pl, w = a.w, sp = (w && w.sp) || day.sp, lag = (w && w.lag) || 0;
     const stay = Math.min(a.t - a.s, a.p.sh ? .16 : .08);   // however late, one stays at least this long
     // a guess without the way: a way in town is rarely over 4 times the straight line (round a block whose front faces a narrow gap), but
     // it can be (a bench behind a block: 5 times, build 443), so the guess is never kept: once the way is known the answer is exact
-    if (!a.tp && pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 4.2 + lag + 8) / sp) + stay <= v.dep) return v.dep;
+    if (!a.tp && pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 4.2 + lag + 8) / sp) + stay <= v.dep) { this._gs = 1; return v.dep; }
     const tp = this.trip(P, ag, day, k - 1); if (!tp) return undefined;
-    return v.ed = Math.max(v.dep, pd + tp.dur + stay);
+    this._gs = 0; return Math.max(v.dep, pd + tp.dur + stay);
+  },
+  // who rides in the car on leg k of its driver's day: [[person, the leg of their day], …]. Those who can: the household of a car of
+  // one's own; the other one of the crew of a post's car, and whom a call takes along (77_folk_cars.js)
+  aboard(P, ag, day, k) {
+    const v = day.V[k], C = ag.car, L = [];
+    for (const m of C && C.duty ? [C.mate, v.bk && v.bk.pt] : ag.hh.mem) {
+      if (!m || m === ag) continue; const j = this.day(P, m, day.D).V.findIndex(u => u.ride && u.ride.ag === ag && u.ride.k === k); if (j >= 0) L.push([m, j]);
+    }
+    return L;
   },
   // the way of visit k as a whole: on foot { r, sp, lag, dur }, or by car (Folk.carTrip). undefined — a way is not computed yet
   trip(P, ag, day, k) {

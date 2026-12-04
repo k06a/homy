@@ -1621,6 +1621,17 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     driver's clock (a car that waits makes its driver late, and whoever rides with them). Who leads never asks who follows (a
     child asks whoever takes it, the second of a pair asks the one with the car), so no day waits for itself. The level of the
     car and of whoever sits in it is `Sim.level` with `FOLK_CAR_R` as data.
+    **A car leaves when its people are in it** (`Folk.left`, `Folk.ready`, `Folk.aboard`): the plan measures ways as the crow
+    flies and the real way can be many times longer, so the hour somebody really leaves is asked of the real ways (`Folk.left`),
+    and for a leg of a car that hour is the latest of the driver's own and of everybody's who rides on that leg (the household of
+    a car of one's own, the other one of a crew, whom a call takes). Whoever rides was simply given the driver's hour: one of two
+    on the way to the shopping of the week was still on a way of 1000 cells round a block when the car left, and sat in it 400
+    cells away the next moment. **The ways of a fixed thing are part of the thing** (`Folk.fits`, `wayIn`, `wayOut`): the one rule
+    of place counts the hours of a way that is not one's own walk with the thing they lead to, before the round of a post's car
+    and a call, before and after the big shopping by car, for whoever asks (a friend, a game, a call). Asked with the hours of the
+    shopping alone, a game of cricket found one of the two free until 20 minutes before it. `tools/lives.test.mjs` (check 12:
+    whoever rides after another place has come to the start of the leg by the real ways when the car leaves; check 15: nobody of
+    a big shopping is found free in the hours of its drive), `tools/sport.test.mjs` and `tools/circus.test.mjs` (nobody jumps).
   - *the car by the house* (`Folk.homeLots`): Anton (2026-12-03): garages and parking by the street. **What a generator builds
     for a purpose, it records with that purpose, and the one who lives by it reads the record**: an estate that paves a drive
     before a house (the pad of a row unit, the drive before the garage of a detached house) writes where a car stands on it and
@@ -1635,8 +1646,11 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     room a car has, the cells of the opening, the drive before it) together with **the ground before the door, which is the
     door's**: paving from the opening out to the carriageway, on which no tree, lamp, bench or bus stop is set (`row.fc`). The
     worlds had no garage at a house a resident could use (the estates with one are rare, 141 towns of a world had none), so a
-    planned town turns every other car park of a quarter of homes into a row of garages where the street before it is wide
-    enough (`Urban.garLot`). Behind world version `GAR_GW`; a world made before keeps its boxes. **The door is a thing of the
+    planned town turns a car park of a quarter of homes into a row of garages where the street before it is wide enough
+    (`Urban.garLot`) and the car park lies further from the middle of the town than the middle of its quarter: **what is built for
+    cars does not take the land of homes**. A row is deeper than a car park and the land towards the middle is the land of the
+    tall houses; with every other car park a row, two rows of a city of 48 homes stood where three blocks of flats had been, 34 of
+    its 158 people were gone and nine shifts of its venues had nobody (`tools/lives.test.mjs`: at most 2 % of the shifts). Behind world version `GAR_GW`; a world made before keeps its boxes. **The door is a thing of the
     residents, moved by the plan**: how far it is up is a function of the hour (the car of the room is on a leg through it within
     `GAR_AHEAD`), the same on every device, and it rolls up for a player who comes to it (`GAR_NEAR`); nobody goes through a
     shut door.
@@ -1700,7 +1714,10 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     home for a call with the way back to the hospital after each, venues of the town in one loop for a patrol; its hours are the
     hours of the drive and nothing of one's own is put into them (`nh`, `lead`: a friend's visit laid into the way of a call made
     the paramedic walk while the driver drove alone). The second of the crew follows the driver (`Folk.rides`, as a child follows
-    whoever takes it). A shift without a stall near, or with one of the two off that day, does what it did before on foot. A
+    whoever takes it). **A plan asks no cache what it has seen**: the places of a round are tried in an order of the seed and
+    counted, and whether a place counted as tried depended on whether somebody had asked for its car park before (`_lot`), so the
+    two of a crew, whose days are made at different moments, got different rounds; every decision of a plan is a function of the
+    seed, the day and the town, and a cache may only make it quicker. A shift without a stall near, or with one of the two off that day, does what it did before on foot. A
     building's posts are thought through to what the street sees of them: a post that exists only as a title is not done.
     Enforced by `tools/lives.test.mjs` (check 16: every crew with a stall near has its car, the car is nobody's own, the two
     have one round, the driver never drives alone, the car is back in its stall, nobody else rides in it, a call is at a door and
