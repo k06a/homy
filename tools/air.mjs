@@ -12,7 +12,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en, ...a) => en.replace(/\{(\d)\}/g, (m, i) => a[i]), trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, StShare: { on: false, pre: null }, structuredClone, now: () => performance.now() });   // StShare: the street cells the page shares with the workers (32_land.js), not here
-  const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrlife', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '36_arch', '36_detail', '36_cult', '38_air', '38_port', '38_seaway', '38_dock', '42_plan', '47_venue', '49_dwell', '73_navi'];
+  const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrlife', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '36_arch', '36_detail', '36_cult', '38_air', '38_airslot', '30_outline', '38_port', '38_seaway', '38_dock', '42_plan', '47_venue', '49_dwell', '73_navi'];
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, AIR_K, AIR_DOOR, AIR_RL, AIR_TW, AIR_TX, DOCK_GW, DOCK_SV, DOCK_SH, DOCK_UL, DOCK_V0, DOCK_V1, DOCK_DOOR, DOCK_FL, DOCK_FT, DOCK_DY, WL0, hash2, getWL: () => WL };', ctx);
   return ctx.X;
@@ -30,7 +30,7 @@ if (cmd === 'map') {
   t0 = performance.now();
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
     const x = Math.round(cx + (i - W / 2) * sc), z = Math.round(cz + (j - W / 2) * sc); T.q = 0; const h = T.at(x, z), wl = Math.max(T.pool, X.getWL()); let c;
-    const Q = X.Air.at(T, x, z), uv = Q && X.Air.uv(Q, x, z), s = Q && Math.abs(uv[0]) <= X.AIR_UL && uv[1] >= X.AIR_V0 && uv[1] <= X.AIR_V1 ? X.Air.surf(I, uv[0], uv[1], 1) : 0;
+    const Q = X.Air.at(T, x, z), uv = Q && X.Air.uv(Q, x, z), s = Q && Math.abs(uv[0]) <= X.AIR_UL && uv[1] >= Q.v0 && uv[1] <= X.AIR_V1 ? X.Air.surf(I, uv[0], uv[1], 1, Q.rv) : 0;
     if (s) c = col[s]; else if (T.rd) c = T.rd === 5 ? [235, 215, 150] : T.rd === 1 ? [150, 120, 80] : T.rd === 2 ? [70, 70, 76] : [230, 150, 40];
     else if (h < wl) c = [60, 130, 200]; else { const k = Math.min(1, Math.max(0, (h - 60) / 120)); c = T.flat > .99 ? [200, 190, 170] : T.m > .3 ? [140 + k * 80, 135 + k * 80, 130 + k * 80] : [90 + k * 60, 160 - k * 30, 80 + k * 40]; }
     const o = (j * W + i) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2];

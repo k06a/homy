@@ -236,6 +236,9 @@
 //   French window, a large one a deck at the level of the floor with a guard 1.2 m high, a door cut through the wall and room to sit;
 //   the houses on lots, the villas and the buildings of settlements get both kinds (the facades of towns draw none of their own:
 //   Detail.balcs), a deck never hangs over a carriageway
+//   the runway of an airport lies 30 m from its taxiway, not 22 (38_air.js AIR_APART_GW): the wings of an aircraft on the one
+//   clear the wings of an aircraft on the other, so the two are used at once; the field is 8 m deeper on its far side. The taxi line of
+//   a seaplane dock lies 1.6 m further from its lane for the same reason (38_dock.js DOCK_TS)
 const GENV = { gh: 12, gl: 12, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

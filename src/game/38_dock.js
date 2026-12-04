@@ -17,6 +17,7 @@ const DOCK_GW = 64, DOCK_K = 4294967296, DOCK_SV = AIR_K.sea.sv, DOCK_SH = 292, 
 // the door of a moored seaplane (v), its sill and the top of its floats over the water (AIRC.sea: DOCK_SV + (door middle − D / 2) / 4, floor / 4,
 // floats[2] / 4; checked by tools/air.mjs test); the deck over the water
 const DOCK_DOOR = DOCK_SV + 15.25, DOCK_FL = 15.5, DOCK_FT = 6.5, DOCK_DY = 3;
+const DOCK_TS = 8;   // worlds since AIR_APART_GW: the taxi line lies this much further from the lane (the wings of a seaplane are 21.6 m, the two lines were 22 m apart)
 Object.assign(Air, {
   dok(T) { return this.ok(T) && T.gw >= DOCK_GW; },
   // ---- level 1: the dock of a region (cached; always computed at full detail) ----
@@ -43,7 +44,8 @@ Object.assign(Air, {
     // (the boardwalk may stand in the shallows: only where the seaplanes go must be deep, the ways they taxi every 8 cells)
     const VW = DOCK_SV + 50, S = [[-DOCK_UL + 20, DOCK_V0 + 10], [DOCK_UL - 20, DOCK_V0 + 10], [-DOCK_UL + 20, VW], [DOCK_UL - 20, VW]];
     for (let v = DOCK_V0 + 10; v <= VW; v += 30) for (let u = -DOCK_UL + 20; u <= DOCK_UL - 20; u += 40) S.push([u, v]);
-    for (let u = -AIR_RL; u <= AIR_RL; u += 8) S.push([u, -14], [u, 0], [u, 14], [u, AIR_TW]);
+    const TL = T.gw >= AIR_APART_GW ? AIR_TW + DOCK_TS : AIR_TW;   // the taxi line: the wings of one on it clear of the wings of one on the lane
+    for (let u = -AIR_RL; u <= AIR_RL; u += 8) S.push([u, -14], [u, 0], [u, 14], [u, TL]);
     for (let v = 0; v <= VW; v += 8) { for (const u of [-AIR_TX, AIR_TX]) S.push([u, v]); for (const u of AIR_ST) S.push([u - 18, v], [u, v], [u + 17, v]); }
     for (let j = 0; j < 24; j++) {
       const a = a0 + j * TAU / 24, ox = Math.cos(a), oz = Math.sin(a); let sx = 0, sz = 0, r = s.R * .5;
@@ -68,7 +70,7 @@ Object.assign(Air, {
         if (!ok) continue;
         const [ex, ez] = xz(0, vs + 6), bx0 = Math.min(x0, Math.floor(ex) - 6), bx1 = Math.max(x1, Math.ceil(ex) + 6), bz0 = Math.min(z0, Math.floor(ez) - 6), bz1 = Math.max(z1, Math.ceil(ez) + 6);   // with the pier to the shore
         if (bx0 < X0 || bz0 < Z0 || bx1 >= X0 + AIR_G || bz1 >= Z0 + AIR_G) continue;
-        return { dock: 1, key: this.key(rx, rz) + DOCK_K, rx, rz, s, name: s.name, x, z, y: WL0, nx, nz, dx, dz, vs, ky: DOCK_DY - 1, x0: bx0, z0: bz0, x1: bx1, z1: bz1, rt: [], I: null, cb: null, lb: null };
+        return { dock: 1, key: this.key(rx, rz) + DOCK_K, rx, rz, s, name: s.name, x, z, y: WL0, nx, nz, dx, dz, vs, ky: DOCK_DY - 1, x0: bx0, z0: bz0, x1: bx1, z1: bz1, rv: 0, tw: TL, rt: [], I: null, cb: null, lb: null };
       }
     }
     return null;

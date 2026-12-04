@@ -193,6 +193,18 @@ export const NOTES = {
       "📐 Every balcony is now made by one law for every house, whichever generator built it (house version 12, world version 117); earlier worlds stay the same blocks",
       "🧪 The tests balcony and balctown: a bot from the front door and a bot from the street climb the stairs and step out onto every large balcony; nothing hangs in the air, the guard is closed, small balconies have no door"],
   },
+  630: {
+    ru: ["✈️ Самолёты больше не проходят друг сквозь друга на земле. У каждого аэропорта и причала гидросамолётов теперь одно общее расписание: рейс получает своё время так, чтобы его самолёты ни с кем не встретились на стоянках, рулёжке и полосе, а на полосе всегда только один самолёт",
+      "🧭 У аэродрома одно направление полосы, как в жизни: все взлетают и садятся в одну сторону, поэтому на рулёжке никто не едет навстречу. К своему городу самолёт поворачивает уже в воздухе, а после посадки сходит с полосы на ближайшем съезде за своей стоянкой",
+      "📏 В новых мирах (версия мира 117) полоса лежит в 30 м от рулёжки вместо 22: крылья по 28 м теперь расходятся, и по полосе и рулёжке можно ехать одновременно. В мирах, созданных раньше, поле остаётся прежним, там летает чуть меньше рейсов",
+      "🕐 Все рейсы ходят с одним периодом в 15 минут игрового времени, самолёт дольше стоит у выхода, так что успеть на посадку проще",
+      "🧪 Новый тест airground: аэропорты пяти миров, 182 самолёта, час расписания с шагом в четверть секунды: ни одного пересечения по настоящему контуру моделей (до правки в одном мире за два часа пересекались 138 пар)"],
+    en: ["✈️ Aircraft no longer pass through each other on the ground. Every airport and seaplane dock has one timetable now: a route gets its time so that its aircraft meet nobody at the stands, on the taxiway or on the runway, and the runway holds one aircraft at a time",
+      "🧭 A field has one runway in use, as in life: everybody takes off and lands the same way, so nobody comes the other way on the taxiway. An aircraft turns towards its town once in the air, and after landing it leaves the runway at the first connector beyond its stand",
+      "📏 In new worlds (world version 117) the runway lies 30 m from the taxiway instead of 22: the 28 m wings clear each other, so the runway and the taxiway are used at once. In worlds made before the field stays as it was, and a few routes fewer fly there",
+      "🕐 All routes go round in one period of 15 minutes of game time and an aircraft stands longer at its gate, so boarding is easier to make",
+      "🧪 A new test, airground: the airports of five worlds, 182 aircraft, an hour of the timetable a quarter of a second apart: not one overlap by the true outline of the models (before, 138 pairs overlapped in two hours of one world)"],
+  },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
       "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",
