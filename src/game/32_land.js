@@ -2267,6 +2267,9 @@ class Land {
   // so the workers never wait for the next frame)
   // (the most wanted first; once the hands for late tiles are full, only the tiles due soon go on: the late ones wait in the list)
   lodFeed() {
+    // STRICT NEAR-VIEW PRIORITY: If near columns within 96 cells are waiting,
+    // pause dispatching heavy far tiles so worker threads prioritize near ground!
+    if (this.queue.length && this.queue[0] && this.queue[0][2] < 96) return;
     const T = this.ltodo; let full = false;
     for (let i = T.length - 1; i >= 0; i--) {
       const t = T[i], id = t[0] + ckey(t[1], t[2]) * 8;
