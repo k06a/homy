@@ -13,6 +13,7 @@
    "kinds": [
     "home.cut",
     "reach.cut",
+    "town.grown",
     "town.step",
     "town.tree",
     "way.off",
@@ -21,7 +22,7 @@
   },
   "987654321": {
    "unreached": 0,
-   "faults": 6,
+   "faults": 5,
    "kinds": [
     "home.shut",
     "road.bend",
@@ -48,5 +49,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 116
+ "gw": 117
 }

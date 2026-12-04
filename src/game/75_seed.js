@@ -217,7 +217,7 @@
 //   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
 //   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
 //   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
-//   and rock landforms stand where their shape belongs (31_terrforms.js ROCKS_GW): hoodoos in dry badlands, arches through thin fins of rock, granite tors on rounded hills, erratic boulders left on plains by glaciers
+//   and shops in planned quarters have flats above them (34_settle.js DWELL_SHOP_GW), doorsteps kept free of trees (DOORTREE_GW)
 const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

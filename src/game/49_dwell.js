@@ -59,6 +59,7 @@ const dwFitL = (t, rs) => {
 // A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
 // build (36_arch.js), so a house is as large as what is inside it needs
 const ROOMY_GW = 111;
+const OWNROOM_GW = 117;   // a storey whose own room is under 2.4 m is not planned
 const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {
@@ -140,7 +141,9 @@ const Dwell = {
       // (a plan with more beds first: fewer rooms would only give the critic less to find)
       const top = Math.max(...cands.map(c => c.st.n)), beds = d => { let n = 0; for (const r of d.rooms) for (const q of r.rs) if (DW_FIT[q.t]) n++; return n; };
       let best, bc = Infinity;
-      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) : Infinity; if (!best || k < bc) { best = d; bc = k; } }
+      // (OWNROOM_GW: a plan may come out lower than its stairs reach, see finish: of the plans the tallest, then the best graded)
+      const OWN = ((P.L && P.L.opt || 0).gw | 0) >= OWNROOM_GW; let bn = 0;
+      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) : Infinity, dn = OWN && d ? d.n : 0; if (!best || dn > bn || dn === bn && k < bc) { best = d; bc = k; bn = dn; } }
       return b.dw = best;
     }
     return b.dw = this.finish(P, b, base, st, fr, lv, V);
@@ -211,6 +214,10 @@ const Dwell = {
           // a studio (a living room with a double bed) where both fit, else a cottage room: a kitchen with its table and a single bed
           // (the L round the stairs counted, the room is planned round them)
           let A = 0, S = 0; for (const q of Lq || [[0, 0, r[2] - r[0], r[3] - r[1]]]) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
+          // (OWNROOM_GW) a storey is built only if its own room is one to live in: the flat over a shop stood in a volume set back
+          // from the front of the shop, and what was left of it in front of the stairs was 2.2 m deep. Such a storey and those
+          // above it are not planned: the same building planned that much lower (tools/inside.mjs, room.small)
+          if (S < DW_ST.RM && i > sb && ((P.L && P.L.opt || 0).gw | 0) >= OWNROOM_GW) return this.finish(P, b, base, i >= 2 ? st : null, fr, lv.slice(0, i), V);
           const ty = A >= .8 * (Grade.NEED.living.a + Grade.NEED.bed.a) && S >= Math.ceil(Grade.NEED.living.s * .85) ? 'studio' : 'cot';
           rs.push(Lq ? { t: ty, r: rect(ua, w0, ub, se), L: Lq } : { t: ty, r }); continue;
         }

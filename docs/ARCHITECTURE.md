@@ -3116,7 +3116,23 @@ wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
    nationally described space standard: a single bedroom 2.15 m), a way past the stairs 5 cells.
 3. **Storeys follow the stairs.** `Arch.kit`'s `mass` gives an upper storey only to a footprint `Dwell.fits` accepts; rows have
    fewer and wider houses, a court block a deeper ring, a tower no step-back its shaft cannot afford, a lot is asked for at the size
-   of the least house with stairs. Towns have about a fifth fewer buildings for it, and none one cannot live in.
+   of the least house with stairs. Towns have about a quarter fewer buildings for it, and none one cannot live in. Measured after the rule landed, over the 46 towns of
+   `tools/sport.test.mjs` (world version 110 against 114): buildings 5319 to 4119, homes 2366 to 1595, residents 14203 to 8119. The
+   residents fell more than the buildings because the storeys did: 364 more shops are one storey with no flat over them (their lot
+   is too shallow for a stair hall behind the sales floor). What follows from fewer residents (sessions of sport, traffic, custom)
+   follows by the laws that count them; a test that asks a claim of all the towns asks it of all the towns, not of a part.
+   The residents come back by land (the towns thread) and by lots that hold what is built on them: a lot of a planned quarter that
+   will hold a venue is asked as deep as a house over a shop wants (`Urban.shopLot` read before the lot is placed, `Arch.next`,
+   `SHOPLOT_GW`): such shops too shallow for flats 255 to 127, residents 8119 to 8799. `tools/pop.test.mjs` holds the residents of
+   the towns against those before the rule, a floor that only rises. Generalised: what decides the use of a lot is asked before the
+   lot is cut, never after.
+   A door takes a side whose step is free of everything, whatever was laid out first: what hangs lower than a person over the two
+   cells before a door shuts that side as a wall does (`Settle.plan`, doors, `DOORTREE_GW`; the cap of a park lantern stood over
+   the step of an office built beside the park after it), and no tree of the plan stands in the way out of a door once the doors
+   have their sides (`Settle.doorRect`). The test is `tools/doorway.test.mjs`, step: no door at all may fail it.
+   A storey is built only if its own room is one to live in (`OWNROOM_GW`, `Dwell.finish`): where the volume of an upper storey is
+   set back from the ground floor's and leaves less than 2.4 m in front of the stairs, the plan takes the stairs that leave the
+   room its depth, or is that much lower. The panel of the critics holds it (`home.small`, the world of seed 7).
 4. **A storey is planned in its own volume.** The rooms and partitions of a storey are laid inside the walls of the volume that
    holds that storey (the shaft of a tower, the storey behind a terrace), not inside the ground floor's. Rooms planned in the frame
    of the ground floor lay across the walls of a narrower storey and got no furniture.

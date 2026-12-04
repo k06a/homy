@@ -3,41 +3,11 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  615: {
-    ru: ["🗿 Худу в сухих землях: поля каменных столбов из слоистой породы. У каждого тонкая шея и широкая шапка твёрдого камня наверху, как в Брайс-Каньоне и Каппадокии",
-      "🌉 Скальные стены с арками: тонкая стена из красного камня, а в ней окно до земли, через которое можно пройти",
-      "🪨 Торы в умеренных землях: груды округлых гранитных глыб, опирающихся друг на друга",
-      "🧊 Эрратические валуны: одинокие большие камни на равнине, которые принёс и оставил ледник. В холодных землях их больше всего",
-      "🌍 Появляется в новых мирах; издалека скалы видны целиком, старые миры не меняются"],
-    en: ["🗿 Hoodoos in the dry lands: fields of spires of layered rock. Each has a thin neck and a wide cap of hard rock on top, as in Bryce Canyon and Cappadocia",
-      "🌉 Fins with arches: a thin wall of red rock with a window down to the ground that a person walks through",
-      "🪨 Tors in the temperate lands: piles of rounded granite blocks leaning on each other",
-      "🧊 Erratic boulders: lone big stones on the plain that a glacier carried here and left. The cold lands have the most",
-      "🌍 Appears in new worlds; seen whole from afar, earlier worlds do not change"],
-  },
-  614: {
-    ru: ["🏙️ Кольцевая дорога города больше не ложится на домашнюю улицу",
-      "🛣️ Дорога от домашней улицы в город теперь поднимается не круче положенного её классу",
-      "🧱 Город целиком лежит в своей клетке карты",
-      "⛰️ Два соседних города больше не стоят на высотах, между которыми дорога не может подняться",
-      "🥾 Тропа, которая пришла к городу, доходит до его улицы",
-      "🚏 Автобусная остановка стоит у тротуара, а не поперёк улицы",
-      "🏘️ Городки стали больше и населённее",
-      "🌾 Поле больше не зависит от того, как к нему пришли",
-      "🌱 Это для новых миров (версия мира 117); миры, созданные раньше, остаются как были"],
-    en: ["🏙️ The ring road of a city no longer lies on the home street",
-      "🛣️ The road from the home street to town now climbs no steeper than its class may",
-      "🧱 A city lies wholly inside its cell of the map",
-      "⛰️ Two neighbouring towns no longer stand at heights the road between them cannot climb",
-      "🥾 A footpath that comes to a town runs on to a street of it",
-      "🚏 A bus stop stands at the kerb, not across a street",
-      "🏘️ Towns are larger and hold more people",
-      "🌾 A field no longer depends on how you came to it",
-      "🌱 This is for new worlds (world version 117); worlds made earlier stay as they were"],
-  },
-  613: {
-    ru: ["⏱️ Въезд в город больше не замирает. План поселения строится по шагам в общей очереди земли"],
-    en: ["⏱️ Driving into a town no longer freezes. The plan of a settlement is made in steps"],
+  616: {
+    ru: ["🏬 Квартиры над магазинами в запланированных кварталах: над заведением первого этажа надстраиваются жилые квартиры со своим входом",
+      "🚪 Двери не перекрываются деревьями и козырьками: выход на улицу всегда свободен"],
+    en: ["🏬 Flats over shops in planned quarters: residential flats built above ground-floor venues with their own doors",
+      "🚪 Doorsteps kept clear of trees and low overhangs: exit to the street is always free"],
   },
   },
   612: {
