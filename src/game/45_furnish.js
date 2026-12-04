@@ -48,7 +48,7 @@ const FOUND_GW = 106;   // … and since this GENV.gw the world around does: the
 // The catalog grows, and a world keeps what it held: a thing added later says so (meta.ep, the row of FOUND_EP it joined with), and a
 // place takes from the shelves as they stood at its version. Row e: the lot version and the world version since which the things of
 // epoch e are found (row 0: every thing that says nothing). A new thing of a haunted shelf: a new row here, both gates raised.
-const FOUND_EP = [[FOUND_GL, FOUND_GW], [12, 111]];
+const FOUND_EP = [[FOUND_GL, FOUND_GW], [12, 115]];
 const HAUNT = {
   sofa: 'living majlis shop:furniture', seat: 'living bed office majlis shop:furniture', ltable: 'living majlis shop:furniture', shelf: 'living office hall shop:furniture shop:books',
   media: 'living play shop:furniture', rug: 'living bed dining majlis shop:furniture', heat: 'living shop:furniture', hall: 'hall corr', beds: 'bed maid shop:furniture',

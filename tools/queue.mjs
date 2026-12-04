@@ -283,7 +283,8 @@ async function failed(id) {
       if (j.name === 'list' || j.name === 'bundle') { F.add('job:' + j.name); continue; }
       if (!/^\d+\/\d+$/.test(j.name)) { F.add(j.name); continue; }
       let L = { real: false, tests: [] };
-      for (let i = 0; i < 9 && !L.real; i++) { if (i) await sleep(20e3); try { L = logFailed(ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`])); } catch (e) {} }
+      // (asked for ten minutes: the log of a share that was cut at its time limit comes late)
+      for (let i = 0; i < 30 && !L.real; i++) { if (i) await sleep(20e3); try { L = logFailed(ghRaw([`repos/${REPO}/actions/jobs/${j.id}/logs`])); } catch (e) {} }
       if (!L.real) throw Object.assign(new Error(`the log of share ${j.name} of run ${id} cannot be read: which tests failed there is not known`), { fatal: true });
       if (L.tests.length) for (const t of L.tests) F.add(t); else F.add('job:' + j.name);
     }
