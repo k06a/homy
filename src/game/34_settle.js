@@ -53,7 +53,7 @@ const ST_CLEAR = 23;   // cells: 4.6 m, a bus is 3.2 m
 // over a way nothing of it is lower than the clear height, wood or leaves, at any distance from the trunk; and a tree whose trunk would
 // stand within ST_TRUNK cells of a way is not planted (the trunk itself needs its place off the carriageway)
 const ST_LIMB_GW = 96;
-const DOORTREE_GW = 115;   // no tree is planted in the way out of a door
+const DOORTREE_GW = 117;   // no tree is planted in the way out of a door
 const ST_TRUNK = 3;
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {

@@ -59,7 +59,7 @@ const dwFitL = (t, rs) => {
 // A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
 // build (36_arch.js), so a house is as large as what is inside it needs
 const ROOMY_GW = 111;
-const OWNROOM_GW = 115;   // a storey whose own room is under 2.4 m is not planned
+const OWNROOM_GW = 117;   // a storey whose own room is under 2.4 m is not planned
 const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {

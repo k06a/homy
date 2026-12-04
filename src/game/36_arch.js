@@ -23,7 +23,7 @@
 // than 9 cells, and the kampong house of 37_estate.js stands on 9: the trees of the yard grew through its floor)
 const POST_GW = 113;
 // SHOPLOT_GW: a lot of a quarter that will hold a venue is asked as deep as a house over a shop wants (Arch.next, Urban.shopLot)
-const SHOPLOT_GW = 115;
+const SHOPLOT_GW = 117;
 const Arch = {
   force: null,   // a test may fix the character of every town (the index in Arch.G[style])
   b: -1, p: 0, n: 0, ws: 0, wh: 0, ww: 0, wp: 0,
