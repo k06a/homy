@@ -2264,9 +2264,18 @@ player had left. Each of those was a list of its own with its own order and no w
   hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so
   every reader sees no plan or a whole one. *The registers a generator works with are its own between steps* (`T.q`, the water
   level of `Terr.at`): a step puts them back before it yields and takes them again after. *One plan is under way at a time*: a
-  step for another settlement spends its time on the one begun. The land asks for the plan ahead of the player (`Land.townAhead`:
-  the settlements of the cells around whose disc the player can reach soon, further ahead at speed, with a deadline from
-  `Land.due`), a plan not begun is dropped when the player is far away again, a plan begun is brought to its end. **Inside a frame
+  step for another settlement spends its time on the one begun. The land asks for the plan ahead of the player (`Land.townAhead`,
+  `Land.townOff`: the settlements whose disc the player can come near soon, with a deadline from `Land.due`), a plan not begun is
+  dropped when the player is far away again, a plan begun is brought to its end. *Work asked for ahead is the work somebody is
+  about to ask for*: a plan is made ahead for a player who arrives, never for one who passes. At rest it is asked all round
+  (`TOWN_NEAR`, `TOWN_AHEAD`); on the move along the way of the next seconds (`TOWN_LEAD`) and less to the sides the faster
+  the player goes, nothing to the sides from the speed of a car on a road (`TOWN_FAST`), and from twice that speed nothing
+  ahead at all: a player who flies past asks nothing of a town, and the systems of the frame ask for what they come to
+  (`Settle.soon`). Asked all round with a radius that grew with the speed, a flight at 100 m/s had the page make the plan of
+  every settlement within a kilometre: 38 plans, 17 s of work, in the flight and the drive of the performance check where the
+  systems of the frame ask for 3, and a frame of the flight went from 10.5 to 28.8 ms of work. `tools/townplan.test.mjs` (ahead: at the speed of a car
+  every place the line of a way passes within the reach of the frame systems is asked for two seconds before and none that
+  the line leaves far to a side; at 60 and 100 m/s nothing is asked ahead). **Inside a frame
   nobody makes a plan**: a system of the frame asks `Settle.soon`, which gives the plan or asks for it as due now and gives none,
   and the system waits a frame like for a column that is not there (`Town.lots`, `Town.net`, `Folk.update`, the fair, the sports,
   the art, the coaster, the farmers, the big map, the furniture of the houses round the player: `Dwell.look`). A plan that is due gets a few ms of the frame at least (`TOWN_RUSH`): a frame

@@ -15,6 +15,13 @@
 //   queue   on the page the steps are a job of the land's queue (Land.townAsk, JOB.town): a player who comes to a town at the speed of a
 //           car finds the job asked ahead; a system of the frame that asks for the plan (Settle.soon) gets nothing until it is whole,
 //           then the same plan; no plan is brought to its end inside a frame (Settle.late stays 0)
+//   ahead   a plan is asked for ahead for a player who is arriving, on the way they move, not all round (Land.townAhead, Land.townOff).
+//           At the speed of a car on a road (75 cells a second) along a straight line: every settlement whose disc the line passes
+//           within the reach of the frame systems (300 cells) is asked for two seconds and more before the player is there, and none
+//           that the line leaves 500 cells and more beyond that reach. At 100 m/s (a flight, a car at 216 km/h: passing, not
+//           arriving) nothing is asked for ahead: the frame systems ask for a place when they need it. (Asked all round, with a
+//           radius that grew with the speed, the flight of the performance check had the page make the plans of 38 places where
+//           the build before made three: Settle.step took 17 ms of every frame, pull request #674.)
 import { game, world } from './critics/lib.mjs';
 import { seeds, fnv } from './gen/lib.mjs';
 import { gaugeWork, COST_REF } from './cost.mjs';
@@ -117,6 +124,29 @@ for (const [seed, site] of list) {
     } catch (e) { fail(`${who(i)}: asked for in the middle it threw: ${e.stack}`); }
   }
   drop(A, LA); drop(B, LB);
+}
+// ---- the page: which plans a moving player has asked for ahead (the rule alone: the speed is set, the queue is read, nothing is made) ----
+if (S.step && S.soon) ahead: {
+  const [seed, site] = list[0], K = world(W, seed, { spec: { site, gw } }), L = K.L, T = K.T, G = W.ST_G; T.q = 0; T.at(0, 0);
+  if (!L.townAhead) { fail('Land.townAhead is not there (ahead)'); break ahead; }
+  const DT = .1, LEN = 9000, REACH = 300, SIDE = 500, x0 = T.lx / 2, z0 = T.lz / 2, all = [], asked = new Map();
+  for (const [SP, a] of [[75, .7], [75, 2.9], [75, 4.6], [500, .7], [500, 2.9], [300, 4.6]]) {
+    const ux = Math.sin(a), uz = Math.cos(a), x1 = x0 + ux * LEN, z1 = z0 + uz * LEN, lead = SP < 200 ? 8 * SP : 0;
+    for (let gz = Math.floor((Math.min(z0, z1) - 6000) / G); gz <= Math.floor((Math.max(z0, z1) + 6000) / G); gz++) for (let gx = Math.floor((Math.min(x0, x1) - 6000) / G); gx <= Math.floor((Math.max(x0, x1) + 6000) / G); gx++) { const s = S.kmax(T, gx, gz) < 0 ? null : S.cell(T, gx, gz).s; if (s && !all.includes(s)) all.push(s); }
+    drop(K, all); L.jq.cutIf(() => true); L.tjn = 0; asked.clear(); L.vx = ux * SP; L.vz = uz * SP; L.vs = SP; L.fx = ux; L.fz = uz;
+    // how far the line of the way passes the disc of s, and how far along the line that is (the line goes on by the lead: at its end the player is still on the way)
+    const off = (s, len = LEN) => { const t = Math.max(0, Math.min(len, (s.x - x0) * ux + (s.z - z0) * uz)); return [Math.hypot(s.x - x0 - ux * t, s.z - z0 - uz * t) - s.R, t]; };
+    for (let d = 0; d <= LEN; d += SP * DT) { const px = x0 + ux * d, pz = z0 + uz * d; L.px = px; L.pz = pz; L.townAhead(px, pz);
+      for (const s of all) if (!asked.has(s) && L.jq.has(W.Jobs.key(W.JOB.town, 0, s.gx, s.gz))) asked.set(s, d); }
+    let want = 0, far = 0, late = 0;
+    for (const s of all) { const [o, t] = off(s), at = asked.get(s), o2 = off(s, LEN + lead)[0];
+      if (o < REACH) want++;
+      if (lead && o < REACH) { const need = t - Math.sqrt(Math.max(0, (s.R + REACH) ** 2 - (o + s.R) ** 2)); if (at === undefined) { late++; fail(`${KIND[s.kind]} ${s.name} at ${s.x},${s.z}: the way passes ${Math.round(o)} cells from its disc at ${SP} cells a second and its plan was never asked for (ahead)`); } else if (need > 2 * SP && need - at < 2 * SP) { late++; fail(`${KIND[s.kind]} ${s.name}: asked for ${Math.round(need - at)} cells before the player is within ${REACH} cells of its disc: under two seconds at ${SP} cells a second (ahead)`); } }
+      if (at !== undefined && (lead ? o2 > REACH + SIDE : true)) { far++; if (far <= 4) fail(lead ? `${KIND[s.kind]} ${s.name} at ${s.x},${s.z}: its plan was asked for and the way passes ${Math.round(o2)} cells from its disc: nobody would have asked for it (ahead)` : `${KIND[s.kind]} ${s.name} at ${s.x},${s.z}: its plan was asked for ahead of a player who passes at ${SP} cells a second, ${Math.round(o)} cells from its disc (ahead)`); } }
+    console.log(`  ahead: seed ${seed}, ${LEN} cells at ${SP} cells a second, heading ${a}: ${asked.size} plans asked for of ${all.length} places around, ${want} within ${REACH} cells of the line${far ? `, ${far} that nobody would ask for` : ''}${late ? `, ${late} late or missing` : ''}`);
+    L.jq.cutIf(() => true); L.tjn = 0;
+  }
+  L.vx = L.vz = L.vs = 0; drop(K, all);
 }
 // ---- the page: a walk to a town, frame by frame (the land without workers makes its columns itself, in the same queue) ----
 if (S.step && S.soon) queue: {
