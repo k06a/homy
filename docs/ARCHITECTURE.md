@@ -1043,8 +1043,8 @@ part of a snowy road.
 **Applies to** every new maker of a surface a wheel or a foot travels (a new kind of bridge, a pier, a ramp, a car park) and every new
 cover of the ground: ask the place, lay the cover the neighbours lay.
 
-**Tests.** `tools/roadsnow.test.mjs` (no bare cell on any road of a snowy world, on the land or on a deck; an older world keeps its
-bare decks), the critic `road.bare` of `tools/critics/roads.mjs` in every world the critics make, `tools/deck.test.mjs` (the steps
+**Tests.** `tools/roadsnow.test.mjs` (no bare cell on any road of a snowy world, on the land or on a deck; the far tiles white over
+the same cells and nowhere outside the snow land; an older world keeps its bare decks), the critic `road.bare` of `tools/critics/roads.mjs` in every world the critics make, `tools/deck.test.mjs` (the steps
 between the cells of a deck: the cell of snow of the road no longer meets a bare deck), `tools/till.test.mjs` `PART=snow`.
 
 ### Frame rate
