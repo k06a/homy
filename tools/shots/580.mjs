@@ -1,27 +1,15 @@
-// Build 580: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW). The world the towns critic found it in: the gate of
-// the town Ocean Park, where the road comes in over a strait and a footpath ends beside it (tools/footmade.test.mjs).
-// And a settlement knows the road of its airport (35_roads.js AIR_GATE_GW): the city Porto Sole of the world the reach critic found it
-// in, where the road of the airport leaves the ring road and a street of the city now comes to meet it (tools/airgate.test.mjs).
-import { game, view, LOAD } from './lib.mjs';
-const P = { type: 'any', site: ['forest'], biome: 'any', town: 2, relief: [], way: 'any', nb: 'any' };
-// from over the street of the town (no tree stands on one), looking along it at the end of the road and the street it hands over to
-const gate = `G => { const s = G.Settle.over(G.Walk.w.T, 1900, 5200, 2700, 5900, []).sort((a, b) => b.R - a.R)[0], x = 2622, z = 5478, y = s.y + 30, tx = 2694, tz = 5449; console.log('settlement', s.name, s.x, s.z, 'level', s.y); G.Wx.mode = 1; G.Walk.dayT = 400; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(s.y - y - 8, Math.hypot(tx - x, tz - z))]; }`;
-const PA = { type: 'any', site: ['town', 'river'], biome: 'any', town: 2, relief: [], way: 'any', nb: 'any' };
-// from over the new street, looking along it at the roundabout where the road of the airport leaves the ring road of the city
-const air = `G => { const s = G.Settle.over(G.Walk.w.T, 3800, 800, 4000, 1000, []).sort((a, b) => b.R - a.R)[0], x = 4400, z = 946, y = s.y + 60, tx = 4500, tz = 934; console.log('settlement', s.name, s.x, s.z, 'level', s.y); G.Wx.mode = 1; G.Walk.dayT = 400; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(s.y - y - 4, Math.hypot(tx - x, tz - z))]; }`;
-// And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): the village Granvik, one
-// estate behind its wall, whose roads from the east and the south ended at the wall and now go round it to the gate (tools/gatenet.test.mjs)
-const PG = { type: 'any', site: ['town', 'mount'], biome: 'any', town: 2, relief: [], way: 'any', nb: 'any' };
-// from over the road that comes from the south-east, looking along the lane that runs round the wall to the gate
-const wall = `G => { const s = G.Settle.over(G.Walk.w.T, -5300, 800, -5100, 1100, []).sort((a, b) => b.R - a.R)[0], x = -5050, z = 1120, y = s.y + 62, tx = -5260, tz = 1000; console.log('settlement', s.name, s.x, s.z, 'level', s.y); G.Wx.mode = 1; G.Walk.dayT = 400; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(s.y - y, Math.hypot(tx - x, tz - z))]; }`;
-export default { scenes: [
-  { id: 'gate', start: [...game(P, 1034294781, true), '(()=>{ G.Fp.on = false; return 1 })()'], shots: [
-    { name: 'gate', note: 1, title: 'The way into Ocean Park: the road over the strait, the street of the town and the footpath beside them stand on the ground the town made', steps: [...view(gate, 1, 30000, true), LOAD, 'wait:10000'] },
-  ] },
-  { id: 'airport', start: [...game(PA, 567378838, true), '(()=>{ G.Fp.on = false; return 1 })()'], shots: [
-    { name: 'airport-street', note: 3, title: 'Porto Sole: a street of the city runs to the roundabout where the road of the airport leaves the ring road', steps: [...view(air, 1, 30000, true), LOAD, 'wait:10000'] },
-  ] },
-  { id: 'wall', start: [...game(PG, 2760248808, true), '(()=>{ G.Fp.on = false; return 1 })()'], shots: [
-    { name: 'round-the-wall', note: 4, title: 'Granvik: the roads from the east and the south go round the wall of the estate to its gate', steps: [...view(wall, 1, 30000, true), LOAD, 'wait:10000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Water thrown by a blast is spray: a charge of power 9 in the river by the bridge leaves the street dry (the world of the report)
+import { byCode, NODRAW, DRAW, LOAD } from './lib.mjs';
+const CODE = '01fe0b065f0c01441c480030aa80890c010a0004000000000000000012a5040280';
+// a clear noon over the bridge, the player held in the air south-east of it
+const here = `(()=>{ const W=G.Walk,p=W.p; W.night=false; W.dayT=400; G.Wx.setMode(1); G.Law.harm=()=>false; G.Fix.on=0; if(!p.fly) W.act('fly'); window.put=()=>{p.x=70; p.z=-33; p.y=90; p.vy=0}; put(); p.yaw=-1.5708; p.pitch=-.3; window.run=s=>{for(let i=0;i<s*60;i++){put(); W.update(1/60);} return 1}; return 1 })()`;
+// the charge on the river 20 cells north of the bridge, its fuse, the rubble and the water after it
+const blast = `(()=>{ const W=G.Walk,w=W.w; let y=140; while(y>0&&!w.get(-54,y,-75)) y--; W.setMode('boom'); G.Boom.setPow(9); G.Boom.last=0; G.Build.tap({x:-54,y,z:-75,nx:0,ny:1,nz:0,id:w.get(-54,y,-75)}); W.setMode('look'); run(10.4); return 1 })()`;
+const still = 'until:(run(1), !G.Boom.jobs.length && !G.Crash.jobs.size && !G.Crash.bat && !G.Flood.dr.length && !G.Crash.list.some(q => q.cmd) && !G.Boom.q.length)';
+export default {
+  start: byCode(CODE),
+  shots: [
+    { name: 'street-before', title: 'The street and its bridge over the river before the blast', note: 1, steps: [here, LOAD, 'wait:20000'] },
+    { name: 'street-after', title: 'After a charge of power 9 in the river by the bridge: the water flew as spray, the street is dry (8400 cubes of water came down before, 5000 of them on the road)', note: 1, steps: [NODRAW, blast, still, 'run(6)', `(()=>{ for (const f of G.Boom.fires || []) f.t = 0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()`, DRAW, 'wait:25000'] },
+  ],
+};

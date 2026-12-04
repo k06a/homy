@@ -99,6 +99,21 @@ const Ground = {
     for (let Y = G + 1; Y <= G + 16; Y++) if (this.hard(w, X, Y - 1, Z, 2) && free(Y)) return Y;
     return g;
   },
+  // ---- is (x, z) a way of vehicles: the carriageway of a street or a road, a car park, a railway track ----
+  // Told by the records of the generator alone (the mask of the plan of a settlement by its one rule Settle.way, the roads and tracks
+  // Terr.at flags, the link road, the surface of the home street), so the answer is there before any block is made and is the same on
+  // every device. Not a sidewalk, a footpath or the paving of a square: those are for feet. Who lives on legs asks here where not to
+  // appear and not to stay (Spawn.life, Fauna.kerb; docs/ARCHITECTURE.md, "A way of vehicles is crossed, never lived on")
+  // (T0: asked of a generator by a thread that is building a record of the seed, Herd.make: only what the generator itself says, never
+  // the plan of a settlement, which one thread has made and another has not)
+  drive(x, z, T0) {
+    const T = T0 || Walk.w && Walk.w.T; if (!T) return false;
+    const s = !T0 && typeof Settle !== 'undefined' && Settle.on && Settle.at(T, x, z), P = s && s.plan;
+    if (P && P.m && Settle.way(P, s.kind === 0, Math.round(x), Math.round(z))) return true;
+    const q = T.q; T.q = 0; T.at(x, z); T.q = q;
+    if (T.rd && T.rd !== 5 || T.lk) return true;
+    const v = T.road(Math.floor(x), Math.floor(z)); return v === 1 || v === 4;
+  },
   // ---- the level of the way over a column, as the generator knows it before any block is made ----
   // A column can carry several ways one over another: the land (a road on the ground, a street), a deck over it, the floor of a bore
   // under it. Which of them is the answer is decided by who asks, never by the column. by — what the subject keeps to:

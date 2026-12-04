@@ -163,7 +163,15 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-// gw 105: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW): its heights are read from the ground as the settlements
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, the one law Detail.rain): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
+//   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
+// gl 11, gw 106: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+// gw 107: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW): its heights are read from the ground as the settlements
 //   made it, and the deck of a footbridge cuts no way that lies on the ground; a path into a town that had filled a strait kept its plank
 //   bridge under the town and cut a trench through the bed of the road beside it and the town's street, both under water
 //   And a settlement knows the road of its airport (35_roads.js AIR_GATE_GW): Roads.into asks Air.roads by the whole extent of the
@@ -171,7 +179,7 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 9, gl: 10, gw: 105 };
+const GENV = { gh: 10, gl: 11, gw: 107 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

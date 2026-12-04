@@ -26,7 +26,7 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // and the deck of a footbridge cuts no way that lies on the ground (tools/footmade.test.mjs: seed 1034294781, a town had filled a strait,
 // the path into it kept its plank bridge at the water's level 14 cells under the town, and the land "under the deck" was cut through the
 // bed of the road beside it and the street of the town: road and street under water)
-const FP_MADE_GW = 105;
+const FP_MADE_GW = 107;
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track

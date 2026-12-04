@@ -46,7 +46,7 @@ const VIL_EST_GW = 95;
 // way is the cheapest one over the land (Vill.grow, over). (2) An estate beside the streets of a village (Estate.parcels) cut back
 // every lane it lay on but the main street, the lane a road comes in by among them: the piece left outside its fence was too short to
 // keep, and the road ended with no street. A way in is no side lane: an estate stands beside it
-const GATE_IN_GW = 105;
+const GATE_IN_GW = 107;
 // VIL_MID_GW: the well, the cross or the old tree of a village stands beside the way of its streets, not in it. The middle of a village
 // is where its streets meet, and its centrepiece stood on that very point: every car through the village drove into the well or the
 // trunk, and the benches round it (the critics of the worlds: the way to most villages ended in a wall there). It now stands on the

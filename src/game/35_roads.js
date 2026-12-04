@@ -53,7 +53,7 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 // since AIR_GATE_GW a settlement knows the road of its airport (Roads.into asked Air.roads round its centre only, where no such
 // road is: the road ended at the edge of the settlement and no street came to meet it)
-const AIR_GATE_GW = 105;
+const AIR_GATE_GW = 107;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
