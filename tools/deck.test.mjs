@@ -2,8 +2,8 @@
 // In a world of seed 20261129 every bridge within 2500 cells of the home whose road rises along it is walked along three lines (the middle
 // and both lanes), cell by cell, with the ground a wheel stands on (Ground.at) where the deck is over the land. Before SPD_GW a deck was
 // whole cells: a step of a cell every few cells wherever the road rises (1553 steps of more than half a cell on build 466). Now the deck
-// is a ramp of shaped blocks: the steps left are where the land itself comes up to a low deck and, in a snowy land, the cell of snow on
-// the road where it meets a bare deck (27), never along the climb. And the tracks (class 1) on the land, all along: the grass between
+// is a ramp of shaped blocks: the steps left are where the land itself comes up to a low deck, never along the climb (the cell of snow
+// on a road of the snow land met a bare deck with a step until DKSNOW_GW: 27 steps; the deck lies under the same snow now). And the tracks (class 1) on the land, all along: the grass between
 // the ruts was land, not road (Land.gen): it kept whole cells, and in winter it had no road snow while the ruts had a cell of it, so the
 // middle of a track climbed in stairs (4269 steps on build 466 before; since SPD_GW it is a ramp under the same snow: about 100).
 // Env: PAGE (another build), SEED, R.

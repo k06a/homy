@@ -31,8 +31,8 @@ const Vplan = {
   hall(P, sh, inv) {
     const b = P.bld.find(o => o.shop === sh), d = b && typeof Dwell !== 'undefined' && Dwell.lay(P, b), st = d && d.st; if (!st || d.sb >= d.s0) return null;
     const lr = r => { const p = inv(r[0], r[1]), q = inv(r[2], r[3]); return { u0: Math.min(p[0], q[0]), w0: Math.min(p[1], q[1]), u1: Math.max(p[0], q[0]), w1: Math.max(p[1], q[1]) }; };
-    const o = lr(st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
-    o.ap = lr(st.rect(st.u0 - 8, st.wr - 2, st.u0 - 6, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
+    const o = lr(st.rect(st.u0 - st.ft - 5, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)));
+    o.ap = lr(st.rect(st.u0 - st.ft - 5, st.wr - 2, st.u0 - st.ft - 3, st.e));   // the way to its door: the three cells along the end of the hall away from the stairs
     // a hall wider than the shop: its way in runs beside the side wall of the shop (the three cells inside it)
     const v = sh.v, len = sh.dir & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, ap = o.ap;
     if (ap.u0 < 1) { ap.u0 = 1; ap.u1 = 3; } else if (ap.u1 > len - 2) { ap.u1 = len - 2; ap.u0 = len - 4; }

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  602: {
+  611: {
     ru: ["💬 Друзья приходят на встречу оба. Место и час встречи выбирала пара, но в свой день каждый вписывал её сам: у кого на этот час был второй друг, смена или ранний вечер, тот не приходил, а другой шёл в гости в пустой дом или сидел за столиком на двоих один. Теперь встреча принадлежит паре: её держат оба или никто, и она уступает работе, детям, семейной прогулке и покупкам вдвоём",
       "🪑 Двое на одной лавочке больше не расходятся по времени: час считается один на оба места",
       "🧪 Тест жизни жителей проверяет каждую встречу недели: она есть в дне обоих, в один час и в одном месте. Было 1859 встреч в одиночку из 21 873, стало 0 из 19 516",
@@ -17,7 +17,7 @@ export const NOTES = {
       "🪑 The ambulance has a third place: the couch in the box. A player can sit on it too",
       "🚶 Whoever walks to a car with its driver walks in a file, each a step behind the one before, not one inside another"],
   },
-  600: {
+  610: {
     ru: ["🚗 Гаражи открываются. Гараж теперь комната: стены, крыша, пол и проём с воротами, которые поднимаются перед машиной хозяев и опускаются за ней, а ночью закрыты. Машина семьи стоит внутри; подойдите к воротам, и они поднимутся",
       "🏘️ В жилых кварталах городов появились ряды гаражей: каждая вторая стоянка квартала становится рядом гаражей там, где улица перед ней достаточно широка. Перед воротами лежит площадка до самой проезжей части, на ней не ставят ни деревьев, ни фонарей, ни скамеек",
       "📏 Гараж достаётся семье, только если машина в нём помещается и может выехать и заехать, ничего не задев: игра заранее проезжает этот путь всем кузовом. Пикап длиннее комнаты остаётся на площадке или на стоянке",
@@ -28,7 +28,7 @@ export const NOTES = {
       "🚑 У больницы есть скорая с экипажем. В каждой смене водитель скорой и фельдшер выезжают на вызовы: едут от больницы к дому, ставят машину на ближайшей стоянке, идут к двери, а потом возвращаются в больницу. Водитель за рулём, фельдшер рядом. Скорая: белый фургон с красной полосой, крестом и маячками",
       "🚓 Патрульные полиции объезжают город на своей машине: двое из смены едут от участка по нескольким местам города, на каждом выходят и возвращаются к машине. Где рядом с участком нет места для машины или один из двоих в этот день отдыхает, улицы, как и раньше, обходят пешком",
       "🅿️ Если стоянка у места занята, машину ставят на соседней, только когда и этот путь, и следующий всё ещё укладываются в свои часы. Раньше машина, отправленная на соседнюю стоянку, привозила хозяина на 26 игровых минут позже допустимого",
-      "🌱 Гаражи появляются в новых мирах (версия мира 111); в мирах, созданных раньше, они остаются прежними глухими коробками",
+      "🌱 Гаражи появляются в новых мирах (версия мира 115); в мирах, созданных раньше, они остаются прежними глухими коробками",
       "🧪 Новые тесты: garage (99 гаражей всех видов: в каждый можно войти пешком, проём свободен, путь машины до улицы свободен) carheld (план машины ждёт свой кузов) и carwalk (от каждого места для машины до двери пешком не дальше, чем считает план). Критик lives проверяет 454 проезда через ворота (кузов ничего не задевает), большие покупки 142 семей (98 из них на машине вдвоём туда и обратно) и 30 экипажей скорых и патрульных машин: 117 выездов за неделю, все на машине, напарник всегда рядом, машина возвращается на своё место. Тест folk проверяет 980 тысяч поз на всех поездках: ни одна машина не прыгает и не вертится на месте"],
     en: ["🚗 Garages open. A garage is a room now: walls, a roof, a floor and an opening with a door that rolls up before the car of the household and comes down behind it, and is shut at night. The family's car stands inside; walk up to the door and it rolls up",
       "🏘️ The quarters of homes of towns have rows of garages: every other car park of a quarter becomes a row of garages where the street before it is wide enough. Paving lies before the doors out to the carriageway, and no tree, lamp or bench is set on it",
@@ -40,8 +40,80 @@ export const NOTES = {
       "🚑 A hospital has an ambulance with a crew. In every shift the ambulance driver and the paramedic go out on calls: from the hospital to a house, the car left in the nearest car park, on foot to the door, and back to the hospital afterwards. The driver at the wheel, the paramedic beside. The ambulance is a white van with a red band, a cross and a light bar",
       "🚓 The patrol officers of the police go round the town in their car: the two of a shift drive from the station to a few places of the town, get out at each and walk back to the car. Where no place for a car is near the station, or one of the two has the day off, the streets are walked as before",
       "🅿️ When the car park of a place is full the car goes to the next one only if this way and the way on from it still fit their hours. A car sent to the next car park used to bring its owner 26 minutes of the clock of the game later than a leg may be",
-      "🌱 Garages come in new worlds (world version 111); in worlds made earlier they stay the solid boxes they were",
+      "🌱 Garages come in new worlds (world version 115); in worlds made earlier they stay the solid boxes they were",
       "🧪 New tests: garage (99 garages of every kind: somebody on foot gets into each, the opening is free, the way of a car to the street is free) carheld (the plan of a car waits for its body) and carwalk (from every place of a car to its door the walk is no longer than the plan counts). The critic lives checks 454 drives through a door (the body touches nothing), the big shopping of 142 households (98 of them by car, two in it there and back) and the 30 crews of ambulances and patrol cars: 117 rounds in a week, all of them driven, the second of the crew always beside the driver, the car back in its stall. Test folk checks 980 thousand poses of every drive: no car jumps or spins on the spot"],
+  },
+  609: {
+    ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
+      "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",
+      "🧪 Тест housefin проверяет каждый дом: ни один блок отделки не висит в воздухе; тест detail проверяет то же для цепей поселений"],
+    en: ["⛓️ A rain chain is whole now and hangs from its eave to the ground: its links went every other cell, so every link was a block hanging in the air. Where no eave is over the corner there is no chain",
+      "🏘️ The fix is made in the one law of rain, so it holds at once for the home, the neighbours' houses and the temple roofs of the settlements (house version 11, world version 114); earlier worlds stay the same blocks",
+      "🧪 The test housefin checks every house: no block of the finish hangs in the air; the test detail checks the same for the chains of the settlements"],
+  },
+  608: {
+    ru: ["🌴 Деревья больше не растут сквозь дома на сваях. В деревнях тёплых краёв дом усадьбы стоит на сваях высотой в девять кубиков, и план деревни считал землю под ним двором: дерево двора вырастало сквозь пол, а одно стояло прямо перед дверью. Теперь дом занимает свою землю в плане при любой высоте свай",
+      "🌱 Для новых миров (версия мира 113): в таких деревнях деревья дворов расставлены заново, вокруг домов. Мир, созданный раньше, остаётся как был",
+      "🧪 Тест dwell и критик домов теперь проверяют каждое здание поселения: ни одно дерево плана не стоит внутри здания. В мирах теста было 18 таких деревьев в 12 домах, стало 0"],
+    en: ["🌴 Trees no longer grow through houses on posts. In the villages of warm lands the house of an estate stands on posts nine cubes high, and the plan of the village took the ground under it for yard: a tree of the yard grew up through the floor, and one stood right before a door. Now a house takes its ground in the plan whatever the height of its posts",
+      "🌱 For new worlds (world version 113): in such villages the trees of the yards are set out anew, around the houses. A world made earlier stays as it was",
+      "🧪 The dwell test and the critic of homes now check every building of a settlement: no tree of the plan stands inside a building. The worlds of the test had 18 such trees in 12 houses, now none"],
+  },
+  607: {
+    ru: ["❄️ В снежном краю мосты и эстакады лежат под тем же снегом, что и дорога перед ними (в новых мирах). Раньше снег на дороге обрывался у каждого моста: настил был голым, а издалека тот же мост выглядел заснеженным"],
+    en: ["❄️ In the land of snow bridges and viaducts lie under the same snow as the road before them (in new worlds). The snow of a road used to end at every bridge: the deck was bare, while from afar the same bridge looked white"],
+  },
+  606: {
+    ru: ["🏠 Городские дома теперь строятся от того, что внутри: сначала лестница и комната по строительным нормам, потом стены вокруг. Лестницы шириной 1,0 м (были 0,4–0,6 м) с проступью 0,4 м и уклоном 27° вместо 45°, жилая комната не уже 2,4 м. Дом, в который лестница не помещается, остаётся одноэтажным или становится больше; над магазином квартиры появляются только там, где у магазина остаются зал и подсобки",
+      "🛋️ Мебель в городских домах, товар на полках и зонтики кафе снова появляются: с тех пор как землю строят фоновые потоки, страница не узнавала о домах и оставляла их пустыми. Теперь она сама находит дома вокруг игрока",
+      "🏢 Этажи башен и домов с террасами обставлены: комнаты каждого этажа планируются в его собственных стенах, а не в стенах первого этажа",
+      "🌳 Ветка дерева, крыша соседней пристройки и эркер соседа больше не заходят внутрь чужих комнат и лестниц",
+      "📏 Домов в городах стало примерно на пятую часть меньше, зато каждый пригоден для жизни: измеритель обошёл 2084 здания в 12 мирах и не нашёл ни одной узкой или крутой лестницы и ни одной тесной комнаты (в прежних мирах: каждая лестница крутая, каждый пятый дом с этажами был шириной 2,2–3,2 м)",
+      "🆕 Для новых миров (версия мира 111); старые миры не меняются. Мебель возвращается во все миры"],
+    en: ["🏠 Town houses are now built from what is inside them: first the stairs and a room by the building codes, then the walls round them. Stairs are 1.0 m wide (they were 0.4 to 0.6 m) with treads of 0.4 m at 27° instead of 45°, a room to live in is no narrower than 2.4 m. A house that cannot hold its stairs stays one storey high or grows; flats appear over a shop only where the shop keeps its floor and its back rooms",
+      "🛋️ The furniture of town houses, the stock on the shelves and the parasols of cafés are back: since the land is made by background threads the page never learned of the houses and left them empty. Now it finds the houses round the player itself",
+      "🏢 The storeys of towers and of houses with terraces are furnished: the rooms of every storey are planned inside its own walls, not inside those of the ground floor",
+      "🌳 A limb of a tree, the roof of a neighbouring wing and a neighbour's bay no longer reach into the rooms and stairs of another house",
+      "📏 Towns hold about a fifth fewer houses, and every one of them can be lived in: the measure went through 2084 buildings in 12 worlds and found no narrow or steep stair and no cramped room (in the worlds before: every stair steep, one house with upper storeys in five 2.2 to 3.2 m wide)",
+      "🆕 For new worlds (world version 111); old worlds do not change. The furniture is back in every world"],
+  },
+  605: {
+    ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
+      "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",
+      "🧪 Новый тест shade: над открытым морем с высот от 12 до 300 м, в полдень и при низком солнце, картинка та же, что с картами теней в восемь раз глубже; своя тень целая с 12 м, бледнее с 60 м"],
+    en: ["☀️ The dark band on the land in a flight is gone: from 60 m up at noon (and from 15 m with a low sun) the land below and ahead of the player counted as shaded with nothing over it. A shadow map now answers only for its own box, and beyond it the next, larger one is asked",
+      "👤 The shadow of the player and of everything that moves (people, cars, dragons, planes) keeps the size of its caster at any height: the rays of the sun are parallel. It pales with the height, as the body covers less and less of the sun's disc, and reaches the ground from 300 m up instead of 100",
+      "🧪 A new test, shade: over open sea from 12 to 300 m up, at noon and with a low sun, the picture is the one drawn with shadow maps eight times as deep; the own shadow is whole from 12 m, paler from 60 m"],
+  },
+  604: {
+    ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
+      "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
+      "🧪 Новый тест seafill: с первого кадра и после прыжка на 30 км море ни разу не читает землю в кадре, а каждая точка карты глубин совпадает с тем, что посчитала бы сама страница"],
+    en: ["🌊 The game no longer stalls by the sea on a new land: the page worked out the depth map of the waves itself inside a frame, and after the way out of the menu or a jump to a new place one frame could take half a second. A background thread works the depths out in blocks now, and the page only copies what is ready",
+      "👀 The water beside the player comes first: a block of depths under the rings of waves is worked out at once, the far ones wait until the land is made",
+      "🧪 A new test, seafill: from the first frame and after a jump of 30 km the sea never reads the ground in a frame, and every point of the depth map is what the page itself would work out"],
+  },
+  603: {
+    ru: ["🌍 На маленькой планете больше не видно землю «с обратной стороны»: пока ближняя земля ещё грузится, в её дырах раньше рисовалась дальняя земля, ушедшая за изгиб планеты. Теперь всё, что лежит за горизонтом, скрывает сама планета: игра считает, где горизонт стоит для глаза на его высоте, и не рисует ничего дальше и ниже этой линии",
+      "🧭 Закон один для всех слоёв: точные воксели, дальние уровни, горизонт лучом, вещи, жители, машины, огни фонарей. Вершины, которые поднимаются над горизонтом, видны как раньше, и целый мир выглядит точно так же",
+      "🏗️ Землю за горизонтом игра теперь и не строит: дальний тайл, который целиком скрыт планетой, какой бы высоты гора на нём ни стояла, не запрашивается вовсе, и рабочие потоки заняты только тем, что видно. В тестовом мире это 46 из 466 дальних тайлов",
+      "🧪 Новые тесты horizon и horizonpage: линия горизонта сверена с перебором на 400 камерах и 24 тысячах точек; в кадре без ближней земли под линией горизонта не остаётся ни одного пикселя дальней земли, а кадр целого мира с законом и без него совпадает пиксель в пиксель"],
+    en: ["🌍 On the little planet the land of “the other side” no longer shows: while the near land was still loading, the far land that had gone behind the bend of the planet was drawn into its holes. Now whatever lies behind the horizon is hidden by the planet itself: the game works out where the horizon stands for an eye at its height and draws nothing farther and lower than that line",
+      "🧭 One law for every layer: exact voxels, far levels, the ray horizon, things, townsfolk, vehicles, the lights of lamps. Peaks that stand over the horizon are seen as before, and a whole world looks exactly the same",
+      "🏗️ The land behind the horizon is not built either: a far tile the planet hides whole, however high a mountain may stand on it, is not asked for at all, and the workers are busy only with what is in sight. In the test world that is 46 of 466 far tiles",
+      "🧪 New tests, horizon and horizonpage: the line of the horizon is checked against a search for 400 cameras and 24 thousand points; in a frame without the near land not one pixel of the far land is left under the line, and a frame of the whole world is the same pixel for pixel with the law and without"],
+  },
+  602: {
+    ru: ["🌉 Под мостом снова день. На льду реки, на дне канала, на набережной или в яме внутри города игра считала, что вы под землёй: небо становилось чёрным, дальний мир не рисовался, а полиция вас не видела. Причина: «под землёй» значило просто «ниже улиц города». Теперь под землёй тот, кто отрезан от неба со всех сторон: в тоннеле, коллекторе, подвале. Мост, эстакада, навес или крона над головой небо не закрывают"],
+    en: ["🌉 It is day under a bridge again. On the ice of a river, on the bed of a canal, on a quay or in a pit inside a town the game took you for being underground: the sky went black, the far world was not drawn, and the police could not see you. The cause: underground meant just lower than the streets of the town. Now underground is where the sky is shut off on every side: a tunnel, a sewer, a basement. A bridge, a viaduct, an awning or a crown overhead does not shut the sky"],
+  },
+  601: {
+    ru: ["🏠 Дома больше не мерцают полосами, пока вокруг догружается мир (было заметно на телефоне: полосы по окнам и первым этажам, которые менялись от кадра к кадру, иногда минутами). Грубая дальняя копия места рисовалась поверх уже построенного дома. Теперь у каждого места один хозяин: построенную колонку рисуют только её точные блоки, и дом виден в полной детализации сразу, как построен сам, не дожидаясь соседей"],
+    en: ["🏠 Houses no longer flicker in stripes while the world around them is still loading (seen on a phone: stripes over windows and ground floors that changed from frame to frame, sometimes for minutes). The coarse far copy of a place was drawn over a house already built. Every place has one owner now: a built column is drawn by its exact blocks alone, and a house shows in full detail as soon as it is built itself, without waiting for its neighbours"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",

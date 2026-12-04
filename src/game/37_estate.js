@@ -39,7 +39,7 @@ const YARD_GW = 103;
 // A garage is a room a car drives into (GENV.gw GAR_GW): walls one cell thick and an opening EST_GDH high towards its drive, where it was
 // a solid box with a dark face. The car of the household stands inside (plots[].pk with the room it has there), the door that rolls up
 // is a thing of the residents (Folk.doors, 77_folk_gar.js), not of the walls
-const GAR_GW = 111, EST_GDH = 12;
+const GAR_GW = 115, EST_GDH = 12;
 // And a quarter of homes has a row of garages for those who live in flats (34_settle.js garrow, placed by Urban.lots): one of its car
 // parks, where the land behind it is free, is rooms GAR_PIT wide in a row GAR_DEEP deep, each with its opening to the street (P.grow)
 const GAR_PIT = 18, GAR_DEEP = 36, GAR_FORE = 16, GAR_ROAD = 6, GAR_WIDE = 14;

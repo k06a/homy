@@ -21,12 +21,13 @@ vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPE
 const { genPlan, buildHouse, HTYPES } = ctx.T;
 const TYPES = Object.keys(HTYPES).filter(k => !HTYPES[k].vil), AREAS = [0, 60, 120, 160, 240, 320, 480], OUTS = ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass'];
 const byArea = {}; let bad = 0, worst = 0; const say = t => { bad++; if (bad < 30) console.log('✗ ' + t); };
-const gold = crypto.createHash('sha256'), gold9 = crypto.createHash('sha256'), stat = [];
+const gold = crypto.createHash('sha256'), gold9 = crypto.createHash('sha256'), gold10 = crypto.createHash('sha256'), stat = [];
 const P0 = (type, floors, i) => ({ type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, pond: i % 5 === 0 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: 'meadow', wings: 1, outs: i % 3 === 0 ? [OUTS[i % 6], OUTS[(i + 2) % 6]] : [], furnish: 1, gh: GH, gl: GL });
 for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 12; i++) {
   const seed = 2000 + i * 7 + floors * 131, P = P0(type, floors, i), plan = genPlan(P, seed, i & 3), id = `${type} F${floors} area${P.area} seed${seed}`;
   const w = buildHouse(plan, P), m = w.meta;
   { const P9 = Object.assign({}, P, { gh: 9 }), p9 = genPlan(P9, seed, i & 3), w9 = buildHouse(p9, P9); gold9.update(JSON.stringify(p9)); gold9.update(Buffer.from(w9.blk.buffer)); gold9.update(JSON.stringify(w9.pal)); gold9.update(JSON.stringify(w9.meta.doors)); }
+  { const PX = Object.assign({}, P, { gh: 10 }), pX = genPlan(PX, seed, i & 3), wX = buildHouse(pX, PX); gold10.update(JSON.stringify(pX)); gold10.update(Buffer.from(wX.blk.buffer)); gold10.update(JSON.stringify(wX.pal)); gold10.update(JSON.stringify(wX.meta.doors)); }
   gold.update(JSON.stringify(plan)); gold.update(Buffer.from(w.blk.buffer)); gold.update(JSON.stringify(w.pal)); gold.update(JSON.stringify(m.doors));
   if (m.ox + plan.W + 4 > w.sx || m.oz + plan.D + 4 > w.sz) say(`${id}: the house does not fit the lot`);
   // the floor area the player picked: a small area with many bedrooms never fits, a tiny house of storeys grows round its stairwell (4.2 m
@@ -58,7 +59,8 @@ for (const [k, A] of Object.entries(byArea)) { const m = a => a.reduce((s, v) =>
 // tools/villa.test.mjs for the villas). A change of this hash means a saved world would be rebuilt: give the change a new generator version
 // (GENV.gh, gl) and write the new hash with GOLD=1. (Build 468 wrote it for gl 9, the lot trees on sites; gl 8 still gives the hash of the code before the collapse of the old versions.)
 // gh 10 (36_detail.js HFIN_GH) adds the finish; the houses of gh 9 keep the hash they had before it (GOLD9) until the floor passes them
+assert.strictEqual(gold10.digest('hex'), '15592563ca6dd946b33a9d5826cc8fadb3d0abd8174db832e62a63aee3b58b3a', 'the houses of gh 10 have changed');   // (gh 11, CHAIN_GH: rain chains are whole)
 assert.strictEqual(gold9.digest('hex'), '9e58cbe2a1ee81810e0f4a2de7a2f73c3078695628d0f8e701d02710df1bd713', 'the houses of gh 9 have changed');
-const GOLD = '15592563ca6dd946b33a9d5826cc8fadb3d0abd8174db832e62a63aee3b58b3a', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
+const GOLD = 'e40f5eab92917c8db72893de14aab20de854a63bd66396655b5f2c3b175026b9', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
 console.log(`${bad} problems`);
 assert(bad === 0, 'roomy houses are broken');

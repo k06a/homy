@@ -10,16 +10,16 @@
 //   7. the walker of the towns (doors.test.mjs) gets into as many buildings as without the finish, and reports a room walled in by the test;
 //   8. the cost: boxes per building and the time to plan them (the budget of a phone: a town near the player plans in a few ms).
 //   9. a world of DETAIL_GW keeps the finish that version was released with (the places of its boxes, pinned);
-//  10. ONE PASS (docs/ARCHITECTURE.md "One finish for every building"): in a world of HFIN_GW every mass with eaves goes through
+//  10. ONE PASS (docs/ARCHITECTURE.md "One finish for every building"): in a world of CHAIN_GW (the newest gate of the law) every mass with eaves goes through
 //      Detail.rain, the law of every house; every gutter, pipe, chain and spout of a plan comes out of it and with the law switched
 //      off none is left; every downpipe is read against the blocks Settle.vol draws: air where it stands, a whole wall behind it.
-// Checks 2 … 8 run twice: in a world of DETAIL_GW (the rain by the rules of that version) and in a world of HFIN_GW (by the one law).
+// Checks 2 … 8 run twice: in a world of DETAIL_GW (the rain by the rules of that version) and in a world of CHAIN_GW (by the one law).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand, walkTown } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(ROOT, 'src/game/36_detail.js'), 'utf8'), GW = +/const DETAIL_GW = (\d+)/.exec(src)[1]; const HGW = +/HFIN_GW = (\d+)/.exec(src)[1];
+const src = fs.readFileSync(path.join(ROOT, 'src/game/36_detail.js'), 'utf8'), GW = +/const DETAIL_GW = (\d+)/.exec(src)[1]; const HGW = +/CHAIN_GW = (\d+)/.exec(src)[1];   // (the newest gate of the one law)
 const X = load(); let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const D = X.Detail, SM = X.SM;
 const seeds = (process.env.SEEDS || '20261139,7,123456,99,4242,31337').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
@@ -38,7 +38,7 @@ ok(old.size > 5 && !n0, `1. ${old.size} settlements of a world of version ${GW -
 const rain0 = D.rain, MAT = X.MAT;
 const pass = (GW, one, pin) => {
 const old = new Map(); towns(GW - 1, (L, s, P) => { old.set(s.x + ',' + s.z, [P.bld.length, P.bld.reduce((a, b) => a + b.vols.length, 0)]); });
-let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, moved = 0, nt = 0, calls = 0, left = 0, stub = 0, pchk = 0, pbad = 0, gcell = 0, gmiss = 0, hs = 0, chains = 0, spouts = 0; const first = {};
+let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, moved = 0, nt = 0, calls = 0, left = 0, stub = 0, pchk = 0, pbad = 0, gcell = 0, gmiss = 0, hs = 0, links = 0, lone = 0, chains = 0, spouts = 0; const first = {};
 const note = (k, m) => { if (!first[k]) first[k] = m; };
 const stat = {};
 towns(GW, (L, s, P) => {
@@ -57,9 +57,11 @@ towns(GW, (L, s, P) => {
       for (let i = 0; i < q0.length; i += 7) { const lx = q0[i + 3] - q0[i], lz = q0[i + 5] - q0[i + 2], ly = q0[i + 4] - q0[i + 1], id = q0[i + 6]; if ((id === I.pipe && !lx && !lz && ly >= 5) || (id === I.gut && Math.max(lx, lz) >= 7 && !Math.min(lx, lz) && !ly) || (id === I.wood && Math.max(lx, lz) === 1 && !Math.min(lx, lz) && !ly)) { stub++; note('stub', `${s.name}: box ${q0.subarray(i, i + 7)} with the law off`); } }
       for (const f of fins) { chains += f.chains; spouts += f.spouts; }
       // every downpipe before a whole wall: the building drawn by Settle.vol (the blocks the game makes), read block by block
-      if (fins.some(f => f.pipes.length)) { const cells = new Map(), put = (x, y, z, id) => cells.set(x + ',' + y + ',' + z, id), at = (x, y, z) => cells.get(x + ',' + y + ',' + z) || 0;
+      if (fins.some(f => f.pipes.length || f.links.length)) { const cells = new Map(), put = (x, y, z, id) => cells.set(x + ',' + y + ',' + z, id), at = (x, y, z) => cells.get(x + ',' + y + ',' + z) || 0;
         for (const v of b.vols) X.Settle.vol(v, 0, b.x0 - 8, b.z0 - 8, b.x1 + 8, b.z1 + 8, put); for (const v of b.vols) X.Settle.door(v, 0, b.x0 - 8, b.z0 - 8, b.x1 + 8, b.z1 + 8, put);
-        for (const f of fins) for (const [cx, cz, top, qx, qz, y0] of f.pipes) { pchk++; let bad = ''; for (let y = y0; y <= top && !bad; y++) { if (at(cx, y, cz)) bad = 'a block in its way at ' + y; const w = at(qx, y, qz); if (y < top - 1 && (!w || (L.pal[w] && L.pal[w][0] === MAT.glass))) bad = (w ? 'glass' : 'a hole') + ' behind it at ' + y; } if (bad) { pbad++; const k = 'pw' + pbad; if (process.env.V) console.log(`   ${s.name} ${s.style}: the pipe at ${cx},${cz} (wall ${qx},${qz}) from ${y0} to ${top}: ${bad}; volumes ${b.vols.map(v => [v.x0, v.z0, v.x1, v.z1, v.y0, v.h, v.rt, v.pw, v.F ? 'F' : ''].join(' ')).join(' | ')}`); note('pwall', `${s.name} ${s.style}: the pipe at ${cx},${cz} from ${y0} to ${top} of the building ${[b.x0, b.z0, b.x1, b.z1]}: ${bad}`); } } }
+        for (const f of fins) for (const [cx, cz, top, qx, qz, y0] of f.pipes) { pchk++; let bad = ''; for (let y = y0; y <= top && !bad; y++) { if (at(cx, y, cz)) bad = 'a block in its way at ' + y; const w = at(qx, y, qz); if (y < top - 1 && (!w || (L.pal[w] && L.pal[w][0] === MAT.glass))) bad = (w ? 'glass' : 'a hole') + ' behind it at ' + y; } if (bad) { pbad++; const k = 'pw' + pbad; if (process.env.V) console.log(`   ${s.name} ${s.style}: the pipe at ${cx},${cz} (wall ${qx},${qz}) from ${y0} to ${top}: ${bad}; volumes ${b.vols.map(v => [v.x0, v.z0, v.x1, v.z1, v.y0, v.h, v.rt, v.pw, v.F ? 'F' : ''].join(' ')).join(' | ')}`); note('pwall', `${s.name} ${s.style}: the pipe at ${cx},${cz} from ${y0} to ${top} of the building ${[b.x0, b.z0, b.x1, b.z1]}: ${bad}`); } }
+        // a rain chain is whole and hangs from a block of its eave: read against the drawn blocks too
+        for (const f of fins) for (const [x, z, yt, yb] of f.links) { links += yt - yb + 1; let bad = !at(x, yt + 1, z); for (let y = yb; y <= yt; y++) if (at(x, y, z)) bad = true; if (bad) { lone++; note('lone', `${s.name} ${s.style}: the chain at ${x},${z} from ${yb} to ${yt} hangs from nothing (or through a block) at the building ${[b.x0, b.z0, b.x1, b.z1]}`); } } }
     }
     for (let i = 0; i < q.length; i += 7) {
       const [x0, y0, z0, x1, y1, z1, id] = q.subarray(i, i + 7);
@@ -99,7 +101,7 @@ ok(nbox / nb <= 40 && maxBox <= 600 && ms / nb < .5, `8. ${(nbox / nb).toFixed(1
 if (pin) ok(hs === pin, `9. the finish of a world of version ${GW} is the one that version was released with (${hs})`);
 if (one) { ok(calls > 300 && !left && !stub, `10. one pass: ${calls} masses with eaves went through Detail.rain, every piece of rain comes out of it${left ? ' but ' + left + ': ' + first.left : ''}, with the law off none is left${stub ? ' but ' + stub + ': ' + first.stub : ''}`);
   ok(pchk > 100 && !pbad, `10. ${pchk} downpipes read against the drawn blocks: each in air before a whole wall${pbad ? ' but ' + pbad + ': ' + first.pwall : ''}`);
-  ok(chains > 3 && spouts > 10, `10. also from the law: ${chains} corners with rain chains, ${spouts} spouts`); }
+  ok(chains > 3 && spouts > 10 && !lone, `10. also from the law: ${chains} corners with rain chains of ${links} links, each whole under a block of its eave${lone ? ' but ' + lone + ': ' + first.lone : ''}; ${spouts} spouts`); }
 };
 pass(GW, false, process.env.SEEDS ? 0 : 1253984624);
 pass(HGW, true);
