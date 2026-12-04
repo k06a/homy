@@ -442,6 +442,31 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   15 m up with a low sun.) Test: `tools/shade.test.mjs` (over open sea with nothing towards the sun, from 12 to 300 m up, at
   noon and with a low sun: the picture is the one drawn with maps that reach eight times as far; the player's own shadow is whole from 12 m,
   paler from 60 m, gone from 300 m).
+- **The weather of a point is the same at every distance and for every way of drawing** (`src/game/19_wx.js`, `Wx` in
+  `src/game/25_wx.js`). What a point of the world gets from the weather (the sun and the sky light a cloud takes, the wet of the
+  rain, the haze of it) is a function of the point and of the world clock, never of where the eye is, of the level of detail the
+  point is drawn at, or of the weather over the eye. Three things follow. *One map as far as the view*: the map of the clouds is a
+  clipmap (Tanner et al. 1998; Losasso and Hoppe 2004), `WX.L` square levels around the eye, a texel twice as large per level, as
+  many of them alive as the view needs (`Wx.levels`: one for a short view, two on a phone, five for 12 km). A coarser texel
+  holds the mean of the fine ones under it without making them: a puff is spread over the texel and keeps its mass, puffs add up
+  as covers do, rain and thunder are the share of the puff dense enough for them (`Wx.step`). So a point changes its level
+  without changing its weather, and the far land carries the shadow of the same clouds the sky shows over it (a cloud shadow map
+  read by every surface, as in the cloud systems of Horizon Zero Dawn, Schneider and Vos 2015, here straight down: the rain falls
+  exactly under its cloud). *One formula of the light*: `wxLit` in `WX_GLSL`, written from the numbers of `WXL` (`Wx.light` is its
+  twin); every shader that lights the world (the meshes and the sea in `FS_MAIN`, the ray of the far horizon in `FS_RAY`) includes
+  `WX_GLSL` and weighs every term of the sky and of the sun by it. A new way of drawing land does the same; none keeps a
+  weather term of its own. *Nothing of the eye's weather on a surface*: the light of the sky handed to the shaders
+  (`Wx.ambient`) is not dimmed by the gloom over the eye; the gloom of a place is taken where the place is. The weather over the
+  eye stays what the eye itself is in: the tone of the sky dome and of the fog, the rain it looks through, the sounds. The levels
+  are made in portions, one job at a time, each level taking a frame what the single map took, the most overdue first; after a
+  jump of the clock all at once. (A report, 2026-12-04: under an overcast sky the far land looked sunlit, and flying up to it one
+  found a cloud over it and everything dark. Measured: the map reached 1.6 km from the eye and the view up to 12 km, so farther
+  land had no cloud, no shadow and no rain; the ray of the horizon lit its land with the sky light and the fog of a clear day
+  whatever the weather; and the sky light of the whole picture was dimmed by the cloud over the eye.) Test: `tools/wxfar.test.mjs`
+  (96 places from 0.6 to 12 km: seen from afar a place has the cloud, rain and thunder it has with the eye over it, no bias and
+  no dense cloud missing; a chosen weather is all over; the levels cover the view; no frame builds more than the old map did; a
+  flight at 250 m/s never outruns the map; the sources: every shader with the light of the sky asks `wxMap` and `wxLit`, the ray
+  included, none reads the eye's gloom).
 
 ### Finds: one signal, one law of sight, a book read from the registers
 

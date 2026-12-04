@@ -28,7 +28,7 @@ const Fauna = { life: LIFE.slice(), on(k) { return this.life.includes(k); }, syn
 function mulberry(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function RNG(seed) { const r = mulberry(seed); r.range = (a, b) => a + r() * (b - a); r.chance = p => r() < p; return r; }
 `;
-  const d = new Function(pre + read('31_terrain.js') + read('25_wx.js') + read('81_net.js') + clockReg + '; return { Wx, WX, Net, Walk, Life, Ent, Fauna, toasts, kept };')();
+  const d = new Function(pre + read('31_terrain.js') + read('19_wx.js') + read('25_wx.js') + read('81_net.js') + clockReg + '; return { Wx, WX, Net, Walk, Life, Ent, Fauna, toasts, kept };')();
   d.Net.role = role; return d;
 };
 const world = seed => ({ seed, inf: true, T: { hb: 0, b: 0, biome() {}, at: () => 64 } });
