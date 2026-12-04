@@ -14,7 +14,8 @@
 //   · what it carries is conserved, so it THINS as it grows: the same soot in a volume r³ is seen through a depth r, an optical
 //     depth of tau·(r0/r)², and the puff covers 1 − exp(−depth) of what is behind it (Beer–Lambert), never more than SMOKE.amax.
 //     Diluted, it also rises more slowly ((r0/r)^⅓, the w ∝ z^(−⅓) of a plume);
-//   · it is gone when it has thinned below SMOKE.gone or its time is up, and it stops at walls and ceilings (one voxel lookup a frame).
+//   · it is gone when it has thinned below SMOKE.gone or its time is up, and it stops at walls and ceilings near the player (one voxel
+//     lookup a frame while its way is free, and none further than SMOKE.near from the player).
 // The look (draw): a puff stays voxel-styled, a cube with the axes of the world, but a translucent one, drawn in the blended pass
 // after everything solid (depth tested, not written), sorted far to near. It is two nested cubes, the inner one off the middle, so
 // its edge is a step of density and not the outline of one block; the shader (MAT_SMOKE in 20_gl.js) takes the cover from the vertex
@@ -33,6 +34,7 @@ const SMOKE = {
   out: .3,       // the last share of its time, over which it fades
   core: .58,     // the inner cube, of the outer
   far: 3800,     // cells from the eye beyond which a puff is not drawn (the reach of the mesh)
+  near: 96,      // cells from the player within which a puff asks the blocks (walls, ceilings)
   // c: the colour; tau: optical depth through a fresh puff; up: the rise of its heat, cells/s
   kinds: {
     ash: { c: [86, 80, 77], tau: 2.6, up: 26 },       // the column of an eruption
@@ -59,17 +61,26 @@ const Smoke = {
     const e = 1 - Math.exp(-SMOKE.drag * dt), up = p.K.up * Math.cbrt(p.r0 / p.r);
     p.vx += (wx - p.vx) * e; p.vz += (wz - p.vz) * e; p.vy += (up - p.vy) * e;
     p.r += (SMOKE.ent * Math.hypot(p.vx - wx, p.vy, p.vz - wz) + SMOKE.dif) * dt;
-    const X = p.x + p.vx * dt, Y = p.y + p.vy * dt, Z = p.z + p.vz * dt;   // axis by axis: under a ceiling it spreads along it
-    if (solid && solid(X, p.y, p.z)) p.vx = 0; else p.x = X;
-    if (solid && solid(p.x, Y, p.z)) p.vy = 0; else p.y = Y;
-    if (solid && solid(p.x, p.y, Z)) p.vz = 0; else p.z = Z;
+    const X = p.x + p.vx * dt, Y = p.y + p.vy * dt, Z = p.z + p.vz * dt;
+    if (!solid || !solid(X, Y, Z)) { p.x = X; p.y = Y; p.z = Z; }   // one lookup while the way is free
+    else {   // against a block, axis by axis: under a ceiling it spreads along it
+      if (solid(X, p.y, p.z)) p.vx = 0; else p.x = X;
+      if (solid(p.x, Y, p.z)) p.vy = 0; else p.y = Y;
+      if (solid(p.x, p.y, Z)) p.vz = 0; else p.z = Z;
+    }
     p.t += dt; p.a = this.alpha(p);
     return p.t < p.T && (p.t < SMOKE.tin || p.a > SMOKE.gone);
   },
   update(dt) {
     const L = this.list; if (!L.length || this.hold) return;   // hold: frozen (for pictures)
-    const w = Walk.w, s = Wind.s * SMOKE.wind, wx = Wind.u[0] * s, wz = Wind.u[1] * s, solid = w ? (x, y, z) => w.solid(Math.floor(x), Math.floor(y), Math.floor(z)) : null;
-    let n = 0; for (let i = 0; i < L.length; i++) { const p = L[i]; if (this.step(p, dt, wx, wz, solid)) L[n++] = p; } L.length = n;
+    // THE BLOCKS ARE ASKED ONLY NEAR THE PLAYER (SMOKE.near), where rooms and roofs are and the exact voxels stand. A column of ash a
+    // kilometre off rises through open air, and a lookup there is a walk through columns that are not built (measured: three lookups
+    // a puff, every puff, cost 2 to 2.6 ms a frame beside a resting volcano). Leaves and plants let smoke through.
+    const w = Walk.w, P = Walk.p, s = Wind.s * SMOKE.wind, wx = Wind.u[0] * s, wz = Wind.u[1] * s, near = SMOKE.near;
+    const solid = w && P ? (x, y, z) => { const id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] < 2 && !w.plant[id]; } : null;
+    let n = 0;
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (this.step(p, dt, wx, wz, solid && Math.abs(p.x - P.x) < near && Math.abs(p.z - P.z) < near ? solid : null)) L[n++] = p; }
+    L.length = n;
   },
   // the two cubes of a puff: [size, offset x, y, z of its corner from the middle of the puff, cover] × 2. Together they cover a in
   // the middle (1 − (1 − s)² = a) and about half of it at the rim

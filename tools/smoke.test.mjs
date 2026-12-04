@@ -79,9 +79,16 @@ for (const a of [.05, .3, SMOKE.amax]) for (const h of [0, .37, .99]) {
 Smoke.reset(); for (let i = 0; i < SMOKE.max + 50; i++) Smoke.puff('fume', 0, 0, 0, 0, 1, 0, 1, 5);
 assert.strictEqual(Smoke.list.length, SMOKE.max); assert.strictEqual(Smoke.puff('brick', 0, 0, 0, 0, 1, 0, 1, 5), null);
 // update: the wind of the world, the blocks of the world
-{ Smoke.reset(); Wind.s = .5; Wind.u[0] = 0; Wind.u[1] = 1; Walk.w = { solid: (x, y) => y >= 20 };
+{ Smoke.reset(); Wind.s = .5; Wind.u[0] = 0; Wind.u[1] = 1; Walk.p = { x: 0, y: 0, z: 0 }; let asked = 0; Walk.w = { get: (x, y) => (asked++, y >= 20 ? 1 : 0), transp: [0, 0], plant: [0, 0] };
   const p = Smoke.puff('fume', 0, 0, 0, 0, 5, 0, 1, 60); for (let i = 0; i < 600 && Smoke.list.length; i++) Smoke.update(DT);
   assert.ok(p.y < 20 && p.z > 20 && Math.abs(p.x) < 1e-6, 'update: the puff is at ' + [p.x, p.y, p.z]);
+  // the blocks are asked once a puff and frame while its way is free, and never far from the player
+  Smoke.reset(); Walk.w.get = () => (asked++, 0); Smoke.puff('fume', 3, 0, 3, 0, 5, 0, 1, 60); const far = Smoke.puff('fume', SMOKE.near + 40, 0, 0, 0, 5, 0, 1, 60); asked = 0;
+  for (let i = 0; i < 100; i++) Smoke.update(DT);
+  assert.strictEqual(asked, 100, 'a near puff with a free way asks the blocks once a frame, a far one never: ' + asked + ' lookups in 100 frames');
+  Walk.w.get = (x, y) => y >= 20 ? 1 : 0; for (let i = 0; i < 900; i++) Smoke.update(DT);
+  assert.ok(far.y > 20 || !Smoke.list.includes(far), 'a far puff asked the blocks');
+  Smoke.reset(); Smoke.list.push(p); p.t = 1;
   Smoke.hold = 1; const y = p.y; Smoke.update(1); assert.strictEqual(p.y, y, 'hold does not freeze the smoke'); Smoke.hold = 0; }
 
 // 4. the sources

@@ -459,6 +459,9 @@ resting crater looked like bricks flying away).
   its size grows by `SMOKE.ent` of the way gone against the air and a column opens as a cone and leans downwind; what it carries
   is conserved, so the cover falls as `1 − exp(−tau·(r0/r)²)` (Beer–Lambert through the diluted puff) and never passes
   `SMOKE.amax`; it stops at walls and ceilings; it is gone when it has thinned out, never with a pop.
+- **The blocks are asked only near the player** (`SMOKE.near`), once a puff and frame while its way is free. A lookup far away walks
+  through columns that are not built: three lookups for every puff cost 2 to 2.6 ms a frame beside a resting volcano (the
+  performance gate of the PR, scenarios idle and night).
 - **The look stays voxel**: a puff is a cube on the axes of the world, drawn translucent in the blended pass after everything
   solid (depth tested, not written, far to near), as two nested cubes so that its edge is a step of density; the material
   `MAT_SMOKE` exists only in the shader, no block has it. No depth read and no extra render target (soft particles and weighted
