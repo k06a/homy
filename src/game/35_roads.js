@@ -718,6 +718,17 @@ const Roads = {
   // the line of an arc (made now if it was only an edge so far)
   line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const f = arc.f, r = f ? f.r || (f.no ? null : (f.r = this.walk(T, N, f)) || (f.no = 1, null)) : this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
   // every road that touches the rectangle, with heights when hy is asked (the maps, the navigator, the traffic)
+  // the plans of the footpaths that may pass the rectangle: where each goes from and to, as a way of one straight piece (cls 5). What
+  // a layer before the ways may ask (a port, 38_port.js): no line is laid for it, so nothing of the junctions or the heights is read
+  trails(T, x0, z0, x1, z1) {
+    if (!this.ok(T)) return []; const N = T._rn || this.init(T), out = [];
+    const g0x = Math.floor(x0 / ST_G) - 2, g1x = Math.floor(x1 / ST_G) + 1, g0z = Math.floor(z0 / ST_G) - 2, g1z = Math.floor(z1 / ST_G) + 1;
+    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) for (const f of this.foot(T, N, gx, gz)) {
+      if (f.x0 > x1 || f.x1 < x0 || f.z0 > z1 || f.z1 < z0) continue;
+      out.push(f.tr || (f.tr = { cls: 5, n: 2, px: [f.a.x, f.x], pz: [f.a.z, f.z], key: f.key }));
+    }
+    return out;
+  },
   // the footpaths that touch the rectangle (the big map)
   paths(T, x0, z0, x1, z1) {
     if (!this.ok(T)) return [];

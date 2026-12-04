@@ -12,6 +12,7 @@
 //     (77_ship.js), so it needs no saving and every player sees the same ship at the same place.
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
+const PORT_FP_GW = 111;   // since PORT_FP_GW a port reads a footpath as its plan, not as its line (Port.plans)
 const KEEL_GW = 111, PORT_UKC = 1.1;   // since KEEL_GW a voyage is sailed by a ship the water of its whole track carries: the depth is at least PORT_UKC draughts of the hull (the
 // depth to draught ratio of a sheltered channel at concept design, PIANC report 121 "Harbour approach channels: design guidelines", 2014)
 const PORT_SW = 2, PORT_LW = 90;   // cells of water a lane and a turning basin keep under a hull at least; half the width of a lane
@@ -379,7 +380,12 @@ const Port = {
   },
   // the plans of the ways round a point (the lines of roads, city rings, railways and footpaths before any heights: they come from the
   // land and the towns alone), and does the lane V cross one of them
-  plans(T, x, z, R) { return Roads.list(T, x - R, z - R, x + R, z + R, 0).filter(r => r.cls !== 5).concat(Roads.paths(T, x - R, z - R, x + R, z + R), typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 0) : []); },
+  // (since PORT_FP_GW a footpath is taken as its plan, Roads.trails: where from and where to. Its line is laid round the islands of the
+  // junctions (Roads.walk), a junction asks the height of a railway, the railway asks its sea lanes and the lane asks the port: the
+  // line of a footpath is not something a port can know, and asking for it closed a circle in which a world did not build)
+  plans(T, x, z, R) {
+    if (T.gw >= PORT_FP_GW) return Roads.list(T, x - R, z - R, x + R, z + R, 0).filter(r => r.cls !== 5).concat(Roads.trails(T, x - R, z - R, x + R, z + R), typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 0) : []);
+    return Roads.list(T, x - R, z - R, x + R, z + R, 0).filter(r => r.cls !== 5).concat(Roads.paths(T, x - R, z - R, x + R, z + R), typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 0) : []); },
   crossed(W, V) {
     // (PORT_OFF to either side: a hull is wide, keeps to the right of its lane and rounds its bends, and a way has its width)
     const M = PORT_OFF, S = []; for (let i = 0; i + 3 < V.length; i += 2) { const L = Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]), n = Math.max(1, Math.ceil(L / 32)); for (let k = i ? 1 : 0; k <= n; k++) S.push(V[i] + (V[i + 2] - V[i]) * k / n, V[i + 1] + (V[i + 3] - V[i + 1]) * k / n); }

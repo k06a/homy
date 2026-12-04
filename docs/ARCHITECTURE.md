@@ -1410,6 +1410,14 @@ may be named by a string, 20 000 draws are even and draws at neighbouring ticks 
   opening. A ship of the port's own whose bridge still cannot let it through goes the other way round its bay (`Ships.final`: the tour
   that crosses the plan of no way, checked on the finished land with the decks over the whole axis of the hull, `Seaway.ways`), and
   only then stays in port. So no port lies idle because of a bridge (`tools/idle.test.mjs` holds it at the newest world version).
+- **A layer asks the layers before it for plans only, and a test spies on it.** A world did not build (found by the roads thread, seed
+  3895057066): a port asked for the lines of the footpaths, the line of a footpath goes round the islands of the junctions, a junction
+  asks the height of a railway, the railway asks its sea lanes, and the lane asks the port. The rule above already said that a port knows
+  no heights; a laid line is as much a work of the later layer as a height is. Since `PORT_FP_GW` `Port.plans` takes a footpath as
+  `Roads.trails` gives it: where from and where to, one straight piece. Whoever adds a question to an early layer checks what the
+  answer is made from, not only what it looks like. `tools/seaway.test.mjs` builds that world before the gate (it must throw: the
+  scene is still there) and after it, and counts with spies that `Port.plans` lays out no footpath (`Roads.walk`) and no junction
+  (`Xing.near4`).
 - **A body is checked with its own measures, never with one number for all.** The critics of the worlds found a line over water
   shallower than a ship draws: a lane was laid in water two cells deep and a voyage was checked for one cell under the hull, whatever
   the ship (an icebreaker draws 25). Since `KEEL_GW` the check of a voyage (`Ships.sound`) asks for the water its own hull needs,

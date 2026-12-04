@@ -6,10 +6,12 @@ export const NOTES = {
   601: {
     ru: ["⚓ Вода несёт корабль, который по ней ходит: на всём пути рейса и у причала глубина не меньше 1,1 осадки именно этого судна. Раньше рейс проверялся на одну клетку воды под корпусом, каким бы ни было судно, и ледокол мог ходить по бухте вдвое мельче своей осадки, килем сквозь дно",
       "🚤 Мелкую бухту теперь обслуживает судно с малой осадкой (катер на воздушной подушке, яхта, траулер), глубокую по-прежнему танкер или контейнеровоз. Ни один порт от этого не остался без рейса",
+      "🧭 Исправлен редкий мир, который не строился вовсе (один из сотни горных): порт спрашивал у дорог проложенные линии пешеходных троп, а те через перекрёстки и железную дорогу спрашивали порт. Теперь порту достаточно плана тропы: откуда и куда она идёт",
       "🌱 В новых мирах (версия мира 111); миры, созданные раньше, остаются как были",
       "🧪 Тест voyage сам считает нужную глубину по каталогу судов и ведёт каждый корпус по его пути; два мира до правила, где суда идут по дну, оставлены в тесте как доказательство, что он это видит. Критик моря меряет фарватер шириной и осадкой того судна, которое по нему ходит"],
     en: ["⚓ The water carries the ship that sails it: along the whole track of a voyage and at the berth the depth is at least 1.1 draughts of that very ship. A voyage used to be checked for one cell of water under the hull whatever the ship, and an icebreaker could sail a bay half as deep as it draws, its keel through the bed",
       "🚤 A shallow bay is now served by a ship of little draught (a hovercraft, a yacht, a trawler), a deep one by a tanker or a container ship as before. No port lost its voyage for it",
+      "🧭 A rare world that did not build at all is mended (one mountain world in a hundred): the port asked the roads for the laid lines of the footpaths, and those asked the port back through the junctions and the railway. The plan of a footpath is enough for a port now: where it goes from and to",
       "🌱 In new worlds (world version 111); worlds made earlier stay as they were",
       "🧪 The test voyage works the needed depth out of the catalog of ships by itself and follows every hull along its track; two worlds from before the rule, where ships go along the bed, stay in the test as the proof that it sees them. The critic of the sea measures a lane with the beam and the keel of the ship that sails it"],
   },
