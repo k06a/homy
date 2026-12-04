@@ -2764,6 +2764,58 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+  - *What a city brings with it keeps off the home street, and the road from the street fits where it goes* (`Settle.geoSite`,
+    `Settle.linkOff`, `Terr.mkLink`, `RING_OFF_GW`, gw 115). A settlement kept off the home street by the radius its place was chosen
+    with; a city then grows by its wider streets and lays its ring further out, with the bed and the earthwork of a class 3 road, and
+    none of that was counted. The ring of a city beside the street ran along it, and its embankment or cutting buried the carriageway
+    (9 of 44 cities in 40 worlds, the land of the street up to 53 cells off its level; seed 880612074: eight destinations cut by a step where the
+    embankment ended at a bridge). Now a city stands off the street by its ring with the earthwork, which comes no nearer than the
+    edge of the street's level band; a city the land refuses at that spot looks a little further out before it gives up and becomes
+    a town. The road from the street to a settlement is held to three things: it climbs no steeper than its class may (`LINK_U`), it
+    reaches a city at the level of the ring, the climb ending before the ring's bed, and it passes no other settlement; a city the
+    road may go to stands as far off as that climb needs where its cell has the room. A place the road could reach only otherwise is
+    left to the roads of the network (5 of 29 such roads in 40 worlds were too steep, one had a step and one ran through a village;
+    25 of the 29 stay). A road with no room for the long level run of `RD_FIT_GW` still comes to a city on the level from before its
+    ring: with the three steps a short road had, it climbed the skirt of the city under the deck of the ring, and the slab of the deck
+    stood across it (seed 4242 with a river and mountains, city Chiang Nan: a wall 4 cells high at -2345,-327, the city, its airport
+    and its station cut off; 8 of 14 places reached, 11 now).
+    `tools/ringhome.test.mjs` walks the road from the axis of the street.
+  - *Two places a road joins lie no further apart in height than that road can climb* (`Settle.band`, `Settle.lvlWay`,
+    `Settle.earlier`, `LVL_GW`, gw 115). A place took its level from its own land alone; the road between two near places was then
+    asked for a climb it had no way for, and answered with walls (seed 99, the cities Isby and Norrstad: rings 238 cells apart, 26
+    cells of height on 38 cells of way, a roundabout between two walls). The law is the one the roads check their own work by:
+    `|yA - yB| <= LVL_K * slope of the road's class * (the way from centre to centre - what each holds level round itself)`; a
+    place holds level its disc and 30 cells, a city its ring with the bed; nothing is asked where the way is long (`LVL_FAR`: a
+    road has the room to lengthen for its climb). *Who gives way is decided by an order every device knows*: the cells in four
+    colours, a cell after its neighbours of a lower colour, so the later place of a pair takes a level within the law where its
+    own land is near that level, and where it is not the spot is not its spot: another spot of the cell, a smaller place (a town
+    has no ring to hold level), or none. 22 of 95 near pairs in 40 worlds broke the law (by up to 112 cells of height); none of
+    87 does. *A law laid over a choice takes candidates away and gives none*: a spot is judged at the level of its own land first,
+    then at the level the law moves it to; judged at the moved level alone, a spot the land had refused came back as a village
+    with no ground to build on and no road (seed 1567756680, Isby at -3677,2454, found by the critic `town.empty`).
+    `tools/ringhome.test.mjs` (level, ground: every place of a near pair has a building in its plan), `tools/xing.test.mjs`
+    (`SEEDS=99`: the clash at the roundabout is gone).
+  - *What the network brings to the border of a settlement, the settlement takes over there* (`Weave.grow`, `FOOT_IN_GW`, gw 115;
+    `Edge.gates`). A line of the network ends at its gate; from there on the way is the settlement's, and a way that ends at the
+    gate with nothing behind it is a defect of the settlement, whatever the kind of line. A footpath ended 14 cells inside the disc
+    of a town; a town that grew levels the ground of its streets and blocks alone and its plan paints nothing off that ground, so
+    of the path the plan ran on from the gate only the last run on level ground was left: 39 of 114 footpaths in 16 worlds stopped
+    at the edge of their town, up to 260 cells from the first street, and the navigator crossed that land in a straight line (seed
+    20261140, North Harbor at 887,-1936). A village has brought its footpaths in by a lane since `VIL_NET_GW`; now a town does it by
+    the search that brings its roads in (`way` of `Weave.grow`: Dijkstra over the land, with many goals: the street that is the
+    cheapest to come to, round the estates), levels the ground along the way, the plan paints it as a path and names its pieces
+    (`P.fp`), and the navigator counts them among the ways of the town (`Navi.tg`). **Applies to** every kind of line that comes to
+    a settlement (a road, a railway, a footpath, a canal later): it adds its taking-over where the roads have theirs, never a line
+    that stops at the border. `tools/footgate.test.mjs` starts at every gate of kind `foot` and wants a street among the ways of the
+    plan that hang together with it (0 of 118); `tools/navi.test.mjs`: no route leaves the network inside a grown town (2 known
+    before, the ratchet is at 0).
+  - *A thing of the street stands at the kerb it serves, never on a carriageway* (`STOP_KERB_GW`, gw 115, `Settle.plan`). The
+    stops of an avenue stood at two fixed places along it and the stop of a street where its middle cell was pavement; where another
+    street joins there, the glass back of the shelter stood across the mouth of that street (seed 1950325096, town São Real, the
+    stop at 1020,-931: the way to two places and the station cut). A stop now looks along its street for the nearest place where
+    its whole footprint and the kerb before it are free of a carriageway, and is left out where there is none. The critic
+    `town.stop` (`tools/critics/towns.mjs`) and `tools/busstop.test.mjs` walk the footprint of every stop: 3 of 62 on a
+    carriageway before, 0 of 58.
   - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
     `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 89): the field of an airport stands at the height of its town (it could stand up to 14
     cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far

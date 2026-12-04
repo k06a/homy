@@ -23,8 +23,11 @@ export async function run(R, W) {
       for (const t of T.giants(-RR, -RR, RR, RR, [])) { wild++; if (bad < 3 && on(t.x, t.z, t.r)) { bad++; R.fail(`${id}: a giant tree stands on a road at ${t.x},${t.z}`); } }
       for (const t of T.unders(-RR / 2, -RR / 2, RR / 2, RR / 2, [])) { wild++; if (bad < 3 && (on(t.x + .5, t.z + .5, 1) || t.kind === 'log' && (on(t.x - Math.cos(t.a) * t.len, t.z - Math.sin(t.a) * t.len, t.rad) || on(t.x + Math.cos(t.a) * t.len, t.z + Math.sin(t.a) * t.len, t.rad)))) { bad++; R.fail(`${id}: a ${t.kind} lies on a road at ${t.x},${t.z}`); } }
     }
-    // chunks with a road in them (a probe every 4 cells), then every column of those
-    for (let cz = -RN >> 4; cz < RN >> 4 && bad < 3; cz++) for (let cx = -RN >> 4; cx < RN >> 4 && bad < 3; cx++) {
+    // chunks with a road in them (a probe every 4 cells), then every column of those: in the square round the home and in one round the
+    // place where the home street runs on as a road (since RING_OFF_GW no ring of a city lies beside the home: the 1770 road columns
+    // this check used to find round the home were all of one such ring, and the square of the home alone has no road to look at)
+    const E = T.se1 ? [(Math.round(T.rdx1) + 200) >> 4, W.ROAD.z0 >> 4] : T.se0 ? [(Math.round(T.rdx0) - 200) >> 4, W.ROAD.z0 >> 4] : null;
+    for (const [ex, ez] of E ? [[0, 0], E] : [[0, 0]]) for (let cz = ez - (RN >> 4); cz < ez + (RN >> 4) && bad < 3; cz++) for (let cx = ex - (RN >> 4); cx < ex + (RN >> 4) && bad < 3; cx++) {
       let any = false; for (let k = 0; k < 16 && !any; k += 4) for (let j = 0; j < 16 && !any; j += 4) { T.at(cx * 16 + j + 2, cz * 16 + k + 2); if (T.rd && T.rd !== 7) any = true; }
       if (!any) continue;
       for (let z = cz * 16; z < cz * 16 + 16 && bad < 3; z++) for (let x = cx * 16; x < cx * 16 + 16 && bad < 3; x++) {

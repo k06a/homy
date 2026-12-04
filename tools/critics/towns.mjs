@@ -9,7 +9,9 @@
 //   town.tree   — a tree of the wild stands on a carriageway or a car park of the plan
 //   town.grown  — a tree of the wild stands inside the walls of a building
 //   town.empty  — a settlement on the map with no building in its plan
-export const KINDS = ['town.cutoff', 'town.gate', 'town.blind', 'town.wet', 'town.step', 'town.empty', 'town.tree', 'town.grown', 'town.throw'];
+//   town.stop   — the shelter of a bus stop (its posts, glass, bench and sign; the roof may hang over the kerb) stands on a carriageway
+//                 of the plan: a wall across a street, where a street joins the one the stop serves
+export const KINDS = ['town.cutoff', 'town.gate', 'town.blind', 'town.wet', 'town.step', 'town.empty', 'town.tree', 'town.grown', 'town.stop', 'town.throw'];
 const PIECE = 30, DOOR = 150, STEP = 2;
 export function run(K, C, sq) {
   const { W, T, L, ST } = K, SM = W.SM, Roads = W.Roads;
@@ -58,5 +60,9 @@ export function run(K, C, sq) {
         for (const o of [i >= 2 ? c - 2 : -1, j >= 2 ? c - 2 * S : -1]) if (o >= 0 && hs[o] === hs[o] && Math.abs(hs[o] - y) > 2 * STEP) { step++; if (Math.abs(hs[o] - y) > sd) { sd = Math.abs(hs[o] - y); sa = [P.ox + i, P.oz + j]; } } }
       if (wet) C.add('town.wet', wa[0], wa[1], `${name}: ${wet * 4} cells of its streets under water`, 2 + wet / 50);
       if (step) C.add('town.step', sa[0], sa[1], `${name}: ${step} places where the ground of a street jumps (up to ${sd.toFixed(1)} cells over two cells)`, 1 + sd / 2 + step / 50); }
+    // the shelters of the bus stops (Settle A.stop: what stands on the ground lies 5 cells before and 7 after the stop along the street, on its line and 1 behind)
+    for (const b of P.stops || []) { C.unit('bus stops'); let on = 0;
+      for (let a = -5; a <= 7; a++) for (let d = 0; d <= 1; d++) { const x = b.hz ? b.x + a : b.x + d * b.sg, z = b.hz ? b.z + d * b.sg : b.z + a, i = x - P.ox, j = z - P.oz, v = i >= 0 && j >= 0 && i < S && j < S ? m[j * S + i] : 0; if (v === SM.ROAD || v === SM.LINE) on++; }
+      if (on) C.add('town.stop', b.x, b.z, `${name}: the shelter of a bus stop stands on ${on} cells of a carriageway`, 3 + on / 10); }
   }
 }

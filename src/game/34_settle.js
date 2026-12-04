@@ -33,6 +33,39 @@ const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, 
 // building is a door inside and stays (the nave of a church behind its tower was taken for shut and its door moved to the back).
 // (4) a house no way comes up to gets a path from its doorstep to the streets, at most DOOR_PATH cells long.
 // Villages keep the front of their slot (tools/front.test.mjs). tools/doorway.test.mjs
+// RING_OFF_GW: what a city brings with it keeps off the home street. A place is chosen with the radius R and kept ST_SK off the street's
+// margin; then a town grows 12 % for its wider streets (dress) and a city lays its ring RD_RING further out, a class 3 road with its bed
+// and its earthwork. None of that was counted: the ring of a city beside the street ran along it, 60 cells from its axis, and its
+// embankment or its cutting buried the carriageway (5 of 40 worlds, the land of the street up to 53 cells off its level; seed 880612074:
+// eight destinations cut by a step where the embankment ended at a bridge). Since the gate (1) a city stands off the street by its ring
+// with the earthwork, which comes no nearer than the edge of the street's level band (HS_BAND inside the margin every settlement keeps);
+// (2) a city the road from the street may go to (Terr.mkLink) stands further off where its cell has the room: as far as that road needs
+// to climb to the level of the ring no steeper than its class may (Settle.linkOff). tools/ringhome.test.mjs
+const RING_OFF_GW = 115;
+const HS_BAND = 74;   // from the edge of the home street's level band to the margin the settlements keep (130 cells before the street, 150 behind the lots)
+// The road from the home street to a settlement (Terr.mkLink): LINK_FA level steps of 8 cells at the street, then the climb, then the
+// settlement's level from LINK_RING steps before a city's edge (through its ring and 12 cells before the ring's bed); LINK_U: the most it
+// climbs in a step, the grade of a class 2 road with the quarter the critics allow (tools/critics/roads.mjs)
+const LINK_FA = 3, LINK_RING = 17, LINK_U = 1.19;
+// LVL_GW: two places with a short way between them lie no further apart in height than the road between their grounds can climb:
+//   |yA - yB| <= LVL_K * the slope of the road's class * (the way from centre to centre - what each holds level round itself),
+// the law the roads check their own work by. A place holds level its disc and 30 cells, a city its ring with the bed (LVL_BED past
+// the ring); the class is the one Roads gives the edge (two cities 4 when both are large, else 3; otherwise the lesser place's kind
+// + 1). Seed 99: the cities Isby (level 160) and Norrstad (134), rings 238 cells apart, 38 cells of way for 26 cells of height: a
+// roundabout between two walls. The later of two places (the cells in four colours, Settle.earlier: a cell after its neighbours of
+// a lower colour, so no place waits for more than three others in a row) takes a level within the law where its own land is near
+// that level (look: ST_TOL, ST_LVL); where it is not, the spot is not its spot: another spot of the cell, a smaller place (a town
+// has no ring to hold level: 136 cells more of way), or none. Only where the way is short (LVL_FAR): further apart a road has the
+// room to lengthen for its climb (35_roads.js). tools/ringhome.test.mjs (level)
+const LVL_GW = 115;
+const LVL_K = .85, LVL_FAR = 320, LVL_BED = 100, LVL_BIG = 465;
+// STOP_KERB_GW: a bus stop stands at a kerb. The stops of the avenue stood at two fixed places along it and a stop of a street where
+// its middle cell was pavement: where another street joins there, the glass back of the shelter stood across the mouth of that
+// street (seed 1950325096, town São Real, the stop at 1020,-931 in the mouth of a street 40 cells wide: the way to two places and
+// the station cut; 5 of 105 stops in 24 worlds). Since the gate a stop looks along its street for the nearest place where the
+// ground under its shelter holds no carriageway (stopOk in the plan), the two stops of the avenue together; where there is none
+// near, there is no stop. tools/critics/towns.mjs (town.stop), tools/busstop.test.mjs
+const STOP_KERB_GW = 115;
 const FACE_GW = 103;
 const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
 const FACE = []; for (const k of [SM.ROAD, SM.WALK, SM.PLAZA, SM.LINE, SM.PATH, SM.PARK]) FACE[k] = 1;   // what the front of a lot may look at (Settle.plan, place)
@@ -179,6 +212,25 @@ const Settle = {
   // looks for towns or cities around (35_roads.js) and need not look at the land of the cells that cannot have one
   kmax(T, gx, gz) { if (T.gw >= SIZE_GW) return this.rank(T, gx, gz)[0]; const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
   site(T, gx, gz) { return this.geoSite(T, gx, gz); },
+  // the radius of a village chosen with R at (x, z): it reaches further along its roads (it levels only what it covers, 34_vill.js),
+  // as far as its cell, the home and the home street let it
+  vilR(T, gx, gz, x, z, R, ham) { const hx = T.lx / 2, hz = T.lz / 2; return Math.round(Math.max(R, Math.min(R * (ham ? 1.4 : 2), Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G))); },
+  // LVL_GW: the places of the cells round (gx, gz) that are there before it: the cells in four colours, a lower colour first
+  earlier(T, gx, gz) {
+    const c = (gx & 1) + 2 * (gz & 1), E = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (((gx + dx) & 1) + 2 * ((gz + dz) & 1) < c) { const s = this.cell(T, gx + dx, gz + dz).s; if (s) E.push(s); }
+    return E;
+  },
+  // what a place holds level round its middle for the road that comes to it, past its radius
+  grd(kind) { return kind === 2 ? RD_RING + LVL_BED : 30; },
+  // the way a road has between the grounds of two places, and the slope it may take there (the class Roads gives the edge) → [cells, slope]
+  lvlWay(ax, az, aR, ak, bx, bz, bR, bk) { return [Math.hypot(ax - bx, az - bz) - aR - this.grd(ak) - bR - this.grd(bk), LVL_K * RD_CLS[ak === 2 && bk === 2 ? (Math.min(aR, bR) >= LVL_BIG ? 4 : 3) : Math.min(ak, bk) + 1].sl]; },
+  // the levels a place of the radius R (as dressed) and kind at (x, z) may take beside the places E → [lo, hi], null where none binds
+  band(E, x, z, R, kind) {
+    let lo = -1e9, hi = 1e9;
+    for (const a of E) { const [run, sl] = this.lvlWay(a.x, a.z, a.R, a.kind, x, z, R, kind); if (run >= LVL_FAR) continue; const d = sl * Math.max(0, run); lo = Math.max(lo, a.y - d); hi = Math.min(hi, a.y + d); }
+    return lo > -1e9 ? [Math.ceil(lo), Math.floor(hi)] : null;
+  },
   // the character of a settlement that has its place: style or culture, layout, name
   dress(T, gx, gz, h, kind, x, z, R, y, geo, ham) {
     {
@@ -188,8 +240,7 @@ const Settle = {
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
       // a town grows 12% for its wider streets once its place is chosen; a village reaches further along its roads (it levels only what it
       // covers, 34_vill.js), as far as its cell, the home and the home street let it
-      const hx = T.lx / 2, hz = T.lz / 2, Rv = () => Math.round(Math.max(R, Math.min(R * (ham ? 1.4 : 2), Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G)));
-      return { gx, gz, x, z, y, R: kind ? Math.round(R * 1.12) : Rv(), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP, geo: geo || '',
+      return { gx, gz, x, z, y, R: kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP, geo: geo || '',
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
   },
@@ -197,6 +248,9 @@ const Settle = {
   // GEO_TRY spots of the cell are read for what they offer: a river bank (the river passes along the edge of the town), a sea coast, a lake
   // shore, a mountain valley (the land may be rougher there: the town is levelled into it) or open land. The cell rolls which of these it
   // wants by ST_GEO among the ones it has, then takes the best spot of that kind: by the water, flat, low in its valley.
+  // how far north of the home street (its z) a city of the radius Rf and the level y stands at the nearest, for the road from the street
+  // to reach the level of its ring within the grade of its class (Terr.mkLink: the same count of steps)
+  linkOff(Rf, y) { return ROAD.side0 + 10 - Rf - 8 * (LINK_FA + LINK_RING - 1 + Math.ceil((Math.abs(y - LG) + 2) / LINK_U)); },
   geoSite(T, gx, gz) {
     const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2, X0 = gx * ST_G, Z0 = gz * ST_G;
     // a cell out in the open sea holds nothing, unless an island lies in it
@@ -206,32 +260,42 @@ const Settle = {
     const RK = T.gw >= SIZE_GW ? this.rank(T, gx, gz) : null;
     let kind = RK ? RK[0] : near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     const CEN = RK && RK[2] >= 2 && !near;   // SIZE_GW: a centre of order 2 and up is rare already: it looks harder for its place and no dice makes it smaller
+    const E = T.gw >= LVL_GW ? this.earlier(T, gx, gz) : null;
     for (; kind >= 0; kind--) {
       const ham = RK && RK[1] && !kind ? 1 : 0;   // a hamlet: a handful of houses at a crossing or a ford
       const hs = RK && kind === 2 ? (RK[2] >= 3 ? .7 + .3 * h(1) : h(1)) : h(1);   // SIZE_GW: of the cities, the centres of a higher order are the larger ones
-      const R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1)), Rs = R + ST_SK, C = [], has = {};
+      let R = ham ? Math.round(110 + h(1) * 45) : Math.round(([150, 250, 400][kind] + hs * [80, 110, 130][kind]) * (kind ? 1.2 : 1));
+      // a city in one of the two rows of cells the home street runs between is as large as the room between the street's margin and the far
+      // side of its cell lets it be (RING_OFF_GW): pushed off the street it reached over the border of its cell, where the land does not know it
+      const CR = kind === 2 && T.gw >= RING_OFF_GW; if (CR && (gz === 0 || gz === -1)) R = Math.min(R, Math.floor(((gz ? ST_G - 130 : ST_G - SLOT - 150) - ST_SK - RD_RING - RD_CLS[3].w - RD_CLS[3].sk + HS_BAND - 2) / 2.12));
+      const Rs = R + ST_SK, C = [], has = {}, bd = (x, z) => E && E.length ? this.band(E, x, z, kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind) : null;
+      // how far from its middle the place holds the land beside the home street: a city counts its ring with the earthwork (RING_OFF_GW)
+      const Rf = Math.round(R * 1.12), Kh = CR ? Math.max(Rs, Rf + RD_RING + RD_CLS[3].w + RD_CLS[3].sk - HS_BAND) : Rs, lnk = CR && gz === -1 && Math.abs(gx - Math.floor(hx / ST_G)) <= 2;
       for (let tr = 0; tr < (CEN ? ST_CEN_TRY : ST_GEO_TRY); tr++) {
         const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
-        if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
+        let off = 0; if (z + Kh > -130 && z - Kh < SLOT + 150) { z = gz >= 0 ? SLOT + 150 + Kh : -130 - Kh; off = gz >= 0 ? 64 : -64; }   // keep off the home street
         if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
-        const c = this.look(T, x, z, R, kind); if (c) { C.push(c); has[c.t] = 1; }
+        let c = this.look(T, x, z, R, kind, bd(x, z));
+        if (CR && off) for (let k = 1; k <= 2 && !c && z + k * off >= gz * ST_G + Rs && z + k * off <= (gz + 1) * ST_G - Rs; k++) c = this.look(T, x, z + k * off, R, kind, bd(x, z + k * off));   // (the land refuses the nearest spot: a little further out)
+        if (c && lnk) { const z2 = Math.max(this.linkOff(Rf, c.y), gz * ST_G + Rs); if (z2 < c.z) c = this.look(T, x, z2, R, kind, bd(x, z2)) || c; }   // (room for the road from the street)
+        if (c) { C.push(c); has[c.t] = 1; }
         if (tr < 2) for (let k = 0; k < 2; k++) {   // the bank of the nearest river and the nearest coast, if they pass through the cell: the spot pulled there
           const p = T.geoPull(x, z, k, R + (k ? 30 : 60), 900); if (!p || p[0] < gx * ST_G + Rs || p[0] > (gx + 1) * ST_G - Rs || p[1] < gz * ST_G + Rs || p[1] > (gz + 1) * ST_G - Rs) continue;
-          if (p[1] + Rs > -130 && p[1] - Rs < SLOT + 150 || Math.hypot(p[0] - hx, p[1] - hz) < Rs + 260) continue;
-          const q = this.look(T, p[0], p[1], R, kind); if (q) { C.push(q); has[q.t] = 1; }
+          if (p[1] + Kh > -130 && p[1] - Kh < SLOT + 150 || Math.hypot(p[0] - hx, p[1] - hz) < Rs + 260) continue;
+          const q = this.look(T, p[0], p[1], R, kind, bd(p[0], p[1])); if (q) { C.push(q); has[q.t] = 1; }
         }
         if (tr < 2) {   // a river mouth: pulled to the river's bank and to the coast in turn, the spot settles where the two meet
           let p = T.geoPull(x, z, 1, R + 10, ST_G); for (let it = 0; it < 4 && p; it++) { p = T.geoPull(p[0], p[1], 0, R + 50, ST_G); if (p) p = T.geoPull(p[0], p[1], 1, R + 10, ST_G); }
-          if (p && p[0] >= X0 + Rs && p[0] <= X0 + ST_G - Rs && p[1] >= Z0 + Rs && p[1] <= Z0 + ST_G - Rs && !(p[1] + Rs > -130 && p[1] - Rs < SLOT + 150) && Math.hypot(p[0] - hx, p[1] - hz) >= Rs + 260) {
-            const q = this.look(T, p[0], p[1], R, kind); if (q) { C.push(q); has[q.t] = 1; }
+          if (p && p[0] >= X0 + Rs && p[0] <= X0 + ST_G - Rs && p[1] >= Z0 + Rs && p[1] <= Z0 + ST_G - Rs && !(p[1] + Kh > -130 && p[1] - Kh < SLOT + 150) && Math.hypot(p[0] - hx, p[1] - hz) >= Rs + 260) {
+            const q = this.look(T, p[0], p[1], R, kind, bd(p[0], p[1])); if (q) { C.push(q); has[q.t] = 1; }
           }
         }
       }
       for (const I of isl) {   // an island: its middle (the biggest islet of an archipelago), kept inside the cell
         let cx = I.x, cz = I.z, rr = I.r; if (I.sub) for (const q of I.sub) if (q[2] > (rr === I.r ? 0 : rr)) { cx = q[0]; cz = q[1]; rr = q[2]; }
         if (rr < R * .8) continue; cx = Math.round(clamp(cx, X0 + Rs, X0 + ST_G - Rs)); cz = Math.round(clamp(cz, Z0 + Rs, Z0 + ST_G - Rs));
-        if (cz + Rs > -130 && cz - Rs < SLOT + 150 || Math.hypot(cx - hx, cz - hz) < Rs + 260) continue;
-        const q = this.look(T, cx, cz, R, kind); if (q) { C.push(q); has[q.t] = 1; }
+        if (cz + Kh > -130 && cz - Kh < SLOT + 150 || Math.hypot(cx - hx, cz - hz) < Rs + 260) continue;
+        const q = this.look(T, cx, cz, R, kind, bd(cx, cz)); if (q) { C.push(q); has[q.t] = 1; }
       }
       if (!C.length) continue;
       let tot = 0; for (const t in ST_GEO) if (has[t]) tot += ST_GEO[t];
@@ -243,7 +307,7 @@ const Settle = {
     return null;
   },
   // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
-  look(T, x, z, R, kind) {
+  look(T, x, z, R, kind, bd) {
     const v0 = T.natC(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null; const gtd = T.gtd;
     const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : T.geoDist(x, z) - 25, mt = m0 > .2;   // the bank of a river a little further away too (a mouth)
     let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
@@ -269,11 +333,17 @@ const Settle = {
       } else if (t === 'river' && gtd < R + 140) t = 'conf';
     }
     const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
-    if (vs) { const y = Math.max(WL + 4, Math.round(sum / n)); let lv = 0; for (const v of vs) if (Math.abs(v - y) <= ST_TOL[kind]) lv++; if (lv < ST_LVL * 20) return null; }   // too little ground near its level to build on (wet points count against it)
+    let y = Math.max(WL + 4, Math.round(sum / n));
+    const flat = y => { let lv = 0; for (const v of vs) if (Math.abs(v - y) <= ST_TOL[kind]) lv++; return lv >= ST_LVL * 20; };
+    if (vs && !flat(y)) return null;   // too little ground near its level to build on (wet points count against it)
+    // (LVL_GW: within the levels the places beside it leave. The law only takes spots away: a spot is judged at the level of its own land
+    // first, and where the law moves that level, at the moved one too. Judged at the moved level alone, a spot the land had refused came
+    // back as a village with no ground to build on: seed 1567756680 ['river', 'mount'], Isby at -3677,2454, critic town.empty)
+    if (bd) { if (bd[1] < Math.max(bd[0], WL + 4)) return null; const y1 = clamp(y, Math.max(bd[0], WL + 4), bd[1]); if (y1 !== y) { y = y1; if (vs && !flat(y)) return null; } }
     if (rel > lim || t !== 'mount' && (mt || steep)) return null;   // off the mountains a town keeps to land without a mountain in it
     const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;   // how much lower it lies than the land around it (a valley floor)
     const sc = -rel / lim - wet * .06 + (t === 'river' || t === 'conf' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' || t === 'island' ? ws / 10 : t === 'mouth' ? 1 + ws / 10 - Math.abs(rb - R - 40) / 160 : t === 'bay' ? .8 + ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
-    return { x, z, t, sc, y: Math.max(WL + 4, Math.round(sum / n)), sea: ws >= 2 ? 1 : 0, isl: I ? I.id : 0 };
+    return { x, z, t, sc, y, sea: ws >= 2 ? 1 : 0, isl: I ? I.id : 0 };
   },
   // Terr.at hook: inside a settlement the ground is levelled at s.y (with a smooth skirt around). Returns true when it applied.
   pad(T, x, z, h) {
@@ -503,7 +573,15 @@ const Settle = {
     // --- a footpath of the network that ends here runs on as a path to the nearest street (straight in, no draw of the town's dice),
     //     then every cell a road, a ramp or a footpath of the network paints is kept: no lot is put over it (Roads.keepG) ---
     if (typeof Roads !== 'undefined' && Roads.ok(L.T)) {
-      for (const f of Roads.feetInto(L.T, s)) {
+      // (FOOT_IN_GW, 34_weave.js) a town that grew brought its footpaths in itself: the ways lie on its level ground, gate first. Each is
+      // painted from its last cell off the ground or in the water (so the path is never cut off) to the first way of the plan it meets
+      // (P.fp: the pieces painted, world cells: [ax, az, bx, bz, half width]; the navigator's ways of the town, Navi.tg)
+      if (WV && WV.feet) for (const p of WV.feet) {
+        const n = (p.length >> 1) - 1, way = (x, z) => { const v = m[Math.round(z) * S + Math.round(x)]; return v === ROAD || v === LINE || v === WALK || v === PLAZA || v === PATH; }; let i0 = 0;
+        for (let i = 0; i <= n; i++) { const x = Math.round(p[i * 2] - ox), z = Math.round(p[i * 2 + 1] - oz); if (x < 0 || z < 0 || x >= S || z >= S || !onRd(x, z) || m[z * S + x] === WATER) i0 = i + 1; }
+        for (let i = i0; i < n; i++) { const ax = p[i * 2] - ox, az = p[i * 2 + 1] - oz, bx = p[i * 2 + 2] - ox, bz = p[i * 2 + 3] - oz; const end = way(bx, bz); piece(ax, az, bx, bz, 1.5, 0, PATH); (P.fp || (P.fp = [])).push([p[i * 2], p[i * 2 + 1], p[i * 2 + 2], p[i * 2 + 3], 1.5]); if (end) break; }
+      }
+      else for (const f of Roads.feetInto(L.T, s)) {
         if (VD) {   // straight to the nearest street of the village; only the last unbroken run on its level ground is painted, so the path is never cut off
           let bx = c, bz = c, bd = 1e9; for (const q of VD.st) for (let i = 0; i < q.p.length; i += 2) { const d = Math.hypot(q.p[i] - f.x, q.p[i + 1] - f.z); if (d < bd) { bd = d; bx = q.p[i] - ox; bz = q.p[i + 1] - oz; } }
           const ax = f.x - ox, az = f.z - oz, n = Math.max(1, Math.ceil(bd / 4)); let i0 = 0;
@@ -526,6 +604,10 @@ const Settle = {
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
     //     also a strip for parking along both kerbs. The avenue ends in a one-way roundabout around the central square. Four bus stops
     //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
+    // is the ground under the shelter of a stop free of carriageway (A.stop: what stands on the ground lies 5 cells before the stop and
+    // 7 after along its street, on its line and 1 behind) · the place nearest to (x, z) along the street where it is (STOP_KERB_GW)
+    const stopOk = (x, z, hz, sg) => { for (let a = -5; a <= 7; a++) for (let d = 0; d <= 1; d++) { const i = hz ? x + a : x + d * sg, j = hz ? z + d * sg : z + a; if (i < 0 || j < 0 || i >= S || j >= S) return false; const v = m[j * S + i]; if (v === ROAD || v === LINE) return false; } return true; };
+    const stopAt = (n, ok) => { for (let k = 0; k <= n; k++) for (const a of k ? [-4 * k, 4 * k] : [0]) if (ok(a)) return a; return null; }, KERB = L.T.gw >= STOP_KERB_GW;
     let aveStops = [];
     { const lk = L.T.link; if (lk && lk.s === s) {
       const big = kind > 0, w = big ? 31 : 20, lane = 10, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // the avenue paints its own lines
@@ -533,7 +615,9 @@ const Settle = {
       for (let z = zo; z < c + R; z += 40) piece(c, z, c, Math.min(c + R, z + 40), w, sw, SF);
       if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 2 * lane - 1] = LINE; m[q - 2 * lane + 1] = LINE; } }
       const zc = zo + 70, zs = zg - 60, off = w + 2, spots = [];
-      for (const z of zs - zc > 120 ? [zc, zs] : [zc]) aveStops.push([c + off, z, false, 1], [c - off, z, false, -1]);
+      for (let z of zs - zc > 120 ? [zc, zs] : [zc]) {   // (both stops of a place at one kerb: the bus net knows a stop of the avenue by its z, Town)
+        if (KERB) { const z0 = z, a = stopAt(15, a => z0 + a > zo + 30 && z0 + a < zg - 30 && stopOk(c + off, z0 + a, false, 1) && stopOk(c - off, z0 + a, false, -1) && !aveStops.some(b => Math.abs(b[1] - z0 - a) < 80)); if (a === null) continue; z += a; }
+        aveStops.push([c + off, z, false, 1], [c - off, z, false, -1]); }
       if (big) for (const sd of [1, -1]) for (let z = zo + 34, last = -1e9; z < zg - 24; z += 4) {
         if (z - last < 40 || aveStops.some(b => Math.abs(b[1] - z) < 80)) continue;
         let ok = true; for (let d = -13; d <= 13 && ok; d++) { const v = m[(z + d) * S + c + sd * (w + 1)]; ok = v !== ROAD && v !== LINE && v !== PATH; }   // no side street here
@@ -791,7 +875,9 @@ const Settle = {
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
-    for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
+    for (const b of stops) { let x = b[0], z = b[1];
+      if (KERB) { const here = a => { const X = b[2] ? x + a : x, Z = b[2] ? z : z + a; return X >= 8 && Z >= 8 && X < S - 8 && Z < S - 8 && m[Z * S + X] === WALK && stopOk(X, Z, b[2], b[3]); }, a = stopAt(6, here); if (a === null) continue; if (b[2]) x += a; else z += a; }
+      if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     yield 'lamps';
     // --- the one-way lanes that would cut a part of the town off become two-way there (Street.joinG), then the markings. After the

@@ -712,7 +712,12 @@ class Terr {
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
       const s = Settle.cell(this, gx, gz).s; if (!s) continue;
       const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d >= 3600) continue;   // a town or a city rather than a village
-      const g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - 4), e = g > 1 ? d * g * g : d;   // and one the road climbs to gently
+      // and one the road climbs to gently. Since RING_OFF_GW a city is reached at the level of its ring (the steps of the climb end before
+      // the ring's bed), and a place the road could reach only steeper than its class may is left to the roads of the network
+      const fit = this.gw >= RING_OFF_GW, g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - (fit && s.kind === 2 ? LINK_FA + LINK_RING - 2 : 4)), e = g > 1 ? d * g * g : d;
+      if (fit && g > LINK_U) continue;
+      // (and its straight line passes no other settlement: a place of the far row behind one of the near row is left to the network too)
+      if (fit && gz < -1) { let hit = false; for (let ox = g0 - 2; ox <= g0 + 2 && !hit; ox++) { const o = Settle.cell(this, ox, -1).s; hit = !!o && Math.abs(o.x - s.x) < o.R + (o.kind === 2 ? RD_RING + RD_CLS[3].w + RD_CLS[3].sk : ST_SK) + 20; } if (hit) continue; }
       if (e < bd) { bd = e; best = s; }
     }
     if (best) {
@@ -720,9 +725,12 @@ class Terr {
       // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells). With 6 + 14 flat steps and
       // 1 per 8 a high or near town did not fit: the two ends pulled apart and the land between them kept a wall (half the worlds)
       // (worlds since RD_FIT_GW: at a city the flat reaches across its ring road, 22 steps. With 14 the road was still climbing under the
-      // outer half of the ring, 3 cells under it: where the ring passed on a viaduct its parapet stood across the road, seed 1548020161)
+      // outer half of the ring, 3 cells under it: where the ring passed on a viaduct its parapet stood across the road, seed 1548020161.
+      // Since RING_OFF_GW a road with no room for that still comes to a city on the level from before its ring, LINK_RING steps: with 3
+      // it climbed the skirt of the city under the deck of the ring, whose slab stood across it, seed 4242 at -2345,-327)
+      const fr = s.kind === 2 && this.gw >= RING_OFF_GW ? LINK_RING : 0;
       let fa = 6, fb = this.gw >= RD_FIT_GW && s.kind === 2 ? 22 : 14, u = 1; const dy = Math.abs(s.y - LG);
-      if (n - fa - fb + 2 < dy + 2) { fa = fb = 3; u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
+      if (n - fa - fb + 2 < dy + 2) { fa = LINK_FA; fb = Math.max(3, fr); u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
       const pin = i => i < fa ? LG : i > n - fb ? s.y : null;
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
       // at most u cells up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
@@ -730,7 +738,7 @@ class Terr {
       for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + u);
       for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - fa + 1) * u, s.y - Math.max(0, n - fb + 1 - i) * u, WL + 3 - Math.max(0, 5 - i) * 9);
       for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
-      const ka = fa > 3 ? 3 : 1, kb = fb > 14 ? 18 : fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
+      const ka = fa > 3 ? 3 : 1, kb = fb > 14 ? fb - 4 : fb > 10 ? 10 : 1;   // the ends kept level after the smoothing (only the very ends when the flats are short: no kink)
       for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < ka || i > n - kb)) pr[i] = p; }
       const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
       this.link = { s, x, z0, z1, n, pr, w: 20, sg, hs };

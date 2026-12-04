@@ -44,6 +44,16 @@ const WV_NFK = .6;
 // R − WV_RIM, the limit of the town's own streets, and leaves that only on its first step in from the road
 const WV_RIM_GW = 90;
 const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext`)
+// FOOT_IN_GW: a footpath of the network that ends at a town is brought in like a road. A town levels the ground of its streets and
+// blocks alone and its plan paints nothing off that ground, so the path Settle.plan ran on from the gate was painted only on its last
+// run of level ground: the footpath stopped at the edge of the town, up to 260 cells from the first street, and the navigator crossed
+// the land between them in a straight line (footgate.test: 19 of 62 footpaths; navi.test, seed 20261140, North Harbor at 887,-1936).
+// A village has brought its footpaths in by a lane since VIL_NET_GW (34_vill.js). Now Weave.grow finds the cheapest way over the land
+// from the gate to the street that is the cheapest to come to (the search of the roads, `way`, with many goals; round the estates),
+// levels the ground along it (W.feet, the distance field), the plan paints it as a path and names its pieces (P.fp), and the navigator
+// takes them into the ways of the town (Navi.tg) like the lanes of an estate.
+const FOOT_IN_GW = 115;
+const WV_FOOT = 8;   // cells of level ground each side of the line of a footpath that comes in (a path of 3 cells and the blend of the field's 8-cell grid)
 // SQP_GW: the square of a town is the walker's in every net. The streets that come to the square have always met on the street round it
 // (`sqr`), and the square was laid over the middle of the ways for people alone; but the car nets (Navi.tg, Urban.net) still counted its
 // paving as a carriageway and joined the ways across it, through the fountain, the trees and the stalls (the critics of the worlds: a
@@ -214,15 +224,17 @@ const Weave = {
     const way = (fx, fz, tx, tz, o) => {
       o = o || {}; const G = WV_WG, N = Math.ceil((R + 2 * G) / G), W = 2 * N + 1, NW = W * W, cx = i => X + (i - N) * G;
       const at = (x, z) => [clamp(Math.round((x - X) / G) + N, 0, W - 1), clamp(Math.round((z - Z) / G) + N, 0, W - 1)];
-      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, T0 = tj * W + ti, RW2 = (R - ((T.gw | 0) >= WV_RIM_GW ? WV_RIM : 4)) ** 2;
+      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, RW2 = (R - ((T.gw | 0) >= WV_RIM_GW ? WV_RIM : 4)) ** 2;
+      let T0 = tj * W + ti;   // (o.stop: the search ends at the first cell it says so, the cheapest to come to: its answer [x, z] is the end of the way)
       const C = new Float64Array(NW).fill(Infinity), B = new Int32Array(NW).fill(-1), Hp = [], Hc = [];
       const push = (k, c) => { let i = Hp.length; Hp.push(k); Hc.push(c); while (i) { const u = (i - 1) >> 1; if (Hc[u] <= c) break; Hp[i] = Hp[u]; Hc[i] = Hc[u]; i = u; } Hp[i] = k; Hc[i] = c; };
       const pop = () => { const k = Hp[0], lk = Hp.pop(), lc = Hc.pop(); if (Hp.length) { let i = 0; const n = Hp.length; for (;;) { let m = 2 * i + 1; if (m >= n) break; if (m + 1 < n && Hc[m + 1] < Hc[m]) m++; if (Hc[m] >= lc) break; Hp[i] = Hp[m]; Hc[i] = Hc[m]; i = m; } Hp[i] = lk; Hc[i] = lc; } return k; };
-      const step = (x, z) => { const f = fit(x, z); return f > 40 ? 60 : 1 + WV_WF * Math.max(0, f - 2) + (o.jit ? o.jit * hk(9, ((x | 0) * 7919 + (z | 0)) & 0xfffff) : 0); };
+      const step = (x, z) => { const f = fit(x, z); return f > 40 || o.shun && o.shun(x, z) ? 60 : 1 + WV_WF * Math.max(0, f - 2) + (o.jit ? o.jit * hk(9, ((x | 0) * 7919 + (z | 0)) & 0xfffff) : 0); };
       const D16 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]];
       C[S0] = 0; push(S0, 0);
       while (Hp.length) {
         const k = pop(), c = C[k]; if (k === T0) break; const i = k % W, j = (k - i) / W;
+        if (o.stop) { const e = o.stop(cx(i), cx(j) - X + Z); if (e) { T0 = k; tx = e[0]; tz = e[1]; break; } }
         for (const [di, dj] of D16) { const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= W) continue; const nx = cx(ni), nz = cx(nj) - X + Z, x0 = cx(i), z0 = cx(j) - X + Z;
           if ((nx - X) ** 2 + (nz - Z) ** 2 > RW2) continue;   // (inside the town: the road meets it at R − 14; WV_RIM_GW: and on the ground a street may stand on)
           const L = Math.sqrt(di * di + dj * dj) * G, nc = c + L * .5 * (step((x0 + nx) / 2, (z0 + nz) / 2) + step(nx, nz)), nk = nj * W + ni;
@@ -403,6 +415,18 @@ const Weave = {
       const root = f(AR.length ? AR[0].i : 0), keep = st.filter(q => f(q.i) === root); if (keep.length < st.length) { st.length = 0; keep.forEach((q, i) => { q.i = i; st.push(q); }); OG.clear(); for (const q of st) reg(q); } }
     // gw 72: estates (37_estate.js) take a rectangle beside a street each; the side lanes that crossed it now end at its fence
     const est = typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind, fit, TOL, dC, st, sq, SW, reindex: () => { st.forEach((q, i) => { q.i = i; }); OG.clear(); for (const q of st) reg(q); } }) : [];
+    // (worlds since FOOT_IN_GW) the footpaths of the network that end here come in like the roads: the cheapest way over the land from
+    // the gate to a street, whichever street is the cheapest to come to (the search stops at the first cell beside one: Dijkstra with
+    // many goals); round the estates (a path does not cross their fence)
+    const feet = (T.gw | 0) >= FOOT_IN_GW && NS ? [] : null;   // (null: a world before the rule, Settle.plan runs the paths in as it did)
+    if (feet && typeof Roads !== 'undefined' && Roads.ok && Roads.ok(T)) {
+      const shun = est.length ? (x, z) => est.some(e => x > e.x0 - 8 && x < e.x1 + 8 && z > e.z0 - 8 && z < e.z1 + 8) : null, got = new Set();
+      for (const f of Roads.feetInto(T, s)) {
+        const key = Math.round(f.x) + ',' + Math.round(f.z); if (got.has(key)) continue; got.add(key);   // (two footpaths may end in one point)
+        let hit = 0; const p = way(f.x, f.z, X, Z, { shun, stop: (x, z) => { const j = near(x, z, 14, -1); if (j) hit = 1; return j; } });
+        if (hit) feet.push(p);   // (no street the search could come to: nothing to bring the path to)
+      }
+    }
     // ---- the distance field: streets (never clipped by the land), the blocks along them clipped by the land (as in 34_vill.js) ----
     const GN = Math.ceil(2 * (R + ST_SK) / WV_G) + 2, gx0 = X - R - ST_SK - WV_G, gz0 = Z - R - ST_SK - WV_G, DR = new Float32Array(GN * GN).fill(1e9), DL = new Float32Array(GN * GN).fill(1e9), M = VIL_SK + WV_G;
     const capsule = (D, ax, az, bx, bz, r) => {
@@ -417,6 +441,7 @@ const Weave = {
     }
     capsule(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 30);
     const EM = est.length ? Estate.land(est, { DL, DR: (T.gw | 0) >= EST_IN_GW ? DR : null, gx0, gz0, GN, G: WV_G, capsule }) : null;   // gw 72: the land of the estates is levelled with the blocks (graded)
+    if (feet) for (const p of feet) for (let k = 2; k < p.length; k += 2) capsule(DR, p[k - 2], p[k - 1], p[k], p[k + 1], WV_FOOT);   // the ground of a footpath that comes in
     const D = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
       const k = j * GN + i, x = gx0 + i * WV_G, z = gz0 + j * WV_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - TOL) * 6);
@@ -433,7 +458,7 @@ const Weave = {
       const inn = st.filter(q => { if (q.sqr || q.ave) return false; for (let k = 0; k < q.p.length; k += 2) if (inq(q.p[k], q.p[k + 1])) return true; return false; });
       if (inn.some(q => f(q.i) !== f(inn[0].i))) { sq.thru = 1; for (const q of inn) q.thru = 1; }
     }
-    return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, thru: q.thru ? 1 : 0, ends: q.ends })), est, G: { x0: gx0, z0: gz0, n: GN, D } };
+    return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, thru: q.thru ? 1 : 0, ends: q.ends })), est, feet, G: { x0: gx0, z0: gz0, n: GN, D } };
   },
   // the distance of every cell of a plan mask m (S × S) to the nearest cell of the kinds `of` (chamfer 3-4 / 3, cells)
   front(m, S, of) { return runG(this.frontG(m, S, of)); },

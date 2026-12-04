@@ -209,7 +209,16 @@
 // gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
 //   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
 //   the chain a block hanging in the air)
-const GENV = { gh: 11, gl: 11, gw: 114 };
+// gw 115: what a city brings with it keeps off the home street (34_settle.js RING_OFF_GW): a city counts its growth and its ring with the
+//   earthwork when it keeps off the street (the ring of a city beside the street ran along it and buried the carriageway); the road from
+//   the street to a settlement climbs no steeper than its class may, meets a city at the level of its ring and passes no other
+//   settlement, and a place it could reach only otherwise is left to the roads of the network (31_terrain.js mkLink)
+//   And two places with a short way between them lie no further apart in height than the road between their grounds can climb
+//   (34_settle.js LVL_GW): the later of the two takes a level within that band, or is smaller, or is not there
+//   And a bus stop stands at a kerb (34_settle.js STOP_KERB_GW): it looks along its street for a place free of carriageways, and a
+//   footpath of the network that ends at a town is brought in to a street like a road (34_weave.js FOOT_IN_GW): by the cheapest way
+//   over the land, on ground levelled along it, as a path of the plan
+const GENV = { gh: 11, gl: 11, gw: 115 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
