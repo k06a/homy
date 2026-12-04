@@ -3886,6 +3886,36 @@ is no party wall has its gutter; every chimney over its ridge; the walker gets i
 finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic
 `homes` of `tools/critics.test.mjs`.
 
+- **A balcony is of one law too, and it comes in two kinds.** Asked for on 2026-12-04: real balconies, small decorative ones and
+  large real ones, on villas as well. Before it a balcony was a drawing of each generator: a town facade drew a shelf two or three
+  cells deep with a rail three cells high behind glass that did not open, a chalet a deck nobody could step onto, a mansard house
+  its rails, a villa none. Now `Detail.balcony` (`36_detail.js`) makes every one of them, and a generator only names the places
+  (faces: a window of an upper storey with its wall, its floor and the height of its storey) and answers for its site (`air`,
+  `over`: may a deck hang over this cell of the ground, `room`: is a floor to step from behind this cell of the wall, `box`).
+  **A small balcony** is of the facade only: a shelf one cell deep under a French window and a rail before it, no door, nobody
+  stands on it. **A large balcony** is real: a deck at the level of the floor that touches the wall along its whole width, a guard
+  1.2 m high all round, a door cut through the wall where the window was, and room to sit (`Detail.seat`: a chair and a box of
+  flowers, kept off the way of the door). The numbers are those of the building codes and live in one place, `BALC`: a guard of
+  1.2 m (0.9 m in IRC R312, 1.07 m in IBC 1015, 1.1 m in Approved Document K, 1.2 m in SP 54), a deck 1.2 to 1.6 m deep (1.5 m is
+  the usable depth housing design guides ask for), a door 0.8 m by 2.0 m where the house has no door of its own measure. A large
+  one is made only where it fits: free air over its whole width and depth, a room behind its door, never over a carriageway, a
+  tram line or a car park, never round a tree or into the board of a shop (`Venue.signBox`), never within a deck's depth of
+  another mass; where it does not fit, the window gets a small one. A long deck that does not fit whole becomes one deck at
+  every window where one fits.
+  The adapters: the houses on lots and the villas (`40_house.js`: every window of an upper storey is a place; the door of a large
+  balcony is a door of the house, with a glass leaf that opens and a way the furniture keeps free), the buildings of settlements
+  (`Detail.balcs`: the places are the bays the grammar of the facade gives a balcony, `Arch.balc`; a room is where `Dwell.lay`
+  has one; under the gate the facade draws none of its own, `F.bl`). Gates: `BALC_GH` for the houses, `BALC_GW` for the world.
+  Enforced by `tools/balcony.test.mjs` (every house type and the villas, two and three storeys over seeds: nothing of the law
+  before the gate, the same seed the same balconies, with the law off a type that had no balcony is block for block the house
+  before the gate, nothing hangs, every large balcony has its deck, head room, its guard `BALC.rail` high all round but at its
+  doors, a least size, and the walker who starts at the front door stands on it; what `Detail.seat` puts stands on the deck and
+  off the way of its doors) and `tools/balctown.test.mjs` (settlements of many worlds: before the gate the facades keep their
+  balconies and no building has a record; since it no facade draws one and every box of a balcony comes out of the law; the town
+  drawn block by block: every large balcony has its deck, head room and guard, lies over no carriageway, and the walker who
+  starts in the streets stands on it; cells are cut out of a wall only for the door of a large balcony; every box inside the
+  bounds of its building), with `tools/roomy.test.mjs` and `tools/villa.test.mjs` holding the houses of gh 11 to their hashes.
+
 ## Robustness
 
 - **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge

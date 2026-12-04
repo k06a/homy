@@ -183,6 +183,16 @@ export const NOTES = {
       "🧱 Checking the blocks around the player and the vehicles is cheaper: a second read of the same column no longer looks it up in the table (12% of a frame in a town with traffic)",
       "🧪 New tests, preview, trycol, look, members, rdcell, grdfact and lookcol: 285 thousand points of the land and columns on roads, bridges and railways read from ready cells are the page's own answer block for block, and the page builds no road for them"],
   },
+  629: {
+    ru: ["🏠 Балконы стали настоящими. Большой балкон: настил на уровне пола, ограждение высотой 1,2 м по строительным нормам, дверь в стене на месте окна, через которую на него выходят, кресло и ящик с цветами. Глубина настила от 1,2 до 1,6 м. Такие балконы появляются у домов на участках, у вилл и у зданий городов и деревень",
+      "🌇 Малый декоративный балкон остаётся частью фасада: полка в один кубик и перила перед французским окном, без двери. Большой балкон строится только там, где помещается: за дверью есть комната, под настилом нет проезжей части, рядом нет дерева, вывески и соседней стены; где не помещается, окно получает малый",
+      "📐 Все балконы теперь делает один закон для каждого дома, какой бы генератор его ни построил (версия дома 12, версия мира 117); прежние миры остаются теми же блоками",
+      "🧪 Тесты balcony и balctown: бот от входной двери и бот с улицы поднимаются по лестнице и выходят на каждый большой балкон; ничего не висит в воздухе, ограждение замкнуто, малые балконы без дверей"],
+    en: ["🏠 Balconies are real now. A large balcony: a deck at the level of the floor, a guard 1.2 m high as the building codes ask, a door in the wall where the window was to step out through, a chair and a box of flowers. The deck is 1.2 to 1.6 m deep. Houses on lots, villas and the buildings of towns and villages get them",
+      "🌇 A small decorative balcony stays a part of the facade: a shelf one cube deep and a rail before a French window, no door. A large one is built only where it fits: a room behind its door, no carriageway under the deck, no tree, shop sign or neighbouring wall near; where it does not fit, the window gets a small one",
+      "📐 Every balcony is now made by one law for every house, whichever generator built it (house version 12, world version 117); earlier worlds stay the same blocks",
+      "🧪 The tests balcony and balctown: a bot from the front door and a bot from the street climb the stairs and step out onto every large balcony; nothing hangs in the air, the guard is closed, small balconies have no door"],
+  },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
       "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",

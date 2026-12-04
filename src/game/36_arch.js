@@ -120,14 +120,14 @@ const Arch = {
       if (d === (F.od || 2)) return e ? v.w2 : fy >= ws && fy < ws + wh ? v.gl : v.wl;
       return e ? (fy >= ws && fy < ws + wh ? v.gl : v.wl) : 0;
     }
-    if (F.bk && fa >= 1 && fy <= 3 && d <= (F.bd2 || 2)) {
+    if (F.bk && !F.bl && fa >= 1 && fy <= 3 && d <= (F.bd2 || 2)) {
       const k = this.balc(v, F, b, fa, nfa, side);
       if (k) {
         const inn = k === 2 ? u >= 1 && u <= len - 2 : b >= 0 && p <= ww, e = k === 2 ? u === 1 || u === len - 2 : p < 0 || p === ww;
         if (inn) { if (fy === 0) return v.bs || v.w2; if (d === (F.bd2 || 2) || e) { const bk = F.bk; return bk === 1 ? (fy === 3 || !(u & 1) ? I.dark : 0) : bk === 2 ? (F.bc === 2 ? v.ac : v.wl) : bk === 3 ? (fy === 3 ? I.dark : v.gl) : fy === 3 || !(u & 1) ? v.w2 : 0; } return 0; }
       }
     }
-    if (F.fb && d === 1 && b >= 0 && !(v.ent && front && !fa && Math.abs(u - (len >> 1)) <= v.dw + 2) && p >= 0 && p < ww && ws >= 3 && !(v.gf && !fa) && (fy === ws - 1 || fy === ws) && hash2(b, fa * 4 + side, v.seed + 5) < F.fb) return fy === ws ? (hash2(u, yy, v.seed) < .7 ? I.flowers[(b + fa + p) % I.flowers.length] : 0) : I.dark2;
+    if (F.fb && d === 1 && b >= 0 && !(F.bl && F.bk && fa >= 1 && this.balc(v, F, b, fa, nfa, side)) && !(v.ent && front && !fa && Math.abs(u - (len >> 1)) <= v.dw + 2) && p >= 0 && p < ww && ws >= 3 && !(v.gf && !fa) && (fy === ws - 1 || fy === ws) && hash2(b, fa * 4 + side, v.seed + 5) < F.fb) return fy === ws ? (hash2(u, yy, v.seed) < .7 ? I.flowers[(b + fa + p) % I.flowers.length] : 0) : I.dark2;
     if (F.vg && d === 1 && fy === fh - 3 && u % 4 === 1) return I.dark2;
     if (F.ln && front && !fa && d === 1 && Math.abs(u - (len >> 1)) === v.dw + 2 && (yy === 8 || yy === 9)) return yy === 9 ? I.dark : v.lit;
     return 0;
@@ -148,7 +148,8 @@ const Arch = {
     // the facade programs of this plan: the style's ones with the plan's block ids and the depth they need
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
-      if (!F) { F = FA[key] = Object.assign({ I }, A.fa[k] || Arch.FA0[k]); F.dp = Math.max(F.ck | 0, F.bk ? F.bd2 || 2 : 0, F.fb || F.vg || F.ln ? 1 : 0, F.od | 0, shop ? 3 : 0); }
+      if (!F) { F = FA[key] = Object.assign({ I }, A.fa[k] || Arch.FA0[k]); F.bl = ((L.T && L.T.gw) | 0) >= BALC_GW ? 1 : 0;   // (bl: its balconies are drawn by the one law, Detail.balcs)
+        F.dp = Math.max(F.ck | 0, F.bk && !F.bl ? F.bd2 || 2 : 0, F.fb || F.vg || F.ln ? 1 : 0, F.od | 0, shop ? 3 : 0); }
       return F;
     };
     const pick = (a, n) => { const c = a.slice(), o = []; while (o.length < n && c.length) o.push(c.splice(rnd.int(0, c.length - 1), 1)[0]); return o; };

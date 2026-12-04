@@ -194,6 +194,8 @@ export const WORLDS = [
   // GENV gl 12, gw 117 (the catalog grows by epochs, 45_furnish.js FOUND_EP, Haunt.ep): a furnished lot, its street and its town with the
   // shelves of today; the worlds above keep the shelves of their time
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 11, gl: 12, gw: 117 },
+  // GENV gh 12, gw 117 (balconies by one law for every house, 36_detail.js BALC_GH, BALC_GW): a chalet, its neighbours and the town
+  { seed: 20261204, type: 'chalet', site: ['town'], biome: 'meadow', nb: 'street', gh: 12, gl: 11, gw: 117 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

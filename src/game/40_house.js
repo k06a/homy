@@ -710,7 +710,7 @@ function buildHouse(plan, P) {
         for (const a of [-1, wn.w]) for (let y = y0 - 1; y <= y1 + 1; y++) at(a, y, 0, acc);
         if (y1 + 3 <= fy + ct) { for (let a = -1; a <= wn.w; a++) at(a, y1 + 2, 0, trim); for (let a = (wn.w >> 1) - 1; a <= (wn.w >> 1) + (wn.w & 1 ? 1 : 0); a++) at(a, y1 + 3, 0, trim); }
       }
-      if (K.bal && f > 0 && wn.h >= vs(8) && !wn.o) { const ir = B(MAT.metal, '#2a2a2e'); for (let a = -1; a <= wn.w; a++) { at(a, y0 - 1, out, ir); at(a, y0 + 2, out, ir); if (a & 1 || a === -1 || a === wn.w) at(a, y0, out, ir), at(a, y0 + 1, out, ir); } }   // a wrought-iron balconette
+      if (K.bal && f > 0 && wn.h >= vs(8) && !wn.o && (P.gh | 0) < BALC_GH) { const ir = B(MAT.metal, '#2a2a2e'); for (let a = -1; a <= wn.w; a++) { at(a, y0 - 1, out, ir); at(a, y0 + 2, out, ir); if (a & 1 || a === -1 || a === wn.w) at(a, y0, out, ir), at(a, y0 + 1, out, ir); } }   // a wrought-iron balconette
       if (K.mull && wn.w >= Math.round(10 * wk)) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
       if (shut && wn.w <= Math.round(12 * wk) && wn.h <= vs(8) && wn.h > vs(3)) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // shutters
       if (K.flow && P.flowers && onX && wn.sill >= vs(3) && wn.h > vs(3) && (f === 0 || K.flow > 1) && !(K.ver && f === 0 && wn.z === 0)) {   // flower boxes under the windows
@@ -856,7 +856,7 @@ function buildHouse(plan, P) {
     for (let x = -3; x <= xr; x += 6) { if (x < dr.x - 2 || x > dr.x + 6 + de) post(x, -3); if (!plan.gdoor || x < plan.gdoor.x - 1 || x > plan.gdoor.x + 5 + ge) post(x, D + 3); }
     for (let z = 3; z <= D; z += 6) { post(-3, z); if (!gar) post(W + 3, z); }
   }
-  if (K.balc && F > 1) {   // a balcony along the facade on the first floor
+  if (K.balc && F > 1 && (P.gh | 0) < BALC_GH) {   // a balcony along the facade on the first floor (since BALC_GH: the one law below)
     const by = GY + fh, deck = B(MAT.wood, '#8a5a36');
     hf(1, by, -4, W - 1, by, -1, deck);
     for (let x = 1; x <= W - 1; x += 2) hf(x, by + 1, -4, x, by + 3, -4, rail);
@@ -958,6 +958,25 @@ function buildHouse(plan, P) {
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
+  // --- balconies: the one law of every house (36_detail.js Detail.balcony); every window of an upper storey is a place for one. Houses and
+  // villas since GENV.gh BALC_GH. Before the rain, so that no pipe comes down through a deck ---
+  let balc = null;
+  if ((P.gh | 0) >= BALC_GH) {
+    const faces = [], Rb = DETAIL_ST[V ? 'modern' : DETAIL_CUL[K.cul]] || DETAIL_ST.euro, rk = Rb.bal ? Rb.bal[2] : 1;
+    // (a villa opens every wide window of its upper storeys onto a balcony where one fits)
+    plan.floors.forEach((fl, f) => { if (!f) return; const y = GY + f * fh + 1;
+      for (const wn of fl.wins) { if (wn.arch) continue; const onX = wn.ax === 'x', out = wn.o || (onX ? (wn.z === 0 ? -1 : 1) : (wn.x === 0 ? -1 : 1));
+        const C = onX ? (a, d) => [wn.x + a, wn.z + out * d] : (a, d) => [wn.x + out * d, wn.z + a], wall = a => { const c = C(a, 0); return !!hg(c[0], y, c[1]); };
+        let lo = 0, hi = wn.w - 1; while (lo > -8 && wall(lo - 1)) lo--; while (hi < wn.w + 7 && wall(hi + 1)) hi++;
+        faces.push({ C, w: wn.w, y, sy: y + wn.sill, fh, lo, hi, dw: hmB.dw, dh: hmB.dh, f, ax: wn.ax, wn, k: !V && K.balc && onX && wn.z === 0 && f === 1 ? 2 : !V && K.bal && wn.h >= vs(8) && !wn.o ? 1 : V && wn.w >= 8 ? 2 : 0 }); } });
+    const site = { air: (x, y, z) => !hg(x, y, z), over: (x, z) => w.inb(ox + x, GY, oz + z),
+      room: (e, a, y) => { for (let t = 1; t <= 2; t++) { const c = e.C(a, -t), c2 = e.C(a, -t - 1); if (hg(c[0], y, c[1])) continue;
+        if (!hg(c[0], y - 1, c[1]) || !hg(c2[0], y - 1, c2[1])) return 0; for (let yy = y; yy < y + BALC.door; yy++) if (hg(c[0], yy, c[1]) || hg(c2[0], yy, c2[1])) return 0; return t; } return 0; },
+      box: (x0, y0, z0, x1, y1, z1, id) => hf(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id) };
+    balc = Detail.balcony({ site, faces, R: Rb, seed: plan.seed, I: { deck: rk === 4 ? stepId : rk === 3 ? B(MAT.stone, '#c9c5bd') : B(MAT.stone, '#b7b0a4'), rail: rk === 4 ? rail : B(MAT.metal, '#2a2a2e'), glass, wall: wallOf(1) } });
+    // its doors are doors of the house: a glass leaf that opens, a way the furniture keeps free (45_furnish.js)
+    if (balc) { balc.xd = []; for (const q of balc.large) { const e = faces[q.n]; for (const a of q.da) balc.xd.push(e.ax === 'x' ? { f: e.f, ax: 'x', x: e.wn.x + a, z: e.wn.z, w: q.dw, h: q.dh } : { f: e.f, ax: 'z', x: e.wn.x, z: e.wn.z + a, w: q.dw, h: q.dh }); } }
+  }
   // --- the finish: the one law of rain of every house (36_detail.js Detail.rain): gutters, downpipes, rain chains, spouts; houses since GENV.gh HFIN_GH ---
   let fin = null;
   if (!V && (P.gh | 0) >= HFIN_GH) {
@@ -990,6 +1009,7 @@ function buildHouse(plan, P) {
   const ways = (P.gl | 0) >= YARD_GL ? [] : null, way = (x0, z0, x1, z1) => { if (ways) ways.push([x0, z0, x1, z1]); };
   const pad = K.pad || 3;
   mark(ox - pad, oz - 7, ox + W + gar + pad, oz + D + pad);
+  if (balc) for (const q of balc.large) mark(ox + q.x0 - 3, oz + q.z0 - 3, ox + q.x1 + 3, oz + q.z1 + 3);   // nothing is planted under or through a deck
   for (const g of plan.wings || []) mark(ox + g.x0 - 3, oz + g.z0 - 3, ox + g.x1 + 3, oz + g.z1 + 3);
   const px = ox + dr.x + 2;
   w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz); way(px - 4, 0, px + 4, oz - 1);
@@ -1233,7 +1253,7 @@ function buildHouse(plan, P) {
   // doors in the openings (the "door" item from the library, opens when approached)
   const doors = [], hm = planM(plan), glassOf = d => (d.w || 5) === hm.dw ? hm.glass : 'door_glass';
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === hm.dw && d.h === hm.dh) doors.push([hm.door, ox + d.x, GY + f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
-  for (const d of plan.xd || []) doors.push([d.s ? hm.door : glassOf(d), ox + d.x, GY + d.f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
+  for (const d of (plan.xd || []).concat(balc ? balc.xd : [])) doors.push([d.s ? hm.door : glassOf(d), ox + d.x, GY + d.f * fh + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
   doors.push([hm.door, ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push([glassOf(plan.gdoor), ox + plan.gdoor.x, GY + 1, oz + D, 2]);
   for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
@@ -1242,6 +1262,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * fh, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
   w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, ways: ways || undefined, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
-  if (fin) w.meta.fin = fin;
+  if (fin) w.meta.fin = fin; if (balc) w.meta.balc = balc;
   return w;
 }
