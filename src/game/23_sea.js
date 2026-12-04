@@ -193,7 +193,7 @@ const Sea = {
   },
   // the phases and heights of the moment (once per frame)
   clock(t) {
-    this.t = t; const K = this.K, wn = clamp(Wind.s, 0, 1.7), slow = .82 + .18 * Math.sin(t * .011 + this.state * 9);   // the swell breathes over minutes
+    this.t = t; const K = this.K, wn = clamp(Wind.s0, 0, 1.7), slow = .82 + .18 * Math.sin(t * .011 + this.state * 9);   // the swell breathes over minutes
     let sum = 0;
     this.wv.forEach((w, i) => { w.ph = -((w.om * t) % TAU); w.a = w.A * (w.wind ? .25 + wn * .9 : slow); sum += w.a; K[i * 4] = w.kx; K[i * 4 + 1] = w.kz; K[i * 4 + 2] = w.ph; K[i * 4 + 3] = w.a; });
     this.sum = sum || 1;

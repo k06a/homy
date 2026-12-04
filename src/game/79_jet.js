@@ -144,14 +144,14 @@ const Jet = {
   },
   // one bubble for one frame: false when it is gone (popped)
   bub(p, dt, w) {
-    const u = p.t / p.T, Wu = Wind.u, ws = Wind.s;
+    const u = p.t / p.T, Wo = Wind.at(p.x, p.z), ws = Wo.s, wux = Wo.x, wuz = Wo.z;   // the wind at the bubble (22_wind.js)
     if (p.face) { const e = Walk.cam.eye, f = Walk.cam.f; p.x = e[0] + f[0] * 1.2; p.y = e[1] + f[1] * 1.2 - .5; p.z = e[2] + f[2] * 1.2; p.s = p.s1 * Math.min(1, u * 1.25); if (u >= 1) return this.pop(p, w); p.id = p.pal[Math.floor(u * p.pal.length * .99)]; return true; }
     if (p.ice) {   // a frozen bubble falls and shatters on the ground
       p.vy -= 14 * dt; const Y = p.y + p.vy * dt; if (this.solid(w, p.x, Y - p.s / 2, p.z)) { Crash.dust(p.x, p.y, p.z, p.id, 0, 3, 0, .3, .2); Sfx.play('break', [p.x, p.y, p.z]); return false; } p.y = Y; return p.t < p.T + 6;
     }
     if (u >= 1) { if (p.frost) { p.ice = 1; p.vx = p.vz = 0; p.vy = 0; return true; } return this.pop(p, w); }
     // the air carries it: towards the wind, a little up while it is warm and fresh, then slowly down; a wobble on top
-    const k = Math.min(1, dt * 1.4); p.vx += ((Wu[0] * (1 + ws * 3)) - p.vx) * k; p.vz += ((Wu[1] * (1 + ws * 3)) - p.vz) * k; p.vy += ((u < .3 ? .6 : -.35) - p.vy) * k;
+    const k = Math.min(1, dt * 1.4); p.vx += ((wux * (1 + ws * 3)) - p.vx) * k; p.vz += ((wuz * (1 + ws * 3)) - p.vz) * k; p.vy += ((u < .3 ? .6 : -.35) - p.vy) * k;
     const wb = Math.sin((p.t + p.h * 9) * 4.1) * .5, X = p.x + (p.vx + wb * .4) * dt, Y = p.y + (p.vy + Math.cos(p.t * 3.3 + p.h * 7) * .2) * dt, Z = p.z + (p.vz - wb * .3) * dt;
     if (this.solid(w, X, Y, Z) || this.wet(w, X, Y, Z)) { if (p.bounce && p.hit < 6) { p.hit++; p.vx = -p.vx * .8; p.vz = -p.vz * .8; p.vy = Math.abs(p.vy) * .8 + .8; return true; } return this.pop(p, w); }
     p.x = X; p.y = Y; p.z = Z;

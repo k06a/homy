@@ -39,8 +39,8 @@ const Mill = {
   // ---- the law of the rotor: pure functions of the clock (tests call them without a world) ----
   // the wind at a machine at the clock t (m/s): the slow wind of the clock times the wind of its place
   wind(m, t) { return MILL.ms * Wind.k * m.e * Math.max(0, Wind.base(t)); },
-  // … and the strongest it blows there now: with the squall of the moment and the storm over the mill (0…1 rain, thunder)
-  gust(m, t, rain, thunder) { return this.wind(m, t) * (1 + Wind.squall(t)) * (1 + .5 * (rain || 0) + .9 * (thunder || 0)); },
+  // … and the strongest it blows there now: with the gust front at its place and the storm over the mill (0…1 rain, thunder)
+  gust(m, t, rain, thunder) { return (this.wind(m, t) + MILL.ms * m.e * Wind.gust(m.x, m.z, t)) * (1 + .5 * (rain || 0) + .9 * (thunder || 0)); },
   // does the miller let it turn: the wind is enough to work in and not so strong that the sails are furled
   runs(K, m, t, rain, thunder) { return this.wind(m, t) >= K.vin && this.gust(m, t, rain, thunder) <= K.vout; },
   // the plan: how far a tip has run by the clock t and how fast it goes (cells; 5 cells a metre)

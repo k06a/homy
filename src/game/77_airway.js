@@ -81,7 +81,7 @@ const Airway = {
   contrail(c, e, Tr = this.trail, lo = -Infinity, hi = Infinity) {
     const L = c.L, K = AIRWAY_SH.jet, A = SKY.A, D = SKY.D, v = L.v, nx = -L.dz, nz = L.dx, F = L.F;
     const hum = Wx.humid(c.x, c.z), life = 3 + (SKY.life - 3) * hum ** 1.5;
-    const wx = Wind.u[0] * (4 + 10 * Wind.u[2]), wz = Wind.u[1] * (4 + 10 * Wind.u[2]);   // the wind up there: cells a second
+    const Wo = Wind.at(c.x, c.z), wx = Wo.x * (4 + 10 * Wo.s), wz = Wo.z * (4 + 10 * Wo.s);   // the wind up there: cells a second
     const ox = -F.dz * L.o, oz = F.dx * L.o, ey = K.ey / 4, ex = K.ex / 4;
     for (let b = 0; b < D.length; b++) {
       const a0 = A[b], a1 = Math.min(A[b + 1], life * 1.3); if (a0 >= a1) break;
