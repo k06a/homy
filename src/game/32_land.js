@@ -554,6 +554,9 @@ const FarCache = {
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
 // a block id that belongs to a tree (bark, moss on the bark: wood and grass by material)
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
+// a block type people made the ground of (the surface of a street, a lane, a square of a settlement): said by whoever lays it, once,
+// where the type is made. A type nature has under one of its names stays nature's (counted in L.clash: the two must not share a type)
+const madeId = (L, id) => { if (L.made) { if (L.nat[id]) L.clash = (L.clash | 0) + 1; else L.made[id] = 1; } return id; };
 // The chunks of the land waiting to be meshed: a set as ever (key of the column * 32 + the chunk), and with it one job per column in
 // the land's queue (29_jobs.js), so they are meshed in the order they are due and a column that left takes its job with it. A chunk of
 // a column that is drawn already (an edit) is due at once; the chunks of a column still loading are due when the player can be there.
@@ -600,6 +603,7 @@ class Land {
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     // what nature made (nat 1: the ground, rocks, water, plants; 2: a part of a tree, wood included): the builders (79_fix.js) never mend
     // a tree, and they clear a fallen one only where it touches something built
+    this.made = new Uint8Array(65536);   // (made ground: madeId above)
     this.nat = new Uint8Array(65536); for (const k in B) if (!LAND_BUILT.has(k)) for (const id of [].concat(B[k])) this.nat[id] = 1;
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
@@ -905,7 +909,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= CHAIN_GW ? CHAIN_GH : (this.T.gw | 0) >= HFIN_GW ? HFIN_GH : GFLOOR.gh, gl: GFLOOR.gl, found: (this.T.gw | 0) >= FOUND_GW };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here: HFIN_GW, the finish of 36_detail.js)
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= CHAIN_GW ? CHAIN_GH : (this.T.gw | 0) >= HFIN_GW ? HFIN_GH : GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0) };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here: HFIN_GW, the finish of 36_detail.js)
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       // a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
@@ -920,7 +924,7 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, (this.T.gw | 0) >= FOUND_GW) : buildHouse(s.plan, s.P);
+      const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, Haunt.ep(0, this.T.gw | 0)) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
       s.w = Runs.of(w.blk, w.sx, w.sy, w.sz); s.w.insts = w.insts;   // (what is kept of it: the blocks as runs and the furniture; the dense world goes)
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));

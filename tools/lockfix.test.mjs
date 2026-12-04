@@ -90,7 +90,7 @@ try {
   // headless pages take seconds to draw a frame: the test steps the game itself (the frames of the walk without drawing, as tools/taxi.test.mjs)
   for (const p of [host, guest]) await p.evaluate(() => { window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return G.Lock.n; }; });
   const both = s => Promise.all([host, guest].map(p => p.evaluate(s => RUN(s), s)));
-  for (const p of [host, guest]) await p.evaluate(() => { G.Lock.trace = new Map(); G.Law.harm = () => false; G.FIX.wait = 3; const p = G.Walk.p; Object.assign(p, { x: -60, y: 82, z: -4, fly: true }); });
+  for (const p of [host, guest]) await p.evaluate(() => { G.Lock.trace = new Map(); G.Law.harm = () => false; G.FIX.wait = 3; G.FIX.hand = 20; G.FIX.clear = 20; G.FIX.trip = 1; G.FIX.trips = 1; G.FIX.late = 2;   /* (not the pace of the hands is looked at here: tools/fixhand.test.mjs) */ const p = G.Walk.p; Object.assign(p, { x: -60, y: 82, z: -4, fly: true }); });
   const off = await guest.evaluate(() => G.Lock.at() - G.Lock.n);
   console.log('clocks: guest ahead of its last tick by', off.toFixed(2), 'ticks; rtt', await guest.evaluate(() => G.Lock.rtt.map(r => r[0].toFixed(0)).join(',')));
   // the owner blasts a neighbour's house: the builders come, on both screens

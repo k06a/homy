@@ -115,7 +115,7 @@ try {
       return { h: h >>> 0, holes, n };
     };
     { const sp = G.Fix.split; G.Fix.split = function (s, L, bb) { G.Fix.lastL = L; return sp.call(this, s, L, bb); }; }   // (the last list, to show how two lists differ)
-    G.Law.harm = () => false; G.FIX.wait = 3; const p = G.Walk.p; Object.assign(p, { x: -60, y: 82, z: -4, fly: true });
+    G.Law.harm = () => false; G.FIX.wait = 3; G.FIX.hand = 20; G.FIX.clear = 20; G.FIX.trip = 1; G.FIX.trips = 1; G.FIX.late = 2;   /* (not the pace of the hands is looked at here: tools/fixhand.test.mjs) */ const p = G.Walk.p; Object.assign(p, { x: -60, y: 82, z: -4, fly: true });
   });
   const both = s => Promise.all([host, guest].map(p => p.evaluate(s => RUN(s), s)));
   const agent = p => p.evaluate(() => { const a = [...G.Lock.A.values()].find(a => a.k === 'fix' && !a.gone && a.s); const V = a && a.v, c = V && V.car; return a ? { id: a.id, ph: a.s.ph, w: a.s.w, n: G.Lock.n, job: a.s.job ? a.s.job.n : -1, bb: a.s.job && a.s.job.bb || a.s.bb, car: c && G.Town.cars.includes(c) && c.mode === 'fix' ? [+c.x.toFixed(2), +c.z.toFixed(2)] : null, mode: c ? c.mode : '', crew: V && V.crew ? V.crew.length : c ? c.crew.length : 0 } : { n: G.Lock.n }; });

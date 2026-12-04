@@ -666,6 +666,34 @@ sign on the big map).
   predicate says it: `Fix.mends(x, y, z, id)` (and `Fix.clears` for fallen blocks); the work list, the tests and any system that asks
   what of the shared world was damaged use it, never their own copy (the police judge offences by their own narrower rules: a house
   wall, a tree set on fire, a car blown up).
+- **A repair grows from what stands: no block is ever set in the air.** A hole is filled only when a cell it shares a face with
+  stands already: an intact one, or one set in an earlier round of the same job. So a wall rises from its foot, a bridge deck grows
+  from its piers towards the middle, a roof from the walls, and at no moment does a block hang. The order is made once per job from
+  the work list alone (`Fix.grow`, breadth-first from the intact rim in bands of `FIX.band` cells, on what rests on a block before
+  what only leans on one; each round gives every builder one cell, a builder with none in a round waits), so every device builds
+  in the same order. A beginning nothing leads to (a lamp whose pole fell with it) is counted (`job.loose`), not hidden. The same
+  holds in the hands: a builder does not set a block whose support is another builder's and not set yet (`Fix.held`). Prior art:
+  the TERMES builders (Werfel, Petersen, Nagpal, Science 2014: a structure is only extended where the new block is supported and
+  reachable), the build front of NASA's ARMADAS, the rule of Dwarf Fortress that a construction needs an adjacent supported tile.
+  Tests: `tools/fixgrow.test.mjs` (a wall, a deck between piers, which the old order by height fails, a tower, a hollow house, 300
+  random bodies, a crater of 310 000 holes), `tools/fixhand.test.mjs` (in the game: no block set without a standing neighbour).
+- **The builders work with their hands; nothing flies.** A block gets to its place in a builder's arms: an armful lifted from the
+  heap the blast left (`Fix.lift`: the fallen block leaves the heap when he takes it) or taken from the bed of the truck, carried on
+  foot, set where his hands reach (`Fix.within`, `FIX.reach`); debris goes the other way, into the truck. What is higher than his
+  reach he sets from his stepladder, an item of the catalog as tall as the work needs (`stepladder`, sized by `Lib.sized`, stacked in
+  pieces when taller than one model); a ledge on his way he takes by the same ladder. He stands where no block belongs
+  (`Fix.stand` asks the generated column), so the wall never closes on him. The clock of the site stays the authority all devices
+  agree on: where nobody watches, or where hands cannot get in time (no place to stand by the block, no way to it), the block is
+  set by the clock `FIX.late` seconds after it was due, and those are counted (`Fix.far`) next to the ones set by hand
+  (`Fix.byHand`). The time a job takes is the time hands need (`FIX.hand`, `FIX.trip`), not a number picked for the clock. The
+  builders on foot belong to the row of their truck in the register of everything that moves (`MOVERS`: `works`), with its debt:
+  no agent of their own yet. Test: `tools/fixhand.test.mjs` (a blast on a house
+  wall 7 m high: every block a builder sets is within his reach, none flies, none is set in the air, the high ones are set from a
+  ladder, nobody stands inside a wall, the truck leaves and the site closes). Open: a fifth to a quarter of that wall (its top and the
+  roof behind it) is still set by the clock, because a builder finds no place to stand by those blocks; a scaffold or a walk on the
+  finished part of the roof is the cure, and the bar of the test (40 %) comes down with it. A place a builder found no way to is
+  not tried again for the next block of the job (`o.bad`), and the time he waits for an answer of the way search is not taken
+  from his share (`o.lag`).
 - **Made or wild is read from a record of the generator, never from a band of coordinates.** Found 2026-12-03: by the sea the builders
   filled a pit a child dug in the sand beside the house. The rule above was already there, but "a lot" was written as a formula (the
   whole strip along the home street the neighbours' lots stand in, built on or not), so a beach inside that strip counted as made
@@ -679,6 +707,18 @@ sign on the big map).
   world: of tens of thousands of cells of nature's ground beside the house, told apart by the generator's records and not by `Fix`,
   none is the builders', a neighbour's wall and the ground under it are, an empty slot is not a lot; a pit dug in the sand with the
   pickaxe closes with an empty list, no truck, and stays).
+- **Made ground is a property of the type of the block, said once by whoever lays it.** Found 2026-12-03: the builders left fallen
+  earth and trees on the lanes of a village and did not mend a pit in them. A lane of trodden earth is of the material of the
+  meadow, and the rule fell back to the material ("earth and sand are nature's"), so the 4 034 cells of lanes of one village counted
+  as the wild. Whether ground is made is not a question of its material and not of where it lies: the generator that lays a surface
+  for people says so for the type of that block (`madeId` in `32_land.js` → `Land.made[id]`, one byte per type, next to
+  `Land.nat`), and `Fix.wild` asks that table before anything else. The settlement plan says it for its streets, sidewalks, squares
+  and lanes (`P.sf` in `Settle.plan`). A type nature has under one of its names can not be made ground too (`Land.clash` counts
+  such a claim; the two must not share a type, a type of its own is the cure). The same change took the last band of coordinates
+  out of `Fix.way`: the home street is asked for its surface (`Terr.road`), as every other way is asked for its record. A new
+  kind of made ground (a towpath, a playground, a platform of earth) is one `madeId` where it is laid, never a new condition in
+  `Fix`. Test: `tools/fixnat.test.mjs`, part "settlement ground" (9 038 cells of lanes of a village: a fallen block is cleared
+  from every one and every one is mended; of 18 338 cells of the wild between them none is; no clash).
 
 ### Plants under feet and wheels
 
@@ -4067,12 +4107,19 @@ RULES:
 - **Only dynamite is kept out by intent**: it is a tool of the player, not a thing of the catalog.
 - **Under a gate.** `FOUND_GL` (the player's lot) and `FOUND_GW` (the lots and shops of the street, the homes of settlements): an
   older world holds what it held.
+- **The catalog grows by epochs.** A place picks from its shelves by its seed, so one thing more on a shelf would change every
+  older place that reads it. A thing added later names its epoch (`meta.ep`, a row of `FOUND_EP`: the lot version and the world
+  version it joined with), and a place is offered the shelves as they stood at its version (`Haunt.ep`, `Haunt.pool(k, ep)`).
+  Found when a stepladder put on the shelf of the yard changed the furniture of seven golden worlds. A new thing of a haunted
+  shelf: `ep` on the thing, a row in `FOUND_EP`, both gates raised; things of one release share a row.
 
 Enforced by `tools/found.test.mjs`: every shelf is in exactly one of the two tables and every haunt is a place a generator fills;
 every thing of a haunted shelf fits one of its haunts (a list of exceptions that may only get shorter: empty today); in a fixed
 sample of lots and shops at least 95% of them are met; nothing taken from the shelves stands on a way of a yard, in the way in of
 a shop or inside another thing; a board at a shop front stands on end with its foot on the ground and its top at the wall, turned
-and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things.
+and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things; a thing with an epoch is in no
+pool of an older place, and every pool holds the things of its time in the order of the catalog. The golden worlds
+(`tools/gen.test.mjs golden`) catch a thing added without one.
 
 What is left: the parts of buildings (doors, windows, stairs, fences) are goods of the furniture shop and things of a yard until the
 houses choose theirs from the shelves; the things of the street stand before shops only, not along streets of settlements; three

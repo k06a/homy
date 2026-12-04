@@ -3,13 +3,29 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  640: {
+  650: {
     ru: ["🚖 Такси плавно прибывает на эстакады и мосты, не проваливаясь под пролёт",
       "🚜 Эвакуатор и буксировка транспорта",
       "🏛️ Навигация автомобилей аккуратно огибает препятствия на городских площадях"],
     en: ["🚖 Taxis smoothly arrive on viaduct decks and bridge spans without dropping underneath",
       "🚜 Tow trucks and vehicle recovery",
       "🏛️ Vehicle navigation accurately routes around obstacles on town plazas"],
+  },
+  618: {
+    ru: ["👷 Строители чинят руками: блоки носят охапками из завала или из кузова грузовика и ставят туда, куда дотягиваются руки. Кубики больше не летают по воздуху",
+      "🪜 До высокого строитель добирается по стремянке любой высоты: она вырастает ровно под работу, а на уступ по дороге он поднимается по ней же. Стремянка появилась и в каталоге предметов",
+      "🧱 Починка растёт от целого: стена поднимается от основания, настил моста идёт от опор к середине, крыша от стен. Ни один блок не ставится в воздух",
+      "⏱️ Починка длится столько, сколько нужно рукам; где никто не смотрит или рукам не достать, блок ставят часы стройки, как раньше",
+      "🧪 Новые тесты fixgrow (порядок роста: стена, мост, башня, дом, 300 случайных тел) и fixhand (в игре: стена дома высотой 7 метров)",
+      "🗄️ Новая вещь каталога появляется только в мирах своей версии: старые участки, магазины и дома остаются какими были (версия участка 12, мира 117)",
+      "🛤️ Ремонтники расчищают и чинят все дорожки посёлков, в том числе земляные тропинки и тротуары у дорог: построенный грунт отличается от дикого самим типом блока"],
+    en: ["👷 The builders mend with their hands: they carry blocks by the armful from the heap or from the bed of the truck and set them where their hands reach. Cubes no longer fly through the air",
+      "🪜 What is high a builder gets to by a stepladder of any height: it is as tall as the work needs, and a ledge on his way he takes by the same ladder. The stepladder is in the catalog of items too",
+      "🧱 A repair grows from what stands: a wall rises from its foot, a bridge deck runs from the piers to the middle, a roof from the walls. No block is set in the air",
+      "⏱️ A repair takes as long as hands need; where nobody watches or hands cannot get to, the clock of the site sets the block as before",
+      "🧪 New tests: fixgrow (the order of growth: a wall, a bridge, a tower, a house, 300 random bodies) and fixhand (in the game: a house wall 7 metres high)",
+      "🗄️ A thing added to the catalog is found only in worlds of its version: older lots, shops and homes stay as they were (lot version 12, world version 117)",
+      "🛤️ The builders clear and mend every way of a settlement, the earth lanes and the footpaths by the roads too: made ground differs from the wild by the type of the block itself"],
   },
   617: {
     ru: ["⚓ Вода несёт корабль, который по ней ходит: на всём пути рейса и у причала глубина не меньше 1,1 осадки именно этого судна. Раньше рейс проверялся на одну клетку воды под корпусом, каким бы ни было судно, и ледокол мог ходить по бухте вдвое мельче своей осадки, килем сквозь дно",

@@ -45,6 +45,10 @@ function themeSlots(it, TH, accent) {
 // The parts of buildings (doors, windows, stairs) are goods of the furniture shop until the houses choose theirs from the shelves.
 const FOUND_GL = 11;   // the player's lot since this GENV.gl takes things from the shelves
 const FOUND_GW = 106;   // … and since this GENV.gw the world around does: the lots and shops of the street, the homes of settlements (P.found)
+// The catalog grows, and a world keeps what it held: a thing added later says so (meta.ep, the row of FOUND_EP it joined with), and a
+// place takes from the shelves as they stood at its version. Row e: the lot version and the world version since which the things of
+// epoch e are found (row 0: every thing that says nothing). A new thing of a haunted shelf: a new row here, both gates raised.
+const FOUND_EP = [[FOUND_GL, FOUND_GW], [12, 117]];
 const HAUNT = {
   sofa: 'living majlis shop:furniture', seat: 'living bed office majlis shop:furniture', ltable: 'living majlis shop:furniture', shelf: 'living office hall shop:furniture shop:books',
   media: 'living play shop:furniture', rug: 'living bed dining majlis shop:furniture', heat: 'living shop:furniture', hall: 'hall corr', beds: 'bed maid shop:furniture',
@@ -68,10 +72,15 @@ const Haunt = {
   // can the thing stand in a place of this kind at all: under the sky only what stands on the ground, and nothing too wide for the place
   fits(it, h) { const fl = (it.def.meta.anchor || 'floor') === 'floor', w = this.wide(it); return h === 'yard' ? fl && w <= HAUNT_BIG : h === 'front' ? fl && w <= HAUNT_FRONT : w <= 30; },
   // the things of a haunt: every item of the shelves that name it and fits it (animals are set out by their biome)
-  pool(k) {
+  // (ep: how many epochs of the catalog the place sees, Haunt.ep: an older place is not offered a thing that came after it; none: all)
+  pool(k, ep) {
     if (!this.by) { this.by = {}; for (const it of Lib.items) if (!(it.def && it.def.meta.animal)) for (const h of (HAUNT[it.cat] || '').split(' ')) if (h && this.fits(it, h)) (this.by[h] || (this.by[h] = [])).push(it); }
-    return this.by[k] || [];
+    const A = this.by[k] || []; if (!ep || ep >= FOUND_EP.length) return A;
+    const q = k + ':' + ep; return this.cut[q] || (this.cut[q] = A.filter(it => (it.def.meta.ep | 0) < ep));
   },
+  cut: {},
+  // how many epochs of the catalog a place sees: a lot by its gl, a place of the world by its gw (0: it takes nothing from the shelves)
+  ep(gl, gw) { let n = 0; for (const r of FOUND_EP) if (gl >= r[0] || gw >= r[1]) n++; return n; },
   small(it) { const m = it.model; return m.cw <= 3 && m.cd <= 3 && m.ch <= 4; },   // stands on a table, not on the floor
   top(i) { const m = i.it.model, c = i.it.cat; return (c === 'ltable' || c === 'dining' || c === 'desks' || c === 'kcab' || c === 'bstore' || c === 'shelf') && m.ch >= 2 && m.ch <= 6; },   // a top at hand
 };
@@ -308,7 +317,7 @@ function furnKit(w, R, L, add, S) {
   // what a room holds beyond its kit: a few things of the shelves that haunt a room of its type (Haunt), each set down as its
   // description says: on the wall, under the ceiling, on a top of what stands in the room, at a wall or on the free floor
   const spare = (rm, got, n) => {
-    const P = Haunt.pool(rm.t); if (!P.length) return;
+    const P = Haunt.pool(rm.t, S.spare); if (!P.length) return;
     const sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1; if (n == null) n = 1 + (sx * sz > 300 ? 1 : 0) + (sx * sz > 700 ? 1 : 0);
     const tops = got.filter(Haunt.top);
     for (let q = 0, t = 0; q < n && t < n * 5; t++) {
@@ -386,7 +395,7 @@ function furnishWorld(w, P) {
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + plan.door.w - 1, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + plan.gdoor.w - 1, oz + D);
 
-  const found = !!P.found || (P.gl | 0) >= FOUND_GL, K = furnKit(w, R, L, add, { seed: plan.seed, TH, spare: found, acc: c => { accent = c; } }), { lo, hi, atWall } = K;
+  const found = Math.max(P.found | 0, Haunt.ep(P.gl | 0, 0)), K = furnKit(w, R, L, add, { seed: plan.seed, TH, spare: found, acc: c => { accent = c; } }), { lo, hi, atWall } = K;
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const tk = plan.vil ? 0 : 1;   // the outer walls of a villa are one block thick
@@ -452,5 +461,5 @@ function furnishWorld(w, P) {
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
   scatter('skateboard', false); scatter('roller_skates', false);   // to ride (78_glide.js)
   // … and the things of the shelves that haunt a yard (Haunt): whatever the catalog has may lie on a lot
-  if (found) { const Y = Haunt.pool('yard'); for (let i = 0, n = 3 + R.int(0, 2) + (w.sx * w.sz > 40000 ? 2 : 0); i < n && Y.length; i++) scatter(R.pick(Y), R.chance(.7)); }
+  if (found) { const Y = Haunt.pool('yard', found); for (let i = 0, n = 3 + R.int(0, 2) + (w.sx * w.sz > 40000 ? 2 : 0); i < n && Y.length; i++) scatter(R.pick(Y), R.chance(.7)); }
 }
