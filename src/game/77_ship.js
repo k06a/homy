@@ -225,10 +225,7 @@ const Ships = {
   },
   fast(G) { if (!G.vm) { let v = SHIP_SIDE; for (const g of G.legs) if (g.v > v) v = g.v; G.vm = v + 1; } return G.vm; },
   // two rectangles (half length l, half width w, heading y; the second (dx, dz) from the first) overlap: no axis of either parts them
-  lap(dx, dz, ya, la, wa, yb, lb, wb) {
-    const sa = Math.sin(ya), ca = Math.cos(ya), sb = Math.sin(yb), cb = Math.cos(yb), c = Math.abs(sa * sb + ca * cb), s = Math.abs(sa * cb - ca * sb);
-    return Math.abs(dx * sa + dz * ca) <= la + lb * c + wb * s && Math.abs(dx * ca - dz * sa) <= wa + lb * s + wb * c && Math.abs(dx * sb + dz * cb) <= lb + la * c + wa * s && Math.abs(dx * cb - dz * sb) <= wb + la * s + wa * c;
-  },
+  lap(dx, dz, ya, la, wa, yb, lb, wb) { return Outline.lap(dx, dz, ya, la, wa, yb, lb, wb); },   // the one question of two outlines (30_outline.js)
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
   // voyages] }. A pure function of the seed, the same on every thread; always at full detail. It is the dear part of the ships: the lanes
   // are tried over the landscape of whole regions (Port.line: the ports of 9 × 9 cells, Port.clear: the ground every 24 cells of a lane)

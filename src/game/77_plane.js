@@ -62,7 +62,7 @@ const Plane = {
   // the routes of the airports within a region of the player (a new region is worked out at most once a scan: it takes a few milliseconds)
   scan(T, p) {
     const rx = Math.floor(p.x / AIR_G), rz = Math.floor(p.z / AIR_G), M = T._air || (T._air = new Map()), DM = T._dock || (T._dock = new Map()), out = new Set(); let budget = 1;
-    const add = A => { if (A) for (let k = 0; k < 4; k++) { if (!Air.known(T, A, k) && budget-- <= 0) continue; const R = Air.route(T, A, k); if (R) out.add(R); } };
+    const add = A => { if (A) for (let k = 0; k < 4; k++) { if (!Air.known(T, A, k) && (budget-- <= 0 || !Air.step(T, A, k))) continue; const R = Air.route(T, A, k); if (R) out.add(R); } };
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const key = Air.key(rx + dx, rz + dz); if (M.has(key) || budget-- > 0) add(Air.site(T, rx + dx, rz + dz));
       if (Air.dok(T) && (DM.has(key + DOCK_K) || budget-- > 0)) add(Air.dsite(T, rx + dx, rz + dz));   // the seaplane dock (38_dock.js)
@@ -95,7 +95,7 @@ const Plane = {
       c.wy = (c.wy || 0) + (h * .85 - (c.wy || 0)) * e; c.y += c.wy;
       c.tilt -= Math.atan2(Sea.h(c.x + f * L, c.z + g * L) - Sea.h(c.x - f * L, c.z - g * L), 2 * L) * .7; c.bank += Math.atan2(Sea.h(c.x - g * B, c.z + f * B) - Sea.h(c.x + g * B, c.z - f * B), 2 * B) * .7;
     }
-    Town.place(c, dt); this.props(c, dt, !q.gate || q.left > AIR_GATE - 25 || q.left < 30);   // the engines run from the stand until a while after it stops, and again before it leaves
+    Town.place(c, dt); this.props(c, dt, !q.gate || q.left > q.stay - 25 || q.left < 30);   // the engines run from the stand until a while after it stops, and again before it leaves
     // the engines: a roar that grows with the speed, heard far away
     if (dt && c.v > 25 && (c.sndT -= dt) <= 0) { c.sndT = 1.5; const p = Walk.p; if (Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) < 900 && !(Walk.ride && Walk.ride.car === c && Walk.tpOn && !Walk.tpOn())) Sfx.play('jet', c); }
   },
@@ -139,7 +139,7 @@ const Plane = {
       const [X, d] = N.q[0];
       for (let k = 0; k < 4; k++) {
         if (N.E.has(X.key * 4 + k)) continue;
-        if (!Air.known(T, X, k) && budget-- <= 0) return;
+        if (!Air.known(T, X, k) && (budget-- <= 0 || !Air.step(T, X, k))) return;
         const R = Air.route(T, X, k); N.E.set(X.key * 4 + k, R);
         if (R && d < 1) { const Y = R.A === X ? R.B : R.A; if (!N.seen.has(Y.key)) { N.seen.add(Y.key); N.q.push([Y, d + 1]); } }
       }
@@ -315,7 +315,7 @@ const Plane = {
     if (this.ownRow && Town.ready()) { const r = this.ownRow; this.ownRow = null; const c = this.mine(r.x, r.y, r.z, r.yaw, null); if (c) { c.loose = 1; this.own = c; if (r.you) { const yaw = p.yaw, pitch = p.pitch; Drive.enter({ u: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } } }
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const key = Air.key(rx + dx, rz + dz); if (!M || !M.has(key)) continue; const A = M.get(key); if (!A || this.park.has(key)) continue;
-      const [x, z] = Air.xz(A, AIR_PU, AIR_SV); if (Math.hypot(x - p.x, z - p.z) > 800) continue;
+      const [x, z] = Air.xz(A, AIR_PU, AIR_PV); if (Math.hypot(x - p.x, z - p.z) > 800) continue;
       if (this.own && Town.cars.indexOf(this.own) >= 0 && Math.hypot(this.own.x - x, this.own.z - z) < 60) continue;   // the player's own plane stands there
       const c = this.mine(x, A.y, z, Air.yaw(A, 0, -1), A); if (c) this.park.set(key, c);
     }

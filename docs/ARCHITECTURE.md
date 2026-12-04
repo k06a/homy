@@ -1264,6 +1264,39 @@ t (a pure function of the seed and the clock), and an agent steers the mover's o
   onto its own berth sideways and leaves it so.
   Generalisation: *whoever follows a clock cannot give way on the day; the giving way is put into the plans, and the plans that
   share a space are made together and checked together over a whole round of their common period.*
+- **No two aircraft share ground: the timetable of an airport is made as one, and the field is laid for the wings that use it**
+  (Anton, 2026-12-04: aircraft went through each other on the ground). An aircraft of a route follows the clock (`Air.when`), and
+  every route had its start from its own hash: in one world 138 pairs of 38 aircraft overlapped within two hours, on the taxiway,
+  on the runway, at the stands. Three causes, each mended where it was made:
+  - *the ground is one circuit* (`Air.way`): every aircraft of a field takes off and lands the same way along the runway, as on a
+    real field where the wind names the runway in use, so nobody meets anybody nose to nose: stands, taxiway, the end of the runway,
+    the runway, off it at the first connector beyond its stand, back along the taxiway. A flight turns towards the other town in the
+    air. Flights used to leave towards the other airport and come in from theirs, head on on the one taxiway;
+  - *the field holds the wings* (`AIR_APART_GW`, new worlds): the taxiway lay 22 m from the centre line of the runway and the wings
+    are 28 m, so an aircraft on the runway and one on the taxiway beside it could never be there at once, and no timetable had room
+    for the routes of a busy field. The runway lies 30 m off now (`A.rv`); the taxi line of a seaplane dock moved for the same
+    reason. A field of a world made before stays as it is and flies fewer routes;
+  - *the timetable* (`Air.slot`, `src/game/38_airslot.js`): every route of the world goes round in a whole number of one period
+    (`AIR_P0`), so the traffic of a field repeats; a route has two numbers free, its start and how much longer it stays at one gate
+    than at the other, and the routes are put in one after another, each at the first start at which it meets none of those before
+    it at either of its airports (the same periodic timetable as a harbour's; on the ground it is the routing of aircraft one after
+    another round the time windows of those before, Ravizza, Atkin and Burke 2013). What "meets" means: the outlines of two
+    aircraft, fuselage, wings and tailplane (`AIR_K.box`, `Outline.hit`), nearer than `AIR_GAP` while either moves, an aircraft at
+    every other stand and the pilots' own by the hangar counted as standing there always; and the runway holds one aircraft at a
+    time, from ten seconds before a touchdown until it is back on the taxi line, from leaving the taxi line to line up until it has
+    lifted off (the runway separation of ICAO Doc 4444, 7.10). A route that finds no place is not flown.
+  The airports are endless and every route shares its fields with up to six others, so *the order of putting in must end near*:
+  a route along a row of regions has the rank of its western end's column mod 4, one along a column 4 + its northern end's row
+  mod 4; a route is three regions long at most, so two routes of one kind at one field never share a rank, and a route waits only
+  for neighbours of a lower rank (`Air.before`): at most 20 routes in the worlds of the test, the same answer in whatever order the
+  routes are asked and a piece at a time (`Air.step`, as the page asks).
+  **One question of two outlines for everything planned ahead** (`Outline`, `src/game/30_outline.js`): rectangles along the body's
+  own axis, each widened by half the gap; a hull is one rectangle (`Ships.lap` asks it), an aircraft five, checked against the
+  columns of its model. Whoever plans a place for a body before it is there (a berth, a stand, a parking place) asks this, with
+  the body's real outline.
+  Generalisation: *a timetable cannot make room that the ground does not have: first the ways are laid so that those who use them
+  at once fit side by side and never face each other, then the plans that share them are made together; and a plan made together
+  over an endless world needs an order of making that ends within a known distance.*
 - **A port stands where a ship can leave it: the place of a thing is tried with the question its use asks** (the critic of the sea,
   2026-12-03: three ports of one world with a pier and no voyage; in 40 worlds 13 ports of 109). A port was placed by one rule (open
   water beside the pier and a little beyond its end) and sailed by another (a turning basin, a lane 1400 cells out at least, a hull
@@ -1290,7 +1323,10 @@ made and as it is made now: the hull over water, under no deck and through no pi
 a deck; a tall hull has no place under a deck and stops at it full ahead, a low one passes; the ships of the catalog fit the berths
 kept open for them), `tools/harbour.test.mjs` (the ships of seven worlds over six hours of the clock: no two hulls overlap, nobody
 under way is over the water of a berth, the timetable of a line is the same fact from either port, the periods of a harbour divide
-its longest, nobody's stay at a berth is cut, a floor on the count of ships), `tools/idle.test.mjs` (tours on made water: the open
+its longest, nobody's stay at a berth is cut, a floor on the count of ships), `tools/airground.test.mjs` (the airports and docks of
+five worlds, as laid now and as laid before, an hour of the clock a quarter of a second apart: no two aircraft overlap by the columns
+of their models, one aircraft on a runway at a time, one way along every runway, whole periods, no gate shorter than the boarding,
+the same route from either end, in either order and a piece at a time, a floor on the routes that fly), `tools/idle.test.mjs` (tours on made water: the open
 coast keeps its tour point for point, a bay gets a shorter one off its shores, a cove none; in eleven places of seven worlds every
 port sails a voyage and the ports are the same in either order of asking, and in the same worlds as made before no tour that
 existed has changed and the idle piers are counted) and

@@ -209,7 +209,10 @@
 // gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
 //   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
 //   the chain a block hanging in the air)
-const GENV = { gh: 11, gl: 11, gw: 114 };
+// gw 115: the runway of an airport lies 30 m from its taxiway, not 22 (38_air.js AIR_APART_GW): the wings of an aircraft on the one
+//   clear the wings of an aircraft on the other, so the two are used at once; the field is 8 m deeper on its far side. The taxi line of
+//   a seaplane dock lies 1.6 m further from its lane for the same reason (38_dock.js DOCK_TS)
+const GENV = { gh: 11, gl: 11, gw: 115 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
