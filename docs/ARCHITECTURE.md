@@ -1587,6 +1587,27 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     waited at the shop for it). A full car park is walked to, as every day works on foot. Generally: a rule that is to be seen
     is counted by its test, not only allowed by it. Enforced by `tools/lives.test.mjs` (check 15: who, where, which day, the
     first week has one, the two in the car there and back, half of all by car at least).
+  - **A car is the car of whoever keeps it: a household or a post** (`FOLK_DUTY`, `Folk.duty`, `Folk.dutyRound`): the posts of a
+    building that go out in a car (the paramedic and the ambulance driver of a hospital, the two patrol officers of a police
+    station) are a crew, and every shift that has both of them keeps a car in the stall nearest to the venue. It is a car like
+    any other of the residents (the same census, legs, pool of stalls, body and seats): only whose it is differs. Its driver has
+    no car of their own (a driver has one car), its legs are the legs of the round and nothing else (`v.du`: nobody takes the
+    ambulance home or the children to school in it), its rounds begin and end at the venue, and on duty it takes its stall before
+    anybody's shopping. The round is laid out once for the two (kept on the car): stops with a car park by the door, a door of a
+    home for a call with the way back to the hospital after each, venues of the town in one loop for a patrol; its hours are the
+    hours of the drive and nothing of one's own is put into them (`nh`, `lead`: a friend's visit laid into the way of a call made
+    the paramedic walk while the driver drove alone). The second of the crew follows the driver (`Folk.rides`, as a child follows
+    whoever takes it). A shift without a stall near, or with one of the two off that day, does what it did before on foot. A
+    building's posts are thought through to what the street sees of them: a post that exists only as a title is not done.
+    Enforced by `tools/lives.test.mjs` (check 16: every crew with a stall near has its car, the car is nobody's own, the two
+    have one round, the driver never drives alone, the car is back in its stall, nobody else rides in it, a call is at a door and
+    a beat at a venue; the sample has ambulances and patrol cars and four fifths of the rounds at least are driven).
+  - **A stall of another car park is a stall only if the legs still fit** (`Folk.poolG`, `fits`): the plan counts a leg with the
+    car park of its place; when that one is full the pool gave any other within reach, and the leg to it and the leg on from it
+    were never counted again (a car sent to the next car park brought its owner 26 minutes over what a leg may be late). Now the
+    rule that let a leg be driven is asked again of the stall that is given, for the leg there and the leg on; a stall that fails
+    is no stall, and a round without one is walked from its first step. Enforced by `tools/urban.test.mjs` (every driven leg as
+    it really is against its hours).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of

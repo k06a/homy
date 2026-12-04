@@ -254,7 +254,7 @@ const Town = {
         if (!solo && q < .55) { const it = Cars.it('car', n), b = it && this.unit('car', Cars.slots(it, h), x, z, yaw, it); if (b) { b.units = [b]; b.kind = 'car'; b.seed = h; b.empty = true; Hitch.join(c, b, 'lift', rv, 1); } }
         break;
       }
-      case 'car_police': case 'boat_police': break;   // the officers are seated by Law.make (79_law.js)
+      case 'car_police': case 'car_ambulance': case 'boat_police': break;   // the officers are seated by Law.make (79_law.js), the crews of the posts are residents (Folk.duty)
       case 'car_works': break;    // the builders are seated by Fix (79_fix.js)
       case 'car_taxi': sit(c, 0, grown(), 1, 4); break;
       case 'circus': sit(c, 0, 'a', 1, 4); if (!hook(unit('circus_wagon', opt && opt.wcol), false, .5)) return null; break;   // a truck of the circus towing its wagon (79_caravan.js)   // only the driver: the back seats are for the player (79_taxi.js)

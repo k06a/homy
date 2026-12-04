@@ -78,7 +78,7 @@ function test() {
     // the net
     for (const l of P.parking) { lots++; let g = 0; for (const q of l.stalls) { stalls++; if (q.g) { g++; gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } } if (!g) dead++; }
     if (!own.length) throw new Error('nobody has a car: ' + id);
-    for (const ag of own) { const c = ag.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
+    for (const ag of own) { const c = ag.car; if (c.st.own !== (c.duty || ag.hh) || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }   // (the car of a post sleeps in the stall of its venue: Folk.duty)
     cars += own.length; people += B.length;
     // the two towns must live the same day
     Folk.reset(); setH(2, 12); const s1 = [], s2 = [];

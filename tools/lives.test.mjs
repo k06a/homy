@@ -39,15 +39,20 @@
 //     without a car park, on a day one of the two works or the shop is shut; a household that has one has none in the first week
 //     (more than a tenth of them); when the driver drives to it the other one does not ride along or the car does not bring home
 //     what was bought; or fewer than BIG_CAR of the big shoppings of the sample are by car (a full car park is walked to).
+// 16. the car of a post (FOLK_DUTY: the ambulance of a hospital, the patrol car of a police station): a shift with the two of its crew
+//     and a stall near has no car, a car of a post is a household's too, two of them sleep in one stall; on a day both work the two
+//     have other rounds, the driver drives a stop and the other one does not ride along, the car is taken to anything but a stop of
+//     the round, it is not back in its stall after the round, somebody not of the crew rides in it, a call is not at a door of a
+//     home or a beat not at a venue; or the sample has no ambulance, no patrol car, or fewer than DUTY_CAR of the rounds are driven.
 // V=1 prints the counts and the pairs apart, V=2 also the mornings of a child and of whoever takes it that differ.
 import assert from 'node:assert';
 const GW = String((await import('./genv.mjs')).GW); process.env.GW = process.env.GW || GW;
 const city = await import('./city.mjs'), doors = await import('./doors.test.mjs');
-const EVERY = +(process.env.EVERY || 5), DAYS = +(process.env.DAYS || 14), MAX_BARE = +(process.env.MAX_BARE || .02), PAIR_APART = +(process.env.PAIR_APART || .02), BIG_CAR = +(process.env.BIG_CAR || .5), V = +(process.env.V || 0);
+const EVERY = +(process.env.EVERY || 5), DAYS = +(process.env.DAYS || 14), MAX_BARE = +(process.env.MAX_BARE || .02), PAIR_APART = +(process.env.PAIR_APART || .02), BIG_CAR = +(process.env.BIG_CAR || .5), DUTY_CAR = +(process.env.DUTY_CAR || .8), V = +(process.env.V || 0);
 const Life = { T: 0, h: 12, person: () => null };
 const MORE = () => ({ Walk: {}, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true, loaded: () => false }, _turn: (a, b) => b, lifeOn: () => true });
-const EXP = 'X.Folk = Folk; X.SM = SM; X.FOLK_POST = FOLK_POST; X.FOLK_ALWAYS = FOLK_ALWAYS; X.VENUES = VENUES; X.FOLK_SEATS = FOLK_SEATS; X.FOLK_LEN = FOLK_LEN; X.GAR = { GAP: GAR_GAP, T: GAR_T, ZONE: GAR_ZONE, BODY: GAR_BODY }; X.HOUR_S = HOUR_S;';
+const EXP = 'X.Folk = Folk; X.SM = SM; X.FOLK_POST = FOLK_POST; X.FOLK_ALWAYS = FOLK_ALWAYS; X.VENUES = VENUES; X.FOLK_SEATS = FOLK_SEATS; X.FOLK_DUTY = FOLK_DUTY; X.FOLK_LEN = FOLK_LEN; X.GAR = { GAP: GAR_GAP, T: GAR_T, ZONE: GAR_ZONE, BODY: GAR_BODY }; X.HOUR_S = HOUR_S;';
 const bad = [], tot = {}, say = s => bad.push(s), add = (k, n = 1) => { tot[k] = (tot[k] || 0) + n; };
 
 // one settlement: its plan P, the record s and a name for the messages
@@ -142,6 +147,28 @@ function check(X, P, s, name) {
     if (!vb[kb].ride || vb[kb].ride.ag !== pr.a) say(`${id} on day ${D}: one drives and the other one walks`);
     if (!(va[ka + 1] && va[ka + 1].hm && va[ka + 1].car)) say(`${id} on day ${D}: the car does not bring home what was bought`);
   }
+  // 16. the cars of the posts
+  if (P.own) { const stalls = new Set();
+    for (const sh of P.shops) { const T = X.FOLK_DUTY[sh.kind]; if (!T || !sh.crew) continue;
+      sh.crew.forEach((C, q) => { const L = C.filter(a => a.job.w === T.w), id = `${name}: the ${T.car} of shift ${q} of the ${sh.kind} at ${sh.x}, ${sh.z}`; if (L.length < 2) return; add('crews');
+        const drv = L[T.drv], mate = L[1 - T.drv], car = drv.car;
+        if (!car || car.duty !== sh) { add('crews without a car'); if (P.lots.some(l => l.ok && !l.ave && !l.home && !l.row && Math.hypot(l.x - sh.x, l.z - sh.z) < 60 && l.stalls.some(st => !st.vis && !st.own && !st.job))) say(`${id}: a free stall is near and the crew has no car`); return; }
+        add('crews with a car'); add(T.car); add('cells from the stalls of the cars of posts to their doors', Math.round(Math.hypot(car.st.x - sh.x, car.st.z - sh.z)));
+        if (car.drv !== drv || car.mate !== mate || mate.job.cd !== drv) say(`${id}: its crew is not the two of the posts`);
+        if (drv.hh.cars.includes(car) || drv.hh.car === car) say(`${id} is a car of the household of its driver`);
+        if (stalls.has(car.st) || car.st.own !== sh) say(`${id} has no stall of its own`); stalls.add(car.st);
+        if (X.FOLK_SEATS[T.car] < 2) say(`${id} has no seat for the second of its crew`);
+        for (let D = 0; D < 7; D++) { const wd = wdOf(D), Va = DY.get(drv.i + ':' + D).V, Vb = DY.get(mate.i + ':' + D).V, sa = Va.filter(v => v.du && v.p !== sh.pl), sb = Vb.filter(v => v.du && v.p !== sh.pl);
+          for (const a of A) if (a !== mate) for (const v of DY.get(a.i + ':' + D).V) if (v.ride && v.ride.ag === drv) say(`${id}: person ${a.i} who is not of its crew rides in it on day ${D}`);
+          for (const v of Va) if (v.car && !v.du) say(`${id} is driven to ${v.tx} on day ${D}`);
+          if (!Folk.works(drv, wd) || !Folk.works(mate, wd)) { if (sa.length || sb.length) say(`${id} goes out on day ${D} with one of its crew off`); continue; } add('crew days');
+          if (!sa.length) { add('crew days with no round'); continue; } add('crew rounds');
+          if (sa.length !== sb.length || sa.some((v, i) => v.p !== sb[i].p || Math.abs(v.s - sb[i].s) > 1e-6)) { say(`${id}: the two of the crew have different rounds on day ${D}`); continue; }
+          for (const v of sa) if (T.home ? !v.p.home || v.p.home === drv.hh || v.p.home === mate.hh : !v.p.sh) say(`${id}: a stop of day ${D} is no ${T.home ? 'door of a home' : 'venue'}`);
+          const dr = Va.filter(v => v.du && v.car); if (!dr.length) { add('crew rounds on foot'); if (V) console.log(`  ${id}: the round of day ${D} is walked`); continue; } add('crew rounds driven'); add('stops of crews', sa.length); add('minutes of the ways of crews', Math.round(Va.reduce((n, v) => n + (v.du ? v.lead * 60 : 0), 0)));
+          if (dr[dr.length - 1].car.b !== car.st) say(`${id} is not back in its stall after the round of day ${D}`);
+          Va.forEach((v, k) => { if (!v.du || !v.car) return; const u = Vb.find(u => u.ride && u.ride.ag === drv && u.ride.k === k); if (!u) say(`${id}: the driver drives to ${v.tx} on day ${D} and the other one of the crew does not ride along`); else add('rides of crews'); });
+        } }); } }
   // 11. the cars of the households
   { const stalls = new Set();
     for (const hh of P.hh) { const C = hh.cars || [], dr = new Set(); if (!C.length) continue; add('households with a car'); add('cars', C.length); if (C.length > 1) add('households with two cars');
@@ -195,7 +222,7 @@ function check(X, P, s, name) {
       Va.forEach((v, k) => { if (!v.ride) return; add('rides'); add(a.role === 'k' ? 'rides of children' : 'rides of grown-ups'); 
         const c = v.ride.ag, Vc = DY.get(c.i + ':' + D).V, u = Vc[v.ride.k], id = `person ${a.i} on day ${D}`, key = c.i + ':' + D + ':' + v.ride.k + ':' + v.ride.seat;
         if (!u || !u.car) return say(`${name}: ${id} rides in a car nobody drives on that leg`);
-        if (c.hh !== a.hh || c === a) say(`${name}: ${id} rides with somebody who is not of the household`);
+        if (a.job.cd === c ? !v.du : c.hh !== a.hh || c === a) say(`${name}: ${id} rides with somebody who is neither of the household nor the driver of the car of their post`);
         if (Math.abs(u.dep - v.dep) > 1e-6) say(`${name}: ${id} leaves at ${v.dep.toFixed(2)}, the driver at ${u.dep.toFixed(2)}`);
         if (!same(u.p, v.p) || !same(v.ride.k ? Vc[v.ride.k - 1].p : c.hh.pl, k ? Va[k - 1].p : a.hh.pl)) say(`${name}: ${id} rides between other places than the driver`);
         if (v.ride.seat < 1 || v.ride.seat >= (X.FOLK_SEATS[c.car.kind] || 1)) say(`${name}: ${id} rides on seat ${v.ride.seat} of a ${c.car.kind}`);
@@ -236,6 +263,8 @@ if (!tot.pairs || tot['pairs together'] < tot.pairs * (1 - PAIR_APART)) say(`${t
 if (!tot['big shoppings'] || (tot['big shoppings by car'] || 0) < tot['big shoppings'] * BIG_CAR) say(`${tot['big shoppings by car'] || 0} of ${tot['big shoppings'] || 0} big shoppings of the week are by car (at least ${BIG_CAR * 100} %; ${tot['households with a big shopping'] || 0} households have one)`);
 if ((tot['big shoppings missed'] || 0) > tot['households with a big shopping'] * .1) say(`${tot['big shoppings missed']} of ${tot['households with a big shopping']} households with a big shopping of the week have none in the first week`);
 if (!tot.picnics || tot['picnics alone']) say(`${tot.picnics || 0} picnics, ${tot['picnics alone'] || 0} of them of one person`);
+if (!tot.car_ambulance || !tot.car_police) say(`the sample has ${tot.car_ambulance | 0} ambulances and ${tot.car_police | 0} patrol cars`);
+if ((tot['crew rounds driven'] || 0) < (tot['crew rounds'] || 0) * DUTY_CAR) say(`${tot['crew rounds driven'] || 0} of ${tot['crew rounds'] || 0} rounds of the crews of the cars of posts are driven (at least ${DUTY_CAR * 100} %)`);
 if (!tot['households with two cars']) say('no household of the sample has a second car');
 if (!tot['cars in a garage'] || !tot['legs through a garage door']) say(`no car of the sample sleeps in a garage or none drives out of one (${tot.garages | 0} garages, ${tot['cars in a garage'] | 0} cars, ${tot['legs through a garage door'] | 0} legs)`);
 if (!tot['cars on their drive']) say(`no car of the sample sleeps on the drive of its house (${tot.drives | 0} drives, ${tot['drives with a way to the street'] | 0} with a way to the street)`);

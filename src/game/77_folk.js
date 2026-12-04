@@ -45,12 +45,13 @@ const FOLK_JOB = {
 };
 // The posts of a venue, the first post first: [the title, how many work there at a time (one number, or one per kind of settlement:
 // village, town, city), what the post is: 'g' — leads a group out (a class, a nursery group), 'r' — walks a round of the streets in the
-// middle of the shift (a patrol)]. The first post is the one a venue cannot be open without (the desk a visitor comes to); when
+// middle of the shift (a patrol), 'c' — one of the crew of the venue's car (FOLK_DUTY in 77_folk_cars.js: an ambulance; the two of a patrol
+// have a car too where a stall is near)]. The first post is the one a venue cannot be open without (the desk a visitor comes to); when
 // somebody of a shift has a day off, the last post of the shift stands in there (Folk.post). A kind without a row here has the one
 // job of its venue row (VENUES[kind].j, FOLK_JOB), FOLK_ST times. The spots of the interior follow the same order (47_venue.js: the
 // first staff spot of a hospital is its reception, the next ones are the doctors' rooms; of a school: one per classroom)
 const FOLK_POST = {
-  hospital: [[tr('Регистратор', 'Receptionist'), 1], [tr('Врач', 'Doctor'), 2], [tr('Фельдшер скорой', 'Paramedic'), 1], [tr('Водитель скорой', 'Ambulance driver'), 1], [tr('{g:Медбрат|Медсестра}', 'Nurse'), 1]],
+  hospital: [[tr('Регистратор', 'Receptionist'), 1], [tr('Врач', 'Doctor'), 2], [tr('Фельдшер скорой', 'Paramedic'), 1, 'c'], [tr('Водитель скорой', 'Ambulance driver'), 1, 'c'], [tr('{g:Медбрат|Медсестра}', 'Nurse'), 1]],
   police: [[tr('Дежурный', 'Duty officer'), 1], [tr('Патрульный', 'Patrol officer'), 2, 'r'], [tr('Следователь', 'Detective'), 1]],
   fire: [[tr('Диспетчер', 'Dispatcher'), 1], [tr('Пожарный', 'Firefighter'), 3]],
   school: [[tr('Учитель', 'Teacher'), [1, 3, 4], 'g'], [tr('Директор школы', 'Head teacher'), 1], [tr('Повар столовой', 'School cook'), [0, 1, 1]]],
@@ -362,6 +363,9 @@ const Folk = {
         fix(out.p, out.s, out.e, { e: '🚸', tx: '🚸 ' + (cls ? tr('на прогулке с классом', 'is out with the class') : tr('на прогулке с группой', 'is out with the group')), pose: 0, w: out.w });
         return fix(pl, out.e + out.gap, J.e, Object.assign({}, oz, { w: out.w }));
       }
+      // the crew of the car of a post (an ambulance, a patrol car: Folk.duty in 77_folk_cars.js): out on its round and back at the post
+      const du = J.k === 'staff' && (J.cd || ag.car && ag.car.duty) ? this.duty(P, ag, D, wd, pl, o) : null;
+      if (du) { for (const q of du) fix(q[0], q[1], q[2], q[3]); return; }
       if (J.w === 'r') {   // a patrol: a round of doors near the station in the middle of the shift
         const R = this.R(ag.seed, 53, D), L = []; let t = J.s + R.range(1.2, 2), pr = pl;
         for (const hh of P.hh) { const d = Math.hypot(hh.home.x - pl.x, hh.home.z - pl.z); if (d > 40 && d < 190 && R.chance(.15)) L.push(hh); }
@@ -428,23 +432,23 @@ const Folk = {
       const J = k.job, pl = J.pl || this.shopPl(J.sh), am = key === 'am', nur = J.k === 'kinder';
       const tx = am ? nur ? tr('отводит ребёнка в сад', 'is taking the child to nursery') : tr('отводит ребёнка в школу', 'is taking the child to school')
         : nur ? tr('забирает ребёнка из сада', 'is fetching the child from nursery') : tr('забирает ребёнка из школы', 'is fetching the child from school');
-      W.push({ fx: 1, p: pl, s: am ? J.s : J.e - .05, d: .05, e: '🧒', tx: '🧒 ' + tx, pose: 0, w: { sp: E.sp, lag: 0 }, hb: am, hm1: !am, esc: 1, cg: ag.car ? this.escN(hh, wd, key, ag, J) : 0 });
+      W.push({ fx: 1, p: pl, s: am ? J.s : J.e - .05, d: .05, e: '🧒', tx: '🧒 ' + tx, pose: 0, w: { sp: E.sp, lag: 0 }, hb: am, hm1: !am, esc: 1, cg: this.priv(ag) ? this.escN(hh, wd, key, ag, J) : 0 });
     }
     // the outing of the family at a weekend (Folk.fam): everybody of the household, at the pace of the slowest; at a picnic they sit round the blanket
     const fm = this.fam(P, hh, D, wd);
     if (fm) { const n = hh.mem.length, i = hh.mem.indexOf(ag), a = i / n * TAU, w = { sp: hh.sp, lag: i * 2.4 };
       if (fm.q) W.push({ fx: 1, p: { x: fm.q.x, z: fm.q.z, snap: 1, nm: fm.q.nm, ring: [Math.sin(a) * 4.8, Math.cos(a) * 3.3], fy: a + Math.PI, rug: !i }, s: fm.s, d: fm.d, e: '🧺', tx: '🧺 ' + tr('на пикнике с семьёй', 'is having a picnic with the family'), w, hb: 1, pose: 4 });
       else { W.push({ fx: 1, p: fm.pl, s: fm.s, d: fm.d, e: '👨‍👩‍👧', tx: '👨‍👩‍👧 ' + tr('гуляет всей семьёй', 'is out with the family'), w, hb: 1 }); if (fm.p2) W.push({ fx: 1, p: fm.p2, s: fm.s2, d: fm.d2, e: VENUES[fm.p2.sh.kind].e, tx: VENUES[fm.p2.sh.kind].e + ' ' + tr('с семьёй', 'with the family'), sit: 1, w }); } }
-    const pr = !kid || ag.age > 11 ? this.pair(P, hh, D, wd) : null; if (pr && (pr.a === ag || pr.b === ag)) W.push(Object.assign({ w: { sp: pr.sp, lag: pr.b === ag ? 3.6 : 0 }, cg: ag.car && this.pairDrv(pr) === ag ? 1 : 0 }, pr.w));   // for the groceries together
+    const pr = !kid || ag.age > 11 ? this.pair(P, hh, D, wd) : null; if (pr && (pr.a === ag || pr.b === ag)) W.push(Object.assign({ w: { sp: pr.sp, lag: pr.b === ag ? 3.6 : 0 }, cg: this.pairDrv(pr) === ag ? 1 : 0 }, pr.w));   // for the groceries together
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
     if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) W.push(t); }   // a day in the next town by train (79_train.js)
-    const eve = this.eve(ag.role), F = []; for (const w of W) if (w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s + .01)) F.push(w);
+    const eve = this.eve(ag.role), F = []; for (const w of W) if (w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh ? f.lead : 0) + .01)) F.push(w);
     return ag.ap = { D, wd, we, kid, tot, drv, bk, sp, tt, W, F };
   },
   // is the person free from hour s to hour t of day D for one more fixed thing (a game of the town, 79_sport.js)? The answer the arbiter
   // gives such a wish: whoever is invited to a game comes to it
-  free(P, ag, D, s, t) { if (t > this.eve(ag.role) + .01) return false; for (const f of this.appts(P, ag, D).F) if (f.s + f.d > s + .01 && t > f.s + .01) return false; return true; },
+  free(P, ag, D, s, t) { if (t > this.eve(ag.role) + .01) return false; for (const f of this.appts(P, ag, D).F) if (f.s + f.d > s + .01 && t > f.s - (f.nh ? f.lead : 0) + .01) return false; return true; },
   day(P, ag, D) {
     if (ag.day && ag.day.D === D) return ag.day;
     if (P.pd && P.pd.D === D) { const d = P.pd.m.get(ag.i); if (d) { P.pd.m.delete(ag.i); return ag.day = d; } }   // (made ahead with the stalls of the day: Folk.warm)
@@ -471,7 +475,7 @@ const Folk = {
     for (const w of W) {
       if (!w.fx && w.pri < 5 && extra <= 0) continue;
       for (let i = 0; i + 1 < B.length; i++) {
-        const a = B[i], b = B[i + 1];
+        const a = B[i], b = B[i + 1]; if (b.nh && !w.du) continue;   // (the way to a stop of a round is the round's: nothing of one's own comes before it, Folk.duty)
         if (w.fx) { if (a.t > w.s + .01) break; if (w.s + w.d > b.s + .01) continue; w.t = w.s + w.d; }
         else {
           const v = w.w && w.w.sp, bv = b.w && b.w.sp;
@@ -488,7 +492,7 @@ const Folk = {
     for (let i = 1; i < B.length; i++) {
       const a = B[i - 1], b = B[i], last = i === B.length - 1;
       // (hm1: home first from here, whatever comes next: also when the next thing is at home at a later hour, or one would wait for it where one is)
-      if (i > 1 && !last && a.p !== home && (b.p !== home || a.hm1)) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
+      if (i > 1 && !last && !b.nh && a.p !== home && (b.p !== home || a.hm1)) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
       const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w2 || pr.w } : b, from = b.hb && b.fx && pr.p.yard ? home : pr.p;   // (from: whoever leaves with somebody leaves from the door, not from the yard)
       if (pr.p === home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
       v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(from, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
@@ -502,7 +506,7 @@ const Folk = {
     // (and where each car stands: the stalls of the town are given out for the whole day at once, before anybody looks at a leg, so a
     // round that finds no stall is walked from its first step; a day made anew gets its stalls anew)
     if (drv) this.pooled(P, ag, D);
-    if (hh.cars && hh.cars.length) this.rides(P, ag, ag.day);   // and who rides along with a driver of the household (77_folk_cars.js)
+    if (hh.cars && hh.cars.length || ag.job.cd) this.rides(P, ag, ag.day);   // and who rides along with a driver of the household (77_folk_cars.js)
     return ag.day;
   },
 

@@ -545,6 +545,7 @@ car_works 5.0-6.0
 car_taxi 4.4-4.9
 car_tow 6.5-8.0
 car_icecream 5.0-6.0
+car_ambulance 5.0-6.0
 heli_police 11.5-13
 boat_police 6.0-8.0
 motorboat 4.5-6.5
