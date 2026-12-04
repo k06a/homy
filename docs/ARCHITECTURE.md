@@ -706,6 +706,18 @@ sign on the big map).
   world: of tens of thousands of cells of nature's ground beside the house, told apart by the generator's records and not by `Fix`,
   none is the builders', a neighbour's wall and the ground under it are, an empty slot is not a lot; a pit dug in the sand with the
   pickaxe closes with an empty list, no truck, and stays).
+- **Made ground is a property of the type of the block, said once by whoever lays it.** Found 2026-12-03: the builders left fallen
+  earth and trees on the lanes of a village and did not mend a pit in them. A lane of trodden earth is of the material of the
+  meadow, and the rule fell back to the material ("earth and sand are nature's"), so the 4 034 cells of lanes of one village counted
+  as the wild. Whether ground is made is not a question of its material and not of where it lies: the generator that lays a surface
+  for people says so for the type of that block (`madeId` in `32_land.js` → `Land.made[id]`, one byte per type, next to
+  `Land.nat`), and `Fix.wild` asks that table before anything else. The settlement plan says it for its streets, sidewalks, squares
+  and lanes (`P.sf` in `Settle.plan`). A type nature has under one of its names can not be made ground too (`Land.clash` counts
+  such a claim; the two must not share a type, a type of its own is the cure). The same change took the last band of coordinates
+  out of `Fix.way`: the home street is asked for its surface (`Terr.road`), as every other way is asked for its record. A new
+  kind of made ground (a towpath, a playground, a platform of earth) is one `madeId` where it is laid, never a new condition in
+  `Fix`. Test: `tools/fixnat.test.mjs`, part "settlement ground" (9 038 cells of lanes of a village: a fallen block is cleared
+  from every one and every one is mended; of 18 338 cells of the wild between them none is; no clash).
 
 ### Plants under feet and wheels
 

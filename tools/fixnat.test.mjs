@@ -136,6 +136,31 @@ try {
     check(r && r.made >= 1 && r.now === 0 && r.seen === 0 && r.n === 0, 'the site closes with an empty list and no truck comes');
     check(r && r.still === r.holes, 'the pit stays as the child left it');
   }
+  // ---- the lanes, streets and squares of a settlement are made ground, whatever they are made of: the earth of a village lane is the
+  // builders' to clear and to mend, the meadow beside it is not. Said by the type of the block (Land.made), not by where it lies ----
+  console.log('settlement ground');
+  await start('town', 20261129);
+  {
+    const r = await p.evaluate(() => {
+      const w = G.Walk.w, F = G.Fix, T = w.T, SM = { ROAD: 1, WALK: 2, PLAZA: 3, PATH: 5 }, s = G.Settle.at(T, 0, 0); if (!s) return null;
+      const P = G.Settle.plan(w, s), o = { ways: 0, cleared: 0, mended: 0, earth: 0, wild: 0, wildMended: 0, clash: w.clash | 0, kinds: {} };
+      for (let z = s.z - s.R; z < s.z + s.R; z += 2) for (let x = s.x - s.R; x < s.x + s.R; x += 2) {
+        if (Math.hypot(x - s.x, z - s.z) >= s.R) continue; const lx = x - P.ox, lz = z - P.oz; if (lx < 0 || lz < 0 || lx >= P.S || lz >= P.S) continue;
+        const k = P.m[lz * P.S + lx]; let y = 300; while (y > 0 && !w.baseAt(x, y, z)) y--; const id = w.baseAt(x, y, z);
+        if (k === SM.ROAD || k === SM.WALK || k === SM.PLAZA || k === SM.PATH) {
+          if (id !== P.sf[k]) continue;   // (something stands on it, or snow lies on it)
+          o.ways++; o.kinds[k] = (o.kinds[k] | 0) + 1; if (G.Law.nat.includes(w.pm[id])) o.earth++;
+          if (F.clears(x, z, w.B.dirt)) o.cleared++; if (F.mends(x, y, z, id)) o.mended++;
+        } else if (!k && w.nat[id] === 1 && F.roof(x, z) < 0 && !F.way(T, x, z)) { o.wild++; if (F.mends(x, y, z, id) || F.clears(x, z, w.B.dirt)) o.wildMended++; }
+      }
+      return o;
+    });
+    check(r && r.ways > 500 && r.earth > 100, 'a settlement with lanes of earth is found (' + (r && r.ways) + ' cells of made ground, ' + (r && r.earth) + ' of them earth or sand; by kind ' + JSON.stringify(r && r.kinds) + ')');
+    check(r && r.cleared === r.ways, 'a fallen block is cleared from every one of them (' + (r && r.cleared) + ')');
+    check(r && r.mended === r.ways, 'and every one of them is mended (' + (r && r.mended) + ')');
+    check(r && r.wild > 500 && r.wildMended === 0, 'the wild ground between them is not the builders\' (' + (r && r.wildMended) + ' of ' + (r && r.wild) + ')');
+    check(r && r.clash === 0, 'no type of made ground is one of nature\'s (' + (r && r.clash) + ')');
+  }
   assert.deepStrictEqual(fails, [], fails.join('\n'));
   console.log('ok');
 } finally { await browser.close(); }

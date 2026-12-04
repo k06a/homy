@@ -509,6 +509,9 @@ const FarCache = {
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
 // a block id that belongs to a tree (bark, moss on the bark: wood and grass by material)
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
+// a block type people made the ground of (the surface of a street, a lane, a square of a settlement): said by whoever lays it, once,
+// where the type is made. A type nature has under one of its names stays nature's (counted in L.clash: the two must not share a type)
+const madeId = (L, id) => { if (L.made) { if (L.nat[id]) L.clash = (L.clash | 0) + 1; else L.made[id] = 1; } return id; };
 // The chunks of the land waiting to be meshed: a set as ever (key of the column * 32 + the chunk), and with it one job per column in
 // the land's queue (29_jobs.js), so they are meshed in the order they are due and a column that left takes its job with it. A chunk of
 // a column that is drawn already (an edit) is due at once; the chunks of a column still loading are due when the player can be there.
@@ -555,6 +558,7 @@ class Land {
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     // what nature made (nat 1: the ground, rocks, water, plants; 2: a part of a tree, wood included): the builders (79_fix.js) never mend
     // a tree, and they clear a fallen one only where it touches something built
+    this.made = new Uint8Array(65536);   // (made ground: madeId above)
     this.nat = new Uint8Array(65536); for (const k in B) if (!LAND_BUILT.has(k)) for (const id of [].concat(B[k])) this.nat[id] = 1;
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);

@@ -42,9 +42,9 @@ const Fix = {
   // ---- the made layer: what people made is told from nature's by records of the generator, never by a band of coordinates (found
   // 2026-12-03: the builders filled a pit dug in the beach beside the house, because the whole strip the neighbours' lots stand in counted
   // as lots). Three records say "made": a way (the home street, a road, a track, a railway: Terr.at → T.rd), a lot somebody built on
-  // (Terr.built → Land.slot) and a block that is not nature's (Land.nat). Everything else is the wild, whatever stands next to it ----
+  // (Terr.built → Land.slot) and a block that is not nature's (Land.nat; ground people made is said by its type too: Land.made). Everything else is the wild, whatever stands next to it ----
   own(x, z) { return Law.own(x, z); },
-  way(T, x, z) { if (!T.noRoad && z >= ROAD.side0 - 4 && z < 0) return true; T.at(x, z); return T.rd > 0; },
+  way(T, x, z) { if (!T.noRoad && T.road(x, z) > 0) return true; T.at(x, z); return T.rd > 0; },
   lot(T, x, z) { if (T.noRoad || z < 0 || z >= SLOT) return false; const i = Math.floor(x / SLOT); if (!i || !T.built(i)) return false; const s = Walk.w.slot(i); return x >= s.x0 && x < s.x0 + s.sx; },
   // where damage is looked at at all (the work list decides what of it is the builders'): a way, a neighbour's lot, a settlement
   zone(T, x, z) {
@@ -54,7 +54,7 @@ const Fix = {
   },
   // a tree's block (bark, leaves, petals, moss on the bark: Land.nat 2) and anything nature made (the ground, rocks, water, plants)
   plant(id) { const w = Walk.w, m = w.pm[id]; return m === MAT.leaves || m === MAT.petal || m === MAT.biolum || !!(w.nat && w.nat[id] === 2); },
-  wild(id) { const w = Walk.w; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },
+  wild(id) { const w = Walk.w; if (w.made && w.made[id]) return false; return !!(w.nat && w.nat[id]) || LAW_NAT.includes(w.pm[id]); },   // (the earth of a lane is made ground: Land.made)
   // ground people use (a way, a lot, the player's own one too): a fallen tree or a heap of earth lying on it is in the way
   paved(T, x, z) { return this.own(x, z) || this.way(T, x, z) || this.lot(T, x, z); },
   // ---- what the builders mend: only what people built (roads, houses, the infrastructure: bridges, rails, stations, lamps, fences), never
