@@ -136,10 +136,92 @@
 // gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
-//   and the air over a runway is kept free of trees (38_air.js AIR_OL_GW): obstacle limitation surfaces
+// gw 101: a wide venue keeps a shallower floor when its back strip would not fit otherwise (47_vplan.js VP_WIDE_GW): a café, a kebab
+//   house or a bar in a wide shallow unit, or in front of a stair core in the middle of its unit, gets its kitchen and toilets; the baker of a
+//   bakery with a back room 8 cells deep can get to the kneading table (VP_BAKE_GW)
+// gl 10: the lot keeps a record of its ways over the ground (the path from the gate to the door, the driveway, the ground before the garden
+//   door and before the door of an outbuilding, the way through the back gate: 40_house.js YARD_GL, meta.ways), and nothing that is set
+//   down in the yard stands on one (45_furnish.js yardWay, yardFree); before, a thing of a terrace could stand before the garden door and
+//   a garden thing in the back gate
+// gw 102: the finish of every building of a settlement (36_detail.js DETAIL_GW): gutters and downpipes, canales and rain chains by
+//   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
+//   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
+//   the ones of gw 101
+// gw 103: a door opens onto its street (34_settle.js FACE_GW): a lot of a town turns its front to a way where it sees one (it turned to
+//   whatever was taken in most cells before it: a school yard behind its fence, the wall of a hospital, a car park, water); a lot that
+//   sees none keeps its front open; the door is placed last, on the side that sees furthest; a house no way comes up to gets a footpath
+//   from its doorstep to the street; the beams of a pergola clear a head. A fifth of the doors of a city had a fence or a wall 1.6 m ahead
+//   And every yard has its gate (37_estate.js YARD_GW): a passage between the back fences of rows that stand back to back, a gate from
+//   every garden onto it, gates of posts and a leaf in the fences of every plot; sheds, outhouses, bath houses and greenhouses are
+//   buildings with a door, windows and an inside (they were solid boxes), a garden is laid out without one thing in another, and a
+//   shed holds a find or does not by its seed
+// gw 104: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+//   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
+//   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
+//   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
+//   on the level a track that crosses it close by; a road climbs between held heights as its class does; arches and piers keep out of
+//   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
+//   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
+//   the standing train is passed by its loop (35_track.js Rail.heldW)
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, the one law Detail.rain): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
+//   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
+// gl 11, gw 106: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+// gw 107: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
+//   where no line of a road, a ring or a railway crosses its pier and berths; where a lane passes a road over water, the road is a high
+//   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
+//   rise for every ship on the world clock; a railway is lifted over all its lanes or has a span that opens between its trains; a voyage
+//   no way lets through stays in port
+// gw 108: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+//   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
+//   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
+//   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
+//   A railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
+//   stands where a loop that passes its town can go a storey over or under it, or where none crosses it
+//   And a span of a road with a point a junction holds is no pontoon (35_span.js SP_HELD_GW): the deck came down to the water under a level crossing
+// gw 109: no settlement is left without a road by the home zone (35_roads.js RD_LONE_GW): a settlement the home and its street took
+//   every road of gets one to its nearest neighbour on its own side of them, or else the nearest road they took, led round by the
+//   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
+//   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
+//   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
+// gw 110: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW): its heights are read from the ground as the settlements
+//   made it, and the deck of a footbridge cuts no way that lies on the ground; a path into a town that had filled a strait kept its plank
+//   bridge under the town and cut a trench through the bed of the road beside it and the town's street, both under water
+//   And a settlement knows the road of its airport (35_roads.js AIR_GATE_GW): Roads.into asks Air.roads by the whole extent of the
+//   settlement, so the road is a gate and a street of the plan runs to it (it was asked round the centre only: no settlement knew it)
+//   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
+//   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
+//   into a town by a way of its own where the axis it was given to is not built
+// gw 111: a building is as large as what is inside it needs (49_dwell.js ROOMY_GW): stairs to the building codes in every building of a
+//   settlement (a flight 1.0 m wide, a tread of 0.4 m to a riser of 0.2 m, a landing as long as the flight is wide), upper storeys only
+//   where such stairs fit beside a room 2.4 m deep; the houses of rows, free-standing houses, blocks round a court, stacked terraces and
+//   towers are sized for it (36_arch.js) and ask for lots that hold them. A town house was 2.2 to 3.2 m wide with stairs 0.4 m wide
+// gw 112: the snow of a road is the road's, whoever laid it (35_span.js DKSNOW_GW): in a land of snow the deck of every bridge lies under
+//   the same cell of snow as the road on the land (a shaped block of snow over a deck that climbs); decks were bare, a quarter of the
+//   length of the snowy roads, and white from afar
+// gw 113: a house on posts takes its ground in the plan of its settlement whatever the height of its posts (36_arch.js POST_GW): the
+//   kampong house of an estate stands on posts of 9 cells and was left out of the mask, so the trees of the yards grew through its floor
+//   and one stood in its doorway; with the house in the mask the trees of such a village are drawn anew from the same seed
+// gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
+//   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
+//   the chain a block hanging in the air)
+// gw 115: a road is as long as its climb (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the slope of
+//   its class is searched over the land itself, with the height of the road in the search; the heights of a crossing lie where its
+//   two roads can be from the grounds of their places (35_span.js XS_REACH_GW)
+// gw 116: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW): the bridge of a railway, a road or a footpath far
+//   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
+//   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
+//   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
+//   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
+// gw 117: the air over a runway is kept free of trees (38_air.js AIR_OLS_GW): obstacle limitation surfaces; wind farms along windy ridges
+//   (35_mill.js MILL_GW); natural rock forms (31_terrforms.js ROCK_GW); woods as stands (33_species.js WOOD_GW); flats over shops (36_arch.js SHOPLOT_GW, 49_dwell.js OWNROOM_GW)
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
-const GENV = { gh: 11, gl: 11, gw: 117 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
