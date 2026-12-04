@@ -4,7 +4,7 @@
 // every cell) plans the same towns: the map of the town, its buildings and its underground must be the same, byte for byte.
 import { game, land, seeds, many, fnv } from './lib.mjs';
 // the plain way: every row's running counts again after every lot (build 447 recounts only the rows that changed, from the first changed cell)
-const OLD_RESAT = "    const resat = own => { for (let z = 0; z < S; z++) rpRow(z, 0); if (!own) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1]; };";
+const OLD_RESAT = "    const resat = own => { for (let z = 0; z < S; z++) rpRow(z, 0); if (!own && FACED) faced(); if (!own) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1]; };";
 const END = "satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1];\n    };\n";
 const OLD_INT = '    const inT = (x, z) => this.inside({ t: U.E.concat(U.C) }, x, z);';
 export async function run(R, W) {

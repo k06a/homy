@@ -1,24 +1,23 @@
-// Build 570: the builders mend with their hands (79_fix.js): armfuls of blocks carried on foot, a stepladder as tall as the work,
-// the wall growing from what stands
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['town'], biome: 'meadow', town: 1, roof: 'any', style: 'any' };
-// a blast on the wall of a neighbour's house (the wall is found as tools/fixhand.test.mjs finds it); window.RUN runs the world
-const setup = `(()=>{ const W=G.Walk, w=W.w, F=G.Fix, T=w.T; G.Law.harm=()=>false; G.FIX.wait=3; G.Wx.hold=0; G.Wx.setMode(1); W.night=false; G.Fp.on=false;
-  window.RUN = s => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return 1; };
-  window.crew = () => { const out = []; for (const a of G.Lock.A.values()) if (a.k === 'fix' && !a.gone && a.v && a.v.crew) for (const o of a.v.crew) out.push(o); return out; };
-  const gen = (x, y, z) => w.baseAt(x, y, z), gtop = (x, z) => { let y = 300; while (y > 0 && !gen(x, y, z)) y--; return y; };
-  let at = null;
-  for (let x = -60; x > -400 && !at; x--) for (let z = 6; z < 60; z++) { if (!F.lot(T, x, z)) continue; const y = gtop(x, z); if (F.roof(x, z) >= 0 && y > 20 && w.get(x, y, z) && !F.plant(w.get(x, y, z)) && !F.wild(w.get(x, y, z))) { let h = 0, y0 = y; while (y0 > 0 && gen(x, y0, z) && !F.wild(gen(x, y0, z))) { y0--; h++; } if (h >= 30) { at = [x, y0 + 1, z]; break; } } }
-  if (!at) return 0; window._at = at;
-  Object.assign(W.p, { x: at[0] + 14, y: at[1] + 30, z: at[2] - 30, fly: true }); RUN(1);
-  G.Boom.blast({ x: at[0] + .5, y: at[1] + 12, z: at[2] + .5, n: 4, own: true }); G.Crash.settle(); RUN(.5); return 1 })()`;
-// the world runs until a builder fits `pick`; then the camera stands by him (dx, dy, dz off him), looking at him
-const till = (pick, dx, dy, dz) => `until:(()=>{ RUN(2); const o = crew().find(o => ${pick}); if (!o) return 0; const p = G.Walk.p; Object.assign(p, { x: o.x + ${dx}, y: o.y + ${dy}, z: o.z + ${dz}, fly: true, vy: 0 }); p.yaw = Math.atan2(o.x - p.x, o.z - p.z); p.pitch = -.14; G.Walk.update(0); return 1 })()`;
-const wall = `(()=>{ const a = window._at, p = G.Walk.p; Object.assign(p, { x: a[0] + 22, y: a[1] + 16, z: a[2] - 34, fly: true, vy: 0 }); p.yaw = Math.atan2(a[0] - p.x, a[2] + 4 - p.z); p.pitch = -.08; G.Walk.update(0); return 1 })()`;
-export default { scenes: [
-  { id: 'hands', start: [...game(P, 20261129, true), setup], shots: [
-    { name: 'armful', note: 1, title: 'A builder carries an armful of blocks from the heap to the wall', steps: [till('o.hn > 2 && !o.lad && !o.cl', 7, 3, -9), LOAD] },
-    { name: 'ladder', note: 2, title: 'High blocks are set from a stepladder as tall as the work needs', steps: [till('o.lad && o.y - o.lad.f >= 8', 14, 5, -18), LOAD] },
-    { name: 'grows', note: 3, title: 'The wall grows from what stands: no block hangs in the air', steps: ['RUN(40)', wall, LOAD] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Nobody is put into a seat in view (docs/ARCHITECTURE.md "One concept, one way"): the officers of the car that takes an arrested player
+// walk to the doors of their seats and get in by them (Law.backTick, Drive.board), and the car sets off when they are in (Law.dep).
+import S from './369.mjs';
+const FRZ = `window.frz = on => { const W = G.Walk; if (!W._u) { W._u = W.update; W.update = function (dt) { if (window.FRZ) return; return W._u.call(W, dt); }; } window.FRZ = on; return 1; }; 1`;
+// arrest(): a patrol car on the street by the gate, its two officers get out, one of them arrests the player, the car comes up and the
+// player is told to get in. till(f): on until f(officers still outside, the unit of the car) holds. side(a, pitch, zoom): the third
+// person view from a radians round the nose of the car, the world frozen
+const LIB = `window.arrest = () => { frz(0); const W = G.Walk, L = G.Law, w = W.w, p = W.p; G.Fp.on = false; W.night = false; W.dayT = 300; G.Wx.setMode(1); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+  const run = (s, f) => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (f && f()) return 1; } return 0; };
+  const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+  const c = L.make('car_police', p.x + 16, p.z, -Math.PI / 2); if (!c) return 'no car'; G.Spawn.way(c, 'must'); L.cars.push(c); window.K = c;
+  L.out(c); run(6, () => L.cops.length === 2 && !L.cops.some(o => o.brd)); const o = L.cops[0]; if (!o) return 'nobody got out';
+  o.x = p.x + 1; o.z = p.z; o.y = p.y; L.arrest(o); run(90, () => L.st === 3);
+  return 'st ' + L.st + ', in the seats ' + K.units[0].crew.filter(q => q.cop).length + ', outside ' + L.cops.filter(q => q.cop === K).length + ', the car is on the leg ' + (K.lg && K.lg.k); };
+window.till = f => { frz(0); const W = G.Walk, L = G.Law, u = K.units[0]; let i = 0; for (; i < 2400; i++) { W.update(1 / 60); if (f(L.cops.filter(q => q.cop === K), u)) break; } return (i / 60).toFixed(1) + ' s, outside ' + L.cops.filter(q => q.cop === K).length + ', doors ' + (u.inst.dr || []).map(x => x.toFixed(2)) + ', the leg ' + (K.lg && K.lg.k) + ', v ' + K.v.toFixed(1); };
+window.side = (a, pitch, zoom) => { cam(K.yaw + Math.PI + a, pitch, zoom); const W = G.Walk; frz(0); W.update(1e-4); frz(1); return 1; }; 1`.replace(/\n/g, ' ');
+export default {
+  start: [...S.start, FRZ, LIB],
+  shots: [
+    { name: 'arrest-officers-at-their-doors', note: 1, title: '🚓 The arrested player is in the back seat, and the officers get in by their own doors: the door of a front seat is open and an officer steps through its opening while the car stands. They were put into the seats at once before', steps: ['arrest()', 'till((O, u) => O.some(q => q.brd && q.brd.m > .25 && q.brd.m < .6))', 'side(.5, -.2, 1.05)', 'wait:7000'] },
+    { name: 'arrest-car-sets-off', note: 1, title: '🚓 Both officers are in, the doors are shut, and only now the car sets off for the station', steps: ['till((O, u) => !O.length && K.lg && (K.lg.k === "go" || K.lg.k === "home") && K.v > 3)', 'side(.5, -.2, 1.05)', 'wait:6000'] },
+  ],
+};
