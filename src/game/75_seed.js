@@ -220,6 +220,8 @@
 // gw 117: a garage is a room a car drives into (37_estate.js GAR_GW): walls, a roof and an opening towards its drive where a solid box
 //   with a dark face stood; a row of garages in the quarters of homes of a planned town; the car of the household stands inside when
 //   the room holds it, and the door rolls up for it (Folk.garTick)
+//   the verge before two drives side by side is paved across the line between them (37_estate.js row): no strip of garden shut there
+//   the way to the stair hall of the flats over a shop is kept clear at every kind of shop (47_vplan.js VP_HALL_GW)
 const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

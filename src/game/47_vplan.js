@@ -22,6 +22,7 @@ const VP_TRADE = {
 // the critic: weight of a finding, whether it is an error (the test fails on it), and what it means
 const VP_WIDE_GW = 101;   // since this world version a wide unit gets its back strip behind a shallower floor (Vplan.lay)
 const VP_BAKE_GW = 101;   // since this world version the kneading table of a bakery whose back room is 8 cells deep stands a cell nearer the oven (Vplan.fit)
+const VP_HALL_GW = 117;   // since this world version the way to the stair hall of the flats above is kept clear in a shop of any kind (Vplan.keep)
 const VP_COST = { lost: 20, way: 10, thru: 14, aisle: 8, stock: 6, wc: 6, guestwc: 8, kitchen: 8, seat: 3, share: 2 };
 const VP_ERR = { lost: 1, way: 1, thru: 1, aisle: 1, stock: 1, wc: 1, guestwc: 1, kitchen: 1 };
 const Vplan = {
@@ -40,9 +41,13 @@ const Vplan = {
   },
   // the residents' way to their stairs stays clear: what stands in the 0.8 m in front of the hall's approach (the back line of the floor) goes
   // (Dwell.clip clears the hall itself; since the back zone ends at the front of a hall across the back, the back line is right before it)
+  // (VP_HALL_GW: at every kind. A shop without a plan programme, the kinds of 79_bldg.js, has that hall behind it all the same, and the
+  // shelves along its side wall used to end right at the mouth of the residents' way: a storey of homes over a vet's that nobody reached)
   keep(P, sh, inn) {
-    const H = inn.plan && inn.plan.H; if (!H || !H.ap) return inn;
-    const v = sh.v, dir = sh.dir, pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
+    const v = sh.v, dir = sh.dir; let H = inn.plan && inn.plan.H;
+    if (!inn.plan && (((P.L || 0).opt || 0).gw | 0) >= VP_HALL_GW) H = this.hall(P, sh, (x, z) => dir === 0 ? [x - v.x0, z - v.z0] : dir === 1 ? [z - v.z0, v.x1 - x] : dir === 2 ? [x - v.x0, v.z1 - z] : [z - v.z0, x - v.x0]);
+    if (!H || !H.ap) return inn;
+    const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
     const p = pt(H.ap.u0, H.ap.w0 - 4), q = pt(H.ap.u1, H.ap.w0), r = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])], y1 = v.y0 + 9;
     inn.x = inn.x.filter(o => o[3] < r[0] || o[0] > r[2] || o[5] < r[1] || o[2] > r[3] || o[1] >= y1 || o[4] < v.y0 + 1);
     return inn;

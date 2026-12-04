@@ -416,7 +416,9 @@ const Estate = {
       const a0 = run.a0 + i * g.PW, a1 = a0 + g.PW - 1, mid = (a0 + a1) >> 1; let rg = null;
       const pad = (aa, ab, bb0, bb1, v, only) => { const p = B(aa, bb0), p2 = B(ab, bb1); paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), v, only); };
       const fbx = (aa, bb0, y0, ab, bb1, y1, id, lod) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(p[0], p[1], y0, p2[0], p2[1], y1, id, lod); };
-      if (T.park === 'drive') { pad(a0 + 1, a1 - 1, 0, b0 - 1, SM.LOT); if (q.GR) pad(a0 + 1, a1 - 1, -2, -1, SM.LOT, EST_SEAM); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
+      // (GAR_GW: the drive is paved out to its way, and so is the line between two drives, where their fence stands: with the verge
+      // before the drives paved, that line was left a strip of garden two cells wide that nobody can walk into, tools/critics home.yard)
+      if (T.park === 'drive') { const e = q.GR ? 0 : 1; pad(a0 + e, a1 - e, 0, b0 - 1, SM.LOT); if (q.GR) pad(a0, a1, -2, -1, SM.LOT, EST_SEAM); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       else { pad(a0, a1, 0, b0 - 1, SM.YARD); fbx(mid - 1, 0, -1, mid + 1, b0 - 1, -1, I.walk); }
       // the garden behind: fenced from the neighbours, a shed or a tree
       const g0 = b1 + 1, g1 = g.PD - 1 - (g.rear ? g.GD : 0) - g.BP, ga = a0 + 3;   // (ga: the gate onto the passage behind, away from the shed)

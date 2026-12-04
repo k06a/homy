@@ -4,6 +4,7 @@
 //   reach  — every place of a person (spots: staff, browse, queue, sit, lie, cell) is reached from the door by a walker 2 cells
 //            (40 cm) wide, round every fitting, partition and the stair hall of the flats above
 //   way    — the way a person is sent along (spot.via, then the spot) never passes through a fitting
+//   home   — the residents of the flats above reach the far end of the way to their stairs through the shop, at every kind
 //   zones  — the critic of 47_vplan.js: back of house, kitchen behind the pass, WC, sizes and aisles from real
 //            norms, customers never walk through the staff rooms (Grade-like findings, see Vplan.grade)
 //   node tools/venue.test.mjs            — the 12 seeds of doors.test.mjs (PART=1..4 a quarter of them); GW=n another generator version;
@@ -63,6 +64,8 @@ export function pic(V, seen) {
   const rows = []; for (let w = V.dep - 1; w >= 0; w--) { let r = ''; for (let u = 0; u < V.len; u++) { const c = V.g[w * V.len + u], s = V.sp.find(q => q.u === u && q.w === w); const bk = V.plan && V.plan.rooms.find(q => u >= q.u0 && u <= q.u1 && w >= q.w0 && w <= q.w1); r += s ? s.k[0].toUpperCase() : c === 2 ? '#' : c === 4 ? '|' : c === 1 ? 'o' : c === 3 ? 'h' : bk ? (seen && seen[w * V.len + u] ? bk.t[0] : ',') : seen && seen[w * V.len + u] ? '.' : ' '; } rows.push(r); }
   return rows.join('\n');
 }
+// the residents reach the far end of the way to their stairs (the flats above are entered through the shop: doors.test.mjs)
+function home(V, seen) { for (let w = V.H.ap.w1 - 3; w <= V.H.ap.w1; w++) for (let u = V.H.ap.u0 - 1; u <= V.H.ap.u1; u++) if (u >= 0 && w >= 0 && u < V.len && w < V.dep && seen[w * V.len + u]) return true; return false; }
 const cmd = process.argv[2] || 'test';
 // a plan that breaks a norm of its trade (a kitchen or a stockroom under its share, a toilet too small) where the stair hall of the flats
 // above takes the whole back of a small unit: what remains of these waits for the flats' own entrance (building family 4, docs/PLANS.md)
@@ -71,7 +74,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const ALL = [20261139, 20261140, 7, 123456, 99, 20261133, 4242, 31337, 555, 8080, 2718, 161803], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const seeds = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : process.env.PART ? ALL.filter((_, i) => i % 4 === +process.env.PART - 1) : ALL;
-  const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0; const t0 = performance.now();
+  const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0, resV = 0; const t0 = performance.now();
   for (const [j, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[(ALL.includes(seed) ? ALL.indexOf(seed) : j) % SITES.length]]) {
     const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -81,8 +84,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
         if (process.env.KIND && !process.env.KIND.split(',').includes(sh.kind)) continue;
         const V = local(X, P, sh), seen = reach(V), o = by[sh.kind] || (by[sh.kind] = { n: 0, sp: 0, lost: 0, way: 0, bad: 0, f: {} }); n++; o.n++;
         let lost = 0, way = 0;
-        // the residents reach the far end of the way to their stairs (the flats above are entered through the shop: doors.test.mjs)
-        if (V.H) { let ok = false; for (let w = V.H.ap.w1 - 3; w <= V.H.ap.w1 && !ok; w++) for (let u = V.H.ap.u0 - 1; u <= V.H.ap.u1; u++) if (u >= 0 && w >= 0 && u < V.len && w < V.dep && seen[w * V.len + u]) { ok = true; break; } if (!ok) { lost++; o.res = (o.res || 0) + 1; if (process.env.WHO) console.log('  lost', sh.kind, 'residents'); } }
+        if (V.H) { const ok = home(V, seen); if (!ok) { lost++; o.res = (o.res || 0) + 1; resV++; if (process.env.WHO || cmd === 'list') console.log('  lost', sh.kind, 'residents', 'seed', seed, s.name, [sh.x, sh.z] + ''); } }
         for (const s of V.sp) { o.sp++; if (s.k !== 'cell' && !near(V, seen, s.u, s.w)) { lost++; if (process.env.WHO) console.log('  lost', sh.kind, s.k, s.u, s.w); } if (wayHits(V, s)) way++; }
         o.lost += lost; o.way += way;
         const G = V.plan && X.Vplan ? X.Vplan.grade(V.plan, V) : null; if (G) for (const f of G.f) o.f[f.k] = (o.f[f.k] || 0) + 1;
@@ -93,9 +95,23 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
       }
     }
   }
+  // the case that showed it, kept: the vet's of the town Willowwood in the panel world 987654321 of tools/critics.test.mjs has flats over
+  // it, and shelves along its side wall up to the mouth of the residents' way (world version 117: Vplan.keep at every kind)
+  if (!process.env.SEEDS && !process.env.KIND && cmd === 'test' && GW >= 117 && (!process.env.PART || process.env.PART === '1')) {
+    const { game } = await import('./gen/load.mjs'), { world } = await import('./critics/lib.mjs');
+    const W = await game(), K = world(W, 987654321, { spec: { gw: GW } }); let seen1 = 0;
+    for (const s of W.Settle.over(K.T, 1984, -4190, 5984, -190, [])) {
+      if (s.name !== 'Willowwood') continue;
+      for (const sh of W.Settle.plan(K.L, s).shops) { if (sh.kind !== 'vet') continue; const V = local(W, W.Settle.plan(K.L, s), sh); seen1++; if (!V.H) { console.log('the vet\'s of Willowwood has no stair hall behind it any more: find another case'); resV++; } else if (!home(V, reach(V))) { console.log('the vet\'s of Willowwood (panel world 987654321): the residents do not get to their stairs'); resV++; } }
+    }
+    if (!seen1) { console.log('no vet\'s in Willowwood of the panel world 987654321 any more: find another case'); resV++; }
+  }
   const ks = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
   for (const k of ks) { const o = by[k]; console.log(`${X.Vplan && X.Vplan.TRADE[k] ? '*' : ' '}${k.padEnd(10)} ${String(o.n).padStart(4)} venues  ${String(o.bad).padStart(4)} bad   places ${o.sp}: ${o.lost} out of reach, ${o.way} ways through fittings ${Object.keys(o.f).length ? JSON.stringify(o.f) : ''}`); }
-  const fail = badV || normV > Math.ceil(NORM * famN);   // (in whole venues: a part of 131 venues may keep 3)
+  // the residents' way to their stairs counts at every kind, with a plan programme or without (the flats over a vet's, a salon, a gym
+  // are entered through the shop as well: a shelf across the mouth of that way leaves a storey of homes nobody gets to)
+  const fail = badV || resV || normV > Math.ceil(NORM * famN);   // (in whole venues: a part of 131 venues may keep 3)
+  if (resV) console.log(`${resV} shops stand in the residents' way to the stairs of the flats above (none allowed, of any kind)`);
   console.log(`${fail ? 'FAILED' : 'ok'}: ${n} venues; of the ${famN} that count ${badV} with a person out of reach or a way through a fitting (none allowed), ${normV} against a norm of the plan (at most ${Math.round(NORM * 100)} %), ${Math.round((performance.now() - t0) / 1000)} s`);
   process.exit(fail ? 1 : 0);
 }
