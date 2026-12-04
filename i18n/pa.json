@@ -343,6 +343,7 @@
 "modern": "ਆਧੁਨਿਕ",
 "loft": "ਲੌਫ਼ਟ",
 "rustic": "ਪੇਂਡੂ",
+"Block": "ਬਲਾਕ",
 "Blocks removed: {0}": "ਬਲਾਕ ਹਟਾਏ ਗਏ: {0}",
 "Blocks painted: {0}": "ਬਲਾਕ ਰੰਗੇ ਗਏ: {0}",
 "Blocks placed: {0}": "ਬਲਾਕ ਰੱਖੇ ਗਏ: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "ਦੁਬਾਰਾ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ",
 "💉 Block picked": "💉 ਬਲਾਕ ਚੁੱਕ ਲਿਆ",
 "🙃 You are standing here": "🙃 ਤੁਸੀਂ ਇੱਥੇ ਹੀ ਖੜ੍ਹੇ ਹੋ",
-"Remove furniture in 👆 mode": "ਫਰਨੀਚਰ 👆 ਮੋਡ ਵਿੱਚ ਹਟਾਓ",
 "🎯 Aim at a spot": "🎯 ਕਿਸੇ ਥਾਂ ਉੱਤੇ ਨਿਸ਼ਾਨਾ ਲਾਓ",
 "🚫 It doesn't fit here": "🚫 ਇੱਥੇ ਨਹੀਂ ਸਮਾਉਂਦਾ",
 "{0} lives here now": "{0}: ਹੁਣ ਇੱਥੇ ਹੀ ਘਰ ਹੈ",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "ਦੁਕਾਨਦਾਰ",
 "the field": "ਖੇਤ",
-"the lawn of the park": "ਪਾਰਕ ਦਾ ਲਾਅਨ",
-"the meadow behind the house": "ਘਰ ਦੇ ਪਿੱਛੇ ਦਾ ਮੈਦਾਨ",
-"is shopping together": "ਮਿਲ ਕੇ ਖ਼ਰੀਦਦਾਰੀ ਕਰ {g:ਰਿਹਾ|ਰਹੀ} ਹੈ",
 "the garden": "ਬਗ਼ੀਚਾ",
 "a round of the streets": "ਗਲੀਆਂ ਦਾ ਗੇੜਾ",
 "a bench": "ਬੈਂਚ",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "ਪਾਰਕਿੰਗ ਤੋਂ ਘਰ ਜਾ {g:ਰਿਹਾ|ਰਹੀ} ਹੈ",
 "is walking from the car park: ": "ਪਾਰਕਿੰਗ ਤੋਂ ਜਾ {g:ਰਿਹਾ|ਰਹੀ} ਹੈ: ",
 "Whose car: {0}": "ਕਿਸ ਦੀ ਗੱਡੀ: {0}",
+"the lawn of the park": "ਪਾਰਕ ਦਾ ਲਾਅਨ",
+"the meadow behind the house": "ਘਰ ਦੇ ਪਿੱਛੇ ਦਾ ਮੈਦਾਨ",
+"is shopping together": "ਮਿਲ ਕੇ ਖ਼ਰੀਦਦਾਰੀ ਕਰ {g:ਰਿਹਾ|ਰਹੀ} ਹੈ",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 ਉੱਪਰਲਾ ਸਟੇਸ਼ਨ! ਸਕੀ ਅਤੇ ਸਨੋਬੋਰਡ ਪਲੇਟਫਾਰਮ ਦੇ ਸਿਰੇ 'ਤੇ ਬਰਫ਼ ਉੱਤੇ ਪਏ ਹਨ: ਕੋਲ ਜਾ ਕੇ ਉਨ੍ਹਾਂ 'ਤੇ ਚੜ੍ਹੋ। ਜਾਏਸਟਿਕ ਨਾਲ ਢਲਾਣ ਤੋਂ ਹੇਠਾਂ",
 "🎫 Tickets": "🎫 ਟਿਕਟਾਂ",
 "pier {0}": "ਜੈੱਟੀ {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "ਦੈਂਤ ਦਾ ਬੇਲਚਾ",
 "Spoon": "ਚਮਚਾ",
 "Old coin": "ਪੁਰਾਣਾ ਸਿੱਕਾ",
-"Gold nugget": "ਸੋਨੇ ਦੀ ਡਲੀ"
+"Gold nugget": "ਸੋਨੇ ਦੀ ਡਲੀ",
+"Remove furniture in 👆 mode": "ਫਰਨੀਚਰ 👆 ਮੋਡ ਵਿੱਚ ਹਟਾਓ"
 }

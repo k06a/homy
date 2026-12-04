@@ -102,6 +102,7 @@ const Caravan = {
   // ---- the moment: the rigs near the player (from Circus.tick); free — the ground is clear of the big top ----
   tick(dt, p, P, D, h, free) {
     if (typeof Town === 'undefined' || !Town.addRoute || !Town.cars) return;
+    if (P.cv === undefined && typeof Urban !== 'undefined' && Urban.wait(P)) return;   // (the net of the town is still being made: Urban.soon)
     const key = P.s.seed + ':' + D; if (key !== this.key) { this.clear(); this.key = key; }
     const cam = Walk.cam, seen = (x, z) => Math.hypot(x - p.x, z - p.z) < 160 && cam && cam.boxVisible && cam.boxVisible(x - 25, P.s.y, z - 25, x + 25, P.s.y + 16, z + 25);
     for (let k = 0; k < CARAVAN.n; k++) {

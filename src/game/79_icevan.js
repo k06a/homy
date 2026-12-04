@@ -124,6 +124,7 @@ const IceVan = {
     if (typeof Town === 'undefined' || !Town.addRoute) return;
     let c = this.car; if (c && Town.cars.indexOf(c) < 0) c = this.car = null;
     if (P.s !== this.s) { if (c) c.gone = 1; c = this.car = null; this.s = P.s; }
+    if (P.iv === undefined && typeof Urban !== 'undefined' && Urban.wait(P)) return;   // (the net of the town is still being made: Urban.soon)
     const iv = this.plan(P), at = iv && this.pos(P, D, h);
     if (!c) {
       if (!at) return;

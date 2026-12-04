@@ -343,6 +343,7 @@
 "modern": "moderno",
 "loft": "loft",
 "rustic": "rustico",
+"Block": "Blocco",
 "Blocks removed: {0}": "Blocchi rimossi: {0}",
 "Blocks painted: {0}": "Blocchi dipinti: {0}",
 "Blocks placed: {0}": "Blocchi piazzati: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "Niente da ripristinare",
 "💉 Block picked": "💉 Blocco copiato",
 "🙃 You are standing here": "🙃 Qui ci sei tu",
-"Remove furniture in 👆 mode": "I mobili si tolgono in modalità 👆",
 "🎯 Aim at a spot": "🎯 Mira a un punto",
 "🚫 It doesn't fit here": "🚫 Qui non ci sta",
 "{0} lives here now": "{0} ora vive qui",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "{g:Negoziante|Negoziante}",
 "the field": "il campo",
-"the lawn of the park": "il prato del parco",
-"the meadow behind the house": "il prato dietro casa",
-"is shopping together": "fa la spesa in due",
 "the garden": "il giardino",
 "a round of the streets": "un giro per le vie",
 "a bench": "una panchina",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "torna a casa a piedi dal parcheggio",
 "is walking from the car park: ": "va a piedi dal parcheggio: ",
 "Whose car: {0}": "Di chi è l’auto: {0}",
+"the lawn of the park": "il prato del parco",
+"the meadow behind the house": "il prato dietro casa",
+"is shopping together": "fa la spesa in due",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 La stazione a monte! Sci e snowboard sono sulla neve in fondo alla piattaforma: avvicinati e salici sopra. Giù per la pista con il joystick",
 "🎫 Tickets": "🎫 Biglietti",
 "pier {0}": "pontile {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "Pala del gigante",
 "Spoon": "Cucchiaio",
 "Old coin": "Moneta antica",
-"Gold nugget": "Pepita d’oro"
+"Gold nugget": "Pepita d’oro",
+"Remove furniture in 👆 mode": "I mobili si tolgono in modalità 👆"
 }
