@@ -741,7 +741,8 @@ const Settle = {
     const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
     const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], gs: st.gs || 8, rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
     const fin = typeof Detail !== 'undefined' && Detail.on(P.L.T) ? 2 : 1;   // room round a building for its finish (36_detail.js: a canopy and a landing two cells deep)
-    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + fin; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
+    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + fin + (v.F && v.F.bl && v.F.bk ? BALC.deep : 0);   // (a deck of a balcony: Detail.balcs)
+       x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
     const roofId = () => snow && rnd() < .8 ? I.park : I.roofs.length ? rnd.pick(I.roofs) : 0;
     // front side helpers: a point u cells along the front and v cells out of it
     const front = (r, dir, u, v) => dir === 0 ? [r.x0 + u, r.z0 - v] : dir === 1 ? [r.x1 + v, r.z0 + u] : dir === 2 ? [r.x0 + u, r.z1 + v] : [r.x0 - v, r.z0 + u];

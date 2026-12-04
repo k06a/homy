@@ -295,7 +295,7 @@ const Dwell = {
   // ---- the furniture ----
   // a café terrace: its parasols are items (they fold and open), put up near the player like the furniture
   terr(P, sh, gy) { if (!IN_WORKER && !this.u.has(sh)) this.u.set(sh, { P, sh, gy, q: null, d: 1e9 }); },
-  seen(P, b, gy) { if (!IN_WORKER && !this.m.has(b) && this.lay(P, b)) this.m.set(b, { P, b, gy, lv: new Map(), d: 1e9 }); },
+  seen(P, b, gy, s) { if (!IN_WORKER && !this.m.has(b) && this.lay(P, b)) this.m.set(b, { P, b, gy, s, lv: new Map(), d: 1e9 }); },   // s: its settlement (the balconies: Detail.plan)
   // What is furnished is found by where the player is, never by who drew the blocks. The buildings used to be noted when the page drew
   // one of their columns (Settle.draw); since the columns come from worker threads the page draws next to none, so a town stood with
   // its stairs and partitions (blocks, made by the workers) and no furniture, no stock on the shelves and no parasols. Now the page
@@ -314,7 +314,7 @@ const Dwell = {
     }
     Q.sort((a, c) => a[0] - c[0]);
     for (const [, b] of Q.slice(0, 4)) {
-      this.seen(P, b, gy);
+      this.seen(P, b, gy, s);
       if (b.shop) { const inn = b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)); Stock.seen(P, b.shop, gy); if (inn.umb && inn.umb.length) this.terr(P, b.shop, gy); }
     }
   },
@@ -351,6 +351,14 @@ const Dwell = {
     { const rm = d.rooms.find(q => q.i === i), w0 = rm && rm.bd ? rm.bd[1] : 1; for (const c of rm && rm.cuts || d.cuts) keep(c - 4, w0, c + 4, w0 + 7, Y); }
     if (st) { const kr = (u0, w0, u1, w1) => { const r = st.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
       kr(st.u0 - st.ft, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
+    // (the way in from the door of a large balcony stays free too: Detail.balcs)
+    const bal = [];
+    if (e.s && typeof Detail !== 'undefined' && ((e.P.L.T && e.P.L.T.gw) | 0) >= BALC_GW) {
+      const base = d.base, bs = e.bs || (e.bs = e.P.bld.filter(o => o === e.b || (o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0)));
+      for (const o of bs) { Detail.plan(e.P, e.s, o); for (const q of (o.bal || 0).large || []) if (gy + q.y === Y) bal.push(q); }
+      for (const q of bal) { const ix = q.sd === 1 ? -1 : q.sd === 3 ? 1 : 0, iz = q.sd === 0 ? 1 : q.sd === 2 ? -1 : 0, h = q.dw >> 1;
+        for (const c of q.door) for (let t = 1; t <= 5; t++) for (let a = -h; a <= h; a++) { const x = c[0] + ix * t + (ix ? 0 : a), z = c[1] + iz * t + (iz ? 0 : a); occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } }
+    }
     const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, spare: ((w.T && w.T.gw) | 0) >= FOUND_GW, acc: c => { accent = c; } });
     const rm0 = d.rooms.find(q => q.i === i); if (!rm0) return [];
     for (const q of rm0.rs) {
@@ -373,6 +381,8 @@ const Dwell = {
       else if (q.t === 'bed') kit.room(Object.assign({}, rm, { bed: 0 }));   // a double bed in every room planned for one
       else kit.room(rm, q.t === 'kitchen' && R() < .3);
     }
+    // the large balconies of this storey: a chair and a box of flowers on the deck (Detail.seat, the same law as on every house)
+    for (const q of bal) Detail.seat(q, (id, x, z, r) => add(Lib.get(id), x, Y, z, r), (id, r) => { const it = Lib.get(id); return it ? instDims(it, r) : null; });
     // lamps start switched off (a tap on one turns it on): a town full of lit lamps would only cost light computations
     for (const q of out) if (Use.lamp(q)) { q.on = q.use = 1; instColors(q); }
     return out;

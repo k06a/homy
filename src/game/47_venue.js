@@ -81,6 +81,15 @@ const Venue = {
   },
   // the venue the point stands in (or at the door of)
   at(P, x, z) { for (const sh of P.shops) { const v = sh.v; if (x >= v.x0 - 2 && x <= v.x1 + 3 && z >= v.z0 - 2 && z <= v.z1 + 3) return sh; } return null; },
+  // where the board of a venue hangs over the street: yb — the height of its beam over the floor, su — its cell along the front
+  signAt(v, len) { const two = v.h > v.fh + 4 || v.rt === 'flat'; return { yb: two ? 13 : 10, su: Math.min(len - 3, (len >> 1) + v.dw + 3) }; },
+  // the space the board and its beam take: [x0, y0, z0, x1, y1, z1], heights over the ground of the plan; null: the trade hangs none.
+  // (Detail.balcs: no deck of a balcony is hung into it)
+  signBox(sh) {
+    const T = VENUES[sh.kind], v = sh.v, dir = sh.dir; if (!T || T.nos || !v) return null;
+    const len = dir & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, { yb, su } = this.signAt(v, len), pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u], p = pt(su, -1), q = pt(su, -9);
+    return [Math.min(p[0], q[0]), v.y0 + yb, Math.min(p[1], q[1]), Math.max(p[0], q[0]), v.y0 + yb + 7, Math.max(p[1], q[1])];
+  },
   // ---- the interior: boxes [x0, y0, z0, x1, y1, z1, id, pattern] above the settlement level, and spots for people ----
   inner(P, sh) { let r = this.inner0(P, sh); if (typeof Dwell !== 'undefined') r = Dwell.clip(P, sh, r); return typeof Vplan !== 'undefined' ? Vplan.route(P, sh, Vplan.keep(P, sh, r)) : r; },   // the ways of the people found on the plan
   inner0(P, sh) {
@@ -116,7 +125,7 @@ const Venue = {
     const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
     const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
-      const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3);
+      const { yb, su } = this.signAt(v, len);
       // since gw NEON_GW a sign is lit by one rule (19_neon.js: the trade's evening hours, the town, the quarter), in tubes that come on
       // at dusk; the always-lit signs of a few trades (f) are an input of that rule. Older worlds keep theirs
       const nz = Neon.on(L) ? Neon.sign(T, { seed: sd, town: P.neon || 0, role: P.zones && P.zones[sh.zn] ? P.zones[sh.zn].role : '', top: Math.floor(P.y) + y0 + yb + 7 }) : null;   // top: the world's y of the top row

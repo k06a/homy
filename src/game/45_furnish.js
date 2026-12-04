@@ -357,6 +357,7 @@ function furnishWorld(w, P) {
   if (!P.furnish) return;
   // keep the areas in front of doors free: temporarily mark them in the occupancy grid
   const keep = [], fh = fhOf(plan);   // fh — the storey of the plan (40_house.js HM)
+  const xds = (plan.xd || []).concat((m.balc || 0).xd || []);   // the doors to the outside that are not the front door: of a villa, of the balconies (Detail.balcony)
   const zone = (x0, y, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let yy = y; yy < y + 2; yy++) if (w.inb(x, yy, z)) { const q = (yy * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } } };
   // houses true to scale (40_house.js HM) have rooms just as big as their furniture needs, so a room one walks through to another
   // keeps a way 3 cells wide (0.6 m) from each of its doors to the first one: straight in from a door, across, straight to the other
@@ -364,7 +365,7 @@ function furnishWorld(w, P) {
     const fl = plan.floors[f], ds = [], X0 = r.x0 + 1, X1 = r.x1 - 1, Z0 = r.z0 + 1, Z1 = r.z1 - 1;
     const at = (ax, x, z, w) => { if (ax === 'x' ? (z === r.z0 || z === r.z1) && x + w > X0 && x <= X1 : (x === r.x0 || x === r.x1) && z + w > Z0 && z <= Z1) ds.push({ ax, c: (ax === 'x' ? x : z) + (w >> 1), e: ax === 'x' ? (z === r.z0 ? Z0 : Z1) : (x === r.x0 ? X0 : X1) }); };
     for (const d of fl.doors) at(d.ax, d.x, d.z, d.w);
-    for (const d of plan.xd || []) if (d.f === f) at(d.ax, d.x, d.z, d.w || 5);
+    for (const d of xds) if (d.f === f) at(d.ax, d.x, d.z, d.w || 5);
     if (!f) at('x', plan.door.x, 0, plan.door.w);
     if (!f && plan.gdoor) at('x', plan.gdoor.x, D, plan.gdoor.w);
     const lane = (a0, b0, a1, b1) => zone(ox + Math.max(X0, Math.min(a0, a1) - 1), y, oz + Math.max(Z0, Math.min(b0, b1) - 1), ox + Math.min(X1, Math.max(a0, a1) + 1), oz + Math.min(Z1, Math.max(b0, b1) + 1));
@@ -380,7 +381,7 @@ function furnishWorld(w, P) {
     const y = GY + f * fh + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
     if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + (plan.stairs.zs || D) - 1);
-    for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + (d.w || 5) - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + (d.w || 5) - 1);
+    for (const d of xds) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + (d.w || 5) - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + (d.w || 5) - 1);
     if ((plan.hm || 0).st) for (const r of fl.rooms) if (r.type !== 'stairs') walkway(r, f, y);
   });
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + plan.door.w - 1, oz + 6);
@@ -429,6 +430,10 @@ function furnishWorld(w, P) {
     }
   }
   if (m.pond) g('bench', m.pond.x0 - 1, m.pond.z0 - 6, 0);
+  // the large balconies (the one law of every house, 36_detail.js Detail.seat)
+  if (m.balc) for (const q of m.balc.large) Detail.seat({ x0: ox + q.x0, z0: oz + q.z0, x1: ox + q.x1, z1: oz + q.z1, dw: q.dw, door: q.door.map(d => [ox + d[0], oz + d[1]]) }, (id, x, z, r) => { const it = L(id); return it ? add(it, x, q.y, z, r) : null; }, (id, r) => { const it = L(id); return it ? instDims(it, r) : null; });
+  // the large balconies (the one law of every house, 36_detail.js Detail.seat)
+  if (m.balc) for (const q of m.balc.large) Detail.seat({ x0: ox + q.x0, z0: oz + q.z0, x1: ox + q.x1, z1: oz + q.z1, dw: q.dw, door: q.door.map(d => [ox + d[0], oz + d[1]]) }, (id, x, z, r) => { const it = L(id); return it ? add(it, x, q.y, z, r) : null; }, (id, r) => { const it = L(id); return it ? instDims(it, r) : null; });
   if (m.terrace) {
     const t = m.terrace, y = GY + 1;
     g('bench', t.x0 + 3, t.z0 + 1, 0, y);
