@@ -8,10 +8,14 @@ const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const RD_FIT_GW = 104;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
 const SPRING_GW = 93;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
-const FALL_GW = 101;   // since FALL_GW a waterfall is cut into the slope by a brook that comes down to it (Terr.knick); before, a slab of rock was set on the slope
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
 const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin holds has an outlet (Terr.outlet), and a pad never lowers land under the water of its place
+// since FALL_GW a waterfall is a step of the mountain it stands on, never higher than the land behind it (Terr.fallOn). FALL_MIN: the
+// least height of a fall, FALL_D: how far the ledge reaches into the slope, cells; MELT_H: the line of the permanent snow over the
+// ground level, where the ice of the heights feeds a stream (Terr.melt); FLOW_HOLD: how far under its water the land round the pond
+// at the dry end of a stream may stand (Terr.flow)
+const FALL_GW = 117, FALL_MIN = 25, FALL_D = 56, MELT_H = 236, FLOW_HOLD = 3;
 const SEAWAY_GW = 107;   // since SEAWAY_GW the ways let the ships of the sea lanes through (38_seaway.js): a harbour and its lanes come from the land without ways, a way over a lane is a high bridge or a bascule span
 const OUT_G = 160;   // one outlet of the water of the top at most per OUT_G cells of the line where the rise of the basin begins (Terr.outlet)
 const OUT_CUT = 5;   // the deepest notch an outlet cuts through the bank that holds its lake (cells over the water)
@@ -653,7 +657,7 @@ class Terr {
   // Its water goes on down the slope: the plunge pool and the stream are laid by Terr.stream (31_terrforms.js) the first time a point near it is asked for.
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
-    if (this.gw >= FALL_GW) { w = this.knick(gx, gz, home); if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w; }   // (31_terrforms.js)
+    if (this.gw >= FALL_GW) { w = this.fallOn(gx, gz, home); if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w; }
     // The ledge faces -z, so the fall wants a place where the land drops away that way: the water then has a slope to run down.
     // A few candidate spots, the one with the steepest drop in front wins (the home fall always stands, the others need a real drop).
     const q = this.q; this.q = 0;   // cached: always at full detail
@@ -670,6 +674,30 @@ class Terr {
     const hm = this.home; if (!home && hm && Math.abs(x - hm.x) < 900 && Math.abs(z - hm.z) < 900) ok = 0;   // the home fall has its valley to itself
     w = !ok || (!home && (best < 5 || hash2(gx, gz, this.s + 63) > .65)) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w;   // (a pure cache: the home fall is kept in this.home)
+  }
+  // Worlds since FALL_GW: a waterfall is a step of the mountain itself. Before, the ledge was a block of rock 110 to 170 cells over its
+  // foot wherever the land in front of it dropped by 5 cells, and the home one stood without any condition: on a gentle slope (and
+  // every slope here is gentler than that block) it was a tower of 20 to 35 m with water running off it, the land behind it far below
+  // its top. Now the top of the ledge is the lowest land along its back edge (across its whole width, so the ledge is cut into the
+  // slope and nothing of it stands over what is behind), a fall is at least FALL_MIN high, and a place is found where the mountain
+  // gives that: of a grid of spots in the square (the home fall: around its place on the mountain behind the house) the one with the
+  // highest real step wins. One law for the home fall and the wild ones: where no slope is steep enough there is no waterfall.
+  fallOn(gx, gz, home) {
+    const q = this.q, hm = this.home, half = 30; this.q = 0; let w = null, x0 = 0, z0 = 0;
+    if (home) { const st = this.site; x0 = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z0 = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
+    for (let i = 0; i < (home ? 35 : 25); i++) {   // the home fall: a 7 × 5 grid of spots on the mountain behind the house; a wild one: a spot in each cell of a 5 × 5 grid of its square
+      const u = home ? i % 7 : i % 5, v = home ? Math.floor(i / 7) : Math.floor(i / 5);
+      const cx = home ? x0 + (u - 3) * 55 : Math.round((gx + .1 + (u + hash2(gx * 5 + u, gz * 5 + v, this.s + 61)) * .16) * 900), cz = home ? z0 + (v - 1) * 60 : Math.round((gz + .1 + (v + hash2(gx * 5 + u, gz * 5 + v, this.s + 62)) * .16) * 900);
+      if (!home && hm && Math.abs(cx - hm.x) < 900 && Math.abs(cz - hm.z) < 900) continue;   // the home fall has its valley to itself
+      const h = this.nat(cx, cz); if (this.m < .5 || this.vo || this.lf || this.flatAt(cx, cz) > 0) continue;   // in the mountains, on rock that is no volcano and no table land
+      const base = Math.max(WL0, Math.round(h)); let back = LSY - 40;
+      if (this.nat(cx, cz + FALL_D + 2) < base + FALL_MIN) continue;   // (the cheap look first)
+      for (let dx = -half; dx <= half && back >= base + FALL_MIN; dx += 10) for (let dz = 0; dz <= 8; dz += 4) back = Math.min(back, this.nat(cx + dx, cz + FALL_D + dz));
+      // open ground in front of it (no slope that climbs again before the pool), and the mountain goes on up behind it: the water of a fall comes from above
+      const top = Math.min(Math.floor(back), base + 170), d = top - base; if (d < FALL_MIN || Math.max(this.nat(cx, cz - 22), this.nat(cx, cz - 44)) > base + 4 || this.nat(cx, cz + FALL_D + 64) < top) continue;
+      if (!w || d > w.top - w.base) w = { x: cx, z: cz, base, top, half };
+    }
+    this.q = q; return w;
   }
   fallNear(x, z) {
     const h = this.home, near = w => w.cut ? Math.hypot(x - w.x, z - w.z) < 90 && this.stream(w).up > 0 : Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90;
@@ -690,6 +718,7 @@ class Terr {
       if (h - lo > best) { best = h - lo; x = cx; z = cz; hb = h; }
     }
     this.q = q; w = best > 5 ? { x, z, base: Math.round(hb), spring: 1 } : null;
+    if (this.gw >= FALL_GW) { const g = this.melt(gx, gz, rdk); if (g) w = g; }   // the ice of the heights is a source too, and one that never fails: it comes before the spring of its square
     const live = f => f && (!f.cut || this.stream(f).up > 0);   // (a place the land gives a fall and no water reaches is no waterfall)
     const f = w && this.fall(gx, gz, false), hm = this.home; if (live(f) && Math.hypot(f.x - x, f.z - z) < 160 || w && live(hm) && Math.hypot(hm.x - x, hm.z - z) < 260) w = null;   // a waterfall keeps its valley
     this.falls.set(key, w); return w;
@@ -699,6 +728,26 @@ class Terr {
     const w = this.spring(Math.floor(x / 900), Math.floor(z / 900)); if (!w) return null;
     const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
     return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
+  }
+  // Melt water (worlds since FALL_GW): where a mountain stands in the permanent snow (the line Land.surf whitens the heights from), the
+  // ice feeds a stream at the lower edge of that snow, the snout: a source by the law of the springs (the same basin, the same traced
+  // brook, the same places it keeps off), only it draws no lot, since the ice does not run out: every square whose land reaches the
+  // snow has its stream. Of a grid of spots under the snow line with snow in reach above, the snout over the steepest drop wins.
+  melt(gx, gz, rdk) {
+    const q = this.q, SL = LG + MELT_H; this.q = 0; let w = null, best = 5;
+    for (let i = 0; i < 25; i++) {
+      const u = i % 5, v = Math.floor(i / 5), px = Math.round((gx + .1 + (u + hash2(gx * 5 + u, gz * 5 + v, this.s + 951)) * .16) * 900), pz = Math.round((gz + .1 + (v + hash2(gx * 5 + u, gz * 5 + v, this.s + 952)) * .16) * 900);
+      const h0 = this.nat(px, pz); if (h0 >= SL || h0 < SL - 60 || this.m < .5) continue;   // a spot just under the snow of a mountain
+      let qx = 0, qz = 0, hq = SL; for (let a = 0; a < 8; a++) { const x = px + Math.cos(a * TAU / 8) * 90, z = pz + Math.sin(a * TAU / 8) * 90, h = this.nat(x, z); if (h > hq) { hq = h; qx = x; qz = z; } }
+      if (hq <= SL) continue;
+      let t0 = 0, t1 = 1; for (let k = 0; k < 6; k++) { const t = (t0 + t1) / 2; if (this.nat(px + (qx - px) * t, pz + (qz - pz) * t) < SL) t0 = t; else t1 = t; }   // where the line from the spot up to the snow crosses the snow line
+      const cx = Math.round(px + (qx - px) * t0), cz = Math.round(pz + (qz - pz) * t0), h = this.nat(cx, cz);
+      if (this.vo || this.lf || this.cl || this.dry || this.flatAt(cx, cz) > 0 || this.wstop(cx, cz, h, rdk) || rdk && (Roads.reach(this, cx, cz, 20) || [0, -16, 16].some(ox => [0, -16, 16].some(oz => Roads.on(this, cx + ox, cz + oz, 16, 1))))) continue;
+      let lo = h; for (let a = 0; a < 8; a++) lo = Math.min(lo, this.nat(cx + Math.cos(a * TAU / 8) * 30, cz + Math.sin(a * TAU / 8) * 30));
+      if (h - lo > best) { best = h - lo; w = { x: cx, z: cz, base: Math.round(h), spring: 1, melt: 1 }; }
+    }
+    this.q = q; if (!w) return null;
+    const f = this.fall(gx, gz, false), hm = this.home; return f && Math.hypot(f.x - w.x, f.z - w.z) < 160 || hm && Math.hypot(hm.x - w.x, hm.z - w.z) < 260 ? null : w;   // a waterfall keeps its valley
   }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
@@ -779,7 +828,9 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
       const w = wf;
       if (w && w.cut) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea; h = this.knickAt(w, x, z, h); this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
       else if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
-        if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
+        if (this.gw >= FALL_GW) {   // the ledge is a nose of rock: level across the middle, its flanks fall away to the sides and stand back from the face (it was a box)
+          const e = Math.max(0, dx - 10); if (z >= w.z + e * .7 && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : Math.round(e * 1.3 + (e ? hash2(x >> 1, z >> 1, 5) * 3 : 0))); if (t > h) { h = t; this.rk = 1; } } }
+        else if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         // the plunge pool: a stone bowl sunk to the level of the lowest ground around it; its rim never stands lower than the water
         const S = w.st, lp = w.lp, pd = Math.hypot(x - w.x, z - (w.z - 11));
         if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }

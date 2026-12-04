@@ -1058,24 +1058,8 @@ by side with different levels are one water stepping down (a cascade), while sta
 borders test tells them apart by that mark, not by a tolerance.
 The boulders and the curtains are local rules of `Land.gen` over the pool levels of neighbouring columns, so they hold for every stream.
 
-**Running water cuts the land and never builds it.** What water makes of a slope is taken out of the slope: a bed, a basin, a gorge, a
-plunge pool. Nothing that belongs to a stream stands higher than the natural land beside it (within 8 cells: a bank holds water that
-the slope next to it brought there), and water never stands where no ground above it could have sent it. So a waterfall is not a form
-of its own with rock of its own: it is a step in the bed of a brook that the falling water has worn back into the slope (worlds since
-the gate `FALL_GW`, `Terr.knick`): a source up the slope (the line of steepest ascent from the lip, taken backwards, so the brook never
-climbs), the brook down to the lip, the head wall of a gorge with a round head (after Lamb & Dietrich 2009, "The persistence of
-waterfalls in fractured rock": a fall retreats upstream and leaves an amphitheatre-headed gorge), the plunge pool under it, the floor of
-the gorge at the level of the ground at its mouth, and the stream on from there. The height of the fall is what the slope gives over
-the length of the gorge (30 to 130 cells); where the slope gives less than 30, where no ground rises above the lip, or where a way or
-levelled ground lies in the gorge, there is no waterfall and nothing is cut. The falling sheet is the cascade rule of every stream
-(`Land.gen`), not water put there for the fall. Before the gate a waterfall was a slab of rock 60 cells wide and 110 to 170 cells tall
-set on the mountain side, with its water in a channel on the top: in three worlds 57 of 61 stood over the land on all four sides, 22 m
-on average, and read as stone blocks with a spring on them. The same holds for every form of the land: it is made by its process out
-of the land that is there (a stone of the rocks is the land's own outcrop, a gorge is cut, a fan is laid where the slope ends), never
-set on the land as a thing.
-
-**Applies to** every further source or sink of running water (the spring at the mouth of a cave system, a brook out of a tarn, a glacier
-stream): give `Terr.stream` a place and a level.
+**Applies to** every further source or sink of running water (the spring at the mouth of a cave system, a brook out of a tarn; melt
+water of the snow line came this way, see the next rule): give `Terr.stream` a place and a level.
 
 **Tests.** `tools/relief.test.mjs` part 6 (every stream, of a waterfall or a spring, is the same whatever was asked first, never climbs,
 and no water cell has a lower dry neighbour); `tools/spring.test.mjs` (in voxels of real worlds: water in the basin and along the line,
@@ -1085,6 +1069,47 @@ no standing water with air beside and under it, no brook over levelled ground, b
 within 8 cells; the water of a fall never climbs, drops once, at the lip, by 30 cells or more, from a basin at its source into its
 pool; the same falls in a fresh game asked from the other end; in voxels every cell of water above the level of its place has natural
 land as high within 8 cells, none has air under it, a sheet stands at the lip, the brook and the pool are wet).
+
+### Water falls where the land falls, and comes from where water is
+
+**Rule.** Nothing is built for water to fall from. A waterfall is a step of the mountain it stands on: the top of its ledge is the
+lowest land along its back edge, so no part of it stands over what is behind, and the land goes on up behind it (the water of a fall
+comes from above). A fall has a least height (`FALL_MIN`), and where no slope gives it there is no waterfall: this holds for the one
+behind the house as for the wild ones, there is no fall that "always stands". So waterfalls are where real ones are, in the mountains
+at the steps of steep ground (knickpoints, the lips of hanging valleys), and never on a plain. And a source of running water is a place
+where water really is: ground water on a slope (a spring), a lake held by a bank (an outlet), the ice of the heights (melt water at
+the lower edge of the permanent snow, `Terr.melt`). The ice does not run out, so a melt water source draws no lot: every square whose
+mountains reach the snow line has its stream.
+
+**Why.** The ledge of a waterfall was a block of rock of a fixed height (110 to 170 cells) raised wherever the land in front dropped by
+5 cells, and behind the house without any condition. No slope of the world is that steep, so 73 of 74 waterfalls in 24 worlds stood as
+towers of 20 to 35 m over the land behind them, some on level ground beside a lake, with water running off the top: a thing no land
+makes. A form that is given a size of its own instead of the size the land has is a prop, and it shows at once.
+
+**How.** `Terr.fallOn` (worlds since `FALL_GW`): of a grid of spots (5 × 5 in a square of 900 cells; 7 × 5 on the mountain behind the
+house) those on a mountain (mask ≥ .5, no volcano, no table land, nothing levelled) are measured: the lowest land along the back edge
+of the ledge across its width, less the foot. The highest real step wins, if it is `FALL_MIN` at least, the ground in front does not
+climb again and the land 64 cells further back stands no lower than the top. `Land.gen` keeps every wild thing out of the columns of the
+falling water and of the channel (a boulder there left the channel dry behind it). `Terr.melt` finds the snow line (`MELT_H`, the one
+constant `Land.surf` whitens the heights by) on the way from a spot under it up to the snow in reach, and hands `Terr.stream` that
+place: the same basin and brook as a spring, with ice round the basin and up the slope.
+Running water is traced over the land of nature, so it must not run where that land is gone. `Terr.wstop` stops a stream where a
+way has moved the land by more than a cell (`Terr.wayG`: the land as the ways leave it; `Roads.reach` alone knows a way only to the
+inner half of its skirt, and the outer skirt of a deep cutting is tens of cells under nature), and `Terr.flow` (`o.hold`) puts the
+pond of a dry end where the land just outside its rim stands no lower than `FLOW_HOLD` under its water: the end goes back up the
+stream to such a place. A stream stopped on a steep slope had its pond there all the same, a bowl with a wall of stone up to 69
+cells high on the downhill side.
+
+**Applies to** every form that carries water or stands for a process of the land (a river step, a cascade of a tarn, a geyser cone,
+a glacier tongue): its size is read from the land at its place, and its place is one where the land has that size. Never a constant
+height with a condition that only asks "is it a mountain".
+
+**Tests.** `tools/falls.test.mjs`: in 24 worlds of every home site no ledge stands over the land along its back edge, every fall is
+`FALL_MIN` high, in the mountains, with higher land behind and open ground in front, the same whatever was asked first, and the
+mountains still have falls; the same check a version earlier finds the towers; in voxels the falling sheet has rock behind it, the
+channel has a bed and banks and ends in the slope. Melt water: at the snow line with snow in reach above, its stream never climbs,
+none before the gate, water in the basin and ice at the snout. Dry ends: round the pond of every stream the made land stands within
+`FLOW_HOLD` of its water; the same game with the two rules switched off shows the bowls (the mountain world of seed 99).
 
 
 ### What a river leaves: a rule over the bed, never over the water

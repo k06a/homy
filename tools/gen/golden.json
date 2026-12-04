@@ -1207,6 +1207,7 @@
  },
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
  "{\"seed\":2026,\"type\":\"cottage\",\"site\":[],\"biome\":\"meadow\",\"gh\":11,\"gl\":11,\"gw\":117}": {
   "house": "3ac835e5",
   "furniture": "0b749c04",
@@ -1251,5 +1252,17 @@
   "town euro": "2ceb0094",
   "land in the town": "520aa561",
   "roads": "39f4f8ae"
+ },
+ "{\"seed\":8,\"type\":\"any\",\"site\":[\"sea\",\"mount\"],\"biome\":\"meadow\",\"gh\":11,\"gl\":11,\"gw\":117}": {
+  "house": "330da1ed",
+  "furniture": "41cd69a0",
+  "terrain": "12f17ca7",
+  "land at home": "35202928",
+  "land in the wild": "9caac438",
+  "far tile level 2": "62766220",
+  "far tile level 5": "9beedbb8",
+  "town rustic": "0620d53b",
+  "land in the town": "7713896b",
+  "roads": "ef23ff60"
  }
 }

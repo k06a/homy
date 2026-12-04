@@ -239,6 +239,12 @@
 //   the runway of an airport lies 30 m from its taxiway, not 22 (38_air.js AIR_APART_GW): the wings of an aircraft on the one
 //   clear the wings of an aircraft on the other, so the two are used at once; the field is 8 m deeper on its far side. The taxi line of
 //   a seaplane dock lies 1.6 m further from its lane for the same reason (38_dock.js DOCK_TS)
+//   a waterfall is a step of the mountain it stands on (31_terrain.js FALL_GW, Terr.fallOn): the top of its ledge is the lowest land
+//   along its back edge, a fall is 5 m high at least and stands only where a mountain gives that, the one behind the house too (the
+//   ledge was a block of rock of 22 to 34 m wherever the land dropped a metre in front of it: a tower with water running off it);
+//   nothing wild stands in its channel. And the ice of the heights feeds streams (Terr.melt): a source at the lower edge of the
+//   permanent snow in every square whose mountains reach it, with ice at its snout
+//   And running water stops where a way has moved the land (Terr.wayG), the pond at its dry end lies where the land holds it (Terr.flow)
 const GENV = { gh: 12, gl: 12, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };

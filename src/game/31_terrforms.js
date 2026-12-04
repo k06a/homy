@@ -293,6 +293,16 @@ Object.assign(Terr.prototype, {
       if (lv < lr - .25) { lr = lv; nr = P.length; }
       dx = dx * o.turn + bx; dz = dz * o.turn + bz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
     }
+    // (o.hold, worlds since FALL_GW) The pond at a dry end lies where the ground holds it: a stream that was stopped on a steep slope
+    // (by a way, by something levelled) had its pond there all the same, a bowl of water with a wall of stone up to 40 cells high on
+    // the downhill side. The end goes back up the stream to the last place where the land just outside the rim of the pond stands no lower than
+    // FLOW_HOLD cells under its water (the land as the ways leave it, Terr.wayG); a stream with no such place has no dry end and so
+    // does not run (its callers ask for a least length).
+    if (o.hold && end !== 'water') {
+      let n = P.length / 4;
+      for (; n > 0; n--) { const e = (n - 1) * 4, L = Math.floor(P[e + 2]); let ok = true; for (let a = 0; a < 16 && ok; a++) { const px = P[e] + Math.cos(a * TAU / 16) * 10, pz = P[e + 1] + Math.sin(a * TAU / 16) * 10, hn = this.nat(px, pz); if (Math.min(hn, this.wayG(px, pz, hn)) < L - FLOW_HOLD) ok = false; } if (ok) break; }
+      if (n * 4 < P.length) { P.length = n * 4; end = 'hold'; if (n) { x = P[n * 4 - 4]; z = P[n * 4 - 3]; s = P[n * 4 - 1]; } }
+    }
     // the samples by 16-cell squares, so that a point finds the few that may reach it
     const n = P.length / 4, pad = o.pad, F = { P: new Float32Array(P), n, end, wl, L: Math.max(s, st), g: new Map(), x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, ex: x, ez: z, ax: dx, az: dz };
     for (let i = 0; i < n; i++) {
@@ -348,7 +358,7 @@ Object.assign(Terr.prototype, {
     w.st = { n: 0, lp };   // (while it is traced: what the trace asks of the world may ask for this stream)
     const ways = this.gw >= BROOK_GW && Roads.ok(this);
     const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * (rr - 1), cz + sa * (rr - 1), { step: 2, len: sp ? 760 : 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
-      ban: (x, z) => sp ? Math.hypot(x - cx, z - cz) < 4 : (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
+      hold: this.gw >= FALL_GW, ban: (x, z) => sp ? Math.hypot(x - cx, z - cz) < 4 : (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
       stop: (x, z, h) => this.wstop(x, z, h, ways) });   // clear of everything levelled, with room for its pond (since BROOK_GW of the ways too: a road took the water of a brook that ran into its skirt, and the bed went on dry)
     if (S.n) for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
     S.lp = lp; this.q = q0; WL = w0; return w.st = S;
@@ -357,7 +367,18 @@ Object.assign(Terr.prototype, {
   // pond), and the earthwork of a way (ways)
   wstop(x, z, h, ways) {
     const k = this.link;
-    return this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && Roads.reach(this, x, z, 10));
+    return this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && (Roads.reach(this, x, z, 10) || this.gw >= FALL_GW && Math.abs(this.wayG(x, z, h) - h) > 1));
+  },
+  // The land at a point as the ways leave it (h: as nature made it there, just asked by Terr.nat). Worlds since FALL_GW: running water is
+  // traced over the land of nature, and Roads.reach knows a way only as far as the inner half of its skirt, so a stream ran on into
+  // the outer skirt of a deep cutting, where the land is tens of cells lower than nature left it: its water stood at the level of
+  // the land that was no longer there (the mountain world of seed 99, a highway cut 100 cells deep beside a melt water stream).
+  // Running water stops where a way has moved the land by more than a cell, and its last pond is measured on this land (Terr.flow).
+  wayG(x, z, h) {
+    if (!Roads.ok(this)) return h;
+    const q0 = this.q; this.q = 0; const bk = Roads.near(this, x, z); this.q = q0; if (!bk) return h;
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
+    const g = Roads.apply(this, x, z, bk, h); this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; return g;
   },
   // ---- the outlets of the waters of the top (worlds since OUT_GW) ----
   // The basin under the cliff has a dry rim where it fades back into the world (Terr.nat), so a lake or a river of the top that the
@@ -393,7 +414,7 @@ Object.assign(Terr.prototype, {
         pre.push(p[0], p[1]);
       }
       if (!ok) continue;
-      const p = at(bu, t), S = this.flow(p[0], p[1], { step: 2, len: 760, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: side < 2 ? -sg : 0, dz: side < 2 ? 0 : -1, pad: 11, pre, stop: (x, z, h) => this.wstop(x, z, h, ways) });
+      const p = at(bu, t), S = this.flow(p[0], p[1], { step: 2, len: 760, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: side < 2 ? -sg : 0, dz: side < 2 ? 0 : -1, pad: 11, pre, hold: this.gw >= FALL_GW, stop: (x, z, h) => this.wstop(x, z, h, ways) });
       S.w = OUT_W; S.open = open; for (let k = 0; k < S.n; k++) if (S.P[k * 4 + 2] > lw - 1) S.P[k * 4 + 2] = lw - 1;   // a cell under the lake from the start: the water steps down into the notch
       if (S.n * 4 > pre.length * 2 + 16 && S.P[(S.n - 1) * 4 + 2] < lw - OUT_DROP) { o = { st: S, x: p[0], z: p[1], side, lw }; break; }   // (not one that found its way back to the water it left, nor one that a hollow under the bank takes at once)
     }

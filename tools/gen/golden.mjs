@@ -187,15 +187,10 @@ export const WORLDS = [
   // GENV gw 116 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
   // a bridge over a lake
   { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 11, gl: 11, gw: 116 },
-  // GENV gw 117 (wind farms along windy ridges, 35_mill.js MILL_GW)
-  { seed: 2026, type: 'cottage', site: [], biome: 'meadow', gh: 11, gl: 11, gw: 117 },
-  // GENV gw 117 (the water carries the ship that sails it, 38_port.js KEEL_GW: the ship of a voyage changes, the land does not; a port reads a footpath as its plan, PORT_FP_GW): a town by the sea at this version
-  { seed: 70, type: 'cottage', site: ['town'], biome: 'meadow', gh: 11, gl: 11, gw: 117 },
-  // GENV gl 12, gw 117 (the catalog grows by epochs, 45_furnish.js FOUND_EP, Haunt.ep): a furnished lot, its street and its town with the
-  // shelves of today; the worlds above keep the shelves of their time
-  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 11, gl: 12, gw: 117 },
   // GENV gh 12, gw 117 (balconies by one law for every house, 36_detail.js BALC_GH, BALC_GW): a chalet, its neighbours and the town
   { seed: 20261204, type: 'chalet', site: ['town'], biome: 'meadow', nb: 'street', gh: 12, gl: 11, gw: 117 },
+  // GENV gw 117 (a waterfall is a step of its mountain, melt water from the snow line: 31_terrain.js FALL_GW; tools/falls.test.mjs)
+  { seed: 8, type: 'any', site: ['sea', 'mount'], biome: 'meadow', gh: 11, gl: 11, gw: 117 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

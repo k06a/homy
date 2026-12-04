@@ -36,7 +36,8 @@ Status: ✅ in the game · 🟡 partly · ⬜ planned (the number is the batch).
 | Landform | Status | How |
 |---|---|---|
 | Rivers, tributaries, estuaries | ✅ gw 29, 49 | field isoline |
-| Waterfall with a plunge pool and a stream | ✅ v173; since `FALL_GW` cut into the slope by its brook (a gorge with a round head, Lamb & Dietrich 2009), no rock of its own | traced liquid |
+| Waterfall with a plunge pool and a stream | ✅ v173 | traced liquid |
+| Waterfall as a step of its mountain (never higher than the land behind it), melt water streams from the snow line | ✅ `FALL_GW` | traced liquid |
 | Springs and mountain brooks with cascades and steps, a brook over a cliff as a waterfall | ✅ `SPRING_GW` | traced liquid |
 | Rapids: boulders where running water steps down | 🟡 `SPRING_GW` (brooks and streams; white water, a fast current and rapids of rivers: batch 2b) | Peytavie et al. 2019 (channel type by slope) |
 | River islands and bars, fords | ✅ `RIVF_GW` | height rule along the river |
