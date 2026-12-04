@@ -163,7 +163,7 @@ uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch 
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT;   // uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), -, half the side of the map in cells, its side in columns - 1
 uniform mediump sampler3D uLight;
-uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
+${HZ_GLSL}uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
 uniform highp sampler2DArray uShT;
 uniform mat4 uShM[4];
 uniform vec4 uShP[4], uShL;
@@ -230,7 +230,7 @@ vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
   return r;
 }
 void main(){
-  if (vWorld.y > uClipY) discard;
+  if (vWorld.y > uClipY || hzHid(vWorld, uEye)) discard;   // (behind the horizon of the little planet: the globe itself hides it, 19_horizon.js)
   // (uLod.x != 0: up to build 579 the test was uLod.x > 0, so the hard cut of the far layer (a negative uLod.x) was made only for a tile
   // that also had an outer cut. A 0.8 m tile kept near the player after its parent had gone was drawn whole under the exact voxels,
   // and wherever its cubes stood out in front of a wall set back, the wall flickered with them: a phone, where the far layer is on)
@@ -850,6 +850,7 @@ class Camera {
     const bk = this.bk;
     if (bk > 0) {
       const dx = Math.max(x0 - this.bx, 0, this.bx - x1), dz = Math.max(z0 - this.bz, 0, this.bz - z1), d0 = Math.max(0, Math.hypot(dx, dz) - this.bw), d1 = d0 + Math.hypot(x1 - x0, z1 - z0);
+      if (Horizon.box(this, Math.hypot(dx, dz), Math.hypot(dx, dz) + Math.hypot(x1 - x0, z1 - z0), y1)) return false;   // behind the horizon: the globe hides the whole box (19_horizon.js)
       y1 -= d0 * d0 * bk; y0 -= d1 * d1 * bk;
     }
     for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
@@ -976,6 +977,7 @@ const Render = {
       cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
       gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw);
     } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
+    Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);   // what the globe itself hides (19_horizon.js): the line of this eye, for the shader and for Camera.boxVisible
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night

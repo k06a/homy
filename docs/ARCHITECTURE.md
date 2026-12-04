@@ -1908,6 +1908,25 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   Test: `tools/own.test.mjs` (no browser: thousands of states of loading, the real decisions, the cuts of the shader; no column
   drawn twice, none left undrawn, a built column by its exact voxels; the rule of build 579 kept as it was written fails on the
   two states of the report). Picture: `tools/shots/own.mjs` stages the state on a phone.
+- **What lies behind the horizon is hidden by the globe, not by the land that happens to be drawn.** The picture of the little
+  planet is bent down with the distance (`Render.planetK`), so it has a horizon; while the near land of a place was on its way, its
+  holes showed the far levels of the land behind the bend (build 588). The body of the globe is the lowest level the wide surface of
+  the land has (the still water; the water of the basin under the cliff of the home where that is near, `Land.hzFloor`; under the
+  lowest step of the coarsest far level drawn nearer than the horizon, `Land.lodQ`), bent as everything is. From an eye at the height
+  E over it the body rises to the slope `a = −2k(d − w)` at `d = √(w² + (E − g)/k)`, and a point farther than d under that line is
+  not drawn (`Horizon`, `src/game/19_horizon.js`; the horizon culling of globe renderers, where the smooth body under all terrain is
+  the occluder). One law, asked by every layer: per pixel in the main shader (exact voxels, far meshes, things and movers, the sea),
+  in the lamps and in the ray horizon (a ray under the line stops at d), per box in `Camera.boxVisible`. A layer that bends its
+  picture and does not ask the law is a defect, and so is a horizon worked out anywhere else. And what is never drawn is never made:
+  the plan of the far tiles (`Land.lodPlan`, `Land.hzPast`) does not ask for a tile whose whole box lies behind the horizon whatever
+  may stand on it (the highest thing the world can have; the plan knows no top before a tile is made), and is made anew when the
+  line moves (`Land.hzMoved`). The body is inside all the land that
+  is drawn, so the law hides only what a whole world hides anyway: a body set too high cuts a band of sky into the far land (found
+  on the way: a sea 40 cells under the sea of the world, a shore drawn a coarse step down). Tests: `tools/horizon.test.mjs` (the
+  line against a search, points and boxes, the shader against the law, the sources of every layer), `tools/horizonpage.test.mjs`
+  (only the land behind the horizon drawn: no pixel of it under the line with the law, many without; the pixels over the line the
+  same; a whole world the same picture with the law and without; the far land made again with the law: fewer tiles, each one left
+  unmade hidden whole by its real top).
 - **What a shared cache holds is a function of its key alone.** The cars of a lane with nearly one pace share a table of times
   (`Town.rdTab`, keyed by the rounded top pace and driver), and the table was made with the exact driver of the car that asked
   first: where a car was depended on who had been asked about before it, so two devices, which meet the cars of a lane in another
