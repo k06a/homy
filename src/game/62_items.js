@@ -7,6 +7,10 @@ function decodeItem(it, meta, chunks, keep) {
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
   const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
   const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
+  // THE BODY of a thing is every part of it, the ones that move too, as they stand at rest (the leaf of a door shut, the blades of a fan):
+  // what the pickaxe and a blast take when they take its cubes, and where a ray meets a thing that blocks nobody. The mask is only what
+  // never moves: the cells that block. A model without moving parts has one array for both
+  const body = meta.parts.some(p => p.a) ? new Uint8Array(cw * ch * cd) : null;
   let any = false;
   for (const p of meta.parts) {
     const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = n ? chunks[ci++] : null, M = p.m || [0, 0, 0, w, h, d];   // m: the own box of a chunk of a big model (59_dsl.js)
@@ -20,13 +24,14 @@ function decodeItem(it, meta, chunks, keep) {
     for (let y = M[1]; y < M[4]; y++) for (let z = M[2]; z < M[5]; z++) for (let x = M[0]; x < M[3]; x++) {
       const v = data[(y * d + z) * w + x]; if (!v) continue;
       const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
+      if (body) { const bx = (x + p.o[0]) >> 2, by = (y + p.o[1]) >> 2, bz = (z + p.o[2]) >> 2; if (bx >= 0 && by >= 0 && bz >= 0 && bx < cw && by < ch && bz < cd) { const q = (by * cd + bz) * cw + bx; if (!body[q] || !p.a) body[q] = ((v - 1) >> 3) + 1; } }
       if (!p.a) {
         mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = ((v - 1) >> 3) + 1; any = true;   // the colour slot of the cell, + 1 (a blast breaks a thing into blocks of these colours)
         const hq = ((z + p.o[2]) >> 2) * cw + ((x + p.o[0]) >> 2); if (y + p.o[1] + 1 > hmap[hq]) hmap[hq] = y + p.o[1] + 1;
       }
     }
   }
-  if (!any) mask.fill(1);
+  if (!any && !it.cut) mask.fill(1);   // (a thing whose still parts were all taken, cube by cube, blocks nothing: Lib.cut)
   const buf = new ArrayBuffer(total * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
@@ -34,7 +39,7 @@ function decodeItem(it, meta, chunks, keep) {
   partGroups(parts, u8);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { id: it.id, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  it.model = new ItemModel(buf, total, { id: it.id, parts, i16, u8, cw, ch, cd, mask, body: body || mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
@@ -42,7 +47,7 @@ function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s o
 // mesh of its surroundings), the cells it takes, its moving parts. Its own buffer on the graphics card is made only when
 // the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
 class ItemModel {
-  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + o.hmap.length; Mem.cpu += this.bytes; }
+  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + (o.body !== o.mask ? o.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes; }
   // a model that kept no copy of its vertices (own) and was freed has nothing to draw: whoever still holds it is told by name, once, and
   // draws nothing (build 484 uploaded null from here: a TypeError in the shadows every frame and WebGL errors)
   get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); if (this.buf) m.upload(this.buf, this.nq); else { m.upload(new Uint8Array(0), 0); Guard.fail('ItemModel.mesh', new Error('a freed model is drawn: ' + (this.id || '?'))); } } return m; }
@@ -97,28 +102,47 @@ function instMatrix(M, it, x, y, z, r, vo, h) {
   else { M[2] = -.25; M[8] = .25; M[12] = x; M[14] = z + m.cw; }
   return M;
 }
-// walk the occupied cells including the rotation
-function maskCells(it, r, fn, h) {
-  const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
-  if (h === 2) { const d = instDims(it, r, 2); for (let j = 0; j < d[1]; j++) for (let k = 0; k < d[2]; k++) for (let i = 0; i < d[0]; i++) fn(i, j, k, 1); return; }
+// walk the occupied cells including the rotation (body: every cell of the thing, its moving parts at rest too; see decodeItem)
+// fn(x, y, z, v, q): the cell from the corner of the instance, v — its colour slot + 1, q — the number of the cell in the model (Lib.cut)
+function maskCells(it, r, fn, h, body) {
+  const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = body ? m.body || m.mask : m.mask;
+  if (h === 2) { const d = instDims(it, r, 2); for (let j = 0; j < d[1]; j++) for (let k = 0; k < d[2]; k++) for (let i = 0; i < d[0]; i++) fn(i, j, k, 1, -1); return; }   // (a board on end has no cells of the model to cut: q -1)
   if (h) { // for 45°: an inverse rotation tells which model cell falls into the centre of each footprint cell
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
       const px = i + .5 - n / 2, pz = k + .5 - n / 2, si = Math.floor(c * px + s * pz + cw / 2), sk = Math.floor(-s * px + c * pz + cd / 2);
       if (si < 0 || sk < 0 || si >= cw || sk >= cd) continue;
-      for (let j = 0; j < ch; j++) { const v = mk[(j * cd + sk) * cw + si]; if (v) fn(i, j, k, v); }
+      for (let j = 0; j < ch; j++) { const q = (j * cd + sk) * cw + si, v = mk[q]; if (v) fn(i, j, k, v, q); }
     }
     return;
   }
   for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
-    const v = mk[(j * cd + k) * cw + i]; if (!v) continue;
-    if (r === 0) fn(i, j, k, v); else if (r === 1) fn(cd - 1 - k, j, i, v); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k, v); else fn(k, j, cw - 1 - i, v);
+    const q = (j * cd + k) * cw + i, v = mk[q]; if (!v) continue;
+    if (r === 0) fn(i, j, k, v, q); else if (r === 1) fn(cd - 1 - k, j, i, v, q); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k, v, q); else fn(k, j, cw - 1 - i, v, q);
   }
 }
 // an instance as a row of the save and of the network: [id, x, y, z, r, slots, vo, h, on (see Use), size (only when it is not the catalog one)]
-function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; if (i.it.sz) r.push(i.it.sz); return r; }
+// (cubes: the cubes of it that were taken or made of another block, only when there are any: Lib.cut; the size is then 0 for the catalog one)
+function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; if (i.it.sz || i.it.cut) r.push(i.it.sz || 0); if (i.it.cut) r.push(i.it.cut); return r; }
 // … and back; it — the catalog item of the row
-function rowInst(it, s) { const q = makeInst(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) { q.on = q.use = 1; instColors(q); } return q; }
+function rowInst(it, s) { const q = makeInst(Lib.cut(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[10]), s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) { q.on = q.use = 1; instColors(q); } return q; }
+// THE CUBES OF A THING THAT WERE CHANGED (Lib.cut): cut = [q, v, …] by q, the number of a cell of the model (20 cm, four voxels a side:
+// (y·cd + z)·cw + x) and v: 0 — the cube was taken, n — it is made of colour slot n - 1 now. The voxels of every part that stand in such a
+// cell at rest are changed in the drawing of the item before its model is made of it, so a moving part stays the part it was: the leaf of a
+// door with a hole in it opens as before
+function cutChunks(parts, chunks, size, cut) {
+  const cw = Math.ceil(size[0] / 4), ch = Math.ceil(size[1] / 4), cd = Math.ceil(size[2] / 4), A = new Int8Array(cw * ch * cd).fill(-1);
+  for (let k = 0; k < cut.length; k += 2) if (cut[k] >= 0 && cut[k] < A.length) A[cut[k]] = cut[k + 1];
+  let ci = 0;
+  for (const p of parts) {
+    const w = p.d[0], h = p.d[1], d = p.d[2]; if (!(w * h * d)) continue; const data = chunks[ci++];
+    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+      const n = (y * d + z) * w + x, v = data[n]; if (!v) continue;
+      const bx = (x + p.o[0]) >> 2, by = (y + p.o[1]) >> 2, bz = (z + p.o[2]) >> 2; if (bx < 0 || by < 0 || bz < 0 || bx >= cw || by >= ch || bz >= cd) continue;
+      const a = A[(by * cd + bz) * cw + bx]; if (a < 0) continue; data[n] = a ? (a - 1) * 8 + ((v - 1) & 7) + 1 : 0;
+    }
+  }
+}
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
   const inst = { it, id: it.id, x, y, z, r, h: h === 2 ? 2 : h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
