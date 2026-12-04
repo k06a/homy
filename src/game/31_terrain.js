@@ -8,6 +8,7 @@ const LG = 64, WL0 = LG - 4, WLB = LG - 44;
 const RD_FIT_GW = 104;
 const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
 const SPRING_GW = 93;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
+const FALL_GW = 101;   // since FALL_GW a waterfall is cut into the slope by a brook that comes down to it (Terr.knick); before, a slab of rock was set on the slope
 const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
 const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
 const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin holds has an outlet (Terr.outlet), and a pad never lowers land under the water of its place
@@ -652,6 +653,7 @@ class Terr {
   // Its water goes on down the slope: the plunge pool and the stream are laid by Terr.stream (31_terrforms.js) the first time a point near it is asked for.
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
+    if (this.gw >= FALL_GW) { w = this.knick(gx, gz, home); if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w; }   // (31_terrforms.js)
     // The ledge faces -z, so the fall wants a place where the land drops away that way: the water then has a slope to run down.
     // A few candidate spots, the one with the steepest drop in front wins (the home fall always stands, the others need a real drop).
     const q = this.q; this.q = 0;   // cached: always at full detail
@@ -670,9 +672,10 @@ class Terr {
     if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w;   // (a pure cache: the home fall is kept in this.home)
   }
   fallNear(x, z) {
-    const h = this.home; if (h && Math.abs(x - h.x) < 80 && z > h.z - 60 && z < h.z + 90) return h;
+    const h = this.home, near = w => w.cut ? Math.hypot(x - w.x, z - w.z) < 90 && this.stream(w).up > 0 : Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90;
+    if (h && near(h)) return h;
     const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
-    return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
+    return w && near(w) ? w : null;
   }
   // A spring: ground water comes out on a slope and runs down as a brook (the same traced stream as under a waterfall, Terr.stream).
   // One per 900 × 900 square at most (the squares of the waterfalls: a brook stays inside its square), on high ground with a real drop
@@ -687,7 +690,8 @@ class Terr {
       if (h - lo > best) { best = h - lo; x = cx; z = cz; hb = h; }
     }
     this.q = q; w = best > 5 ? { x, z, base: Math.round(hb), spring: 1 } : null;
-    const f = w && this.fall(gx, gz, false), hm = this.home; if (f && Math.hypot(f.x - x, f.z - z) < 160 || w && hm && Math.hypot(hm.x - x, hm.z - z) < 260) w = null;   // a waterfall keeps its valley
+    const live = f => f && (!f.cut || this.stream(f).up > 0);   // (a place the land gives a fall and no water reaches is no waterfall)
+    const f = w && this.fall(gx, gz, false), hm = this.home; if (live(f) && Math.hypot(f.x - x, f.z - z) < 160 || w && live(hm) && Math.hypot(hm.x - x, hm.z - z) < 260) w = null;   // a waterfall keeps its valley
     this.falls.set(key, w); return w;
   }
   springAt(x, z) {
@@ -698,10 +702,11 @@ class Terr {
   }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
-    if (this._nr) return null;   // the ground a harbour is worked out from (Port.h) has no ways and none of the waters that wait on the ways
+if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
     for (let i = 0; i < 2; i++) {
       const w = i ? this.fall(gx, gz, false) : h; if (!w) continue;
+      if (w.cut) { const S = this.stream(w); if (S.up && (Math.hypot(x - w.x, z - w.z) < w.L + 70 || !this.q && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9)) return w; continue; }
       if (Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90) { this.stream(w); return w; }
       if (!this.q) { const S = this.stream(w); if (S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9) return w; }
     }
@@ -772,7 +777,8 @@ class Terr {
     else if (this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;
-      if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
+      if (w && w.cut) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea; h = this.knickAt(w, x, z, h); this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
+      else if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         // the plunge pool: a stone bowl sunk to the level of the lowest ground around it; its rim never stands lower than the water
         const S = w.st, lp = w.lp, pd = Math.hypot(x - w.x, z - (w.z - 11));

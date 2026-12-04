@@ -1522,7 +1522,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       }
     // --- waterfall: the channel at the top and the falling water in front of the ledge ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
-    if (wf && X1 >= wf.x - 5 && X0 <= wf.x + 5) {
+    if (wf && !wf.cut && X1 >= wf.x - 5 && X0 <= wf.x + 5) {   // (a fall cut into the slope, FALL_GW, is running water like any other: the cascades below)
       for (let x = Math.max(X0, wf.x - 4); x <= Math.min(X1, wf.x + 4); x++) {
         for (let z = Math.max(Z0, wf.z); z <= Math.min(Z1, wf.z + 55); z++) for (let y = wf.top - 3; y < wf.top; y++) put(x, y, z, B.water, true);
         for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = T.stream(wf).lp; y < wf.top; y++) put(x, y, z, B.water, true);
@@ -2153,8 +2153,9 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the piers of sea ports
     Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // seaplane docks
     MillGen.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the towers of windmills
-    const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
-    if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
+    const wf = step > 16 && T.gw >= FALL_GW ? null : T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
+    if (wf && wf.cut) { const fx = Math.round(wf.x + wf.ux * 2), fz = Math.round(wf.z + wf.uz * 2); box(_lt, fx - 3 - X0, T.stream(wf).lp, fz - 3 - Z0, fx + 4 - X0, wf.top, fz + 4 - Z0, B.water); }
+    else if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
     if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) {
       const sl = this.slot(i); if (big) { hbox(sl.box); continue; }

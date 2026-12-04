@@ -338,6 +338,7 @@ Object.assign(Terr.prototype, {
   // the water leaves over that lowest point of its rim and runs down the slope; where it ends on dry land it gathers in a pond.
   stream(w) {
     if (w.st) return w.st;
+    if (w.cut) return this.knickStream(w);
     const q0 = this.q, w0 = WL; this.q = 0;
     const sp = w.spring, cx = w.x, cz = sp ? w.z : w.z - 11, rr = sp ? 5 : 13; let lo = 1e9, a0 = 0;   // (a spring: a small basin right at its place)
     for (let i = 0; i < 20; i++) { const a = i * TAU / 20, sa = Math.sin(a); if (!sp && sa * 13 > 9) continue; const h = this.nat(cx + Math.cos(a) * rr, cz + sa * rr); if (h < lo) { lo = h; a0 = a; } }
@@ -421,6 +422,79 @@ Object.assign(Terr.prototype, {
     }
     return h;
   },
+  // ---- waterfalls (worlds since FALL_GW) ----
+  // A waterfall is a step in the bed of a brook (a knickpoint) that the falling water has worn back into the slope: a gorge with an
+  // amphitheatre at its head (Lamb & Dietrich 2009, "The persistence of waterfalls in fractured rock"), the plunge pool under the head
+  // wall, the brook above coming down the slope to the lip. So the fall takes the land as it is and only cuts: its top is the natural
+  // slope at the lip, its foot the natural ground at the mouth of the gorge, its height what the slope gives over the length of the
+  // gorge. Nothing stands higher than before (a fall used to be a slab of rock set on the slope with water in a channel on top).
+  // The place: of a few spots of a 900 × 900 square in the mountains (the home one: a grid of spots on the mountain behind the house)
+  // the one whose slope drops most along its fall line; no spot that drops 30 cells within 110, no waterfall.
+  // { x, z — the lip, ux, uz — down the gorge, L — its length, top — the land at the lip, base — a cell over the water of the pool, cut: 1 }
+  knick(gx, gz, home) {
+    const q = this.q, s = this.s; this.q = 0; let w = null, bs = 29, x0 = 0, z0 = 0;
+    if (home) { const st = this.site; x0 = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z0 = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
+    if (home || hash2(gx, gz, s + 63) <= .65) for (let i = 0; i < (home ? 16 : 6); i++) {
+      const cx = home ? x0 + (i ? ((i - 1) % 5 - 2) * 55 : 0) : Math.round((gx + .2 + hash2(gx, gz, s + 61 + i * 7) * .6) * 900), cz = home ? z0 + (i ? (Math.floor((i - 1) / 5) - 1) * 60 : 0) : Math.round((gz + .2 + hash2(gx, gz, s + 62 + i * 7) * .6) * 900);
+      const h = this.nat(cx, cz); if (this.m < (home ? .3 : .5) || this.vo || this.lf || this.cl || this.dry || h < this.wl + 30 || this.flatAt(cx, cz) > 0) continue;
+      // the fall line: the direction the land drops most in over 60 cells; the land behind the lip rises (the brook comes from there)
+      let ua = -1, ud = 8; for (let a = 0; a < 16; a++) { const d = h - this.nat(cx + Math.cos(a * TAU / 16) * 60, cz + Math.sin(a * TAU / 16) * 60); if (d > ud) { ud = d; ua = a; } }
+      if (ua < 0) continue; const ux = Math.cos(ua * TAU / 16), uz = Math.sin(ua * TAU / 16); if (this.nat(cx - ux * 40, cz - uz * 40) < h + 3) continue;
+      // the gorge runs to the lowest ground of its line: as far as the fall is tall enough (tg), never into standing water
+      const tg = 60 + Math.floor(hash2(gx, gz, s + 64 + i) * 70); let lo = h, L = 0;
+      for (let a = 16; a <= 110; a += 2) { const hh = this.nat(cx + ux * a, cz + uz * a); if (hh < this.wl + 1.5) break; if (hh < lo) { lo = hh; L = a; } if (h - lo >= tg) break; }
+      const H = Math.round(h) - Math.floor(lo); if (L < 24 || H <= bs) continue;
+      bs = H; w = { x: cx, z: cz, ux, uz, L, top: Math.round(h), base: Math.floor(lo) + 1, half: 14, cut: 1 };
+    }
+    const hm = this.home; if (!home && w && hm && Math.abs(w.x - hm.x) < 900 && Math.abs(w.z - hm.z) < 900) w = null;   // the home fall has its valley to itself
+    this.q = q; return w;
+  },
+  // The water of a fall, one traced stream as every running water (Terr.flow): from a source up the slope (the line of steepest ascent
+  // from the lip, taken backwards: a brook that never climbs) to the lip, down to the pool, along the floor of the gorge and from its
+  // mouth on down the land. S.up — the samples above the lip (0: no water comes to this place, so there is no fall and nothing is cut:
+  // a way or levelled ground lies in the gorge or right above it, or the land above does not rise)
+  knickStream(w) {
+    const q0 = this.q, w0 = WL, lp = w.base - 1, S0 = w.st = { n: 0, lp, up: 0 }; w.lp = lp; this.q = 0;   // (while it is traced: what the trace asks of the world may ask for this stream)
+    const ways = Roads.ok(this), done = S => { this.q = q0; WL = w0; return w.st = S; };
+    const path = (x, z) => ways && [0, -16, 16].some(ox => [0, -16, 16].some(oz => Roads.on(this, x + ox, z + oz, 16, 1)));   // a way of any class, a footpath too
+    for (let a = 0; a <= w.L + 8; a += 4) { const px = w.x + w.ux * a, pz = w.z + w.uz * a; if (this.wstop(px, pz, this.nat(px, pz), ways)) return done(S0); }
+    if (path(w.x, w.z) || path(w.x + w.ux * w.L, w.z + w.uz * w.L)) return done(S0);
+    const U = []; let x = w.x - w.ux, z = w.z - w.uz, h = this.nat(x, z), ok = !this.wstop(x, z, h, ways);
+    for (let i = 0; ok && i < 45; i++) {
+      U.push(x, z, h); const e = 1.5, gx = this.nat(x + e, z) - this.nat(x - e, z), gz = this.nat(x, z + e) - this.nat(x, z - e), gl = Math.hypot(gx, gz); if (gl < .05) break;
+      const nx = x + gx / gl * 2, nz = z + gz / gl * 2, nh = this.nat(nx, nz); if (nh < h + .05 || this.vo || this.lf || this.cl || this.wstop(nx, nz, nh, ways)) break;
+      x = nx; z = nz; h = nh;
+    }
+    const nu = U.length / 3; if (nu < 12 || h < U[2] + 2 || path(x, z)) return done(S0);
+    // the basin of the source, as of a spring: at the level of the lowest ground around it
+    let ls = h; for (let i = 0; i < 8; i++) ls = Math.min(ls, this.nat(x + Math.cos(i * TAU / 8) * 5, z + Math.sin(i * TAU / 8) * 5));
+    const pre = []; for (let i = nu - 1; i >= 0; i--) pre.push(U[i * 3], U[i * 3 + 1]); for (let a = 1; a < w.L; a += 2) pre.push(w.x + w.ux * a, w.z + w.uz * a);
+    const g = w === this.home ? [w.x - 800, w.z - 800, w.x + 800, w.z + 800] : [Math.floor(w.x / 900) * 900 + 12, Math.floor(w.z / 900) * 900 + 12, Math.floor(w.x / 900) * 900 + 888, Math.floor(w.z / 900) * 900 + 888];
+    const S = this.flow(w.x + w.ux * w.L, w.z + w.uz * w.L, { step: 2, len: 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: w.ux, dz: w.uz, pad: 11, pre, lim: g, stop: (x, z, h) => this.wstop(x, z, h, ways) });
+    let lv = Math.floor(ls); for (let i = 0; i < nu; i++) { lv = Math.min(lv, Math.floor(U[(nu - 1 - i) * 3 + 2])); S.P[i * 4 + 2] = lv; }   // down to the lip, never up
+    for (let i = nu; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
+    S.up = nu; S.lp = lp; S.ls = S.P[2]; S.w = 3.4; return done(S);   // (a brook that makes a fall is wider than the brook of a spring)
+  },
+  // the land of a waterfall at a point: the basin of its source, the bed of its stream, the gorge with its head wall, the plunge pool
+  knickAt(w, x, z, h) {
+    const S = w.st, lp = S.lp, P = S.P, ex = x - w.x, ez = z - w.z, a = ex * w.ux + ez * w.uz, c = Math.abs(ez * w.ux - ex * w.uz);
+    if (!this.q) {
+      const sd = Math.hypot(x - P[0], z - P[1]), ls = S.ls;
+      if (sd < 4) { h = Math.min(h, ls - 2 + sstep(1, 4, sd)); this.pool = ls; this.rk = 1; return h; }
+      if (sd < 6 && h < ls) { this.rk = 1; return ls; }
+      h = this.bed(S, x, z, h);
+    }
+    if (a < 0 || a > w.L + 60 || c > 80) return h;
+    // The gorge: a level floor at the water of the pool, round under the head wall (13 cells about the pool), narrowing to 7 cells
+    // down the gorge; the head wall stands upright under the lip, the sides lean back and are ragged. Only ever a cut (never over h).
+    const out = (a < 13 ? Math.hypot(a - 13, c) - 13 : c - (13 - 6 * sstep(13, 50, a))) + (hash2(x >> 1, z >> 1, 5) - .5) * 1.6 * sstep(2, 6, c);
+    const t = out <= 0 ? lp : lp + out * (a < 13 ? 2.4 + 7.6 * (13 - a) / 13 : 2.4);
+    if (t < h) { h = t; this.rk = 1; }
+    if (out <= .5 && this.pool > lp) this.pool = lp;   // (under the lip the water is the water of the pool: what comes over the lip falls as a sheet, Land.gen)
+    const pd = Math.hypot(a - 13, c);
+    if (pd < 12) { h = Math.min(h, lp - 6 + sstep(3, 12, pd) * 5); this.pool = lp; this.run = 0; this.rk = 1; }
+    return h;
+  },
   // ---- caves ----
   // The caves whose spheres may reach into a rectangle. A cave: { n: [x, y, z, r, …] — spheres along its tunnels, x0..z1 — its box, wet — a grotto
   // at the water, hot — a lava tube, ex, ey, ez — the mouth }
@@ -473,7 +547,8 @@ Object.assign(Terr.prototype, {
     // 2. behind a waterfall: a passage into the rock from under the falling water
     for (const w of [this.home, this.fall(Math.floor((gx + .5) * G / 900), Math.floor((gz + .5) * G / 900), false)]) {
       if (!w || Math.floor(w.x / G) !== gx || Math.floor(w.z / G) !== gz || !(w === this.home ? this.hcv || hash2(w.x, w.z, s + 530) < .5 : hash2(w.x, w.z, s + 530) < .5)) continue;
-      const c = mk(w.x, w.base + 3, w.z, false, false); dig(c, w.x, w.base + 3, w.z + 2, Math.PI / 2, 12 + Math.floor(H(5) * 14), 6, (H(6) * 1e6) | 0, false, 0);
+      if (w.cut && !(w.top - w.base >= 50 && this.stream(w).up)) continue;   // (a fall cut into the slope: only a tall one has rock enough between the passage and the brook above)
+      const c = mk(w.x, w.base + 3, w.z, false, false); dig(c, w.x - (w.cut ? w.ux * 2 : 0), w.base + 3, w.z + (w.cut ? -w.uz * 2 : 2), w.cut ? Math.atan2(-w.uz, -w.ux) : Math.PI / 2, 12 + Math.floor(H(5) * 14), 6, (H(6) * 1e6) | 0, false, 0);
       if (c.n.length >= 12) out.push(c);
     }
     return out;
