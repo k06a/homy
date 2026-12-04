@@ -155,6 +155,9 @@ export const WORLDS = [
   { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 10, gw: 104 },
   // GENV gw 105 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
   { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 105 },
+  // GENV gw 106 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
+  // XS_REACH_GW): a mountain world with a village 116 cells over its neighbour
+  { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 106 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -40,6 +40,14 @@ const FP_BED_GW = 105;
 //   · a road in its tunnel passes under another with no junction as soon as a storey lies between their free profiles (Xplan.base)
 // tools/tnridge.test.mjs
 const TN_GORGE_GW = 105;
+// XS_REACH_GW: a crossing is held where its two roads can be. The levels of a crossing came from the land at it and from a held
+// point of a road within the reach of one storey (Xing.npin: 17 points for a track). A village 92 cells over the valley whose track
+// meets a motorway 25 points on is beyond that reach: the track was planned under the motorway on the valley floor, could come
+// down a third of the way only, and came out of its village 42 cells under it (Santa Sole, seed 3477181103). Since this version
+// the heights a road can have at a crossing are those within its slope of the grounds of its two places (Xing.cone), and a
+// crossing decided outside them is decided again inside (Xplan.reach): level where both roads can be at one height, else apart,
+// by the arrangement that moves the two roads least from what the land asked: there the track goes over the motorway
+const XS_REACH_GW = 106;
 const XS_RAIL_GW = 105, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
@@ -733,6 +741,18 @@ const Xing = {
     for (let d = 1; d <= M; d++) for (const e of [i - d, i + d]) { if (e < 0 || e > R.n - 1) continue; const y = this.pin(R, e); if (y != null) return { y, d, s }; }
     return null;
   },
+  // the heights road R can have at index i from the points it is held at before any junction is asked (Xing.pin: the streets of
+  // its settlements at either end, however far, the home street, the pad of an airfield): within its slope of each, past the flat
+  // of the crossing itself (k0 points). The part of Xing.band the roads can ask of each other while their crossings are decided.
+  // { lo, hi }, or null: a ring, a ramp, nothing holds it, or what holds it cannot all be met (a road too short for the climb
+  // between its two places, Roads.short: there is nothing to keep to)
+  cone(R, i, k0) {
+    if (R.rail || R.ring || R.ramp) return null; const s = RD_CLS[R.cls].sl * RD_STEP, P = R.n - 1; let lo = -1e9, hi = 1e9;
+    const take = (y, d) => { const m = Math.max(0, d - k0) * s; if (y - m > lo) lo = y - m; if (y + m < hi) hi = y + m; };
+    for (let e = Math.floor(i); e >= 0; e--) { const y = this.pin(R, e); if (y != null) { take(y, i - e); break; } }
+    for (let e = Math.ceil(i); e <= P; e++) { const y = this.pin(R, e); if (y != null) { take(y, e - i); break; } }
+    return lo < -1e8 && hi > 1e8 || lo > hi ? null : { lo, hi };
+  },
   // the heights road R can have at index i (worlds since XB_GW): within its slope of every point of it that is held before a railway
   // is asked: the streets of its settlements at either end, however far (npin looked no farther than a grade separation climbs, but a
   // track a storey over the town's level asks for more), the stretches where it takes the heights of a greater road alongside
@@ -1150,7 +1170,9 @@ const Xplan = {
     }
     const tri = T.gw >= RD_FIT_GW && same && !!A.fk && !!B.fk && [0, 1].some(e => A.fk[e] && (e ? iA > A.n - 4 : iA < 3) && [0, 1].some(q => B.fk[q] && B.fk[q].r === A.fk[e].r && (q ? iB > B.n - 4 : iB < 3)));
     const sib = !far && (same && (sn < .6 || fork) || tri);
-    return { far, c, A, B, iA, iB, x, z, ta, tb, sn, y0n, wet, yg, pA, pB, fA, fB, nA, nB, cA, cB, lo, hi, h, rel, ringJ, st, sib, lgA: leg(A, iA), lgB: leg(B, iB), imp: hi * 10 + lo + (ringJ ? 0 : .5) - (sib ? 30 : 0) };
+    // (worlds since XS_REACH_GW) what each road can reach here from the grounds of its two places (Xing.cone), for Xplan.reach
+    let kA = null, kB = null; if (T.gw >= XS_REACH_GW && !far && !sib) { const sm = Math.max(.42, sn), cs = Math.sqrt(Math.max(0, 1 - sn * sn)), wA = RD_CLS[cA].w, wB = RD_CLS[cB].w; kA = X.cone(A, iA, (wB + wA * cs + 6) / sm / RD_STEP); kB = X.cone(B, iB, (wA + wB * cs + 6) / sm / RD_STEP); }
+    return { far, c, A, B, iA, iB, x, z, ta, tb, sn, y0n, wet, yg, pA, pB, fA, fB, nA, nB, kA, kB, cA, cB, lo, hi, h, rel, ringJ, st, sib, lgA: leg(A, iA), lgB: leg(B, iB), imp: hi * 10 + lo + (ringJ ? 0 : .5) - (sib ? 30 : 0) };
   },
   // the kinds worth trying at a crossing, the first the usual one
   cands(b) {
@@ -1172,7 +1194,25 @@ const Xplan = {
     return three ? [XG.TRUMP, XG.PARCLO] : [XG.CLOVER, XG.PARCLO, XG.STACK];
   },
   // the levels of a junction of kind ty (old make, after the choice of the kind); up: force which road goes over (0 A, 1 B), yU: and its level
-  lev(T, b, ty, up, yU) {
+  lev(T, b, ty, up, yU) { const j = this.lev0(T, b, ty, up, yU); return (b.kA || b.kB) && yU == null ? this.reach(T, b, j, up) : j; },
+  // (worlds since XS_REACH_GW) junction j of crossing b brought inside what its two roads can reach from the grounds of their places
+  // (b.kA, b.kB: Xing.cone). Level: at a height both can have; where there is none they pass apart. Apart: each of the two
+  // arrangements (as decided, and the other road over unless up is asked) is brought inside with a storey between the roads, and
+  // the one that moves the two roads least from what the land asked is taken, the decided one first
+  reach(T, b, j, up) {
+    const a = b.kA || { lo: -1e9, hi: 1e9 }, c = b.kB || { lo: -1e9, hi: 1e9 }, wmin = b.wet ? WL + 7 : WL + 3;
+    if (j.up < 0) { const lo = Math.max(a.lo, c.lo, wmin), hi = Math.min(a.hi, c.hi); if (j.yA >= lo - SP_TOL && j.yA <= hi + SP_TOL) return j;
+      if (lo <= hi) { const y = clamp(j.yA, lo, hi), o = this.lev0(T, b, j.ty, null, y); return o; }
+      j = this.lev0(T, b, XG.FLY, up); }
+    const tryUp = (n) => { const u = n.up, U = u ? c : a, D = u ? a : c, y0U = u ? n.yB : n.yA, y0D = u ? n.yA : n.yB; let yD = clamp(y0D, Math.max(D.lo, Math.min(wmin, D.hi)), D.hi), yU = clamp(y0U, U.lo, U.hi);
+      if (yU - yD < XG_CLR) { yD = Math.max(D.lo, Math.min(yD, yU - XG_CLR)); if (yU - yD < XG_CLR) yU = Math.min(U.hi, yD + XG_CLR); }
+      return { n, yU, yD, ok: yU - yD >= XG_CLR - SP_TOL, sc: Math.abs(yU - y0U) + Math.abs(yD - y0D) }; };
+    const p = tryUp(j); if (p.ok && p.sc < .01) return j;
+    const q = up == null && !b.ringJ ? tryUp(this.lev0(T, b, j.ty === XG.UNDER ? XG.FLY : j.ty, j.up ? 0 : 1)) : null, w = q && q.ok && (!p.ok || q.sc + 2 < p.sc) ? q : p; if (!w.ok) return j;
+    const n = w.n, o = Object.assign({}, n, { ty: n.ty === XG.FLY || n.ty === XG.UNDER ? (w.yU <= b.yg + 4 && !b.ringJ ? XG.UNDER : XG.FLY) : n.ty }); if (n.up) { o.yB = w.yU; o.yA = w.yD; } else { o.yA = w.yU; o.yB = w.yD; }
+    return o;
+  },
+  lev0(T, b, ty, up, yU) {
     const { c, A, B, iA, iB, x, z, ta, tb, sn, wet, yg, pA, pB, fA, fB, nA, nB, cA, cB, rel, ringJ, st, y0n } = b, wlx = WL;
     const rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty, st, up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: c.key, lay: null };
