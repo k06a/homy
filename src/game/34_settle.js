@@ -1132,8 +1132,15 @@ const Settle = {
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     // no wood and no leaf of a planted tree inside the walls of a building: a limb of a tree by a house used to pass through its wall and
     // lie over the stairs (ROOMY_GW; over the roof a crown hangs as it did)
-    const tp = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
-    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, tp, (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
+    // nor in the way out of a door: four cells before it, as high as a person and a half, unless the trunk itself stands there (a low limb
+    // of a park tree shut the door of an office)
+    const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
+      const d = v.door, m = (d & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1) >> 1, h = (v.dw | 0) + 2, c = d & 1 ? v.z0 + m : v.x0 + m;
+      drs.push(d === 0 ? [c - h, v.z0 - 4, c + h, v.z0 - 1] : d === 2 ? [c - h, v.z1 + 1, c + h, v.z1 + 4] : d === 1 ? [v.x1 + 1, c - h, v.x1 + 4, c + h] : [v.x0 - 4, c - h, v.x0 - 1, c + h]);
+    }
+    const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
+    const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
+    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
     if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);   // gutters, pipes, what stands on the roofs, the landing and the canopy of a door (36_detail.js)
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // no wall of another volume, box or trunk stands in a doorway
