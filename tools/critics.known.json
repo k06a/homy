@@ -2,9 +2,8 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 3,
+   "faults": 1,
    "kinds": [
-    "rail.stop",
     "sea.land"
    ]
   },
@@ -53,5 +52,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 105
+ "gw": 110
 }
