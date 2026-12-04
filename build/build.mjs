@@ -1,4 +1,4 @@
-// Builds the single-file bundle: the game code (minified), with the descriptions of the catalog items and all the language packs inside.
+// Builds the single-file bundle: the game code (minified, deflated, Base91), with catalog item descriptions and compressed language packs.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -11,6 +11,126 @@ const SRC = path.join(ROOT, 'src');
 const CACHE = path.join(ROOT, '.cache');
 fs.mkdirSync(CACHE, { recursive: true });
 
+export const ascii = s => s.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+
+// GLSL template minifier: strips // and /* */ comments (including dead ${...} inside comments) and collapses whitespace
+// while keeping #version 300 es and # directives on their own lines.
+function minGlsl(s) {
+  const isVer = s.startsWith('#version 300 es');
+  s = s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, '');
+  const lines = s.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
+  let out = '';
+  for (const l of lines) {
+    if (l.startsWith('#')) out = (out && !out.endsWith('\n') ? out + '\n' : out) + l + '\n';
+    else { if (out && !/[\n;{}]/.test(out[out.length - 1])) out += ' '; out += l; }
+  }
+  return isVer && !out.startsWith('#version 300 es\n') ? out.replace(/^#version 300 es\s*/, '#version 300 es\n') : out;
+}
+function minifyShaders(src) {
+  const n = src.length; let i = 0, last = '', out = '', p0 = 0;
+  const skipStr = q => { for (i++; i < n && src[i] !== q; i++) if (src[i] === '\\') i++; i++; };
+  const readExpr = () => {
+    let d = 1; const s0 = i;
+    while (i < n && d > 0) {
+      const c = src[i];
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 2; continue; }
+      if (c === '\'' || c === '"') { skipStr(c); continue; }
+      if (c === '`') { i++; while (i < n && src[i] !== '`') { if (src[i] === '\\') i += 2; else if (src[i] === '$' && src[i + 1] === '{') { i += 2; readExpr(); } else i++; } i++; continue; }
+      if (c === '{') d++; else if (c === '}') { if (--d === 0) { const e = src.slice(s0, i); i++; return e; } }
+      i++;
+    }
+    return src.slice(s0, i);
+  };
+  while (i < n) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 2; continue; }
+    if (c === '\'' || c === '"') { skipStr(c); last = 'x'; continue; }
+    if (c === '`') {
+      const t0 = i, pre = src.slice(Math.max(0, t0 - 80), t0);
+      const isGlsl = src.startsWith('`#version 300 es', t0) || /\b(?:FOG|HZ|GLOW|NEON)_GLSL\s*=(?:[^{`]*return\s*)?$/.test(pre);
+      if (isGlsl) {
+        out += src.slice(p0, t0); i++;
+        let raw = ''; const exprs = [];
+        while (i < n && src[i] !== '`') {
+          if (src[i] === '$' && src[i + 1] === '{') { i += 2; const e = readExpr(); raw += `\x00${exprs.length}\x00`; exprs.push(e); }
+          else if (src[i] === '\\') { raw += src[i] + src[i + 1]; i += 2; }
+          else raw += src[i++];
+        }
+        i++; p0 = i;
+        out += '`' + minGlsl(raw).replace(/\x00(\d+)\x00/g, (_, k) => '${' + exprs[+k] + '}') + '`';
+        last = 'x'; continue;
+      }
+      i++;
+      while (i < n && src[i] !== '`') {
+        if (src[i] === '\\') i += 2;
+        else if (src[i] === '$' && src[i + 1] === '{') { i += 2; readExpr(); }
+        else i++;
+      }
+      i++; last = 'x'; continue;
+    }
+    if (c === '/') {
+      if (!last || /[(,=:[!&|?{};+\-*%<>~^]/.test(last) || last === 'k') {
+        for (i++; i < n && src[i] !== '/'; i++) { if (src[i] === '\\') i++; else if (src[i] === '[') { for (i++; i < n && src[i] !== ']'; i++) if (src[i] === '\\') i++; } }
+        i++; last = 'x'; continue;
+      }
+      i++; last = c; continue;
+    }
+    if (/[A-Za-z_$]/.test(c)) {
+      let j = i; while (j < n && /[\w$]/.test(src[j])) j++;
+      const id = src.slice(i, j); i = j;
+      last = /^(return|typeof|case|in|of|do|else|void|delete|throw|new|yield|await)$/.test(id) ? 'k' : 'x'; continue;
+    }
+    if (!/\s/.test(c)) last = /[\d)\]]/.test(c) ? 'x' : c;
+    i++;
+  }
+  return out + src.slice(p0);
+}
+
+// Rewrites Cyrillic slot labels in build/items/*.mjs to trI(idx), and drops redundant Russian/English item name literals
+// (item() assigns the exact indexed trI(ITEM_NI[k]) name to every registered definition).
+function rewriteItemSrc(src, slotIdxOf, enSet) {
+  const n = src.length; let i = 0, out = '', p0 = 0;
+  const readStr = q => {
+    let j = i + 1, v = '';
+    for (; j < n && src[j] !== q; j++) { if (src[j] === '\\') { const c = src[++j]; v += c === 'n' ? '\n' : c; } else v += src[j]; }
+    return { end: j + 1, v };
+  };
+  while (i < n) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 2; continue; }
+    if (c === '\'' || c === '"') {
+      const s = readStr(c);
+      if (/[\u0400-\u04ff]/.test(s.v)) {
+        const si = slotIdxOf(s.v);
+        out += src.slice(p0, i) + (si != null ? `trI(${si})` : "''");
+        p0 = i = s.end;
+        // If immediately followed by `, 'EnglishName'` in I(id, ru, en, ...) or a tuple [id, ru, en, ...], strip EnglishName too
+        let k = i; while (k < n && /[ \t]/.test(src[k])) k++;
+        if (src[k] === ',') {
+          let k2 = k + 1; while (k2 < n && /[ \t]/.test(src[k2])) k2++;
+          if (src[k2] === '\'' || src[k2] === '"') {
+            const s2 = (() => { let j = k2 + 1, v = ''; for (; j < n && src[j] !== src[k2]; j++) { if (src[j] === '\\') v += src[++j]; else v += src[j]; } return { end: j + 1, v }; })();
+            if (enSet.has(s2.v)) { out += ',0'; p0 = i = s2.end; }
+          }
+        }
+        continue;
+      }
+      // Strip `en: 'EnglishName'` inside item meta objects
+      const pre = src.slice(Math.max(0, i - 16), i);
+      if (/(?:^|[,{])\s*en\s*:\s*$/.test(pre) && enSet.has(s.v)) {
+        out += src.slice(p0, i) + '0';
+        p0 = i = s.end; continue;
+      }
+      i = s.end; continue;
+    }
+    i++;
+  }
+  return out + src.slice(p0);
+}
+
 const buildN = +(process.env.BUILD_N || 0);
 // release notes: the last six go into the bundle (for "What's new") and into version.json (for the update card)
 const { NOTES } = await import('./notes.mjs');
@@ -21,54 +141,79 @@ const t0 = Date.now();
 const stamp = +(process.env.BUILD_T || t0);
 
 // ---------- catalog items ----------
-// The items are checked here (drawn by the same code the game has), but the bundle carries their descriptions, not the voxels.
 const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
 const itemDir = path.join(ROOT, 'build/items');
 const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
 for (const f of itemFiles) await import(pathToFileURL(path.join(itemDir, f)));
 const resources = dsl.finalize();
-// the item files as a part of the game: every file in its own block, what a file exports is visible to the files after it
-function itemsJs() {
-  const { ITEM_EN, SLOT_EN } = dsl.tables, shared = [];
-  const blocks = itemFiles.map(f => {
-    let src = fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; });
-    if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
-    return `// ${f}\n{\n${src}}\n`;
-  });
-  return `const ITEM_EN=${JSON.stringify(ITEM_EN)};\nconst SLOT_EN=${JSON.stringify(SLOT_EN)};\nconst ITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
-}
 
 // ---------- languages ----------
-// every text of the game must exist in all 27 languages (see build/lang.mjs); LANG_WARN=1 turns the failure into a warning for a local try
 const lang = await import('./lang.mjs');
 const langCheck = await lang.check(resources);
 {
   const lines = lang.report(langCheck);
   if (lines.length) { console.error('🌐 ' + lines.join('\n')); if (!process.env.LANG_WARN) process.exit(1); }
 }
-// all the packs go into the bundle (build/pack.mjs): only the texts the game has, in one order for every language
-const { packLangs } = await import('./pack.mjs');
-const langz = packLangs([...langCheck.keys.keys()], Object.fromEntries(lang.PACK_IDS.map(l => [l, lang.readPack(l)])), CACHE, buildN);
+const pairs = await lang.collectPairs(resources, langCheck.keys);
+const { packLangs, B91, b91enc } = await import('./pack.mjs');
+const packDicts = { ru: pairs.list.map(e => e.ru), ...Object.fromEntries(lang.PACK_IDS.map(l => [l, lang.readPack(l)])) };
+const langz = packLangs(pairs.list.map(e => e.en), packDicts, CACHE, buildN);
+
+function itemsJs() {
+  const { ITEM_EN, SLOT_EN } = dsl.tables, allDefs = dsl.allDefs(), shared = [];
+  const itemNi = allDefs.map(d => {
+    const k = pairs.idx(d.meta.name, d.meta.en || ITEM_EN[d.id] || d.meta.name);
+    if (k == null) throw new Error('missing pair index for item ' + d.id);
+    return k;
+  });
+  const enSet = new Set(allDefs.map(d => d.meta.en || ITEM_EN[d.id]).filter(Boolean));
+  const slotIdxOf = ru => SLOT_EN[ru] ? pairs.idx(ru, SLOT_EN[ru]) : null;
+  const blocks = itemFiles.map(f => {
+    let src = fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; });
+    if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
+    src = rewriteItemSrc(src, slotIdxOf, enSet);
+    return `// ${f}\n{\n${src}}\n`;
+  });
+  return `const ITEM_EN={},SLOT_EN={},ITEM_NI=[${itemNi.join(',')}],ITEM_DEFS=[];\nconst item=(id,meta,fn)=>{meta.name=trI(ITEM_NI[ITEM_DEFS.length]);delete meta.en;ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
+}
+
+function rewriteGameFile(src, f) {
+  const hits = lang.scanTr(src, f);
+  if (hits.length) {
+    let out = '', p = 0;
+    for (const h of hits) {
+      const k = pairs.idx(h.ru, h.en);
+      if (k == null) throw new Error(`${f}:${h.line}: missing pair index for tr(${JSON.stringify(h.ru)}, ${JSON.stringify(h.en)})`);
+      out += src.slice(p, h.at) + 'trI(' + k;
+      p = h.end;
+    }
+    src = out + src.slice(p);
+  }
+  if (f === '08_mats.js') {
+    src = src.replace(/\[(\d+),\s*('[^']+')\s*,\s*'([^']+)'\s*,\s*'([^']+)'\]/g, (m, id, em, ru, en) => {
+      const k = pairs.idx(ru, en); return k == null ? m : `[${id},${em},trI(${k})]`;
+    });
+  }
+  return minifyShaders(src);
+}
 
 // ---------- game ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
-// the Rust core (wasm/, built by wasm/build.sh into wasm/homy_core.wasm): carried as base64, see src/game/09_core.js
-const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync(coreFile) && process.env.CORE !== '0' ? fs.readFileSync(coreFile).toString('base64') : '';
-const flowFile = path.join(ROOT, 'wasm/homy_flow.wasm'), flowB64 = fs.existsSync(flowFile) && process.env.CORE !== '0' ? fs.readFileSync(flowFile).toString('base64') : '';
-const fallFile = path.join(ROOT, 'wasm/homy_fall.wasm'), fallB64 = fs.existsSync(fallFile) && process.env.CORE !== '0' ? fs.readFileSync(fallFile).toString('base64') : '';
-const lightFile = path.join(ROOT, 'wasm/homy_light.wasm'), lightB64 = fs.existsSync(lightFile) && process.env.CORE !== '0' ? fs.readFileSync(lightFile).toString('base64') : '';
-const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: stamp })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\nconst FALL_B64=${JSON.stringify(fallB64)};\nconst LIGHT_B64=${JSON.stringify(lightB64)};\n`;
+const encWasm = f => fs.existsSync(f) && process.env.CORE !== '0' ? b91enc(fs.readFileSync(f)) : '';
+const coreB91 = encWasm(path.join(ROOT, 'wasm/homy_core.wasm'));
+const flowB91 = encWasm(path.join(ROOT, 'wasm/homy_flow.wasm'));
+const fallB91 = encWasm(path.join(ROOT, 'wasm/homy_fall.wasm'));
+const lightB91 = encWasm(path.join(ROOT, 'wasm/homy_light.wasm'));
+const head = `(()=>{'use strict';\nconst BUILD=typeof self!=='undefined'&&self.BUILD||{n:${buildN},t:${stamp}};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB91)};\nconst FLOW_B64=${JSON.stringify(flowB91)};\nconst FALL_B64=${JSON.stringify(fallB91)};\nconst LIGHT_B64=${JSON.stringify(lightB91)};\n`;
 let body = '';
 for (const f of files) {
-  body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
+  const raw = fs.readFileSync(path.join(gameDir, f), 'utf8');
+  body += `\n// ---- ${f} ----\n` + rewriteGameFile(raw, f) + '\n';
   if (f === '59_dsl.js') body += '\n// ---- build/items ----\n' + itemsJs() + '\n';
 }
 const plain = head + body + '\n})();';
 
-// minified: comments and spaces go, local names become short. Names the outside world uses stay: the properties (G.*, window.*)
-// and the constants of the head, which is kept as it is (the update check of older builds reads "const BUILD={"n":…" from the file).
-// MINIFY=0 leaves the code readable (to read an error on a device).
 async function minify(code) {
   let terser; try { terser = await import('terser'); } catch (e) { throw new Error('the build needs terser: run "npm ci" in the repository first'); }
   const opt = { ecma: 2018, toplevel: true, compress: { passes: 2 }, mangle: true, format: { comments: false } };
@@ -81,60 +226,50 @@ async function minify(code) {
   fs.writeFileSync(cf, out);
   return out;
 }
-// The game's script is written in ASCII alone: every other character becomes its \uXXXX escape (legal and the same value in a string,
-// a template, a regular expression and a name). A browser keeps the text of a script for as long as the page lives, one byte a
-// character while all of them are Latin-1 and two bytes a character otherwise, and every worker thread keeps a copy of its own: the 1.5%
-// of Cyrillic and emoji in the code doubled 4 MB of text in the page and in each worker (measured in Chromium: 6.6 → 3.6 MB a thread;
-// the file grows by 7 KB gzipped). tools/leak.test.mjs part `ascii` guards it.
-export const ascii = s => s.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
 const js = process.env.MINIFY === '0' ? plain : ascii(head + await minify(body) + '\n})();');
 if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag');
 
 // syntax check
-fs.writeFileSync(path.join(CACHE, 'game.js'), plain);   // the readable code, to look up a place by a name
+fs.writeFileSync(path.join(CACHE, 'game.js'), plain);
 fs.writeFileSync(path.join(CACHE, 'game.min.js'), js);
 for (const f of ['game.js', 'game.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
-// The same code must also load without a page: this is how the worker threads of LodPool start it (see IN_WORKER in 00_util.js).
-// An error here means the far tiles silently fall back to the main thread, so the build fails instead.
+// Page-less worker check
 try { execFileSync(process.execPath, ['-e', 'require(process.argv[1]); process.exit(0)', path.join(CACHE, 'game.min.js')], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 60000 }); }
 catch (e) { console.error('the game does not load inside a worker (page-less run of .cache/game.js failed):\n' + String(e.stderr || e).slice(0, 1500)); process.exit(1); }
 
-const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
-let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+const rawCss = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
+const css = process.env.MINIFY === '0' ? rawCss : rawCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace(/\s*([{};])\s*/g, '$1').replace(/:\s+/g, ':').replace(/,\s+/g, ',').replace(/;}/g, '}');
+const tpl = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
 const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('base64');
-// the language packs come last, in a script of their own: the game starts while they are still on the way
-const langzJs = `self.HOMY_LANGZ=${JSON.stringify(langz.LANGZ)};`;
-if (/<\/script/i.test(langzJs)) throw new Error('language packs contain a closing script tag');
-let finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*LANGZ*/').join(langzJs).split('/*GAME*/').join(js);
+const buildJs = `const BUILD=${JSON.stringify({ n: buildN, t: stamp })};self.BUILD=BUILD;`;
 
-if (process.env.COMPACT === '1') {
-  const combined = js + '\n;' + langzJs;
-  const gz = zlib.gzipSync(combined, { level: 9 });
-  const A = "!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
-  let b = 0, n = 0, b91 = "";
-  for (let i = 0; i < gz.length; i++) {
-    b |= gz[i] << n; n += 8;
-    if (n > 13) {
-      let v = b & 8191;
-      if (v > 88) { b >>= 13; n -= 13; }
-      else { v = b & 16383; b >>= 14; n -= 14; }
-      b91 += A[v % 91] + A[(v / 91) | 0];
-    }
-  }
-  if (n) { b91 += A[b % 91]; if (n > 7 || b > 90) b91 += A[(b / 91) | 0]; }
-  const bootloader = "(async()=>{const A=" + JSON.stringify(A) + ";const d=document.getElementById('homy_blob').textContent.trim();const t=new Int16Array(256).fill(-1);for(let i=0;i<91;i++)t[A.charCodeAt(i)]=i;const out=[];let v=-1,b=0,n=0;for(let i=0;i<d.length;i++){const c=t[d.charCodeAt(i)];if(c===-1)continue;if(v<0)v=c;else{v+=c*91;b|=v<<n;n+=(v&8191)>88?13:14;do{out.push(b&255);b>>=8;n-=8;}while(n>7);v=-1;}}if(v>-1)out.push((b|(v<<n))&255);const bytes=new Uint8Array(out);const s=new DecompressionStream('gzip');const w=s.writable.getWriter();w.write(bytes);w.close();const c=await new Response(s.readable).text();self.SELF_SRC=c;const sc=document.createElement('script');sc.textContent=c;document.body.appendChild(sc);})();";
-  finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css)
-    .replace('<script>/*GAME*/</script>\n<script>/*LANGZ*/</script>',
-             () => `<script id="homy_blob" type="text/plain">\n${b91}\n</script>\n<script id="homy_boot">${bootloader}</script>`);
+// Split language packs: wasm + k + ru up front (#dz-langz) for instant boot, the other 25 languages at the tail (#dz-langz-more)
+const Z = langz.LANGZ, zCore = { wasm: Z.wasm, k: Z.k, ru: Z.ru }, zMore = {};
+for (const k of Object.keys(Z)) if (!(k in zCore)) zMore[k] = Z[k];
+const coreLangJson = JSON.stringify(zCore), moreLangJson = JSON.stringify(zMore);
+if (/<\/script/i.test(coreLangJson) || /<\/script/i.test(moreLangJson)) throw new Error('language packs contain a closing script tag');
+const coreLangTag = `<script id="dz-langz" type="application/octet-stream">${coreLangJson}</script>`;
+const moreLangTag = `<script id="dz-langz-more" type="application/octet-stream">${moreLangJson}</script>`;
+
+const compact = process.env.PLAIN_BUNDLE !== '1' && process.env.COMPACT !== '0';
+let gameBlock;
+if (compact) {
+  const def = zlib.deflateRawSync(Buffer.from(js, 'utf8'), { level: 9 });
+  const b91 = b91enc(def);
+  const bootloader = `(async()=>{const A=${JSON.stringify(B91)},d=document.getElementById('homy_blob').textContent,t=new Int16Array(128).fill(-1);for(let i=0;i<91;i++)t[A.charCodeAt(i)]=i;const u=new Uint8Array(d.length);let o=0,v=-1,b=0,k=0;for(let i=0;i<d.length;i++){const c=d.charCodeAt(i),x=c<128?t[c]:-1;if(x<0)continue;if(v<0)v=x;else{v+=x*91;b|=v<<k;k+=(v&8191)>88?13:14;do{u[o++]=b&255;b>>=8;k-=8;}while(k>7);v=-1;}}if(v>-1)u[o++]=(b|(v<<k))&255;const s=new DecompressionStream('deflate-raw'),w=s.writable.getWriter();w.write(u.subarray(0,o));w.close();const c=await new Response(s.readable).text();self.SELF_SRC='self.BUILD='+JSON.stringify(BUILD)+';'+c;const sc=document.createElement('script');sc.textContent=c;document.body.appendChild(sc);})();`;
+  gameBlock = `${coreLangTag}\n<script id="homy_blob" type="application/octet-stream">${b91}</script>\n<script id="homy_boot">${bootloader}</script>`;
+} else {
+  gameBlock = `${coreLangTag}\n<script>${js}</script>`;
 }
 
-html = finalHtml;
-fs.writeFileSync(path.join(ROOT, 'index.html'), finalHtml);
-// h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match; hc: SHA-256 of the
-// game's own code (the text of every <script> without attributes, each followed by a newline: core() in sw.js), which still matches
-// when an antivirus or a proxy put a script of its own into the page on the way; len: the size of index.html in bytes
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: stamp, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), hc: crypto.createHash('sha256').update([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: Buffer.byteLength(html), items: resources.length, notes }));
+const html = tpl.split('/*ICON*/').join(icon).split('/*BUILD*/').join(buildJs).split('/*CSS*/').join(css).split('/*GAME*/').join(gameBlock).split('/*LANGZ*/').join(moreLangTag);
+fs.writeFileSync(path.join(ROOT, 'index.html'), html);
+
+// Service worker core hash (hc): matches sw.js core(t)
+const CORE_RE = /<script(?:\s+id="(?:homy_(?:blob|boot)|dz-langz[^"]*)"[^>]*)?>([\s\S]*?)<\/script>/g;
+const coreText = [...html.matchAll(CORE_RE)].map(m => m[1] + '\n').join('');
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: stamp, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), hc: crypto.createHash('sha256').update(coreText).digest('hex'), len: Buffer.byteLength(html), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';
-console.log(`build #${buildN}: game ${kb(Buffer.byteLength(plain))} → ${kb(Buffer.byteLength(js))}, ${resources.length} items, ${lang.PACK_IDS.length} language packs ${kb(langz.bytes)}, bundle ${kb(Buffer.byteLength(html))} (gzip ~${kb(zlib.gzipSync(html).length)}) in ${Date.now() - t0} ms`);
+console.log(`build #${buildN}: game ${kb(Buffer.byteLength(plain))} → ${kb(Buffer.byteLength(js))}, ${resources.length} items, ${Object.keys(packDicts).length} language packs ${kb(langz.bytes)}, bundle ${kb(Buffer.byteLength(html))} (gzip ~${kb(zlib.gzipSync(html, { level: 9 }).length)}) in ${Date.now() - t0} ms`);

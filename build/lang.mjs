@@ -58,7 +58,7 @@ export function scanTr(src, file = '') {
     }
     if (/[A-Za-z_$]/.test(c)) {
       let j = i; while (j < n && /[\w$]/.test(src[j])) j++;
-      const id = src.slice(i, j), dot = last === '.'; i = j;
+      const id = src.slice(i, j), idAt = i, dot = last === '.'; i = j;
       if (id === 'tr' && !dot) {
         ws();
         if (src[i] === '(') {
@@ -68,7 +68,7 @@ export function scanTr(src, file = '') {
           ws(); if (src[i] !== ',') fail('tr() needs the English text as its second argument'); i++; ws();
           const q2 = src[i]; if (q2 !== '\'' && q2 !== '"' && q2 !== '`') fail('tr() needs two plain string literals: tr(\'ру\', \'en\', …arguments)');
           const en = str(q2); if (en == null) fail('tr() text must not hold ${…}: use {0} and pass the value as an argument');
-          out.push({ ru, en, line: l0 }); last = 'x'; continue;
+          out.push({ ru, en, line: l0, at: idAt, end: i }); last = 'x'; continue;
         }
       }
       last = /^(return|typeof|case|in|of|do|else|void|delete|throw|new|yield|await)$/.test(id) ? 'k' : 'x'; continue;
@@ -77,6 +77,16 @@ export function scanTr(src, file = '') {
     i++;
   }
   return out;
+}
+
+async function metaResources() {
+  const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
+  const idir = path.join(ROOT, 'build/items');
+  for (const f of fs.readdirSync(idir).filter(f => f.endsWith('.mjs')).sort()) await import(pathToFileURL(path.join(idir, f)));
+  return dsl.allDefs().slice().sort((a, b) => dsl.ITEM_CATS.indexOf(a.meta.cat) - dsl.ITEM_CATS.indexOf(b.meta.cat)).map(d => ({
+    id: d.id,
+    meta: { ...d.meta, en: d.meta.en || dsl.tables.ITEM_EN[d.id] || d.id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) },
+  }));
 }
 
 // ---- every text of the game: Map(English → { ru, where }) ----
@@ -93,17 +103,36 @@ export async function collect(resources) {
   }
   const MAT_UI = new Function(fs.readFileSync(path.join(dir, '08_mats.js'), 'utf8') + '; return MAT_UI;')();
   for (const u of MAT_UI) add(u[3], u[2], 'material');
-  if (!resources) {
-    const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
-    const idir = path.join(ROOT, 'build/items');
-    for (const f of fs.readdirSync(idir).filter(f => f.endsWith('.mjs')).sort()) await import(pathToFileURL(path.join(idir, f)));
-    resources = dsl.finalize();
-  }
+  if (!resources) resources = await metaResources();
   for (const r of resources) {
     add(r.meta.en || r.meta.name, r.meta.name, 'item ' + r.id);
     for (const s of r.meta.slots || []) if (s[3] !== 0) add(SLOT_EN[s[0]] || s[0], s[0], 'part of ' + r.id);   // the parts the editor shows
   }
   return { keys, errs };
+}
+
+// Ordered (en, ru) rows for CM packing: every key of collect() first, then any extra Russian wording sharing an English key.
+export async function collectPairs(resources, keys) {
+  if (!resources) resources = await metaResources();
+  if (!keys) ({ keys } = await collect(resources));
+  const list = [], map = new Map();
+  const add = (ru, en) => {
+    if (typeof en !== 'string' || !en) return -1;
+    const p = ru + '\0' + en;
+    if (map.has(p)) return map.get(p);
+    const k = list.length; list.push({ en, ru }); map.set(p, k); return k;
+  };
+  for (const [en, v] of keys) add(v.ru, en);
+  const dir = path.join(ROOT, 'src/game');
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort())
+    for (const t of scanTr(fs.readFileSync(path.join(dir, f), 'utf8'), f)) add(t.ru, t.en);
+  const MAT_UI = new Function(fs.readFileSync(path.join(dir, '08_mats.js'), 'utf8') + '; return MAT_UI;')();
+  for (const u of MAT_UI) add(u[2], u[3]);
+  for (const r of resources) {
+    add(r.meta.name, r.meta.en || r.meta.name);
+    for (const s of r.meta.slots || []) if (s[3] !== 0) add(s[0], SLOT_EN[s[0]] || s[0]);
+  }
+  return { list, map, idx: (ru, en) => map.get(ru + '\0' + en) };
 }
 
 const args = t => new Set((t.match(/\{(\d)/g) || []).map(x => x[1]));

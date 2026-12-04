@@ -14,8 +14,7 @@ const Core = {
   init() {
     if (typeof CORE_B64 !== 'string' || !CORE_B64 || typeof WebAssembly === 'undefined') return;
     try {
-      const s = atob(CORE_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-      this.mod = new WebAssembly.Module(b); const x = new WebAssembly.Instance(this.mod, {}).exports; this.x = x; this.views();
+      this.mod = new WebAssembly.Module(wasmBytes(CORE_B64)); const x = new WebAssembly.Instance(this.mod, {}).exports; this.x = x; this.views();
       this.oo = x.out_o_ptr(); this.ot = x.out_t_ptr();
       this.on = !IN_WORKER && !!store.get('core', 1);
     } catch (e) { this.x = null; this.on = false; }
