@@ -898,9 +898,58 @@ city and station reached (64 of 65 places); the fourth waits for a city to keep 
 **Applies to** every new maker of ways and every place that levels land: ask the free profile of a road and the grade line of a
 track, never a built one, and keep clear of the road to town.
 
+The bed of a road on the land keeps its cells under a footpath (`FP_BED_GW`): `Span.apply` lays the ways at a point the farthest
+first, by how deep the point lies inside each bed, so a footpath along the outer cells of a carriageway was the last to lay and cut
+the side of the road down to its own planks; where a point lies in such a bed the footpaths are laid before the roads.
+
+A gorge is closed over only in the land a road follows (`TN_GORGE_GW`). The free profile takes the narrow ridges off its land
+(`Tunnel.open`, the tunnels) and closes its narrow gorges over (`Span.close`, the bridges), and both must be measured on one land:
+closed on the land as it is, a notch in a ridge far above the floor of the tunnel was a gorge, and its closing put the road back
+on top of the ridge, a deck in the air over a mountain with the slope of a wall at both its ends. So the gorges are those of the
+opened land, and under a ridge that is taken off nothing is a gorge. A ridge stands between places a road can stand on
+(`Tunnel.open`, `feet`): beyond its two ends the land of a road is the land at its ends (the end of a line is not a valley), and a
+rift a single sample wide is spanned by a deck, it is no foot of a ridge (`TN_PIT`), or the plateau between two rifts would be
+taken off down to their floors. A gorge is at the height of its bridge before the cuttings are made, so no road sags towards the
+floor of a gorge it bridges. And a road in its tunnel passes under another with no junction as soon as a storey lies between
+their free profiles (`Xplan.base`): no ramp reaches a tunnel, and the levels of a junction are those of the land over it.
+
+A road and a railway that cross twice have two crossings (`XS_RAIL_GW`). Two roads that cross again within 160 cells make one
+junction of it, so `Xplan.xs` keeps one crossing of a pair in that radius; a level crossing takes a road's width of the track,
+and a loop that turns back crossed its road again 73 cells on with nothing decided there (the heights met by chance). For a road
+and a railway the radius is `XS_RAIL`, and each crossing goes through `Rail.junc` and `Rail.chain` as any other.
+
 **Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
-station of a loop with a road under its train), `tools/critics.test.mjs`.
+station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
+`tools/tnridge.test.mjs` (no road on a deck over a ridge its tunnel takes off, the named motorways at the slope of their class),
+`tools/railtwice.test.mjs` (every place where a road and a railway cross has its crossing decided),
+`tools/critics.test.mjs`.
+
+### No settlement without a road
+
+**Rule.** A rule that takes a road away asks what is left to the places at its two ends. The home zone (the home street, its lots
+and a margin: `N.hz`) takes every road whose straight line crosses it, so no road runs through the neighbours' gardens. A settlement
+left with no road at all by that (no other edge, not the town of the road from the home street, not the end of a spur of that
+street) gets one (`Roads.lone`, worlds since `RD_LONE_GW`), the first of two that exists:
+
+1. to its nearest neighbour on its own side of the zone, when only places beyond the zone lay "between" the two (`e.zb`). A place
+   the settlement has no road to is no way round for it, exactly as a place over the open sea is none;
+2. the edge across the zone with the shortest way round it by the zone's corners, `RD_HZ_M` outside (`Roads.round`, `e.via`). The
+   line of such a road is made leg by leg through those corners (`Roads.legs`), and whoever looks for roads by the box of an edge
+   takes the corners into the box (`Roads.cand`).
+
+**Why.** The reach critic found a village beside the home street that a car came to only across the fields and a river (Hanahara,
+seed 1767951604: 620 cells of the way off every road). Its one neighbour by the rule of nearest places lay beyond the street, and
+the village on its own side was not its neighbour because a town beyond the street lay "between" them. The first try led its road
+round the zone and over a mountain 170 cells high; the neighbour along the valley was the road a surveyor would have drawn. In 16
+worlds 4 of 361 settlements had no road; the two that the zone alone had cut off have one now, the other two lie across the sea.
+
+**Applies to** every rule that removes or forbids an edge of the network (a zone, an obstacle, a price): count the roads of both
+ends afterwards. A place with none gets a way on its own side first, a way round second, never a way through; and what made a
+place unreachable (the sea, the zone) also stops it from standing "between" others.
+
+**Tests.** `tools/roadlone.test.mjs` (the census of settlements with no road, no point of a road round the zone inside it, such a
+road found by a world that has made nothing yet, the two named places), `tools/critics.test.mjs`.
 
 ### Frame rate
 

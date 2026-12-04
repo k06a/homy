@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["🏘️ Деревня рядом с домашней улицей могла остаться совсем без дороги: дом и его улица забирают все дороги, чьи прямые их пересекают, а единственный сосед такой деревни лежал как раз за улицей. Теперь поселение без единой дороги получает дорогу к ближайшему соседу на своей стороне от дома, а если такого нет, одна из забранных дорог обходит домашнюю зону по её углам",
+      "🚕 В мире, где это нашёл критик, машина ехала к деревне 620 блоков по полям и через реку; теперь туда ведёт грунтовка вдоль долины, и машина доезжает до 17 мест из 18 вместо 16",
+      "📊 Перепись 16 миров: без дороги было 4 поселения из 361, осталось 2, и оба отрезаны морем",
+      "🥾 Тропинка, которая шла по краю дороги, срезала бок её насыпи до собственных мостков: у обочины грунтовки зияла яма в 10 блоков, и машина висела над ней бортом. Теперь полотно дороги на земле не уступает свои клетки тропинке",
+      "⛰️ Шоссе в горах взлетало на эстакаду над хребтом, под которым должно было пройти тоннелем: седловина в гребне считалась ущельем, и мост над ней поднимал дорогу обратно на вершину, с подъёмами круче стены по краям. Теперь ущелья меряются по той же земле, что и тоннели: в двух горных мирах крутых мест на дорогах было 132, осталось 5",
+      "🚂 Железная дорога, вернувшись петлёй, пересекала ту же дорогу второй раз в 73 блоках от переезда, и это место никто не решал: высоты рельсов и дороги совпадали там случайно. Теперь каждое пересечение дороги и пути решается отдельно, здесь это второй переезд",
+      "🆕 Для новых миров (версия мира 105); существующие миры остаются как были",
+      "🧪 Новые тесты roadlone (у каждого поселения есть дорога, дорога в обход не заходит в домашнюю зону), footbed (тропинка в полотне дороги лежит на дороге), tnridge (дорога не висит над хребтом, под которым идёт её тоннель) и railtwice (у каждого пересечения дороги и пути есть решение)"],
+    en: ["🏘️ A village beside the home street could be left with no road at all: the home and its street take every road whose straight line crosses them, and the only neighbour of such a village lay right beyond the street. Now a settlement with no road gets one to its nearest neighbour on its own side of the home, and where there is none, one of the roads that were taken goes round the home zone by its corners",
+      "🚕 In the world where the critic found it, a car drove 620 blocks to the village across fields and a river; now a dirt road runs there along the valley, and the car reaches 17 of 18 places instead of 16",
+      "📊 A census of 16 worlds: 4 of 361 settlements had no road, 2 are left, both cut off by the sea",
+      "🥾 A footpath that ran along the edge of a road cut the side of its embankment down to the path's own planks: a hole 10 blocks deep at the kerb of a dirt road, with a side of the car hanging over it. Now the bed of a road on the land keeps its cells under a footpath",
+      "⛰️ A motorway in the mountains flew up on a viaduct over the very ridge it should have passed under in a tunnel: a saddle in the crest counted as a gorge, and the bridge over it lifted the road back to the top, with climbs steeper than a wall at both ends. Now gorges are measured on the same land as tunnels: two mountain worlds had 132 steep places on their roads, 5 are left",
+      "🚂 A railway that turned back in a loop crossed the same road again 73 blocks past their level crossing, and nothing was decided there: the rails and the road met at one height by chance. Now every crossing of a road and a track is decided on its own, here as a second level crossing",
+      "🆕 For new worlds (world version 105); existing worlds stay as they are",
+      "🧪 New tests, roadlone (every settlement has a road, a road that goes round keeps out of the home zone), footbed (a footpath in the bed of a road lies on the road), tnridge (no road hangs over a ridge its tunnel passes under) and railtwice (every crossing of a road and a track is decided)"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],

@@ -163,7 +163,12 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-const GENV = { gh: 9, gl: 10, gw: 104 };
+// gw 105: no settlement is left without a road by the home zone (35_roads.js RD_LONE_GW): a settlement the home and its street took
+//   every road of gets one to its nearest neighbour on its own side of them, or else the nearest road they took, led round by the
+//   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
+//   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
+//   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
+const GENV = { gh: 9, gl: 10, gw: 105 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

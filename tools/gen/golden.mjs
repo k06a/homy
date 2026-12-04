@@ -153,6 +153,8 @@ export const WORLDS = [
   { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
   // GENV gw 104 (the network fits what it meets, 31_terrain.js RD_FIT_GW): a town by a river, its road to town and the roads round the home
   { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 10, gw: 104 },
+  // GENV gw 105 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
+  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 105 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
