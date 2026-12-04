@@ -950,7 +950,7 @@ if (typeof FOLK_DO !== 'undefined') {
   const add = (id, ks) => { const r = FOLK_DO[id]; if (r && Array.isArray(r.at)) for (const k of ks) if (!r.at.includes(k)) r.at.push(k); };
   add('food', ['hall']); add('fresh', ['hall']); add('things', ['shoes', 'jewel', 'optic', 'furniture', 'sport', 'bikes', 'music', 'sweets', 'wine', 'dept', 'mall']); add('errand', ['realty', 'court', 'tailor']);
   add('barber', ['salon']); add('doctor', ['clinic']); add('coffee', ['tea']); add('lunch', ['burger', 'kebab', 'noodle', 'rest']); add('pub', ['wine']);
-  Object.assign(FOLK_ST, { hall: 4, dept: 3, mall: 4, clinic: 3, hotel: 2, motel: 1, court: 2, culture: 2, uni: 3, cinema: 2, theatre: 3, museum: 2, bowling: 2, pool: 2, busst: 2, rail: 2, fuel: 1, wash: 2, service: 3, dealer: 2, factory: 6, warehouse: 4, rest: 2, gym: 2, club: 2 });
+  Object.assign(FOLK_ST, { hall: 4, dept: 3, mall: 4, clinic: 3, hotel: 2, motel: 2, court: 2, culture: 2, uni: 3, cinema: 2, theatre: 3, museum: 2, bowling: 2, pool: 2, busst: 2, rail: 2, fuel: 2, wash: 2, service: 3, dealer: 2, factory: 6, warehouse: 4, rest: 2, gym: 2, club: 2 });
   Object.assign(FOLK_ALWAYS, { hotel: 1, motel: 1, fuel: 1, busst: 1, rail: 1, cinema: 1, rest: 1, burger: 1, kebab: 1, club: 1, chapel: 1, mall: 1, hall: 1 });
   Object.assign(FOLK_WEEK, { court: 1, uni: 1, realty: 1, factory: 1, warehouse: 1, clinic: 1 });
   Object.assign(FOLK_UNI, { clinic: '#f4f1ea', dentist: '#f4f1ea', vet: '#3e8948', hotel: '#2a2a30', rest: '#2a2a30', burger: '#d8443c', fuel: '#d8443c', service: '#3a5fa8', factory: '#3a5fa8', warehouse: '#e8862a', court: '#2a2a30', chapel: '#2a2a30' });

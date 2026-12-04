@@ -13,7 +13,7 @@ const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const stubs = () => ({ Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {},
   Sfx: { play() {} }, Mind: { like: () => 1 }, Town: { cars: [], ready: () => true, pathOf(p) { const x = [], z = []; for (let i = 0; i + 3 < p.length; i += 2) { const k = Math.max(1, Math.round(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]))); for (let j = 0; j < k; j++) { x.push(p[i] + (p[i + 2] - p[i]) * j / k); z.push(p[i + 1] + (p[i + 3] - p[i + 1]) * j / k); } } x.push(p[p.length - 2]); z.push(p[p.length - 1]); return { x, z, n: x.length }; } }, _turn: (a, b) => b, lifeOn: () => true });
-const mkX = () => { const ST = stubs(), X = load(['77_folk', '77_folk_cars', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan', '79_post'], ST, 'X.Folk = Folk; X.Fest = Fest; X.Post = Post; X.POST = POST; X.Circus = Circus; X.Urban = Urban; X.setG = (k, v) => { globalThis[k] = v; }'); X.Settle.tree = () => {}; X.ST = ST;
+const mkX = () => { const ST = stubs(), X = load(['77_folk', '77_folk_cars', '77_folk_fam', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan', '79_post'], ST, 'X.Folk = Folk; X.Fest = Fest; X.Post = Post; X.POST = POST; X.Circus = Circus; X.Urban = Urban; X.setG = (k, v) => { globalThis[k] = v; }'); X.Settle.tree = () => {}; X.ST = ST;
   X.Circus.towns = (T, s) => ({ list: [{ gx: s.gx + 1, gz: s.gz, x: s.x + 400, z: s.z + 150 }], off: 0 });   // the circus is away (circus.test)
   return X; };
 const X = mkX();

@@ -34,7 +34,7 @@ const Who = {
     let k = -1; for (let i = 0; i < day.V.length; i++) if (day.V[i].dep <= h) k = i;
     const rows = day.V.map((v, i) => `<div class="${i < k ? 'wp' : i === k ? 'wc' : ''}"><i>${Folk.hm(v.s)}</i>${esc(sexed(ag.sex, v.tx))}${v.hm ? '' : ' · ' + esc(Folk.plName(v.p))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ag.role === 'k' ? (ag.sex === 'f' ? '👧' : '👦') : ag.role === 'o' ? (ag.sex === 'f' ? '👵' : '👴') : ag.sex === 'f' ? '👩' : '👨'} ${esc(ag.full)}, ${ag.age}</b><button class="xb" data-who="x"><i class="xx"></i></button></div>
-      <div class="wj">${J.e0} ${esc(sexed(ag.sex, J.t))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
+      <div class="wj">${J.e0} ${esc(sexed(ag.sex, J.t))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) + (J.off != null ? ' · ' + tr('выходной: {0}', 'day off: {0}', FOLK_DAYS[J.off]) : '') : '') : J.pl && J.pl.home !== hh ? ' · ' + esc(Folk.plName(J.pl)) : ''}</div>
       <div class="wj">🏡 ${esc(P.s.name)}${P.zones ? ', ' + esc(P.zones[hh.home.zn].nm) : ''}, ${tr('дом {0}', 'house {0}', hh.no)}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
       ${fr ? `<div class="wj">🤝 ${fr}</div>` : ''}${hob || ag.bike ? `<div class="wj">${tr('Любит: ', 'Likes: ')}${hob}${ag.bike ? ' 🚲' : ''}</div>` : ''}${hh.car ? `<div class="wj">🚗 ${hh.car.drv === ag ? tr('Водит машину семьи', 'Drives the family car') : tr('Машину семьи водит {0}', 'The family car is driven by {0}', esc(hh.car.drv.name))}</div>` : ''}
       ${Mind.card(ag)}<div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>

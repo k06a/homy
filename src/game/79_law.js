@@ -57,7 +57,7 @@ const Law = {
   reset(w) {
     for (const c of this.cars) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); }
     for (const E of this.rem.values()) for (const o of E.m.values()) this.unRem(o);
-    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.lift = null; this.inH = 0; this.up = 0; this.rem = new Map(); this.rh = []; this.rp = [];
+    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.dep = null; this.lift = null; this.inH = 0; this.up = 0; this.rem = new Map(); this.rh = []; this.rp = [];
     this.R = RNG(((w && w.seed | 0) ^ 0x1a77) >>> 0); this.ui();
   },
   // ---- what the rest of the game asks ----
@@ -725,15 +725,15 @@ const Law = {
     if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }   // no station near: home on parole
     Spawn.way(c, 'must'); this.cars.push(c); this.car = c; this.st = 3; this.jail();
   },
-  // into the back seat; the officers take the front seats
+  // into the back seat by its door (Drive.enter: the one way into a vehicle); the officers of the car walk to the doors of the front
+  // seats and get in the same way (backTick), and the car sets off when its crew is in (this.dep, tick)
   board() {
     const c = this.car, u = c.units[0]; if (!c) return;
-    for (const o of this.cops.slice()) if (o.cop === c) { this.cops.splice(this.cops.indexOf(o), 1); o.back = 0; o.inst.legs = 1; o.inst.arms = u.occ[0] ? 0 : 4; Town.seat(u, o, u.occ[0] ? 1 : 0); u.crew.push(o); }
-    if (this.by && this.by.swat) this.by.back = 1;
+    for (const o of this.cops) if (o.cop === c || o === this.by && o.swat) { o.back = 1; o.backT = 0; }
     this.by = null; Drive.enter({ u, n: 2 }); this.st = 3; this.t = 0;
-    const S = this.sta;
-    if (S) { this.road(c, 'go', S.x, S.z, LAW.ride); toast(tr('🚓 Едем в полицейский участок: {0}', '🚓 Off to the police station: {0}', S.name), 3600); }
-    else { this.road(c, 'home', ...this.gate(), LAW.ride); toast(tr('🚓 Участка поблизости нет: полиция везёт вас домой', '🚓 No police station nearby: the police take you home'), 3600); }
+    const S = this.sta; this.dep = { c, k: S ? 'go' : 'home', to: S ? [S.x, S.z] : this.gate() };
+    if (S) toast(tr('🚓 Едем в полицейский участок: {0}', '🚓 Off to the police station: {0}', S.name), 3600);
+    else toast(tr('🚓 Участка поблизости нет: полиция везёт вас домой', '🚓 No police station nearby: the police take you home'), 3600);
     this.ui();
   },
   gate() { const T = Walk.w.T; return [T.lx / 2, T.noRoad ? -12 : TOWN_LANE[1]]; },
@@ -831,6 +831,8 @@ const Law = {
     else if (this.st === 4) this.cellTick(dt, p);
     else if (this.st === 6 && (this.t -= dt) <= 0) { this.st = 0; toast(tr('🕊️ Срок закончился: инструменты снова ваши', '🕊️ Your time is up: the tools are yours again'), 3600); Sfx.play('ok'); Save.touch(); }
     this.backTick(dt, p);
+    // the car that takes the player sets off when its officers are in (they get in by their doors: board, backTick)
+    if (this.dep) { const D = this.dep; if (D.c !== this.car || this.st !== 3) this.dep = null; else if (!this.cops.some(o => o.cop === D.c)) { this.dep = null; this.road(D.c, D.k, D.to[0], D.to[1], LAW.ride); } }
     this.heliTick(dt, p);
     this.airTick(dt, p);
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.lgT > 0 && (c.lgT -= dt) <= 0) this.gone(c); else if (c.lg && c.lg.k === 'leave' && c.lg.l && Math.hypot(c.x - p.x, c.z - p.z) > LAW.gone && c !== this.car) this.drop(c); }
