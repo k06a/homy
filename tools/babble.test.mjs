@@ -16,8 +16,8 @@ const src = fs.readFileSync(path.join(dir, '17_babble.js'), 'utf8');
 const { Babble, BAB_L, BAB_V, BAB_C, BAB_T, BAB, LANGS } = new Function('store', head + `const LANGS = ${langs};` + src + '; return { Babble, BAB_L, BAB_V, BAB_C, BAB_T, BAB, LANGS };')({ get: (k, d) => d, set() {} });
 
 // a line of the game in every language (the ru and en texts live in the code, the rest in the packs); {g:a|b} forms take the first
-const EN = 'Hi! How are you today? Glad you’re here.', RU = 'Привет! Как ты сегодня? Хорошо, что ты здесь.';
-const line = l => (l === 'en' ? EN : l === 'ru' ? RU : JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'))[EN]).replace(/\{g:([^|}]*)[^}]*\}/g, '$1');
+const EN = 'Hi! How are you today? Glad you’re here.', RU = 'Привет! Как ты сегодня? Хорошо, что ты здесь.', LC = {};
+const line = l => LC[l] || (LC[l] = (l === 'en' ? EN : l === 'ru' ? RU : JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'))[EN]).replace(/\{g:([^|}]*)[^}]*\}/g, '$1'));
 const ME = { k: 4242, sex: 'f', age: 30, role: 'a', mood: 'c' };
 // pitch by autocorrelation every 10 ms (0 = silent or noisy)
 const track = (a, sr) => {

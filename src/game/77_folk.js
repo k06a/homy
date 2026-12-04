@@ -202,7 +202,7 @@ const Folk = {
     const ag = c.ag; if (!ag) return;
     ag.stress = ag.stress || 0; ag.calm = ag.calm || 0;
     const boomNear = typeof Boom !== 'undefined' && Boom.recent && Boom.recent(c.x, c.z, 70);
-    const storm = typeof Wx !== 'undefined' && Wx.storm && Wx.storm > 0.5;
+    const storm = typeof Wx !== 'undefined' && ((Wx.storm || 0) > 0.5 || (Wx.s || 0) > 0.5);
     const danger = boomNear || storm;
     if (danger) {
       ag.stress = Math.min(1, ag.stress + dt * 2.5);
@@ -213,7 +213,7 @@ const Folk = {
       else ag.calm = Math.max(0, ag.calm - dt * 0.2);
     }
     const base = this.spiralBase(ag);
-    ag.vMeme = Math.max(1, Math.min(8, Math.round(base - ag.stress * 3.2 + ag.calm * 1.8)));
+    ag.vMeme = ag.spiral = Math.max(1, Math.min(8, Math.round(base - ag.stress * 3.2 + ag.calm * 1.8)));
     if (ag.vMeme <= 2) { c.run = 1; c.tense = 1; }
     else if (ag.vMeme >= 6) { c.stroll = 1; }
   },

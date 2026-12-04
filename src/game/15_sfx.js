@@ -8,21 +8,29 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 {
   const T = { plain: [.8, 1, .08], brick: [1.1, 1.2, .04], wood: [.6, .9, .12], tile: [1, 1.1, .02], grass: [1, 1.4, .3], stone: [1.2, 1.3, .05], concrete: [1.2, 1.3, .03], metal: [.9, .7, .04], glass: [.3, .45, .04], water: [.15, .9, .2],
     fabric: [.22, 1.1, .6], roof: [.7, 1, .1], dirt: [1, 1.5, .35], sand: [.9, 1.5, .5], leaves: [.05, .14, .45], glow: [.3, .45, .05], marble: [1.2, 1.2, .015], leather: [.3, 1, .4], screen: [.3, .45, .05], siding: [.55, .85, .14],
-    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15], gmoss: [.3, .5, .3] };
+    books: [.6, 1.3, .5], flame: [0, 0, 0], checker: [1, 1.1, .02], petal: [.04, .12, .4], biolum: [.05, .14, .45], lava: [1, 1.3, .15], neon: [.3, .45, .04], gmoss: [.3, .5, .3] };
   for (const k in T) SFX_AC.set(T[k], (MAT[k] + 1) * 3);
   SFX_AC.set([.3, .5, .4], SFX_FURN * 3);
 }
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, horn: 140, xbell: 26, clack: 30, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20, kick: 22, pock: 16, thud: 12, whistle: 40 };
+const SFX_REF = {
+  yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30,
+  step: 14, run: 17, click: 8, swish: 8, pop: 10, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16,
+  bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, turbine: 65, waterfall: 55, cave: 22, biolum: 18,
+  dragon: 45, jet: 160, horn: 140, xbell: 26, clack: 30, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18,
+  dolphin: 20, kick: 22, pock: 16, thud: 12, whistle: 40,
+};
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   ios: SFX_IOS,
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    for (const lp of [this.wn, this.rn, this.jn]) if (lp && lp.src) { try { lp.src.stop(); lp.src.disconnect(); lp.f.disconnect(); lp.g.disconnect(); } catch (e) {} }
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-    this.ctx = null; this.wn = null; this.rn = null; this.jn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    this.ctx = this.wn = this.rn = this.jn = this.busC = this.busG = this.busF = this.spC = this.spIn = this.spOut = this.spG = null;
+    this.dead = 0; this.born = performance.now();   // loops and buses belong to the old context and are rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
     const c = this.ctx; c.onstatechange = () => { if (!document.hidden && this.ctx === c) this.back(); };   // an interruption while in front (a call, Siri)
   },
@@ -55,19 +63,50 @@ const Sfx = {
     this.chk = setTimeout(() => { if (this.ctx === c && !document.hidden) this.dead = c.state !== 'running' || c.currentTime === t0 ? 1 : 0; }, 500);
   },
   // everything the game itself plays (sounds, music, instruments) goes through one gain, so that voices can push it down (duck)
-  bus(c) { if (c !== this.ctx) return c.destination; if (this.busC !== c) { this.busC = c; this.busG = c.createGain(); const f = this.busF = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 22000; f.Q.value = .5; this.busG.connect(f); f.connect(c.destination); this.busV = 1; this.busW = 0; } return this.busG; },
-  duck(v) { const c = this.ctx; if (!c || c.state !== 'running' || this.bus(c) !== this.busG || this.busV === v) return; this.busV = v; this.busG.gain.setTargetAtTime(v, c.currentTime, v < 1 ? .06 : .35); },
+  bus(c) {
+    if (c !== this.ctx) return c.destination;
+    if (this.busC !== c) {
+      this.busC = c; this.busG = c.createGain(); const f = this.busF = c.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 22000; f.Q.value = .5;
+      this.busG.connect(f); f.connect(c.destination); this.busV = 1; this.busW = 0;
+    }
+    return this.busG;
+  },
+  duck(v) {
+    const c = this.ctx; if (!c || this.bus(c) !== this.busG || this.busV === v) return;
+    this.busV = v; const t = c.currentTime;
+    if (this.busG.gain.cancelScheduledValues) this.busG.gain.cancelScheduledValues(t);
+    if (c.state === 'running') this.busG.gain.setTargetAtTime(v, t, v < 1 ? .06 : .28);
+    else { this.busG.gain.setValueAtTime(v, t); this.busG.gain.value = v; }
+  },
+  // track transient nodes on a placed spot chain so everything disconnects cleanly once the last source finishes
+  link(src, own) {
+    const sp = !this.off && this.dst && this.dst._sp; if (sp) sp.n++;
+    src.onended = () => {
+      for (const n of own) try { n.disconnect(); } catch (e) {}
+      if (sp && --sp.n <= 0) for (const n of sp.nodes) try { n.disconnect(); } catch (e) {}
+    };
+  },
   tone(f0, f1, d, type, vol, dl) {
-    const c = this.ctx, t = c.currentTime + this.t0 + (dl || 0), o = c.createOscillator(), g = c.createGain();
-    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
-    g.gain.value = 0; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g); g.connect(this.dst || this.bus(c)); o.start(t); o.stop(t + d + .02);
+    const c = this.ctx; if (!c) return;
+    f0 = isFinite(f0) && f0 > 20 ? f0 : 440; f1 = isFinite(f1) && f1 > 20 ? f1 : f0;
+    d = isFinite(d) && d > .01 ? d : .05; vol = clamp(vol || 0, 0, .95);
+    const t = c.currentTime + this.t0 + (dl || 0), atk = Math.min(.004, d * .25);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(24, f1), t + d);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk);
+    g.gain.exponentialRampToValueAtTime(.0008, t + d); g.gain.linearRampToValueAtTime(0, t + d + .012);
+    o.connect(g); g.connect(this.dst || this.bus(c)); this.link(o, [o, g]); o.start(t); o.stop(t + d + .04);
   },
   noise(d, vol, freq) {
-    const c = this.ctx, t = c.currentTime + this.t0, n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
-    s.connect(f); f.connect(g); g.connect(this.dst || this.bus(c)); s.start(t);
+    const c = this.ctx; if (!c) return;
+    d = isFinite(d) && d > .01 ? d : .05; vol = clamp(vol || 0, 0, .95); freq = clamp(freq || 1200, 40, 20000);
+    const t = c.currentTime + this.t0, n = Math.max(16, Math.floor(c.sampleRate * d)), pad = Math.ceil(c.sampleRate * .03);
+    const buf = c.createBuffer(1, n + pad, c.sampleRate), a = buf.getChannelData(0), atk = Math.max(1, Math.min(n >> 2, Math.floor(c.sampleRate * .003)));
+    for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) * Math.min(1, i / atk);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(this.dst || this.bus(c)); this.link(s, [s, f, g]); s.start(t);
   },
   // ---------- sound in the space of the world ----------
   // Every sound that belongs to the world has a place: Sfx.play(kind, at), Sfx.animal(id, at), Sfx.splash(k, at), Sfx.from(at, ref, fn);
@@ -79,24 +118,36 @@ const Sfx = {
   //     formula turns that into a reverberation time and a level, three ready impulse responses are mixed to match (space).
   // Nothing is stored in the world and nothing is computed while it is silent, except that one ray a frame.
   t0: 0, off: 0,
-  L: { ok: 0, x: 0, y: 0, z: 0, f: [0, 0, 1], u: [0, 1, 0], w: null, i: 0, d: new Float32Array(24), a: new Float32Array(24).fill(1), rt: 0, wet: 0, open: 1, len: 0, abs: 1 },
+  L: { ok: 0, x: 0, y: 0, z: 0, f: [0, 0, 1], u: [0, 1, 0], w: null, i: 0, d: new Float32Array(24), a: new Float32Array(24).fill(1), rt: 0, wet: 0, open: 1, len: 0, abs: 1, bio: 0, bc: 0 },
   oc: [0, 0],
-  pos(o) { const P = this.P || (this.P = [0, 0, 0]); if (o.length) { P[0] = o[0]; P[1] = o[1]; P[2] = o[2]; } else { P[0] = o.x; P[1] = o.y == null ? this.L.y : o.y + 4; P[2] = o.z; } return P; },   // a creature or a car sounds from a little above its feet
+  pos(o) {
+    const P = this.P || (this.P = [0, 0, 0]);
+    if (!o) { P[0] = P[1] = P[2] = NaN; return P; }
+    if (o.length) { P[0] = o[0]; P[1] = o[1]; P[2] = o[2]; } else { P[0] = o.x; P[1] = o.y == null ? this.L.y : o.y + 4; P[2] = o.z; }
+    return P;
+  },   // a creature or a car sounds from a little above its feet
   // one ray: what the cells between two points do to a sound, summed into oc = [loudness, highs]. Each cell counts by the length of the
   // line inside it (a walk from cell to cell), so a wall weighs the same wherever the two points stand within their voxels; the first and
   // last 1.6 cells (the ear's own head, the source's own body) are left out. A very long line is sampled instead (SFX_RAY points).
   ray(w, ax, ay, az, bx, by, bz) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz), A = SFX_AC; let g = 0, m = 0;
+    if (!isFinite(d)) { this.oc[0] = this.oc[1] = 0; return; }
     if (d > SFX_RAY) {
       const n = SFX_RAY, st = d / n;
-      for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue; const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t)); if (k) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; } }
+      for (let i = 0; i < n; i++) {
+        const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue;
+        const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t));
+        if (k > 0 && k < 32) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; }
+      }
     } else if (d > 3.2) {
-      let t = 1.6 / d; const t1 = 1 - t, sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
+      let t = 1.6 / d; const t1 = 1 - t;
+      const sx = Math.abs(dx) > 1e-6 ? Math.sign(dx) : 0, sy = Math.abs(dy) > 1e-6 ? Math.sign(dy) : 0, sz = Math.abs(dz) > 1e-6 ? Math.sign(dz) : 0;
       let X = Math.floor(ax + dx * t), Y = Math.floor(ay + dy * t), Z = Math.floor(az + dz * t);
-      const ix = sx ? sx / dx : Infinity, iy = sy ? sy / dy : Infinity, iz = sz ? sz / dz : Infinity;   // t per cell along each axis
+      const ix = sx ? sx / dx : Infinity, iy = sy ? sy / dy : Infinity, iz = sz ? sz / dz : Infinity;
       let tx = sx ? ((sx > 0 ? X + 1 : X) - ax) / dx : Infinity, ty = sy ? ((sy > 0 ? Y + 1 : Y) - ay) / dy : Infinity, tz = sz ? ((sz > 0 ? Z + 1 : Z) - az) / dz : Infinity;
       for (let n = 0; t < t1 && n < SFX_RAY * 3; n++) {
-        const tn = Math.min(tx, ty, tz, t1), k = w.ac(X, Y, Z); if (k) { const l = (tn - t) * d; g += A[k * 3] * l; m += A[k * 3 + 1] * l; }
+        const tn = Math.min(tx, ty, tz, t1), k = w.ac(X, Y, Z);
+        if (k > 0 && k < 32) { const l = (tn - t) * d; g += A[k * 3] * l; m += A[k * 3 + 1] * l; }
         t = tn; if (tx <= ty && tx <= tz) { X += sx; tx += ix; } else if (ty <= tz) { Y += sy; ty += iy; } else { Z += sz; tz += iz; }
       }
     }
@@ -104,39 +155,67 @@ const Sfx = {
   },
   // from the listener to a point: [loudness loss, loss of highs] in voxels of a stone wall
   occ(x, y, z) {
-    const L = this.L, w = L.w, o = this.oc; if (!w || !w.ac) { o[0] = o[1] = 0; return o; }
+    const L = this.L, w = L.w, o = this.oc;
+    if (!w || !w.ac || !isFinite(x + y + z + L.x + L.y + L.z)) { o[0] = o[1] = 0; return o; }
     this.ray(w, L.x, L.y, L.z, x, y, z); const g = o[0], m = o[1]; if (!g && !m) return o;
     // two more rays that leave the ear sideways and upwards: an open door or a window next to the straight line lets the sound through
-    const dx = x - L.x, dz = z - L.z, h = Math.hypot(dx, dz) || 1, sx = -dz / h * 5, sz = dx / h * 5; let g2 = g, m2 = m;
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; this.ray(w, L.x + sx * s, L.y + (i ? 3 : 0), L.z + sz * s, x, y, z); const pg = o[0] + SFX_BEND, pm = o[1] + SFX_BEND; if (pg < g2) { g2 = pg; m2 = pm; } }
+    const dx = x - L.x, dz = z - L.z, h = Math.hypot(dx, dz), sx = h > 1e-6 ? -dz / h * 5 : 5, sz = h > 1e-6 ? dx / h * 5 : 0; let g2 = g, m2 = m;
+    for (let i = 0; i < 2; i++) {
+      const s = i ? -1 : 1; this.ray(w, L.x + sx * s, L.y + (i ? 3 : 0), L.z + sz * s, x, y, z);
+      const pg = o[0] + SFX_BEND, pm = o[1] + SFX_BEND; if (pg < g2) { g2 = pg; m2 = pm; }
+    }
     o[0] = g2 + (g - g2) * .25; o[1] = m2 + (m - m2) * .25; return o;   // the easiest way wins, the straight line still counts a little
   },
   // a place for a sound: the node to play into (dst), or null when it is too far to be heard
   spot(at, ref) {
     const c = this.ctx, L = this.L; if (!L.ok || !c.createPanner) return this.bus(c);
-    const P = this.pos(at), x = P[0], y = P[1], z = P[2], d = Math.hypot(x - L.x, y - L.y, z - L.z), far = d > ref ? ref / (ref + SFX_ROLL * (d - ref)) : 1;
-    if (!(d >= 0)) return this.bus(c);   // a place that is not a place: play it flat
+    ref = isFinite(ref) && ref > 0 ? ref : 10;
+    const P = this.pos(at), x = P[0], y = P[1], z = P[2];
+    if (!isFinite(x + y + z + L.x + L.y + L.z)) return this.bus(c);   // a place that is not a place: play it flat
+    const d = Math.hypot(x - L.x, y - L.y, z - L.z), far = d > ref ? ref / (ref + SFX_ROLL * (d - ref)) : 1;
     if (far < SFX_CUT) return null;
-    const o = this.occ(x, y, z), g = c.createGain(), pn = c.createPanner(); let head = g;
+    const o = this.occ(x, y, z), g = c.createGain(), pn = c.createPanner(), nodes = [g, pn]; let head = g;
     g.gain.value = 1 / (1 + o[0] * .35);   // three voxels of stone (60 cm) take about 7 dB, the rest is the lost highs
-    if (o[1] > .05) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = Math.max(350, 20000 / (1 + o[1] * 1.2)); f.connect(g); head = f; }
+    if (o[1] > .05) {
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5;
+      f.frequency.value = Math.max(350, 20000 / (1 + o[1] * 1.2)); f.connect(g); head = f; nodes.push(f);
+    }
     pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = ref; pn.rolloffFactor = SFX_ROLL; pn.maxDistance = 1e5;
-    if (pn.positionX) { pn.positionX.value = x; pn.positionY.value = y; pn.positionZ.value = z; } else pn.setPosition(x, y, z);
+    // avoid a zero-length listener-to-source vector when the source sits at the exact ear position
+    const px = d < 1e-3 ? L.x + L.f[0] * .01 : x, py = d < 1e-3 ? L.y + L.f[1] * .01 : y, pz = d < 1e-3 ? L.z + L.f[2] * .01 : z;
+    if (pn.positionX) { pn.positionX.value = px; pn.positionY.value = py; pn.positionZ.value = pz; } else pn.setPosition(px, py, pz);
     g.connect(pn); pn.connect(this.bus(c));
-    if (L.wet > .02) { const s = c.createGain(); s.gain.value = far; g.connect(s); s.connect(this.space(c)); }   // the room answers too, quieter for a far source
+    if (L.wet > .02) { const s = c.createGain(); s.gain.value = far; g.connect(s); s.connect(this.space(c)); nodes.push(s); }
+    if (!this.off) head._sp = { n: 0, nodes };
     this.last = { x, y, z, d, far, g: g.gain.value, cut: head === g ? 20000 : head.frequency.value, wall: o[0], muf: o[1] };   // for the tests
     return head;
   },
-  // a ready buffer of samples (a voice line of 17_babble.js) into the same place; gives the source, so that it can be cut off
+  // a ready buffer of samples (a voice line of 17_babble.js) into the same place; gives the source, so that it can be cut off cleanly
   buf(a, sr, vol) {
     const c = this.ctx, t = c.currentTime + this.t0, b = c.createBuffer(1, a.length, sr), s = c.createBufferSource(), g = c.createGain();
-    b.getChannelData(0).set(a); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.dst || this.bus(c)); s.start(t); return s;
+    b.getChannelData(0).set(a); s.buffer = b; vol = clamp(vol || 0, 0, 1);
+    g.gain.value = vol; g.gain.setValueAtTime(vol, t); s._g = g; s._c = c;
+    s.connect(g); g.connect(this.dst || this.bus(c)); this.link(s, [s, g]); s.start(t); return s;
+  },
+  // fade out a buffer source over 12 ms instead of a hard step cutoff
+  cut(s) {
+    if (!s) return;
+    try {
+      const c = s._c, g = s._g;
+      if (c && g && c.state === 'running') { const t = c.currentTime; g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .012); s.stop(t + .016); }
+      else s.stop();
+    } catch (e) {}
   },
   // run fn with every tone and noise it makes placed at `at`; ref = the distance (in voxels) within which the sound is at full volume;
   // own: it has a switch of its own (the voices), so the 🔊 switch does not silence it
   from(at, ref, fn, own) {
-    if (!(this.on || own) || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
-    this.dst = d; try { fn(); } finally { this.dst = null; }
+    if (!(this.on || own) || !this.ctx || (this.ctx.state !== 'running' && !this.off)) return;
+    const d = at ? this.spot(at, ref) : this.bus(this.ctx); if (!d) return;
+    this.dst = d;
+    try { fn(); } finally {
+      this.dst = null;
+      if (d._sp && !d._sp.n) for (const n of d._sp.nodes) try { n.disconnect(); } catch (e) {}
+    }
   },
   // the reverberation: three impulse responses (a room, a hall, a cave), the mix follows the measured reverberation time
   space(c) {
@@ -156,18 +235,29 @@ const Sfx = {
   },
   // one ray of the room probe (all of them when `all`): how far the nearest wall is in this direction and how much it absorbs
   probe(all) {
-    const L = this.L, w = L.w; if (!w || !w.ac) return; const N = 24, A = SFX_AC;
-    if (all) L.i = N - 1;   // a whole round from the first ray, so that the summary is of this place only
+    const L = this.L, w = L.w; if (!w || !w.ac || !isFinite(L.x + L.y + L.z)) return;
+    const N = 24, A = SFX_AC, b1 = MAT.biolum + 1, b2 = MAT.gmoss + 1;
+    if (all) { L.i = N - 1; L.bc = 0; }   // a whole round from the first ray, so that the summary is of this place only
     for (let q = all ? N : 1; q > 0; q--) {
-      const i = L.i = (L.i + 1) % N, y = 1 - (i + .5) * 2 / N, r = Math.sqrt(1 - y * y), ph = i * 2.399963, dx = Math.cos(ph) * r, dz = Math.sin(ph) * r;
-      let t = 1, soft = 0, hit = 0, ab = 1;
-      for (; t < SFX_ROOM; t++) { const k = w.ac(Math.floor(L.x + dx * t), Math.floor(L.y + y * t), Math.floor(L.z + dz * t)); if (!k) continue; if (A[k * 3] < .2) { soft += A[k * 3 + 2] * .12; continue; } hit = t; ab = A[k * 3 + 2]; break; }   // leaves and cloth let the ray on and take a little
-      L.d[i] = hit; L.a[i] = Math.min(1, (hit ? ab : 1) + soft);
+      const i = L.i = (L.i + 1) % N; if (!i) L.bc = 0;
+      const y = 1 - (i + .5) * 2 / N, r = Math.sqrt(1 - y * y), ph = i * 2.399963, dx = Math.cos(ph) * r, dz = Math.sin(ph) * r;
+      let t = 1, soft = 0, hit = 0, ab = 1, bio = 0;
+      for (; t < SFX_ROOM; t++) {
+        const k = w.ac(Math.floor(L.x + dx * t), Math.floor(L.y + y * t), Math.floor(L.z + dz * t));
+        if (!(k > 0 && k < 32)) continue;
+        if (k === b1 || k === b2) bio = 1;
+        if (A[k * 3] < .2) { soft += A[k * 3 + 2] * .12; continue; }   // leaves, biolum and cloth let the ray on and take a little
+        hit = t; ab = A[k * 3 + 2]; break;
+      }
+      L.d[i] = hit; L.a[i] = Math.min(1, (hit ? ab : 1) + soft); L.bc += bio;
       if (i === N - 1) {
         let sa = 0, sd = 0, nh = 0; for (let j = 0; j < N; j++) { sa += L.a[j]; if (L.d[j]) { sd += L.d[j]; nh++; } }
         // Eyring: .161 V / (-S ln(1 - a)) = .04 l / -ln(1 - a) with the mean free path l; .025 instead of .04: a lived-in room is never bare
         const a = clamp(sa / N, .02, .999), len = nh ? sd / nh / 5 * 1.33 : 0;   // mean free path in metres: 4V/S of a ball is 4/3 of its radius
-        L.abs = a; L.len = len; L.open = 1 - nh / N; L.rt = clamp(.025 * len / -Math.log(1 - a), 0, 3.2); L.wet = clamp((1 - a - .3) / .55, 0, 1) * clamp((.5 - L.open) / .3, 0, 1) * (L.rt > .08 ? 1 : 0); this.tune();   // the ground alone is not a room: half of the rays must find something
+        L.abs = a; L.len = len; L.open = 1 - nh / N; L.bio = L.bc;
+        L.rt = clamp(.025 * len / -Math.log(1 - a), 0, 3.2);
+        L.wet = clamp((1 - a - .3) / .55, 0, 1) * clamp((.5 - L.open) / .3, 0, 1) * (L.rt > .08 ? 1 : 0);
+        this.tune();   // the ground alone is not a room: half of the rays must find something
       }
     }
   },
@@ -177,13 +267,25 @@ const Sfx = {
     // The browser throws on a pose that is not a number, and this runs in the frame's own draw (build 484: a camera without a height
     // stopped every frame there, 1192 times). The ears keep the last place they had (their own copy of it), the frame goes on, and the
     // pose is told once by name: the cause is whoever made the camera so
-    const ok = isFinite(e[0] + e[1] + e[2] + f[0] + f[1] + f[2] + u[0] + u[1] + u[2]);
-    if (ok) { L.x = e[0]; L.y = e[1]; L.z = e[2]; const F = L.f, U = L.u; F[0] = f[0]; F[1] = f[1]; F[2] = f[2]; U[0] = u[0]; U[1] = u[1]; U[2] = u[2]; } else Guard.fail('Sfx.hear', new Error('the ears got a pose that is not a number: eye ' + [e[0], e[1], e[2]] + ', forward ' + [f[0], f[1], f[2]] + ', up ' + [u[0], u[1], u[2]]));
-    if (L.w !== w) { L.w = w; L.a.fill(1); L.d.fill(0); L.rt = L.wet = 0; L.open = 1; } L.ok = 1;
+    const ok = isFinite(e[0] + e[1] + e[2] + f[0] + f[1] + f[2] + u[0] + u[1] + u[2]) && Math.hypot(f[0], f[1], f[2]) > 1e-6 && Math.hypot(u[0], u[1], u[2]) > 1e-6;
+    if (ok) { L.x = e[0]; L.y = e[1]; L.z = e[2]; const F = L.f, U = L.u; F[0] = f[0]; F[1] = f[1]; F[2] = f[2]; U[0] = u[0]; U[1] = u[1]; U[2] = u[2]; }
+    else Guard.fail('Sfx.hear', new Error('the ears got a pose that is not a number: eye ' + [e[0], e[1], e[2]] + ', forward ' + [f[0], f[1], f[2]] + ', up ' + [u[0], u[1], u[2]]));
+    if (L.w !== w) { L.w = w; L.a.fill(1); L.d.fill(0); L.rt = L.wet = L.bio = L.bc = 0; L.open = 1; } L.ok = 1;
     this.probe();
     if (!c || c.state !== 'running') return; this.ears(c);
     if (typeof Voice !== 'undefined') Voice.frame();   // the voices of other players keep their places while the head turns
     uw = uw ? 1 : 0; if (this.bus(c) === this.busG && this.busW !== uw) { this.busW = uw; this.busF.frequency.setTargetAtTime(uw ? 520 : 22000, c.currentTime, .08); }   // a head under water hears everything dull
+    if (this.on && !uw && c.currentTime > (this.ambT || 0)) {
+      this.ambT = c.currentTime + .75;
+      if (typeof Mill !== 'undefined' && Mill.Q && Mill.Q.size) for (const tb of Mill.Q.values()) {
+        const q = tb.mill; if (!q || q.r.kind !== 'turbine' || !tb.run || tb.rot.v < 6) continue;
+        const m = q.m, K = q.K, hy = m.y + K.hub * .45;
+        if (Math.hypot(m.x - L.x, hy - L.y, m.z - L.z) < 220) { this.play('turbine', [m.x, hy, m.z]); break; }
+      }
+      if (L.open < .18 && L.wet > .45 && L.bio > 1 && Math.random() < .28) {
+        const an = Math.random() * TAU; this.play('cave', [L.x + Math.cos(an) * 9, L.y + 2, L.z + Math.sin(an) * 9]);
+      }
+    }
   },
   ears(c) {
     const l = c.listener, L = this.L, f = L.f, u = L.u, T = c.currentTime + this.t0;
@@ -194,14 +296,35 @@ const Sfx = {
   // For the tests and the sound samples: what fn plays, rendered offline through the same ears, walls and room. fn gets at(sec, [x, y, z, fx, fy, fz]):
   // what follows starts at that second, heard from that place and looking that way, in the room measured there. Gives a Promise of an AudioBuffer
   render(sec, fn) {
-    const sr = 44100, c = new OfflineAudioContext(2, Math.ceil(sr * sec), sr), keep = {}, L = this.L, kl = { ...L, d: L.d.slice(), a: L.a.slice() }; for (const k of ['ctx', 'on', 'busC', 'busG', 'busF', 'busV', 'busW', 'spC', 'spIn', 'spOut', 'spG', 'last']) keep[k] = this[k];
-    this.ctx = c; this.on = 1; this.busC = this.spC = null; this.off = 1; L.w = Walk.w; L.ok = 1;
-    try { fn((t, e) => { this.t0 = t; if (e) { L.x = e[0]; L.y = e[1]; L.z = e[2]; L.f = [e[3], e[4], e[5]]; const h = Math.hypot(e[3], e[5]) || 1; L.u = [-e[3] / h * e[4], h, -e[5] / h * e[4]]; } this.ears(c); this.probe(1); this.space(c); this.tune(); }); this.t0 = sec; this.ears(c); }   // Chrome silences panners played well after the listener's last automation event: one more at the end
-    finally { this.heard = { rt: L.rt, wet: L.wet, open: L.open, abs: L.abs, len: L.len }; Object.assign(this, keep); this.t0 = 0; this.off = 0; L.d.set(kl.d); L.a.set(kl.a); delete kl.d; delete kl.a; Object.assign(L, kl, { d: L.d, a: L.a }); }
+    const sr = 44100, AC = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : window.webkitOfflineAudioContext;
+    const c = new AC(2, Math.max(1, Math.ceil(sr * sec)), sr), keep = {}, L = this.L, kl = { ...L, d: L.d.slice(), a: L.a.slice() };
+    for (const k of ['ctx', 'on', 'busC', 'busG', 'busF', 'busV', 'busW', 'spC', 'spIn', 'spOut', 'spG', 'last']) keep[k] = this[k];
+    this.ctx = c; this.on = 1; this.busC = this.spC = null; this.off = 1; L.w = typeof Walk !== 'undefined' ? Walk.w : L.w; L.ok = 1;
+    try {
+      fn((t, e) => {
+        this.t0 = t;
+        if (e) {
+          L.x = isFinite(e[0]) ? e[0] : 0; L.y = isFinite(e[1]) ? e[1] : 0; L.z = isFinite(e[2]) ? e[2] : 0;
+          const fh = Math.hypot(e[3], e[4], e[5]), fx = fh > 1e-6 ? e[3] / fh : 0, fy = fh > 1e-6 ? e[4] / fh : 0, fz = fh > 1e-6 ? e[5] / fh : 1;
+          L.f = [fx, fy, fz]; const h = Math.hypot(fx, fz);
+          L.u = h > 1e-6 ? [-fx / h * fy, h, -fz / h * fy] : [0, 0, fy > 0 ? -1 : 1];
+        }
+        this.ears(c); this.probe(1); this.space(c); this.tune();
+      });
+      this.t0 = sec; this.ears(c);   // Chrome silences panners played well after the listener's last automation event: one more at the end
+    } finally {
+      this.heard = { rt: L.rt, wet: L.wet, open: L.open, abs: L.abs, len: L.len, bio: L.bio };
+      Object.assign(this, keep); this.t0 = 0; this.off = 0; L.d.set(kl.d); L.a.set(kl.a); delete kl.d; delete kl.a; Object.assign(L, kl, { d: L.d, a: L.a });
+    }
     return c.startRendering();
   },
   // the world is gone (back to the start screen): everything is flat again
-  deaf() { const L = this.L, c = this.ctx; L.ok = 0; L.w = null; L.rt = L.wet = 0; L.open = 1; if (c && this.busC === c && this.busW) { this.busW = 0; this.busF.frequency.setTargetAtTime(22000, c.currentTime, .08); } this.tune(); },
+  deaf() {
+    const L = this.L, c = this.ctx; L.ok = 0; L.w = null; L.rt = L.wet = L.bio = L.bc = 0; L.open = 1;
+    if (c && this.busC === c && this.busW) { this.busW = 0; this.busF.frequency.setTargetAtTime(22000, c.currentTime, .08); }
+    if (typeof Net === 'undefined' || !Net.role) this.duck(1);
+    this.tune();
+  },
   // wind noise: looped noise through a band-pass filter; volume and pitch follow the wind strength; the more closed the place around the ears (the room probe), the quieter and duller
   wind(s) {
     const c = this.ctx; if (!c || c.state !== 'running') return;
@@ -211,22 +334,22 @@ const Sfx = {
       for (let i = 0; i < 2048; i++) { const k = i / 2048; a[i] = a[i] * k + a[n - 2048 + i] * (1 - k); }   // a seam without a click
       const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; src.loopEnd = (n - 2048) / c.sampleRate;
       f.type = 'bandpass'; f.Q.value = .6; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
-      this.wn = { f, g };
+      this.wn = { src, f, g };
     }
-    const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
+    const t = c.currentTime, k = this.on ? clamp(s || 0, 0, 1.5) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
     this.wn.g.gain.setTargetAtTime(k * k * (.035 + .165 * o), t, .25); this.wn.f.frequency.setTargetAtTime((260 + 420 * k) * (.6 + .4 * o), t, .3);
   },
   // rain: looped white noise through a band-pass filter; a hiss in the open, a dull patter on the roof in a closed place (the room probe)
   rain(k) {
-    const c = this.ctx; if (!c || c.state !== 'running' || !this.rn && k < .01) return;
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.rn && !(k >= .01)) return;
     if (!this.rn) {
       const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
       for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
       const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
       f.type = 'bandpass'; f.Q.value = .45; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
-      this.rn = { f, g };
+      this.rn = { src, f, g };
     }
-    const t = c.currentTime, v = this.on ? Math.min(1, k) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
+    const t = c.currentTime, v = this.on ? clamp(k || 0, 0, 1) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
     this.rn.g.gain.setTargetAtTime(Math.sqrt(v) * (.05 + .06 * o), t, .4); this.rn.f.frequency.setTargetAtTime(520 + (980 + 1300 * v) * o, t, .4);
   },
   // the jet of the tool in hand (79_jet.js), from the player's own hands, so not placed: k 'flame' — a deep roar with crackles,
@@ -235,16 +358,18 @@ const Sfx = {
     const c = this.ctx; if (!c || c.state !== 'running' || !this.jn && !k) return;
     if (!this.jn) {
       const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0); let b = 0;
-      for (let i = 0; i < n; i++) { b = b * .6 + (Math.random() * 2 - 1) * .4; a[i] = b * (Math.random() < .002 ? 4 : 1); }   // rumbling noise with rare cracks
+      for (let i = 0; i < n; i++) { b = b * .6 + (Math.random() * 2 - 1) * .4; a[i] = clamp(b * (Math.random() < .002 ? 2.4 : 1), -.95, .95); }   // rumbling noise with rare cracks, clamped
       const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
       f.type = 'lowpass'; f.Q.value = .8; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
-      this.jn = { f, g };
+      this.jn = { src, f, g };
     }
     const t = c.currentTime, on = this.on && k, fl = k === 'flame';
-    this.jn.g.gain.setTargetAtTime(on ? (fl ? .3 : .16) * v : 0, t, on ? .05 : .12);
+    this.jn.g.gain.setTargetAtTime(on ? (fl ? .3 : .16) * clamp(v, 0, 1.5) : 0, t, on ? .05 : .12);
     if (k) { this.jn.f.type = fl ? 'lowpass' : 'bandpass'; this.jn.f.frequency.setTargetAtTime(fl ? 750 : 2600, t, .03); this.jn.f.Q.value = fl ? .8 : .7; }
     if (on && start) { if (fl) { this.noise(.55, .32, 900); this.tone(70, 140, .4, 'sawtooth', .05); } else this.noise(.25, .18, 3200); }
   },
+  // waterfall: a misty veil over the plunge pool's low roar, scaled cleanly without clipping
+  waterfall(k, at) { k = clamp(k == null ? 1 : k, .1, 1.5); this.from(at, 40 + 20 * k, () => { this.noise(.75, .12 * k, 1750); this.noise(.85, .14 * k, 340); }); },
   // thunder: k = 1 right overhead (a crack and a boom), small k far away (a long low rumble)
   thunder(k) {   // from the whole sky: flat on purpose
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
@@ -304,6 +429,10 @@ const Sfx = {
       case 'honk': this.tone(415, 405, .13, 'square', .05); this.tone(415, 400, .2, 'square', .05, .17); break;
       case 'siren': this.tone(660, 660, .55, 'square', .035); this.tone(495, 495, .55, 'square', .035, .62); break;
       case 'rotor': for (let i = 0; i < 4; i++) this.tone(88, 52, .08, 'triangle', .2, i * .2); this.noise(.8, .05, 260); break;   // the blades of a helicopter: whop whop whop
+      case 'turbine': this.noise(.52, .08, 320); this.tone(72, 54, .44, 'sine', .045); break;   // a wind turbine: soft blade whoosh and nacelle hum
+      case 'waterfall': this.noise(.75, .12, 1750); this.noise(.85, .14, 340); break;   // falling water and plunge pool
+      case 'cave': case 'biolum': this.tone(1320, 1980, .14, 'sine', .035); this.tone(1980, 1760, .24, 'sine', .028, .09); break;   // cave drop / bioluminescent chime
+      case 'pop': this.tone(920, 1680, .035, 'sine', .06); this.noise(.018, .08, 3800); break;   // a soap bubble popping
       case 'horn': for (const f of [311, 370, 466]) this.tone(f, f - 3, 1.1, 'sawtooth', .022); break;   // a train horn: a chord of three reeds
       case 'xbell': this.tone(1320, 1310, .07, 'triangle', .07); this.tone(990, 985, .16, 'triangle', .05, .02); break;   // the bell of a level crossing, one stroke
       case 'clack': this.noise(.05, .22, 420); this.noise(.05, .18, 380); break;   // wheels over a rail joint
