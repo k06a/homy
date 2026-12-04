@@ -28,6 +28,29 @@ const RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the road
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
+// RD_FIT_GW: worlds since it lay the lines and the junctions of the network by what is already known of the roads they meet (found by
+// the critics of the worlds, tools/critics.test.mjs: two roads a storey apart side by side, a road at twice the slope of its class,
+// a road with no surface, a road folded over itself):
+//   · a lesser road leaves a greater one (Roads.fork) only where the greater lies on the ground, with room to run beside it, and from
+//     where its own slope still brings it to the height of the place it goes to (RD_FK_RUN of the run is counted);
+//   · the way round an airport (Air.dodge) is taken by a line that passes through its rectangle, not by one that ends on its border;
+//   · the deck of a road over a railway spans the bed the track has there: a double line, the fan of a yard (Rail.bedW, Xing.hk);
+//   · two lesser roads that leave one greater road at the same place cross each other at its height (Xplan.base);
+//   · two roads more than a storey and XP_FAR apart where their lines cross pass each other with no junction (Xplan.base);
+//   · where it leaves the greater road is judged by the greater's free profile (Span.base): its line over the land and the ground of
+//     its two towns, bridged, cut and rounded as Span.prof does it, with no junction, so the network can ask it while it draws lines;
+//   · the lower road of a grade separation that a railway crosses a few points on takes the level it meets the track from
+//     (Xplan.lev, Rail.meet, Rail.level), and a small road may meet a track level when the side of a flyover is chosen (Xplan.side);
+//   · between held heights a road climbs as its class does where that is steeper than SP_EASE (Span.prof);
+//   · a bridge keeps out of the clear way of a deck: the arch of a deck bridge stays under its own deck, piers and arches start over
+//     the deck they cross (Span.span, Span.cell);
+//   · the road to town (Terr.mkLink, a road of the land) runs from the middle of the home street into the ground of its town, level
+//     across the ring of a city, and keeps its land under a deck at its level (Terr.at, Span.lay); no airfield lies on it, and an
+//     airfield stands only where the land is at the height of its town (Air.find, AIR_OFF)
+//   · a station of a loop stands where no road crosses under its standing train; a town with no such place is passed by the loop
+//     (Rail.slide, Rail.heldW: this.su)
+// (the constant: 31_terrain.js)
+const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -212,18 +235,51 @@ const Roads = {
     for (const f of this.ends(T, N, s)) {
       if (f === e || !(f.cls > e.cls || f.cls === e.cls && f.key < e.key)) continue;
       const p = f.a === s ? f.b : f.a, vx = p.x - s.x, vz = p.z - s.z, cs = (ux * vx + uz * vz) / (ul * (Math.hypot(vx, vz) || 1));
-      if (cs < RD_FORK && !(cs > .2 && f.cls > e.cls && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
+      // (worlds since RD_FIT_GW: a road of its own class too, when the lesser's own line runs beside it: three tracks came to one gate of
+      // a village over one valley on three bridges 20 to 60 cells apart, their fills in each other's way, seed 20261129 at 4186,-600)
+      if (cs < RD_FORK && !(cs > .2 && (f.cls > e.cls || T.gw >= RD_FIT_GW) && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
       if (!G || f.cls > G.cls || f.cls === G.cls && f.key < G.key) G = f;
     }
     if (!G) return null;
     const r = this.edge(T, N, G), st = G.a === s ? 0 : 1, n = r.n, at = i => st ? n - 1 - i : i, R0 = s.R + (s.kind === 2 ? RD_RING + RD_RAD + 60 : 140);
-    let k = -1;
+    // (worlds since RD_FIT_GW) the place of the fork is one where a junction can be built and the lesser road can go on from. The
+    // greater road is known by its free profile (Span.base: its line and the land, no junction yet). Before, only water under the
+    // greater ruled a place out, so the lesser left it in the middle of a viaduct over a dry gorge, at ground level a storey under
+    // the deck (seed 20261129 at -116,2551), or inside its tunnel, 44 cells under a mountain and 92 over the town 460 cells away,
+    // down to which it then fell at 1 in 4.5 where its class allows 1 in 9 (seed 987654321 at 662,3086):
+    //   · on the ground: no deck and no deep cutting or tunnel of the greater at the fork, nor beside the stretch the lesser runs
+    //     alongside it before it bends away (Roads.away);
+    //   · within reach: from the height the greater has there the slope of the lesser's class joins the level of the place it goes to
+    //     over RD_FK_RUN of the straight run that is left
+    const B = T.gw >= RD_FIT_GW ? Span.base(T, r) : null, ga = st ? -1 : 1, sl = RD_CLS[e.cls].sl, oR = o.R + (o.kind === 2 ? RD_RING + 34 : 30);
+    const fits = (c, x, z) => {
+      for (let j = Math.max(0, Math.min(c, c + ga * 5) - 2), j1 = Math.min(n - 1, Math.max(c, c + ga * 5) + 2); j <= j1; j++) if (B.wet[j] || B.hy[j] - B.g[j] > SP_BRH || B.gn[j] - B.hy[j] > RD_FK_CUT) return false;
+      return Math.abs(B.hy[c] - o.y) <= sl * (Math.hypot(o.x - x, o.z - z) - oR - 5 * RD_STEP) * RD_FK_RUN;
+    };
+    //   · past what the greater crosses: where the greater goes over water, a gorge or through a hill while it still heads the lesser's
+    //     way, the lesser crosses it with the greater and leaves it at the first place beyond that fits, even where the greater has
+    //     turned off its way by then. It left before the bridge and ran along the same line on a deck of its own, 2 cells under the
+    //     greater's deck for 429 cells (seed 4 at -1644,-2579: an island and the two roads to it)
+    const off = c => B.wet[c] || B.hy[c] - B.g[c] > SP_BRH || B.gn[c] - B.hy[c] > RD_FK_CUT;
+    // (and from a place where the greater has turned off, the straight way to the lesser's goal does not cross the greater again further
+    // on: beyond a hairpin of the greater the lesser left it on the inside and crossed it 80 cells later)
+    const clear = i => { const ax = r.px[at(i)], az = r.pz[at(i)], ex = o.x - ax, ez = o.z - az;
+      for (let j = i + 1; j + 1 < n; j++) { const px = r.px[at(j)], pz = r.pz[at(j)], qx = r.px[at(j + 1)], qz = r.pz[at(j + 1)], d = ex * (qz - pz) - ez * (qx - px); if (Math.abs(d) < 1e-9) continue;
+        const t = ((px - ax) * (qz - pz) - (pz - az) * (qx - px)) / d, u = ((px - ax) * ez - (pz - az) * ex) / d; if (t > 0 && t < 1 && u >= 0 && u <= 1) return false; }
+      return true; };
+    // (the greater still goes the lesser's way where it heads for the lesser's goal, or where the lesser's own line runs beside it)
+    const wb = RD_CLS[e.cls].w + RD_CLS[G.cls].w + 8, beside = (x, z) => { for (let j = 0, m = (W0.length >> 1) - 1; j < m; j++) { const ax = W0[j * 2], az = W0[j * 2 + 1], ex = W0[j * 2 + 2] - ax, ez = W0[j * 2 + 3] - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1); if (Math.hypot(x - ax - ex * t, z - az - ez * t) < wb) return true; } return false; };
+    let k = -1, skip = false, pend = false, k0 = -1;
     for (let i = 1; i < n * .6; i++) {
-      const c = at(i), x = r.px[c], z = r.pz[c]; if (Math.hypot(x - s.x, z - s.z) < R0 || T.nat(x, z) < WL + 2) continue;   // (never on a bridge)
-      const tx = r.px[c] - r.px[at(i - 1)], tz = r.pz[c] - r.pz[at(i - 1)], dx = o.x - x, dz = o.z - z;
-      if (k >= 0 && (tx * dx + tz * dz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(dx, dz) || 1)) < RD_PART) break;
+      const c = at(i), x = r.px[c], z = r.pz[c]; if (Math.hypot(x - s.x, z - s.z) < R0) continue;
+      const tx = r.px[c] - r.px[at(i - 1)], tz = r.pz[c] - r.pz[at(i - 1)], dx = o.x - x, dz = o.z - z, on = (tx * dx + tz * dz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(dx, dz) || 1)) >= RD_PART || B && beside(x, z);
+      if (B && on && (off(c) || T.nat(x, z) < WL + 2)) { if (k >= 0) k0 = k; k = -1; pend = true; continue; }
+      if (T.nat(x, z) < WL + 2) continue;   // (never on a bridge)
+      if (B && !fits(c, x, z)) { skip = true; continue; }
+      if ((k >= 0 || skip || pend) && !on) { if (pend && k < 0) { if (!clear(i)) continue; k = c; } break; }   // (skip: beyond a stretch that does not fit only a place that still heads the lesser's way)
       k = c;
     }
+    if (k < 0 && k0 >= 0) k = k0;   // (nowhere beyond: where it left before)
     return k < 0 ? null : { r, k, x: r.px[k], z: r.pz[k], st };
   },
   // the greater roads of the two ends of edge e (of a higher class: made before it), as the set of cells of RD_AV within a cell of them, or null

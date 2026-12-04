@@ -33,18 +33,26 @@ class Recs {
 
 const Cmd = {
   // rec: [[x, y, z, old id, new id], ...]; kind: 'add' | 'del' | 'paint'
-  blocks(kind, rec) {
-    const n = rec.length, pos = new Int32Array(n * 3), was = new Uint16Array(n), to = new Uint16Array(n), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-    for (let i = 0; i < n; i++) {
-      const r = rec[i]; was[i] = r[3]; to[i] = r[4];
-      for (let k = 0; k < 3; k++) { pos[i * 3 + k] = r[k]; if (r[k] < box[k]) box[k] = r[k]; if (r[k] > box[k + 3]) box[k + 3] = r[k]; }
-    }
-    const put = (w, ids) => { for (let i = 0; i < n; i++) w.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], ids[i]); };
-    return {
-      e: kind === 'del' ? '⛏️' : kind === 'paint' ? '🎨' : '🧱', box, cells: n,
-      n: kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', n) : kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n),
-      do: w => put(w, to), undo: w => put(w, was),
+  // A block command is a diff that may grow after it was done: what its change brings down (gravity: 78_bear.js, 78_crash.js collapse) and
+  // where that lands are added to the same command, so one undo step brings all of it back. The pickaxe, a crash, a blast, the crane
+  // make the same kind of command. kind: 'del' (blocks taken away), 'add', 'paint'
+  diff(e, kind = 'del') {
+    return { e, n: '', kind, box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0,
+      grow(from) {
+        const R = this.rec, b = this.box, n = R.length;
+        for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
+        const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
+        if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
+        this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
+      },
+      do(w) { this.on = true; this.rec.do(w); if (this.fresh) this.fresh = 0; else if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, 0);   /* (done again: the builders hear of it again; the first time grow told them) */ if (typeof Dent !== 'undefined') Dent.redo(this); if (typeof Bear !== 'undefined') Bear.again(this); },
+      undo(w) { this.on = false; this.rec.undo(w); if (typeof Crash !== 'undefined') Crash.cancel(this); if (typeof Dent !== 'undefined') Dent.undo(this); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
     };
+  },
+  blocks(kind, rec) {   // rec: [[x, y, z, old id, new id], ...]; kind: 'add' | 'del' | 'paint'
+    const C = this.diff(kind === 'del' ? '⛏️' : kind === 'paint' ? '🎨' : '🧱', kind);
+    for (let i = 0; i < rec.length; i++) { const r = rec[i]; C.rec.push(r[0], r[1], r[2], r[3], r[4]); }
+    C.grow(0); C.fresh = 1; return C;
   },
   ibox(i) { const d = instDims(i.it, i.r, i.h); return [i.x, i.y, i.z, i.x + d[0] - 1, i.y + d[1] - 1, i.z + d[2] - 1]; },
   iname(i) { return (i.it.meta.emoji ? i.it.meta.emoji + ' ' : '') + i.it.name; },
@@ -69,7 +77,7 @@ const Hist = {
   // A blast of the top power is 1.4 million cells: alone it stayed, but the next step, be it four blocks of a fence that a car bumped
   // after the blast, pushed it out and the blast could not be taken back
   list: [], at: 0, cells: 0, MAX: 300, MAXC: 400000, KEEP: 8, HARD: 1600000,
-  reset() { this.list = []; this.at = 0; this.cells = 0; if (typeof Flood !== "undefined") Flood.reset(); },
+  reset() { this.list = []; this.at = 0; this.cells = 0; if (typeof Flood !== "undefined") Flood.reset(); if (typeof Bear !== "undefined") Bear.reset(); },
   // a command that has just been done: everything that was undone before it is forgotten, the oldest steps leave when the budget is over
   push(c) {
     for (let i = this.at; i < this.list.length; i++) this.cells -= this.list[i].cells;
