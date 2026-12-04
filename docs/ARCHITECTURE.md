@@ -546,6 +546,19 @@ sign on the big map).
   tab needs an icon that reads on its own. Test: `tools/hud.test.mjs` (`PART=menu1`, `menu2`: four tiles, five tabs of icons only, the
   System controls on System only, no control on two tabs, no photo mode).
 
+- **Whatever does not fit scrolls, and nobody keeps a list of what may.** Anton found on 2026-12-04 that the sections of the book of
+  finds could not be scrolled. The page stops the browser's touch gestures so that the game has them, and the exception was a list of
+  classes (`.scroll`, `.opts`): a panel written later with `overflow: auto` and without the class looked scrollable and was not, and
+  the book, the bag, the cards of players and of flights all were such panels. The exception is now a question asked of the element
+  under the finger, `scrollsAt` (00_util.js): does it, or anything it stands in, really scroll right now (overflow `auto` or `scroll`
+  along either axis and more content than room), or is it a field of text. It is asked once, when the finger comes down
+  (99_main.js), never on a move, so a look round the world asks no style of the page. A new panel needs `overflow` and a
+  `max-height` that fits the screen and nothing else; no class, no line in the guard. The same on a computer: a panel that takes
+  clicks or the wheel is named in `Mouse.free`, so a captured pointer is given back while it is open and the wheel scrolls it
+  instead of changing the tool. Tests: `tools/scroll.test.mjs` (the law on plain records; the guard has one question and no
+  list), `tools/findspage.test.mjs` (a real finger scrolls the shelves and, on a low screen, the sections; the wheel scrolls them;
+  everything that overflows on the screen passes the guard and the view of the world does not).
+
 - **A saved world says how much it weighs, and the number is measured where the record is written.** Anton asked on 2026-12-02 for the
   size on every save and on the World tab of ☰. The weight of a record is taken in `DB.put` (`bytesOf`, `DB.w`), the one door every
   world comes in by, so autosave, a guest's copy, a clone and an imported file all have it with no line of their own; a row of the list
