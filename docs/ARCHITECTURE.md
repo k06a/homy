@@ -2040,6 +2040,24 @@ reach (iPhone Safari, multiplayer through MQTT and WebRTC, voice), so:
   plain and the game runs; every later visit is isolated, from the kept copy and with the server gone; the game and its world
   workers run there; a worker writes into a shared WASM memory and the page reads it; `?coi=0` is plain.
 
+### What crosses between threads
+
+A measured rule (build 569, a ride of 12 s on the cloud's 4 cores; `tools/prof.mjs`, `tools/profup.mjs`).
+
+- **A buffer changes hands, it is never copied**: whatever is sent to a worker or back names its buffers in the transfer list.
+- **Pieces cross in packs.** A message has a price of its own whatever it carries: 8,300 chunks went to the mesher worker as a
+  message each (690 a second, 55 µs each, 3.9% of the page's time, with every buffer already handed over). The chunks of one
+  pass of the mesher now leave as one message (`MeshW.send` / `flush`, `MESHW_PACK`), and their meshes come back as one:
+  25 chunks a message, 461 → 119 ms per 12 s.
+- **A pack only helps where the pieces are there together.** Columns and far tiles are asked of a worker one at a time, as a hand
+  comes free: packed, they went out as packs of one that cost more than the plain message (flight: 956 messages 30 ms → 892
+  packs 74 ms). They stay plain messages. Measure the count per message before packing anything else.
+- **The thread that made a thing stores it.** A write into IndexedDB copies its value on the calling thread: the page wrote
+  every far tile a worker had built (1.1–1.8% of a ride and a flight). The page decides and counts (`FarCache.want`, `note`),
+  the worker that built the tile writes it before its buffers leave with the answer (`FarCache.wput`).
+- **Tests**: `tools/farkeep.test.mjs` (chunks per message, no buffer copied, no tile written by the page, the store holds what
+  the page counted, a world opened again reads its tiles); `tools/meshw.test.mjs` (the same meshes byte for byte).
+
 ## World generator
 
 Anton, 2026-12-02: a new hierarchical deterministic generator that parallelises easily and is fast and good on weak devices.

@@ -127,7 +127,7 @@ const LodPool = {
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L);
+      L.wpal = L.pal.length; FarCache.begin(msg); msg.fc = FarCache.on ? 1 : 0; StShare.begin(L); FarShare.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
@@ -153,8 +153,8 @@ const LodPool = {
     const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
     for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
     if (!b) return any ? 2 : 0;
-    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
-    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p });
+    const j = ++this.seq, c = FarCache.want(L, t); this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p, c }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
+    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p, c });   // c: the key to keep the tile under (FarCache), '' when it is not to be kept
     return 1;
   },
   // CANCEL AND NEW DEADLINES (29_jobs.js). A column or a far tile out at a worker that nobody wants any more (the player went away, a
@@ -247,7 +247,7 @@ const LodPool = {
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); if (J.pid === J.L.pid) J.L.gotGen(J, m, w); J.L.genFeed(); } return; }   // (pid: an answer about a land told anew since, LodPool.renew, counts colours from another palette)
     w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone (the tile stays in lpend until lodPump takes it)
-    FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
+    if (m.c) FarCache.note(j.c, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
   // inside a worker: the lands it was told about and the answers. RULE: one Land per world per thread. Far tiles, columns and lava of a
   // world all go through the same Land, so the plans its Terr keeps (roads, towns, railways, airports: the most of what a new region
@@ -261,7 +261,7 @@ const LodPool = {
   // the lands this thread still holds through its global lists though the page has dropped them (0 is the rule; tools/leak.test.mjs)
   held() { const live = new Set(this.lands.values()), old = new Set(); for (const s of Settle.lru) if (s.plan && s.plan.L && !live.has(s.plan.L)) old.add(s.plan.L); if (Lava.wk && ![...live].some(L => L.T === Lava.wk.T)) old.add(Lava.wk.T); return old.size; },
   serve(m) {
-    if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
+    if (m.t === 'land') { if (m.fc) FarCache.wopen(); if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : !L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '';   // the blocks of the home lot are the page's (Land.lotCol)
@@ -292,7 +292,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
-    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+    return { j: m.j, d, c: m.c ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };   // (kept before its buffers leave this thread with the answer)
   },
 };
 // ---------- Facts: what the seed says of a cell the page holds no land of, worked out by a worker ----------
@@ -432,12 +432,12 @@ const FarCache = {
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.quota) this.room = Math.max(0, e.quota - (e.usage || 0)); }).catch(() => {});
     if (!sb) return Promise.resolve(indexedDB);
     return sb.open('far', { persisted: false, durability: 'relaxed' }).then(b => {
-      if (!store.get('farcB', 0)) { store.set('farcB', 1); store.set('farc', []); try { indexedDB.deleteDatabase('hsh-far'); } catch (e) {} }   // moved into the bucket: the old copy goes
+      if (!IN_WORKER && !store.get('farcB', 0)) { store.set('farcB', 1); store.set('farc', []); try { indexedDB.deleteDatabase('hsh-far'); } catch (e) {} }   // moved into the bucket: the old copy goes
       return b.indexedDB;
     }).catch(() => indexedDB);
   },
   db() {   // (closed: the browser cleared the bucket, the tiles are built again)
-    return this.p || (this.p = this.idb().then(f => new Promise((res, rej) => { const r = f.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { r.result.onclose = () => { this.p = this.pk = null; this.have = null; }; res(r.result); }; r.onerror = () => rej(r.error); }))
+    return this.p || (this.p = this.idb().then(f => new Promise((res, rej) => { const r = f.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { r.result.onclose = () => { this.p = this.pk = null; this.have = this.h = null; }; res(r.result); }; r.onerror = () => rej(r.error); }))
       .catch(() => { this.on = false; return null; }));
   },
   cap() { const c = (Mem.phone || Mem.budget < 600 ? 64 : 256) * 1048576; return this.room ? Math.max(8 * 1048576, Math.min(c, this.room * .1)) : c; },
@@ -483,15 +483,19 @@ const FarCache = {
       catch (e) { for (const r of Q) back(r, null); }
     }), 0);
   },
-  // a tile a worker built (before it goes to the graphics card: the store copies it now)
-  put(k, tx, tz, d) {
-    if (!this.on || this.b > this.cap() * .75) return;
-    const n = (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0) + 64, key = this.key(k, tx, tz, d.f);
-    if (this.have && this.have.has(key)) return;
-    this.b += n; this.put0++; if (this.have) this.have.add(key);
-    this.db().then(db => { if (!db) return; try { db.transaction('t', 'readwrite').objectStore('t').put(d, key); } catch (e) {} });
+  // RULE: the thread that made a thing stores it. Writing a tile into the store copies its buffers, and that copy was 1.1 to 1.8% of the
+  // page's time in a ride or a flight while every tile was written by the page (up to build 569). The page only decides (want: the
+  // key to keep a tile under, '' when the store is full or has it) and counts (note); the worker that built the tile writes it
+  // (wput), before the buffers leave it with the answer. A worker opens the store as it is told of a land (wopen); a tile made before
+  // the store is open is not kept (its answer says so, c: 0) and is built again another day.
+  want(L, t) { if (!this.on || this.b > this.cap() * .75) return ''; const key = this.key(t[0], t[1], t[2], L.rayK(t[0])); return this.have && this.have.has(key) ? '' : key; },
+  note(key, d) {
+    this.b += (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0) + 64; this.put0++; if (this.have) this.have.add(key);
     if (!(this.put0 & 31)) this.save();
   },
+  h: null, wn: 0,   // inside a worker: the open store, the tiles written
+  wopen() { if (!this.h && typeof indexedDB !== 'undefined') this.db().then(db => { this.h = db; }); },
+  wput(d, key) { const db = this.h; if (!db) return 0; try { db.transaction('t', 'readwrite').objectStore('t').put(d, key); this.wn++; return 1; } catch (e) { return 0; } },
   save() { const L = store.get('farc', []), e = L.find(e => e.ns === this.ns); if (e) { e.b = this.b; store.set('farc', L); } },
 };
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
@@ -1628,6 +1632,7 @@ class Land {
   remesh(ms) {
     if (!this.jq.size && !this.gdirty.size) return true;
     const t0 = now(), end = ms + JOB_OVER * ms; this.jn = 0; this.jq.run(ms, j => this.jmake(j, t0, j.due <= this.jt + LODW.due ? end : ms), now, this.jt = this.jnow(), JOB_OVER * ms, LODW.due);
+    MeshW.flush();
     for (const gk of this.gdirty) this.buildGroup(gk);
     this.gdirty.clear();
     return !this.dirty.size;
