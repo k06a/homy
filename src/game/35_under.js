@@ -20,7 +20,10 @@ const UG_PROP_GW = 90;   // the pipe of a pump rises from the floor to the ceili
 // SH: the clear height of a service tunnel; CH + CA: the walls of a collector and the rise of its vault; CC: the half width of its channel;
 // WB: the lining round a tunnel; MH: a manhole every MH cells of a tunnel, never closer than MHD to another; PAS: how far a passage
 // looks for the tunnel of its street; RIM: how far inside the town's radius the tunnels end
-const UG = { F: 26, SI: 4, SI0: 3, CI: 7, CW: 18, SH: 12, CH: 11, CA: 3, CC: 2.5, WB: 1.5, MH: 80, MHD: 16, PAS: 40, RIM: 24 };
+// D: how far under the level of the town the ground begins for somebody (the old rule, kept as the first, cheap half of the new one);
+// SKY: how far the light of the sky floods through the air from an open column; SKH: a column with nothing over a cell for so many cells is
+// open to the sky there (a viaduct higher than that is no roof); SKQ, SKT: the answer is kept per cube of SKQ cells for SKT frames
+const UG = { F: 26, SI: 4, SI0: 3, CI: 7, CW: 18, SH: 12, CH: 11, CA: 3, CC: 2.5, WB: 1.5, MH: 80, MHD: 16, PAS: 40, RIM: 24, D: 6, SKY: 48, SKH: 64, SKQ: 4, SKT: 20 };
 const UG_ROOMS = ['pump', 'power', 'valve', 'store'];
 const Under = {
   // ---- the plan ----
@@ -233,10 +236,46 @@ const Under = {
   // is under the ground of a town; ent: where they went in ({ x, z }: the cover or the house door the police come to, foot: where one
   // arrives down there, M: the manhole); known: an officer saw them go in (79_law.js follows only then)
   lab: '', cl: null, inn: 0, ent: null, known: 0, fT: 0,
-  reset() { this.lab = ''; this.cl = null; this.inn = 0; this.ent = null; this.known = 0; this.fT = 0; },
+  reset() { this.lab = ''; this.cl = null; this.inn = 0; this.ent = null; this.known = 0; this.fT = 0; this.skM = null; },
   U(o) { return this.at(Walk.w && Walk.w.T, o.x, o.z); },
   // is somebody (the player, an officer) under the ground of a town
-  under(o) { const U = this.U(o); return !!U && o.y < U.gy - 6; },
+  // (under the level of its streets AND shut off from the sky: the bed of a river under a bridge, a frozen pond, a pit, a quay are all lower
+  // than the streets and are the open air)
+  under(o) { const U = this.U(o); return !!U && o.y < U.gy - UG.D && !this.lit(Walk.w, o.x, o.y + 1, o.z); },
+  // ---- under the ground or under the sky ----
+  // Is the air of cell (x, y, z) joined to the open sky? The sky light of a voxel world (a column is lit from the top down to its first
+  // block, and the light floods on through the air, a cell a step: 0fps.net "Voxel lighting", the flood fill of Seed of Andromeda,
+  // Minecraft's sky light), asked for one cell: a breadth-first flood through the cells sight passes (air and water: what a ray of
+  // Land.raycast passes), UG.SKY steps at most, that ends at the first cell with nothing over it for UG.SKH cells. So a roof is whatever shuts
+  // the air in on every side (the ground over a tunnel, the floors over a basement) and nothing that merely stands overhead (a bridge deck,
+  // a viaduct, a crown, a balcony, an awning: the flood goes out from under it). A column that is not loaded passes no light (the
+  // answer of a read there would be made up). w: get(x, y, z), transp[id], has(x, z).
+  sky(w, x, y, z) {
+    x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+    const R = UG.SKY, N = 2 * R + 1, top = y + UG.SKH, lo = y - R, tr = w.transp, NO = 32767;
+    const fl = this.skF || (this.skF = new Int16Array(N * N)), seen = this.skV || (this.skV = new Uint8Array(N * N * N)), Q = this.skQ || (this.skQ = new Int32Array(N * N * N));
+    const air = (X, Y, Z) => { const id = w.get(X, Y, Z); return !id || tr[id] === 2; };
+    // the lowest cell of a column with the sky over it (NO: none in reach, or the column is not there)
+    const floor = (X, Z) => { const i = (Z - z + R) * N + X - x + R; let f = fl[i]; if (f === -NO) { f = NO; if (w.has(X, Z)) { let Y = top; while (Y >= lo && air(X, Y, Z)) Y--; if (Y < top) f = Y + 1; } fl[i] = f; } return f; };
+    fl.fill(-NO); if (y >= floor(x, z)) return true;
+    seen.fill(0); let h = 0, t = 0, end = 1; Q[t++] = (R * N + R) * N + R; seen[Q[0]] = 1;
+    for (let d = 0; d < R && h < t; d++, end = t) for (; h < end; h++) {
+      const i = Q[h], dx = i % N, dz = (i - dx) / N % N, dy = (i - dx - dz * N) / (N * N);
+      for (let k = 0; k < 6; k++) {
+        const a = dx + (k === 0) - (k === 1), b = dy + (k === 2) - (k === 3), c = dz + (k === 4) - (k === 5), j = (b * N + c) * N + a; if (seen[j]) continue; seen[j] = 1;
+        const X = x + a - R, Y = y + b - R, Z = z + c - R; if (Y < 0 || !w.has(X, Z) || !air(X, Y, Z)) continue;
+        if (Y >= floor(X, Z)) return true; Q[t++] = j;
+      }
+    }
+    return false;
+  },
+  // the same, kept: one flood per cube of UG.SKQ cells per UG.SKT frames (a walker changes cell seven times a second)
+  lit(w, x, y, z) {
+    const q = UG.SKQ, k = Math.floor(x / q) + ',' + Math.floor(y / q) + ',' + Math.floor(z / q), M = this.skM || (this.skM = new Map()), e = M.get(k);
+    if (e && e.w === w && this.skT - e.t < UG.SKT) return e.v;
+    if (M.size > 256) M.clear(); const v = this.sky(w, x, y, z); M.set(k, { v, t: this.skT, w }); return v;
+  },
+  skT: 0,
   // the manhole the player stands on (dir −1: down it) or at the foot of (dir 1: up it)
   find(p) {
     const U = this.U(p); if (!U) return null;
@@ -277,7 +316,7 @@ const Under = {
   },
   // every frame (Walk.update): the climb, the green button, under the ground or not, the officers on the rungs
   tick(dt, p) {
-    const c = this.cl;
+    const c = this.cl; this.skT++;
     if (c) {
       c.t += dt; const k = Math.min(1, c.t / c.T), e = k * k * (3 - 2 * k), h = Math.min(1, c.t / .3);
       p.x = c.x0 + (c.M.x - c.x0) * h; p.z = c.z0 + (c.M.z - c.z0) * h; p.y = c.y0 + (c.y1 - c.y0) * e; p.vy = 0;

@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["🌉 Под мостом снова день. На льду реки, на дне канала, на набережной или в яме внутри города игра считала, что вы под землёй: небо становилось чёрным, дальний мир не рисовался, а полиция вас не видела. Причина: «под землёй» значило просто «ниже улиц города». Теперь под землёй тот, кто отрезан от неба со всех сторон: в тоннеле, коллекторе, подвале. Мост, эстакада, навес или крона над головой небо не закрывают"],
+    en: ["🌉 It is day under a bridge again. On the ice of a river, on the bed of a canal, on a quay or in a pit inside a town the game took you for being underground: the sky went black, the far world was not drawn, and the police could not see you. The cause: underground meant just lower than the streets of the town. Now underground is where the sky is shut off on every side: a tunnel, a sewer, a basement. A bridge, a viaduct, an awning or a crown overhead does not shut the sky"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],

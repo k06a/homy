@@ -1,0 +1,20 @@
+// Under the ground or under the sky (35_under.js Under.sky): the ice of a river inside a town, lower than its streets, under a road bridge.
+// The player stands there by day as on the report (a phone, the third-person eye): before, the place was the underground of the town
+// (a black sky, no far land); now it is the open air. Then the same town from a tunnel under its streets, where the dark stays.
+//   OUT=/dir node tools/shots/under-sky.mjs          — the steps for tools/shot.mjs (URL=file://…/old.html for the picture before)
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'snow', town: 2, life: ['pet', 'wild', 'people'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0, site: ['town', 'river'] };
+export const SEED = +(process.env.SEED || 20261137);
+export const start = ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(DEF)}); G.UIStart.setSeed(${SEED}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE];
+// the lowest places of the towns round the home that lie lower than the streets: [x, z, how far under the streets, town]
+export const FIND = `window.lowAt = () => { const W = G.Walk, T = W.w.T, out = []; for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) { const s = G.Settle.cell(T, gx, gz).s; if (!s || s.kind < 1 || !s.plan && !G.Settle.at(T, s.x, s.z)) continue; let best = null; for (let z = s.z - s.R; z <= s.z + s.R; z += 6) for (let x = s.x - s.R; x <= s.x + s.R; x += 6) { if ((x - s.x) ** 2 + (z - s.z) ** 2 > (s.R - 30) ** 2) continue; if (!G.Under.at(T, x, z)) continue; const h = T.at(x, z), d = s.y - h; if (d > 12 && (!best || d > best[2])) best = [x, z, Math.round(d), s.name, s.kind, Math.round(Math.hypot(x - W.p.x, z - W.p.z))]; } if (best) out.push(best); } return out; }; 1`;
+// stand at the i-th of them (the land loads round the feet), then under the nearest deck over ground that low: deckAt() → [x, y, z, gy] or null
+export const GO = i => `(()=>{ const W = G.Walk, p = W.p, a = lowAt().sort((a, b) => b[2] - a[2])[${i}]; W.night = false; W.dayT = 400; p.fly = false; W.tp = true; p.x = a[0] + .5; p.z = a[1] + .5; p.y = W.w.T.at(a[0], a[1]) + 3; p.vy = 0; window.LOW = a; return 1 })()`;
+export const DECK = `(()=>{ const W = G.Walk, w = W.w, p = W.p, U = G.Under.U(p), gy = U ? U.gy : G.Settle.at(w.T, p.x, p.z).y, X = Math.floor(p.x), Z = Math.floor(p.z); let best = null;
+  for (let dz = -160; dz <= 160; dz += 2) for (let dx = -160; dx <= 160; dx += 2) { const x = X + dx, z = Z + dz; if (!w.has(x, z) || !G.Under.at(w.T, x, z)) continue; let y = gy - 12; while (y > 2 && !w.solid(x, y, z)) y--; if (y > gy - 26) continue;
+    let roof = 0; for (let k = y + 12; k < gy + 10; k++) if (w.solid(x, k, z)) { roof = k; break; } if (!roof || roof < gy - 16) continue; let n = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) { for (let k = y + 12; k < gy + 10; k++) if (w.solid(x + a, k, z + b)) { n++; break; } } if (n < 4) continue;
+    const d = dx * dx + dz * dz; if (!best || d < best[4]) best = [x, y + 1, z, gy, d, roof]; }
+  window.DK = best; if (best) { p.x = best[0] + .5; p.y = best[1]; p.z = best[2] + .5; p.vy = 0; } return 1 })()`;
+// what the game says of the place (the HUD name, the flag of the picture, the sky above the feet)
+export const SAY = tag => `console.log('SAY ${tag} ' + JSON.stringify({ at: [G.Walk.p.x | 0, G.Walk.p.y | 0, G.Walk.p.z | 0], low: window.LOW, deck: window.DK, inn: G.Under.inn, ug: G.Render.ug, hint: G.Under.hint(G.Walk.p), lit: G.Under.sky ? G.Under.sky(G.Walk.w, G.Walk.p.x, G.Walk.p.y + 1, G.Walk.p.z) : null })); 1`;
