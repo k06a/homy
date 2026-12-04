@@ -1561,10 +1561,23 @@ class Land {
   }
   // The map of built columns (32_own.js, rule 1): a byte per column, 255 where the exact voxels of the column are drawn whole (every
   // brick meshed and in its group). Written whenever a group is built or goes, so it says what the exact pass draws this frame.
+  // A column that arrives while fades in time are on (Vis.live) starts at 1 and ownTick raises it to 255 over VIS.born: the share of
+  // it the exact voxels show, the far level showing the rest (FS_MAIN, uOwn; docs/ARCHITECTURE.md "One law of sight", the land).
   ownPut(gx, gz) {
     const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
     for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
-      const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), v = col && col.mesh && col.ready ? 255 : 0, at = Own.at(B, cx, cz);
+      const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), at = Own.at(B, cx, cz); let v = col && col.mesh && col.ready ? 255 : 0;
+      if (v && B[at] < 255) { if (B[at]) continue; if (Vis.live) { v = 1; col._ot = -1; (this.ownL || (this.ownL = [])).push(col); } }   // it arrives: from nothing, and ownTick raises it
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+    }
+  }
+  // once a frame, when the clock of Vis has moved (Walk.draw, after Vis.set): the share of the columns that are arriving
+  ownTick() {
+    const B = this.ownB, L = this.ownL; if (!B || !L || !L.length) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const col = L[i], at = Own.at(B, col.cx, col.cz), on = B[at] > 0 && this.cols.get(ckey(col.cx, col.cz)) === col && col.ready; if (on && col._ot < 0) col._ot = Vis.t;   // its clock starts with the first frame that could show it
+      const v = on ? Own.share((Vis.t - col._ot) / VIS.born) : B[at];
+      if (!on || v >= 255) L.splice(i, 1);
       if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
     }
   }
@@ -1844,7 +1857,7 @@ class Land {
   // the tile itself is taken in, or each of its four quarters is (at the bottom: the exact voxels of the tile are built).
   covered(k, tx, tz) {
     if (this.lods[k].has(ckey(tx, tz))) return true;
-    if (!k) return !!this.cols && this.fineReady(tx, tz);
+    if (!k) return !!this.cols && this.fineWhole(tx, tz);
     return this.covered(k - 1, 2 * tx, 2 * tz) && this.covered(k - 1, 2 * tx + 1, 2 * tz) && this.covered(k - 1, 2 * tx, 2 * tz + 1) && this.covered(k - 1, 2 * tx + 1, 2 * tz + 1);
   }
   // may tile l of level k, nearer than its ring by now, go: only when the finer levels draw all of its place. Up to build 544 it went
@@ -2461,6 +2474,9 @@ class Land {
     if (Math.abs(ex - a[0]) > 8 || Math.abs(ez - a[1]) > 8 || Math.abs(r - a[3]) > 4) { let g = Math.max(T.pool || 0, WL); for (let i = 0; i < 9; i++) { const d = i ? r : 0, t = i * TAU / 8; g = Math.max(g, T.at(ex + Math.cos(t) * d, ez + Math.sin(t) * d)); } a[0] = ex; a[1] = ez; a[2] = g; a[3] = r; }
     const h = ey - a[2] - AL_UP; return this.hi = h > r * (this.hi ? 1 : 1.15);
   }
+  // the exact voxels of the tile are whole in the picture: every column built and its dissolve over (the map of built columns, ownPut).
+  // Until then the far level under them stays and draws its share of every place (Own, 32_own.js)
+  fineWhole(tx, tz) { const B = this.ownB; if (!B || !this.fineReady(tx, tz)) return false; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (B[Own.at(B, tx * 4 + i, tz * 4 + k)] < 255) return false; return true; }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
@@ -2555,13 +2571,15 @@ class Land {
     // voxels and the 0.8 m tile over them, and a tile whose parent was missing drew under its grandparent.
     const cut = u.uLod != null, r1 = this.lodR(1), own = this._own || (this._own = new Map()); let cu = 1e9;
     if (!pass) own.clear();
-    const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
+    const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineWhole(tx, tz)); return v; };
     if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;   // 0 — everything; 1 — the sharp near layer (exact voxels and the 0.4 m level); 2 — the far layer (see FarLayer)
     const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
     const oc = this._oc = cut && OE.ex && u.uOwn != null && this.ownBind();   // the built columns are cut out of every far tile drawn from here on
     Perf.tag = 1;   // whose the draws are, by level of detail (Perf.levels, 98_perf.js): 1 the exact voxels, 2 + k the far level k
+    const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;   // oz: the side of a cell of the dither in pixels of this layer (a pixel of the far layer is that many of the sharp one); -9: a picture taken on purpose, nothing dissolves in it
+    if (oc && of > -9) gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1);   // the exact voxels show the share of a column that the map holds
     if (!coarse && ly !== 2) for (const g of this.groups.values()) {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
       const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
@@ -2571,6 +2589,7 @@ class Land {
       gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
     }
     if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
+    if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
     if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }   // under a town (35_under.js): the exact voxels only; a far level is a surface, seen through the end of a tunnel
     // Beyond the curved horizon a far tile is hidden by the globe itself (Horizon, 19_horizon.js: the same law cuts every pixel
     // and every box of Camera.boxVisible); here the tiles it takes are counted (this.hid).
@@ -2588,7 +2607,7 @@ class Land {
     // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
     // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
     // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
-    if (this.lodU) { if (oc) gl.uniform4f(u.uOwn, 1e9, 0, OWN_N * 8 - 32, OWN_N - 1); this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
+    if (this.lodU) { if (oc) gl.uniform4f(u.uOwn, 1e9, of, OWN_N * 8 - 32, OWN_N - 1); this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
       Perf.tag = 2 + k;
@@ -2597,7 +2616,7 @@ class Land {
         const n = pass ? l.nt : l.no; if (!n) continue;
         if (far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) || !Own.tile(OE, k, l.x0, l.z0, size, o)) continue;
         if (tk && !cam.take(n)) continue;
-        if (cut) { gl.uniform2f(u.uLod, o[0], o[1]); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, o[2]); if (oc) gl.uniform4f(u.uOwn, o[3], 0, OWN_N * 8 - 32, OWN_N - 1); }
+        if (cut) { gl.uniform2f(u.uLod, o[0], o[1]); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, o[2]); if (oc) gl.uniform4f(u.uOwn, o[3], of, OWN_N * 8 - 32, OWN_N - 1); }
         gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
       }
     }

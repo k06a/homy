@@ -27,6 +27,8 @@
 //                                    for the shader (FS_MAIN in 20_gl.js: uLod.x, uLod.y, uLodQ.z, uOwn.x); a set bit of the
 //                                    mask: the inner cut holds in that quarter; columns cut: the radius inside which the
 //                                    built columns are cut out of the tile (negative: no dither, as the inner cut)
+//   Own.share(a)                     the byte of that map for a column whole for the share a of VIS.born: the share of it the exact
+//                                    voxels show (they dissolve in over the far level: docs/ARCHITECTURE.md "One law of sight")
 //   Own.at(B, cx, cz)                the place of column (cx, cz) in the map of built columns B (OWN_N × OWN_N bytes)
 // (OWN_N, the side of that map in columns, and OWN_U, its texture unit, stand in 20_gl.js: the unit is set up when the shader is made)
 const Own = {
@@ -49,6 +51,8 @@ const Own = {
     return 1e9;
   },
   at(B, cx, cz) { return (cz & OWN_N - 1) * OWN_N + (cx & OWN_N - 1); },
+  // the byte of the map for a column that has been whole for the share a of the time a thing takes to come (VIS.born): 1 (owned, nothing of it shown yet) .. 255
+  share(a) { return a >= 1 ? 255 : Math.max(1, Math.floor(a * 255)); },
   // exact voxels are drawn wherever they are built: only the ring of the first coarser tile over them ends them
   near(E, x0, z0, x1, z1) {
     const px = E.px, pz = E.pz, r = this.above(E, 0, Math.floor(x0 / TILE), Math.floor(z0 / TILE)); if (r >= 1e9) return 1e9;

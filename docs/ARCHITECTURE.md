@@ -1589,6 +1589,20 @@ holds it in the picture: a car made 16 m ahead on a street changes no pixel in t
 between frames drawn a fifteenth of a second apart, leaves the picture as it was, and with the dissolve off the same test sees the
 whole car arrive in one frame.
 
+**The land comes the same way.** A column of exact voxels that is built while its place is in the picture (a flight outruns the
+loading; a town arrives) used to replace the far cubes that stood for it in one frame. Now the map of built columns (`Land.ownPut`,
+the map of "One owner for every place") holds a share, not a yes: 1 in the frame the column is whole, rising to 255 over `VIS.born`
+on the clock of `Vis` (`Own.share`, raised once a frame by `Land.ownTick` right after `Vis.set`). `FS_MAIN` gives the exact voxels the cells of one ordered
+dither under that share and a far level the cells over it, so at every moment every pixel has exactly one owner: no hole, nothing
+drawn twice, and the two pictures dissolve into each other. The far layer of a phone draws a pixel f×f pixels of the sharp layer
+wide, so the sharp side takes its cell of the pattern from the pixel divided by f and the two fall on the same cells. The far level
+under a tile is neither cut by its ring nor dropped until every column of the tile is whole in the picture (`Land.fineWhole`, asked
+by `Land.drawPass` and `Land.covered`). A place that is dissolving carries the mark of a dissolve, like a body. A picture taken on
+purpose and the tools (no fades in time) see a column whole at once. `tools/visland.test.mjs` holds it without a browser on the
+shader's own condition and the game's own members; `tools/vislandfade.test.mjs` in the picture: columns in front of a still eye
+arrive over the 0.8 m level, change no pixel in the frame they arrive, come by small steps, show no pixel that is neither picture,
+and with the dissolve off the same test sees them all arrive in one frame.
+
 ### A way lets the ships through
 
 - **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton

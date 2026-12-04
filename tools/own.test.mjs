@@ -171,10 +171,10 @@ for (const [far, ray, name] of [[0, 1, 'the ray horizon, one layer'], [1, 1, 'th
 {
   const land = src('32_land'), a = land.indexOf('  drawPass(cam, pass) {'), b = land.indexOf('\n  drawU(', a), dp = land.slice(a, b), gl = src('20_gl');
   ok(a > 0 && /Own\.near\(OE, g\.x0, g\.z0, g\.x1, g\.z1\)/.test(dp) && /Own\.tile\(OE, k, l\.x0, l\.z0, size, o\)/.test(dp), 'Land.drawPass asks Own.near for every group and Own.tile for every far tile');
-  ok(!/mask \|=|fineReady\(|lods\[\d\]\.has/.test(dp.replace(/has: \(k, tx, tz\) =>[^\n]*/, '').replace(/own\.set\(k, v = this\.fineReady\(tx, tz\)\)/, '')), 'and decides nothing about owners by itself (no mask, no look at the levels in drawPass)');
-  ok(/gl\.uniform4f\(u\.uOwn, o\[3\], 0, OWN_N \* 8 - 32, OWN_N - 1\)/.test(dp) && /this\.ownPut\(gx, gz\)/.test(land), 'the columns cut goes to the shader with every far tile, and the map is written when a group is built or goes');
-  ok(gl.includes('if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0.) {') && gl.includes('if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;'), 'FS_MAIN makes the inner cut whenever one is given, hard or dithered (up to build 579: only a dithered one, or with an outer cut)');
-  ok(gl.includes('if (uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x))') && gl.includes('texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r > .5) discard;'), 'FS_MAIN cuts a far level out of every built column inside the radius given');
+  ok(!/mask \|=|fineReady\(|lods\[\d\]\.has/.test(dp.replace(/has: \(k, tx, tz\) =>[^\n]*/, '').replace(/own\.set\(k, v = this\.fineWhole\(tx, tz\)\)/, '')), 'and decides nothing about owners by itself (no mask, no look at the levels in drawPass)');
+  ok(/gl\.uniform4f\(u\.uOwn, o\[3\], of, OWN_N \* 8 - 32, OWN_N - 1\)/.test(dp) && /this\.ownPut\(gx, gz\)/.test(land), 'the columns cut goes to the shader with every far tile, and the map is written when a group is built or goes');
+  ok(gl.includes('if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0. || uOwn.y > 0.) {') && gl.includes('if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;'), 'FS_MAIN makes the inner cut whenever one is given, hard or dithered (up to build 579: only a dithered one, or with an outer cut)');
+  ok(gl.includes('uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x))') && gl.includes('float os = texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r;') && gl.includes('uOwn.y < -8. ? os > 0. : os >= od) discard;'), 'FS_MAIN cuts a far level out of every built column inside the radius given');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
