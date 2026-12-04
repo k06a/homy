@@ -209,13 +209,21 @@
 // gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
 //   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
 //   the chain a block hanging in the air)
-// gw 115: a waterfall is a step of the mountain it stands on (31_terrain.js FALL_GW, Terr.fallOn): the top of its ledge is the lowest land
+// gw 115: a road is as long as its climb (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the slope of
+//   its class is searched over the land itself, with the height of the road in the search; the heights of a crossing lie where its
+//   two roads can be from the grounds of their places (35_span.js XS_REACH_GW)
+// gw 116: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW): the bridge of a railway, a road or a footpath far
+//   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
+//   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
+//   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
+//   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
+// gw 117: a waterfall is a step of the mountain it stands on (31_terrain.js FALL_GW, Terr.fallOn): the top of its ledge is the lowest land
 //   along its back edge, a fall is 5 m high at least and stands only where a mountain gives that, the one behind the house too (the
 //   ledge was a block of rock of 22 to 34 m wherever the land dropped a metre in front of it: a tower with water running off it);
 //   nothing wild stands in its channel. And the ice of the heights feeds streams (Terr.melt): a source at the lower edge of the
 //   permanent snow in every square whose mountains reach it, with ice at its snout
 //   And running water stops where a way has moved the land (Terr.wayG), the pond at its dry end lies where the land holds it (Terr.flow)
-const GENV = { gh: 11, gl: 11, gw: 115 };
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

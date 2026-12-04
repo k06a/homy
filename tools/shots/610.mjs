@@ -1,24 +1,32 @@
-// Build 610: a waterfall is a step of its mountain (31_terrain.js Terr.fallOn, FALL_GW) and the snow of the heights feeds streams
-// (Terr.melt). The place of the old home waterfall twice: the world as it was made a world version earlier (the tower) and the same
-// seed made now; then the waterfall the new law finds on that mountain, and a melt water stream at the snow line.
-import { READY, LOAD, view } from './lib.mjs';
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-// a world by the sea under a mountain, seed 8, as it was made at world version gw (0: now), on a clear day
-const world = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.enc(Object.assign({}, G.P, { site: ['sea', 'mount'], biome: 'meadow', town: 1 }, G.GENV${gw ? `, { gw: ${gw} }` : ''}), 8)); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.mode = 1; G.Wx.dirty = true; G.Walk.night = false; G.Walk.dayT = 400; 1', 'wait:12000', HIDE, LOAD];
-// the home waterfall of that world as it was made before (at -267,691, its foot at 93 and its top at 236: tools/falls.test.mjs gives
-// the place): from the front, a little to the side and above
-const OLD = `G => [-267 + 130, 691 - 280, 93 + 150, Math.atan2(-130, 300), -.3]`;
-// the waterfall of the new law nearest the home: the home one, else the wild one of the squares around
-const NEW = (side, back, up, pitch) => `G => { const T = G.Walk.w.T; let w = T.home; for (let r = 0; r < 5 && !w; r++) for (let j = -r; j <= r && !w; j++) for (let i = -r; i <= r && !w; i++) w = T.fall(i, j, false); const x = w.x + ${side}, z = w.z - ${back}; return [x, z, w.top + ${up}, Math.atan2(w.x - x, w.z + 10 - z), ${pitch}]; }`;
-// a melt water stream: from over its bed a little way down, looking up it to the ice of the snout and the snow above
-const MELT = `G => { const T = G.Walk.w.T; let w = null; for (let r = 0; r < 6 && !w; r++) for (let j = -r; j <= r && !w; j++) for (let i = -r; i <= r && !w; i++) { const v = T.spring(i, j); if (v && v.melt && T.stream(v).n >= 30) w = v; } const P = T.stream(w).P, k = 22 * 4, x = P[k], z = P[k + 1]; return [x, z, P[k + 2] + 14, Math.atan2(w.x - x, w.z - z), .12]; }`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
 export default {
-  scenes: [
-    { id: 'tower-before', start: world(114), shots: [{ name: 'tower-before', note: 0, title: '🏔️ Before: the ledge of the waterfall behind the house is a block of rock of its own height, far over the land behind it', steps: view(OLD, 0, 20000, true) }] },
-    { id: 'falls-after', start: world(0), shots: [
-      { name: 'tower-gone', note: 0, title: '🏔️ Now: the same place in the same seed, the land as the mountain made it', steps: view(OLD, 0, 20000, true) },
-      { name: 'fall', note: 1, title: '⛰️ The waterfall the mountain itself gives: a step of its slope, the top level with the land behind', steps: view(NEW(70, 150, 20, -.3), 0, 20000, true) },
-      { name: 'fall-side', note: 1, title: '⛰️ The same waterfall from the side: nothing of it stands over the slope', steps: view(NEW(170, 20, 40, -.4), 0, 20000, true) },
-      { name: 'melt', note: 2, title: '🧊 Melt water: a stream from under the ice at the lower edge of the permanent snow', steps: view(MELT, 0, 20000, true) }] },
-  ],
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
 };

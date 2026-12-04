@@ -14,6 +14,7 @@
 //   count, the freezes, the resting systems and the log (Log in 00_util.js). The error card (News mode 'err', 99_main.js) opens by
 //   itself on the first error of a new kind and copies or shares it, with a picture of the moment (`grab`).
 // Nothing here may throw or allocate much per call: `run` is two clock reads and a try.
+if (typeof Error !== 'undefined' && !(Error.stackTraceLimit > 40)) Error.stackTraceLimit = 40;   // (ten calls are the engine's default: Guard.trace)
 const GUARD = {
   meth: ['tick', 'update', 'frame'],             // the per-frame entry points that are guarded on every module of window.G
   skip: ['Render', 'Guard', 'Log', 'Game', 'News'],   // (Render.frame is the frame itself: frame() guards it as a whole)
@@ -58,6 +59,10 @@ const Guard = {
     }
   },
   msg(e) { return e && e.message != null ? (e.name && e.name !== 'Error' ? e.name + ': ' : '') + e.message : String(e); },
+  // the stack of an error for the report, down to the call that began it: the address of the page is cut from every line, the name of a file kept (the address took most
+  // of the 1500 characters kept, so a report showed the ten innermost calls and never who asked: build 609, an error of the roads in
+  // every frame with no word of what in the frame read them)
+  trace(e) { return String(e && e.stack || '').replace(/\(?(?:https?|blob|file):[^\s)]*?([^\/\s):]*\.m?js)?:(\d+:\d+)\)?/g, '$1:$2').slice(0, 3000); },
   // an error of system `name` (or of the page: 'page', 'promise', 'frame', 'worker:…'): counted, logged, the card told
   fail(name, e, r) {
     try {
@@ -66,7 +71,7 @@ const Guard = {
       let E = this.errs.get(key), fresh = false;
       if (!E) {
         if (this.errs.size >= GUARD.kinds) this.errs.delete(this.errs.keys().next().value);
-        E = { sys: name, msg, stack: String(e && e.stack || '').slice(0, 1500), n: 0, t1: Date.now(), t2: 0, wasm, logT: -1e9, where: '' };
+        E = { sys: name, msg, stack: this.trace(e), n: 0, t1: Date.now(), t2: 0, wasm, logT: -1e9, where: '' };
         try { E.where = this.where(); } catch (x) {}
         this.errs.set(key, E); fresh = true;
       }
