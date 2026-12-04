@@ -417,7 +417,7 @@ const Fauna = {
         M[12] += cx - (M[0] * hx + M[8] * hz); M[14] += cz - (M[2] * hx + M[10] * hz);
       }
       if (c.lie > .01) M[13] -= c.lie * c.ht * .2;   // lying down: lower to the ground (Etho rest, chewing the cud, basking)
-      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
+      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; if (!pass) Shade.rec(I); if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
     }
     Anim.t = t0;
   },

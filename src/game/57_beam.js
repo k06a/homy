@@ -3,6 +3,7 @@
 // glowing plants. Whatever moves and shines is gathered here every frame instead and handed to the main shader (FS_MAIN, 20_gl.js) as
 // a short list: a point light, or a spot light with a cone (a headlight, a torch). Each lights the faces within its reach in whole bands,
 // as the rest of the light of this world does, brighter on the faces turned to it.
+// A light stops at the first body in its way (19_shade.js: the boxes of whatever moves, picked per light here and asked per texel).
 // Lights are not stopped by walls (no shadow maps for them). So a light that stands under the open sky lights only what is under the
 // open sky too (the A channel of the light volume: no roof above), and a beam from the street never fills a room through its wall;
 // a light under a roof (a tunnel, a car park) lights everything in its reach.
@@ -12,7 +13,7 @@
 // Everything offered and in view is kept and binned on tiles of the ground (Beam.tiles, below): a pixel loops over the lights of its tile.
 // The old short list (the N that matter most: in view first, then by priority, then near and far reaching; 16 on a computer, 8 on a
 // phone) stays as the fallback, Beam.tiled = false.
-const BEAM_N = 16, BEAM_MAX = 256, BEAM_Q = 17;
+const BEAM_N = 16, BEAM_MAX = 256, BEAM_Q = 17, BEAM_W = 6;   // BEAM_W: the texels of a light in its row of the texture (L, D, C, S and two of bodies)
 const Beam = {
   n: 0, k: 0, last: -1, live: false, prod: new Map(),
   L: new Float32Array(BEAM_N * 4), D: new Float32Array(BEAM_N * 4), C: new Float32Array(BEAM_N * 4), S: new Float32Array(BEAM_N * 4),
@@ -46,15 +47,14 @@ const Beam = {
   frame(cam) {
     this.k = 0; this.last = -1; this.cam = cam; this.live = true;
     for (const fn of this.prod.values()) try { fn(cam); } catch (e) { console.error(e); }
-    const N = Math.min(BEAM_N, Mem.mob ? 8 : BEAM_N), k = this.k, ix = this.ix, s = this.s;
-    for (let i = 0; i < k; i++) ix[i] = i;
-    // the best N first (a partial selection: N passes at most over a short list)
-    const n = Math.min(N, k);
-    for (let i = 0; i < n; i++) { let b = i; for (let j = i + 1; j < k; j++) if (s[ix[j]] > s[ix[b]]) b = j; const t = ix[i]; ix[i] = ix[b]; ix[b] = t; }
+    // the bodies that may stand in the way of a light (19_shade.js), then every light on the tiles with its bodies beside it
+    const jet = typeof Jet !== 'undefined' && Jet.light || null, bm = Render.bm || null; if (this.k || jet || bm) { Shade.build(cam); Shade.extra(jet, bm); }
+    this.tiles(cam);
+    // the short list: the best N, in the order of the rows of the texture (a light of the list finds its bodies in its row)
+    const N = Math.min(BEAM_N, Mem.mob ? 8 : BEAM_N), k = this.k, n = Math.min(N, k), o = this.gt.o;
     const q = this.q, L = this.L, D = this.D, C = this.C, S = this.S;
-    for (let i = 0; i < n; i++) { const o = ix[i] * BEAM_Q, j = i * 4; S[j] = q[o + 13]; S[j + 1] = q[o + 14]; S[j + 2] = q[o + 15]; S[j + 3] = q[o + 16]; L[j] = q[o]; L[j + 1] = q[o + 1]; L[j + 2] = q[o + 2]; L[j + 3] = q[o + 3]; D[j] = q[o + 4]; D[j + 1] = q[o + 5]; D[j + 2] = q[o + 6]; D[j + 3] = q[o + 7]; C[j] = q[o + 8]; C[j + 1] = q[o + 9]; C[j + 2] = q[o + 10]; C[j + 3] = q[o + 11]; }
+    for (let i = 0; i < n; i++) { const b = o[i] * BEAM_Q, j = i * 4; S[j] = q[b + 13]; S[j + 1] = q[b + 14]; S[j + 2] = q[b + 15]; S[j + 3] = q[b + 16]; L[j] = q[b]; L[j + 1] = q[b + 1]; L[j + 2] = q[b + 2]; L[j + 3] = q[b + 3]; D[j] = q[b + 4]; D[j + 1] = q[b + 5]; D[j + 2] = q[b + 6]; D[j + 3] = q[b + 7]; C[j] = q[b + 8]; C[j + 1] = q[b + 9]; C[j + 2] = q[b + 10]; C[j + 3] = q[b + 11]; }
     this.n = n; this.cam = null; this.last = -1;
-    if (this.tiled) this.tiles(cam);
   },
   // ---- the tiled way (on by default since build 395): every light offered is kept (up to BEAM_MAX), binned on a grid of tiles over the
   // ground around the eye; a texel looks only at the lights of its own tile, so the cost per pixel follows the lights that reach it, not
@@ -67,7 +67,7 @@ const Beam = {
     for (let i = 0; i < k; i++) ix[i] = i;
     const o = Array.prototype.slice.call(ix, 0, k).sort((a, b) => s[b] - s[a]);   // the best first: a full tile keeps those
     const gx = (Math.floor(e[0] / TS) - GN / 2) * TS, gz = (Math.floor(e[2] / TS) - GN / 2) * TS;
-    const T = this.gt || (this.gt = { cnt: new Uint16Array(GN * GN), off: new Uint32Array(GN * GN), hd: new Uint32Array(GN * GN), idx: new Uint8Array(1024 * 64), L: new Float32Array(BEAM_MAX * 16), r: new Int16Array(BEAM_MAX * 4) });
+    const T = this.gt || (this.gt = { cnt: new Uint16Array(GN * GN), off: new Uint32Array(GN * GN), hd: new Uint32Array(GN * GN), idx: new Uint8Array(1024 * 64), L: new Float32Array(BEAM_MAX * BEAM_W * 4), r: new Int16Array(BEAM_MAX * 4) });
     const cnt = T.cnt, L = T.L, R = T.r; cnt.fill(0);
     // the rectangle of tiles each light can reach (a narrow beam: the part of its sphere ahead of it)
     for (let j = 0; j < k; j++) {
@@ -76,39 +76,43 @@ const Beam = {
       const x0 = Math.max(0, Math.floor((mx - rr - gx) / TS)), x1 = Math.min(GN - 1, Math.floor((mx + rr - gx) / TS)), z0 = Math.max(0, Math.floor((mz - rr - gz) / TS)), z1 = Math.min(GN - 1, Math.floor((mz + rr - gz) / TS));
       R[j * 4] = x0; R[j * 4 + 1] = x1; R[j * 4 + 2] = z0; R[j * 4 + 3] = z1;
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const t = z * GN + x; if (cnt[t] < CAP) cnt[t]++; }
-      const d = j * 16; L[d] = q[b]; L[d + 1] = q[b + 1]; L[d + 2] = q[b + 2]; L[d + 3] = rg; L[d + 4] = q[b + 4]; L[d + 5] = q[b + 5]; L[d + 6] = q[b + 6]; L[d + 7] = cs;
+      const d = j * BEAM_W * 4; Shade.pick(L, d + 16, q[b], q[b + 1], q[b + 2], rg, q[b + 4], q[b + 5], q[b + 6], cs, ext);   // (the bodies that may shade it: texels 4 and 5 of its row)
+      L[d] = q[b]; L[d + 1] = q[b + 1]; L[d + 2] = q[b + 2]; L[d + 3] = rg; L[d + 4] = q[b + 4]; L[d + 5] = q[b + 5]; L[d + 6] = q[b + 6]; L[d + 7] = cs;
       L[d + 8] = q[b + 8]; L[d + 9] = q[b + 9]; L[d + 10] = q[b + 10]; L[d + 11] = q[b + 11]; L[d + 12] = q[b + 13]; L[d + 13] = q[b + 14]; L[d + 14] = q[b + 15]; L[d + 15] = q[b + 16];
     }
     let tot = 0; const off = T.off, hd = T.hd; for (let t = 0; t < GN * GN; t++) { off[t] = tot; hd[t] = tot << 8 | cnt[t]; tot += cnt[t]; }
     if (T.idx.length < tot) T.idx = new Uint8Array(Math.ceil(tot / 1024) * 1024 * 2);
     const idx = T.idx; cnt.fill(0);
     for (let j = 0; j < k; j++) { const x0 = R[j * 4], x1 = R[j * 4 + 1], z0 = R[j * 4 + 2], z1 = R[j * 4 + 3]; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const t = z * GN + x; if (cnt[t] < (hd[t] & 255)) idx[off[t] + cnt[t]++] = j; } }
-    T.gx = gx; T.gz = gz; T.k = k; T.tot = tot; T.up = true;
+    T.gx = gx; T.gz = gz; T.k = k; T.tot = tot; T.up = true; T.o = o;
   },
   // the textures of the tiled way, sent once per frame on the first program that asks for them
   tex() {
     const T = this.gt, GN = this.GN; if (!T) return;
     const mk = (w, h, f, fmt, ty) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, w, h, 0, fmt, ty, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; };
-    if (!T.tg) { gl.activeTexture(gl.TEXTURE7); T.tg = mk(GN, GN, gl.R32UI, gl.RED_INTEGER, gl.UNSIGNED_INT); T.tl = mk(4, BEAM_MAX, gl.RGBA32F, gl.RGBA, gl.FLOAT); gl.activeTexture(gl.TEXTURE8); T.ih = 0; }
+    if (!T.tg) { gl.activeTexture(gl.TEXTURE7); T.tg = mk(GN, GN, gl.R32UI, gl.RED_INTEGER, gl.UNSIGNED_INT); T.tl = mk(BEAM_W + 3, BEAM_MAX, gl.RGBA32F, gl.RGBA, gl.FLOAT); gl.activeTexture(gl.TEXTURE8); T.ih = 0; }
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, T.tg); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GN, GN, gl.RED_INTEGER, gl.UNSIGNED_INT, T.hd);
     const rows = Math.max(1, Math.ceil(T.tot / 1024));
     gl.activeTexture(gl.TEXTURE8); if (!T.ti || T.ih < rows) { if (T.ti) gl.deleteTexture(T.ti); T.ih = Math.max(rows, 8); T.ti = mk(1024, T.ih, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE); }
     gl.bindTexture(gl.TEXTURE_2D, T.ti); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, rows, gl.RED_INTEGER, gl.UNSIGNED_BYTE, T.idx.subarray(0, rows * 1024));
-    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.tl); if (T.k) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, T.k, gl.RGBA, gl.FLOAT, T.L.subarray(0, T.k * 16));
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.tl); if (T.k) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BEAM_W, T.k, gl.RGBA, gl.FLOAT, T.L.subarray(0, T.k * BEAM_W * 4));
+    if (Shade.n) gl.texSubImage2D(gl.TEXTURE_2D, 0, BEAM_W, 0, 3, Shade.n, gl.RGBA, gl.FLOAT, Shade.B.subarray(0, Shade.n * SHADE_Q));   // the boxes of the bodies, three texels each, beside the lights
     gl.activeTexture(gl.TEXTURE0); T.up = false;
   },
   // after the views of the walk: the menus, the catalog and the start screen draw without these lights
-  end() { this.live = false; },
+  end() { this.live = false; Shade.end(); },
   // the uniforms of a program that shares the main fragment shader (Render.uni)
   bind(u) {
-    if (!u.uVL) return; const n = this.live ? this.n : 0, T = this.gt, on = this.tiled && this.live && T && T.k > 0;   // no lights: no lookup of the tiles at all
+    if (!u.uVL) return; const n = this.live ? this.n : 0, T = this.gt, has = this.live && T && (T.k > 0 || Shade.n > 0), on = this.tiled && has && T.k > 0;   // no lights: no lookup of the tiles at all
     if (u.uCl) {
-      if (on && T.up) this.tex();
+      if (has && T.up) this.tex();
       gl.uniform1i(u.uClG, 7); gl.uniform1i(u.uClI, 8); gl.uniform1i(u.uClL, 4);
-      if (on) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, T.tg); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, T.ti); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.tl); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uCl, T.gx, T.gz, 1 / this.TS, this.GN); }
-      else { this.dummy(); gl.uniform4f(u.uCl, 0, 0, 0, 0); }
+      if (!on) { this.dummy(); gl.uniform4f(u.uCl, 0, 0, 0, 0); }
+      if (has) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.tl); gl.activeTexture(gl.TEXTURE0); }   // the lights with their bodies, and the boxes: read by the list too
+      if (on) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, T.tg); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, T.ti); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uCl, T.gx, T.gz, 1 / this.TS, this.GN); }
     }
+    if (u.uXO) gl.uniform4fv(u.uXO, has ? Shade.X : Shade.X0);   // the bodies in the way of the flame and of a saucer's beam
     gl.uniform1i(u.uVN, on ? 0 : n); if (n && !on) { gl.uniform4fv(u.uVL, this.L); gl.uniform4fv(u.uVD, this.D); gl.uniform4fv(u.uVC, this.C); gl.uniform4fv(u.uVS, this.S); }
   },
   // the samplers of the tiled way must point at textures of their own kind even while it is off (an integer sampler on a float texture

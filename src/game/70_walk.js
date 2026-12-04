@@ -1260,6 +1260,7 @@ const Walk = {
     if (fk >= 0 && BigMap.flyCam(cam, fk, w) > 8) this.body = true;   // the own body is seen from outside once the head no longer fills the view (Town.draw), no hands (Fp)
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
+    Shade.begin(dt);   // the bodies of this frame tell their boxes as they are drawn, from here on (19_shade.js)
     const mf = w.inf ? BigMap.focus(w, p) : null;   // the big map is open: the land, its light and the sun's shadows are made around its middle, with its detail (73_minimap_big.js)
     { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = mf ? mf[0] : p.x; sc[1] = mf ? mf[1] : this.eyeY; sc[2] = mf ? mf[2] : p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
     // How far a cube of one cell may go before it covers fewer pixels than allowed: 1 / (pixels · angle of one pixel).

@@ -1608,7 +1608,7 @@ const Town = {
       if (c === Feed.skip) return;
       const sh = Vis.see(c, d, cam, c.far || 120 + c.rad * 40);   // the one law of sight: no body comes or goes in one frame (71_vis.js); the limit is still the budget of this loop (vis.own)
       if (!sh || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + Math.max(c.ht, c.reach || 0) + 2, c.z + r)) return;
-      const old = this.mat(c); if (sh < 1) Vis.put(sh, pass);
+      const old = this.mat(c); if (!pass) Shade.rec(c.inst); if (sh < 1) Vis.put(sh, pass);   // (its box stands in the way of the lamps, 19_shade.js)
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
       c.inst.gait = old ? c.gait * .6 : c.gait; c.inst.roll = c.roll || 0; c.inst.crank = c.crank || 0; c.inst.tack = c.tk >= Grip.fr - 1 ? 1 : 0; Anim.t = (c.sc != null ? c.sc : old ? t0 * .72 : t0) + c.ph; drawInst(c.inst, pass); if (sh < 1) Vis.put(1);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };

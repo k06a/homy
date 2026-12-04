@@ -902,7 +902,7 @@ const Folk = {
   tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },   // (c.fv: the driver of a machine of the fields, a resident of the village of those fields)
 };
 
-Ent.reg('folk', {
+if (typeof Ent !== 'undefined') Ent.reg('folk', {
   v: 1,
   q: { x: 8, y: 8, z: 8, yaw: 40, stress: 10, vMeme: 1 },
   save() {

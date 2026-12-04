@@ -354,7 +354,7 @@ const Ufo = {
       const R = (x, y, z, o) => { const y1 = y * ca - z * sa, z1 = y * sa + z * ca; M[o] = x * cb - y1 * sb; M[o + 1] = x * sb + y1 * cb; M[o + 2] = z1; };   // tilt: around x, then around z
       R(cy, 0, -sy, 0); R(0, 1, 0, 4); R(sy, 0, cy, 8); M[3] = M[7] = M[11] = 0; M[15] = 1;
       M[12] = s.x - (M[0] * hx + M[8] * hz); M[13] = s.y - (M[1] * hx + M[9] * hz); M[14] = s.z - (M[2] * hx + M[10] * hz);
-      Anim.t = s.at; I.gait = 1; if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
+      Anim.t = s.at; I.gait = 1; if (!pass) Shade.rec(I); if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
     }
     Anim.t = t0;
   },
