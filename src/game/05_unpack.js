@@ -171,7 +171,14 @@ function cmUnpack(buf, n, M) {
 // It is defined by a small script after the game's own one, so the game starts before the packs have arrived.
 const Unz = {
   mod: null,   // the compiled WebAssembly module (false: none, use the JS model)
-  z() { return typeof self !== 'undefined' && self.HOMY_LANGZ || null; },
+  z() {
+    if (typeof self !== 'undefined' && self.HOMY_LANGZ) return self.HOMY_LANGZ;
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById('dz-langz');
+      if (el) { try { return self.HOMY_LANGZ = JSON.parse(el.textContent); } catch (e) {} }
+    }
+    return null;
+  },
   // run fn once the packs are on the page
   ready(fn) { if (this.z() || IN_WORKER || typeof document === 'undefined' || document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', () => fn(), { once: true }); },
   chain(id) { const Z = this.z(), e = Z && Z[id]; return !e ? null : id === 'k' ? ['k'] : e[2] ? ['k', e[2], id] : ['k', id]; },
