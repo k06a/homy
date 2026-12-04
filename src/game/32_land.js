@@ -59,9 +59,9 @@ const LEAD = { t: 1.2, max: 192, v0: 12, vref: 40, jump: 3000 };   // here, no: 
 // 3×3 and the exact ring (RIDE). step: cells between the points of the way, side: cells to each side, every: cells moved before the band is renewed.
 const RIDE = { step: 16, side: 16, every: 32, old: 1000 };
 // What a worker may hold for the land: `part` of the device's budget and no more than `max` MB (Mem.share); `rest`: the least seconds
-// between two renewals (LodPool.renew); a pool with no work for `idle` seconds that holds over `low` of its share is renewed too;
+// between two renewals (LodPool.renew); a pool with no work for `idle` seconds that holds over `low` of its share is renewed too, where the budget is over `tight` full;
 // `nap`: seconds a page with a large budget is hidden before its workers rest (LodPool.nap; a small budget: at once).
-const WK_CAP = { part: .25, max: 110, rest: 120, idle: 30, low: .3, nap: 20 };
+const WK_CAP = { part: .25, max: 110, rest: 120, idle: 30, low: .3, tight: .7, nap: 20 };
 // THE POOL OUTLIVES ITS FAILURES (the way of a supervisor: Erlang/OTP restarts a failed child, Kubernetes waits longer before every
 // restart of a container that keeps failing and forgets it once it has run well). Two kinds of failure, two answers:
 //   · a question failed (LodPool.serve threw in a worker): the failure belongs to that question alone (LodPool.bad). The worker lives,
@@ -249,7 +249,11 @@ const LodPool = {
     // by the browser's, most of it garbage its idle thread does not collect) would stay for as long as the player stands. So a pool
     // that has had no work for WK_CAP.idle seconds and holds over WK_CAP.low of its share is renewed as well: measured, 53 MB by the
     // browser's count afterwards. The next step of the player plans the region again in a worker, from the settlements the page sends.
-    const cap = Mem.share() * this.ws.length, t = now(), idle = !this.jobs.size && t - (this.jobT || 0) > WK_CAP.idle * 1000 && n > cap * WK_CAP.low;
+    // ONLY WHERE MEMORY IS SHORT. A renewal is paid for by whoever needs the land next: the region is planned anew, and the columns
+    // and far tiles asked in those seconds come late (a blast set off right after one left the animals that fled waiting in the air
+    // for their ground). So an idle pool is renewed only while the budget is over WK_CAP.tight full (Mem.over), where the other
+    // price is the page itself; a device with room keeps its workers warm.
+    const cap = Mem.share() * this.ws.length, t = now(), idle = !this.jobs.size && t - (this.jobT || 0) > WK_CAP.idle * 1000 && n > cap * WK_CAP.low && Mem.over() > WK_CAP.tight;
     if ((n <= cap && !idle) || t - (this.renT || 0) < WK_CAP.rest * 1000 || this.jobsHeld()) return;
     this.renT = t; this.renN = (this.renN || 0) + 1; Log.add('mem', `workers hold ${Math.round(n / 1048576)} MB for the land: renewed${n <= cap ? ' (nothing to make)' : ''}`);
     for (const L of Mem.lands()) if (L.pid) { this.drop(L); this.use(L); }

@@ -2777,7 +2777,10 @@ Design and migration: `docs/WORLDGEN.md`.
     step wanted the page asks nothing, and once the flow has set (17 hours of every 24) the simulation goes on the thread that ran
     it (part `lava`; the page used to ask for the same picture twice a second and the worker kept the kernel for the answer). A
     pool with nothing to make for `WK_CAP.idle` seconds has its lands renewed (53 MB by the browser's count afterwards, against 200
-    to 350). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
+    to 350), but only while the budget is over `WK_CAP.tight` full: a renewal is paid for by whoever needs the land next (the
+    region planned anew, columns and far tiles late: animals fleeing a blast stood in the air for their ground), so giving back is
+    done at the price of nobody where there is room and at that price only where the page itself is the other price
+    (poolwatch.test, part 8, both sides). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
     garbage, a system ends the hidden pages that hold the most, and the workers are the part that is had again for nothing, started
     by the first land that needs them when the page is shown.
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at

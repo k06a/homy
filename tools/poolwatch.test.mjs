@@ -136,9 +136,13 @@ try {
   pass(`hidden: the ${N} workers rest; shown: they are back at once and made the land (${s7b.cnt - c7} far tiles)`);
   // 8. nothing to make
   const r8 = await ev('G.LodPool.renN || 0');
-  await ev('G.WK_CAP.keep = [G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest]; G.WK_CAP.idle = 2; G.WK_CAP.low = 0; G.WK_CAP.rest = 0; 1'); await sleep(3000);
+  await ev('G.WK_CAP.keep = [G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest, G.WK_CAP.tight]; G.WK_CAP.idle = 2; G.WK_CAP.low = 0; G.WK_CAP.rest = 0; 1'); await sleep(3000);
+  // (a device with room keeps its workers: a renewal makes the next land late, and is worth it only where memory is short)
+  await ev('G.Mem.askT = 0; 1'); await sleep(4000); const roomy = await ev('[G.LodPool.renN || 0, +G.Mem.over().toFixed(2)]');
+  assert.equal(roomy[0], r8, `with room in the budget (${roomy[1]} of it in use) the idle workers are kept`);
+  await ev('G.WK_CAP.tight = 0; 1');
   await ev('G.Mem.askT = 0; 1'); await until(`(G.LodPool.renN || 0) > ${r8}`, 'the idle workers are renewed', 60);
-  await ev('[G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest] = G.WK_CAP.keep; 1');
+  await ev('[G.WK_CAP.idle, G.WK_CAP.low, G.WK_CAP.rest, G.WK_CAP.tight] = G.WK_CAP.keep; 1');
   const c8 = (await st()).cnt; await ev('jump(3000); 1'); await sleep(1000); await until('SETTLED()', 'the land after the renewal', 900);
   const s8 = await st(); assert.ok(s8.ok && s8.n === N && s8.cnt - c8 > 20, `the land came from the renewed workers: ${JSON.stringify(s8)}`);
   pass(`nothing to make: the lands of the workers are told anew, the next land came from them (${s8.cnt - c8} far tiles)`);
