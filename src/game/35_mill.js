@@ -15,7 +15,7 @@
 // trestle of a post mill, the lattice mast and the tank of a wind pump, the pad and the kiosk of a turbine. What turns (the cap and the
 // sails, the buck of a post mill, the wheel of a pump, the tower, the nacelle and the rotor of a turbine) are bodies of the game
 // (77_mill.js). Sizes are real ones in cells of 20 cm (MILL_KIND; build/scale.mjs rows mill.*).
-const MILL_GW = 115, MILL_FG = 4800;
+const MILL_GW = 117, MILL_FG = 4800;
 // kind → e, n: the name; R: the radius of the rotor; hub: its axle over the floor; ov: the plane of the
 // rotor in front of the axis of the tower; tilt: how far the windshaft leans back (the sails clear the foot of the tower); nb: sails or blades; tsr: the speed of the tips over
 // the speed of the wind; vt: the fastest its tips were made to go (m/s); vin, vout: the wind (m/s) it starts in and the wind it is stopped in; r0: the radius of what is built;
