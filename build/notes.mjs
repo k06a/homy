@@ -3,6 +3,26 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
+      "🥾 Теперь тропа идёт по земле, какой её сделали поселения (как и любая дорога), а мостик тропы не режет ничего, что уже проложено по земле",
+      "✈️ К дороге в аэропорт из города теперь ведёт улица. Раньше ни одно поселение не знало о дороге своего аэропорта: она кончалась у края города, а улицы к ней не было, и машине приходилось ехать к ней через дворы",
+      "🏘️ Каждая дорога, которая приходит в деревню или город, теперь продолжается улицей до его улиц. В трёх случаях улица терялась: у посёлка за стеной она упиралась в стену вместо ворот, участок застройщика мог встать на её месте, а в городе дорога рядом с проспектом от дома оставалась без въезда (12 дорог из 2381 в 48 мирах)",
+      "🧭 Навигатор знает дорожки садовых товариществ и огородов: путь к участку в глубине большой усадьбы идёт через её ворота и по её дорожкам, а не через середину деревни по грядкам и заборам. Это работает во всех мирах",
+      "🌱 Это для новых миров (версия мира 105); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест footmade проходит все тропы 8 миров: ни одна точка тропы не лежит под насыпанной землёй (было 249 из 288), ни одна клетка дороги у мостика не срезана (было 36)",
+      "🧪 Новый тест airgate смотрит дороги аэропортов 12 миров: каждая стала воротами своего поселения (было 0 из 9), к каждой подходит улица (было 3 из 9)",
+      "🧪 Новый тест gatenet делит проезжую часть каждого поселения 12 миров на связные куски: каждая из 651 дороги входит в самый большой из них (было 5 без улицы)"],
+    en: ["🌉 A footpath no longer digs a trench in a road. A path that came into a town beside a road kept a plank bridge at the water's level under the ground the town had made, and cut the bed of the road and the town's street under that bridge: both lay under water, with a step of 17 cells at the way into the town",
+      "🥾 A path now runs over the ground as the settlements made it (as every road does), and the bridge of a path cuts nothing that was laid on the ground",
+      "✈️ A street of the town now runs to the road of its airport. No settlement knew that road before: it ended at the edge of the town with no street to meet it, and a car had to cross yards to get onto it",
+      "🏘️ Every road that comes to a village or a town now runs on as a street to its streets. In three cases the street was lost: at a walled estate it ended at the wall instead of the gate, a developer's estate could stand where it ran, and in a town a road beside the avenue from the home was left with no way in (12 roads of 2,381 in 48 worlds)",
+      "🧭 The navigator knows the lanes of dacha partnerships and allotments: the way to a plot deep in a large estate goes through its gate and along its lanes, not through the middle of the village over beds and fences. This works in every world",
+      "🌱 This is for new worlds (world version 105); worlds made earlier stay as they were",
+      "🧪 A new test, footmade, walks every footpath of 8 worlds: no point of a path lies under made ground (249 of 288 did), no road cell by a footbridge is cut (36 were)",
+      "🧪 A new test, airgate, looks at the airport roads of 12 worlds: each is a gate of its settlement (0 of 9 were), a street comes to each (3 of 9 had one)",
+      "🧪 A new test, gatenet, cuts the carriageways of every settlement of 12 worlds into connected pieces: each of 651 roads comes into the biggest one (5 had no street)"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],

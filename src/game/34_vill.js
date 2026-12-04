@@ -39,6 +39,14 @@ const VIL_NET_GW = 71;   // the grids of the land's fit and of the distance fiel
 // shortest one round the wall (the corners of the estate, set off by the width of a lane: a visibility graph of one rectangle, de Berg
 // et al., Computational Geometry, ch. 15), over land only, and it ends on the street of the gate
 const VIL_EST_GW = 95;
+// GATE_IN_GW: the street a road comes in by is kept. (1) The way round the wall of an estate (VIL_EST_GW) had six points to go by,
+// the end of the road, the four corners and the gate, and asked the land as nature left it at each: where the road came in over a pond
+// on its own embankment, or a corner stood on a bank, there was no way round, the lane went straight at the gate and ended at the wall
+// (3 of 379 roads into villages of 12 worlds, all at villages that are one estate: Gründorf, seed 933894223 at -3852,4537). Now the
+// way is the cheapest one over the land (Vill.grow, over). (2) An estate beside the streets of a village (Estate.parcels) cut back
+// every lane it lay on but the main street, the lane a road comes in by among them: the piece left outside its fence was too short to
+// keep, and the road ended with no street. A way in is no side lane: an estate stands beside it
+const GATE_IN_GW = 105;
 // VIL_MID_GW: the well, the cross or the old tree of a village stands beside the way of its streets, not in it. The middle of a village
 // is where its streets meet, and its centrepiece stood on that very point: every car through the village drove into the well or the
 // trunk, and the benches round it (the critics of the worlds: the way to most villages ended in a wall there). It now stands on the
@@ -259,7 +267,44 @@ const Vill = {
     }
     // the roads that come in and are no arm: each winds its way in to the nearest street (then turned round: it starts where it joins)
     // (worlds since VIL_EST_GW) round the wall of an estate to the street of its gate: null where there is no such way over land
-    const round = (ex, ez) => {
+    // (worlds since GATE_IN_GW) the cheapest way over the land from the end of a road to the street of the gate: a weighted shortest
+    // path on a grid of VIL_G cells with eight neighbours (Galin et al., Procedural Generation of Roads, 2010: the cost of a step is
+    // its length times what the land asks there). The wall with the width of a lane round it is closed, the rim of the village is
+    // closed; land off the level of the village costs by how far off it is, water the most (a causeway is dear, not forbidden: the
+    // village levels the land its streets stand on); the earthwork of the road that comes in is ground, whatever nature had there.
+    // Then the corners the grid made are pulled straight where the straight line costs no more
+    const over = (ex, ez, cls) => {
+      const g = VIL_G, m = 18, n = Math.ceil(2 * R / g) + 1, gx0 = X - R, gz0 = Z - R, mg = RD_CLS[cls || 1].w / 2 + RD_CLS[cls || 1].sk;
+      const cost = (x, z) => { const dg = Math.hypot(x - EW.sx, z - EW.sz), de = Math.hypot(x - ex, z - ez);
+        if (x >= EW.x0 && x <= EW.x1 && z >= EW.z0 && z <= EW.z1) return -1;
+        if (dg > 2 * g && x > EW.x0 - m && x < EW.x1 + m && z > EW.z0 - m && z < EW.z1 + m) return -1;
+        if (de > 2 * g && Math.hypot(x - X, z - Z) > R - 8) return -1;
+        return 1 + (de <= mg ? 0 : Math.max(0, fit(x, z) - VIL_TOL) / 8); };
+      const C = new Float32Array(n * n), D = new Float32Array(n * n).fill(1e18), F = new Int32Array(n * n).fill(-1);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) C[j * n + i] = cost(gx0 + i * g, gz0 + j * g);
+      const cell = (x, z) => Math.max(0, Math.min(n - 1, Math.round((z - gz0) / g))) * n + Math.max(0, Math.min(n - 1, Math.round((x - gx0) / g)));
+      const a = cell(ex, ez), b = cell(EW.sx, EW.sz); C[a] = C[b] = 1;
+      const H = [a]; D[a] = 0;   // a binary heap of cells by their distance (a cell may lie in it twice: the stale one is skipped)
+      const up = k => { const v = H[k]; while (k > 0) { const q = (k - 1) >> 1; if (D[H[q]] <= D[v]) break; H[k] = H[q]; k = q; } H[k] = v; };
+      const down = () => { const v = H[0], N = H.length; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= N) break; if (c + 1 < N && D[H[c + 1]] < D[H[c]]) c++; if (D[H[c]] >= D[v]) break; H[k] = H[c]; k = c; } H[k] = v; };
+      const done = new Uint8Array(n * n);
+      while (H.length) {
+        const u = H[0], l = H.pop(); if (H.length) { H[0] = l; down(); } if (done[u]) continue; done[u] = 1; if (u === b) break;
+        const ui = u % n, uj = (u - ui) / n;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const i = ui + di, j = uj + dj; if (i < 0 || j < 0 || i >= n || j >= n) continue; const v = j * n + i; if (done[v] || C[v] < 0) continue;
+          if (di && dj && (C[uj * n + i] < 0 || C[j * n + ui] < 0)) continue;   // no corner of what is closed is cut
+          const d = D[u] + (di && dj ? Math.SQRT2 : 1) * g * (C[u] + C[v]) / 2; if (d < D[v]) { D[v] = d; F[v] = u; H.push(v); up(H.length - 1); } }
+      }
+      if (!done[b]) return null;
+      const W = []; for (let v = b; v >= 0; v = F[v]) W.push([gx0 + (v % n) * g, gz0 + Math.floor(v / n) * g]); W.reverse(); W[0] = [ex, ez]; W[W.length - 1] = [EW.sx, EW.sz];
+      // what a straight piece costs (null: it meets what is closed), sampled every 4 cells
+      const leg = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.max(1, Math.ceil(d / 4)); let c = 0; for (let t = 0; t <= k; t++) { const w = cost(p[0] + (q[0] - p[0]) * t / k, p[1] + (q[1] - p[1]) * t / k); if (w < 0 && t > 0 && t < k) return null; c += Math.max(1, w); } return c / (k + 1) * d; };
+      const way = [W[0]]; for (let i = 0; i < W.length - 1;) { let j = i + 1, c = leg(W[i], W[j]) || 0; for (let k = i + 2; k < W.length; k++) { c += leg(W[k - 1], W[k]) || 0; const s = leg(W[i], W[k]); if (s != null && s <= c * 1.02) j = k; } way.push(W[j]); i = j; }
+      const p = [ex, ez]; for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]), nn = Math.max(1, Math.round(d / 12)); for (let t = 1; t <= nn; t++) p.push(a[0] + (b[0] - a[0]) * t / nn, a[1] + (b[1] - a[1]) * t / nn); }
+      return p;
+    };
+    const round = (ex, ez, cls) => {
+      if (T.gw >= GATE_IN_GW) return over(ex, ez, cls);
       const m = 18, x0 = EW.x0 - m, z0 = EW.z0 - m, x1 = EW.x1 + m, z1 = EW.z1 + m, N = [[ex, ez], [x0 - 2, z0 - 2], [x1 + 2, z0 - 2], [x1 + 2, z1 + 2], [x0 - 2, z1 + 2], [EW.sx, EW.sz]];
       const free = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 4)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (x > x0 && x < x1 && z > z0 && z < z1 && k > 0 && k < n || wet(x, z) || Math.hypot(x - X, z - Z) > R - 8 && k > 0) return false; } return true; };
       const D = N.map(() => 1e18), F = N.map(() => -1), done = N.map(() => false); D[0] = 0;
@@ -270,7 +315,7 @@ const Vill = {
       return p;
     };
     for (const e of E) if (!e.used) {
-      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = EW && T.gw >= VIL_EST_GW && round(e.x, e.z) || trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
+      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = EW && T.gw >= VIL_EST_GW && round(e.x, e.z, e.cls) || trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
       if (q && !EW) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
     }
     // (worlds since VIL_IN_GW) a way in always arrives: every road that ends at the village has a street up to its end, whichever plan
@@ -332,7 +377,7 @@ const Vill = {
     }
     // gw 72: estates (37_estate.js) beside the streets: the side lanes that crossed one end at its fence, the slots on it are given up
     const est = EW ? [EW] : typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind: 0, fit, TOL: VIL_TOL, dC: (x, z) => Math.hypot(x - X, z - Z), st, sq: sq || { x: X, z: Z, r: 0 }, SW: Street.set(0, T.gw | 0),
-      ww: q => q.w + 2, firm: q => q.ave || q.green || q.lv === 0 || q.lv === 4, reindex: () => { OG.clear(); st.forEach((q, i) => { q.i = i; reg(q.p, i); }); } }) : [];
+      ww: q => q.w + 2, firm: q => q.ave || q.green || q.lv === 0 || q.lv === 4 || T.gw >= GATE_IN_GW && (q.cin || q.est || E.some(e => { const p = q.p, n = p.length; return Math.hypot(p[0] - e.x, p[1] - e.z) < 14 || Math.hypot(p[n - 2] - e.x, p[n - 1] - e.z) < 14; })), reindex: () => { OG.clear(); st.forEach((q, i) => { q.i = i; reg(q.p, i); }); } }) : [];
     for (const e of est) for (let i = sl.length - 1; i >= 0; i--) { const u = sl[i]; if (u.x > e.x0 - 40 && u.x < e.x1 + 40 && u.z > e.z0 - 40 && u.z < e.z1 + 40) sl.splice(i, 1); }
     // fields behind the slots: a strip the width of the plot, from behind the house to fd further back (not over another slot's house)
     for (const u of sl) if (u.fd > 12) {

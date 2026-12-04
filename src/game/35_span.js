@@ -22,6 +22,11 @@ const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this
 // FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
 // a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
 const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
+// FP_MADE_GW: worlds since it give a footpath the heights of the ground as the settlements made it (Span.gnd, as every road has them),
+// and the deck of a footbridge cuts no way that lies on the ground (tools/footmade.test.mjs: seed 1034294781, a town had filled a strait,
+// the path into it kept its plank bridge at the water's level 14 cells under the town, and the land "under the deck" was cut through the
+// bed of the road beside it and the street of the town: road and street under water)
+const FP_MADE_GW = 105;
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
@@ -348,7 +353,8 @@ const Span = {
   // footpaths: the land as it is, a plank or rope bridge over water and over the gorges they cannot go round
   fprof(T, r) {
     if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), gn = r.gn = new Float32Array(n), wl = r.wl = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const h = T.nat(r.px[i], r.pz[i]); gn[i] = h; wl[i] = WL; if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
+    const made = T.gw >= FP_MADE_GW;   // (the ground as the settlements made it, like every road: a path into a town that filled a strait kept a plank bridge under the town's ground)
+    for (let i = 0; i < n; i++) { const h = made ? this.gnd(T, r.px[i], r.pz[i]) : T.nat(r.px[i], r.pz[i]); gn[i] = h; wl[i] = WL; if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
     const clo = this.close(hy, SP_WIN[5]); for (let i = 0; i < n; i++) if (clo[i] - hy[i] > 12) { br[i] = 1; hy[i] = clo[i]; }
     for (let i = 0; i < n; i++) if (br[i] === 1) { if (i > 0 && !br[i - 1]) br[i - 1] = 2; if (i + 1 < n && !br[i + 1]) br[i + 1] = 2; }
     for (let i = 0; i < n; i++) if (br[i]) br[i] = 1;
@@ -466,6 +472,7 @@ const Span = {
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
+      if (C.foot && T.rdg && T.rd !== 5 && T.rdr !== r && T.gw >= FP_MADE_GW) return h;   // the deck of a footbridge never cuts a way that lies on the ground (it cut a trench through the bed of a road it ended beside; the planks are not laid there, FP_X_GW)
       if (T.rdg && T.rdr !== r && h - hr < 2.5) return h;   // another road on the ground at the deck's level (two roads of a corridor, one a bridge a little longer): the deck lies on it, no step cut under it
       // (worlds since RD_FIT_GW: and the road to town, a road of the land, T.lk. The ring of a city crossed it on a viaduct at the level
       // of the two: the land of the road was cut 3 cells under the deck and the parapets of the viaduct stood across it, seed 1548020161

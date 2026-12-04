@@ -299,10 +299,10 @@ const Estate = {
     const lane = (u0, w0, u1, w1, alley) => {
       if (T.lane === 'road') { const a = F.pt(u0, w0), b = F.pt(u1, w1); o.lane(a[0], a[1], b[0], b[1], alley); }
       else { const h = (alley ? g.AW : g.LW) >> 1; if (u0 === u1) paint(u0 - h, Math.min(w0, w1), u0 + h, Math.max(w0, w1), SM.PATH); else paint(Math.min(u0, u1), w0 - h, Math.max(u0, u1), w0 + h, SM.PATH); }
-      E.lanes.push([W2(u0, w0), W2(u1, w1)]);
+      E.lanes.push([W2(u0, w0), W2(u1, w1), T.lane === 'road' ? 0 : (alley ? g.AW : g.LW) >> 1]);   // (the third: the half width of a lane that is a path, 0 for a street of the plan)
     };
     const eu = g.uE, wG = g.cross ? g.GZ + (g.LW >> 1) : g.wE + (g.HL >> 1);
-    { const a = F.pt(eu, 0); if (T.lane === 'road') o.lane(ent[0], ent[1], a[0], a[1]); else { const n = Math.ceil(Math.hypot(a[0] - ent[0], a[1] - ent[1])), h = g.LW >> 1; for (let i = 0; i <= n; i++) { const x = Math.round(ent[0] + (a[0] - ent[0]) * i / n), z = Math.round(ent[1] + (a[1] - ent[1]) * i / n); for (let dz = -h; dz <= h; dz++) for (let dx = -h; dx <= h; dx++) { const q = (z + dz) * S + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < S && z + dz < S && (m[q] === 0 || m[q] === SM.YARD || m[q] === SM.WALK)) m[q] = SM.PATH; } } } }
+    { const a = F.pt(eu, 0); if (T.lane === 'road') o.lane(ent[0], ent[1], a[0], a[1]); else { const n = Math.ceil(Math.hypot(a[0] - ent[0], a[1] - ent[1])), h = g.LW >> 1; for (let i = 0; i <= n; i++) { const x = Math.round(ent[0] + (a[0] - ent[0]) * i / n), z = Math.round(ent[1] + (a[1] - ent[1]) * i / n); for (let dz = -h; dz <= h; dz++) for (let dx = -h; dx <= h; dx++) { const q = (z + dz) * S + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < S && z + dz < S && (m[q] === 0 || m[q] === SM.YARD || m[q] === SM.WALK)) m[q] = SM.PATH; } } E.lanes.push([[ent[0] + ox, ent[1] + oz], W2(eu, 0), h]); } }
     lane(eu, 0, eu, wG);
     if (g.cross) {
       const ends = g.sp.concat(g.al), lo = Math.min(...ends), hi = Math.max(...ends), wF = g.wE + (g.LW >> 1);

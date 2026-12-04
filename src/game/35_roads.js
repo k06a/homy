@@ -51,6 +51,9 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 //     (Rail.slide, Rail.heldW: this.su)
 // (the constant: 31_terrain.js)
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
+// since AIR_GATE_GW a settlement knows the road of its airport (Roads.into asked Air.roads round its centre only, where no such
+// road is: the road ended at the edge of the settlement and no street came to meet it)
+const AIR_GATE_GW = 105;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -580,7 +583,7 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
     for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
-    for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
+    { const m = T.gw >= AIR_GATE_GW ? s.R + 40 : 1; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
     for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
     N.inc.set(k, L); return L;
