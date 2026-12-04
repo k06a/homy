@@ -143,12 +143,20 @@ function live(se, S, P, s, D) {
   ok(!a.P.gnd && !Sport.grounds(a.P).length && !a.P.place.some(q => q.k === 'yard' || q.k === 'sand'), 'a world before SPORT_GW keeps its towns (no grounds, no yards)');
 }
 // a part of the towns: the kinds of ground are still counted over all of them (planning a town is quick, its days are not)
-const kindsHere = { ...kinds }; for (const o of TOWNS) if (!pick.includes(o)) { const a = mk(X, o); for (const g of Sport.grounds(a.P)) kinds[g.k] = (kinds[g.k] || 0) + 1; }
+// (and their timetables with them: "every game is played somewhere" is a claim about all the towns. A part asked it of its own eleven,
+// where two pitches made a relay once in two weeks: a town with fewer residents has fewer sessions, and the part went red by its sample)
+const tp0 = performance.now();
+for (const o of TOWNS) if (!pick.includes(o)) {
+  const a = mk(X, o); for (const g of Sport.grounds(a.P)) kinds[g.k] = (kinds[g.k] || 0) + 1;
+  Folk.P = a.P; Sport.P = a.P; for (let D = 0; D < 14; D++) { const L = Sport.day(a.P, D); Sport.inv(a.P, D); for (const se of L) if (se.who && se.who.length >= se.sp.N[0]) played[se.sp.id] = (played[se.sp.id] || 0) + 1; }
+}
+console.log(`timetables of the other ${TOWNS.length - pick.length} towns: ${Math.round((performance.now() - tp0) / 1000)} s`);
 const want = Object.keys(SPORT_G);
 console.log('grounds:', want.map(k => `${k} ${kinds[k] || 0}`).join(', '));
 ok(want.every(k => kinds[k] || k === 'stadium' || k === 'track'), 'every kind of ground is found in some town');
 ok(kinds.stadium > 0 && kinds.track > 0 || pick.length < TOWNS.length, 'stadiums have their track');
-const never = ids.filter(k => !played[k] && SPORT[k].g.some(g => kindsHere[g]));   // (a part of the towns may have no stadium: what has its ground here)
+const never = ids.filter(k => !played[k] && SPORT[k].g.some(g => kinds[g]));
+const rare = ids.filter(k => played[k] < 3).map(k => k + ' ' + played[k]); if (rare.length) console.log('played under 3 times in all the towns: ' + rare.join(', '));
 ok(!never.length, `over two weeks all 50 are played (${ids.length - never.length}${never.length ? ', never: ' + never.join(' ') : ''})`);
 ok(!T.two, 'nobody is in two games at once');
 ok(!T.gone, `no game goes on after its players have to be home (${T.gone})`);

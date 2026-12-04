@@ -2877,7 +2877,11 @@ wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
    nationally described space standard: a single bedroom 2.15 m), a way past the stairs 5 cells.
 3. **Storeys follow the stairs.** `Arch.kit`'s `mass` gives an upper storey only to a footprint `Dwell.fits` accepts; rows have
    fewer and wider houses, a court block a deeper ring, a tower no step-back its shaft cannot afford, a lot is asked for at the size
-   of the least house with stairs. Towns have about a fifth fewer buildings for it, and none one cannot live in.
+   of the least house with stairs. Towns have about a quarter fewer buildings for it, and none one cannot live in. Measured after the rule landed, over the 46 towns of
+   `tools/sport.test.mjs` (world version 110 against 114): buildings 5319 to 4119, homes 2366 to 1595, residents 14203 to 8119. The
+   residents fell more than the buildings because the storeys did: 364 more shops are one storey with no flat over them (their lot
+   is too shallow for a stair hall behind the sales floor). What follows from fewer residents (sessions of sport, traffic, custom)
+   follows by the laws that count them; a test that asks a claim of all the towns asks it of all the towns, not of a part.
 4. **A storey is planned in its own volume.** The rooms and partitions of a storey are laid inside the walls of the volume that
    holds that storey (the shaft of a tower, the storey behind a terrace), not inside the ground floor's. Rooms planned in the frame
    of the ground floor lay across the walls of a narrower storey and got no furniture.
