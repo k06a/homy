@@ -7,7 +7,9 @@
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
 // or saw the player alone near the blast; 9. so does a car blown up (not the player's own); 10. caught by the SWAT team, the player is flown
 // to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
-// @parts LAW=a,b,c
+// 11. the car that takes the arrested player: its officers walk to the doors of their seats and get in by them (Drive.board), the car
+// stands meanwhile and sets off when they are in.
+// @parts LAW=a,b,c,d
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -36,7 +38,7 @@ try {
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
     window.called = () => L.st || (L.alarm ? 1 : 0);
     return 1; })()`);
-  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10 (each its own job)
+  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10, d = 11 (each its own job)
   if (on('a')) {
   // 1. the own lot
   {
@@ -225,6 +227,36 @@ try {
     assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
     console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+  }
+  }
+  if (on('d')) {
+  // 11. the ride of the arrested: nobody is put into a seat. A patrol car is made on the street by the gate with its two officers, they get
+  // out, one of them arrests the player (the arrest itself is case 4), the car comes up to them. From the moment the player is told to get
+  // in: the officers of the car are outside and walk to their doors, each gets in through the opening of the door of the seat and that door
+  // opens, the car stands until both are in, then it leaves with them and the player
+  {
+    const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+      const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+      const c = L.make('car_police', p.x + 16, p.z, -Math.PI / 2); if (!c) return null; G.Spawn.way(c, 'must'); L.cars.push(c); const u = c.units[0];
+      L.out(c); run(6, () => L.cops.length === 2 && !L.cops.some(o => o.brd)); const o = L.cops[0]; if (!o || L.cops.length !== 2) return { out: L.cops.length };
+      o.x = p.x + 1; o.z = p.z; o.y = p.y; L.arrest(o); out.st = run(90, () => L.st === 3);
+      out.at = { crew: u.crew.filter(q => q.cop).length, outside: L.cops.filter(q => q.cop === c).length, k: c.lg && c.lg.k };
+      let t = 0, far = 0; out.door = [0, 0]; out.by = 0; out.moved = 0; const x0 = c.x, z0 = c.z, was = new Set();
+      for (; t < 45 * 30; t++) {
+        W.update(1 / 30); const O = L.cops.filter(q => q.cop === c); if (!O.length) break;
+        for (const q of O) if (q.brd && !was.has(q)) { was.add(q); const e = G.Drive.doorP(u, q.brd.seat); far = Math.max(far, Math.hypot(q.brd.at[0] - e[0], q.brd.at[2] - e[1])); out.by++; }
+        const d = u.inst.dr || []; out.door[0] = Math.max(out.door[0], d[0] || 0); out.door[1] = Math.max(out.door[1], d[1] || 0); out.moved = Math.max(out.moved, Math.hypot(c.x - x0, c.z - z0));
+      }
+      out.wait = +(t / 30).toFixed(1); out.far = +far.toFixed(2); run(3);
+      out.after = { crew: u.crew.filter(q => q.cop).length, seats: u.crew.filter(q => q.cop).map(q => q.seat).sort().join(), k: c.lg && c.lg.k, v: +c.v.toFixed(1), ride: !!(W.ride && W.ride.car === c), st: L.st };
+      return out; })()`);
+    assert(r && r.st === 3, 'two officers out of a car, the arrest, the car comes up: ' + JSON.stringify(r));
+    assert(r.at.crew === 0 && r.at.outside === 2 && r.at.k !== 'go' && r.at.k !== 'home', 'when the player is told to get in, the officers of the car are still outside and the car has not set off (nobody is put into a seat): ' + JSON.stringify(r));
+    assert(r.by === 2 && r.far < 2.5, 'each officer gets in from beside the door of their seat (Drive.board from within reach of its opening): ' + JSON.stringify(r));
+    assert(r.door[0] > .95 && r.door[1] > .95, 'the doors of both front seats open for them: ' + JSON.stringify(r));
+    assert(r.moved < .5, 'the car stands until its crew is in: ' + JSON.stringify(r)); assert(r.wait < 31, 'and does not wait for ever: ' + JSON.stringify(r));
+    assert(r.after.crew === 2 && r.after.seats === '0,1' && r.after.ride && r.after.st === 3 && (r.after.k === 'go' || r.after.k === 'home') && r.after.v > 1, 'then it leaves with both officers in the front seats and the player on board: ' + JSON.stringify(r));
+    console.log(`the ride of the arrested: the officers got in by their doors (from ${r.far} cells of the opening, doors open ${r.door.map(x => x.toFixed(2))}), the car stood ${r.wait} s and left with them`);
   }
   }
   assert.deepEqual(errs, [], 'no errors');

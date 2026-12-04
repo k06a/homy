@@ -79,8 +79,8 @@ try {
   // undo in the middle of carving: the blast is finished first, then taken back whole
   {
     await ev('G.BOOM.ms = 1; 1'); const at = await ev('G.Hist.at'), h0 = await ev(`sum(${X}, ${y}, ${Z}, 60)`);   // (a short slice: the job of the largest charge takes many frames on any machine)
-    await ev(`put(${X}, ${y}, ${Z}, ${TOP})`); for (let s = 0; s < 150 && !(await ev("G.Boom.jobs.length")); s++) await ev("frames(3)");
-    assert.ok(await ev('G.Boom.jobs.length'), 'caught the blast in the middle of its work');
+    const pn = await ev(`put(${X}, ${y}, ${Z}, ${TOP})`); for (let s = 0; s < 150 && !(await ev("G.Boom.jobs.length")); s++) await ev("frames(3)");
+    assert.ok(await ev('G.Boom.jobs.length'), 'caught the blast in the middle of its work: ' + await ev(`JSON.stringify({ put: ${pn}, list: G.Boom.list.length, at: G.Walk.w.get(${X}, ${y}, ${Z}), under: G.Walk.w.get(${X}, ${y} - 1, ${Z}), hist: G.Hist.at, flying: G.Crash.list.length, q: G.Boom.q.length })`));
     await ev('frames(3)'); await ev('G.Build.undoLast(); 1');   // the player presses undo while the crater is being carved
     assert.equal(await ev('G.Boom.jobs.length'), 0, 'undo finished the job first');
     assert.equal(await ev('G.Hist.at'), at, 'and took back the blast itself (not the step before it)');

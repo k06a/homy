@@ -268,7 +268,7 @@ const Ships = {
       if (!c && d < SHIP_VIS) { c = this.make(G, i, o); if (c) this.live.set(k, c); }
       else if (c && d > SHIP_VIS + 300 && Town.ride !== c && !(this.trip && this.trip.c === c)) { Town.cars.splice(Town.cars.indexOf(c), 1); this.live.delete(k); }
     }
-    if (this.go) this.walk(dt, p);
+    if (this.go) this.onWay(dt, p);
     if ((this.nearT -= dt) <= 0) { this.nearT = .25; const n = this.boardable(p); if (n !== this.near) { this.near = n; Walk.refreshActs(); } }
     this.tripTick(S, p);
   },
@@ -377,17 +377,9 @@ const Ships = {
     this.go = { P: [[p.x, p.y, p.z], [ex, P.y, ez], [fx, P.y, fz]], i: 1, k: 'off', c, to: P };
     Sfx.play('ui');
   },
-  // the led walk (Walk does not move the player meanwhile, see 70_walk.js)
-  walk(dt, p) {
-    const G = this.go; let d = SHIP_WALK * dt;
-    while (d > 0 && G.i < G.P.length) {
-      const B = G.P[G.i], dx = B[0] - p.x, dz = B[2] - p.z, L = Math.hypot(dx, dz);
-      if (L <= d) { p.x = B[0]; p.z = B[2]; p.y = B[1]; G.i++; d -= L; continue; }
-      const A = G.P[G.i - 1], f = d / L; p.x += dx * f; p.z += dz * f; const tot = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; p.y = A[1] + (B[1] - A[1]) * clamp(1 - Math.hypot(B[0] - p.x, B[2] - p.z) / tot, 0, 1);
-      p.yaw += _wrap(Math.atan2(dx, dz) - p.yaw) * Math.min(1, dt * 5); d = 0;
-    }
-    p.vy = 0; p.ground = true; if (Walk.me) Walk.me.gait = 1;
-    if (G.i < G.P.length) return;
+  // up or down the gangway the player is led along the points (Walk.lead: the one led walk)
+  onWay(dt, p) {
+    const G = this.go; if (!Walk.lead(G, SHIP_WALK, dt)) return;
     this.go = null; p.y += .05;
     if (G.k === 'on') { const G2 = G.c.G, to = G2.kind === 'line' ? G2.ends.find(b => b.P !== this.boardable0(G.c)) : null; this.trip = { c: G.c, st: 'dock' }; toast(G2.kind === 'line' && to ? tr('🛳️ Добро пожаловать на борт! Курс на {0}', '🛳️ Welcome aboard! Bound for {0}', to.P.name) : tr('🛳️ Добро пожаловать на борт! Прогулка по заливу', '🛳️ Welcome aboard! A cruise round the bay'), 3600); }
     else { this.trip = null; toast(tr('⚓ Добро пожаловать в {0}!', '⚓ Welcome to {0}!', G.to.name), 3200); }

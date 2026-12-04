@@ -1,5 +1,7 @@
 # Homy
 
+Read `docs/BRIEF.md` first: the rules of the work, how to run things and the checklist of a pull request, in two screens.
+
 Read `docs/ARCHITECTURE.md` by sections, never whole: `node tools/api.mjs --rules <word>` lists the sections that name a word with
 their lines.
 
