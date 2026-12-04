@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  606: {
+    ru: ["🛣️ Игра больше не замирает на полсекунды или две, когда игрок впервые входит в новую клетку мира 320 на 320 метров: всю сеть её дорог, рельсов и троп с высотами и развязками страница строила сама в том кадре, где впервые читала там землю. Теперь клетки вокруг игрока заранее строит фоновый поток, а страница берёт готовую копию",
+      "🏘️ Так же заранее приходят записи о земле деревень и городов (где стоит поселение и как под него выровнена земля): раньше первый шаг в деревню стоил кадра до 0,85 с на телефоне",
+      "🧱 Проверка блоков вокруг игрока и машин стала дешевле: повторное чтение той же колонки больше не ищет её в таблице (в городе с движением это было 12% кадра)",
+      "🧪 Новые тесты rdcell, grdfact и lookcol: 285 тысяч точек земли и колонки на дорогах, мостах и рельсах из готовых клеток совпадают с расчётом самой страницы блок в блок, и страница при этом не строит ни одной дороги"],
+    en: ["🛣️ The game no longer stalls for half a second or two when the player first comes into a new cell of the world, 320 by 320 metres: the page built the whole net of its roads, railways and footpaths with heights and junctions itself, in the frame that first read the ground there. A background thread builds the cells around the player ahead now, and the page takes a ready copy",
+      "🏘️ The ground records of villages and towns (where a place stands and how the land is levelled for it) come ahead the same way: the first step into a village used to cost a frame of up to 0.85 s on a phone",
+      "🧱 Checking the blocks around the player and the vehicles is cheaper: a second read of the same column no longer looks it up in the table (12% of a frame in a town with traffic)",
+      "🧪 New tests, rdcell, grdfact and lookcol: 285 thousand points of the land and columns on roads, bridges and railways read from ready cells are the page's own answer block for block, and the page builds no road for them"],
+  },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
       "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",
