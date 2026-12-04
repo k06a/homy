@@ -16,6 +16,7 @@
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
 const PILOT_R = 200;   // cells from the player within which the cars are driven through the physics
+const PILOT_CRAWL = 5;   // cells/s (1 m/s): the pace at which a wall is touched without harm; faster than this no driver comes to one (Pilot.wall)
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
@@ -143,6 +144,16 @@ const Pilot = {
     // edge (and is not now)? Then the brake, and c.edgeT counts how long it is held there (the caller looks for another way: a manoeuvre)
     const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(vt);
     if (sg && this.edge(c, sg)) { thr = Math.abs(c.v) > .3 ? -sg : 0; c.edgeT = (c.edgeT || 0) + dt; } else c.edgeT = 0;
+    // a wall: no driver rolls its body into one faster than a crawl (wall, below): never faster than it can brake down to PILOT_CRAWL in
+    // the room its body has ahead. (The brake by the room itself, (v² − crawl²) / 2·room: the pedals for a speed come a moment late, and
+    // that moment was the wall. At a crawl it is as before: squeezing through, pulling up a cell from a wall, the physics slides it.)
+    // (a driver moving its line sideways, o.ctl: the line it has now is not the line it will have further on, and rolled forward on it
+    // the car ran into the side of the lane it was coming back to; that move is judged by who planned it, Town.pass / Town.round)
+    const room = sg && !(o && o.ctl) ? this.wall(c, W, s, sg, null, vt) - 2 : 1e9;
+    if (room < 1e8) {
+      const v = Math.abs(c.v), r = Math.max(.3, room), k2 = PILOT_CRAWL * PILOT_CRAWL, need = (v * v - k2) / (2 * r), B = Vcls.get(c).brk;
+      if (need > B * .15) thr = -sg * Math.min(1, need / B * 1.3); else if (v >= PILOT_CRAWL && thr * sg > 0 && v * v > k2 + B * .2 * r) thr = 0;
+    }
     Drive.phys(c, thr, st, dt); c.jy = 0; Town.place(c, dt);
     return (c.ps = this.proj(W, c.x, c.z, s + c.v * dt, 4, 4));
   },
@@ -258,6 +269,42 @@ const Pilot = {
     if (!Drive.wheels(c) || Drive.brink(c, c.x, c.z, c.yaw)) return false;
     const v = Math.abs(c.v), d = sg * (v * .3 + v * v / Vcls.get(c).brk + 1.5), P = this.arc(c, d, null, 2, 8);
     for (let i = 0; i < P.length; i += 3) if (Drive.brink(c, P[i], P[i + 1], P[i + 2])) return true;
+    return false;
+  },
+  // No driver rolls its body into a wall faster than a crawl, whoever it is and whatever way it was given (a way that runs too near a
+  // house, a bend the nose swings wide of, a thing put on the road). The driver rolls its own car forward in its head: the bicycle of the
+  // game (Kin.drive: the wheels follow the hands with a lag and turn less at speed) under its own wheel rule (steer) along its way, pulling
+  // away as it means to, two cells a step, a little further than it takes to stop, the body half a cell bigger than it is. wall() is how
+  // far it gets before the body stands in a wall (into) where it does not now; 1e9: free. Pilot.drive then keeps the speed to what the
+  // brakes take off in that room: the assured clear distance ahead of the traffic law, so in a tight place a driver slows by itself, and a
+  // wall across its way it meets at a crawl (PILOT_CRAWL), where the blow breaks nothing. Looked at every fourth frame (the answer is
+  // kept, less the way rolled since): a look costs about a thousand cells. As far as the way goes: where it ends the driver stops by itself.
+  wall(c, W, s, sg, ctl, vt) {
+    if ((c.wfn = (c.wfn || 0) + 1) & 3 && c.wfs === sg) return (c.wf -= Math.abs(c.v) / 60);
+    c.wfs = sg; if (Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl || this.into(c, c.x, c.z, c.yaw, c.y, 0)) return (c.wf = 1e9);   // (already in one: the physics has it, a brake would hold it there for good)
+    const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), D = v0 * .3 + v0 * v0 / (2 * K.brk * .6) + 4, q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
+    q.x = c.x; q.z = c.z; q.yaw = c.yaw; q.v = v * sg; q.wa = c.wa || 0;
+    let y = c.y, sq = s;
+    const end = (rev ? s : W.L - s) + .5;
+    for (let e = ds; e <= D && e <= end; e += ds) {
+      v = Math.max(v, Math.min(Math.abs(vt || 0), Math.sqrt(v * v + K.acc * ds))); q.v = v * sg;   // (pulling away out of a bend the wheels turn less and less: the nose runs wider than at the pace it has now)
+      const t = -this.steer(q, W, sq, rev, ctl) * K.sa / (1 + Math.max(0, v - 12) / 22); q.wa += (t - q.wa) * (1 - Math.exp(-8 * ds / v));
+      const tn = Math.tan(q.wa), b = Math.atan(-g.ar * tn / g.wb); q.yaw += sg * ds * Math.cos(b) * tn / g.wb; q.x += Math.sin(q.yaw + b) * ds * sg; q.z += Math.cos(q.yaw + b) * ds * sg;
+      sq = this.proj(W, q.x, q.z, sq + ds * sg, 3, 3); y = this.under(q.x, q.z, y);
+      if (this.into(c, q.x, q.z, q.yaw, y, .5)) return (c.wf = e - ds);
+    }
+    return (c.wf = 1e9);
+  },
+  // would the body at a pose (the ground about y there) stand in a wall: along its outline, pushed out a little, a column that rises more
+  // than a step of the wheels (DRIVE_STEP) over the line from the ground under its tail to the ground under its nose. So a hill, a ramp, a
+  // hump and a kerb are ground; a post, a house and a bank too steep to climb are walls
+  under(x, z, y) { const Y = Math.floor(y), t = Ground.cell(Walk.w, Math.floor(x), Math.floor(z), Y + DRIVE_STEP + 1, Y - DRIVE_STEP - 4); return t >= 0 ? t : y; },   // the ground near y under a point of a body rolled forward (whole cells: the kernel of 71_ground.js)
+  into(c, x, z, yaw, y, inf = PLAN_INF) {
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), hl = c.len / 2 + inf, hw = (c.wid || 6) / 2 + inf;
+    const yr = this.under(x - s * (hl - 2), z - cs * (hl - 2), y), yf = this.under(x + s * (hl - 2), z + cs * (hl - 2), y);
+    const at = (a, b) => { const X = Math.floor(x + s * a + cs * b), Z = Math.floor(z + cs * a - s * b), Y = Math.round(yr + (yf - yr) * (a + hl) / (2 * hl)) + DRIVE_STEP; return w.solid(X, Y, Z) || w.solid(X, Y + 1, Z); };
+    for (let i = 0, n = Math.ceil(2 * hl); i <= n; i++) { const a = -hl + 2 * hl * i / n; if (at(a, -hw) || at(a, hw)) return true; }
+    for (let j = 1, n = Math.ceil(2 * hw); j < n; j++) { const b = -hw + 2 * hw * j / n; if (at(hl, b) || at(-hl, b)) return true; }
     return false;
   },
   // the poses along the arc the car rolls with its wheel as it is, every cell and a half up to d (signed) on: does hit(x, z, yaw) say yes at any?

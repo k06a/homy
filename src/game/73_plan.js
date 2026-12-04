@@ -19,6 +19,7 @@ const PLAN_H = 72, PLAN_WB = 14.25, PLAN_ARC = 3, PLAN_TOL = 1.2, PLAN_YT = .12,
 const PLAN_INF = .15;   // cells the outline of the body is pushed out when poses are looked at: the follower (Pilot.manIn) keeps to the same body
 const PLAN_COST = { back: 1.6, gear: 14, steer: .15, turn: .05 };
 const Plan = {
+  work: 0,   // what the searches cost since the start: bodies set against a room (free). Not a clock: the same on every machine, so a ratchet can hold it (tools/plancost.test.mjs, the driving arena)
   // the room around: a grid of distances (cells) from the nearest solid at body height. y0: the ground the car stands on. The ground is
   // followed from under the car, column to column, as the wheels would (Drive.phys): up or down a cell at a time is the slope of a road or a
   // kerb, so a ramp or a hill is room at its own height all the way; more than that, nothing to stand on, or a block at body height over
@@ -83,7 +84,7 @@ const Plan = {
   // first a few discs down the middle of the car: when the distance field says even the farthest point of each disc is clear by the margin
   // (less what a cell of the field may be off by) the pose is free at once, which is most poses out in the open; else the outline decides
   free(room, dk, rx, rz, yaw) {
-    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), r = dk.r; this.work++;
     if (dk.ax) { let ok = true; for (const a of dk.ax) if (room.at(rx + s * a, rz + cs * a) < (dk.ar + r) * 1.08 + 1.6) { ok = false; break; } if (ok) return true; }
     for (const p of dk.pts) if (room.at(rx + s * p[0] + cs * p[1], rz + cs * p[0] - s * p[1]) <= r) return false; return true;
   },
@@ -125,18 +126,20 @@ const Plan = {
     // the heuristic: the longer of the way round the obstacles for a point as wide as the car (Dijkstra over the room from the goal) and the
     // shortest manoeuvre with nothing in the way (Reeds–Shepp at the radius of the search: it knows that turning round costs a circle)
     const hol = this.hol(room, rgx, rgz, (c.wid || 6) * .45);
-    const H = rs ? (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(Math.hypot(x - rgx, z - rgz), hol[i * nz + j]); return Math.max(d, RS.bestQ(...RS.local(x, z, y, rgx, rgz, gyaw, rmin)) * rmin); }
-      : (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(Math.hypot(x - rgx, z - rgz), hol[i * nz + j]), dy = Math.abs(_wrap(y - gyaw)); return Math.max(d, dy * Math.min(wb / tm, 24) * .8) + (d < 8 ? dy * 4 : 0); };
+    const H = rs ? (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(RS_HYP(x - rgx, z - rgz), hol[i * nz + j]); return Math.max(d, RS.hq(x, z, y, rgx, rgz, gyaw, rmin) * rmin); }
+      : (x, z, y) => { const i = Math.floor(x) - room.x0, j = Math.floor(z) - room.z0, d = Math.max(RS_HYP(x - rgx, z - rgz), hol[i * nz + j]), dy = Math.abs(_wrap(y - gyaw)); return Math.max(d, dy * Math.min(wb / tm, 24) * .8) + (d < 8 ? dy * 4 : 0); };
     const HW = o.hw || (rs ? PLAN_HWR : PLAN_HW);
     // the analytic expansion: the Reeds–Shepp words from a pose straight to the goal, the cheapest three by the costs of the search (backing
     // up, gear changes), each driven in steps of half a cell against the room; the first that keeps clear ends the search there
+    // (the words are costed and driven as flat numbers, RS.fill / RS.walk: a shot that fits nothing, which is most of them, makes no object)
+    const fits = (x, z, y) => this.free(room, dk, x, z, y), SC = new Float64Array(48); let shots = 0, walked = 0;
     const shot = a => {
-      const W = RS.words(...RS.local(a.x, a.z, a.y, rgx, rgz, gyaw, rmin)), cost = w => { let s = 0, d = a.dir; for (const l of w.l) { if (Math.abs(l) < 1e-9) continue; const dd = l < 0 ? -1 : 1; s += Math.abs(l) * rmin * (dd < 0 ? PLAN_COST.back : 1) + (d && dd !== d ? PLAN_COST.gear : 0); d = dd; } return s; };
-      const C = W.map(w => [cost(w), w]).sort((p, q) => p[0] - q[0]);
-      for (let k = 0; k < Math.min(3, C.length); k++) {
-        if (RS.len(C[k][1]) * rmin > 6 * rmin + 60) break;
-        const S = RS.sample(C[k][1], a.x, a.z, a.y, rmin, .5); let ok = true; for (const q of S) if (!this.free(room, dk, q.x, q.z, q.y)) { ok = false; break; }
-        if (ok) return S;
+      const nw = RS.fillAt(a.x, a.z, a.y, rgx, rgz, gyaw, rmin), L = RS.L; shots++;
+      for (let i = 0; i < nw; i++) { let s = 0, d = a.dir; for (let e = i * 5, e1 = e + RS.K[i]; e < e1; e++) { const l = L[e]; if (Math.abs(l) < 1e-9) continue; const dd = l < 0 ? -1 : 1; s += Math.abs(l) * rmin * (dd < 0 ? PLAN_COST.back : 1) + (d && dd !== d ? PLAN_COST.gear : 0); d = dd; } SC[i] = s; }
+      for (let k = 0; k < Math.min(3, nw); k++) {
+        let j = 0; for (let i = 1; i < nw; i++) if (SC[i] < SC[j]) j = i;   // (the cheapest left; of two as cheap the first)
+        if (RS.lenAt(j) * rmin > 6 * rmin + 60) break;
+        SC[j] = Infinity; walked++; if (RS.walk(RS.S[j], L, j * 5, RS.K[j], a.x, a.z, a.y, rmin, .5, fits, 6) && RS.walk(RS.S[j], L, j * 5, RS.K[j], a.x, a.z, a.y, rmin, .5, fits)) return RS.sample(RS.word(j), a.x, a.z, a.y, rmin, .5);
       }
       return null;
     };
@@ -146,23 +149,28 @@ const Plan = {
     if (!this.free(room, dk, r0x, r0z, y0)) dk.r = Math.min(dk.r, .3);   // squeezed in already: the least margin
     N.push({ x: r0x, z: r0z, y: y0, g: 0, f: H(r0x, r0z, y0), p: -1, dir: F ? F.dir || 0 : 0, st: 0 }); push(0);
     const max = o.max || 60000, tol = o.tol || PLAN_TOL, yt = o.yt || PLAN_YT; let n = 0, end = -1, tail = null;
-    while (heap.length && n < max) {
-      if ((n & 255) === 255) yield n;
+    const tans = steers.map(d => Math.tan(d)), st = ARC / NS;
+    // (the loop is a function of its own, the generator only hands out its slices: a loop inside a generator is run unoptimised, every
+    // number of it an object made, which was most of what a search cost)
+    let held = 0;
+    const run = () => { while (heap.length && n < max) {
+      if ((n & 255) === 255 && !held) return held = 1, false; held = 0;
       const i = pop(), a = N[i]; n++;
       const k0 = key(a.x, a.z, a.y); if (best.get(k0) < a.g - 1e-6) continue;
-      if (Math.hypot(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }
-      if (rs && (n % 6 === 1 || Math.hypot(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
-      for (const dir of [1, -1]) for (const d of steers) {
+      if (RS_HYP(a.x - rgx, a.z - rgz) < tol && Math.abs(_wrap(a.y - gyaw)) < yt) { end = i; break; }
+      if (rs && (n % 6 === 1 || RS_HYP(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
+      for (let dir = 1; dir >= -1; dir -= 2) for (let e = 0; e < steers.length; e++) {
         // the arc: ARC cells along it in NS steps, each pose checked
-        let x = a.x, z = a.z, y = a.y, ok = true; const st = ARC / NS;
-        for (let q = 0; q < NS && ok; q++) { y += dir * st * Math.tan(d) / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (!this.free(room, dk, x, z, y)) ok = false; }
+        let x = a.x, z = a.z, y = a.y, ok = true; const d = steers[e], td = tans[e];
+        for (let q = 0; q < NS && ok; q++) { y += dir * st * td / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (!this.free(room, dk, x, z, y)) ok = false; }
         if (!ok) continue;
         const cost = ARC * (dir < 0 ? PLAN_COST.back : 1) + (a.dir && dir !== a.dir ? PLAN_COST.gear : 0) + Math.abs(d - a.st) / sa * PLAN_COST.steer * ARC + Math.abs(d) / sa * PLAN_COST.turn * ARC;
         const gg = a.g + cost, k = key(x, z, y), was = best.get(k); if (was != null && was <= gg) continue;
         best.set(k, gg); N.push({ x, z, y, g: gg, f: gg + H(x, z, y) * HW, p: i, dir, st: d }); push(N.length - 1);
       }
-    }
-    this.last = { n, open: heap.length, best: best.size };
+    } return true; };
+    while (!run()) yield n;
+    this.last = { n, open: heap.length, best: best.size, shots, walked };   // (what the search cost: poses looked at, shots at the goal, words driven against the room)
     if (end < 0) return null;
     const P = []; for (let i = end; i >= 0; i = N[i].p) P.push(N[i]); P.reverse();
     if (tail) for (const q of tail) P.push({ x: q.x, z: q.z, y: q.y, dir: q.dir, st: q.k * sa });

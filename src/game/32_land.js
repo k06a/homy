@@ -4,7 +4,8 @@
 const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   FOG_MIN = 500, FOG_MAX = 5000,                         // view distance: 100 m .. 1 km
   LW = 160, LH = 128;
-const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
+const LODN = 8, LODT = 32, LODKEEP = 2;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
+// (LODKEEP: how many times the tiles of its own ring a level may keep past the ring while their coarser tiles are on the way, Land.lodPlan)
 const MODQ = { calm: 1500, max: 4000 };   // a far tile over an edit is built again when its edits have stopped for calm ms, at the latest max ms after the first of them
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(PADN), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
@@ -844,7 +845,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: GFLOOR.gh, gl: GFLOOR.gl };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here)
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= HFIN_GW ? HFIN_GH : GFLOOR.gh, gl: GFLOOR.gl, found: (this.T.gw | 0) >= FOUND_GW };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here: HFIN_GW, the finish of 36_detail.js)
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       // a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
@@ -859,7 +860,7 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad) : buildHouse(s.plan, s.P);
+      const w = s.w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, (this.T.gw | 0) >= FOUND_GW) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
@@ -1833,11 +1834,18 @@ class Land {
   // by the distance alone: the finer tiles of a place the player flies to are still on their way (always, when the workers are slow),
   // so the land seen from afar was let go first and came back seconds later, and the hole showed the fog (white).
   lodPast(k, l) { const s = LODT * (2 << k), tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s); return !k || this.covered(k - 1, 2 * tx, 2 * tz) && this.covered(k - 1, 2 * tx + 1, 2 * tz) && this.covered(k - 1, 2 * tx, 2 * tz + 1) && this.covered(k - 1, 2 * tx + 1, 2 * tz + 1); }
-  // and may a tile farther than its ring go: when a coarser tile that draws its place is taken in, or it is far beyond (the bound of
-  // what is kept: the coarser tiles of a place left behind are a few and come soon). What draws the place of a mesh tile: any coarser
+  // and may a tile farther than its ring go: when a coarser tile that draws its place is taken in, or there is no room to keep it (LODKEEP
+  // in lodPlan; up to build 568 the bound was a distance, 2.6 of the ring: a tile left behind went there whether or not its coarser tile had come,
+  // and with the workers busy ahead it had not). What draws the place of a mesh tile: any coarser
   // mesh tile (it owns every quarter the finer level has not built), or the first field of the ray horizon (drawn inside its ring
   // where the meshes are missing, rayIn); of a field: the field of the next level (the ray reads one level up or down, FS_RAY).
-  lodOver(k, l, top) { const s = LODT * (2 << k), f = !!this.rayK(k), to = f ? k + 1 : this.rayK(RAYK) ? RAYK : top; let tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s); for (let j = k + 1; j <= Math.min(to, top); j++) { tx >>= 1; tz >>= 1; if (this.lods[j].has(ckey(tx, tz))) return true; } return k >= top; }
+  lodOver(k, l, top, owe) {
+    const s = LODT * (2 << k), f = !!this.rayK(k), to = Math.min(f ? k + 1 : this.rayK(RAYK) ? RAYK : top, top); let tx = Math.round(l.x0 / s), tz = Math.round(l.z0 / s);
+    for (let j = k + 1; j <= to; j++) { tx >>= 1; tz >>= 1; if (this.lods[j].has(ckey(tx, tz))) return true; }
+    if (k >= top) return true;
+    if (owe) { tx = Math.round(l.x0 / s); tz = Math.round(l.z0 / s); for (let j = k + 1; j <= to; j++) { tx >>= 1; tz >>= 1; owe.add(j + ckey(tx, tz) * 8); } }   // (the tiles this one waits for: wanted as much as the tiles ahead, lodPlan)
+    return false;
+  }
   // and may a tile of a level over the top one go (the rings grew, the binoculars: the top level reaches the edge of the view now): when
   // the top level draws all of its place that the top level is wanted at (the ray reads one level up where its own is not loaded, FS_RAY).
   // Up to build 557 such a tile went at once, and the land past the old ring of the new top level was blank until its tiles were made.
@@ -2119,19 +2127,28 @@ class Land {
   lodPlan() {
     { const n = this.lodLost(1); if (n) Log.add('warn', `far tiles: ${n} asked for and held by nobody, asked again`); }
     if (this.lodU) return this.lodPlanU();
-    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz;
+    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz, owe = new Set(); this.lkeep = [];
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
       // (a tile of the other kind: the map was closed, or the ray failed; nearer than its ring: once the finer levels draw its place, Land.lodPast)
-      for (const [key, l] of m) if (k > top && this.lodAbove(k, l, top) || k <= top && dn(l.x0, l.z0) > rout * 1.3 + size * .5 && (dn(l.x0, l.z0) > rout * 2.6 + size || this.lodOver(k, l, top)) || k <= top && df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l) || !l.f !== !this.rayK(k)) { l.mesh.free(); m.delete(key); }
+      const late = [];
+      for (const [key, l] of m) {
+        const d = dn(l.x0, l.z0); let go = !l.f !== !this.rayK(k) || (k > top ? this.lodAbove(k, l, top) : df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l));
+        // farther than its ring: it goes once a coarser tile draws its place (lodOver), or where nothing is wanted in its place (past the view; a field: past
+        // the reach of the texture that holds it); till then it is kept and counted
+        if (!go && k <= top && d > rout * 1.3 + size * .5 && !(go = d > (l.f ? rout * 2.6 : Math.max(rout * 2.6, R * 1.3)) + size || this.lodOver(k, l, top, owe))) late.push([d, key, l]);
+        if (go) { l.mesh.free(); m.delete(key); }
+      }
+      // THE BOUND OF WHAT IS KEPT IS MEMORY, NOT DISTANCE: a level keeps at most LODKEEP times the tiles of its own ring past the ring; over that the farthest go
+      { const cap = Math.ceil(LODKEEP * Math.PI * rout * rout / (size * size)); this.lkeep[k] = Math.min(late.length, cap); if (late.length > cap) { late.sort((a, b) => b[0] - a[0]); for (let i = late.length - cap; i-- > 0;) { late[i][2].mesh.free(); m.delete(late[i][1]); } } }
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
         const tx = cx + a, tz = cz + b, x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
         if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + ckey(tx, tz) * 8))) continue;
         const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
-        todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);
+        todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 || owe.has(k + ckey(tx, tz) * 8) ? 1 : 1.8) - k * .01]);   // (behind the player: later, but for a tile that a finer one kept past its ring waits for)
       }
     }
     todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0]; this.rinT = 0; this.lodCut();
