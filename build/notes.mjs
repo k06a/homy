@@ -14,6 +14,7 @@ export const NOTES = {
       "🕰️ The wind of the world clock turns the sails: the stronger the wind, the faster they go. In a calm and in a storm the miller stops them in their rest position, and the cap of a mill and the nacelle of a turbine turn into the wind by themselves. For every player of a world the sails stand at the same angle at the same moment. Tap a mill to learn its turns a minute and its wind",
       "🗺️ For new worlds (world version 117); earlier worlds do not change. The house with a cross of blocks on a village square is a granary in new worlds: whatever the wind turns is a real body now",
       "🧪 New tests: mill (in six worlds every mill stands on dry ground off the ways and outside the settlements, its tower is whole, and in any wind the sails touch neither the ground nor a tree nor a house) and millrot (the angle of the sails is the same at 20 and at 90 frames a second and for a player who came later)"],
+  },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
       "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",
