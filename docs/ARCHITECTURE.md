@@ -2882,6 +2882,11 @@ wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
    residents fell more than the buildings because the storeys did: 364 more shops are one storey with no flat over them (their lot
    is too shallow for a stair hall behind the sales floor). What follows from fewer residents (sessions of sport, traffic, custom)
    follows by the laws that count them; a test that asks a claim of all the towns asks it of all the towns, not of a part.
+   The residents come back by land (the towns thread) and by lots that hold what is built on them: a lot of a planned quarter that
+   will hold a venue is asked as deep as a house over a shop wants (`Urban.shopLot` read before the lot is placed, `Arch.next`,
+   `SHOPLOT_GW`): such shops too shallow for flats 255 to 127, residents 8119 to 8799. `tools/pop.test.mjs` holds the residents of
+   the towns against those before the rule, a floor that only rises. Generalised: what decides the use of a lot is asked before the
+   lot is cut, never after.
 4. **A storey is planned in its own volume.** The rooms and partitions of a storey are laid inside the walls of the volume that
    holds that storey (the shaft of a tower, the storey behind a terrace), not inside the ground floor's. Rooms planned in the frame
    of the ground floor lay across the walls of a narrower storey and got no furniture.

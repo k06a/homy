@@ -644,7 +644,7 @@ const Settle = {
     {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
       const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {   // o (villages): { z: the zone, sb: a deep front yard, fr: the way to its street }
         if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return null;
-        const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = o ? o.z : zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
+        const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = o ? o.z : zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd, zn && A.K.shopLot ? Urban.shopLot(zn) : undefined);
         if (o && o.sb != null) q.sb = o.sb;
         const fr = o && o.fr || null;
         const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr);

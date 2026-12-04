@@ -209,7 +209,10 @@
 // gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
 //   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
 //   the chain a block hanging in the air)
-const GENV = { gh: 11, gl: 11, gw: 114 };
+// gw 115: a lot that will hold a venue is as deep as a house over a shop wants (36_arch.js SHOPLOT_GW, Urban.shopLot): the quarter of a
+//   planned town chose the venue after the lot was cut, so a shop stood on the lot of a house, too shallow for the stair hall of the
+//   flats above, and stayed one storey: half of such shops have their flats now
+const GENV = { gh: 11, gl: 11, gw: 115 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

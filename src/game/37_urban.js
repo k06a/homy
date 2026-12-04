@@ -64,6 +64,10 @@ const Urban = {
   // the height band the architect builds in (0 — the tall middle … 2 — the low edge): the centre and the business quarter are tall, homes are low
   band(zn, z) { return zn.role === 'core' ? 0 : zn.role === 'work' || zn.role === 'fun' ? Math.min(z, 1) : Math.max(z, 1); },
   // how often the ground floor of a building here is a venue (p — what the building type would do by itself; P.zone, P.znear are set by the lot being built)
+  // will a lot of the quarter most likely hold a venue (the first line of shopP read before the lot is placed)? Then the lot is asked as
+  // deep as a house over a shop wants (Arch.next, SHOPLOT_GW): the quarter chose the venue after the lot was cut, and a house on a lot
+  // too shallow for a stair hall behind the sales floor stayed one storey, with no flat over the shop
+  shopLot(Z) { return Z.role === 'res' ? Z.must.length > 0 && Z.homes >= 10 : Z.must.length > 0 || Z.shops < Z.cap * 2; },
   shopP(P, p) {
     const Z = P.zone;
     if (Z.role === 'res') return (P.znear || Z.homes >= 10) && Z.must.length ? 1 : Z.shops < Z.cap + 2 ? Math.min(p, .5) * .12 : 0;

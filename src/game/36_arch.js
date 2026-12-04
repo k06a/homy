@@ -22,6 +22,8 @@
 // since POST_GW a house on posts takes its ground in the mask of the plan whatever the height of its posts (before: only posts lower
 // than 9 cells, and the kampong house of 37_estate.js stands on 9: the trees of the yard grew through its floor)
 const POST_GW = 113;
+// SHOPLOT_GW: a lot of a quarter that will hold a venue is asked as deep as a house over a shop wants (Arch.next, Urban.shopLot)
+const SHOPLOT_GW = 115;
 const Arch = {
   force: null,   // a test may fix the character of every town (the index in Arch.G[style])
   b: -1, p: 0, n: 0, ws: 0, wh: 0, ww: 0, wp: 0,
@@ -216,7 +218,7 @@ const Arch = {
     const RM = Dwell.roomy(L), SD = Dwell.stairs(fh), W1 = SD.run + DW_ST.W + 2, D1 = SD.across + 3 + DW_ST.RM, W2 = SD.across + DW_ST.WAY + 2, D2 = SD.run + DW_ST.W + 3 + DW_ST.RM, D1s = SD.across + 5 + DW_ST.SH;   // D1s: the depth of a house over a shop
     const minW = dep => dep >= D2 ? W2 : dep >= D1 ? W1 : 0, minD = (len, sk) => len >= W1 ? (sk ? D1s : D1) : len >= W2 && !sk ? D2 : 0;
     const K = {
-      TH, fa, fm, mass, tree: H.tree, lotW: RM ? W1 + 4 : 0, lotD: RM ? D1 + 6 : 0, lotDs: RM ? D1s + 6 : 0, rowD: RM ? D2 : 0, rowW: RM ? W2 : 0,   // lotW, lotD (ROOMY_GW): the least lot of a building with upper storeys
+      TH, fa, fm, mass, tree: H.tree, lotW: RM ? W1 + 4 : 0, lotD: RM ? D1 + 6 : 0, lotDs: RM ? D1s + 6 : 0, rowD: RM ? D2 : 0, rowW: RM ? W2 : 0, shopLot: ((L.opt || 0).gw | 0) >= SHOPLOT_GW,   // lotW, lotD (ROOMY_GW): the least lot of a building with upper storeys
       // a row of houses wall to wall, each with its own colour, height and gable (o.even: one height and one cornice line along the street)
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), arc0 = o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0; let nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), last = 0; const n0 = storeys(o, z);   // (the dice in the order of the worlds before)
@@ -328,13 +330,13 @@ const Arch = {
   },
   FA0: { arc: { pr: 1, ap: 8, ar: 1 }, porch: { pr: 1, ap: 10, ar: 3 }, post: { pr: 1, ap: 8, ar: 3 }, ver: { pr: 1, ap: 8, ar: 3, rl: 1 } },
   // which type builds on the next lot of zone z, and the lot it wants: { ty, o, w, d, g, sb }
-  next(K, A, z, rnd) {
+  next(K, A, z, rnd, shop) {
     const list = A.ty[Math.min(z, A.ty.length - 1)]; let tot = 0; for (const t of list) tot += t[1];
     let r = rnd() * tot, t = list[0]; for (const q of list) { r -= q[1]; if (r < 0) { t = q; break; } }
     const o = t[2], D = Arch.LOT[t[0]], w = o.lw || D.w, d = o.ld || D.d;
     const up = K.lotW && o.n && o.n[1] > 1;   // (ROOMY_GW) a type that may have upper storeys asks for a lot that holds their stairs, on its second try too (34_settle.js)
-    return { ty: t[0], o, w: Math.max(rnd.int(w[0], w[1]), up ? K.lotW : 0), d: Math.max(rnd.int(d[0], d[1]), up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : o.shop ? K.lotDs : K.lotD) : 0),   // (a row: deep enough for narrow houses with their stairs along a side wall)
-      g: o.g == null ? D.g : o.g, sb: D.sb, nw: up ? (t[0] === 'row' ? K.rowW : K.lotW) : 20, nd: up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : o.shop ? K.lotDs : K.lotD) : 24 };
+    return { ty: t[0], o, w: Math.max(rnd.int(w[0], w[1]), up ? K.lotW : 0), d: Math.max(rnd.int(d[0], d[1]), up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 0),   // (a row: deep enough for narrow houses with their stairs along a side wall)
+      g: o.g == null ? D.g : o.g, sb: D.sb, nw: up ? (t[0] === 'row' ? K.rowW : K.lotW) : 20, nd: up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 24 };
   },
   // the lot a type asks for: width along the street, depth, the gap to the neighbours, the setback
   LOT: { row: { w: [34, 62], d: [34, 46], g: 0, sb: 0 }, house: { w: [36, 52], d: [38, 52], g: 1, sb: 0 }, block: { w: [48, 76], d: [44, 66], g: 0, sb: 0 }, tower: { w: [44, 60], d: [44, 60], g: 2, sb: 0 }, stack: { w: [30, 46], d: [32, 46], g: 0, sb: 0 } },

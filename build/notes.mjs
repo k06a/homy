@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  610: {
+    ru: ["🏬 Над магазинами в городах снова живут люди: участок, на котором квартал поставит магазин, теперь отрезается такой глубины, чтобы за торговым залом поместился лестничный холл квартир наверху. Раньше магазин вставал на участок обычного дома и оставался одноэтажным",
+      "👪 После правила о просторных домах в городах стало заметно меньше жителей (на 43 % в 46 проверенных городах): домов меньше, и над магазинами почти не осталось квартир. Этот шаг возвращает часть: магазинов без квартир из-за мелкого участка стало вдвое меньше, жителей на 8 % больше. Остальное вернётся с землёй городов",
+      "🧪 Новый тест pop считает жителей городов против версии мира до правила: планка только растёт. Тест sport спрашивает «каждая игра где-то сыграна» у всех городов, а не у части",
+      "🌱 Для новых миров (версия мира 115); старые миры не меняются"],
+    en: ["🏬 People live over the shops of towns again: a lot on which the quarter will set a shop is now cut deep enough for the stair hall of the flats above behind the sales floor. A shop used to stand on the lot of a plain house and stay one storey",
+      "👪 After the rule of roomy houses the towns had far fewer residents (43 % fewer in the 46 towns checked): fewer houses, and next to no flats over the shops. This step brings a part back: shops with no flat because of a shallow lot are half as many, residents 8 % more. The rest comes back with the land of the towns",
+      "🧪 A new test, pop, counts the residents of the towns against the world version before the rule: its floor only rises. The sport test asks \"every game is played somewhere\" of all the towns, not of a part",
+      "🌱 For new worlds (world version 115); old worlds do not change"],
+  },
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
       "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",
