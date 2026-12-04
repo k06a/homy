@@ -335,7 +335,7 @@ const Mind = {
           else if (T.at === 'feet') { const ph = t * (c.gait > .3 ? 4 : 1.3); o.x = c.x + sn * (2.2 + Math.sin(ph) * .6) * k; o.z = c.z + cs * (2.2 + Math.sin(ph) * .6) * k; o.y = c.y + Math.abs(Math.sin(ph * 1.5)) * (c.gait > .3 ? 1.2 : .5); o.yaw = t * 3; }
           else if (T.at === 'sky') {   // the kite: high up downwind, swaying; the string from the hand
             // downwind of the hand, as high and as far as the wind carries it (22_wind.js): in a calm it hangs low and the kid keeps trying
-            const ws = Wind.s, lift = sstep(.18, .7, ws), wy = Math.PI / 2 - Wind.dir + Math.sin(t * .4) * (.15 + .25 * lift), R = 6 + 22 * lift + 3 * lift * Math.sin(t * .7);
+            const Wo = Wind.at(c.x, c.z), ws = Wo.s, lift = sstep(.18, .7, ws), wy = Math.atan2(Wo.x, Wo.z) + Math.sin(t * .4) * (.15 + .25 * lift), R = 6 + 22 * lift + 3 * lift * Math.sin(t * .7);
             if (!c.gait) c.yaw = _turn(c.yaw, wy, dt * 1.5);   // facing the kite
             o.x = c.x + Math.sin(wy) * R; o.z = c.z + Math.cos(wy) * R; o.y = c.y + 3 + 21 * lift + (1 + 2 * lift) * Math.sin(t * (1.1 + ws)); o.yaw = wy; o.tilt = .25 + .15 * Math.sin(t * (1.7 + ws * 2));
             strings.push([c.x + cs * 1.4 * k, c.y + 6.4 * k, c.z - sn * 1.4 * k, o.x, o.y + 1, o.z]);

@@ -1723,6 +1723,36 @@ along rides a leg its driver drives, between the same places at the same minute,
 has), `tools/cede.test.mjs` (the plan counts no more places in a class of cars than its smallest look has) and the other
 `tools/*.test.mjs` of the town systems.
 
+### The wind is one field of the clock, and every kind reads it
+
+The wind of a world is one pure function of the seed, the place and the world clock: `Wind.at(x, z, t)` (`src/game/22_wind.js`, the
+numbers of the fronts and the shader's part in `19_gust.js`). It changes all the time and it is the same for every player, at any frame
+rate, after any pause and after a reload, because nothing in it is summed over the frames.
+
+- **Nothing of the wind is a sum over frames.** `Wind.tick(dt)` uses `dt` only to run the clock of the screens without a world. The
+  strength, the heading, the phases of the waves that sway the plants, the drift of the sky and the turn of a pinwheel are worked out
+  from the clock: where an integral is needed it is in closed form (the wind run `Wind.run(t)`, the way the fronts have travelled
+  `Wind.way(t)`). A smoothing or a counter that grows by `dt` gives two devices two winds; it is a defect.
+- **Three scales.** The climate comes from the seed (`k`, `dir0`); the weather of minutes and the breathing of seconds from the clock
+  (`base`, `wob`, `head`); the gust fronts from the place and the clock (`Wind.gust`). A front is a wide curved band that crosses the
+  land downwind, comes in sharply and dies down slowly, bends the crowns and lays the grass down along its way, and is gone. The fronts
+  are a frozen pattern carried by the wind (Taylor's hypothesis, as the scrolling gust fields of games built on it): a lattice in a frame
+  that travels by `way(t)`, one front or none in a cell, all of it inside its cell, so a place asks one cell and the answer costs a few
+  hashes.
+- **No kind has a wind of its own.** Whatever the wind moves reads the field at its own place: plants (the vertex shader gets the slow
+  wind and the four cells of fronts round the eye, `Wind.fronts`; `Wind.slots` is the same sum in the game's language and equals the
+  field there), smoke, bubbles, kites, vanes and flags, the sails of mills, rain, contrails, the sound in the ears. What answers the
+  sustained wind and not a gust (the chop of the sea) reads the slow wind (`Wind.s0`). A new thing the wind moves calls `Wind.at`; it
+  never keeps a heading, a phase or a gust of its own, and nobody outside `22_wind.js` writes a field of `Wind`.
+- **A gust has a place.** There is no gust of the whole world at once: asking for one without a place (the old `Wind.squall(t)`) is the
+  defect this rule ends. Two players a kilometre apart see the front reach one of them first, and both see the same front.
+- **The shader is not a second wind.** The text the shader takes (`WIND_GLSL`) is made from the numbers of `GUST`, and the test holds
+  `Wind.slots` to `Wind.gust` over the reach of the slots.
+
+Test: `node tools/wind.test.mjs` (order of asking; frame rates 1, 8, 64 a second and a device that slept; the change over an hour; how
+often fronts come and their profile; the width of a front and that it travels as one piece; the shader's sum against the field; statics
+over `src/game`: no writer of the wind outside it, no gust without a place, every reader named).
+
 ### Everything is at its real size against the person
 
 - **Every model and every generated ground is measured against the person, and a test holds it.** Anton (2026-12-02) asked

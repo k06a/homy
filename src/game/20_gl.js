@@ -34,8 +34,7 @@ layout(location=3) in float aExt;      // a face of a far tile (QMesh): its heig
 layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (0 — an ordinary mesh with four vertices per face)
 uniform mat4 uVP, uModel, uBone[7];   // uBone: the matrices of the other parts of a group drawn in one call (bone k = side byte / 8, 62_items.js partGroups)
 uniform vec4 uWind;
-uniform vec2 uWindP;
-uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
+uniform vec2 uWindP;${WIND_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
 uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
@@ -107,9 +106,9 @@ void main(){
       if (ws > 0.) { vec2 a = dir/ws; float al = length(a); if (al > .001) T = a/al*(1.25*ms*min(al, 1.)); }   // up to 72°
     }
     if (uWind.z > 0.) {
-      float d = dot(R.xz, uWind.xy), s = dot(R.xz, vec2(-uWind.y, uWind.x));
+      float d = dot(R.xz, uWind.xy), s = dot(R.xz, vec2(-uWind.y, uWind.x)), gf = gustAt(R.xz);   // gf: a gust front lays the stems down along its way (22_wind.js)
       float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + R.y*.06);
-      T += (uWind.xy*(uWind.z*(.5 + .5*g)*.42*clamp((R.y - 40.)/70., .45, 2.)) + vec2(sin(R.y*1.7 + R.z*.9 + uWind.w*5.3), sin(R.x*1.3 - R.y*.8 + uWind.w*4.7))*(.02*uWind.z))/3.;
+      T += (uWind.xy*(uWind.z*(.5 + .5*g)*.42*clamp((R.y - 40.)/70., .45, 2.)) + vec2(sin(R.y*1.7 + R.z*.9 + uWind.w*5.3), sin(R.x*1.3 - R.y*.8 + uWind.w*4.7))*(.02*(uWind.z + gf)))/3. + uGustF.xy*(gf*(.7 + .12*g));
     }
     float th = min(length(T), 1.3);
     if (th > .0005) {
@@ -123,9 +122,11 @@ void main(){
   if (!stem && sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
     float wf = (sw - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
     float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
-    float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
-    w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
-    w.y -= lean*lean*.35;
+    float hk = clamp((w.y - 40.)/70., .45, 2.)*wf, lean = uWind.z*(.5 + .5*g)*.42*hk;                          // tall crowns sway more
+    // a gust front bends the crown along its way, far more than the slow wind sways it, and shakes the leaves
+    float gf = gustAt(w.xz); vec2 lv = uWind.xy*lean + uGustF.xy*(gf*(2.2 + .4*g)*hk*(.35/max(wf, .3) + .65)); float ll = dot(lv, lv);
+    w.xz += lv + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*(uWind.z + 2.*gf)*wf);
+    w.y -= ll*.35/(1. + .12*ll);   // the bent crown comes down as a bent rod does, and no further
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)
@@ -988,7 +989,7 @@ const Render = {
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
-    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
+    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uGust) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
     // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)

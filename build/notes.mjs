@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  614: {
+    ru: ["🌬️ Ветер теперь одно поле мира: его сила и направление в каждом месте вычисляются из зерна мира и мировых часов. Он одинаков у всех игроков, при любой частоте кадров, после паузы и перезагрузки: ничего не копится по кадрам",
+      "🌳 Время от времени по миру проходят фронты порывов: широкая изогнутая полоса идёт по ветру со скоростью 9–20 м/с, резко налетает, наклоняет кроны, укладывает траву и камыш и за несколько секунд стихает. В одном месте сильный порыв бывает примерно раз в шесть минут, а вокруг их видно чаще",
+      "🪁 Всё, что двигает ветер, читает это поле в своём месте: растения, воздушные змеи, пузыри, флюгеры и флаги, дождь, следы самолётов, шум в ушах. Море отвечает на устойчивый ветер, а не на порыв",
+      "🧪 Новый тест wind: порядок запросов, частота кадров 1, 8 и 64 в секунду, устройство после сна, частота и форма фронтов, совпадение шейдера с полем"],
+    en: ["🌬️ The wind is now one field of the world: its strength and heading at every place come from the world seed and the world clock. It is the same for every player, at any frame rate, after a pause and after a reload: nothing is summed over frames",
+      "🌳 Now and then gust fronts cross the world: a wide curved band travels downwind at 9–20 m/s, comes in sharply, bends the crowns, lays grass and reeds down and dies away within seconds. A place meets a strong gust about every six minutes, and more of them are seen around",
+      "🪁 Everything the wind moves reads this field at its own place: plants, kites, bubbles, vanes and flags, rain, contrails, the sound in the ears. The sea answers the sustained wind, not a gust",
+      "🧪 A new test, wind: the order of asking, frame rates of 1, 8 and 64 a second, a device that slept, how often fronts come and their shape, the shader against the field"],
+  },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
       "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",

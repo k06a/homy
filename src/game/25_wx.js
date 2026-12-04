@@ -260,8 +260,8 @@ const Wx = {
     if (r <= 0) return;
     const u = PRN.u, sn = this.snow > .5 ? 1 : 0, lv = Walk.w && Walk.w.lv, ok = lv && lv.tex, d = Render.day, wv = 4 + 10 * Wind.s;
     gl.useProgram(PRN.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1f(u.uT, this.tw % 512); gl.uniform1f(u.uSnow, sn);
-    if (sn) { gl.uniform3f(u.uVel, Wind.u[0] * wv * .5, -7, Wind.u[1] * wv * .5); gl.uniform3f(u.uTail, 0, .55, 0); gl.uniform4f(u.uCol, .5 + .5 * d, .52 + .48 * d, .6 + .4 * d, .95); }
-    else { const vx = Wind.u[0] * wv, vz = Wind.u[1] * wv; gl.uniform3f(u.uVel, vx, -62, vz); gl.uniform3f(u.uTail, vx * -.055, 62 * .055, vz * -.055); gl.uniform4f(u.uCol, .3 + .5 * d, .34 + .52 * d, .45 + .5 * d, .55); }
+    if (sn) { gl.uniform3f(u.uVel, Wind.e.x * wv * .5, -7, Wind.e.z * wv * .5); gl.uniform3f(u.uTail, 0, .55, 0); gl.uniform4f(u.uCol, .5 + .5 * d, .52 + .48 * d, .6 + .4 * d, .95); }
+    else { const vx = Wind.e.x * wv, vz = Wind.e.z * wv; gl.uniform3f(u.uVel, vx, -62, vz); gl.uniform3f(u.uTail, vx * -.055, 62 * .055, vz * -.055); gl.uniform4f(u.uCol, .3 + .5 * d, .34 + .52 * d, .45 + .5 * d, .55); }
     gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), this.live); gl.uniform1i(u.uWx, 6);
     gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, ok ? 1 : 0); if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); }
     gl.bindVertexArray(null); gl.drawArrays(gl.LINES, 0, WX.drops * 2);
