@@ -526,7 +526,7 @@ const Town = {
   lots(p) {
     const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
     const s = Settle.at(w.T, p.x, p.z);
-    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + Sim.r(260) ? Settle.plan(w, s) : null, nr = Sim.r(300), cap = Sim.E ? 60 : 18, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
+    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + Sim.r(260) ? Settle.soon(w, s) : null, nr = Sim.r(300), cap = Sim.E ? 60 : 18, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
     if (P && !(urb && !P.own)) for (const lot of P.parking) {
       if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < nr;
       if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < cap && !(urb && !q.vis) && !this.held(q) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
@@ -583,8 +583,9 @@ const Town = {
   // Whoever is on a path keeps a distance to everything ahead of it and waits at the traffic light of the junction.
   net() {
     if (this._net !== undefined) return this._net;
-    this._net = null; const w = this.w, T = w.T; T.at(0, 0); const k = T.link; if (!k) return null;
-    const a = Settle.plan(w, k.s).ave; if (!a) return null;
+    const w = this.w, T = w.T; T.at(0, 0); const k = T.link; if (!k) return this._net = null;
+    const Pl = Settle.soon(w, k.s); if (!Pl) return null;   // (the plan of the town is under way: no net this frame, asked again the next)
+    this._net = null; const a = Pl.ave; if (!a) return null;
     const N = { k, a, kx: k.x, sg: k.sg, hs: k.hs, term: T.rdc && T.rdc.term ? T.rdc : null, zo: TOWN_LANE[-k.sg], zi: TOWN_LANE[k.sg], far: Math.abs(T.lx / 2 - k.x) + 1200, cz: k.s.z, y: k.s.y, busT: [-1e9, -1e9], col: TOWN_BUS[((k.s.seed | 0) >>> 3) % TOWN_BUS.length] };
     const bays = a.stops.map(z => [z, a.bay, 32, 30]), P = N.bus = this.path(N, bays, bays), st = (s, name) => ({ s, name, t: 5, bus: 1 });
     const zs = a.stops.slice().sort((p, q) => q - p), nm = i => zs.length > 1 && i === 0 ? 'gate' : 'centre';
@@ -1018,7 +1019,7 @@ const Town = {
   rdS0(W, F) { if (!F.tl) return 0; let b = 0, bd = 1e9; for (let i = 0, n = Math.min(W.n - 1, Math.ceil(F.tl * 3)); i <= n; i++) { const d = Math.hypot(W.x[i] - F.V[2], W.z[i] - F.V[3]); if (d < bd) { bd = d; b = i; } } return b; },
   rdFrom(c, at) {
     const w = this.w, P0 = c.route.path, in0 = !!at || !P0.rd || !!P0.rd.town, n0 = P0.n, q = at || c, ex = in0 ? q.x : P0.x[n0 - 1], ez = in0 ? q.z : P0.z[n0 - 1];
-    const s = Settle.at(w.T, ex, ez), P = s && Settle.plan(w, s); if (!P || !P.zones) return this.roadNo = 'no planned town', null;
+    const s = Settle.at(w.T, ex, ez), P = s && Settle.soon(w, s); if (!P || !P.zones) return this.roadNo = s && !s.plan ? 'the plan of the town is under way' : 'no planned town', null;
     const net = Urban.net(P); if (!net || !net.E.length) return this.roadNo = 'no streets', null;
     let g; if (in0) g = this.onNet(net, q.x, q.z, q.yaw); else { const hx = ex - P0.x[n0 - 8], hz = ez - P0.z[n0 - 8], hl = Math.hypot(hx, hz) || 1; g = Urban.gate(P, net, ex, ez, hx / hl, hz / hl); }
     if (!g) return this.roadNo = 'no gate', null;

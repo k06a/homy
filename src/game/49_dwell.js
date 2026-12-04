@@ -303,7 +303,8 @@ const Dwell = {
   // of the inside costs a millisecond or so)
   look(w, p) {
     if (IN_WORKER) return; const s = Settle.at(w.T, p.x, p.z); if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + DW.R) return;
-    const P = Settle.plan(w, s), gy = s.y, R = DW.R + 16, Q = [], seen = new Set();
+    const P = Settle.soon(w, s); if (!P) return;   // (inside a frame nobody makes a plan: the look waits for it like for a column that is not there)
+    const gy = s.y, R = DW.R + 16, Q = [], seen = new Set();
     for (let z = p.z - R; z < p.z + R + 32; z += 32) for (let x = p.x - R; x < p.x + R + 32; x += 32) {
       const k = (Math.max(0, Math.floor(z) - P.bz) >> 5) * 1024 + (Math.max(0, Math.floor(x) - P.bx) >> 5), g = !seen.has(k) && P.grid.get(k); seen.add(k); if (!g) continue;
       for (const b of g.b) {

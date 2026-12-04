@@ -5,7 +5,7 @@
 //   1. ground-floor venues (BLDG_VEN, `bg: 1`): a shoe shop, a dentist, a burger bar… They join VENUES, the quarters of a planned town
 //      give them out by their menu (BLDG_MENU, merged into Urban.pick through P.menu) and the interior comes from the venue recipe of
 //      47_venue.js or from a recipe here (`inn`).
-//   2. buildings of their own (BLDG): a gas station, a cinema, a stadium, a building site with a crane… Bldg.place puts them on lots
+//   2. buildings of their own (BLDG): a gas station, a cinema, a stadium, a building site with a crane… Bldg.placeG puts them on lots
 //      by district rules (the role of the quarter, how far from the middle, how many for a village / town / city) right after the
 //      public institutions, and Bldg.MK builds each one from volumes and boxes, so it is seen from afar like any other building.
 //      The ones with a door are venues too: their interior is made when the player comes near (Bldg.inner).
@@ -168,9 +168,10 @@ const Bldg = {
   // the menu of a quarter in a planned town (P.menu, read by Urban.pick)
   menu() { const o = {}; for (const r in URB_MENU) o[r] = Object.assign({}, URB_MENU[r], BLDG_MENU[r]); return o; },
 
-  // ---- placing: Settle.plan calls this after the public institutions, before the parks and the houses ----
+  // ---- placing: Settle.plan calls this after the public institutions, before the parks and the houses (a generator: a step of the plan
+  // ends after every building placed and after every kind tried, 34_settle.js Settle.step) ----
   // o: { A, place, mark, resat, c, Re, Rb, plaza } of Settle.plan
-  place(P, s, o) {
+  *placeG(P, s, o) {
     const R = RNG((s.seed ^ 0x6b1d9e) >>> 0), kind = s.kind, S = P.S, m = P.m, c = o.c, Rb = o.Rb, Re = o.Re, pl = o.plaza, Z = P.zones;
     P.menu = this.menu(); P.place = []; P.faith = BLDG_FAITH[s.style] || 'church'; P.sf[SM.DIRT] = P.lf[SM.DIRT] = P.I.path;   // bare ground of a site: looks like a path, but no street (cars do not drive in, it is no piece of the street net)
     if (Z) for (const q of Z) {   // more musts for the quarters: the ground floors of the centre become shoe shops, opticians, restaurants…
@@ -191,7 +192,7 @@ const Bldg = {
       const scan = RL ? () => { const q = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) if (!m[z * S + x]) q.push([R(), x, z]); return q.sort((a, b) => a[0] - b[0]); } : null;
       let grid = null;
       for (let i = 0; i < (RL ? 240 + 1e5 : 240) && n > 0; i++) {
-        let px, pz;
+        let px, pz; if ((i & 15) === 15) yield 'buildings';
         // in a quarter of the right role, but away from its heart (its homes and shops gather there)
         if (i >= 240) { if (!grid) grid = scan(); const g = grid[i - 240]; if (!g) break; px = g[1]; pz = g[2]; }
         else if (zs && zs.length && i < 160) { const q = zs[R.int(0, zs.length - 1)], a = R() * TAU, rr = q.role === 'core' ? R() * P.urb.rc : R.range(80, Re * .4); px = Math.round(q.lx + Math.cos(a) * rr); pz = Math.round(q.lz + Math.sin(a) * rr); }
@@ -206,10 +207,10 @@ const Bldg = {
         o.mark(r, B.g); n--;
         const F = this.frame(H, r); F.k = k; this.MK[k](H, F, H.C, R);
         if (F.pl) P.place.push(F.pl);
-        o.resat(1);
+        o.resat(1); yield 'buildings';
       }
     }
-    this.kiosks(H, o);
+    yield 'buildings'; this.kiosks(H, o);
   },
   // a lot as a frame: u runs along the street front (0 … len - 1), o out of the front (0 — the front line, negative — into the lot)
   frame(H, r0) {

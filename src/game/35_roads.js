@@ -745,8 +745,19 @@ const Roads = {
   },
   // the corridors of the network across a town's plan square (S × S cells from ox, oz): every cell within reach of a road, a ramp
   // or a footpath that Terr.at would flag (T.rd) is set to v where the plan left it empty, so no lot is put over a road.
-  keep(T, m, S, ox, oz, v) {
-    const N = T._rn || this.init(T), q0 = T.q, w0 = WL, seen = new Map(); T.q = 0;
+  // (a generator: a step of the plan ends after every settlement cell the square touches and every 32 pieces of road, with the scale of
+  // the terrain and the water level put back for whoever runs between the steps, Settle.step)
+  *keepG(T, m, S, ox, oz, v) {
+    const N = T._rn || this.init(T), seen = new Map(); let q0 = T.q, w0 = WL, ns = 0; T.q = 0;
+    // one piece of a road (a plain function: a loop in the body of a generator is not compiled as well)
+    const seg = (r, i) => {
+      const w = (r.wd ? r.wd[i] : RD_CLS[r.cls].w) + (r.cls === 5 ? 1.5 : 3), ax = r.px[i] - ox, az = r.pz[i] - oz, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], ll = dx * dx + dz * dz || 1;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, ax + dx) - w)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, ax + dx) + w)), z0 = Math.max(0, Math.floor(Math.min(az, az + dz) - w)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, az + dz) + w));
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const k = z * S + x; if (m[k]) continue; const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1);
+        if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.ws && r.ws[i] ? Rail.wAt(r, i, x + ox, z + oz) + 3 : w)) m[k] = v;   // (a station hall: its own side only)
+      }
+    };
     for (let gz = Math.floor(oz / ST_G); gz <= Math.floor((oz + S - 1) / ST_G); gz++) for (let gx = Math.floor(ox / ST_G); gx <= Math.floor((ox + S - 1) / ST_G); gx++) {
       const c = this.cell(T, N, gx, gz), X0 = gx * ST_G, Z0 = gz * ST_G;
       for (let b = 0; b < c.bk.length; b++) {
@@ -754,14 +765,11 @@ const Roads = {
         if (bx > ox + S || bx + RD_BK < ox || bz > oz + S || bz + RD_BK < oz) continue;
         for (let q = 0; q < bk.length; q += 2) {
           const r = bk[q], i = bk[q + 1]; let u = seen.get(r); if (!u) seen.set(r, u = new Uint8Array(r.n)); if (u[i]) continue; u[i] = 1;
-          const w = (r.wd ? r.wd[i] : RD_CLS[r.cls].w) + (r.cls === 5 ? 1.5 : 3), ax = r.px[i] - ox, az = r.pz[i] - oz, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], ll = dx * dx + dz * dz || 1;
-          const x0 = Math.max(0, Math.floor(Math.min(ax, ax + dx) - w)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, ax + dx) + w)), z0 = Math.max(0, Math.floor(Math.min(az, az + dz) - w)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, az + dz) + w));
-          for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-            const k = z * S + x; if (m[k]) continue; const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1);
-            if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= (r.ws && r.ws[i] ? Rail.wAt(r, i, x + ox, z + oz) + 3 : w)) m[k] = v;   // (a station hall: its own side only)
-          }
+          seg(r, i);
+          if ((++ns & 31) === 0) { T.q = q0; WL = w0; yield 'roads kept'; q0 = T.q; w0 = WL; T.q = 0; }
         }
       }
+      T.q = q0; WL = w0; yield 'roads kept'; q0 = T.q; w0 = WL; T.q = 0;
     }
     T.q = q0; WL = w0;
   },

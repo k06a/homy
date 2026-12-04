@@ -30,7 +30,8 @@ const Garage = {
       : { two, n, CO, W: CO + q.AI + q.RW + 2, D, A: null, I: [CO + 1, CO + q.AI], B: [CO + q.AI + 1, CO + q.AI + q.RW] });
   },
   // which quarters get one and where: beside a street a car can drive, the front towards it. o: { place, A, m, S, segs, resat, clear } of Settle.plan
-  plan(P, s, o) {
+  // (a generator: a step of the plan ends after the fronts of a quarter are listed and after every few places tried, Settle.step)
+  *planG(P, s, o) {
     P.garages = [];
     const R = RNG((s.seed ^ 0x6a7a9e) >>> 0), city = s.kind === 2, old = P.urb.old, m = o.m, S = o.S, LIM = LSY - 12 - s.y;
     const kmax = Math.floor((LIM - 20) / GAR_H); if (kmax < 2 || !city && (s.style === 'rustic' || s.style === 'tropic')) return;   // no garage in a farm village or a stilt town
@@ -51,15 +52,18 @@ const Garage = {
           C.push([Math.hypot(px - zn.lx, pz - zn.lz) + R() * 60 + (w < 5 ? 40 : 0), ax + ux * t, az + uz * t, -uz * sd, ux * sd, w + sw + 4]);
         }
       }
-      C.sort((a, b) => a[0] - b[0]);
+      C.sort((a, b) => a[0] - b[0]); yield 'garages';
       fit: for (const sh of shapes) for (let i = 0; i < C.length && i < 90; i++) {
+        if ((i & 15) === 15) yield 'garages';
         const q = C[i], off = q[5] + (sh.D >> 1), px = Math.round(q[1] + q[3] * off), pz = Math.round(q[2] + q[4] * off);
         if (px < 8 || pz < 8 || px >= S - 8 || pz >= S - 8 || m[pz * S + px]) continue;
         const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (!r || !this.reach(P, r, sh.I[1], sh.RL)) continue;
         this.build(P, s, o, r, sh, R.int(city ? (zn.role === 'core' ? 4 : 3) : 2, city ? 5 : 3), zn, R, kmax); left--; C.done = 1; break fit;
       }
       // winding streets seldom leave a straight front: any free place of the quarter that sees a street will do
+      yield 'garages';
       if (!C.done) fit2: for (let i = 0; i < 160; i++) {
+        if ((i & 15) === 15) yield 'garages';
         const a = R() * TAU, rr = R() * 150, px = Math.round(zn.lx + Math.cos(a) * rr), pz = Math.round(zn.lz + Math.sin(a) * rr);
         if (px < 8 || pz < 8 || px >= S - 8 || pz >= S - 8 || m[pz * S + px] || P.zoneAt(px, pz) !== zn) continue;
         for (const sh of shapes) { const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (r && this.reach(P, r, sh.I[1], sh.RL)) { this.build(P, s, o, r, sh, R.int(city ? (zn.role === 'core' ? 4 : 3) : 2, city ? 5 : 3), zn, R, kmax); left--; break fit2; } }

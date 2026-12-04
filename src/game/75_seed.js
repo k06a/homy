@@ -217,7 +217,20 @@
 //   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
 //   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
 //   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
-const GENV = { gh: 11, gl: 11, gw: 116 };
+// gw 117: what a city brings with it keeps off the home street (34_settle.js RING_OFF_GW): a city counts its growth and its ring with the
+//   earthwork when it keeps off the street (the ring of a city beside the street ran along it and buried the carriageway); the road from
+//   the street to a settlement climbs no steeper than its class may, meets a city at the level of its ring and passes no other
+//   settlement, and a place it could reach only otherwise is left to the roads of the network (31_terrain.js mkLink)
+//   And two places with a short way between them lie no further apart in height than the road between their grounds can climb
+//   (34_settle.js LVL_GW): the later of the two takes a level within that band, or is smaller, or is not there
+//   And a bus stop stands at a kerb (34_settle.js STOP_KERB_GW): it looks along its street for a place free of carriageways, and a
+//   footpath of the network that ends at a town is brought in to a street like a road (34_weave.js FOOT_IN_GW): by the cheapest way
+//   over the land, on ground levelled along it, as a path of the plan
+//   And a town takes the land its cell offers (34_settle.js TOWN_LAND_GW): its size is tried from the largest down, 1.35, 1.18 and 1
+//   times the size its dice give, and the first the land takes stands (the roomy houses left the towns with 43 % fewer residents)
+//   And the plots of the fields are judged by the land itself (31_terrain.js TILL_GW): whether machines can work a plot was kept as
+//   its first asker saw it, and a far tile sees a smoother land: a place seen from afar first had a field where the land has a meadow
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

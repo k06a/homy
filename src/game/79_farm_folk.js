@@ -40,7 +40,7 @@ const FarmFolk = {
   // seed of the home and the place in the family; bl: the blocks with fields within R of the village, the nearest first (bx, bz, …)
   vill(L, s) {
     if (!s || s.kind !== 0) return null; if (s.ffv !== undefined) return s.ffv;
-    const P = Settle.plan(L, s), R = FARM_FOLK.R; if (!P) return s.ffv = null;
+    const P = Settle.soon(L, s), R = FARM_FOLK.R; if (!P) return null;   // (its plan is under way: asked again the next frame)
     const f = Folk.pop(P, s).filter(a => a.job && a.job.k === 'farm').map(a => [a.i, a.hh.seed, a.hh.mem.indexOf(a)]); if (!f.length) return s.ffv = null;
     const B = [];
     for (let bz = Math.floor((s.z - R) / 336); bz <= Math.floor((s.z + R) / 336); bz++) for (let bx = Math.floor((s.x - R) / 256); bx <= Math.floor((s.x + R) / 256); bx++) {

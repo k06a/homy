@@ -24,7 +24,10 @@
 // loaded and let go (and as PaperMC cancels a chunk whose last request left before it began, and moves its priority with the player);
 // the change of a priority after a job was posted and its abort by the asker, as the browser's own Prioritized Task Scheduling API.
 // The rules and the tests: docs/ARCHITECTURE.md "One queue builds the world", tools/jobs.test.mjs.
-const JOB = { col: 1, mesh: 2, here: 3, tile: 4, light: 5, node: 6 };   // kinds of a key (light: a slab of the light window; node: a node of the tree of the world, its level n has a side of 16 * 4^n cells, docs/VOXTREE.md: both reserved for the work that joins next)
+// THE KEY IS FULL: the kinds 1..7 are taken (town: the plan of a settlement in steps, Settle.step, its x and z are the settlement's cell
+// of ST_G). The next kind widens the field of the kind: the key has 14 bits to spare below 2^53, so `* 8` and `% 8` of Jobs become
+// `* 64` and `% 64` (key, kind, lv, x, z, nothing else: nobody takes a key apart by hand, tools/jobs.test.mjs holds them together).
+const JOB = { col: 1, mesh: 2, here: 3, tile: 4, light: 5, node: 6, town: 7 };   // kinds of a key (light: a slab of the light window; node: a node of the tree of the world, its level n has a side of 16 * 4^n cells, docs/VOXTREE.md: both reserved for the work that joins next)
 const JOB_WHO = { plan: 1, near: 2, held: 4, edit: 8, way: 16 };   // askers: the plan of wanted tiles, a neighbour of a column to be drawn, work on the land out of sight (Land.have), an edit, the way of a ride
 const Jobs = {
   // kind 1..7, level 0..15, x and z within ±32768: a whole number below 2^53

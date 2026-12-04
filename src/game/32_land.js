@@ -44,6 +44,12 @@ const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };
 // fast: the hands for far tiles while the player moves faster than LEAD.v0 (the exact land ahead goes first: on one worker at 60 m/s six
 // hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
 const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
+// the plan of a settlement (Land.townAsk): how near its disc the systems of the frame ask for it (cells), how far ahead of that it is
+// asked for at rest (cells, any way the player may turn) and along the way the player moves (seconds of the speed; TOWN_FAST: the speed,
+// cells a second, of a car on a road: from it up nothing is asked for to the sides of the way, and at twice that nothing ahead), its share of what
+// is left of a frame's budget, and how much further off than it is asked for a plan not yet begun is dropped (cells: a jump, a flight
+// away); ms of a frame at least for a plan that is due (the player can be there now: a frame a little longer, not a town that is not there)
+const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_FAST = 100, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
 const JOB_OVER = 3;   // a job that is due now (within LODW.due) may take the frame this many budgets over its budget (JobQ.run)
 const HERE_AHEAD = 12;   // columns of this thread's own that are due late (LODW.late) asked ahead as jobs: the rest of those wait in the plan's list, which changes with the player. One due sooner is always asked
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
@@ -559,7 +565,7 @@ class Land {
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
+this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = (this.opt && this.opt.hole) ? 46 : 96; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
@@ -1670,12 +1676,45 @@ class Land {
     if (this.genOk(cx, cz, k)) { LodPool.gen(this, cx, cz, p, p < LODW.due); return; }
     this.hereAsk(cx, cz, p, 0, JOB_WHO.near);
   }
+  // ---- the plan of a settlement is a job too (34_settle.js: Settle.step): a few of its stages a frame, asked for before the player is there ----
+  // seconds until the player can be near the settlement s (where the systems of the frame begin to ask for its plan)
+  townDue(s) { const dx = s.x - this.px, dz = s.z - this.pz, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - s.R - TOWN_NEAR) / d; return k ? this.due(this.px + dx * k, this.pz + dz * k, false) : 0; }
+  // the plan of s is wanted in p seconds (asked again: the same job, due at the earlier of the two)
+  townAsk(s, p) { if (s.plan) return; const t = this.jnow(), key = Jobs.key(JOB.town, 0, s.gx, s.gz); if (!this.jq.has(key)) this.tjn++; this.jq.put(key, t + p, s, 1, t); }   // (tjn: the plans in the queue)
+  // How far the settlement s lies outside what the player (at px, pz) can come near soon (cells; under 0: inside).
+  // RULE: work asked for ahead is the work somebody is about to ask for. A plan is asked for ahead for a player who is arriving: all
+  // round a player at rest (TOWN_AHEAD: any way they may turn), along the way of one who moves (the next TOWN_LEAD seconds), and to
+  // the sides of that way less the faster they go, nothing from TOWN_FAST up (a car on a road does not turn aside). Who goes faster
+  // than that is passing: the lead shrinks and is gone at twice TOWN_FAST, and the frame systems ask for a place when, and if, they
+  // need it there (Settle.soon). Up to this rule the plans were asked all round with a radius that grew with the speed: a flight at
+  // 100 m/s asked for every settlement within 980 m, and in the flight and the drive of the performance check the page made the
+  // plans of 38 places (17 s of work) where the frame systems of the build before asked for three (the mean frame of the flight
+  // 10.5 → 28.8 ms, Settle.step 17 ms of every frame)
+  townOff(s, px, pz) {
+    const vs = this.vs, k = clamp(2 - vs / TOWN_FAST, 0, 1), D = vs * TOWN_LEAD * k; let dx = s.x - px, dz = s.z - pz; if (!k) return 1e9;
+    if (D > 0) { const t = clamp((dx * this.vx + dz * this.vz) / vs, 0, D); dx -= this.vx / vs * t; dz -= this.vz / vs * t; }
+    return Math.hypot(dx, dz) - s.R - TOWN_NEAR - TOWN_AHEAD * Math.max(0, 1 - vs / TOWN_FAST);
+  }
+  // every frame: the settlements the player is coming to (the further ahead the faster the player goes)
+  townAhead(px, pz) {
+    if (!Settle.on) return; const r = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD, T = this.T;   // (the lead is longest at TOWN_FAST)
+    for (let gz = Math.floor((pz - r) / ST_G); gz <= Math.floor((pz + r) / ST_G); gz++) for (let gx = Math.floor((px - r) / ST_G); gx <= Math.floor((px + r) / ST_G); gx++) {
+      const c = Settle.known(T, gx, gz), s = c && c.s;   // (a cell this thread does not have yet is not made for this: it comes from a worker, StShare)
+      if (s && !s.plan && this.townOff(s, px, pz) < 0 && !this.jq.has(Jobs.key(JOB.town, 0, s.gx, s.gz))) this.townAsk(s, this.townDue(s));
+    }
+  }
   // make one job of the land's queue → nothing, or the time it is due again (it waits for something)
   jmake(j, t0, ms) {
     const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
+    if (Jobs.kind(key) === JOB.town) {   // the next stages of the plan, for a share of what is left of the budget (at least one stage); not whole yet: it keeps its place
+      const s = j.d, left = Math.max(0, (ms - (now() - t0)) * TOWN_SHARE); if (!s || s.plan || Settle.step(this, s, j.due <= this.jnow() ? Math.max(left, TOWN_RUSH) : left)) { this.tjn--; return; }
+      return Math.max(this.jnow(), j.due);
+    }
     if (Jobs.kind(key) === JOB.here) {
       if (this.noGen && !this.cols.has(k)) return this.jnow() + 1;   // no exact voxels are wanted now (high over the land, the big map far out): it waits
-      let col = this.cols.get(k); if (!col) { col = this.own(cx, cz); this.hereN++; GENW.no++; }
+      let col = this.cols.get(k);
+      if (!col && Settle.on) { const s = Settle.owed(this.T, cx * 16, cz * 16); if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; } }   // (a column of a settlement nobody planned yet: the plan is asked for, due when the column is, and the column waits right behind it)
+      if (!col) { col = this.own(cx, cz); this.hereN++; GENW.no++; }
       if (j.d && !col.ready && !col.todo) { col.todo = LNCY; if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy); }
       this.gcheck(cx, cz); return;
     }
@@ -1697,8 +1736,12 @@ class Land {
   // high over the land, the big map far out)
   jaim(kept) {
     const Q = this.jq, t = this.jnow(); if (!Q.size) return;
+    // (the plan of a settlement the player has gone far from, a jump or a flight away, is not wanted any more unless it was begun: a
+    // plan begun is brought to its end, for one plan is under way at a time and the next waits behind it)
+    const tr = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD + TOWN_GONE;
+    this.tjn -= Q.cutIf(j => Jobs.kind(j.key) === JOB.town && !j.d.pj && Math.hypot(this.px - j.d.x, this.pz - j.d.z) > j.d.R + tr);
     Q.cutIf(j => Jobs.kind(j.key) === JOB.here && this.noGen && !(j.w & JOB_WHO.near) || Jobs.kind(j.key) === JOB.here && !kept(Jobs.x(j.key) >> 2, Jobs.z(j.key) >> 2) && !this.gnear(Jobs.x(j.key), Jobs.z(j.key)) && !this.mneed.has(ckey(Jobs.x(j.key), Jobs.z(j.key))));
-    for (const j of Q.h.slice()) { const cx = Jobs.x(j.key), cz = Jobs.z(j.key); if (Jobs.kind(j.key) === JOB.mesh) Q.aim(j.key, this.meshDue(ckey(cx, cz), t)); else Q.aim(j.key, t + this.dueCol(cx, cz, this.core(cx, cz))); }
+    for (const j of Q.h.slice()) { const cx = Jobs.x(j.key), cz = Jobs.z(j.key), kd = Jobs.kind(j.key); if (kd === JOB.mesh) Q.aim(j.key, this.meshDue(ckey(cx, cz), t)); else if (kd === JOB.town) Q.aim(j.key, t + this.townDue(j.d)); else Q.aim(j.key, t + this.dueCol(cx, cz, this.core(cx, cz))); }
   }
   remesh(ms) {
     if (!this.jq.size && !this.gdirty.size) return true;
@@ -2252,13 +2295,17 @@ class Land {
   }
   // One far tile built right here, on the main thread (the way without workers, and for the tiles only this thread can build).
   lodStep() {
-    const T = this.ltodo;
-    while (T.length) { const t = T.pop(); if (this.lodOne(t)) return true; }
-    return false;
+    const T = this.ltodo; let made = false;
+    while (T.length) { const t = T.pop(); if (this.lodOne(t)) { made = true; break; } }
+    this.lodBack(T); return made;
   }
+  // A tile over a settlement nobody planned yet (and without a far record to draw it from) would make the whole plan in this frame:
+  // inside a frame the plan is asked of the queue instead and the tile waits (lheld; who called puts it back on its list, lodBack)
+  lodBack(list) { const H = this.lheld; if (H) while (H.length) list.push(H.pop()); }
   lodOne(t) {
     const m = this.lods[t[0]], key = ckey(t[1], t[2]); if (m.has(key)) return false;
-    const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1), t[0])); this.lodMs += now() - t0; this.lodCnt++; return true;
+    const st = 2 << t[0], t0 = now();
+    if (Land.fr && Settle.on) { const size = LODT * st, s = Settle.farOwed(this, t[1] * size, t[2] * size, size, st); if (s) { this.townAsk(s, 0); (this.lheld || (this.lheld = [])).push(t); return false; } } m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1), t[0])); this.lodMs += now() - t0; this.lodCnt++; return true;
   }
   // Far tiles through the pool of worker threads: finished tiles are taken in (only the upload to the graphics card is left
   // for this thread), and the most wanted tiles of the plan are handed out, a few per worker, so the order stays fresh
@@ -2301,6 +2348,7 @@ class Land {
     }
     const Lc = this.lloc; let loc = 0;
     while (Lc.length && (!loc || now() - t0 < ms * .4)) { if (this.lodOne(Lc.pop())) { n++; loc++; } }
+    this.lodBack(Lc);
     this.lodFeed();
     return n;
   }
@@ -2564,7 +2612,7 @@ class Land {
     // first generate and queue the nearest columns
     // (a column a worker may make is never made here: one the player is about to stand on takes an urgent hand, LodPool.gen. A
     // column only this thread may make, and every column when there are no workers, becomes a job of the land's queue, a few ahead)
-    const Q = this.queue, held = []; let qi = 0, full = false, hn = this.jq.size - this.dirty.n.size;   // (hn: the columns of this thread asked already)
+    const Q = this.queue, held = []; let qi = 0, full = false, hn = this.jq.size - this.dirty.n.size - this.tjn;   // (hn: the columns of this thread asked already)
     // (many chunks wait to be meshed: nothing due late is added to them. What is due soon is asked all the same: the queue makes it
     // first, and up to build 548 a backlog of meshes due later kept the columns under the player from being asked at all)
     const busy = this.dirty.size >= 400;
@@ -2594,6 +2642,7 @@ class Land {
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
     if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    this.townAhead(px, pz);
     { const P = this.lplan; if (P && this.hzMoved(P)) this.lplan = null; }   // (the line of the horizon has moved: the plan is made anew)
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;

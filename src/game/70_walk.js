@@ -238,6 +238,7 @@ const Build = {
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const ARRIVE_S = 6, ARRIVE_MS = 8, ARRIVE_TOWN = 300;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
+const ARRIVE_SHARE = .25, ARRIVE_SLOW = 60;   // the plan a body waits for gets this share of the time since the last frame of the wait, at most so many ms (Walk.arrMs): where the frames are slow anyway the wait is counted in seconds, not in frames
 // how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
 // changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
@@ -1019,11 +1020,33 @@ const Walk = {
   // (1.8 s here: the body's columns 0.39 s, the columns for the look ahead 0.35 s, the ground under the feet 0.29 s, the things 0.7 s).
   // Now a frame of the wait does one thing: the first none (it is the land's own start), then the page's own plans of the place (the
   // roads and the town of the cell: every read of the ground here needs them), of the home town and of the settlement the body
-  // stands in or near (a game resumed in a town made that plan in its first frame, 0.1 to 0.8 s), then the ground itself: the columns
+  // stands in or near (a game resumed in a town made that plan whole in its first frame, 0.1 to 0.8 s: now a few ms of it a frame,
+  // arrPlan), then the ground itself: the columns
   // around the body, the nearest first, a few ms of them a frame (the body's own ground is the body's to make: a worker that has just started plans
   // its region first and brings its first column seconds later; what it brings meanwhile is taken). The things of the saved game are
   // put a few a frame (things). The wait ends when the columns around the player are there and the things near them are put; at once
-  // where the land makes no columns (high in the air: Land.aloft); after ARRIVE_S in any case. → true while the body waits
+  // where the land makes no columns (high in the air: Land.aloft); after ARRIVE_S of waiting for the columns in any case (the
+  // plan takes what it takes: every step of it is some of its stages). → true while the body waits
+  // the settlement whose plan the body waits for: the one a column around the body that is not made yet is made from (arrOwed), else
+  // the one the body stands in or near (within ARRIVE_TOWN of its edge: its streets and people are asked for in the first frame of
+  // the game). The home town's is asked of the land's queue by the net of the road to town (Town.net). A plan is 0.1 to 0.8 s of
+  // work: the wait makes it a few ms a frame (Settle.step) → the settlement or null
+  arrPlan() {
+    const s0 = this.arrOwed(); if (s0) return s0; const w = this.w, p = this.p, s = Settle.at(w.T, p.x, p.z);
+    return s && !s.plan && Math.hypot(p.x - s.x, p.z - s.z) < s.R + ARRIVE_TOWN ? s : null;
+  },
+  // ms of a frame of the wait for the plan, gap ms after the frame before it: ARRIVE_MS at 60 frames a second, a share of the frame
+  // where frames are slow (20 a second: 12 ms; a page that draws a frame in a second: ARRIVE_SLOW), so that a plan of half a second
+  // is a wait of a second or two on any device and not of a hundred frames
+  arrMs(gap) { return Math.max(ARRIVE_MS, Math.min(ARRIVE_SLOW, gap * ARRIVE_SHARE)); },
+  // the settlement a column around the body that is not made yet needs the plan of (Settle.owed) → the settlement or null
+  arrOwed() {
+    const w = this.w, T = w.T, p = this.p; if (!Settle.on) return null; const cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) { const s = Settle.owed(T, (cx + dx) * 16, (cz + dz) * 16); if (s) return s; }
+    return null;
+  },
+  // has the body come to ground of a settlement nobody planned yet (where the land makes columns at all)
+  unplanned() { const w = this.w; return !!w.inf && !w.noGen && !!this.arrOwed(); },
   arriving() {
     const a = this.arr, w = this.w, p = this.p, cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4;
     const next = () => { let m = null, md = 1e9; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) { const d = Math.hypot((cx + dx) * 16 + 8 - p.x, (cz + dz) * 16 + 8 - p.z); if (d < md) { md = d; m = [cx + dx, cz + dz]; } } return m; };
@@ -1032,8 +1055,10 @@ const Walk = {
     else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
     if (!miss && (a.n > 3 || !w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000)) { this.arr = null; return false; }   // (not before the plans of the place are made: a.n)
     const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); }
-    else if (n === 3) { const s = Settle.at(w.T, p.x, p.z); if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + ARRIVE_TOWN) Settle.plan(w, s); }   // the settlement the body stands in or near: its streets and people are asked for in the first frame of the game
-    else if (n > 3 && miss) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
+    else if (n === 3) {   // the plan the ground waits for, a few ms a frame: this stage again until it is whole
+      const s = this.arrPlan();
+      if (s) { const t = now(), ms = this.arrMs(t - (a.tp || t)); a.tp = t; a.n = 3; a.t0 = t; try { Settle.step(w, s, ms); } catch (e) { Guard.fail('Settle.step', e); a.n = 4; } }
+    } else if (n > 3 && miss) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
     this.things(4);
     return true;
   },
@@ -1056,6 +1081,9 @@ const Walk = {
     { const s = p.x + p.y + p.z + p.yaw + p.pitch + p.vy, o = this.okP || (this.okP = [0, 0, 0, 0, 0, 0]);
       if (s - s === 0) { o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = p.yaw; o[4] = p.pitch; o[5] = 1; }
       else { Guard.fail('Walk.update', new Error('the player is at ' + [p.x, p.y, p.z] + ', looking ' + [p.yaw, p.pitch] + ', falling ' + p.vy + (this.ride ? ', riding ' + this.ride.id : '') + ': not a number')); const sp = w.meta.spawn; if (!o[5]) { o[0] = sp.x; o[1] = sp.y + 2; o[2] = sp.z; } p.x = o[0]; p.y = o[1]; p.z = o[2]; p.yaw = o[3]; p.pitch = o[4]; p.vy = 0; } }
+    // The body has come to ground of a settlement nobody planned yet (it outran the land's queue): it waits for that ground as a body
+    // put into a world does, the plan a few ms a frame, where its own physics would make the whole plan in this frame
+    if (!this.arr && this.unplanned()) this.arr = { t0: now(), n: 3 };
     if (this.arr && this.arriving()) return;
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;

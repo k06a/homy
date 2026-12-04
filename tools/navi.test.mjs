@@ -94,7 +94,7 @@ const fail = m => { fails++; console.log('FAIL', m); };
 // are welcome: lower the numbers. TOWNS=0 shows every one as a failure.
 // (218 and 2.41 % before a car's way crossed a town whose streets do not join along its streets and the ground between them, Navi.gap:
 // it went through the middle)
-const TOWNS = process.env.TOWNS === '0' ? null : { routes: 2, off: .0006 }; let known = 0, offT = 0;   // (218 routes and 2.41 % before the streets of a grown town met every road: WV_BODY_GW, VIL_EST_GW, Settle.offSq)
+const TOWNS = process.env.TOWNS === '0' ? null : { routes: 0, off: .0001 }; let known = 0, offT = 0;   // (218 routes and 2.41 % before the streets of a grown town met every road: WV_BODY_GW, VIL_EST_GW, Settle.offSq; 2 routes and 0.06 % before a town brought its footpaths in: FOOT_IN_GW, tools/footgate.test.mjs)
 const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fail(m); };
 // A town is crossed along its net (its lanes, its one-way pieces): the street mask finds only the stretch from an end the net does not reach
 // to the net. A whole crossing on the mask cut the bends of the streets and lay left of their middle (seed 20261140, the town at -2120,-565).

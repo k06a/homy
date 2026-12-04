@@ -150,7 +150,8 @@ const Coaster = {
     const w = this.w; if (!w || !w.inf || !Settle.on || !Town.ready()) return;
     if ((this.scanT -= dt) <= 0) {
       this.scanT = 2; const s = Settle.at(w.T, p.x, p.z), want = new Set();
-      if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 300) { const P = Settle.plan(w, s); for (const r of P.coast || []) if (Math.hypot(r.a[0] - p.x, r.a[1] - p.z) < Sim.r(420)) { want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, this.prep(r, s.y)); } }
+      if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 300) { const P = Settle.soon(w, s); if (!P) { this.scanT = 0; return; }   // (its plan is being made in steps: what there is stays, the look comes again)
+        for (const r of P.coast || []) if (Math.hypot(r.a[0] - p.x, r.a[1] - p.z) < Sim.r(420)) { want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, this.prep(r, s.y)); } }
       for (const k of [...this.Q.keys()]) if (!want.has(k) && !(Walk.ride && Walk.ride.car.ck === k)) this.Q.delete(k);
       for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind === 'coaster' && !this.Q.has(c.ck)) Town.cars.splice(i, 1); }
       for (const [k, q] of this.Q) if (!Town.cars.some(c => c.ck === k)) this.make(q);

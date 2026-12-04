@@ -66,7 +66,7 @@ A town of this world is 80 to 125 m in radius, a real estate 60 to 150 m across,
    square's street or the old core, and the street network stays one piece. Its land is levelled with the blocks of the town
    (`Estate.land` carves the field DL).
 
-Then `Settle.plan` builds them before any lot of the town (`Estate.place`, `Estate.build`): lanes that cars use are streets of the
+Then `Settle.plan` builds them before any lot of the town (`Estate.placeG`, `Estate.build`): lanes that cars use are streets of the
 settlement (asphalt, sidewalks, the car net), gravel passages and footpaths are painted; the houses come from the town's architect
 (`Arch.kit` row / house), so they have doors, insides and residents (one family each, `Folk.dwells`).
 

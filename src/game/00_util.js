@@ -82,6 +82,10 @@ function scrollsAt(t, cs = getComputedStyle) {
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// A piece of work written as a generator of steps (it stops where a frame may take the thread back), run to its end at once → what
+// it returns. The one body serves both: who cannot wait runs it whole, the queue of jobs runs it a few steps a frame (29_jobs.js;
+// Settle.planG, Weave.frontG)
+const runG = g => { let r; while (!(r = g.next()).done); return r.value; };
 const store = {
   get(k, d) { if (IN_WORKER) return d;   // a worker has no storage: the default, never the "hole" (which reads as 0 and broke new Set(store.get(…)))
     try { const v = localStorage.getItem('hsh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },

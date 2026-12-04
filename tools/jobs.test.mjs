@@ -156,7 +156,9 @@ const landMsg = id => structuredClone({ t: 'land', id, seed: L0.seed, opt: L0.op
   ok(L.jq.st.cut > cut0, 'the jump cancelled jobs of the land\'s queue');
   ok(old === 0 && oldM === 0, `after a jump 9000 cells away ${old} columns and ${oldM} chunks of the place left behind were still made (want none)`);
   ok(gens.length > 0 && gens.every(g => Math.abs(g[0] * 16 - X2) < 600), `the ${gens.length} columns made after the jump are all at the new place`);
-  ok(L.jq.h.every(j => Math.abs(Jobs.x(j.key) * 16 - X2) < 700), 'every job left in the queue is of the new place');
+  // (the plan of a settlement is a job by the cell of its settlement, 1600 cells, not by a column: it is of the new place when the
+  // player can come to its settlement soon; one that was begun is brought to its end wherever it is)
+  ok(L.jq.h.every(j => Jobs.kind(j.key) === JOB.town ? !!j.d.pj || Math.hypot(j.d.x - X2, j.d.z - Z) < j.d.R + 2400 : Math.abs(Jobs.x(j.key) * 16 - X2) < 700), 'every job left in the queue is of the new place');
   // many chunks wait to be meshed: the columns the player is about to stand on are asked all the same (up to build 548 the plan
   // stopped at 400 waiting chunks, and at speed with one worker the land under the player was not asked for)
   { const X3 = X2 + 9000, tx = Math.floor(X3 / 64), tz = Math.floor(Z / 64); Object.defineProperty(L.dirty, 'size', { get() { return 1000; }, configurable: true });

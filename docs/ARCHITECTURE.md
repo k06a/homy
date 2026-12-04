@@ -1261,7 +1261,7 @@ as far as the narrower of the two: otherwise a ring of lanes round a square, 33 
 to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
 has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
 The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
-with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
+with `old`: Street.joinG, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
 under a new generator number.
 
@@ -2342,23 +2342,63 @@ player had left. Each of those was a list of its own with its own order and no w
   hand too, as a job `here` of the land's queue within its budget, never on the spot. A column only the page may make (the lots, a column under lava or fire, every column
   on a device without workers) is a job `here` of the land's queue. The mesher makes no column (`Land.jmake`). What still makes a
   column at once is what must: a write, and the player's own body (`Land.col` in an own scope, "a read never makes land" above).
+- **A job longer than a frame is made in steps, and nobody sees it half made.** The plan of a settlement took the page 0.1 to 0.8 s
+  in one piece, in the frame of whoever asked first on the way into a town. It is a job `town` of the land's queue now, written as
+  one generator (`Settle.planG`) that gives the frame back between its stages and, inside the long ones, every few rows, buildings
+  or lots: the longest step of 20 settlements is 13 to 31 ms from run to run, where the largest plan took 350 to 548 ms in one piece, and the same code run to
+  its end at once is the plan a worker,
+  a test or a far tile makes, so stepped and whole are the same bytes by construction (`Settle.step`, `runG`). Three things
+  hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so
+  every reader sees no plan or a whole one. *The registers a generator works with are its own between steps* (`T.q`, the water
+  level of `Terr.at`): a step puts them back before it yields and takes them again after. *One plan is under way at a time*: a
+  step for another settlement spends its time on the one begun. The land asks for the plan ahead of the player (`Land.townAhead`,
+  `Land.townOff`: the settlements whose disc the player can come near soon, with a deadline from `Land.due`), a plan not begun is
+  dropped when the player is far away again, a plan begun is brought to its end. *Work asked for ahead is the work somebody is
+  about to ask for*: a plan is made ahead for a player who arrives, never for one who passes. At rest it is asked all round
+  (`TOWN_NEAR`, `TOWN_AHEAD`); on the move along the way of the next seconds (`TOWN_LEAD`) and less to the sides the faster
+  the player goes, nothing to the sides from the speed of a car on a road (`TOWN_FAST`), and from twice that speed nothing
+  ahead at all: a player who flies past asks nothing of a town, and the systems of the frame ask for what they come to
+  (`Settle.soon`). Asked all round with a radius that grew with the speed, a flight at 100 m/s had the page make the plan of
+  every settlement within a kilometre: 38 plans, 17 s of work, in the flight and the drive of the performance check where the
+  systems of the frame ask for 3, and a frame of the flight went from 10.5 to 28.8 ms of work. `tools/townplan.test.mjs` (ahead: at the speed of a car
+  every place the line of a way passes within the reach of the frame systems is asked for two seconds before and none that
+  the line leaves far to a side; at 60 and 100 m/s nothing is asked ahead). **Inside a frame
+  nobody makes a plan**: a system of the frame asks `Settle.soon`, which gives the plan or asks for it as due now and gives none,
+  and the system waits a frame like for a column that is not there (`Town.lots`, `Town.net`, `Folk.update`, the fair, the sports,
+  the art, the coaster, the farmers, the big map, the furniture of the houses round the player: `Dwell.look`). A plan that is due gets a few ms of the frame at least (`TOWN_RUSH`): a frame
+  a little longer, not a town that is not there. *The player's own body* makes the ground it touches, and ground inside a
+  settlement needs the plan: a body that outran the queue waits for that ground as a body put into a world does
+  (`Walk.unplanned`, `Walk.arriving`: the plan a few ms a frame, then the columns), it does not make the plan in its frame.
+  *A wait is counted in seconds, not in frames*: the waiting plan gets `ARRIVE_MS` of a frame at 60 frames a second and a quarter of
+  a slower frame, at most `ARRIVE_SLOW` ms (`Walk.arrMs`), or a device of 2 frames a second would wait a minute for half a second of work. A
+  column of the land's own queue and a far tile built on the page wait for the plan they need in the same way (`Settle.owed`,
+  `Settle.farOwed`: asked for as due, the column or the tile stays wanted). Who
+  still must have a plan at once inside a frame (a route of the navigator, the yard of a repair crew, the police station of a
+  call: asked on an event, and the same on every device of a shared world) gets it and is counted (`Settle.late`, `Settle.spy`).
 - **A new kind of world-building work joins this queue**; it does not get a list, a timer or a budget of its own. In the order planned:
   the taking in of far tiles and the tiles built here (`lodPump`, `lloc`, `modPump`), the light window (after its move to slabs,
   `docs/VOXTREE.md` step 4), the facts of the seed and the settlements of a region (`Facts`, `StShare`: jobs of level R), the blast
   job (`Boom.work`). Until then those keep their own budgets inside `Land.update`.
 
 On: the worker's queue (columns, far tiles, settlements, facts, far roads, farmers), the columns and far tiles out at the workers
-(cancel, new deadlines, urgent hands), chunk meshes and the page's own columns. Tests: `tools/jobs.test.mjs` (the queue against a model
+(cancel, new deadlines, urgent hands), chunk meshes, the page's own columns and the plans of settlements. Tests: `tools/jobs.test.mjs` (the queue against a model
 over 20000 random steps; the budget and no starving; cancel and new deadlines through a worker's real messages; the hands of the page;
 on a land: nearest first, no column made by the mesher, an edit before every loading column, nothing of the old place made after a
 jump), `tools/gen.test.mjs workers` (the order of a worker's queue). The scenarios report what was cancelled and what was made late
-(`?perf`, the queue line).
+(`?perf`, the queue line). `tools/townplan.test.mjs`: 20 settlements of 3 worlds planned whole, planned step by step with reads
+of the land between the steps (which leave the registers disturbed), and asked for whole in the middle of the steps give one digest; between steps no reader sees
+a plan; no step is longer than 40 ms on the gauge; a walk into a town on a land asks for its plan before the edge of the town and no
+system of the frame makes one. `tools/townwalk.test.mjs` asks the page itself, every system running: a new game beside a
+settlement, a flight to a city at the speed of a car with a tenth of a second of the way every frame (the fewest frames the plan
+gets) through a village on the way, and a jump into a settlement nobody planned: no plan is brought to its end inside a frame, and
+the city's plan is whole before its edge.
 
 Built on: the task queue of React's scheduler (a min-heap by expiration time, a slice of the frame, expiration as the guard against
 starving); earliest deadline first (Liu and Layland, 1973); the chunk tickets of Minecraft and PaperMC's chunk system (a priority that
 follows the player, a pending chunk cancelled when its last request leaves before it began, running work never interrupted); the
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
-Tools.
+Tools. The plan in steps: long tasks broken up by yielding to the main thread (web.dev, "Optimize long tasks"), a
+generator as the one body of work that is run in slices or drained ("Using generators to split work", C. Bell, 2022).
 
 ### Threads for the kernels: the page is isolated
 
@@ -2440,6 +2480,23 @@ Design and migration: `docs/WORLDGEN.md`.
   back with the road class of the last point a search for a port had sampled, and a town test read a street lamp as standing on a
   railway. The same holds for any function that keeps its answer in shared fields: clear them after the last call that may ask others.
   Test: `tools/gen.test.mjs determinism` (the place it was found at, and each lookup made to ask a point on a road before it answers).
+- **A world is the same whichever way it is walked.** Anton asked (2026-12-04) whether flying a large closed circle and only then
+  going into the middle of it leaves faults where the pieces meet. A cell is made when somebody first comes to it, so the cells of the
+  circle are made knowing nothing of the middle and the middle is made with all its neighbours standing; and the middle is seen from
+  afar (far tiles) before anybody stands in it. Nothing a cell is made of may depend on what was made before it: a cell reads the
+  level above it and the records of its borders, pure functions of the seed and the place, and whatever it needs to know of another
+  cell it asks for, and asking makes the same thing as coming there. *A record that is kept is made from the land itself, never at
+  the scale of its asker* (`TILL_GW`, gw 117): `Terr.tillable` keeps for every plot of the fields whether machines can work it, and
+  read the land at the scale of whoever asked first (`T.q`: a far tile leaves out the octaves finer than two of its cells). The
+  smoother land let a plot pass that the land itself refuses, so a place seen from afar first had a field with no trees where a
+  place walked into first had a meadow with its trees (seed 2599230369 with a town and a river: four trees at 596,376 to 680,369, a
+  far tile with other heights and colours). **Applies to** every function that keeps its answer (a `Map` on the terrain, a record
+  of a cell, a cache of a plan): it sets the registers its reads depend on (`T.q`, the water level) to those of the land itself
+  before it reads, and puts them back. Test: `tools/ringorder.test.mjs` makes one world in two fresh copies of the game, the far
+  tiles of the middle and the ring of cells first and then inwards in one, the middle first and outwards (each ring the other way
+  round, the far tiles last) in the other, and wants the same bytes for every cell: the place, its plan, its gates, the ways that
+  pass with their heights, the records of two borders, the ground and whole columns of blocks across them (6 worlds, 150 cells,
+  2028 records).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
@@ -2820,6 +2877,70 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+  - *What a city brings with it keeps off the home street, and the road from the street fits where it goes* (`Settle.geoSite`,
+    `Settle.linkOff`, `Terr.mkLink`, `RING_OFF_GW`, gw 117). A settlement kept off the home street by the radius its place was chosen
+    with; a city then grows by its wider streets and lays its ring further out, with the bed and the earthwork of a class 3 road, and
+    none of that was counted. The ring of a city beside the street ran along it, and its embankment or cutting buried the carriageway
+    (9 of 44 cities in 40 worlds, the land of the street up to 53 cells off its level; seed 880612074: eight destinations cut by a step where the
+    embankment ended at a bridge). Now a city stands off the street by its ring with the earthwork, which comes no nearer than the
+    edge of the street's level band; a city the land refuses at that spot looks a little further out before it gives up and becomes
+    a town. The road from the street to a settlement is held to three things: it climbs no steeper than its class may (`LINK_U`), it
+    reaches a city at the level of the ring, the climb ending before the ring's bed, and it passes no other settlement; a city the
+    road may go to stands as far off as that climb needs where its cell has the room. A place the road could reach only otherwise is
+    left to the roads of the network (5 of 29 such roads in 40 worlds were too steep, one had a step and one ran through a village;
+    25 of the 29 stay). A road with no room for the long level run of `RD_FIT_GW` still comes to a city on the level from before its
+    ring: with the three steps a short road had, it climbed the skirt of the city under the deck of the ring, and the slab of the deck
+    stood across it (seed 4242 with a river and mountains, city Chiang Nan: a wall 4 cells high at -2345,-327, the city, its airport
+    and its station cut off; 8 of 14 places reached, 11 now).
+    `tools/ringhome.test.mjs` walks the road from the axis of the street.
+  - *Two places a road joins lie no further apart in height than that road can climb* (`Settle.band`, `Settle.lvlWay`,
+    `Settle.earlier`, `LVL_GW`, gw 117). A place took its level from its own land alone; the road between two near places was then
+    asked for a climb it had no way for, and answered with walls (seed 99, the cities Isby and Norrstad: rings 238 cells apart, 26
+    cells of height on 38 cells of way, a roundabout between two walls). The law is the one the roads check their own work by:
+    `|yA - yB| <= LVL_K * slope of the road's class * (the way from centre to centre - what each holds level round itself)`; a
+    place holds level its disc and 30 cells, a city its ring with the bed; nothing is asked where the way is long (`LVL_FAR`: a
+    road has the room to lengthen for its climb). *Who gives way is decided by an order every device knows*: the cells in four
+    colours, a cell after its neighbours of a lower colour, so the later place of a pair takes a level within the law where its
+    own land is near that level, and where it is not the spot is not its spot: another spot of the cell, a smaller place (a town
+    has no ring to hold level), or none. 22 of 95 near pairs in 40 worlds broke the law (by up to 112 cells of height); none of
+    87 does. *A law laid over a choice takes candidates away and gives none*: a spot is judged at the level of its own land first,
+    then at the level the law moves it to; judged at the moved level alone, a spot the land had refused came back as a village
+    with no ground to build on and no road (seed 1567756680, Isby at -3677,2454, found by the critic `town.empty`).
+    `tools/ringhome.test.mjs` (level, ground: every place of a near pair has a building in its plan), `tools/xing.test.mjs`
+    (`SEEDS=99`: the clash at the roundabout is gone).
+  - *What the network brings to the border of a settlement, the settlement takes over there* (`Weave.grow`, `FOOT_IN_GW`, gw 117;
+    `Edge.gates`). A line of the network ends at its gate; from there on the way is the settlement's, and a way that ends at the
+    gate with nothing behind it is a defect of the settlement, whatever the kind of line. A footpath ended 14 cells inside the disc
+    of a town; a town that grew levels the ground of its streets and blocks alone and its plan paints nothing off that ground, so
+    of the path the plan ran on from the gate only the last run on level ground was left: 39 of 114 footpaths in 16 worlds stopped
+    at the edge of their town, up to 260 cells from the first street, and the navigator crossed that land in a straight line (seed
+    20261140, North Harbor at 887,-1936). A village has brought its footpaths in by a lane since `VIL_NET_GW`; now a town does it by
+    the search that brings its roads in (`way` of `Weave.grow`: Dijkstra over the land, with many goals: the street that is the
+    cheapest to come to, round the estates), levels the ground along the way, the plan paints it as a path and names its pieces
+    (`P.fp`), and the navigator counts them among the ways of the town (`Navi.tg`). **Applies to** every kind of line that comes to
+    a settlement (a road, a railway, a footpath, a canal later): it adds its taking-over where the roads have theirs, never a line
+    that stops at the border. `tools/footgate.test.mjs` starts at every gate of kind `foot` and wants a street among the ways of the
+    plan that hang together with it (0 of 118); `tools/navi.test.mjs`: no route leaves the network inside a grown town (2 known
+    before, the ratchet is at 0).
+  - *A place takes the land its cell offers: its size is tried from the largest down* (`TOWN_LAND_GW`, gw 117, `Settle.geoSite`).
+    A cell of the lattice holds one place. A city fills its cell (a disc of up to 712 cells and a skirt of 96 in a half cell of 800);
+    a town used a radius of 336 to 484 where its cell gives 600 and more, and when the houses got the room people need (`ROOMY_GW`)
+    the same ground held 43 % fewer residents. Anton chose (2026-12-04) more land for the towns over more storeys. The size of a town
+    is tried at 1.35, 1.18 and 1 times the size its dice give and the first the land takes stands: the land refuses a size as it
+    refuses a spot (the flat share of the ground, the water, the levels of the places beside it), the last size is the one the town
+    had before, so no town is lost, and the first keeps the largest town under the largest city. A village reaches as far as its
+    cell lets it already (`Settle.vilR`); a city has no land left in its cell, its residents come back when a city may reach over a
+    border. 12 worlds of 9 cells: the towns held 1784 residents before the roomy houses, 1091 after, 2314 with the rule (22 towns,
+    12 of them larger than a town was); all places 4677, 3047, 4245. `tools/townland.test.mjs`: every place inside its cell, no
+    town under the least, a third of the towns and more larger than a town was, the towns hold what they held before the roomy
+    houses, all places 0.88 of it (a floor that only rises).
+  - *A thing of the street stands at the kerb it serves, never on a carriageway* (`STOP_KERB_GW`, gw 117, `Settle.plan`). The
+    stops of an avenue stood at two fixed places along it and the stop of a street where its middle cell was pavement; where another
+    street joins there, the glass back of the shelter stood across the mouth of that street (seed 1950325096, town São Real, the
+    stop at 1020,-931: the way to two places and the station cut). A stop now looks along its street for the nearest place where
+    its whole footprint and the kerb before it are free of a carriageway, and is left out where there is none. The critic
+    `town.stop` (`tools/critics/towns.mjs`) and `tools/busstop.test.mjs` walk the footprint of every stop: 3 of 62 on a
+    carriageway before, 0 of 58.
   - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
     `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 89): the field of an airport stands at the height of its town (it could stand up to 14
     cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far
@@ -3327,15 +3448,16 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   end at an hour (`Folk.due`) and one that is not done goes on in the next frame before another begins; outside a frame (a tool, a
   card) there is no hour and the answer comes at once. The same for what is known to come: the stalls of tomorrow are made ahead in
   the last half hour of the evening and their days handed over at midnight (`P.pd`, `Folk.day`). The page's plan of the town itself
-  (`Settle.plan`, 0.1 to 0.8 s, one piece) is not spread: a game resumed in or near a town makes it while the body waits for its
-  ground (`Walk.arriving`, a frame of its own), a town the player comes to later still pays for it in the frame that first asks;
+  (0.1 to 0.8 s in one piece) is a build of the same kind (`Settle.planG`, `Settle.step`, the rule "A job longer than a frame is
+  made in steps" above): a game resumed in or near a town makes it a few ms a frame while the body waits for its ground
+  (`Walk.arriving`, `Walk.arrPlan`), a town the player comes to later has it made ahead by the land's queue (`Land.townAhead`);
   the car net is a build of the same kind (`Urban.netG`, `Urban.graphG`; `Urban.net` and `Urban.graph` run them to their end,
   `P.netg`), and **one who can come again does not make the rest**: a van of the frame (the post, the ice cream, the circus) asks
   `Urban.wait`, which gives the build `URB_SOON` ms and tells it to come in the next frame; only one who cannot go on without the
   answer (a car that reaches the town on its road) finishes it. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
   towns it has not seen, the longest call 22 ms of the reference machine where it was 48 to 151; made at once, in steps, with
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
-  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in the wait, no
+  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
