@@ -2645,7 +2645,7 @@ class Land {
       if (!moved && lv.miss && !this.ltDirty && now() - this.ltT > 500) { let m = 0; for (let cz = lv.oz >> 4; cz < (lv.oz + LW) >> 4; cz++) for (let cx = lv.ox >> 4; cx < (lv.ox + LW) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) m++; if (m < lv.miss) this.ltDirty = true; else this.ltT = now(); }   // the missing columns came
       if (!this.ltDirty && !moved) return true;
       if (moved && this.noGen && lv.tex) return true;   // the big map is moving (or far out): the light waits where it is instead of chasing it, and makes no columns to light
-      const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;   // edits keep coming (the rubble of a blast lands for seconds): the light follows them a few times a second, not every frame
+      const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true; if (moved && lv.tex && t - this.ltT < 200) return true;   // edits keep coming (the rubble of a blast lands for seconds): the light follows them a few times a second, not every frame
       if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
       this.ltDirty = false; this.ltT = t;
       // the window's blocks as a dense array. A column not made yet counts as air (never made here just for the light: on the move

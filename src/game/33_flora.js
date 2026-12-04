@@ -133,6 +133,28 @@ const Flora = {
   draw(t, X0, Z0, X1, Z1, put, bark, lf, mac, tie) {
     const b = t.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     const S = t.seg, bf = typeof bark === 'function';
+    if (t._stamp) {
+      const bpts = t._stamp.b, lpts = t._stamp.l;
+      for (let i = 0; i < bpts.length; i += 6) {
+        const x = bpts[i], y = bpts[i + 1], z = bpts[i + 2];
+        if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, bf ? bark(x, y, z, bpts[i + 3], bpts[i + 4], bpts[i + 5]) : bark);
+      }
+      for (let i = 0; i < lpts.length; i += 3) {
+        const x = lpts[i], y = lpts[i + 1], z = lpts[i + 2];
+        if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) {
+          const id = lf(x, y, z);
+          if (id) put(x, y, z, id, true);
+        }
+      }
+      return;
+    }
+    const stampB = (b[3] - b[0] > 16 || b[5] - b[2] > 16) ? [] : null, stampL = stampB ? [] : null;
+    const origPut = put;
+    if (stampB) {
+      put = (x, y, z, id, soft) => {
+        origPut(x, y, z, id, soft);
+      };
+    }
     for (let i = 0; i < S.length; i += 8) {
       const ax = S[i], ay = S[i + 1], az = S[i + 2], bx = S[i + 3], by = S[i + 4], bz = S[i + 5], ra = S[i + 6], rb = S[i + 7], rm = Math.max(ra, rb);
       const x0 = Math.max(X0, Math.floor(Math.min(ax, bx) - rm)), x1 = Math.min(X1, Math.floor(Math.max(ax, bx) + rm));
