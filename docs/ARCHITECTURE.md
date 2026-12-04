@@ -1424,6 +1424,8 @@ more than the plan asks; the turns a minute are those of real machines; the head
 natural ground off the ways and outside every settlement; the towers whole with room inside; nothing of the drawn land in the
 sweep of any rotor at any heading; the rows of the farms across the wind and no closer than 2.5 diameters; the kinds by culture).
 
+A tile never waits for a far place. Where the row of a wind farm would run is read from the natural land alone (`Terr.farmPlan`: the anchor, the number of turbines, the box no turbine leaves), and the row is sited, which reads the whole land under every turbine and so the plans of the towns and ways there, only for a box that plan reaches. Before this the first tile of a world asked for the farms of cells a kilometre away and the start of the world took seconds longer; `tools/mill.test.mjs` holds that a box at the home sites no farm out of its reach and that every sited farm stays in the box of its plan.
+
 ### Railways join towns; a train is moved the way real ones are
 
 The rule (2026-12-02, build 488): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second

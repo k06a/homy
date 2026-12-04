@@ -76,6 +76,7 @@ const Mill = {
     if ((this.t -= dt) > 0) return; this.t = MILL_SCAN;
     const T = w.T, want = new Map(), of = this.of, look = (kind, G, R, far) => {
       for (let gz = Math.floor((p.z - R) / G); gz <= Math.floor((p.z + R) / G); gz++) for (let gx = Math.floor((p.x - R) / G); gx <= Math.floor((p.x + R) / G); gx++) {
+        if (kind === 'wfarm') { const P = T.farmPlan(gx, gz); const D = Math.min(MILL_KIND.turbine.far, far) * 1.12; if (!P || P.x0 > p.x + D || P.x1 < p.x - D || P.z0 > p.z + D || P.z1 < p.z - D) continue; }   // (a row out of reach is not sited: 35_mill.js farmPlan)
         const r = of(kind, gx, gz); if (!r) continue; const K = MILL_KIND[r.kind];
         r.ms.forEach((m, i) => { const id = kind + ' ' + r.key + ' ' + i, d = Math.hypot(m.x - p.x, m.z - p.z); if (d < Math.min(K.far, far) * (this.Q.has(id) ? 1.12 : 1)) want.set(id, { r, m, K, id }); });
       }

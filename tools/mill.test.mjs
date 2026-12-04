@@ -23,6 +23,11 @@ for (const seed of seeds) {
   const sig = a => JSON.stringify(a.map(r => [r.kind, r.key, r.ms.map(m => [m.x, m.y, m.z])]));
   if (sig(A) !== sig(new W.Land(seed | 0, h.lot, null, L.opt).T.mills(-R, -R, R, R, []))) bad(seed, 'the sites differ on a second run');
   if (seed === seeds[0]) { const old = land(W, { seed, gw: MILL_GW - 1 }); if (old.L.T.mills(-R, -R, R, R, []).length) bad(seed, 'a world of version', MILL_GW - 1, 'has mills'); }
+  // a tile does not wait for a far place: the row of a farm is sited (the whole land under every turbine) only for a box its plan
+  // can reach, and the plan (the natural land alone) holds every turbine the siting gives
+  { const T2 = new W.Land(seed | 0, h.lot, null, L.opt).T; T2.mills(-300, -300, 300, 300, []);
+    for (const key of (T2.wfc || new Map()).keys()) { const gx = Math.floor(key / 65536) - 32768, gz = key % 65536 - 32768, P = T2.farmPlan(gx, gz); if (!P || P.x0 > 300 || P.x1 < -300 || P.z0 > 300 || P.z1 < -300) bad(seed, 'a box at the home sited the farm of the cell', gx, gz, 'whose row cannot reach it'); }
+    for (const r of A) if (r.kind === 'turbine') { const gx = Math.floor(r.key / 65536) - 32768, gz = r.key % 65536 - 32768, P = T.farmPlan(gx, gz); if (!P || r.x0 < P.x0 || r.x1 > P.x1 || r.z0 < P.z0 || r.z1 > P.z1) bad(seed, 'the farm of the cell', gx, gz, 'leaves the box of its plan'); } }
   const wd = Wind.dirOf(T.s), wx = Math.cos(wd), wz = Math.sin(wd), all = Settle.over(T, -R - 2000, -R - 2000, R + 2000, R + 2000, []);
   for (const r of A) {
     const K = MILL_KIND[r.kind], P = MILL_TW[r.kind]; tot[r.kind] = (tot[r.kind] || 0) + 1; if (r.kind === 'turbine') nf++; else nm++;

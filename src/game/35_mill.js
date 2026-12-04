@@ -47,7 +47,7 @@ Object.assign(Terr.prototype, {
     if (this.gw < MILL_GW) return out;
     const take = r => { if (r && r.x1 >= x0 && r.x0 <= x1 && r.z1 >= z0 && r.z0 <= z1) out.push(r); };
     { const G = ST_G, R = MILL.rv; for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) take(of ? of('mill', gx, gz) : this.millOf(gx, gz)); }
-    { const G = MILL_FG, R = MILL.rf; for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) take(of ? of('wfarm', gx, gz) : this.farmOf(gx, gz)); }
+    { const G = MILL_FG, R = MILL.rf; for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) { const P = this.farmPlan(gx, gz); if (P && P.x1 >= x0 && P.x0 <= x1 && P.z1 >= z0 && P.z0 <= z1) take(of ? of('wfarm', gx, gz) : this.farmOf(gx, gz)); } }
     return out;
   },
   // the site of a cell (null: none), worked out once; millPut, farmPut: an answer worked out on another thread
@@ -81,6 +81,12 @@ Object.assign(Terr.prototype, {
   // land. So nothing here may ask for a tree, a lair or an odd thing: the question would come back (millMemo throws if it does).
   millSpot(x, z, K, st) {
     const r0 = K.r0, sw = MillGen.sweep(K), low = MillGen.low(K), home = x > -200 - r0 && x < this.lx + 200 + r0 && z > ROAD.side0 - 160 - r0 && z < this.lz + 200 + r0; if (home) return null;
+    // (first by the natural land alone, which costs nothing: most places fail here, and the whole land of a place is asked only of
+    // the few that are left)
+    { const h0 = this.natC(x, z); if (h0 < WL + 2) return null; let l0 = h0, h1 = h0;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, ph = this.natC(Math.round(x + Math.cos(a) * (r0 + 2)), Math.round(z + Math.sin(a) * (r0 + 2))); if (ph < l0) l0 = ph; if (ph > h1) h1 = ph; }
+      if (h1 - l0 > K.tol + 6) return null;
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, rr = i % 3 === 0 ? sw : i % 3 === 1 ? sw * .72 : sw * .45; if (this.natC(Math.round(x + Math.cos(a) * rr), Math.round(z + Math.sin(a) * rr)) > h1 + low + 2) return null; } }
     const bad = () => this.flat > .3 || this.pool || this.lf > 1 || this.rd || this.sea || this.run || this.rrl < r0 + 8 || this.cl;
     const h = this.at(x, z); if (bad() || h < WL + 3 || this.deck(x, z, r0 + 8) || this.crop(x, z, this.b, this.m, this.f)) return null;
     let lo = h, hi = h;
@@ -126,20 +132,33 @@ Object.assign(Terr.prototype, {
   // A wind farm of a cell. A few anchors are tried; an anchor is worth what its wind is: a ridge by how far it stands over its land,
   // a coast by the sea beside it, an open plain by its fetch. The row runs across the prevailing wind; every turbine takes the
   // highest ground where one may stand within a short walk of its place along the wind (micro-siting follows the crest).
-  windFarm(gx, gz, key) {
+  // farmPlan: where the row of a cell would run, from the natural land alone (the anchor, the number of turbines, the box no turbine
+  // of it leaves). Terr.mills asks it first and sites the row (windFarm: the whole land under every turbine, so the plans of the towns
+  // and the ways of that place) only for a box the row can reach: a tile never waits for the plans of a place a kilometre away
+  farmPlan(gx, gz) {
+    const C = this.wpc || (this.wpc = new Map()), key = this.millKey(gx, gz); let P = C.get(key); if (P !== undefined) return P; if (C.size > 4000) C.clear(); { const q = this.q, w0 = WL; this.q = 0; try { P = this.farmPlan0(gx, gz); } finally { this.q = q; WL = w0; } } C.set(key, P); return P;
+  },
+  farmPlan0(gx, gz) {
     const G = MILL_FG, H = k => hash2(gx, gz, this.s + 1400 + k); if (H(0) > MILL.fshare) return null;
     const K = MILL_KIND.turbine, d0 = Wind.dirOf(this.s), wx = Math.cos(d0), wz = Math.sin(d0); let best = null;
     for (let t = 0; t < 6; t++) {
-      const x = Math.round((gx + .2 + H(1 + t) * .6) * G), z = Math.round((gz + .2 + H(8 + t) * .6) * G), h = this.at(x, z);
-      if (this.sea || h < WL + 3 || this.f > .3) continue;
+      // (the worth of an anchor is read from the natural land alone: the whole land of a far place, Terr.at, is the plans of its
+      // towns and ways, and six far places a cell would be asked of every tile of the cell; only the row that is built asks it)
+      const x = Math.round((gx + .2 + H(1 + t) * .6) * G), z = Math.round((gz + .2 + H(8 + t) * .6) * G), h = this.natC(x, z), f0 = this.f, m0 = this.m;
+      if (h < WL + 3 || f0 > .3) continue;
       const tp = this.tpi(x, z, 260); let sea = 0;
-      for (let i = 0; i < 8 && !sea; i++) { this.at(Math.round(x + Math.cos(i * TAU / 8) * 240), Math.round(z + Math.sin(i * TAU / 8) * 240)); if (this.sea) sea = 1; }
-      this.at(x, z); const open = this.f < .12 && this.m < .12;
+      for (let i = 0; i < 8 && !sea; i++) if (this.natC(Math.round(x + Math.cos(i * TAU / 8) * 240), Math.round(z + Math.sin(i * TAU / 8) * 240)) < WL - 2) sea = 1;
+      const open = f0 < .12 && m0 < .12;
       const e = tp > 12 ? 1.2 + Math.min(.3, (tp - 12) / 80) : sea ? 1.25 : open && Math.abs(tp) < 8 ? 1.1 : 0; if (!e) continue;
       const sc = e + H(20 + t) * .05; if (!best || sc > best.sc) best = { sc, x, z, e };
     }
     if (!best) return null;
-    const n = 3 + Math.floor(H(30) * 4), step = K.R * 2 * MILL.gap, ms = [];
+    const n = 3 + Math.floor(H(30) * 4), step = K.R * 2 * MILL.gap, u = (n - 1) / 2 * step, B = 240;
+    return { x: best.x, z: best.z, e: best.e, n, step, d0, x0: best.x - Math.abs(wz * u) - B, x1: best.x + Math.abs(wz * u) + B, z0: best.z - Math.abs(wx * u) - B, z1: best.z + Math.abs(wx * u) + B };
+  },
+  windFarm(gx, gz, key) {
+    const best = this.farmPlan(gx, gz); if (!best) return null;
+    const K = MILL_KIND.turbine, d0 = best.d0, wx = Math.cos(d0), wz = Math.sin(d0), n = best.n, step = best.step, ms = [];
     for (let k = 0; k < n; k++) {
       const u = (k - (n - 1) / 2) * step, bx = best.x - wz * u, bz = best.z + wx * u; let top = null;
       for (let v = -80; v <= 80; v += 20) { const x = Math.round(bx + wx * v), z = Math.round(bz + wz * v), y = this.millSpot(x, z, K, null); if (y != null && (!top || y > top.y)) top = { x, z, y, e: best.e, a: d0 }; }
