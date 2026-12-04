@@ -121,7 +121,7 @@ const Circus = {
     return { u, rm, cl, hs, act: [rm, cl, ...cl.balls, ...hs], on: false, band: { r: { inst: 'accordion', tune: 0 }, N: Fest.notes(CIRCUS_MARCH) } };
   },
   tap(c) {
-    const w = Walk.w, s = w && Settle.at(w.T, c.x, c.z), P = s && Settle.plan(w, s), L = P ? this.shows(P, Folk.dayN()) : [], hm = t => Math.floor(t) + ':' + String(Math.round(t % 1 * 60)).padStart(2, '0');
+    const w = Walk.w, s = w && Settle.at(w.T, c.x, c.z), P = s && Settle.soon(w, s), L = P ? this.shows(P, Folk.dayN()) : [], hm = t => Math.floor(t) + ':' + String(Math.round(t % 1 * 60)).padStart(2, '0');
     Sfx.play('hi', c); return toast('🎪 ' + tr('Цирк приехал!', 'The circus is in town!') + (L.length ? ' ' + tr('Представления сегодня:', 'Shows today:') + ' ' + L.map(hm).join(', ') : ''), 2400);
   },
 };

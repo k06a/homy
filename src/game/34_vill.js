@@ -414,13 +414,15 @@ const Vill = {
     return null;
   },
 
-  // ---- Settle.plan: the streets and the square or the green (returns the plaza [x, z, r] in plan cells) ----
-  lay(V, o) {
+  // ---- Settle.plan: the streets and the square or the green (returns the plaza [x, z, r] in plan cells). A generator: a step of
+  // the plan ends after every street (Settle.step) ----
+  *layG(V, o) {
     const { ox, oz, road, cp, SP, RW, SF, fillDisc, m, S, PARK, WATER, snow, dry, rnd } = o;
     for (const q of V.st) {
       if (q.ave) continue;
       const k = q.lv === 4 && !SP[4] ? 1 : q.lv, pf = SP ? cp(SP[k]) : null;
-      for (let i = 2; i < q.p.length; i += 2) road(q.p[i - 2] - ox, q.p[i - 1] - oz, q.p[i] - ox, q.p[i + 1] - oz, RW[Math.min(2, k)], 0, SF, pf);
+      for (let i = 2; i < q.p.length; i += 2) { road(q.p[i - 2] - ox, q.p[i - 1] - oz, q.p[i] - ox, q.p[i + 1] - oz, RW[Math.min(2, k)], 0, SF, pf); if ((i & 15) === 0) yield 'streets'; }
+      yield 'streets';
     }
     if (V.gr) {   // the green: grass, a pond at one end, the old tree in the middle (A.square)
       const g = V.gr, x0 = Math.max(0, Math.floor(g.x - ox - g.L / 2 - 4)), x1 = Math.min(S - 1, Math.ceil(g.x - ox + g.L / 2 + 4)), z0 = Math.max(0, Math.floor(g.z - oz - g.L / 2 - 4)), z1 = Math.min(S - 1, Math.ceil(g.z - oz + g.L / 2 + 4));

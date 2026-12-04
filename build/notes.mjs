@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  600: {
+    ru: ["⏱️ Въезд в город больше не замирает. План поселения (улицы, кварталы, участки, дома) делался целиком в том кадре, где его впервые спросили: 0,1–0,8 с на телефоне. Теперь он строится по шагам в общей очереди земли, заранее, пока игрок ещё в пути: самый длинный шаг около 30 мс там, где самый большой план занимал 0,35–0,55 с одним куском",
+      "🚗 Если игрок добрался до поселения раньше, чем готов его план, земля поселения и сам игрок ждут план несколько кадров (как при возобновлении игры вдали от дома), а кадры идут. Раньше план делался целиком и в очереди земли, и под ногами игрока",
+      "🗺️ Автобусы до города, большая карта, фермеры и цирк берут готовый план и не делают его сами внутри кадра",
+      "🌍 Миры не меняются: по шагам и целиком получается один и тот же план, байт в байт",
+      "🧪 Новый тест townplan: 20 поселений 3 миров по шагам и целиком дают один план; недоделанный план никому не виден; шаг не длиннее 40 мс",
+      "🧪 Новый тест townwalk на странице игры: новая игра у деревни, подлёт к городу на скорости машины через деревню по пути, прыжок в город без плана: ни один план не сделан внутри кадра, план города готов по шагам раньше, чем игрок у его края"],
+    en: ["⏱️ Driving into a town no longer freezes. The plan of a settlement (streets, blocks, lots, houses) was made whole in the frame that first asked for it: 0.1 to 0.8 s on a phone. Now it is made in steps in the one queue of the land, ahead, while the player is still on the way: the longest step is about 30 ms where the largest plan took 0.35 to 0.55 s in one piece",
+      "🚗 If the player comes to a settlement before its plan is whole, the ground of the settlement and the player wait for the plan a few frames (as when a game is resumed far from home), and the frames go on. Before, the plan was made whole both in the land's queue and under the player's feet",
+      "🗺️ Buses to town, the big map, the farmers and the circus take a whole plan and do not make one inside a frame",
+      "🌍 Worlds do not change: made in steps or whole, it is the same plan, byte for byte",
+      "🧪 A new test, townplan: 20 settlements of 3 worlds give one plan in steps and whole; nobody sees a half-made plan; no step is longer than 40 ms",
+      "🧪 A new test, townwalk, in the page of the game: a new game beside a village, a flight to a city at the speed of a car through a village on the way, a jump into a city without a plan: no plan is made inside a frame, the city's plan is made in steps and is whole before the player is at its edge"],
+  },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
       "🥾 Теперь тропа идёт по земле, какой её сделали поселения (как и любая дорога), а мостик тропы не режет ничего, что уже проложено по земле",

@@ -328,7 +328,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
   plans(w, hw, hh) {
     let best = null, bd = 1e18;
     for (const r of this.rds.values()) { const s = r.dot; if (!s || s.plan || s.x + s.R < this.cx - hw || s.x - s.R > this.cx + hw || s.z + s.R < this.cz - hh || s.z - s.R > this.cz + hh) continue; const d = Math.hypot(s.x - this.cx, s.z - this.cz); if (d < bd) { bd = d; best = s; } }
-    if (!best) return; const P = Settle.plan(w, best), S = MM_S, sc = this.sc, src = this.src;
+    if (!best) return; const P = Settle.soon(w, best); if (!P) return;   // (made in steps by the land's queue: drawn the frame it is whole)
+    const S = MM_S, sc = this.sc, src = this.src;
     const i0 = Math.max(0, Math.floor(P.ox / sc) - this.ox), i1 = Math.min(S - 1, Math.ceil((P.ox + P.S) / sc) - this.ox), j0 = Math.max(0, Math.floor(P.oz / sc) - this.oz), j1 = Math.min(S - 1, Math.ceil((P.oz + P.S) / sc) - this.oz);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (src[j * S + i] === 1) src[j * S + i] = 0;
     this.rdD = true;

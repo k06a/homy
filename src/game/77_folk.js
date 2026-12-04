@@ -692,7 +692,8 @@ const Folk = {
     let p = Sim.eye(pl); const R = this.Rv = Sim.r(FOLK_R), s = Settle.at(w.T, p.x, p.z), h = Life.h;
     if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + R) { if (this.list.length || this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
-    const P = this.P = Settle.plan(w, s), act = this.act, y = s.y, D = this.D = this.dayN();
+    const P = this.P = Settle.soon(w, s); if (!P) return;   // (its plan is being made in steps: the people come when it is whole)
+    const act = this.act, y = s.y, D = this.D = this.dayN();
     if (!this.warm(P, s, D, FOLK_WARM)) return;   // (the census, the ways and the stalls of the day come a few ms a frame: nobody has a body before they are whole)
     if (P.own && h > FOLK_AHEAD) this.warm(P, s, D + 1, FOLK_WARM / 2, 1);   // (and those of tomorrow late in the evening, so that midnight is a frame like any other)
     const pop = P.folk; this.budget = FOLK_WAYS; this.due = now() + FOLK_WARM;   // (the searches of ways of this frame: so many begin, and they end at this hour, Folk.route)

@@ -72,8 +72,9 @@ const Art = {
     if (!w.inf) { this.drop0(seen); return; }
     // the benches, bus stops and playgrounds of the settlement around
     const s = Settle.on && Settle.at(w.T, p.x, p.z);
-    if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + R) {
-      const P = Settle.plan(w, s), sk = s.gx + '_' + s.gz + '_';
+    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + R ? Settle.soon(w, s) : null;
+    if (P) {
+      const sk = s.gx + '_' + s.gz + '_';
       const rest = (x, y0, z) => Town.loaded(x, z) ? Ground.drop(x, z, y0, 8) : null;
       P.seats.forEach((q, j) => { if (Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R) return; nest('b' + sk + j, 'b', ART.P.b, () => { const y = rest(q.x, P.y + 3, q.z); return y == null ? null : [q.x, y, q.z, (q.yaw || 0) + (this.hk('b' + j, 4) - .5)]; }); });
       P.stops.forEach((q, j) => { if (Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R) return; nest('s' + sk + j, 's', ART.P.s, () => { const y = rest(q.x, P.y + 3, q.z); return y == null ? null : [q.x, y, q.z, this.hk('s' + j, 4) * TAU]; }); });

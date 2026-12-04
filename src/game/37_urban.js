@@ -5,7 +5,7 @@
 //        work — the business quarter: offices and workshops, big car parks;     res  — a residential quarter: homes, and by its middle a
 //        neighbourhood centre: the grocery, a bakery or a café, a pharmacy or a barber.
 //      The role decides what a building of the quarter becomes (Urban.shopP: how often a ground floor is a venue; Urban.pick: which one;
-//      Urban.band: how tall the architect builds) and how many car parks the quarter gets (Urban.lots).
+//      Urban.band: how tall the architect builds) and how many car parks the quarter gets (Urban.lotsG).
 //   2. the car net (Urban.net) — the street pieces of the plan cut where they meet: nodes and edges with a width. A stall of a car park
 //      knows the point of the street it is entered from (its gate).
 //   3. a drive (Urban.drive) — from one stall to another: backwards out of the stall, along the right-hand lane of the shortest way
@@ -78,7 +78,8 @@ const Urban = {
   },
   // car parks of the quarters, each beside a street a car can drive: homes get places for the cars of those who live there, the business quarter for
   // those who work there. o: { place, carpark, segs, m, S } of Settle.plan
-  lots(P, s, o) {
+  // (a generator: a step of the plan ends after the fronts of a quarter are listed and after its car parks, Settle.step)
+  *lotsG(P, s, o) {
     const R = P.urb.R, city = s.kind === 2, m = o.m, S = o.S;
     for (const zn of P.zones) {
       let need = zn.role === 'res' ? (city ? 4 : 3) : zn.role === 'work' ? 3 : zn.role === 'fun' ? 2 : 1; const C = [], got = [];
@@ -86,13 +87,13 @@ const Urban = {
         if (w < 4) continue; const ux = (bx - ax) / len, uz = (bz - az) / len;
         for (let t = Math.min(6, len / 2); t < len; t += 12) for (const sd of [1, -1]) { const px = Math.round(ax + ux * t - uz * (w + sw + 15) * sd), pz = Math.round(az + uz * t + ux * (w + sw + 15) * sd); if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || P.zoneAt(px, pz) !== zn) continue; C.push([Math.hypot(px - zn.lx, pz - zn.lz) + R() * 50 + (w < 5 ? 80 : 0), px, pz]); }
       }
-      C.sort((a, b) => a[0] - b[0]);
+      C.sort((a, b) => a[0] - b[0]); yield 'urban lots';
       for (const q of C) {
         if (!need) break; if (m[q[2] * S + q[1]] || got.some(g => Math.hypot(g[0] - q[1], g[1] - q[2]) < 70)) continue;
         const n = zn.role === 'work' ? R.int(5, 7) : R.int(5, 7), r = o.place(q[1], q[2], n * 12 + 1, 26, 0, 1) || o.place(q[1], q[2], 37, 26, 0, 1); if (!r) continue;
         o.carpark(r); P.parking[P.parking.length - 1].zn = zn.i; got.push([q[1], q[2]]); need--;
       }
-      o.resat(1);
+      o.resat(1); yield 'urban lots';
     }
   },
   // when the plan is done: every door, venue and car park learns its quarter; the street pieces a car can drive are kept for the net
@@ -134,7 +135,7 @@ const Urban = {
         // (beside the body the other piece reaches out to its half width; past its end only as far as the narrower of the two: a ring of
         // lanes round a square 33 cells from the middle of a 62-cell avenue got a spoke to the end of every piece of the avenue, and the
         // residents drove those spokes, along the avenue left of its middle: streets.test, 1.03 % of the points of their drives)
-        // old: the reach of before, past the ends too. The plan of a town is made with it for good (Street.join decides with this net
+        // old: the reach of before, past the ends too. The plan of a town is made with it for good (Street.joinG decides with this net
         // which one-way pieces become two-way, the underground lays its tunnels along it: both are the land of worlds already made,
         // and tools/gen.test.mjs golden holds them). What drives reads the net without the spokes (Urban.net, Navi.tg) in every world.
         const end = (g, gi, t, h, hi) => { const p = pt(g, t), hx = h[2] - h[0], hz = h[3] - h[1], ll = hx * hx + hz * hz || 1, u0 = ((p[0] - h[0]) * hx + (p[1] - h[1]) * hz) / ll, u = clamp(u0, 0, 1), q = pt(h, u); if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= (!old && (u0 < 0 || u0 > 1) ? Math.min(g[4], h[4]) : h[4]) + 2.5) { cuts[hi].push(u); links.push(gi, t, hi, u); } };

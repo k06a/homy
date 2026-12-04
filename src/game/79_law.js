@@ -98,7 +98,7 @@ const Law = {
       }
     }
     const S = Settle.at(T, x, z); if (!S || Math.hypot(x - S.x, z - S.z) >= S.R) return false;
-    const P = Settle.plan(w, S), g = P && P.grid && P.grid.get((Math.max(0, Math.floor(z) - P.bz) >> 5) * 1024 + (Math.max(0, Math.floor(x) - P.bx) >> 5)); if (!g) return false;
+    const P = Settle.soon(w, S), g = P && P.grid && P.grid.get((Math.max(0, Math.floor(z) - P.bz) >> 5) * 1024 + (Math.max(0, Math.floor(x) - P.bx) >> 5)); if (!g) return false;
     for (const b of g.b) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) for (const v of b.vols) { const o = (v.o || 0) + 1; if (x >= v.x0 - o && x <= v.x1 + o && z >= v.z0 - o && z <= v.z1 + o) return true; }
     return false;
   },

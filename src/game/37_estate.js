@@ -250,8 +250,9 @@ const Estate = {
   },
   // build the estates of a town on the land Weave.grow kept for them (Estate.parcels): the same numbers again from the seed of each, the
   // gate in front of the street point it was given. A street that came to lie on the land since (none should) is taken up (o.clear), but
-  // never one the town needs: the drivable streets left must hang together as they did (Estate.cuts). (o: the tools of Settle.plan)
-  place(P, s, o) {
+  // never one the town needs: the drivable streets left must hang together as they did (Estate.cutsG). (o: the tools of Settle.plan)
+  // (a generator: a step of the plan ends after the look at the streets of every estate and after every estate built, Settle.step)
+  *placeG(P, s, o) {
     P.est = []; const V = o.wv; if (!V || !V.est) return;
     const S = P.S, m = P.m;
     for (const e of V.est) {
@@ -259,25 +260,27 @@ const Estate = {
       const r = { x0: e.x0 - P.ox, z0: e.z0 - P.oz, x1: e.x1 - P.ox, z1: e.z1 - P.oz, dir: e.dir };
       if (r.x0 < 2 || r.z0 < 2 || r.x1 >= S - 2 || r.z1 >= S - 2) continue;
       let ok = true; for (let z = r.z0; z <= r.z1 && ok; z++) for (let x = r.x0; x <= r.x1; x++) { const v = m[z * S + x]; if (v === SM.BLD || v === SM.WATER || v === SM.KEEP || v === SM.LOT || v === SM.PLAZA) { ok = false; break; } }
-      if (!ok || this.cuts(P, r)) continue;
+      const no = !ok || (yield* this.cutsG(P, r)); yield 'estates'; if (no) continue;
       o.clear(r.x0, r.z0, r.x1, r.z1);
-      if (this.build(P, s, o, r, g, e.key, RNG((e.sd ^ 0x0e57a7e) >>> 0))) o.resat(1); 
+      if (this.build(P, s, o, r, g, e.key, RNG((e.sd ^ 0x0e57a7e) >>> 0))) o.resat(1);
+      yield 'estates';
     }
   },
   // would taking up the streets in r cut the drivable net of the town apart? (counts the pieces of it with and without r)
-  cuts(P, r) {
-    const S = P.S, m = P.m, drv = v => v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA, lab = new Int32Array(S * S), st = new Int32Array(S * S);
-    const count = cut => {
-      lab.fill(0); let n = 0;
-      for (let q0 = 0; q0 < S * S; q0++) {
+  // (a generator: a step of the plan ends every 2^18 cells of each count, Settle.step)
+  *cutsG(P, r) {
+    const S = P.S, m = P.m, drv = v => v === SM.ROAD || v === SM.LINE || v === SM.LOT || v === SM.PLAZA, lab = new Int32Array(S * S), st = new Int32Array(S * S); let n = 0;
+    // the pieces that begin in the cells q0 .. q1 - 1 (a plain function: a loop in the body of a generator is not compiled as well)
+    const scan = (cut, q0, q1) => {
+      for (; q0 < q1; q0++) {
         if (lab[q0] || !drv(m[q0])) continue; const x0 = q0 % S, z0 = (q0 / S) | 0; if (cut && x0 >= r.x0 && x0 <= r.x1 && z0 >= r.z0 && z0 <= r.z1) continue;
         n++; lab[q0] = n; let sp = 0; st[sp++] = q0;
         while (sp) { const q = st[--sp], x = q % S, z = (q / S) | 0;
           for (let k = 0; k < 4; k++) { const X = x + (k === 0) - (k === 1), Z = z + (k === 2) - (k === 3); if (X < 0 || Z < 0 || X >= S || Z >= S) continue; const i = Z * S + X; if (lab[i] || !drv(m[i])) continue; if (cut && X >= r.x0 && X <= r.x1 && Z >= r.z0 && Z <= r.z1) continue; lab[i] = n; st[sp++] = i; } }
       }
-      return n;
     };
-    return count(true) > count(false);
+    const count = function* (cut) { lab.fill(0); n = 0; for (let q0 = 0; q0 < S * S; q0 += 262144) { scan(cut, q0, Math.min(S * S, q0 + 262144)); yield 'estates'; } return n; };
+    return (yield* count(true)) > (yield* count(false));
   },
   // a street of the town in front of the gate: the first cell of asphalt out of the front middle, [x, z] local, or null
   street(P, F, u, sf) {

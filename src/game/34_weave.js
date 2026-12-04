@@ -49,7 +49,7 @@ const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext
 // paving as a carriageway and joined the ways across it, through the fountain, the trees and the stalls (the critics of the worlds: a
 // way to nearly every town ended in a wall on its square). The nets of every town that grew now keep off the paving (the plan says
 // P.sqp, whatever the world version: a net is made anew each time, it is no land); worlds since SQP_GW also join their one-way lanes
-// (Street.join in 34_settle.js, which is land) by that net
+// (Street.joinG in 34_settle.js, which is land) by that net
 const SQP_GW = 95;
 // WV_BODY_GW: a street is there along its whole body. The streets find each other by the points of their lines (the grid `OG`): to stop
 // at a street, to keep away from one alongside, and to tell what hangs together as one network. A traced street has a point every 12
@@ -436,21 +436,30 @@ const Weave = {
     return { tr: TR, site: { hill: Math.round(site.hill * 100) / 100, shore: site.shore ? 1 : 0 }, cx: X, cz: Z, a0, Rc, sq, lk, st: st.map(q => ({ p: q.p, lv: q.lv, i: q.i, w: q.w, art: q.art ? 1 : 0, ring: q.ring ? 1 : 0, sqr: q.sqr ? 1 : 0, ave: q.ave ? 1 : 0, core: q.core ? 1 : 0, thru: q.thru ? 1 : 0, ends: q.ends })), est, G: { x0: gx0, z0: gz0, n: GN, D } };
   },
   // the distance of every cell of a plan mask m (S × S) to the nearest cell of the kinds `of` (chamfer 3-4 / 3, cells)
-  front(m, S, of) {
-    const D = new Float32Array(S * S), B = 1e6; for (let k = 0; k < S * S; k++) D[k] = of.includes(m[k]) ? 0 : B;
-    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const k = z * S + x; let v = D[k]; if (x) v = Math.min(v, D[k - 1] + 1); if (z) { v = Math.min(v, D[k - S] + 1); if (x) v = Math.min(v, D[k - S - 1] + 1.414); if (x < S - 1) v = Math.min(v, D[k - S + 1] + 1.414); } D[k] = v; }
-    for (let z = S - 1; z >= 0; z--) for (let x = S - 1; x >= 0; x--) { const k = z * S + x; let v = D[k]; if (x < S - 1) v = Math.min(v, D[k + 1] + 1); if (z < S - 1) { v = Math.min(v, D[k + S] + 1); if (x < S - 1) v = Math.min(v, D[k + S + 1] + 1.414); if (x) v = Math.min(v, D[k + S - 1] + 1.414); } D[k] = v; }
+  front(m, S, of) { return runG(this.frontG(m, S, of)); },
+  // (a generator: a step of the plan ends every 256 rows of each sweep, Settle.step)
+  *frontG(m, S, of) {
+    const D = new Float32Array(S * S), B = 1e6, is = new Uint8Array(256); for (const v of of) is[v] = 1;
+    for (let k = 0; k < S * S; k++) D[k] = is[m[k]] ? 0 : B;
+    // (the sweeps are plain functions of a row: a loop in the body of a generator is not compiled as well)
+    const fwd = z => { for (let x = 0; x < S; x++) { const k = z * S + x; let v = D[k]; if (x) v = Math.min(v, D[k - 1] + 1); if (z) { v = Math.min(v, D[k - S] + 1); if (x) v = Math.min(v, D[k - S - 1] + 1.414); if (x < S - 1) v = Math.min(v, D[k - S + 1] + 1.414); } D[k] = v; } };
+    const bwd = z => { for (let x = S - 1; x >= 0; x--) { const k = z * S + x; let v = D[k]; if (x < S - 1) v = Math.min(v, D[k + 1] + 1); if (z < S - 1) { v = Math.min(v, D[k + S] + 1); if (x < S - 1) v = Math.min(v, D[k + S + 1] + 1.414); if (x) v = Math.min(v, D[k + S - 1] + 1.414); } D[k] = v; } };
+    yield 'fronts';
+    for (let z = 0; z < S; z++) { if ((z & 255) === 255) yield 'fronts'; fwd(z); }
+    for (let z = S - 1; z >= 0; z--) { if ((z & 255) === 255) yield 'fronts'; bwd(z); }
     return D;
   },
   inSq(q, x, z, m) { const u = (x - q.x) * dcos(q.a) + (z - q.z) * dsin(q.a), v = -(x - q.x) * dsin(q.a) + (z - q.z) * dcos(q.a); if (q.t === 'rect') return Math.abs(u) <= q.w / 2 + m && Math.abs(v) <= q.d / 2 + m; const t = u / (q.w / 2 + m); return Math.abs(t) < 1 && Math.abs(v) <= (q.d / 2 + m) * Math.sqrt(1 - t * t); },
 
-  // ---- Settle.plan: the streets and the square (returns the plaza [x, z, r] in plan cells) ----
-  lay(V, o) {
+  // ---- Settle.plan: the streets and the square (returns the plaza [x, z, r] in plan cells). A generator: a step of the plan ends
+  // after every street (Settle.step) ----
+  *layG(V, o) {
     const { ox, oz, road, cp, SP, RW, SF, m, S, PLAZA, oneWay } = o;
     for (const q of V.st) {
       if (q.ave) continue;
       const k = q.lv, pf = SP ? cp(SP[k === 2 && oneWay(q) ? 3 : k]) : null;
-      for (let i = 2; i < q.p.length; i += 2) road(q.p[i - 2] - ox, q.p[i - 1] - oz, q.p[i] - ox, q.p[i + 1] - oz, RW[Math.min(2, k)], 0, SF, pf);
+      for (let i = 2; i < q.p.length; i += 2) { road(q.p[i - 2] - ox, q.p[i - 1] - oz, q.p[i] - ox, q.p[i + 1] - oz, RW[Math.min(2, k)], 0, SF, pf); if ((i & 15) === 0) yield 'streets'; }
+      yield 'streets';
     }
     // the square, all of it for people: the streets that come to it meet on the street round it (q.sqr)
     const q = V.sq, cx = Math.round(q.x - ox), cz = Math.round(q.z - oz), r = Math.ceil(q.t === 'disc' ? q.r : Math.max(q.w, q.d) / 2 + 2);

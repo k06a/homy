@@ -212,7 +212,7 @@ const Fest = {
     const s = Settle.at(w.T, p.x, p.z), near = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + FEST.R;
     if (!near) { if (this.s) { this.s = this.P = null; this.k = new Map(); } this.tags(null); return; }
     if (s !== this.s) { this.s = s; this.k = new Map(); }
-    const P = this.P = Settle.plan(w, s), fs = this.site(P); if (!fs) return;
+    const P = this.P = Settle.soon(w, s), fs = P && this.site(P); if (!fs) return;
     const D = Folk.dayN(), h = Life.h, cam = Walk.cam, y = s.y;
     // a body may come or go only where nobody looks (a cart that is there all day needs no such care)
     const unseen = (x, z) => !cam || !cam.boxVisible || !cam.boxVisible(x - 3, y, z - 3, x + 3, y + 10, z + 3);

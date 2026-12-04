@@ -1082,7 +1082,7 @@ as far as the narrower of the two: otherwise a ring of lanes round a square, 33 
 to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
 has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
 The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
-with `old`: Street.join, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
+with `old`: Street.joinG, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
 under a new generator number.
 
@@ -2116,23 +2116,54 @@ player had left. Each of those was a list of its own with its own order and no w
   hand too, as a job `here` of the land's queue within its budget, never on the spot. A column only the page may make (the lots, a column under lava or fire, every column
   on a device without workers) is a job `here` of the land's queue. The mesher makes no column (`Land.jmake`). What still makes a
   column at once is what must: a write, and the player's own body (`Land.col` in an own scope, "a read never makes land" above).
+- **A job longer than a frame is made in steps, and nobody sees it half made.** The plan of a settlement took the page 0.1 to 0.8 s
+  in one piece, in the frame of whoever asked first on the way into a town. It is a job `town` of the land's queue now, written as
+  one generator (`Settle.planG`) that gives the frame back between its stages and, inside the long ones, every few rows, buildings
+  or lots: the longest step of 20 settlements is 13 to 31 ms from run to run, where the largest plan took 350 to 548 ms in one piece, and the same code run to
+  its end at once is the plan a worker,
+  a test or a far tile makes, so stepped and whole are the same bytes by construction (`Settle.step`, `runG`). Three things
+  hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so
+  every reader sees no plan or a whole one. *The registers a generator works with are its own between steps* (`T.q`, the water
+  level of `Terr.at`): a step puts them back before it yields and takes them again after. *One plan is under way at a time*: a
+  step for another settlement spends its time on the one begun. The land asks for the plan ahead of the player (`Land.townAhead`:
+  the settlements of the cells around whose disc the player can reach soon, further ahead at speed, with a deadline from
+  `Land.due`), a plan not begun is dropped when the player is far away again, a plan begun is brought to its end. **Inside a frame
+  nobody makes a plan**: a system of the frame asks `Settle.soon`, which gives the plan or asks for it as due now and gives none,
+  and the system waits a frame like for a column that is not there (`Town.lots`, `Town.net`, `Folk.update`, the fair, the sports,
+  the art, the coaster, the farmers, the big map). A plan that is due gets a few ms of the frame at least (`TOWN_RUSH`): a frame
+  a little longer, not a town that is not there. *The player's own body* makes the ground it touches, and ground inside a
+  settlement needs the plan: a body that outran the queue waits for that ground as a body put into a world does
+  (`Walk.unplanned`, `Walk.arriving`: the plan a few ms a frame, then the columns), it does not make the plan in its frame.
+  *A wait is counted in seconds, not in frames*: the waiting plan gets `ARRIVE_MS` of a frame at 60 frames a second and a quarter of
+  a slower frame, at most `ARRIVE_SLOW` ms (`Walk.arrMs`), or a device of 2 frames a second would wait a minute for half a second of work. A
+  column of the land's own queue and a far tile built on the page wait for the plan they need in the same way (`Settle.owed`,
+  `Settle.farOwed`: asked for as due, the column or the tile stays wanted). Who
+  still must have a plan at once inside a frame (a route of the navigator, the yard of a repair crew, the police station of a
+  call: asked on an event, and the same on every device of a shared world) gets it and is counted (`Settle.late`, `Settle.spy`).
 - **A new kind of world-building work joins this queue**; it does not get a list, a timer or a budget of its own. In the order planned:
   the taking in of far tiles and the tiles built here (`lodPump`, `lloc`, `modPump`), the light window (after its move to slabs,
   `docs/VOXTREE.md` step 4), the facts of the seed and the settlements of a region (`Facts`, `StShare`: jobs of level R), the blast
   job (`Boom.work`). Until then those keep their own budgets inside `Land.update`.
 
 On: the worker's queue (columns, far tiles, settlements, facts, far roads, farmers), the columns and far tiles out at the workers
-(cancel, new deadlines, urgent hands), chunk meshes and the page's own columns. Tests: `tools/jobs.test.mjs` (the queue against a model
+(cancel, new deadlines, urgent hands), chunk meshes, the page's own columns and the plans of settlements. Tests: `tools/jobs.test.mjs` (the queue against a model
 over 20000 random steps; the budget and no starving; cancel and new deadlines through a worker's real messages; the hands of the page;
 on a land: nearest first, no column made by the mesher, an edit before every loading column, nothing of the old place made after a
 jump), `tools/gen.test.mjs workers` (the order of a worker's queue). The scenarios report what was cancelled and what was made late
-(`?perf`, the queue line).
+(`?perf`, the queue line). `tools/townplan.test.mjs`: 20 settlements of 3 worlds planned whole, planned step by step with reads
+of the land between the steps (which leave the registers disturbed), and asked for whole in the middle of the steps give one digest; between steps no reader sees
+a plan; no step is longer than 40 ms on the gauge; a walk into a town on a land asks for its plan before the edge of the town and no
+system of the frame makes one. `tools/townwalk.test.mjs` asks the page itself, every system running: a new game beside a
+settlement, a flight to a city at the speed of a car with a tenth of a second of the way every frame (the fewest frames the plan
+gets) through a village on the way, and a jump into a settlement nobody planned: no plan is brought to its end inside a frame, and
+the city's plan is whole before its edge.
 
 Built on: the task queue of React's scheduler (a min-heap by expiration time, a slice of the frame, expiration as the guard against
 starving); earliest deadline first (Liu and Layland, 1973); the chunk tickets of Minecraft and PaperMC's chunk system (a priority that
 follows the player, a pending chunk cancelled when its last request leaves before it began, running work never interrupted); the
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
-Tools.
+Tools. The plan in steps: long tasks broken up by yielding to the main thread (web.dev, "Optimize long tasks"), a
+generator as the one body of work that is run in slices or drained ("Using generators to split work", C. Bell, 2022).
 
 ### Threads for the kernels: the page is isolated
 
@@ -3037,15 +3068,16 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   end at an hour (`Folk.due`) and one that is not done goes on in the next frame before another begins; outside a frame (a tool, a
   card) there is no hour and the answer comes at once. The same for what is known to come: the stalls of tomorrow are made ahead in
   the last half hour of the evening and their days handed over at midnight (`P.pd`, `Folk.day`). The page's plan of the town itself
-  (`Settle.plan`, 0.1 to 0.8 s, one piece) is not spread: a game resumed in or near a town makes it while the body waits for its
-  ground (`Walk.arriving`, a frame of its own), a town the player comes to later still pays for it in the frame that first asks;
+  (0.1 to 0.8 s in one piece) is a build of the same kind (`Settle.planG`, `Settle.step`, the rule "A job longer than a frame is
+  made in steps" above): a game resumed in or near a town makes it a few ms a frame while the body waits for its ground
+  (`Walk.arriving`, `Walk.arrPlan`), a town the player comes to later has it made ahead by the land's queue (`Land.townAhead`);
   the car net is a build of the same kind (`Urban.netG`, `Urban.graphG`; `Urban.net` and `Urban.graph` run them to their end,
   `P.netg`), and **one who can come again does not make the rest**: a van of the frame (the post, the ice cream, the circus) asks
   `Urban.wait`, which gives the build `URB_SOON` ms and tells it to come in the next frame; only one who cannot go on without the
   answer (a car that reaches the town on its road) finishes it. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
   towns it has not seen, the longest call 22 ms of the reference machine where it was 48 to 151; made at once, in steps, with
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
-  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in the wait, no
+  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
