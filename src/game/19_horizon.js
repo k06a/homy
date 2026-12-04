@@ -56,7 +56,16 @@ const Horizon = {
       }
     }
     cam.hd = o ? o.d : 1e9; cam.ha = o ? o.a : 0;
-    if (L) { if (o) L.hzCam = cam; else if (L.hzCam === cam) L.hzCam = null; }   // the land plans by the line of the eye that looks at it (Land.hzPast)
+    if (L) { if (o) L.hzCam = cam; else if (L.hzCam === cam) L.hzCam = null; }
+  },
+  // the horizon line for a camera looking at the lot from aside (the start screen preview)
+  setPreview(cam, pc, fogR, L) {
+    if (!this.on || !(cam.bk > 0)) { cam.hd = 1e9; cam.ha = 0; return; }
+    const e = cam.eye, off = Math.hypot(e[0] - pc[0], e[2] - pc[1]);
+    const o = this.line(cam.bk, cam.bw, e[1], HZ_FLOOR, this._o);
+    cam.hd = (o.d < 1e9 ? o.d + off : (fogR || 140) * 1.05);
+    cam.ha = -2 * cam.bk * Math.max(0, cam.hd - off - cam.bw);
+    if (L) L.hzCam = cam;
   },
   hid(cam, d, y) { if (!(d > cam.hd)) return false; const b = Math.max(0, d - cam.bw); return y - b * b * cam.bk - cam.eye[1] < cam.ha * d; },
   // a box: dn, df — the nearest and the farthest distance of it from the eye, y1 — its real top. Its highest slope is that of the

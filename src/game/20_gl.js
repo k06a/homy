@@ -129,7 +129,16 @@ void main(){
   }
   // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
   // (only the picture: light, pattern and fog use the real position)
-  if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
+  if (uPlanet.z > 0.) {
+    float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w);
+    float drop = pd * pd * uPlanet.z;
+    w.y -= drop;
+    // dynamic curvature cutoff: if drop exceeds world bedrock height, clip hardware primitive
+    if (drop > 140.0) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+  }
   gl_Position = uVP * w;
 }`;
 
@@ -997,7 +1006,7 @@ const Render = {
       cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
       gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw);
     } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
-    Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);   // what the globe itself hides (19_horizon.js): the line of this eye, for the shader and for Camera.boxVisible
+    if (o.pc && cam.bk > 0) Horizon.setPreview(cam, o.pc, o.fogR, o.light); else Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);   // what the globe itself hides (19_horizon.js): the line of this eye, for the shader and for Camera.boxVisible
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
