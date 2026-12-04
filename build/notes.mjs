@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  608: {
+    ru: ["🌴 Деревья больше не растут сквозь дома на сваях. В деревнях тёплых краёв дом усадьбы стоит на сваях высотой в девять кубиков, и план деревни считал землю под ним двором: дерево двора вырастало сквозь пол, а одно стояло прямо перед дверью. Теперь дом занимает свою землю в плане при любой высоте свай",
+      "🌱 Для новых миров (версия мира 107): в таких деревнях деревья дворов расставлены заново, вокруг домов. Мир, созданный раньше, остаётся как был",
+      "🧪 Тест dwell и критик домов теперь проверяют каждое здание поселения: ни одно дерево плана не стоит внутри здания. В мирах теста было 18 таких деревьев в 12 домах, стало 0"],
+    en: ["🌴 Trees no longer grow through houses on posts. In the villages of warm lands the house of an estate stands on posts nine cubes high, and the plan of the village took the ground under it for yard: a tree of the yard grew up through the floor, and one stood right before a door. Now a house takes its ground in the plan whatever the height of its posts",
+      "🌱 For new worlds (world version 107): in such villages the trees of the yards are set out anew, around the houses. A world made earlier stays as it was",
+      "🧪 The dwell test and the critic of homes now check every building of a settlement: no tree of the plan stands inside a building. The worlds of the test had 18 such trees in 12 houses, now none"],
+  },
   607: {
     ru: ["❄️ В снежном краю мосты и эстакады лежат под тем же снегом, что и дорога перед ними (в новых мирах). Раньше снег на дороге обрывался у каждого моста: настил был голым, а издалека тот же мост выглядел заснеженным"],
     en: ["❄️ In the land of snow bridges and viaducts lie under the same snow as the road before them (in new worlds). The snow of a road used to end at every bridge: the deck was bare, while from afar the same bridge looked white"],

@@ -203,7 +203,10 @@
 // gw 112: the snow of a road is the road's, whoever laid it (35_span.js DKSNOW_GW): in a land of snow the deck of every bridge lies under
 //   the same cell of snow as the road on the land (a shaped block of snow over a deck that climbs); decks were bare, a quarter of the
 //   length of the snowy roads, and white from afar
-const GENV = { gh: 10, gl: 11, gw: 112 };
+// gw 113: a house on posts takes its ground in the plan of its settlement whatever the height of its posts (36_arch.js POST_GW): the
+//   kampong house of an estate stands on posts of 9 cells and was left out of the mask, so the trees of the yards grew through its floor
+//   and one stood in its doorway; with the house in the mask the trees of such a village are drawn anew from the same seed
+const GENV = { gh: 10, gl: 11, gw: 113 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

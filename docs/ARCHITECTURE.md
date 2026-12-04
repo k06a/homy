@@ -2977,6 +2977,12 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
   (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
   houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+- **A building takes its ground in the plan of its settlement, whatever it stands on.** The mask of the plan (`P.m`) is what every
+  later pass reads: the trees of the yards, the fences, the ways. `K.house` (36_arch.js) writes `SM.BLD` under every volume that
+  starts lower than 9 cells and, since `POST_GW`, under every volume that stands on the posts of the house however high they are
+  (before, the kampong house of an estate, on posts of 9, was left out and the trees of its yard grew through its floor); a porch
+  on piers and a jetty leave the ground free. The check is a law, not a place: `tools/dwell.test.mjs` and the critic `homes` (`home.tree`) count the trees of a
+  plan that stand inside any building of it.
 - **One law for every house, whichever generator made it; no house is a chosen one.** Remarked on 2026-12-03, when the home got a
   rain of its own, written apart from the one of the towns and smarter than it. The rule: a law of the finish is written once and
   never learns what kind of house it serves. `Detail.rain` is that law for rain. A generator only describes its house to it: its

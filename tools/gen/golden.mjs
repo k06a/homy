@@ -173,6 +173,9 @@ export const WORLDS = [
   // was made before and after
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 110 },
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 112 },
+  // GENV gw 113 (a house on posts takes its ground in the plan of its settlement, 36_arch.js POST_GW, tools/dwell.test.mjs): a village of
+  // kampong houses beside the home, the trees of its yards drawn anew around the houses
+  { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

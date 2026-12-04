@@ -19,6 +19,9 @@
 //   pr — the wall is a row of piers (an arcade, a porch, a gallery): ap — pitch, pw — extra pier width, ar — 1 round, 2 pointed, 3 brackets; all — open on four sides; rl — a rail between the posts.
 // A volume adds: F, f0 — storeys below it, nf — storeys of the whole building, pw — blind (party) sides as a bit mask, ap — sides with things in front,
 //   gm — the wall of the ground floor, ac — accent (shutters), aw — awning colour, orm — bay windows: 1 the middle bay, 2 the outer bays, ge — the gable form.
+// since POST_GW a house on posts takes its ground in the mask of the plan whatever the height of its posts (before: only posts lower
+// than 9 cells, and the kampong house of 37_estate.js stands on 9: the trees of the yard grew through its floor)
+const POST_GW = 113;
 const Arch = {
   force: null,   // a test may fix the character of every town (the index in Arch.G[style])
   b: -1, p: 0, n: 0, ws: 0, wh: 0, ww: 0, wp: 0,
@@ -255,7 +258,11 @@ const Arch = {
             for (let j = 1; j < y0; j++) bx(f, mid + sg * (1 + j), w0 - 2, y0 - 1 - j, mid + sg * (1 + j), w0, y0 - 1 - j, I.floor);
           } else for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
-        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || v.y0 < 9) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // a house on posts too: no tree grows through its floor
+        // the ground of the house in the mask of the plan: every volume that starts lower than 9 cells, and since POST_GW every volume that
+        // stands on the posts of the house however high they are (no tree grows through its floor); what is open below (a porch of piers)
+        // or starts higher (a jetty) leaves the ground free
+        const top = (L.T.gw | 0) >= POST_GW ? Math.max(8, y0) : 8, own = v => (v.y0 | 0) <= top;
+        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if (own(v) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);
         done(m, dir, sk);
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
         const gk = o.gard || 0, gid = gk === 1 ? hedge : gk === 2 ? c.w2 : gk === 3 ? I.stone : gk === 4 ? I.white : 0, gh = gk === 1 ? 3 : gk === 3 ? 4 : 2;
