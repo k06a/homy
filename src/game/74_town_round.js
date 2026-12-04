@@ -80,10 +80,26 @@ Town.avFits = function (c, B, sa, sb, e0, o, L) {
   }
   return true;
 };
-// how far along its line W (from s) the body of c rolls before it touches vehicle k as that stands now; null: it goes clear of it
+// how far along its line W (from s) the body of c rolls before it touches vehicle k as that stands now; null: it goes clear of it.
+// Asked by one driver about every vehicle of the street, so a pair is culled before it is measured (docs/ARCHITECTURE.md, same name):
+// the line is walked once for the driver and kept (Town.avS, with the box around it), a vehicle whose units lie outside that box is
+// answered at once, and the exact check (Drive.rects) is asked only where the circles round the two bodies meet. Nothing is made here.
+// The kept line is that of one look: who asks again after the driver or its line moved says so first (Town.avS.c = null, Town.stepCar).
+Town.avS = { c: null, W: null, s: 0, me: { len: 0, wid: 0 }, r: 0, q: new Float64Array(105), x0: 0, x1: 0, z0: 0, z1: 0 };
 Town.avHit = function (c, W, s, k) {
-  const hd = c.head || 0, tl = c.tail || 0, me = { len: c.len + hd + tl, wid: c.wid + 1 }, mo = (hd - tl) / 2;   // (all of it, a horse in front and a trailer behind, as one long body)
-  for (let d = 0; d < 70; d += 2) { const q = W.at(s + d + mo); if (Math.abs(q[0] - k.x) < 80 && Math.abs(q[1] - k.z) < 80 && k.units.some(u => Drive.rects(me, q[0], q[1], q[2], u))) return d; }
+  const S = this.avS, q = S.q, me = S.me;
+  if (S.c !== c || S.W !== W || S.s !== s) {
+    const hd = c.head || 0, tl = c.tail || 0, mo = (hd - tl) / 2; me.len = c.len + hd + tl; me.wid = c.wid + 1;   // (all of it, a horse in front and a trailer behind, as one long body)
+    S.c = c; S.W = W; S.s = s; S.r = Math.hypot(me.len, me.wid) / 2; S.x0 = S.z0 = 1e9; S.x1 = S.z1 = -1e9;
+    for (let i = 0; i < 35; i++) { const p = W.at(s + i * 2 + mo), x = q[i * 3] = p[0], z = q[i * 3 + 1] = p[1]; q[i * 3 + 2] = p[2]; if (x < S.x0) S.x0 = x; if (x > S.x1) S.x1 = x; if (z < S.z0) S.z0 = z; if (z > S.z1) S.z1 = z; }
+  }
+  const U = k.units, n = U.length; let near = false;
+  for (let j = 0; j < n; j++) { const u = U[j], r = S.r + Math.sqrt(u.len * u.len + u.wid * u.wid) / 2 + .01; if (u.x > S.x0 - r && u.x < S.x1 + r && u.z > S.z0 - r && u.z < S.z1 + r) { near = true; break; } }
+  if (!near) return null;
+  for (let i = 0; i < 35; i++) {
+    const x = q[i * 3], z = q[i * 3 + 1]; if (!(Math.abs(x - k.x) < 80 && Math.abs(z - k.z) < 80)) continue;
+    for (let j = 0; j < n; j++) { const u = U[j], r = S.r + Math.sqrt(u.len * u.len + u.wid * u.wid) / 2 + .01, dx = u.x - x, dz = u.z - z; if (dx * dx + dz * dz <= r * r && Drive.rects(me, x, z, q[i * 3 + 2], u)) return i * 2; }
+  }
   return null;
 };
 // the line a car that is out of its lane still takes, from its nose to where it is back in its own: whoever comes the other way keeps

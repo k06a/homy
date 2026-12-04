@@ -1027,11 +1027,45 @@
   "land in the town": "ab6d9095",
   "roads": "341d8bac"
  },
- "{\"seed\":149,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":10,\"gw\":105}": {
-  "house": "e8f122f3",
-  "furniture": "01c2ffe0",
+ "{\"seed\":20261204,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"nb\":\"street\",\"gh\":10,\"gl\":10,\"gw\":105}": {
+  "house": "1e87bc84",
+  "furniture": "215caf05",
+  "terrain": "6e16d63b",
+  "land at home": "00d4719e",
+  "land in the wild": "ea38072e",
+  "far tile level 2": "5a8a7e58",
+  "far tile level 5": "fc1f5d29",
+  "town euro": "f34c2a11",
+  "land in the town": "b59f7532",
+  "roads": "39f4f8ae"
+ },
+ "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"outs\":[\"shed\",\"glass\"],\"extras\":[\"furnish\",\"garage\"],\"gh\":9,\"gl\":11,\"gw\":106}": {
+  "house": "6ece1074",
+  "furniture": "a2632e4b",
+  "terrain": "8563d7f9",
+  "land at home": "2d1e72ad",
+  "land in the wild": "de34d1a5",
+  "far tile level 2": "f117ac02",
+  "far tile level 5": "7a6be339",
+  "roads": "cd85e1e3"
+ },
+ "{\"seed\":987654321,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":11,\"gw\":106}": {
+  "house": "b41fde4d",
+  "furniture": "62bfc467",
+  "terrain": "9af38f3c",
+  "land at home": "5556beae",
+  "land in the wild": "411eecc8",
+  "far tile level 2": "dd5b7a40",
+  "far tile level 5": "dbbf6d16",
+  "town rustic": "0312d025",
+  "land in the town": "7cc9c7e9",
+  "roads": "d03aadbe"
+ },
+ "{\"seed\":149,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":10,\"gl\":11,\"gw\":107}": {
+  "house": "ce0d959b",
+  "furniture": "ddc24e60",
   "terrain": "bd5afdd2",
-  "land at home": "82a80dff",
+  "land at home": "1d232402",
   "land in the wild": "2c1d82fe",
   "far tile level 2": "ef64bde4",
   "far tile level 5": "ac93529a",

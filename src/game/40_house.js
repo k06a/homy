@@ -958,6 +958,26 @@ function buildHouse(plan, P) {
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
+  // --- the finish: the one law of rain of every house (36_detail.js Detail.rain): gutters, downpipes, rain chains, spouts; houses since GENV.gh HFIN_GH ---
+  let fin = null;
+  if (!V && (P.gh | 0) >= HFIN_GH) {
+    const wgs = plan.wings || [], m = ov + 1, eo = hip ? m : ovg, eaves = [];
+    const free = (x, z, e) => { for (const g of wgs) if (g !== e.g && x >= g.x0 - m && x <= g.x1 + m && z >= g.z0 - m && z <= g.z1 + m) return false; return !e.g || !(x >= -m && x <= W + m && z >= -m && z <= D + m); };
+    const S = [[(a, d) => [a, -d], W], [(a, d) => [W + d, a], D], [(a, d) => [a, D + d], W], [(a, d) => [-d, a], D]];
+    for (let i = 0; i < 4; i++) if (flat || hip || (i & 1 ? !alongX : alongX)) eaves.push({ C: S[i][0], a0: -eo, a1: S[i][1] + eo, c0: hip ? -ov : -ovg, c1: S[i][1] + (hip ? ov : ovg), w0: 0, w1: S[i][1], y: ry, ov: flat ? 0 : ov, flat, back: i === 2, side: i & 1, corner: !(i & 1) || !hip });
+    if (!flat) for (const g of wgs) {
+      const back = g.side === 'back', left = g.side === 'left', len = back ? g.z1 - g.z0 : g.x1 - g.x0, wid = back ? g.x1 - g.x0 : g.z1 - g.z0, gy = GY + g.F * fh;
+      const X = (u, v) => back ? g.x0 + v : left ? -u : W + u, Z = (u, v) => back ? D + u : g.z0 + v;
+      for (const hi of [0, 1]) eaves.push({ C: (a, d) => [X(a, hi ? wid + d : -d), Z(a, hi ? wid + d : -d)], a0: ov + 2, a1: len + (hip ? m : ov), c0: len + ov, c1: len + ov, w0: 1, w1: len, y: gy, ov, g, corner: 1 });
+      if (hip) eaves.push({ C: (a, d) => [X(len + d, a), Z(len + d, a)], a0: -m, a1: wid + m, c0: -ov, c1: wid + ov, w0: 0, w1: wid, y: gy, ov, g });
+    }
+    const wood = K.barge || K.okh, gut = wood ? B(MAT.wood, '#5a4632') : B(MAT.metal, '#4a4d52'), scup = K.par === 'batt' || K.par === 'merlon';
+    for (const e of eaves) { e.up = !!K.up; e.scup = scup; e.top = e.y; }
+    // the answers of this house to the law: its blocks
+    const site = { air: (x, y, z) => !hg(x, y, z), wall: (e, a, y) => { const q = e.C(a, 0), id = hg(q[0], y, q[1]); return !!id && w.pm[id] !== MAT.glass; }, free,
+      base: (e, x, z) => hg(x, GY, z) ? GY + 1 : GY, box: (x0, y0, z0, x1, y1, z1, id) => hf(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id) };
+    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
+  }
   // --- lot ---
   R = sub(1);
   const res = new Uint8Array(SX * SZ);
@@ -1222,5 +1242,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * fh, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
   w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, fh, box, trees, flora, back: bx, ways: ways || undefined, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  if (fin) w.meta.fin = fin;
   return w;
 }
