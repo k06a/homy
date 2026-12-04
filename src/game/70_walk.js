@@ -905,7 +905,7 @@ const Walk = {
     if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    const sg = w.sg; if (!w.noGen) w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col). Not where the land makes no columns (high in the air, Land.aloft: there is no ground to fall through, and a column made for a body in the sky cost the frame 0.4 s)
+    const sg = w.sg; if (!w.noGen && !this.p.fly && this.p.mode !== 'fly') w.sg = 1;   // the player's own body: land it touches that is not loaded yet is made at once, or they would fall through it (32_land.js col). Not where the land makes no columns (high in the air, Land.aloft: there is no ground to fall through, and a column made for a body in the sky cost the frame 0.4 s)
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
     w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);   // cars and everything else that drives along the street; the gate leaves of the pens (79_pen.js)

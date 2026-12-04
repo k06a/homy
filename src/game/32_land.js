@@ -2196,7 +2196,23 @@ class Land {
     return k > top || Math.hypot(Math.max(x0 - this.px, 0, this.px - x0 - size), Math.max(z0 - this.pz, 0, this.pz - z0 - size)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5;
   }
   // a new plan of far tiles: the tiles out at the workers that it wants no more are cancelled there (LodPool.cut)
-  lodCut() { if (!this.lpend.size || !LodPool.ok) return; for (const [id, j] of this.lpend) { const J = LodPool.jobs.get(j); if (J && J.L === this && J.id === id && !J.cut && this.lodGone(J.k, J.tx, J.tz)) LodPool.cut(j); } LodPool.flush(); }
+  lodCut() {
+    if (!this.lpend.size || !LodPool.ok) return;
+    const fx = this.fx || 0, fz = this.fz || 0, px = this.px, pz = this.pz;
+    const fast = this.hi || Math.hypot(this.vx || 0, this.vz || 0) > 15;
+    for (const [id, j] of this.lpend) {
+      const J = LodPool.jobs.get(j);
+      if (J && J.L === this && J.id === id && !J.cut) {
+        if (this.lodGone(J.k, J.tx, J.tz)) { LodPool.cut(j); continue; }
+        if (fast && (fx !== 0 || fz !== 0)) {
+          const sz = 2 << J.k, x = J.tx * sz * 16 + sz * 8, z = J.tz * sz * 16 + sz * 8;
+          const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
+          if (d > 96 && (dx * fx + dz * fz) / d < -0.2) { LodPool.cut(j); }
+        }
+      }
+    }
+    LodPool.flush();
+  }
   // One far tile built right here, on the main thread (the way without workers, and for the tiles only this thread can build).
   lodStep() {
     const T = this.ltodo;
@@ -2291,7 +2307,7 @@ class Land {
   // - the lots of the street far from the player (their plans and outlines come back from the seed).
   trim() {
     const px = this.px, pz = this.pz, far = (x0, z0, x1, z1) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
-    for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > 1000) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
+    const maxFb = this.hi ? 360 : 1000; for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > maxFb) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
     for (const k of this.fgone) if (this.ffar(k) < 900) { this.fgone.delete(k); this.fdirty.add(k); }
     if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
   }
@@ -2440,12 +2456,20 @@ class Land {
       for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) { const ck = ckey(cx, cz); if (this.cols.has(ck) || this.gpend.has(ck)) continue; const x = cx * 16 + 8, z = cz * 16 + 8, e = Math.hypot(x - px, z - pz); q.push([cx, cz, e, Math.max(d, e) / v, 1]); } } }
     // the jobs out at the workers and in the land's own queue follow the new plan: wanted ones get the deadline of now, the ones no
     // kept tile needs are cancelled (they would be thrown away when they came: gotGen)
-    if (this.gpend.size && LodPool.ok) { const t = this.ft; for (const [k, j] of this.gpend) {
-      const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768, a = cx >> 2, b = cz >> 2, tk = ckey(a, b);
-      if (seen.has(tk)) { LodPool.aim(j, this.dueCol(cx, cz, this.core(cx, cz))); continue; }
-      if (this.mneed.has(k) || this.gnear(cx, cz) || Math.abs(a - t[0]) <= 2 && Math.abs(b - t[1]) <= 2 || this.xkeep && this.xkeep.has(tk) || this.lead.has(tk) || this.held.has(tk) || this.rway.has(tk)) continue;
-      LodPool.cut(j);
-    } }
+    if (this.gpend.size && LodPool.ok) {
+      const t = this.ft, fx = this.fx || 0, fz = this.fz || 0, px = this.px, pz = this.pz;
+      const fast = this.hi || Math.hypot(this.vx || 0, this.vz || 0) > 15;
+      for (const [k, j] of this.gpend) {
+        const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768, a = cx >> 2, b = cz >> 2, tk = ckey(a, b);
+        if (seen.has(tk)) { LodPool.aim(j, this.dueCol(cx, cz, this.core(cx, cz))); continue; }
+        if (fast && (fx !== 0 || fz !== 0)) {
+          const x = cx * 16 + 8 - px, z = cz * 16 + 8 - pz, d = Math.hypot(x, z);
+          if (d > 48 && (x * fx + z * fz) / d < -0.15) { LodPool.cut(j); continue; }
+        }
+        if (this.mneed.has(k) || this.gnear(cx, cz) || Math.abs(a - t[0]) <= 2 && Math.abs(b - t[1]) <= 2 || this.xkeep && this.xkeep.has(tk) || this.lead.has(tk) || this.held.has(tk) || this.rway.has(tk)) continue;
+        LodPool.cut(j);
+      }
+    }
     if (this.kq) this.jaim(this.kq);
     q.sort((a, b) => a[3] - b[3]); this.queue = q;   // noGen: the big map moves or shows cells smaller than a pixel, exact voxels at its middle would be thrown away
   }
