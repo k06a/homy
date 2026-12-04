@@ -133,6 +133,46 @@ const FOLK_DO = {};
 })();
 
 const Folk = {
+  // ---- dynamic vehicle dodging based on closing speed & time-to-impact (TTI) ----
+  dodgeVeh(c, dt) {
+    if (typeof Town === 'undefined' || !Town.cars || !Town.cars.length) return;
+    const px = c.x, pz = c.z;
+    for (const car of Town.cars) {
+      if (!car) continue;
+      const v = Math.max(car.v || 0, (typeof Drive !== 'undefined' && Drive.car === car ? Math.hypot(Drive.vx || 0, Drive.vz || 0) : 0));
+      if (v < 0.8) continue;
+      const dx = px - car.x, dz = pz - car.z;
+      const dist2 = dx * dx + dz * dz;
+      if (dist2 > 1200 || dist2 < 0.01) continue;
+      const cs = Math.cos(car.yaw), sn = Math.sin(car.yaw);
+      const ahead = dx * sn + dz * cs;
+      const lat = dx * cs - dz * sn;
+      const hw = (car.wid || 3.5) / 2 + 2.8;
+      if (ahead > 0.5 && ahead < 32 && Math.abs(lat) < hw) {
+        const tti = ahead / Math.max(1, v);
+        const side = lat >= 0 ? 1 : -1;
+        const lx = cs * side, lz = -sn * side;
+        if (tti > 2.0) {
+          // Elegant leisurely step aside
+          this.aside(c, lx * dt * 2.8, lz * dt * 2.8);
+        } else if (tti > 1.0) {
+          // Quick jog aside
+          c.run = 1;
+          this.aside(c, lx * dt * 5.5, lz * dt * 5.5);
+        } else {
+          // Nimble dodge / jump aside
+          c.run = 1;
+          c.dodge = Math.min(1, (c.dodge || 0) + dt * 4.5);
+          this.aside(c, lx * dt * 9.0, lz * dt * 9.0);
+          c.y += Math.sin((c.dodge || 0) * Math.PI) * 1.5;
+          c.inst.arms = 3;
+        }
+        break;
+      } else if (c.dodge > 0) {
+        c.dodge = Math.max(0, c.dodge - dt * 2);
+      }
+    }
+  },
   // ---- Diagonal Spiral Dynamics psychological model ----
   spiralBase(ag) {
     if (ag.k) return 3; // Red / Purple: youth, impulsive energy
@@ -649,7 +689,8 @@ const Folk = {
     const ag = c.ag, ride = st.bike && st.go, hip = c.inst.hip; c.hide = 0; c.gu = null;
     if (st.drv) return this.seatIn(c, st, y, dt);
     // where the day puts the person, plus the step aside they took to let somebody pass (Nav.crowd); the step fades when the way is clear again
-    const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
+    const fade = dt < 0 ? 0 : c._crowd ? 1.0 : Math.max(0, 1 - dt * 1.6); c._crowd = false; c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
+    this.dodgeVeh(c, dt);
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 || st.pose === 4 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 || st.pose === 4 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
     // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)

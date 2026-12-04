@@ -198,13 +198,20 @@ const Nav = {
       for (let j = i + 1; j < B.length; j++) {
         const b = B[j], R = a.r + b.r; if (b.x - a.x > R) { if (b.x - a.x > 6) break; continue; }
         if (Math.abs(a.y - b.y) > 5 || a.o.owner === b.o || b.o.owner === a.o) continue;
-        const af = a.fix && !(b.car && a.mv), bf = b.fix && !(a.car && b.mv); if (af && bf) continue;   // a vehicle moves over even somebody who stands (not the player)
+        const af = a.fix && !(b.car && a.mv), bf = b.fix && !(a.car && b.mv);
+        let ka = af ? 0 : bf ? 1 : .5, kb = bf ? 0 : af ? 1 : .5;
+        if (af && bf) {
+          if (a.mv && b.mv) { ka = kb = 0.5; }
+          else if (a.mv) { ka = 1; kb = 0; }
+          else if (b.mv) { kb = 1; ka = 0; }
+          else continue;
+        }   // a vehicle moves over even somebody who stands (not the player)
         let dx = b.x - a.x, dz = b.z - a.z; const d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
         let d = Math.sqrt(d2); if (d < .01) { dx = Math.cos(i * 2.4); dz = Math.sin(i * 2.4); d = 1; }
-        const ux = dx / d, uz = dz / d, push = a.car || b.car ? R - d : Math.min(R - d, 9 * dt), ka = af ? 0 : bf ? 1 : .5, kb = bf ? 0 : af ? 1 : .5;
+        const ux = dx / d, uz = dz / d, push = a.car || b.car ? R - d : Math.min(R - d, 9 * dt);
         // keep to the right: a little of the push goes sideways, so two who meet head-on do not stand nose to nose
         const sx = -uz * .5, sz = ux * .5;
-        if (ka) { a.mv(a.o, -(ux + sx) * push * ka, -(uz + sz) * push * ka); a.o.jam = Math.min(3, (a.o.jam || 0) + dt * 1.5); }
+        if (ka) { a.mv(a.o, -(ux + sx) * push * ka, -(uz + sz) * push * ka); a.o.jam = Math.min(3, (a.o.jam || 0) + dt * 1.5); a.o._crowd = true; b.o._crowd = true; }
         if (kb) { b.mv(b.o, (ux + sx) * push * kb, (uz + sz) * push * kb); b.o.jam = Math.min(3, (b.o.jam || 0) + dt * 1.5); }
       }
     }
