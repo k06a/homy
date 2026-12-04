@@ -609,8 +609,8 @@ Object.assign(Rail, {
     // through level with it
     const H = this.passes(T, r);
     Seaway.lift(T, r, hy, wet, wl, H);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
+    T.q = q0; WL = w0; if (r.p0) return r.p0;   // (made meanwhile by a harbour that asked the lanes of this line: that line stands, Rail.pre0)
     Span.hold({ n, hy, closed: false }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0);
-    T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;
   },
