@@ -195,7 +195,7 @@ function itemMeta(def, parts) {
   return JSON.parse(JSON.stringify(Object.assign({
     name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: dslSize(meta), anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
     slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts: parts || null,
-  }, sit ? { sit: K ? sit.map(p => [p[0] * K[0], p[1] * K[1], p[2] * K[2], ...p.slice(3)]) : sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.grip ? { grip: K ? meta.grip.map(g => dslGrip(g, K)) : meta.grip } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
+  }, sit ? { sit: K ? sit.map(p => [p[0] * K[0], p[1] * K[1], p[2] * K[2], ...p.slice(3)]) : sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.grip ? { grip: K ? meta.grip.map(g => dslGrip(g, K)) : meta.grip } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {}, meta.ep ? { ep: meta.ep } : {})));
 }
 // meta.k as [kx, ky, kz] (null: drawn at its real size); the size of the model's voxels. meta.real gives it in metres instead: the real size
 // of the largest dimension (a number: the same k on all axes), or [w, h, d] with null for an axis that keeps its size

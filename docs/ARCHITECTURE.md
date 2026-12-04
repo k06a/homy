@@ -3582,12 +3582,19 @@ RULES:
 - **Only dynamite is kept out by intent**: it is a tool of the player, not a thing of the catalog.
 - **Under a gate.** `FOUND_GL` (the player's lot) and `FOUND_GW` (the lots and shops of the street, the homes of settlements): an
   older world holds what it held.
+- **The catalog grows by epochs.** A place picks from its shelves by its seed, so one thing more on a shelf would change every
+  older place that reads it. A thing added later names its epoch (`meta.ep`, a row of `FOUND_EP`: the lot version and the world
+  version it joined with), and a place is offered the shelves as they stood at its version (`Haunt.ep`, `Haunt.pool(k, ep)`).
+  Found when a stepladder put on the shelf of the yard changed the furniture of seven golden worlds. A new thing of a haunted
+  shelf: `ep` on the thing, a row in `FOUND_EP`, both gates raised; things of one release share a row.
 
 Enforced by `tools/found.test.mjs`: every shelf is in exactly one of the two tables and every haunt is a place a generator fills;
 every thing of a haunted shelf fits one of its haunts (a list of exceptions that may only get shorter: empty today); in a fixed
 sample of lots and shops at least 95% of them are met; nothing taken from the shelves stands on a way of a yard, in the way in of
 a shop or inside another thing; a board at a shop front stands on end with its foot on the ground and its top at the wall, turned
-and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things.
+and not mirrored, and a lot lays it flat; a lot and a shop of the version before hold fewer things; a thing with an epoch is in no
+pool of an older place, and every pool holds the things of its time in the order of the catalog. The golden worlds
+(`tools/gen.test.mjs golden`) catch a thing added without one.
 
 What is left: the parts of buildings (doors, windows, stairs, fences) are goods of the furniture shop and things of a yard until the
 houses choose theirs from the shelves; the things of the street stand before shops only, not along streets of settlements; three

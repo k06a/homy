@@ -25,7 +25,7 @@ function buildShop(seed, kind, lot, found) {   // found: the shop takes things f
   const glow = B(MAT.glow, T.acc); w.fill(38, GY + 15, z0 - 1, 82, GY + 16, z0 - 1, glow); w.fill(37, GY + 14, z0 - 1, 83, GY + 14, z0 - 1, white); w.fill(37, GY + 17, z0 - 1, 83, GY + 17, z0 - 1, white);   // glowing sign
   const hd = B(MAT.leaves, '#3d8a3c'); for (let x = 10; x < SX - 10; x++) if (x < x0 - 4 || x > x1 + 4) w.fill(x, GY, z0 + 2, x, GY + 3 + (R() < .3 ? 1 : 0), z0 + 3, hd);
   for (let i = 0; i < 3; i++) growTree(w, R, R.int(8, SX - 10), R.int(z1 + 10, SZ - 10), R.pick(['oak', 'birch', 'sakura', 'apple']));
-  w.meta = { ox: x0, oz: z0, plan: null, seed, found: found ? 1 : 0, shop: kind, lot: lot ? 1 : 0, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
+  w.meta = { ox: x0, oz: z0, plan: null, seed, found: found | 0, shop: kind, lot: lot ? 1 : 0, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
     box: { x0, z0, x1: x1 + 1, z1: z1 + 1, h: 19, rh: 1, wm: MAT.plain, wc: T.wall, rm: MAT.concrete, rc: '#8d8f92' } };
   return w;
 }
@@ -77,11 +77,11 @@ function furnishShop(w) {
     // spare: at a wall, on a wall, under the ceiling, on a counter), clear of the way in from the door …
     const Q = RNG((m.seed ^ 0x5f0d) >>> 0), keep = [], add = (it, X, Y, Z, r, vo, h) => { if (!w.canPlace(it, X, Y, Z, r, 0, h)) return null; const i = makeInst(it, X, Y, Z, r, null, vo, h); i.inside = true; w.addInst(i); return i; };
     for (let z = z0; z < z0 + 12; z++) for (let x = 53; x <= 66; x++) for (let Y = y; Y < y + 2; Y++) { const q = (Y * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } }
-    furnKit(w, Q, L, add, { seed: m.seed, TH: THEMES[0], acc() {} }).spare({ t: 'shop:' + kind, y, X0: x0, X1: x1, Z0: z0, Z1: z1, ch: 17 }, w.insts.filter(i => i && i.inside), 7);
+    furnKit(w, Q, L, add, { seed: m.seed, TH: THEMES[0], spare: m.found, acc() {} }).spare({ t: 'shop:' + kind, y, X0: x0, X1: x1, Z0: z0, Z1: z1, ch: 17 }, w.insts.filter(i => i && i.inside), 7);
     for (const q of keep) w.occ[q] = 0;
     // … and what stands before a shop (the haunt 'front') by the wall beside its door: a board on end against the wall (meta.lean), a
     // bicycle along it, a thing of the street with its back to it (one taller than the awning stands before the awning)
-    const F = Haunt.pool('front');
+    const F = Haunt.pool('front', m.found);
     for (let n = Q.int(1, 3), t = 0; n > 0 && t < 30 && F.length; t++) {
       const it = Q.pick(F), z = it.def.meta.size, on = it.def.meta.lean ? 2 : 0, r = on || z[2] <= z[0] ? 2 : Q.chance(.5) ? 1 : 3, d = instDims(it, r, on), x = Q.chance(.5) ? Q.int(24, 52 - d[0]) : Q.int(67, 96 - d[0]), Z = (d[1] > 13 ? 24 : 30) - d[2];
       if (!w.canPlace(it, x, GY, Z, r, 0, on)) continue;

@@ -83,5 +83,19 @@ for (const id of ['skateboard', 'longboard', 'snowboard']) {
     let c = 0; maskCells(it, r, () => c++, 2); ok(c === d[0] * d[1] * d[2], id, 'takes the box around it');
   }
 }
+// a thing added to the catalog later (meta.ep) is offered only to places of its time: the shelves of an older place are what they were
+{ const { FOUND_EP } = W, late = Lib.items.filter(it => it.def && it.def.meta.ep);
+  ok(late.length > 0, 'the catalog has things added after the first shelves'); ok(FOUND_EP[0][0] === FOUND_GL && FOUND_EP[0][1] === FOUND_GW, 'the first epoch is the gates of the haunts');
+  for (let e = 1; e < FOUND_EP.length; e++) ok(FOUND_EP[e][0] > FOUND_EP[e - 1][0] && FOUND_EP[e][1] > FOUND_EP[e - 1][1] && FOUND_EP[e][0] <= GENV.gl && FOUND_EP[e][1] <= GENV.gw, 'the epochs rise and are of this build', e);
+  for (const it of late) ok(it.def.meta.ep > 0 && it.def.meta.ep < FOUND_EP.length, it.id, 'names an epoch of the table');
+  ok(Haunt.ep(FOUND_GL - 1, 0) === 0 && Haunt.ep(0, FOUND_GW - 1) === 0 && Haunt.ep(FOUND_GL, 0) === 1 && Haunt.ep(0, FOUND_GW) === 1 && Haunt.ep(GENV.gl, 0) === FOUND_EP.length && Haunt.ep(0, GENV.gw) === FOUND_EP.length, 'a place sees the epochs of its version');
+  let cutN = 0, seen = 0;
+  for (const h of new Set(Object.values(HAUNT).join(' ').split(' '))) for (let e = 1; e <= FOUND_EP.length; e++) {
+    const P = Haunt.pool(h, e), all = Haunt.pool(h, FOUND_EP.length); ok(P.every(it => (it.def.meta.ep | 0) < e), h, e, 'holds nothing that came after it');
+    ok(P.length === all.filter(it => (it.def.meta.ep | 0) < e).length && P.every((it, i) => it === all.filter(q => (q.def.meta.ep | 0) < e)[i]), h, e, 'holds everything of its time, in the order of the catalog');
+    if (P.length < all.length) cutN++; if (e === FOUND_EP.length && P.some(it => it.def.meta.ep)) seen++;
+  }
+  ok(cutN > 0 && seen > 0, 'an older place is offered fewer things, a place of today all of them', cutN, seen);
+  ok(Haunt.pool('yard', 1).every(it => it.id !== 'stepladder') && Haunt.pool('yard', Haunt.ep(GENV.gl, 0)).some(it => it.id === 'stepladder'), 'the stepladder stands in yards of today only'); }
 console.log(bad ? `found.test: ${bad} of ${n} checks failed` : `found.test: ${n} checks passed`);
 process.exit(bad ? 1 : 0);

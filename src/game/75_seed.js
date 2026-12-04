@@ -196,7 +196,10 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 10, gl: 11, gw: 110 };
+// gl 12, gw 111: a thing added to the catalog is found only in places of its time (45_furnish.js FOUND_EP, Haunt.ep, meta.ep): the
+//   shelves are read as they stood at the version of the place, so a new thing changes no older lot, shop or home. The first such
+//   thing is the stepladder of the builders (79_fix.js), a thing of a yard
+const GENV = { gh: 10, gl: 12, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

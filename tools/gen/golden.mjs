@@ -167,6 +167,9 @@ export const WORLDS = [
   { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
   // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
   { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
+  // GENV gl 12, gw 111 (the catalog grows by epochs, 45_furnish.js FOUND_EP, Haunt.ep): a furnished lot, its street and its town with the
+  // shelves of today; the worlds above keep the shelves of their time
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 10, gl: 12, gw: 111 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
