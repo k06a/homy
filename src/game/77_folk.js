@@ -133,6 +133,35 @@ const FOLK_DO = {};
 })();
 
 const Folk = {
+  // ---- Diagonal Spiral Dynamics psychological model ----
+  spiralBase(ag) {
+    if (ag.k) return 3; // Red / Purple: youth, impulsive energy
+    if (ag.o) return 6; // Green / Yellow: elders, community, contemplation
+    const j = ag.job && ag.job.k;
+    if (j === 'park' || j === 'flowers' || j === 'library') return 6; // Green
+    if (j === 'market' || j === 'bank' || j === 'office') return 5; // Orange
+    if (j === 'police' || j === 'fire' || j === 'post') return 4; // Blue
+    return 5;
+  },
+  spiralStep(c, dt, w) {
+    const ag = c.ag; if (!ag) return;
+    ag.stress = ag.stress || 0; ag.calm = ag.calm || 0;
+    const boomNear = typeof Boom !== 'undefined' && Boom.recent && Boom.recent(c.x, c.z, 70);
+    const storm = typeof Wx !== 'undefined' && Wx.storm && Wx.storm > 0.5;
+    const danger = boomNear || storm;
+    if (danger) {
+      ag.stress = Math.min(1, ag.stress + dt * 2.5);
+      ag.calm = 0;
+    } else {
+      ag.stress = Math.max(0, ag.stress - dt * 0.15);
+      if (ag.stress <= 0.05) ag.calm = Math.min(1, ag.calm + dt * 0.2);
+      else ag.calm = Math.max(0, ag.calm - dt * 0.2);
+    }
+    const base = this.spiralBase(ag);
+    ag.vMeme = Math.max(1, Math.min(8, Math.round(base - ag.stress * 3.2 + ag.calm * 1.8)));
+    if (ag.vMeme <= 2) { c.run = 1; c.tense = 1; }
+    else if (ag.vMeme >= 6) { c.stroll = 1; }
+  },
   list: [], dogs: [], act: new Map(), rc: new Map(), s: null, P: null, at: 0, budget: 0, shop: null, D: 0, _o: {},
   reset() { this.list = []; this.dogs = []; this.act = new Map(); this.rc = new Map(); this.rq = null; this.s = this.P = null; this.at = 0; this.shop = null; if (this.carsOff) this.carsOff(); },
   // a random stream of its own for (somebody, a rule, a day): no rule ever shifts the dice of another one
@@ -707,7 +736,7 @@ const Folk = {
     for (const [key, c] of act) {
       if (c.ufo) { if (!c.hide) list.push(c); continue; }   // in the hands of a flying saucer, or walking home after it (79_ufo.js)
       const st = this.state(P, c.ag, D, h - (c.ag.lag || 0), p);
-      if (st !== undefined) { if (!st || this.far(st, p, 1)) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
+      if (st !== undefined) { if (!st || this.far(st, p, 1)) { act.delete(key); continue; } this.claim(P, c, st); this.spiralStep(c, dt, w); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
       if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet, c.rug]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
     }
     // the shopkeeper greets the player at the door

@@ -225,7 +225,15 @@ const Boom = {
   },
   lamp(d, on) { const w = Walk.w; if (d.lamp) { d.lamp.id = on ? w.bid(MAT.glow, '#ff3020') : w.bid(MAT.metal, '#2a2a30'); d.lamp.s = d.lamp.s0 = on ? .3 : .2; Crash.dirty = true; } },
   // A blast: d = { x, y, z, n — power, own — this device writes the blocks, car — the burning car that goes off (or none) }
-  blast(d, I) { this.finish(); return this.drain(this.blastG(d, I)); },
+  blast(d, I) {
+    this.lastT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this.lastX = d.x; this.lastZ = d.z;
+    this.finish(); return this.drain(this.blastG(d, I));
+  },
+  recent(x, z, r) {
+    if (!this.lastT || ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - this.lastT) > 4000) return false;
+    return Math.hypot(this.lastX - x, this.lastZ - z) <= r;
+  },
   *blastG(d, I) {
     const w = Walk.w, R = BOOM.R(d.n), cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     this.fx(d, R);
