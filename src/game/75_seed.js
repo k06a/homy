@@ -217,7 +217,10 @@
 //   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
 //   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
 //   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
-const GENV = { gh: 11, gl: 11, gw: 116 };
+// gw 117: the air over a runway is kept free (38_air.js AIR_OLS_GW, the obstacle limitation surfaces of ICAO Annex 14): no giant and
+//   no tree higher than the approach, take-off climb and transitional surfaces of a field allow (a wood under them is a low one),
+//   and nothing wild in the strip of a runway or over a surface
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

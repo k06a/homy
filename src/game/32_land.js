@@ -12,7 +12,7 @@ const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(PADN), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18), _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
-const _kp = new Int16Array(256), KEEP = 34;
+const _kp = new Int16Array(256), KEEP = 34, _cl = new Int16Array(256);   // _cl: the height from which nature writes nothing (the surfaces of a runway, 38_air.js AIR_OL)
 // the decks over each cell of the column with their roads (Terr.dk, 35_span.js) and whether the road under the cell lies on the ground
 const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = new Float32Array(18 * 18);
 // the railway of a cell (35_track.js): the loop and how far across from its rails (99: none), also under a level crossing
@@ -1241,7 +1241,7 @@ class Land {
     // write within the column (soft — only into empty space)
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= LSY) return;
-      const c = lz << 4 | lx; if (wild) { if (y < _kp[c]) return; } else if (made && id && y + 12 > _kp[c]) _kp[c] = y + 12;
+      const c = lz << 4 | lx; if (wild) { if (y < _kp[c] || y > _cl[c]) return; } else if (made && id && y + 12 > _kp[c]) _kp[c] = y + 12;
       const a = this.arr(col, y >> 4), q = (y & 15) << 8 | c; if (soft && a[q]) return; a[q] = id;
     };
     // made: what is built from here on (lamps, bridges, quays, walkways, the boathouse) keeps wild plants out of its cells;
@@ -1266,7 +1266,7 @@ class Land {
         for (; y < lw.sy; y++) put(x, y + ly0, z, 0);
       }
     }
-    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
+    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp);
     if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)

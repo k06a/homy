@@ -10,6 +10,7 @@
 //   towns — tools/critics/towns.mjs: the plan of every settlement of the squares, as a resident and a driver use it
 //   homes — tools/critics/homes.mjs: every building, storey, room and garden of the settlements of the squares, walked by a bot from the streets
 //   sea   — tools/critics/sea.mjs: the lanes of the ships over open deep water, clear of land, piers and bridges
+//   air   — tools/critics/air.mjs: the obstacle limitation surfaces of every runway, on the real blocks: no land, tree or thing over them
 // What is found is counted per kind. Two rules decide the run:
 //   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all and the kinds seen, as
 //     at the last change). More of either, or a kind not seen there before, fails; fewer asks for UPDATE=1 in the same PR, which
@@ -36,7 +37,7 @@ import crypto from 'node:crypto';
 import { game, ROOT } from './gen/load.mjs';
 import { world, squares, Critic } from './critics/lib.mjs';
 const FILE = path.join(ROOT, 'tools/critics.known.json'), known = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { gw: null, panel: {}, strict: [] };
-const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'homes', 'sea'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
+const PANEL = [20261129, 7, 987654321], E = process.env, V = !!E.V, ALL = ['reach', 'roads', 'rails', 'towns', 'homes', 'sea', 'air'], pick = E.CRITICS ? E.CRITICS.split(',') : ALL;
 for (const c of pick) if (!ALL.includes(c)) { console.error(`no such critic: ${c} (${ALL.join(', ')})`); process.exit(2); }
 const rand = () => crypto.randomInt(1, 2 ** 31 - 1);
 // the worlds of this run: [seed, held to the panel's numbers?]

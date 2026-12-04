@@ -832,6 +832,7 @@ class Terr {
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
     if (this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
+    if (Math.floor(h) + H * 1.05 > Air.ceil(this, x, z, H * .45)) return null;   // no giant reaches into the air a runway keeps (38_air.js AIR_OL; asked last: it asks other points)
     return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
   }
   // cloud-like crowns of a giant tree: [cx, cy, cz, rx, ry] (ellipsoids, rz = rx)
@@ -1042,7 +1043,7 @@ class Terr {
       const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       if (r <= dens) {
         const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
-        let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17;
+        let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17, air = Infinity;
         if (BS && !palm && !sand && !(b === 3 && k < 1)) {
           const L = BS.t, n = L.length, r2 = U(116);
           sp = BS.w && h < wl + 4 && r2 < .7 ? BS.w : BS.a && m > .3 && r2 < .75 ? BS.a : BS.d && th > .5 && r2 < .6 ? BS.d : r2 < .62 ? L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n] : L[Math.floor(U(117) * n)];
@@ -1052,9 +1053,12 @@ class Terr {
           const dl = dRect(x, z, 0, 0, this.lx, this.lz); if (ed > 0 || dl < 70) cap = Math.min(cap, 14 + dl * 2.2);
           if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }
           H = Math.round(Math.min(cap, S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
+          // under the surfaces of a runway a tree stays as low as they allow, its crown too (38_air.js AIR_OL): a wood there is a low one
+          if (H >= 6) { air = Air.ceil(this, x, z, 0); if (air < LSY) { H = Math.min(H, Math.floor(air - y)); if (H >= 6) H = Math.min(H, Math.floor(Air.ceil(this, x, z, Math.ceil(Sp.reach(sp, H))) - y)); } }
           if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H));
         }
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
+        if (t && !sp && y + Math.max(t.H, 14 + (t.H >> 1)) + 3 > Air.ceil(this, x, z, 9)) t = null;   // a palm, a cactus, a mushroom, a tree without a species has one height: where it does not fit under a runway's surfaces there is none
         if (t && sp && this.gw >= FARM_HL_GW && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
       }
     }

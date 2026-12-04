@@ -28,6 +28,20 @@ const AIR_DOOR = AIR_SV + 52.5, AIR_FL = 10;   // the front door of a plane at a
 const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], AIR_HOP = 3;   // the four ways out of an airport; how many regions a route may span
 const AIR_LINES = [['#3a5fa8', '#d8443c'], ['#c8202a', '#1d2a55'], ['#1f8a5b', '#f2c230'], ['#f28c28', '#3a3a40'], ['#5b3fa8', '#36c2d8'], ['#0f6e8c', '#e8e2d2'], ['#b8202a', '#f4f1ea'], ['#1d2a55', '#f2c230'], ['#2a8f4a', '#f4f1ea'], ['#d84a8c', '#3a2a5a'], ['#e8b020', '#1a1a1a'], ['#4a90d0', '#ffffff']];   // airline colours: the tail, the stripe
 const AIR_H = .25;   // seconds between the samples of a flight
+// THE AIR OVER A RUNWAY IS KEPT (worlds since AIR_OLS_GW): the obstacle limitation surfaces of an aerodrome, ICAO Annex 14 vol. I ch. 4, for
+// the runway the fields have (168 m: code number 1, non-instrument; tables 4-1 and 4-2). In cells of 20 cm, heights over the field:
+//   · the strip: 30 m to either side of the centre line and 30 m beyond each threshold, at the height of the field;
+//   · the approach surface and the take-off climb surface of each end (for code 1 they are one and the same trapezoid): the inner edge
+//     60 m wide at the end of the strip, widening by 10% to each side, rising 1 in 20 (5%) for 1600 m;
+//   · the transitional surface: from the sides of the strip and of the trapezoid outwards and up 1 in 5 (20%), to 45 m (where the inner
+//     horizontal surface would begin: it and the conical surface bind nothing here, the routes fly straight in and out).
+// Nothing the seed makes reaches over them: Air.over is the height a surface allows over the field at a point of the frame, Air.ceil the
+// lowest of all fields at a point of the world (the fields within two regions: a trapezoid runs 1.7 km and the world is 77 m high, so
+// the surface binds for at most (LSY − y) / 5% cells). Who asks: the trees (Terr.small, Terr.giant1: lower under the surface, none
+// where they would not fit) and everything wild that Land.gen writes (Air.keep: nothing over a surface, so nothing in the strip).
+// Not yet held to them: the land itself and the houses of settlements (the site of a field is chosen before it knows its surfaces);
+// the critic of the air counts both (tools/critics/air.mjs: air.land, air.thing).
+const AIR_OLS_GW = 117, AIR_OL = { in: 150, d0: 150, div: .1, sl: .05, len: 8000, tr: .2, top: 225 };
 // The aircraft of the routes (77_plane.js draws them, build/items: PLANE and AIRC): how fast it climbs, cruises and comes in, how far down the
 // runway it lifts off (u from the middle), how high it cruises, and where its middle stands at a stand: the stairs of a stand reach the front
 // door at AIR_DOOR, so a plane whose door is nearer its middle stands further in (sv = AIR_DOOR − (door middle − D/2) / 4, checked by tools/air.mjs).
@@ -101,7 +115,39 @@ const Air = {
   xz(A, u, v) { return [A.x + u * A.dx + v * A.nx, A.z + u * A.dz + v * A.nz]; },
   yaw(A, du, dv) { return Math.atan2(du * A.dx + dv * A.nx, du * A.dz + dv * A.nz); },   // the heading of a direction given in the frame
   inside(A, x, z, m) { const [u, v] = this.uv(A, x, z); return Math.abs(u) <= AIR_UL + m && v >= AIR_V0 - m && v <= AIR_V1 + m; },
-  // is (x, z) of the airport's own road where the pad of the field levels the land (with the width of the road)? There the road is held
+// ---- the obstacle limitation surfaces (see AIR_OL) ----
+  // the height over the field that the surfaces of one runway allow at (u, v) of its frame, r cells around it (Infinity: free)
+  over(u, v, r) {
+    const O = AIR_OL, d = Math.max(0, Math.abs(u) - (r || 0) - AIR_RL - O.d0); if (d > O.len) return Infinity;
+    const e = Math.abs(v) - (r || 0) - O.in - O.div * d; if (e <= 0) return O.sl * d;
+    const h = O.sl * d + O.tr * e; return h < O.top ? h : Infinity;
+  },
+  // the box of the world in which the surfaces of field A may bind anything (below the top of the world)
+  obox(A) {
+    if (A.ob) return A.ob; const O = AIR_OL, L = Math.min(O.len, (LSY - A.y) / O.sl), U = AIR_RL + O.d0 + L, V = O.in + O.div * L + O.top / O.tr;
+    const ax = Math.abs(A.dx) * U + Math.abs(A.nx) * V, az = Math.abs(A.dz) * U + Math.abs(A.nz) * V; return A.ob = [A.x - ax, A.z - az, A.x + ax, A.z + az];
+  },
+  // the fields (airports and seaplane docks) whose surfaces may reach into region (rx, rz): those of the regions up to two away
+  near(T, rx, rz) {
+    const M = T._aol || (T._aol = new Map()), k = this.key(rx, rz); let N = M.get(k); if (N) return N; N = [];
+    const X0 = rx * AIR_G, Z0 = rz * AIR_G, q0 = T.q, w0 = WL;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const A of [this.site(T, rx + i, rz + j), this.dok && this.dok(T) ? this.dsite(T, rx + i, rz + j) : null]) {
+      if (!A) continue; const b = this.obox(A); if (b[2] >= X0 && b[0] < X0 + AIR_G && b[3] >= Z0 && b[1] < Z0 + AIR_G) N.push(A);
+    }
+    T.q = q0; WL = w0; M.set(k, N); return N;
+  },
+  // what a field has built itself stands by its own plan (the terminal, the tower, the lamps; the piers of a dock)
+  own(A, x, z) { return A.dock ? x >= A.x0 && x <= A.x1 && z >= A.z0 && z <= A.z1 : this.inside(A, x, z, 0); },
+  // the height (y of the world) under which a thing at (x, z) reaching r cells around must stay: the lowest surface of the fields
+  // around (Infinity: none; worlds before AIR_OLS_GW: none)
+  ceil(T, x, z, r) {
+    if (T.gw < AIR_OLS_GW || !this.ok(T)) return Infinity; let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
+    if (!c || c.rx !== rx || c.rz !== rz) c = T._acl = { rx, rz, N: this.near(T, rx, rz) };
+    let y = Infinity;
+    for (const A of c.N) { const b = A.ob; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || this.own(A, x, z)) continue; const ex = x - A.x, ez = z - A.z, h = A.y + this.over(ex * A.dx + ez * A.dz, ex * A.nx + ez * A.nz, r); if (h < y) y = h; }
+    return y;
+  },
+    // is (x, z) of the airport's own road where the pad of the field levels the land (with the width of the road)? There the road is held
   // at the height of the field (Span.prof, Xing.pin; worlds since AIR_RD_GW: A.hr)
   held(A, x, z) { if (!A.hr) return false; const uv = this.uv(A, x, z); return Math.hypot(Math.max(0, Math.abs(uv[0]) - AIR_UL), Math.max(0, AIR_V0 - uv[1], uv[1] - AIR_V1)) < A.hr; },
   // Terr.at, last thing: level the land at the airport (a smooth skirt around it); no road, path or water inside
@@ -241,7 +287,8 @@ const Air = {
     const m = AIR_SK; return X0 + 15 < A.x0 + m - 8 || X0 > A.x1 - m + 8 || Z0 + 15 < A.z0 + m - 8 || Z0 > A.z1 - m + 8 ? null : A;
   },
   // Land.gen hook: nothing wild grows on the field
-  keep(L, X0, Z0, kp) {
+  keep(L, X0, Z0, kp, cl) {
+    if (cl) { cl.fill(LSY); if (L.T.gw >= AIR_OLS_GW && this.ceil(L.T, X0 + 8, Z0 + 8, 12) < LSY) for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) cl[k << 4 | i] = Math.min(LSY, Math.floor(this.ceil(L.T, X0 + i + .5, Z0 + k + .5, 0))); }   // nor over the surfaces of a runway (AIR_OL)
     const A = this.col(L.T, X0, Z0); if (!A) return;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) if (this.inside(A, X0 + i, Z0 + k, 4)) kp[k << 4 | i] = LSY;
   },
