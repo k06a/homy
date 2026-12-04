@@ -23,6 +23,19 @@ const CIVIC = {
   library: { n: [0, 0, 1], w: [40, 52], d: [36, 44], sb: 2, F: [1, 2, 2], acc: 5, mid: 1 },
 };
 const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12, KEEP: 14 };   // LOT: the asphalt of a car park · KEEP: the corridor of a road or a footpath of the network: nothing is built on it, the land shows the road's own surface (13 is SM.DIRT of 79_bldg.js)
+// FACE_GW: a door opens onto its street. A lot turned its front to whatever was taken in most cells before it (Settle.plan, place): a
+// street, but the yard of a school behind its fence, the wall of a hospital, a car park or water as well, and the door stood where the lot
+// looked; it moved only when another building stood within two cells of it. Since FACE_GW (1) a lot that sees a way (a street, a
+// pavement, a square, a footpath, a park) turns to it, and only one that sees none turns as before; (2) the door is placed last, when all
+// around it is known (Settle.plan, doors): on the side where nothing stands before it for DOOR_SEE cells or a way begins sooner (the
+// fence of a front garden with the way within DOOR_GATE cells behind it is no such thing), and of two such sides on the one with the
+// shorter walk from the streets; the side the lot looks at stays when no side sees further; (3) a door into another volume of its own
+// building is a door inside and stays (the nave of a church behind its tower was taken for shut and its door moved to the back).
+// (4) a house no way comes up to gets a path from its doorstep to the streets, at most DOOR_PATH cells long.
+// Villages keep the front of their slot (tools/front.test.mjs). tools/doorway.test.mjs
+const FACE_GW = 103;
+const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
+const FACE = []; for (const k of [SM.ROAD, SM.WALK, SM.PLAZA, SM.LINE, SM.PATH, SM.PARK]) FACE[k] = 1;   // what the front of a lot may look at (Settle.plan, place)
 // ST_CLEAR_GW: a planted tree hangs nothing lower than ST_CLEAR over a carriageway. The trees of a plan are drawn after the wild land
 // (Settle.draw), so the clearance cut for the ways (Settle.keep) never reached them: the low boughs of an old oak or a spruce and the
 // aerial roots of a fig hung down to the ground over the street beside them, and a car drove into them (the critics of the worlds:
@@ -284,6 +297,7 @@ const Settle = {
     // without one (a test) draws one variant of its style (Arch.force fixes it)
     const GV = Arch.G[s.style], GA = s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = tallSt(Object.assign({}, st0, GA.st, { A: GA }));
     const WVON = kind > 0 && ((L.opt || 0).gw | 0) >= WEAVE_GW;   // a town that grew (34_weave.js): its streets from the land, the roads and its history, no round wall
+    const FACED = ((L.opt || 0).gw | 0) >= FACE_GW;   // a lot faces what a person walks on, a door into a volume of its own building stays (FACE_GW)
     const URB = kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
     const Re = R - 10, Rb = s.wall && !WVON ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
@@ -480,9 +494,11 @@ const Settle = {
     // time) and sums again only the changed rows from their first changed cell: a lot touches a few dozen rows. (Before build 445 it summed a
     // 2D table again from the first changed row and column to the far corner: up to 1700² cells a lot, 0.6 s of the ring of far tiles.)
     // satS: what a lot may face (streets, parks), a summed-area table of m as the last full resat() left it.
-    const W1 = S + 1, rp = new Int32Array(S * W1), satS = new Int32Array(W1 * W1);
+    const W1 = S + 1, rp = new Int32Array(S * W1), satS = new Int32Array(W1 * W1), satF = FACED ? new Int32Array(W1 * W1) : null;
     const sh = new Uint8Array(S * S), m32 = m.byteOffset % 4 ? null : new Uint32Array(m.buffer, m.byteOffset, (S * S) >> 2), sh32 = new Uint32Array(sh.buffer, 0, (S * S) >> 2);
     const rpRow = (z, xs) => { let n = rp[z * W1 + xs]; for (let x = xs, q = z * S + xs, o = z * W1 + xs + 1; x < S; x++, q++, o++) { if (m[q]) n++; rp[o] = n; } };
+    // (satF, since FACE_GW: the same table of the ways alone, what a lot turns to first)
+    const faced = () => { for (let z = 0; z < S; z++) { let n = 0; for (let x = 0, q = z * S; x < S; x++, q++) { if (FACE[m[q]]) n++; satF[(z + 1) * W1 + x + 1] = satF[z * W1 + x + 1] + n; } } };
     const resat = own => {
       if (own && m32 && resat.done) {
         let lo = S * S, hi = -1; for (let i = 0; i < m32.length; i++) if (m32[i] !== sh32[i]) { if (lo > i * 4) lo = i * 4; hi = i * 4 + 3; }
@@ -493,6 +509,7 @@ const Settle = {
       }
       for (let z = 0; z < S; z++) rpRow(z, 0);
       sh.set(m); resat.done = 1;
+      if (!own && FACED) faced();
       if (!own) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) satS[(z + 1) * W1 + x + 1] = satS[z * W1 + x + 1] + rp[z * W1 + x + 1];
     };
     resat();
@@ -509,10 +526,11 @@ const Settle = {
       return true;
     };
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
-    const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satS) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satS) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satS) : cnt(x0 - b, z0, x0 - a, z1, satS);
+    let satT = satS;   // the table a lot is being placed by (place)
+    const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satT) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satT) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satT) : cnt(x0 - b, z0, x0 - a, z1, satT);
     // try to put a w×d lot (w along the street) near (px, pz): setback sb from the street, gap g to the neighbours; fr: the way to the street the
     // lot belongs to (a village slot knows it): the front turns only that way, not to whatever lies around in most cells
-    const place = (px, pz, w, d, sb, g, fr) => {
+    const place1 = (px, pz, w, d, sb, g, fr) => {
       let dir = -1, bv = 0;
       for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
       if (dir < 0) return null;
@@ -525,6 +543,18 @@ const Settle = {
       const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }   // row houses close up to their neighbour
       return { x0, z0, x1: x0 + sx - 1, z1: z0 + sz - 1, dir };
+    };
+    // (since FACE_GW a lot is placed by the ways first, the streets, pavements, squares, footpaths and parks before it; one that sees none
+    // of them from where it is asked for, a lot in the depth of a block, is placed as before by whatever is taken around it)
+    const place = (px, pz, w, d, sb, g, fr) => {
+      if (!FACED) return place1(px, pz, w, d, sb, g, fr);
+      satT = satF; let r = place1(px, pz, w, d, sb, g, fr); satT = satS; if (r || kind === 0) return r || place1(px, pz, w, d, sb, g, fr);
+      // (in the depth of a block: the lot keeps DOOR_SEE cells and two of open ground before its front, its own from now on, so its
+      // door has room to come out whatever is built next)
+      const ob = DOOR_SEE + 2; r = place1(px, pz, w, d, Math.max(sb, ob), g, fr); if (!r) return null;
+      const fx = FX[r.dir], fz = FZ[r.dir], hz = !(r.dir & 1);
+      for (let k = 1; k <= ob; k++) for (let u = hz ? r.x0 : r.z0, u1 = hz ? r.x1 : r.z1; u <= u1; u++) { const x = hz ? u : (r.dir === 1 ? r.x1 : r.x0) + fx * k, z = hz ? (r.dir === 2 ? r.z1 : r.z0) + fz * k : u; if (x >= 0 && z >= 0 && x < S && z < S && m[z * S + x] === 0) m[z * S + x] = YARD; }
+      return r;
     };
     const mark = (r, yard) => {
       for (let z = r.z0 - yard; z <= r.z1 + yard; z++) for (let x = r.x0 - yard; x <= r.x1 + yard; x++) { if (x < 0 || z < 0 || x >= S || z >= S) continue; const q = z * S + x, ins = x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; if (ins) m[q] = BLD; else if (m[q] === 0) m[q] = YARD; }
@@ -784,7 +814,7 @@ const Settle = {
       // doorway belong to another building (lots that touch at a corner, a hall put over the end of a row), the door moves to the
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       doors() {
-        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S);
+        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = ((P.L.opt || 0).gw | 0) >= FACE_GW, SEE = FACED && kind > 0, far = SEE ? new Uint16Array(S * S) : null;
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
         const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
@@ -792,18 +822,55 @@ const Settle = {
         // a flood from the streets over a queue of cell numbers (a city is up to 1400² cells: no array per step)
         const SS = S * S, WA = SM.WATER; let qn = 0;
         for (let q = 0; q < SS; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q[qn++] = q; } }
-        const go = n => { if (!reach[n] && !occ[n] && !wall[n] && m[n] !== WA) { reach[n] = 1; Q[qn++] = n; } };
-        for (let h = 0; h < qn; h++) { const q = Q[h], x = q % S; if (x > 0) go(q - 1); if (x < S - 1) go(q + 1); if (q >= S) go(q - S); if (q + S < SS) go(q + S); }
+        let fd = 0; const go = n => { if (!reach[n] && !occ[n] && !wall[n] && m[n] !== WA) { reach[n] = 1; Q[qn++] = n; if (far) far[n] = fd; } };   // (far: steps from the streets, the queue is in their order)
+        for (let h = 0; h < qn; h++) { const q = Q[h], x = q % S; if (far) fd = Math.min(65535, far[q] + 1); if (x > 0) go(q - 1); if (x < S - 1) go(q + 1); if (q >= S) go(q - S); if (q + S < SS) go(q + S); }
         const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
-        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1; };
+        // (a door into another volume of its own building is a door inside: the nave of a church behind its tower. Before FACE_GW it was
+        // taken for shut and moved to the back of the nave)
+        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };
+        // (since FACE_GW, towns and cities) what a door of side d would look at: the cells straight before it that are free, up to DOOR_SEE
+        // (a way that begins sooner is the end of the look: the door has come out; so is a volume of its own building: a door inside).
+        // Then the steps from the streets to it. → the worth of the side, 0: no door there
+        const way = v => v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE;
+        const look = (i, v, d) => {
+          if (!open(i, v, d)) return 0; const mid = flen(v, d) >> 1; let n = 0;
+          for (let k = 1; k <= DOOR_SEE; k++) {
+            const q = at(v, d, mid, k); if (q < 0 || m[q] === WA) break;
+            if (occ[q]) { if (occ[q] === i + 1) n = DOOR_SEE; break; }
+            if (wall[q]) { for (let j = k + 1; j <= k + DOOR_GATE; j++) { const p = at(v, d, mid, j); if (p >= 0 && way(m[p])) n = DOOR_SEE; } break; }   // (the fence of a front garden: the street is right behind it)
+            n = k; if (way(m[q])) { n = DOOR_SEE; break; }
+          }
+          const q2 = at(v, d, mid, 2); return n * 100000 + 65535 - (q2 >= 0 ? far[q2] : 65535);
+        };
+        const see = w => w / 100000 | 0;
         bs.forEach((b, i) => { for (const v of b.vols) {
           v.ent = 1;   // no flower box under the doorway (Arch.out)
-          if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || open(i, v, v.door)) continue;
-          const d0 = v.door, d = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].find(d => open(i, v, d)); if (d == null) continue;
+          if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || b.out) continue;   // (out: a building of a garden opens into its garden, 37_estate.js)
+          let d = null; const d0 = v.door;
+          if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3]) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }   // (a side has to see a cell further at least: the steps alone move no door from the side its lot looks at)
+          else { if (open(i, v, d0)) continue; d = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].find(d => open(i, v, d)); if (d == null) continue; }
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
           const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }   // the same shop, its door, sign and kerb on the new side
         } });
+        // (since FACE_GW, towns and cities) a house no way comes up to gets a path of its own: from its doorstep the shortest walk to the
+        // streets (down the steps of the flood), trodden 3 cells wide over free ground and yards; what was planted on it is taken out.
+        // Every door is then on a way: the street its lot looks at, or its path to one
+        if (SEE) {
+          const por = new Uint8Array(SS); for (const b of bs) for (const v of b.vols) if (!v.lo && v.y0 <= 3 && v.F && v.F.pr) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) por.fill(1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1);   // (the floor of a porch is the house's, the path begins at its step)
+          const laid = new Set(), tread = q => { if (q >= 0 && q < SS && pass(q) && !por[q] && (m[q] === 0 || m[q] === SM.YARD)) { m[q] = SM.PATH; laid.add(q); } };
+          bs.forEach((b, i) => { for (const v of b.vols) {
+            if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || b.out) continue; const mid = flen(v, v.door) >> 1; let q = at(v, v.door, mid, 1); if (q < 0 || !reach[q]) q = at(v, v.door, mid, 2);
+            if (q < 0 || !reach[q] || far[q] < 3 || far[q] > DOOR_PATH) continue;
+            let pd = 0; for (let n = far[q]; n > 0; n--) {
+              const hz = pd === 1 || pd === -1; tread(q); tread(hz ? q - S : q - 1); tread(hz ? q + S : q + 1);
+              let nx = -1, nd = 0; for (const d of [pd, 1, -1, S, -S]) { if (!d) continue; const r = q + d; if (r < 0 || r >= SS || (d === 1 || d === -1) && (r / S | 0) !== (q / S | 0)) continue; if (reach[r] && far[r] === n - 1 && (n > 1 || way(m[r]))) { nx = r; nd = d; break; } }
+              if (nx < 0) break; q = nx; pd = nd;
+            }
+          } });
+          if (laid.size) P.dp = Int32Array.from(laid);   // (the cells of these paths, z * S + x in the plan: walks to doors, not streets of the net; tools/gen/town.mjs)
+          if (laid.size) P.trees = P.trees.filter(t => { const lx = Math.floor(t.x) - ox, lz = Math.floor(t.z) - oz; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (laid.has((lz + dz) * S + lx + dx)) return false; return true; });
+        }
       },
       shop(bd, v, dir, kind, far) {
         const d = front(v, dir, flen(v, dir) >> 1, 1), sh = { kind, x: d[0], z: d[1], y: s.y + v.y0, dir, v, awn: st.awn ? 1 : 0, curb: null, inn: null }; bd.shop = sh; P.shops.push(sh);

@@ -16,6 +16,7 @@
  "corridor": 528,
  "crush": 71,
  "doors": 1322,
+ "doorway": 900,
  "deck": 20,
  "detail": 240,
  "drive": 177,

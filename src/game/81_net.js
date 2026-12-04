@@ -845,7 +845,9 @@ const Net = {
     if (!Town.ready() || !Town.w || Town.pend || !['x', 'y', 'z', 'yaw', 'v', 'mode', 'seed'].every(k => Number.isFinite(r[k])) || typeof r.kind !== 'string' || !Town.it(r.kind)) return;
     try { c = Town.revive({ seed: r.seed >>> 0, kind: r.kind, x: r.x, y: r.y, z: r.z, yaw: r.yaw, v: r.v, mode: r.mode | 0, you: 0, rs: 0, rt: r.rt, own: r.own ? 1 : 0, vo: r.vo | 0, sl: typeof r.sl === 'string' ? r.sl : '', dn: typeof r.dn === 'string' ? r.dn : '' }, Walk.p, true); } catch (e) { console.error('vh', e); }
     const u = c && c.units[ui]; if (!u || !u.veh.seats || !u.veh.seats[n]) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } return; }   // (paxTick gets me out)
-    if (u.occ[n] && typeof u.occ[n] !== 'string') Drive.cede(u, n);   // somebody of this world born in my seat moves over (the driver gives up the wheel)
+    // somebody of this world born in my seat moves over (the driver gives up the wheel). With no place left for them (the crew is made
+    // anew from the seed and may be fuller than the one I got into, a bus somebody had left) they were not aboard: nobody is put out
+    if (u.occ[n] && typeof u.occ[n] !== 'string' && !Drive.cede(u, n)) { const o = u.occ[n], i = u.crew.indexOf(o); if (i >= 0) u.crew.splice(i, 1); Town.vacate(u, o); }
     v.occ[n] = null; u.occ[n] = 'you'; Walk.ride = u; c.empty = false; if (Drive.tr) Drive.tr.u = u; this.paxGone = 0;
     if (!n && u === c) { c.mode = 'you'; c.stuck = 0; c.rev = 0; }
     const t = now(); for (const q of o.s) {
