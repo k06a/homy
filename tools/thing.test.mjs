@@ -103,6 +103,13 @@ try {
   await ev('G.Build.undoLast(); 1'); await ev('run(.5)');
   check(await ev('at(F) === F ? 1 : 0') === 1 && JSON.stringify(await ev(`sum(${fb})`)) === JSON.stringify(S1), 'undo: the thing is whole, the world as it was');
 
+  // 1b. a model whose maker names no body has its mask as its body: a ship is baked apart from the catalog (in a worker, or here) and
+  // sends the fields of its model back by a list of their names, which had no body in it: the page threw at every ship it met
+  { const r = await ev(`(() => { try { const S = G.Ships, k = G.SHIP.K.slice().sort((a, b) => a.L - b.L)[0].id, it = { id: 'ship', key: k + '~0', vn: 0 };
+      S.fill(it, S.bake(k, 0)); const m = it.model; return [k, m.body === m.mask ? 1 : 0, m.mask.length, m.bytes > 0 ? 1 : 0]; } catch (e) { return String(e && e.stack || e).slice(0, 300); } })()`);
+    console.log('a ship made here [kind, its body is its mask, cells, bytes counted]', JSON.stringify(r));
+    check(Array.isArray(r) && r[1] === 1 && r[3] === 1, 'a model made without a body of its own (a ship) has its mask as its body: ' + (Array.isArray(r) ? r[0] : r)); }
+
   // 4b. a part of a thing cut off from what holds it comes down: a tall solid piece of furniture is put in the yard, free of any wall, and
   // the pickaxe takes a whole layer out of it, two cubes over the ground. The two layers under the cut stand, the ones over it lie as blocks
   { const r = await ev(`(() => { const w = G.Walk.w, B = G.Build;

@@ -47,7 +47,11 @@ function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s o
 // mesh of its surroundings), the cells it takes, its moving parts. Its own buffer on the graphics card is made only when
 // the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
 class ItemModel {
-  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + (o.body !== o.mask ? o.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes; }
+  // (a model whose maker names no body has its mask as its body: a ship is baked apart and names the fields it sends, 77_ship.js)
+  constructor(buf, nq, o) {
+    Object.assign(this, o); if (!this.body) this.body = this.mask; this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0;
+    this.bytes = buf.byteLength + this.mask.length + (this.body !== this.mask ? this.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes;
+  }
   // a model that kept no copy of its vertices (own) and was freed has nothing to draw: whoever still holds it is told by name, once, and
   // draws nothing (build 484 uploaded null from here: a TypeError in the shadows every frame and WebGL errors)
   get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); if (this.buf) m.upload(this.buf, this.nq); else { m.upload(new Uint8Array(0), 0); Guard.fail('ItemModel.mesh', new Error('a freed model is drawn: ' + (this.id || '?'))); } } return m; }
