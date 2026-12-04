@@ -59,6 +59,8 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 // Land.rayIn on); in the ring of a level it reads that level's field, or where that is not loaded the next finer one or any coarser one (FS_RAY).
 // WATCH: points of a grid fixed to the world; a point drawn once and still in view (0.9 of the view radius at the time it was first
 // drawn and now) must stay drawn. lost: the points that did not, counted once each.
+// In view: a point behind the horizon of the little planet, whatever stands on it (Land.hzPast, src/game/19_horizon.js), is hidden by the
+// globe; its land is not drawn and since build 601 not made, so it is not watched until it comes over the horizon again.
 const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.RayFar.on ? 3 : 99, top = w.lodTop(), d = Math.hypot(x - w.px, z - w.pz), nw = typeof w.rayIn === 'function', T = 32;
     if (!w.noX && w.fineReady(Math.floor(x / 64), Math.floor(z / 64))) { const gk = G.ckey(Math.floor(x / 32), Math.floor(z / 32)); return w.groups.has(gk) || w.gdirty.has(gk) ? 1 : 0; }
     const has = k => L[k].has(G.ckey(Math.floor(x / (T * (2 << k))), Math.floor(z / (T * (2 << k))))), up = typeof w.lodAbove === 'function';
@@ -78,9 +80,10 @@ const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.Ray
   window.WATCH = { log: [], byD: [], ever: new Map(), lost: 0, back: 0, x0: -1e9, n: 0, worst: [], on: 0 };
   window.watch = () => { const l0 = WATCH.lost; watch1(); if (WATCH.lost > l0 && WATCH.log.length < 40) { const w = G.Walk.w;
     WATCH.log.push([WATCH.n, Math.round(w.lodC), w.lodTop(), +(w.rin || 0).toFixed(2), WATCH.lost - l0, WATCH.byD.join(' ')]); } };
+    window.HID = (x, z) => { const w = G.Walk.w, d = Math.hypot(x - w.px, z - w.pz); return typeof w.hzPast === 'function' && w.hzPast(d, d); };
     window.watch1 = () => { const W = WATCH, w = G.Walk.w, R = w.farR() * .9, G0 = 96, px = w.px, pz = w.pz, a0 = Math.floor((px - R) / G0), a1 = Math.ceil((px + R) / G0), b0 = Math.floor((pz - R) / G0), b1 = Math.ceil((pz + R) / G0);
     W.n++;
-    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const x = a * G0 + 48, z = b * G0 + 48; if (Math.hypot(x - px, z - pz) > R) continue; const key = a + ',' + b, e = W.ever.get(key), c = COV(x, z);
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const x = a * G0 + 48, z = b * G0 + 48; if (Math.hypot(x - px, z - pz) > R) continue; if (HID(x, z)) { W.ever.delete(a + ',' + b); continue; } const key = a + ',' + b, e = W.ever.get(key), c = COV(x, z);
       if (c) { if (e === undefined) W.ever.set(key, 1); } else if (e === 1) { W.ever.set(key, 2); if (x < W.x0) { W.back++; continue; } W.lost++; { const b = Math.floor(Math.hypot(x - px, z - pz) / 500); W.byD[b] = (W.byD[b] | 0) + 1; } if (W.worst.length < 6) W.worst.push([Math.round(x - px), Math.round(z - pz), W.n, WHY(x, z)]); } }
     for (const [key, e] of W.ever) { const q = key.split(','), x = q[0] * G0 + 48, z = q[1] * G0 + 48; if (Math.hypot(x - px, z - pz) > R) W.ever.delete(key); } };
   window.FLY = { v: 0, y: 190, left: 0, t: 0, dir: 1 };

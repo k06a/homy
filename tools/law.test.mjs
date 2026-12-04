@@ -33,6 +33,7 @@ try {
   await ev(`(() => {
     const W = G.Walk, w = W.w, T = w.T, L = G.Law;
     window.run = (s, cond) => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return L.st; };
+    window.NEED = (c, len) => len / (.4 * G.Vcls.get(c).top);   // the seconds a way of len cells needs: at two fifths of the top speed of the car's class (parts 3 and 5)
     window.gy = (x, z) => { let y = Math.floor(T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
     window.put = (x, z, n) => { const y = gy(x, z) - 1; W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; G.Build.tap({ x, y, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y, z) }); W.setMode('look'); return G.Boom.list.length; };
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
@@ -89,13 +90,17 @@ try {
   }
   // 3. the cars come from the station along the roads
   {
-    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0;
-      for (let i = 0; i < 240 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
-      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done, at: c && [c.x, c.y, c.z].map(Math.round), v: c && +c.v.toFixed(1), s: c && c.lg && Math.round(c.lg.s), L: c && c.lg && c.lg.l && Math.round(c.lg.l.L), hid: c && c.hid, hit: c && c.hit, in: c && G.Town.cars.indexOf(c) >= 0, ld: c && G.Town.loaded(c.x, c.z), me: [p.x, p.y, p.z].map(Math.round) } })()`);
+    // the station is where the world has it (in this one 2450 cells away, 8400 by road), so the time the car has is the time its way
+    // needs: NEED of a way is its length at two fifths of the top speed of the car's class (a car that keeps to the bends of a road
+    // makes about two thirds of its top; one that is stuck makes nothing). 90 s for the call and the search of the way before that.
+    const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0, t = 0, t0 = -1, cap = 90, len = 0;
+      for (; t < cap && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); t += 1 / 30) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z];
+        if (c && c.lg && c.lg.l) { far = Math.max(far, c.lg.l.pts.length); if (t0 < 0) t0 = t; len = Math.max(len, c.lg.l.L); cap = t0 + NEED(c, len) + 10; } }
+      const c = L.cars[0]; return { S: S && [S.x, S.z], first, t: Math.round(t - t0), cap: Math.round(cap - t0), len: Math.round(len), d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done, at: c && [c.x, c.y, c.z].map(Math.round), v: c && +c.v.toFixed(1), s: c && c.lg && Math.round(c.lg.s), L: c && c.lg && c.lg.l && Math.round(c.lg.l.L), hid: c && c.hid, hit: c && c.hit, in: c && G.Town.cars.indexOf(c) >= 0, ld: c && G.Town.loaded(c.x, c.z), me: [p.x, p.y, p.z].map(Math.round) } })()`);
     assert(r.S && r.first, 'a station and a car: ' + JSON.stringify(r));
     assert(r.dS < 60, 'the car sets out from the station: ' + JSON.stringify(r)); assert(r.d0 > 300, 'not next to the player');
-    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives: ' + JSON.stringify(r));
-    console.log(`the car set out ${Math.round(r.d0)} cells away at the station and came along ${r.road} points of road`);
+    assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives in the time its way needs: ' + JSON.stringify(r));
+    console.log(`the car set out ${Math.round(r.d0)} cells away at the station and came along ${r.road} points of road: ${r.len} cells in ${r.t} s (its way had ${r.cap} s)`);
   }
   // 4. two seconds to arrest
   {
@@ -141,11 +146,14 @@ try {
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, G.Ground.road(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
       let chase = 0, best = 1e9; const wet = () => { const R = W.ride && W.ride.car || c; for (let d = 0; d <= 60; d += 10) { const x = R.x + Math.sin(R.yaw) * d, z = R.z + Math.cos(R.yaw) * d; if (w.T.at(x, z) < w.T.wl + .5) return true; } return false; };   // (it brakes before the water: a chase by car, not by boat)
       for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { const R = W.ride && W.ride.car || c; G.Drive.tank = 1, W.joy = [0, !wet() ? -1 : R.v > .5 ? 1 : 0]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
-      G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
-    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile); up to
-    // 400 s of the world: since the continents (gw 48) the station may be 3000 cells away by road
-    for (let k = 0; k < 200 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
-    Object.assign(r, await ev(`(() => { const L = G.Law; return { m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
+      G.Drive.tank = 1, W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; window.HF = chase; window.HN = 0; return { chase } })()`);
+    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile). A car
+    // still far away on its way from the station keeps that way while it ends near enough to the player (Law.pursue: within three tenths
+    // of what is left of it) and takes a way after them when it does not: so "a car follows them" is seen any time until they are caught,
+    // and the time the cars have is 120 s and what the longest of their ways needs (NEED, as in part 3)
+    for (let k = 0; k * 2 < 120 + await ev('HN') && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30);
+      for (const q of L.cars) { if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); if (q.lg && q.lg.k === 'chase') HF = 1; if (q.lg && q.lg.l && !q.boat) HN = Math.max(HN, NEED(q, q.lg.l.L)); } } return 1 })()`); await sleep(250); }
+    Object.assign(r, await ev(`(() => { const L = G.Law; return { chase: HF, need: Math.round(HN), m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
     assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
     console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
   }

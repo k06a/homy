@@ -14,12 +14,15 @@
 //   road.bend    — a bend tighter than a bus can turn (Kin: KIN_R)
 //   road.tree    — a tree, a giant, a bush or a fallen trunk of the wild stands on a carriageway
 //   road.house   — a building of a settlement plan stands on a road of the network
+// What is built, block by block along the axis:
+//   road.bare    — in a land of snow a stretch of a road under the open sky has no snow on it while the rest of the road has (one
+//                  generator lays the road on the land and another its decks: the snow is a law of the way, not of who laid it)
 // What is built (a bus body along the right lane, outside the junctions: those have tools/xing.test.mjs and tools/drive.test.mjs):
 //   lane.step / lane.wall / lane.hole / lane.wet / lane.scrape / lane.edge / lane.low / lane.steep — as in lib.mjs
 // Knobs: LANE (cells of lane driven per square, default 6000; 0: none).
 import { sweep, BODY, forget } from './lib.mjs';
 const STEP = 2, CLR = 15, RMIN = 26, OFFP = 3, RAIL_SL = .047, RAIL_R = 40;
-export const KINDS = ['road.lost', 'road.offline', 'road.step', 'road.wet', 'road.clash', 'road.grade', 'road.bend', 'road.tree', 'road.house', 'road.throw', 'town.throw', 'lane.step', 'lane.wall', 'lane.hole', 'lane.wet', 'lane.scrape', 'lane.edge', 'lane.low', 'lane.steep'];
+export const KINDS = ['road.lost', 'road.offline', 'road.step', 'road.wet', 'road.clash', 'road.grade', 'road.bend', 'road.tree', 'road.house', 'road.bare', 'road.throw', 'town.throw', 'lane.step', 'lane.wall', 'lane.hole', 'lane.wet', 'lane.scrape', 'lane.edge', 'lane.low', 'lane.steep'];
 // one road or one track along its axis, as the generator answers (o: { P: 'road' | 'rail', inside, onIsl, inJ })
 export function axis(K, C, r, o) {
   const { W, G, T } = K, RD_CLS = G.RD_CLS, P = o.P, rail = P === 'rail', { inside, onIsl, inJ } = o;
@@ -60,6 +63,32 @@ export function axis(K, C, r, o) {
   endWet(); endClash(); endOff();
   if (pl >= 3) C.add(P + '.lost', lostAt[0], lostAt[1], `${name}: no surface for ${pl} cells of its axis`, 2 + Math.min(20, pl / 8), lostAt[2]);
 }
+// the snow of one road, on the blocks: every second cell of its axis in a land of snow (Terr.b 1) whose surface is its own, on the
+// land or on a deck, dry, with nothing over it for the height of a roof (a tunnel, a covered bridge, a deck above keep the snow off).
+// Returns [cells looked at, bare ones, cells on a deck, bare ones on a deck]; a run of bare cells is one finding
+export function snow(K, C, r, o) {
+  const { W, G, T, L } = K, B = L.B, { inside } = o, name = `road ${String(r.key).slice(0, 36)} (class ${r.cls})`, out = [0, 0, 0, 0]; let bare = null;
+  const end = () => { if (bare) C.add('road.bare', bare.x, bare.z, `${name}: ${bare.n * 2} cells of its ${bare.dk ? 'deck' : 'surface'} without the snow of the road`, 1 + Math.min(8, bare.n / 16), bare.y); bare = null; };
+  for (let i = 0; i + 1 < r.n; i++) {
+    const ax = r.px[i], az = r.pz[i], bx = r.px[i + 1], bz = r.pz[i + 1], d = Math.hypot(bx - ax, bz - az) || 1, n = Math.max(1, Math.round(d / 2));
+    if (!inside((ax + bx) / 2, (az + bz) / 2)) { end(); continue; }
+    for (let u = 0; u < n; u++) {
+      const t = u / n, x = Math.round(ax + (bx - ax) * t), z = Math.round(az + (bz - az) * t);
+      T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(x, z); if (T.b !== 1 || T.tn || T.rtn) { end(); continue; }
+      const wl = Math.max(T.pool || 0, W.getWL()); let y = null, dk = 0;
+      if (T.dk) for (const e of T.dk) if (e.r === r && e.d <= e.r.w) { y = e.y; dk = 1; }
+      if (y == null && T.rd && T.rdg && T.rdr === r && !T.pool) y = h;
+      if (y == null || y < wl) { end(); continue; }
+      let Y = Math.floor(y) + 3, id = 0; for (; Y >= Math.floor(y) - 3; Y--) { id = L.get(x, Y, z); if (id && !L.plant[id] && L.transp[id] !== 2) break; id = 0; }
+      if (!id) { end(); continue; }   // (a gap between the planks of a rope bridge)
+      let roof = false; for (let k = 2; k < 48 && !roof; k++) { const v = L.get(x, Y + k, z); if (v && !L.plant[v]) roof = true; } if (roof) { end(); continue; }
+      const sn = G.Shape.base(L, id) === B.snow; out[0]++; out[2] += dk;
+      if (sn) end(); else { out[1]++; out[3] += dk; if (!bare) bare = { x, z, y: Y, n: 0, dk }; bare.n++; }
+    }
+    if (L.cols.size > 4000) forget(K);
+  }
+  end(); return out;
+}
 export function run(K, C, sq, opt = {}) {
   const { W, G, T, L, ST } = K, { Roads, Xing, Span } = W, RD_CLS = G.RD_CLS, S = G.RD_STEP || 16;
   const rr = sq.r || 0, x0 = (sq.gx - rr) * ST, z0 = (sq.gz - rr) * ST, x1 = (sq.gx + rr + 1) * ST, z1 = (sq.gz + rr + 1) * ST, inside = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, where = sq.home ? 'home square' : `square ${sq.gx},${sq.gz}`;
@@ -71,6 +100,7 @@ export function run(K, C, sq, opt = {}) {
   const onIsl = (x, z) => isl.some(o => Math.hypot(x - o.x, z - o.z) < o.ri + 3), inJ = (x, z) => J.some(o => Math.hypot(x - o.x, z - o.z) < (o.j.plan ? o.j.plan.R : 70));
   const seen = new Set(), ctx = { P: 'road', inside, onIsl, inJ };
   for (const r of roads) { if (seen.has(r.key)) continue; seen.add(r.key); axis(K, C, r, ctx); }
+  { let n = 0; for (const r of roads) if (seen.delete(r.key)) n += snow(K, C, r, ctx)[0]; if (n) C.unit('snowy road cells', n * 2); }
   // the wild on the carriageways
   { const on = (x, z, pad) => Roads.on(T, x, z, pad, false); let n = 0;
     for (const t of T.smalls(x0, z0, x1, z1, [])) { n++; if (on(t.x + .5, t.z + .5, t.H > 24 ? 1.5 : 1)) C.add('road.tree', t.x, t.z, `a tree (${t.sp || 'tree'}, ${t.H} cells) on a road, ${where}`, 1 + t.H / 20); }
