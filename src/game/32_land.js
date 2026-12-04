@@ -859,8 +859,9 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad) : buildHouse(s.plan, s.P);
+      const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
+      s.w = Runs.of(w.blk, w.sx, w.sy, w.sz); s.w.insts = w.insts;   // (what is kept of it: the blocks as runs and the furniture; the dense world goes)
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
       this.slru.push(s); if (this.slru.length > (Mem.small() ? 3 : 6)) { const o = this.slru.shift(); o.w = null; o.map = null; }
@@ -872,8 +873,8 @@ class Land {
   // trees and fences come out right, rooms stay hollow. Computed once per lot from its dense world: [x, z, w, y0, y1, id] × n
   slotSky(s) {
     if (s.sky) return s.sky;
-    const w = this.slotWorld(s), m = s.map, out = [], sx = w.sx, sz = w.sz, sy = w.sy, b = w.blk;
-    const at = (x, y, z) => { let v = b[(y * sz + z) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z) * sx + x + 1]; if (!v && z + 1 < sz) { v = b[(y * sz + z + 1) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z + 1) * sx + x + 1]; } return v; };
+    const w = this.slotWorld(s), m = s.map, out = [], sx = w.sx, sz = w.sz, sy = w.sy;
+    const at = (x, y, z) => { let v = Runs.at(w, x, y, z); if (!v && x + 1 < sx) v = Runs.at(w, x + 1, y, z); if (!v && z + 1 < sz) { v = Runs.at(w, x, y, z + 1); if (!v && x + 1 < sx) v = Runs.at(w, x + 1, y, z + 1); } return v; };
     for (let z = 0; z < sz; z += 2) { let run = null;
       for (let x = 0; x < sx; x += 2) {
         let y = sy - 1; while (y >= GY && !at(x, y, z)) y--;
@@ -1245,9 +1246,12 @@ class Land {
     }
     // --- a neighbour's lot or a shop ---
     if (Z1 >= 0 && Z0 < SLOT && T.built(Math.floor(X0 / SLOT))) {
-      const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lb = lw.blk, lm = sl.map, ly0 = this.ly, ax = sl.x0;
-      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
-        for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
+      const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lr = lw.r, lo = lw.o, lm = sl.map, ly0 = this.ly, ax = sl.x0;
+      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++) {
+        const q = z * lw.sx + x - ax; let y = 0;
+        for (let i = lo[q], e = lo[q + 1]; i < e; i++) for (const y1 = lr[i * 2], id = lm[lr[i * 2 + 1]]; y < y1; y++) put(x, y + ly0, z, id);
+        for (; y < lw.sy; y++) put(x, y + ly0, z, 0);
+      }
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
     if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
