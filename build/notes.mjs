@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  604: {
+    ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
+      "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
+      "🧪 Новый тест seafill: с первого кадра и после прыжка на 30 км море ни разу не читает землю в кадре, а каждая точка карты глубин совпадает с тем, что посчитала бы сама страница"],
+    en: ["🌊 The game no longer stalls by the sea on a new land: the page worked out the depth map of the waves itself inside a frame, and after the way out of the menu or a jump to a new place one frame could take half a second. A background thread works the depths out in blocks now, and the page only copies what is ready",
+      "👀 The water beside the player comes first: a block of depths under the rings of waves is worked out at once, the far ones wait until the land is made",
+      "🧪 A new test, seafill: from the first frame and after a jump of 30 km the sea never reads the ground in a frame, and every point of the depth map is what the page itself would work out"],
+  },
   603: {
     ru: ["🌍 На маленькой планете больше не видно землю «с обратной стороны»: пока ближняя земля ещё грузится, в её дырах раньше рисовалась дальняя земля, ушедшая за изгиб планеты. Теперь всё, что лежит за горизонтом, скрывает сама планета: игра считает, где горизонт стоит для глаза на его высоте, и не рисует ничего дальше и ниже этой линии",
       "🧭 Закон один для всех слоёв: точные воксели, дальние уровни, горизонт лучом, вещи, жители, машины, огни фонарей. Вершины, которые поднимаются над горизонтом, видны как раньше, и целый мир выглядит точно так же",

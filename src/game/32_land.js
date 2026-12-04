@@ -197,9 +197,9 @@ const LodPool = {
   // a fact of the seed about a cell (Facts below: what sails from the port of a settlement cell, the chairlift of a cell of the ski
   // grid), worked out by a worker, always the last one (what it found on the way stays with its land, and the first keeps the lava);
   // 0 when there is none
-  fact(L, kind, gx, gz) {
+  fact(L, kind, gx, gz, due) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0; const b = this.ws[this.ws.length - 1];
-    const j = ++this.seq; try { b.postMessage({ t: 'fact', k: kind, id: L.pid, j, gx, gz, p: L.dueAll() }); } catch (e) { return 0; } b.busy++; return j;   // (due after the land: nobody waits to see a fact)
+    const j = ++this.seq; try { b.postMessage({ t: 'fact', k: kind, id: L.pid, j, gx, gz, p: due == null ? L.dueAll() : due }); } catch (e) { return 0; } b.busy++; return j;   // (due after the land: nobody waits to see a fact, unless its kind says when it is seen)
   },
   // the heights of a road far away (74_town_far.js: the cars on it are drawn at them), worked out in the least busy worker; 0 when there is none
   roadH(L, r) {
@@ -310,25 +310,27 @@ const Facts = {
   // answer; peek(T, gx, gz): what the page's own generator knows already (undefined: nothing: it made the land there itself, or a tool asked it) }
   kinds: {},
   w: null, got: new Map(), ask: new Map(), n: {}, own: 0,
-  kind(name, make, take, peek) { this.kinds[name] = { make, take: take || null, peek: peek || null }; },
+  kind(name, make, take, peek, due) { this.kinds[name] = { make, take: take || null, peek: peek || null, due: due || null }; },   // due(L, gx, gz): seconds until the fact is seen (a kind that is drawn); without it a fact waits for the land
   reset(w) { this.w = w; this.got = new Map(); this.ask = new Map(); this.n = {}; this.own = 0; },
-  key(kind, gx, gz) { return kind + ' ' + gx + ' ' + gz; },
+  key(kind, gx, gz, L) { return kind + ' ' + gx + ' ' + gz + (L && L !== this.w ? ' @' + L.pid : ''); },   // (L: a fact of another land than the game's, the start screen's: kept under the land's number)
+  drop(kind, gx, gz, L) { this.got.delete(this.key(kind, gx, gz, L)); },   // a fact its asker keeps a copy of is let go
   has(kind, gx, gz) { return this.got.has(this.key(kind, gx, gz)); },
   of(kind) { const o = [], p = kind + ' '; for (const [k, r] of this.got) if (r && k.startsWith(p)) o.push(r); return o; },
   // a system begins a scan: where no worker works, the page may work out one fact in it
   begin() { this.own = 1; },
   // → the fact of cell gx,gz (null: nothing there), or undefined while it is not known
-  get(kind, gx, gz) {
-    const G = this.got, k = this.key(kind, gx, gz), r = G.get(k); if (r !== undefined) return r;
-    const L = this.w, A = this.ask, K = this.kinds[kind]; if (!L || !L.inf) return undefined;
+  get(kind, gx, gz, L0) {
+    if (L0 && L0 !== this.w && L0.inf && !L0.pid) LodPool.use(L0);   // (its number first: the key of another land's fact holds it)
+    const L = L0 || this.w, own = L === this.w, G = this.got, k = this.key(kind, gx, gz, L), r = G.get(k); if (r !== undefined) return r;
+    const A = this.ask, K = this.kinds[kind]; if (!L || !L.inf) return undefined;
     if (K.peek) { const q = K.peek(L.T, gx, gz); if (q !== undefined) { G.set(k, q); return q; } }
     const pool = LodPool.use(L);   // (the workers are started by whoever needs them first)
     if (!pool && A.size) { A.clear(); this.n = {}; }   // the workers are gone: what they were asked is asked anew
     if (A.has(k)) return undefined;
-    const j = !pool ? 0 : (this.n[kind] | 0) < FACT_ASK ? LodPool.fact(L, kind, gx, gz) : -1;
+    const j = !pool ? 0 : (this.n[kind] | 0) < FACT_ASK ? LodPool.fact(L, kind, gx, gz, K.due ? K.due(L, gx, gz) : null) : -1;
     if (j > 0) { A.set(k, j); this.n[kind] = (this.n[kind] | 0) + 1; }
     if (j || this.own <= 0) return undefined;
-    this.own--; return this.put(kind, gx, gz, K.make(L.T, gx, gz));
+    this.own--; const v = K.make(L.T, gx, gz); if (own) return this.put(kind, gx, gz, v); G.set(k, v === undefined ? null : v); return G.get(k);
   },
   put(kind, gx, gz, r) {
     if (r === undefined) r = null; if (this.got.size > 4000) this.got.clear();   // (a long journey: the oldest are asked again when somebody comes back)
@@ -337,11 +339,16 @@ const Facts = {
   // a worker's answer (an answer for a world that is gone, or asked twice, is dropped). A failure there has a name in the report and
   // leaves the cell with nothing: the page does not try the same thing in a frame
   took(m) {
-    const L = this.w, k = this.key(m.k, m.gx, m.gz); if (!L || m.id !== L.pid || this.ask.get(k) !== m.j) return; this.ask.delete(k); this.n[m.k]--;
+    const L = this.w, own = !!L && m.id === L.pid, k = m.k + ' ' + m.gx + ' ' + m.gz + (own ? '' : ' @' + m.id); if (this.ask.get(k) !== m.j) return; this.ask.delete(k); this.n[m.k]--;
     if (m.err || m.gone) { Guard.fail('Facts.' + m.k, Object.assign(new Error('the ' + m.k + ' of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err || 'no answer').split('\n')[0]), { stack: String(m.err || '') })); this.got.set(k, null); return; }
-    this.put(m.k, m.gx, m.gz, m.r);
+    if (own) this.put(m.k, m.gx, m.gz, m.r); else this.got.set(k, m.r === undefined ? null : m.r);
   },
 };
+// The depth field of the sea (Sea.fill, 23_sea.js) in blocks: the fine field and the coarse one. A block within the rings of waves
+// is water under the eye: due at once, the nearest first. Past them it only waits to scroll in, and is due after the land as any fact.
+const seaDue = X => (L, gx, gz) => { const B = SEA_B * X, d = Math.max(0, Math.hypot((gx + .5) * B - Sea.cx, (gz + .5) * B - Sea.cz) - B); return d > Sea.R ? L.dueAll() : LODW.due + (LODW.late - LODW.due) * d / Sea.R; };
+Facts.kind('sea', (T, gx, gz) => Sea.block(T, SEA_TX, gx, gz), null, null, seaDue(SEA_TX));
+Facts.kind('sea4', (T, gx, gz) => Sea.block(T, SEA_TX2, gx, gz), null, null, seaDue(SEA_TX2));
 // ---------- the settlements of a world, made once for all the threads ----------
 // Every thread that makes land plans the region around it first: the roads of a settlement cell need the towns of the cells around
 // (Roads.cell → Settle.cell over some 24 × 24 cells, 7.7 km a side), and each town looks for its place (Settle.look: tens of points of the

@@ -2118,7 +2118,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
-  something of far cells registers a kind; it does not read the far ground in its update. The wild herds were the third system
+  something of far cells registers a kind; it does not read the far ground in its update. **A fact that is drawn says when it is
+  seen:** a kind may carry `due(L, gx, gz)`, and then its job is due by that and not after the land. The depth field of the sea is
+  such a kind ('sea', 'sea4': blocks of 32 × 32 texels, `Sea.block`): `Sea.fill` sampled the ground texel by texel inside `Sea.tick`
+  under a budget of 1 ms looked at every 64 reads, and on land the page held nothing of one tick took half a second (the first read
+  planned a region). The page copies the blocks that came (`Sea.take`) and lets the fact go (`Facts.drop`: the field is the copy);
+  a block within the rings of waves is due at once, nearest first, the rest after the land. A fact may be asked for another land
+  than the game's (the start screen's: `Facts.get(kind, gx, gz, L)`, kept under that land's number). Guard: `tools/seafill.test.mjs`
+  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer). The wild herds were the third system
   found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
   all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
   a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact
