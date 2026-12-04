@@ -314,30 +314,6 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 // the last visit broke off: its log is offered at once (copy / share), the card also tells what most likely happened
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
-// a worker thread only answers requests (see LodPool); the page starts the game
-// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the one due first on the
-// worker's clock: a column p seconds after it came (Land.due), a far tile p seconds after (LODW: soon where it fills a hole, late where it
-// only refines). A column the player is about to drive onto never waits behind a batch of far tiles, and a far tile never waits for ever
-// behind the columns that keep coming on the move.
-// Everything else is answered at once, in the order it comes.
-if (IN_WORKER) {
-  globalThis.G = { LodPool, Mem };   // (what a test reaches in a worker, as window.G on the page: tools/poolwatch.test.mjs makes an answer fail)
-  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, q: m.t, err: String(err && err.stack || err) }; }   /* q: what was asked, so the page settles that question alone (LodPool.bad) */ if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
-  // the worker's queue (JobQ, 29_jobs.js): the job due first is made next; between two jobs the messages that came meanwhile are read,
-  // so a cancel ('x') or a new deadline ('p') from the page reaches a job that still waits. A job that was cancelled is answered with
-  // its number (the page frees the hand that held it); one that has begun is made and answered as ever.
-  const Q = new JobQ(), ch = new MessageChannel(); let on = false, seq = 0;
-  const kick = () => { if (Q.size && !on) { on = true; ch.port2.postMessage(0); } };
-  ch.port1.onmessage = () => { on = false; const j = Q.take(); if (!j) return; one(j.d); kick(); };   // the next job after the messages that came meanwhile
-  globalThis.onmessage = e => {
-    const m = e.data;
-    if (m.t === 'x') { const g = []; for (const j of m.j) if (Q.cut(j)) g.push(j); if (g.length) postMessage({ x: g }); return; }
-    if (m.t === 'p') { const t = now() / 1000, a = m.a; for (let i = 0; i < a.length; i += 2) Q.aim(a[i], t + a[i + 1]); return; }
-    if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'ffk' && m.t !== 'fact') return one(m);   // (rdh: the heights of a far road, 74_town_far.js: due like a far tile; ffk: the farmers of a block of fields, 79_farm_folk.js; fact: a fact of the seed, Facts in 32_land.js, due after the land asked at the same moment (Land.dueAll): the lanes of a port take a while, and no column waits behind them)
-    // st: the settlements around, planned by all the workers at once (StShare), before anything; equal urgency: first come, first made
-    Q.put(m.j, m.t === 'st' ? -1e9 + ++seq : now() / 1000 + (m.p != null ? +m.p || 0 : LODW.due), m); kick();
-  };
-}
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {

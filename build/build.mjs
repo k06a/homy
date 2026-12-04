@@ -35,7 +35,7 @@ function itemsJs() {
     if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
     return `// ${f}\n{\n${src}}\n`;
   });
-  return `const ITEM_EN=${JSON.stringify(ITEM_EN)};\nconst SLOT_EN=${JSON.stringify(SLOT_EN)};\nconst ITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
+  return `ITEM_EN=${JSON.stringify(ITEM_EN)};\nSLOT_EN=${JSON.stringify(SLOT_EN)};\nITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
 }
 
 // ---------- languages ----------
@@ -58,12 +58,16 @@ const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync
 const flowFile = path.join(ROOT, 'wasm/homy_flow.wasm'), flowB64 = fs.existsSync(flowFile) && process.env.CORE !== '0' ? fs.readFileSync(flowFile).toString('base64') : '';
 const fallFile = path.join(ROOT, 'wasm/homy_fall.wasm'), fallB64 = fs.existsSync(fallFile) && process.env.CORE !== '0' ? fs.readFileSync(fallFile).toString('base64') : '';
 const lightFile = path.join(ROOT, 'wasm/homy_light.wasm'), lightB64 = fs.existsSync(lightFile) && process.env.CORE !== '0' ? fs.readFileSync(lightFile).toString('base64') : '';
+const { WK_KEEP, WK_EXT, WK_OPEN, WK_CLOSE, stripWorkerSrc } = await import('./worker.mjs');
 const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: stamp })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\nconst FALL_B64=${JSON.stringify(fallB64)};\nconst LIGHT_B64=${JSON.stringify(lightB64)};\n`;
-let body = '';
+let body = '', inSkip = false;
+const setSkip = want => { if (want === inSkip) return; body += want ? WK_OPEN : WK_CLOSE; inSkip = want; };
 for (const f of files) {
+  setSkip(!WK_KEEP.has(f));
   body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
-  if (f === '59_dsl.js') body += '\n// ---- build/items ----\n' + itemsJs() + '\n';
+  if (f === '59_dsl.js') { setSkip(true); body += '\n// ---- build/items ----\n' + itemsJs() + '\n'; }
 }
+setSkip(false);
 const plain = head + body + '\n})();';
 
 // minified: comments and spaces go, local names become short. Names the outside world uses stay: the properties (G.*, window.*)
@@ -71,7 +75,7 @@ const plain = head + body + '\n})();';
 // MINIFY=0 leaves the code readable (to read an error on a device).
 async function minify(code) {
   let terser; try { terser = await import('terser'); } catch (e) { throw new Error('the build needs terser: run "npm ci" in the repository first'); }
-  const opt = { ecma: 2018, toplevel: true, compress: { passes: 2 }, mangle: true, format: { comments: false } };
+  const opt = { ecma: 2018, toplevel: true, compress: { passes: 2 }, mangle: { reserved: WK_EXT }, format: { comments: false } };
   const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/terser/package.json'), 'utf8')).version;
   const cf = path.join(CACHE, crypto.createHash('sha1').update(ver + JSON.stringify(opt) + code).digest('hex') + '.min.js');
   if (fs.existsSync(cf)) return fs.readFileSync(cf, 'utf8');
@@ -93,10 +97,12 @@ if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag'
 // syntax check
 fs.writeFileSync(path.join(CACHE, 'game.js'), plain);   // the readable code, to look up a place by a name
 fs.writeFileSync(path.join(CACHE, 'game.min.js'), js);
-for (const f of ['game.js', 'game.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
-// The same code must also load without a page: this is how the worker threads of LodPool start it (see IN_WORKER in 00_util.js).
-// An error here means the far tiles silently fall back to the main thread, so the build fails instead.
-try { execFileSync(process.execPath, ['-e', 'require(process.argv[1]); process.exit(0)', path.join(CACHE, 'game.min.js')], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 60000 }); }
+fs.writeFileSync(path.join(CACHE, 'game.wk.min.js'), stripWorkerSrc(js));
+for (const f of ['game.js', 'game.min.js', 'game.wk.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
+// The same code (and its stripped worker slice) must also load without a page: this is how LodPool worker threads start it.
+try {
+  for (const f of ['game.min.js', 'game.wk.min.js']) execFileSync(process.execPath, ['-e', 'globalThis.self=globalThis; require(process.argv[1]); process.exit(0)', path.join(CACHE, f)], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 60000 });
+}
 catch (e) { console.error('the game does not load inside a worker (page-less run of .cache/game.js failed):\n' + String(e.stderr || e).slice(0, 1500)); process.exit(1); }
 
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');

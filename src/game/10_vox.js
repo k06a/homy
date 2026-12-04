@@ -14,6 +14,7 @@ let _mask = new Int32Array(64 * 64);
 // air, like a crown), 0..PLANT_LV for a low plant (PLANT_LV — hangs): a stem sways with its tip instead of sliding along the ground, and a plant
 // knows how high above its root each vertex is, so a walker tilts the whole stem about the root (79_grass.js) as one rigid piece.
 const PLANT_LV = 12;   // = PADB (09_core.js; the mesher is also read without the core by the offline tools) = GRASS.up: the tallest low plant (reeds); its vertices carry 16 + level in the wind byte, 16..28
+const OWN_N = 256, GRID_N = 32;   // map side of built columns (32_own.js) and vertex grid side of sloped far tiles (20_gl.js, 32_land.js)
 // lin (the models of items): a face shaded along one side only (where a wall meets the floor: the corners at the floor darker) is merged
 // along that side, where the shading does not change, into a strip; the picture is the same, the strip being one face instead of many
 function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft, lin) {

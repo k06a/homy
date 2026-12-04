@@ -8,25 +8,38 @@ const IN_WORKER = typeof document === 'undefined';
 // residents, the ferry) is derived from it, so changing the length of the day here keeps their real pace.
 // The gravity of the world, cells/s² (a cell is 20 cm: 12.4 m/s², a little more than the Earth's, for the feel of a jump). Whatever
 // falls, jumps, flies as a ball, hangs as a rope or leans in a turn of a board reads this one number (the law of falling: 71_drop.js).
-const GRAV = 62;
+const GRAV = 62, NAVI_CARW = 3;
 const DAY_S = 1080, NIGHT_S = 360, CYC_S = DAY_S + NIGHT_S, HOUR_S = DAY_S / 14;
 if (IN_WORKER) {
   const g = globalThis, hole = new Proxy(function () {}, {
-    get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : hole,
+    get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' || k === 'size' || k === 'live' ? 0 : hole,
     apply: () => hole, construct: () => hole, set: () => true, has: () => false, deleteProperty: () => true,
   });
   for (const k of ['document', 'window', 'navigator', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
+  if (g._wk) {
+    const ext = 'gl canvas compile Stats FS_MAIN FOG_GLSL PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
+      + 'Quality Mouse Walk PW Build Drop Lock Dm Nav Occ Sim Spawn Aqua Etho Fauna FAUNA_SAY Flock FLOCK_DT FLOCK_DOG _turnF Legend Nest Night Aim Kin Minimap BigMap '
+      + 'Navi Pilot PILOT_TR Plan RS Vcls VCLS Veh Movers Town TOWN_EMO TOWN_COL TOWN_NAMES TOWN_VEH RdFar Save GEN VR Life Ppl Feed posed Legs Grip Side Airway Ferry '
+      + 'Boat Flood Wet Hull Helm Lift Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '
+      + 'Boom BoomCore Camp Caravan Evt Fair Fest Finds Fire Fix Fp Grass GRASS Ice IceVan Jet Lamps Law LAW Leash Me Mind PlazaLife Post Quake Relax Slip Taxi Till Train '
+      + 'Ufo Who Catalog Favs Net Voice Pal UIStart P Perf Game News setLang OWN_U CRASH_DUST DRIVE_STEP LIFE_DOGS FEST_AT _turn LIFE_FUR SIM BALL_G';
+    for (const k of ext.split(' ')) if (!(k in g)) g[k] = hole;
+  }
   for (const k of ['innerWidth', 'innerHeight', 'devicePixelRatio']) if (!(k in g)) g[k] = 1;
   if (!g.addEventListener) g.addEventListener = () => {};
 }
-// the text of this very script: worker threads are started from it, so the game stays one file
+// the text of this very script: worker threads strip client-only sections via wkSrc(SELF_SRC) before spawning
 const SELF_SRC = (typeof self !== 'undefined' && self.SELF_SRC) || (!IN_WORKER && document.currentScript ? document.currentScript.textContent : '');
+const wkSrc = s => 'self._wk=1;' + s.replace(/try\{self\._w0&&self\._w0\(\)\}catch\([^)]*\)\{\}[\s\S]*?try\{self\._w1&&self\._w1\(\)\}catch\([^)]*\)\{\}/g, '');
+const SELF_WK_SRC = () => SELF_SRC ? wkSrc(SELF_SRC) : '';
+let ITEM_EN = {}, SLOT_EN = {}, ITEM_DEFS = [];
 // ---------- utilities ----------
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
+const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 // Sine, cosine and arctangent from + − × ÷ and floor alone, so the Rust core (wasm/src/world.rs) gives the very same bits: Math.sin and
 // Math.atan2 differ in the last bits between engines. For what must come out the same on both sides (where rubble lands); error below
 // 1e-7 (dsin, dcos) and 1e-5 (datan2)

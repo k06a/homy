@@ -94,7 +94,7 @@ const LodPool = {
     if (IN_WORKER || !SELF_SRC || typeof Worker === 'undefined' || store.get('nowork', 0)) return;
     try {
       const n = this.count(navigator.hardwareConcurrency || 4, Mem.budget); if (n < 1) return;
-      const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob([wkSrc(SELF_SRC)], { type: 'text/javascript' }));
       for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.lb = 0; w.ll = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); Guard.fail('worker:far tiles', new Error((e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : ''))); this.fail(); }; this.ws.push(w); }
       this.ok = true; this.upT = now();
     } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
@@ -1144,12 +1144,18 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot; Farm.geo(T);   // (the way of the machines over the fields of this world's version)
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
-    for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
-      const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
-      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnc[q] = T.tnc; _tnr[q] = T.tnr; ntn++; }
-      if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
-      if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
-    }
+    T.colBegin(X0 - 1, Z0 - 1, X0 + 16, Z0 + 16);
+    try {
+      for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
+        const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
+        _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea;
+        _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
+        _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++;
+        _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnc[q] = T.tnc; _tnr[q] = T.tnr; ntn++; }
+        if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
+        if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
+      }
+    } finally { T.colEnd(); }
     const snow = new Uint8Array(256);   // a layer of snow on the roads of a snowy land (cleared by a snowplough, 79_till.js)
     let top = Math.max(hmax + 1, wmax, pmax); const reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
@@ -1788,9 +1794,10 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
       for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
         const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
-        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
+        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, !far2 && lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
       }
     };
+    const far2 = LodMesh.on && T.gw >= LOD_GREEDY_GW && (this._lt | 0) >= 2;
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     // the tall trees of the lots (see lotPlant): they only take empty cells, so nothing that is built gives way
     if (what & 2 && Z0 < Math.max(SLOT, this.lot.sz) + 60 && Z1 > -60) {
@@ -1809,7 +1816,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
         const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
         for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
-        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2, plf = B.tleaf[far2 ? 0 : i & 1]; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, plf, true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), plf, true); } }
         put(X, t.y + hh + 1, Z, B.tleaf[0], true);
       } else if (b === 2) {
         if (k < 3) { // a cactus
@@ -1818,20 +1825,20 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
           if (H & 2) put(t.x, t.y + hh, t.z, H & 4 ? B.bio[5] : B.flower[3], true);   // some cacti bloom at night
         } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // a dry bush
       } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // a snowy fir
-      else if (b === 6) Flora.draw(T.tree(t, 'acacia'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .3 ? B.sleaf : B.dry2, 1);   // an acacia: a flat umbrella
+      else if (b === 6) Flora.draw(T.tree(t, 'acacia'), X0, Z0, X1, Z1, put, B.bark, far2 ? () => B.dry2 : (x, y, z) => hash2(x, y + z * 5, t.seed) < .3 ? B.sleaf : B.dry2, 1);   // an acacia: a flat umbrella
       else if (b === 7) {   // a swamp tree with hanging strands
-        Flora.draw(T.tree(t, 'swamp'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .4 ? B.wleaf[1] : B.wleaf[0], 1); const rx = Math.max(4, H * .3), cy = t.y + H * .66;
+        Flora.draw(T.tree(t, 'swamp'), X0, Z0, X1, Z1, put, B.bark, far2 ? () => B.wleaf[0] : (x, y, z) => hash2(x, y + z * 5, t.seed) < .4 ? B.wleaf[1] : B.wleaf[0], 1); const rx = Math.max(4, H * .3), cy = t.y + H * .66;
         for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, j === L - 1 && i % 3 === 0 ? B.bio[1] : B.wleaf[1], true); }   // every third strand ends in a glowing tip
       } else if (b === 8) {   // a mushroom
         const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
         for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
           const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
-          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? (k & 1 ? B.bio[k === 1 ? 0 : 3] : B.gill) : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
+          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? (k & 1 ? B.bio[k === 1 ? 0 : 3] : B.gill) : !far2 && hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
         }
-      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => { const q = hash2(x, y + z * 5, t.seed); return q < .02 && k > 2 ? B.bio[3 + (t.seed & 1)] : q < .35 ? B.tleaf[1] : B.tleaf[0]; }, 1);   // a tall jungle tree, some with blossoms that glow at night
+      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, far2 ? () => B.tleaf[0] : (x, y, z) => { const q = hash2(x, y + z * 5, t.seed); return q < .02 && k > 2 ? B.bio[3 + (t.seed & 1)] : q < .35 ? B.tleaf[1] : B.tleaf[0]; }, 1);   // a tall jungle tree, some with blossoms that glow at night
       else {
         const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
-        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
+        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = far2 ? null : b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
         if (pine) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, lf, lf2, true); }
         else Flora.draw(T.tree(t, birch ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, birch ? B.bark2 : B.bark, (x, y, z) => lf2 && hash2(x, y + z * 5, t.seed) < .3 ? lf2 : lf, 1);   // oaks, maples, birches, sakuras
       }
@@ -1844,7 +1851,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     let j0 = NY, j1 = -1;
     // the roads are kept clear here too, as up close (_kp): a cube column on a road or a path takes no tree below the height of a bus
     // (asked once per column, when a tree first reaches it; worlds since CLEAR_GW, whose generators already keep trunks off the roads)
-    const T = this.T, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
+    const T = this.T, lmg = LodMesh.on && T.gw >= LOD_GREEDY_GW, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
     // in an edited column a tree is drawn where the real blocks still have it (es: the edited columns of the tile, Land.lodData): one cut
     // down, blown away or dug out is gone from afar too, one still standing by a crater keeps its shape
     const es = this._mes;
@@ -1853,7 +1860,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       if (es && es.has(ckey(x >> 4, z >> 4)) && !this.modAt(x, y, z)) return;
       if (kp) { const o = (lz >> sh) * n + (lx >> sh); let v = kp[o]; if (v < 0) v = kp[o] = Roads.on(T, X0 + (lx >> sh << sh) + step / 2, Z0 + (lz >> sh << sh) + step / 2, step / 2, true) ? hs[((lz >> sh) * hk + 1) * N + (lx >> sh) * hk + 1] + KEEP : 0; if (y < v) return; }
       const j = y >> sh, c = (j * n + (lz >> sh)) * n + (lx >> sh); if (j < j0) j0 = j; if (j > j1) j1 = j;
-      if (soft) { if (lc[c] < 65535) lc[c]++; li[c] = id; return; }
+      if (soft) { if (!lmg || !lc[c]) li[c] = id; if (lc[c] < 65535) lc[c]++; return; }
       const sx = lx & step - 1, sz = lz & step - 1, o = c * 4;
       if (!bc[c]) { bb[o] = bb[o + 1] = sx; bb[o + 2] = bb[o + 3] = sz; } else { if (sx < bb[o]) bb[o] = sx; if (sx > bb[o + 1]) bb[o + 1] = sx; if (sz < bb[o + 2]) bb[o + 2] = sz; if (sz > bb[o + 3]) bb[o + 3] = sz; }
       if (bc[c] < 255) bc[c]++; bi[c] = id;
@@ -1864,7 +1871,8 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     // cubes under the ground are dropped (roots, the foot of a trunk on a slope)
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const g = hs[(k * hk + 1) * N + i * hk + 1] + 1; for (let j = j0; j <= j1 && (j + 1) * step <= g; j++) { const c = (j * n + k) * n + i; lc[c] = 0; bc[c] = 0; } }
     const L = c => lc[c] >= thr;
-    for (let j = j0; j <= j1; j++) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+    if (lmg) LodMesh.trees(lc, li, thr, n, j0, j1, step, qb, this._fill);
+    else for (let j = j0; j <= j1; j++) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
       const c = (j * n + k) * n + i; if (!L(c)) continue;
       const id = li[c], x = i * step, y = j * step, z = k * step;
       // sides along x: runs along z; tops, bottoms and sides along z: runs along x
@@ -1877,14 +1885,27 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     }
     // wood: a box of its real width per cube, the same boxes one over another become one; a twig thinner than half a cube
     // of this level is finer than the eye resolves there and is left out
+    const W = c => bc[c] >= wmin && !L(c);
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = j0; j <= j1; j++) {
-      const c = (j * n + k) * n + i; if (bc[c] < wmin || L(c)) continue;
-      const o = c * 4, id = bi[c]; let m = 1;
-      for (; j + m <= j1; m++) { const d = c + m * nn, e = d * 4; if (bc[d] < wmin || L(d) || bi[d] !== id || bb[e] !== bb[o] || bb[e + 1] !== bb[o + 1] || bb[e + 2] !== bb[o + 2] || bb[e + 3] !== bb[o + 3]) break; }
-      const x0 = i * step + bb[o], x1 = i * step + bb[o + 1] + 1, z0 = k * step + bb[o + 2], z1 = k * step + bb[o + 3] + 1, y0 = j * step, y1 = (j + m) * step;
+      const c = (j * n + k) * n + i; if (!W(c)) continue;
+      if (lmg && step >= 4 && j > j0 && (L(c + nn) ? (i > 0 && L(c - 1)) + (i + 1 < n && L(c + 1)) + (k > 0 && L(c - n)) + (k + 1 < n && L(c + n)) >= 2 : 0)) continue;
+      const o = c * 4, id = bi[c], full = lmg && step >= 4;
+      const bx0 = full ? (bc[c] >= step * step ? 0 : 1) : bb[o], bx1 = full ? (bc[c] >= step * step ? step - 1 : step - 2) : bb[o + 1];
+      const bz0 = full ? bx0 : bb[o + 2], bz1 = full ? bx1 : bb[o + 3];
+      let m = 1;
+      for (; j + m <= j1; m++) {
+        const d = c + m * nn, e = d * 4; if (!W(d) || bi[d] !== id) break;
+        const dx0 = full ? (bc[d] >= step * step ? 0 : 1) : bb[e], dx1 = full ? (bc[d] >= step * step ? step - 1 : step - 2) : bb[e + 1];
+        const dz0 = full ? dx0 : bb[e + 2], dz1 = full ? dx1 : bb[e + 3];
+        if (dx0 !== bx0 || dx1 !== bx1 || dz0 !== bz0 || dz1 !== bz1) break;
+      }
+      const x0 = i * step + bx0, x1 = i * step + bx1 + 1, z0 = k * step + bz0, z1 = k * step + bz1 + 1, y0 = j * step, y1 = (j + m) * step;
+      const cov = (ok, dc) => { if (!lmg || !ok) return false; for (let s = 0; s < m; s++) { const nb = c + s * nn + dc; if (!L(nb) && !(bx0 === 0 && bx1 === step - 1 && W(nb) && bc[nb] >= step * step)) return false; } return true; };
       if (j + m > j1 || !L(c + m * nn)) qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
-      qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
-      qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
+      if (!cov(bx1 === step - 1 && i + 1 < n, 1)) qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255);
+      if (!cov(bx0 === 0 && i > 0, -1)) qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
+      if (!cov(bz1 === step - 1 && k + 1 < n, n)) qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255);
+      if (!cov(bz0 === 0 && k > 0, -n)) qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
       j += m - 1;
     }
     lc.fill(0, lo, hi); bc.fill(0, lo, hi);
@@ -1986,20 +2007,24 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     // hs, hf: the top solid cell of each sample, as modLay and Lava.lay read it from real columns. The ground of gen fills y < floor(h),
     // so its top cell is floor(h) - 1 (until build 424 it was h: every far level stood a cell over the exact voxels, and where the two
     // met, a step crossed the road: at night the head lights lit its riser as a bright line, and the raised road beyond it only at a graze)
-    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0, hq = Math.floor((Math.floor(h) - 1) / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway (the bridges of the road network too)
-      let s;
-      const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
-      if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
-      else if (T.lk) s = B.asph;
-      else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
-      else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
-      if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
-      if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
-      if (FF && !this._nc && !rs && !T.lk && !rdv && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
-      const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
-      hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 5) : hq; hf[k * N + i] = (T.pool ? Math.min(h, T.pool - 4) : h) - 1; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
-    }
+    const scoped = size <= ST_G; if (scoped) T.colBegin(X0 - step * 2, Z0 - step * 2, X0 + size + step * 2, Z0 + size + step * 2);
+    try {
+      for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
+        const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x);
+        const h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0, hq = Math.floor((Math.floor(h) - 1) / quant) * quant;
+        let s;
+        const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
+        if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
+        else if (T.lk) s = B.asph;
+        else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
+        else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
+        if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && !T.pool) s = B.snow;   // the roads of a snowy land under snow from afar too (near: col)
+        if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
+        if (FF && !this._nc && !rs && !T.lk && !rdv && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
+        const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
+        hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 5) : hq; hf[k * N + i] = (T.pool ? Math.min(h, T.pool - 4) : h) - 1; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      }
+    } finally { if (scoped) T.colEnd(); }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     Air.lodSurf(this, X0, Z0, step, N, sf);
     // What was edited is seen edited from afar (Anton, build 487: the old garden and its trees stood over a crater seen from 200 cells).
@@ -2025,6 +2050,11 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       }
       for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = k * N + i; if (acc[q] && !wsf[q] && !(med && med[q]) && acc[q] / (step * step) > hash2(X0 / step + i, Z0 / step + k, 4177) && tp[q] > hs[q]) { hs[q] = Math.floor(tp[q] / quant) * quant; sf[q] = lid[q]; } }
     }
+    const lmg = LodMesh.on && T.gw >= LOD_GREEDY_GW;
+    if (lmg && step >= 4 && !med) {
+      const q2 = step * 2;
+      for (let q = 0; q < N * N; q++) if (wsf[q] && wls[q] - hs[q] >= q2) hs[q] = Math.floor(hs[q] / q2) * q2;
+    }
     _lq.n = 0; _lt.n = 0;
     const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
     // Every level is made of cubes: coarse levels are the same stepped boxes with a bigger cell, never a sloped surface.
@@ -2038,8 +2068,17 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     // one flat colour; a steep one takes the colour of a cliff, as a side wall would.
     // Only where it is the smaller choice: a plain or a lake is a few big merged tops, cheaper than the fixed 17 KB grid;
     // hills, where side walls are most of the faces, become the grid (fewer bytes and about a third of the triangles).
+    const key = new Int32Array(n * n), top = (y, f) => {
+      for (let k = 0; k < n; k++) for (let i = 0; i < n;) {
+        const m = key[k * n + i]; if (!m) { i++; continue; }
+        let w = 1, d = 1; while (i + w < n && key[k * n + i + w] === m) w++;
+        grow: for (; k + d < n; d++) for (let j = 0; j < w; j++) if (key[(k + d) * n + i + j] !== m) break grow;
+        for (let b = 0; b < d; b++) for (let j = 0; j < w; j++) key[(k + b) * n + i + j] = 0;
+        f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
+      }
+    };
     let slope = !fld && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
-    if (slope) {
+    if (slope && !lmg) {
       let f = 0; for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) { const q = k * N + i, h = hs[q]; f += (hs[q + 1] < h) + (hs[q - 1] < h) + (hs[q + N] < h) + (hs[q - N] < h); }
       const kk = new Int32Array(n * n); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; kk[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
       for (let k = 0; k < n && f <= (n + 1) * (n + 1); k++) for (let i = 0; i < n;) {   // the greedy tops, only counted
@@ -2051,6 +2090,22 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       }
       slope = f > (n + 1) * (n + 1);   // a face record and a grid vertex are both 16 bytes
     }
+    if (!fld && (!slope || lmg)) {
+      for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+        const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
+        const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
+        let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+        d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+        d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+        d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+      }
+      for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+      top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+      if (slope && lmg) {
+        LodMesh.coalesce(_lq, this._fill);
+        if (_lq.n > n * n) _lq.n = 0; else slope = false;
+      }
+    }
     if (slope) {
       const V = n + 1, i16 = new Int16Array(V * V * 8), u8 = new Uint8Array(i16.buffer), lim = quant * 5; gbuf = i16.buffer;
       for (let b = 0; b < V; b++) for (let a = 0; a < V; a++) {
@@ -2060,14 +2115,6 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
         const st = Math.max(Math.abs(hs[q + 1] - h), Math.abs(hs[q - 1] - h), Math.abs(hs[q + N] - h), Math.abs(hs[q - N] - h)) > lim;
         this._fill(st ? (red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id)) : id, u8, o); u8[o + 11] = 255; u8[o + 12] = 6; u8[o + 15] = 0;
       }
-    }
-    if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
-      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
-      const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
     }
     // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
     // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
@@ -2081,18 +2128,6 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
         else if (e === 2) _lq.push(0, y, a0, 1, sk, len, id, 255); else _lq.push(size - 1, y, a0, 0, sk, len, id, 255);
         i = j;
       } }
-    // tops and water: equal neighbours merge into big rectangles (greedy), so plains and the sea cost a few quads per tile
-    const key = new Int32Array(n * n), top = (y, f) => {
-      for (let k = 0; k < n; k++) for (let i = 0; i < n;) {
-        const m = key[k * n + i]; if (!m) { i++; continue; }
-        let w = 1, d = 1; while (i + w < n && key[k * n + i + w] === m) w++;
-        grow: for (; k + d < n; d++) for (let j = 0; j < w; j++) if (key[(k + d) * n + i + j] !== m) break grow;
-        for (let b = 0; b < d; b++) for (let j = 0; j < w; j++) key[(k + b) * n + i + j] = 0;
-        f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
-      }
-    };
-    if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    if (!fld && !slope) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     const quads = (qb, x0, y0, z0, x1, y1, z1, id) => {
@@ -2179,6 +2214,7 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       this._mch = null;
       return { f: fld, buf: o.buffer, no: 0, nt: 0, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size };
     }
+    if (lmg) { LodMesh.coalesce(_lq, this._fill); LodMesh.coalesce(_lt, this._fill); }
     const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((nq + nt) * 16), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToRecs(_lq, this._fill, i16, u8, 0); quadsToRecs(_lt, this._fill, i16, u8, nq);
     let sbuf = null;

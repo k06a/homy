@@ -39,7 +39,8 @@ function decodeItem(it, meta, chunks, keep) {
   partGroups(parts, u8);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { id: it.id, parts, i16, u8, cw, ch, cd, mask, body: body || mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  const walkOnly = !parts.some(p => p.nt) && parts.every(p => !p.a || ((p.a.t === 'swing' || p.a.t === 'spin') && p.a.walk && !p.a.on));
+  it.model = new ItemModel(buf, total, { id: it.id, parts, i16, u8, cw, ch, cd, mask, body: body || mask, hmap, size: meta.size, anim: parts.some(p => p.a), walkOnly, use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
@@ -173,6 +174,10 @@ function topVoxel(inst, X, Z) {
 function instColors(inst) {
   const off = inst.on && inst.it.model && !inst.it.model.use;   // a lamp switched off (78_use.js): its glowing parts turn dim and plain
   inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1] === MAT.glass ? MAT_CLEAR : s[1]; });
+  let h = 2166136261;
+  for (let i = 0; i < 48; i++) h = Math.imul(h ^ Math.round(inst.cols[i] * 1024), 16777619);
+  for (let i = 0; i < 16; i++) h = Math.imul(h ^ (inst.mats[i] | 0), 16777619);
+  inst.ck = h >>> 0;
 }
 
 // --- animation of the moving parts ---
@@ -265,10 +270,56 @@ function drawPart(p, inst, u, pass) {
   if (!p.a) boneSet(u, p.b || 0, inst.M); else { lit = partState(p.a, inst); if (lit < 0) return lit; boneSet(u, p.b || 0, _PM); }
   gl.uniform1f(u.uLit, lit); inst.it.model.mesh.draw(p.q0 + (pass ? p.no : 0), n); return lit;
 }
+// Zero-allocation instanced batch queue for repeated rigid meshes sharing model and slot material state
+const InstBatch = {
+  on: 0, list: [], calls: 0, insts: 0,
+  begin() { this.on = 1; this.list.length = 0; },
+  same(b, inst) {
+    for (let i = 0; i < 48; i++) if (b.cols[i] !== inst.cols[i]) return false;
+    for (let i = 0; i < 16; i++) if (b.mats[i] !== inst.mats[i]) return false;
+    return true;
+  },
+  take(inst, pass) {
+    const mdl = inst.it.model; if (!mdl) return false;
+    let q0 = 0, nq = 0;
+    if (!mdl.anim && mdl.parts.length === 1) {
+      const p = mdl.parts[0]; nq = pass ? p.nt : p.no; q0 = p.q0 + (pass ? p.no : 0);
+    } else if (!pass && mdl.walkOnly && !inst.hip && !inst.gait && !inst.roll && !inst.crank && !inst.steer && !inst.wa) {
+      q0 = 0; nq = mdl.nq;
+    } else return false;
+    if (!nq) return true;
+    const ib = mdl._ib || (mdl._ib = []), ck = inst.ck >>> 0;
+    let b = null;
+    for (let i = 0; i < ib.length; i++) { const c = ib[i]; if (c.ck === ck && c.pass === pass && c.q0 === q0 && this.same(c, inst)) { b = c; break; } }
+    if (!b) {
+      b = { mdl, pass, q0, nq, ck, cols: new Float32Array(inst.cols), mats: new Float32Array(inst.mats), mat: new Float32Array(64), n: 0 };
+      ib.push(b);
+    }
+    if ((b.n + 1) * 16 > b.mat.length) { const m = new Float32Array(b.mat.length * 2); m.set(b.mat); b.mat = m; }
+    b.mat.set(inst.M, b.n * 16);
+    if (!b.n++) this.list.push(b);
+    return true;
+  },
+  flush() {
+    this.on = 0; if (!this.list.length) return;
+    const u = PM.u; gl.uniform1f(u.uLit, 1);
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i], n = b.n; b.n = 0; if (!n) continue;
+      gl.uniform3fv(u.uSlotCol, b.cols); gl.uniform1fv(u.uSlotMat, b.mats);
+      if (n === 1) { gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16)); b.mdl.mesh.draw(b.q0, b.nq); }
+      else b.mdl.mesh.drawInst(b.q0, b.nq, b.mat, n);
+      this.calls++; this.insts += n;
+    }
+    this.list.length = 0;
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+  },
+};
+
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
   if (Finds.live && !pass) Finds.body(inst);   // a body in the player's view: the book of finds looks at it (79_finds.js)
+  if (InstBatch.on && InstBatch.take(inst, pass)) return;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   for (const p of mdl.parts) { if (pass) drawPart(p, inst, u, 1); else if (p.g) drawGroup(p.g, inst, u, 0); else if (!p.gm) drawPart(p, inst, u, 0); }
 }

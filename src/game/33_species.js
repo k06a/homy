@@ -177,7 +177,8 @@ const Sp = {
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
-    const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= 4;   // far tiles in cubes of 4 cells and more: one leaf colour per tree, so that their faces merge into long runs
+    const lmg = LodMesh.on && L.T.gw >= LOD_GREEDY_GW;
+    const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= (lmg ? 2 : 4);   // far tiles: one leaf colour per tree, so that their faces merge into 2D quads
     if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, true);
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
@@ -188,7 +189,7 @@ const Sp = {
     // The moss of a thicket that covers a trunk to half its height stays the ordinary one on the other sides)
     const gv = this.glows(L, t), gmo = gv ? I.gmo[(gv - 1) % I.gmo.length] : 0;
     const th = t.th || 0, ms = t.lot ? 0 : H * Math.max(gv ? .14 : 0, th > 0 || t.b === 7 || t.b === 3 ? .16 + th * .3 : (sd >>> 9) % 4 === 0 ? .1 : 0), y0 = t.y, cxv = t.x + .5, czv = t.z + .5, gf = Math.min(ms, Math.max(3, H * .06));
-    const bark = (x, y, z, qx, qz, up) => {
+    const bark = far && lmg ? () => I.bark : (x, y, z, qx, qz, up) => {
       const dy = y - y0;
       if (gmo && dy > 1 && dy < H * .4 && up > .8 && qz < -.5 && -qz > Math.abs(qx) * .7 && hash2(x + y * 31, z, sd + 9) < .8 * (1 - dy / (H * .4)) + .12) return gmo;   // (north of the axis of a limb that stands upright, the cell south of it is wood: a leaning trunk keeps its moss on the north, a buttress or a bough that slants carries none: its north is its underside or its top)
       if (ms && dy < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - dy / ms) * .85) return gmo && dy < gf && hash2((x >> 1) + (y >> 1) * 31, z >> 1, sd + 7) < .55 ? gmo : I.moss;   // (it glows all round only at the very foot and on the roots)
@@ -196,7 +197,8 @@ const Sp = {
       if (I.mk && hash2(x * 5 + y, z + y * 3, sd) < .13) return I.mk;
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
     };
-    const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
+    const gap = S.dead ? 2 : S.gap || 0, fr = S.fr;
+    const lf = far ? (lmg && !S.dead ? () => I.lf[0] : (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0]) : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
     const mac = H >= 36 ? 2 : 1;
     Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, mac, true);
     // a trunk too thin to have a north side of its own cells carries the moss as cushions that sit on it from the north
@@ -213,7 +215,7 @@ const Sp = {
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     // (since BIO_GW the strands of a tree that glows carry beads of light: at the tip and every sixth cell; a tree of a night garden that has
     // no strands of its own grows lianas for them)
-    const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : gv && !S.dead && L.T.glow(t.x, t.z) >= .15 ? [.28, .06, .2, 0] : null); if (!st || (far && L._lt >= 8)) return;
+    const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : gv && !S.dead && L.T.glow(t.x, t.z) >= .15 ? [.28, .06, .2, 0] : null); if (!st || (far && L._lt >= (lmg && !S.st ? 4 : 8))) return;
     const F = sk.leaf, sid = S.st ? I.st : th > .3 ? I.lich : I.lia, m = H >= 48 ? 3 : 2, bd = gv && !st[4] ? I.bead[(gv - 1) % I.bead.length] : 0;
     for (let i = 0; i < F.length; i += 4) {
       const r = F[i + 3]; if (F[i] + r < X0 || F[i] - r > X1 + 1 || F[i + 2] + r < Z0 || F[i + 2] - r > Z1 + 1) continue;
@@ -266,10 +268,10 @@ const Sp = {
       let x = 0, z = 0;
       for (let y = -3; y <= h; y++) {
         const k = Math.max(0, y / h), o = ln * k * k * k; x = Math.floor(bx + Math.cos(la) * o); z = Math.floor(bz + Math.sin(la) * o);
-        P(x, t.y + y, z, (y + ph) % 6 === 5 ? I.mk : I.bark);
-        if (k > .42 && hash2(i * 31 + y, 3, t.seed) < .42) { const q = (hash2(i * 31 + y, 4, t.seed) * 4) | 0, ox = [1, -1, 0, 0][q], oz = [0, 0, 1, -1][q], id = I.lf[(i + y) % 3]; P(x + ox, t.y + y, z + oz, id, true); if (k > .6) P(x + ox * 2, t.y + y - 1, z + oz * 2, id, true); }
+        P(x, t.y + y, z, !this.far && (y + ph) % 6 === 5 ? I.mk : I.bark);
+        if (k > .42 && hash2(i * 31 + y, 3, t.seed) < .42) { const q = (hash2(i * 31 + y, 4, t.seed) * 4) | 0, ox = [1, -1, 0, 0][q], oz = [0, 0, 1, -1][q], id = this.far ? I.lf[0] : I.lf[(i + y) % 3]; P(x + ox, t.y + y, z + oz, id, true); if (k > .6) P(x + ox * 2, t.y + y - 1, z + oz * 2, id, true); }
       }
-      for (let j = 1; j <= 3; j++) P(Math.floor(bx + Math.cos(la) * (ln + j)), t.y + h + 1 - j, Math.floor(bz + Math.sin(la) * (ln + j)), I.lf[j % 3], true);   // the nodding tip
+      for (let j = 1; j <= 3; j++) P(Math.floor(bx + Math.cos(la) * (ln + j)), t.y + h + 1 - j, Math.floor(bz + Math.sin(la) * (ln + j)), this.far ? I.lf[0] : I.lf[j % 3], true);   // the nodding tip
     }
   },
 };

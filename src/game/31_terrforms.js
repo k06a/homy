@@ -321,7 +321,15 @@ Object.assign(Terr.prototype, {
   lavaReady(x, z) {
     if (this.q >= 1024) return;
     const a = this.forms(Math.floor(x / FORM_G), Math.floor(z / FORM_G));
-    for (let i = 0; i < a.length; i++) { const f = a[i]; if (f.t === 0 && f.act && !f.lp && Math.abs(x - f.x) < f.R + 40 && Math.abs(z - f.z) < f.R + 40) this.lavaPlan(f); }
+    if (a._lr) return;
+    let all = 1;
+    for (let i = 0; i < a.length; i++) {
+      const f = a[i];
+      if (f.t === 0 && f.act && !f.lp) {
+        if (Math.abs(x - f.x) < f.R + 40 && Math.abs(z - f.z) < f.R + 40) this.lavaPlan(f); else all = 0;
+      }
+    }
+    if (all) a._lr = 1;
   },
   lavaPlan(f) {
     f.lp = [];
