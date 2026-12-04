@@ -259,7 +259,13 @@ const Navi = {
     if (P._tg !== undefined) return P._tg;
     if (!P.sg || !P.sg.length || typeof Urban === 'undefined') return P._tg = null;
     const m = P.m, S = P.S, ok = v => v === SM.ROAD || v === SM.LINE || v === SM.PATH || v === SM.PLAZA, at = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i < 0 || j < 0 || i >= S || j >= S ? 0 : m[j * S + i]; };
-    const G = Urban.keep(P, Urban.ave(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]])), ok);   // g[7]: the profile of a street with lanes (Street)
+    const rd = P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]]);   // g[7]: the profile of a street with lanes (Street)
+    // The lanes of an estate laid as paths (a dacha partnership, allotments, a kampong: Estate paints them, they are no street pieces of
+    // the plan) are ways of the settlement like its streets. Without them a place deep in a large estate had no way: further than the
+    // search of Navi.near from any street, the way crossed the settlement through its middle, over the plots and the fence (seed
+    // 20261139, village Akurnes, from 1143,-960), and a way to a plot was searched on the mask from the street on (seed 123456, Kai Kai)
+    for (const e of P.est || []) for (const l of e.lanes) if (l[2]) rd.push([l[0][0], l[0][1], l[1][0], l[1][1], l[2], undefined]);
+    const G = Urban.keep(P, Urban.ave(P, rd), ok);
     if (!G.length) return P._tg = null;
     const { N, E } = Urban.graph(G), cx = P.ox + (S >> 1), cz = P.oz + (S >> 1);
     const vil = kind === 0, drv = v => this.drv(v, vil, P.sqp);
