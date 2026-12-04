@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  610: {
+    ru: ["🚇 В тоннеле теперь видно далеко вперёд, до самого выхода: свод, стены, дорога и лампы нарисованы и освещены на всю длину, днём и ночью. Раньше свет ламп кончался в 16 метрах от игрока, сам тоннель в 30–80 метрах, а дальше сквозь гору было видно небо",
+      "🚗 Машины, люди и поезда в тоннеле освещены его лампами на любом расстоянии, а не дневным светом или ночной темнотой снаружи. Снаружи вход в тоннель виден издалека открытым и освещённым",
+      "🛤️ Одно правило для дорожных и железнодорожных тоннелей, в старых и новых мирах. Тесты cover и coverpage: ночью стена в 24, 40 и 50 метрах впереди так же светла, как в 8 метрах (было в 3–5 раз темнее)"],
+    en: ["🚇 In a tunnel you now see far ahead, all the way to the exit: the crown, the walls, the road and the lamps are drawn and lit along its whole length, day and night. The light of the lamps used to end 16 metres from the player, the tunnel itself 30 to 80 metres off, and past that the sky showed through the mountain",
+      "🚗 Cars, people and trains in a tunnel are lit by its lamps at any distance, not by the daylight or the dark of the night outside. From outside the mouth of a tunnel is seen open and lit from afar",
+      "🛤️ One rule for road and railway tunnels, in old and new worlds. The tests cover and coverpage: at night the wall 24, 40 and 50 metres ahead is as bright as the wall 8 metres ahead (it was 3 to 5 times darker)"],
+  },
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
       "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",

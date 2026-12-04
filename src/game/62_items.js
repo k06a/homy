@@ -270,20 +270,26 @@ function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
   if (Finds.live && !pass) Finds.body(inst);   // a body in the player's view: the book of finds looks at it (79_finds.js)
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
+  const cv = coverPut(inst, u);
   for (const p of mdl.parts) { if (pass) drawPart(p, inst, u, 1); else if (p.g) drawGroup(p.g, inst, u, 0); else if (!p.gm) drawPart(p, inst, u, 0); }
+  if (cv) gl.uniform1f(u.uCov, 0);
 }
+// a body under a cover (a car, a person, a train in a tunnel: 35_tunnel.js Cover) is lit as what stands round it where the light volume
+// does not reach: every body that is drawn passes here, so no kind is named
+function coverPut(inst, u) { const W = typeof Walk !== 'undefined' ? Walk : null, cv = W && W.w && W.cam && inst.M ? Cover.of(inst, W.w, W.cam.eye) : 0; if (cv) gl.uniform1f(u.uCov, cv); return cv; }
 
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
-  const mdl = inst.it.model, u = PM.u; let set = false;
+  const mdl = inst.it.model, u = PM.u; let set = false, cv = 0;
   if (Finds.live && !pass) Finds.body(inst);
   for (const p of mdl.parts) {
     if (pass ? !(p.a && p.nt) : p.gm || !(p.a || p.g)) continue;
-    if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; }
+    if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; cv = coverPut(inst, u); }
     if (pass) drawPart(p, inst, u, 1);
     else if (p.g) drawGroup(p.g, inst, u, p.a ? 0 : 1);   // a group the still part heads: its moving parts only
     else drawPart(p, inst, u, 0);
   }
+  if (cv) gl.uniform1f(u.uCov, 0);
 }
 
 // --- static furniture batches: the vertices of all items of a group are baked into world coordinates with final colours → 1 draw call per group ---
