@@ -343,6 +343,7 @@
 "modern": "আধুনিক",
 "loft": "লফট",
 "rustic": "গ্রাম্য",
+"Block": "ব্লক",
 "Blocks removed: {0}": "ব্লক সরানো হয়েছে: {0}",
 "Blocks painted: {0}": "ব্লক রং করা হয়েছে: {0}",
 "Blocks placed: {0}": "ব্লক বসানো হয়েছে: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "আবার করার মতো কিছু নেই",
 "💉 Block picked": "💉 ব্লক নেওয়া হয়েছে",
 "🙃 You are standing here": "🙃 আপনি এখানেই দাঁড়িয়ে আছেন",
-"Remove furniture in 👆 mode": "আসবাব 👆 মোডে সরান",
 "🎯 Aim at a spot": "🎯 একটি জায়গায় নিশানা করুন",
 "🚫 It doesn't fit here": "🚫 এখানে আঁটছে না",
 "{0} lives here now": "{0}: এখন এখানেই বাড়ি",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "দোকানদার",
 "the field": "মাঠ",
-"the lawn of the park": "পার্কের লন",
-"the meadow behind the house": "বাড়ির পেছনের মাঠ",
-"is shopping together": "দুজনে মিলে কেনাকাটা করছে",
 "the garden": "বাগান",
 "a round of the streets": "রাস্তায় এক চক্কর",
 "a bench": "বেঞ্চ",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "পার্কিং থেকে হেঁটে বাড়ি যাচ্ছে",
 "is walking from the car park: ": "পার্কিং থেকে হেঁটে যাচ্ছে: ",
 "Whose car: {0}": "কার গাড়ি: {0}",
+"the lawn of the park": "পার্কের লন",
+"the meadow behind the house": "বাড়ির পেছনের মাঠ",
+"is shopping together": "দুজনে মিলে কেনাকাটা করছে",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 উপরের স্টেশন! স্কি আর স্নোবোর্ড প্ল্যাটফর্মের শেষে বরফের উপর রাখা: কাছে গিয়ে উঠে পড়ো। জয়স্টিক দিয়ে ঢাল বেয়ে নামো",
 "🎫 Tickets": "🎫 টিকিট",
 "pier {0}": "জেটি {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "দৈত্যের বেলচা",
 "Spoon": "চামচ",
 "Old coin": "পুরোনো মুদ্রা",
-"Gold nugget": "সোনার ডেলা"
+"Gold nugget": "সোনার ডেলা",
+"Remove furniture in 👆 mode": "আসবাব 👆 মোডে সরান"
 }

@@ -315,7 +315,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) { const k = Roads.key(gx, gz), c = this.rcd.get(k); if (c !== undefined && (c & 1 << mode)) continue; const d = Math.hypot(gx - cx, gz - cz); if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; } }
       if (best) {
         const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
-        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
+        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, via: e.via, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
         else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); for (const r of Rail.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
@@ -382,7 +382,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       for (const r of this.rds.values()) {
         if (r.dot || r.cls !== cls || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue;
         if (r.px) { if (mode) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n - 1; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); }
-        else { if (!mode) continue; c.moveTo(r.a.x * f + ox, r.a.z * f + oz); c.lineTo(r.b.x * f + ox, r.b.z * f + oz); }
+        else { if (!mode) continue; c.moveTo(r.a.x * f + ox, r.a.z * f + oz); if (r.via) for (const v of r.via) c.lineTo(v[0] * f + ox, v[1] * f + oz); c.lineTo(r.b.x * f + ox, r.b.z * f + oz); }
         any = true;
       }
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
