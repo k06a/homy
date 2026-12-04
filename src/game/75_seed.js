@@ -209,7 +209,15 @@
 // gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
 //   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
 //   the chain a block hanging in the air)
-// gw 115: what a city brings with it keeps off the home street (34_settle.js RING_OFF_GW): a city counts its growth and its ring with the
+// gw 115: a road is as long as its climb (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the slope of
+//   its class is searched over the land itself, with the height of the road in the search; the heights of a crossing lie where its
+//   two roads can be from the grounds of their places (35_span.js XS_REACH_GW)
+// gw 116: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW): the bridge of a railway, a road or a footpath far
+//   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
+//   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
+//   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
+//   a tunnel begins outside the junction of its road (35_tunnel.js TN_JUNC_GW): no mouth of a tunnel inside a roundabout under a mountain
+// gw 117: what a city brings with it keeps off the home street (34_settle.js RING_OFF_GW): a city counts its growth and its ring with the
 //   earthwork when it keeps off the street (the ring of a city beside the street ran along it and buried the carriageway); the road from
 //   the street to a settlement climbs no steeper than its class may, meets a city at the level of its ring and passes no other
 //   settlement, and a place it could reach only otherwise is left to the roads of the network (31_terrain.js mkLink)
@@ -222,7 +230,7 @@
 //   times the size its dice give, and the first the land takes stands (the roomy houses left the towns with 43 % fewer residents)
 //   And the plots of the fields are judged by the land itself (31_terrain.js TILL_GW): whether machines can work a plot was kept as
 //   its first asker saw it, and a far tile sees a smoother land: a place seen from afar first had a field where the land has a meadow
-const GENV = { gh: 11, gl: 11, gw: 115 };
+const GENV = { gh: 11, gl: 11, gw: 117 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

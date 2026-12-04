@@ -127,7 +127,7 @@ const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
 // afar first had fields, and no trees on them, where a world walked into first had a meadow with its trees (seed 2599230369
 // ['town', 'river'], four trees at 596,376 to 680,369 and a far tile of 1024 cells with other heights and colours: found by
 // tools/ringorder.test.mjs). Worlds made before keep the answer of their first asker.
-const TILL_GW = 115;
+const TILL_GW = 117;
 class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
@@ -764,7 +764,7 @@ class Terr {
     // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
     // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
     // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
-    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; this.tnc = 0;
     let h = this.nat(x, z), wl = this.wl; const hn = h;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.run = 0; this.rk = this.crk;   // run: the water of this point runs (Terr.bed): its level steps down along the stream
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp

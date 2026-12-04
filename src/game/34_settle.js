@@ -41,7 +41,7 @@ const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, 
 // with the earthwork, which comes no nearer than the edge of the street's level band (HS_BAND inside the margin every settlement keeps);
 // (2) a city the road from the street may go to (Terr.mkLink) stands further off where its cell has the room: as far as that road needs
 // to climb to the level of the ring no steeper than its class may (Settle.linkOff). tools/ringhome.test.mjs
-const RING_OFF_GW = 115;
+const RING_OFF_GW = 117;
 const HS_BAND = 74;   // from the edge of the home street's level band to the margin the settlements keep (130 cells before the street, 150 behind the lots)
 // The road from the home street to a settlement (Terr.mkLink): LINK_FA level steps of 8 cells at the street, then the climb, then the
 // settlement's level from LINK_RING steps before a city's edge (through its ring and 12 cells before the ring's bed); LINK_U: the most it
@@ -57,7 +57,7 @@ const LINK_FA = 3, LINK_RING = 17, LINK_U = 1.19;
 // that level (look: ST_TOL, ST_LVL); where it is not, the spot is not its spot: another spot of the cell, a smaller place (a town
 // has no ring to hold level: 136 cells more of way), or none. Only where the way is short (LVL_FAR): further apart a road has the
 // room to lengthen for its climb (35_roads.js). tools/ringhome.test.mjs (level)
-const LVL_GW = 115;
+const LVL_GW = 117;
 const LVL_K = .85, LVL_FAR = 320, LVL_BED = 100, LVL_BIG = 465;
 // STOP_KERB_GW: a bus stop stands at a kerb. The stops of the avenue stood at two fixed places along it and a stop of a street where
 // its middle cell was pavement: where another street joins there, the glass back of the shelter stood across the mouth of that
@@ -65,7 +65,7 @@ const LVL_K = .85, LVL_FAR = 320, LVL_BED = 100, LVL_BIG = 465;
 // the station cut; 5 of 105 stops in 24 worlds). Since the gate a stop looks along its street for the nearest place where the
 // ground under its shelter holds no carriageway (stopOk in the plan), the two stops of the avenue together; where there is none
 // near, there is no stop. tools/critics/towns.mjs (town.stop), tools/busstop.test.mjs
-const STOP_KERB_GW = 115;
+const STOP_KERB_GW = 117;
 const FACE_GW = 103;
 const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
 const FACE = []; for (const k of [SM.ROAD, SM.WALK, SM.PLAZA, SM.LINE, SM.PATH, SM.PARK]) FACE[k] = 1;   // what the front of a lot may look at (Settle.plan, place)
@@ -139,7 +139,8 @@ const ST_TOL = [10, 16, 22];   // how far (blocks) the land may lie from the lev
 // the first keeps the largest town under the largest city. A village reaches as far as its cell lets it already (vilR),
 // a city has no more land in its cell to take. Measured on 12 worlds of 9 cells (tools/townland.test.mjs): the 19 towns of world
 // version 114 had 1091 residents (1784 before the roomy houses), the 22 of this rule 2314; all places 3047 → 4245 (4677 before).
-const TOWN_LAND_GW = 115, TOWN_LAND = [1.35, 1.18, 1], ST_ONE = [1];
+const TOWN_LAND_GW = 117;
+const TOWN_LAND = [1.35, 1.18, 1], ST_ONE = [1];
 const ST_LVL = .45;   // SIZE_GW: a site must have this share of its ground within ST_TOL of its level (the places on less came out with next to no houses)
 const ST_JIT = 2;    // how much the hash of a cell weighs against the land when a centre is chosen (the land counts 0 to 11.5)
 const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of hamlets (the rest are villages)

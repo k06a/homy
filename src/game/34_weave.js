@@ -52,7 +52,7 @@ const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext
 // from the gate to the street that is the cheapest to come to (the search of the roads, `way`, with many goals; round the estates),
 // levels the ground along it (W.feet, the distance field), the plan paints it as a path and names its pieces (P.fp), and the navigator
 // takes them into the ways of the town (Navi.tg) like the lanes of an estate.
-const FOOT_IN_GW = 115;
+const FOOT_IN_GW = 117;
 const WV_FOOT = 8;   // cells of level ground each side of the line of a footpath that comes in (a path of 3 cells and the blend of the field's 8-cell grid)
 // SQP_GW: the square of a town is the walker's in every net. The streets that come to the square have always met on the street round it
 // (`sqr`), and the square was laid over the middle of the ways for people alone; but the car nets (Navi.tg, Urban.net) still counted its

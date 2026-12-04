@@ -37,7 +37,7 @@ function census(v) {
 const b = census(BEFORE), a = census(gw), NAMES = [['village', 'villages'], ['town', 'towns'], ['city', 'cities']], row = c => c.t.map((q, k) => `${q.n} ${NAMES[k][q.n === 1 ? 0 : 1]} (radius ${Math.round(q.R / Math.max(1, q.n))}, ${q.bld} buildings, ${q.pop} residents)`).join(', ');
 console.log(`  version ${BEFORE}: ${row(b)}: ${b.all} residents`); console.log(`  version ${gw}: ${row(a)}: ${a.all} residents`);
 const T1 = a.t[1];
-if (gw >= 115) {
+if (gw >= 117) {
   if (T1.n < 8) fail(`only ${T1.n} towns in these worlds: the test has lost its places`);
   if (T1.big * 3 < T1.n) fail(`${T1.big} of ${T1.n} towns are larger than the largest town of before (radius ${MOST}): a third and more should take the land their cell gives`);
   if (T1.pop < b.t[1].pop) fail(`the towns hold ${T1.pop} residents: fewer than the ${b.t[1].pop} of world version ${BEFORE}, before the roomy houses`);

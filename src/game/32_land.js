@@ -45,10 +45,11 @@ const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };
 // hands of far tiles left the exact land under the car missing in a fifth of the frames instead of 3%)
 const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
 // the plan of a settlement (Land.townAsk): how near its disc the systems of the frame ask for it (cells), how far ahead of that it is
-// asked for, at rest and for every cell a second of the player's speed (seconds), its share of what is left of a frame's budget, and
-// how much further off than it is asked for a plan not yet begun is dropped (cells: a jump, a flight away); ms of a frame at least for
-// a plan that is due (the player can be there now: a frame a little longer, not a town that is not there)
-const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
+// asked for at rest (cells, any way the player may turn) and along the way the player moves (seconds of the speed; TOWN_FAST: the speed,
+// cells a second, of a car on a road: from it up nothing is asked for to the sides of the way, and at twice that nothing ahead), its share of what
+// is left of a frame's budget, and how much further off than it is asked for a plan not yet begun is dropped (cells: a jump, a flight
+// away); ms of a frame at least for a plan that is due (the player can be there now: a frame a little longer, not a town that is not there)
+const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_FAST = 100, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
 const JOB_OVER = 3;   // a job that is due now (within LODW.due) may take the frame this many budgets over its budget (JobQ.run)
 const HERE_AHEAD = 12;   // columns of this thread's own that are due late (LODW.late) asked ahead as jobs: the rest of those wait in the plan's list, which changes with the player. One due sooner is always asked
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
@@ -1108,7 +1109,7 @@ class Land {
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
-      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
+      _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnc[q] = T.tnc; _tnr[q] = T.tnr; ntn++; }
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
@@ -1643,12 +1644,26 @@ class Land {
   townDue(s) { const dx = s.x - this.px, dz = s.z - this.pz, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - s.R - TOWN_NEAR) / d; return k ? this.due(this.px + dx * k, this.pz + dz * k, false) : 0; }
   // the plan of s is wanted in p seconds (asked again: the same job, due at the earlier of the two)
   townAsk(s, p) { if (s.plan) return; const t = this.jnow(), key = Jobs.key(JOB.town, 0, s.gx, s.gz); if (!this.jq.has(key)) this.tjn++; this.jq.put(key, t + p, s, 1, t); }   // (tjn: the plans in the queue)
-  // every frame: the settlement the player is coming to (the further ahead the faster the player goes)
+  // How far the settlement s lies outside what the player (at px, pz) can come near soon (cells; under 0: inside).
+  // RULE: work asked for ahead is the work somebody is about to ask for. A plan is asked for ahead for a player who is arriving: all
+  // round a player at rest (TOWN_AHEAD: any way they may turn), along the way of one who moves (the next TOWN_LEAD seconds), and to
+  // the sides of that way less the faster they go, nothing from TOWN_FAST up (a car on a road does not turn aside). Who goes faster
+  // than that is passing: the lead shrinks and is gone at twice TOWN_FAST, and the frame systems ask for a place when, and if, they
+  // need it there (Settle.soon). Up to this rule the plans were asked all round with a radius that grew with the speed: a flight at
+  // 100 m/s asked for every settlement within 980 m, and in the flight and the drive of the performance check the page made the
+  // plans of 38 places (17 s of work) where the frame systems of the build before asked for three (the mean frame of the flight
+  // 10.5 → 28.8 ms, Settle.step 17 ms of every frame)
+  townOff(s, px, pz) {
+    const vs = this.vs, k = clamp(2 - vs / TOWN_FAST, 0, 1), D = vs * TOWN_LEAD * k; let dx = s.x - px, dz = s.z - pz; if (!k) return 1e9;
+    if (D > 0) { const t = clamp((dx * this.vx + dz * this.vz) / vs, 0, D); dx -= this.vx / vs * t; dz -= this.vz / vs * t; }
+    return Math.hypot(dx, dz) - s.R - TOWN_NEAR - TOWN_AHEAD * Math.max(0, 1 - vs / TOWN_FAST);
+  }
+  // every frame: the settlements the player is coming to (the further ahead the faster the player goes)
   townAhead(px, pz) {
-    if (!Settle.on) return; const r = TOWN_NEAR + TOWN_AHEAD + this.vs * TOWN_LEAD, T = this.T;
+    if (!Settle.on) return; const r = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD, T = this.T;   // (the lead is longest at TOWN_FAST)
     for (let gz = Math.floor((pz - r) / ST_G); gz <= Math.floor((pz + r) / ST_G); gz++) for (let gx = Math.floor((px - r) / ST_G); gx <= Math.floor((px + r) / ST_G); gx++) {
       const c = Settle.known(T, gx, gz), s = c && c.s;   // (a cell this thread does not have yet is not made for this: it comes from a worker, StShare)
-      if (s && !s.plan && Math.hypot(px - s.x, pz - s.z) < s.R + r && !this.jq.has(Jobs.key(JOB.town, 0, s.gx, s.gz))) this.townAsk(s, this.townDue(s));
+      if (s && !s.plan && this.townOff(s, px, pz) < 0 && !this.jq.has(Jobs.key(JOB.town, 0, s.gx, s.gz))) this.townAsk(s, this.townDue(s));
     }
   }
   // make one job of the land's queue → nothing, or the time it is due again (it waits for something)
@@ -1686,7 +1701,7 @@ class Land {
     const Q = this.jq, t = this.jnow(); if (!Q.size) return;
     // (the plan of a settlement the player has gone far from, a jump or a flight away, is not wanted any more unless it was begun: a
     // plan begun is brought to its end, for one plan is under way at a time and the next waits behind it)
-    const tr = TOWN_NEAR + TOWN_AHEAD + this.vs * TOWN_LEAD + TOWN_GONE;
+    const tr = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD + TOWN_GONE;
     this.tjn -= Q.cutIf(j => Jobs.kind(j.key) === JOB.town && !j.d.pj && Math.hypot(this.px - j.d.x, this.pz - j.d.z) > j.d.R + tr);
     Q.cutIf(j => Jobs.kind(j.key) === JOB.here && this.noGen && !(j.w & JOB_WHO.near) || Jobs.kind(j.key) === JOB.here && !kept(Jobs.x(j.key) >> 2, Jobs.z(j.key) >> 2) && !this.gnear(Jobs.x(j.key), Jobs.z(j.key)) && !this.mneed.has(ckey(Jobs.x(j.key), Jobs.z(j.key))));
     for (const j of Q.h.slice()) { const cx = Jobs.x(j.key), cz = Jobs.z(j.key), kd = Jobs.kind(j.key); if (kd === JOB.mesh) Q.aim(j.key, this.meshDue(ckey(cx, cz), t)); else if (kd === JOB.town) Q.aim(j.key, t + this.townDue(j.d)); else Q.aim(j.key, t + this.dueCol(cx, cz, this.core(cx, cz))); }
