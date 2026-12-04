@@ -4,7 +4,7 @@
 // 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds;
 // 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture;
-// 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Ground.at, Boom.sink,
+// 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Ground.at, Drop.stand,
 //    Nav.foot) and they climb back out; a table over a crater comes down into it, a parked car too (a small one on flat ground, its wheels
 //    within the mouth of the crater: Boom.pass), and one undo step puts them back.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -96,8 +96,8 @@ try {
     const r = await ev(`(() => {
       const w = G.Walk.w, x = 8, z = 8, y = gy(x, z), keep = [];
       for (let Y = y - 8; Y < y; Y++) for (let Z = z - 3; Z <= z + 3; Z++) for (let X = x - 3; X <= x + 3; X++) { keep.push([X, Y, Z, w.get(X, Y, Z)]); w.set(X, Y, Z, 0); }
-      const g = G.Ground.at(x + .5, z + .5, y), o = {}, a = G.Boom.sink(o, x + .5, z + .5, y, -1);
-      let b = y; for (let i = 0; i < 120; i++) b = G.Boom.sink(o, x + 4.5, z + .5, y, 1 / 60);   // walking on, out of the pit
+      const g = G.Ground.at(x + .5, z + .5, y), o = {}, a = G.Drop.stand(o, x + .5, z + .5, y, -1);
+      let b = y; for (let i = 0; i < 120; i++) b = G.Drop.stand(o, x + 4.5, z + .5, y, 1 / 60);   // walking on, out of the pit
       const c = { y, no: { up: 1, dn: 3, hh: 1 } }, f = G.Nav.foot(c, x + .5, z + .5);
       const col = w.cols.get(G.ckey(x >> 4, z >> 4)), why = [G.Town.loaded(x + .5, z + .5), !!col && col.ready, col && col.todo, !!col && !!col.z, w.modC.has(G.ckey(x >> 4, z >> 4))];
       for (const [X, Y, Z, id] of keep) w.set(X, Y, Z, id);

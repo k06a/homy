@@ -123,8 +123,10 @@ const Evt = {
       if (moved) c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 12);
     } else if (!re || (re.a === 'pass' || re.a === 'look') && !arms) { c.ev = null; return; }   // back in the day
     if (!moved && face) c.yaw = _turn(c.yaw, Math.atan2(face.x - b.x, face.z - b.z), dt * 10);
-    // the body and what it carries move over; whoever was sitting or riding gets up and goes on foot
-    const ox = b.x - st.x, oz = b.z - st.z; c.x = b.x; c.z = b.z; c.y = y; c.inst.legs = 0; c.inst.arms = arms || (st.carry ? 7 : st.dog ? 6 : 0); c.gait += ((moved ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
+    // the body and what it carries move over; whoever was sitting or riding gets up and goes on foot. The height is not written here:
+    // the day asked it of the ground at this very place (c.fy, Folk.place) and the feet stand there. Up to build 614 this line wrote
+    // the level of the town again, over a crater too: one more writer of a height, undone by Nav.keep every frame (tools/feet.test.mjs)
+    const ox = b.x - st.x, oz = b.z - st.z; c.x = b.x; c.z = b.z; c.y = c.fy; c.inst.legs = 0; c.inst.arms = arms || (st.carry ? 7 : st.dog ? 6 : 0); c.gait += ((moved ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     if (c.bag && c.bag.on) { c.bag.x += ox; c.bag.z += oz; } if (c.pet && c.pet.on) { c.pet.x += ox; c.pet.z += oz; c.pet.gait = c.gait; }
     if (re && re.tx) c.say = re.tx;
   },

@@ -24,7 +24,7 @@ const VEH_BIT = { dry: 1, solo: 2, steed: 4, towed: 8, roam: 16, apart: 32, fly:
 const VEH = {};
 (() => {
   const put = (body, tr, ...ids) => { let m = 0; for (const t of tr ? tr.split(' ') : []) { if (!VEH_BIT[t]) throw new Error('VEH: no trait ' + t); m |= VEH_BIT[t]; } for (const id of ids) VEH[id] = { body, m }; };
-  put('wheels', '', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'car_fire', 'car_tow', 'car_crane', 'car_police', 'car_icecream', 'car_taxi',
+  put('wheels', '', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_tri', 'car_monster', 'car_bus', 'car_fire', 'car_tow', 'car_crane', 'car_police', 'car_ambulance', 'car_icecream', 'car_taxi',
     'tractor', 'tractor_plow', 'tractor_mower', 'truck_dump', 'truck_plow', 'combine', 'quad', 'golf_cart', 'motorcycle', 'scooter',
     'moto', 'golf', 'moped', 'tow', 'dump', 'circus');   // (the second row: kinds of the street, Town.build)
   put('wheels', 'solo', 'bicycle', 'kick_scooter', 'escooter', 'bike', 'scoot');

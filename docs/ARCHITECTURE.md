@@ -1907,6 +1907,17 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
     bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
   - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  - *a meeting of friends is kept by both or by none* (`Folk.meet`, `Folk.meetOf`, `Folk.meetOk`, `Folk.hard`): to decide the place
+    and the hour as a group is half of the rule, the other half is who keeps the appointment. Each of the two used to lay it into
+    their own day by their own arbiter, so whoever had something else at that hour (a second friend, a shift, an early evening)
+    dropped it alone, and the other one came to a home whose host was out or sat at a table for two alone: 1,859 of 21,873 meetings
+    of a week of the sample. And the hours were counted from the caller's own seat of the bench, so a margin of one cell could send
+    one of the two to another hour. Now a meeting is a record of the pair, made once for the day (`P.mt`), with one hour for the two
+    seats. It holds only if it fits what more people decided for each of the two (`Folk.hard`: the levels above, by the arbiter's
+    own rule `Folk.fits`) and the evening of each, and no meeting of one of them with another friend that ranks before it (`pri`, a
+    draw of the pair and the day, so no friend loses every time) is kept at that hour. The general form: a thing of a group has one
+    record and one verdict, nobody of the group keeps it or drops it alone. `tools/lives.test.mjs` check 17: every meeting in a
+    day is in the day of the other one at the same hour and place (0 of 19,516 alone).
   - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
     by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
     longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
@@ -1919,6 +1930,17 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     driver's clock (a car that waits makes its driver late, and whoever rides with them). Who leads never asks who follows (a
     child asks whoever takes it, the second of a pair asks the one with the car), so no day waits for itself. The level of the
     car and of whoever sits in it is `Sim.level` with `FOLK_CAR_R` as data.
+    **A car leaves when its people are in it** (`Folk.left`, `Folk.ready`, `Folk.aboard`): the plan measures ways as the crow
+    flies and the real way can be many times longer, so the hour somebody really leaves is asked of the real ways (`Folk.left`),
+    and for a leg of a car that hour is the latest of the driver's own and of everybody's who rides on that leg (the household of
+    a car of one's own, the other one of a crew, whom a call takes). Whoever rides was simply given the driver's hour: one of two
+    on the way to the shopping of the week was still on a way of 1000 cells round a block when the car left, and sat in it 400
+    cells away the next moment. **The ways of a fixed thing are part of the thing** (`Folk.fits`, `wayIn`, `wayOut`): the one rule
+    of place counts the hours of a way that is not one's own walk with the thing they lead to, before the round of a post's car
+    and a call, before and after the big shopping by car, for whoever asks (a friend, a game, a call). Asked with the hours of the
+    shopping alone, a game of cricket found one of the two free until 20 minutes before it. `tools/lives.test.mjs` (check 12:
+    whoever rides after another place has come to the start of the leg by the real ways when the car leaves; check 15: nobody of
+    a big shopping is found free in the hours of its drive), `tools/sport.test.mjs` and `tools/circus.test.mjs` (nobody jumps).
   - *the car by the house* (`Folk.homeLots`): Anton (2026-12-03): garages and parking by the street. **What a generator builds
     for a purpose, it records with that purpose, and the one who lives by it reads the record**: an estate that paves a drive
     before a house (the pad of a row unit, the drive before the garage of a detached house) writes where a car stands on it and
@@ -1927,6 +1949,106 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     free. The drive of a house is nobody else's: no visitor, no car of the pool of the day, no stall of somebody's work. (Before
     the rule the paved drives stood empty and the family's car slept in the nearest public car park.) Enforced by
     `tools/lives.test.mjs` (check 13).
+  - *the garage* (`37_estate.js` `garage`, `34_settle.js` `garrow`, `Urban.garLot`, `Folk.garTick`): Anton (2026-12-03): garages
+    too, ones that open among them. **A garage is a room, and a room is recorded with its door**: walls, a roof, a stall on
+    paving and an opening with a lintel, written into the record of its plot or of its row (`pk[3]`, `P.grow[].stalls[].gar`: the
+    room a car has, the cells of the opening, the drive before it) together with **the ground before the door, which is the
+    door's**: paving from the opening out to the carriageway, on which no tree, lamp, bench or bus stop is set (`row.fc`). The
+    worlds had no garage at a house a resident could use (the estates with one are rare, 141 towns of a world had none), so a
+    planned town turns a car park of a quarter of homes into a row of garages where the street before it is wide enough
+    (`Urban.garLot`) and the car park lies further from the middle of the town than the middle of its quarter: **what is built for
+    cars does not take the land of homes**. A row is deeper than a car park and the land towards the middle is the land of the
+    tall houses; with every other car park a row, two rows of a city of 48 homes stood where three blocks of flats had been, 34 of
+    its 158 people were gone and nine shifts of its venues had nobody (`tools/lives.test.mjs`: at most 2 % of the shifts). Behind world version `GAR_GW`; a world made before keeps its boxes. **The door is a thing of the
+    residents, moved by the plan**: how far it is up is a function of the hour (the car of the room is on a leg through it within
+    `GAR_AHEAD`), the same on every device, and it rolls up for a player who comes to it (`GAR_NEAR`); nobody goes through a
+    shut door.
+    **A place is asked of the plan before it is given**: a household gets a garage for its car only if the car's class fits the
+    room (`FOLK_LEN`, never below the real sizes of `build/scale_items.mjs`) and its way out and its way in, driven as the body
+    will drive them, touch nothing built (`Folk.garWay`); otherwise the car stands on the drive or in a car park as before.
+    Enforced by `tools/garage.test.mjs` (every garage of every kind of estate and of the rows: somebody on foot gets inside, a
+    roof, paving, a free opening under a lintel, the way of a car out to the street free; none in a world of the version before)
+    and `tools/lives.test.mjs` (check 14: a garage holds only the car of its household, the car fits, the door is up while the
+    car passes and down at night, and on every leg through a door the whole body touches nothing built).
+  - **A way is driven by the axles of the car on it** (`Urban.at2`): both axles are on the line, half a wheelbase (`URB_AX`) before
+    and behind the point reached, and the body is the chord between them; backing out and going on are two lines with the turn
+    of direction between them. (A body turned about its middle along the tangent of the way swung its nose aside while its
+    tail took the bend: a car that backed out of a garage struck the jamb with it and stood there for good.) So a way must be
+    one a pair of axles can follow, and the lane of a way (`Urban.lane`) is laid by three laws the measure of the poses found:
+    a way that turns back along its street turns round to the left in two corners (one point with the lanes of both ways at it
+    was a turn on the spot and a drive down the whole street slantwise); a piece whose corners meet behind its beginning is not
+    driven, its two ends are one corner (a short piece that ends on an avenue with its lane 34 cells from the middle); and a
+    straight run is shared in the order it is driven, a corner its rounding, the way out of a bay and the way into a stall what
+    is left (a way into a stall that began before the corner ended went back on itself). A car that leaves a kerb bay goes half
+    a wheelbase straight first. Enforced by `tools/folk.test.mjs` (the axles: every drive of its sample begins and ends in the
+    middle of its stall with the nose where the stall has it, and between them no pose jumps or turns more than 0.2 rad in a
+    twentieth of a second; red with any of the three laws taken out).
+  - **The plan waits for its body** (`Folk.carsTick`): a resident's car is a body on its plan, and `Occ.keep` never lets a body
+    into blocks. Where the two disagree (a wall built across the street, a door a player walled up), the plan stops with the
+    body (`ag.lag`), it never drives on without it; nobody squeezes through a wall, so after `FOLK_HELD` hours the car is left
+    where it stands and its owner does without one for the rest of that day, as when the player took it. And when the clock
+    moves (a sleep, a tool) the body is put on the plan with the plan's heading at once: a body that turned towards it over
+    several frames stood across its garage and was held by the walls, with its driver sitting in the air a street away.
+    Enforced by `tools/carheld.test.mjs` (no browser: free, held, left, the day after, a moved clock).
+  - **How far is asked of the net, not of a ruler** (`Folk.walk`, `Folk.walkOk`, `Folk.nearLot`): the plan counts the walk of
+    a driven leg as `CAR_WALKX` times the straight line and a little (`Folk.carMax`), so a stall is the stall of a place (the
+    one a car sleeps in for its home, the one at work, the car park of a visit, the next one when that is full) only when the
+    way a walker takes between the two is no longer than that. The census gave stalls by the straight line: a restaurant 96
+    cells from a car park with the wall of the town between them was 783 cells on foot, and its cook came to work 50 minutes
+    after the plan had her there. `Folk.walk` is the search of the walkers' ways in small (the same costs, a window of its own,
+    so it touches no search under way); a car park that is far on foot tells the same of its neighbours (`CAR_SAME`), after
+    `CAR_TRY` such places there is none, and the census asks a walk a step (`Folk.carPop` is made in steps, after the net of
+    the walkers). Generally: whatever a plan counts by an estimate, its generator makes true of every pair it joins, by asking
+    the system that will carry it out. Enforced by `tools/carwalk.test.mjs` (the walk on a net made by hand; of every car, every
+    stall at work and every car park of a place the real way against the count; a car park near by the ruler and far on foot
+    in the sample; the same cars made at once and in steps; red with the question taken out) and by the hours of every driven
+    leg in `tools/urban.test.mjs`.
+  - **A thing done for another reason than time gets its hours from whoever decides it** (`Folk.big`, `Folk.pairAt`): a day is
+    laid out on foot and the car may only make it quicker, and in a town the car seldom is (the stall is a walk from the door,
+    the streets go round): two in a car to the shop were 5 rides in 37 settlements in two weeks. So a household with a car has
+    the big shopping of the week: on a day of its own that two of it have off, the driver and one more go to a food shop with
+    a car park of its own, by car for what it carries. The pair keeps the hours of the drive free before and after (`w.lead`),
+    the day of each of the two keeps them (`Folk.day`), the other one rides along both ways (`Folk.rides`), and with what was
+    bought one goes home first, whatever comes next (`hm1`: also when the next thing is at home at a later hour, where one
+    waited at the shop for it). A full car park is walked to, as every day works on foot. Generally: a rule that is to be seen
+    is counted by its test, not only allowed by it. Enforced by `tools/lives.test.mjs` (check 15: who, where, which day, the
+    first week has one, the two in the car there and back, half of all by car at least).
+  - **A car is the car of whoever keeps it: a household or a post** (`FOLK_DUTY`, `Folk.duty`, `Folk.dutyRound`): the posts of a
+    building that go out in a car (the paramedic and the ambulance driver of a hospital, the two patrol officers of a police
+    station) are a crew, and every shift that has both of them keeps a car in the stall nearest to the venue. It is a car like
+    any other of the residents (the same census, legs, pool of stalls, body and seats): only whose it is differs. Its driver has
+    no car of their own (a driver has one car), its legs are the legs of the round and nothing else (`v.du`: nobody takes the
+    ambulance home or the children to school in it), its rounds begin and end at the venue, and on duty it takes its stall before
+    anybody's shopping. The round is laid out once for the two (kept on the car): stops with a car park by the door, a door of a
+    home for a call with the way back to the hospital after each, venues of the town in one loop for a patrol; its hours are the
+    hours of the drive and nothing of one's own is put into them (`nh`, `lead`: a friend's visit laid into the way of a call made
+    the paramedic walk while the driver drove alone). The second of the crew follows the driver (`Folk.rides`, as a child follows
+    whoever takes it). **A plan asks no cache what it has seen**: the places of a round are tried in an order of the seed and
+    counted, and whether a place counted as tried depended on whether somebody had asked for its car park before (`_lot`), so the
+    two of a crew, whose days are made at different moments, got different rounds; every decision of a plan is a function of the
+    seed, the day and the town, and a cache may only make it quicker. A shift without a stall near, or with one of the two off that day, does what it did before on foot. A
+    building's posts are thought through to what the street sees of them: a post that exists only as a title is not done.
+    Enforced by `tools/lives.test.mjs` (check 16: every crew with a stall near has its car, the car is nobody's own, the two
+    have one round, the driver never drives alone, the car is back in its stall, nobody else rides in it, a call is at a door and
+    a beat at a venue; the sample has ambulances and patrol cars and four fifths of the rounds at least are driven).
+  - **A call of the ambulance takes somebody along** (`Folk.calls`, `Folk.callPt`, `Folk.firm`): the remark on the hospital (a
+    reception, an ambulance, doctors) taken one step on: a post that goes out for people brings a person back. It is a thing of
+    three, the two of the crew and whom they take, decided with the round of the car: one of the home who is free from a quarter of
+    an hour before the crew is at the door until back home on foot, by what more people decided for the day (`Folk.hard`), and who
+    is home in time from what came before. It comes before the friends (`Folk.firm`) and keeps its hours free (`lead`: `Folk.fits`
+    holds them against every fixed thing decided later). The ride is a leg of the car at the hour of the car: `Folk.rides` finds
+    the leg by the call (`bk.pt`), not by the walker's minute. Somebody is taken once a day (the first car in the order of the
+    census; a second call comes home to nobody), a small child never, and nobody of the crew of a post's car (a round asks for
+    days and the day of a crew asks for its round: no day waits for itself). The car has a place for everybody it carries: the
+    couch in the box is a seat of the model (`CAR.make0`, `FOLK_SEATS` 3), and whoever walks to a car with its driver walks in a
+    file by the seat (`rideTrip`: `lag`). `tools/lives.test.mjs` check 18 (47 of the 63 calls of a week of the sample take
+    somebody, all 47 ride on the couch).
+  - **A stall of another car park is a stall only if the legs still fit** (`Folk.poolG`, `fits`): the plan counts a leg with the
+    car park of its place; when that one is full the pool gave any other within reach, and the leg to it and the leg on from it
+    were never counted again (a car sent to the next car park brought its owner 26 minutes over what a leg may be late). Now the
+    rule that let a leg be driven is asked again of the stall that is given, for the leg there and the leg on; a stall that fails
+    is no stall, and a round without one is walked from its first step. Enforced by `tools/urban.test.mjs` (every driven leg as
+    it really is against its hours).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
@@ -2072,6 +2194,25 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   cells beside it open). Whatever is built from parts and acts on a body is asked as the one shape it makes. Test:
   `tools/navkeep.test.mjs` (5: the slot at every phase of the step; 6: a flat wall and the end of one; 7: a yard of pillars, walls and
   steps crossed every way, on a day of the clock and on one's own).
+- **The plan gives the place, the ground gives the height, and a height has one writer a frame.** Reported with two pictures at build
+  609: two residents at the rim of a crater beside a pond, one of them going up and down every frame. A day is planned on the level of
+  its town and knows nothing of what was done to the ground since, and three parts each gave the same body a height in one frame, each
+  right alone: the day asked the ground, but at the place of the day and not where the body stood; the reaction to the blast
+  (`Evt.body`) moved the body and wrote the level of the town again, over the crater too; `Nav.keep` found no floor within its reach
+  under that height, took the body off its plan and let it fall, and as soon as the floor came within reach it gave the body back at
+  the plan's height: the air again, one frame later. Measured in the game with a blast beside somebody on a bench: 275 jumps of one
+  body in 25 seconds, a cell and a half each (the speed of the fall was kept from one round to the next). Now the height of whoever
+  follows a plan is asked of one law, `Drop.stand` (`src/game/71_drop.js`), once a frame, at the place the body really is (`c.ev`
+  while a reaction has it), and kept as `c.fy`; a reaction reads it and writes none. **Who hands a body over hands it only where the
+  other will keep it**: `Nav.chase` gives a body back to its plan when, from the plan's height, the floor there is within reach (the
+  very question the next frame asks before it takes the body off the plan); else it stands under its place on the real floor. A
+  speed belongs to its fall: a kept place that was given anew has none. The same report showed the rule of one name again (Robustness,
+  "One name on a shared object has one meaning"): `c.sk` was the state of that fall and also a resident's spot in the row before a
+  taken bench, so on untouched ground everybody stood on spot 0 and on edited ground spot 1 was read as a fall; the spot is `c.row`.
+  Wherever two parts may set one quantity of a body in a frame, one owns it and the others read it or ask, and a handover is tested
+  with the receiver's own rule. Test: `tools/feet.test.mjs` (the real frame of a resident on a world of cells: a plan over a pit
+  deeper than Nav reaches, a reaction that leads into a crater and one that leads to the rim of a deep one, the ground gone under
+  somebody who cannot move away, two who find a bench taken, and the two rules read in the source).
 - **A plan gives up size before it gives up a function.** The planner of a venue (`Vplan.lay`, `src/game/47_vplan.js`) kept the full
   depth of the floor and, where the strip behind it then had no room, left the kitchen and the toilets out: a café with no kitchen in a
   wide shallow unit, or before a stair core in the middle of its unit (4 of 140 venues against the norm, `venue:3` red on main at build

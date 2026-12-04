@@ -413,14 +413,6 @@ const Boom = {
   up(x, z, r, slack) {
     for (const L of [Town.ppl, Fauna.list]) for (const c of L) if (c && Math.hypot(c.x - x, c.z - z) <= r) Occ.rise(c, slack);
   },
-  // what stands at (x, z) on the level y of its town (a person, a resident's car): in a column that was edited it goes down into a pit
-  // (a crater) falling, and climbs back out of it as its way goes on; elsewhere it simply stands at y
-  sink(o, x, z, y, dt) {
-    const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.sk = null; return y; }
-    let g = Town.loaded(x, z) ? Ground.at(x, z, y) : null; g = g == null ? y : Math.min(g, y);
-    const s = o.sk; if (!s || dt < 0) { o.sk = { y: g, vy: 0 }; return g; }
-    Drop.feet(s, g, dt); return s.y;   // down by the law of falling, back up as feet take a step (71_drop.js)
-  },
   // Nothing is lost: every block is thrown out along its own arc and lands as a block around the crater. The push falls off from the
   // centre to the edge of the ball, light and fine things (leaves, glass, cloth) fly farther, stone and brick stay nearer; a block that
   // comes down on others rolls off them (Crash.rest), so the near ones build the rim of the crater and the far ones lie scattered.

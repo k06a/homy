@@ -31,7 +31,7 @@ function day(P, A, D, T) {
       const st = Folk.state(P, ag, D, h); if (st === undefined) throw new Error('a way was not found in time');
       const pr = last.get(ag.i);
       if (st && pr) { const d = Math.hypot(st.x - pr.x, st.z - pr.z), lim = st.drv || pr.drv ? 14 : 9; if (d > lim) { T.jump++; if (d > T.worst) { T.worst = d; T.at = `${T.id} · ${ag.name} D${D} ${h.toFixed(3)} ${pr.drv}->${st.drv} ${pr.tx} -> ${st.v.tx}`; } } }
-      last.set(ag.i, st ? { x: st.x, z: st.z, drv: st.drv, tx: st.v.tx } : null);
+      last.set(ag.i, st ? { x: st.x, z: st.z, drv: st.drv, ps: st.ps, tx: st.v.tx } : null);
       if (st && st.drv) T.drvSteps++;
     }
     const used = new Map();
@@ -40,8 +40,8 @@ function day(P, A, D, T) {
       const pc = lastC.get(ag.i); if (pc) { const d = Math.hypot(c.x - pc.x, c.z - pc.z); if (d > 6) { T.cjump++; T.cworst = Math.max(T.cworst, d); } }
       lastC.set(ag.i, { x: c.x, z: c.z });
       const st = last.get(ag.i);
-      if (c.mv) { T.mvSteps++; if (!st || !st.drv || Math.hypot(st.x - c.x, st.z - c.z) > .01) T.ghost++; }   // a car drives: its driver is in it
-      else { const k = Math.round(c.x * 2) * 100003 + Math.round(c.z * 2); if (used.has(k)) { T.share++; T.shareAt = `${ag.name} + ${used.get(k)} D${D} ${h.toFixed(2)}`; } used.set(k, ag.name); if (st && st.drv) T.ghost++; }
+      if (c.mv) { T.mvSteps++; if (!st || !st.drv || st.ps || Math.hypot(st.x - c.x, st.z - c.z) > .01) T.ghost++; }   // a car drives: its driver is in it, at the wheel
+      else { const k = Math.round(c.x * 2) * 100003 + Math.round(c.z * 2); if (used.has(k)) { T.share++; T.shareAt = `${ag.name} + ${used.get(k)} D${D} ${h.toFixed(2)}`; } used.set(k, ag.name); if (st && st.drv && !st.ps) T.ghost++; }   // (a car stands: its driver is not at a wheel; in another car of the household as a passenger, the big shopping of the week, is fine)
       if (h < 6.9 + dt) home.set(ag.i, [c.x, c.z]);
     }
   }
@@ -78,7 +78,7 @@ function test() {
     // the net
     for (const l of P.parking) { lots++; let g = 0; for (const q of l.stalls) { stalls++; if (q.g) { g++; gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } } if (!g) dead++; }
     if (!own.length) throw new Error('nobody has a car: ' + id);
-    for (const ag of own) { const c = ag.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
+    for (const ag of own) { const c = ag.car; if (c.st.own !== (c.duty || ag.hh) || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }   // (the car of a post sleeps in the stall of its venue: Folk.duty)
     cars += own.length; people += B.length;
     // the two towns must live the same day
     Folk.reset(); setH(2, 12); const s1 = [], s2 = [];

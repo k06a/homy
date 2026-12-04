@@ -85,7 +85,7 @@ for (const id of [...Object.keys(SECOND), ...DECK]) if (!VEH[id]) say(`${id} is 
   if (/crew\.splice|\.wp\b|\.out\b/.test(body)) say('Drive.cede takes somebody out of the crew or puts them beside the vehicle');
   for (const f of ['78_drive.js', '74_town.js']) if (/\b[uc]\.out\b/.test(src(f))) say(`${f} still keeps people who wait outside a vehicle (u.out)`); }
 { const f = src('77_folk_cars.js'), FS = new Function('return ' + /const FOLK_SEATS = (\{[^}]*\})/.exec(f)[1])(), kinds = new Function('return ' + /const FOLK_CARS = (\[[^\]]*\])/.exec(f)[1])();
-  for (const k of new Set([...kinds, ...Object.keys(FS)])) { const L = CAR.body[k], least = L ? Math.min(...L.map(b => b.seats ? b.seats.length : b.rows * 2)) : 0;
+  for (const k of new Set([...kinds, ...Object.keys(FS)])) { const L = CAR.body[k] || (CAR.cat[k] ? [{ seats: CAR.make(CAR.cat[k]).veh.seats }] : null) /* (a car of the catalog, the car of a post: its one look) */, least = L ? Math.min(...L.map(b => b.seats ? b.seats.length : b.rows * 2)) : 0;
     if (!L) say(`${k}: a car of the residents with no bodies in CAR.body`); else if (FS[k] == null) say(`${k}: a car of the residents with no row in FOLK_SEATS`); else if (FS[k] > least) say(`${k}: FOLK_SEATS counts ${FS[k]} places, the smallest look of the class has ${least}`); } }
 if (bad.length) { console.log(bad.slice(0, 40).map(s => '✗ ' + s).join('\n')); console.log(`cede: ${bad.length} failures`); process.exit(1); }
 console.log(`cede ok: ${n} vehicles, ${cases} cases: whoever sat on an asked seat moved to the nearest free place and stayed aboard, a full vehicle let nobody in`);

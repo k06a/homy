@@ -446,6 +446,7 @@ export const CAR = {
   // the cars of the catalog: fixed looks. [class, body, front, tail, grille, rims, roof, bumpers, paint, length, kit, sides, mirrors, spoiler, guard, bonnet]
   cat: { car: ['car', 0, 0, 0, 0, 1, 0, 0, 0], car_estate: ['car', 2, 2, 1, 2, 0, 1, 1, 0], car_cabrio: ['car', 4, 1, 3, 1, 3, 0, 2, 0], car_sport: ['car', 5, 2, 2, 2, 1, 7, 1, 2], car_suv: ['car', 6, 4, 1, 3, 2, 1, 0, 0],
     car_police: ['car', 0, 2, 1, 2, 2, 11, 0, 3], car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0],
+    car_ambulance: ['car_van', 1, 0, 1, 0, 1, 11, 1, 3],   // the ambulance of a hospital (src/game/77_folk_cars.js): a panel van with a light bar
     car_works: ['car_pickup', 1, 3, 0, 3, 2, 11, 2, 0],   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
     car_taxi: ['car', 0, 1, 0, 1, 2, 5, 0, 4],   // the taxi of src/game/79_taxi.js: a saloon with a lamp on the roof
     car_icecream: ['car_van', 1, 0, 1, 0, 1, 0, 1, 0],   // the ice-cream van of src/game/79_icevan.js: a panel van with a cone on the roof
@@ -531,6 +532,7 @@ export const CAR = {
     const zB = S.rows[0] - 8; S.doors = B.dr ? [[zB + 2, B.zf]] : []; if (B.dr > 2) S.doors.push([Math.max(B.zr + 4, S.rows[1] - 9), zB - 1]);
     if (B.bed) S.bed = [4, B.bed];
     const seats = []; for (const z of S.rows) seats.push([S.sx, z], [-S.sx, z]);
+    if (S.blind && S.x === 11) seats.push([0, Math.round((B.zr + S.blind) / 2)]);   // the couch in the box of an ambulance (a blind van with a light bar): whoever a call takes to the hospital rides there (Folk.calls)
     const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 2, 0, 4, 5][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
     const za = S.za, zb = S.zb, cg = B.cg || [(S.H0 + S.belt) / 2, .5];
     const veh = { wr: S.wr, hip: S.hip, seats, tk: [S.mono === 1 ? 0 : S.W - 6, S.mono === 2 ? 0 : S.W - 6], tw: 4, clr: S.H0, cg: [cg[0], za + cg[1] * (zb - za)] }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
@@ -602,6 +604,14 @@ export const TOW = (() => {
   return { q, E, veh, size: [W, H, L], slots, draw };
 })();
 item('car_tow', { name: 'Эвакуатор', en: 'Tow truck', cat: 'cars', emoji: '🪝', size: TOW.size, slots: TOW.slots.map((s, i) => i === 0 ? [s[0], '#f4f4f0', s[2]] : i === 3 ? [s[0], '#2a2a30', s[2]] : s) }, TOW.draw);
+// the ambulance (the car of a hospital's crew, Folk.duty in src/game/77_folk_cars.js): a white panel van with a red band, a light bar on the
+// roof and a red cross on both blind sides (the red of the band, slot 8: no slot of its own)
+{
+  const mk = CAR.make(CAR.cat.car_ambulance), S = mk.S, [W] = mk.size, zc = Math.round((mk.size[2] * .12 + S.blind - 2) / 2), yc = Math.round((S.belt + S.top) / 2) + 1;
+  item('car_ambulance', { name: 'Скорая помощь', en: 'Ambulance', cat: 'cars', emoji: '🚑', size: mk.size, slots: mk.slots.map((q, i) => i === 0 ? [q[0], '#f4f6f8', q[2]] : i === 8 ? [q[0], '#d8443c', q[2]] : i === 3 ? [q[0], '#c9ccd2', q[2]] : q) }, m => {
+    mk.draw(m); for (const x of [0, W - 1]) { m.box(x, yc - 4, zc - 1, 1, 9, 3, 8, 4); m.box(x, yc - 1, zc - 4, 1, 3, 9, 8, 4); }
+  });
+}
 // the ice-cream van (src/game/79_icevan.js): a pastel panel van with candy stripes along the blind sides, a serving hatch with an awning
 // on the kerb side (−x: traffic keeps to the right) and a giant cone on the roof (two slots after the car's own: the waffle and the
 // pink scoop; the cream scoop shares slot 8, the cream band of the body, so the van keeps to 16 slots with its lamps)

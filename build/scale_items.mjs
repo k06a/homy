@@ -546,6 +546,7 @@ car_works 5.0-6.0
 car_taxi 4.4-4.9
 car_tow 6.5-8.0
 car_icecream 5.0-6.0
+car_ambulance 5.0-6.0
 heli_police 11.5-13
 boat_police 6.0-8.0
 motorboat 4.5-6.5
@@ -683,6 +684,7 @@ door_glass_w 2.1-2.4
 door_double 2.0-2.4
 door_arch 2.1-2.4
 door_barn 2.0-2.4
+door_garage 3.0-4.2
 door_shoji 1.8-2.2
 door_saloon 2.0-2.2
 door_moroccan 2.1-2.5
