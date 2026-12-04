@@ -1844,7 +1844,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's
   `take`: `Port.take`, `Terr.liftPut`, so its own generator never looks for it again), and what its generator knows already is the
   fact at once (`peek`). Without workers the page works out one fact a scan (`Facts.begin`). A new system that needs to know
-  something of far cells registers a kind; it does not read the far ground in its update. Tests: `tools/shipplan.test.mjs` (on a
+  something of far cells registers a kind; it does not read the far ground in its update. The wild herds were the third system
+  found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
+  all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
+  a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact
+  asks the generator alone, never what one thread has made and another has not: the grounds of a herd keep off a settlement by
+  its disc and off a way by the generator's flags (`Ground.drive` with a generator), not by a plan the asking thread may hold. Tests:
+  `tools/herdstart.test.mjs` (a game resumed in a city: no `Herd.update` over 20 ms, it was 74 on the reference gauge; the page
+  works out no cell of herds; the cells round the player are all known), `tools/herd.test.mjs herd` (a generator without models
+  gives the page's herd, a cell is not known before its answer, the page's generator is not asked), `tools/shipplan.test.mjs` (on a
   walk over far port cells the longest `Ships.update` is under 60 ms, it was 690; the page finds no port and tries no lane in it; a
   worker's answer is the page's own, field for field; the same voyages without workers), `tools/facts.test.mjs` (a new game in a
   snowy mountain world: no `Walk.update` of the start as long as a freeze, it was 0.75 to 2 s; `Lift.update` looks for no lift
@@ -2973,3 +2981,48 @@ a pool, a pond, a terrace and a garage by turns): the ways are found by the test
 of a thing of the yard lies on them, the record holds every such cell, and every place the rule gives the kennel is off them. The
 build before the rule: 4 things on a way in 13 lots (a bench, a planter and a grill of a terrace before the garden door, a picnic
 table in the back gate), and 1776 of the 3867 places the kennel could take lay on the path or the driveway.
+
+### A way of vehicles is crossed, never lived on
+
+The streets of a city were full of stray dogs, cats and squirrels (2026-12-03). The census of `tools/roadlife.test.mjs` on the
+build before the rule: in the middle of a city the animals on legs spent 62% of their time on a carriageway, one stood on it for
+70 seconds in a row, and up to five of a kind were within 100 cells. The cause was not the dogs. Nothing an animal did knew what a
+road is: it appeared at a random free point (in a city most of the free ground is street), wandered to a random point, sat down
+where it arrived, and a cat chose its perch and a herd its pasture the same way.
+
+**The rule.** One question, `Ground.drive(x, z)` (`71_ground.js`): is this a way of vehicles — the carriageway of a street or a
+road, a car park, a railway track. It is answered from the records of the generator alone (the mask of the plan of a settlement
+by its one rule `Settle.way`, the roads and tracks `Terr.at` flags, the link road, the surface of the home street), so it is known
+before any block is made and is the same on every device. A sidewalk, a footpath and the paving of a square are for feet and are
+not ways of vehicles. Every animal on legs, wild, stray, of a lair or somebody's own, keeps to it in the same four places, and
+no kind has a rule of its own:
+
+- **It does not appear there.** `Spawn.life` gives an animal that belongs to no place (no home, pen or saddle) no floor on a way.
+- **It does not choose a place there.** Every new place to go passes `Fauna.kerb`, whoever chose it (the wandering, a rule of the
+  species in `Etho`, the owner it runs to). Two half minutes of three (the mood of the animal, the same for every choice of
+  that time) a place on a way or across one is cut back to where its own side ends; in the third (`FAUNA_CROSS`) it crosses: a
+  place across the way is taken, and a place on the way becomes the first ground beyond it. A perch or a place to come down to is never on a way (`Etho.reach`; a balcony over the street is
+  not on it: `Fauna.onWay` looks at the level), and no ground of a wild herd lies on one or within the spread of the herd
+  (`Herd.way`).
+- **It does not stay there.** One that stands, eats, rests, watches, stalks or barks on a way (`FAUNA_STAY`) walks off to the
+  nearest ground beside it.
+- **It does cross.** A third of its time it is in the mood to (above), and a flight, the sprint of a hunt, a jump and the way
+  home are reactions, not places: they go across. A vehicle waits for it or shoos it, as before: a driver who lets a dog cross is
+  a sight of the streets to keep, and the critic fails when nobody crosses any more as well as when the street is lived on. This is how animals treat a road surface: they avoid it and cross when
+  something drives them (road surface avoidance in Jaeger et al. 2005, "Predicting when animal populations are at risk from
+  roads: an interactive model of road avoidance behavior", Ecological Modelling 185).
+
+A dog on the leash is where its owner walks: it is counted with the people on foot, whose ways are the business of `Folk.route`.
+
+**How many.** Of the ambient animals on legs at most `FAUNA_KIND` (2) of a kind are around the player: the ground is shared with
+people and wheels. In the air and on the water five of a kind stay. Since no stray appears on a way, a city of streets and walls
+has fewer of them than a suburb of gardens, by the same law and no number of its own.
+
+Enforced by `tools/roadlife.test.mjs` (the built game in a browser: three worlds, the home street and the nearest settlement in
+the morning and at noon; once a second every animal on legs within 100 cells is looked at, a carriageway told by the generator's
+records and never by the code under test; the share of looks on a carriageway over all places — under 12% and over 0.5%: 4.8% of 2168 looks with the rule — and at each, the longest stay, the
+most of a kind and of all ambient walkers at once), by part `road` of `tools/etho.test.mjs` (ten animals of ten kinds beside a
+street for six minutes of four hours of the day: nobody stays on it, they are on it a small part of the time and cross it at
+least four times; one set down on it walks off; an own dog keeps by its owner in mid street from the kerb; a deer in flight crosses), by
+`tools/spawn.test.mjs` (a stray on a carriageway: nobody; a mount let go there, a bird, a person: as before) and by
+`tools/herd.test.mjs` (no ground of 57 herds within 12 cells of a road).
