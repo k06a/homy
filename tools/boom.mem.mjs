@@ -34,7 +34,7 @@ try {
     window.put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); return G.Boom.list.length - k; };
     window.wall = (x, z) => { const y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; };
     window.count = () => { const H = G.Hist; let rec = 0, typed = 0; for (const c of H.list) { if (c.rec) rec += c.rec.length; if (c.bytes) typed += c.bytes; }
-      let cols = 0, mods = 0, chunks = 0, mesh = 0, packed = 0; for (const c of w.cols.values()) { cols++; if (c.mod) mods++; if (c.z) packed++; if (c.ch) for (const a of c.ch) if (typeof a !== 'number') chunks++; if (c.mesh) for (const m of c.mesh) if (m) mesh += m.vo.length + m.vt.length; }
+      let cols = 0, mods = 0, chunks = 0, mesh = 0, packed = 0; for (const c of w.cols.values()) { cols++; if (c.mod) mods++; if (c.z) packed++; if (c.ch) for (const a of c.ch) if (typeof a !== 'number') chunks++; if (c.mesh) for (const m of c.mesh) if (m && m.vo) mesh += m.vo.length + m.vt.length; }
       const F = G.Fall, fs = F.s ? F.s.D.length * 3 : 0, fb = F.B ? F.B.reduce((s, b) => s + b.a.byteLength, 0) : 0;
       return { tick: w.tick || 0, hist: H.list.length, histCells: H.cells, rec, cols, mods, packed, coldMB: G.Cold ? G.Cold.bytes() / ${MB} : 0, chunks, chunkMB: chunks * 8192 / ${MB}, meshMB: mesh / ${MB}, worldMB: w.mem() / ${MB}, gpuMB: G.Mem.gpu / ${MB}, fallMB: (fs + fb) / ${MB},
         flying: G.Crash.list.length, parts: G.Crash.parts.length, q: G.Boom.q.length, rc: G.Crash.rc.size, ed: w.ed ? w.ed.length : 0, modQ: w.modQ ? w.modQ.size : 0 }; };
