@@ -60,7 +60,7 @@ let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 // WATCH: points of a grid fixed to the world; a point drawn once and still in view (0.9 of the view radius at the time it was first
 // drawn and now) must stay drawn. lost: the points that did not, counted once each.
 // In view: a point behind the horizon of the little planet, whatever stands on it (Land.hzPast, src/game/19_horizon.js), is hidden by the
-// globe; its land is not drawn and since build 600 not made, so it is not watched until it comes over the horizon again.
+// globe; its land is not drawn and since build 601 not made, so it is not watched until it comes over the horizon again.
 const LIB = `window.COV = (x, z) => { const w = G.Walk.w, L = w.lods, RK = G.RayFar.on ? 3 : 99, top = w.lodTop(), d = Math.hypot(x - w.px, z - w.pz), nw = typeof w.rayIn === 'function', T = 32;
     if (!w.noX && w.fineReady(Math.floor(x / 64), Math.floor(z / 64))) { const gk = G.ckey(Math.floor(x / 32), Math.floor(z / 32)); return w.groups.has(gk) || w.gdirty.has(gk) ? 1 : 0; }
     const has = k => L[k].has(G.ckey(Math.floor(x / (T * (2 << k))), Math.floor(z / (T * (2 << k))))), up = typeof w.lodAbove === 'function';

@@ -760,7 +760,7 @@ body.clean #netj{display:none!important}
 #bagp .ag{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}#bagp .ab{min-height:94px}#bagp .ab img{width:56px;height:56px}#bagp .ab i{font-style:normal;font-size:34px;line-height:56px}
 #bagp .ab mark{position:absolute;right:2px;top:2px;font-size:11px;padding:0 4px}#bagp .mt{color:var(--mut);font-size:12px;margin:6px 2px}
 #bagp .tmap{display:block;margin:4px auto;width:min(320px,80vw);height:auto;aspect-ratio:1;image-rendering:pixelated;border:3px solid var(--line)}
-#finds{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat));width:min(620px,94vw);max-height:min(74vh,680px);overflow:auto;padding:8px 10px;z-index:30}
+#finds{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat));width:min(620px,94vw);max-height:min(74vh,680px,calc(100% - 64px - var(--sat) - var(--sab)));overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:8px 10px;z-index:30}
 #finds .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;position:sticky;top:-8px;background:var(--panel);z-index:1;padding:4px 0}#finds .hd b{flex:1;font-size:15px}
 #finds .fsecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
 #finds .fs{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 10px;position:relative;min-height:84px;overflow:hidden}#finds .fs i{font-style:normal;font-size:26px;line-height:30px}#finds .fs span{font-size:12px;line-height:1.1;text-align:center}#finds .fs small{font-size:11px;color:var(--mut)}

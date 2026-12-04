@@ -1,19 +1,17 @@
-// Build 600: the horizon of the little planet hides what lies behind it (src/game/19_horizon.js). A world by its code, the eye in the
-// air, the near land held out of the picture as on a place just come to (hzMode('holes') in tools/shots/lib.mjs: no exact voxels, no
-// 0.4 m level). The first picture is that hole with the law switched off, as up to build 588: the land behind the bend of the globe is
-// drawn into it, under the horizon. The second is the same frame with the law: the hole shows no land of the far side. The third, the
-// whole world: the law takes nothing away there (tools/horizonpage.test.mjs counts the pixels).
-import { byCode, NODRAW, DRAW, HZ_LIB } from './lib.mjs';
-const CODE = '014a961f120001411c780030a2098b0cc3080004000000000000000092c48b0180';
-const LIB = `{ const st = document.createElement('style'); st.textContent = '#tools{display:none!important}'; document.head.appendChild(st); }
-window.FLY = { y: 150 };
-{ const W = G.Walk, f = W.update; W.update = function (dt) { const p = W.p; p.y = FLY.y; p.vy = 0; return f.apply(this, arguments); }; }
-window.eye = () => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); if (!p.fly) W.act('fly'); W.night = false; W.dayT = 300; G.Wx.mode = 1; G.Wx.dirty = true; G.Fp.on = false; G.Quality.lock = 5; p.yaw = Math.PI / 2; p.pitch = -.5; return 1; };
-window.settled = () => { const w = G.Walk.w; return !w.ltodo.length && !w.lloc.length && !w.lpend.size && !w.lready.length && !!w._idle; }; 1`.replace(/\n/g, ' ');
-export default { scenes: [
-  { id: 'horizon', start: [...byCode(CODE, true), LIB, 'eye()', NODRAW, 'wait:3000', 'until:settled()', DRAW, HZ_LIB, 'wait:3000'], shots: [
-    { name: 'far-side-in-the-hole-before', note: 0, title: 'Before (the law switched off, as up to build 588): the near land is not there yet, and the land behind the bend of the little planet is drawn into the hole, under the horizon', steps: ["hzMode('holes'); G.Horizon.on = 0; 1", 'wait:8000'] },
-    { name: 'far-side-hidden', note: 0, title: 'The same frame with the law: what lies behind the horizon is hidden by the globe itself, and the hole shows no land of the far side', steps: ["hzMode('holes'); G.Horizon.on = 1; 1", 'wait:8000'] },
-    { name: 'whole-world-unchanged', note: 1, title: 'The whole world from the same place: the law takes away nothing that was in sight', steps: ["hzMode('full'); 1", 'wait:8000'] },
-  ] },
-] };
+// build 600: whatever does not fit scrolls (scrollsAt, src/game/00_util.js; the touch guard of the page, src/game/99_main.js): the book
+// of finds under a finger, on a phone held upright and on its side. Every picture is taken after a real drag of a finger.
+import { game, TOWN } from './lib.mjs';
+const OPEN = `(()=>{ const F = G.Finds; G.Walk.menu(0); document.querySelector('#menu').classList.add('hidden'); F.open(); return 1 })()`;
+const SEC = `(()=>{ const F = G.Finds; F.act('fd-sec', { dataset: { k: 'animal' } }); return 1 })()`;
+export default {
+  scenes: [
+    { id: 'phone', w: 430, h: 860, start: game(TOWN, 20261129), shots: [
+      { name: 'finds-sections-top', title: 'The book of finds on a phone: the sections do not all fit the panel', note: 1, steps: ['wait:4000', OPEN, 'wait:3000'] },
+      { name: 'finds-sections-scrolled', title: 'A finger moved up over the sections: the panel scrolls to the last of them (it stood still before)', note: 1, steps: ['drag:215,560,215,200,400', 'wait:3000'] },
+      { name: 'finds-shelves-scrolled', title: 'The shelves of a section scroll the same way', note: 1, steps: [SEC, 'wait:2000', 'drag:215,600,215,200,400', 'wait:4000'] },
+    ] },
+    { id: 'side', w: 860, h: 430, start: game(TOWN, 20261129), shots: [
+      { name: 'finds-side-scrolled', title: 'A phone on its side shows a few rows of the sections at a time; a finger reaches the rest', note: 1, steps: ['wait:4000', OPEN, 'wait:2000', 'drag:430,330,430,120,400', 'wait:3000'] },
+    ] },
+  ],
+};
