@@ -13,6 +13,9 @@
 //   Drop.to(o, g, dt)     one step of free fall of o towards the floor g; the speed it lands with on the frame it lands (> 0), else 0
 //   Drop.feet(o, fy, dt, up)  feet that follow the floor fy under them: up a step at DROP.up cells a second (up: at the rate of the
 //                         jump that takes them there), down by falling
+//   Drop.stand(o, x, z, y, dt)  the height of what stands at (x, z) on the level y of a plan (a resident on the clock of a day, a
+//                         resident's car): the level itself where nothing was edited, in a column that was edited the floor under
+//                         it (down into a crater falling, out of it again as feet climb); o.sk — its state, nobody else's
 //
 // The player (70_walk.js), a ball, a board in the air and a rolling car integrate the same GRAV inside their own physics (they also
 // bounce, steer, float and spin there); a vehicle or a mount off the ground (78_drive.js) takes its speed from Drop.v.
@@ -33,4 +36,15 @@ const Drop = {
     o.vy = v; return 0;
   },
   feet(o, fy, dt, up) { if (fy > o.y) { o.vy = 0; o.y = Math.min(fy, o.y + dt * (up || DROP.up)); return 0; } return this.to(o, fy, dt); },
+  // The height of whoever follows a plan has ONE writer a frame, and this is it (docs/ARCHITECTURE.md, "the plan gives the place, the
+  // ground gives the height"). A plan knows the level of its town and nothing of what has been done to the ground since; so the
+  // place comes from the plan (or from whatever took the body off it for a while: a reaction to an event, 79_evt.js) and the height
+  // is asked here, at the place the body really is. Up to build 614 a reaction wrote the level of the town again after it (the body
+  // hung over the crater it was looking into), Nav.keep took it down to the floor and handed it back, and so on every frame.
+  stand(o, x, z, y, dt) {
+    const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.sk = null; return y; }
+    let g = Town.loaded(x, z) ? Ground.at(x, z, y) : null; g = g == null ? y : Math.min(g, y);
+    const s = o.sk; if (!s || dt < 0) { o.sk = { y: g, vy: 0 }; return g; }
+    this.feet(s, g, dt); return s.y;   // down by the law of falling, back up as feet take a step
+  },
 };

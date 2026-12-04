@@ -1972,6 +1972,25 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   cells beside it open). Whatever is built from parts and acts on a body is asked as the one shape it makes. Test:
   `tools/navkeep.test.mjs` (5: the slot at every phase of the step; 6: a flat wall and the end of one; 7: a yard of pillars, walls and
   steps crossed every way, on a day of the clock and on one's own).
+- **The plan gives the place, the ground gives the height, and a height has one writer a frame.** Reported with two pictures at build
+  609: two residents at the rim of a crater beside a pond, one of them going up and down every frame. A day is planned on the level of
+  its town and knows nothing of what was done to the ground since, and three parts each gave the same body a height in one frame, each
+  right alone: the day asked the ground, but at the place of the day and not where the body stood; the reaction to the blast
+  (`Evt.body`) moved the body and wrote the level of the town again, over the crater too; `Nav.keep` found no floor within its reach
+  under that height, took the body off its plan and let it fall, and as soon as the floor came within reach it gave the body back at
+  the plan's height: the air again, one frame later. Measured in the game with a blast beside somebody on a bench: 275 jumps of one
+  body in 25 seconds, a cell and a half each (the speed of the fall was kept from one round to the next). Now the height of whoever
+  follows a plan is asked of one law, `Drop.stand` (`src/game/71_drop.js`), once a frame, at the place the body really is (`c.ev`
+  while a reaction has it), and kept as `c.fy`; a reaction reads it and writes none. **Who hands a body over hands it only where the
+  other will keep it**: `Nav.chase` gives a body back to its plan when, from the plan's height, the floor there is within reach (the
+  very question the next frame asks before it takes the body off the plan); else it stands under its place on the real floor. A
+  speed belongs to its fall: a kept place that was given anew has none. The same report showed the rule of one name again (Robustness,
+  "One name on a shared object has one meaning"): `c.sk` was the state of that fall and also a resident's spot in the row before a
+  taken bench, so on untouched ground everybody stood on spot 0 and on edited ground spot 1 was read as a fall; the spot is `c.row`.
+  Wherever two parts may set one quantity of a body in a frame, one owns it and the others read it or ask, and a handover is tested
+  with the receiver's own rule. Test: `tools/feet.test.mjs` (the real frame of a resident on a world of cells: a plan over a pit
+  deeper than Nav reaches, a reaction that leads into a crater and one that leads to the rim of a deep one, the ground gone under
+  somebody who cannot move away, two who find a bench taken, and the two rules read in the source).
 - **A plan gives up size before it gives up a function.** The planner of a venue (`Vplan.lay`, `src/game/47_vplan.js`) kept the full
   depth of the floor and, where the strip behind it then had no room, left the kitchen and the toilets out: a café with no kitchen in a
   wide shallow unit, or before a stair core in the middle of its unit (4 of 140 venues against the norm, `venue:3` red on main at build

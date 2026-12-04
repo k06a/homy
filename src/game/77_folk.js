@@ -692,13 +692,17 @@ const Folk = {
   prop(id, c, col) { const it = Town.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; const o = Town.make(it, sl, c.x, c.y, c.z, c.yaw); o.of = c; o.folk = 1; o.veh = it.veh || TOWN_VEH[id] || {}; return o; },
   place(c, st, y, dt) {
     const ag = c.ag, ride = st.bike && st.go, hip = c.inst.hip; c.hide = 0; c.gu = null;
-    if (st.drv) return this.seatIn(c, st, y, dt);
+    if (st.drv) { c.fy = y; return this.seatIn(c, st, y, dt); }
     // where the day puts the person, plus the step aside they took to let somebody pass (Nav.crowd); the step fades when the way is clear again
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 || st.pose === 4 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 || st.pose === 4 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
-    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
+    // The height: asked once a frame of the one law (Drop.stand: a crater under them, down into it and out again), at the place the body
+    // really is: where a reaction to an event has taken it (c.ev, 79_evt.js) when it has left the place of its day. c.fy: where the feet
+    // stand, the pose adds to it; the reaction reads it and writes no height of its own.
+    // c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
+    const e = c.ev; c.fy = Drop.stand(c, e ? e.x : c.x, e ? e.z : c.z, y, dt);
+    c.y = c.fy + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
     c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the hand that leads (63_side.js), in the colours of the shop
@@ -734,12 +738,14 @@ const Folk = {
       s = c.on && c.on !== q && c.for === q && !this.held(c.on, c) ? c.on : null;
       if (!s) { let bd = st.seat ? 40 : 14; for (const t of ls) { const d = Math.hypot(t.x - q.x, t.z - q.z); if (d < bd && !this.held(t, c)) { bd = d; s = t; } } }
     }
-    if (c.for !== q || s) c.sk = null; c.for = q; c.on = s;
+    if (c.for !== q || s) c.row = null; c.for = q; c.on = s;
     if (s) { st.x = s.x; st.z = s.z; st.yaw = s.yaw; }
     else if (q && st.seat) { const a = q.via[q.via.length - 1] || [q.x, q.z]; st.x = a[0]; st.z = a[1]; st.yaw = q.yaw; st.pose = 0; }   // every chair taken: waits in the aisle
-    else if (q) {   // nowhere to sit: a free spot in the row of those who stand in front of this bench (c.sk: 0 in the middle, then right, left…)
-      if (c.sk == null) { let m = 0; for (const b of this.act.values()) if (b !== c && b.for === q && b.sk != null) m |= 1 << b.sk; c.sk = 0; while (m >> c.sk & 1) c.sk++; }
-      const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 4 + cs * k; st.z = q.z + cs * 4 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
+    else if (q) {   // nowhere to sit: a free spot in the row of those who stand in front of this bench (c.row: 0 in the middle, then right, left…)
+      // (a field of its own: up to build 614 it was c.sk, which is the state of the fall of the same body, Drop.stand: on untouched
+      // ground the fall erased the spot every frame and everybody stood on spot 0, on edited ground spot 1 was taken for a fall)
+      if (c.row == null) { let m = 0; for (const b of this.act.values()) if (b !== c && b.for === q && b.row != null) m |= 1 << b.row; c.row = 0; while (m >> c.row & 1) c.row++; }
+      const k = (c.row + 1 >> 1) * (c.row & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 4 + cs * k; st.z = q.z + cs * 4 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
     }
   },
   // ---- the first build of a settlement's people, a few ms a frame ----

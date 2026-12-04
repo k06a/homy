@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  615: {
+    ru: ["🕳️ Житель у воронки больше не прыгает вверх-вниз каждый кадр. Высоту его телу в одном кадре давали трое: день спрашивал землю не там, где тело стояло, реакция на взрыв ставила тело на уровень города, даже над ямой, а правило стен роняло его к настоящему полу и тут же возвращало плану, снова в воздух. В игре это 275 прыжков за 25 секунд у одного человека",
+      "📐 Теперь высоту тела по плану пишет один закон и один раз за кадр, там, где тело стоит на самом деле. Реакция на событие только двигает тело",
+      "🤝 Правило стен отдаёт тело обратно плану только там, где план его удержит: если уровень города висит над ямой глубже человеческого шага, человек стоит на дне под своим местом",
+      "🪑 Двое, кому не хватило скамейки, стоят перед ней рядом, а не один в другом: место в ряду и состояние падения были одним полем тела и стирали друг друга",
+      "🧪 Тест без браузера tools/feet.test.mjs: настоящий кадр жителя над ямой, у края глубокой воронки, перед занятой скамейкой"],
+    en: ["🕳️ A resident beside a crater no longer goes up and down every frame. Three parts gave the body a height in one frame: the day asked the ground at another place than the body stood, the reaction to the blast put the body on the level of the town, over the pit too, and the rule of walls let it fall to the real floor and handed it back to the plan at once, into the air again. In the game that was 275 jumps of one person in 25 seconds",
+      "📐 The height of a body on a plan is written by one law, once a frame, at the place the body really is. A reaction to an event only moves the body",
+      "🤝 The rule of walls gives a body back to its plan only where the plan will keep it: where the level of the town hangs over a pit deeper than a person steps down, the person stands on its floor under their place",
+      "🪑 Two who find a bench taken stand in front of it side by side, not one inside the other: the spot in the row and the state of the fall were one field of the body and erased each other",
+      "🧪 A test without a browser, tools/feet.test.mjs: the real frame of a resident over a pit, at the rim of a deep crater, before a taken bench"],
+  },
   614: {
     ru: ["💬 Друзья приходят на встречу оба. Место и час встречи выбирала пара, но в свой день каждый вписывал её сам: у кого на этот час был второй друг, смена или ранний вечер, тот не приходил, а другой шёл в гости в пустой дом или сидел за столиком на двоих один. Теперь встреча принадлежит паре: её держат оба или никто, и она уступает работе, детям, семейной прогулке и покупкам вдвоём",
       "🪑 Двое на одной лавочке больше не расходятся по времени: час считается один на оба места",

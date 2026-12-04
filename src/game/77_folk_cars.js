@@ -435,7 +435,7 @@ Object.assign(Folk, {
         let dy = (c.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
         c.steer = clamp(c.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - c.steer) * Math.min(1, dt * 6), -1, 1); c.x = st.x; c.z = st.z;
       } else { if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35); c.x = st.x; c.z = st.z; c.yaw = Math.abs(c.v) > 0 ? _turn(c.yaw, st.yaw, dt * 8) : st.yaw; if (Math.abs(_turn(c.yaw, st.yaw, 9) - c.yaw) < .01) c.v = 0; c.steer *= Math.max(0, 1 - dt * 6); }
-      c.y = Boom.sink(c, c.x, c.z, y, dt); Town.place(c, dt);
+      c.y = Drop.stand(c, c.x, c.z, y, dt); Town.place(c, dt);
     }
   },
   // the driver sits at the wheel, whoever rides along on a seat of their own (st.ps) (the same seat arithmetic as the crews of the traffic, Town.seat). In the still seconds at both ends of the

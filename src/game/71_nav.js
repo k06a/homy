@@ -331,7 +331,9 @@ const Nav = {
     // what hangs on a resident (the shopping bag, the bicycle under a rider) goes along with them
     const mx = o.x - tx, mz = o.z - tz, my = o.y - ty;
     if (fol && (mx || mz || my)) for (const q of [o.bag, o.bike]) if (q && q.on && Math.abs(q.x - tx) < 2 && Math.abs(q.z - tz) < 2) { q.x += mx; q.z += mz; q.y += my; }
-    K.x = o.x; K.y = o.y; K.z = o.z; K.f = fr;
+    // (the speed of a fall belongs to the fall: a place that was given anew has none. It used to be kept from frame to frame while the
+    // plan put the body back up, so after a second in the air a kept place came down a cell and a half in one frame)
+    K.x = o.x; K.y = o.y; K.z = o.z; K.f = fr; if (!o._d) K.vy = 0;
   },
   // nothing under the feet of a kept place K (a resident, a townsperson looked after by Nav.keep): it falls there by the law of
   // every body (Drop), to whatever is first below
@@ -340,7 +342,19 @@ const Nav = {
   // way to it is free, the plan has it again
   chase(o, pf, tx, tz, ty, dt) {
     const d = Math.hypot(tx - o.x, tz - o.z), k = (pf.sp || 7.5) * dt;
-    if (d < k * 1.5 || d < .3) { const y = this.pass(o.x, o.z, Math.round(o.y), tx, tz, pf); if (y >= 0) { o._d = 0; o.x = tx; o.z = tz; o.y = Math.max(ty, y); return; } }
+    if (d < k * 1.5 || d < .3) {
+      const y = this.pass(o.x, o.z, Math.round(o.y), tx, tz, pf);
+      if (y >= 0) {
+        // Who hands a body over hands it only where the other will keep it. The plan has it again when, from the height the plan
+        // gives, the floor there is within reach: the very question the next frame asks before it takes the body off the plan (one).
+        // Else the plan's height is the air (the level of a town over a pit deeper than a body goes down): it stands under its place
+        // on the real floor and stays here. Up to build 614 it was given back at the plan's height whenever the walk passed, lost
+        // again a frame later and let fall: up and down every frame (tools/feet.test.mjs)
+        o.x = tx; o.z = tz;
+        if (this.stand(Math.floor(tx), Math.floor(tz), Math.round(Math.max(ty, y)), pf, this.kup(pf)) >= 0) { o._d = 0; o.y = Math.max(ty, y); } else { o.y = y; if (o.gait != null) o.gait = 0; }
+        return;
+      }
+    }
     if (d > 90 && this.unseen(o)) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there, never before the player's eyes (walled in near them it waits)
     const x0 = o.x, z0 = o.z, r = this.go(o, tx, tz, k, pf);
     if (r > 0) { const y = this.pass(x0, z0, Math.round(o.y), o.x, o.z, pf); if (y >= 0) o.y = y; else { o.x = x0; o.z = z0; o.nv = null; } }   // the step is walked over the voxels too
