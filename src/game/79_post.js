@@ -123,6 +123,7 @@ const Post = {
   // the van near the player: put on the streets where nobody looks, at the place of the timetable; then it drives itself
   drive(p, P, D, h) {
     if (typeof Town === 'undefined' || !Town.addRoute || !Town.cars) return;
+    if (P.pvan === undefined && typeof Urban !== 'undefined' && Urban.wait(P)) return;   // (the net of the town is still being made: Urban.soon)
     const key = P.s.seed + ':' + D; if (key !== this.key) { this.clear(); this.key = key; }
     const cam = Walk.cam, seen = (x, z) => Math.hypot(x - p.x, z - p.z) < 160 && cam && cam.boxVisible && cam.boxVisible(x - 20, P.s.y, z - 20, x + 20, P.s.y + 14, z + 20);
     let c = this.car; if (c && Town.cars.indexOf(c) < 0) c = this.car = null;

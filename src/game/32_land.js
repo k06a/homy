@@ -145,7 +145,7 @@ const LodPool = {
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); StShare.begin(L); FarShare.begin(L);
+      L.wpal = L.pal.length; FarCache.begin(msg); msg.fc = FarCache.on ? 1 : 0; StShare.begin(L); FarShare.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
@@ -159,7 +159,7 @@ const LodPool = {
     const per = GENW.per + (urgent ? GENW.urg : 0); let b = null; for (const w of this.ws) if (w.gb < per && (!b || w.gb < b.gb)) b = w;
     if (!b) return false;
     const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 }); L.gpend.set(k, j); b.busy++; b.gb++;
-    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
+    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
   // hand a tile to the worker with the fewest far tiles in hand; false when all of them have enough (a few each: a slow frame must not
@@ -171,8 +171,8 @@ const LodPool = {
     const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
     for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
     if (!b) return any ? 2 : 0;
-    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
-    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p });
+    const j = ++this.seq, c = FarCache.want(L, t); this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p, c }); L.lpend.set(id, j); b.busy++; b.lb++; if (late) b.ll++;
+    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]), p, c });   // c: the key to keep the tile under (FarCache), '' when it is not to be kept
     return 1;
   },
   // CANCEL AND NEW DEADLINES (29_jobs.js). A column or a far tile out at a worker that nobody wants any more (the player went away, a
@@ -275,7 +275,7 @@ const LodPool = {
     if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); if (J.pid === J.L.pid) J.L.gotGen(J, m, w); J.L.genFeed(); } return; }   // (pid: an answer about a land told anew since, LodPool.renew, counts colours from another palette)
     w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone (the tile stays in lpend until lodPump takes it)
-    FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
+    if (m.c) FarCache.note(j.c, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
   // inside a worker: the lands it was told about and the answers. RULE: one Land per world per thread. Far tiles, columns and lava of a
   // world all go through the same Land, so the plans its Terr keeps (roads, towns, railways, airports: the most of what a new region
@@ -296,11 +296,11 @@ const LodPool = {
   wtrim() { const sh = Mem.share(); for (const L of this.lands.values()) { Settle.fit(L.T, sh * ST_KEEP.part); Roads.fit(L.T, sh * RD_KEEP.part); } },
   serve(m) { Settle.now = performance.now() / 1000; const r = this.serve1(m); if (m.t !== 'land' && m.t !== 'drop' && m.t !== 'mem') this.wtrim(); return r; },
   serve1(m) {
-    if (m.t === 'land') { if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
+    if (m.t === 'land') { if (m.fc) FarCache.wopen(); if (m.mb) Mem.budget = m.mb; StShare.pre = m.st || null; const pal = m.pal || [], L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null; L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null; FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null; this.lands.set(m.id, L); return null; }   // gsent: the colours the page knows
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : !L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '';   // the blocks of the home lot are the page's (Land.lotCol)
-      if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 538 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
+      if (!why) { try { Farm.T = m.T || 0; Wx.kw = m.K || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 538 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
       if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
@@ -327,7 +327,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };   // dropped while the tile waited in the list (a drop is answered at once)
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
-    return { j: m.j, d, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+    return { j: m.j, d, c: m.c ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };   // (kept before its buffers leave this thread with the answer)
   },
 };
 // ---------- Facts: what the seed says of a cell the page holds no land of, worked out by a worker ----------
@@ -467,12 +467,12 @@ const FarCache = {
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.quota) this.room = Math.max(0, e.quota - (e.usage || 0)); }).catch(() => {});
     if (!sb) return Promise.resolve(indexedDB);
     return sb.open('far', { persisted: false, durability: 'relaxed' }).then(b => {
-      if (!store.get('farcB', 0)) { store.set('farcB', 1); store.set('farc', []); try { indexedDB.deleteDatabase('hsh-far'); } catch (e) {} }   // moved into the bucket: the old copy goes
+      if (!IN_WORKER && !store.get('farcB', 0)) { store.set('farcB', 1); store.set('farc', []); try { indexedDB.deleteDatabase('hsh-far'); } catch (e) {} }   // moved into the bucket: the old copy goes
       return b.indexedDB;
     }).catch(() => indexedDB);
   },
   db() {   // (closed: the browser cleared the bucket, the tiles are built again)
-    return this.p || (this.p = this.idb().then(f => new Promise((res, rej) => { const r = f.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { r.result.onclose = () => { this.p = this.pk = null; this.have = null; }; res(r.result); }; r.onerror = () => rej(r.error); }))
+    return this.p || (this.p = this.idb().then(f => new Promise((res, rej) => { const r = f.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { r.result.onclose = () => { this.p = this.pk = null; this.have = this.h = null; }; res(r.result); }; r.onerror = () => rej(r.error); }))
       .catch(() => { this.on = false; return null; }));
   },
   cap() { const c = (Mem.phone || Mem.budget < 600 ? 64 : 256) * 1048576; return this.room ? Math.max(8 * 1048576, Math.min(c, this.room * .1)) : c; },
@@ -518,15 +518,19 @@ const FarCache = {
       catch (e) { for (const r of Q) back(r, null); }
     }), 0);
   },
-  // a tile a worker built (before it goes to the graphics card: the store copies it now)
-  put(k, tx, tz, d) {
-    if (!this.on || this.b > this.cap() * .75) return;
-    const n = (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0) + 64, key = this.key(k, tx, tz, d.f);
-    if (this.have && this.have.has(key)) return;
-    this.b += n; this.put0++; if (this.have) this.have.add(key);
-    this.db().then(db => { if (!db) return; try { db.transaction('t', 'readwrite').objectStore('t').put(d, key); } catch (e) {} });
+  // RULE: the thread that made a thing stores it. Writing a tile into the store copies its buffers, and that copy was 1.1 to 1.8% of the
+  // page's time in a ride or a flight while every tile was written by the page (up to build 569). The page only decides (want: the
+  // key to keep a tile under, '' when the store is full or has it) and counts (note); the worker that built the tile writes it
+  // (wput), before the buffers leave it with the answer. A worker opens the store as it is told of a land (wopen); a tile made before
+  // the store is open is not kept (its answer says so, c: 0) and is built again another day.
+  want(L, t) { if (!this.on || this.b > this.cap() * .75) return ''; const key = this.key(t[0], t[1], t[2], L.rayK(t[0])); return this.have && this.have.has(key) ? '' : key; },
+  note(key, d) {
+    this.b += (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0) + 64; this.put0++; if (this.have) this.have.add(key);
     if (!(this.put0 & 31)) this.save();
   },
+  h: null, wn: 0,   // inside a worker: the open store, the tiles written
+  wopen() { if (!this.h && typeof indexedDB !== 'undefined') this.db().then(db => { this.h = db; }); },
+  wput(d, key) { const db = this.h; if (!db) return 0; try { db.transaction('t', 'readwrite').objectStore('t').put(d, key); this.wn++; return 1; } catch (e) { return 0; } },
   save() { const L = store.get('farc', []), e = L.find(e => e.ns === this.ns); if (e) { e.b = this.b; store.set('farc', L); } },
 };
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);   // the land's own ids that are man-made
@@ -895,8 +899,9 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, (this.T.gw | 0) >= FOUND_GW) : buildHouse(s.plan, s.P);
+      const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, (this.T.gw | 0) >= FOUND_GW) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
+      s.w = Runs.of(w.blk, w.sx, w.sy, w.sz); s.w.insts = w.insts;   // (what is kept of it: the blocks as runs and the furniture; the dense world goes)
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
       this.slru.push(s); if (this.slru.length > (Mem.small() ? 3 : 6)) { const o = this.slru.shift(); o.w = null; o.map = null; }
@@ -908,8 +913,8 @@ class Land {
   // trees and fences come out right, rooms stay hollow. Computed once per lot from its dense world: [x, z, w, y0, y1, id] × n
   slotSky(s) {
     if (s.sky) return s.sky;
-    const w = this.slotWorld(s), m = s.map, out = [], sx = w.sx, sz = w.sz, sy = w.sy, b = w.blk;
-    const at = (x, y, z) => { let v = b[(y * sz + z) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z) * sx + x + 1]; if (!v && z + 1 < sz) { v = b[(y * sz + z + 1) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z + 1) * sx + x + 1]; } return v; };
+    const w = this.slotWorld(s), m = s.map, out = [], sx = w.sx, sz = w.sz, sy = w.sy;
+    const at = (x, y, z) => { let v = Runs.at(w, x, y, z); if (!v && x + 1 < sx) v = Runs.at(w, x + 1, y, z); if (!v && z + 1 < sz) { v = Runs.at(w, x, y, z + 1); if (!v && x + 1 < sx) v = Runs.at(w, x + 1, y, z + 1); } return v; };
     for (let z = 0; z < sz; z += 2) { let run = null;
       for (let x = 0; x < sx; x += 2) {
         let y = sy - 1; while (y >= GY && !at(x, y, z)) y--;
@@ -1281,9 +1286,12 @@ class Land {
     }
     // --- a neighbour's lot or a shop ---
     if (Z1 >= 0 && Z0 < SLOT && T.built(Math.floor(X0 / SLOT))) {
-      const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lb = lw.blk, lm = sl.map, ly0 = this.ly, ax = sl.x0;
-      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
-        for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
+      const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lr = lw.r, lo = lw.o, lm = sl.map, ly0 = this.ly, ax = sl.x0;
+      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++) {
+        const q = z * lw.sx + x - ax; let y = 0;
+        for (let i = lo[q], e = lo[q + 1]; i < e; i++) for (const y1 = lr[i * 2], id = lm[lr[i * 2 + 1]]; y < y1; y++) put(x, y + ly0, z, id);
+        for (; y < lw.sy; y++) put(x, y + ly0, z, 0);
+      }
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp); Port.keep(this, X0, Z0, _kp);
     if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
@@ -1663,6 +1671,7 @@ class Land {
   remesh(ms) {
     if (!this.jq.size && !this.gdirty.size) return true;
     const t0 = now(), end = ms + JOB_OVER * ms; this.jn = 0; this.jq.run(ms, j => this.jmake(j, t0, j.due <= this.jt + LODW.due ? end : ms), now, this.jt = this.jnow(), JOB_OVER * ms, LODW.due);
+    MeshW.flush();
     for (const gk of this.gdirty) this.buildGroup(gk);
     this.gdirty.clear();
     return !this.dirty.size;

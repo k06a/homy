@@ -159,6 +159,14 @@ export const WORLDS = [
   // lot, the street and a town take from the shelves
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 11, gw: 106 },
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
+  // GENV gw 107 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
+  { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 107 },
+  // GENV gw 108 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
+  { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 108 },
+  // GENV gw 109 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
+  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
+  // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
+  { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

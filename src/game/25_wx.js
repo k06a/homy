@@ -66,6 +66,13 @@ const Wx = {
   // The clock of the weather in real seconds. The world clock (Life.T, hours) runs faster at night than by day; the term in dayT
   // takes that pace out, so the clouds travel at one speed, and a jump of the clock (🌙) moves the weather on by the same hours.
   clock() { const d = Walk.dayT || 0, h = d < DAY_S ? 14 * d / DAY_S : 14 + 10 * (d - DAY_S) / NIGHT_S; return (Life.T - h) * 60 + d; },
+  // the same clock from the world clock alone (lt: Life.T, hours): for the generator, which draws what follows a timetable (the leaves of a
+  // bascule bridge, 38_seaway.js) and is told only the hour its column is made for (Farm.T). The hour of the day follows from it by the
+  // one number a world keeps between the two, k = Life.T - the hours since 07:00 (whole days apart all through a world: both run at the
+  // same pace): the page reads it off its clocks, a worker is told it with every column (kw, 32_land.js)
+  k() { const d = Walk.dayT || 0; return Life.T - (d < DAY_S ? 14 * d / DAY_S : 14 + 10 * (d - DAY_S) / NIGHT_S); },
+  kw: null,
+  clockAt(lt) { const k = this.kw != null ? this.kw : typeof Walk !== 'undefined' && typeof Life !== 'undefined' ? this.k() : 0, h = (((lt - k) % 24 + 24) % 24 + 1e-9) % 24, d = h < 14 ? h / 14 * DAY_S : DAY_S + (h - 14) / 10 * NIGHT_S; return (lt - h) * 60 + d; },
   // humidity of the air at a point of the drifting frame: 0 dry … 1 a thunderstorm
   humid(x, z) {
     if (this.mode) return WX.M[this.mode];

@@ -52,6 +52,18 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 //     (Rail.slide, Rail.heldW: this.su)
 // (the constant: 31_terrain.js)
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
+// RD_LONE_GW: no settlement is left without a road by the home zone. The home and its street take every road whose straight line
+// crosses them (Roads.cand0: no road across the neighbours' gardens); a village beside the street whose only neighbour by the rule
+// of nearest places lies beyond it was left with footpaths alone, 620 cells off every road (Hanahara, seed 1767951604: a car reached
+// 16 of 18 places of that world). A settlement with no road at all gets one (Roads.lone):
+//   · to its nearest neighbour on its own side of the zone, when only places beyond the zone lay "between" the two: a place it has
+//     no road to is no way round (as a place over the open sea is none);
+//   · or, with no such neighbour, the nearest of the roads the zone took, led round the zone by its corners, RD_HZ_M outside it
+//     (Roads.round, Roads.legs, e.via)
+const RD_LONE_GW = 109, RD_HZ_M = 160;
+// since AIR_GATE_GW a settlement knows the road of its airport (Roads.into asked Air.roads round its centre only, where no such
+// road is: the road ended at the edge of the settlement and no street came to meet it)
+const AIR_GATE_GW = 110;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -81,7 +93,16 @@ const Roads = {
   },
   // the edge of pair() before its class is known (c0: the class by its two ends alone)
   base(T, N, gx, gz, dx, dz) {
-    const k = this.key(gx, gz), key = 'e' + k + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
+    const key = 'e' + this.key(gx, gz) + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
+    E = this.cand0(T, N, gx, gz, dx, dz);
+    // (worlds since RD_LONE_GW) an edge the home zone took stays only for a settlement that has no other
+    if (E && (E.hz || E.zb) && this.lone(T, N, gx, gz) !== key && this.lone(T, N, gx + dx, gz + dz) !== key) E = null;
+    M.set(key, E); return E;
+  },
+  // the edge of base() by its two places and those between them alone. hz: the home zone lies across its straight line; zb: a place
+  // lies between the two, beyond the home zone from one of them. Both are edges only for a settlement with no other (lone)
+  cand0(T, N, gx, gz, dx, dz) {
+    const k = this.key(gx, gz), key = 'e' + k + ':' + this.key(gx + dx, gz + dz), M = N.p0 || (N.p0 = new Map()); let E = M.get(key); if (E !== undefined) return E;
     E = null; M.set(key, null);
     if (Settle.kmax(T, gx, gz) < 0) return E; const a = Settle.cell(T, gx, gz).s; if (!a) return E;
     const km = Settle.kmax(T, gx + dx, gz + dz); if (km < 0 || (dz === 3 || dx === 3 || dx === -3) && (a.kind < 2 || km < 2)) return E;   // three cells away only two cities are joined
@@ -90,14 +111,47 @@ const Roads = {
     // a strait is bridged, the open sea is not (ships and planes go there); and a settlement over the open sea is no way
     //   round, so it does not take the place of a road between two on the same land
     if (this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) return E;
-    let free = true;
+    let free = true, zb = 0; const hz0 = N.hz, lone = T.gw >= RD_LONE_GW;
     for (let cz = gz - 1; cz <= gz + dz + 1 && free; cz++) for (let cx = gx + Math.min(0, dx) - 1; cx <= gx + Math.max(0, dx) + 1; cx++) {
       if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
-      if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA)) { free = false; break; }
+      if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA)) {
+        if (lone && (this.hits(a.x, a.z, c.x, c.z, hz0) || this.hits(c.x, c.z, b.x, b.z, hz0))) zb = 1; else { free = false; break; } }   // (zb: the place between lies beyond the home zone from one of the two)
     }
-    if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
+    let hz = 0; if (free && this.hits(a.x, a.z, b.x, b.z, hz0)) { if (lone && !zb) hz = 1; else free = false; }   // the home and its street lie between the two: no road across the neighbours' gardens
     if (!free) return E;
-    E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; M.set(key, E); return E;
+    E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; if (hz) E.hz = 1; if (zb) E.zb = 1; M.set(key, E); return E;
+  },
+  // the key of the one edge a settlement with no road gets, or null: it has a road (an edge, the road from the home street to its
+  // town, a spur of that street), or there is none to give. First the nearest neighbour on its own side of the home zone that only
+  // a place beyond the zone lay "between" (zb: a place it has no road to is no way round, as one over the sea is none); with no
+  // such neighbour, the edge across the zone with the shortest way round it (hz)
+  lone(T, N, gx, gz) {
+    const k = this.key(gx, gz), M = N.ln || (N.ln = new Map()); let v = M.get(k); if (v !== undefined) return v;
+    v = null; M.set(k, v); if (Settle.kmax(T, gx, gz) < 0) return v; const s = Settle.cell(T, gx, gz).s; if (!s || T.link && T.link.s === s) return v; let bd = 1e9, w = null, wd = 1e9;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { if (!dx && !dz) continue;
+      const E = dz > 0 || !dz && dx > 0 ? this.cand0(T, N, gx, gz, dx, dz) : this.cand0(T, N, gx + dx, gz + dz, -dx, -dz); if (!E) continue;
+      if (E.zb) { if (E.d < bd) { bd = E.d; v = E.key; } } else if (!E.hz) { M.set(k, null); return null; } else if (this.round(E, N.hz) && E.dv < wd) { wd = E.dv; w = E.key; } }
+    if (!v) v = w; if (v) for (const r of this.spurs(T, N)) if (r.b === s) v = null;
+    M.set(k, v); return v;
+  },
+  // the way of edge E round the rectangle r: one or two of its corners, RD_HZ_M outside, the shortest that keeps out of it (E.via, its
+  // length E.dv); null: none. The corners stay within two cells of the cell that owns the edge, where cand() looks for its road
+  round(E, r) {
+    if (E.via !== undefined) return E.via;
+    const m = RD_HZ_M, C = [[r[0] - m, r[1] - m], [r[2] + m, r[1] - m], [r[2] + m, r[3] + m], [r[0] - m, r[3] + m]], a = E.a, b = E.b; let best = null, bl = 1e9;
+    const x0 = (a.gx - 2) * ST_G + RD_LAT, x1 = (a.gx + 3) * ST_G - RD_LAT, z0 = (a.gz - 2) * ST_G + RD_LAT, z1 = (a.gz + 3) * ST_G - RD_LAT;
+    const len = P => { let l = 0; for (let i = 0; i + 1 < P.length; i++) { const p = P[i], q = P[i + 1]; if (i && (p[0] < x0 || p[0] > x1 || p[1] < z0 || p[1] > z1) || this.hits(p[0], p[1], q[0], q[1], r)) return 1e9; l += Math.hypot(q[0] - p[0], q[1] - p[1]); } return l; };
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; for (const Q of [[C[i]], [C[i], C[j]], [C[j], C[i]]]) { const l = len([[a.x, a.z], ...Q, [b.x, b.z]]); if (l < bl) { bl = l; best = Q; } } }
+    E.via = best; E.dv = bl; return best;
+  },
+  // bend() from p to q through the corners an edge goes round by (e.via); the corners themselves are put in too. A leg whose bends
+  // would take it into the home zone stays straight
+  legs(T, N, e, px, pz, qx, qz, V) {
+    const a = e.a, b = e.b; if (!e.via) { this.bend(T, N, px, pz, qx, qz, a, b, 0, V, e.tn); return; }
+    const leg = (qx, qz) => { const L = []; this.bend(T, N, px, pz, qx, qz, a, b, 1, L, e.tn); let ux = px, uz = pz, ok = true;
+      for (let i = 0; i <= L.length && ok; i += 2) { const vx = i < L.length ? L[i] : qx, vz = i < L.length ? L[i + 1] : qz; if (this.hits(ux, uz, vx, vz, N.hz)) ok = false; ux = vx; uz = vz; }
+      if (ok) for (const v of L) V.push(v); px = qx; pz = qz; };
+    for (const c of e.via) { leg(c[0], c[1]); V.push(c[0], c[1]); } leg(qx, qz);
   },
   // ---- the trunk roads (worlds since SIZE_GW, 34_settle.js). The cities are the centres of blocks of 4 × 4 cells and more, so the next
   // city is 4-6 cells away and no road of three cells reaches it: 45 highways of a test land became 4. A highway is not a new line across
@@ -220,7 +274,7 @@ const Roads = {
     const P = fk && fk[0] ? this.away(fk[0], e.cls, q) : p, Q = fk && fk[1] ? this.away(fk[1], e.cls, p) : q;
     // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
     const av = W0 ? this.greater(T, N, e) : null; N.av = av;
-    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.bend(T, N, P.x, P.z, Q.x, Q.z, a, b, 0, V, e.tn); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.legs(T, N, e, P.x, P.z, Q.x, Q.z, V); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
     if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
     let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
     const r = e.r = this.mk(e.key, e.cls, W, a, b); r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
@@ -294,7 +348,7 @@ const Roads = {
     return M;
   },
   // the line of edge e with no fork, smoothed (corner points)
-  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V, e.tn); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
+  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.legs(T, N, e, a.x, a.z, b.x, b.z, V); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
   // does line W (corner points) run within w of road r somewhere between the edge of s and 800 cells beyond it
   along(W, r, s, w) {
     const n = W.length >> 1; let hit = 0;
@@ -363,7 +417,9 @@ const Roads = {
     for (let gz = g0z - 3; gz <= g1z + 3; gz++) for (let gx = g0x - 3; gx <= g1x + 3; gx++) {
       if ((gz < g0z - 2 || gz > g1z + 2 || gx < g0x - 2 || gx > g1x + 2) && Settle.kmax(T, gx, gz) < 2) continue;   // three cells out: only a city can own a road that reaches here
       for (const e of this.own(T, N, gx, gz)) {
-      if (!e.r) { const m = e.d * .47 + 90, a = e.a, b = e.b; if (Math.min(a.x, b.x) - m > x1 || Math.max(a.x, b.x) + m < x0 || Math.min(a.z, b.z) - m > z1 || Math.max(a.z, b.z) + m < z0) continue; }
+      if (!e.r) { const a = e.a, b = e.b; let m = e.d * .47 + 90, ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), az = Math.min(a.z, b.z), bz = Math.max(a.z, b.z);
+        if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }   // (a road round the home zone, RD_LONE_GW)
+        if (ax - m > x1 || bx + m < x0 || az - m > z1 || bz + m < z0) continue; }
       const r = this.edge(T, N, e); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     } }
     for (let gz = g0z - 1; gz <= g1z + 1; gz++) for (let gx = g0x - 1; gx <= g1x + 1; gx++) { if (Settle.kmax(T, gx, gz) < 2) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r); } }
@@ -589,7 +645,7 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
     for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
-    for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
+    { const m = T.gw >= AIR_GATE_GW ? s.R + 40 : 1; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
     for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
     N.inc.set(k, L); return L;
@@ -648,7 +704,7 @@ const Roads = {
     for (const r of loc) { if (r.na === id) out.push({ to: r.nb, len: r.len * W[r.cls - 1], r, rev: 0 }); else if (r.nb === id) out.push({ to: r.na, len: r.len * W[r.cls - 1], r, rev: 1 }); }
     if (id[0] === 'p') { const r = N.pn.get(id); if (r) out.push({ to: r.na, len: r.len * W[4], r, rev: 1 }); }
     if (id[0] === 's') { const k = +id.slice(1), gx = Math.floor(k / 65536) - 32768, gz = k % 65536 - 32768, s = Settle.cell(T, gx, gz).s;
-      if (s) for (const e of this.ends(T, N, s)) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
+      if (s) for (const e of this.ends(T, N, s)) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : (e.dv || e.d) * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
       // a walker also takes the footpaths to the neighbours no road joins (they belong to the cell of their first end, the second is in the next row or to the right)
       if (s && foot) for (let cz = gz - 1; cz <= gz; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const f of this.foot(T, N, cx, cz)) if (f.b && (f.a === s || f.b === s) && !f.no) { const o = f.a === s ? f.b : f.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (f.r ? f.r.len + o.R + s.R : Math.hypot(o.x - s.x, o.z - s.z) * 1.12) * W[4], f, rev: f.a === s ? 0 : 1 }); }
       // a footpath to a hill top or the water that was snapped to: its far end
