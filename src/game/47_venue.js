@@ -385,7 +385,11 @@ const Venue = {
       else if (cen === 'blocks') { for (let u = h0; u + 2 <= h1; u += 8) gondW(u, c0 + 6, c1, 4, pq); for (let k = 0; k < 4; k++) { const u = R.int(h0, h1 - 1), w = R.int(c0, c0 + 3), n = R.int(1, 2); F(u, 0, w, u + 1, 1, w + 1, R.pick(C.toys)); if (n > 1) F(u, 2, w, u, 3, w, R.pick(C.toys)); } spot('browse', (h0 + h1) >> 1, c0 + 4, 2, [[mid, 3], [mid, c0 + 4]]); }
     }
     if (FD) {   // tables on a grid spaced for the m² a seat of the trade, the way behind the counter kept free
-      Vplan.dine({ a, b, mid, F, I, spot }, dreg || [[a, mid - 4, 5, e - 3], [mid + 4, b, 5, e - 3]], Vplan.TRADE[sh.kind].q || 1.5, T.ctr === 'bar' ? I.floor : C.white);
+      const regs = dreg || [[a, mid - 4, 5, e - 3], [mid + 4, b, 5, e - 3]], ap = pl && pl.H && pl.H.ap;
+      // (FACE_GW: the residents of the flats above walk through the dining room to their stairs: the tables in the columns of their way stop
+      // three cells short of the back line, an aisle across to it. Before, a four between the main aisle and the side wall shut it)
+      if (ap && ((L.opt || 0).gw | 0) >= FACE_GW) for (const r of regs) if (r[1] >= ap.u0 - 1 && r[0] <= ap.u1 + 1) r[3] -= 3;
+      Vplan.dine({ a, b, mid, F, I, spot }, regs, Vplan.TRADE[sh.kind].q || 1.5, T.ctr === 'bar' ? I.floor : C.white);
     }
     if (pl) {
       pl.cnt = cnt; if (pl.food) pl.seats = spots.sit.length;

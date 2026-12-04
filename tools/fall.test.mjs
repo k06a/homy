@@ -9,7 +9,7 @@ const { Fall, FALL } = new Function('MAT', 'FALL_B64', src + '; return { Fall, F
 let twins = 0;
 const both = (g, nx, ny, nz, hit) => {
   const g1 = g.slice(), g2 = g.slice(), a = Fall.js(g1, nx, ny, nz, hit), b = Fall.rust(g2, nx, ny, nz, hit);
-  assert(b, 'the Rust twin runs'); assert.deepEqual(b.idx, a.idx, 'the same cells'); assert.deepEqual(b.comp, a.comp, 'the same pieces'); assert.deepEqual(b.att, a.att, 'the same touching');
+  assert(b, 'the Rust twin runs'); assert.deepEqual(b.idx, a.idx, 'the same cells'); assert.deepEqual(b.comp, a.comp, 'the same pieces'); assert.deepEqual(b.att, a.att, 'the same touching'); assert.equal(b.lean, a.lean, 'the same leaning on the edge');
   assert(g1.every((v, i) => v === g2[i]), 'the same grid after'); twins++; return a;
 };
 // a scene: ground at y = 1 (anchors), blocks of limit 3 put by box(); the outer layer stays empty
@@ -85,6 +85,79 @@ const scene = (nx, ny, nz) => {
     for (let b = 0; b < 12; b++) { const x = 1 + Math.floor(rnd() * (nx - 8)), z = 1 + Math.floor(rnd() * (nz - 8)), y = 2 + Math.floor(rnd() * 15); s.box(x, y, z, x + Math.floor(rnd() * 6), y + Math.floor(rnd() * 10), z + Math.floor(rnd() * 6), [2, 3, 4, 5, 9][Math.floor(rnd() * 5)]); }
     const x = 2 + Math.floor(rnd() * (nx - 10)), z = 2 + Math.floor(rnd() * (nz - 10)); s.run(s.cut(x, 2, z, x + 6, 2 + Math.floor(rnd() * 12), z + 6));
   }
+}
+// ---- a picture smaller than the world (78_grav.js): its edge is an anchor 254, and the answer says whether it leans on that edge ----
+// A world: ground at y = 1; win cuts a picture out of it as Crash.snapG does (the sides are edge anchors, the top one too when the world
+// goes on above it, the bottom layer is the ground); grow doubles the picture round the cut while the answer leans on its edge
+const world = (NX, NY, NZ) => {
+  const s = scene(NX, NY, NZ), at = (x, y, z) => x < 1 || y < 1 || z < 1 || x > NX - 2 || y > NY - 2 || z > NZ - 2 ? 0 : s.g[s.I(x, y, z)];
+  const win = (x0, z0, nx, ny, nz) => {
+    const g = new Uint8Array(nx * ny * nz), J = (x, y, z) => (y * nz + z - z0) * nx + x - x0;
+    for (let y = 1; y <= ny - 2; y++) for (let z = z0 + 1; z <= z0 + nz - 2; z++) for (let x = x0 + 1; x <= x0 + nx - 2; x++) {
+      let v = at(x, y, z); if (!v) continue;
+      if (v !== 255 && (x === x0 + 1 || x === x0 + nx - 2 || z === z0 + 1 || z === z0 + nz - 2 || y === ny - 2 && ny < NY)) v = 254;
+      g[J(x, y, z)] = v;
+    }
+    return { g, J, nx, ny, nz, x0, z0 };
+  };
+  // the cells that fall in the world for a cut [x0, y0, z0, x1, y1, z1], as "x,y,z"
+  const whole = c => { const g = s.g.slice(), hit = s.cut(...c), r = both(g, NX, NY, NZ, hit); assert.equal(r.lean, 0, 'a picture without an edge leans on none'); return new Set([...r.idx].map(i => [i % NX, Math.floor(i / (NX * NZ)), Math.floor(i / NX) % NZ].join())); };
+  const grow = (c, r0 = 4) => {
+    for (let r = r0, n = 1; ; r *= 2, n++) {
+      const x0 = Math.max(0, c[0] - r - 2), z0 = Math.max(0, c[2] - r - 2), x1 = Math.min(NX - 1, c[3] + r + 2), z1 = Math.min(NZ - 1, c[5] + r + 2), ny = Math.min(NY, c[4] + r + 3);
+      const W = win(x0, z0, x1 - x0 + 1, ny, z1 - z0 + 1), hit = [];
+      for (let y = c[1]; y <= c[4]; y++) for (let z = c[2]; z <= c[5]; z++) for (let x = c[0]; x <= c[3]; x++) if (at(x, y, z)) hit.push(W.J(x, y, z));
+      const R = both(W.g, W.nx, W.ny, W.nz, Int32Array.from(hit));
+      const all = x0 === 0 && z0 === 0 && x1 === NX - 1 && z1 === NZ - 1 && ny === NY;
+      if (R.lean && !all) continue;
+      assert(!R.lean, 'the whole world leans on no edge');
+      return { n, r, cells: W.nx * W.ny * W.nz, fell: new Set([...R.idx].map(i => [i % W.nx + x0, Math.floor(i / (W.nx * W.nz)), Math.floor(i / W.nx) % W.nz + z0].join())) };
+    }
+  };
+  const same = (c, what) => { const a = whole(c), b = grow(c); assert.equal(b.fell.size, a.size, what + ': as many cells as in the whole world (' + b.fell.size + ' / ' + a.size + ')'); for (const k of a) assert(b.fell.has(k), what + ': the same cells'); return b; };
+  return { ...s, at, win, whole, grow, same, NX, NY, NZ };
+};
+{ // a viaduct: a deck 5 wide on piers every 64 cells, 7 spans, its ends on the ground. One pier cut through: what it carried comes down,
+  // some 25 cells of deck to each side; a small picture alone would say 3 (the deck "holds on" to the edge of the picture)
+  const w = world(480, 40, 30), deck = () => { w.box(10, 20, 12, 469, 21, 16, 5); for (let k = 0; k < 8; k++) w.box(14 + k * 64, 2, 13, 16 + k * 64, 19, 15, 5); }; deck();
+  const cut = [14 + 3 * 64, 8, 13, 16 + 3 * 64, 10, 15], small = w.win(cut[0] - 10, 0, 23, 25, w.NZ), hit = [];
+  for (let y = cut[1]; y <= cut[4]; y++) for (let z = cut[2]; z <= cut[5]; z++) for (let x = cut[0]; x <= cut[3]; x++) hit.push(small.J(x, y, z));
+  const S = both(small.g, small.nx, small.ny, small.nz, Int32Array.from(hit)); assert.equal(S.lean, 1, 'a picture that cuts the deck off leans on its edge');
+  const a = w.same(cut, 'a pier of a viaduct'), xs = [...a.fell].filter(k => +k.split(',')[1] >= 20).map(k => +k.split(',')[0]), len = Math.max(...xs) - Math.min(...xs) + 1;
+  assert(len >= 40 && len <= 60, 'the deck over the cut pier comes down, the next piers keep theirs: ' + len); assert(a.n > 2, 'the picture grew: ' + a.n);
+  console.log('viaduct: a cut pier takes', len, 'cells of deck along (a small picture alone:', S.idx.length, 'blocks), after', a.n, 'pictures, the last of', a.cells, 'cells');
+  // every pier gone: the whole deck between the banks comes down
+  const all = w.whole([10, 8, 13, 469, 10, 15]); let dk = 0; for (const k of all) if (+k.split(',')[1] >= 20) dk++; assert(dk > 460 * 2 * 5 * .9, 'no pier, no deck: ' + dk);
+}
+{ // a tap of the pickaxe on a hillside, a hole in a house wall, a cell of a floor: the first small picture is the answer (no growth)
+  const w = world(120, 60, 120); w.box(1, 2, 1, 118, 20, 118);   // rock
+  w.box(40, 21, 40, 60, 34, 40); w.box(40, 21, 60, 60, 34, 60); w.box(40, 21, 40, 40, 34, 60); w.box(60, 21, 40, 60, 34, 60); w.box(40, 35, 40, 60, 35, 60, 5);   // a house on it
+  for (const [c, what, n] of [[[80, 20, 80, 80, 20, 80], 'a cell of the hillside', 1], [[80, 14, 80, 82, 16, 82], 'a hole in the rock', 1], [[48, 24, 40, 49, 26, 40], 'a hole in a wall', 1], [[50, 35, 50, 50, 35, 50], 'a cell of the roof', 3]]) {
+    const a = w.same(c, what); assert(a.n <= n, what + ': ' + a.n + ' pictures'); assert.equal(a.fell.size, 0, what + ': nothing falls');
+  }
+  // the wall under the roof cut along its foot: the picture grows up to the roof and the answer is that of the whole world
+  const a = w.same([41, 21, 40, 59, 23, 40], 'a wall cut along its foot'); assert(a.fell.size > 50, 'the wall comes down: ' + a.fell.size);
+  // a tall tree cut at its foot: the first picture ends below its crown
+  w.box(90, 21, 90, 90, 50, 90, 5); w.box(86, 44, 86, 94, 54, 94, 5);
+  const t = w.same([90, 22, 90, 90, 22, 90], 'a tree cut at its foot'); assert.equal(t.fell.size, 28 + 9 * 11 * 9 - 7, 'the whole tree above the cut'); assert(t.n >= 3);
+}
+{ // What was put into the air stands in the air: a platform that holds on to nothing; a block taken out of it takes nothing along,
+  // a block put on it stays. A platform that got a post and lost it falls: that is a loss of support
+  const s = scene(30, 30, 30); s.box(8, 12, 8, 20, 12, 20);
+  assert.equal(s.run(new Int32Array(0)).n, 0, 'a platform in the air stands'); assert.equal(s.run(s.cut(14, 12, 14, 14, 12, 14)).n, 0, 'a block taken out of it takes nothing along');
+  s.box(14, 13, 14, 14, 15, 14); assert.equal(s.run(s.cut(14, 15, 14, 14, 15, 14)).n, 0, 'nor does one taken off a tower on it');
+  s.box(10, 2, 10, 10, 11, 10); const a = s.run(s.cut(10, 5, 10, 10, 5, 10)); assert(a.n > 150, 'a platform that lost its only post comes down: ' + a.n);
+}
+{ // random worlds, random cuts: whenever the answer of a picture leans on no edge, it is the answer of the whole world
+  let seed = 11, grown = 0, first = 0; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  for (let t = 0; t < 60; t++) {
+    const w = world(70, 40, 60);
+    for (let b = 0; b < 4; b++) { const x = ri(2, 50), z = ri(2, 40); w.box(x, 2, z, x + ri(2, 14), ri(3, 12), z + ri(2, 14), 3); }   // hills
+    for (let b = 0; b < 10; b++) { const x = ri(2, 55), z = ri(2, 45), y = ri(2, 30); w.box(x, y, z, Math.min(67, x + ri(0, 3) * ri(0, 8)), Math.min(37, y + ri(0, 10)), Math.min(57, z + ri(0, 3) * ri(0, 8)), [2, 3, 5, 9][ri(0, 3)]); }   // slabs, walls, posts
+    for (let b = 0; b < 3; b++) { const z = ri(3, 55), y = ri(8, 30); w.box(2, y, z, 67, y, z + ri(0, 2), [3, 5, 9][ri(0, 2)]); for (let x = ri(4, 20); x < 66; x += ri(8, 30)) w.box(x, 2, z, x, y - 1, z, 5); }   // decks on posts
+    for (let k = 0; k < 4; k++) { const x = ri(3, 60), z = ri(3, 50), y = ri(2, 25); const a = w.same([x, y, z, x + ri(0, 5), y + ri(0, 3), z + ri(0, 5)], 'world ' + t + ' cut ' + k); if (a.n > 1) grown++; else first++; }
+  }
+  console.log('random worlds: 240 cuts, the first picture was the answer for', first, ', the picture grew for', grown);
 }
 console.log('the Rust twin agreed on', twins, 'regions');
 console.log('ok');
