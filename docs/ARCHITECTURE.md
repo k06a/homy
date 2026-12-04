@@ -916,7 +916,7 @@ this rule: their light has no maker that knows it without the flood fill.
 and of a railway tunnel; the far tiles of three levels: nothing across the axis out through the mouth, a floor, a crown and two walls
 of the cover round it every 16 cells, at the heights of the blocks; a body in the tunnel, before its mouth and on the mountain over
 it). `node tools/coverpage.test.mjs` (the picture at one o'clock at night: the lining 24, 40 and 50 m ahead as bright as 8 m ahead;
-a body 40 m ahead is under the cover). Pictures: `tools/shots/610.mjs`.
+a body 40 m ahead is under the cover). Pictures: `tools/shots/613.mjs`.
 
 ### Running water: one traced stream, whatever its source
 
