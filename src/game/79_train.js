@@ -300,13 +300,14 @@ const Train = {
       let G = this.gates.get(j.key); if (!G) { G = this.mkGate(r, j); if (!G) continue; this.gates.set(j.key, G); }
       const st = Rail.xstate(r, G.s, S); G.on = st.on; G.k = st.k; this.xs.push(G); Shut.L.push(G);   // (the cars wait at it: 79_bascule.js Shut)
       const look = st.on ? 1 + (Math.floor(Render.time * 1.7) & 1) : 0;
-      for (const g of G.g) { if (g.y == null) g.y = this.gy(g.x, g.z, j); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; }
+      for (const g of G.g) { if (g.y == null) g.y = this.gy(g.x, g.z, j.yA + 4); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; }
       if (st.on && Math.hypot(j.x - p.x, j.z - p.z) < 160 && (!ring || Math.hypot(j.x - p.x, j.z - p.z) < Math.hypot(ring.x - p.x, ring.z - p.z))) ring = G;
     }
     for (const k of this.gates.keys()) if (!seen.has(k)) this.gates.delete(k);
     if (ring && (this.bellT -= dt) <= 0) { this.bellT = .55; Sfx.play('xbell', ring.g[0]); }
   },
-  gy(x, z, j) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, j.yA + 4); return g == null ? null : g; },
+  // what the post of a gate stands on beside its way (a level crossing here, an opening bridge in 79_bascule.js): asked from above y, once the blocks are there
+  gy(x, z, y) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, y); return g == null ? null : g; },
   mkGate(r, j) {
     const it = Town.it('rail_gate'); if (!it) return null;
     const rA = !!j.A.rail, O = rA ? j.B : j.A, tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];

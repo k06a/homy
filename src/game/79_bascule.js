@@ -66,7 +66,7 @@ const Bascule = {
       const F = this.frame(X), st = Seaway.open(X, S, 1); let G = this.m.get(X);
       if (!G) { G = { X, x: F.x, z: F.z, tR: [-F.tz, F.tx], hw: F.L / 2 + 6, R: F.L / 2 + 123, rr: (F.L / 2 + 33) ** 2, g: X.r.rail ? null : this.gates(X), on: false, k: 0, a: 0 }; this.m.set(X, G); }   // (a railway span has no gates: no train is due while it is open, Seaway.tune)
       G.on = st.on; G.k = st.k; G.a = st.a; this.list.push(G); if (!X.r.rail) Shut.L.push(G);
-      if (G.g) { const look = st.on ? 1 + (Math.floor(Render.time * 1.7) & 1) : 0; for (const g of G.g) { if (g.y == null && Town.loaded(g.x, g.z)) g.y = Ground.at(g.x, g.z, F.y + 8); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; } }
+      if (G.g) { const look = st.on ? 1 + (Math.floor(Render.time * 1.7) & 1) : 0; for (const g of G.g) { if (g.y == null) g.y = Train.gy(g.x, g.z, F.y + 8); for (const i of g.st) i.inst.open = st.k; g.cur = g.y == null ? null : g.st[look]; } }
       if (st.on && st.a < 1 && Math.hypot(F.x - p.x, F.z - p.z) < 260 && !ring) ring = G;
       // the leaves: a column drawn for another pose than the one of this hour is made again
       if (chk && X.G.every(g => g.sail !== undefined)) { const q = Seaway.poseAt(X, Life.T);   // (once it is known which of its voyages sail: Seaway.open asks in slices above)
