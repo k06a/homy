@@ -106,5 +106,9 @@
  "critics:p0": 340,
  "critics:p1": 180,
  "critics:p2": 350,
- "critics:rand": 350
+ "critics:rand": 350,
+ "wkmem:bound": 200,
+ "wkmem:budget": 5,
+ "wkmem:lava": 10,
+ "wkmem:same": 80
 }

@@ -1,5 +1,6 @@
 // What a worker thread holds for the land stays inside its share of the device's budget, and letting things go never changes the land.
-//   node tools/wkmem.test.mjs        (PART=bound|same|lava, VIEW=<cells> the reach of the view, default 60000 as at quality 13.5)
+//   node tools/wkmem.test.mjs        (PART=bound|same|budget|lava, VIEW=<cells> the reach of the view, default 60000 as at quality 13.5)
+// @parts PART=bound,same,budget,lava
 // The report behind it: a phone at quality 13.5 (a view of 12 km) was killed after its one worker had grown to 161 MB by the game's own
 // count. A worker makes the far tiles of every ring of the view, and the caches it fills on the way (the ground records of the
 // settlements, the buckets of the road cells) were let go only by age, or all at once when the sum passed a constant: the worker held
@@ -9,6 +10,8 @@
 //  bound: the land a worker holds (terrain, plans, lots: the `land` of its 'mem' answer) never passes its share of a phone's budget,
 //         measured after every tile, and what is kept is what was read last;
 //  same:  a worker that keeps next to nothing (a budget of 1 MB) makes the same far tiles, byte for byte, as one that keeps everything;
+//  budget: a worker's share is a part of the device's budget, and what the workers hold beyond their shares weighs on the sum the
+//         quality keeps under it (Mem.over);
 //  lava:  the kernel of the lava flow (23 MB) is held while an eruption runs and let go once the flow has set.
 import { game } from './gen/load.mjs';
 import { land, fnv } from './gen/lib.mjs';
