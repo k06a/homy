@@ -3,6 +3,38 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  592: {
+    ru: ["🐑 Машина больше не стоит перед животным у края дороги. Водитель уступал животному, которое стояло чуть в стороне от полосы, но сигналил не ему, а несуществующей стене, и ждал, пока оно уйдёт само: за ним собиралась очередь (до минуты на въезде в город). Теперь он сигналит животному, и оно уходит с дороги",
+      "🧪 Тест rdend ставит животное в восьми местах поперёк полосы: каждая машина проезжает, ни одна не стоит дольше восьми секунд"],
+    en: ["🐑 A car no longer stands before an animal at the edge of the road. The driver gave way to an animal that stood a little aside of the lane, but honked at a wall that was not there and waited until it left by itself: a queue grew behind (up to a minute at the way into a town). Now the driver honks at the animal, and it leaves the road",
+      "🧪 Test rdend puts an animal at eight places across the lane: every car gets past, none stands longer than eight seconds"],
+  },
+  591: {
+    ru: ["🏡 Машина у своего дома. В усадебных кварталах мощёный подъезд перед домом (площадка у секции рядного дома, подъезд к гаражу отдельного дома) теперь принадлежит семье, которая там живёт: её первая машина ночует на своём участке, а не на общей стоянке. Чужие туда не паркуются: ни гости города, ни машины с работы",
+      "🧪 Критик lives проверяет стоянки у домов: место лежит на своём участке и на мощении, занято только своей семьёй, и семья со свободным подъездом не держит машину на общей стоянке"],
+    en: ["🏡 A car by its own house. In estates the paved drive before a house (the pad of a row unit, the drive to the garage of a detached house) now belongs to the household that lives there: its first car sleeps on its own plot, not in a public car park. Nobody else parks there: no visitor of the town, no car from somebody's work",
+      "🧪 The critic lives checks the stalls of the houses: a stall lies on its plot and on the paving, holds only the car of its household, and a household with a free drive does not keep its car in a car park"],
+  },
+  590: {
+    ru: ["⏱️ Город больше не подвисает, когда игра начинается в нём: перепись жителей, сеть улиц для машин, сеть пеших путей и стоянки машин на день строятся частями, по несколько миллисекунд в кадр, а не целиком в первом кадре (в отчёте с телефона кадр длился 881 мс)",
+      "🚶 Поиск пешего пути через большой город продолжается в следующих кадрах: раньше два таких поиска могли занять кадр на 0.1 с каждый",
+      "🌙 Стоянки на завтра раздаются заранее, в последние полчаса вечера: полночь проходит как обычный кадр",
+      "🧪 Новые тесты warm и townstart: самый долгий кадр города 22 мс вместо 150, а жители, их машины и дни те же, что при постройке сразу"],
+    en: ["⏱️ A town no longer stalls when the game starts in it: the census of its people, the net of the streets for cars, the net of their ways on foot and the stalls of the cars for the day are made in parts, a few milliseconds a frame, not all in the first frame (a frame took 881 ms in a report from a phone)",
+      "🚶 The search of a way on foot across a big city goes on in the next frames: two such searches could hold a frame for 0.1 s each",
+      "🌙 The stalls of tomorrow are given out ahead, in the last half hour of the evening: midnight is a frame like any other",
+      "🧪 New tests, warm and townstart: the longest frame of a town is 22 ms where it was 150, and the people, their cars and days are the ones of a build at once"],
+  },
+  589: {
+    ru: ["🚗 В машине едут вместе. Если ребёнка в сад или школу ведёт тот, у кого есть машина, и путь далёкий, они идут к машине вдвоём, ребёнок садится на своё место, и от стоянки они снова идут вместе. Так же вдвоём едут за продуктами: один за рулём, второй пассажиром",
+      "🚙 Вторая машина в семье: если ещё один взрослый работает далеко от дома, семья может держать вторую машину. Машины города достаются сначала тем, у кого путь на работу длиннее, первая или вторая, пока у дома есть место. Семья с двумя и более малышами ездит на машине с тремя рядами сидений",
+      "🧭 Машины жителей живут по общему закону уровней симуляции (Sim.level), своего правила дальности у них больше нет",
+      "🧪 Критик lives проверяет машины: не больше двух на семью и не больше, чем взрослых, одна машина на одно место стоянки; пассажир едет тем же путём и в ту же минуту, что водитель, на своём сиденье. Тест cede сверяет число мест в плане с самым маленьким кузовом класса"],
+    en: ["🚗 Together in the car. When the one who takes a child to the nursery or the school has a car and the way is long, the two walk to the car together, the child takes a seat of its own, and from the car park they walk on together. Two go for the groceries the same way: one at the wheel, the other beside",
+      "🚙 A second car in a family: when another grown-up works far from home, the household may keep a second car. The cars of a town go to the longest ways to work first, a first car or a second, as long as there is room by the house. A family with two or more small children drives a car with three rows of seats",
+      "🧭 The cars of the residents follow the one law of simulation levels (Sim.level) and keep no distance rule of their own",
+      "🧪 The critic lives checks the cars: no more than two a family and no more than grown-ups, one car a stall; whoever rides along goes the driver's way at the driver's minute on a seat of their own. Test cede holds the places the plan counts against the smallest body of the class"],
+  },
   588: {
     ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
       "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",

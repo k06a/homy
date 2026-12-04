@@ -1397,6 +1397,26 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
     bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
   - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  - *in the car together* (`Folk.rides`, `src/game/77_folk_cars.js`): Anton (2026-12-03): one or two cars a family, and to the shops
+    by car in pairs too. A car is a record of the household with its driver (`hh.cars`, `ag.car`); the cars of a town go to the
+    longest ways to work first, from one list for first and second cars (`Folk.carPop`, `FOLK_CAR2`), and the first car of a
+    household with two or more small children has three rows of seats. **The driver decides, the others follow**: a leg the
+    driver does with others of the household (the visit carries `cg`, how many ride: the child taken to the nursery, the other
+    one of the pair) is driven by the rule of every driven leg, when all of them have a seat (`FOLK_SEATS`: the least look of the
+    class, for the plan counts with the class and the look is only drawn) and nobody has to leave more than `CAR_WITH` earlier
+    than on foot; whoever follows finds the driver's leg between the same places at the same minute and takes it as it is
+    (`v.ride`: the driver's leg, a seat of their own): on foot to the car a step behind, the drive, on foot from the stall, by the
+    driver's clock (a car that waits makes its driver late, and whoever rides with them). Who leads never asks who follows (a
+    child asks whoever takes it, the second of a pair asks the one with the car), so no day waits for itself. The level of the
+    car and of whoever sits in it is `Sim.level` with `FOLK_CAR_R` as data.
+  - *the car by the house* (`Folk.homeLots`): Anton (2026-12-03): garages and parking by the street. **What a generator builds
+    for a purpose, it records with that purpose, and the one who lives by it reads the record**: an estate that paves a drive
+    before a house (the pad of a row unit, the drive before the garage of a detached house) writes where a car stands on it and
+    which side its street is on into the record of the plot (`E.plots[].pk`, `Estate.plotRec`), and the residents take such a
+    stall first: a household whose house stands on the plot keeps its first car there, never in a car park while its own drive is
+    free. The drive of a house is nobody else's: no visitor, no car of the pool of the day, no stall of somebody's work. (Before
+    the rule the paved drives stood empty and the family's car slept in the nearest public car park.) Enforced by
+    `tools/lives.test.mjs` (check 13).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
@@ -1410,7 +1430,9 @@ day off, a group out with its teacher is out together, a day made twice is the s
 is taken and fetched by whoever of the household is free, the two leave home at one minute and the one who takes the child still
 works; nine pairs in ten at the shops are there together; the family of a picnic sits round one blanket at one hour and no picnic
 is a picnic of one; every sitter of a picnic sits on grass, nothing of the plan stands under the blanket and no two blankets of one
-hour lie on one another) and the other
+hour lie on one another; no household has more cars than two or than grown-ups, no two cars sleep in one stall; whoever rides
+along rides a leg its driver drives, between the same places at the same minute, on a seat of their own that the class of the car
+has), `tools/cede.test.mjs` (the plan counts no more places in a class of cars than its smallest look has) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person
@@ -1593,6 +1615,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   of a town with every stall taken: everybody drives on, nobody stands in the lane, nobody is taken away in sight; one vehicle and two in
   a row at the end of a village track turn round and are on their way back; the rows of both kinds of car make the same car on another
   device; the cost of a leg).
+- **What holds a vehicle up is told by whoever stopped it; a reason nobody gave is not a wall.** A step of a car asks several
+  judges how far it may go (the look ahead for bodies in its own way, the look for walls, the driver who leaves people and animals
+  room: `Pilot.life`), and what follows a stop (the horn, sending an animal off the road: `Town.shoo`, the ram of a driver whose
+  road is walled up) reads one reason. Two of the judges gave none. The driver leaves an animal half a cell more room than the
+  look ahead counts as the body's own way, so an animal in that strip stopped the car with no reason told: nobody sent it off, the
+  car stood for as long as the animal did (57 s with seven cars behind it at the end of a road), and the look for walls, which
+  compared "no wall" with "no limit" (the same number), called every car with a free way one before a wall: a car that stood for
+  anything unnamed honked at a wall and, in the end, would have rammed the air. Now a judge that stops the car names its reason
+  (`Town.heldBy`: who the driver waits for, when nothing nearer was named), and a wall is a wall the look ahead saw. Enforced by
+  `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
+  lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
+  standing at one of the places, told of a wall all that time).
 - **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
@@ -2655,6 +2689,31 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   straight into typed arrays. Test: `tools/boomframe.test.mjs` (the largest charge and power 8; powers 14 and 10 until 2026-12-03: no frame of
   `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
   middle of carving finishes the blast and takes it back).
+- **A first build comes in steps too, and whoever needs it at once makes the rest.** A report from a phone (build 566) showed
+  `Folk.update` holding a frame for 881 ms at the start of a visit: the game had been left in a town, and the frame that first asked
+  made the census of the town (`Folk.pop`), its car net and cars, the net its walkers find their ways on (`Folk.nav`) and the days of
+  everybody who drives with the stalls of the day (`Folk.pool`), all at once; in the frames after it every search of a way on foot
+  (`Folk.route`, two a frame) took up to 100 ms in a city. What a system keeps about a place is work like any other. The rule has four
+  parts. (1) One code path: the build is a generator (`Folk.popG`, `Folk.navG`, `Folk.poolG`, `Folk.routeG`) and the call that
+  answers at once (`Folk.pop`, `Folk.nav`, `Folk.pool`) runs the same generator to its end, so built in steps is built at once by
+  construction, not by two functions kept alike. (2) Nobody sees a half: the build writes into its own variables and hands the
+  result over in its last step (`P.folk`, `P.nav`, the record of the day `P.pm`). (3) One build of a thing: a build under way is
+  kept where everybody finds it (`P.pg`, `P.ng`, `P.plg`, `Folk.rq`), and whoever needs the answer before the frames get there (the
+  card of a resident, another system) finishes that one; no second copy is started. (4) The frame gives it time, not a count: the
+  first build gets `FOLK_WARM` ms a frame before the first resident has a body (`Folk.warm` in `Folk.update`), the searches of ways
+  end at an hour (`Folk.due`) and one that is not done goes on in the next frame before another begins; outside a frame (a tool, a
+  card) there is no hour and the answer comes at once. The same for what is known to come: the stalls of tomorrow are made ahead in
+  the last half hour of the evening and their days handed over at midnight (`P.pd`, `Folk.day`). The page's plan of the town itself
+  (`Settle.plan`, 0.1 to 0.8 s, one piece) is not spread: a game resumed in or near a town makes it while the body waits for its
+  ground (`Walk.arriving`, a frame of its own), a town the player comes to later still pays for it in the frame that first asks;
+  the car net is a build of the same kind (`Urban.netG`, `Urban.graphG`; `Urban.net` and `Urban.graph` run them to their end,
+  `P.netg`), and **one who can come again does not make the rest**: a van of the frame (the post, the ice cream, the circus) asks
+  `Urban.wait`, which gives the build `URB_SOON` ms and tells it to come in the next frame; only one who cannot go on without the
+  answer (a car that reaches the town on its road) finishes it. Tests: `tools/warm.test.mjs` (no browser: `Folk.update` frame after frame on
+  towns it has not seen, the longest call 22 ms of the reference machine where it was 48 to 151; made at once, in steps, with
+  somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
+  no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in the wait, no
+  `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known

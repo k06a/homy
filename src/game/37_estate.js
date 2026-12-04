@@ -425,7 +425,7 @@ const Estate = {
         const gA = q.YD ? a0 + gw + 2 : mid + 2, gB = q.YD ? Math.min(a1 - 1, gA + EST_GATE - 1) : mid + 6;
         this.fenceB(q, B, a0 + gw + 1, gb0 - 1, a1, gb0 - 1, [gA, gB]); if (q.YD) this.gate(q, B, gA, gB, gb0 - 1, -1);
       }
-      E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g0 + 1, a1 - 1, g1 - 1], g.BP && T.fe !== 'none' ? [ga + 1, g1] : null));
+      E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g0 + 1, a1 - 1, g1 - 1], g.BP && T.fe !== 'none' ? [ga + 1, g1] : null, T.park === 'drive' && mid - a0 >= 14 && b0 >= 24 ? [[(a0 + mid - 1) / 2, b0 / 2], [(mid + 1 + a1) / 2, b0 / 2]] : null));
     }
     // the building: units wall to wall (Arch.kit row: own colours, a door and insides each, one family each)
     const r0 = loc(run.a0, b0, run.a1, b1), r = q.A.gar.W(r0);
@@ -463,13 +463,18 @@ const Estate = {
     } else if (T.park === 'drive') { const p = B(gA0, 0), p2 = B(gA1, g.FS - 2); q.paint(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), SM.LOT); }
     // the garden behind the house
     this.garden(q, B, a0 + g.SD, g.FS + g.HD + 4, a1 - g.SD, g.PD - 3, run.bi * 7 + run.ci * 3 + (run.sd > 0 ? 1 : 0), run);
-    E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g.FS + g.HD + 1, a1 - 1, g.PD - 2]));
+    E.plots.push(this.plotRec(q, B, a0, a1, run, [a0 + 1, g.FS + g.HD + 1, a1 - 1, g.PD - 2], null, dw >= 14 && g.FS >= 24 && T.liv ? [[(gA0 + gA1) / 2, (g.FS - 1) / 2]] : null));
   },
   // the record of a plot (world cells): its land, the way its front looks; gd: its garden [x0, z0, x1, z1], gate: a cell of its gate onto the passage behind
-  plotRec(q, B, a0, a1, run, gd, gt) {
+  // pk: where a car of the household stands on the plot ([a, b] in the frame of the plot: the middle of each half of the pad of a row
+  // unit, of the drive before a garage) → [x, z, the side its street is on (0 north, 1 east, 2 south, 3 west: the car's tail)] of the land.
+  // A record only: nothing is built from it; the residents take these stalls before any car park (Folk.homeLots, 77_folk_cars.js)
+  plotRec(q, B, a0, a1, run, gd, gt, pk) {
     const wr = (aA, bA, aB, bB) => { const p = B(aA, bA), p2 = B(aB, bB), w = q.W2(p[0], p[1]), w2 = q.W2(p2[0], p2[1]); return [Math.min(w[0], w2[0]), Math.min(w[1], w2[1]), Math.max(w[0], w2[0]), Math.max(w[1], w2[1])]; };
     const r = wr(a0, 0, a1, q.g.PD - 1), o = { x0: r[0], z0: r[1], x1: r[2], z1: r[3], dir: run.face };
     if (gd) o.gd = wr(gd[0], gd[1], gd[2], gd[3]); if (gt) o.gate = wr(gt[0], gt[1], gt[0], gt[1]).slice(0, 2);
+    const at = (a, b) => { const c = B(a, b); return q.W2(c[0], c[1]); };
+    o.pk = (pk || []).map(([a, b]) => { const c = at(a, b), f = at(a, b - 6), dx = f[0] - c[0], dz = f[1] - c[1]; return [Math.floor(c[0]), Math.floor(c[1]), Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz < 0 ? 0 : 2]; });
     return o;
   },
   // a gate in the fence of a plot (YARD_GW): the gap aA..aB of the fence that runs along the spine at depth b; two posts, and a leaf
