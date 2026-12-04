@@ -3,7 +3,7 @@
 // over a tunnel under it", whatever lay between them. A motorway in its tunnel 39 cells under the bridge of a railway, 80 under
 // the bridge of the home road and 73 under a footbridge was left unbored in the columns of the three decks: three walls of rock
 // across one tunnel, each as wide as the bridge over it (seed 4242, river + mount: the way of a car to San Azzurro stopped at a
-// stone wall at -3273,-1932). Since this version both are built wherever the bore has room under the deck and under the land its
+// stone wall in it). Since this version both are built wherever the bore has room under the deck and under the land its
 // piers stand on (the crown is cut flat where a deck is near), and the deck takes the column only where a bus would not pass.
 //   1. the census: in the worlds of the list every inner point of a road's tunnel has its bore in the columns of its axis and of
 //      the middles of its tubes;
@@ -12,16 +12,17 @@
 //   3. the seam of a tunnel and the bridge its own road comes out onto: a road is one thing in a column, its tunnel up to the middle
 //      of the step and its deck from there. The list of decks over a column held the deck of the road's own next step, and that
 //      deck took the column from the tunnel while the land of the mountain's side stood over it: half a step with neither a bore
-//      nor a deck, a lump of rock 6 cells high across the carriageway at the mouth (seed 2224388239 river + mount at 2247,3022,
-//      the village of Ciudad Bolívar cut off). In the census every column of such a seam is the tunnel's or the deck's, and the
-//      named mouth is open on the real blocks.
+//      nor a deck, a lump of rock across the carriageway at the mouth (seed 2071191325 town + mount at 501,3596, a motorway onto
+//      its viaduct; first met in seed 2224388239 river + mount at 2247,3022, a lump 6 cells high, before the routes of the
+//      railways moved the bridge there). In the census every column of such a seam is the tunnel's or the deck's, and the named
+//      mouths are open on the real blocks.
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since TN_UNDER_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
 const W = await game(), { Roads, RD_CLS, TN_WK, TN_HS, TN_SLAB } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.TN_UNDER_GW;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
-const R = 5000, WORLDS = [[4242, 'river', 'mount'], [2224388239, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [1188258139, 'mount'], [3477181103, 'river', 'mount']];
-const MOUTH = { 2224388239: { key: 'e2147581953:2147581955', at: [[2282, 3021, 'the mouth onto the bridge over the railway']] } };
+const R = 5000, WORLDS = [[4242, 'river', 'mount'], [2224388239, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [1188258139, 'mount'], [3477181103, 'river', 'mount'], [2071191325, 'town', 'mount']];
+const MOUTH = { 2224388239: { key: 'e2147581953:2147581955', at: [[2282, 3021, 'the mouth onto the bridge over the railway']] }, 2071191325: { key: 'e2147385346:2147581955', at: [[501, 3596, 'the mouth of the motorway onto its bridge']] } };
 const NAMED = { 4242: { key: 'e2147188734:2147385343', at: [[-3359, -1946, 'the bridge of the railway'], [-3518, -2176, 'the bridge of the home road'], [-4080, -2669, 'the footbridge']] } };
 // the columns of a tunnel point: its axis and the middle of each tube
 const cols = (r, i) => { const C = RD_CLS[r.cls], dx = r.px[i + 1] - r.px[i - 1], dz = r.pz[i + 1] - r.pz[i - 1], d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, m = C.md ? (C.md + 1 + C.w + TN_WK) / 2 : 0;

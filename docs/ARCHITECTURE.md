@@ -959,7 +959,7 @@ heights a road can have at a crossing are those within its slope of every point 
 from what the land asked, the decided one first.
 
 A tunnel is bored under a deck that clears it (`TN_UNDER_GW`). A column of the land took one of the two, the deck, whatever lay
-between them: a motorway in its tunnel 34 cells under the bridge of a railway was left unbored in the columns of the bridge, a
+between them: a motorway in its tunnel 39 cells under the bridge of a railway was left unbored in the columns of the bridge, a
 wall of rock across the tunnel as wide as the deck over it. Two ways at two levels are two things in one column. `Span.apply`
 keeps the tunnel wherever its bore has room under the structure of the lowest deck (`TN_SLAB`) and under the land the piers
 stand on; the room is the height of the bore there (`T.tnc`: `Tunnel.draw` cuts the crown flat under a near deck), and the deck
@@ -979,7 +979,8 @@ bridge itself stays, the room between two levels is the planner's (`XG_CLR`). It
 will be, since it is asked of the blocks and not of the kinds. The look is in the planner of spans (`Span.span`, `Xing.meets`): a
 span that another road joins at its level (a level junction, the two roads of a corridor side by side on one bridge) is a plain
 one, a slab on piers or a viaduct, as the span over another road is: a junction is built on a deck with nothing over it, and
-no suspension bridge has a fork between its hangers. A bridge that opens for ships stays one.
+no suspension bridge has a fork between its hangers. No pontoon either: it comes down to the water, off the height the two roads
+meet at. A bridge that opens for ships stays one, and so does the one span over a sea lane (`Seaway`).
 
 A tunnel begins outside the junction of its road (`TN_JUNC_GW`). The tunnel points of a road were those where the natural land
 lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its roundabout in an

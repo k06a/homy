@@ -1,5 +1,5 @@
-// v602: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW, gw 112), in the world where the reach critic found
-// no way for a car to San Azzurro (tools/critics.test.mjs, SEED=4242 SITE=river+mount), made by the generator before (gw 111)
+// v602: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW, gw 112), in the mountain world whose motorway passes
+// in its tunnel under three bridges (tools/tnunder.test.mjs, SEED=4242 SITE=river+mount), made by the generator before (gw 111)
 // and now (gw 112). The eye stands in the east tube of the motorway's tunnel, 60 cells before the bridge of the railway over it.
 import { READY, LOAD } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
@@ -11,7 +11,7 @@ const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', J
 const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
 const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
 const A = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 4242, gw), shots: [
-  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 34 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3316, -1954, 76, -3262, -1899, 73) }] });
+  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 39 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3372, -2023, 76, -3328, -1969, 73) }] });
 // a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW, gw 112): the home road of seed 1532667026 (forest) on its bridge
 // over the lake, where a track leaves it. The eye stands over the lane a car takes, 60 cells before the fork
 const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['forest'] }, 1532667026, gw), shots: [
@@ -20,8 +20,8 @@ const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, 
 // where the road to Bir Rimal meets the ring of the city under a mountain. The eye stands over the island and looks at the mouth
 const C = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 2224388239, gw), shots: [
   { name: 'ring-' + t, note: 8, title: t === 'before' ? 'Before: the mouth of a tunnel stands inside a roundabout, its wall between the two tubes across the ring' : 'After: the tunnel begins past the roundabout, the ring is clear all the way round', steps: at(-2215, -3462, 112, -2214, -3400, 98) }] });
-// the seam of a tunnel and the bridge its road comes out onto (35_span.js Span.apply, TN_UNDER_GW): the same world, the mouth of the
-// tunnel of the road to Ciudad Bolívar over the cutting of a railway. The eye stands in the west tube, 40 cells before the mouth
-const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 2224388239, gw), shots: [
-  { name: 'mouth-' + t, note: 4, title: t === 'before' ? 'Before: a lump of rock across the lanes where the tunnel comes out onto its bridge' : 'After: the tunnel runs out onto the bridge', steps: at(2250, 2982, 110, 2246, 3030, 105) }] });
+// the seam of a tunnel and the bridge its road comes out onto (35_span.js Span.apply, TN_UNDER_GW): the motorway of seed 2071191325
+// (town + mount) at 501,3596, out of its tunnel onto a viaduct. The eye stands over the south carriageway of the viaduct, 70 cells before the mouth
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 2071191325, gw), shots: [
+  { name: 'mouth-' + t, note: 4, title: t === 'before' ? 'Before: a wall of rock across the lanes where the motorway tunnel comes out onto its viaduct' : 'After: the tunnel runs out onto the viaduct', steps: at(430, 3565, 137, 500, 3568, 131) }] });
 export default { scenes: [A('tunnel-before', 111, 'before'), A('tunnel-after', 112, 'after'), B('fork-before', 111, 'before'), B('fork-after', 112, 'after'), C('ring-before', 111, 'before'), C('ring-after', 112, 'after'), D('mouth-before', 111, 'before'), D('mouth-after', 112, 'after')] };
