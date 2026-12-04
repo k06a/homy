@@ -107,7 +107,7 @@ try {
     // the car of the crater: a small one (13 cells long: its wheels stand well within the mouth of a crater of power 6 eleven cells down,
     // about 17 cells across) on flat open ground away from the other cars and the table, found by looking, not at a place of the lot
     // (a car longer than the mouth, or one end on higher ground, rests on the rim: Boom.pass lets a parked car down onto the highest ground under its wheels)
-    const t0 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t;
+    const t0 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t; window.TB = new Set(G.Cmd.cells(w, t).filter((v, k) => (k & 3) === 3));   // (the blocks its cubes are made of)
       const tx = (b[0] + b[3]) >> 1, tz = (b[2] + b[5]) >> 1, gh = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 1 && !w.solid(x, y - 1, z)) y--; return y; }, open = (x, z, y) => { for (let k = -10; k <= 10; k++) for (let i = -10; i <= 10; i++) { const X = x + i, Z = z + k, id = w.get(X, y - 1, Z); if (gh(X, Z) !== y || !id || w.transp[id] === 2) return false; for (let Y = y; Y < y + 14; Y++) if (w.solid(X, Y, Z)) return false; } return true; };
       let at = null; for (let r = 0; r < 120 && !at; r += 3) for (let a = 0; a < 24 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 12)), z = Math.round(40 + r * Math.sin(a * Math.PI / 12)); if (z > -50 && z < 0 || Math.hypot(x - tx, z - tz) < 40 || [C1, C2].some(c => Math.hypot(c.x - x, c.z - z) < 30)) continue; if (open(x, z, gh(x, z))) at = [x, z, gh(x, z)]; }
       if (!at) return 'no flat open ground for the car'; window.CC = car(at[0] + .5, at[1] + .5, Math.PI / 2, 'car_mini', 2); CC.y = at[2]; G.Town.place(CC, 0); window.CY = CC.y;
@@ -115,8 +115,12 @@ try {
     assert(typeof t0 === 'number', t0);
     const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Ground.at(CC.x, CC.z, CC.y), G.Ground.at(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Ground.at(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Ground.at(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Ground.drop(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1, 72))]; })()] })()`);
-    assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
+    const t1 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); let low = 0, hang = 0; for (const c of G.Hist.list.slice(H0, G.Hist.at)) if (c.e === '🧨') { const R = c.rec; for (let i = 0; i < R.length; i++) if (TB.has(R.to(i)) && w.get(R.x(i), R.y(i), R.z(i)) === R.to(i)) { if (R.y(i) < TT.y) low++; if (G.Crash.loose(w, R.x(i), R.y(i), R.z(i))) hang++; } }
+      return [t ? t.y : null, low, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Ground.at(CC.x, CC.z, CC.y), G.Ground.at(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Ground.at(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Ground.at(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Ground.drop(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1, 72))]; })(), hang] })()`);
+    assert.equal(t1[t1.length - 1], 0, 'none of the cubes of the table hangs in the air');
+    // a thing is matter (tools/thing.test.mjs): the table lost its footing and came down as the ground beside it did, as cubes that lie in
+    // the crater. It used to go down whole
+    assert(t1[0] === null && t1[1] > 0, 'the table came down into the crater as cubes: it stood at ' + t0 + ' -> ' + t1);
     assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + JSON.stringify(t1) + ' y ' + cy);
     // one step of the history for each blast; a wall that a driver of the town has rammed since (a tow truck that came for the wreck
     // and backed into a fence, one run in four) is a step of its own, not a part of a blast: every step since the blasts is taken back

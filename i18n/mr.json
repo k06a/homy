@@ -343,6 +343,7 @@
 "modern": "आधुनिक",
 "loft": "लॉफ्ट",
 "rustic": "ग्रामीण",
+"Block": "ब्लॉक",
 "Blocks removed: {0}": "ब्लॉक काढले: {0}",
 "Blocks painted: {0}": "ब्लॉक रंगवले: {0}",
 "Blocks placed: {0}": "ब्लॉक ठेवले: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "पुन्हा करण्यासारखे काही नाही",
 "💉 Block picked": "💉 ब्लॉक उचलला",
 "🙃 You are standing here": "🙃 तुम्ही इथेच उभे आहात",
-"Remove furniture in 👆 mode": "फर्निचर 👆 मोडमध्ये काढा",
 "🎯 Aim at a spot": "🎯 एखाद्या जागेवर नेम धरा",
 "🚫 It doesn't fit here": "🚫 इथे मावत नाही",
 "{0} lives here now": "{0}: आता इथेच घर आहे",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "दुकानदार",
 "the field": "शेत",
-"the lawn of the park": "उद्यानातील हिरवळ",
-"the meadow behind the house": "घरामागचे कुरण",
-"is shopping together": "दोघे मिळून खरेदी करत आहे",
 "the garden": "बाग",
 "a round of the streets": "रस्त्यांची फेरी",
 "a bench": "बाक",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "पार्किंगमधून घरी चालत आहे",
 "is walking from the car park: ": "पार्किंगमधून चालत आहे: ",
 "Whose car: {0}": "कोणाची गाडी: {0}",
+"the lawn of the park": "उद्यानातील हिरवळ",
+"the meadow behind the house": "घरामागचे कुरण",
+"is shopping together": "दोघे मिळून खरेदी करत आहे",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 वरचे स्टेशन! स्की आणि स्नोबोर्ड प्लॅटफॉर्मच्या टोकाला बर्फावर ठेवले आहेत: जवळ जा आणि त्यावर उभे राहा. जॉयस्टिकने उतारावरून खाली",
 "🎫 Tickets": "🎫 तिकिटे",
 "pier {0}": "धक्का {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "राक्षसाचे फावडे",
 "Spoon": "चमचा",
 "Old coin": "जुने नाणे",
-"Gold nugget": "सोन्याचा गोळा"
+"Gold nugget": "सोन्याचा गोळा",
+"Remove furniture in 👆 mode": "फर्निचर 👆 मोडमध्ये काढा"
 }

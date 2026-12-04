@@ -13,7 +13,7 @@
 // The sea is read through one field, Terr.seaE (x, z) of the continents and islands (31_terrgeo.js): below 0 is open sea, more negative
 // is deeper. Roads never cross wide sea (RD_SEA), so the towns of an island or across a strait are reached by these ships.
 const PORT_SW = 2, PORT_LW = 90;   // cells of water a lane and a turning basin keep under a hull at least; half the width of a lane
-const PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
+const PORT_NONE = [], PORT_OFF = 110, PORT_PW = 36, PORT_DECK = 7, PORT_DEEP = 40, PORT_BW = 280, PORT_PL = [380, 880, 1140];
 const PORT_MIN = 70;   // a sea lane keeps this far (cells) from any shore
 const PORT_ROUND = 260;   // the radius of the turn of a home voyage round its ground (cells)
 // Since PORT_OPEN_GW a port stands where nothing is built over its pier and over the berths along both its sides: the point of the shore
@@ -45,6 +45,9 @@ const Port = {
     if (P !== undefined) return P;
     M.set(k, null); T._pf = (T._pf || 0) + 1; const q0 = T.q, w0 = WL; T.q = 0; try { P = this.ok(T) ? this.find(T, gx, gz) : null; } finally { T._pf--; } T.q = q0; WL = w0; M.set(k, P); return P;   // (null while it is worked out: the ground it asks for is the ground without it)
   },
+  // the ground a port and its lanes are worked out from: the land without the ways (worlds since SEAWAY_GW, 38_seaway.js). The ways read the
+  // lanes (a road that crosses one is a high bridge or a bascule there), so a lane may not read the ways: one direction, no loop
+  h(T, x, z) { if (!(T.gw >= SEAWAY_GW)) return T.at(x, z); T._nr = (T._nr || 0) + 1; try { return T.at(x, z); } finally { T._nr--; } },
   // ---- the water of ships: one question for every level (where a port stands, a turning basin, a lane, the voyage of a ship) ----
   // Is (x, z) water a ship may lie on or pass over: at least PORT_SW cells deep, and nothing built in it or over it: the deck of a road,
   // a railway or a footpath on a bridge with its piers, towers and cables (Terr.dk, the decks of 35_span.js with their margin), a pier
@@ -56,9 +59,11 @@ const Port = {
   // with that port and the ports that come before it (T._pw, Port.leaves): their basins dredged (Port.pad), their piers in the water,
   // the water of their berths kept (Port.moor).
   open(T, x, z, sw) {
-    const q0 = T.q, w0 = WL; T.q = 0; let h = T.at(x, z); const dk = T.dk; T.q = q0; WL = w0; if (dk) return false;
+    // (since SEAWAY_GW the water of ships is laid out on the land without ways, Port.h: the ways come after and let the ships through,
+    // 38_seaway.js; what a way still bars is found on the finished way, Seaway.sails)
+    const q0 = T.q, w0 = WL; T.q = 0; let h = this.h(T, x, z); const dk = T.dk; T.q = q0; WL = w0; if (dk) return false;
     if (T._pf) { for (const P of T._pw || []) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1) { if (this.onPier(P, x, z)) return false; h = this.pad(T, P, x, z, h); } }
-    else { const P = this.at(T, x, z); if (P && this.onPier(P, x, z)) return false; }
+    else for (const P of this.over(T, x, z)) if (this.onPier(P, x, z)) return false;
     return h < WL0 - (sw || PORT_SW);
   },
   onPier(P, x, z) { const [u, v] = this.uv(P, x, z); return Math.abs(u) <= PORT_PW / 2 + 2 && v >= -8 && v <= P.PL + 2; },
@@ -68,7 +73,8 @@ const Port = {
   // comes onto its own berth sideways and leaves it so (the legs beside its own berth are that water's own traffic)
   moor(T, x, z) {
     if (T._pf) { for (const P of T._pw || []) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && this.atBerth(P, x, z)) return true; return false; }   // (a port being worked out: Port.leaves)
-    const P = this.at(T, x, z); return !!P && this.atBerth(P, x, z);
+    for (const P of this.over(T, x, z)) if (this.atBerth(P, x, z)) return true;
+    return false;
   },
   atBerth(P, x, z) { const [u, v] = this.uv(P, x, z), a = Math.abs(u); return a > PORT_PW / 2 && a <= PORT_PW / 2 + 3 + PORT_BM[P.kind] && v >= P.PL - PORT_LM[P.kind] - 14 && v <= P.PL - 14 + PORT_STEP; },
   find(T, gx, gz) {
@@ -79,7 +85,10 @@ const Port = {
     // the place nearest the town where nothing is built over the port: along the shore, to either side in turn
     // (since PORT_LEAVE_GW: and a ship can leave it, Port.leaves)
     const E = T.gw >= PORT_LEAVE_GW ? this.elders(T, gx, gz, s) : null;
-    for (const k of PORT_ALONG) { const c = k ? this.shore(T, sh.x - sh.nz * k, sh.z + sh.nx * k) : sh, P = c && this.spot(T, gx, gz, s, c, true); if (P && (!E || this.leaves(T, P, E))) return P; }
+    // (since SEAWAY_GW a port is placed before the ways have their heights, so "a ship can leave it" is asked of their plans: the tour of
+    // its home ship crosses the line of no railway and no footpath. A road over a lane becomes a bridge that lets the ship through; a
+    // railway held by its stations or a footbridge often cannot, and a port whose only way out led under one would lie idle for ever)
+    for (const k of PORT_ALONG) { const c = k ? this.shore(T, sh.x - sh.nz * k, sh.z + sh.nx * k) : sh, P = c && this.spot(T, gx, gz, s, c, true); if (P && (!E || !(T.gw >= SEAWAY_GW && E.some(Q => P.x0 <= Q.x1 && P.x1 >= Q.x0 && P.z0 <= Q.z1 && P.z1 >= Q.z0)) && this.leaves(T, P, E, T.gw >= SEAWAY_GW ? 1 : 0))) return P; }   // (and its basin is its own: the harbours of two towns whose basins overlap would need one timetable, Ships.slot)
     return null;
   },
   // The ports that come before the port of a cell: those of the cells within two of it whose place is larger (a city before a town
@@ -101,9 +110,9 @@ const Port = {
   // T._pw, Port.open), so a village does not take a place whose only way out leads over the berths of the city beside it, and the
   // answer is the same on every thread. The place of a thing is tried with the question its use asks: a port placed by one rule
   // (open water beside the pier) and sailed by another (a basin, a lane, a hull all the way) stood where nothing could sail.
-  leaves(T, P, E) {
+  leaves(T, P, E, free) {
     const w0 = T._pw; T._pw = [P, ...E];
-    try { const [len, beam] = PORT_SM[P.kind]; return this.room(T, P, this.berth(P, -1, len, beam, T), len, beam) && !!this.tour(T, P); }
+    try { const [len, beam] = PORT_SM[P.kind]; return this.room(T, P, this.berth(P, -1, len, beam, T), len, beam) && !!this.tour(T, P, free); }
     finally { T._pw = w0; P._sw = null; }   // (the basins found for the question are not kept: the voyages ask again, with every port in the water)
   },
   // the shore by (x, z): Newton steps along the slope of the field of the coasts to a point just off it; { x, z, nx, nz (out to sea) } or null
@@ -115,20 +124,40 @@ const Port = {
     }
     const g = Math.hypot(gxv, gzv); return { x, z, nx: -gxv / g, nz: -gzv / g };
   },
+  // Does the plan of a way (the line of a road, a city ring or a railway, before any heights) cross the pier that would stand at (rx, rz)
+  // out along (nx, nz), or the berths along both its sides (U to either side, from vb out to the end at PL)? The lines of the ways come
+  // from the land and the towns alone, so a port can ask for them before the ways ask for its lanes (38_seaway.js); a footpath is no
+  // obstacle (it comes down to the quay)
+  planned(T, rx, rz, nx, nz, U, vb, PL) {
+    const ux = -nz, uz = nx, R = Math.hypot(U + 80, PL + 80), W = Roads.list(T, rx - R, rz - R, rx + R, rz + R, 0).concat(typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, rx - R, rz - R, rx + R, rz + R, 0) : []);
+    for (const r of W) {
+      if (r.cls === 5) continue; const m = (r.ring ? 48 : r.rail ? (r.w || RL_W) : RD_CLS[r.cls].w) + 16, px = r.px, pz = r.pz;
+      for (let i = 0; i + 1 < r.n; i++) for (const t of [0, .5]) {
+        const ex = px[i] + (px[i + 1] - px[i]) * t - rx, ez = pz[i] + (pz[i + 1] - pz[i]) * t - rz, u = Math.abs(ex * ux + ez * uz), v = ex * nx + ez * nz;
+        if (v > -12 - m && v < PL + 24 + m && (u < PORT_PW / 2 + PORT_STEP + m || v > vb - m && u < U + m)) return true;
+      }
+    }
+    return false;
+  },
   // the port of settlement s with its pier at the point sh of the shore, or null where it cannot stand (open: nothing built over it either)
   spot(T, gx, gz, s, sh, open) {
     const x = sh.x, z = sh.z, nx = sh.nx, nz = sh.nz, ux = -nz, uz = nx;
     if (Math.hypot(x - s.x, z - s.z) > s.R + 500) return null;
     // where the water really begins along that line (headlands and hills bend the shore of the field)
-    let vw = null; for (let v = -160; v <= 320; v += 4) if (T.at(x + nx * v, z + nz * v) < WL0 - 1) { vw = v; break; }
+    let vw = null; for (let v = -160; v <= 320; v += 4) if (this.h(T, x + nx * v, z + nz * v) < WL0 - 1) { vw = v; break; }
     if (vw == null) return null;
     const rx = Math.round(x + nx * (vw - 24)), rz = Math.round(z + nz * (vw - 24)), PL = PORT_PL[Math.max(0, Math.min(2, s.kind))];
     // open water along the pier and both berths, and room to swing out beyond its end
-    for (let v = 120; v <= PL + 200; v += 40) for (const u of [0, PORT_PW / 2 + 90, -PORT_PW / 2 - 90]) if (T.at(rx + nx * v + ux * u, rz + nz * v + uz * u) >= WL0 - .5) return null;
+    for (let v = 120; v <= PL + 200; v += 40) for (const u of [0, PORT_PW / 2 + 90, -PORT_PW / 2 - 90]) if (this.h(T, rx + nx * v + ux * u, rz + nz * v + uz * u) >= WL0 - .5) return null;
     if (this.sea(T, rx + nx * (PL + 300), rz + nz * (PL + 300)) < PORT_MIN) return null;
     // nothing built over the pier (from its root on the land) and over the berths along both its sides, as wide as its widest ship and
     // as far in from its end as its longest one lies
-    if (open) {
+    // (since SEAWAY_GW a port is placed before any way has its heights, and stands clear of the ways by their plans: Port.planned)
+    if (open && T.gw >= SEAWAY_GW) {
+      const kd = Math.max(0, Math.min(2, s.kind)), U = PORT_PW / 2 + 3 + PORT_BM[kd], vb = PL - PORT_LM[kd] - 14 - PORT_STEP;
+      if (this.planned(T, rx, rz, nx, nz, U, vb, PL)) return null;
+    }
+    if (open && !(T.gw >= SEAWAY_GW)) {
       const kd = Math.max(0, Math.min(2, s.kind)), U = PORT_PW / 2 + 3 + PORT_BM[kd], n = Math.ceil(U / PORT_STEP), vb = PL - PORT_LM[kd] - 14 - PORT_STEP;
       for (let v = -12; v <= PL + 24; v += PORT_STEP) for (let i = -n; i <= n; i++) { const u = i * U / n, pier = Math.abs(u) <= PORT_PW / 2 + PORT_STEP; if (!pier && v < vb) continue; const h = T.at(rx + nx * v + ux * u, rz + nz * v + uz * u); if (T.dk && (pier || h < WL0)) return null; }
     }
@@ -152,6 +181,12 @@ const Port = {
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },
   xz(P, u, v) { return [P.x + u * P.ux + v * P.nx, P.z + u * P.uz + v * P.nz]; },
   yaw(P, du, dv) { return Math.atan2(du * P.ux + dv * P.nx, du * P.uz + dv * P.nz); },
+  // every port whose basin holds (x, z): the towns of one bay may stand so near each other that their basins overlap, and the pier and the
+  // berths of each are in the way of the other's ships (up to SEAWAY_GW only the first was asked: a hull went through the neighbour's pier)
+  over(T, x, z) {
+    const P = this.at(T, x, z); if (!P) return PORT_NONE; if (!(T.gw >= SEAWAY_GW)) return [P];
+    const L = T._prl.L; if (L.length < 2) return L; return L.filter(Q => x >= Q.x0 && x <= Q.x1 && z >= Q.z0 && z <= Q.z1);
+  },
   // the ports whose basin (with the pier) may hold a point of settlement cell (gx, gz): the ports of the cells around it
   near(T, gx, gz) {
     const M = T._prn || (T._prn = new Map()), k = this.key(gx, gz); let L = M.get(k); if (L) return L; L = [];   // (not kept while a port is being worked out: it is missing from the list)
@@ -315,9 +350,14 @@ const Port = {
   // turning to the other side, then shorter and with a tighter turn (PORT_TOUR), so the trawler of a small bay goes round its bay
   // and the one of an open coast as far out as it always did. (Before, a tour was 1400 to 3000 cells out or none at all: in 40 worlds
   // 6 ports of 109 had water for a ship and no voyage.) Pure: the field of the coasts and Port.clear. → the lane or null
-  tour(T, P) {
+  tour(T, P, only) {
     const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715), out = new Map();
-    for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
+    // (since SEAWAY_GW the tours are tried against the plans of the ways: a road over the tour becomes a bridge that lets the ship
+    // through, high or opening (38_seaway.js); a railway or a footpath often cannot, so first the tours that cross the plan of neither,
+    // then any. only 1: just the first kind (where a port may stand, Port.leaves); only 2: just the tours that cross the plan of no
+    // way at all (the other way round the bay of a ship whose bridge cannot let it through, Ships.final))
+    const Wa = T.gw >= SEAWAY_GW ? this.plans(T, ax, az, 3000 * PORT_TOUR[0][0] + 600) : null, Wb = Wa && only !== 2 ? Wa.filter(r => r.rail || r.cls === 5) : Wa;
+    for (const W of !Wa ? [null] : only ? [Wb] : [Wb, null]) for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
       const kD = PORT_TOUR[n][0], r = PORT_TOUR[n][1];
       const a = (h - .5) * 1.6 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .45, D = (1400 + hash2(P.gx, P.gz, T.s + 4716 + j) * 1600) * kD, c = Math.cos(a), s = Math.sin(a);
       const dx = P.nx * c - P.ux * s, dz = P.nz * c - P.uz * s, fx = ax + dx * D, fz = az + dz * D, key = j + ':' + kD;
@@ -329,8 +369,25 @@ const Port = {
       for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 8; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
       V.push(ax, az);
       ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
-      if (ok) return V;
+      if (ok && !(W && W.length && this.crossed(W, V))) return V;
     }
     return null;
   },
+  // the plans of the ways round a point (the lines of roads, city rings, railways and footpaths before any heights: they come from the
+  // land and the towns alone), and does the lane V cross one of them
+  plans(T, x, z, R) { return Roads.list(T, x - R, z - R, x + R, z + R, 0).filter(r => r.cls !== 5).concat(Roads.paths(T, x - R, z - R, x + R, z + R), typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 0) : []); },
+  crossed(W, V) {
+    // (PORT_OFF to either side: a hull is wide, keeps to the right of its lane and rounds its bends, and a way has its width)
+    const M = PORT_OFF, S = []; for (let i = 0; i + 3 < V.length; i += 2) { const L = Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]), n = Math.max(1, Math.ceil(L / 32)); for (let k = i ? 1 : 0; k <= n; k++) S.push(V[i] + (V[i + 2] - V[i]) * k / n, V[i + 1] + (V[i + 3] - V[i + 1]) * k / n); }
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < S.length; i += 2) { x0 = Math.min(x0, S[i]); x1 = Math.max(x1, S[i]); z0 = Math.min(z0, S[i + 1]); z1 = Math.max(z1, S[i + 1]); }
+    x0 -= M; z0 -= M; x1 += M; z1 += M;
+    for (const r of W) { const px = r.px, pz = r.pz;
+      for (let k = 0; k + 1 < r.n; k++) {
+        const cx = px[k], cz = pz[k], ex = px[k + 1] - cx, ez = pz[k + 1] - cz, l2 = ex * ex + ez * ez || 1; if (Math.max(cx, cx + ex) < x0 || Math.min(cx, cx + ex) > x1 || Math.max(cz, cz + ez) < z0 || Math.min(cz, cz + ez) > z1) continue;
+        for (let i = 0; i < S.length; i += 2) { const t = clamp(((S[i] - cx) * ex + (S[i + 1] - cz) * ez) / l2, 0, 1); if (Math.hypot(S[i] - cx - ex * t, S[i + 1] - cz - ez * t) < M) return true; }
+      }
+    }
+    return false;
+  },
+
 };
