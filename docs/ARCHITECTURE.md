@@ -726,7 +726,11 @@ around holds it. Three things follow, for every generator that sets a level or m
   found it, not only as nature made it: a levelled lot over the shallows that the skirt of a cutting then dips into stays dry (measured
   against nature alone, half of its columns were drained and half flooded, water over dry land along a line). A levelled place is
   drained only when it is itself what lies under the level. A deck stands over its water: where the heights held
-  at the ends leave a road under the level, it is no bridge but a way between banks.
+  at the ends leave a road under the level, it is no bridge but a way between banks. And whoever shapes a road after its heights
+  are settled keeps what a junction holds: a span with a held point (`r.hd`, `Span.force`) is no pontoon, whose deck comes down to
+  the water (`Span.pick`, worlds since `SP_HELD_GW`): a dirt road and a loop crossed on the level 7 cells over a river, the pontoon
+  took the road down through the bed of the track and the track lay under water there (seed 2096413595 river + mountain at
+  -2795,3031; `tools/railx.test.mjs`, the named faults).
 - **A watercourse and a way meet by plan.** The stream of a waterfall ends in its pond before the earthwork of a way, as it does before a
   lot, a street or a settlement (under a deck it runs on); a river and a sea are crossed on decks.
 
@@ -2351,6 +2355,141 @@ Design and migration: `docs/WORLDGEN.md`.
     to them by a cliff): 14 of 192 stations of the test worlds. *Planning again must end*: every plan costs the loop a town or, for a town
     alone, one of the four sides its loop may turn to, and with every town left out there is no line. The plan of the town left out last
     was asked again for ever (seed 5150 by the sea in the desert: the world never came); `tools/rail.mjs test` counts the plans of a loop.
+  - *A track goes only where its holds can be met together* (`Rail.unmet`, worlds since `RL_MEET_GW`): what holds the height of a
+    track (a station, a joint, a settlement it passes, `Rail.passes`) is given, and two holds closer along the track than the
+    difference of their levels divided by the grade of a railway cannot both be kept; the smoothing then kept each and left a cliff
+    between them (seed 20261129, loop rl2147516417 at 3886,6394: the village Sundvik at 81 and the skirt of the town Isheim at 88, 9
+    points apart; seed 20261202: the station of Bjornfjord at 80 and the village Inverard at 73). The answer is in the route, not in
+    the profile: the settlement the loop only passes becomes a place its route goes round (an obstacle of `Rail.bend` and a price in
+    `Rail.cost`), and where the land leaves no such route a loop of one town turns to its next side, as a loop does that cannot be
+    served. A loop runs at their level through the settlements of its own region only and goes round a settlement of another one the
+    same way: the loop of that region may run through it too, and where the two crossed inside it, each held at its level, one had
+    to be a storey over the other (seed 13 at -658,-1177: a step of 24 cells); whose region a settlement lies in both loops know
+    without asking each other. Nothing is ever cured by a steeper step. The same holds at a crossing: where a track crosses the smaller road of a
+    corridor of two (`j.sg`), the road passes over or under the height the track has there and the track is not lifted to the height
+    of the road (seed 17, line ln2147450878: a step of 13.9), and a track has no room to move (`Rail.slack`) at a point that already
+    lies outside the band its holds leave it (seed 101, ln2147581951: a step of 2.0 beside the flat of a neighbouring crossing).
+    Where two tracks cross, the storey between them is shared by the room each has, and what counts as room has an order: the roads
+    close by follow a track, its platforms and the settlements it passes do not. So where the two have less room together than a
+    storey, only what cannot move is asked (`Rail.room`, at both ends of the flat piece the bridge needs: a line that comes down to
+    its station at the full grade has room for a flat only below its own height), and the roads are decided after it on the line the
+    tracks have settled (`Rail.pre`; `Rail.slack` with `post`, `Rail.chain`). Counted from the line before, a loop with no room
+    of its own was sent 18 cells down under another six points before its station, and a dirt road two points on took it back up to
+    the land for a level crossing (seed 4, loop rl2147516415 at 1648,-2286: a step of 18.9). And a reason is asked again when what
+    gave it has changed: a crossing that is a bridge only because the next one along its road was (`Rail.twin`, `j.tw`) becomes
+    level once that one has been made level (the same place: the road was asked to pass a storey over the track between a level
+    crossing and an underpass two points on, and lay on the track unguarded).
+    `tools/rail.mjs test` ("far round the home") walks every railway within 6400 to 8000 cells of the home in fifteen worlds: no step of
+    the grade line over the grade, no loop whose holds cannot be met.
+  - *A railway turns no tighter than a train takes, and every part of its route is held to one measure of it* (`Rail.rmin`, worlds
+    since `RL_TURN_GW`): the route is a polygon made by several hands (the plan of a loop or a line, the bends towards cheaper ground,
+    the ways round airports, settlements and boxes, the straights of yards and platforms) and rounded at the end (Chaikin: a parabola
+    at every corner, from the middle of one edge to the middle of the next). The tightest radius of that parabola follows from its two
+    legs and its turn alone, so it is known before anything is laid. Each hand alone was right and the sum was not: a bend of a quarter
+    of a piece to either side sharpened the corner at its end from 107° to 142° (a loop round one town: radius 9), a corner inside a
+    settlement was moved out on its far side and the line went round to it and came back (radius 13), a short edge beside a long one
+    is tight whatever the turn (the lead of a yard: 29; the trace round an airport, a point every 40 cells: 8). The rules: a bend pays
+    for a corner it would lay under `RL_RMIN` (`Rail.tight`, in the same sum as the land: the curvature term of the road papers this
+    planner follows); a corner of a line that falls in a settlement is no corner (its neighbours are joined the shortest way round); a
+    town a line calls at is its own, so the way round it does not come to the end of its platform from behind; and before the rounding
+    `Rail.ease` draws the corners that are still too tight the way an alignment is drawn (a tangent, a curve, a tangent): points in a
+    row on the shorter edge go, a jog becomes one corner (a step aside between edges that run side by side becomes a slant), and a
+    corner between a short edge and a long one gets a point on the long one that gives its parabola equal legs. A fixed end is a corner
+    as any other: the way round the settlements is the tangent graph of their discs, and it has the tangents of its two ends too (from
+    an end at the rim of a disc every corner of the disc's polygon lay behind it, and the way began with a step back, two turns of 122°
+    and 160°); and a yard stands where its throat has room to leave (`Rail.yroom`: one of the two circles of `LN_LEAD` cells that
+    touch its straight at the throat is clear of every settlement's disc, its own town's among them), a yard without it is the last
+    choice. `tools/rail.mjs test` ("far round the home"): no bend under 40 cells (the critic's measure, the circle through three
+    points of the laid track) on any railway of fifteen worlds (town, forest, lake and "any" sites), and unit checks of the way out of
+    a yard that faces a settlement, of `Rail.yroom` and of the step aside. The measures of the route (`Rail.rmin`, `Rail.rcorner`, `Rail.tight`,
+    `Rail.ease`, `Rail.kept`, `Rail.roadsBy`, `Rail.beside`) are one unit with one contract, `src/game/35_track_route.js`: the hands
+    that draw a route are in three files, what they are held to is in one.
+  - *A track moves for a road by its true slack and not a cell more* (`Rail.junc`, worlds since `RL_MEET_GW`): a road held near
+    by (a settlement, an interchange) that can reach neither side of the track by a storey asks the track to move, and "a cell is
+    always there" was the rule. On a line coming down at its full grade nothing is there: lifted .6 of a cell the track got a flat piece
+    of five points, its next crossing 62 points on stood at the line's height, and the two could not be met together (a step of 45.6
+    cells, seed 37). The slack of the track at that point (`Rail.slack`) is the whole of what it may move; the road takes the rest on
+    its approach.
+  - *The same where the road cannot move at all* (`pin` of `Rail.junc`, worlds since `RL_MEET_GW`): a road whose height is pinned
+    (a gate, an interchange) and a track without the room for a storey cross level, and the track was set to the road's height whole.
+    On a loop coming down at its full grade a lift of .7 of a cell gave it a flat piece, and the next hold along it could not be met (a
+    step of 14.6 cells, seed 99 river at 4136,123). The track comes to the pinned road by its slack only; what is left, a cell at
+    most, is the road's kerb, and a greater difference leaves the track on its line. Test: `tools/rail.mjs test` (no steep step in
+    the loops round the home, seed 99 among them).
+  - *A crossing is made level only where the road is at the track's height* (`may` of `Rail.chain`, worlds since `RL_MEET_GW`): the
+    crossings of one road with one railway are settled together, and a chain that could not climb between two of them made both
+    level. Where the track lies 23 cells down in a cutting the road has no way down to it: it stayed on its bridge with a level
+    crossing written under it (seed 37 at 4838,258). A crossing joins the level ones of its chain only if the road's free height
+    there is within 14 cells of the track, as `Rail.junc` asks of any level crossing; else the road goes over. Test:
+    `tools/rail.mjs test`, part "far round the home" (no road on a bridge at its level crossing).
+  - *The critic walks every track of a bed, and so does the test* (`lanes` of `tools/critics/rails.mjs`): a double line is two
+    tracks 12 cells apart, and what stands on one of them is not seen from the axis between them. A road bridge over a double line
+    was as long as over a single one and the feet of its two abutments stood on the outer rails: a block a storey tall on each
+    track, that a train of that track climbed and came down from (the report of 2026-12-03; seed 1045821913 forest at 3692,1040).
+    The deck is sized by the whole bed of the railway it crosses (`Rail.bedW`, `j.wb`, worlds since `RD_FIT_GW`); the steps that
+    rule leaves are the ones of a track whose holds could not be met together (`Rail.room`).
+    `tools/rail.mjs test` ("far round the home") walks the land under every track of the double lines of its fifteen worlds as the
+    critic does: no step (34 at world version 102, 26 in one world with the deck rule alone).
+  - *Railways made each alone ask each other only through a draft* (`Rail.draft`, `Rail.xrail`, `Rail.xbad`, worlds since
+    `LN_XR_GW`): the railway of a region is made alone and in no order, so it cannot ask a neighbour how it runs (that one may be
+    asking back). What a region's railway is with nobody asked is its draft, and a draft asks no one, so anybody may ask for it.
+    A loop is its own draft; a line is its draft unless a loop of a neighbour crosses one of its yards without room to pass a storey
+    over or under it (`Rail.room` of the loop: its platforms, the settlements it passes), and then the line is laid again with the
+    loops counted as the roads across a yard are (`Rail.xcount`): one that can pass as a road that can, one that cannot as a road
+    that cannot, and the yard stands elsewhere. No special case of the railway: a yard is level at its town's height and never
+    moves, whoever comes across it. Before, a loop held at the level of the town it passed ran through the yard of that town's
+    terminus, and one of the two was lifted a storey inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7
+    cells; found by the critic). `tools/rail.mjs test`: that world among the far worlds (no step), and `Rail.xrail` on made tracks.
+  - *The plan of a loop is a simple polygon, and a way round an obstacle keeps it one* (`Rail.cuts`, worlds since `RL_MEET_GW`): a
+    loop goes round a settlement by the corners of its box, the shortest way that is clear of the box. The nearest corner may lie
+    on the far side of the plan, and the loop then went round the settlement and back across itself: level with itself, a few
+    cells off its own height (seed 2127033232 forest at 6157,5022; seed 15 at 1541,-5807; 2 loops in 56 worlds). A piece of a way
+    round may cut no other piece of the plan (the orientation test of two segments). `tools/rail.mjs test`: `Rail.cuts` on a made
+    square, and no railway of the far worlds crosses itself.
+  - *Where a road meets a track on the level the two share one bank* (`Span.emb`, worlds since `SP_HELD_GW`): a road higher over
+    the land than a bank is tall becomes a bridge, and under a deck the land is cleared across the whole road. At a level crossing
+    in a hollow that took the bank of the track away with it, a notch 6 cells deep in the track 57 cells from the crossing, under
+    the edge of a motorway's deck (seed 15 at -982,-3097). The points a level crossing holds, and one beyond, are on the ground
+    (over water the deck stays). `tools/rail.mjs test`: `Span.emb`, and no road of the far worlds is a bridge at its level crossing.
+  - *A road that cannot move and a track without the room for a storey cross on the level* (`Rail.junc`, worlds since
+    `RL_MEET_GW`): a road pinned at its height (the road of an airfield, level all its length) took a track a whole storey over
+    or under it whatever room the track had, unless the two were within 2 cells. A double line 3 cells over such a road went 21
+    cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4 (seed 12 at 3181,3495). Whenever the level is nearer than
+    the storey and the storey is out of the track's slack, they cross level.
+  - *What a railway went round stays gone round, by every hand that draws its way after* (`Rail.around`, `Rail.airs`, `Rail.kept`,
+    worlds since `RL_TURN_GW`): the way round the settlements (`Rail.skirt`) knows no airfield and the easing of corners
+    (`Rail.ease`) knew none either, so a line that had gone round an airfield (`Air.dodge`) was drawn anew along the edge of the
+    field, a double line on its pad for 238 cells (seed 12 at 3243,3840; 584 cells before the route rules). The airfields are gone
+    round again after the settlements, and the easing keeps a redrawn piece out of their boxes as it keeps it out of the discs of
+    the settlements. A railway goes round an airfield farther out than a road does (`RL_AIR`: half the widest road, the bed of a
+    double line, a verge): the road round the field takes the nearer border, and the two lay on one line for 274 cells.
+    That margin is a wish and a settlement is a must: the wide way is taken where it keeps the line out of every settlement the way
+    round them kept out of, else the border of the field alone, else none (a town and its airfield 94 cells apart: the wide way ran
+    through the town, the line was held at the town's level 43 points from its own yard a storey higher, steps of 10 and 48, seed
+    8086 at 2745,3042). Hands that go round different kinds of things one after another undo each other: each next one asks what
+    the ones before it kept. Two points of a way round nearer than a point of a way apart are one point (a line that nicked the border
+    of a field got a bend of radius 21, seed 3418645655), and two corners a short edge apart become one whichever way they turn
+    (`Rail.ease`; a trunk met the border 42 cells before its corner: radius 13, seed 40). Tests: `tools/rail.mjs test` (unit checks
+    of `Rail.around`, `Rail.ease`, `Rail.kept`; seeds 12 and 8086 among the worlds walked).
+  - *A gate the tools do not hand out is a failure, not a skip*: a check written as "if the gate is there and the world is past
+    it" is silently skipped when the list of what the tools hand out loses the gate (a merge of `tools/roads.mjs` did, and the
+    checks of bends, of runs along a road and of the tracks of a bed did not run). `tools/rail.mjs test` names the gates it needs
+    and fails without one.
+  - *A track may cross a road but does not run along it* (`Rail.beside`, worlds since `RL_SIDE_GW`): a railway between two towns is
+    planned over the same land by the same prices as the road between them, so the two chose the same ground, and the track lay in
+    the bed of the road for hundreds of cells (seed 987654321 at 2467,2820: 544 cells; seed 55 at 2453,2668: 608), crossing it again
+    and again at angles no crossing can be built at. What is laid first is part of the land of what is laid after it: a piece of a
+    track inside the two beds of a road and within 17° of its direction costs `RL_SIDE` a cell (the land itself costs 10, at most 50),
+    a piece that crosses at a greater angle nothing. The same test counts the runs of four points and more (a ceiling that only falls).
+  - *A track crosses a road at 30° or wider* (`Rail.square`, worlds since `RL_SIDE_GW`): a price cannot turn a piece too short to be
+    bent, and a crossing at 13° is a run along the road by another name: the track is in the bed of the road for a hundred cells, a
+    road that must go over it needs its flat piece all that way and came into its town 9.6 cells over the gate (seed 226864369 town +
+    sea at -641,-3710, found by `tools/gatelevel.test.mjs`). Where a piece of the plan crosses a road sharper, the track turns aside
+    before the road, crosses it at 40° and turns back (two points, by the measure of `Rail.rmin`); where the crossing lies by a corner
+    of the plan, or is made only by the rounding of a corner (a piece beside a road, the next one across it), the corner goes and the
+    two points stand between its neighbours. The way is drawn anew only where that leaves fewer sharp crossings and keeps what the
+    way went round (`Rail.kept`). Tests: `tools/rail.mjs test` (unit checks on a made road; the sharp crossings of 19 worlds against
+    a ceiling that only falls), `tools/gatelevel.test.mjs`.
   - *What a road is does not depend on what was asked before*: the roundabout islands of a road (`Xing.isls`) are the same before and
     after its profile, and a route takes the islands of every road it uses, also of a fork's greater road (`Navi.build`, `join`).
   - *A village's streets are one net, and a footpath that comes to a village ends on a street* (`Vill.grow`): pieces of the street net
@@ -2524,6 +2663,14 @@ what they make, in worlds nobody has looked at before.
 - **A finding says whose it is.** Each names the seed, the place and what the generators say is there (on which road and how far from
   its axis, on a deck, on which cell of which settlement's plan): a wall met 14 cells outside a carriageway belongs to whoever drew
   the way, the same wall 5 cells from the axis to whoever put it there.
+- **A critic walks where the wheel goes, not where the plan is drawn.** The axis of a way is a line of its plan: the wheels of a
+  train run on the tracks of its bed (`Rail.lanes`: two on a double line, more in the yard of a terminus), and the axis of a double
+  line lies between them. Walked along the axis alone, a stone block a storey tall under the rails of one track of two was never
+  met (reported 2026-12-03 from a played world, when the critics had called that line clean). The critic of the railways walks
+  every track of a bed, cell by cell, and what the land is there, whoever laid it, is what a step is measured on; a station is
+  asked at its door as well as at its platform (`Rail.door`: a station with a road to its hall was counted as one no way comes
+  to). `tools/critlane.test.mjs` holds the critic to it on a made bed: a block under one track of two is two steps, a clean bed,
+  a bridge and a tunnel none. A critic that cannot see a fault a player met gets the fault as its test first.
 - The critics today: **reach** (from the home to every settlement, railway station, airport and sea port within a kilometre, a car
   body on the real blocks), **roads** (every road of the squares as the generator answers: lost, step, wet, clash, grade, bend, trees
   and buildings on it; and as built: a bus along a lane), **sea** (the lanes of the ships: deep water as wide as a hull, no deck or

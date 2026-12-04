@@ -161,6 +161,8 @@ export const WORLDS = [
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
   // GENV gw 107 (a way lets the ships of a sea lane through, 38_seaway.js SEAWAY_GW: ports clear of the plans of ways, a bascule span on a road over a lane)
   { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 107 },
+  // GENV gw 108 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
+  { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 108 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -23,7 +23,12 @@
 // one), the loop tracks P (platform, the inbound track) and Q of a yard, the turnouts between them. A route (Rail.lane) says which way a
 // train takes through the points of each yard; so a train, its loco and its coaches are each placed by s and a route alone.
 const LN_OUT = [0, 120, 240], LN_FAR = 390;   // how much farther out from its town a terminus yard may stand, and how far from the town's edge the middle of its platform at most (cells)
+const LN_LEAD = 80;   // half the straight a line keeps past the throat of a yard: the curve begins at its middle, and LN_LEAD is the radius it turns a right angle by
 const LN_XBAD = 1000;   // Rail.xcount: what a road that cannot pass a yard counts for
+// since this world version a railway across a yard is asked what a road across it is asked (Rail.xcount, Rail.xrail): a loop held at the
+// height of the town it passes ran through the yard of that town's terminus, both at one level, and one of the two was lifted a storey
+// inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7 cells in the yard)
+const LN_XR_GW = 108;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
@@ -114,7 +119,7 @@ Object.assign(Rail, {
     for (const [hh, fa, fz] of tries) {
       // P side at end 0: lane +h (inbound runs -s); at end 1: lane -h. A single line picks its flanks (fa, fz)
       const sA = tk === 2 ? hh : fa, sZ = tk === 2 ? -hh : fz;
-      const a = this.yfit(T, N, this.yterm(A, ex, ez, sA, hh, tk, ring), tk, O, ring), z0 = this.yterm(Z, -ex, -ez, -sZ, hh, tk, ring); z0.sP = sZ; const z = this.yfit(T, N, z0, tk, O, ring);
+      const a = this.yfit(T, N, this.yterm(A, ex, ez, sA, hh, tk, ring), tk, O, ring, this.ask), z0 = this.yterm(Z, -ex, -ez, -sZ, hh, tk, ring); z0.sP = sZ; const z = this.yfit(T, N, z0, tk, O, ring, this.ask);
       if (a && z && a[1] + z[1] < best) { best = a[1] + z[1]; yA = a[0]; yZ = z[0]; h = hh; }
     }
     if (!yA) return this.why = 'ln-yard', null;
@@ -137,7 +142,7 @@ Object.assign(Rail, {
   // [the yard, its score] or null. A yard may also stand farther out from its town (LN_OUT: there a road out of the town has room to
   // dive under it), the middle of its platform within a walk of the town's edge (LN_FAR). No place where every road across can pass
   // (Rail.xcount): no yard on this flank
-  yfit(T, N, q0, tk, O, ring) {
+  yfit(T, N, q0, tk, O, ring, ask) {
     // (worlds since TR_GW: 12 cells more off another settlement, out of the skirt Rail.passes holds a line level with it in: a yard
     // that grazed a village 40 cells under it was held at both heights and had a cliff in its throat, seed 20261129 piece 0,-3)
     const mo = T.gw >= TR_GW ? 12 : 0;
@@ -147,9 +152,20 @@ Object.assign(Rail, {
     for (const out of LN_OUT) for (let k = 0; k <= 12; k++) {
       const dl = (k + 1 >> 1) * (k & 1 ? 80 : -80), q = Object.assign({}, q0, { c: [q0.c[0] + q0.ux * dl + ox / od * out, q0.c[1] + q0.uz * dl + oz / od * out] });
       if (Math.hypot(q.c[0] - q0.E.x, q.c[1] - q0.E.z) - q0.E.R > LN_FAR || !ok(q)) continue;
-      const sc = this.xcount(T, N, q, Uy) * 1000 + Math.abs(dl) + 2 * out; if (sc < bs) { bs = sc; b = q; }
+      let sc = this.xcount(T, N, q, Uy, ask) * 1000 + Math.abs(dl) + 2 * out; if (sc >= LN_XBAD * 1000) continue;
+      // (worlds since RL_TURN_GW a yard whose throat has no room to leave, Rail.yroom, is the last choice: behind every yard that has it)
+      if (T.gw >= RL_TURN_GW && sc + LN_XBAD * 500 < bs && !this.yroom(T, q, Uy, ring)) sc += LN_XBAD * 500;
+      if (sc < bs) { bs = sc; b = q; }
     }
     return b ? [b, bs] : null;
+  },
+  // A yard's throat has room to leave: the line leaves the straight of a yard at u = Uy by a curve to one side, and what it may not enter
+  // is given before it is laid: the discs of the settlements (Rail.sdiscs, as the way round them sees them, the yard's own town among them).
+  // One of the two circles of LN_LEAD cells that touch the straight there lies clear of every disc. (A throat that faced a village 416
+  // cells ahead with its own town at its side had no way out but back past its own lead: turns of 141° and 175°, seed 1171619097 at -364,1755)
+  yroom(T, q, Uy, ring) {
+    const u = Uy - LN_UC, x = q.c[0] + q.ux * u, z = q.c[1] + q.uz * u, D = this.sdiscs(T, ring, [q.E], x, z, x, z);
+    return [-1, 1].some(sd => { const cx = x - q.uz * sd * LN_LEAD, cz = z + q.ux * sd * LN_LEAD; return D.every(e => Math.hypot(cx - e.x, cz - e.z) >= e.R + LN_LEAD); });
   },
   // The line of a plan o: its two ends (each a yard { q } of a terminus, or a joint { j: { x, z, y } } of a trunk line (35_track_trunk.js):
   // the track runs on beyond it, so it comes to the joint straight and level, heading +x), the towns between (o.mid: { s }), round the
@@ -158,11 +174,14 @@ Object.assign(Rail, {
     const { tk, h, ends, mid, O, ring } = o, inO = (x, z, m) => O.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m);
     // the control polygon: end 0 (a yard: buffers → throat, straight), the stations between, end 1 (throat → buffers)
     const U = this.yU({ tk }), Ue = ends.map(e => e.q ? U : 0), Ee = ends.map(e => e.q ? U : TR_E), P = [], strt = new Set();
-    const yard = (q, rev) => { const p = u => [q.c[0] + q.ux * (u - LN_UC), q.c[1] + q.uz * (u - LN_UC)], pts = [p(0), p(U), p(U + 80)]; if (rev) pts.reverse(); for (const x of pts) P.push(x); strt.add(P.length - 3); strt.add(P.length - 2); };
+    // (worlds since RL_TURN_GW the middle point of a yard and of a joint stands as far before the place where the line may leave the straight
+    // as the last point stands after it: the curve leaves the straight there, not half way to the last point, with twice the room to turn)
+    const TURN = T.gw >= RL_TURN_GW;
+    const yard = (q, rev) => { const p = u => [q.c[0] + q.ux * (u - LN_UC), q.c[1] + q.uz * (u - LN_UC)], pts = [p(0), p(TURN ? U - 80 : U), p(U + 80)]; if (rev) pts.reverse(); for (const x of pts) P.push(x); strt.add(P.length - 3); strt.add(P.length - 2); };
     // (yard Z: the u axis runs from its buffers towards the line, i.e. against A → Z)
     // a joint: three points in a row, so the curve that follows leaves the line only past TR_E (the rounding cuts a corner from the
     // middle of the piece before it)
-    const joint = (e, k) => { const j = e.j, d = k ? -1 : 1, pts = [[j.x, j.z], [j.x + d * TR_E, j.z], [j.x + d * (TR_E + 100), j.z]]; if (k) pts.reverse(); const n0 = P.length; for (const x of pts) P.push(x); strt.add(n0); strt.add(n0 + 1); };
+    const joint = (e, k) => { const j = e.j, d = k ? -1 : 1, pts = [[j.x, j.z], [j.x + d * (TURN ? TR_E - 100 : TR_E), j.z], [j.x + d * (TR_E + 100), j.z]]; if (k) pts.reverse(); const n0 = P.length; for (const x of pts) P.push(x); strt.add(n0); strt.add(n0 + 1); };
     if (ends[0].q) yard(ends[0].q, false); else joint(ends[0], 0);
     // a town between: passed on the side that faces the way from the stop before to the stop after, the platform along that way
     const zq = ends[1].q, zj = ends[1].j, zt = zq ? [zq.c[0] + zq.ux * (U - LN_UC), zq.c[1] + zq.uz * (U - LN_UC)] : [zj.x - (TR_E + 100), zj.z];
@@ -180,12 +199,23 @@ Object.assign(Rail, {
     // around the home, the road to town and the airports; bent towards the cheaper ground between the corners; rounded hard
     const P2 = this.detour(P, O, strt); if (!P2) return this.why = 'ln-detour', null;
     let V = [];
-    for (let i = 0; i < P2.length; i++) { const a = P2[i]; V.push(a[0], a[1]); if (i + 1 < P2.length && !a.st) { const b = P2[i + 1]; this.bend(T, N, a[0], a[1], b[0], b[1], 0, V); } }
-    V = Air.dodge(T, V, null); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
-    V = this.skirt(T, V, ring, fix, o.own); if (!V) return this.why = 'ln-skirt', null; V = this.roundO(V, 5);
+    if (T.gw >= RL_SIDE_GW) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of P2) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } this.rdn = this.roadsBy(T, N, x0 - 800, z0 - 800, x1 + 800, z1 + 800); }
+    const I = this.rdn; try { for (let i = 0; i < P2.length; i++) { const a = P2[i], l = V.length; V.push(a[0], a[1]); if (i + 1 < P2.length && !a.st) { const b = P2[i + 1], c = P2[i + 2]; this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : NaN, l ? V[l - 1] : NaN, c ? c[0] : NaN, c ? c[1] : NaN] : undefined); } } } finally { this.rdn = null; }
+    V = TURN ? this.around(T, V) : Air.dodge(T, V, null); const fix = new Set(); P2.forEach((a, i) => { if (a.st || i && P2[i - 1].st) fix.add(a[0] + ',' + a[1]); });
+    V = this.skirt(T, V, ring, fix, TURN ? (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)) : o.own); if (!V) return this.why = 'ln-skirt', null;
+    // (the way round the settlements knows no airfield: it drew the way round a village anew straight along the edge of an airfield the line
+    // had gone round, a double line on the pad for 238 cells, seed 12 at 3243,3840. The airfields are gone round again after it: outside the
+    // road of the field (RL_AIR) where that keeps the line out of every settlement the way round them kept out of, else by the border of the
+    // field alone, else not at all. Between a town and its airfield 94 cells apart the wide way ran through the town's disc, the line was held
+    // at the town's level 43 points from its own yard a storey higher: steps of 10 and 48, seed 8086 at 2745,3042)
+    if (TURN) { const own = (o.own || []).concat(mid.filter(m => m.w).map(m => m.s)), box = a => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); z0 = Math.min(z0, a[i + 1]); z1 = Math.max(z1, a[i + 1]); } return [x0, z0, x1, z1]; };
+      const D = this.sdiscs(T, ring, own, ...box(V)).filter(d => !own.includes(d.o)), W = [RL_AIR, 0].map(far => this.around(T, V, far)).find(U => this.kept(D, V, U)); if (W) V = W;
+      const keep = (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b); if (I) V = this.square(V, I, fix, keep);
+      V = this.ease(V, 0, fix, keep); }   // (what the way round the settlements and the airfields went round stays gone round)
+    V = this.roundO(V, 5);
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;
     if (ends[0].j || ends[1].j) this.even(r, V);
-    r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [ends[0].q ? ends[0].q.sP : h, ends[1].q ? ends[1].q.sP : -h]; r.yd = Ue; r.rx = o.rx; r.rz = o.rz; r.g = o.g;
+    r.rail = 1; r.ln = 1; r.tk = tk; r.h = h; r.sP = [ends[0].q ? ends[0].q.sP : h, ends[1].q ? ends[1].q.sP : -h]; r.yd = Ue; r.yq = ends.map(e => e.q || null); r.rx = o.rx; r.rz = o.rz; r.g = o.g;
     if (ends[0].j || ends[1].j) { r.jn = ends.map(e => e.j ? 1 : 0); r.jy = ends.map(e => e.j ? e.j.y : 0); }   // (jn: the trains run on over this end)
     const m2 = tk === 2 ? LN_D / 2 : 0, B = o.B; r.w = RL_W + m2; r.x0 -= 16 + m2; r.z0 -= 16 + m2; r.x1 += 16 + m2; r.z1 += 16 + m2;
     if (B && (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3])) return this.why = 'reach', null;
@@ -238,19 +268,28 @@ Object.assign(Rail, {
   // the nearest clear way; a piece that runs into discs is replaced by the shortest way round them: the visibility graph of the discs
   // drawn as polygons just outside them (the tangent graph of circular obstacles, Red Blob Games "Circular obstacle pathfinding"),
   // searched by Dijkstra. The corners of a station or a yard never move, their straights are never split. null: no way between.
+  // the discs of the settlements that may touch the box: [{ o, x, z, R }] (ring: the radius a town with a station takes; own: the termini and
+  // the towns the line calls at, without the room for the rounding)
+  sdiscs(T, ring, own, x0, z0, x1, z1) {
+    const mg = o => own && own.includes(o) ? 0 : 60, rad = o => (o.kind >= 1 ? ring(o) : o.R + 60) - 30 + mg(o);
+    const D = [], g0 = Math.floor((Math.min(x0, x1) - 2000) / ST_G), g1 = Math.floor((Math.max(x0, x1) + 2000) / ST_G), h0 = Math.floor((Math.min(z0, z1) - 2000) / ST_G), h1 = Math.floor((Math.max(z0, z1) + 2000) / ST_G);
+    for (let gz = h0; gz <= h1; gz++) for (let gx = g0; gx <= g1; gx++) { if (Settle.kmax(T, gx, gz) < 0) continue; const o = Settle.cell(T, gx, gz).s; if (o) D.push({ o, x: o.x, z: o.z, R: rad(o) }); }
+    return D;
+  },
   skirt(T, V, ring, fix, own) {
-    const fx = i => fix && fix.has(V[i] + ',' + V[i + 1]), mg = o => own && own.includes(o) ? 0 : 60, rad = o => (o.kind >= 1 ? ring(o) : o.R + 60) - 30 + mg(o);
-    const discs = (x0, z0, x1, z1) => {   // the settlements whose discs may touch the box
-      const D = [], g0 = Math.floor((Math.min(x0, x1) - 2000) / ST_G), g1 = Math.floor((Math.max(x0, x1) + 2000) / ST_G), h0 = Math.floor((Math.min(z0, z1) - 2000) / ST_G), h1 = Math.floor((Math.max(z0, z1) + 2000) / ST_G);
-      for (let gz = h0; gz <= h1; gz++) for (let gx = g0; gx <= g1; gx++) { if (Settle.kmax(T, gx, gz) < 0) continue; const o = Settle.cell(T, gx, gz).s; if (o) D.push({ o, x: o.x, z: o.z, R: rad(o) }); }
-      return D;
-    };
+    const fx = i => fix && fix.has(V[i] + ',' + V[i + 1]), discs = (x0, z0, x1, z1) => this.sdiscs(T, ring, own, x0, z0, x1, z1);
     const dseg = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 ? clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1) : 0; return Math.hypot(ax + dx * t - x, az + dz * t - z); };
     const clear = (ax, az, bx, bz, D) => D.every(d => dseg(ax, az, bx, bz, d.x, d.z) >= d.R - 1e-6);
-    V = V.slice();
+    V = V.slice(); const open = new Set();
     // 1. corners out of the discs
     for (let j = 0; j < V.length; j += 2) {
       if (fx(j)) continue; const D = discs(V[j], V[j + 1], V[j], V[j + 1]), d = D.find(d => Math.hypot(V[j] - d.x, V[j + 1] - d.z) < d.R); if (!d) continue;
+      // (worlds since RL_TURN_GW a corner that is no station is no corner there: its neighbours are joined the shortest way round, below;
+      // moved out of the disc where it stood, on the far side, the line went round the settlement to it and came back: a bend of radius 13)
+      // (the piece that joins its neighbours is a piece of the way, not the straight of a station, even between two points that stay: the one free
+      // corner between the platform of a town the line calls at and the yard of its terminus went, the piece between them was taken for a straight
+      // never to be split, and the line ran through the village the corner had stood in, seed 1045821913 forest at 3601,1316)
+      if (T.gw >= RL_TURN_GW && j > 0 && j + 2 < V.length) { open.add(V[j - 2] + ',' + V[j - 1]); V.splice(j, 2); j -= 2; continue; }
       const a0 = Math.atan2(V[j + 1] - d.z, V[j] - d.x); let ok = false;
       for (const da of [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.5, -2.5, Math.PI]) { const x = d.x + Math.cos(a0 + da) * (d.R + 40), z = d.z + Math.sin(a0 + da) * (d.R + 40); if (D.every(e => Math.hypot(x - e.x, z - e.z) >= e.R)) { V[j] = x; V[j + 1] = z; ok = true; break; } }
       if (!ok) return null;
@@ -259,12 +298,18 @@ Object.assign(Rail, {
     const out = [V[0], V[1]];
     for (let i = 0; i + 3 < V.length; i += 2) {
       const ax = V[i], az = V[i + 1], bx = V[i + 2], bz = V[i + 3];
-      if (!(fx(i) && fx(i + 2))) {
+      if (!(fx(i) && fx(i + 2)) || open.has(ax + ',' + az)) {
         const D = discs(ax, az, bx, bz);
         for (const d of D) { const e = Math.min(Math.hypot(ax - d.x, az - d.z), Math.hypot(bx - d.x, bz - d.z)) - 1; if (e < d.R) { if (e < d.R - 60) return null; d.R = e; } }   // (a fixed corner near a disc: the disc shrinks to it, never past the town)
         if (!clear(ax, az, bx, bz, D)) {
           const N = [[ax, az], [bx, bz]], K = 12, c = 1 / Math.cos(Math.PI / K);
           for (const d of D) for (let k = 0; k < K; k++) { const x = d.x + Math.cos(2 * Math.PI * k / K) * (d.R + 20) * c, z = d.z + Math.sin(2 * Math.PI * k / K) * (d.R + 20) * c; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); }
+          // (worlds since RL_TURN_GW the tangents of both ends too, as the tangent graph has them: the farthest point of each disc's polygon an end
+          // sees. From an end at the rim of a disc the corners of the polygon it saw lay behind it, and the way round began with a step back: a
+          // yard whose throat faced a town 775 cells ahead left it by 88 cells backwards, two turns of 122° and 160°, seed 1271045454 lake + forest)
+          if (T.gw >= RL_TURN_GW) for (const d of D) { const ro = (d.R + 20) * c, g = Math.acos(d.R / ro) * .98;
+            for (const p of [N[0], N[1]]) { const f = Math.atan2(p[1] - d.z, p[0] - d.x), al = Math.acos(Math.min(1, d.R / Math.hypot(p[0] - d.x, p[1] - d.z))) + g;
+              for (const sg of [-1, 1]) { const x = d.x + Math.cos(f + sg * al) * ro, z = d.z + Math.sin(f + sg * al) * ro; if (D.every(e => Math.hypot(x - e.x, z - e.z) > e.R + 5)) N.push([x, z]); } } }
           const dist = N.map(() => 1e18), prev = N.map(() => -1), done = N.map(() => false); dist[0] = 0;
           for (;;) {
             let u = -1; for (let k = 0; k < N.length; k++) if (!done[k] && dist[k] < 1e17 && (u < 0 || dist[k] < dist[u])) u = k;
@@ -289,7 +334,7 @@ Object.assign(Rail, {
     return null;
   },
   // how many roads cross the yard q (from its buffers to its throat, U long)
-  xcount(T, N, q, U) {
+  xcount(T, N, q, U, ask) {
     const ax = q.c[0] - q.ux * (LN_UC + 40), az = q.c[1] - q.uz * (LN_UC + 40), bx = q.c[0] + q.ux * (U - LN_UC), bz = q.c[1] + q.uz * (U - LN_UC); let n = 0;
     const R = Roads.cand(T, N, Math.min(ax, bx) - 400, Math.min(az, bz) - 400, Math.max(ax, bx) + 400, Math.max(az, bz) + 400, []);
     for (const o of R) {
@@ -310,8 +355,28 @@ Object.assign(Rail, {
             if (bad) break; } }
         n += bad ? LN_XBAD : 1; }
     }
+    if (ask) n += this.xrail(T, ax, az, bx, bz, q.E.y);
     return n;
   },
+  // the same for the railways: a loop that crosses the yard or lies in its bed (from the buffers a to the throat b, the yard level at y)
+  // passes a storey over or under it, flat for as long as it is in the bed, and it can if what holds its own height leaves it that room
+  // (Rail.room: its platforms, the settlements it passes): one that can counts as a road that can, one that cannot as a road that cannot.
+  // The loops are laid before the lines and know nothing of them, so the yard is what gives way
+  xrail(T, ax, az, bx, bz, y) {
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, W = LN_D + 2 * RL_W + 14; let n = 0;
+    for (const o of this.drafts(T, Math.min(ax, bx) - W, Math.min(az, bz) - W, Math.max(ax, bx) + W, Math.max(az, bz) + W, [])) {
+        if (o.ln) continue;   // (a line of a neighbour: its own yards are asked this, its route is not known to be its last)
+      for (let i = 0, i0 = -1; i <= o.n; i++) {
+        let inb = false; if (i < o.n) { const t = clamp(((o.px[i] - ax) * ex + (o.pz[i] - az) * ez) / L2, 0, 1); inb = Math.hypot(o.px[i] - ax - ex * t, o.pz[i] - az - ez * t) < W; }
+        if (inb) { if (i0 < 0) i0 = i; continue; } if (i0 < 0) continue;
+        const c = (i0 + i - 1) / 2, [lo, hi] = this.room(T, o, c, (i - i0) / 2 + 1); i0 = -1;
+        n += (y - XG_CLR >= lo && y - XG_CLR <= hi) || (y + XG_CLR >= lo && y + XG_CLR <= hi) ? 1 : LN_XBAD;
+      }
+    }
+    return n;
+  },
+  // a yard of the line r is crossed by a loop that cannot pass it (r.yq: the yards of its two ends as Rail.yfit left them)
+  xbad(T, r) { const U = this.yU(r); return (r.yq || []).some(q => q && this.xrail(T, q.c[0] - q.ux * (LN_UC + 40), q.c[1] - q.uz * (LN_UC + 40), q.c[0] + q.ux * (U - LN_UC), q.c[1] + q.uz * (U - LN_UC), q.E.y) >= LN_XBAD); },
   // the boxes a railway keeps out of: the home and the road to town, the airports of the regions around (whose box meets B)
   obst(T, rx, rz, B) {
     const N = T._rn || Roads.init(T), hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]], cone = T.gw >= RL_REACH_GW; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
