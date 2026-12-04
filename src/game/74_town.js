@@ -26,7 +26,10 @@ const TOWN_VEH = {
   car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, tl: [TRACTOR_TOOL.tractor_plow.dz / 4, 11, 3, 2.25, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, tl: [TRACTOR_TOOL.tractor_mower.dz / 4, 11, 3, 4, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
-  combine: { wr: 28, hip: 46, seats: [[0, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },   // the combine harvester (build/items/96_town.mjs): one seat in the cab over the feeder; its rear wheels steer (Kin.geo), as they do on a real one: it turns round on a headland
+  // the combine harvester (build/items/96_town.mjs): the driver's seat in the cab over the feeder and a second one beside it (a real cab has
+  // one for whoever learns: the farmer moves over when the player takes the wheel, Drive.cede); its rear wheels steer (Kin.geo), as they
+  // do on a real one: it turns round on a headland
+  combine: { wr: 28, hip: 46, seats: [[4, 104], [-9, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
   trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, trailer_boat: { wr: 6, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[6, 45], [-6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
   bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)
@@ -320,6 +323,7 @@ const Town = {
     Guard.fail('Town.place', new Error(`${c.id || c.kind} (${c.mode || '?'}): ${bad.map(k => k + ' ' + (POSE.includes(k) ? c[k] : NaN)).join(', ')} is not a number`));
     c.x = f(c.okx, f(c.x, 0)); c.y = f(c.oky, f(c.y, LG)); c.z = f(c.okz, f(c.z, 0)); c.yaw = f(c.oka, f(c.yaw, 0)); c.v = f(c.v, 0);
     c.tilt = 0; c.jy = 0; c.vy = 0; c.tw = 0; if (c.bank != null) c.bank = 0; if (c.bw != null) c.bw = 0; c.sg = null; c.air = 0;
+    if (c.rl || c.tpd || c.tp) { c.rl = null; c.tpd = 0; c.tp = 0; c.tpw = 0; }   // on its wheels: a tumble carries its speeds in its own record (78_roll.js), which the look above does not open, and would make the same height from them in the next frame
   },
   // Do the pose and the speed of a vehicle hold numbers? Asked twice a frame: where its step begins (Town.update, before any driver reads
   // them: a speed that was not a number went into the place along the way, the way driven and the wheels, and place() at the end of the
@@ -410,14 +414,14 @@ const Town = {
     c.y = Spawn.level(c, c.x, c.z); this.stepCall(c, 0); Spawn.track(c); this.calls.set(q.id, c);   // (its way and the clock of the call are its track: 71_spawn.js)
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
-    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.cwy = l; c.cwb = Navi.carWay(raw.slice().reverse()); c.cwV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); }, null, Vcls.lim(c));
     return true;
   },
   stepCall(c, dt, p) {
     const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), K = Vcls.get(c); c.ct += dt;
-    const back = c.ct > c.cD, l = c.rl && (back ? c.rb : c.rl), L = l ? l.L : D, V = Math.min(c.rl ? c.rV : 70, K.top);
+    const back = c.ct > c.cD, l = c.cwy && (back ? c.cwb : c.cwy), L = l ? l.L : D, V = Math.min(c.cwy ? c.cwV : 70, K.top);
     if (!!c.cb !== back) { c.cb = back; c.cq = 0; c.cAt = 0; c.cgo = 0; c.cl = null; }   // the way back begins
-    // the way: along the roads (c.rl there, c.rb back); before it is found, straight across the country to the spot (or back from it)
+    // the way: along the roads (c.cwy there, c.cwb back: names of the call alone, c.rl is the tumble of the body, 78_roll.js); before it is found, straight across the country to the spot (or back from it)
     const W = l ? Pilot.navi(l) : back ? (c.wB || (c.wB = { L: D, at: s => [k.x + k.ux * s, k.z + k.uz * s, Math.atan2(k.ux, k.uz)] })) : (c.wG || (c.wG = { L: D, at: s => [k.x + k.ux * (D - s), k.z + k.uz * (D - s), Math.atan2(-k.ux, -k.uz)] }));
     if (c.cl !== W) { if (c.cl) c.cq = Pilot.proj(W, c.x, c.z, c.cq * L / c.cl.L, 60, 60); c.cl = W; }   // the way came while it was on its way: from the point of it nearest to the engine
     // it sets off when it is time to (it keeps the time of arrival: on a longer way faster, as fast as the engine goes) and stops at the end
@@ -1604,8 +1608,6 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       aboard(v, c);
-      // whoever gave their seat to the player waits where they got out
-      if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
       if (!pass && v.empty && c === v && v.route && (v.route.trip || v.route.visit) && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
       if (meOn && Walk.ride === c) meIn(c, v);
     }

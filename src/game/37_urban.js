@@ -307,9 +307,12 @@ const Urban = {
     // And what stands on the street may leave the kerb side free (a block built over the far half of a very wide street, with its yard
     // along the middle of the roadway): the nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a
     // car's body go. The first piece is looked at from where the tail of a car that backs out of its stall onto it comes to (URB_BACK
-    // before its start): a car swung its tail over the corner of a yard that began just behind the first point of its way
+    // before its start): a car swung its tail over the corner of a yard that began just behind the first point of its way.
+    // Both sides means as far on the left of the middle line as on the right: where the block and its yard take the middle line itself,
+    // all that is left of the street is a roadway beyond the lane of the other way (the search stopped at that lane, and a car backed
+    // out of a car park with its side 2 cells in the yard)
     if (P) for (let i = 0; i < dir.length; i++) {
-      const d = dir[i], p0 = i === 0 && a && !a.kerb ? [C[0][0] - d[0] * URB_BACK, C[0][1] - d[1] * URB_BACK] : C[i], lo = -d[2], hi = Math.max(d[2], C[i][2] - URB_HW); let best = d[2], bn = 1e9;
+      const d = dir[i], p0 = i === 0 && a && !a.kerb ? [C[0][0] - d[0] * URB_BACK, C[0][1] - d[1] * URB_BACK] : C[i], hi = Math.max(d[2], C[i][2] - URB_HW), lo = -hi; let best = d[2], bn = 1e9;
       for (let s = 0; bn && (d[2] - s >= lo || d[2] + s <= hi); s++) for (const o of s ? [d[2] - s, d[2] + s] : [d[2]]) { if (o < lo || o > hi) continue; const k = this.hits(P, p0, C[i + 1], d, o); if (k < bn) { bn = k; best = o; } if (!k) break; }
       d[2] = best;
     }

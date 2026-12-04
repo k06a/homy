@@ -74,6 +74,8 @@ try {
       const R = c.rec; window.BC = c; window.RA0 = window.RA1; window.RA1 = []; for (let i = 0; i < R.length; i++) RA1.push(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); window.RW0 = window.RW1; window.RW1 = new Set(); for (let i = 0; i < R.length; i++) RW1.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
       return [n, M, ex, c.e, R.length, h]; })()`);
   };
+  // TRACE=<row>,<row>: who wrote these rows of a large command (for a command that differs between two blasts)
+  if (process.env.TRACE) await ev(`(() => { const T = new Set(${JSON.stringify(process.env.TRACE.split(',').map(Number))}), P = G.Recs.prototype, push = P.push; window.BM = []; P.push = function (x, y, z, a, b) { const i = push.call(this, x, y, z, a, b); if (T.has(i) && this.n > 1000) BM.push(i + ': ' + [x, y, z, a, b] + ' ' + new Error().stack.split('\\n').slice(2, 9).map(l => l.trim().replace(/^at /, '').replace(/ \\(.*/, '')).join(' < ')); return i; }; return 1; })()`);
   const WZ = await ev('wall(78, 23)');
   const TOP = await ev('G.BOOM.top');   // the largest charge (50 cells across since 2026-12-03; the cases were powers 10, 6, 10 and 14 before)
   for (const [x, z, n, first] of (process.env.ONLY ? [[8, 8, TOP, 1]] : [[8, 8, TOP, 1], [8, 8, 6], [78, WZ - 1, TOP], [8, 8, TOP]].filter((c, i) => !process.env.CASE || process.env.CASE.includes(i)))) {
@@ -93,7 +95,7 @@ try {
     pass(`power ${n}: one undo gives back the world within twice the reach`);
     if (twice) {   // again on the same world (the first blast of the test: nothing else has broken anything yet): the same command
       await ev('run(1)'); const [, , , , len2, h2] = await blast(x, y, z, n, R);
-      if (h2 !== h) console.log('first difference', JSON.stringify(await ev(`(() => { let i = 0; while (i < RA0.length && RA0[i] === RA1[i]) i++; return { at: i, of: [RA0.length, RA1.length], firstLanding: RA0.findIndex(r => / 0>/.test(r)), a: RA0.slice(i - 1, i + 4), b: RA1.slice(i - 1, i + 4) }; })()`)));
+      if (h2 !== h) console.log('first difference', JSON.stringify(await ev(`(() => { let i = 0; while (i < RA0.length && RA0[i] === RA1[i]) i++; let e = RA0.length; while (e > i && RA0[e - 1] === RA1[e - 1]) e--; const pal = k => { const id = +k.split('>')[1]; return (G.Walk.w.pal[id] || [])[0]; }; return { at: i, end: e, of: [RA0.length, RA1.length], firstLanding: RA0.findIndex(r => / 0>/.test(r)), a: RA0.slice(i - 1, i + 4), b: RA1.slice(i - 1, i + 4), aIsAtB: RA1.indexOf(RA0[i]), bIsAtA: RA0.indexOf(RA1[i]), what: [pal(RA0[i]), pal(RA1[i])], marks: window.BM || null }; })()`)));
       if (h2 !== h) console.log('differs:', await ev(`(() => { const o = []; for (const k of RW0) if (!RW1.has(k)) o.push('-' + k); for (const k of RW1) if (!RW0.has(k)) o.push('+' + k); return [RW0.size, RW1.size, o.length].concat(o.sort().filter((k, i) => i % Math.ceil(o.length / 60) === 0)).map(k => typeof k === "number" ? k : k + ' ' + JSON.stringify(G.Walk.w.pal[+k.split(/[ >]/)[1]] || 0) + JSON.stringify(G.Walk.w.pal[+k.split('>')[1]] || 0)); })()`));
       assert.deepEqual([len2, h2], [len, h], 'the same blast, the same command'); pass(`power ${n}: the same blast twice gives the same ${len} changes`);
       await ev('G.Occ.body = OB; G.Boom.blastsG = BG; G.Town.cars.push(...TC); 1');

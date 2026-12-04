@@ -13,6 +13,7 @@ const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire'
 for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
+const SEAT_ROW = 2;     // a seat of another row counts as this many times farther than one of the same row: whoever gives a seat up slides over to the seat beside before climbing to the row behind
 const DRIVE_STEP = 2;   // cells: a step the wheels climb (a kerb, a terrace of a hill); anything higher is hit (78_crash.js)
 const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // cells: a ledge the horse steps over, how high its jump lifts it, how deep it sits in the water when it swims; and its speed there
 const CAMEL_JUMP = 3.4, CAMEL_KNEEL = 4.8, CAMEL_T = 2.6;   // cells: a camel only hops over a low wall; how far its body sinks when it kneels (the belly on the ground); seconds to kneel, take the rider on or off and rise
@@ -201,32 +202,22 @@ const Drive = {
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
-  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus or step back on the deck of a scooter, or (a full vehicle) get out and wait
-  // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
-  // where somebody who gave their seat up waits: a step behind the door on their side, else on the other side, else on the road behind the
-  // vehicle (where it has just been, so there is ground). Never nowhere: a driver with no place to stand was drawn nowhere and was gone
-  // for the player (a car of the road at the edge of a bridge, build 452)
-  aside(u, a, b) {
-    const hw = (u.veh.hw || u.wid / 2) + 1.6, sd = b < 0 ? -1 : 1, at = (x, z, y) => [x, y, z, Math.atan2(u.x - x, u.z - z)];
-    for (const [da, side] of [[-3.4, sd], [0, sd], [-3.4, -sd], [0, -sd]]) { const [x, z] = this.world(u, a + da, side * hw), y = Ground.at(x, z, u.y + 1); if (y != null && Math.abs(y - u.y) < 5) return at(x, z, y); }
-    const t = u.car && u.car.units ? u.car.units[u.car.units.length - 1] : u, [x, z] = this.world(t, -(t.len / 2 + 2.5), 0); return at(x, z, t.y);   // (behind what it tows, if anything)
-  },
+  // The one law of the seats, for whoever wants a place (the player, another player, somebody of the world): whoever sits in this seat
+  // moves over to the nearest free seat (the one beside before the row behind, SEAT_ROW), stands up in a bus or steps back on the deck of a scooter and rides along; on a horse, a
+  // bicycle or a motorcycle the rider becomes the second one. Nobody is ever put out of a vehicle: one with no free place is full, and
+  // nobody gets into it (false; also for a seat kept for somebody). They take their own seat again when the place is free (see leave)
   cede(u, seat, say) {
     const o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
-      if (typeof o === 'string') { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
+      const no = () => { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; };
+      if (typeof o === 'string') return no();
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
-      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
+      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot((q[0] - a) * SEAT_ROW, q[1] - b); if (d < fd) { fd = d; free = j; } }
       const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
       // a full bus: they stand up next to the seat; a scooter: its rider steps back on the deck and rides along behind the player
       if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(u.veh.floor == null ? (TOWN_EMO[u.id] || '🛴') + tr(' Самокатчик встал сзади и едет с тобой, пока ты не сойдёшь', ' The rider stepped back on the deck and rides along until you get off') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2600); }
-      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
-        const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
-        u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
-        // they wait next to the vehicle, a step behind the door
-        o.wp = this.aside(u, a, b);
-        if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
-      } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
+      else if (free < 0) return no();   // a full vehicle
+      else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
     return true;
   },
@@ -282,7 +273,6 @@ const Drive = {
     p.vy = 0; if (!at) Sfx.play('door', Walk.p); if (Walk.me) Walk.me.inst.legs = 0;
     if (gave) { this.label = ''; this.nearT = 0; return; }   // (its people are theirs now)
     // everybody takes their own seat again; the driver drives back to the lane and goes on
-    if (u.out) { for (const o of u.out) { u.crew.push(o); o.wp = null; } u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { this.move(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
     if (c.mode === 'you') { c.mode = c.fk && c.units[0].occ[0] ? 'farm' : c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; if (c.fg) c.fg.re = 1; }   // a machine of the farming year: its driver takes it back to its field (79_farm.js)
     this.label = ''; this.nearT = 0;

@@ -20,7 +20,7 @@
 // them is no longer than 6 cells: the road could not make the height, the pad cut it down (up to 12 cells under its own profile at the
 // forecourt, at 27 of 57 airports of six worlds) and a deck before it ended in a step. A field stands at the height of its town now
 const AIR_DY = 14;
-const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64;
+const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64, AIR_OFF = 16;
 const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, AIR_GATE = 120;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), the time at the gate (s)
 const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // the runway: half its width and length; the taxiway (v); the terminal: its front wall (v), half its length (u)
 const AIR_CN = [-AIR_TX, -200, 200, AIR_TX];   // the connectors between the runway and the taxiway
@@ -62,6 +62,10 @@ const Air = {
       const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
       if (x0 < X0 || z0 < Z0 || x1 >= X0 + AIR_G || z1 >= Z0 + AIR_G) continue;   // wholly inside the region
       if (x1 > hz[0] - 200 && x0 < hz[2] + 200 && z1 > hz[1] - 200 && z0 < hz[3] + 200) continue;   // away from the home and its street
+      // (worlds since RD_FIT_GW) and off the road from the home street to its town (T.link, a road of the land, not of the network: the
+      // roads of the network go round an airport, this one was built over: the field of Phrapang lay across it, seed 1548020161 at
+      // 2195,-1700, and the terminal stood on the carriageway: 8 of 22 places cut off from the home)
+      if (T.gw >= RD_FIT_GW && T.link) { const k = T.link, m = AIR_SK + RD_CLS[2].w + 30; if (x1 > k.x - m && x0 < k.x + m && z1 > Math.min(k.z0, k.z1) - m && z0 < Math.max(k.z0, k.z1) + m) continue; }
       let ok = true;
       for (const q of Settle.over(T, x0 - 300, z0 - 300, x1 + 300, z1 + 300, [])) {   // no settlement under it; its own town only at the forecourt
         const d = Math.hypot(Math.max(x0 - q.x, 0, q.x - x1), Math.max(z0 - q.z, 0, q.z - z1));
@@ -76,6 +80,11 @@ const Air = {
         if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
       }
       if (!ok || !n || wet > 20 || hi - lo > 48) continue;
+      // (worlds since RD_FIT_GW) and at the height of its town: a field stands at its town's level (AIR_DY), so land that lies a
+      // storey or more under or over that level is no place for it. The field of San Rosa, a city on a plateau at 119, was a table 44
+      // cells over the valley beside it, its road a bank 58 high (seed 567378838 at -597,3145); 6 of 42 fields measured stood more
+      // than 16 off their land. The next place round the town is tried, and a town with none has no airport
+      if (T.gw >= RD_FIT_GW && Math.abs(sum / n - s.y) > AIR_OFF) continue;
       const dy = T.gw >= AIR_RD_GW ? 0 : AIR_DY, y = Math.max(WL0 + 4, clamp(Math.round(sum / n), s.y - dy, s.y + dy));   // (at the height of its town, see AIR_DY)
       return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rd: null, I: null, cb: null, rt: [], hr: T.gw >= AIR_RD_GW ? AIR_SK + RD_CLS[2].w + 2 : 0 };
     }
@@ -295,7 +304,31 @@ const Air = {
     for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) {
       const A = this.site(T, rx, rz); if (!A || A === skip) continue;
       const m = 70, R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
-      V = Roads.around(V, R);
+      // (worlds since RD_FIT_GW: a piece that passes through the rectangle, not one that ends on its border. The road that goes round
+      // an airport runs along the border, and a lesser road that leaves it there (Roads.fork) ends on the border: its last piece was
+      // taken for one that enters the rectangle where it ends and leaves where it begins, and the way "round" from the one to the other
+      // folded the road back over itself, two decks of one road 4 cells apart, 37 steps: seed 1509154513 at -1970,-2695)
+      const ins = (x, z) => x > R[0] && x < R[2] && z > R[1] && z < R[3], thru = i => { if (T.gw < RD_FIT_GW) return true; for (let k = 0; k <= 64; k++) if (ins(V[i] + (V[i + 2] - V[i]) * k / 64, V[i + 1] + (V[i + 3] - V[i + 1]) * k / 64)) return true; return false; };
+      let i0 = -1, i1 = -1; for (let i = 0; i + 3 < V.length; i += 2) if (Roads.hits(V[i], V[i + 1], V[i + 2], V[i + 3], R) && thru(i)) { if (i0 < 0) i0 = i; i1 = i; }
+      if (i0 < 0) continue;
+      // where the line enters and leaves the grown rectangle (just outside its border)
+      const cut = (ax, az, bx, bz, first) => {
+        const f = t => ins(ax + (bx - ax) * t, az + (bz - az) * t), N = 64; let lo, hi;
+        if (first) { let k = 0; while (k < N && !f(k / N)) k++; if (!k) return [ax, az]; lo = (k - 1) / N; hi = k / N; }
+        else { let k = N; while (k > 0 && !f(k / N)) k--; if (k === N) return [bx, bz]; hi = k / N; lo = (k + 1) / N; }
+        for (let j = 0; j < 30; j++) { const m = (lo + hi) / 2; if (f(m)) hi = m; else lo = m; }
+        return [ax + (bx - ax) * lo, az + (bz - az) * lo];
+      };
+      const P = cut(V[i0], V[i0 + 1], V[i0 + 2], V[i0 + 3], true), Q = cut(V[i1], V[i1 + 1], V[i1 + 2], V[i1 + 3], false);
+      // around the border, the shorter way: a loop parameter 0..1 along z = R[1], 1..2 along x = R[2], 2..3 along z = R[3], 3..4 along x = R[0]
+      const W = R[2] - R[0], H = R[3] - R[1], per = (x, z) => { const e = [Math.abs(z - R[1]), Math.abs(x - R[2]), Math.abs(z - R[3]), Math.abs(x - R[0])], k = e.indexOf(Math.min(...e)); return k === 0 ? clamp((x - R[0]) / W, 0, 1) : k === 1 ? 1 + clamp((z - R[1]) / H, 0, 1) : k === 2 ? 2 + clamp((R[2] - x) / W, 0, 1) : 3 + clamp((R[3] - z) / H, 0, 1); };
+      const pt = t => { t = ((t % 4) + 4) % 4; const k = Math.floor(t), f = t - k; return k === 0 ? [R[0] + W * f, R[1]] : k === 1 ? [R[2], R[1] + H * f] : k === 2 ? [R[2] - W * f, R[3]] : [R[0], R[3] - H * f]; };
+      const ta = per(P[0], P[1]), tb = per(Q[0], Q[1]); let d = ((tb - ta) % 4 + 4) % 4; const dir = d <= 2 ? 1 : -1; if (dir < 0) d = 4 - d;
+      const ts = [ta]; if (dir > 0) for (let c = Math.floor(ta) + 1; c < ta + d - 1e-6; c++) ts.push(c); else for (let c = Math.ceil(ta) - 1; c > ta - d + 1e-6; c--) ts.push(c);
+      ts.push(ta + dir * d);
+      const out = V.slice(0, i0 + 2).concat(P);
+      for (let j = 1; j < ts.length; j++) { const a = pt(ts[j - 1]), b = pt(ts[j]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 40)); for (let q = 1; q <= n; q++) { const c = pt(ts[j - 1] + (ts[j] - ts[j - 1]) * q / n); out.push(c[0], c[1]); } }
+      V = out.concat(Q, V.slice(i1 + 2));
     }
     return V;
   },
