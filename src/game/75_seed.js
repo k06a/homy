@@ -136,8 +136,7 @@
 // gw 100: every station has a road from its forecourt to the streets of its town (35_track.js RL_RD_GW, Rail.sroad), a halt in the
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
-//   and waterfalls cut into the slope by their brooks (31_terrforms.js FALL_GW, Terr.knick)
-
+//   and the air over a runway is kept free of trees (38_air.js AIR_OL_GW): obstacle limitation surfaces
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
