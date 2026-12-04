@@ -343,6 +343,7 @@
 "modern": "moderno",
 "loft": "loft",
 "rustic": "rustiko",
+"Block": "Bloke",
 "Blocks removed: {0}": "Mga block na inalis: {0}",
 "Blocks painted: {0}": "Mga block na pininturahan: {0}",
 "Blocks placed: {0}": "Mga block na inilagay: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "Walang maiuulit",
 "💉 Block picked": "💉 Nakuha ang bloke",
 "🙃 You are standing here": "🙃 Nakatayo ka rito",
-"Remove furniture in 👆 mode": "Alisin ang muwebles sa mode na 👆",
 "🎯 Aim at a spot": "🎯 Itutok sa isang puwesto",
 "🚫 It doesn't fit here": "🚫 Hindi kasya rito",
 "{0} lives here now": "Dito na nakatira si {0}",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "Tindero",
 "the field": "ang bukid",
-"the lawn of the park": "ang damuhan ng parke",
-"the meadow behind the house": "ang parang sa likod ng bahay",
-"is shopping together": "namimili nang magkasama",
 "the garden": "ang hardin",
 "a round of the streets": "ikot sa mga kalye",
 "a bench": "isang bangko",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "naglalakad pauwi mula sa paradahan",
 "is walking from the car park: ": "naglalakad mula sa paradahan: ",
 "Whose car: {0}": "Kaninong kotse: {0}",
+"the lawn of the park": "ang damuhan ng parke",
+"the meadow behind the house": "ang parang sa likod ng bahay",
+"is shopping together": "namimili nang magkasama",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 Ang istasyon sa itaas! Nakalatag ang mga ski at snowboard sa niyebe sa dulo ng plataporma: lumapit at tumapak. Pababa sa dalisdis gamit ang joystick",
 "🎫 Tickets": "🎫 Mga tiket",
 "pier {0}": "pantalan {0}",
@@ -3343,5 +3343,6 @@
 "Giant's shovel": "Pala ng higante",
 "Spoon": "Kutsara",
 "Old coin": "Lumang barya",
-"Gold nugget": "Tipak ng ginto"
+"Gold nugget": "Tipak ng ginto",
+"Remove furniture in 👆 mode": "Alisin ang muwebles sa mode na 👆"
 }

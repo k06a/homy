@@ -343,6 +343,7 @@
 "modern": "आधुनिक",
 "loft": "लॉफ़्ट",
 "rustic": "देहाती",
+"Block": "ब्लॉक",
 "Blocks removed: {0}": "ब्लॉक हटाए गए: {0}",
 "Blocks painted: {0}": "ब्लॉक रंगे गए: {0}",
 "Blocks placed: {0}": "ब्लॉक रखे गए: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "दोबारा करने को कुछ नहीं",
 "💉 Block picked": "💉 ब्लॉक उठा लिया",
 "🙃 You are standing here": "🙃 आप यहीं खड़े हैं",
-"Remove furniture in 👆 mode": "फ़र्नीचर 👆 मोड में हटाएँ",
 "🎯 Aim at a spot": "🎯 किसी जगह पर निशाना लगाएँ",
 "🚫 It doesn't fit here": "🚫 यह यहाँ नहीं समाता",
 "{0} lives here now": "{0}: अब यहीं घर है",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "दुकानदार",
 "the field": "खेत",
-"the lawn of the park": "पार्क का लॉन",
-"the meadow behind the house": "घर के पीछे का मैदान",
-"is shopping together": "साथ में ख़रीदारी कर {g:रहा|रही} है",
 "the garden": "बगीचा",
 "a round of the streets": "गलियों का चक्कर",
 "a bench": "बेंच",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "पार्किंग से घर जा {g:रहा|रही} है",
 "is walking from the car park: ": "पार्किंग से जा {g:रहा|रही} है: ",
 "Whose car: {0}": "किसकी गाड़ी: {0}",
+"the lawn of the park": "पार्क का लॉन",
+"the meadow behind the house": "घर के पीछे का मैदान",
+"is shopping together": "साथ में ख़रीदारी कर {g:रहा|रही} है",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 ऊपरी स्टेशन! स्की और स्नोबोर्ड प्लेटफ़ॉर्म के छोर पर बर्फ़ पर रखे हैं: पास जाकर उन पर चढ़ो। जॉयस्टिक से ढलान पर नीचे",
 "🎫 Tickets": "🎫 टिकट",
 "pier {0}": "जेटी {0}",
@@ -3343,5 +3343,6 @@
 "Giant's shovel": "दैत्य का फावड़ा",
 "Spoon": "चम्मच",
 "Old coin": "पुराना सिक्का",
-"Gold nugget": "सोने का डला"
+"Gold nugget": "सोने का डला",
+"Remove furniture in 👆 mode": "फ़र्नीचर 👆 मोड में हटाएँ"
 }

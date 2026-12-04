@@ -343,6 +343,7 @@
 "modern": "现代",
 "loft": "工业风",
 "rustic": "乡村",
+"Block": "方块",
 "Blocks removed: {0}": "移除方块：{0}",
 "Blocks painted: {0}": "涂色方块：{0}",
 "Blocks placed: {0}": "放置方块：{0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "没有可重做的操作",
 "💉 Block picked": "💉 已拾取方块",
 "🙃 You are standing here": "🙃 你正站在这里",
-"Remove furniture in 👆 mode": "请在 👆 模式下移除家具",
 "🎯 Aim at a spot": "🎯 请瞄准一个位置",
 "🚫 It doesn't fit here": "🚫 这里放不下",
 "{0} lives here now": "{0} 现在住在这里",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "店主",
 "the field": "田地",
-"the lawn of the park": "公园草坪",
-"the meadow behind the house": "屋后的草地",
-"is shopping together": "两个人一起购物",
 "the garden": "菜园",
 "a round of the streets": "巡街",
 "a bench": "长椅",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "正从停车场走回家",
 "is walking from the car park: ": "正从停车场走去：",
 "Whose car: {0}": "这是谁的车：{0}",
+"the lawn of the park": "公园草坪",
+"the meadow behind the house": "屋后的草地",
+"is shopping together": "两个人一起购物",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 到达山顶站！雪板和单板放在站台尽头的雪地上：走过去踩上去。用摇杆滑下山坡",
 "🎫 Tickets": "🎫 机票",
 "pier {0}": "{0} 号码头",
@@ -3343,5 +3343,6 @@
 "Giant's shovel": "巨人的铁锹",
 "Spoon": "勺子",
 "Old coin": "古钱币",
-"Gold nugget": "金块"
+"Gold nugget": "金块",
+"Remove furniture in 👆 mode": "请在 👆 模式下移除家具"
 }

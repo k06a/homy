@@ -343,6 +343,7 @@
 "modern": "ఆధునిక",
 "loft": "లాఫ్ట్",
 "rustic": "పల్లె",
+"Block": "బ్లాక్",
 "Blocks removed: {0}": "తొలగించిన బ్లాకులు: {0}",
 "Blocks painted: {0}": "రంగు వేసిన బ్లాకులు: {0}",
 "Blocks placed: {0}": "పెట్టిన బ్లాకులు: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "మళ్లీ చేయడానికి ఏమీ లేదు",
 "💉 Block picked": "💉 బ్లాక్ ఎంచుకోబడింది",
 "🙃 You are standing here": "🙃 మీరు ఇక్కడే నిలబడి ఉన్నారు",
-"Remove furniture in 👆 mode": "ఫర్నిచర్‌ను 👆 మోడ్‌లో తీసివేయండి",
 "🎯 Aim at a spot": "🎯 ఒక చోటుకు గురి పెట్టండి",
 "🚫 It doesn't fit here": "🚫 ఇక్కడ పట్టదు",
 "{0} lives here now": "ఇప్పుడు ఇక్కడ {0} ఉంటారు",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "దుకాణదారు",
 "the field": "పొలం",
-"the lawn of the park": "పార్కు పచ్చిక",
-"the meadow behind the house": "ఇంటి వెనుక పచ్చిక బయలు",
-"is shopping together": "ఇద్దరూ కలిసి కొనుగోళ్లు చేస్తున్నారు",
 "the garden": "తోట",
 "a round of the streets": "వీధుల చుట్టూ ఒక రౌండ్",
 "a bench": "బెంచీ",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "పార్కింగ్ నుండి ఇంటికి నడుస్తున్నారు",
 "is walking from the car park: ": "పార్కింగ్ నుండి నడుస్తున్నారు: ",
 "Whose car: {0}": "ఎవరి కారు: {0}",
+"the lawn of the park": "పార్కు పచ్చిక",
+"the meadow behind the house": "ఇంటి వెనుక పచ్చిక బయలు",
+"is shopping together": "ఇద్దరూ కలిసి కొనుగోళ్లు చేస్తున్నారు",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 పై స్టేషన్! స్కీలు, స్నోబోర్డులు ప్లాట్‌ఫారం చివర మంచుపై ఉన్నాయి: దగ్గరికి వెళ్లి ఎక్కండి. జాయ్‌స్టిక్‌తో వాలు మీదుగా కిందకు",
 "🎫 Tickets": "🎫 టికెట్లు",
 "pier {0}": "జెట్టీ {0}",
@@ -3343,5 +3343,6 @@
 "Giant's shovel": "రాక్షసుడి పార",
 "Spoon": "చెంచా",
 "Old coin": "పాత నాణెం",
-"Gold nugget": "బంగారు ముద్ద"
+"Gold nugget": "బంగారు ముద్ద",
+"Remove furniture in 👆 mode": "ఫర్నిచర్‌ను 👆 మోడ్‌లో తీసివేయండి"
 }

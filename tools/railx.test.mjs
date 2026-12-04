@@ -34,13 +34,15 @@ const off = c => Math.max(Math.abs(c.hr - c.yr), Math.abs(c.ho - c.yo), c.lc ? M
 const say = c => `seed ${c.seed} ${c.site} ${c.r} × ${c.o} (class ${c.cls}) at ${c.x},${c.z} ${c.lc ? 'level' : c.yo > c.yr ? 'road over' : 'road under'}: track ${c.hr.toFixed(1)} (decided ${c.yr.toFixed(1)}), road ${c.ho.toFixed(1)} (decided ${c.yo.toFixed(1)})`;
 
 // 1. the named faults (main of build 494, world version 80: each was off by the cells in brackets)
+// (and a level crossing on a pontoon: the deck came down to the water and left the crossing 5 cells over it, the track 14 cells under water there)
 // (worlds since RD_FIT_GW: a dirt road under a motorway, held level 10 points either side by that flyover, and a track that crosses it
 // 4 points on, on a bank 6 high: decided "road over" 24 above the track, built on the ground, the bank of the track across the road.
 // The lower road of a grade separation takes the level it meets the track from, Xplan.lev, Rail.meet)
-for (const [seed, site, x, z, was, gate] of [[2, ['town'], -3728, 3517, 22.2, X.XB_GW], [567378838, ['town', 'river'], 1632, 1588, 30.2, X.RD_FIT_GW]]) {
+for (const [seed, site, x, z, was, gate] of [[2, ['town'], -3728, 3517, 22.2, X.XB_GW], [567378838, ['town', 'river'], 1632, 1588, 30.2, X.RD_FIT_GW], [2096413595, ['river', 'mount'], -2795, 3031, 5, X.XB_GW]]) {
   if (GW < gate) continue;
   const L = scan(seed, site), c = L.filter(c => Math.hypot(c.x - x, c.z - z) < 60);
   for (const q of c) if (off(q) > 1.05) fail(`${say(q)} (was ${was} off)`);
+  if (!c.length) console.log(`  (seed ${seed} ${site}: no crossing at ${x},${z} in this world version: the named fault is not looked at)`);
 }
 
 // 2, 3. the worlds of the list

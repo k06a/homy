@@ -343,6 +343,7 @@
 "modern": "hiện đại",
 "loft": "loft",
 "rustic": "mộc mạc",
+"Block": "Khối",
 "Blocks removed: {0}": "Đã gỡ khối: {0}",
 "Blocks painted: {0}": "Đã sơn khối: {0}",
 "Blocks placed: {0}": "Đã đặt khối: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "Không có gì để làm lại",
 "💉 Block picked": "💉 Đã lấy khối",
 "🙃 You are standing here": "🙃 Bạn đang đứng ở đây",
-"Remove furniture in 👆 mode": "Dọn đồ đạc ở chế độ 👆",
 "🎯 Aim at a spot": "🎯 Hãy ngắm vào một chỗ",
 "🚫 It doesn't fit here": "🚫 Không vừa chỗ này",
 "{0} lives here now": "{0} giờ sống ở đây",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "Người bán hàng",
 "the field": "cánh đồng",
-"the lawn of the park": "bãi cỏ công viên",
-"the meadow behind the house": "đồng cỏ sau nhà",
-"is shopping together": "đang đi mua sắm cùng nhau",
 "the garden": "khu vườn",
 "a round of the streets": "một vòng quanh phố",
 "a bench": "ghế băng",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "đang đi bộ từ bãi đỗ xe về nhà",
 "is walking from the car park: ": "đang đi bộ từ bãi đỗ xe: ",
 "Whose car: {0}": "Xe của ai: {0}",
+"the lawn of the park": "bãi cỏ công viên",
+"the meadow behind the house": "đồng cỏ sau nhà",
+"is shopping together": "đang đi mua sắm cùng nhau",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 Ga trên đỉnh! Ván trượt và ván trượt tuyết nằm trên tuyết ở cuối sân ga: lại gần và bước lên. Xuống dốc bằng cần điều khiển",
 "🎫 Tickets": "🎫 Vé",
 "pier {0}": "cầu tàu {0}",
@@ -3343,5 +3343,6 @@
 "Giant's shovel": "Xẻng khổng lồ",
 "Spoon": "Cái thìa",
 "Old coin": "Đồng xu cổ",
-"Gold nugget": "Cục vàng"
+"Gold nugget": "Cục vàng",
+"Remove furniture in 👆 mode": "Dọn đồ đạc ở chế độ 👆"
 }

@@ -60,14 +60,15 @@ Object.assign(Folk, {
     const M = E[wd] = new Map(), at = a => a.job.pl || (a.job.sh ? this.shopPl(a.job.sh) : hh.pl), busy = [];
     const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / FOLK_SP + .1;
     for (const k of hh.mem.filter(m => m.role === 'k' && m.age < FOLK_ESC && this.works(m, wd) && at(m) !== hh.pl).sort((a, b) => a.age - b.age)) {
-      const pl = at(k), J = k.job, r = { am: null, pm: null, sp: k.sp };
+      const pl = at(k), J = k.job, r = { am: null, pm: null, sp: k.sp }, far = Math.hypot(pl.x - hh.pl.x, pl.z - hh.pl.z) > 130;
       for (const [key, t] of [['am', J.s], ['pm', J.e]]) {
         let best = null, bs = 1e9;
         for (const c of hh.mem) {
           if (c === k || c.role === 'k' && c.age < 11) continue; const sh = this.shift(c, wd), g = sh ? gap(pl, at(c)) : 0;
           if (sh && sh[0] < t + g && sh[1] > t - g) continue;   // at work then, or on the way there
           if (busy.some(b => b.c === c && Math.abs(b.t - t) < .6 && b.pl !== pl)) continue;   // with another child elsewhere
-          const sc = (c.role === 'k' ? 3 : sh ? 2 : c.role === 'o' ? 1 : 0) + hh.mem.indexOf(c) * .01; if (sc < bs) { bs = sc; best = c; }
+          const sc = (c.role === 'k' ? 3 : sh ? 2 : c.role === 'o' ? 1 : 0) + hh.mem.indexOf(c) * .01 - (c.car && far ? .6 : 0);   // (a long way: rather whoever has a car)
+          if (sc < bs) { bs = sc; best = c; }
         }
         r[key] = best; if (best) { busy.push({ c: best, t, pl }); r.sp = Math.min(r.sp, best.sp); }
       }
