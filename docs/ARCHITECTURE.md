@@ -2805,7 +2805,7 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   between water, is no opening unless water still stands beside it), and the sea runs back into the crater as a front by its own rules.
   Thrown water that comes down is water put like any other (`Land.set` › `Flood.hang`), with no door of its own, so every device the
   cell comes to treats it alike: put on water with a side open it stands above the level of the water under it and is a drop at once,
-  which the body takes in, so the sea never rises by what fell on it; on land it runs to the lowest place and lies as a puddle. It is
+  which the body takes in, so the sea never rises by what fell on it; on land it stays only where the land holds it (the next rule). It is
   thrown as the deep shade of its family, the one a pour fills with (`Boom.flingG`), so a cell holds the same water whether the piece
   or the sea came to it first. The water a command threw comes down last and all at once, when its solid pieces lie (`Crash.damp`,
   `Crash.wets` at the end of `Crash.firm`; a piece that arrives earlier is spray until then): the water engine takes it from a world
@@ -2827,6 +2827,32 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   first time, a block that comes down into water takes its cell), `tools/floodk.test.mjs` 25 (the net record, water put on the sea, a hole by a drop, water on land), `tools/floodnet.test.mjs`
   (a guest's blast on a beach: the same water and the same cells on both devices, after the blast, the undo and the redo),
   `tools/flood.test.mjs` (no water stands on the sea above its level), `tools/recs.test.mjs` 5 (a row that changes nothing).
+- **Water that came down from the air is spray: it is water again only where the land holds it.** Anton, 2026-12-03, build 566, found a
+  street of his town under a sheet of water one cell deep and 600 cells long, with cars driving through it, and asked whether rain
+  could have done it: rain may leave puddles in pits, never a flooded road. Rain puts no water into the world. The water was the
+  river's: charges set off in the river by the bridge tore balls of water out of it, each cell that flew came down as a cell of water
+  (8400 from one charge of power 9; the river is endless and filled the hole at once, so the thrown volume was new water), and
+  the cells ran as drops to the lowest place around, the street between its banks: 5000 lay on the road after one charge. A cell is
+  20 cm of water. That much stands only in a hollow; on a road, a lawn or a slope the same volume is a film that runs off and soaks
+  away. So at the one door where thrown water comes down (`Crash.wets`, the whole fall of a command at once, in a world that stands
+  still) the water engine is asked which cells stay (`Flood.holds`): a cell stays when a block of the world or water at rest lies
+  under it and closes each of its four sides, or another cell of the same fall that stays does; a plant, a thing of a house and land
+  not loaded hold nothing. The answer is the largest set that holds itself (a cell with an open side goes, then those that leaned
+  on it), so it depends on no order and is the same wherever it is asked: a pit covered wall to wall keeps its layer, a dimple keeps
+  its cell, a pond under its rim rises by a whole layer; a pit covered in part, flat ground and the surface of a river or the sea keep
+  nothing. What does not stay writes nothing (its row of the command is empty, the spray was seen in the air). Only the cells that
+  stay travel to the other devices, as the edits they are. The frame of 8.1 s in `Flood.tick` of the same report was this sheet
+  too: every drop that stood on it searched all of it (the tick's own bounds are the rule on drops and frame time). Generalized: what falls from the air in small pieces (the water of a blast, rain
+  when it comes to leave puddles, snow that melts) is measured against what can hold it before it becomes a part of the world; a
+  quantity too thin for a cell is no cell, and a way is never the basin it happens to look like. A puddle shallower than a cell
+  needs thin water that the renderer draws, not a block. The model: a body of water on a grid with spray as particles that give
+  their volume back only where they fall into the body (Chentanez and Müller 2010, *Real-time Simulation of Large Bodies of Water with
+  Small Scale Details*), and the depression storage of hydrology (surface water stands in closed depressions up to their rim; Jenson
+  and Domingue 1988; Barnes et al. 2019, fill-spill-merge).
+  Tests: `tools/floodk.test.mjs` 27 (a sheet of 399 cells on flat ground, cells on the sea, a dimple, a pit covered whole and in
+  part, a hole two deep, a layer onto a pond, plants, the order of the cells), `tools/spray.test.mjs` (the world of the report: a charge of power 9 in the river by the bridge; the water
+  flies, no sheet lies on the road, no water above the river has an open side, a handful of drops, undo),
+  `tools/boomwater.test.mjs` (a charge on a beach: what stays above the sea is closed on every side).
 - **Playing together only the player's input travels; every device works out what follows from it with the same engine.** Anton,
   2026-12-02, reported that water runs slowly into a huge dynamite pit (a guest's crater, build 414): a pit blown by a guest never flooded, because
   only the owner ran the water and shipped it, and the owner's engine was deaf to edits that came over the net. Now no water goes over
