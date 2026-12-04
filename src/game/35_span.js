@@ -862,7 +862,8 @@ const Xing = {
     if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
-    L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); if (T.gw >= XB_GW && L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
+    L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); if (L.includes(undefined)) return L.filter(j => j);   // (asked while planned, Xplan.junc: none yet, and the list is not kept)
+    if (T.gw >= XB_GW && L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
     M.set(k, L); return L;   // planned by nodes (Xplan below)
   },
   // the (fractional) index of the point of road R nearest to (x, z)
@@ -1270,9 +1271,22 @@ const Xplan = {
     return m;
   },
   // the junction of a crossing (a railway: Rail.junc as before)
+  // (A JUNCTION ASKED WHILE IT IS PLANNED. The heights of a junction wait for the railways beside it (Rail.meet), a railway for the sea
+  // lanes over its line (Seaway.lift), a lane for its harbour, and a harbour reads the footpaths round it (Port.plans), whose lines go
+  // round the islands of the junctions (Roads.walk): of this very junction when it lies near that harbour. Its node is in the map before
+  // its plan is made, so the footpath was handed a junction that was not there and Xing.near4 threw on every read of the place (seed
+  // 4242 at -7822,12246; seed 7084201 desert, build 609). When the harbour is asked first the same junction is planned inside the
+  // harbour's work, without the lanes of that harbour (38_seaway.js: blind), and that is the world such a place has. So a junction asked
+  // by a harbour being worked out (T._pf) while its node is busy is planned then and there in a node of its own, which takes the place
+  // of the busy one for good: the plan that was under way is dropped when it ends (Xplan.node), and the world is one world whichever
+  // was asked first. Anything else that asks a busy node for a junction not made yet is counted (Xplan.void, tools/xreenter.test.mjs
+  // holds it at 0) and is given none: Xing.pair leaves it out)
   junc(T, N, c) {
     if (c.A.rail || c.B.rail) return Rail.junc(Xing, T, c.A, c.B, c.iA, c.iB, c.x, c.z);
-    return this.node(T, N, c).J.get(c.key);
+    let nd = this.node(T, N, c);
+    if (nd.busy && !nd.sea && T._pf) { const b = { cs: nd.cs, J: new Map(), busy: 1, sea: 1 }; for (const o of b.cs) N.xn.set(o.key, b); this.plan(T, N, b); b.busy = 0; nd = b; }
+    const j = nd.J.get(c.key); if (!j) this.void = (this.void || 0) + 1;
+    return j;
   },
   // the node of crossing c0: every crossing of main roads linked to it by steps under XP_LINK
   node(T, N, c0) {
@@ -1286,8 +1300,8 @@ const Xplan = {
       }
     }
     cs.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-    nd = { cs, J: new Map() }; for (const c of cs) M.set(c.key, nd);
-    this.plan(T, N, nd); return nd;
+    nd = { cs, J: new Map(), busy: 1 }; for (const c of cs) M.set(c.key, nd);
+    this.plan(T, N, nd); nd.busy = 0; return M.get(c0.key);   // (the node that stands: Xplan.junc)
   },
   // what a crossing is: classes, held and free heights, angle, room (old make, before the choice of the kind)
   base(T, N, c) {

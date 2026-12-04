@@ -1034,7 +1034,32 @@ the ring. `Tunnel.mark` leaves no tunnel point inside what a junction at the roa
 stands past the junction and the road between is in the cutting the junction is in. A road that passes another in its tunnel
 with no junction keeps its tunnel.
 
-**Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
+A junction asked while it is planned is planned then and there (every world, no gate: such a place threw). The heights of a
+junction wait for the railways beside it (`Rail.meet`), a railway for the sea lanes over its line (`Seaway.lift`), a lane for its
+harbour, and a harbour reads the footpaths round it (`Port.plans`), whose lines go round the islands of the junctions
+(`Roads.walk`): of the very junction being planned when it lies near that harbour. The node of a junction is in the map before its
+plan is made, so the footpath was handed a junction that was not there, and `Xing.near4` threw on every read of the place, in the
+frame and in the far tiles (seed 4242 at -7822,12246; seed 7084201 desert, build 609). When the harbour happens to be asked first,
+the same junction is planned inside the harbour's work, without the lanes of that harbour, and nothing throws: that is the world
+such a place has. So `Xplan.junc` plans a busy node asked by a harbour being worked out (`T._pf`) at once, in a node of its own that
+takes the place of the busy one for good; the plan that was under way is dropped when it ends (`Xplan.node` returns the node that
+stands), and a grade line of a railway made inside a harbour's work stands the same way (`Rail.pre0`, `Rail.pre0L`), so the
+junction and the line agree. The land is the same land whichever was asked first, which the workers need: each of them asks in its
+own order. Anything else that asks a busy node for a junction not made yet gets none (`Xing.pair` leaves it out and does not keep
+the list) and is counted (`Xplan.void`); the test holds the count at 0. The loop itself (a harbour reading a line that waits for
+heights) is cut for new worlds where a harbour reads its footpaths (38_port.js).
+
+A cell of roads that cannot be made fails once (`Roads.cell`). A cell whose roads threw was not kept, so every read of its land
+made it again and threw again: on the page that is an error in every frame (1331 in 70 s, build 609). On the page of a running
+game the error is told once (`Guard.fail`, the card with the report) and the cell is kept without roads until the next start; in a
+worker, which answers for each job, and in a test the throw goes on. And the report shows who asked: `Guard.trace` keeps a stack
+of 40 calls with the address of the page cut from every line (ten calls with the address filled the 1500 characters kept, so the
+report named the innermost calls and never what in the frame read the roads).
+
+**Tests.** `tools/xreenter.test.mjs` (the named reads return; the place read with the harbours asked first is the same land and
+the same junctions; no junction asked while planned by anything but a harbour; a cell that cannot be made is made once and told
+once on the page, and throws in a test),
+`tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
 `tools/tnridge.test.mjs` (no road on a deck over a ridge its tunnel takes off, the named motorways at the slope of their class),

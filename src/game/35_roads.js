@@ -544,11 +544,19 @@ const Roads = {
     for (const r of roads) if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r);
     return { roads, isl };
   },
+  page() { return !IN_WORKER && typeof Guard !== 'undefined' && Guard.armed.length > 0; },   // the page of a running game (Roads.cell)
   // ---- a cell of the world: its roads with heights, and which pieces of them pass every RD_BK × RD_BK bucket ----
   cell(T, N, gx, gz) {
     const k = this.key(gx, gz); let c = N.cells.get(k); if (c) return c;
     const q0 = T.q, w0 = WL; T.q = 0;
-    const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), { roads, isl } = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G);
+    // (A CELL THAT CANNOT BE MADE FAILS ONCE. A cell whose roads threw was not kept, so every read of its land made it again and threw
+    // again: in the frame of the page that is an error a frame (1331 in 70 s, build 609), with the picture standing behind it. On the
+    // page of a running game the error is told once (Guard.fail, the card with the report) and the cell is kept with no roads: the
+    // land there is the land without them until the next start. Everywhere else (the workers, which answer for each job, and the tests)
+    // the throw goes on as it did)
+    let A = null; const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB);
+    try { A = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G); } catch (e) { T.q = q0; WL = w0; if (!this.page()) throw e; Guard.fail('Roads.cell', e); A = { roads: [], isl: [] }; }
+    const { roads, isl } = A;
     for (const r of roads) {
       const e0 = (r.rail ? RL_PW[1] + 1 : RD_CLS[r.cls].w) + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {

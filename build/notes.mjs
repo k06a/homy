@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  612: {
+    ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
+      "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",
+      "🧯 Участок дорог, который не удалось построить, теперь падает один раз, а не в каждом кадре: об ошибке сообщается однажды, и игра идёт дальше",
+      "🧾 Отчёт об ошибке показывает всю цепочку вызовов (40 вместо 10): видно, что именно в кадре запросило дороги",
+      "🧪 Новый тест xreenter: оба мира читаются без ошибки, земля и перекрёстки совпадают, кого бы ни спросили первым; тест чистоты дорог (gen:clear) снова зелёный"],
+    en: ["🛠️ A crash beside harbours is fixed: the game reported the same error in every frame (1331 times in 70 seconds in world 7084201, the same in world 4242). A junction of roads waited for the height of a railway, the railway for a sea lane, the lane for its harbour, and the harbour read the footpaths that go round the islands of that very junction: the junction was asked for while it was still being planned",
+      "🔁 Such a junction is now planned at once when it is asked for, the way it comes out when the harbour is asked first. The world is the same whatever is asked first, so the fix holds in every world, old and new",
+      "🧯 A cell of roads that cannot be made now fails once, not in every frame: the error is told once and the game goes on",
+      "🧾 The error report shows the whole chain of calls (40 instead of 10): it names what in the frame asked for the roads",
+      "🧪 A new test, xreenter: both worlds are read without an error, the land and the junctions are the same whatever is asked first; the test of clear roads (gen:clear) is green again"],
+  },
   611: {
     ru: ["🚇 Тоннель шоссе мог оказаться перекрыт каменной стеной там, где над ним, высоко по горе, проходит чей-то мост. Колонка земли строила что-то одно, мост или тоннель, и выбирала мост, сколько бы скалы ни лежало между ними. В одном горном мире шоссе под хребтом пересекали сверху мост железной дороги (на 39 блоков выше), мост домашней дороги (на 80) и пешеходный мостик (на 73): три каменные пробки в одном тоннеле",
       "⛏️ Теперь тоннель и мост строятся оба везде, где проёму хватает места под мостом и под землёй, на которой стоят его опоры. Если мост близко, свод тоннеля срезается плоско; мост забирает колонку только там, где не прошёл бы автобус, а такого пересечения планировщик не оставляет",
