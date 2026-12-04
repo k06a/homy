@@ -4,7 +4,8 @@
 // two places wherever it is asked (kept in Folk.rc). Both are work (a net: 100 ms in a city; a way round a big school: up to 100 ms),
 // so both are made in steps (navG, routeG): a frame of the game makes a few ms of them (Folk.warm, Folk.update of 77_folk.js) and a
 // search not done by the end of the frame's time goes on in the next; whoever asks outside a frame gets the answer at once.
-// Folk.along(r, d, o) is the point of a way after d cells of it.
+// Folk.along(r, d, o) is the point of a way after d cells of it. Folk.walk(P, A, B, max) is how long the way is, for whoever needs the
+// number and not the way (is this stall near that door on foot: Folk.walkOk): a few ms at most, at once.
 const FOLK_WAYS = 8;      // searches of ways that may begin in a frame (they end by the hour Folk.due)
 Object.assign(Folk, {
   rq: null, due: Infinity,   // the search that is not done yet { key, g }; the hour (ms of now()) the searches of this frame end at
@@ -127,6 +128,30 @@ Object.assign(Folk, {
       r = { p: [pa[0], pa[1], pb[0], pb[1]], L: new Float32Array([0, len]), len, bad: 1 };
     }
     return r;
+  },
+  // How long the way between two places is, cells (Infinity: none of `max` cells or less): the search of routeG in small, with the same
+  // costs and the same estimate, so the answer is the way a walker takes (before it is straightened: a little more). It runs in a
+  // window of its own round the two (a way of max cells does not leave it) and touches no search that is under way (Folk.sc)
+  walk(P, A, B, max) {
+    const nv = this.nav(P), W = nv.W, c = nv.c, a = this.snap(P, nv, A.x, A.z), b = this.snap(P, nv, B.x, B.z); if (a < 0 || b < 0) return Infinity; if (a === b) return 0;
+    const ax = a % W, az = (a / W) | 0, bx = b % W, bz = (b / W) | 0, R = Math.ceil(max / 4) + 12, x0 = ((ax + bx) >> 1) - R, z0 = ((az + bz) >> 1) - R, side = 2 * R + 1, N = side * side;
+    if (Math.max(Math.abs(ax - bx), Math.abs(az - bz)) > 2 * R - 2) return Infinity;
+    let sc = this.ws; if (!sc || sc.g.length < N) sc = this.ws = { g: new Float32Array(N), l: new Uint16Array(N) }; const g = sc.g, l = sc.l; g.fill(Infinity, 0, N);
+    const lb = (bz - z0) * side + bx - x0, la = (az - z0) * side + ax - x0, heap = [la], hk = [0]; g[la] = 0; l[la] = 0;
+    const push = (n, k) => { let i = heap.length; heap.push(n); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
+    const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
+    while (heap.length) {
+      const n = pop(); if (n === lb) return l[n] * .4;   // (a step of the net is 2 cells: 5 units of 0.4 straight, 7 across)
+      const nx = n % side, nz = (n / side) | 0, gn = g[n], gx = x0 + nx, gz = z0 + nz;
+      if (l[n] * .4 + 2 * Math.hypot(gx - bx, gz - bz) > max) continue;   // (too long by now, whatever comes: not this way)
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue; const x = nx + dx, z = nz + dz, X = gx + dx, Z = gz + dz; if (x < 0 || z < 0 || x >= side || z >= side || X < 0 || Z < 0 || X >= W || Z >= W) continue;
+        const cq = c[Z * W + X]; if (!cq || (dx && dz && (!c[gz * W + X] || !c[Z * W + gx]))) continue;   // no cutting of corners
+        const ng = Math.fround(gn + cq * (dx && dz ? 1.414 : 1)), t = z * side + x; if (g[t] <= ng) continue; g[t] = ng; l[t] = l[n] + (dx && dz ? 7 : 5);
+        const hx = Math.abs(X - bx), hz = Math.abs(Z - bz); push(t, ng + 13 * (Math.max(hx, hz) + .414 * Math.min(hx, hz)));
+      }
+    }
+    return Infinity;
   },
   // the point of a way after d cells of it
   along(r, d, o, ox, oz) {

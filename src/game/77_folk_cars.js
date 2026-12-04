@@ -24,19 +24,30 @@ const CAR_TOL = .25;     // hours a driven leg may come in after its hour: a dri
 const CAR_HOME = 1.2;     // the last way home by car may take this much longer than on foot (the car has to come home), and so may the way to one's own stall at work
 const CAR_NIGHT = 23.4;   // and is over by this hour: every car sleeps in its own stall
 const CAR_REACH = 150;    // cells from a place to the car park one leaves the car in for it (Folk.lotOf, Folk.pool)
+const CAR_WALKX = 2.6;   // the walk of a driven leg as the plan counts it: so many times the straight line and a little (Folk.carMax, Folk.walkOk)
+const CAR_TRY = 3, CAR_SAME = 40;   // a car park that is far on foot tells the same of the ones within CAR_SAME cells; after CAR_TRY such places no more are asked (Folk.nearLot)
+const FOLK_HELD = .2;     // hours of the clock a car waits before blocks built across its way (Occ.keep holds its body); then its owner leaves it there for the day
 const FOLK_CAR2 = .5;     // the share of the households that would take a second car when another grown-up of theirs works far from home
 const CAR_WITH = .1;      // hours a driver with somebody along may leave before the hour they would leave on foot
 const POOL_SPARE = .4;    // hours a pool stall is kept after its car was to leave (a driver who runs late)
+// A garage (37_estate.js GAR_GW) holds a car that leaves GAR_GAP cells of its room free. FOLK_LEN: the longest look of a class, cells
+// (build/scale_items.mjs: its metres × 5; tools/garage.test.mjs holds the two together). The door of a garage (the item door_garage, a
+// thing of the residents and not of the walls) rolls up GAR_AHEAD (hours of the clock: 3 s) before the car of the house moves within GAR_R cells of the opening
+// and comes down GAR_AHEAD after, and for a player within GAR_NEAR: nobody goes through a shut door
+const FOLK_LEN = { car: 24, car_mini: 20, car_van: 27, car_pickup: 30, car_xl: 27, car_tri: 18 };
+const GAR_GAP = 3, GAR_AHEAD = 3 / HOUR_S, GAR_R = 14, GAR_NEAR = 16, GAR_SEE = 170, GAR_T = 1.6;
+const GAR_ZONE = 16, GAR_BODY = 12;   // the manoeuvre of a garage: while the middle of the car is within GAR_ZONE cells of the door; the width of a body, cells
+const GAR_WALK = 170, GAR_WANT = 60;   // a household without a drive keeps its car in a garage of the row of its quarter: how far it walks for one, and how much nearer than an open stall it counts
 Object.assign(Folk, {
   cb: new Map(), h0: null,
   // ---- 1. who has a car ----
-  carPop(P, s, A, HH) {
+  *carPop(P, s, A, HH) {
     Urban.net(P);
     // the bays along the kerbs are the residents' too (most of a town's cars sleep there, build 443); a few are left to strangers
     // (and the stalls of the houses come last in the list, Folk.homeLots: the numbers of the others stay what they are without them)
     const HL = this.homeLots(P), LOTS = P.lots = P.parking.concat(Urban.kerbs(P), HL);
-    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = lot.home ? 0 : !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
-    const free = (lot, x, z) => { let b = null, bd = 1e9; for (const q of lot.stalls) if (!q.vis && !q.own && !q.job) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
+    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = lot.home ? 0 : lot.row ? (q.g ? 0 : 1) : !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
+    const free = (lot, x, z, kind) => { let b = null, bd = 1e9; for (const q of lot.stalls) if (!q.vis && !q.own && !q.job && (!lot.row || this.garFit(P, q, kind))) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
     for (const hh of HH) { hh.car = null; hh.cars = []; for (const m of hh.mem) m.car = null; }
     const way = (hh, m) => { const sh = m.job.sh; return sh ? Math.hypot(sh.x - hh.home.x, sh.z - hh.home.z) : 0; };
     // who would have a car: of every household the grown-up with the longest way to work (some do without: the job is round the corner),
@@ -55,40 +66,79 @@ Object.assign(Folk, {
     const own = [];
     // a car: the stall by the home (the nearest car park that is not a shop's and has room: the business quarter and the centre keep half
     // for those who come), its driver, and a stall at work where the car park there has room
-    const give = (hh, drv, far) => {
+    const give = function* (hh, drv, far) {
       // (the drive of the household's own plot first: nobody else parks there, and no walk from a car park)
-      let best = null, bd = 220, own1 = null; for (const lot of HL) if (lot.ok && !lot.stalls[0].own && this.onPlot(lot.home, hh.home)) { own1 = lot; break; }
-      if (!own1) for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.shop || lot.home) continue; const cap = lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue; const d = Math.hypot(lot.x - hh.home.x, lot.z - hh.home.z); if (d < bd) { bd = d; best = lot; } }
-      if (own1) best = own1; const st = best && free(best, hh.home.x, hh.home.z); if (!st) return;
       // (the first car of a household with two or more small children has three rows of seats: they all fit when one of the family takes them)
-      const n = hh.cars.length, small = n ? 0 : hh.mem.filter(m => m.role === 'k' && m.age < FOLK_ESC).length;
-      const car = { st, drv, hh, seed: (hh.seed ^ 0x0ca75eed ^ Math.imul(n, 0x51ed27)) >>> 0, kind: small > 1 ? 'car_xl' : FOLK_CARS[((hh.seed >>> 5) + n * 5) % FOLK_CARS.length] };
+      const n = hh.cars.length, small = n ? 0 : hh.mem.filter(m => m.role === 'k' && m.age < FOLK_ESC).length, kind = small > 1 ? 'car_xl' : FOLK_CARS[((hh.seed >>> 5) + n * 5) % FOLK_CARS.length];
+      let own1 = null; for (const lot of HL) if (lot.home && lot.ok && !lot.stalls[0].own && this.onPlot(lot.home, hh.home) && this.garTake(P, lot, kind)) { own1 = lot; break; }
+      // (then a garage of the row of the quarter: one within GAR_WALK cells that holds the car counts GAR_WANT cells nearer than it is;
+      // and any of them only when the walk from it to the door is what the plan counts for it, Folk.walkOk)
+      const C = [], hx = hh.home.x, hz = hh.home.z;
+      if (!own1) for (const lot of LOTS) {
+        if (!lot.ok || lot.ave || lot.shop || lot.home) continue; const cap = lot.row || lot.kerb ? lot.nUse : P.zones[lot.zn].role === 'res' ? lot.nUse - 1 : lot.nUse >> 1; if (lot.nOwn >= cap) continue;
+        let d = Math.hypot(lot.x - hx, lot.z - hz); if (lot.row) { if (d > GAR_WALK) continue; d -= GAR_WANT; } if (d < 220) C.push([d, lot]);
+      }
+      const st = own1 ? free(own1, hx, hz, kind) : yield* this.nearLotG(P, C, hh.pl, lot => free(lot, hx, hz, kind)); if (!st) return; const best = st.lot;
+      const car = { st, drv, hh, seed: (hh.seed ^ 0x0ca75eed ^ Math.imul(n, 0x51ed27)) >>> 0, kind };
       st.own = hh; best.nOwn++; hh.cars.push(car); if (!n) hh.car = car; drv.car = car; own.push(drv);
-      const J = drv.job; if (J.k !== 'staff' || far <= 110) return;
-      let b2 = null, d2 = 170; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.home || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < d2) { d2 = d; b2 = lot; } }
-      const q = b2 && free(b2, J.sh.x, J.sh.z); if (q) { q.job = drv; b2.nJob++; J.st = q; }
-    };
-    for (const [, hh, drv, far] of L) give(hh, drv, far);
-    for (const lot of LOTS) lot.pool = lot.ok && !lot.ave && !lot.home ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
+      const J = drv.job; if (J.k !== 'staff' || far <= 110) return; yield 'cars';
+      const C2 = []; for (const lot of LOTS) { if (!lot.ok || lot.ave || lot.home || lot.row || lot.nUse - lot.nOwn - lot.nJob <= (lot.shop ? 2 : 1)) continue; const d = Math.hypot(lot.x - J.sh.x, lot.z - J.sh.z); if (d < 170) C2.push([d, lot]); }
+      const q = yield* this.nearLotG(P, C2, this.shopPl(J.sh), lot => free(lot, J.sh.x, J.sh.z)); if (q) { q.job = drv; q.lot.nJob++; J.st = q; }
+    }.bind(this);
+    for (const [, hh, drv, far] of L) { yield* give(hh, drv, far); yield 'cars'; }   // (a walk a step: the way from a stall to its door is a search)
+    for (const lot of LOTS) lot.pool = lot.ok && !lot.ave && !lot.home && !lot.row ? lot.stalls.filter(q => !q.vis && !q.own && !q.job) : [];
     P.pools = LOTS.filter(l => l.pool.length); P.own = own; P.poolD = null; P.pm = null;
   },
   // The stalls of the houses: a plot of an estate with a drive (the pad of a row unit, the drive before a garage: plots[].pk of
   // 37_estate.js) is a car park of one stall for the household that lives on it, entered from its street like any other (Urban.gate).
   // A plot whose lane is no street of the cars (a path of a garden colony) has none
+  // A stall inside a garage (pk[3] of a plot, a stall of a row of garages; GAR_GW) knows its room and its opening (q.gar)
   homeLots(P) {
     if (P.hl) return P.hl; const out = P.hl = [], net = Urban.net(P), FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
+    // (the way out of a garage: straight to the kerb where the record tells how far the carriageway is, G.far of a row, so the car turns
+    // in the street and not over the ground beside the forecourt; through a door tight round a car, straight until the nose of the
+    // longest car the room holds is out of it, its front axle on the line of the room till then, Urban.at2)
+    // (the street of a garage is the one its door opens to: looked for from the door, not from the stall deep in the room, which may
+    // lie nearer to the street round the corner)
+    const door = (G, dir) => Urban.gate(P, net, (G.x0 + G.x1 + 1) / 2 + FX[dir], (G.z0 + G.z1 + 1) / 2 + FZ[dir], FX[dir], FZ[dir]);
+    const room = (q, G, dir) => {
+      q.gar = G; const dc = Math.abs(((G.x0 + G.x1) / 2 - q.x) * FX[dir] + ((G.z0 + G.z1) / 2 - q.z) * FZ[dir]), wd = G.x1 - G.x0 + G.z1 - G.z0 + 1;
+      if (G.far != null) q.out = Math.max(URB_OUT, dc + G.far - 2); else if (wd < GAR_BODY + 6) q.out = Math.max(URB_OUT, dc + (G.L - GAR_GAP) / 2 - URB_AX + 1); };
     for (const lot of P.parking) id += lot.stalls.length; id += P.kerb ? P.kerb.length : 0;
-    for (const E of P.est || []) for (const pt of E.plots) for (const [x, z, dir] of pt.pk || []) {
-      const q = { x, z, id: id++, g: Urban.gate(P, net, x + .5, z + .5, FX[dir], FZ[dir]) }, lot = { home: pt, stalls: [q], x, z, ok: q.g ? 1 : 0, dir, pool: [] }; q.lot = lot; out.push(lot);
+    for (const E of P.est || []) for (const pt of E.plots) for (const [x, z, dir, G] of pt.pk || []) {
+      const q = { x, z, id: id++, g: G ? door(G, dir) : Urban.gate(P, net, x + .5, z + .5, FX[dir], FZ[dir]) }, lot = { home: pt, stalls: [q], x, z, ok: q.g ? 1 : 0, dir, pool: [] }; q.lot = lot; if (G) room(q, G, dir); out.push(lot);
     }
+    // (and the rows of garages of the quarters, P.grow: a lot of garages, nobody's plot)
+    for (const r of P.grow || []) { const lot = { row: 1, home: null, stalls: [], x: r.x, z: r.z, ok: 0, dir: r.dir, pool: [] }; for (const g of r.stalls) { const q = { x: g.x, z: g.z, id: id++, g: door(g.gar, r.dir), lot }; room(q, g.gar, r.dir); if (q.g) lot.ok = 1; lot.stalls.push(q); } out.push(lot); }
     return out;
   },
   onPlot(pt, home) { return home.x >= pt.x0 - 2 && home.x <= pt.x1 + 2 && home.z >= pt.z0 - 2 && home.z <= pt.z1 + 2; },
   // the car park for somebody who drives to a place (null — none near)
   lotOf(P, pl) {
-    if (pl._lot !== undefined) return pl._lot; let b = null, bd = CAR_REACH;
-    for (const lot of P.pools) { const d = Math.hypot(lot.x - pl.x, lot.z - pl.z); if (d < bd) { bd = d; b = lot; } }
-    return pl._lot = b;
+    if (pl._lot !== undefined) return pl._lot; const C = [];
+    for (const lot of P.pools) { const d = Math.hypot(lot.x - pl.x, lot.z - pl.z); if (d < CAR_REACH) C.push([d, lot]); }
+    const q = this.nearLot(P, C, pl, lot => lot.pool[0]); return pl._lot = q ? q.lot : null;
+  },
+  // How far it is on foot from a stall to the place one leaves the car there for is asked of the net of the walkers, never of a ruler.
+  // The plan counts the walk of a driven leg as CAR_WALKX times the straight line and a little (Folk.carMax): a stall is the stall of
+  // a place (of a home, of a job, of a visit) only when the way a walker takes is no longer than that. (A restaurant 96 cells from a
+  // car park with the wall of the town between the two: 783 cells on foot, and the leg came in 50 minutes after its hour.)
+  walkOk(P, q, pl) {
+    const M = pl._wk || (pl._wk = new Map()); let r = M.get(q.id); if (r !== undefined) return r;
+    const max = Math.hypot(q.x - pl.x, q.z - pl.z) * CAR_WALKX + 30; r = this.walk(P, this.stallPl(q), pl, max) <= max; M.set(q.id, r); return r;
+  },
+  // Of the car parks C ([how far, car park], in any order) the stall of the nearest one that has a stall (stall(lot)) and is near the
+  // place on foot too. One that is not tells the same of the ones around it (the bays along one kerb); after CAR_TRY such places
+  // there is none: a place shut off from that many sides has no car park. The search of a walk is work (a few ms where a wall is in
+  // the way), so the census asks in steps (nearLotG: a walk a step); a day that is being laid out asks at once
+  nearLot(P, C, pl, stall) { const g = this.nearLotG(P, C, pl, stall); for (;;) { const r = g.next(); if (r.done) return r.value; } },
+  *nearLotG(P, C, pl, stall) {
+    C.sort((a, b) => a[0] - b[0]); const no = [];
+    for (const [, lot] of C) {
+      if (no.some(o => Math.abs(o.x - lot.x) + Math.abs(o.z - lot.z) < CAR_SAME)) continue; const q = stall(lot); if (!q) continue;
+      if (this.walkOk(P, q, pl)) return q; if (no.push(lot) >= CAR_TRY) break; yield 'walks';
+    }
+    return null;
   },
   // where one stands to get into the car of a stall: between it and the next one
   stallPl(q) { if (q.pl) return q.pl; /* (a kerb bay has its own: Urban.kerbs) */ const hz = q.lot.dir & 1 ? 0 : 1; return q.pl = { x: q.x + .5 + (hz ? 5.5 : 0), z: q.z + .5 + (hz ? 0 : 5.5), snap: 1, nm: '🅿️' }; },
@@ -109,13 +159,14 @@ Object.assign(Folk, {
       if (cg >= seats) continue;   // they do not all fit: everybody walks
       const out = cl !== hs, dAB = Math.hypot(A.x - B.x, A.z - B.z);
       // (a place round the corner from home: the car goes into its own stall, and the round is over)
-      const tg = B === home || out && Math.hypot(hs.x - B.x, hs.z - B.z) < CAR_REACH ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B);
+      const tg = B === home || out && Math.hypot(hs.x - B.x, hs.z - B.z) < CAR_REACH && this.walkOk(P, hs, B) ? hs : J.st && B.sh === J.sh ? J.st : null, lot = tg ? tg.lot : this.lotOf(P, B);
       if (!out && (A !== home || !lot || lot === hs.lot || dAB < 130)) continue;                    // the car is at home and so is the driver, and the place is not round the corner
       if (out && tg !== hs && (!lot || lot === (cl.lot || cl) || Math.hypot(cl.x - B.x, cl.z - B.z) < 90)) continue;   // the car is out and near enough to the next place: on foot (the way home is always driven)
       const est = this.carEst(P, ag, A, cl, tg || lot, B, v.w && v.w.sp);
       // with somebody along nobody is made to leave much earlier for the car than they would on foot (CAR_WITH: they are at home that long
       // before by the rule that brought them together); the first way of a morning with a child follows the rule of every driven leg
-      if (cg && !v.hm && !(v.esc && k === 0) && v.s - est * 1.1 - .03 < v.dep - CAR_WITH) continue;
+      // (the big shopping of the week is by car for what it carries, not for the time: the two kept the hours of the drive free, v.lead)
+      if (cg && !v.hm && !(v.esc && k === 0) && v.s - est * 1.1 - .03 < Math.min(v.dep, v.s - (v.lead || 0)) - CAR_WITH) continue;
       if (this.carLate(v, est, tt(A, B)) > (tg === J.st ? CAR_HOME : CAR_TOL)) { if (B === home) undo(); continue; }          // it does not fit: on foot; and the way home that does not fit means the car should not have gone
       if (!out) trip.length = 0; trip.push(v, v.dep);
       v.cr = v.car = { a: pv ? null : hs, pv, b: tg, lot, d0: v.dep, d1: 0, est };   // (d0: when one would leave on foot, d1: by car; v.cr: the leg as planned here, Folk.pool starts from it)
@@ -138,7 +189,7 @@ Object.assign(Folk, {
     return (Math.hypot(A.x - a.x, A.z - a.z) + Math.hypot(B.x - b.x, B.z - b.z)) * 1.35 / (sp || ag.sp) + (r ? r.dur : (Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) * 1.6 / URB_V[1] + 20) / HOUR_S + .02;
   },
   // and at the very most (for Folk.left: is there any need to look at the real ways?)
-  carMax(ag, v, A) { const c = v.car, a = c.a || c.pv.car.b || c.pv.car.lot, b = c.b || c.lot; return ((Math.hypot(A.x - a.x, A.z - a.z) + Math.hypot(v.p.x - b.x, v.p.z - b.z)) * 2.6 + 30) / ag.sp + ((Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) * 2.2 / URB_V[2] + 40) / HOUR_S; },
+  carMax(ag, v, A) { const c = v.car, a = c.a || c.pv.car.b || c.pv.car.lot, b = c.b || c.lot; return ((Math.hypot(A.x - a.x, A.z - a.z) + Math.hypot(v.p.x - b.x, v.p.z - b.z)) * CAR_WALKX + 30) / ag.sp + ((Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) * 2.2 / URB_V[2] + 40) / HOUR_S; },
 
   // ---- 3. the pool stalls of the day ----
   // Every stay has its hours: from the leg that brings the car to the leg that takes it away (and POOL_SPARE more). A stall holds one car
@@ -164,7 +215,7 @@ Object.assign(Folk, {
       const take = (lot, st) => { for (const q of lot.pool) { const L = busy.get(q.id); if (!L || !L.some(x => x.s < st.end && x.end > st.s)) return q; } return null; };
       for (const st of stays) {
         const c = st.v.car, B = st.v.p; let q = take(c.lot, st);
-        if (!q) { let bd = CAR_REACH; for (const lot of P.pools) { const d = Math.hypot(lot.x - B.x, lot.z - B.z); if (lot !== c.lot && d < bd) { const f = take(lot, st); if (f) { bd = d; q = f; } } } }
+        if (!q) { const C = []; for (const lot of P.pools) { const d = Math.hypot(lot.x - B.x, lot.z - B.z); if (lot !== c.lot && d < CAR_REACH) C.push([d, lot]); } q = this.nearLot(P, C, B, lot => take(lot, st)); }
         if (!q) { bad = st.T; break; }
         let L = busy.get(q.id); if (!L) busy.set(q.id, L = []); L.push(st); c.b = q;
       }
@@ -284,8 +335,12 @@ Object.assign(Folk, {
         if (!block) for (const b of this.act.values()) if (!b.hide && b.ag !== ag && hit(b.x, b.z, 7, 5)) { block = true; break; }
         if (!block) for (const k of Town.cars) if (k !== c && (k.res ? k.resMv : k.mode === 'you' || Math.abs(k.v) > .5) && (k.mode === 'you' || Math.sin(k.yaw) * fx + Math.cos(k.yaw) * fz > .2) && hit(k.x, k.z, 9 + k.len / 2, 5.5)) { block = true; break; }
         if ((ag.push = Math.max(0, (ag.push || 0) - dt)) > 0) block = false; else if (block && (ag.lag || 0) > .2) { block = false; ag.push = 4; }   // waited long enough: squeeze through
+        // Blocks in the way (a wall built across the street; Occ.keep put the body back in the frame before and left c.hit): the plan
+        // waits for its body and never runs on without it. Nobody squeezes through a wall: after FOLK_HELD hours the car is left where
+        // it stands and its owner does without one today, as when the player took it.
+        if (c.hit) { c.hit = 0; block = true; if ((ag.held = (ag.held || 0) + dh) > FOLK_HELD) { c.still = 0; c.res = null; ag.noCar = D; ag.held = ag.lag = 0; cb.delete(ag.i); continue; } } else if (ag.held) ag.held = Math.max(0, ag.held - dh);
         if (block) ag.lag = (ag.lag || 0) + dh; else if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35);
-        const step = Math.hypot(st.x - c.x, st.z - c.z), y0 = c.yaw; c.dist += step * sg; c.yaw = step > 30 ? st.yaw : _turn(c.yaw, st.yaw, dt * 8); c.v = step / Math.max(dt, .001) * sg;
+        const step = Math.hypot(st.x - c.x, st.z - c.z), y0 = c.yaw; c.dist += step * sg; c.yaw = step > 3 + 60 * dt ? st.yaw : _turn(c.yaw, st.yaw, dt * 8); c.v = step / Math.max(dt, .001) * sg;
         let dy = (c.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
         c.steer = clamp(c.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - c.steer) * Math.min(1, dt * 6), -1, 1); c.x = st.x; c.z = st.z;
       } else { if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35); c.x = st.x; c.z = st.z; c.yaw = Math.abs(c.v) > 0 ? _turn(c.yaw, st.yaw, dt * 8) : st.yaw; if (Math.abs(_turn(c.yaw, st.yaw, 9) - c.yaw) < .01) c.v = 0; c.steer *= Math.max(0, 1 - dt * 6); }
@@ -306,7 +361,67 @@ Object.assign(Folk, {
       b.T = B; Drive.through(b, k * B, c); const m = b.m; c.inst.legs = (out ? 1 - m : m) > .5 ? 1 : 0; c.inst.arms = c.inst.legs ? (si ? 2 : 4) : 0;
     }
   },
-  carsOff() { for (const c of this.cb.values()) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } this.cb = new Map(); this.h0 = null; },
+  // ---- 6. the garage of a house ----
+  // May a car of this class take the stall of the plot? A garage too short for it: the car stands on the drive before it (the stall of
+  // the lot moves there for good and the door stays down), and with no drive the household parks like one without a plot
+  // does a car of this class go into the garage of stall q: the room is long enough for it, and the plan can drive it out of the
+  // door and in again (Folk.garWay). A place on the ground is asked of the plan: nobody is given a garage their car would strike.
+  garFit(P, q, kind) { const G = q.gar, len = FOLK_LEN[kind] || 99; return !G || len + GAR_GAP <= G.L && this.garWay(P, q, len); },
+  // The ways the plan drives a car out of the door of stall q and into it, to and from either end of its street (Urban.lane), with a
+  // body len cells long and GAR_BODY wide on them (Urban.at2): while its middle is within GAR_ZONE cells of the door, is nothing built
+  // under any of it (Urban.obst: walls, yards, parks, water, what stands on a street)? Asked once a length (q.fit).
+  garWay(P, q, len) {
+    const F = q.fit || (q.fit = {}); if (F[len] !== undefined) return F[len];
+    const net = Urban.net(P), g = q.g, e = g && net.E[g.e]; if (!e) return F[len] = false;
+    const ob = Urban.obst(P), S = P.S, o = {}, G = q.gar, gx = (G.x0 + G.x1 + 1) / 2, gz = (G.z0 + G.z1 + 1) / 2, at = [g.x, g.z, e.w, e.p]; let n = 0;
+    for (const nd of [e.a, e.b]) for (const out of [1, 0]) {
+      const N = net.N[nd], end = [N.x, N.z, e.w, e.p]; if (Math.hypot(N.x - g.x, N.z - g.z) < 2 || e.p && !Street.go(e, out ? (nd === e.a ? e.b : e.a) : nd)) continue;
+      const r = out ? Urban.lane([at, end], q, null, P) : Urban.lane([end, at], null, q, P); if (!r) continue; n++;
+      for (let t = 0; t <= r.dur; t += .1) {
+        Urban.at2(r, t, o); if (Math.hypot(o.x - gx, o.z - gz) > GAR_ZONE) continue; const sn = Math.sin(o.yaw), cs = Math.cos(o.yaw);
+        for (let u = -len / 2 + .5; u <= len / 2 - .5; u++) for (let w = -GAR_BODY / 2 + .5; w <= GAR_BODY / 2 - .5; w++) { const i = Math.floor(o.x + sn * u + cs * w) - P.ox, j = Math.floor(o.z + cs * u - sn * w) - P.oz; if (i >= 0 && j >= 0 && i < S && j < S && ob[j * S + i]) return F[len] = false; }
+      }
+    }
+    return F[len] = n > 0;
+  },
+  garTake(P, lot, kind) {
+    const q = lot.stalls[0], G = q.gar; if (this.garFit(P, q, kind)) return true; if (G.ax == null) return false;
+    q.x = lot.x = G.ax; q.z = lot.z = G.az; q.gar = q.pl = null; q.out = 0; return true;
+  },
+  // the doors of the garages of a plan: { G, x, z: the middle of the opening, dir: the side of its way, q: the stall inside }
+  // (made with the stalls, before anybody has a car: a stall that moved out onto the drive, Folk.garTake, leaves its door down for good)
+  gars(P) {
+    if (P.gars) return P.gars; const out = P.gars = [];
+    for (const lot of this.homeLots(P)) for (const q of lot.stalls) if (q.gar) { const G = q.gar; out.push({ G, x: (G.x0 + G.x1 + 1) / 2, z: (G.z0 + G.z1 + 1) / 2, dir: lot.dir, q, inst: null, t: 0 }); }
+    return out;
+  },
+  // is the door d up at hour h of day D by the plan of its household: the car inside is on the move near the opening now, was a
+  // moment ago or will be in a moment (GAR_AHEAD: the door is up before the car moves; four times that: its driver walks in and out
+  // under it). A pure function of the hour: the same on every device, nothing stored or sent
+  garOpen(P, d, D, h) {
+    const q = d.q, hh = q.gar === d.G && q.own, car = hh && hh.cars.find(c => c.st === q); if (!car) return false;
+    const o = this._g || (this._g = {}), R = GAR_R + d.G.L / 2 + (FOLK_LEN[car.kind] || 30) / 2;
+    for (const k of [0, -1, 1, -4, 4]) { const st = this.carAt(P, car.drv, D, h + k * GAR_AHEAD, null, o); if (st && st.mv && Math.hypot(st.x - d.x, st.z - d.z) < R) return true; }
+    return false;
+  },
+  // every frame: the doors near the eye are things (door_garage, as wide as the opening in the walls of the world), up or down by the
+  // plan and for whoever stands before them. A door is made where the walls have its opening (an old world, a wall built over: none)
+  garTick(dt, p, P, D, h, y, pl) {
+    const L = this.gars(P), it = L.length && Town.it('door_garage'), w = Walk.w, gl = this.gl || (this.gl = []); gl.length = 0; if (!it || !w) return;
+    for (const d of L) {
+      if (Math.hypot(d.x - p.x, d.z - p.z) > GAR_SEE) { d.inst = null; continue; }
+      if (!d.inst) {
+        if ((d.t -= dt) > 0) continue; d.t = 1;
+        const cx = Math.floor(d.x - (d.G.x0 === d.G.x1 ? .5 : 0)), cz = Math.floor(d.z - (d.G.z0 === d.G.z1 ? .5 : 0)), free = yy => { for (let k = 0; k < EST_GDH; k++) if (w.get(cx, yy + k, cz)) return false; return true; };
+        let gy = null; for (let yy = y - 12; yy <= y + 12; yy++) if (w.get(cx, yy - 1, cz) && w.get(cx, yy + EST_GDH, cz) && free(yy)) { gy = yy; break; }
+        if (gy == null) continue;
+        const wd = (d.G.x0 === d.G.x1 ? d.G.z1 - d.G.z0 : d.G.x1 - d.G.x0) + 1; d.inst = makeInst(Lib.sized(it, [wd * 4, EST_GDH * 4, it.meta.size[2]]), d.G.x0, gy, d.G.z0, d.dir & 3); d.inst.use = 0;
+      }
+      const near = Math.hypot(pl.x - d.x, pl.z - d.z) < GAR_NEAR, to = near || this.garOpen(P, d, D, h) ? 1 : 0, i = d.inst, u = i.use || 0, s = dt / GAR_T;
+      i.on = to; i.use = Math.abs(to - u) <= s ? to : u + Math.sign(to - u) * s; gl.push(i);
+    }
+  },
+  carsOff() { for (const c of this.cb.values()) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); } this.cb = new Map(); this.h0 = null; if (this.gl) this.gl.length = 0; if (this.P && this.P.gars) for (const d of this.P.gars) d.inst = null; },
   // a tap on a resident's car: whose it is (the card of its driver)
   tapCar(c) { const ag = c.res; if (c.resMv) Sfx.play('honk'); toast('🚗 ' + tr('Чья машина: {0}', 'Whose car: {0}', ag.hh.sur), 1800); if (typeof Who !== 'undefined') Who.open(this.P, ag); },
 });

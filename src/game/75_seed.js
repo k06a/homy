@@ -196,7 +196,10 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 10, gl: 11, gw: 110 };
+// gw 111: a garage is a room a car drives into (37_estate.js GAR_GW): walls, a roof and an opening towards its drive where a solid box
+//   with a dark face stood; a row of garages in the quarters of homes of a planned town; the car of the household stands inside when
+//   the room holds it, and the door rolls up for it (Folk.garTick)
+const GENV = { gh: 10, gl: 11, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

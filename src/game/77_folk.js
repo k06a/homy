@@ -279,7 +279,10 @@ const Folk = {
     const wpk = (q, L, w) => { let t = q() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= w[i]) < 0) return L[i]; return L[L.length - 1]; };
     yield 'friends';
     for (const a of A) { if (!(a.i & 255) && a.i) yield 'hobbies'; const q = RNG(a.seed + 9), L = hobs.filter(r => r.who.includes(a.role) && (typeof r.at === 'string' || P.shops.some(sh => r.at.includes(sh.kind)))), w = L.map(r => Mind.like(a, r.v)); if (L.length) a.hob = [wpk(q, L, w).id, wpk(q, L, w).id]; }
-    if (urb) { yield 'hobbies'; if (!P.net) { const g = P.netg || (P.netg = Urban.netG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.netg = null; } yield 'car net'; Urban.kerbs(P); yield 'kerbs'; this.carPop(P, s, A, HH); }   // who has a car and where it sleeps (77_folk_cars.js)
+    if (urb) { yield 'hobbies'; if (!P.net) { const g = P.netg || (P.netg = Urban.netG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.netg = null; } yield 'car net'; Urban.kerbs(P); yield 'kerbs';
+      // (the net of the walkers before the cars: a stall is given to a home by the walk between the two, Folk.walkOk)
+      if (!P.nav) { const g = P.ng || (P.ng = this.navG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.ng = null; }
+      yield* this.carPop(P, s, A, HH); }   // who has a car and where it sleeps (77_folk_cars.js)
     P.hh = HH; P.folk = A;
   },
   // some points in the fields around a village
@@ -462,7 +465,7 @@ const Folk = {
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
-    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - tt(home, w.p, w.w && w.w.sp) * 1.1 - .05));   // an early shift gets one out of bed earlier
+    let up = ag.wake; for (const w of W) if (w.fx) up = Math.min(up, Math.max(7.02, w.s - Math.max(tt(home, w.p, w.w && w.w.sp) * 1.1, w.lead || 0) - .05));   // an early shift gets one out of bed earlier
     const B = [{ t: up, p: home }, { s: W.some(w => w.id && (FOLK_DO[w.id] || 0).late) ? 22.9 : this.eve(ag.role), p: home }]; let extra = 2 + (ag.go * 4 | 0);   // (a run after dark: home later)
     W.forEach((w, i) => w.o = i); W.sort((a, b) => (b.fx | 0) - (a.fx | 0) || (b.pri || 0) - (a.pri || 0) || a.o - b.o);
     for (const w of W) {
@@ -472,8 +475,8 @@ const Folk = {
         if (w.fx) { if (a.t > w.s + .01) break; if (w.s + w.d > b.s + .01) continue; w.t = w.s + w.d; }
         else {
           const v = w.w && w.w.sp, bv = b.w && b.w.sp;
-          const s = Math.max(w.h0, a.t + ((w.hb || a.hm1) && a.p !== home ? tt(a.p, home, a.hm1 && (a.w2 || a.w || 0).sp) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break;
-          const on = b.hb && b.fx && b.p !== home ? tt(w.p, home, v) + .12 + tt(home, b.p, bv) * 1.1 : w.hb && b.p !== home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p);
+          const s = Math.max(w.h0, a.t + ((w.hb || a.hm1) && a.p !== home ? Math.max(tt(a.p, home, a.hm1 && (a.w2 || a.w || 0).sp), a.lead || 0) + .1 + tt(home, w.p, v) : tt(a.p, w.p, v))); if (s > w.h1) break;   // (lead: a way that takes longer than the walk, the big shopping by car: Folk.pairAt)
+          const on = b.hb && b.fx && b.p !== home ? tt(w.p, home, v) + .12 + Math.max(tt(home, b.p, bv) * 1.1, b.lead || 0) : w.hb && b.p !== home ? tt(w.p, home, v) + .1 + tt(home, b.p) : tt(w.p, b.p);
           if (s + w.d + on > b.s) continue; w.s = s; w.t = s + w.d; if (w.pri < 5) extra--;
         }
         B.splice(i + 1, 0, w); break;
@@ -484,7 +487,8 @@ const Folk = {
     const V = []; let c = 0;
     for (let i = 1; i < B.length; i++) {
       const a = B[i - 1], b = B[i], last = i === B.length - 1;
-      if (i > 1 && !last && a.p !== home && b.p !== home) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
+      // (hm1: home first from here, whatever comes next: also when the next thing is at home at a later hour, or one would wait for it where one is)
+      if (i > 1 && !last && a.p !== home && (b.p !== home || a.hm1)) { const aw = a.w2 || a.w, t1 = a.t + tt(a.p, home, aw && aw.sp), t2 = Math.max(t1 + .08, b.s - tt(home, b.p, b.w && b.w.sp) * 1.1 - .02); if (a.hb && !a.fx || b.hb || a.hm1 || t2 - t1 > (c ? .2 : .6)) V.push({ p: home, s: t1, t: t2, dep: a.t, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), c, w: aw }); }
       const pr = V.length ? V[V.length - 1] : B[0], v = last ? { p: home, t: 99, hm: 1, e: '🏡', tx: '🏡 ' + tr('дома', 'at home'), w: pr.w2 || pr.w } : b, from = b.hb && b.fx && pr.p.yard ? home : pr.p;   // (from: whoever leaves with somebody leaves from the door, not from the yard)
       if (pr.p === home || pr.p.yard) c = 0; v.c = c;   // c: the colour of the bag carried on the way there (bought earlier, not yet brought home)
       v.dep = last ? pr.t : Math.max(pr.t, b.s - tt(from, b.p, b.w && b.w.sp) * 1.1 - .02); if (last) v.s = v.dep + tt(pr.p, home);
@@ -696,7 +700,7 @@ const Folk = {
     if (!this.warm(P, s, D, FOLK_WARM)) return;   // (the census, the ways and the stalls of the day come a few ms a frame: nobody has a body before they are whole)
     if (P.own && h > FOLK_AHEAD) this.warm(P, s, D + 1, FOLK_WARM / 2, 1);   // (and those of tomorrow late in the evening, so that midnight is a frame like any other)
     const pop = P.folk; this.budget = FOLK_WAYS; this.due = now() + FOLK_WARM;   // (the searches of ways of this frame: so many begin, and they end at this hour, Folk.route)
-    if (P.own) this.carsTick(dt, p, P, D, h, y, pl);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
+    if (P.own) { this.carsTick(dt, p, P, D, h, y, pl); this.garTick(dt, p, P, D, h, y, pl); }   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
     this.pp = pl;
     const born = ag => { if (FarmFolk.busy(P, ag) !== null) return;   // (at the wheel of a machine of the fields, or not known yet: 79_farm_folk.js)
       const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || this.far(st, p, 0)) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };

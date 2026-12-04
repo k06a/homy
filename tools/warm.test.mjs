@@ -25,7 +25,7 @@ const city = await import('./city.mjs');
 const STEP = +(process.env.STEP || 40), FRAMES = +(process.env.FRAMES || 600), RUNS = +(process.env.RUNS || 3), V = +(process.env.V || 0), D = 3, AFTER = 150;   // (AFTER: frames watched once the people are whole: their first ways are searched then)
 const Life = { T: D * 24 + 8.2, h: 8.2, person: () => null };
 const MORE = () => ({ Walk: { p: { x: 0, z: 0 } }, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {}, body() {} }, toast() {}, Sfx: { play() {} },
-  Town: { cars: [], ready: () => true, loaded: () => false }, FarmFolk: { busy: () => null }, _turn: (a, b) => b, lifeOn: () => true });
+  Town: { cars: [], ready: () => true, loaded: () => false, it: () => null }, FarmFolk: { busy: () => null }, _turn: (a, b) => b, lifeOn: () => true });
 const X = city.load(['71_sim', '73_navi', '77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_mind'], { Roads: { into: () => [], ok: () => false }, RD_CLS: [], ...MORE() }, 'X.Folk = Folk; X.Sim = Sim;'); X.Settle.tree = () => {};
 const F = X.Folk; F.body = () => null; F.carBody = () => null;   // (no models here: nobody gets a body, no car a body)
 const TOWNS = []; for (const style of Object.keys(X.ST_STYLES)) for (const kind of [0, 1, 2]) if (X.ST_STYLES[style].kinds[kind]) X.ST_LAYOUTS[kind].forEach((layout, i) => TOWNS.push({ style, kind, layout, seed: 5 + i * 7 + style.length, link: (i + kind) % 3 === 0 }));
@@ -69,9 +69,15 @@ for (const o of [...pick(2, 2), ...pick(1, 1), ...pick(0, 1)]) {
   // in steps, a step a call
   const B = mk(o), nb = steps(B, D); same('the census made in steps', o, c0, census(B.P)); same('the days made in steps', o, d0, days(B.P, D));
   // somebody asks in the middle: the census at a third of its steps, a driver's day (the one in the middle of the list) at two thirds of all
-  const C = mk(o), M = {}; let mid = 0; const once = (k, on, f) => { if (M[k] === 0) return; if (!on) { if (M[k]) M[k] = 0; return; } M[k] = (M[k] || 0) + 1; if (M[k] === 3) { f(); M[k] = 0; mid++; } };   // (at the third step of each part)
-  steps(C, D, () => { const P = C.P; once('census', !P.folk, () => F.pop(P, C.s)); once('ways', P.folk && !P.nav, () => F.nav(P)); once('stalls', P.own && P.own.length && P.nav && !(P.pm && P.pm.get(D)), () => { F.day(P, P.own[P.own.length >> 1], D); F.day(P, P.own[0], D + 5); }); });
-  if (mid < (C.P.own && C.P.own.length > 3 ? 3 : 1)) fail(`${name(o)}: the test asked in the middle of ${mid} parts only`);
+  const asker = () => { const M = {}, f = (k, on, g) => { if (M[k] === 0) return; if (!on) { if (M[k]) M[k] = 0; return; } M[k] = (M[k] || 0) + 1; if (M[k] === 3) { g(); M[k] = 0; f.mid++; } }; f.mid = 0; return f; };   // (at the third step of each part)
+  const C = mk(o), once = asker(), stalls = (P, on) => on('stalls', P.own && P.own.length && P.nav && !(P.pm && P.pm.get(D)), () => { F.day(P, P.own[P.own.length >> 1], D); F.day(P, P.own[0], D + 5); });
+  steps(C, D, () => { const P = C.P; once('census', !P.folk, () => F.pop(P, C.s)); once('ways', P.folk && !P.nav, () => F.nav(P)); stalls(P, once); });
+  // (a town makes its ways within the census, before the cars, Folk.popG: there the ways are asked for in the middle of their build,
+  // and the census in the middle of giving out the cars, a walk a step)
+  const town = !!C.P.own, C2 = town ? mk(o) : null, once2 = asker(); let mid = once.mid;
+  if (town) { steps(C2, D, () => { const P = C2.P; once2('ways', P.ng && !P.nav, () => F.nav(P)); once2('cars', !P.folk && P.nav, () => F.pop(P, C2.s)); }); mid += once2.mid;
+    same('the census with the ways asked for in the middle', o, c0, census(C2.P)); same('the days with the ways asked for in the middle', o, d0, days(C2.P, D)); }
+  if (mid < (town ? C.P.own.length > 3 ? 4 : 2 : 2)) fail(`${name(o)}: the test asked in the middle of ${mid} parts only`);
   same('the census with somebody asking in the middle', o, c0, census(C.P)); same('the days with somebody asking in the middle', o, d0, days(C.P, D));
   // the car net is made within a frame or two here: its build is walked step by step and the net asked for after its first step
   if (C.P.own) { const Q = mk(o), g = F.warmG(Q.P, Q.s, D); let asked = 0; for (let r; !(r = g.next()).done;) if (Q.P.netg && !asked) { asked = 1; X.Urban.net(Q.P); if (!Q.P.net || Q.P.netg) fail(`${name(o)}: the car net asked for in the middle of its build is not whole`); }
