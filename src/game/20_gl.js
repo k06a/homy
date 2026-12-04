@@ -186,7 +186,7 @@ uniform vec3 uAmb, uSunC, uShN;
 uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
-uniform sampler2D uWx; uniform vec4 uWxO; uniform vec2 uWxE;   // the weather map (25_wx.js): its corner from the eye, 1 / its size, on; the rain over the eye and how much of it is snow
+${WX_GLSL}
 ${GLOW_GLSL}
 ${NEON_GLSL}
 out vec4 o;
@@ -449,9 +449,9 @@ void main(){
   // beacon) says the light is that much brighter: the hue goes on, the excess joins its brightness, so it too goes through emit()
   if (em > .5) { float pk = max(max(c.r, c.g), max(c.b, 1.)); c = emit(c/pk, mix(1., LUM[m]*pow(pk, ${GLOW.gamma.toFixed(1)}), uLit)); }
   // the weather over this very spot: r — cloud, g — rain, b — thunder
-  vec4 wx = vec4(0.);
-  if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
-  float wc = smoothstep(.1, .55, wx.r), wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
+  // (19_wx.js: the same map and the same light for every distance and every way the land is drawn). wl: what is left of the light
+  vec4 wx = wxMap(vWorld.xz - uEye.xz); vec3 wl = wxLit(wx);
+  float wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
   float cvb = max(vRot, uCov); bool cov = cvb > 223.5;   // under a cover (35_tunnel.js Cover): the byte of the face or of the body
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
@@ -472,10 +472,10 @@ void main(){
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
     if (ndl > 0. && !(cov && lg.r < .004)) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;   // (under a cover no sun: the far part of the mountain over it is in no shadow map)
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
-    wo = lg.a; c *= 1. - .16*wx.g*wo*(1. - uWxE.y);   // wet in the rain
-    vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*(1. - .2*wc - .22*wx.b)) + uSunC*(max(ndl, 0.)*sh*(1. - .88*wc));   // a cloud takes the sun away, a thundercloud the light of the sky too
+    wo = lg.a; c = wxWet(c, wx, wo);   // wet in the rain
+    vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*wl.x) + uSunC*(max(ndl, 0.)*sh*wl.y);   // a cloud takes the sun away, a thundercloud the light of the sky too
     // the classic light: no sun as such, faces are simply toned by where they look
-    if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
+    if (uShOn < -.5) lit = uAmb*wl.z*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += alb*vec3(.3,.95,.8)*lg.b*vAO*ad;   // in the dark: the soft light of glowing plants on everything around them (their own glow below)
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
@@ -545,7 +545,7 @@ void main(){
     c *= exp(-fd*vec3(.012,.003,.001));   // and on the way to the eye
     c = mix(uUWC, c, exp(-fd*uUW.y));
   } else {
-  c = mix(c, mix(vec3(.08,.09,.14), vec3(.52,.57,.65), uDay), .8*(.5*wx.g + .5*uWxE.x)*(1. - exp(-fd*.0035))*(.25 + .75*wo));   // the haze of rain between the eye and whatever stands in it
+  if (!cov) c = wxHaze(c, wx, fd, wo, uDay);   // the haze of rain between the eye and whatever stands in it
   c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
   }
   c = mix(c, uTint.rgb, uTint.a);
@@ -561,18 +561,18 @@ uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform 
 // the night sky through a spyglass or a telescope (79_art.js): uPx — the angle of one pixel (radians), uZ — the magnification;
 // uPl[i] — the direction of a planet (w: its kind), uPc[i] — its colour (w: 0 — none)
 uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
-// the weather (25_wx.js): the map of the clouds around the eye. uWxO: xy — its corner from the eye (cells), z — texels per cell, w — on;
-// uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
-// uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
-uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
+// the weather (25_wx.js): the map of the clouds around the eye, level by level (19_wx.js);
+// uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead
+// (the eye's own view of the sky, never the light of a surface); uFl: xy — where a bolt has struck (from the eye), z — its flash
+${WX_GLSL}
+uniform vec4 uWxH, uFl;
 // a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
 uniform vec4 uBow;
 ${GLOW_GLSL}
 out vec4 o;
 // the six bands of a rainbow from the inside out: violet, blue, green, yellow, orange, red
 vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1.) : i < 2.5 ? vec3(.3,.85,.35) : i < 3.5 ? vec3(1.,.9,.25) : i < 4.5 ? vec3(1.,.55,.15) : vec3(.95,.2,.15); }
-vec4 wxAt(vec2 p){ ivec2 i = ivec2(floor((p - uWxO.xy)*uWxO.z)); int n = int(uFl.w);
-  return i.x < 0 || i.y < 0 || i.x >= n || i.y >= n ? vec4(0.) : texelFetch(uWx, i, 0)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }
+vec4 wxSky(vec2 p, out vec2 id){ return wxAt(p, id)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }   // the clouds thin out towards the end of the map
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
 ${FOG_GLSL}
@@ -644,12 +644,12 @@ void main(){
       vec2 dh = d.xz/d.y; vec3 sunc = mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk);
       for (int j = 0; j < 12; j++) {   // eight slabs by the density of the cloud, four more on top of a thundercloud: an anvil seen from far away
         vec2 q = dh*(uWxH.x + float(j)*uWxH.y); if (dot(q, q) > uWxH.z*uWxH.z) break;
-        vec4 s = wxAt(q); float lo = j < 8 ? .1 + .125*float(j) : 2., lp = j < 9 ? .1 + .125*float(j - 1) : 2.;
+        vec2 vi; vec4 s = wxSky(q, vi); float lo = j < 8 ? .1 + .125*float(j) : 2., lp = j < 9 ? .1 + .125*float(j - 1) : 2.;
         if (j > 7) { lo = s.r > .8 && s.b > float(j - 7)*.22 ? 0. : 2.; if (j > 8) lp = s.r > .8 && s.b > float(j - 8)*.22 ? 0. : 2.; }
         if (s.r > (j > 0 ? lp : lo)) {
           bool under = s.r > lo && j < 11; float dark = max(s.b, .45*s.g), hg = float(j)/11.;
           float sh = under ? mix(.97, .56, smoothstep(.3, .95, s.r))*(1. - .6*dark) : mix(.84, 1.06, min(1., hg*1.5))*(1. - .6*dark*(1. - .75*hg));
-          sh += (h2(floor((q - uWxO.xy)*uWxO.z) + float(j)*7.) - .5)*.045;   // every voxel a shade of its own
+          sh += (h2(vi + float(j)*7.) - .5)*.045;   // every voxel a shade of its own
           vec3 cc = mix(sunc, vec3(.82,.87,1.), .55*dark)*sh;
           cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
           c = mix(c, cc, .96*smoothstep(.015, .06, d.y)); break;
@@ -658,7 +658,7 @@ void main(){
     }
     // rain seen from afar: a grey veil that hangs from the base of the cloud to the ground
     float dv = max(d.y, .03), tm = min(uWxH.x*length(d.xz)/dv, uWxH.z), ra = 0.; vec2 dn = normalize(d.xz + 1e-5);
-    for (int i = 0; i < 6; i++) ra += wxAt(dn*tm*(float(i) + .5)/6.).g;
+    { vec2 vi; for (int i = 0; i < 6; i++) ra += wxSky(dn*tm*(float(i) + .5)/6., vi).g; }
     if (ra > 0.) {
       const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
       float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);

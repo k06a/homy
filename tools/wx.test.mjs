@@ -16,7 +16,7 @@ const Wind = { k: 1, dir0: 1, wx: 0, u: [1, 0, 0, 0], s: 0 }, Walk = { dayT: 0 }
 function mulberry(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function RNG(seed) { const r = mulberry(seed); r.range = (a, b) => a + r() * (b - a); r.chance = p => r() < p; return r; }
 `;
-const G = new Function(pre + read('31_terrain.js') + read('25_wx.js') + '; return { Wx, WX, Walk, Life, Wind };')();
+const G = new Function(pre + read('31_terrain.js') + read('19_wx.js') + read('25_wx.js') + '; return { Wx, WX, Walk, Life, Wind };')();
 const { Wx, WX, Walk, Life } = G, N = WX.N;
 const world = seed => ({ seed, inf: true, T: { hb: 0, b: 0, biome() {}, at: () => 64 } });
 // set the world clock to s real seconds after the start of the world (the way the game runs it: Life.T in hours, dayT in seconds)
