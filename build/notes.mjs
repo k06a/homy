@@ -135,6 +135,14 @@ export const NOTES = {
       "🪁 Everything the wind moves reads this field at its own place: plants, kites, bubbles, vanes and flags, rain, contrails, the sound in the ears. The sea answers the sustained wind, not a gust",
       "🧪 A new test, wind: the order of asking, frame rates of 1, 8 and 64 a second, a device that slept, how often fronts come and their shape, the shader against the field"],
   },
+  625: {
+    ru: ["🚇 В тоннеле теперь видно далеко вперёд, до самого выхода: свод, стены, дорога и лампы нарисованы и освещены на всю длину, днём и ночью. Раньше свет ламп кончался в 16 метрах от игрока, сам тоннель в 30–80 метрах, а дальше сквозь гору было видно небо",
+      "🚗 Машины, люди и поезда в тоннеле освещены его лампами на любом расстоянии, а не дневным светом или ночной темнотой снаружи. Снаружи вход в тоннель виден издалека открытым и освещённым",
+      "🛤️ Одно правило для дорожных и железнодорожных тоннелей, в старых и новых мирах. Тесты cover и coverpage: ночью стена в 24, 40 и 50 метрах впереди так же светла, как в 8 метрах (было в 3–5 раз темнее)"],
+    en: ["🚇 In a tunnel you now see far ahead, all the way to the exit: the crown, the walls, the road and the lamps are drawn and lit along its whole length, day and night. The light of the lamps used to end 16 metres from the player, the tunnel itself 30 to 80 metres off, and past that the sky showed through the mountain",
+      "🚗 Cars, people and trains in a tunnel are lit by its lamps at any distance, not by the daylight or the dark of the night outside. From outside the mouth of a tunnel is seen open and lit from afar",
+      "🛤️ One rule for road and railway tunnels, in old and new worlds. The tests cover and coverpage: at night the wall 24, 40 and 50 metres ahead is as bright as the wall 8 metres ahead (it was 3 to 5 times darker)"],
+  },
   612: {
     ru: ["🛠️ Исправлено падение рядом с портами: игра выдавала одну и ту же ошибку в каждом кадре (1331 раз за 70 секунд в мире 7084201, то же в мире 4242). Перекрёсток дорог ждал высоту железной дороги, та ждала морской путь, путь ждал свой порт, а порт читал тропинки, которые обходят острова того же самого перекрёстка: перекрёсток спрашивали, пока он ещё строился",
       "🔁 Теперь такой перекрёсток достраивается сразу в момент вопроса, тем же способом, каким он получается, когда первым спрашивают порт. Мир выходит одним и тем же при любом порядке, поэтому исправление действует во всех мирах, старых и новых",

@@ -57,9 +57,11 @@ const Tunnel = {
     for (let i = 0; i < n; i++) if (tn[i]) { let j = i; while (j + 1 < n && tn[j + 1]) j++; if (j - i + 1 < TN_MIN) { for (let q = i; q <= j; q++) tn[q] = 0; } else { for (let q = i; q <= j; q++) tni[q] = tns.length; tns.push({ i0: i, i1: j, L: (j - i + 1) * RD_STEP }); } i = j; }
     if (tns.length) { r.tn = tn; r.tns = tns; r.tni = tni; }
   },
+  // the blocks of the bore. What is laid under the crown carries the light of the crown (Cover.tag): the lining, the walkways and the
+  // carriageway are blocks of the tunnel's own, the same look as the road's outside; the stone of a portal stands under the sky
   pal(L) {
-    if (L._tnP) return L._tnP; const b = (m, c) => L.bid(m, c), B = L.B;
-    return L._tnP = { lin: b(MAT.concrete, '#c9c6be'), lin2: b(MAT.concrete, '#9d9a93'), band: b(MAT.plain, '#e8b23a'), walk: b(MAT.concrete, '#b2afa8'), glow: B.glow, asph: B.asph, line: B.line, curb: B.curb, dirt: B.dirt,
+    if (L._tnP) return L._tnP; const B = L.B, cv = Cover.tag(COVER.road), b = (m, c) => L.bid(m, c), u = (m, c) => L.bid(m, c + cv), own = id => L.bid(L.pal[id][0], L.pal[id][1] + cv);
+    return L._tnP = { lin: u(MAT.concrete, '#c9c6be'), lin2: u(MAT.concrete, '#9d9a93'), band: u(MAT.plain, '#e8b23a'), walk: u(MAT.concrete, '#b2afa8'), glow: own(B.glow), asph: own(B.asph), line: own(B.line), curb: own(B.curb), dirt: own(B.dirt),
       stone: { euro: b(MAT.stone, '#8f8a80'), medit: b(MAT.stone, '#c4ac86'), nordic: b(MAT.stone, '#77736c'), asian: b(MAT.stone, '#83887f'), adobe: b(MAT.stone, '#b8946a'), brick: b(MAT.brick, '#9a523b'), rustic: b(MAT.stone, '#857e73') } };
   },
   // the crown of the bore over the floor at l across the road (cells), or -1 on the wall between the two tubes of a motorway, or 0 outside
@@ -94,10 +96,57 @@ const Tunnel = {
       } else if (portal) for (let Y = y - 1; Y < y + TN_HS + 16; Y++) wr(Y, face);   // the portal: a stone face round the mouth
     }
   },
+  // the bore over the sample T.at was just asked for, as a far level draws it (Cover.at): [floor (the first cell of air), clear height, the
+  // block of the floor, of the lining, a lamp in the crown within `step` cells along], or null. The same crown and the same surface as draw
+  bore(L, T, x, z, step) {
+    const r = T.tnr, C = RD_CLS[r.cls], l = T.tnl, t = T.tnt, c0 = this.crown(C, l), c = T.tnc && c0 > T.tnc ? T.tnc : c0; if (c <= 0) return null;   // (T.tnc: the room under a deck near over the bore, as in draw)
+    const P = this.pal(L), walk = Math.abs(l) > C.w + .5, k2 = Roads.surf(r.cls, l, t, x, z), mid = C.md ? (C.md + 1 + C.w + TN_WK) / 2 : 0;
+    return [Math.floor(T.tn) + (walk ? 1 : 0), c - (walk ? 1 : 0), walk ? P.walk : k2 === 0 ? P.asph : k2 === 1 ? P.line : k2 === 2 ? P.curb : P.dirt, P.lin, step && ((t + step / 2) % 16 + 16) % 16 < step && Math.abs(Math.abs(l) - mid) < Math.max(.8, step / 2) ? P.glow : 0];
+  },
   // the tunnels whose middle lies within R of (x, z): [{ r, t (the run), x, z, y }] (tests and pictures)
   find(T, x, z, R) {
     const out = [];
     for (const r of Roads.list(T, x - R, z - R, x + R, z + R, 1)) if (r.tns) for (const t of r.tns) { const m = (t.i0 + t.i1) >> 1; if (Math.abs(r.px[m] - x) < R && Math.abs(r.pz[m] - z) < R) out.push({ r, t, x: r.px[m], z: r.pz[m], y: r.hy[m] }); }
     return out;
+  },
+};
+
+// ---------- the cover of a way: its light and its bore at every distance ----------
+// A way under the ground (a road tunnel here, a railway tunnel in 35_track.js) is lit by its own lamps and shut off from the sky along
+// all of its length. The picture knew both only close to the eye: the light of lamps on a surface comes from the light volume, a window
+// of LW cells round the player (35_light.js), and past it every texel was taken for open land under the sky; and the bore itself is
+// carved in the exact voxels alone, while a far level is the surface of the land seen from above, which from inside a mountain is
+// not seen at all. So a tunnel was lit for 16 m, stood in daylight (or in the dark of the night) to the end of the exact voxels and
+// ended there in a hole with the sky and the far land in it. Two rules, one for each:
+//  · the light of a cover rides with what is under it. A block laid under a cover says so in the byte every mesher hands to the
+//    shader with a face (Land.wave, '#rrggbb~n' in the palette, where the kinds of water and the programs of neon are): COVER.b0 + the
+//    level of its lamps in COVER.n steps. A body (a car, a person, a train, an animal, a thing: whatever drawInst draws) is asked
+//    where it stands (Cover.of → uCov). FS_MAIN takes that for the light of a texel the volume does not reach: no sky, the lamps at
+//    that level, and blends it into the volume at its border like the open sky before. The level is the mean of what the volume
+//    holds along the bore (measured: .34 in a road tunnel, .21 in a railway tunnel), so the border of the window does not show: the interior of a tunnel has one
+//    luminance along its length (CIE 88:2004, the interior zone);
+//  · a far level carries the bore: Land.lodData asks Cover.at at every sample and lays the floor, the crown and the walls of the bore
+//    in the cubes of its level, with the blocks of the tunnel's own palette (so with their light), under the surface of the mountain
+//    that stays as it was. The mesh levels only: a level drawn by the ray (33_ray.js) is a field of tops.
+// A new kind of covered way (a hall, an arcade, an underground) gives its blocks the tag and answers Cover.at; nothing else knows the kinds.
+const COVER = { b0: 224, n: 31, road: .34, rail: .21, near: 56, cell: 4 };
+const Cover = {
+  byte(g) { return COVER.b0 + Math.round(clamp(g, 0, 1) * COVER.n); },
+  tag(g) { return '~' + this.byte(g); },   // the suffix of a block's colour in the palette (World.bid)
+  lv(b) { return b >= COVER.b0 ? (b - COVER.b0) / COVER.n : -1; },   // the lamps of a cover byte, −1: no cover (the twin of the shader's line)
+  // the bore over the sample T.at(x, z) was just asked for: [floor, clear height, floor block, lining block, lamp block or 0] or null
+  at(L, T, x, z, step) { return T.tn ? Tunnel.bore(L, T, x, z, step) : T.rtn && typeof Rail !== 'undefined' && Rail.bore ? Rail.bore(L, T, x, z, step) : null; },
+  // the cover byte of the place (x, y, z): what a body standing there is lit by where the light volume does not reach (0: the open land)
+  spot(L, T, x, y, z) {
+    T.at(x, z); const b = this.at(L, T, Math.floor(x), Math.floor(z), 0);
+    return b && y >= b[0] - 3 && y <= b[0] + b[1] + 1 ? L.wave[b[3]] : 0;
+  },
+  // the same for an instance, kept while it stays in its cell of COVER.cell: a still thing asks once, a mover as it moves. Near the eye
+  // (COVER.near: well inside the light volume) nothing is asked: the volume answers there
+  of(inst, L, eye) {
+    const M = inst.M, x = M[12], y = M[13], z = M[14]; if (!L || !L.inf || !L.T || Math.abs(x - eye[0]) < COVER.near && Math.abs(z - eye[2]) < COVER.near) return 0;
+    const k = (Math.floor(x / COVER.cell) * 73856093 ^ Math.floor(z / COVER.cell) * 19349663 ^ Math.floor(y / COVER.cell) * 83492791) | 0;
+    if (inst._cvk !== k) { inst._cvk = k; inst._cv = this.spot(L, L.T, x, y + 2, z); }
+    return inst._cv;
   },
 };

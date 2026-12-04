@@ -175,7 +175,7 @@ uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 
 uniform vec4 uXO[4];   // the bodies that may stand in the way of the flame (two texels of rows of boxes) and of a saucer's beam (two more): 19_shade.js
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO, uLWrap; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT;   // uLWrap: where the origin of the light window lies in its texture, which goes round in x and z (LightVol.put)
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO, uLWrap; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT; uniform float uCov;   // uLWrap: where the origin of the light window lies in its texture, which goes round in x and z (LightVol.put)
 // uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), the side (see where it is read), half the side of the map in cells, its side in columns - 1
 uniform mediump sampler3D uLight;
 ${HZ_GLSL}uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
@@ -452,9 +452,13 @@ void main(){
   vec4 wx = vec4(0.);
   if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.)*min(uWxO.w, 1.); }
   float wc = smoothstep(.1, .55, wx.r), wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
+  float cvb = max(vRot, uCov); bool cov = cvb > 223.5;   // under a cover (35_tunnel.js Cover): the byte of the face or of the body
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
     vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
+    // Where the light volume does not reach, a texel is open land under the sky, unless it is under a cover (35_tunnel.js Cover): a face
+    // says so in its byte (vRot from 224: a block laid under the crown of a tunnel), a body in uCov. Then no sky and the lamps of the cover
+    if (cov) lg = vec4(0., (cvb - 224.)/31., 0., 0.);
     if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
       vec3 lp = sp + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
       lg = mix(lg, texture(uLight, vec3((lp.x + uLWrap.x)/uLSize.x, (lp.z + uLWrap.y)/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/uLFade, 0., 1.));
@@ -466,7 +470,7 @@ void main(){
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
-    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;
+    if (ndl > 0. && !(cov && lg.r < .004)) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;   // (under a cover no sun: the far part of the mountain over it is in no shadow map)
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
     wo = lg.a; c *= 1. - .16*wx.g*wo*(1. - uWxE.y);   // wet in the rain
     vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*(1. - .2*wc - .22*wx.b)) + uSunC*(max(ndl, 0.)*sh*(1. - .88*wc));   // a cloud takes the sun away, a thundercloud the light of the sky too
@@ -542,7 +546,7 @@ void main(){
     c = mix(uUWC, c, exp(-fd*uUW.y));
   } else {
   c = mix(c, mix(vec3(.08,.09,.14), vec3(.52,.57,.65), uDay), .8*(.5*wx.g + .5*uWxE.x)*(1. - exp(-fd*.0035))*(.25 + .75*wo));   // the haze of rain between the eye and whatever stands in it
-  c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
+  c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
   }
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha
@@ -1019,7 +1023,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uGust) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);

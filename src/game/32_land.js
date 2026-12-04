@@ -2042,11 +2042,13 @@ class Land {
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
+    const bore = !fld && step <= 8 && typeof Cover !== 'undefined'; let bo = null, bmin = 1e9;   // (bores on the levels of cubes up to 8 cells: those the game draws as meshes)
     // hs, hf: the top solid cell of each sample, as modLay and Lava.lay read it from real columns. The ground of gen fills y < floor(h),
     // so its top cell is floor(h) - 1 (until build 424 it was h: every far level stood a cell over the exact voxels, and where the two
     // met, a step crossed the road: at night the head lights lit its riser as a bright line, and the raised road beyond it only at a graze)
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0, hq = Math.floor((Math.floor(h) - 1) / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway (the bridges of the road network too)
+      if (bore && (T.tn || T.rtn)) { const o = Cover.at(this, T, Math.floor(x), Math.floor(z), step <= 4 ? step : 0); if (o) (bo || (bo = new Array(N * N)))[k * N + i] = o; }   // a way under the ground here: its bore (35_tunnel.js Cover)
       let s;
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
@@ -2123,10 +2125,25 @@ class Land {
     if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+      const bq = bo && bo[q], bt = bq ? bq[0] + bq[1] - 1 : -1e9;   // over the mouth of a bore the face of the mountain begins at the crown: the mouth is open from afar too
+      let d = Math.max(hs[q + 1], bt); if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+      d = Math.max(hs[q - 1], bt); if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+      d = Math.max(hs[q + N], bt); if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+      d = Math.max(hs[q - N], bt); if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+    }
+    // A way under the ground in the cubes of the level (Cover, 35_tunnel.js): the floor, the crown and the walls of its bore, seen from
+    // inside. A wall stands where the neighbour sample is rock (its land over the floor); towards a sample of open land (the cutting
+    // before the mouth) the bore is open; between two samples of the bore a step of the floor or of the crown is closed.
+    if (bo) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+      const q = k * N + i, o = bo[q]; if (!o) continue;
+      const x = (i - 1) * step, z = (k - 1) * step, y = o[0], top = y + o[1]; if (y - 1 < bmin) bmin = y - 1;
+      _lq.push(x, y - 1, z, 2, step, step, o[2], 255); _lq.push(x, top, z, 3, step, step, o[4] || o[3], 255);
+      for (let e = 0; e < 4; e++) {
+        const nq = q + (e === 0 ? 1 : e === 1 ? -1 : e === 2 ? N : -N), b = bo[nq], y1 = b ? Math.min(top, b[0]) : Math.min(top, hs[nq] + 1), y2 = b ? Math.max(y, b[0] + b[1]) : top;
+        for (let s2 = 0; s2 < 2; s2++) { const a0 = s2 ? y2 : y, a1 = s2 ? top : y1, id = s2 ? o[3] : b ? o[2] : o[3]; if (a1 <= a0) continue;
+          if (e === 0) _lq.push(x + step, a0, z, 1, a1 - a0, step, id, 255); else if (e === 1) _lq.push(x - 1, a0, z, 0, a1 - a0, step, id, 255);
+          else if (e === 2) _lq.push(x, a0, z + step, 5, step, a1 - a0, id, 255); else _lq.push(x, a0, z - 1, 4, step, a1 - a0, id, 255); }
+      }
     }
     // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
     // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
@@ -2252,7 +2269,7 @@ class Land {
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
     this._mch = null;
-    return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
+    return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo, bmin) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return Math.max(this.fogR, this.mapR || 0); }   // the big map may reach further than the walk (73_minimap_big.js)

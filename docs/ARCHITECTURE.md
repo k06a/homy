@@ -927,6 +927,59 @@ pit, the slope of a canyon under a crown, a pond, a tunnel dry and flooded, an o
 on the blocks of every town of the test: the foot of every shaft and the floor of every basement are shut off from the sky, and every
 place lower than the streets outside the underground is under it. Picture: `tools/shots/under-sky.mjs`.
 
+### A way under the ground keeps its light and its bore at every distance
+
+**Rule.** What is true of a place close to the eye is true of it far from the eye: the picture never falls back on "open land under
+the sky" for a place its maker knows to be covered. A covered way (a road tunnel, a railway tunnel; a hall, an arcade, an underground
+when they are given the rule) is seen along all of its length: lit by its own lamps, shut off from the sky and from the haze of the
+sky, with its floor, crown and walls there at every level of detail, and whatever stands in it (a car, a person, a train, an animal,
+a thing) is lit as the place is.
+
+**Why.** A report (2026-12-04): inside a tunnel one cannot see far ahead, ever. Measured in the longest road tunnel of world
+20261139 (220 m), before anything was changed: (1) the light a lamp throws on a surface comes from the light volume, a window of
+160 cells round the player (`35_light.js`), and past it the shader took every texel for open land (`lg = (1, 0, 0, 1)`: all of the
+sky, no lamp): the lining was lit for 16 m and then stood in the daylight of a meadow, or in the dark of the night (at one o'clock
+the wall 24 m ahead was 0.18 against 0.59 at 8 m); (2) the bore is carved in the exact voxels alone (30 m on the test machine, about
+84 m on a phone), and a far level is the surface of the land seen from above, which from inside a mountain is not seen at all: the
+tunnel ended in a hole with the sky and the far land in it; (3) the haze of the air is the light of the sky scattered on the way,
+and it took 45 % of whatever was 100 m off, under a mountain as under the sky.
+
+**How.** `Cover` in `src/game/35_tunnel.js`.
+- *The light of a cover rides with what is under it.* A block laid under a cover says so in the one byte every mesher (JS, the Rust
+  core, the mesh workers, the far tiles) hands to the shader with a face (`Land.wave`, `'#rrggbb~n'` in the palette): `COVER.b0`
+  (224) plus the level of the cover's lamps in 31 steps. The lining, the walkways, the carriageway, the bed of a track and the lamps
+  of a tunnel are blocks of the tunnel's own palette with that byte (`Tunnel.pal`, `Rail.pal`); the stone of a portal stands under the
+  sky and has none. A body is asked where it stands by the one function that draws every body (`drawInst` → `Cover.of` → `uCov`), so
+  no kind of mover is named. `FS_MAIN` starts the light of such a texel at "no sky, the lamps at that level" instead of "open sky"
+  and blends the light volume over it at the volume's border exactly as before; a covered texel gets no sun and no haze.
+- *The level is the mean of what the volume holds along the bore* (measured: 0.34 in a road tunnel, 0.21 in a railway tunnel), so
+  the border of the window does not show. The interior of a tunnel has one luminance along its length (CIE 88:2004, "Guide for the
+  lighting of road tunnels and underpasses": the interior zone); baked light that rides with the mesh is how block engines light what
+  a moving light map does not reach (M. Lysenko, "Voxel lighting", 0fps.net).
+- *A far level carries the bore.* `Land.lodData` asks `Cover.at` at every sample it already takes and lays the floor, the crown and
+  the walls of the bore in the cubes of its level (2, 4 and 8 cells), in the blocks of the tunnel's palette, under the surface of the
+  mountain, which stays as it was. A wall stands towards a sample of rock and none towards the open cutting before a mouth, and on the
+  finest level the face of the mountain over a mouth begins at the crown: the mouth is open from afar too. The exact voxels take a
+  place over from the far level by the map of built columns like any other ("One owner for every place"). Nothing is made on the
+  page for it and nothing is asked in a frame: the samples are those of the tile, made by the workers and kept by the tile cache.
+- A new kind of covered way gives its blocks the byte (`Cover.tag`) and answers `Cover.at`; the shader, the far tiles and the bodies
+  learn nothing of the kind.
+
+**Cost.** One comparison in the fragment shader, one uniform per body drawn, one read of the land per body per cell of 4 it enters
+(none within 56 cells of the eye, where the volume answers), and the faces of the bore in the far tiles that hold one (a few
+hundred records in a tile of 64 cells). No texture, no pass, no new draw call.
+
+**Not covered yet.** The levels drawn by the ray (cubes of 16 cells and more, from 16 × the acuity radius: 240 m on the test machine,
+some 670 m on a phone) are fields of tops and hold no bore. The towns' underground keeps its own picture (no far levels at all,
+"Under the ground is where the sky is shut off"). Still lamps in the open (a street at night past the light window) are not lit by
+this rule: their light has no maker that knows it without the flood fill.
+
+**Test.** `node tools/cover.test.mjs` (no browser: the byte and its twin in the shader; the blocks round the axis of a road tunnel
+and of a railway tunnel; the far tiles of three levels: nothing across the axis out through the mouth, a floor, a crown and two walls
+of the cover round it every 16 cells, at the heights of the blocks; a body in the tunnel, before its mouth and on the mountain over
+it). `node tools/coverpage.test.mjs` (the picture at one o'clock at night: the lining 24, 40 and 50 m ahead as bright as 8 m ahead;
+a body 40 m ahead is under the cover). Pictures: `tools/shots/613.mjs`.
+
 ### Running water: one traced stream, whatever its source
 
 **Rule.** Water that runs over the land is one mechanism: a line traced once down the slope (`Terr.flow`), a stony bed along it with the

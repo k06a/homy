@@ -269,5 +269,7 @@
  "wkmem:bound": 200,
  "wkmem:budget": 5,
  "wkmem:lava": 10,
- "wkmem:same": 80
+ "wkmem:same": 80,
+ "cover": 120,
+ "coverpage": 240
 }

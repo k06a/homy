@@ -838,9 +838,14 @@ const Rail = {
     return a <= RL_W - 1 ? 0 : 4;
   },
   pal(L) {
-    if (L._rlP) return L._rlP; const b = (m, c) => L.bid(m, c);
+    if (L._rlP) return L._rlP; const b = (m, c) => L.bid(m, c), cv = Cover.tag(COVER.rail);   // cv: laid under the crown of a tunnel (35_tunnel.js Cover)
     return L._rlP = { bal: b(MAT.stone, '#7d776f'), bal2: b(MAT.stone, '#948d84'), slp: b(MAT.wood, '#5b4433'), rail: b(MAT.metal, '#c3c7cd'), plat: b(MAT.concrete, '#bdb9b0'), edge: b(MAT.plain, '#e8d24a'),
-      buf: b(MAT.metal, '#c8281e'), bufw: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85'), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow };
+      buf: b(MAT.metal, '#c8281e'), bufw: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85' + cv), tbal: b(MAT.stone, '#7d776f' + cv), tslp: b(MAT.wood, '#5b4433' + cv), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow, tglow: b(MAT.glow, L.pal[L.B.glow][1] + cv) };
+  },
+  // the bore over the sample T.at was just asked for, as a far level draws it (Cover.at, 35_tunnel.js): the same box as the tunnel of draw
+  bore(L, T, x, z, step) {
+    const r = T.rtr, t = T.rtt, W = r.ln ? this.lmax(r, t) + RL_W : RL_W; if (Math.abs(T.rtl) > W) return null;
+    const P = this.pal(L); return [Math.floor(T.rtn), RL_BORE, P.tbal, P.tun, 0];
   },
   // keep the railway corridor free of town buildings, shops, and parking aprons
   keep(T, m, S, ox, oz, v) {
@@ -885,11 +890,11 @@ const Rail = {
       const c = C(k, i); if (!c) continue; const [l, t, r, h, tun] = c, x = X0 + i, z = Z0 + k, a = Math.abs(l);
       if (tun) {   // a tunnel: the bore through the rock, lined with concrete, a lamp now and then; a stone portal at each end
         const top = h + RL_BORE, j = Math.floor(t / RD_STEP), m = r.n - 1, end = !r.rtun[this.wrap(r, j - 1)] || !r.rtun[this.wrap(r, j + 2)], W = r.ln ? this.lmax(r, t) + RL_W : RL_W, sl = r.ln ? this.onTie(r, l, t) : a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2;
-        put(x, h - 1, z, sl ? P.slp : P.bal);
+        put(x, h - 1, z, sl ? P.tslp : P.tbal);   // (the bed under the crown is the tunnel's own block: it carries the light of the crown, Cover)
         if (a <= W) for (let y = h; y < top; y++) put(x, y, z, 0);
         if (a > W) for (let y = h - 1; y <= top; y++) put(x, y, z, end ? P.port : P.tun); else put(x, top, z, end ? P.port : P.tun);
         if (end) for (let y = top + 1; y < top + 4; y++) put(x, y, z, P.port);
-        if (a > W - 1 && a <= W && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.glow);
+        if (a > W - 1 && a <= W && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.tglow);
         if (r.ln ? this.onRail(r, l, t) : Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
         void m; continue;
       }
