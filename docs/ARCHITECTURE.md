@@ -932,6 +932,36 @@ version for the characters of the world.
 Enforced by `tools/ball.test.mjs` (bounces by surface, aim, dribbling, the jump kick) and `tools/sport.test.mjs` (in live play the
 townsfolk play the real ball and the player's jump kicks it; walking away hands the game back to the record).
 
+- **No driver comes to a wall faster than a crawl.** Whoever drives (traffic, a bus, a taxi, the police, a farmer) and whatever way
+  it was given, `Pilot.drive` first rolls the driver's own car forward in its head (`Pilot.wall`: the bicycle of `Kin.drive` under the
+  driver's own wheel rule, pulling away as it means to, a little further than it takes to stop) and keeps the speed to what the brakes
+  take off, down to `PILOT_CRAWL`, in the room the body has before it would stand in a wall (`Pilot.into`: a column more than a wheel's
+  step above the line of the ground under the body; hills, ramps, humps and kerbs are ground). This is the assured clear distance ahead
+  of the traffic law, put in the one place every caller goes through, so a caller with no look of its own is safe too: a taxi whose way
+  ran two cells too near a house went through its corner at speed, because it trusted the physics to say what a wall is, and the
+  physics of a car at speed says a wall breaks. At a crawl nothing changes: squeezing through a tight place, pulling up a cell from a
+  wall and sliding along a kerb are the physics' business as before (a first version that also stopped a crawling car before any touch
+  left a car standing for good at the mouth of a sunken lane it had entered askew). A way too near a wall is still a fault of whoever
+  made the way; the driver just never pays for it with a house.
+  Test: `tools/arena.test.mjs` (driver `bare`, `Pilot.drive` alone, breaks nothing on any stand; stand `house` is that corner).
+- **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
+  `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
+  the driver of the game on the same stands by `node tools/arena.mjs board` before any of it moves into `Pilot`: hairpins, a narrow
+  street, fast bends, a hill with a corner at its foot, humps and a ramp, a half-shut street, a house in the way. The score counts what
+  a passenger and a town count: finished, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
+  their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
+  (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
+  Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
+  now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
+  loop inside a generator runs unoptimised, every number of it an object. And a candidate is tried before anything is made of it:
+  the words are flat numbers (`RS.fill`), a word is driven pose by pose against the room (`RS.walk`, a quick look at every sixth
+  pose first), and only the one that fits becomes poses (`RS.sample`). What a search costs is `Plan.work`, the bodies set against a
+  room: not a clock, so the same on every machine. `tools/plancost.test.mjs` (no page) holds the work of seven scenes, 20 KB of
+  objects a pose looked at at the most (150 before) and the way in slices being the way at once; the arena scores `think` (the
+  work of a driver's planning, a second of the run for every 100 thousand) and its ratchet holds it for the driver of the game.
+  Shots at the goal rarer with the distance (Dolgov et al. 2010) were measured and left out: in a manoeuvre nearly every pose is
+  near its goal.
 - **A driver's look-ahead measures the way from the height of the way, not from its own.** `Town.wallAhead` takes every cell of the
   way ahead against the way's height there (`Town.hAt` on the path), the same for every kind and length of vehicle: measured from the
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct
