@@ -67,6 +67,18 @@ function RNG(seed) {
 const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rgb2hex = (r, g, b) => '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
 
+// Can a finger move what is under it? True when the touched element or anything it stands in really scrolls right now: its overflow
+// lets it (auto or scroll, along either axis) and it holds more than it shows; a field of text counts too (the caret and the
+// selection follow the finger). The page stops every other touch move (99_main.js) so that the game, not the browser, has the
+// gesture. Asked of the element and never of a list of panels: a panel that overflows scrolls with no line of its own anywhere.
+function scrollsAt(t, cs = getComputedStyle) {
+  for (let e = t; e && e.nodeType === 1; e = e.parentElement) {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) return true;
+    const s = cs(e), can = v => v === 'auto' || v === 'scroll';
+    if (can(s.overflowY) && e.scrollHeight > e.clientHeight + 1 || can(s.overflowX) && e.scrollWidth > e.clientWidth + 1) return true;
+  }
+  return false;
+}
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

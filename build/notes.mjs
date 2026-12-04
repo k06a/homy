@@ -3,11 +3,15 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  600: {
+  601: {
     ru: ["📱 Телефон реже закрывает игру из-за памяти. Поток, который строит дальнюю землю, держал всё, что прочёл для всего обзора: на телефоне с обзором 12 км до 161 МБ по счёту игры (по счёту браузера 200–500 МБ). Теперь он держит только то, чем пользовался последним, в пределах своей доли общего бюджета памяти (57 МБ вместо 81 в проверочном мире), отдаёт память, когда строить нечего, и отдыхает, пока игра свёрнута. Земля байт в байт прежняя",
       "🌋 Ядро лавы (23 МБ) живёт, только пока лава течёт: раньше оно оставалось в памяти всё время, пока рядом вулкан"],
     en: ["📱 A phone closes the game for memory less often. The thread that builds the far land kept everything it had read for the whole view: on a phone with a 12 km view up to 161 MB by the game's count (200–500 MB by the browser's). Now it keeps only what it used last, inside its share of the one memory budget (57 MB instead of 81 in the test world), gives the memory back when there is nothing to build, and rests while the game is in the background. The land is byte for byte the same",
       "🌋 The lava kernel (23 MB) lives only while the lava flows: it used to stay in memory for as long as a volcano was near"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
