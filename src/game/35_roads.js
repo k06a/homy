@@ -63,10 +63,10 @@ const RD_LONE_GW = 105, RD_HZ_M = 160;
 // RD_CLIMB_GW: a road is as long as its climb. The line of a road is bent on the coarse relief (Roads.cost: the land every RD_LAT
 // cells), and nothing asked whether a road of its class gains the height of its place on it: a track of 528 cells to a village 116
 // cells over its neighbour (a track climbs 1 in 6: 696 cells) kept its slope all the way and came in 35 cells under the village,
-// a wall across its only road (Akurnes, seed 880612074; 18 of 1966 gates of 40 worlds, tools/gatelevel.test.mjs). The rule, for the
-// tracks and the roads of a lane each way (a motorway has its viaducts and tunnels): where the free profile of the line (Span.free
-// on the natural land: the heights of its two places, the water, the gorges) cannot keep the slope of the class (Roads.short), the
-// line is searched on the land itself (Roads.climb): the cheapest way over a grid of RD_CG cells for a road that keeps its slope,
+// a wall across its only road (Akurnes, seed 880612074; 18 of 1966 gates of 40 worlds, tools/gatelevel.test.mjs). The rule, for
+// every class: where the free profile of the line (Span.free on the natural land: the heights of its two places, the water, the
+// gorges, the tunnels) cannot keep the slope of the class (Roads.short), the line is searched on the land itself (Roads.climb):
+// the cheapest way over a grid of RD_CG cells (by class: a motorway turns wider) for a road that keeps its slope,
 // the height of the road and its heading being part of each place of the search. The hairpins and the ways round a hill come out
 // of the price. The searched line is kept when it measures better than the bent one. tools/roadclimb.test.mjs
 // (An anisotropic shortest path with the slope in its cost: Galin, Peytavie, Marechal, Guerin, Procedural Generation of Roads, 2010.)
@@ -75,7 +75,7 @@ const RD_LONE_GW = 105, RD_HZ_M = 160;
 // road may go; RD_CL_MAX: the most places a search may have; RD_CL_SL: the share of the slope of the class the line is laid at
 // (the rest is the room of the junctions and of the vertical curves); RD_CL_RB: the ground of a city reaches this far out of its
 // ring for a road (the roundabout it meets the ring at lies flat)
-const RD_CLIMB_GW = 106, RD_CG = 40, RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
+const RD_CLIMB_GW = 106, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -292,8 +292,8 @@ const Roads = {
       let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
       return this.mk(e.key, e.cls, W, a, b); };
     let r = fin(V);
-    // (worlds since RD_CLIMB_GW) a track or a road too short for its climb is led over the land itself
-    if (T.gw >= RD_CLIMB_GW && e.cls <= 2) { const d = this.short(T, r); if (d > RD_CL_TOL) { N.av = av; const U = this.climb(T, N, e, p, P, Q, q); N.av = null; if (U) { const u = fin(U), du = this.short(T, u); if (du < d * .5 || du <= RD_CL_TOL) { r = u; r.climb = 1; } } } }
+    // (worlds since RD_CLIMB_GW) a road too short for its climb is led over the land itself
+    if (T.gw >= RD_CLIMB_GW) { const d = this.short(T, r); if (d > RD_CL_TOL) { N.av = av; const U = this.climb(T, N, e, p, P, Q, q); N.av = null; if (U) { const u = fin(U), du = this.short(T, u); if (du < d * .5 || du <= RD_CL_TOL) { r = u; r.climb = 1; } } } }
     e.r = r; r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
   },
   // by how much a step of the free profile of a line breaks the slope of its class (cells): over 0 the line is too short for its
@@ -303,7 +303,7 @@ const Roads = {
     const s = RD_CLS[r.cls].sl * RD_STEP, hy = B.hy; let d = 0; for (let i = 1; i < r.n; i++) d = Math.max(d, Math.abs(hy[i] - hy[i - 1]) - s); return d;
   },
   // the line of a road that climbs, as corner points from p to q (P, Q: where it leaves a fork, else p, q), or null: the cheapest
-  // way over the land for a road that keeps the slope of its class. A place of the search is a point of a grid of RD_CG cells, one
+  // way over the land for a road that keeps the slope of its class. A place of the search is a point of a grid of RD_CG cells (of its class), one
   // of 8 headings and a height of the road (steps of dl: half of what one step of the grid may climb). A step keeps its heading or
   // turns it 45° (so the rounded line bends no tighter than RD_CG allows) and climbs two steps of height at most (so the road keeps
   // its slope whatever the land does). The price of a step is its length, times: 1 on the land; more by RD_CL_C a cell of cutting
@@ -312,7 +312,7 @@ const Roads = {
   // settlement it does not go to; a turn costs a third of a step. In the grounds of its two places the road lies at their heights,
   // as Span.free holds it: the way is as long as its climb, on the land where the land lets it and over it where not
   climb(T, N, e, p, P, Q, q) {
-    const G = RD_CG, a = e.a, b = e.b, sl = RD_CLS[e.cls].sl * RD_CL_SL, hz = N.hz, av = N.av, lk = T.link, dy = b.y - a.y, d0 = sl * G / 2, dl = Math.abs(dy) >= d0 ? Math.abs(dy) / Math.ceil(Math.abs(dy) / d0) : d0;
+    const G = RD_CG[e.cls], a = e.a, b = e.b, sl = RD_CLS[e.cls].sl * RD_CL_SL, hz = N.hz, av = N.av, lk = T.link, dy = b.y - a.y, d0 = sl * G / 2, dl = Math.abs(dy) >= d0 ? Math.abs(dy) / Math.ceil(Math.abs(dy) / d0) : d0;
     const ka = Math.ceil((Math.max(0, -dy) + RD_CL_LO) / dl), Y0 = a.y - ka * dl, K = ka + Math.ceil((Math.max(0, dy) + RD_CL_HI) / dl) + 1, kb = Math.round((b.y - Y0) / dl);
     let m = clamp(Math.hypot(Q.x - P.x, Q.z - P.z) * .5, 320, 800), X0, Z0, W, H, n;
     for (;; m -= 80) { X0 = Math.floor((Math.min(P.x, Q.x) - m) / G); Z0 = Math.floor((Math.min(P.z, Q.z) - m) / G); W = Math.ceil((Math.max(P.x, Q.x) + m) / G) - X0 + 1; H = Math.ceil((Math.max(P.z, Q.z) + m) / G) - Z0 + 1; n = W * H; if (n * 5 * K <= RD_CL_MAX) break; if (m <= 240) return null; }

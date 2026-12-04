@@ -921,16 +921,17 @@ and a railway the radius is `XS_RAIL`, and each crossing goes through `Rail.junc
 A road is as long as its climb (`RD_CLIMB_GW`). The line of a road is bent on the coarse relief, the land every `RD_LAT` cells,
 and that relief does not know whether a road of its class gains the height of its place on the line: a track 528 cells long to
 a village 116 cells over its neighbour needs 696 at 1 in 6, kept its slope, and came in 35 cells under the village. So the line
-of a track or of a road with a lane each way is measured (`Roads.short`: its free profile over the natural land, `Span.free`,
+of every road is measured (`Roads.short`: its free profile over the natural land, `Span.free`,
 breaks the slope of the class by more than `RD_CL_TOL` a step), and a line that fails is searched over the land itself
 (`Roads.climb`), after Galin, Peytavie, Marechal and Guerin, Procedural Generation of Roads (2010), an anisotropic shortest path
-with the slope in its price. A place of the search is a point of a grid of `RD_CG` cells, a heading and a height of the road:
+with the slope in its price. A place of the search is a point of a grid of `RD_CG` cells (by class: a motorway turns wider), a
+heading and a height of the road:
 a step turns 45° at most and climbs no more than the class lets it (less `RD_CL_SL`, the room the junctions and the vertical
 curves take), so the road keeps its slope whatever the land does, and its price is its length times what the land asks there, a
 cutting dear, a fill dearer (the free profile cuts through what is steep and fills only towards a held height), water a bridge.
 The heading stays within 90° of the way to the goal: such a line winds across the slope and never crosses itself. In the
 grounds of its two places the road lies at their heights; into a city it comes along the radius `Roads.radial` gives it. The
-searched line is kept when it measures better. The motorways keep the bent line: their viaducts and tunnels are their climb.
+searched line is kept when it measures better.
 
 A crossing is held where its two roads can be (`XS_REACH_GW`). The levels of a crossing came from the land at it and from a
 held point within the reach of one storey (`Xing.npin`); the grounds of a village 92 cells over its valley hold its track
@@ -945,7 +946,7 @@ ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
 `tools/tnridge.test.mjs` (no road on a deck over a ridge its tunnel takes off, the named motorways at the slope of their class),
 `tools/railtwice.test.mjs` (every place where a road and a railway cross has its crossing decided),
-`tools/roadclimb.test.mjs` (no line of a track or a road too short for its climb, the named roads at the levels of their places and
+`tools/roadclimb.test.mjs` (no line of a road too short for its climb, the named roads at the levels of their places and
 at the slope of their class, a searched line no tighter than a bus turns and never across itself, every crossing held where its
 two roads can be),
 `tools/critics.test.mjs`.

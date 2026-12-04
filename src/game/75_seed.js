@@ -168,9 +168,8 @@
 //   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
 //   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
 //   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
-// gw 106: a road is as long as its climb (35_roads.js RD_CLIMB_GW): the line of a track or of a road with a lane each way that
-//   cannot gain the height of its place at the slope of its class is searched over the land itself, with the height of the road
-//   in the search; the heights of a crossing lie where its two roads can be from the grounds of their places (35_span.js
+// gw 106: a road is as long as its climb (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the
+//   slope of its class is searched over the land itself, with the height of the road in the search; the heights of a crossing lie where its two roads can be from the grounds of their places (35_span.js
 //   XS_REACH_GW)
 const GENV = { gh: 9, gl: 10, gw: 106 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
