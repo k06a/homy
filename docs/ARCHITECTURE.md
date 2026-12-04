@@ -1820,6 +1820,17 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   is meshed again where it is met. Test: `tools/quads.test.mjs` (no record in memory once the land has settled; every brick
   read from the card is what its mesher makes; an edit and its undoing mesh the bricks they touch and join their groups, and the card
   still holds what the mesher makes).
+- **What is made to be read is kept in the form its readers walk, not in the form it was built in.** The dense world of a lot along
+  the street (a neighbour's house with its garden, a shop) is built by the house generator as one number per cell, with one more per
+  cell for the furniture: 4.5 MB a lot on average, up to 7. Once furnished it is never changed again: the land copies its columns, a
+  far tile takes its outline, the furniture moves into the world. Yet every thread kept the last six of them whole (the page and
+  each worker of the pool), which an audit of memory by holder found to be the largest line outside the land itself. A lot is air
+  four fifths, and both readers walk it upward by columns, so `Land.slotWorld` keeps `Runs` (`32_vox.js`: per column the pairs
+  [end height, block], the air on top left out) and the furniture, and lets the dense world go: 0.41 MB a lot, eleven times less,
+  the same in every thread. The rule for the next such thing: a builder may need a dense array to work in; who keeps the result
+  asks who reads it and how, and keeps that. `tools/lots.test.mjs`: runs read as the dense box (random boxes, 16 real lots, 18.7
+  million cells), the land keeps no dense array of a lot, its columns over the lots and the outline for the far tiles are the ones
+  of the dense world (the hashes of the columns equal the ones before the change).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  595: {
+    ru: ["🧠 Меньше памяти на улице с соседями: дом соседа с садом или магазин хранится по столбцам сериями блоков, а не числом на каждую клетку. Было 4,5 МБ на участок, стало 0,4 МБ, и так в каждом потоке игры (на устройстве с тремя рабочими потоками это десятки мегабайт). Дома, сады и их вид издалека прежние, клетка в клетку"],
+    en: ["🧠 Less memory on a street with neighbours: a neighbour's house with its garden, or a shop, is kept by columns as runs of blocks instead of a number for every cell. It was 4.5 MB a lot and is 0.4 MB now, in every thread of the game (tens of megabytes on a device with three worker threads). The houses, the gardens and their look from afar are the same, cell for cell"],
+  },
   594: {
     ru: ["🚪 Двери, мебель и все остальные предметы теперь состоят из кубов, как весь мир. Кирка выбивает кубы предмета по одному, а широкая кирка берёт всё, что попало в её коробку: и блоки, и кубы предметов. То, что осталось, остаётся тем же предметом: дверь с дырой открывается как обычная дверь, сохраняется и отменяется одним шагом",
       "🎨 Кисть заменяет куб предмета блоком из руки: любой цвет и материал, а с заливкой сразу все кубы того же цвета. Пипетка берёт блок с куба предмета",
