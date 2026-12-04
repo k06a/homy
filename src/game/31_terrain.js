@@ -15,7 +15,7 @@ const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin
 // least height of a fall, FALL_D: how far the ledge reaches into the slope, cells; MELT_H: the line of the permanent snow over the
 // ground level, where the ice of the heights feeds a stream (Terr.melt); FLOW_HOLD: how far under its water the land round the pond
 // at the dry end of a stream may stand (Terr.flow)
-const FALL_GW = 111, FALL_MIN = 25, FALL_D = 56, MELT_H = 236, FLOW_HOLD = 3;
+const FALL_GW = 115, FALL_MIN = 25, FALL_D = 56, MELT_H = 236, FLOW_HOLD = 3;
 const SEAWAY_GW = 107;   // since SEAWAY_GW the ways let the ships of the sea lanes through (38_seaway.js): a harbour and its lanes come from the land without ways, a way over a lane is a high bridge or a bascule span
 const OUT_G = 160;   // one outlet of the water of the top at most per OUT_G cells of the line where the rise of the basin begins (Terr.outlet)
 const OUT_CUT = 5;   // the deepest notch an outlet cuts through the bank that holds its lake (cells over the water)
@@ -49,7 +49,8 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // The road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too: the link 40 cells
 // between its edge lines, the avenue lane centres 10 cells off the middle. The link climbs evenly to a town that stands high or near: the flats
 // at its two ends are 3 steps and the grade grows to what the height asks, instead of a wall where the slope ran out.
-// The roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js). The island bridge deck spans the whole width of the
+// The roads of a snowy land lie under a cell of snow, on the land and on the deck of a bridge alike (35_span.js DKSNOW_GW; a snowplough
+// clears it, 79_till.js). The island bridge deck spans the whole width of the
 // street, a level street lies exactly at LG.
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle

@@ -196,13 +196,26 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-// gw 111: a waterfall is a step of the mountain it stands on (31_terrain.js FALL_GW, Terr.fallOn): the top of its ledge is the lowest land
+// gw 111: a building is as large as what is inside it needs (49_dwell.js ROOMY_GW): stairs to the building codes in every building of a
+//   settlement (a flight 1.0 m wide, a tread of 0.4 m to a riser of 0.2 m, a landing as long as the flight is wide), upper storeys only
+//   where such stairs fit beside a room 2.4 m deep; the houses of rows, free-standing houses, blocks round a court, stacked terraces and
+//   towers are sized for it (36_arch.js) and ask for lots that hold them. A town house was 2.2 to 3.2 m wide with stairs 0.4 m wide
+// gw 112: the snow of a road is the road's, whoever laid it (35_span.js DKSNOW_GW): in a land of snow the deck of every bridge lies under
+//   the same cell of snow as the road on the land (a shaped block of snow over a deck that climbs); decks were bare, a quarter of the
+//   length of the snowy roads, and white from afar
+// gw 113: a house on posts takes its ground in the plan of its settlement whatever the height of its posts (36_arch.js POST_GW): the
+//   kampong house of an estate stands on posts of 9 cells and was left out of the mask, so the trees of the yards grew through its floor
+//   and one stood in its doorway; with the house in the mask the trees of such a village are drawn anew from the same seed
+// gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
+//   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
+//   the chain a block hanging in the air)
+// gw 115: a waterfall is a step of the mountain it stands on (31_terrain.js FALL_GW, Terr.fallOn): the top of its ledge is the lowest land
 //   along its back edge, a fall is 5 m high at least and stands only where a mountain gives that, the one behind the house too (the
 //   ledge was a block of rock of 22 to 34 m wherever the land dropped a metre in front of it: a tower with water running off it);
 //   nothing wild stands in its channel. And the ice of the heights feeds streams (Terr.melt): a source at the lower edge of the
 //   permanent snow in every square whose mountains reach it, with ice at its snout
 //   And running water stops where a way has moved the land (Terr.wayG), the pond at its dry end lies where the land holds it (Terr.flow)
-const GENV = { gh: 10, gl: 11, gw: 111 };
+const GENV = { gh: 11, gl: 11, gw: 115 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

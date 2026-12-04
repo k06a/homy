@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  606: {
+  610: {
     ru: ["🏔️ Каменные башни с водой пропали. Уступ водопада был глыбой фиксированной высоты в 22–34 м, которую игра ставила где угодно, а за домом вообще без условий: на пологом склоне или у озера она торчала столбом, с вершины которого лилась вода. Теперь водопад это уступ самой горы: его верх не выше земли за ним, а вода приходит сверху по склону",
       "⛰️ Водопады стоят в горах, там, где склон реально обрывается хотя бы на 5 м. Где такого обрыва нет, водопада нет, и за домом тоже. В русле на уступе больше не растут деревья и не лежат валуны, из-за которых оно пересыхало",
       "🧊 С вечных снегов текут ручьи: у нижней кромки снега на высоких горах из-подо льда выходит талая вода и бежит вниз по тем же законам, что ручей родника, с порогами и каскадами. Лёд не иссякает, поэтому такой ручей есть у каждой горы, которая дотянулась до снегов",
@@ -16,6 +16,40 @@ export const NOTES = {
       "💧 A brook no longer ends in a stone bowl of water on a steep slope and does not run into the cutting of a road: its last pond lies where the land holds it",
       "🌍 Only new worlds change: saved ones stay as they were",
       "🧪 A new test, falls: in 24 worlds no ledge stands over the land behind it and every waterfall is in the mountains; a version earlier the same test finds 73 towers of 74 waterfalls"],
+  },
+  609: {
+    ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
+      "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",
+      "🧪 Тест housefin проверяет каждый дом: ни один блок отделки не висит в воздухе; тест detail проверяет то же для цепей поселений"],
+    en: ["⛓️ A rain chain is whole now and hangs from its eave to the ground: its links went every other cell, so every link was a block hanging in the air. Where no eave is over the corner there is no chain",
+      "🏘️ The fix is made in the one law of rain, so it holds at once for the home, the neighbours' houses and the temple roofs of the settlements (house version 11, world version 114); earlier worlds stay the same blocks",
+      "🧪 The test housefin checks every house: no block of the finish hangs in the air; the test detail checks the same for the chains of the settlements"],
+  },
+  608: {
+    ru: ["🌴 Деревья больше не растут сквозь дома на сваях. В деревнях тёплых краёв дом усадьбы стоит на сваях высотой в девять кубиков, и план деревни считал землю под ним двором: дерево двора вырастало сквозь пол, а одно стояло прямо перед дверью. Теперь дом занимает свою землю в плане при любой высоте свай",
+      "🌱 Для новых миров (версия мира 113): в таких деревнях деревья дворов расставлены заново, вокруг домов. Мир, созданный раньше, остаётся как был",
+      "🧪 Тест dwell и критик домов теперь проверяют каждое здание поселения: ни одно дерево плана не стоит внутри здания. В мирах теста было 18 таких деревьев в 12 домах, стало 0"],
+    en: ["🌴 Trees no longer grow through houses on posts. In the villages of warm lands the house of an estate stands on posts nine cubes high, and the plan of the village took the ground under it for yard: a tree of the yard grew up through the floor, and one stood right before a door. Now a house takes its ground in the plan whatever the height of its posts",
+      "🌱 For new worlds (world version 113): in such villages the trees of the yards are set out anew, around the houses. A world made earlier stays as it was",
+      "🧪 The dwell test and the critic of homes now check every building of a settlement: no tree of the plan stands inside a building. The worlds of the test had 18 such trees in 12 houses, now none"],
+  },
+  607: {
+    ru: ["❄️ В снежном краю мосты и эстакады лежат под тем же снегом, что и дорога перед ними (в новых мирах). Раньше снег на дороге обрывался у каждого моста: настил был голым, а издалека тот же мост выглядел заснеженным"],
+    en: ["❄️ In the land of snow bridges and viaducts lie under the same snow as the road before them (in new worlds). The snow of a road used to end at every bridge: the deck was bare, while from afar the same bridge looked white"],
+  },
+  606: {
+    ru: ["🏠 Городские дома теперь строятся от того, что внутри: сначала лестница и комната по строительным нормам, потом стены вокруг. Лестницы шириной 1,0 м (были 0,4–0,6 м) с проступью 0,4 м и уклоном 27° вместо 45°, жилая комната не уже 2,4 м. Дом, в который лестница не помещается, остаётся одноэтажным или становится больше; над магазином квартиры появляются только там, где у магазина остаются зал и подсобки",
+      "🛋️ Мебель в городских домах, товар на полках и зонтики кафе снова появляются: с тех пор как землю строят фоновые потоки, страница не узнавала о домах и оставляла их пустыми. Теперь она сама находит дома вокруг игрока",
+      "🏢 Этажи башен и домов с террасами обставлены: комнаты каждого этажа планируются в его собственных стенах, а не в стенах первого этажа",
+      "🌳 Ветка дерева, крыша соседней пристройки и эркер соседа больше не заходят внутрь чужих комнат и лестниц",
+      "📏 Домов в городах стало примерно на пятую часть меньше, зато каждый пригоден для жизни: измеритель обошёл 2084 здания в 12 мирах и не нашёл ни одной узкой или крутой лестницы и ни одной тесной комнаты (в прежних мирах: каждая лестница крутая, каждый пятый дом с этажами был шириной 2,2–3,2 м)",
+      "🆕 Для новых миров (версия мира 111); старые миры не меняются. Мебель возвращается во все миры"],
+    en: ["🏠 Town houses are now built from what is inside them: first the stairs and a room by the building codes, then the walls round them. Stairs are 1.0 m wide (they were 0.4 to 0.6 m) with treads of 0.4 m at 27° instead of 45°, a room to live in is no narrower than 2.4 m. A house that cannot hold its stairs stays one storey high or grows; flats appear over a shop only where the shop keeps its floor and its back rooms",
+      "🛋️ The furniture of town houses, the stock on the shelves and the parasols of cafés are back: since the land is made by background threads the page never learned of the houses and left them empty. Now it finds the houses round the player itself",
+      "🏢 The storeys of towers and of houses with terraces are furnished: the rooms of every storey are planned inside its own walls, not inside those of the ground floor",
+      "🌳 A limb of a tree, the roof of a neighbouring wing and a neighbour's bay no longer reach into the rooms and stairs of another house",
+      "📏 Towns hold about a fifth fewer houses, and every one of them can be lived in: the measure went through 2084 buildings in 12 worlds and found no narrow or steep stair and no cramped room (in the worlds before: every stair steep, one house with upper storeys in five 2.2 to 3.2 m wide)",
+      "🆕 For new worlds (world version 111); old worlds do not change. The furniture is back in every world"],
   },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
