@@ -78,12 +78,13 @@ try {
     assert(rd.z1 && !rd.z2 && rd.g, 'a write spreads the column it writes into, and the block is there');
     await ev('run(40)'); assert(await ev('!!colOf(ed[0], ed[2]).z'), 'and the column is packed again a while after the write');
     // 2b. a mesh made beside packed neighbours is the mesh made beside the same neighbours spread out
-    const ms = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p; let n = 0, bad = 0, pk = 0; const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    const ms = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p, mw = G.MeshW.on; G.MeshW.on = false; let n = 0, bad = 0, pk = 0;   // (meshed here: a brick handed to the worker keeps its old record, whose faces are on the card)
+      const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
       for (const c of w.cols.values()) { if (!c.mesh || Math.abs(c.cx * 16 + 8 - p.x) > 40 || Math.abs(c.cz * 16 + 8 - p.z) > 40) continue;
         for (let cy = 0; cy < 24; cy++) { if (!c.mesh[cy]) continue; const N = []; for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) if (i || k) N.push(w.own(c.cx + i, c.cz + k));
           for (const q of N) w.raw(q); Uint16Array.prototype[Symbol.toPrimitive] = () => { throw new Error('a brick of cells was turned into a primitive'); }; try { w.meshChunk(c, cy); } finally { delete Uint16Array.prototype[Symbol.toPrimitive]; } const A = c.mesh[cy], vo = A && A.vo.slice(), vt = A && A.vt.slice();
           for (const q of N) if (!q.z) w.freeze(q); pk += N.filter(q => q.z).length; w.meshChunk(c, cy); const B = c.mesh[cy]; n++; if (!!A !== !!B || A && (!eq(vo, B.vo) || !eq(vt, B.vt))) bad++; } }
-      return { n, bad, pk }; })()`);
+      G.MeshW.on = mw; return { n, bad, pk }; })()`);
     console.log(tag, 'meshes beside packed neighbours', JSON.stringify(ms)); assert(ms.n > 10 && ms.pk === ms.n * 8, 'bricks meshed twice, the second time beside packed neighbours'); assert.equal(ms.bad, 0, 'the same faces both times');
     // 3. the budget
     await ev('run(90)'); const kept = await ev('(() => { const w = G.Walk.w; G.COLD.max = 1; run(10); const c = colOf(ed[0], ed[2]); let n = 0; for (const c of w.cols.values()) if (c.z && !c.mod && !c.mesh) n++; return [n, !!c, c && c.mod] })()');

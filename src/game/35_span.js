@@ -43,7 +43,7 @@ const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the wh
 // 15 of the 21 destinations round the home of seed 20261129 (tools/homeend.test.mjs; 3 of 18 open ends of home streets in 10 worlds)
 const ABUT_GW = 96;
 // since this world version a span with a point a junction holds keeps its heights: no pontoon there (Span.force r.hd, Span.pick)
-const SP_HELD_GW = 104;
+const SP_HELD_GW = 105;
 const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below

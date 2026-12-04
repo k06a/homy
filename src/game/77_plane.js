@@ -49,7 +49,7 @@ const Plane = {
     }
     if (this.pend) this.rejoin();
     this.parked(T, e);
-    if (this.go) this.walk(dt, p);
+    if (this.go) this.onWay(dt, p);
     this.trip(S);
     if ((this.deskT -= dt) <= 0) {
       this.deskT = .2; const k = this.atDesk(T, p) ? 1 : 0; if (k !== this.desk) { this.desk = k; Walk.refreshActs(); if (!k) this.hide(); }
@@ -245,18 +245,11 @@ const Plane = {
     P[0][1] = y; at(0, TV + 33); at(0, TV + 5); at(uk + 23, TV + 5); at(uk + 23, TV - 6); this.stairs(A, uk, at); at(uk, this.row(c, n), AIR_FL);
     return P;
   },
-  // the walk between the desk and the plane: the player is led along the points at a walking pace, looking ahead
-  walk(dt, p) {
+  // between the desk and the plane the player is led along the points (Walk.lead: the one led walk); at the end of the way in, the seat
+  // (Drive.enter)
+  onWay(dt, p) {
     const G = this.go, c = G.c; if (Town.cars.indexOf(c) < 0) { if (c.occ[G.seat] === 'held') c.occ[G.seat] = null; this.go = null; return; }
-    let d = PLANE_WALK * dt;
-    while (d > 0 && G.i < G.P.length) {
-      const B = G.P[G.i], dx = B[0] - p.x, dz = B[2] - p.z, L = Math.hypot(dx, dz);
-      if (L <= d) { p.x = B[0]; p.z = B[2]; p.y = B[1]; G.i++; d -= L; continue; }
-      const A = G.P[G.i - 1], f = d / L; p.x += dx * f; p.z += dz * f; const tot = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; p.y = A[1] + (B[1] - A[1]) * clamp(1 - Math.hypot(B[0] - p.x, B[2] - p.z) / tot, 0, 1);
-      p.yaw += _wrap(Math.atan2(dx, dz) - p.yaw) * Math.min(1, dt * 5); p.pitch *= 1 - Math.min(1, dt * 3); d = 0;
-    }
-    p.vy = 0; p.ground = true; if (Walk.me) Walk.me.gait = 1;
-    if (G.i < G.P.length) return;
+    if (!Walk.lead(G, PLANE_WALK, dt)) return;
     this.go = null;
     if (G.k === 'in') {
       if (c.occ[G.seat] === 'held') c.occ[G.seat] = null; const yaw = c.yaw; Drive.enter({ u: c, n: G.seat, now: 1 }); p.yaw = yaw; p.pitch = 0;

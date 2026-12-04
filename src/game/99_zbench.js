@@ -60,7 +60,7 @@ const LBench = {
       me.stress(0); Beam.tiled = false;
     }
     // the light volume around the player made again from scratch (as when it moves on by 32 cells): ms of work, done in portions of 3 ms a frame
-    const w = W.w, lr = []; for (let i = 0; i < 3; i++) { const lv = w.lv; if (!lv) break; lv.ox += i % 2 ? 32 : -32; lv.job = null; w.ltDirty = true; w.ltT = -1e9; const t0 = now(); w.lightTick(1e6); lr.push(now() - t0); }
+    const w = W.w, lr = []; for (let i = 0; i < 3; i++) { const lv = w.lv; if (!lv || lv.W && lv.W.thread) break; lv.ox += i % 2 ? 32 : -32; lv.job = null; w.ltDirty = true; w.ltT = -1e9; const t0 = now(); w.lightTick(1e6); lr.push(now() - t0); }
     res.light = lr; me.say(`light volume rebuild: ${lr.map(v => v.toFixed(1)).join(' / ')} ms (${w.lv && w.lv.W ? 'WebAssembly' : 'JS'})`);
     window.LBENCH = res; me.say('done · window.LBENCH'); return res;
   },

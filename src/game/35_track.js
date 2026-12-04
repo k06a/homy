@@ -62,18 +62,18 @@ const RL_OVER_GW = 97, RL_EDGE = 380, RL_FILL = 40;
 // the skirt of a town 7 cells higher 7 points on, seed 20261129). Rail.reachW asks this of a platform and the first holds beside it on
 // a forecast of the line; here the laid line is asked, every pair of holds next to each other (Rail.unmet), and the settlement that has
 // no station on the loop is passed round, as a city the loop has no station at is (RL_OVER_GW), then the line is laid again
-const RL_MEET_GW = 104;
+const RL_MEET_GW = 105;
 // (worlds since RL_TURN_GW) a railway turns no tighter than a train takes. The rounding of its polygon lays a parabola at every corner, from
 // the middle of one edge to the middle of the next, and the tightest place of that parabola follows from the two half edges and the turn
 // alone (Rail.rmin). Every part that makes the polygon is held to that one measure: a bend towards cheaper ground pays for a corner it
 // would sharpen under RL_RMIN (Rail.tight), and a corner between a short edge and a long one gets a point on the long edge that makes
 // its legs equal (Rail.ease). The critic of the railways found bends of radius 12 and 24 on a line and 9 on a loop (2026-12-03).
-const RL_TURN_GW = 104, RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does (half the widest road, the bed of a double line, a verge of 6): the road round the field takes the nearer border, and the two lay on one line for 274 cells (seed 12 at 3157,3762)
+const RL_TURN_GW = 105, RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does (half the widest road, the bed of a double line, a verge of 6): the road round the field takes the nearer border, and the two lay on one line for 274 cells (seed 12 at 3157,3762)
 // (worlds since RL_SIDE_GW) a track may cross a road but does not run along it. A railway between two towns is planned over the same land
 // by the same prices as the road between them, so the two chose the same ground: the track lay in the bed of the road for 544 and 608
 // cells (seed 987654321 at 2467,2820, seed 55 at 2453,2668), crossing it again and again at angles no crossing can be built at. A piece
 // of a track inside the two beds of a road and within RL_SIDE_A of its direction costs RL_SIDE a cell (the land itself: 10, at most 50).
-const RL_SIDE_GW = 104, RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128, RL_XA = Math.cos(Math.PI / 6), RL_XT = Math.PI / 4.5, RL_XL = 150;   // (a crossing: no sharper than 30°, drawn anew at 40°)
+const RL_SIDE_GW = 105, RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128, RL_XA = Math.cos(Math.PI / 6), RL_XT = Math.PI / 4.5, RL_XL = 150;   // (a crossing: no sharper than 30°, drawn anew at 40°)
 // RL_RD_GW: worlds since it give every station a road (Rail.sroad): from the streets of its town to the forecourt before its hall, so a
 // taxi, a bus or a fire engine gets to the trains. A station used to stand 80 to 350 cells outside its town with no road to it at all
 // (the critics of reach, tools/critics/reach.mjs: 0 of 20 stations reached in 4 worlds)

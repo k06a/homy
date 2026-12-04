@@ -508,6 +508,7 @@ class LandDirty extends Set {
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
+    this.twin = null;   // who holds a copy of these cells and is told of every write to them (set, clear, occPut): the blasts in the core (79_boom.js)
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536); this.plant = new Uint8Array(65536); this.shroom = new Uint8Array(65536); this.shp = new Uint16Array(65536); this.nshp = 0;
     this.wave = new Uint8Array(65536);   // water ids: 8..11 — a lake by depth, 12..15 — the sea (goes to the shader in the "wind" byte); 32.. running lava; 64.. the program of a neon tube (19_neon.js)
@@ -670,9 +671,11 @@ class Land {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.own(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
     const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    if (this.twin) this.twin.put(this, x, y, z, id);   // whoever holds a copy of these cells is told (the blasts in the core, 79_boom.js)
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
+    if (o && o !== id && this.transp[o] !== 2 && (!id || this.transp[id] === 2)) Bear.lost(this, x, y, z, o);   // and what it held may come down (78_bear.js)
     else if (this.pm[id] === MAT.water) Flood.hang(this, x, y, z);   // and water put over a hole falls
     if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
@@ -684,13 +687,15 @@ class Land {
   // cell of the same edit takes away); later: the caller tells it, when its hole is cleared in several goes (Flood.holed)
   clear(cells, later) {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
-    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty, gv = Bear.hears(this), tw = this.twin; let lc = null, lk = 0;
     for (let i = 0; i < cells.length; i += 4) {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.own(x >> 4, z >> 4)), cy = y >> 4;
       if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
       const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = 0; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
       if (this._icf && this._icf[o]) Ice.on(this, x, y, z, o, 0);
+      if (tw) tw.put(this, x, y, z, 0);
+      if (gv && o && this.transp[o] !== 2) Bear.note(x, y, z, o);   // what it held may come down (78_bear.js)
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
       if (net) Net.blk(x, y, z, 0);
@@ -765,7 +770,7 @@ class Land {
   occPut(x, y, z, v, was) {
     if (y < 0 || y >= LSY) return false; const o = this.occOf(x >> 4, z >> 4, v !== 0); if (!o) return false;
     const cy = y >> 4, i = (y & 15) << 8 | (z & 15) << 4 | (x & 15); let a = o[cy]; if (!a) { if (!v) return false; a = o[cy] = new Uint16Array(4096); }
-    if (was !== undefined && a[i] !== was) return false; a[i] = v; return true;
+    if (was !== undefined && a[i] !== was) return false; a[i] = v; if (this.twin) this.twin.occ(this, x, y, z, v); return true;
   }
   solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] < 2) return this.plant[id] ? !(this.veh || this.rooted(x, y, z)) : !(this.veh && this.shroom[id] === 1 && Grass.small(this, x, y, z)); return this.occAt(x, y, z) !== 0; }
   // veh: 1 while vehicles move (Town.update, Town.ahead, Crash.scan): no plant and no small mushroom is an obstacle to them, a car lays
@@ -1537,24 +1542,34 @@ class Land {
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
     return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
   }
+  // The faces of a group (2×2 columns) as one mesh. A brick's records live in memory only from its meshing to the next build of
+  // its group: then the card holds them (m.vo = m.vt = null, m.g = the group, m.oo / m.ot = where), and a later build copies
+  // them on the card (QMesh.join) beside the fresh records of the bricks that changed.
   buildGroup(gk) {
-    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = []; let no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1;
+    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = []; let g = this.groups.get(gk), no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1, old = 0;
     for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
       const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
       for (let cy = 0; cy < LNCY; cy++) {
         const sv = col.sm && col.sm[cy]; if (sv) { sl.push(sv); ns += sv.length >> 6; }
-        const m = col.mesh[cy]; if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
+        let m = col.mesh[cy]; if (m && !m.vo && !(g && m.g === g)) { this.meshChunk(col, cy); m = col.mesh[cy]; if (m && !m.vo) m = null; }   // (its records went with a mesh that is no more: made again, here or by the worker, whose answer builds the group once more)
+        if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; if (!m.vo) old++; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
       }
     }
-    let g = this.groups.get(gk);
     if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
     let sbuf = null; if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }   // the faces of shaped blocks as vertices (10_shape.js)
-    const buf = new Uint8Array((no + nt) * 16); let o = 0;
-    for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
-    for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
     if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
-    g.mesh.upload({ buf, nq: no, nt, sbuf, ns }); g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
+    const d = { nq: no, nt, sbuf, ns };
+    if (old) {
+      const parts = []; let run = null;
+      for (let t = 0; t < 2; t++) for (const m of list) { const n = (t ? m.nt : m.no) * 16; if (!n) continue;
+        if (m.vo) { parts.push(t ? m.vt : m.vo); run = null; } else { const at = t ? m.ot : m.oo; if (run && run[0] + run[1] === at) run[1] += n; else parts.push(run = [at, n]); } }
+      g.mesh.join(parts, (no + nt) * 16, d);
+    } else { const buf = d.buf = new Uint8Array((no + nt) * 16); let o = 0; for (const m of list) { buf.set(m.vo, o); o += m.vo.length; } for (const m of list) { buf.set(m.vt, o); o += m.vt.length; } g.mesh.upload(d); }
+    let o = 0; for (const m of list) { m.oo = o; o += m.no * 16; } for (const m of list) { m.ot = o; o += m.nt * 16; m.vo = m.vt = null; m.g = g; }
+    g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
+  // The records of a brick's faces wherever they are, in memory or on the card (tests and the verifier; null = no faces)
+  quads(col, cy) { const m = col.mesh && col.mesh[cy]; return !m ? null : m.vo ? { vo: m.vo, vt: m.vt } : { vo: m.g.mesh.read(m.oo, m.no * 16), vt: m.g.mesh.read(m.ot, m.nt * 16) }; }
   // ---- the land's own queue (29_jobs.js): what this thread makes of the land, in the order it is due ----
   // Two kinds of jobs. `mesh`: the dirty chunks of a column (LandDirty asks). `here`: a column only this thread may make (the home lot
   // and the neighbours' lots, a column under lava or a fire, one a worker failed at) or every column when there are no workers.
@@ -2193,7 +2208,7 @@ class Land {
     for (const c of this.cols.values()) {
       if (c.ch) for (const a of c.ch) if (typeof a !== 'number') n += 8192;
       if (c.occ) for (const a of c.occ) if (a) n += 8192;
-      if (c.mesh) for (const m of c.mesh) if (m) n += m.vo.length + m.vt.length;
+      if (c.mesh) for (const m of c.mesh) if (m && m.vo) n += m.vo.length + m.vt.length;   // (till the group is built: then the card holds them)
     }
     for (const o of this.occs.values()) for (const a of o) if (a) n += 8192;
     return n + Cold.bytes();
@@ -2564,7 +2579,7 @@ class Land {
   // ---- light: a dense window around the player ----
   lightTick(ms) {
     if (!this.lv) { this.lv = new LightVol(LW, LH, LW); if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
-    const lv = this.lv;
+    const lv = this.lv, r = lv.ready(); if (!r) return false; if (r === 2) this.ltDirty = true;   // its thread has the volume (35_light.js, LightT)
     if (!lv.job) {
       const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
       const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;

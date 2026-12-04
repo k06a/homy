@@ -1,27 +1,23 @@
-// Build 570: the route of a railway (35_track.js RL_MEET_GW, RL_TURN_GW, RL_SIDE_GW). The places of the critics' reports in the world
-// 987654321 "mount": the line that lay in the bed of a road for 544 cells (now it crosses the road and keeps off it), and the same line
-// where it went round a settlement and came back in a bend of radius 13 (now no bend under 40 cells: the camera takes its point nearest to that place). And the place of the report of 2026-12-03 in the
-// world 1045821913 "forest": a road bridge over a double line in a cutting, whose abutments stood on the outer rails (the lane walk of the critic found it; the deck is sized by Rail.bedW).
-import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the railway nearest to x, z and its point there: window._r = { r, i }
-const find = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-1500,${z}-1500,${x}+1500,${z}+1500,1)) for(let i=0;i<r.n;i++){ const d=Math.hypot(r.px[i]-(${x}),r.pz[i]-(${z})); if(!b||d<b.d) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' at '+Math.round(b.d) : 'none' })()`;
-// the camera over the point back points before it along the track, a cells aside and dy over the land, looking at the point ahead points on
-const cam = (back, a, dy, ahead) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, k=Math.max(0,Math.min(n,c-(${back}))), l=Math.max(0,Math.min(n,c+(${ahead}))), k0=Math.max(0,k-1), k1=Math.min(n,k+1), tx=o.px[k1]-o.px[k0], tz=o.pz[k1]-o.pz[k0], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[l],o.pz[l]); p.yaw=Math.atan2(o.px[l]-p.x,o.pz[l]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[l]-p.x,o.pz[l]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-// the crossing of a double line under a road bridge nearest to x, z (off the tunnels and yards of the line): window._r = { r, i }
-const under = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail, N=T._rn||G.Roads.init(T); let b=null; for(const r of RL.list(T,${x}-6000,${z}-6000,${x}+6000,${z}+6000,1)){ if(!r.ln||r.tk!==2) continue; for(const o of G.Roads.cand(T,N,r.x0,r.z0,r.x1,r.z1,[])){ if(o.rail||o.cls===5) continue; for(const j of G.Xing.pair(T,N,r,o)){ const me=j.A===r, i=Math.round(me?j.iA:j.iB); if(j.lc||j.up!==(me?1:0)||i<8||i>r.n-9) continue; let t=0; for(let q=i-6;q<=i+6;q++) if(r.rtun[q]||r.br[q]||RL.yard(r,q*16)>=0) t=1; if(t) continue; const d=Math.hypot(j.x-(${x}),j.z-(${z})); if(!b||d<b.d) b={r,i,d,o}; } } } window._r=b; return b ? b.r.key+' point '+b.i+' under '+b.o.key+' class '+b.o.cls+' at '+Math.round(b.r.px[b.i])+','+Math.round(b.r.pz[b.i])+', '+Math.round(b.d)+' away' : 'none' })()`;
-// the point of a railway nearest to the border of an airfield it goes round (outside the box Rail.airs keeps it out of): window._r = { r, i }
-const byair = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail, B=RL.airs(T,[${x}-8000,${z}-8000,${x}+8000,${z}+8000]).map(a=>a.b); let b=null; for(const r of RL.list(T,${x}-8000,${z}-8000,${x}+8000,${z}+8000,1)) for(let i=10;i<r.n-10;i++) for(const q of B){ const d=Math.hypot(Math.max(q[0]-r.px[i],0,r.px[i]-q[2]),Math.max(q[1]-r.pz[i],0,r.pz[i]-q[3])); if(d>0&&d<160&&(!b||d<b.d)) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' '+Math.round(b.d)+' from the box of an airfield at '+Math.round(b.r.px[b.i])+','+Math.round(b.r.pz[b.i]) : 'none' })()`;
-export default { scenes: [
-  { id: 'route', start: [...game({ ...TOWN, site: ['mount'] }, 987654321, true), '(()=>{ G.Fp.on = false; return 1 })()', find(2467, 2820), cam(10, 40, 150, 6), run(2), LOAD], shots: [
-    { name: 'track-and-road', note: 3, title: 'A track and the road between the same two towns: the track crosses the road and keeps off it (it lay in the bed of the road for 544 cells)', steps: [find(2467, 2820), cam(12, 60, 170, 8), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-    { name: 'wide-curve', note: 2, title: 'The same line: it went round a settlement and came back in a bend of radius 13, now it has no bend under 40 cells (its curve nearest to that place)', steps: [find(3978, 2816), cam(14, 80, 200, 6), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'bed', start: [...game({ ...TOWN, site: ['forest'] }, 1045821913, true), '(()=>{ G.Fp.on = false; return 1 })()', under(3692, 1040), cam(5, 0, 18, 1), run(2), LOAD], shots: [
-    { name: 'bridge-over-two-tracks', note: 9, title: 'A road bridge over a double line in a cutting: both tracks run clear under it (the feet of its abutments stood on the outer rails, a block a storey tall on each track)', steps: [under(3692, 1040), cam(5, 0, 18, 1), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'air', start: [...game({ ...TOWN }, 12, true), '(()=>{ G.Fp.on = false; return 1 })()', byair(0, 0), cam(10, 50, 110, 8), run(2), LOAD], shots: [
-    { name: 'round-the-airfield', note: 6, title: 'A railway goes round an airfield outside the road of the field, and the way round stays as it was drawn (a double line lay on the field for 584 cells)', steps: [byair(0, 0), cam(10, 50, 110, 8), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// Nobody is put into a seat in view (docs/ARCHITECTURE.md "One concept, one way"): the officers of the car that takes an arrested player
+// walk to the doors of their seats and get in by them (Law.backTick, Drive.board), and the car sets off when they are in (Law.dep).
+import S from './369.mjs';
+const FRZ = `window.frz = on => { const W = G.Walk; if (!W._u) { W._u = W.update; W.update = function (dt) { if (window.FRZ) return; return W._u.call(W, dt); }; } window.FRZ = on; return 1; }; 1`;
+// arrest(): a patrol car on the street by the gate, its two officers get out, one of them arrests the player, the car comes up and the
+// player is told to get in. till(f): on until f(officers still outside, the unit of the car) holds. side(a, pitch, zoom): the third
+// person view from a radians round the nose of the car, the world frozen
+const LIB = `window.arrest = () => { frz(0); const W = G.Walk, L = G.Law, w = W.w, p = W.p; G.Fp.on = false; W.night = false; W.dayT = 300; G.Wx.setMode(1); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+  const run = (s, f) => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (f && f()) return 1; } return 0; };
+  const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+  const c = L.make('car_police', p.x + 16, p.z, -Math.PI / 2); if (!c) return 'no car'; G.Spawn.way(c, 'must'); L.cars.push(c); window.K = c;
+  L.out(c); run(6, () => L.cops.length === 2 && !L.cops.some(o => o.brd)); const o = L.cops[0]; if (!o) return 'nobody got out';
+  o.x = p.x + 1; o.z = p.z; o.y = p.y; L.arrest(o); run(90, () => L.st === 3);
+  return 'st ' + L.st + ', in the seats ' + K.units[0].crew.filter(q => q.cop).length + ', outside ' + L.cops.filter(q => q.cop === K).length + ', the car is on the leg ' + (K.lg && K.lg.k); };
+window.till = f => { frz(0); const W = G.Walk, L = G.Law, u = K.units[0]; let i = 0; for (; i < 2400; i++) { W.update(1 / 60); if (f(L.cops.filter(q => q.cop === K), u)) break; } return (i / 60).toFixed(1) + ' s, outside ' + L.cops.filter(q => q.cop === K).length + ', doors ' + (u.inst.dr || []).map(x => x.toFixed(2)) + ', the leg ' + (K.lg && K.lg.k) + ', v ' + K.v.toFixed(1); };
+window.side = (a, pitch, zoom) => { cam(K.yaw + Math.PI + a, pitch, zoom); const W = G.Walk; frz(0); W.update(1e-4); frz(1); return 1; }; 1`.replace(/\n/g, ' ');
+export default {
+  start: [...S.start, FRZ, LIB],
+  shots: [
+    { name: 'arrest-officers-at-their-doors', note: 1, title: '🚓 The arrested player is in the back seat, and the officers get in by their own doors: the door of a front seat is open and an officer steps through its opening while the car stands. They were put into the seats at once before', steps: ['arrest()', 'till((O, u) => O.some(q => q.brd && q.brd.m > .25 && q.brd.m < .6))', 'side(.5, -.2, 1.05)', 'wait:7000'] },
+    { name: 'arrest-car-sets-off', note: 1, title: '🚓 Both officers are in, the doors are shut, and only now the car sets off for the station', steps: ['till((O, u) => !O.length && K.lg && (K.lg.k === "go" || K.lg.k === "home") && K.v > 3)', 'side(.5, -.2, 1.05)', 'wait:6000'] },
+  ],
+};

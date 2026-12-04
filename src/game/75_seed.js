@@ -147,7 +147,15 @@
 //   the style, a ridge course, roof windows, what stands on flat roofs, a landing, a canopy and a lamp at the door of a home; a chimney
 //   stands on the ridge near an end wall and ends 1 m over it under a crown with pots. The plans themselves (streets, lots, volumes) are
 //   the ones of gw 101
-// gw 103: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
+// gw 103: a door opens onto its street (34_settle.js FACE_GW): a lot of a town turns its front to a way where it sees one (it turned to
+//   whatever was taken in most cells before it: a school yard behind its fence, the wall of a hospital, a car park, water); a lot that
+//   sees none keeps its front open; the door is placed last, on the side that sees furthest; a house no way comes up to gets a footpath
+//   from its doorstep to the street; the beams of a pergola clear a head. A fifth of the doors of a city had a fence or a wall 1.6 m ahead
+//   And every yard has its gate (37_estate.js YARD_GW): a passage between the back fences of rows that stand back to back, a gate from
+//   every garden onto it, gates of posts and a leaf in the fences of every plot; sheds, outhouses, bath houses and greenhouses are
+//   buildings with a door, windows and an inside (they were solid boxes), a garden is laid out without one thing in another, and a
+//   shed holds a find or does not by its seed
+// gw 104: the network fits the roads it meets (35_roads.js RD_FIT_GW): a lesser road leaves a greater one only where that one lies on the
 //   ground and from where its own slope still reaches its place; the way round an airport does not fold a road that ends on its border;
 //   the deck of a road spans the whole bed of a railway; two roads that leave a greater one at the same place cross at its height;
 //   two roads more than a storey apart where their lines cross pass each other with no junction; the lower road of a flyover meets
@@ -155,14 +163,14 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-// gw 104: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+// gw 105: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
 //   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
 //   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
 //   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
 //   A railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
 //   stands where a loop that passes its town can go a storey over or under it, or where none crosses it
 //   And a span of a road with a point a junction holds is no pontoon (35_span.js SP_HELD_GW): the deck came down to the water under a level crossing
-const GENV = { gh: 9, gl: 10, gw: 104 };
+const GENV = { gh: 9, gl: 10, gw: 105 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

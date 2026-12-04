@@ -6,7 +6,7 @@
 //  2. 50 s near the player: it drives with the shared physics of vehicles (Pilot, Drive), keeps up with the clock of its field (a lag of a few
 //     cells at most on average, never far behind), never stands still long while it should be working, and is never inside the blocks
 //  3. the combine's header follows the field (Drive.lift: lifted over a hump, never through the soil)
-//  4. the player takes the wheel: the farmer moves over to the other seat or gets out and waits, the machine is the player's; let go, the farmer gets back in and takes it on
+//  4. the player takes the wheel: the farmer moves over to the other seat and rides along (the cab of the combine has one too: nobody is put out of a vehicle, tools/cede.test.mjs), the machine is the player's; let go, the farmer takes the wheel again and drives on
 //     along its way
 import './chrome.mjs';
 import path from 'node:path';
@@ -78,15 +78,15 @@ for (const op of OPS) {
   const swap = await page.evaluate(async op => {
     const W = G.Walk, F = G.Farm, D = G.Drive, p = W.p, c = [...F.cars.values()].find(c => c.fp.op === op && c.fp.bx === FB[0] && c.fp.bz === FB[1]), o = c.units[0].occ[0];
     p.fly = false; p.x = c.x; p.z = c.z; p.y = c.y + 2;
-    D.enter({ u: c.units[0], n: 0, now: 1 }); const u = c.units[0], r = { mine: W.ride && W.ride.car === c, mode: c.mode, out: (u.out || []).includes(o) || u.occ.indexOf(o) > 0 };
+    D.enter({ u: c.units[0], n: 0, now: 1 }); const u = c.units[0], r = { mine: W.ride && W.ride.car === c, mode: c.mode, out: u.occ.indexOf(o) > 0 && u.crew.includes(o) };
     for (let i = 0; i < 60; i++) W.update(1 / 30);
     // then back up in the air beside it, as before (a player standing at the door is in its way, and the farmer waits)
     D.leave(W.ride, W.seat); p.fly = true; p.x = c.x - 20; p.z = c.z + 30; p.y = c.y + 25; r.back = c.mode; r.again = c.units[0].occ[0] === o; let lx = c.x, lz = c.z, mv = 0;
     for (let i = 0; i < 300; i++) { W.update(1 / 30); mv += Math.hypot(c.x - lx, c.z - lz); lx = c.x; lz = c.z; if (i % 60 === 0) await new Promise(r => setTimeout(r, 10)); }
     r.on = +mv.toFixed(1); r.mode2 = c.mode; return r;
   }, op);
-  check(`${name}: the player takes the wheel, the farmer moves over or waits outside`, swap.mine && swap.mode === 'you' && swap.out, swap);
-  check(`${name}: let go, the farmer gets back in and drives on`, swap.back === 'farm' && swap.again && swap.on > 3 && swap.mode2 === 'farm', swap);
+  check(`${name}: the player takes the wheel, the farmer moves over to the other seat and rides along`, swap.mine && swap.mode === 'you' && swap.out, swap);
+  check(`${name}: let go, the farmer takes the wheel again and drives on`, swap.back === 'farm' && swap.again && swap.on > 3 && swap.mode2 === 'farm', swap);
   await page.evaluate(() => { for (const c of [...G.Farm.cars.values()]) { const i = G.Town.cars.indexOf(c); if (i >= 0) G.Town.cars.splice(i, 1); } G.Farm.cars.clear(); });
 }
 await browser.close();
