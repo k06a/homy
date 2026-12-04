@@ -90,6 +90,10 @@ names lies inside its declaration, this document is cut into sections a word fin
 5. **One name, one member.** No object literal of the game names a member twice: JavaScript keeps the last without a word, and a new
    helper that shares a name with an old one replaces it far from where it was written (`Fix.make`, `Fix.pack`; it also hid a VR head
    pitch number under the hands' palm table `VR.lp`). Test: `tools/dupkeys.test.mjs` (every object literal in `src/game`).
+   The same holds for a class: a second method of a name replaces the first, and a field the class assigns (`this.name = ...`) hides
+   a method of its name on every object (in the land class a camera setter `look` took the place of the column lookup `look`, and a
+   method `held` could not be called beside the set `held`; nothing fails at load). Test: `tools/members.test.mjs` (every class in
+   `src/game`: no method twice, none hidden by a field).
 6. **Three layers, three dice.** The house, the lot and the world around each draw from their own seed. A thing of one layer that another
    layer may push aside is placed on sites drawn from its own seed alone, taken in order, and a site another layer covers is skipped, never
    searched again by the other layer's shape: so the big trees of a lot stand on Poisson-disk sites from the lot seed (`40_house.js`
@@ -2793,7 +2797,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`Life.buildGrid` builds no grid of a lot that is not loaded). `Land.rmiss` counts the looks past the loaded land and `Perf` names
   who looked (`blind reads` in `?perf` and in a scenario's report): free, but worth knowing. `Land.fgen` counts the columns made
   inside a frame outside every own scope (a system calling `w.col` directly): the scenarios report it as `read gens`, the perf ratchet
-  gates on it. Test: `tools/readgen.test.mjs` (the rule itself inside a frame and outside one, then the start and the scenarios).
+  gates on it. Test: `tools/readgen.test.mjs` (the rule itself inside a frame and outside one, then the start and the scenarios). The door of a
+  read is cheap for whoever reads cell by cell: `Land.look` answers with the column just read before it asks the map of columns
+  (a key and a lookup a read were 12% of a frame in a town with traffic: bodies of vehicles feeling the ground); a read of air
+  through `solid` went from 23 to 12 ns. Test: `tools/lookcol.test.mjs` (the map is asked at most twice in 12,000 reads of one
+  column; the answers are those of a land without a last column).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md). A system that looks at the land round an agent it did not load the land
@@ -2822,7 +2830,32 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   planned a region). The page copies the blocks that came (`Sea.take`) and lets the fact go (`Facts.drop`: the field is the copy);
   a block within the rings of waves is due at once, nearest first, the rest after the land. A fact may be asked for another land
   than the game's (the start screen's: `Facts.get(kind, gx, gz, L)`, kept under that land's number). Guard: `tools/seafill.test.mjs`
-  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer). The wild herds were the third system
+  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer).
+  **What a read of the ground needs is there before the read:** the ground record of a settlement (`Vill` `s.vg`, `Weave` `s.wv`:
+  where it stands and how the land is levelled for it, 30 to 350 ms to grow) was grown by the first `Terr.at` inside the place, in
+  whatever frame that read fell (855 ms on a phone on the way into a village; a third of the freeze of a new cell of the road net). It is the kind 'grd' (`Settle.rec`, `Settle.put`): `Settle.warm`
+  asks, every frame, for the settlements of the cells within `ST_REC` of the player's that have none, the nearest first, the cells
+  beside the player due as the land there is. A record beside the player is in use (`Settle.trim` keeps it); one farther out is asked
+  for once on the way and goes by its age. A record that did not come in time is grown by the read, as before, and counted
+  (`Settle.late`): the number is the measure of what is left. Guard: `tools/grdfact.test.mjs`. The cell of the road net is the
+  other half of the same read (`Roads.near` → `Roads.cell`: the lines of the roads, railways and footpaths of a cell of 320 m, their
+  heights and junctions, 0.5 to 1.9 s where nothing of the net is known): the kind 'rdc'. A worker packs the cell (`Roads.pack`:
+  plain data; the settlements go as their cells, the roads of other cells as their keys, functions and caches stay behind), the
+  page takes it (`Roads.take`) and `Roads.warm` asks for the cells within `RD_WARM` of the player's. **A copy that came from a
+  worker serves the one reader it was sent for:** the cell is what `Terr.at` lays the land by; the lines the navigator and the
+  traffic ask for are still the page's own, so a road may be two objects on the page, and whoever compares the land's road with
+  a vehicle's compares keys (`Roads.same`), never objects. One key is one object among the copies (`N.sh`: a road crosses many
+  cells and comes with each). A cell that did not come is made by the read and counted (`Roads.late`). Guard:
+  `tools/rdcell.test.mjs` (285,000 points of the land and 14 columns on roads, bridges and railways read from cells that came are
+  the worker's; the page makes no line and no profile for them). **A column the page makes waits for the cell it reads:** which
+  cells a column will read is not known before it is made (its own, and far ones: the lair of a rare beast, a road from the next
+  town; one column of the test reads eight), so it is tried: while a land makes a column of its own in its queue (`Land.tryCol`,
+  `Roads.hold`) a read of a road cell that is not there gives the try up, nothing of the column is kept (the generator is a function
+  of the seed), the cell is asked of a worker as due at once and the job steps aside until it has come; the wait has a bound
+  (`HERE_WAIT.max`) and there is none without workers. It is the way React's Suspense reads data that is not there yet (the read
+  throws, the work is tried again when the data has come). Guard: `tools/trycol.test.mjs`. **And the facts are of a land, not of
+  the game:** the kinds 'grd' and 'rdc' are asked and taken in for every land that uses the pool (`Facts.took`, `LodPool.land`), so
+  the land of the start-screen preview gets them as the world of the game does. The wild herds were the third system
   found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
   all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
   a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact
@@ -2941,6 +2974,25 @@ player had left. Each of those was a list of its own with its own order and no w
   `docs/VOXTREE.md` step 4), the facts of the seed and the settlements of a region (`Facts`, `StShare`: jobs of level R), the blast
   job (`Boom.work`). Until then those keep their own budgets inside `Land.update`.
 
+- **The order of the world's making follows the eye** (`LOOK`, `Land.gaze`, `Land.seen`). The drawer of a land tells it the camera
+  it is drawn by (the walk; the card of the start screen, whose camera circles the lot from outside), and a box of land, as tall as
+  the world, is seen when it is inside that camera's planes (`Camera.boxVisible`, on the bent world too). A far tile outside the
+  picture takes its place in the plan as if it were `LOOK.out` times farther and is due `LOOK.turn` later at a worker; a column in
+  the picture is due first, then the side the camera faces, then what is behind it; the 3×3 under the player and the tiles that
+  touch the player's own are due all round. When the view has turned by `LOOK.deg` or the eye has moved by `LOOK.eye` the plan is
+  made anew (at most every `LOOK.every` s; a plan is 0.2 ms) and every tile out at a worker gets the deadline that is true now
+  (`Land.lodAim`), so what came into the picture is made first and what left it waits: paused, not lost, since a deadline is
+  absolute and comes to the front by itself. The view decides the order alone: the tiles and columns wanted are the same set
+  whichever way the camera looks. A land nobody has shown a camera (a tool, a worker, the big map looking straight down) orders by
+  the facing it is given, as before. Guard: `tools/look.test.mjs`.
+- **The world of the start-screen preview is made the way the world of the game is**: the same `Land`, the same workers
+  (`LodPool.use`: every endless land), the same queue and facts. Up to build 609 it was kept on the page, so everything the
+  generator learned to do landed in the frames of the start screen (one world, a town by a lake and the sea, without drawing:
+  6.1 s of the page at build 357, 10 s at build 609, frames of up to 1.4 s). The page keeps the columns only it may make (the row
+  of lots), and those wait for the road cells they read. The worlds of the cards are not kept in the far tile cache (leafing
+  through seeds would push the player's own world out of it). Guard: `tools/preview.test.mjs` (the page makes no road cell after
+  the land is constructed; its share of a preview and its longest step are bounded).
+
 On: the worker's queue (columns, far tiles, settlements, facts, far roads, farmers), the columns and far tiles out at the workers
 (cancel, new deadlines, urgent hands), chunk meshes, the page's own columns and the plans of settlements. Tests: `tools/jobs.test.mjs` (the queue against a model
 over 20000 random steps; the budget and no starving; cancel and new deadlines through a worker's real messages; the hands of the page;
@@ -2960,6 +3012,8 @@ follows the player, a pending chunk cancelled when its last request leaves befor
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
 Tools. The plan in steps: long tasks broken up by yielding to the main thread (web.dev, "Optimize long tasks"), a
 generator as the one body of work that is run in slices or drained ("Using generators to split work", C. Bell, 2022).
+The view rule follows the request priority of CesiumJS 3D Tiles (a tile's priority made of its distance from the camera
+and its distance from the centre of the screen, requests for tiles no longer in view cancelled: "Faster 3D Tiles", Cesium, 2019).
 
 ### Threads for the kernels: the page is isolated
 

@@ -61,7 +61,7 @@ const Vill = {
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
   wid(lv) { const p = Street.set(0); return (p[lv] || p[1]).w; },
   make(T, s) {
-    s.wt = Settle.now; if (s.vg) return s.vg;
+    s.wt = Settle.now; if (s.vg) return s.vg; if (typeof Land !== 'undefined' && Land.fr) Settle.late++;   // (grown inside a frame: no worker had sent it, Settle.warm)
     const q0 = T.q, w0 = WL; T.q = 0;
     try { s.vg = this.grow(T, s); Settle.took(T, s, s.vg); } finally { T.q = q0; WL = w0; }
     return s.vg;

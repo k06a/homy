@@ -153,6 +153,7 @@ const ST_HAM = .5;   // of the cells of order 0 that hold anything, the share of
 // records, 31 MB in its one worker), so the records also have a weight to stay under: part of what the thread may hold for the land
 // (Mem.share). Over it the records read longest ago go first, down to `low` of it, whatever their age.
 const ST_KEEP = { n: 48, age: 90, part: .15, low: .7 };
+const ST_REC = 2;   // the ground records of the cells this far around the player's cell are asked of a worker ahead (Settle.warm)
 const Settle = {
   on: true, stamp: 0, lru: [], now: 0, pj: null, late: 0, spy: null,   // pj: the plan under way (step); late: plans brought to their end inside a frame
   // SIZE_GW: the orders of the cells of a region (2^ST_ORD cells a side: the R chunk of 30_lv.js), a record made once per world. It reads
@@ -225,6 +226,42 @@ const Settle = {
     A.sort((a, b) => (a.wt || 0) - (b.wt || 0));
     for (const s of A) { if (T._gb <= cap * ST_KEEP.low) break; this.shed(T, s); cut++; }
     return cut;
+  },
+  // ---- the ground records come from a worker ahead of the player (Facts 'grd', below) ----
+  // A record takes 30 to 350 ms to grow, and the first read of the ground inside a settlement grew it on the spot: a walk into a village
+  // was a frame of that length (Vill.pad → Vill.make, 855 ms on a phone). It is a fact of the seed like the far ports (Facts, 32_land.js):
+  // a worker grows the records of the cells around the player, the nearest first, and the page copies what came. rec: the record of a
+  // cell, or null where nothing is levelled by one; put: a worker's answer for the page (the settlement keeps the one it has).
+  rec(T, gx, gz) { const s = this.cell(T, gx, gz).s; return !s ? null : s.kind === 0 ? Vill.make(T, s) : Weave.on(T, s) ? Weave.make(T, s) : null; },
+  put(T, gx, gz, r, L) {
+    const c = T._stm && T._stm.get((gx + 32768) * 65536 + (gz + 32768)), s = c && c.s;
+    if (!r) return; Facts.drop('grd', gx, gz, L); if (!s) return;
+    if (s.kind === 0) { if (!s.vg) { s.vg = r; this.took(T, s, r); } } else if (!s.wv) { s.wv = r; this.took(T, s, r); }
+    s.wt = this.now;
+  },   // (the settlement holds it: not kept among the facts; a cell whose record failed stays there as nothing and is not asked again)
+  // every frame of the game's land: the settlements of the cells within ST_REC of the player's that have no record are asked for (only
+  // cells the page knows: StShare brings them). Beside the player a record is in use (trim keeps it, and one let go is asked for again);
+  // farther out it is there before the player is, asked for once on the way and let go by its age.
+  // lack: is something of the ground of a box still on its way from a worker: the settlement cell under it, or the ground record of
+  // the settlement there (Land.lack: a column of the page waits for it)
+  lack(L, x0, z0, x1, z1) {
+    const T = L.T, M = T._stm; if (!this.on || !StShare.on) return 0; let w = 0;
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+      const c = M && M.get((gx + 32768) * 65536 + (gz + 32768)), s = c && c.s; if (!c) { w = 1; continue; }
+      if (!s || s.vg || s.wv || s.kind > 0 && !Weave.on(T, s)) continue;
+      if (Facts.get('grd', gx, gz, L) === undefined) w = 1;
+    }
+    return w;
+  },
+  warm(L, px, pz) {
+    const T = L.T, M = T._stm; if (!M || !this.on) return; const cx = Math.floor(px / ST_G), cz = Math.floor(pz / ST_G), W = T._wa || (T._wa = new Map());
+    const wc = T._wc || (T._wc = [1e9, 1e9]); if (cx !== wc[0] || cz !== wc[1]) { wc[0] = cx; wc[1] = cz; for (const [k, c] of W) if (Math.abs(c[0] - cx) > ST_REC || Math.abs(c[1] - cz) > ST_REC) W.delete(k); }
+    for (const o of this.wo || (this.wo = (() => { const a = []; for (let dz = -ST_REC; dz <= ST_REC; dz++) for (let dx = -ST_REC; dx <= ST_REC; dx++) a.push([dx, dz]); return a.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); })())) {
+      const gx = cx + o[0], gz = cz + o[1], k = (gx + 32768) * 65536 + (gz + 32768), c = M.get(k), s = c && c.s, near = Math.abs(o[0]) <= 1 && Math.abs(o[1]) <= 1; if (!s || s.kind > 0 && !Weave.on(T, s)) continue;
+      if (s.vg || s.wv) { if (near) s.wt = this.now; continue; }
+      if (!near && W.has(k)) continue;
+      Facts.get('grd', gx, gz, L); if (!near && Facts.ask.has(Facts.key('grd', gx, gz, L))) W.set(k, [gx, gz]);
+    }
   },
   forget(L) { const j = this.pj; if (j && j.L === L && !j.run) { j.s.pj = null; this.pj = null; }   // (a plan under way of that land is dropped with it)
     this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },

@@ -50,6 +50,12 @@ const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
 // is left of a frame's budget, and how much further off than it is asked for a plan not yet begun is dropped (cells: a jump, a flight
 // away); ms of a frame at least for a plan that is due (the player can be there now: a frame a little longer, not a town that is not there)
 const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_FAST = 100, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
+// LOOK: what the camera sees is made first. A far tile or a column outside the view is due later (out: its place in the plan, as if it
+// were that many times farther; turn: seconds added to its deadline at a worker, the time a head takes to turn and the eye to settle),
+// so it waits while there is seen work, and comes to the front by itself when there is none (deadlines are absolute: nothing starves).
+// The plan is made anew when the view has turned by deg degrees or the eye has moved by eye voxels, not more often than every s.
+const LOOK = { out: 4, turn: 1, deg: 12, eye: 24, every: .2 };
+const HERE_WAIT = { step: .05, max: 30 };   // a column of the page waits for the ground it reads (Land.tryCol): tried again every step s, made here after max s
 const JOB_OVER = 3;   // a job that is due now (within LODW.due) may take the frame this many budgets over its budget (JobQ.run)
 const HERE_AHEAD = 12;   // columns of this thread's own that are due late (LODW.late) asked ahead as jobs: the rest of those wait in the plan's list, which changes with the player. One due sooner is always asked
 const AL_UP = 60;   // cells over the natural ground that buildings and trees may reach (Land.aloft)
@@ -145,18 +151,23 @@ const LodPool = {
     if (q === 'fall') { if (Crash.jobs.delete(m.j)) w.busy--; return; }
     if (q === 'ship' || q === 'fact' || q === 'rdh' || q === 'ffk') w.busy = Math.max(0, w.busy - 1);   // (each catches its own failures in serve: only for what they do not)
   },
-  // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
+  // may this land use the pool: every endless land. RULE: the world of the start-screen preview is made the way the world of the game
+  // is, by the same workers. Up to build 609 it was left to the page (it is small and changes all the time), so everything the
+  // generator learned to do landed in the frames of the start screen: the same world took 6.1 s of the page at build 357 and 10 s at
+  // build 609, with frames of up to 1.4 s.
   use(L) {
     if (!this.ws) this.init();
     else if (!this.ok && this.reT && now() >= this.reT && !(document.hidden && !Bg.want())) { this.reT = 0; this.init(); if (this.ok) Log.add('worker', 'far tiles: ' + this.ws.length + ' workers started again'); }
-    if (!this.ok || !L.inf || L.opt.hole) return false;
+    if (!this.ok || !L.inf) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn, msg = { t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      L.wpal = L.pal.length; FarCache.begin(msg); msg.fc = FarCache.on ? 1 : 0; StShare.begin(L); FarShare.begin(L);
+      L.wpal = L.pal.length; if (L.opt.hole) FarCache.end(); else FarCache.begin(msg); msg.fc = FarCache.on ? 1 : 0;   // (the worlds of the start-screen cards are not kept: leafing through seeds would push the tiles of the player's own world out of the cache)
+      StShare.begin(L); FarShare.begin(L);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
   },
+  land(id) { for (const L of Mem.lands()) if (L.pid === id) return L; return null; },   // the land of the page the workers know under a number
   drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); this.forget(L); },
   // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
   // p: how soon the page needs it (seconds, Land.due): a worker makes the most urgent column it holds next, before any far tile
@@ -363,8 +374,10 @@ const Facts = {
   of(kind) { const o = [], p = kind + ' '; for (const [k, r] of this.got) if (r && k.startsWith(p)) o.push(r); return o; },
   // a system begins a scan: where no worker works, the page may work out one fact in it
   begin() { this.own = 1; },
+  // how many cells of the settlement grid lie between a cell and the place its land is made around (a fact next to it is due at once)
+  by(L, gx, gz) { return Math.max(Math.abs(gx - Math.floor(L.px / ST_G)), Math.abs(gz - Math.floor(L.pz / ST_G))); },
   // → the fact of cell gx,gz (null: nothing there), or undefined while it is not known
-  get(kind, gx, gz, L0) {
+  get(kind, gx, gz, L0, due) {
     if (L0 && L0 !== this.w && L0.inf && !L0.pid) LodPool.use(L0);   // (its number first: the key of another land's fact holds it)
     const L = L0 || this.w, own = L === this.w, G = this.got, k = this.key(kind, gx, gz, L), r = G.get(k); if (r !== undefined) return r;
     const A = this.ask, K = this.kinds[kind]; if (!L || !L.inf) return undefined;
@@ -372,21 +385,23 @@ const Facts = {
     const pool = LodPool.use(L);   // (the workers are started by whoever needs them first)
     if (!pool && A.size) { A.clear(); this.n = {}; }   // the workers are gone: what they were asked is asked anew
     if (A.has(k)) return undefined;
-    const j = !pool ? 0 : (this.n[kind] | 0) < FACT_ASK ? LodPool.fact(L, kind, gx, gz, K.due ? K.due(L, gx, gz) : null) : -1;
+    const j = !pool ? 0 : (this.n[kind] | 0) < FACT_ASK ? LodPool.fact(L, kind, gx, gz, due != null ? due : K.due ? K.due(L, gx, gz) : null) : -1;
     if (j > 0) { A.set(k, j); this.n[kind] = (this.n[kind] | 0) + 1; }
     if (j || this.own <= 0) return undefined;
     this.own--; const v = K.make(L.T, gx, gz); if (own) return this.put(kind, gx, gz, v); G.set(k, v === undefined ? null : v); return G.get(k);
   },
   put(kind, gx, gz, r) {
     if (r === undefined) r = null; if (this.got.size > 4000) this.got.clear();   // (a long journey: the oldest are asked again when somebody comes back)
-    this.got.set(this.key(kind, gx, gz), r); const t = this.kinds[kind].take; if (t) t(this.w.T, gx, gz, r); return r;
+    this.got.set(this.key(kind, gx, gz), r); const t = this.kinds[kind].take; if (t) t(this.w.T, gx, gz, r, this.w); return r;
   },
   // a worker's answer (an answer for a world that is gone, or asked twice, is dropped). A failure there has a name in the report and
   // leaves the cell with nothing: the page does not try the same thing in a frame
   took(m) {
     const L = this.w, own = !!L && m.id === L.pid, k = m.k + ' ' + m.gx + ' ' + m.gz + (own ? '' : ' @' + m.id); if (this.ask.get(k) !== m.j) return; this.ask.delete(k); this.n[m.k]--;
     if (m.err || m.gone) { Guard.fail('Facts.' + m.k, Object.assign(new Error('the ' + m.k + ' of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err || 'no answer').split('\n')[0]), { stack: String(m.err || '') })); this.got.set(k, null); return; }
-    if (own) this.put(m.k, m.gx, m.gz, m.r); else this.got.set(k, m.r === undefined ? null : m.r);
+    if (own) return this.put(m.k, m.gx, m.gz, m.r);
+    // a fact of another land (the world of the start-screen preview) is taken in by that land's own generator too
+    this.got.set(k, m.r === undefined ? null : m.r); const t = this.kinds[m.k].take, L2 = t && LodPool.land(m.id); if (L2) t(L2.T, m.gx, m.gz, m.r, L2);
   },
 };
 // The depth field of the sea (Sea.fill, 23_sea.js) in blocks: the fine field and the coarse one. A block within the rings of waves
@@ -394,6 +409,11 @@ const Facts = {
 const seaDue = X => (L, gx, gz) => { const B = SEA_B * X, d = Math.max(0, Math.hypot((gx + .5) * B - Sea.cx, (gz + .5) * B - Sea.cz) - B); return d > Sea.R ? L.dueAll() : LODW.due + (LODW.late - LODW.due) * d / Sea.R; };
 Facts.kind('sea', (T, gx, gz) => Sea.block(T, SEA_TX, gx, gz), null, null, seaDue(SEA_TX));
 Facts.kind('sea4', (T, gx, gz) => Sea.block(T, SEA_TX2, gx, gz), null, null, seaDue(SEA_TX2));
+// The ground record of a settlement as a fact of the seed (Settle.rec, Settle.warm: 34_settle.js). The player's own cell and its neighbours are the ground
+// under the feet and the wheels: due as the land beside the player is; the cells beyond wait for the land, as any fact does.
+Facts.kind('grd', (T, gx, gz) => Settle.rec(T, gx, gz), (T, gx, gz, r, L) => Settle.put(T, gx, gz, r, L), null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+// A cell of the road net (Roads.pack, Roads.take, Roads.warm: 35_roads.js): what Terr.at lays the land by, due like the ground records.
+Facts.kind('rdc', (T, gx, gz) => Roads.ok(T) ? Roads.pack(T, Roads.cell(T, T._rn || Roads.init(T), gx, gz)) : null, (T, gx, gz, r, L) => { if (r) { Facts.drop('rdc', gx, gz, L); Roads.take(T, gx, gz, r); } }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
 // ---------- the settlements of a world, made once for all the threads ----------
 // Every thread that makes land plans the region around it first: the roads of a settlement cell need the towns of the cells around
 // (Roads.cell → Settle.cell over some 24 × 24 cells, 7.7 km a side), and each town looks for its place (Settle.look: tens of points of the
@@ -497,8 +517,9 @@ const FarCache = {
   range(ns) { return IDBKeyRange.bound(ns + '|', ns + '|\uffff'); },
   // a world starts using the pool: its namespace, room for it, and the list of tiles kept for it (until that list is read,
   // every tile goes to the workers as before: the cache never makes the horizon wait)
+  end() { this.on = false; for (const r of this.q) { this.rd--; this.out.delete(r.j); } this.q.length = 0; },   // (reads not started yet: they are not coming, and must not count as on their way for ever)
   begin(msg) {
-    this.on = false; for (const r of this.q) { this.rd--; this.out.delete(r.j); } this.q.length = 0;   // (reads not started yet: they are not coming, and must not count as on their way for ever)
+    this.end();
     if (IN_WORKER || typeof indexedDB === 'undefined' || store.get('nofarc', 0)) return;
     const s = JSON.stringify([BUILD.n, GEN, msg.seed, msg.opt, msg.sx, msg.sz, msg.meta]); let h1 = 0x811c9dc5, h2 = 0x1234567;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
@@ -608,9 +629,12 @@ class Land {
     for (const id of [B.bark, B.bark2, B.pbark, B.twig, B.dead, B.hive, B.hive2]) this.nat[id] = 2;   // (a wild bees' nest hangs in a tree)
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
+    this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn = 0; this.heldN = 0; this.heldOut = 0; this.rwant = null; this.vcam = null; this.lplanT = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this);
+    this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.ltBox = null; this.ltT = 0; this.ltG = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = (this.opt && this.opt.hole) ? 46 : 96;
-    this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null;
+    this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements)
+    this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -641,6 +665,7 @@ class Land {
   own(cx, cz) { this.sg++; try { return this.col(cx, cz); } finally { this.sg--; } }
   // the column for a read: the loaded one, or null inside a frame where it is not loaded (see above)
   look(cx, cz) {
+    const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;   // (the column just read: whoever feels the world cell by cell reads one column many times running)
     if (Land.fr && !this.sg) { const k = ckey(cx, cz); if (!this.cols.has(k)) { if (k !== this.mk) { this.mk = k; this.rmiss++; if (Land.spy) Land.spy(this, cx, cz); } return null; } }
     return this.col(cx, cz);
   }
@@ -1771,6 +1796,24 @@ class Land {
     }
   }
   // make one job of the land's queue → nothing, or the time it is due again (it waits for something)
+  // TRY: a column this thread makes reads the ground, and the ground needs the road net of the cells it looks at (its own, and far
+  // ones: the lair of a rare beast, a road that comes from the next town) and the ground record of its settlement. Where a worker can
+  // make those (Facts 'rdc', 'grd'; a settlement cell comes by StShare) the column waits for them instead of making them in the frame
+  // (a road cell is 0.5 to 1.9 s). Which cells a column will read is not known before it is made, so it is tried: a read of a road
+  // cell that is not there gives the try up (Roads.hold, Roads.WAIT: nothing of the column is kept, the generator is a function of
+  // the seed), the cell is asked of a worker as due at once, and the job steps aside until it is there. One cell is waited for by the
+  // whole land (the columns of a place miss the same one). The wait is bounded (HERE_WAIT.max): a worker that is slow or gone never
+  // leaves a hole, the page makes the column then as it always did (counted in Roads.late, Settle.late).
+  // → 0 when the column is made, or the time the job is due again
+  tryCol(cx, cz, j) {
+    const t = this.jnow(); if (!this.pid || !LodPool.ok) { this.own(cx, cz); return 0; }
+    if (j.w0 === undefined) j.w0 = t; else if (t - j.w0 > HERE_WAIT.max) { this.heldOut++; this.own(cx, cz); return 0; }
+    const w = this.rwant; if (w && Roads.lacks(this, w[0], w[1])) return t + HERE_WAIT.step; this.rwant = null;
+    const x0 = cx * 16, z0 = cz * 16; if (Settle.lack(this, x0, z0, x0 + 16, z0 + 16)) return t + HERE_WAIT.step;
+    Roads.hold = this.T;
+    try { this.own(cx, cz); } catch (e) { if (e !== Roads.WAIT) throw e; this.rwant = [e.gx, e.gz]; this.heldN++; Roads.lacks(this, e.gx, e.gz); return t + HERE_WAIT.step; } finally { Roads.hold = null; }
+    return 0;
+  }
   jmake(j, t0, ms) {
     const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
     if (Jobs.kind(key) === JOB.town) {   // the next stages of the plan, for a share of what is left of the budget (at least one stage); not whole yet: it keeps its place
@@ -1781,7 +1824,7 @@ class Land {
       if (this.noGen && !this.cols.has(k)) return this.jnow() + 1;   // no exact voxels are wanted now (high over the land, the big map far out): it waits
       let col = this.cols.get(k);
       if (!col && Settle.on) { const s = Settle.owed(this.T, cx * 16, cz * 16); if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; } }   // (a column of a settlement nobody planned yet: the plan is asked for, due when the column is, and the column waits right behind it)
-      if (!col) { col = this.own(cx, cz); this.hereN++; GENW.no++; }
+      if (!col) { const w = this.tryCol(cx, cz, j); if (w) return w; col = this.cols.get(k); this.hereN++; GENW.no++; }   // (the ground it reads is on its way from a worker: it steps aside)
       if (j.d && !col.ready && !col.todo) { col.todo = LNCY; if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy); }
       this.gcheck(cx, cz); return;
     }
@@ -1980,7 +2023,8 @@ class Land {
   // the worker from the columns, and the exact land under the car was missing in a quarter of the frames instead of 4%)
   // (a hole of a coarser level is farther away: due later by LODW.far of the base for every level, still well before a tile that is late, so
   // the land fills in from the player outwards and the columns of the 3×3 are not kept waiting by the horizon)
-  lodDue(k, tx, tz) { return !this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due * (1 + k * LODW.far); }
+  // (and what the camera does not see is due LOOK.turn later than the same tile in the picture)
+  lodDue(k, tx, tz) { const size = LODT * (2 << k), out = this.vcam && !this.seen(tx * size, tz * size, tx * size + size, tz * size + size) ? LOOK.turn : 0; return (!this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due * (1 + k * LODW.far)) + out; }
   // far tile (k, tx, tz) would show a place nothing shows yet: no coarser tile is built over it, and the finer level (its four tiles, or
   // the exact voxels of the place for the 0.4 m level) is not all there either (the inner edge of a ring lies on the finer ring: on a
   // drive those tiles counted as holes and took the worker from the columns ahead).
@@ -2291,6 +2335,18 @@ class Land {
   // for it: no worker builds it, nothing of it is kept. hzCam is the camera whose line the law set last (Horizon.set), the distances of
   // the plan are from the player, so the tile is taken nearer and farther by how far the eye stands from the player (the third person).
   // The plan is made anew when the line has moved: the horizon by 2%, the eye by HZ_UP / 2 up or down (hzMoved). hzN: tiles not asked.
+  // ---- THE VIEW (LOOK) ----
+  // RULE: the order of the world's making follows the eye. The drawer of a land tells it the camera it is drawn by (gaze: the walk,
+  // the card of the start screen whose camera circles the lot from outside); `seen` asks that camera whether a box of land, as tall as
+  // the world, is in the picture (the planes of the frustum, on the bent world too: Camera.boxVisible). It decides the ORDER alone:
+  // what is made is the same set of tiles and columns whichever way the camera looks (a function of the seed and the place), and a
+  // land nobody has shown a camera (a tool, a worker, the big map looking straight down) orders by the facing it is given, as before.
+  gaze(cam) { this.vcam = cam && cam.pl ? cam : null; }
+  seen(x0, z0, x1, z1) { const c = this.vcam; return !c || c.boxVisible(x0, 0, z0, x1, LSY, z1); }
+  lookMoved(P) {
+    const c = this.vcam; if (!c) return P[10] !== undefined; if (P[10] === undefined) return true;
+    return c.f[0] * P[10] + c.f[1] * P[11] + c.f[2] * P[12] < Math.cos(LOOK.deg * Math.PI / 180) || Math.hypot(c.eye[0] - P[13], c.eye[1] - P[14], c.eye[2] - P[15]) > LOOK.eye;
+  }
   hzPast(dn, df) { const c = this.hzCam; if (!c || !(c.hd < 1e9)) return false; const m = Math.hypot(c.eye[0] - this.px, c.eye[2] - this.pz); return Horizon.box(c, dn - m, df + m, LSY + HZ_UP); }
   hzMoved(P) { const c = this.hzCam, d = c ? c.hd : 0, e = c ? c.eye[1] : 0; return !this.lodU && (Math.abs(d - (P[8] || 0)) > .02 * Math.max(d, P[8] || 0) || Math.abs(e - (P[9] || 0)) > HZ_UP / 2); }
   // the lowest level the wide surface of the land has within d of (x, z): the still water of the world, and the water of the basin under
@@ -2324,7 +2380,7 @@ class Land {
   lodPlan() {
     { const n = this.lodLost(1); if (n) Log.add('warn', `far tiles: ${n} asked for and held by nobody, asked again`); }
     if (this.lodU) return this.lodPlanU();
-    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz, owe = new Set(); this.lkeep = []; this.hzN = 0;
+    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz, owe = new Set(), vc = this.vcam; this.lkeep = []; this.hzN = 0;
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
@@ -2346,12 +2402,12 @@ class Land {
         if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + ckey(tx, tz) * 8))) continue;
         if (this.hzPast(d, df(x0, z0))) { this.hzN++; continue; }   // wholly behind the horizon of the little planet: never seen, so never made (hzPast)
         const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
-        todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 || owe.has(k + ckey(tx, tz) * 8) ? 1 : 1.8) - k * .01]);   // (behind the player: later, but for a tile that a finer one kept past its ring waits for)
+        todo.push([k, tx, tz, d / st * (d < size || owe.has(k + ckey(tx, tz) * 8) ? 1 : vc ? (this.seen(x0, z0, x0 + size, z0 + size) ? 1 : LOOK.out) : ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);   // (outside the view, or behind a player no camera is known for: later, but for a tile that a finer one kept past its ring waits for)
       }
     }
     todo.sort((a, b) => b[3] - a[3]); this.rinT = 0;
-    { const c = this.hzCam; this.lplan = [px, pz, this.lodC, R, 0, 0, 0, 0, c ? c.hd : 0, c ? c.eye[1] : 0]; }   // (8, 9: the line of the horizon the plan was made by, hzMoved)
-    this.lodCut();
+    { const c = this.hzCam; this.lplan = [px, pz, this.lodC, R, 0, 0, 0, 0, c ? c.hd : 0, c ? c.eye[1] : 0]; if (vc) this.lplan.push(vc.f[0], vc.f[1], vc.f[2], vc.eye[0], vc.eye[1], vc.eye[2]); this.lplanT = this.jnow(); }   // (8, 9: the line of the horizon the plan was made by, hzMoved; 10 to 15: the view, lookMoved)
+    this.lodCut(); this.lodAim();
     // with worker threads the few tiles only this thread can build go to a list of their own
     if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
@@ -2362,6 +2418,8 @@ class Land {
     return k > top || Math.hypot(Math.max(x0 - this.px, 0, this.px - x0 - size), Math.max(z0 - this.pz, 0, this.pz - z0 - size)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5;
   }
   // a new plan of far tiles: the tiles out at the workers that it wants no more are cancelled there (LodPool.cut)
+  // ... and those it still wants get the deadline that is true now (the view has turned: what came into the picture is made first)
+  lodAim() { if (!this.lpend.size || !LodPool.ok || !this.vcam) return; for (const [id, j] of this.lpend) { const J = LodPool.jobs.get(j); if (J && J.L === this && J.id === id && !J.cut) LodPool.aim(j, this.lodDue(J.k, J.tx, J.tz)); } LodPool.flush(); }
   lodCut() {
     if (!this.lpend.size || !LodPool.ok) return;
     const fx = this.fx || 0, fz = this.fz || 0, px = this.px, pz = this.pz;
@@ -2373,7 +2431,7 @@ class Land {
         if (fast && (fx !== 0 || fz !== 0)) {
           const sz = 2 << J.k, x = J.tx * sz * 16 + sz * 8, z = J.tz * sz * 16 + sz * 8;
           const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
-          if (d > 96 && (dx * fx + dz * fz) / d < -0.2) { LodPool.cut(j); }
+          if (d > 96 && (dx * fx + dz * fz) / d < -0.2) LodPool.cut(j);
         }
       }
     }
@@ -2585,7 +2643,9 @@ class Land {
   // false) the side the camera faces comes first as well
   due(x, z, core) {
     const dx = x - this.px, dz = z - this.pz, d = Math.hypot(dx, dz) || 1, s = this.vs, to = s > 1 ? Math.max(0, (dx * this.vx + dz * this.vz) / (d * s)) : 0;
-    const f = (dx * this.fx + dz * this.fz) / d;
+    const c = this.vcam; let f = (dx * this.fx + dz * this.fz) / d;
+    // (a camera is known: in the picture first, then the side the camera faces, seen from its eye)
+    if (c && !core) f = this.seen(x - 8, z - 8, x + 8, z + 8) ? 1 : (x - c.eye[0]) * c.f[0] + (z - c.eye[2]) * c.f[2] > 0 ? .25 : -1;
     return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
   }
   // seconds by which every column asked for now is due: the farthest one that gets exact voxels (extra: a tile whose near edge lies within
@@ -2730,9 +2790,9 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
     this.townAhead(px, pz);
-    { const P = this.lplan; if (P && this.hzMoved(P)) this.lplan = null; }   // (the line of the horizon has moved: the plan is made anew)
+    { const P = this.lplan; if (P && (this.hzMoved(P) || this.jnow() - this.lplanT > LOOK.every && this.lookMoved(P))) { this.lplan = null; this.xtick = -1; } }   // (the line of the horizon has moved: the plan is made anew)
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

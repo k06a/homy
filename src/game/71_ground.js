@@ -130,7 +130,7 @@ road(x, z, y, room, by) {
   // taxi that crossed a bridge before its blocks were there sank to the river under it and stood in the water when the deck appeared.
   way(x, z, y, by) {
     const T = Walk.w.T, q0 = T.q; T.q = 0; const raw = T.at(x, z); T.q = q0; const h = Math.ceil(Math.max(raw, WL)), wet = raw < WL - .5, dk = T.dk, tn = T.tn || 0, r = by && by.r;   // (as land(): at full detail)
-    if (r) { if (tn && T.tnr === r) return tn; if (dk) for (const e of dk) if (e.r === r) return e.y; }
+    if (r) { if (tn && Roads.same(T.tnr, r)) return tn; if (dk) for (const e of dk) if (Roads.same(e.r, r)) return e.y; }   // (same: the land's road may be a worker's copy of it, 35_roads.js)
     if (y == null && by && by.yaw != null) {   // the way along the heading (within 35 degrees); of two, the one whose middle is nearer (two carriageways side by side), then the higher
       const al = (r, i) => { i = clamp(Math.floor(i), 0, r.n - 2); return Math.abs(Math.cos(Math.atan2(r.px[i + 1] - r.px[i], r.pz[i + 1] - r.pz[i]) - by.yaw)); };
       let b = null, bd = 0; const take = (v, r, i, d) => { if (al(r, i) < .82) return; d = Math.abs(d) / r.w; if (b == null || d < bd - .1 || d < bd + .1 && v > b) { b = v; bd = d; } };
