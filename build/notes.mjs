@@ -5,18 +5,18 @@
 export const NOTES = {
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
-      "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 107); прежние миры остаются теми же блоками",
+      "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",
       "🧪 Тест housefin проверяет каждый дом: ни один блок отделки не висит в воздухе; тест detail проверяет то же для цепей поселений"],
     en: ["⛓️ A rain chain is whole now and hangs from its eave to the ground: its links went every other cell, so every link was a block hanging in the air. Where no eave is over the corner there is no chain",
-      "🏘️ The fix is made in the one law of rain, so it holds at once for the home, the neighbours' houses and the temple roofs of the settlements (house version 11, world version 107); earlier worlds stay the same blocks",
+      "🏘️ The fix is made in the one law of rain, so it holds at once for the home, the neighbours' houses and the temple roofs of the settlements (house version 11, world version 114); earlier worlds stay the same blocks",
       "🧪 The test housefin checks every house: no block of the finish hangs in the air; the test detail checks the same for the chains of the settlements"],
   },
   608: {
     ru: ["🌴 Деревья больше не растут сквозь дома на сваях. В деревнях тёплых краёв дом усадьбы стоит на сваях высотой в девять кубиков, и план деревни считал землю под ним двором: дерево двора вырастало сквозь пол, а одно стояло прямо перед дверью. Теперь дом занимает свою землю в плане при любой высоте свай",
-      "🌱 Для новых миров (версия мира 107): в таких деревнях деревья дворов расставлены заново, вокруг домов. Мир, созданный раньше, остаётся как был",
+      "🌱 Для новых миров (версия мира 113): в таких деревнях деревья дворов расставлены заново, вокруг домов. Мир, созданный раньше, остаётся как был",
       "🧪 Тест dwell и критик домов теперь проверяют каждое здание поселения: ни одно дерево плана не стоит внутри здания. В мирах теста было 18 таких деревьев в 12 домах, стало 0"],
     en: ["🌴 Trees no longer grow through houses on posts. In the villages of warm lands the house of an estate stands on posts nine cubes high, and the plan of the village took the ground under it for yard: a tree of the yard grew up through the floor, and one stood right before a door. Now a house takes its ground in the plan whatever the height of its posts",
-      "🌱 For new worlds (world version 107): in such villages the trees of the yards are set out anew, around the houses. A world made earlier stays as it was",
+      "🌱 For new worlds (world version 113): in such villages the trees of the yards are set out anew, around the houses. A world made earlier stays as it was",
       "🧪 The dwell test and the critic of homes now check every building of a settlement: no tree of the plan stands inside a building. The worlds of the test had 18 such trees in 12 houses, now none"],
   },
   607: {
