@@ -178,8 +178,17 @@ export const WORLDS = [
   { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
   // GENV gh 11, gw 114 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
   { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 114 },
-  // GENV gh 12, gw 115 (balconies by one law for every house, 36_detail.js BALC_GH, BALC_GW): a chalet, its neighbours and the town
-  { seed: 20261204, type: 'chalet', site: ['town'], biome: 'meadow', nb: 'street', gh: 12, gl: 11, gw: 115 },
+  // GENV gw 115 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
+  // XS_REACH_GW): a mountain world with a village 116 cells over its neighbour
+  { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 11, gl: 11, gw: 115 },
+  // GENV gw 116 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
+  // its tunnel under three bridges
+  { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 11, gl: 11, gw: 116 },
+  // GENV gw 116 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
+  // a bridge over a lake
+  { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 11, gl: 11, gw: 116 },
+  // GENV gh 12, gw 117 (balconies by one law for every house, 36_detail.js BALC_GH, BALC_GW): a chalet, its neighbours and the town
+  { seed: 20261204, type: 'chalet', site: ['town'], biome: 'meadow', nb: 'street', gh: 12, gl: 11, gw: 117 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

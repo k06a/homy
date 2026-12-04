@@ -1,38 +1,32 @@
-// Build 610: balconies by one law for every house (src/game/36_detail.js Detail.balcony, BALC_GH, BALC_GW): a large real one with its
-// door, guard and seat on a house of a lot, on a villa and on a building of a town; the small ones of a facade
-import { game, TOWN, LOAD } from './lib.mjs';
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the camera before large balcony number `n` of the home (the widest first): out cells off its rail, side cells along it, up cells over its deck
-const lot = (n, out, side, up) => `(()=>{ const W = G.Walk, w = W.w, m = w.lot.meta, B = m.balc || { large: [], small: 0 }, L = B.large.slice().sort((a, b) => (b.x1 - b.x0 + b.z1 - b.z0) - (a.x1 - a.x0 + a.z1 - a.z0)), q = L[Math.min(${n}, L.length - 1)], p = W.p;
-  W.night = false; W.dayT = 400; p.fly = true; if (!q) return 'no large balcony, small ' + B.small;
-  const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, d = q.door[0], onX = d[1] < q.z0 || d[1] > q.z1, nx = onX ? 0 : Math.sign(cx - d[0]), nz = onX ? Math.sign(cz - d[1]) : 0, x = m.ox + cx + .5, z = m.oz + cz + .5, y = w.ly + q.y - 10;
-  p.x = x + nx * ${out} - nz * ${side}; p.z = z + nz * ${out} + nx * ${side}; p.y = y + ${up}; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = Math.atan2(y + 3 - p.y, Math.hypot(p.x - x, p.z - z));
-  return 'large ' + B.large.length + ' small ' + B.small + ' at ' + [p.x, p.y, p.z].map(Math.round); })()`.replace(/\n/g, ' ');
-// the camera before the front of the home: its small balconies
-const front = (out, side, up) => `(()=>{ const W = G.Walk, w = W.w, m = w.lot.meta, P = m.plan, B = m.balc || { large: [], small: 0 }, p = W.p; W.night = false; W.dayT = 400; p.fly = true;
-  const x = m.ox + P.W / 2, z = m.oz; p.x = x + ${side}; p.z = z - ${out}; p.y = w.ly + ${up}; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = Math.atan2(w.ly + 22 - p.y, Math.hypot(p.x - x, p.z - z)); return 'large ' + B.large.length + ' small ' + B.small; })()`.replace(/\n/g, ' ');
-// the building of the nearest towns with the widest large balcony low enough to see from the street; the camera before it
-const town = (out, side, up) => `(()=>{ const W = G.Walk, w = W.w, p = W.p, T = []; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind >= 1) T.push(q); }
-  T.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); let best = null, n = 0, sm = 0;
-  for (const s of T.slice(0, 3)) { const P = G.Settle.plan(w, s); for (const b of P.bld) { G.Detail.plan(P, s, b); const f = b.bal; if (!f) continue; sm += f.small; for (const q of f.large) { n++; const k = (q.x1 - q.x0 + q.z1 - q.z0) - (q.y > 40 ? 99 : 0); if (!best || k > best.k) best = { k, q, s }; } } if (best) break; }
-  W.night = false; W.dayT = 400; p.fly = true; if (!best) return 'no large balcony in the towns near, small ' + sm;
-  const q = best.q, s = best.s, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, nx = q.sd === 1 ? 1 : q.sd === 3 ? -1 : 0, nz = q.sd === 0 ? -1 : q.sd === 2 ? 1 : 0, x = cx + .5, z = cz + .5, y = s.y + q.y;
-  p.x = x + nx * ${out} - nz * ${side}; p.z = z + nz * ${out} + nx * ${side}; p.y = y + ${up}; p.vy = 0; p.yaw = Math.atan2(x - p.x, z - p.z); p.pitch = Math.atan2(y + 3 - p.y, Math.hypot(p.x - x, p.z - z));
-  return s.name + ' (' + s.style + '): large ' + n + ' small ' + sm + ' at ' + [p.x, p.y, p.z].map(Math.round); })()`.replace(/\n/g, ' ');
-const scene = (id, P, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['river'], town: 0, garage: 0, trees: 0, flowers: 0, ...P }, seed, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; G.Wx.mode = 1; G.Wx.hold = 0; G.Wx.dirty = true; return 1 })()', LOAD], shots });
-const shot = (name, note, title, step) => ({ name, note, title, steps: [step, run(2), LOAD, 'wait:15000', LOAD, 'wait:8000'] });
-export default { scenes: [
-  scene('chalet', { type: 'chalet', floors: 2 }, 20261204, [
-    shot('balcony-large', 1, 'A large balcony of a chalet: a deck at the level of the floor, a guard 1.2 m high, a door to step out through', lot(0, 26, 12, 8)),
-    shot('balcony-seat', 1, 'The same balcony from its end: the chair, the box of flowers and the door of the house', lot(0, 12, 20, 13)),
-  ]),
-  scene('villa', { type: 'villa', floors: 3 }, 20261208, [
-    shot('balcony-villa', 1, 'A large balcony of a villa, with a glass guard', lot(0, 26, 12, 8)),
-  ]),
-  scene('mansard', { type: 'french', floors: 3 }, 20261205, [
-    shot('balcony-small', 2, 'Small balconies of a mansard house: a shelf and a rail before each French window, no door', front(44, 20, 14)),
-  ]),
-  { id: 'town', start: [...game({ ...TOWN, site: ['town'], town: 2 }, 123456, true), '(()=>{ G.Fp.on = false; G.Walk.night = false; G.Walk.dayT = 400; G.Wx.mode = 1; G.Wx.hold = 0; G.Wx.dirty = true; return 1 })()', LOAD], shots: [
-    shot('balcony-town', 1, 'A large balcony of a town house: the people of the flat step out through its door', town(30, 14, 8)),
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
+export default {
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
+};

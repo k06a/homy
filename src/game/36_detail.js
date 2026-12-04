@@ -46,7 +46,7 @@ const CHAIN_GH = 11, CHAIN_GW = 114;
 // BALC in cells of 20 cm: rail — the top of the guard over the deck (1.2 m: 0.9 m IRC R312, 1.07 m IBC 1015, 1.1 m Approved Document K,
 // 1.2 m SP 54); deep … min — the depth of a deck (1.6 … 1.2 m; 1.5 m is the usable depth of the housing design guides); door, dw — the
 // height and the width of its door; wide — the width of a deck of one door (2.2 m, and 1.6 m more than its door at least), narrow — the least a short wall may cut it to
-const BALC_GH = 12, BALC_GW = 115;
+const BALC_GH = 12, BALC_GW = 117;
 const BALC = { rail: 6, deep: 8, min: 6, door: 10, dw: 4, wide: 11, narrow: 9 };
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
