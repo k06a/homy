@@ -32,7 +32,7 @@ const LN_XR_GW = 108;
 // since this world version no road crosses a yard where its train stands (Rail.xcount): what Rail.slide keeps off the platform of a station on
 // a loop or on a line holds at a terminus too. A road a storey over the yard there was a deck over the platform and the hall, as long as
 // the bed of the tracks only: its far end stood 23 cells over the ground the station levels (seed 987654321 mount, Haardrecht at 325,-1146)
-const LN_PLAT_GW = 111;
+const LN_PLAT_GW = 115;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance

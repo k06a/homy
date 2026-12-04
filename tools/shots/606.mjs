@@ -1,23 +1,20 @@
-// Build 606: the stations and the crossings of a railway (35_track_net.js LN_PLAT_GW, 35_track_route.js RL_PAIR_GW, RL_CTL_GW). The terminus
-// of the towns' report in the world 987654321 "mount" (Haardrecht): a road passed a storey over the yard where the train stands, a deck over the
-// platform and the hall; now no road crosses the yard there. And the crossing of the world 8 where a dirt road held by its junction lay under
-// the bank of a track that had no room to come down: the line itself comes to the road, a level crossing.
-import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the railway nearest to x, z and its point there: window._r = { r, i }
-const find = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-1500,${z}-1500,${x}+1500,${z}+1500,1)) for(let i=0;i<r.n;i++){ const d=Math.hypot(r.px[i]-(${x}),r.pz[i]-(${z})); if(!b||d<b.d) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' at '+Math.round(b.d) : 'none' })()`;
-// the terminus nearest to x, z and the middle of its platform: window._r = { r, i }
-const term = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-3000,${z}-3000,${x}+3000,${z}+3000,1)){ if(!r.ln) continue; for(const q of r.st){ if(!q.term) continue; const d=Math.hypot(r.px[q.i]-(${x}),r.pz[q.i]-(${z})); if(!b||d<b.d) b={r,i:q.i,d,name:q.name,e:q.i>r.n/2?1:0}; } } window._r=b; return b ? b.r.key+' '+b.name+' point '+b.i+' end '+b.e+' at '+Math.round(b.d) : 'none' })()`;
-// the camera over the yard of that terminus: d points from the middle of the platform towards the line, a cells aside and dy over the land, looking at the platform
-const camT = (d, a, dy) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, s=window._r.e?-1:1, k=Math.max(1,Math.min(n-1,c+s*(${d}))), tx=o.px[k+1]-o.px[k-1], tz=o.pz[k+1]-o.pz[k-1], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[c],o.pz[c]); p.yaw=Math.atan2(o.px[c]-p.x,o.pz[c]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[c]-p.x,o.pz[c]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-// the camera over the point back points before it along the track, a cells aside and dy over the land, looking at the point ahead points on
-const cam = (back, a, dy, ahead) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, k=Math.max(0,Math.min(n,c-(${back}))), l=Math.max(0,Math.min(n,c+(${ahead}))), k0=Math.max(0,k-1), k1=Math.min(n,k+1), tx=o.px[k1]-o.px[k0], tz=o.pz[k1]-o.pz[k0], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[l],o.pz[l]); p.yaw=Math.atan2(o.px[l]-p.x,o.pz[l]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[l]-p.x,o.pz[l]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-export default { scenes: [
-  { id: 'terminus', start: [...game({ ...TOWN, site: ['mount'] }, 987654321, true), '(()=>{ G.Fp.on = false; return 1 })()', term(325, -1146), camT(22, 70, 130), run(2), LOAD], shots: [
-    { name: 'terminus-clear-of-roads', note: 1, title: 'A terminus: no road crosses the yard where its train stands (a road passed a storey over the platform and the hall here, a deck as long as the bed of the tracks)', steps: [term(325, -1146), camT(22, 70, 130), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'crossing', start: [...game({ ...TOWN }, 8, true), '(()=>{ G.Fp.on = false; return 1 })()', find(-1744, -2368), cam(6, 40, 60, 2), run(2), LOAD], shots: [
-    { name: 'track-comes-to-the-road', note: 3, title: 'A dirt road held by its junction close by: the track comes to it for a level crossing (the bank of the track lay across the road, 7.5 cells over it)', steps: [find(-1744, -2368), cam(6, 40, 60, 2), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// The inside of town houses by the codes people build by (ROOMY_GW, docs/ARCHITECTURE.md "A building is as large as what is inside it
+// needs"): the same town built by the generators of the build before (gw 110) and by the new ones (gw 111). A narrow house with its
+// stairs along a side wall: the foot of the stairs, the room upstairs; and a street of the centre.
+import { TOWN, LOAD, READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE];
+const town = `(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} W.night=false; W.dayT=300; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; G.__s=s; return s.name+' gw '+w.T.gw})()`;
+// the building nearest to the centre of the nearest towns that passes f(b, d) (d = its plan of rooms and stairs, 49_dwell.js)
+const pick = f => `(()=>{const w=G.Walk.w,f=${f},T=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1) T.push(q);} T.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); for(const s of T){ const P=G.Settle.plan(w,s); const bs=P.bld.filter(b=>G.Dwell.lay(P,b)&&f(b,b.dw)).sort((a,b)=>Math.hypot((a.x0+a.x1)/2-s.x,(a.z0+a.z1)/2-s.z)-Math.hypot((b.x0+b.x1)/2-s.x,(b.z0+b.z1)/2-s.z)); if(bs.length){ G.__s=s; G.__b=bs[0]; const d=bs[0].dw; return s.name+' '+bs.length+' len '+d.len+' dep '+d.dep+' SW '+d.st.SW; } } return 0})()`;
+// stand at the cell 'u,w' of the stairs' frame on storey i of the picked building, feet dy above the floor, looking at 'u2,w2'
+const st = (uw, i, uw2, dy, pitch) => `(()=>{const W=G.Walk,p=W.p,d=G.__b.dw,s=G.__s,st=d.st,ft=st.ft||3; const q=st.pt(${uw}), t=st.pt(${uw2}); p.fly=true; p.x=q[0]+.5; p.z=q[1]+.5; p.y=s.y+d.base.y0+${i}*d.fh+${dy}; p.vy=0; p.yaw=Math.atan2(t[0]-q[0],t[1]-q[1]); p.pitch=${pitch}; return 1})()`;
+const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
+const street = `(()=>{const W=G.Walk,p=W.p,s=G.__s; p.fly=true; p.x=s.x+46; p.z=s.z+46; p.y=s.y+34; p.vy=0; p.yaw=Math.atan2(-1,-1); p.pitch=-.42; return 1})()`;
+const NARROW = "(b,d)=>!b.shop&&d.st&&d.st.side&&d.n>=2";
+const T = { before: 'Before', after: 'After' };
+const pair = (gv0, gv1) => ['before', 'after'].map(k => ({ id: 'town-' + k, w: 1280, h: 720, dpr: 1, start: [...start(TOWN, 20261133, k === 'before' ? gv0 : gv1), town, 'wait:3000'], shots: [
+  { name: `stairs-${k}`, title: `${T[k]}: the stairs of a narrow town house${k === 'after' ? ', 1.0 m wide with treads of 0.4 m (they were 0.4 to 0.6 m wide and climbed at 45 degrees)' : ''}`, steps: [pick(NARROW), st('st.u0-ft-1,st.e-(st.SW>>1)', 0, 'st.u0+4,st.e-(st.SW>>1)', 1, .18), LOAD, run(90), 'wait:20000'] },
+  { name: `upstairs-${k}`, title: `${T[k]}: the room upstairs in the same house${k === 'after' ? ': at least 2.4 m in every direction, furnished' : ''}`, steps: [st('st.u0-ft-2,st.e-1', 1, '2,2', 1, -.22), LOAD, run(90), 'wait:20000'] },
+  { name: `centre-${k}`, title: `${T[k]}: the centre of the town from above${k === 'after' ? ': fewer and larger houses, each as large as its stairs and rooms want' : ''}`, steps: [street, LOAD, run(60), 'wait:25000'] }] }));
+export default { scenes: pair({ gh: 10, gl: 11, gw: 110 }, { gh: 10, gl: 11, gw: 111 }) };

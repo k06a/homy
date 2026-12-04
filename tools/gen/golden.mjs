@@ -167,8 +167,19 @@ export const WORLDS = [
   { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
   // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
   { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
-  // GENV gw 111 (no road across a yard where its train stands, 35_track_net.js LN_PLAT_GW; a loop leaves a town out where two of its holds cannot be met, 35_track_route.js RL_PAIR_GW)
-  { seed: 20, type: 'cottage', site: ['town'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
+  // GENV gw 111 (a building is as large as what is inside it needs, 49_dwell.js ROOMY_GW): a town world, its houses sized by their stairs and rooms
+  { seed: 20261205, type: 'cottage', site: ['town'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
+  // GENV gw 112 (the snow of a road is the road's, on a deck as on the land, 35_span.js DKSNOW_GW): a town in the land of snow, as it
+  // was made before and after
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 110 },
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 112 },
+  // GENV gw 113 (a house on posts takes its ground in the plan of its settlement, 36_arch.js POST_GW, tools/dwell.test.mjs): a village of
+  // kampong houses beside the home, the trees of its yards drawn anew around the houses
+  { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
+  // GENV gh 11, gw 114 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
+  { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 114 },
+  // GENV gw 115 (no road across a yard where its train stands, 35_track_net.js LN_PLAT_GW; a loop leaves a town out where two of its holds cannot be met, 35_track_route.js RL_PAIR_GW)
+  { seed: 20, type: 'cottage', site: ['town'], biome: 'meadow', gh: 11, gl: 11, gw: 115 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
