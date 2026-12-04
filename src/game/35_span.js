@@ -844,15 +844,17 @@ const Xing = {
   // track a storey over the town's level asks for more), the stretches where it takes the heights of a greater road alongside
   // (Span.sib), its junctions with other roads. k0: the points its own flat takes at i. { lo, hi } or null (nothing holds it).
   // A crossing decided at a height outside this band is one the road never reaches: Span.ease lets a railway's hold go last
-  band(T, R, i, k0) {
+  // (np: without the heights of a greater road of its corridor, which need that road's profile and so the crossings of that road with
+  // the railways: asked while a track's line is made, Rail.ctl. Such a road crosses the track as the greater one does, Rail.junc)
+  band(T, R, i, k0, np) {
     if (R.rail || R.ring) return null; const N = T._rn, s = RD_CLS[R.cls].sl * RD_STEP, P = R.n - 1; let lo = -1e9, hi = 1e9;
     let bm = 1e9, by = 0; const take = (y, d) => { const m = Math.max(0, d - k0) * s; if (y - m > lo) lo = y - m; if (y + m < hi) hi = y + m; if (m < bm) { bm = m; by = y; } };
     for (let e = Math.floor(i); e >= 0; e--) { const y = this.pin(R, e); if (y != null) { take(y, i - e); break; } }
     for (let e = Math.ceil(i); e <= P; e++) { const y = this.pin(R, e); if (y != null) { take(y, e - i); break; } }
-    const sb = R.sb0 !== undefined ? R.sb0 : (R.sb0 = Span.sib(T, N, R, []));
+    const sb = np ? null : R.sb0 !== undefined ? R.sb0 : (R.sb0 = Span.sib(T, N, R, []));
     if (sb) { for (let e = Math.floor(i); e >= 0; e--) if (sb.c[e]) { take(sb.y[e], i - e); break; } for (let e = Math.ceil(i); e <= P; e++) if (sb.c[e]) { take(sb.y[e], e - i); break; } }
     for (const C of Roads.cand(T, N, R.x0, R.z0, R.x1, R.z1, [])) if (C !== R && !C.rail) for (const j of this.pair(T, N, R, C)) {
-      if (j.sg) { if (j.sg === R) continue; Span.prof(T, N, j.sg); take(this.hy(j.sg, j.sg === j.A ? j.iA : j.iB), Math.abs(i - (j.sg === j.A ? j.iB : j.iA)) - 2); continue; }   // (as Xing.holds takes it: at the greater road's own height)
+      if (j.sg) { if (j.sg === R || np) continue; Span.prof(T, N, j.sg); take(this.hy(j.sg, j.sg === j.A ? j.iA : j.iB), Math.abs(i - (j.sg === j.A ? j.iB : j.iA)) - 2); continue; }   // (as Xing.holds takes it: at the greater road's own height)
       const h = this.hk(R, j); take(h.y, Math.abs(i - h.c) - h.k);
     }
     if (lo < -1e8 && hi > 1e8) return null;

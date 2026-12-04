@@ -251,9 +251,11 @@ const Rail = {
     // over the other: a step of 24 cells, seed 13 at -658,-1177. Whose region a settlement lies in both loops know without asking each other)
     let AV = [];
     for (let k = 0; k < 3; k++) { const F = this.passes(T, r).map(h => h.o).filter(o => o && !AV.includes(o) && !r.st.some(q => q.s === o) && (Math.floor(o.gx / 4) !== rx || Math.floor(o.gz / 4) !== rz)); if (!F.length) break; const r1 = lay(AV.concat(F)); if (!r1) break; AV = AV.concat(F); r = r1; }
-    const um = this.unmet(T, r); if (!um) return r;
-    const why = this.why, r2 = lay(AV.concat([um])); if (r2 && !this.unmet(T, r2)) return r2; this.why = why;
-    if (W.filter(w => w.s).length !== 1 || lone >= 4) return r2 && Math.abs(r2.len - r.len) < 1 ? r2 : r;   // (no other plan: the line as it was)
+    // (worlds since RL_PAIR_GW, 35_track_route.js: and where no settlement can be gone round, a loop of several towns leaves one out, Rail.lack)
+    const PAIR = T.gw >= RL_PAIR_GW && W.filter(w => w.s).length > 1, cut = q => { const d = PAIR ? this.lack(T, q) : null; if (d) { out.add(d); side = 0; } return d; };
+    const um = this.unmet(T, r); if (!um) { if (cut(r)) continue; return r; }
+    const why = this.why, r2 = lay(AV.concat([um])); if (r2 && !this.unmet(T, r2)) { if (cut(r2)) continue; return r2; } this.why = why;
+    if (W.filter(w => w.s).length !== 1 || lone >= 4) { const q = r2 && Math.abs(r2.len - r.len) < 1 ? r2 : r; if (cut(q)) continue; return q; }   // (no other plan: the line as it was)
     side = lone;
     }
   },
@@ -555,13 +557,13 @@ const Rail = {
   },
   // ... and where another loop crosses it, one of the two goes over the other (Rail.junc decides from both grade lines above)
   pre(T, r) {
-    if (r.pre) return r.pre;
-    const p0 = this.pre0(T, r), N = T._rn || Roads.init(T), H = r.H0.slice(); let any = 0;
-    for (const o of this.cand(T, r.x0, r.z0, r.x1, r.z1, [])) if (o !== r) for (const j of Xing.pair(T, N, r, o)) { const me = j.A === r, c = me ? j.iA : j.iB, y = me ? j.yA : j.yB; if (Math.abs(y - this.yat(T, r, c, 1)) > .05) { H.push({ c, y, k: 2, kb: 0, j: { up: -1 } }); any = 1; } }
+    if (r.pre) return r.pre; if (r._c) { this._re = (this._re || 0) + 1; return r._c; }   // (asked again while its control points are found: the line so far)
+    const p0 = this.pre0(T, r), N = T._rn || Roads.init(T), H = r.H0.slice();
+    for (const o of this.cand(T, r.x0, r.z0, r.x1, r.z1, [])) if (o !== r) for (const j of Xing.pair(T, N, r, o)) { const me = j.A === r, c = me ? j.iA : j.iB, y = me ? j.yA : j.yB; if (Math.abs(y - this.yat(T, r, c, 1)) > .05) H.push({ c, y, k: 2, kb: 0, j: { up: -1 } }); }
+    const line = E => { const A = E ? H.concat(E) : H; if (A.length === r.H0.length) return p0; const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: !r.ln }, A, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[r.n - 1] = hy[0]; return hy; };
     r.HP = H.slice(r.H0.length);   // (the holds two tracks left each other: Rail.slack counts them for a road, RL_MEET_GW)
-    if (!any) return r.pre = p0;
-    const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: !r.ln }, H, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[r.n - 1] = hy[0];
-    return r.pre = hy;
+    if (T.gw >= RL_CTL_GW) { r._c = line(); try { for (const h of this.ctl(T, N, r, line, r.HP)) H.push(h); } finally { r._c = null; } r.HP = H.slice(r.H0.length); }   // (and the roads that cannot come to it, 35_track_route.js)
+    return r.pre = line();
   },
   // ---- level 4: the heights of a loop ----
   // The grade line is the land smoothed over a long window (about 170 cells each way), within the grade of the class: the track does

@@ -196,7 +196,13 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 10, gl: 11, gw: 110 };
+// gw 111: no road crosses a yard where its train stands (35_track_net.js LN_PLAT_GW, Rail.xcount): a terminus stands off a road that would pass
+//   over its platform and hall, as a station on a loop or on a line does (Rail.slide)
+//   A loop whose laid line cannot meet two of its holds together, with no settlement between to go round, leaves the smaller town out
+//   (35_track_route.js RL_PAIR_GW, Rail.lack)
+//   And a road that cannot come to a track is a control point of the track's line (35_track_route.js RL_CTL_GW, Rail.ctl): the line takes a
+//   height a crossing can have there before any crossing is decided, the points of one track chosen together (Rail.pick)
+const GENV = { gh: 10, gl: 11, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

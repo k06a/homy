@@ -167,6 +167,8 @@ export const WORLDS = [
   { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
   // GENV gw 110 (a footpath lies on the ground as it is made, 35_span.js FP_MADE_GW): a home in the forest whose town filled a strait
   { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
+  // GENV gw 111 (no road across a yard where its train stands, 35_track_net.js LN_PLAT_GW; a loop leaves a town out where two of its holds cannot be met, 35_track_route.js RL_PAIR_GW)
+  { seed: 20, type: 'cottage', site: ['town'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

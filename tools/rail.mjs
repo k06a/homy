@@ -73,7 +73,7 @@ if (cmd === 'test') {
     const SIDE_KNOWN = 2;
     // the crossings of a railway and a road under 30° in the same worlds, a ceiling that only falls: those Rail.square has no room to turn (a corner of a
     // plan with a short leg, a platform's straight, a road that passes an airfield where the line goes round it)
-    const SHARP_KNOWN = 11;
+    const SHARP_KNOWN = 10;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
     // (worlds of the route rules) the land under every track of every double line of these worlds, walked the way the critic of the railways walks it
     // (tools/critics/rails.mjs lanes): no step. A road bridge over a double line was as long as over one track, and the feet of its abutments
@@ -82,7 +82,7 @@ if (cmd === 'test') {
     // the route rules none
     const { lanes } = await import('./critics/rails.mjs');
     // (a gate the tools do not hand out reads as "not yet" and its checks are silently skipped: the checks of the route rules were, after a merge)
-    for (const k of ['RL_MEET_GW', 'RL_TURN_GW', 'RL_SIDE_GW', 'LN_XR_GW', 'LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
+    for (const k of ['RL_MEET_GW', 'RL_TURN_GW', 'RL_SIDE_GW', 'LN_XR_GW', 'LN_PLAT_GW', 'RL_PAIR_GW', 'RL_CTL_GW', 'LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
     const FAR = [[987654321, ['mount'], 6400], [20261129, ['town', 'mount'], 8000], [20261202, ['town'], 6400], [17, ['town'], 8000], [101, ['town'], 8000], [55, ['town'], 6400], [3418645655, ['town'], 6400], [123456, ['town'], 6400], [4, ['town'], 6400], [15, ['town'], 6400], [13, ['town'], 8000],
       // (and what the critic found in worlds of other sites: a step of 45.6 between two crossings, a line through a village of a forest, the throats of two yards)
       [37, ['town'], 8000], [1045821913, ['forest'], 6400], [1271045454, ['lake', 'forest'], 6400], [1171619097, ['any'], 6400],
@@ -90,7 +90,9 @@ if (cmd === 'test') {
       [1469671222, ['river'], 6400],
       // (a loop that went round a village and back across itself; a double line between a town and its airfield: on the pad of the field,
       // then a storey up beside the field's road without the room for it, steps of 18.7, 5.9 and 4)
-      [2127033232, ['forest'], 8000], [12, ['town'], 8000], [8086, ['town'], 8000]];
+      [2127033232, ['forest'], 8000], [12, ['town'], 8000], [8086, ['town'], 8000],
+      // (a road on a deck over the platform of a terminus: 6 and 2 cells from its middle)
+      [22, ['town'], 6400], [20, ['town'], 6400]];
     // a railway crosses itself nowhere: two pieces of its line that are not neighbours do not cut each other
     const knots = r => { const m = r.n - 1, o = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax); let n = 0;
       for (let i = 0; i < m; i++) for (let j = i + 2; j < m; j++) { if (!r.ln && !i && j === m - 1) continue; const a = [r.px[i], r.pz[i], r.px[i + 1], r.pz[i + 1]], b = [r.px[j], r.pz[j], r.px[j + 1], r.pz[j + 1]];
@@ -126,6 +128,49 @@ if (cmd === 'test') {
         const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 104, k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
         if (a0 !== 0 || a1 !== 1 || a2 !== X.LN_XBAD || a3 !== X.LN_XBAD || a4 !== 1 || a5 !== 1 || a6 !== 0) fail(`Rail.xrail: none ${a0}, free ${a1}, held at the yard's level there ${a2}, twelve points away ${a3}, sixty points away ${a4}, along the yard a storey up ${a5}, a line of a neighbour ${a6} (0, 1, ${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 0 expected)`);
       } finally { RL.drafts = d0; } }
+      // Rail.xcount, a road across a yard (the yard along x, the middle of its platform at 0,0, level at 80; the road free of holds, so it
+      // could pass a storey over): across the platform and 150 cells along it, where the train stands, it counts as a road that cannot pass;
+      // in the throat (340 cells) and behind the train towards the buffers (400 cells) as one that can
+      if (X.LN_PLAT_GW && GW >= X.LN_PLAT_GW) { const c0 = X.Roads.cand, p0 = X.Xing.pin, n0 = X.Xing.npin; try {
+        const mk = x => { const n = 41, px = new Float32Array(n).fill(x), pz = new Float32Array(n); for (let i = 0; i < n; i++) pz[i] = (i - 20) * 16 + 8; return { key: 'made', cls: 1, n, px, pz, x0: x, x1: x, z0: -312, z1: 328 }; };
+        X.Xing.pin = () => null; X.Xing.npin = () => null;
+        const ask = x => { X.Roads.cand = () => [mk(x)]; return RL.xcount({ gw: GW }, null, { c: [0, 0], ux: 1, uz: 0, E: { y: 80 } }, RL.yU({ tk: 1 })); };
+        const a0 = ask(0), a1 = ask(150), a2 = ask(340), a3 = ask(-400), b0 = (X.Roads.cand = () => [mk(0)], RL.xcount({ gw: X.LN_PLAT_GW - 1 }, null, { c: [0, 0], ux: 1, uz: 0, E: { y: 80 } }, RL.yU({ tk: 1 })));
+        if (a0 !== X.LN_XBAD || a1 !== X.LN_XBAD || a2 !== 1 || a3 !== 1 || b0 !== 1) fail(`Rail.xcount: a road across the platform ${a0}, 150 cells along it ${a1}, in the throat ${a2}, behind the train ${a3}, across the platform a world version before ${b0} (${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 1 expected)`);
+      } finally { X.Roads.cand = c0; X.Xing.pin = p0; X.Xing.npin = n0; } }
+      // Rail.lack, the town a loop leaves out (two towns, A the smaller; holds as Rail.passes gives them): a platform of A at 75 and the
+      // skirt of B at 131 with 62 points of grade between them: A; the same with 90 points between: none; a platform and a village
+      // without a station too near: the town of the platform; a line: none
+      if (X.RL_PAIR_GW && GW >= X.RL_PAIR_GW) { const p0 = RL.passes; try {
+        const A = { R: 200, gx: 1, gz: 1, name: 'A' }, B = { R: 300, gx: 2, gz: 1, name: 'B' }, V = { R: 60, gx: 3, gz: 1, name: 'V' }, r = { n: 741, st: [{ s: A }, { s: B }] };
+        const ask = (H, ln) => { RL.passes = () => H.map(h => ({ ...h })); const o = RL.lack({ gw: GW }, ln ? { ...r, ln: 1 } : r); return o ? o.name : 'none'; }, pa = { c: 1, y: 75, k: 16, q: { s: A } }, pb = { c: 400, y: 131, k: 16, q: { s: B } };
+        const l0 = ask([pa, { c: 96, y: 131, k: 17, o: B }, pb]), l1 = ask([pa, { c: 124, y: 131, k: 17, o: B }, pb]), l2 = ask([pa, { c: 60, y: 131, k: 6, o: V }, { c: 300, y: 75, k: 16, q: { s: B } }]), l3 = ask([{ c: 700, y: 75, k: 16, q: { s: A } }, { c: 20, y: 131, k: 16, q: { s: B } }], 1);
+        if (l0 !== 'A' || l1 !== 'none' || l2 !== 'A' || l3 !== 'none') fail(`Rail.lack: a platform and a skirt too near ${l0}, far enough ${l1}, a platform and a village ${l2}, the two ends of a line ${l3} (A, none, A, none expected)`);
+      } finally { RL.passes = p0; } }
+      // Rail.ctl, the control points roads leave on a track's line (the line level at 100 along x, a road across it at point 20): a dirt road
+      // that can only be at 92 where a level crossing may be: the track comes to it; the same where none may be (a platform, a double
+      // line): the track a storey over it at 116; a road at 99: nothing (the road takes the last cell); a road that can be anywhere from 70
+      // to 76: nothing (it passes a storey under); a road nothing holds: nothing; a street held at 110 where no level crossing may be: the
+      // track a storey under it at 86; and where the track's own holds leave room from 90 to 110 only: nothing, no height there is one it
+      // can take
+      if (X.RL_CTL_GW && GW >= X.RL_CTL_GW) { const S = { cand: X.Roads.cand, xs: X.Xplan.xs, pin: X.Xing.pin, band: X.Xing.band, level: RL.level, room: RL.room }; try {
+        const n = 41, r = { key: 'r', rail: 1, ln: 1, n, px: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), pz: new Float32Array(n), x0: -320, x1: 320, z0: 0, z1: 0 };
+        const o = { key: 'o', cls: 1, n, px: new Float32Array(n), pz: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), x0: 0, x1: 0, z0: -320, z1: 320 }, hy = new Float32Array(n).fill(100);
+        X.Roads.cand = () => [o]; X.Xplan.xs = () => [{ A: o, B: r, iA: 20, iB: 20, x: 0, z: 0 }];
+        const ask = (B, lv, p, rm) => { X.Xing.pin = () => p == null ? null : p; X.Xing.band = () => B; RL.level = () => lv; RL.room = () => rm || [-1e9, 1e9]; const H = RL.ctl({ gw: GW, q: 0, nat: () => 100 }, null, r, () => hy, []); return H.length ? H.map(h => h.c + ':' + h.y).join() : 'none'; };
+        const c = [ask({ lo: 92, hi: 92 }, true), ask({ lo: 92, hi: 92 }, false), ask({ lo: 99, hi: 99 }, true), ask({ lo: 70, hi: 76 }, false), ask(null, true), ask(null, false, 110), ask({ lo: 92, hi: 92 }, false, null, [90, 110])], want = ['20:92', '20:116', 'none', 'none', 'none', '20:86', 'none'];
+        if (c.join(' ') !== want.join(' ')) fail(`Rail.ctl: the control points of a road held at 92 with a level crossing, without one, at 99, free from 70 to 76, held by nothing, a street at 110, no room: ${c.join(' ')} (${want.join(' ')} expected)`);
+      } finally { X.Roads.cand = S.cand; X.Xplan.xs = S.xs; X.Xing.pin = S.pin; X.Xing.band = S.band; RL.level = S.level; RL.room = S.room; } }
+      // Rail.pick, the control points of one track chosen together (a line; the grade .727 cells a point): a point that may be a storey
+      // over its road at 156.6 or under it at 117.6 (the line at 143.1) and 50 points on one that may be at 159.3 or 112.7 (the line at
+      // 120.9): each alone would take the nearest, 43.9 cells apart with 33.4 of grade between; together both go under. With a hold of the
+      // line at 150 thirty points before the first: both go over. And two points that have one height each, too far apart for the grade:
+      // the one that moves the line less keeps its height, the other takes none
+      if (X.RL_CTL_GW && GW >= X.RL_CTL_GW) {
+        const r = { n: 600, ln: 1 }, A = C => ({ c: 100, y: 143.1, C }), B = C => ({ c: 150, y: 120.9, C }), say = H => H.sort((a, b) => a.c - b.c).map(h => h.c + ':' + h.y).join(' ') || 'none';
+        const k = [say(RL.pick(r, [A([156.6, 117.6]), B([159.3, 112.7])], [])), say(RL.pick(r, [A([156.6, 117.6]), B([159.3, 112.7])], [{ c: 70, y: 150, k: 2 }])), say(RL.pick(r, [A([156.6]), B([112.7])], []))], want = ['100:117.6 150:112.7', '100:156.6 150:159.3', '150:112.7'];
+        if (k.join(' | ') !== want.join(' | ')) fail(`Rail.pick: two points alone, with a hold of the line before them, with one height each: ${k.join(' | ')} (${want.join(' | ')} expected)`);
+      }
       // Rail.ease: a step aside (two right angles 69 cells apart between edges that run side by side) becomes a slant: no corner under RL_RMIN,
       // the ends where they were, and the line still comes from z 0 and leaves at z 69
       const E = RL.ease([0, 0, 400, 0, 400, 69, 900, 69], 0, null, null), n = E.length, me = corners(E);
@@ -201,6 +246,14 @@ if (cmd === 'test') {
       }
       return n;
     };
+    // no road crosses a railway where a train stands (Rail.slide at a stop, Rail.xcount at a terminus): the crossings of the track of every
+    // station within half a train (190 cells) of the middle of its platform. A footpath may cross there
+    const stand = (T, r) => { const N = T._rn || X.Roads.init(T); let n = 0;
+      for (const q of r.st || []) { const i = Math.round(q.i) % r.n, x = r.px[i], z = r.pz[i];
+        for (const o of new Set(X.Roads.cand(T, N, x - 270, z - 270, x + 270, z + 270, []))) { if (o.rail || o.cls === 5 || o.cls === 7) continue;
+          for (const j of X.Xing.pair(T, N, r, o)) { let d = Math.abs((j.A === r ? +j.iA : +j.iB) - q.i); if (!r.ln) d = Math.min(d, r.n - 1 - d); if (d * 16 > 190) continue; n++; console.log('a road across a standing train', r.key, q.name, o.key, Math.round(j.x) + ',' + Math.round(j.z)); } } }
+      return n; };
+    let plat = 0; const gPLAT = X.LN_PLAT_GW && GW >= X.LN_PLAT_GW;
     const gTURN = X.RL_TURN_GW && GW >= X.RL_TURN_GW, gSIDE = X.RL_SIDE_GW && GW >= X.RL_SIDE_GW, gMEET = X.RL_MEET_GW && GW >= X.RL_MEET_GW;
     for (const [seed, site, D] of FAR) {
       const T = world(seed, site);
@@ -209,13 +262,15 @@ if (cmd === 'test') {
         if (!r.ln) { const o = RL.unmet(T, r); if (o) { um++; console.log('unmet', seed, r.key, o.name); } }
         if (gSIDE) { side += along(T, r); sharp += sharps(T, r); }
         if (gMEET) { knot += knots(r); lcb += lcbr(r); }
+        if (gPLAT) plat += stand(T, r);
         if (gTURN && r.ln && r.tk === 2) { dbl++; lanes({ G: X, T }, { add: (k, x, z, text) => { bed++; if (bed < 12) console.log('bed', seed, text, x + ',' + z); }, unit() {} }, r, () => true); }
         if (gTURN) { const m = r.n - 1, w = i => r.ln ? i : ((i % m) + m) % m;
           for (let i = r.ln ? 1 : 0; i < m; i++) { const a = w(i - 1), c = w(i + 1), R = rad(r.px[a], r.pz[a], r.px[i], r.pz[i], r.px[c], r.pz[c]); if (R < rmin) rmin = R; if (R < 40) { tight++; if (tight < 12) console.log('bend', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), 'radius', R.toFixed(0)); } } }
       }
     }
     console.log(`far round the home: ${lines} railways in ${FAR.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (gTURN ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '')
-      + (gSIDE ? `, runs along a road ${side} (${sideL} cells), crossings of a road under 30° ${sharp}` : '') + (gMEET ? `, railways that cross themselves ${knot}, bridges at level crossings ${lcb}` : '') + (gTURN ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : ''));
+      + (gSIDE ? `, runs along a road ${side} (${sideL} cells), crossings of a road under 30° ${sharp}` : '') + (gMEET ? `, railways that cross themselves ${knot}, bridges at level crossings ${lcb}` : '') + (gTURN ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : '') + (gPLAT ? `, roads across a standing train ${plat}` : ''));
+    if (plat) fail(`${plat} roads cross a railway where a train stands at a station (Rail.slide, Rail.xcount)`);
     if (knot) fail(`${knot} places where a railway crosses itself (the plan of a loop is a simple polygon, Rail.cuts)`); if (lcb) fail(`${lcb} roads on a bridge at their level crossing with a track (Span.emb)`);
     if (bed) fail(`${bed} steps of the land under a track of a double line (a deck spans the whole bed, Rail.bedW; a track meets its holds together, Rail.room)`);
     if (far) fail(`${far} steps in the grade lines far round the home`); if (um) fail(`${um} loops laid through a settlement whose level the track cannot meet`); if (tight) fail(`${tight} bends of a railway tighter than 40 cells`);

@@ -28,7 +28,7 @@ import { GW } from './genv.mjs';
 import vm from 'node:vm';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
-  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, RL_MEET_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
+  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, RL_MEET_GW, RL_CTL_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
@@ -101,12 +101,15 @@ if (part('cliff')) {
 // it is decided: a road held at a town's level by water (seed 99, Österdal: the road out of the town and its ring road meet at the line,
 // the track went 24 cells up over the one and stayed level with the other two points on, the station 25 points on was not level)
 if (part('band')) {
-  const over = gw => { let n = 0, bad = 0; for (const seed of SEEDS) for (const site of [['town'], ['river']]) { const T = world(seed, site, gw);
-    for (const r of loops(T)) for (const h of Xing.holds(T, T._rn, r)) { if (h.j.lc || h.j.sg) continue; n++;
-      const y = Rail.yat(T, r, h.c, 1), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d).toFixed(1)); } } }
+  let cp = 0, out = 0; const over = gw => { let n = 0, bad = 0; for (const seed of SEEDS) for (const site of [['town'], ['river']]) { const T = world(seed, site, gw);
+    for (const r of loops(T)) { for (const h of Xing.holds(T, T._rn, r)) { if (h.j.lc || h.j.sg) continue; n++;
+      // (worlds since RL_CTL_GW: the line a junction moves the track from is the one its control points have shaped, Rail.pre, and the points themselves lie within the room the track's own holds leave, Rail.room)
+      const post = C.RL_CTL_GW && gw >= C.RL_CTL_GW ? 1 : 0, y = Rail.yat(T, r, h.c, post ? 0 : 1), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d, post) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d, post).toFixed(1)); } }
+      if (C.RL_CTL_GW && gw >= C.RL_CTL_GW) for (const q of r.HP || []) { if (!q.ct) continue; cp++; const [l, h] = Rail.room(T, r, q.c, 2); if (q.y < l - .05 || q.y > h + .05) { out++; if (gw === GW) console.log('  a control point outside its room', seed, site, r.key, q.c.toFixed(1), q.y.toFixed(1), l.toFixed(1), h.toFixed(1)); } } } }
     return [n, bad]; };
   const [n, bad] = over(GW), [, bad0] = over(C.RL_BAND_GW - 1);
   bad ? fail(`${bad} of ${n} grade separations move a track beyond its band`) : ok(`${n} grade separations: every track within its band`);
+  if (C.RL_CTL_GW && GW >= C.RL_CTL_GW) out ? fail(`${out} of ${cp} control points of the tracks lie outside the room of their track`) : ok(`${cp} control points of the tracks (Rail.ctl): each within the room of its track`);
   bad0 ? ok(`gw ${C.RL_BAND_GW - 1}: ${bad0} moves beyond the band are caught`) : fail(`gw ${C.RL_BAND_GW - 1}: no move beyond the band: the test would not catch it`);
 }
 // every level crossing of the loops: road and track at one height; a road that crosses a loop twice within reach: one kind at both
