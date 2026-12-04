@@ -161,7 +161,7 @@ uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving li
 uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 uCl;   // the same lights binned on a grid of tiles over the ground (57_beam.js, Beam.tiles): the corner of the grid (x, z), 1 / the side of a tile, tiles a side (0: off, the list above is used); per tile the start and the count of its lights in uClI; uClL: four texels a light (L, D, C, S)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT;   // uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), -, half the side of the map in cells, its side in columns - 1
 uniform mediump sampler3D uLight;
 uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
 uniform highp sampler2DArray uShT;
@@ -231,11 +231,18 @@ vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
 }
 void main(){
   if (vWorld.y > uClipY) discard;
-  if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
+  // (uLod.x != 0: up to build 579 the test was uLod.x > 0, so the hard cut of the far layer (a negative uLod.x) was made only for a tile
+  // that also had an outer cut. A 0.8 m tile kept near the player after its parent had gone was drawn whole under the exact voxels,
+  // and wherever its cubes stood out in front of a wall set back, the wall flickered with them: a phone, where the far layer is on)
+  if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0.) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
     ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dw = distance(vWorld.xz, uLodO), ld = dw*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
     float lin = abs(uLod.x);   // negative: a hard cut with no dither (the far layer under the sharp near one: they overlap a little instead, see Land.drawPass)   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
     if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
     if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;
+    // one owner for every place (32_own.js): a column of exact voxels that is built is drawn by them alone, so a far level is cut there
+    // out to where the exact voxels end (uOwn.x, the same cut as theirs). The point is taken half a cell inside the cube of the face.
+    if (uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x)) { vec2 oq = vWorld.xz - vWN.xz*.5;
+      if (max(abs(oq.x - uLodO.x), abs(oq.y - uLodO.y)) < uOwn.z && texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r > .5) discard; }
   }
   // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
   // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
@@ -686,6 +693,15 @@ void main(){ gl_Position = uVP*vec4(uOff + aPos*uSize, 1.); }`;
 const OCC0 = new Float32Array(4);   // no screen door (see uOccP)
 const BM0 = new Float32Array(4);
 const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
+// The map of built columns (32_own.js: a far level is cut out of every column of exact voxels that is built) has its unit from the
+// start, a 1×1 nothing until a land binds its own (Land.ownBind): no sampler of the main shader is ever left on a unit of another kind.
+const OWN_N = 256, OWN_U = 14;   // the side of the map in columns (4096 cells: the exact voxels reach nowhere near that far); its texture unit
+{
+  gl.activeTexture(gl.TEXTURE0 + OWN_U); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0); gl.useProgram(PM.p); gl.uniform1i(PM.u.uOwnT, OWN_U);
+}
 
 // shared index buffer for quads
 const QuadIdx = {
@@ -949,7 +965,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);

@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["🏠 Дома больше не мерцают полосами, пока вокруг догружается мир (было заметно на телефоне: полосы по окнам и первым этажам, которые менялись от кадра к кадру, иногда минутами). Грубая дальняя копия места рисовалась поверх уже построенного дома. Теперь у каждого места один хозяин: построенную колонку рисуют только её точные блоки, и дом виден в полной детализации сразу, как построен сам, не дожидаясь соседей"],
+    en: ["🏠 Houses no longer flicker in stripes while the world around them is still loading (seen on a phone: stripes over windows and ground floors that changed from frame to frame, sometimes for minutes). The coarse far copy of a place was drawn over a house already built. Every place has one owner now: a built column is drawn by its exact blocks alone, and a house shows in full detail as soon as it is built itself, without waiting for its neighbours"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],

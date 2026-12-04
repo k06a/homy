@@ -1542,6 +1542,27 @@ class Land {
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
     return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
   }
+  // The map of built columns (32_own.js, rule 1): a byte per column, 255 where the exact voxels of the column are drawn whole (every
+  // brick meshed and in its group). Written whenever a group is built or goes, so it says what the exact pass draws this frame.
+  ownPut(gx, gz) {
+    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+      const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), v = col && col.mesh && col.ready ? 255 : 0, at = Own.at(B, cx, cz);
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+    }
+  }
+  // the map as a texture on its unit, the rows that changed sent first
+  ownBind() {
+    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N)); gl.activeTexture(gl.TEXTURE0 + OWN_U); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (!this.ownT) {
+      this.ownT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.ownT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, OWN_N, OWN_N, 0, gl.RED, gl.UNSIGNED_BYTE, B);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); Mem.setTex('own', OWN_N * OWN_N);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, this.ownT);
+      if (this.ownR1 >= this.ownR0) { const r0 = this.ownR0, n = this.ownR1 - r0 + 1; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, OWN_N, n, gl.RED, gl.UNSIGNED_BYTE, B.subarray(r0 * OWN_N, (r0 + n) * OWN_N)); }
+    }
+    this.ownR0 = OWN_N; this.ownR1 = -1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0); return true;
+  }
   // The faces of a group (2×2 columns) as one mesh. A brick's records live in memory only from its meshing to the next build of
   // its group: then the card holds them (m.vo = m.vt = null, m.g = the group, m.oo / m.ot = where), and a later build copies
   // them on the card (QMesh.join) beside the fresh records of the bricks that changed.
@@ -1555,6 +1576,7 @@ class Land {
         if (!m && !sv) continue; if (m) { list.push(m); no += m.no; nt += m.nt; if (!m.vo) old++; } if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
       }
     }
+    this.ownPut(gx, gz);
     if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
     let sbuf = null; if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }   // the faces of shaped blocks as vertices (10_shape.js)
     if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
@@ -2476,22 +2498,23 @@ class Land {
     // - a tile of exact voxels is drawn when all of it is built (or when there is no 0.4 m tile to stand in for it),
     //   and the 0.4 m tile of the same place is drawn only until then;
     // - exact voxels end where the 0.8 m level starts (the same dithered cut as between far levels), once that level is there.
-    const cut = u.uLod != null, r1 = this.lodR(1), l0 = this.lods[0], l1 = this.lods[1], s1 = LODT * 4, own = this._own || (this._own = new Map()); let cu = 1e9;
+    // Who draws is decided in one place for every level and every state of loading: Own (32_own.js). Up to build 579 the rule was
+    // written here level by level and had gaps: a tile with some columns still on their way and no 0.4 m tile yet drew its exact
+    // voxels and the 0.8 m tile over them, and a tile whose parent was missing drew under its grandparent.
+    const cut = u.uLod != null, r1 = this.lodR(1), own = this._own || (this._own = new Map()); let cu = 1e9;
     if (!pass) own.clear();
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
     if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;   // 0 — everything; 1 — the sharp near layer (exact voxels and the 0.4 m level); 2 — the far layer (see FarLayer)
+    const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), no: () => false, o: [0, 0, 0, 0] });
+    OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
+    const oc = this._oc = cut && OE.ex && u.uOwn != null && this.ownBind();   // the built columns are cut out of every far tile drawn from here on
     Perf.tag = 1;   // whose the draws are, by level of detail (Perf.levels, 98_perf.js): 1 the exact voxels, 2 + k the far level k
     if (!coarse && ly !== 2) for (const g of this.groups.values()) {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
-      const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
-      if (this.inf && !fine(tx, tz) && l0.has(ckey(tx, tz))) continue;
+      const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
       if (this.keepT && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1) continue;   // the kept columns around the player, far from the focus of the map: the far levels own that place
-      if (cut) {
-        const c = Math.hypot(Math.max(px - g.x0, g.x1 - px), Math.max(pz - g.z0, g.z1 - pz)) > r1 * .94 && l1.has(ckey(Math.floor(g.x0 / s1), Math.floor(g.z0 / s1))) ? r1 : 1e9;
-        if (c < 1e9 && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1 * 1.06) continue;
-        if (c !== cu) gl.uniform2f(u.uLod, 0, cu = c);
-      }
+      if (cut && c !== cu) gl.uniform2f(u.uLod, 0, cu = c);
       if (tk && !cam.take(n)) continue;
       gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
     }
@@ -2514,35 +2537,20 @@ class Land {
     // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
     // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
     // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
-    if (this.lodU) { this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
-    const top = this.lodTop();
+    if (this.lodU) { if (oc) gl.uniform4f(u.uOwn, 1e9, 0, OWN_N * 8 - 32, OWN_N - 1); this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
       Perf.tag = 2 + k;
-      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), dn = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
+      const size = LODT * (2 << k), half = size / 2, o = OE.o;
       for (const l of m.values()) {
         const n = pass ? l.nt : l.no; if (!n) continue;
-        const d0 = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
-        const co = !!up && up.has(ckey(Math.floor(l.x0 / (size * 2)), Math.floor(l.z0 / (size * 2))));
-        if ((co && d0 > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
-        let cin = 0, mask = 0;
-        if (!k) { if (!coarse && fine(l.x0 / TILE, l.z0 / TILE)) continue; }
-        else {
-          for (let j = 0; j < 4; j++) {
-            const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half;
-            if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) > rin * 1.06 || dn.has(ckey(x0 / half, z0 / half)) || (k === 1 && !coarse && fine(x0 / TILE, z0 / TILE))) mask |= 1 << j;
-          }
-          // in the far layer the 0.8 m level starts under the near one with no dither: the two are drawn at different resolutions,
-          // so their dithers would not interleave. It reaches in past the farthest pixel of the finer side (5% of dither) and two
-          // coarse pixels more, and the depth test keeps the nearer surface where both are
-          if (mask) cin = ly === 2 && k === 1 ? -rin * (.95 - (this.farM || 0)) : rin;
-          if (mask === 15 && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < Math.abs(cin) * (cin < 0 ? 1 : .94)) continue;
-        }
+        if (far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) || !Own.tile(OE, k, l.x0, l.z0, size, o)) continue;
         if (tk && !cam.take(n)) continue;
-        if (cut) { gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
+        if (cut) { gl.uniform2f(u.uLod, o[0], o[1]); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, o[2]); if (oc) gl.uniform4f(u.uOwn, o[3], 0, OWN_N * 8 - 32, OWN_N - 1); }
         gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
       }
     }
+    if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
     if (cut) gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0;
   }
@@ -2602,7 +2610,7 @@ class Land {
     if (Core.land === this) { Core.land = null; Core.palN = 0; } if (MeshW.land === this) { MeshW.land = null; MeshW.palN = 0; }
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
     for (const c of this.cols.values()) this.cfree(c);
-    this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
+    this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.ownT) { gl.deleteTexture(this.ownT); this.ownT = null; Mem.setTex('own', 0); } this.ownB = null; if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
   }
 }
 Land.prototype.bid = World.prototype.bid;
