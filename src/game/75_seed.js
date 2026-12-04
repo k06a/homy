@@ -137,9 +137,11 @@
 //   country to the nearest settlement: before, no road reached any station
 //   And the supermarket and the car park beside the avenue of a town that grew stand where no street of its weave runs (34_settle.js AVE_FREE_GW)
 //   and the air over a runway is kept free of trees (38_air.js AIR_OL_GW): obstacle limitation surfaces
+// gw 120: 4D historical city growth (34_epoch.js EPOCH_GW): 2D land-value and Space Syntax street integration fields over civic, station,
+//   harbour and highway peaks; morphological epoch rings (Founding core, Mercantile/Streetcar avenues, Biophilic peaks & contour garden suburbs)
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
-const GENV = { gh: 11, gl: 11, gw: 117 };
+const GENV = { gh: 11, gl: 11, gw: 120 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

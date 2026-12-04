@@ -190,32 +190,21 @@ const Folk = {
   },
   // ---- Diagonal Spiral Dynamics psychological model ----
   spiralBase(ag) {
-    if (ag.k) return 3; // Red / Purple: youth, impulsive energy
-    if (ag.o) return 6; // Green / Yellow: elders, community, contemplation
+    if (typeof FolkWork !== 'undefined') return FolkWork.base(ag);
+    if (ag.k) return 3;
+    if (ag.o) return 6;
     const j = ag.job && ag.job.k;
-    if (j === 'park' || j === 'flowers' || j === 'library') return 6; // Green
-    if (j === 'market' || j === 'bank' || j === 'office') return 5; // Orange
-    if (j === 'police' || j === 'fire' || j === 'post') return 4; // Blue
-    return 5;
+    return j === 'park' || j === 'flowers' || j === 'library' ? 6 : j === 'police' || j === 'fire' || j === 'post' ? 4 : 5;
   },
   spiralStep(c, dt, w) {
+    if (typeof FolkWork !== 'undefined') return FolkWork.spiral(this.P, c, dt);
     const ag = c.ag; if (!ag) return;
     ag.stress = ag.stress || 0; ag.calm = ag.calm || 0;
-    const boomNear = typeof Boom !== 'undefined' && Boom.recent && Boom.recent(c.x, c.z, 70);
-    const storm = typeof Wx !== 'undefined' && Wx.storm && Wx.storm > 0.5;
-    const danger = boomNear || storm;
-    if (danger) {
-      ag.stress = Math.min(1, ag.stress + dt * 2.5);
-      ag.calm = 0;
-    } else {
-      ag.stress = Math.max(0, ag.stress - dt * 0.15);
-      if (ag.stress <= 0.05) ag.calm = Math.min(1, ag.calm + dt * 0.2);
-      else ag.calm = Math.max(0, ag.calm - dt * 0.2);
-    }
-    const base = this.spiralBase(ag);
-    ag.vMeme = Math.max(1, Math.min(8, Math.round(base - ag.stress * 3.2 + ag.calm * 1.8)));
-    if (ag.vMeme <= 2) { c.run = 1; c.tense = 1; }
-    else if (ag.vMeme >= 6) { c.stroll = 1; }
+    const danger = (typeof Boom !== 'undefined' && Boom.recent && Boom.recent(c.x, c.z, 70)) || (typeof Wx !== 'undefined' && Wx.storm && Wx.storm > .5);
+    if (danger) { ag.stress = Math.min(1, ag.stress + dt * 2.5); ag.calm = 0; }
+    else { ag.stress = Math.max(0, ag.stress - dt * .15); ag.calm = clamp(ag.calm + (ag.stress <= .05 ? dt * .2 : -dt * .2), 0, 1); }
+    ag.vMeme = clamp(Math.round(this.spiralBase(ag) - ag.stress * 3.2 + ag.calm * 1.8), 1, 8);
+    if (ag.vMeme <= 2) { c.run = 1; c.tense = 1; } else if (ag.vMeme >= 6) c.stroll = 1;
   },
   list: [], dogs: [], act: new Map(), rc: new Map(), s: null, P: null, at: 0, budget: 0, shop: null, D: 0, _o: {},
   reset() { this.list = []; this.dogs = []; this.act = new Map(); this.rc = new Map(); this.rq = null; this.s = this.P = null; this.at = 0; this.shop = null; if (this.carsOff) this.carsOff(); },
@@ -453,7 +442,8 @@ const Folk = {
       // lunch: at home if it is next door, else the favourite place near work, else a sandwich on a bench
       const m = (J.s + J.e) / 2 - .2, R = this.R(ag.seed, 50, D), lp = Math.hypot(pl.x - ag.hh.home.x, pl.z - ag.hh.home.z) < 55 ? ag.hh.pl : this.near(P, pl, ['cafe', 'pizza', 'bakery', 'tavern'], 80, wd, J.sh) || this.nearSeat(P, pl, 90, R) || pl, t1 = m + tt(pl, lp);
       fix(pl, J.s, m, o); if (lp !== pl) W.push({ fx: 1, p: lp, s: t1, d: .42, e: '🥪', tx: '🥪 ' + tr('обедает', 'is having lunch'), sit: 1 }); fix(pl, lp === pl ? m : t1 + .42 + tt(lp, pl), J.e, o);
-    } else if (J.k === 'farm') { fix(J.pl, 7.6, 11.8); fix(J.pl, 13.6, 17.2); }
+    } else if (typeof FolkWork !== 'undefined' && FolkWork.trade(P, ag, D, wd, W, tt, fix)) return;
+    else if (J.k === 'farm') { fix(J.pl, 7.6, 11.8); fix(J.pl, 13.6, 17.2); }
     else if (J.k === 'park' || J.k === 'sweep') {
       // rounds: a few places in turn
       const R = this.R(ag.seed, 51, D), n = J.k === 'park' ? 3 : 4, t0 = J.k === 'park' ? 8 : 7.4, len = J.k === 'park' ? 2.4 : 1.4;
@@ -531,6 +521,7 @@ const Folk = {
     if (P.pd && P.pd.D === D) { const d = P.pd.m.get(ag.i); if (d) { P.pd.m.delete(ag.i); return ag.day = d; } }   // (made ahead with the stalls of the day: Folk.warm)
     const ap = this.appts(P, ag, D), { wd, we, kid, tot, drv, bk, sp, tt } = ap, hh = ag.hh, home = hh.pl, W = ap.W.slice();
     if (!tot && typeof Sport !== 'undefined') Sport.wish(P, ag, D, W);   // the games of the day: football in the yard, badminton in the meadow… (79_sport.js)
+    if (!tot && typeof FolkWork !== 'undefined') FolkWork.wishes(P, ag, D, wd, W);
     let n = 0;
     for (const id in FOLK_DO) {
       const r = FOLK_DO[id]; n++;
@@ -658,9 +649,11 @@ const Folk = {
       // the day must be the same on every device). The order is taken at the counter first, then the way goes back out through the door
       const ter = v.sit && !v.job && sp.out.length && t0 > 8 && t0 < 21 && hash2(ag.seed, (v.s * 1000) | 0, 77) < .55;
       add(v.p.x, v.p.z, 0, 0, 0);
-      if (ter) { if (sp.queue.length && v.id) { add(inn.door[0], inn.door[1], 0, 0, 0); go(sp.queue[0], .15, 0); add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); } go(pick(sp.out, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.out); add(v.p.x, v.p.z, 0, 0, 0); }
+      const fw = v.job && typeof FolkWork !== 'undefined' && FolkWork.inside(P, ag, v, sh, inn, t0, t1, R, add, go, pick);
+      if (fw) ;
+      else if (ter) { if (sp.queue.length && v.id) { add(inn.door[0], inn.door[1], 0, 0, 0); go(sp.queue[0], .15, 0); add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); } go(pick(sp.out, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.out); add(v.p.x, v.p.z, 0, 0, 0); }
       else add(inn.door[0], inn.door[1], .001, 0, 0);
-      if (ter) ;
+      if (fw || ter) ;
       else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'office' && sp.sit.length) go(pick(sp.sit, J.n - 1), 1, 2);   // at a desk
       else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'works' && sp.browse.length) go(pick(sp.browse, J.n - 1), 1, 3);   // at the bench
       else if (v.job && J.k === 'staff') { const n = v.pn != null ? v.pn : J.n, q = (n < sp.staff.length ? sp.staff[n] : pick(sp.browse, n)) || pick(sp.staff, n) || pick(sp.queue, 0); if (q) go(q, 1, 3); }   // at the post of the day; a post beyond the staff spots walks the hall
@@ -668,7 +661,7 @@ const Folk = {
       else if (v.job) { const q = pick(J.k === 'kinder' && sp.lie ? sp.lie : sp.sit, ag.i) || pick(sp.browse, ag.i); if (q) go(q, 1, q === pick(sp.browse, ag.i) ? 1 : 2); }
       else if (v.sit && sp.sit.length) { if (sp.queue.length && v.id) go(sp.queue[0], .15, 0); go(pick(sp.sit, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.sit); }
       else { for (let k = 0, n = sp.browse.length ? R.int(1, sh.kind === 'market' ? 3 : 2) : 0; k < n; k++) go(R.pick(sp.browse), 1, 1); if (sp.queue.length) go(sp.queue[R.int(0, Math.min(2, sp.queue.length - 1))], .7, 0); }
-      if (!ter) { add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); }
+      if (!fw && !ter) { add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); }
       N.L = 0; N.Wt = 0; for (const n of N) { N.L += n.l; N.Wt += n.w; }
       if (N.L / ag.sp > (t1 - t0) * .7) { N.length = 2; N[1].w = 1; add(v.p.x, v.p.z, 0, 0, 0); N.L = 2 * N[1].l; N.Wt = 1; }   // came too late to go round the place: a look from the door
     }
@@ -730,6 +723,7 @@ const Folk = {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
       if (d) { d.on = 1; d.y = this.groundAt(d.x, d.z, gy); if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }   // along the trail of its owner, a few steps behind (79_leash.js)
     } else if (c.pet) c.pet.on = 0;
+    if (typeof FolkWork !== 'undefined') FolkWork.afterPlace(this.P, c, st, dt);
   },
   // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
   // first keeps it. The next one takes the nearest free place within a few steps (the other half of the bench, the bench next to it)
@@ -822,7 +816,7 @@ const Folk = {
   tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },   // (c.fv: the driver of a machine of the fields, a resident of the village of those fields)
 };
 
-Ent.reg('folk', {
+if (typeof Ent !== 'undefined') Ent.reg('folk', {
   v: 1,
   q: { x: 8, y: 8, z: 8, yaw: 40, stress: 10, vMeme: 1 },
   save() {
