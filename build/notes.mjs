@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  602: {
+    ru: ["💬 Друзья приходят на встречу оба. Место и час встречи выбирала пара, но в свой день каждый вписывал её сам: у кого на этот час был второй друг, смена или ранний вечер, тот не приходил, а другой шёл в гости в пустой дом или сидел за столиком на двоих один. Теперь встреча принадлежит паре: её держат оба или никто, и она уступает работе, детям, семейной прогулке и покупкам вдвоём",
+      "🪑 Двое на одной лавочке больше не расходятся по времени: час считается один на оба места",
+      "🧪 Тест жизни жителей проверяет каждую встречу недели: она есть в дне обоих, в один час и в одном месте. Было 1859 встреч в одиночку из 21 873, стало 0 из 19 516"],
+    en: ["💬 Friends both come to their meeting. The pair chose the place and the hour, but each of the two laid it into the day alone: whoever had a second friend, a shift or an early evening at that hour did not come, and the other one visited an empty home or sat at a table for two alone. Now a meeting belongs to the pair: both keep it or neither does, and it gives way to work, the children, the family outing and the shopping for two",
+      "🪑 Two on one bench no longer come at different hours: the hour is counted once for both seats",
+      "🧪 The test of the residents' lives checks every meeting of a week: it is in the day of both, at one hour and one place. 1,859 of 21,873 meetings were meetings of one, now 0 of 19,516"],
+  },
   600: {
     ru: ["🚗 Гаражи открываются. Гараж теперь комната: стены, крыша, пол и проём с воротами, которые поднимаются перед машиной хозяев и опускаются за ней, а ночью закрыты. Машина семьи стоит внутри; подойдите к воротам, и они поднимутся",
       "🏘️ В жилых кварталах городов появились ряды гаражей: каждая вторая стоянка квартала становится рядом гаражей там, где улица перед ней достаточно широка. Перед воротами лежит площадка до самой проезжей части, на ней не ставят ни деревьев, ни фонарей, ни скамеек",
