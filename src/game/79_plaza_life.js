@@ -159,11 +159,12 @@ const PlazaLife = {
     if (!this.gi) { this.gi = makeInst(g, 0, 0, 0, 0, null); const sl = defSlots(s); sl[0][0] = '#8f949c'; sl[1][0] = '#b4b0bc'; sl[2][0] = '#4a4a50'; this.si = makeInst(s, 0, 0, 0, 0, sl); }
     const t0 = Anim.t, e = cam.eye;
     for (const F of this.F) for (const b of F.b) {
-      if (Math.hypot(b.x - e[0], b.z - e[2]) > 95 || !cam.boxVisible(b.x - 2, b.y - 1, b.z - 2, b.x + 2, b.y + 2, b.z + 2)) continue;
+      if (b.ht == null) { b.rad = .8; b.ht = 1; }   // a bird of a square is about 32 cm long
+      const sh = Vis.see(b, Math.hypot(b.x - e[0], b.z - e[2]), cam, 95); if (!sh || !cam.boxVisible(b.x - 2, b.y - 1, b.z - 2, b.x + 2, b.y + 2, b.z + 2)) continue;   // the one law of sight (71_vis.js)
       const fly = b.m === 1 || b.m === 3, I = fly ? this.si : this.gi, sz = I.it.model.size, M = I.M, k = .16, cs = Math.cos(b.yaw) * k, sn = Math.sin(b.yaw) * k, hx = sz[0] / 2, hz = sz[2] / 2;   // k: a pigeon is about 32 cm long
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = k; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = b.x - (cs * hx + sn * hz); M[13] = b.y; M[14] = b.z - (-sn * hx + cs * hz); M[15] = 1;
-      I.gait = b.gait; Anim.t = t0 + b.ph; drawInst(I, 0);
+      I.gait = b.gait; Anim.t = t0 + b.ph; if (sh < 1) Vis.put(sh); drawInst(I, 0); if (sh < 1) Vis.put(1);
     }
     Anim.t = t0;
   },

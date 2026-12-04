@@ -62,7 +62,7 @@ precision highp float;
 in vec3 vWorld;
 flat in vec3 vWN;
 flat in float vMat;
-uniform float uTime;
+uniform float uTime, uShow;   // uShow: the share of a body that is shown (71_vis.js): it casts that share of its shadow
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
@@ -71,6 +71,7 @@ void main(){
   // a crown is not a solid lump: whole cells of leaves let the light pass, in patches a few cells wide that slowly drift with the wind
   // (the near map is redrawn about twice a second, so the spots of light on the ground flicker)
   if (int(vMat + .5) == 14) { vec3 c = floor(vWorld - vWN*.5); if (n3(c*.31 + vec3(0., uTime, 0.)) > .5) discard; }
+  if (uShow < 1. && h3(floor(vWorld*2.) + .5) > uShow) discard;   // a body that dissolves in or out: its shadow in half cells, as many of them as there is of the body
 }`;
 const PSH = compile(VS_MAIN.replace('gl_Position = uVP * w;', 'gl_Position = uVP * w; gl_Position.z = max(gl_Position.z, -1.);'), FS_SHADOW);   // whatever stands between the map and the light still casts
 
@@ -134,7 +135,7 @@ const Shadow = {
     try {
       const u = PSH.u; gl.useProgram(PSH.p);
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform4f(u.uPlanet, 0, 0, 0, 0);
-      gl.uniform4f(u.uWind, 0, 0, 0, 0); gl.uniform2f(u.uWindP, 0, 0); gl.uniform1f(u.uTime, time);
+      gl.uniform4f(u.uWind, 0, 0, 0, 0); gl.uniform2f(u.uWindP, 0, 0); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uShow, 1);
       casters(cam, i);
     } finally { PM.p = mp; PM.u = mu; }
     this.tri[i === 3 ? 0 : 1] = Stats.tris - t0;

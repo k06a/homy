@@ -103,6 +103,12 @@ const Fauna = {
   // ---- support and water ----
   loaded(x, z) { const c = this.w.cols.get(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4)); return !!c && c.ready; },
   water(x, y, z) { const id = this.w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id !== 0 && this.w.transp[id] === 2; },
+  // nothing under the feet of walker c: no floor within its step down at its own place (the cell under it is read first: one read for
+  // all who stand on something). One that fell so keeps falling until it lands (c.fal): a cell lower the same floor is within a step
+  hangs(c) {
+    const X = Math.floor(c.x), Y = Math.floor(c.y + .01), Z = Math.floor(c.z); if (this.w.solid(X, Y - 1, Z)) return !!(c.fal = 0);
+    const f = Nav.foot(c, c.x, c.z); return !!(c.fal = f === null || f < Y - c.no.dn || c.fal && f < c.y - .01 ? 1 : 0);
+  },
   // after a reload: the animal keeps heading where it was heading, a flyer keeps its height
   aim(c, go, tx, ty, tz, alt) { if (alt != null && c.mv === 'fly') c.alt = alt; if (go && tx != null) { c.tx = tx; c.ty = ty; c.tz = tz; c.go = true; c.wait = 0; } },
   // ---- behaviour ----
@@ -217,8 +223,9 @@ const Fauna = {
           if (this.loaded(nx, nz) && this.water(nx + Math.sin(c.yaw) * c.rad, ny - (fish ? 0 : .6), nz + Math.cos(c.yaw) * c.rad) && (!fish || this.water(nx, ny + 1.2, nz))) { c.x = nx; c.z = nz; c.y = ny; moving = true; }
           else { c.go = false; c.wait = .4 + Math.random(); }
         } else {
-          // on foot: straight while the way is free, around the obstacle when it is not (Nav.go finds the way over the voxels)
-          const r = c.no.l, g = Town.hit(c.x + dx / d * (k + r + 1.5), c.y + 1, c.z + dz / d * (k + r + 1.5)) && !Town.hit(c.x, c.y + 1, c.z) ? 2 : !c.nv && d < r + 1.5 && Nav.foot(c, c.x + dx / d * (k + r), c.z + dz / d * (k + r)) === null ? -1 : Nav.go(c, c.tx, c.tz, k, c.no);
+          // on foot: straight while the way is free, around the obstacle when it is not (Nav.go finds the way over the voxels).
+          // A step is taken from a floor: one with nothing under its feet (the ground blown or dug away as it ran) falls first, below.
+          const r = c.no.l, g = !c.cl && this.hangs(c) ? 0 : Town.hit(c.x + dx / d * (k + r + 1.5), c.y + 1, c.z + dz / d * (k + r + 1.5)) && !Town.hit(c.x, c.y + 1, c.z) ? 2 : !c.nv && d < r + 1.5 && Nav.foot(c, c.x + dx / d * (k + r), c.z + dz / d * (k + r)) === null ? -1 : Nav.go(c, c.tx, c.tz, k, c.no);
           if (g === 2) { if (++c.stuck > 120) { c.go = false; c.wait = 1; } }   // a vehicle is right in front: let it pass
           else if (g < 0) { c.go = false; c.nv = null; c.wait = .3 + Math.random() * 1.5; if (c.goHome && d < 12) this.arrive(c); }   // no way further: this is as near as it gets
           else if (g > 0) { const fy = Nav.foot(c, c.x, c.z); if (fy !== null) Drop.feet(c, fy, dt); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); moving = true; }
@@ -392,7 +399,8 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || pass && !c.it.model.see) continue; const sh = Vis.see(c, d, cam, c.vis || 70 + c.rad * 45);   // the one law of sight (71_vis.js); the limit is still the budget of this loop (vis.own)
+      if (!sh || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq || c.lg ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
@@ -409,7 +417,7 @@ const Fauna = {
         M[12] += cx - (M[0] * hx + M[8] * hz); M[14] += cz - (M[2] * hx + M[10] * hz);
       }
       if (c.lie > .01) M[13] -= c.lie * c.ht * .2;   // lying down: lower to the ground (Etho rest, chewing the cud, basking)
-      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; drawInst(I, pass);
+      I.gait = c.gait; Anim.t = c.aq || c.lg || c.ext ? c.at : t0 + c.ph; if (sh < 1) Vis.put(sh, pass); drawInst(I, pass); if (sh < 1) Vis.put(1);
     }
     Anim.t = t0;
   },

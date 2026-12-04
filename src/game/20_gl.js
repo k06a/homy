@@ -166,6 +166,7 @@ flat in vec3 vSea;
 flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW, uBio; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
+uniform float uShow;   // the share of a body that is shown (71_vis.js): 1 all of it, less while it dissolves in or out
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
 uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving lights (57_beam.js): where (xyz) and how far (w); where to (xyz) and the cosine of the half cone (w, -2: a point light); the colour and whether only the open sky is lit (w); the shape (a pair, a bar, soft); how many
@@ -173,7 +174,7 @@ uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO, uLWrap; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT;   // uLWrap: where the origin of the light window lies in its texture, which goes round in x and z (LightVol.put)
-// uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), -, half the side of the map in cells, its side in columns - 1
+// uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), the side (see where it is read), half the side of the map in cells, its side in columns - 1
 uniform mediump sampler3D uLight;
 ${HZ_GLSL}uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
 uniform highp sampler2DArray uShT;
@@ -261,18 +262,30 @@ vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
 }
 void main(){
   if (vWorld.y > uClipY || hzHid(vWorld, uEye)) discard;   // (behind the horizon of the little planet: the globe itself hides it, 19_horizon.js)
+  // a body that dissolves in or out (Vis.see): the share of its pixels kept by an ordered dither fixed on the screen, so no blending and no sorting
+  float show = uShow > 1.5 ? uShow - 2. : uShow;   // (2 + the share in the pass of the see-through parts, where the alpha is the blend and carries no mark)
+  if (show < 1.) { ivec2 sq = ivec2(gl_FragCoord.xy) & 3; if ((FOGB[sq.x + sq.y*4] + .5)/16. > show) discard; }
   // (uLod.x != 0: up to build 579 the test was uLod.x > 0, so the hard cut of the far layer (a negative uLod.x) was made only for a tile
   // that also had an outer cut. A 0.8 m tile kept near the player after its parent had gone was drawn whole under the exact voxels,
   // and wherever its cubes stood out in front of a wall set back, the wall flickered with them: a phone, where the far layer is on)
-  if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0.) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
-    ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dw = distance(vWorld.xz, uLodO), ld = dw*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.035);
+  float mix2 = 0.;   // a place the exact voxels are dissolving into: marked like a body that dissolves, by how far it is from either end
+  if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0. || uOwn.y > 0.) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
+    ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dw = distance(vWorld.xz, uLodO), ld = dw*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
     float lin = abs(uLod.x);   // negative: a hard cut with no dither (the far layer under the sharp near one: they overlap a little instead, see Land.drawPass)   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
     if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
     if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;
     // one owner for every place (32_own.js): a column of exact voxels that is built is drawn by them alone, so a far level is cut there
     // out to where the exact voxels end (uOwn.x, the same cut as theirs). The point is taken half a cell inside the cube of the face.
-    if (uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x)) { vec2 oq = vWorld.xz - vWN.xz*.5;
-      if (max(abs(oq.x - uLodO.x), abs(oq.y - uLodO.y)) < uOwn.z && texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r > .5) discard; }
+    // The map holds the share of the column the exact voxels show (Land.ownPut: it rises over VIS.born seconds from the moment the
+    // column is whole), and the two sides take the two halves of one ordered dither: the exact voxels (uOwn.y > 0: the side of a
+    // cell of the pattern in pixels, the factor of the far layer) keep the pixels under the share, a far level (uOwn.y <= 0: 1 - that side) the rest.
+    // So a column that arrives dissolves in over the cubes that stood for it, with no hole and no place drawn twice. uOwn.y = -9: a picture taken
+    // on purpose (Vis.see answers 1 there): the exact voxels whole, a far level cut wherever a column is owned.
+    if (uOwn.y > 0. || uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x)) { vec2 oq = vWorld.xz - vWN.xz*.5;
+      if (max(abs(oq.x - uLodO.x), abs(oq.y - uLodO.y)) < uOwn.z) { float os = texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r;
+        ivec2 oi = (ivec2(gl_FragCoord.xy)/int(uOwn.y > 0. ? uOwn.y : 1. - uOwn.y)) & 3; float od = (FOGB[oi.x + oi.y*4] + .5)/16.;
+        if (uOwn.y > 0. ? os < od : uOwn.y < -8. ? os > 0. : os >= od) discard;
+        if (uOwn.y > -8.) mix2 = clamp(5.*os*(1. - os), 0., 1.); } }
   }
   // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
   // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
@@ -529,7 +542,7 @@ void main(){
   c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
   }
   c = mix(c, uTint.rgb, uTint.a);
-  o = vec4(c, al*uAlpha);
+  o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha
 }`;
 
 const VS_FS = `#version 300 es
@@ -687,6 +700,13 @@ void main(){
   float e = uOrtho > .5 ? max(lx, ly)*.03 : max(lx, ly)/w;   // from above: the edge of whatever stands 2 cells or more over its neighbour
   // the screen door over the player is no edge: its pixels next to the ones it lets through would all be outlined
   if (uOccP.z > 0. && distance(vec2(p), uOccP.xy) < uOccP.z + 2. && min(min(w, min(W(p + ivec2(1,0)), W(p - ivec2(1,0)))), min(W(p + ivec2(0,1)), W(p - ivec2(0,1)))) < uOccP.w) e = 0.;
+  // a body that dissolves in or out (71_vis.js) is no edge either: every pixel of its dither would be outlined and the body would come as a
+  // dark cloud. Its pixels carry the alpha .5 (FS_MAIN); looked at only where an edge is about to be drawn
+  if (e > .03) {
+    ivec2 hi = ivec2(uRes) - 1; float m = abs(texelFetch(uTex, p, 0).a - .5);
+    m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(1,0), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(1,0), ivec2(0), hi), 0).a - .5)));
+    m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(0,1), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(0,1), ivec2(0), hi), 0).a - .5)));
+    e *= clamp(m/.24, 0., 1.); }   // (.5: none; a place of the land half way through its dissolve writes .5 too and fades to .74 at either end, so its outlines go and come back by degrees; a blend over an opaque pixel leaves .75 or more)
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
@@ -1018,7 +1038,7 @@ const Render = {
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
-    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
+    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uShow, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
     gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip); if (u.uBio) gl.uniform4fv(u.uBio, Sea.bio);
     if (o.uw) { gl.uniform4f(u.uUW, o.uw[0], o.uw[1], 0, 1); gl.uniform3f(u.uUWC, o.uw[2], o.uw[3], o.uw[4]); } else gl.uniform4f(u.uUW, 0, 0, 0, 0);
   },
