@@ -111,7 +111,15 @@ const Urban = {
     const rc = (a, b, c, d) => { const f0 = r.dir === 0 ? r.z0 : r.dir === 2 ? r.z1 : r.dir === 1 ? r.x1 : r.x0, u0 = hz ? r.x0 : r.z0, lo = Math.min(c, d), hi = Math.max(c, d), p = f0 + (hz ? bz : bx) * lo, q = f0 + (hz ? bz : bx) * hi; return hz ? [u0 + a, Math.min(p, q), u0 + b, Math.max(p, q)] : [Math.min(p, q), u0 + a, Math.max(p, q), u0 + b]; };
     const all = (e, f) => { if (e[0] < 0 || e[1] < 0 || e[2] >= S || e[3] >= S) return false; for (let z = e[1]; z <= e[3]; z++) for (let x = e[0]; x <= e[2]; x++) if (!f(m[z * S + x])) return false; return true; };
     // the forecourt before the cells a..b of the front (put: make it paving)
-    const fore = (a, b, put) => { for (let u = a; u <= b; u++) for (let c = -1; ; c--) { const e = rc(u, u, c, c); if (c < -GAR_FORE || e[0] < 0 || e[1] < 0 || e[0] >= S || e[1] >= S) return false; const v = m[e[1] * S + e[0]]; if (v === SM.ROAD || v === SM.LINE) { for (let k = 1; k < GAR_WIDE; k++) { const f = rc(u, u, c - k, c - k), w = f[0] < 0 || f[1] < 0 || f[0] >= S || f[1] >= S ? SM.BLD : m[f[1] * S + f[0]]; if (w !== SM.ROAD && w !== SM.LINE && w !== SM.WALK && w !== SM.PLAZA) return false; } break; } if (v && v !== SM.WALK && v !== SM.PLAZA) return false; if (put && !v) m[e[1] * S + e[0]] = SM.LOT; } return true; };
+    const at = (u, c) => { const e = rc(u, u, c, c); return e[0] < 0 || e[1] < 0 || e[0] >= S || e[1] >= S ? -1 : e[1] * S + e[0]; }, way = v => v === SM.ROAD || v === SM.LINE;
+    const fore = (a, b, put) => {
+      for (let u = a; u <= b; u++) for (let c = -1; ; c--) {
+        const i = at(u, c); if (c < -GAR_FORE || i < 0) return false; const v = m[i];
+        if (way(v)) { for (let k = 1; k < GAR_WIDE; k++) { const j = at(u, c - k), w = j < 0 ? SM.BLD : m[j]; if (!way(w) && w !== SM.WALK && w !== SM.PLAZA) return false; } break; }
+        if (v && v !== SM.WALK && v !== SM.PLAZA) return false; if (put && !v) m[i] = SM.LOT;
+      }
+      return true;
+    };
     let len = (hz ? r.x1 - r.x0 : r.z1 - r.z0) + 1, a0 = 0, a1 = len - 1; const dep = (hz ? r.z1 - r.z0 : r.x1 - r.x0) + 1, free = v => !v;
     if (len < 2 * GAR_PIT + 1 || !all(rc(-1, len, dep, dep + k), free) || !fore(0, len - 1)) return false;
     for (let n = Math.floor((len - 1) / GAR_PIT), go = 1; go && n < 5;) { go = 0;
@@ -413,7 +421,11 @@ const Urban = {
       // with no room before the next corner for the bend into the lane: straight from the bay to that corner)
       const hx = ax + fa[0] * URB_AX, hz = az + fa[1] * URB_AX; add(ax, az, URB_V[3]); add(hx, hz, URB_V[3]);
       if (kA > 0) { const c = Math.min(6, (kA - URB_AX) / 2); bez(hx, hz, hx + fa[0] * c, hz + fa[1] * c, O[0][0] + d0[0] * kA, O[0][1] + d0[1] * kA, URB_V[3], 8); } else { for (let i = 0; i < c0; i++) O[i] = [hx, hz]; runs(); }
-    } else { if (a) { add(ax, az, URB_V[3]); add(sx0, sz0, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(sx0, sz0, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8); add(q0[0] - d0[0] * URB_AX, q0[1] - d0[1] * URB_AX, URB_V[3]); revN = out.length >> 1; } add(O[0][0], O[0][1], URB_V[3]); }   // (backing ends straight on by half a wheelbase: both axles in the lane before it goes on)
+    } else {
+      if (a) { add(ax, az, URB_V[3]); add(sx0, sz0, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(sx0, sz0, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8);
+        add(q0[0] - d0[0] * URB_AX, q0[1] - d0[1] * URB_AX, URB_V[3]); revN = out.length >> 1; }   // (backing ends straight on by half a wheelbase: both axles in the lane before it goes on)
+      add(O[0][0], O[0][1], URB_V[3]);
+    }
     for (let i = 1; i < n - 1; i++) {   // a rounded corner
       const p = O[i], a0 = dir[i - 1], a1 = dir[i], v = vOf(Math.min(a0[3], a1[3]));
       if (!cut(i)) { const r = rr(pc[i] + nc[i]); if ((i > c0 ? pc[i] > r + .5 : pc[i] > kA + .5) && (i < c1 ? nc[i] > r + .5 : nc[i] > kB + .5)) add(p[0], p[1], vOf(a0[3])); continue; }   // (a point of a straight run: in the way unless a rounding, the way out of the bay or the way into the stall passes it)

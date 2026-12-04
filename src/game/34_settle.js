@@ -708,7 +708,9 @@ const Settle = {
     // --- street lamps ---
     const fore = (x, z, pad) => P.grow.some(g => ox + x >= g.fc[0] - pad && ox + x <= g.fc[2] + pad && oz + z >= g.fc[1] - pad && oz + z <= g.fc[3] + pad);   // before the doors of a row of garages: the way of its cars
     const underRd = (x, z, pad) => typeof Roads !== 'undefined' && Roads.on && L.T && Roads.on(L.T, ox + x + .5, oz + z + .5, pad);   // a road of the world over a sidewalk (see Roads.on)
-    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || underRd(x, z, 3) || fore(x, z, 2) || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
+    { const got = [], near = (L, x, z, d) => L.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < d); for (const t of stTrees) { const x = t[0], z = t[1];
+      if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || underRd(x, z, 3) || fore(x, z, 2) || near(got, x, z, 18) || near(lamps, x, z, 6) || near(aveStops, x, z, 26)) continue;
+      got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2) && !fore(x, z, 2)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }

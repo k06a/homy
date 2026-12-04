@@ -1417,6 +1417,44 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     free. The drive of a house is nobody else's: no visitor, no car of the pool of the day, no stall of somebody's work. (Before
     the rule the paved drives stood empty and the family's car slept in the nearest public car park.) Enforced by
     `tools/lives.test.mjs` (check 13).
+  - *the garage* (`37_estate.js` `garage`, `34_settle.js` `garrow`, `Urban.garLot`, `Folk.garTick`): Anton (2026-12-03): garages
+    too, ones that open among them. **A garage is a room, and a room is recorded with its door**: walls, a roof, a stall on
+    paving and an opening with a lintel, written into the record of its plot or of its row (`pk[3]`, `P.grow[].stalls[].gar`: the
+    room a car has, the cells of the opening, the drive before it) together with **the ground before the door, which is the
+    door's**: paving from the opening out to the carriageway, on which no tree, lamp, bench or bus stop is set (`row.fc`). The
+    worlds had no garage at a house a resident could use (the estates with one are rare, 141 towns of a world had none), so a
+    planned town turns every other car park of a quarter of homes into a row of garages where the street before it is wide
+    enough (`Urban.garLot`). Behind world version `GAR_GW`; a world made before keeps its boxes. **The door is a thing of the
+    residents, moved by the plan**: how far it is up is a function of the hour (the car of the room is on a leg through it within
+    `GAR_AHEAD`), the same on every device, and it rolls up for a player who comes to it (`GAR_NEAR`); nobody goes through a
+    shut door.
+    **A place is asked of the plan before it is given**: a household gets a garage for its car only if the car's class fits the
+    room (`FOLK_LEN`, never below the real sizes of `build/scale_items.mjs`) and its way out and its way in, driven as the body
+    will drive them, touch nothing built (`Folk.garWay`); otherwise the car stands on the drive or in a car park as before.
+    Enforced by `tools/garage.test.mjs` (every garage of every kind of estate and of the rows: somebody on foot gets inside, a
+    roof, paving, a free opening under a lintel, the way of a car out to the street free; none in a world of the version before)
+    and `tools/lives.test.mjs` (check 14: a garage holds only the car of its household, the car fits, the door is up while the
+    car passes and down at night, and on every leg through a door the whole body touches nothing built).
+  - **A way is driven by the axles of the car on it** (`Urban.at2`): both axles are on the line, half a wheelbase (`URB_AX`) before
+    and behind the point reached, and the body is the chord between them; backing out and going on are two lines with the turn
+    of direction between them. (A body turned about its middle along the tangent of the way swung its nose aside while its
+    tail took the bend: a car that backed out of a garage struck the jamb with it and stood there for good.) So a way must be
+    one a pair of axles can follow, and the lane of a way (`Urban.lane`) is laid by three laws the measure of the poses found:
+    a way that turns back along its street turns round to the left in two corners (one point with the lanes of both ways at it
+    was a turn on the spot and a drive down the whole street slantwise); a piece whose corners meet behind its beginning is not
+    driven, its two ends are one corner (a short piece that ends on an avenue with its lane 34 cells from the middle); and a
+    straight run is shared in the order it is driven, a corner its rounding, the way out of a bay and the way into a stall what
+    is left (a way into a stall that began before the corner ended went back on itself). A car that leaves a kerb bay goes half
+    a wheelbase straight first. Enforced by `tools/folk.test.mjs` (the axles: every drive of its sample begins and ends in the
+    middle of its stall with the nose where the stall has it, and between them no pose jumps or turns more than 0.2 rad in a
+    twentieth of a second; red with any of the three laws taken out).
+  - **The plan waits for its body** (`Folk.carsTick`): a resident's car is a body on its plan, and `Occ.keep` never lets a body
+    into blocks. Where the two disagree (a wall built across the street, a door a player walled up), the plan stops with the
+    body (`ag.lag`), it never drives on without it; nobody squeezes through a wall, so after `FOLK_HELD` hours the car is left
+    where it stands and its owner does without one for the rest of that day, as when the player took it. And when the clock
+    moves (a sleep, a tool) the body is put on the plan with the plan's heading at once: a body that turned towards it over
+    several frames stood across its garage and was held by the walls, with its driver sitting in the air a street away.
+    Enforced by `tools/carheld.test.mjs` (no browser: free, held, left, the day after, a moved clock).
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
