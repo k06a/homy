@@ -1,34 +1,32 @@
-// v610: no two aircraft share ground (src/game/38_airslot.js Air.slot, 38_air.js Air.way and AIR_APART_GW): the timetable of an
-// airport is made as one, the field has one runway in use, and in new worlds the runway lies clear of the taxiway by the wings.
-import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport with the most routes near the home. at(S): the clock of the planes held at second S of the timetable (the planes
-// of AP are made and seated there). moment(want): the second of the common period at which `want` of the moving aircraft of AP is
-// best (it gets the list of those under way on its ground: { u, v, rw (the runway is its own), q }), or -1.
-// cam(u, v, h, tu, tv, th): the flying camera in the frame of AP.
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null, bn = 0;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (!A) continue; let n = 0; for (let k = 0; k < 4; k++) if (G.Air.route(T, A, k)) n++; if (n > bn) { bn = n; best = A; } }
-  window.AP = best; if (!best) return 'no airport'; window.RT = []; for (let k = 0; k < 4; k++) { const R = G.Air.route(T, AP, k); if (R) RT.push(R); }
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; W.dayT = 300; G.Wx.mode = 1; G.Wx.dirty = true; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.under = S => { const L = [], o = []; for (const R of RT) for (let i = 0; i < 2; i++) { const q = G.Air.when(R, i, S); if (q.gate) continue; const k = Math.min(q.p.n - 1, Math.round(q.t / .25)), X = q.t < q.p.tOff + 8 ? q.p.A : q.t > q.p.tTd - 8 ? q.p.B : null; if (X !== AP) continue;
-    G.Air.pose(q.p, q.t, o); const uv = G.Air.uv(AP, o[0], o[2]); L.push({ u: uv[0], v: uv[1], rw: Math.abs(uv[1] - AP.rv) < 30, sp: o[6], q }); } return L; };
-  window.moment = want => { let bs = -1, bv = 0; for (let S = 0; S < 1800; S += .5) { const v = want(under(S)); if (v > bv) { bv = v; bs = S; } } return bs; };
-  window.at = S => { const W0 = G.Wx.clock(); window.PT = S; G.Plane.clock = () => PT; G.Plane.scanT = 0; cam(0, 200, 160, 0, 100, 0); tk(40); return 1; };
-  return AP.name + ' ' + bn + ' routes, rv ' + AP.rv; })()`.replace(/\n/g, ' ');
-// the fullest moment of the field: the most aircraft under way on its ground at once, seen from over the terminal
-const BUSY = `(()=>{ const S = moment(L => L.length >= 2 ? L.length + (L.some(a => a.rw) && L.some(a => !a.rw) ? .5 : 0) : 0); if (S < 0) return 'never two under way'; at(S); cam(0, 500, 270, 0, 150, 0); tk(3); return 'S ' + S + ', under way ' + under(S).length; })()`;
-// one on the runway beside one on the taxiway: the wing tips clear
-const ABEAM = `(()=>{ const S = moment(L => { let b = 0; for (const a of L) for (const c of L) if (a.rw && Math.abs(a.v - AP.rv) < 3 && Math.abs(c.v - AP.tw) < 3) b = Math.max(b, 200 - Math.abs(a.u - c.u)); return b; }); if (S < 0) return 'never abeam';
-  at(S); const L = under(S), a = L.find(a => a.rw), c = L.find(c => Math.abs(c.v - AP.tw) < 3), m = (a.u + c.u) / 2, w = G.Air.way(G.Walk.w.T, AP); cam(m - w * 200, (AP.rv + AP.tw) / 2, 48, m, (AP.rv + AP.tw) / 2, 8); tk(3); return 'S ' + S + ' du ' + Math.round(a.u - c.u); })()`;
-// two on the taxiway, one behind the other, the same way
-const ROW = `(()=>{ const S = moment(L => { let b = 0; for (const a of L) for (const c of L) if (a !== c && Math.abs(a.v - AP.tw) < 3 && Math.abs(c.v - AP.tw) < 3) b = Math.max(b, 500 - Math.abs(a.u - c.u)); return b; }); if (S < 0) return 'never two on the taxiway';
-  at(S); const L = under(S).filter(a => Math.abs(a.v - AP.tw) < 3), m = (L[0].u + L[1].u) / 2; cam(m, AP.tw + 210, 110, m, AP.tw, 0); tk(3); return 'S ' + S + ' apart ' + Math.round(Math.abs(L[0].u - L[1].u)); })()`;
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261139, true), LIB, 'wait:8000'],
-  shots: [
-    { name: 'field-busy', note: 1, title: 'The fullest moment of an airport: several aircraft under way at once, on the runway, on the taxiway and at the stands, and no two share ground', steps: [BUSY, LOAD, 'wait:12000'] },
-    { name: 'runway-taxiway', note: 3, title: 'One aircraft on the runway beside one on the taxiway: in new worlds the two lie 30 m apart and the wing tips clear', steps: [ABEAM, LOAD, 'wait:12000'] },
-    { name: 'taxi-row', note: 2, title: 'One runway in use: two aircraft on the taxiway go the same way, one behind the other', steps: [ROW, LOAD, 'wait:12000'] },
-  ],
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
 };

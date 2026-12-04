@@ -31,7 +31,7 @@ const AIR_DOOR = AIR_SV + 52.5, AIR_FL = 10;   // the front door of a plane at a
 // wings are 28 m: the wing of an aircraft on the runway went 6 m through the wing of one on the taxiway beside it, so the two could
 // never be used at once. Now 30 m, wing tips 2 m apart (a real field keeps far more: ICAO Annex 14, table 3-1; this one is as tight
 // as its apron, where the tail of a parked jet is 1.8 m from the wing tip of one taxiing past, laid out for the first, smaller plane).
-const AIR_APART_GW = 115, AIR_RS = 40;
+const AIR_APART_GW = 117, AIR_RS = 40;
 const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], AIR_HOP = 3;   // the four ways out of an airport; how many regions a route may span
 const AIR_LINES = [['#3a5fa8', '#d8443c'], ['#c8202a', '#1d2a55'], ['#1f8a5b', '#f2c230'], ['#f28c28', '#3a3a40'], ['#5b3fa8', '#36c2d8'], ['#0f6e8c', '#e8e2d2'], ['#b8202a', '#f4f1ea'], ['#1d2a55', '#f2c230'], ['#2a8f4a', '#f4f1ea'], ['#d84a8c', '#3a2a5a'], ['#e8b020', '#1a1a1a'], ['#4a90d0', '#ffffff']];   // airline colours: the tail, the stripe
 const AIR_H = .25, AIR_PB = 6;   // seconds between the samples of a flight; the speed of a pushback (a tug: about 1.2 m/s)
