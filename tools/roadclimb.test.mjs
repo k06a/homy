@@ -2,7 +2,7 @@
 // The rule of worlds since RD_CLIMB_GW (src/game/35_roads.js Roads.short, Roads.climb). The line of a road was bent on the coarse
 // relief alone, and nothing asked whether a road of its class gains the height of its place on it. A track 528 cells long to a
 // village 116 cells over its neighbour (a track climbs 1 in 6: 696 cells) kept its slope and came in 35 cells under the village:
-// a wall across the only road of Akurnes (seed 880612074; 18 of 1966 gates of 40 worlds lay off their settlement's level).
+// a wall across the only road of Akurnes (seed 880612074; 20 of 1960 gates of 40 worlds lay off their settlement's level).
 //   1. the census: in the worlds of the list no line of a road between two places is too short for its climb
 //      (Roads.short: the free profile of the line breaks the slope of its class by no more than RD_CL_TOL a step);
 //   2. the named roads come into their two places at the levels of the places, keep the slope of their class and bend no
