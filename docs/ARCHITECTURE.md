@@ -660,7 +660,11 @@ sign on the big map).
   builders on foot belong to the row of their truck in the register of everything that moves (`MOVERS`: `works`), with its debt:
   no agent of their own yet. Test: `tools/fixhand.test.mjs` (a blast on a house
   wall 7 m high: every block a builder sets is within his reach, none flies, none is set in the air, the high ones are set from a
-  ladder, nobody stands inside a wall, the truck leaves and the site closes).
+  ladder, nobody stands inside a wall, the truck leaves and the site closes). Open: a fifth to a quarter of that wall (its top and the
+  roof behind it) is still set by the clock, because a builder finds no place to stand by those blocks; a scaffold or a walk on the
+  finished part of the roof is the cure, and the bar of the test (40 %) comes down with it. A place a builder found no way to is
+  not tried again for the next block of the job (`o.bad`), and the time he waits for an answer of the way search is not taken
+  from his share (`o.lag`).
 - **Made or wild is read from a record of the generator, never from a band of coordinates.** Found 2026-12-03: by the sea the builders
   filled a pit a child dug in the sand beside the house. The rule above was already there, but "a lot" was written as a formula (the
   whole strip along the home street the neighbours' lots stand in, built on or not), so a beach inside that strip counted as made

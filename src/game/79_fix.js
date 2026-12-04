@@ -324,7 +324,8 @@ const Fix = {
   // every device writes the cells the progress has passed, itself: the list, the pace and the world are the same everywhere, so are the
   // blocks, and not one of them travels (Net.det). A cell where this device's player stands waits for them to step aside (Fix.later).
   // With builders in sight (crew) a cell is written by the hands of its builder (crewTick): the clock only says what he may do by now.
-  // A cell he has not got to FIX.late seconds after its time is written without him (Fix.far counts those: a way he cannot go)
+  // A cell he has not got to FIX.late seconds after its time, not counting what he waited for the answers of the way search (o.lag),
+  // is written without him (Fix.far counts those: a way he cannot go)
   work(V, crew) {
     const J = V.job; let snd = 0;
     if (V.wj !== J) { V.wj = J; V.wr = J.parts.map(() => 0); }
@@ -332,7 +333,8 @@ const Fix = {
     Net.det++;
     try {
       J.parts.forEach((P, b) => {
-        for (const to = P.i - late; V.wr[b] < to;) { const j = P.q[V.wr[b]++]; if (j < 0) continue; if (!this.one(V, j)) this.later.push(V, j); snd++; if (crew) this.far++; }
+        const o = late && V.crew ? V.crew[b] : null, wait = o && o.lag ? Math.ceil(J.r * LOCK.HZ * o.lag) : 0;   // (what he waited for his ways)
+          for (const to = P.i - late - wait; V.wr[b] < to;) { const j = P.q[V.wr[b]++]; if (j < 0) continue; if (!this.one(V, j)) this.later.push(V, j); snd++; if (crew) this.far++; }
       });
     } finally { Net.det--; }
     if (snd) Save.touch();
@@ -444,7 +446,9 @@ const Fix = {
     if (o.cl) return this.ledge(o, dt);
     const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, FIX.run * (o.hurry ? 1.5 : 1) * dt), ld = Town.loaded(o.x, o.z) && Town.loaded(tx, tz), px = o.x, pz = o.z; let r = 1;
     if (ld && o.blk < FIX.give) r = Nav.go(o, tx, tz, k, o.tall ? FIX_MAN : Nav.MAN); else { o.x += dx / d * k; o.z += dz / d * k; o.nx = dx / d; o.nz = dz / d; }
-    if (r < 0 || r === 0) o.blk += r < 0 ? dt * 4 : dt; else if (o.blk < FIX.give) o.blk = Math.max(0, o.blk - dt);   // (no way: given up sooner than a way being looked for)
+    // (a way that is still being looked for is no obstacle: the searches of a frame are shared by everybody on foot and counted in the
+    // time they take, so on a slow device an answer comes later. That wait is his, o.lag: the clock of the site gives it to him, work)
+    if (r === 0 && !(o.nv && o.nv.p)) o.lag = (o.lag || 0) + dt; else if (r < 0 || r === 0) o.blk += r < 0 ? dt * 4 : dt; else if (o.blk < FIX.give) o.blk = Math.max(0, o.blk - dt);   // (no way: given up sooner than a way being looked for)
     if (o.nx != null) o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8);
     o.gait += ((r > 0 ? 1 : 0) - o.gait) * Math.min(1, dt * 9); o.inst.arms = o.full ? 4 : 0;
     if (!ld) { o.y = Ground.road(o.x, o.z, o.y); return r; }
@@ -515,13 +519,16 @@ const Fix = {
   // (key: what the place is looked for once for). No place, or no way to it: he stays (the block is set without him, work)
   reach(V, o, x, y, z, dt, key, tries = 5, give = FIX.give) {
     if (!o.cl && this.within(o, x, y, z)) { o.blk = 0; o.tall = 0; if (o.lad) this.rung(o, dt, 0); else this.still(o, dt); o.yaw = _turn(o.yaw, Math.atan2(x + .5 - o.x, z + .5 - o.z), dt * 7); return true; }
-    if (o.tk !== key) { o.tk = key; o.bad = null; o.sd = this.stand(o, x, y, z); o.stt = 0; }   // (what he could not get round on the way to the last place is still there: o.blk, o.tall stay)
+    const no = { has: k => !!(o.bad && o.bad.has(k) || o.bt && o.bt.has(k)) };   // o.bad: no way there (for the job), o.bt: no good for this block
+    if (o.tk !== key) { o.tk = key; o.bn = 0; o.bt = null; o.sd = this.stand(o, x, y, z, no);   // (a place he found no way to is not tried again for the next block: o.bad lives as long as the job)
+      o.stt = 0; }   // (what he could not get round on the way to the last place is still there: o.blk, o.tall stay)
     const S = o.sd; if (!S) { if (o.lad) this.to(o, o.lad.x, o.lad.z, dt, null); else this.still(o, dt); return false; }
     const at = this.to(o, S.x + .5, S.z + .5, dt, S);
     if (o.blk >= give && !o.tall && tries > 1) { o.tall = 1; o.blk = 0; o.nv = null; return false; }   // no way on foot: with the ladder over what is in the way
     // no way to that place, or he came to it on another floor, or the block is out of reach from it after all: the next best place
     if (o.blk >= give || at && (o.stt += dt) > .4 || !o.lad && !o.cl && Math.hypot(S.x + .5 - o.x, S.z + .5 - o.z) <= FIX.at && Math.abs(o.y - S.f) > 1.5) {
-      (o.bad || (o.bad = new Set())).add(S.x + ',' + S.z + ',' + S.f); o.sd = o.bad.size < tries ? this.stand(o, x, y, z, o.bad) : null; o.blk = 0; o.stt = 0; o.tall = 0; o.nv = null;
+      const k = S.x + ',' + S.z + ',' + S.f; if (o.blk >= give) { if (!o.bad || o.bad.size > 400) o.bad = new Set(); o.bad.add(k); } else (o.bt || (o.bt = new Set())).add(k);
+      o.sd = ++o.bn < tries ? this.stand(o, x, y, z, no) : null; o.blk = 0; o.stt = 0; o.tall = 0; o.nv = null;
     }
     return false;
   },
@@ -602,7 +609,7 @@ const Fix = {
     V.crew.forEach((o, b) => {
       if (o.brd) { if (Drive.through(o.brd, dt, o)) o.brd = null; return; }   // still getting out by the door
       const P = J && J.parts[b]; if (!P) { this.still(o, dt); o.inst.arms = 0; return; }
-      if (o.wj !== J) { o.wj = J; o.hn = 0; o.rub = null; o.tk = null; o.full = 0; o.pk = null; }
+      if (o.wj !== J) { o.wj = J; o.lag = 0; o.bad = null; o.hn = 0; o.rub = null; o.tk = null; o.full = 0; o.pk = null; }
       const q = P.q, L = J.L, rate = J.r * LOCK.HZ; let wr = V.wr[b], nx = wr; o.sw = Math.max(-dt, (o.sw || 0) - dt);
       for (let n = 0; n < 4096; n++) {
         while (wr < P.i && wr < q.length && q[wr] < 0) wr++;   // a wait that is over
