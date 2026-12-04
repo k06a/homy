@@ -980,11 +980,98 @@ junction of it, so `Xplan.xs` keeps one crossing of a pair in that radius; a lev
 and a loop that turns back crossed its road again 73 cells on with nothing decided there (the heights met by chance). For a road
 and a railway the radius is `XS_RAIL`, and each crossing goes through `Rail.junc` and `Rail.chain` as any other.
 
-**Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
+A road is as long as its climb (`RD_CLIMB_GW`). The line of a road is bent on the coarse relief, the land every `RD_LAT` cells,
+and that relief does not know whether a road of its class gains the height of its place on the line: a track 528 cells long to
+a village 116 cells over its neighbour needs 696 at 1 in 6, kept its slope, and came in 35 cells under the village. So the line
+of every road is measured (`Roads.short`: its free profile over the natural land, `Span.free`,
+breaks the slope of the class by more than `RD_CL_TOL` a step), and a line that fails is searched over the land itself
+(`Roads.climb`), after Galin, Peytavie, Marechal and Guerin, Procedural Generation of Roads (2010), an anisotropic shortest path
+with the slope in its price. A place of the search is a point of a grid of `RD_CG` cells (by class: a motorway turns wider), a
+heading and a height of the road:
+a step turns 45° at most and climbs no more than the class lets it (less `RD_CL_SL`, the room the junctions and the vertical
+curves take), so the road keeps its slope whatever the land does, and its price is its length times what the land asks there, a
+cutting dear, a fill dearer (the free profile cuts through what is steep and fills only towards a held height), water a bridge.
+The heading stays within 90° of the way to the goal: such a line winds across the slope and never crosses itself. In the
+grounds of its two places the road lies at their heights; into a city it comes along the radius `Roads.radial` gives it. The
+searched line is kept when it measures better.
+
+A crossing is held where its two roads can be (`XS_REACH_GW`). The levels of a crossing came from the land at it and from a
+held point within the reach of one storey (`Xing.npin`); the grounds of a village 92 cells over its valley hold its track
+farther than that, and the track, planned under a motorway on the valley floor 25 points out, came down a third of the way. The
+heights a road can have at a crossing are those within its slope of every point it is held at before a junction is asked
+(`Xing.cone`: the part of `Xing.band` the roads can ask of each other), and `Xplan.lev` brings what it decided inside them
+(`Xplan.reach`): level where both roads can be at one height, else apart, by the arrangement that moves the two roads least
+from what the land asked, the decided one first.
+
+A tunnel is bored under a deck that clears it (`TN_UNDER_GW`). A column of the land took one of the two, the deck, whatever lay
+between them: a motorway in its tunnel 39 cells under the bridge of a railway was left unbored in the columns of the bridge, a
+wall of rock across the tunnel as wide as the deck over it. Two ways at two levels are two things in one column. `Span.apply`
+keeps the tunnel wherever its bore has room under the structure of the lowest deck (`TN_SLAB`) and under the land the piers
+stand on; the room is the height of the bore there (`T.tnc`: `Tunnel.draw` cuts the crown flat under a near deck), and the deck
+takes the column only where the room is less than the side walls of a tunnel, which a planned crossing never leaves
+(`XG_CLR`). And a road is one thing in a column: where its tunnel comes out onto its own bridge the tunnel has the column up to
+the middle of the step and the deck from there, so the deck of the road's next step is no deck over its own tunnel (half a step
+at such a mouth was neither's: a lump of rock across the carriageway).
+
+A bridge keeps the clear way of every other way (`SP_WAY_GW`). Each bridge was drawn alone: across another road at its level only
+its parapet, kerb beam and lamps were left out, and whatever else a kind of bridge has over its deck stood in the other
+carriageway. A track left the home road on its bridge over a lake, the track on a suspension bridge of its own and the road on a
+cable-stayed one: the hangers and a tower of the first stood in a lane of the second, and 17 of the 24 places of that world were
+cut off. The rule has two halves, a guarantee and a look. The guarantee is in the column maker (`Span.cell`, `Span.way`): no block
+of a bridge lies in the clear way of another way of its column, a deck or a road on the ground, across its carriageway and as high
+as its vehicle needs (`SP_WAY` over a road, the bore of a tunnel over a railway, `SP_WALK` over a footpath); the slab of the
+bridge itself stays, the room between two levels is the planner's (`XG_CLR`). It holds for every kind of bridge there is and
+will be, since it is asked of the blocks and not of the kinds. The look is in the planner of spans (`Span.span`, `Xing.meets`): a
+span that another road joins at its level (a level junction, the two roads of a corridor side by side on one bridge) is a plain
+one, a slab on piers or a viaduct, as the span over another road is: a junction is built on a deck with nothing over it, and
+no suspension bridge has a fork between its hangers. No pontoon either: it comes down to the water, off the height the two roads
+meet at. A bridge that opens for ships stays one, and so does the one span over a sea lane (`Seaway`).
+
+A tunnel begins outside the junction of its road (`TN_JUNC_GW`). The tunnel points of a road were those where the natural land
+lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its roundabout in an
+open cutting, and its tunnel began inside the roundabout: the wall between the two tubes and the lining of the mouth stood across
+the ring. `Tunnel.mark` leaves no tunnel point inside what a junction at the road's level holds of it (`Xing.holds`): the mouth
+stands past the junction and the road between is in the cutting the junction is in. A road that passes another in its tunnel
+with no junction keeps its tunnel.
+
+A junction asked while it is planned is planned then and there (every world, no gate: such a place threw). The heights of a
+junction wait for the railways beside it (`Rail.meet`), a railway for the sea lanes over its line (`Seaway.lift`), a lane for its
+harbour, and a harbour reads the footpaths round it (`Port.plans`), whose lines go round the islands of the junctions
+(`Roads.walk`): of the very junction being planned when it lies near that harbour. The node of a junction is in the map before its
+plan is made, so the footpath was handed a junction that was not there, and `Xing.near4` threw on every read of the place, in the
+frame and in the far tiles (seed 4242 at -7822,12246; seed 7084201 desert, build 609). When the harbour happens to be asked first,
+the same junction is planned inside the harbour's work, without the lanes of that harbour, and nothing throws: that is the world
+such a place has. So `Xplan.junc` plans a busy node asked by a harbour being worked out (`T._pf`) at once, in a node of its own that
+takes the place of the busy one for good; the plan that was under way is dropped when it ends (`Xplan.node` returns the node that
+stands), and a grade line of a railway made inside a harbour's work stands the same way (`Rail.pre0`, `Rail.pre0L`), so the
+junction and the line agree. The land is the same land whichever was asked first, which the workers need: each of them asks in its
+own order. Anything else that asks a busy node for a junction not made yet gets none (`Xing.pair` leaves it out and does not keep
+the list) and is counted (`Xplan.void`); the test holds the count at 0. The loop itself (a harbour reading a line that waits for
+heights) is cut for new worlds where a harbour reads its footpaths (38_port.js).
+
+A cell of roads that cannot be made fails once (`Roads.cell`). A cell whose roads threw was not kept, so every read of its land
+made it again and threw again: on the page that is an error in every frame (1331 in 70 s, build 609). On the page of a running
+game the error is told once (`Guard.fail`, the card with the report) and the cell is kept without roads until the next start; in a
+worker, which answers for each job, and in a test the throw goes on. And the report shows who asked: `Guard.trace` keeps a stack
+of 40 calls with the address of the page cut from every line (ten calls with the address filled the 1500 characters kept, so the
+report named the innermost calls and never what in the frame read the roads).
+
+**Tests.** `tools/xreenter.test.mjs` (the named reads return; the place read with the harbours asked first is the same land and
+the same junctions; no junction asked while planned by anything but a harbour; a cell that cannot be made is made once and told
+once on the page, and throws in a test),
+`tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
 `tools/tnridge.test.mjs` (no road on a deck over a ridge its tunnel takes off, the named motorways at the slope of their class),
 `tools/railtwice.test.mjs` (every place where a road and a railway cross has its crossing decided),
+`tools/roadclimb.test.mjs` (no line of a road too short for its climb, the named roads at the levels of their places and
+at the slope of their class, a searched line no tighter than a bus turns and never across itself, every crossing held where its
+two roads can be),
+`tools/clearway.test.mjs` (the column maker asked in every column two ways share: no block in a clear way; every span a road joins
+at its level is a plain one; the named lanes clear on the real blocks),
+`tools/tnunder.test.mjs` (every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three
+bridges; every column of the seam of a tunnel and a bridge of one road is the tunnel's or the deck's, the named mouth open),
+`tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
 ### No settlement without a road
@@ -1494,7 +1581,7 @@ may be named by a string, 20 000 draws are even and draws at neighbouring ticks 
   asks the height of a railway, the railway asks its sea lanes, and the lane asks the port. The rule above already said that a port knows
   no heights; a laid line is as much a work of the later layer as a height is. Since `PORT_FP_GW` `Port.plans` takes a footpath as
   `Roads.trails` gives it: where from and where to, one straight piece. Whoever adds a question to an early layer checks what the
-  answer is made from, not only what it looks like. `tools/seaway.test.mjs` builds that world before the gate (it must throw: the
+  answer is made from, not only what it looks like. `tools/seaway.test.mjs` builds that world before the gate (the circle must show, as a throw or as lanes asked of a harbour in the making, `Seaway.blind`: the
   scene is still there) and after it, and counts with spies that `Port.plans` lays out no footpath (`Roads.walk`) and no junction
   (`Xing.near4`).
 - **A body is checked with its own measures, never with one number for all.** The critics of the worlds found a line over water

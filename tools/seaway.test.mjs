@@ -83,12 +83,16 @@ const DAY_S = 1080, NIGHT_S = 360;
 // ---- a port asks nothing a way works out: the layer before the ways reads plans only ----
 // Found by the roads thread: a world did not build (seed 3895057066, town + mount). A port asked for the lines of the footpaths, a line
 // goes round the islands of the junctions, a junction asks the height of a railway, the railway asks its sea lanes, the lane asks the
-// port: a circle, and the junction that was being planned was read half made. Before PORT_FP_GW the world throws, since then it builds,
+// port: a circle, and the junction that was being planned was read half made. Before PORT_FP_GW the world throws (or, later, a way asks
+// for the lanes of a harbour in the making), since then it builds with no such question,
 // and Port.plans lays out no footpath and no junction (the spies count the calls)
 { const { world } = await import('./critics/lib.mjs'), mk = gw => { const K = world(W, 3895057066, { spec: { gw, site: ['town', 'mount'] } }), T = K.T; return { T, N: T._rn || Roads.init(T) }; };
-  let threw = false; try { const o = mk(W.PORT_FP_GW - 1); Roads.all(o.T, o.N, -5000, -5000, 5000, 5000); } catch (e) { threw = true; }
-  ok(threw, 'the world of the circle (seed 3895057066) builds before PORT_FP_GW: the scene of the find is gone, the check below proves nothing');
+  // (the circle shows as a throw, or, since the junctions bear a harbour in the making, as lanes asked for while a harbour is worked out: Seaway.blind)
+  const b0 = Seaway.blind || 0; let threw = false; try { const o = mk(W.PORT_FP_GW - 1); Roads.all(o.T, o.N, -5000, -5000, 5000, 5000); } catch (e) { threw = true; }
+  ok(threw || (Seaway.blind || 0) > b0, 'the world of the circle (seed 3895057066) shows no circle before PORT_FP_GW: the scene of the find is gone, the check below proves nothing');
+  Seaway.blind = b0;
   const o = mk(W.GENV.gw); try { Roads.all(o.T, o.N, -5000, -5000, 5000, 5000); } catch (e) { bad('the world of the circle (seed 3895057066) does not build:', e && e.message); }
+  ok((Seaway.blind || 0) === b0, 'the world of the circle (seed 3895057066): a way asked for the sea lanes while a harbour was worked out,', (Seaway.blind || 0) - b0, 'times');
   const p = mk(W.GENV.gw), w0 = Roads.walk, j0 = W.Xing.near4; let nw = 0, nj = 0; Roads.walk = function () { nw++; return w0.apply(this, arguments); }; W.Xing.near4 = function () { nj++; return j0.apply(this, arguments); };
   try { const L = Port.plans(p.T, 9101, -6399, 4000); ok(L.some(r => r.cls === 5), 'no footpath among the plans round the place of the find', L.length); } finally { Roads.walk = w0; W.Xing.near4 = j0; }
   ok(nw === 0 && nj === 0, 'Port.plans laid out footpaths or junctions (a port reads plans only): walk', nw, 'junctions', nj); }
