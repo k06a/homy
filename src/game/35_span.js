@@ -58,7 +58,7 @@ const XS_RAIL_GW = 107, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway
 // no block of a bridge lies in the clear way of another way in its column (SP_WAY cells over a road, the bore of a railway over a track;
 // the slab of the bridge itself stays, the room between two levels is the planner's), and a span that another road joins at its level
 // is a plain one, as the span over another road is (Span.pick, forced): a slab on piers, nothing but a parapet over it
-const SP_WAY_GW = 109, SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
+const SP_WAY_GW = 108, SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track

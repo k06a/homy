@@ -167,6 +167,9 @@ export const WORLDS = [
   // GENV gw 108 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
   // its tunnel under three bridges
   { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 108 },
+  // GENV gw 108 (a bridge keeps the clear way of every other road, 35_span.js SP_WAY_GW): a world whose home road and a track part on
+  // a bridge over a lake
+  { seed: 1532667026, type: 'any', site: ['forest'], biome: 'meadow', gh: 10, gl: 11, gw: 108 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

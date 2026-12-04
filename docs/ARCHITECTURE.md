@@ -949,6 +949,19 @@ stand on; the room is the height of the bore there (`T.tnc`: `Tunnel.draw` cuts 
 takes the column only where the room is less than the side walls of a tunnel, which a planned crossing never leaves
 (`XG_CLR`).
 
+A bridge keeps the clear way of every other way (`SP_WAY_GW`). Each bridge was drawn alone: across another road at its level only
+its parapet, kerb beam and lamps were left out, and whatever else a kind of bridge has over its deck stood in the other
+carriageway. A track left the home road on its bridge over a lake, the track on a suspension bridge of its own and the road on a
+cable-stayed one: the hangers and a tower of the first stood in a lane of the second, and 17 of the 24 places of that world were
+cut off. The rule has two halves, a guarantee and a look. The guarantee is in the column maker (`Span.cell`, `Span.way`): no block
+of a bridge lies in the clear way of another way of its column, a deck or a road on the ground, across its carriageway and as high
+as its vehicle needs (`SP_WAY` over a road, the bore of a tunnel over a railway, `SP_WALK` over a footpath); the slab of the
+bridge itself stays, the room between two levels is the planner's (`XG_CLR`). It holds for every kind of bridge there is and
+will be, since it is asked of the blocks and not of the kinds. The look is in the planner of spans (`Span.span`, `Xing.meets`): a
+span that another road joins at its level (a level junction, the two roads of a corridor side by side on one bridge) is a plain
+one, a slab on piers or a viaduct, as the span over another road is: a junction is built on a deck with nothing over it, and
+no suspension bridge has a fork between its hangers. A bridge that opens for ships stays one.
+
 **Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
 ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
 station of a loop with a road under its train), `tools/footbed.test.mjs` (a footpath in the bed of a road lies on the road),
@@ -957,6 +970,8 @@ station of a loop with a road under its train), `tools/footbed.test.mjs` (a foot
 `tools/roadclimb.test.mjs` (no line of a road too short for its climb, the named roads at the levels of their places and
 at the slope of their class, a searched line no tighter than a bus turns and never across itself, every crossing held where its
 two roads can be),
+`tools/clearway.test.mjs` (the column maker asked in every column two ways share: no block in a clear way; every span a road joins
+at its level is a plain one; the named lanes clear on the real blocks),
 `tools/tnunder.test.mjs` (every point of a road tunnel has its bore, the named tunnel is open on the real blocks under its three
 bridges),
 `tools/critics.test.mjs`.

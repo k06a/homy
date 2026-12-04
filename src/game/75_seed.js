@@ -181,6 +181,8 @@
 //   of their places (35_span.js XS_REACH_GW)
 // gw 108: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW): the bridge of a railway, a road or a footpath far
 //   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
+//   a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW): no hanger, tower, truss or wall of a bridge stands in the
+//   carriageway of another road or over a footpath, and a span that another road joins at its level is a plain one
 const GENV = { gh: 10, gl: 11, gw: 108 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
