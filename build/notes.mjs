@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  588: {
+    ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
+      "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",
+      "🏠 В комнатах домов кроме обычной обстановки появляются вещи с подходящих полок: картина или часы на стене, лампа под потолком, мелочь на столе, кресло или сундук у стены. Во дворе: садовая мебель, очаги, игровые снаряды, лодка, тележка",
+      "🏪 Магазины перестали быть одинаковыми: мебельный, книжный, цветочный и кафе выставляют свой набор товаров, а перед входом стоят велосипеды, самокаты, доски и уличные вещи вроде почтового ящика или автомата",
+      "🧨 Динамит остаётся инструментом игрока и в мире не лежит",
+      "🌱 Для новых миров (версия участка 11, версия мира 105): дом и мир, созданные раньше, остаются как были",
+      "🧪 Новый тест found: каждая полка каталога либо называет свои места, либо закон, который её расставляет; каждая из 690 вещей таких полок подходит хотя бы одному месту; в выборке из 240 участков и 200 магазинов встречается больше 95% из них; ничто не стоит на дорожке двора и в проходе магазина"],
+    en: ["🛹 Skateboards, longboards and snowboards stand against the walls of shops: on end, leaning a little to the wall, beside the door. On lots they still lie, and the longboard does too now",
+      "📦 Any thing of the catalog can be met in the world. Every place used to name its things one by one, and 417 of the 1182 things of the catalog stood nowhere. Now a shelf of the catalog names the places where its things are found (rooms by their purpose, the yard, a shop of its kind, the wall by its door), and every such place takes a few things from the shelves by its own seed",
+      "🏠 Beside their usual furniture the rooms of homes hold things from the shelves that fit them: a picture or a clock on the wall, a lamp under the ceiling, a small thing on a table, an armchair or a chest at a wall. In the yard: garden furniture, hearths, play things, a boat, a cart",
+      "🏪 Shops are no longer all alike: a furniture shop, a bookshop, a flower shop and a café set out goods of their own, and bicycles, scooters, boards and things of the street such as a pillar box or a vending machine stand before the door",
+      "🧨 Dynamite stays a tool of the player and does not lie about the world",
+      "🌱 For new worlds (lot version 11, world version 105): a home and a world made earlier stay as they were",
+      "🧪 A new test, found: every shelf of the catalog names its places or the law that sets it out; each of the 690 things of such shelves fits at least one place; a sample of 240 lots and 200 shops meets more than 95% of them; nothing stands on a way of a yard or in the way in of a shop"],
+  },
   587: {
     ru: ["🏡 Один закон водостока для каждого дома мира, какой бы генератор его ни построил: дом игрока, дома соседей вдоль улицы и здания поселений проходят через один и тот же код. Водосточный желоб вдоль каждого карниза и труба до земли по целому куску стены, с коленом под свесом крыши",
       "⛩️ Отделка следует традиции дома: под загнутыми углами минки и китайского дома висят дождевые цепи, из парапета пуэбло, риада и замка торчат водосливы, у кикладского дома труба идёт по задней стене, у тростниковых крыш тропиков ничего нет",

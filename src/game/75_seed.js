@@ -167,7 +167,11 @@
 //   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
 // gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
 //   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
-const GENV = { gh: 10, gl: 10, gw: 105 };
+// gl 11, gw 106: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+const GENV = { gh: 10, gl: 10, gw: 106 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

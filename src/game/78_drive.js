@@ -279,7 +279,7 @@ const Drive = {
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
-    const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    const d = i.d, yaw = -(i.r * 2 + (i.h === 1 ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
     if (i.on) u.inst.on = u.inst.use = i.on;   // its state goes along (a boat trailer whose boat is on the water: 79_slip.js)
     Walk.w.removeInst(i); Save.touch(); return u;
   },

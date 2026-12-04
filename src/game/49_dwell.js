@@ -289,7 +289,7 @@ const Dwell = {
     for (const c of d.cuts) keep(c - 4, 1, c + 4, 8, Y);
     if (st) { const kr = (u0, w0, u1, w1) => { const r = st.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
       kr(st.u0 - 3, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
-    const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, acc: c => { accent = c; } });
+    const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, spare: ((w.T && w.T.gw) | 0) >= FOUND_GW, acc: c => { accent = c; } });
     const rm0 = d.rooms.find(q => q.i === i); if (!rm0) return [];
     for (const q of rm0.rs) {
       const rm = { t: q.t, y: Y, X0: q.r[0], Z0: q.r[1], X1: q.r[2], Z1: q.r[3], up: d.fh - 15 };

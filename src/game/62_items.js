@@ -69,10 +69,22 @@ function screenUV(meta, i16, u8, nv) {
 }
 // size in cells including the rotation: r = 0..3 by 90° around the vertical, h = 1 — another +45° (the size is the square the rotated item fits in)
 const R45 = Math.SQRT1_2;
-function instDims(it, r, h) { const m = it.model; if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
+// A long flat thing may stand on end against a wall (h === 2: a board at a shop front, 45_furnish.js Haunt): its length goes up, tilted by
+// ON_END from the wall behind its back (the side r turns to the wall, as for every thing that stands at one), its foot on the ground a
+// little way out. The cells it takes are the box around it.
+const ON_END = .21, ON_C = Math.cos(ON_END), ON_S = Math.sin(ON_END);
+function endDims(m) { const t = m.size[1] / 4, l = m.size[2] / 4; return [m.cw, Math.ceil(l * ON_C + t * ON_S - .01), Math.max(1, Math.ceil(l * ON_S + t * ON_C - .01))]; }   // t, l: how thick and how long the thing is, in cells
+function instDims(it, r, h) { const m = it.model; if (h === 2) { const d = endDims(m); return r & 1 ? [d[2], d[1], d[0]] : d; } if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
 // matrix: model voxels → world (cells)
 function instMatrix(M, it, x, y, z, r, vo, h) {
   const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
+  if (h === 2) {   // on end: the model's z (its length) runs up the wall and its top (y) turns to the wall, a rotation about the model's x
+    const d = endDims(m), T = (vx, vy, vz) => r === 0 ? [vx, vy, vz] : r === 1 ? [-vz, vy, vx] : r === 2 ? [-vx, vy, -vz] : [vz, vy, -vx];
+    const X = T(.25, 0, 0), Y = T(0, -ON_S / 4, -ON_C / 4), Z = T(0, ON_C / 4, -ON_S / 4), th = m.size[1] / 4, oz = m.size[2] / 4 * ON_S + th * ON_C;   // oz: how far from the wall the foot of the top face stands
+    M[0] = X[0]; M[1] = X[1]; M[2] = X[2]; M[4] = Y[0]; M[5] = Y[1]; M[6] = Y[2]; M[8] = Z[0]; M[9] = Z[1]; M[10] = Z[2]; M[13] += th * ON_S;
+    M[12] = x + (r === 1 ? d[2] - oz : r === 2 ? d[0] : r === 3 ? oz : 0); M[14] = z + (r === 0 ? oz : r === 2 ? d[2] - oz : r === 3 ? d[0] : 0);
+    return M;
+  }
   if (h) { // r·90° + 45° around the centre of the footprint
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((m.cw + m.cd) * R45);
     M[0] = c / 4; M[2] = s / 4; M[8] = -s / 4; M[10] = c / 4;
@@ -88,6 +100,7 @@ function instMatrix(M, it, x, y, z, r, vo, h) {
 // walk the occupied cells including the rotation
 function maskCells(it, r, fn, h) {
   const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
+  if (h === 2) { const d = instDims(it, r, 2); for (let j = 0; j < d[1]; j++) for (let k = 0; k < d[2]; k++) for (let i = 0; i < d[0]; i++) fn(i, j, k, 1); return; }
   if (h) { // for 45°: an inverse rotation tells which model cell falls into the centre of each footprint cell
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
@@ -108,7 +121,7 @@ function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i
 function rowInst(it, s) { const q = makeInst(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) { q.on = q.use = 1; instColors(q); } return q; }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
-  const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  const inst = { it, id: it.id, x, y, z, r, h: h === 2 ? 2 : h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
   instMatrix(inst.M, it, x, y, z, r, inst.vo, inst.h); instColors(inst); return inst;
 }
 // height of the item's top surface (in voxels from the world zero) above cell (X, Z)
