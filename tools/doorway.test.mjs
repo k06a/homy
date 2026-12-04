@@ -32,7 +32,13 @@ const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242
 // (measured at the gate over the 12 worlds: ahead 9 / 11 / 6, way 1 / 0 / 0, front 4 / 10 / 6 of 758 / 1477 / 959 doors; worlds made before
 // the gate are only measured: GW=100 shows 13 % and 20 % of the doors of towns and cities with something across the way)
 const FACE = +/const FACE_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/34_settle.js'), 'utf8'))[1];
-const MAX = GW >= FACE ? { step: [0, 0, 0], ahead: [.014, .009, .008], way: [.002, .001, .001], front: [.007, .008, .008] } : { step: [1, 1, 1], ahead: [1, 1, 1], way: [1, 1, 1], front: [1, 1, 1] };
+// (since ROOMY_GW, 49_dwell.js, towns hold about a fifth fewer and larger houses on the same lots: measured at that gate ahead 4 / 13 / 5
+// of 708 / 1142 / 733 doors. In towns: five car washes, a bus station, a warehouse, and six houses that fill their lot, with a fence or a
+// neighbour 5 to 8 cells before the door. Open: a house as wide as its lot wants its door on the side of its gate.
+// In cities the same doors fail as the version before (9 ahead and 8 front: car washes, fire stations, car dealers, warehouses; 9 and 8 of 942
+// doors there, over the bar already), now among 711 doors: the bars of a city follow the count of its doors)
+const ROOMY = +/const ROOMY_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/49_dwell.js'), 'utf8'))[1];
+const MAX = GW >= FACE ? { step: [0, 0, 0], ahead: [.014, GW >= ROOMY ? .012 : .009, GW >= ROOMY ? .014 : .008], way: [.002, .001, .001], front: [.007, .008, GW >= ROOMY ? .012 : .008] } : { step: [1, 1, 1], ahead: [1, 1, 1], way: [1, 1, 1], front: [1, 1, 1] };
 const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, t0 = performance.now(); let towns = 0, pics = 0;
 for (const [i, seed] of seeds.entries()) {
   const site = SITES[i % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };

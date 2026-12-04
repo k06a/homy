@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  606: {
+    ru: ["🏠 Городские дома теперь строятся от того, что внутри: сначала лестница и комната по строительным нормам, потом стены вокруг. Лестницы шириной 1,0 м (были 0,4–0,6 м) с проступью 0,4 м и уклоном 27° вместо 45°, жилая комната не уже 2,4 м. Дом, в который лестница не помещается, остаётся одноэтажным или становится больше; над магазином квартиры появляются только там, где у магазина остаются зал и подсобки",
+      "🛋️ Мебель в городских домах, товар на полках и зонтики кафе снова появляются: с тех пор как землю строят фоновые потоки, страница не узнавала о домах и оставляла их пустыми. Теперь она сама находит дома вокруг игрока",
+      "🏢 Этажи башен и домов с террасами обставлены: комнаты каждого этажа планируются в его собственных стенах, а не в стенах первого этажа",
+      "🌳 Ветка дерева, крыша соседней пристройки и эркер соседа больше не заходят внутрь чужих комнат и лестниц",
+      "📏 Домов в городах стало примерно на пятую часть меньше, зато каждый пригоден для жизни: измеритель обошёл 2084 здания в 12 мирах и не нашёл ни одной узкой или крутой лестницы и ни одной тесной комнаты (в прежних мирах: каждая лестница крутая, каждый пятый дом с этажами был шириной 2,2–3,2 м)",
+      "🆕 Для новых миров (версия мира 111); старые миры не меняются. Мебель возвращается во все миры"],
+    en: ["🏠 Town houses are now built from what is inside them: first the stairs and a room by the building codes, then the walls round them. Stairs are 1.0 m wide (they were 0.4 to 0.6 m) with treads of 0.4 m at 27° instead of 45°, a room to live in is no narrower than 2.4 m. A house that cannot hold its stairs stays one storey high or grows; flats appear over a shop only where the shop keeps its floor and its back rooms",
+      "🛋️ The furniture of town houses, the stock on the shelves and the parasols of cafés are back: since the land is made by background threads the page never learned of the houses and left them empty. Now it finds the houses round the player itself",
+      "🏢 The storeys of towers and of houses with terraces are furnished: the rooms of every storey are planned inside its own walls, not inside those of the ground floor",
+      "🌳 A limb of a tree, the roof of a neighbouring wing and a neighbour's bay no longer reach into the rooms and stairs of another house",
+      "📏 Towns hold about a fifth fewer houses, and every one of them can be lived in: the measure went through 2084 buildings in 12 worlds and found no narrow or steep stair and no cramped room (in the worlds before: every stair steep, one house with upper storeys in five 2.2 to 3.2 m wide)",
+      "🆕 For new worlds (world version 111); old worlds do not change. The furniture is back in every world"],
+  },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
       "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",

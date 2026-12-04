@@ -2820,6 +2820,58 @@ stations and dealers whose door looks at their own forecourt, village barns). `t
 streets only and wants it in every garden and inside every garden building of every kind of estate, glass in the walls of each, an
 open gate in every back fence, and a share of finds that is neither nothing nor everything.
 
+### A building is as large as what is inside it needs
+
+Anton (2026-12-04), from inside a narrow town house over a shop: the house was too small inside, its stairs too narrow, and the
+storeys above stood empty.
+
+**The rule.** The inside of a building is sized by the codes people build by, and the outside follows from it: a generator that
+wants a storey first asks whether its stairs and a room beside them fit, and a building that cannot hold them is one storey high or
+grows until it can. No generator may draw a facade and leave the inside to what is left over. The numbers live in one place
+(`DW_ST` and `Dwell.stairs` / `Dwell.fits`, `49_dwell.js`) and every generator of `Arch.kit` (house, row, block, tower, stack) and
+the lots of `Arch.next` read them; none carries widths of its own. On from world version `ROOMY_GW`.
+
+Measured over 6 worlds before the rule: one building in five with upper storeys was 2.2 to 3.2 m wide with stairs 0.4 to 0.6 m
+wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
+
+1. **Stairs.** A flight and its landing are 5 cells wide (1.0 m clear; IRC R311.7.1 asks 36 in, SP 55.13330 0.9 m), a tread is 2
+   cells to a riser of 1 (0.4 m to 0.2 m, 27 degrees; Approved Document K allows a private stair 42 degrees and a riser of 220 mm),
+   every level between two floors has its tread (a storey of an odd height gets one tread more in its first flight, never a riser
+   of two cells), 2.0 m stay free over every tread, and the floor before the first tread is as long as the flight is wide (IRC
+   R311.7.6).
+2. **Rooms.** A room to live in is at least 12 cells (2.4 m) in every direction in its largest part (IRC R304: 7 ft; the UK
+   nationally described space standard: a single bedroom 2.15 m), a way past the stairs 5 cells.
+3. **Storeys follow the stairs.** `Arch.kit`'s `mass` gives an upper storey only to a footprint `Dwell.fits` accepts; rows have
+   fewer and wider houses, a court block a deeper ring, a tower no step-back its shaft cannot afford, a lot is asked for at the size
+   of the least house with stairs. Towns have about a fifth fewer buildings for it, and none one cannot live in.
+4. **A storey is planned in its own volume.** The rooms and partitions of a storey are laid inside the walls of the volume that
+   holds that storey (the shaft of a tower, the storey behind a terrace), not inside the ground floor's. Rooms planned in the frame
+   of the ground floor lay across the walls of a narrower storey and got no furniture.
+5. **What is furnished is found by where the player is, never by who drew the blocks.** The page used to note a building for
+   furniture, the stock of a shop and the parasols of a cafe when it drew one of its columns; since columns come from worker
+   threads the page draws next to none, and towns stood unfurnished. `Dwell.look` reads the plan of the settlement round the
+   player instead. Generalised: a registration that rides on a side effect of drawing breaks the day drawing moves; state the page
+   needs is derived from the plan and the player's position.
+6. **Nothing of one thing lies inside another's rooms.** What a volume draws outside its own box (roof, eaves, a bay) and the wood
+   of a planted tree stop at the inside of every other volume (`Settle.draw`). Found by the measure: the roof of a low wing over a
+   landing, a neighbour's bay in a stairwell, a limb through a wall.
+7. **The way to the stairs is as real as the stairs.** The hall of the stairs behind a shop opens where the way the shop keeps for
+   the residents arrives: stairs that come within four cells of the end wall get a hall up to that wall, open to the front over
+   its whole foot (a partition one to three cells from the wall left the way a slot nobody passes). A front door moves to another
+   side of a building (`Settle.plan`, the pass that turns doors to their streets) only if the stairs, which stand by the back
+   wall, still reach every storey from there: the terraces of a stack used to lose their stairs to a door turned to a nearer
+   street. What hangs lower than a person is tall (the bowl of a fountain) counts as a wall before a door, and no limb or leaf
+   of a planted tree is drawn in the four cells before one (`Settle.draw`).
+
+**The proof.** `tools/inside.mjs` measures every building with an inside as a person meets it, from the blocks the game makes and
+the furniture the game puts: `stair.width`, `stair.going`, `stair.riser`, `stair.foot`, `room.small`, `room.bare`, `storey.bare`,
+`storey.lost` (storeys on top of another building that no stairs reach), `built.cut`. `tools/inside.test.mjs` holds the arithmetic of the least houses, shows that the measure finds the faults in worlds of
+the version before the rule, and wants none in the towns of 12 worlds (but rooms with too little furniture: at most 2 %). The
+critic `homes` carries the same measure into worlds nobody has seen (`home.stair`, `home.small`, `home.bare`, `home.cut`).
+`tools/dwellseen.test.mjs` walks a browser into a town whose columns all came from workers and wants its houses furnished.
+
+Open: `built.cut`: a handful of buildings at the very edge of a settlement's ground are planned and not drawn (about 2 in 1000).
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by

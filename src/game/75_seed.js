@@ -196,7 +196,11 @@
 //   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
 //   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
 //   into a town by a way of its own where the axis it was given to is not built
-const GENV = { gh: 10, gl: 11, gw: 110 };
+// gw 111: a building is as large as what is inside it needs (49_dwell.js ROOMY_GW): stairs to the building codes in every building of a
+//   settlement (a flight 1.0 m wide, a tread of 0.4 m to a riser of 0.2 m, a landing as long as the flight is wide), upper storeys only
+//   where such stairs fit beside a room 2.4 m deep; the houses of rows, free-standing houses, blocks round a court, stacked terraces and
+//   towers are sized for it (36_arch.js) and ask for lots that hold them. A town house was 2.2 to 3.2 m wide with stairs 0.4 m wide
+const GENV = { gh: 10, gl: 11, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
