@@ -1455,6 +1455,19 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     moves (a sleep, a tool) the body is put on the plan with the plan's heading at once: a body that turned towards it over
     several frames stood across its garage and was held by the walls, with its driver sitting in the air a street away.
     Enforced by `tools/carheld.test.mjs` (no browser: free, held, left, the day after, a moved clock).
+  - **How far is asked of the net, not of a ruler** (`Folk.walk`, `Folk.walkOk`, `Folk.nearLot`): the plan counts the walk of
+    a driven leg as `CAR_WALKX` times the straight line and a little (`Folk.carMax`), so a stall is the stall of a place (the
+    one a car sleeps in for its home, the one at work, the car park of a visit, the next one when that is full) only when the
+    way a walker takes between the two is no longer than that. The census gave stalls by the straight line: a restaurant 96
+    cells from a car park with the wall of the town between them was 783 cells on foot, and its cook came to work 50 minutes
+    after the plan had her there. `Folk.walk` is the search of the walkers' ways in small (the same costs, a window of its own,
+    so it touches no search under way); a car park that is far on foot tells the same of its neighbours (`CAR_SAME`), after
+    `CAR_TRY` such places there is none, and the census asks a walk a step (`Folk.carPop` is made in steps, after the net of
+    the walkers). Generally: whatever a plan counts by an estimate, its generator makes true of every pair it joins, by asking
+    the system that will carry it out. Enforced by `tools/carwalk.test.mjs` (the walk on a net made by hand; of every car, every
+    stall at work and every car park of a place the real way against the count; a car park near by the ruler and far on foot
+    in the sample; the same cars made at once and in steps; red with the question taken out) and by the hours of every driven
+    leg in `tools/urban.test.mjs`.
   A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
 
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
