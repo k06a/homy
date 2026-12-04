@@ -44,7 +44,7 @@ const Hull = {
   // beyond it the landscape alone (a vessel far from the player on its plan still keeps off the land and out from under a bridge)
   wet(x, z, air) {
     const w = Boat.w; if (!w || !w.T) return 0; const T = w.T, h = T.at(x, z), wl = T.wl; if (!(h < wl - 1)) return 0;
-    if (air && T.dk) for (const e of T.dk) if (e.y - HULL.UND < wl + air) return 0;   // (Terr.dk: the deck with the margin its piers, towers and cables stand in)
+    if (air && T.dk) for (const e of T.dk) if (e.y - HULL.UND < wl + air && !Seaway.lets(T, e)) return 0;   // (Terr.dk: the deck with the margin its piers, towers and cables stand in)
     if (!Fauna.loaded(x, z)) return wl;
     const X = Math.floor(x), Z = Math.floor(z);
     if (w.solid(X, wl - 1, Z) || w.solid(X, wl, Z) || w.solid(X, wl + 1, Z)) return 0;   // reeds and water lilies do not stop a boat

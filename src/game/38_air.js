@@ -297,13 +297,14 @@ const Air = {
     return out;
   },
   // the corner points of a road line (before it is rounded) with a way around every airport in its path: along the rectangle grown by
-  // a margin, the shorter side, with a point every 40 cells so that the rounding stays outside. skip — the airport the road leads to
-  dodge(T, V, skip) {
+  // a margin, the shorter side, with a point every 40 cells so that the rounding stays outside. skip — the airport the road leads to; far — farther out
+  // by this much (a railway, outside the road that goes round the field: RL_AIR)
+  dodge(T, V, skip, far) {
     if (!this.ok(T) || V.length < 4) return V;
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < V.length; i += 2) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); z0 = Math.min(z0, V[i + 1]); z1 = Math.max(z1, V[i + 1]); }
     for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) {
       const A = this.site(T, rx, rz); if (!A || A === skip) continue;
-      const m = 70, R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
+      const m = 70 + (far || 0), R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
       // (worlds since RD_FIT_GW: a piece that passes through the rectangle, not one that ends on its border. The road that goes round
       // an airport runs along the border, and a lesser road that leaves it there (Roads.fork) ends on the border: its last piece was
       // taken for one that enters the rectangle where it ends and leaves where it begins, and the way "round" from the one to the other
