@@ -974,9 +974,9 @@ function buildHouse(plan, P) {
     const wood = K.barge || K.okh, gut = wood ? B(MAT.wood, '#5a4632') : B(MAT.metal, '#4a4d52'), scup = K.par === 'batt' || K.par === 'merlon';
     for (const e of eaves) { e.up = !!K.up; e.scup = scup; e.top = e.y; }
     // the answers of this house to the law: its blocks
-    const site = { air: (x, y, z) => !hg(x, y, z), wall: (e, a, y) => { const q = e.C(a, 0), id = hg(q[0], y, q[1]); return !!id && w.pm[id] !== MAT.glass; }, free,
+    const site = { air: (x, y, z) => !hg(x, y, z), eave: (e, x, z) => { for (let y = e.y; y < e.y + 8; y++) if (hg(x, y, z)) return y; return null; }, wall: (e, a, y) => { const q = e.C(a, 0), id = hg(q[0], y, q[1]); return !!id && w.pm[id] !== MAT.glass; }, free,
       base: (e, x, z) => hg(x, GY, z) ? GY + 1 : GY, box: (x0, y0, z0, x1, y1, z1, id) => hf(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id) };
-    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
+    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, whole: (P.gh | 0) >= CHAIN_GH, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
   }
   // --- lot ---
   R = sub(1);

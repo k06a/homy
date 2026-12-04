@@ -35,6 +35,9 @@ const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'n
 // ONE law of rain (Detail.rain) for every house: the houses on lots of their own get it since GENV.gh HFIN_GH; since GENV.gw HFIN_GW the
 // neighbours along the home street build by that gh and the buildings of the settlements take their rain from the same law
 const HFIN_GH = 10, HFIN_GW = 105;
+// a rain chain is whole (a link in every cell) and hangs only where an eave is over it: the houses since GENV.gh CHAIN_GH, the neighbours
+// and the settlements since GENV.gw CHAIN_GW (before: a link every other cell, so every link hung in the air by itself)
+const CHAIN_GH = 11, CHAIN_GW = 114;
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
   on(T) { return ((T && T.gw) | 0) >= DETAIL_GW; },
@@ -82,7 +85,7 @@ const Detail = {
       };
       const pipes = (sd, top, d1) => { const n = len(sd); if (n < 10) return; pipe(sd, 0, top, d1); for (let i = 1; i * DETAIL_PIPE < n; i++) pipe(sd, i * DETAIL_PIPE >= n - 8 ? n - 1 : i * DETAIL_PIPE, top, d1); };
       // the rain: one law for every house since HFIN_GW (Detail.rain); the rules below it are those of the worlds before
-      if (one) { const st = this.site(P, b, v, R, box); if (st.eaves.length) this.rain({ site: st, eaves: st.eaves, R, seed: v.seed, I: { gut: D.gut, pipe: D.pipe, spout: D.wood } }); }
+      if (one) { const st = this.site(P, b, v, R, box); if (st.eaves.length) this.rain({ site: st, eaves: st.eaves, R, seed: v.seed, whole: ((P.L.T && P.L.T.gw) | 0) >= CHAIN_GW, I: { gut: D.gut, pipe: D.pipe, spout: D.wood } }); }
       if (r.rt === 'gable' || r.rt === 'hip') {
         const yg = r.Y - r.drop, hip = r.rt === 'hip';
         if (hip && v.cap < 999 && v.h <= v.fh) continue;
@@ -148,13 +151,14 @@ const Detail = {
   // flat (a parapet roof: top — where its pipe starts, back, side, scup — it drains through spouts), up (upturned), corner }.
   // o.site: air(x, y, z, e) — the cell holds nothing; wall(e, a, y) — the wall cell under the eaves is whole there (no window, no
   // door); free(x, z, e) — under no other roof; base(e, x, z) — the height a pipe or a chain may come down to at that cell (the
-  // ground, a roof under it), null where nothing may stand; box(x0, y0, z0, x1, y1, z1, id) — takes a piece of the finish.
+  // ground, a roof under it), null where nothing may stand; eave(e, x, z) — the height of the block of the eave over that cell, null
+  // where none is (a chain hangs from it); box(x0, y0, z0, x1, y1, z1, id) — takes a piece of the finish.
   // The law: a gutter lies along an eaves where the cell is air and under no other roof; its downpipe comes down a piece of wall
   // that is whole from its foot to the eaves and reaches the gutter by a swan neck under the soffit, one per DETAIL_PIPE cells; a
   // run with no such wall has no pipe. Upturned eaves and the chain traditions hang rain chains at the corners; a parapet roof has
-  // a pipe down its back wall or spouts through its walls. o.R is the row of DETAIL_ST. Returns the counts
+  // a pipe down its back wall or spouts through its walls. o.R is the row of DETAIL_ST; o.whole: chains are whole (CHAIN_GH). Returns the counts
   rain(o) {
-    const { site, R, I } = o, h = n => hash2(o.seed | 0, n, 917), fin = { gut: 0, pipes: [], chains: 0, spouts: 0 };
+    const { site, R, I } = o, h = n => hash2(o.seed | 0, n, 917), fin = { gut: 0, pipes: [], chains: 0, spouts: 0, links: [] };
     const pipe = (e, a, top, d1) => {
       const c = e.C(a, 1), q = e.C(a, 0), y0 = site.base(e, c[0], c[1]); if (y0 == null || top - y0 < 6) return false;
       for (let y = y0; y <= top; y++) { if (!site.air(c[0], y, c[1], e)) return false; if (y < top - 1 && !site.wall(e, a, y)) return false; }
@@ -175,7 +179,8 @@ const Detail = {
       }
       if (e.up || R.gut === 3) { if (!e.corner) continue;   // rain chains under the corners of the eaves: a link every other cell
         for (const a of e.c0 === e.c1 ? [e.c0] : [e.c0, e.c1]) { const c = e.C(a, e.ov); if (!site.free(c[0], c[1], e)) continue; const y0 = site.base(e, c[0], c[1]); if (y0 == null) continue;
-          let y = e.y; while (y < e.y + 8 && site.air(c[0], y, c[1], e)) y++; if (y >= e.y + 8) y = e.y; let k = 0; for (y -= 1; y > y0; y -= 2) { if (!site.air(c[0], y, c[1], e)) break; site.box(c[0], y, c[1], c[0], y, c[1], I.gut); k++; } if (k) fin.chains++; }
+          let y; if (o.whole) { y = site.eave(e, c[0], c[1]); if (y == null) continue; } else { y = e.y; while (y < e.y + 8 && site.air(c[0], y, c[1], e)) y++; if (y >= e.y + 8) y = e.y; }
+          const yt = y - 1; let k = 0; for (y -= 1; y > y0; y -= o.whole ? 1 : 2) { if (!site.air(c[0], y, c[1], e)) break; site.box(c[0], y, c[1], c[0], y, c[1], I.gut); k++; } if (k) { fin.chains++; if (o.whole) fin.links.push([c[0], c[1], yt, yt - k + 1]); } }
         continue;
       }
       if (R.gut !== 1) continue;
@@ -219,6 +224,7 @@ const Detail = {
         return !(sd >= 0 && ap >> sd & 1 && d <= dp && yy >= 0 && yy < v.h && Arch.out(v, F, sd, sd & 1 ? z - v.z0 : x - v.x0, len(sd), yy, d)); },
       wall: (e, a, y) => { const yy = y - v.y0; if (yy < 0 || yy >= v.h) return true; const id = F ? Arch.wall(v, F, e.sd, a, len(e.sd), yy) : Settle.wallId(v, e.sd, a, len(e.sd), yy); return !!id && id !== v.gl && id !== v.lit && !(pal[id] && pal[id][0] === MAT.glass); },
       free: () => true,
+      eave: e => e.y + (v.lift ? 1 : 0),   // (the corner of a lifted roof is drawn one cell up, Settle.vol)
       base: (e, x, z) => { if (v.y0 > 3) return this.under(b, x, z, v.y0, v) ? v.y0 : null; const mk = mask(x, z); return mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT ? null : 0; } };
   },
   // Settle.draw hook: the finish of b inside the column X0…X1 × Z0…Z1

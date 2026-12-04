@@ -237,19 +237,19 @@ const Grade = {
       const rooms = [], doors = [];
       if (d.rs2 && d.rs2[rm.i]) { const q = d.rs2[rm.i]; rooms.push(...q.rooms); doors.push(...q.doors); }
       else {
-        const k = rm.rs.length;
+        const k = rm.rs.length, cs = rm.cuts || d.cuts, bd = rm.bd || [1, 1, d.len - 2, d.e], z00 = bd[1] - 1;
         rm.rs.forEach((q, j) => {
-          const ua = j ? d.cuts[j - 1] + 1 : 1, ub = j < d.cuts.length ? d.cuts[j] - 1 : d.len - 2, stair = st && j === k - 1;
+          const ua = j ? cs[j - 1] + 1 : bd[0], ub = j < cs.length ? cs[j] - 1 : bd[2], stair = st && j === k - 1;
           if (q.L) {   // the L round the stairs the L round the stairs: the part in front of them and the part beside them, one room (zn) or two zones of one
             const [f, b] = q.L, two = q.t === 'kl' ? ['living', 'kitchen'] : q.t === 'bb' || q.t === 'bb1' ? ['bed', 'bath'] : null, ty = T[q.t] || q.t;
-            const F = { type: two ? two[0] : ty, x0: f[0] - 1, x1: f[2] + 1, z0: 0, z1: f[3] + 1 }, B = { type: two ? two[1] : ty, x0: b[0] - 1, x1: st.side ? b[2] + 1 : st.u0 - 1, z0: f[3] + 1, z1: b[3] + 1 };
+            const F = { type: two ? two[0] : ty, x0: f[0] - 1, x1: f[2] + 1, z0: z00, z1: f[3] + 1 }, B = { type: two ? two[1] : ty, x0: b[0] - 1, x1: st.side ? b[2] + 1 : st.u0 - 1, z0: f[3] + 1, z1: b[3] + 1 };
             if (!two) F.zn = B.zn = j; if (q.t === 'bed1' || q.t === 'bb1') F.one = B.one = 1;
             const x0 = Math.max(F.x0, B.x0) + 1, x1 = Math.min(F.x1, B.x1) - 1;
             rooms.push(F, B); doors.push(two && two[1] === 'bath' ? { ax: 'x', x: x0, z: B.z0, w: 4 } : { ax: 'x', x: x0, z: B.z0, w: x1 - x0 + 1 });
-            if (j < k - 1) doors.push({ ax: 'z', x: d.cuts[j], z: 2, w: 5 });
+            if (j < k - 1) doors.push({ ax: 'z', x: cs[j], z: z00 + 2, w: 5 });
             return;
           }
-          const r = { type: T[q.t] || q.t, x0: ua - 1, x1: ub + 1, z0: 0, z1: stair ? (st.side ? st.u0 - 4 : st.wr) : d.e + 1 }; if (q.t === 'bed1' || q.t === 'bb1') r.one = 1;
+          const r = { type: T[q.t] || q.t, x0: ua - 1, x1: ub + 1, z0: z00, z1: stair ? (st.side ? st.u0 - st.ft - 1 : st.wr) : bd[3] + 1 }; if (q.t === 'bed1' || q.t === 'bb1') r.one = 1;
           // two rooms in one (kl — a kitchen with the living room, bb — a bed with its bath): two zones of one space, split along its
           // longer side, the kitchen (or the bath, 1.8 m) in its far part; they share the light and are graded as one space (the size
           // of both together) or the bath as one that belongs to its bedroom
@@ -260,17 +260,17 @@ const Grade = {
             rooms.push(r, b); const w = along ? b.z1 - b.z0 - 1 : b.x1 - b.x0 - 1;
             doors.push(two === 'bath' ? (along ? { ax: 'z', x: cut, z: b.z0 + 1, w: 4 } : { ax: 'x', x: b.x0 + 1, z: cut, w: 4 }) : along ? { ax: 'z', x: cut, z: b.z0 + 1, w } : { ax: 'x', x: b.x0 + 1, z: cut, w });
           } else rooms.push(r);
-          if (j < k - 1) doors.push({ ax: 'z', x: d.cuts[j], z: 2, w: 5 });
+          if (j < k - 1) doors.push({ ax: 'z', x: cs[j], z: z00 + 2, w: 5 });
         });
       }
       if (st) {
-        const s = st.side ? { x0: d.len - 2 - st.e, x1: d.len - st.wr, z0: st.u0 - 4, z1: st.uE + 1 } : { x0: st.u0 - 1, x1: st.uE + 1, z0: st.wr, z1: st.e + 1 }, ov = q => Math.min(s.x1, q.x1) - Math.max(s.x0, q.x0), hr = rooms.reduce((p, q) => ov(q) > ov(p) ? q : p);
+        const s = st.side ? { x0: d.len - 2 - st.e, x1: d.len - st.wr, z0: st.u0 - st.ft - 1, z1: st.uE + 1 } : { x0: st.u0 - 1, x1: st.uE + 1, z0: st.wr, z1: st.e + 1 }, ov = q => Math.min(s.x1, q.x1) - Math.max(s.x0, q.x0), hr = rooms.reduce((p, q) => ov(q) > ov(p) ? q : p);
         rooms.push(Object.assign({ type: 'stairs' }, s));
         const a = Math.max(s.x0, hr.x0) + 1, b = Math.min(s.x1, hr.x1) - 1; if (b >= a) doors.push({ ax: 'x', x: a, z: s.z0, w: b - a + 1 });
       }
       floors.push({ rooms, doors, wins: [] });
     }
-    const dw = d.base.dw | 0, dm = d.mr ? d.len - 1 - d.mid : d.mid, hr = floors[0].rooms.filter(r => r.type !== 'stairs' && !r.z0).pop();
+    const dw = d.base.dw | 0, dm = d.mr ? d.len - 1 - d.mid : d.mid, f0 = floors[0].rooms.filter(r => r.type !== 'stairs'), zf = Math.min(...f0.map(r => r.z0)), hr = f0.filter(r => r.z0 === zf).pop();
     const door = d.s0 ? { x: Math.max(hr.x0 + 1, Math.min(hr.x1 - 5, dm - 2)), w: 5 } : { x: dm - dw, w: 2 * dw + 1 };
     const plan = { W: d.len - 1, D: d.e + 1, F: floors.length, floors, door, xd: [], stairs: st ? {} : null, dwell: 1 };
     return { plan, g: Grade.plan(plan, { noLight: 1 }) };
