@@ -4,28 +4,38 @@
 //  - Snow drifting and settling over tracks, footprints and ruts
 // All intentional terrain changes (rock excavations, mines, quarries, craters in stone, terraforming)
 // and all player-built structures (wood, bricks, stone, roads, fences, lots) are PERMANENT.
-// When surface tracks or worn grass naturally return to the generator baseline, matching chunks
-// are released via Land.back(c, cy), pruning them from the save delta and keeping saves compact.
+// Driven strictly by deterministic simulation time (never wall-clock Date/performance.now), and never
+// runs synchronous Land.gen inside a frame: uncached baseline columns are requested asynchronously.
 const RELAX = {
-  cooldown: 20,    // seconds after last edit before grass/snow begins to recover
-  stepRate: 0.1,   // seconds between recovery steps
+  cooldown: 20,    // simulation seconds after last edit before grass/snow begins to recover
+  stepRate: 0.1,   // simulation seconds between recovery steps
   batch: 2,        // surface cells restored per step
 };
 
 const Relax = {
   t: 0,
-  lastEdit: new Map(), // ckey(cx, cz) -> timestamp
+  simT: 0,
+  steps: 0,
+  lastEdit: new Map(), // ckey(cx, cz) -> simulation seconds
   on: 1,
 
   reset() {
     this.t = 0;
+    this.simT = 0;
+    this.steps = 0;
     this.lastEdit.clear();
+  },
+
+  // Deterministic simulation clock in seconds (never performance.now / Date.now)
+  clock() {
+    if (typeof Sim !== 'undefined' && typeof Sim.t === 'number') return Sim.t;
+    return this.simT;
   },
 
   touch(x, z) {
     if (!this.on) return;
     const cx = x >> 4, cz = z >> 4;
-    this.lastEdit.set(ckey(cx, cz), now());
+    this.lastEdit.set(ckey(cx, cz), this.clock());
     if (this.lastEdit.size > 2048) this.lastEdit.delete(this.lastEdit.keys().next().value);
   },
 
@@ -38,7 +48,7 @@ const Relax = {
     const isGenGrass = genMat === MAT.grass || (w.B && genId === w.B.grass);
     const isGenSnow = (w.B && genId === w.B.snow);
 
-    // Stone, rock, sand quarries, wood, brick, etc. NEVER naturally recover!
+    // Stone, rock, sand quarries, wood, brick, etc. NEVER naturally recover
     if (!isGenGrass && !isGenSnow) return false;
 
     // For grass: curId can be bare dirt or air (flattened/cleared vegetation layer)
@@ -56,79 +66,108 @@ const Relax = {
     return false;
   },
 
-  // returns true if cell is safe to relax (in the wild, not player owned, not a road/built)
+  // Returns true if cell is safe to relax (in the wild, not player owned, not a road/built)
   isRelaxable(w, x, y, z) {
-    if (typeof Law !== 'undefined' && Law.own && Law.own(x, z)) return false;
-    if (typeof Fix !== 'undefined') {
+    if (typeof Law !== 'undefined' && Law.own && typeof Walk !== 'undefined' && Walk.w && Law.own(x, z)) return false;
+    if (w && w.T && x >= -4 && x < w.T.lx + 4 && z >= -4 && z < w.T.lz + 4) return false;
+    if (typeof Fix !== 'undefined' && w && w.T) {
       if (Fix.way && Fix.way(w.T, x, z)) return false;
       if (Fix.lot && Fix.lot(w.T, x, z)) return false;
-      const roof = Fix.roof ? Fix.roof(x, z) : -1;
+      const roof = Fix.roof && typeof Walk !== 'undefined' && Walk.w ? Fix.roof(x, z) : -1;
       if (roof >= 0 && y <= roof) return false;
     }
     return true;
   },
 
-  tick(dt, p, w) {
-    if (!this.on || !w || !w.inf || !w.cols) return;
-    this.t += dt;
-    if (this.t < RELAX.stepRate) return;
-    this.t = 0;
+  // O(1) memory-only recovery step on column `c` once `baseCol` is ready
+  stepCol(w, c, baseCol) {
+    let columnChanged = false;
+    const k = ckey(c.cx, c.cz);
+    const ox = c.cx << 4, oz = c.cz << 4;
 
-    const curTime = now();
-    for (const c of w.cols.values()) {
-      if (!c.mod) continue;
-      const k = ckey(c.cx, c.cz);
-      const last = this.lastEdit.get(k) || 0;
-      if (curTime - last < RELAX.cooldown * 1000) continue;
+    for (let cy = 0; cy < LNCY; cy++) {
+      if (!(c.mod >> cy & 1)) continue;
 
-      let columnChanged = false;
-      const baseCol = w.base(c.cx, c.cz);
-
-      for (let cy = 0; cy < LNCY; cy++) {
-        if (!(c.mod >> cy & 1)) continue;
-
-        if (w.asBase(c, cy)) {
-          w.back(c, cy);
-          columnChanged = true;
-          continue;
-        }
-
-        const rawCh = w.raw(c).ch[cy];
-        const baseCh = baseCol.ch[cy];
-        if (typeof rawCh === 'number' || typeof baseCh === 'number') continue;
-
-        let restored = 0;
-        const ox = c.cx << 4, oz = c.cz << 4, oy = cy << 4;
-
-        for (let i = 0; i < 4096 && restored < RELAX.batch; i++) {
-          const curId = rawCh[i];
-          const genId = baseCh[i];
-          if (curId === genId) continue;
-
-          const lx = i & 15, lz = (i >> 4) & 15, ly = (i >> 8) & 15;
-          const wx = ox + lx, wy = oy + ly, wz = oz + lz;
-
-          if (!this.isRelaxable(w, wx, wy, wz)) continue;
-          if (!this.isNaturallyRecoverable(w, curId, genId)) continue;
-
-          rawCh[i] = genId;
-          c.sv = (c.sv | 0) + 1;
-          restored++;
-          columnChanged = true;
-
-          const k32 = k * 32 + cy;
-          w.dirty.add(k32);
-        }
-
-        if (w.asBase(c, cy)) {
-          w.back(c, cy);
-          columnChanged = true;
-        }
+      if (w.asBase(c, cy)) {
+        w.back(c, cy);
+        columnChanged = true;
+        continue;
       }
 
-      if (columnChanged) {
-        if (typeof Save !== 'undefined' && Save.touch) Save.touch();
-        break;
+      const raw = w.brick ? null : w.raw(c);
+      const curBr = w.brick ? w.brick(c, cy) : raw.ch[cy];
+      const baseBr = w.brick ? w.brick(baseCol, cy) : baseCol.ch[cy];
+      if (curBr === baseBr) continue;
+
+      let restored = 0, dst = null;
+      const oy = cy << 4;
+
+      for (let i = 0; i < 4096 && restored < RELAX.batch; i++) {
+        const curId = typeof curBr === 'number' ? curBr : curBr[i];
+        const genId = typeof baseBr === 'number' ? baseBr : baseBr[i];
+        if (curId === genId) continue;
+
+        const lx = i & 15, lz = (i >> 4) & 15, ly = (i >> 8) & 15;
+        const wx = ox + lx, wy = oy + ly, wz = oz + lz;
+
+        if (!this.isRelaxable(w, wx, wy, wz)) continue;
+        if (!this.isNaturallyRecoverable(w, curId, genId)) continue;
+
+        if (!dst) dst = w.arr ? w.arr(c, cy) : raw.ch[cy];
+        dst[i] = genId;
+        c.sv = (c.sv | 0) + 1;
+        restored++;
+        columnChanged = true;
+        w.dirty.add(k * 32 + cy);
+      }
+
+      if (w.asBase(c, cy)) {
+        w.back(c, cy);
+        columnChanged = true;
+      }
+    }
+    return columnChanged;
+  },
+
+  tick(dt, p, w) {
+    if (!this.on || !w || !w.inf || !w.cols || !(dt > 0)) return;
+    if (typeof Lock !== 'undefined' && Lock.live && Lock.n > 0) {
+      const lt = Lock.n * Lock.DT;
+      this.simT = lt > this.simT ? lt : this.simT + dt;
+    } else {
+      this.simT += dt;
+    }
+    const targetSteps = Math.floor((this.clock() + 1e-9) / RELAX.stepRate);
+    if (targetSteps <= this.steps) return;
+    if (targetSteps - this.steps > 64) this.steps = targetSteps - 64;
+
+    while (this.steps < targetSteps) {
+      this.steps++;
+      const curTime = this.steps * RELAX.stepRate;
+      for (const c of w.cols.values()) {
+        if (!c.mod) { if (c._base) c._base = null; continue; }
+        const k = ckey(c.cx, c.cz);
+        const last = this.lastEdit.get(k);
+        if (last !== undefined && curTime + 1e-9 < last + RELAX.cooldown) continue;
+
+        let baseCol = c._base || (w.peekBase ? w.peekBase(c.cx, c.cz) : null);
+        if (!baseCol) {
+          if (w.hasBase && w.hasBase(c)) {
+            baseCol = c._base;
+          } else if (w.askBase || typeof w.gen === 'function') {
+            if (w.askBase) w.askBase(c.cx, c.cz);
+            continue;
+          } else if (w.base) {
+            baseCol = w.base(c.cx, c.cz);
+          }
+          if (!baseCol) continue;
+          c._base = baseCol;
+        }
+
+        if (this.stepCol(w, c, baseCol)) {
+          if (typeof Save !== 'undefined' && Save.touch) Save.touch();
+          break;
+        }
       }
     }
   }

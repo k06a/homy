@@ -110,7 +110,7 @@ const LodPool = {
     Log.add('worker', `far tiles: the workers are down, started again in ${this.back} s`);
   },
   // a land is no longer known to the workers: nothing of it is on its way from them
-  forget(L) { StShare.end(L); FarShare.end(L); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
+  forget(L) { StShare.end(L); FarShare.end(L); L.pid = 0; L._bpend = null; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
   // A question failed in a worker (m.q: what was asked). The report gets it; the pool and the worker stay (POOLW).
   bad(w, m) {
     console.warn('far tile worker: ' + m.err); Guard.fail('worker:far tiles', Object.assign(new Error(String(m.err).split('\n')[0]), { stack: String(m.err) }));
@@ -149,6 +149,18 @@ const LodPool = {
     if (!b) return false;
     const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 }); L.gpend.set(k, j); b.busy++; b.gb++;
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
+    return true;
+  },
+  // low-priority background baseline column generation for surface relaxation (never stalls the frame)
+  baseGen(L, cx, cz) {
+    if (!this.ok || !this.ws) return false;
+    let b = null;
+    for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
+    if (!b) return false;
+    const j = ++this.seq, k = ckey(cx, cz);
+    this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: 30, base: 1 });
+    b.busy++; b.gb++;
+    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: 30 });
     return true;
   },
   // hand a tile to the worker with the fewest far tiles in hand; false when all of them have enough (a few each: a slow frame must not
@@ -251,7 +263,16 @@ const LodPool = {
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { this.bad(w, m); return; }
-    if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); if (J.pid === J.L.pid) J.L.gotGen(J, m, w); J.L.genFeed(); } return; }   // (pid: an answer about a land told anew since, LodPool.renew, counts colours from another palette)
+    if (m.gen) {
+      w.busy--; w.gb--;
+      const J = this.jobs.get(m.j);
+      if (J) {
+        this.jobs.delete(m.j);
+        if (J.pid === J.L.pid) { if (J.base) J.L.gotBase(J, m, w); else J.L.gotGen(J, m, w); }
+        J.L.genFeed();
+      }
+      return;
+    }
     w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;   // the land is gone (the tile stays in lpend until lodPump takes it)
     if (m.c) FarCache.note(j.c, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
@@ -658,16 +679,43 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
   topOf(c, o, y) { return Vox.top(c.ch || c.z, o, y); }
   // ---- the base: the column as the seed makes it, whatever was changed there since (docs/VOXTREE.md, two sources). A few are kept:
   // the builders, the police and a crane ask about the same place again and again. Never put into cols, never edited.
-  base(cx, cz) {
-    const k = ckey(cx, cz), B = this.bc || (this.bc = new Map()); let g = B.get(k); if (g) return g;
-    if (B.size >= 16) B.delete(B.keys().next().value);
-    g = this.gen(cx, cz); B.set(k, g); return g;
+  peekBase(cx, cz) {
+    const k = ckey(cx, cz), c = this.cols.get(k);
+    if (c && c._base) return c._base;
+    const g = this.bc && this.bc.get(k);
+    if (g) { if (c && c.mod) c._base = g; return g; }
+    return null;
   }
+  hasBase(c) { return !!(c && (c._base || this.peekBase(c.cx, c.cz))); }
+  putBase(cx, cz, g) {
+    const k = ckey(cx, cz), B = this.bc || (this.bc = new Map());
+    B.delete(k); if (B.size >= 16) B.delete(B.keys().next().value); B.set(k, g);
+    const c = this.cols.get(k); if (c && c.mod) c._base = g;
+    return g;
+  }
+  askBase(cx, cz) {
+    if (this.peekBase(cx, cz)) return true;
+    const k = ckey(cx, cz);
+    if (this._bpend != null) return false;
+    if (this.genOk(cx, cz, k) && LodPool.baseGen(this, cx, cz)) { this._bpend = k; return false; }
+    if (this.jq && typeof Jobs !== 'undefined') {
+      this._bpend = k;
+      const t = this.jnow();
+      this.jq.put(Jobs.key(JOB.here, 1, cx, cz), t + 20, undefined, JOB_WHO.held, t);
+    }
+    return false;
+  }
+  base(cx, cz) { return this.peekBase(cx, cz) || this.putBase(cx, cz, this.gen(cx, cz)); }
   // the block the seed puts in a cell
   baseAt(x, y, z) { return Vox.at(this.base(x >> 4, z >> 4).ch, (z & 15) << 4 | (x & 15), y); }
   // is the brick cy of a column as the seed makes it; back(c, cy): it is so again (the builders finished there): the edit mark goes
-  asBase(c, cy) { return Vox.same((c.ch || c.z)[cy], this.base(c.cx, c.cz).ch[cy]); }
-  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); if (!c.mod && this.modC) this.modC.delete(ckey(c.cx, c.cz)); }
+  asBase(c, cy) { return Vox.same((c.ch || c.z)[cy], (c._base || this.base(c.cx, c.cz)).ch[cy]); }
+  back(c, cy) {
+    const b = (c._base || this.base(c.cx, c.cz)).ch[cy];
+    this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice();
+    c.mod &= ~(1 << cy);
+    if (!c.mod) { c._base = null; if (this.modC) this.modC.delete(ckey(c.cx, c.cz)); }
+  }
   // the edited bricks of the world, for a save: fn(cx, cz, cy, brick) with the brick as a number or 4096 ids (a packed column is read,
   // not thawed); brickIn: a saved brick put back, marked edited
   edits(fn) { for (const c of this.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) fn(c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]); }
@@ -1719,6 +1767,18 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
       return Math.max(this.jnow(), j.due);
     }
     if (Jobs.kind(key) === JOB.here) {
+      if (Jobs.lv(key) === 1) {
+        if (this.noGen) return this.jnow() + 1;
+        if (Land.fr && this.jn && now() - t0 > ms * .5) return this.jnow() + .5;
+        if (Settle.on) {
+          const s = Settle.owed(this.T, cx * 16, cz * 16);
+          if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; }
+        }
+        if (this._bpend === k) this._bpend = null;
+        const c = this.cols.get(k);
+        if (c && c.mod && !this.peekBase(cx, cz)) { this.putBase(cx, cz, this.gen(cx, cz)); this.jn++; }
+        return;
+      }
       if (this.noGen && !this.cols.has(k)) return this.jnow() + 1;   // no exact voxels are wanted now (high over the land, the big map far out): it waits
       let col = this.cols.get(k);
       if (!col && Settle.on) { const s = Settle.owed(this.T, cx * 16, cz * 16); if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; } }   // (a column of a settlement nobody planned yet: the plan is asked for, due when the column is, and the column waits right behind it)
@@ -2454,6 +2514,41 @@ this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.tjn =
     }
     if (need && !col.ready && !col.todo) { col.todo = LNCY; this.gwait.add(k); }
     this.gcheck(J.cx, J.cz);
+  }
+  gotBase(J, m, wk) {
+    let M = this.gmaps.get(wk);
+    if (!M) {
+      M = { map: new Uint16Array(65536), lo: 65536 };
+      for (let i = 0; i < this.wpal; i++) M.map[i] = i;
+      this.gmaps.set(wk, M);
+    }
+    if (m.add) {
+      for (let i = 0; i < m.add.length; i++) {
+        const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]);
+        if (id !== a && a < M.lo) M.lo = a;
+      }
+    }
+    const k = J.g;
+    if (this._bpend === k) this._bpend = null;
+    if (m.bad) {
+      if (m.bad !== 'hot') this.gbad.add(k);
+      if (this.jq && typeof Jobs !== 'undefined') {
+        this._bpend = k;
+        const t = this.jnow();
+        this.jq.put(Jobs.key(JOB.here, 1, J.cx, J.cz), t + 20, undefined, JOB_WHO.held, t);
+      }
+      return;
+    }
+    const ch = m.ch;
+    if (M.lo < 65536) {
+      const map = M.map;
+      for (let cy = 0; cy < LNCY; cy++) {
+        const a = ch[cy];
+        if (typeof a === 'number') ch[cy] = map[a];
+        else for (let i = 0; i < 4096; i++) a[i] = map[a[i]];
+      }
+    }
+    this.putBase(J.cx, J.cz, { cx: J.cx, cz: J.cz, ch });
   }
   // a column to be drawn is meshed once its eight neighbours are there (the mesher reads their borders): the missing ones are asked from the
   // workers too, so the mesher does not make them here (only the ones a worker may not make)

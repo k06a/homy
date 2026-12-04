@@ -441,6 +441,47 @@ const Net = {
   // to every guest that has the world (those still receiving it get it right after)
   cast(o, bin, but) { for (const P of this.peers.values()) if (P !== but && P.pid) { if (P.ready) this.tx(P, o, bin); else P.q.push([o, bin]); } },
   castNear(x, z, r, o, bin, but) { const rSq = r * r; for (const P of this.peers.values()) if (P !== but && P.pid) { const pl = this.players.get(P.pid); if (pl && pl.to && pl.to.length >= 4) { const dx = pl.to[1] - x, dz = pl.to[3] - z; if (dx * dx + dz * dz > rSq) continue; } if (P.ready) this.tx(P, o, bin); else P.q.push([o, bin]); } },
+  castRows(rows, xi, zi, r, o, but) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < rows.length; i++) {
+      const a = rows[i], x = a && a[xi], z = a && a[zi];
+      if (Number.isFinite(x) && Number.isFinite(z)) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+    }
+    if (x0 <= x1) {
+      const cx = (x0 + x1) * .5, cz = (z0 + z1) * .5;
+      this.castNear(cx, cz, r + Math.hypot(x1 - x0, z1 - z0) * .5, o, null, but);
+    } else this.cast(o, null, but);
+  },
+  castFlat(c, step, xi, zi, r, o, but) {
+    if (!Array.isArray(c) || c.length <= Math.max(xi, zi)) return this.cast(o, null, but);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i + Math.max(xi, zi) < c.length; i += step) {
+      const x = c[i + xi], z = c[i + zi];
+      if (Number.isFinite(x) && Number.isFinite(z)) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+    }
+    if (x0 <= x1) {
+      const cx = (x0 + x1) * .5, cz = (z0 + z1) * .5;
+      this.castNear(cx, cz, r + Math.hypot(x1 - x0, z1 - z0) * .5, o, null, but);
+    } else this.cast(o, null, but);
+  },
+  lockInput(tick, ev) {
+    if (typeof Lock === 'undefined' || !ev) return false;
+    const tk = tick | 0, e = Object.assign({}, ev, { t: tk, o: Lock.me() });
+    const rb = Lock.onLateInput(tk, e, false);
+    if (this.live()) {
+      const m = { t: 'Li', k: tk, e };
+      if (this.role === 'host') this.cast(m);
+      else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, m); }
+    }
+    return rb;
+  },
   async gz(bytes, un) {
     const S = un ? self.DecompressionStream : self.CompressionStream;
     return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
@@ -485,16 +526,28 @@ const Net = {
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'vh') { if (o && typeof o === 'object') { o.f = P.pid; this.vhIn(o); this.cast(o, null, P); } }   // a vehicle changes hands (give)
-    else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
-    else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
+    else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.castRows(r, 2, 4, 520, { t: 'tr', f: P.pid, r }, P); }
+    else if (o.t === 'hn') {
+      if (!P.ro) {
+        const k = (o.k | 0) % 1e9, pl = this.players.get(P.pid), m = { t: 'hn', id: P.pid, o: o.o ? 1 : 0, k };
+        if (pl && pl.to && pl.to.length >= 4) this.castNear(pl.to[1], pl.to[3], o.o ? 360 : 500, m, null, P);
+        else this.cast(m, null, P);
+        Horn.net(P.pid, !!o.o, k);
+      }
+    }
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
-    else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
-    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }
-    else if (o.t === 'ar') { const e = !P.ro && Art.netIn(o.e); if (e) this.cast({ t: 'ar', e }, null, P); }   // a thing taken, put down, a chest changed, a treasure dug (79_art.js)   // a horn, a rush, a blocked walker (79_mind.js)
-    else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
+    else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.castNear(q.p[0], q.p[2], 360, q, null, P); }
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.castNear(e[2], e[3], 320, { t: 'md', e }, null, P); }
+    else if (o.t === 'ar') { const e = !P.ro && Art.netIn(o.e); if (e) this.cast({ t: 'ar', e }, null, P); }   // a thing taken, put down, a chest changed, a treasure dug (79_art.js)
+    else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.castRows(r, 2, 4, 360, { t: 'fa', f: P.pid, r }, P); }
     else if (o.t === 'pe') { const e = !P.ro && Pen.netIn(o); if (e) this.cast(e, null, P); }   // a guest opened a gate or fed the animals of a pen (79_pen.js)
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
-    else if (o.t === 'gt') { if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) { Grass.netIn(+o.T, o.c); this.cast({ t: 'gt', T: o.T, c: o.c }, null, P); } }   // tyre tracks of a guest's vehicle (79_grass.js)
+    else if (o.t === 'gt') {
+      if (!P.ro && Array.isArray(o.c) && o.c.length <= 4000) {
+        Grass.netIn(+o.T, o.c);
+        this.castFlat(o.c, 4, 0, 2, 420, { t: 'gt', T: o.T, c: o.c }, P);
+      }
+    }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -578,7 +631,15 @@ const Net = {
   skewIn(u, hard) { if (!(u > 0) || this.role !== 'guest') return; const P = this.peers.get('host'), d = u + (P && P.ms > 0 ? P.ms / 2 : 0) - Date.now(); Radio.skew = hard || Math.abs(d - Radio.skew) > 250 ? d : Radio.skew * .8 + d * .2; },
   rdIn(s) { s = Math.round(+s); return s >= 0 && s < RADIO_ST.length ? s : -1; },
   // a horn of this player pressed (1) or let go (0)
-  horn(on) { if (!this.role || !this.live()) return; const m = { t: 'hn', o: on ? 1 : 0, k: Radio.stamp() }; if (this.role === 'host') this.cast(Object.assign(m, { id: 0 })); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, m); } },   // k: the pace of the clock (menu ☰ → World)
+  horn(on) {
+    if (!this.role || !this.live()) return;
+    const m = { t: 'hn', o: on ? 1 : 0, k: Radio.stamp() };
+    if (this.role === 'host') {
+      const p = typeof Walk !== 'undefined' && Walk.p;
+      if (p) this.castNear(p.x, p.z, on ? 360 : 500, Object.assign(m, { id: 0 }));
+      else this.cast(Object.assign(m, { id: 0 }));
+    } else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, m); }
+  },
   clockIn(c, hard) {
     if (!c) return; this.skewIn(c.u, hard); Walk.setTk(c.k || 1); const k = Walk.tk;   // a fast clock drifts further between two messages
     Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02 * k) Life.T = c.T;
@@ -1184,7 +1245,19 @@ const Net = {
   // something to it (Anton's rule, 2026-12-02: while a player acts on an inhabitant, it follows that player's input, which goes over the net;
   // after they part it carries on deterministically with nothing to sync); then every device drives its own copy on (rows with rt −1, −2 − k: Town.rtOf)
   rdHot(c) { return c.rj != null && (!!(Walk.ride && Walk.ride.car === c) || !!c.mineH || c.mineT > now()); },
-  trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
+  trSend(rows) {
+    for (let i = 0; i < rows.length; i += 40) {
+      const s = rows.slice(i, i + 40), o = { t: 'tr', f: this.pid, r: s };
+      if (this.role === 'host') this.castRows(s, 2, 4, 520, o);
+      else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+    }
+  },
+  dent(c) {
+    if (!this.live() || !c || c.seed == null || typeof Town === 'undefined') return;
+    const o = { t: 'tr', f: this.pid, r: [this.trRow(c, 2)] };
+    if (this.role === 'host') this.castNear(c.x || 0, c.z || 0, 520, o);
+    else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+  },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;
     if (was !== mine) { this.trR = mine; if (was && this.players.size && Town.cars.indexOf(was) >= 0) { was.mineT = t + 2500; was.trS = ''; } }   // got out: the vehicle is everybody's again
@@ -1248,7 +1321,11 @@ const Net = {
   // four times a second while that player has any; one empty row list when they are gone, so the copies go at once
   lwT: 0, lwOn: false,
   // ---- the tyre tracks of the player's own vehicle: the world time and the cells (79_grass.js) ----
-  grass(T, c) { const o = { t: 'gt', T: +T.toFixed(4), c }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
+  grass(T, c) {
+    const o = { t: 'gt', T: +T.toFixed(4), c };
+    if (this.role === 'host') this.castFlat(c, 4, 0, 2, 420, o);
+    else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+  },
   lwOut(t) {
     if (t - this.lwT < 250 || !this.players.size) return; this.lwT = t;
     const r = Law.netRows(); if (!r.length && !this.lwOn) return; this.lwOn = r.length > 0;
@@ -1278,12 +1355,23 @@ const Net = {
       c.faS = g; c.faO = t;
       out.push([this.faId(c), c.it.id, q(c.x), q(c.y), q(c.z), Math.round(_ang(c.yaw) * 100) / 100, q(c.tx), q(c.ty), q(c.tz), (c.go ? 1 : 0) | (c.in ? 2 : 0) | (c.perch ? 4 : 0) | (c.goHome ? 8 : 0) | (c.run > 1 ? 16 : 0) | (c.own ? 32 : 0) | Leash.netFl(c), q(c.alt || 0), q(Math.max(0, c.wait || 0))]);
     }
-    for (let i = 0; i < out.length; i += 60) { const o = { t: 'fa', f: this.pid, r: out.slice(i, i + 60) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
+    for (let i = 0; i < out.length; i += 60) {
+      const s = out.slice(i, i + 60), o = { t: 'fa', f: this.pid, r: s };
+      if (this.role === 'host') this.castRows(s, 2, 4, 360, o);
+      else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+    }
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
-  // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, nearby peers apply it
   art(e) { if (!this.live()) return; const o = { t: 'ar', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
-  mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
+  mind(e) {
+    if (!this.live()) return;
+    const o = { t: 'md', e };
+    if (this.role === 'host') {
+      if (Array.isArray(e) && e.length >= 4 && Number.isFinite(e[2]) && Number.isFinite(e[3])) this.castNear(e[2], e[3], 320, o);
+      else this.cast(o);
+    } else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
+  },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.castNear(d.x, d.z, 360, o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
   faIn(rows, from) {
