@@ -1,14 +1,13 @@
-// A trial: the page made cross-origin isolated by the service worker (sw.js, ?coi=1), so that the Rust kernels may one day run on
-// threads over shared memory although GitHub Pages sends no headers of ours: node tools/coi.test.mjs
-// (docs/ARCHITECTURE.md "Threads for the kernels: a trial of an isolated page"). Checked in headless Chrome against a server that,
+// The page is made cross-origin isolated by the service worker (sw.js), so that the kernels may run on threads over shared memory
+// although GitHub Pages sends no headers of ours: node tools/coi.test.mjs
+// (docs/ARCHITECTURE.md "Threads for the kernels: the page is isolated"). Checked in headless Chrome against a server that,
 // like Pages, sends no COOP / COEP:
-// 1. a plain visit is as before: not isolated, the worker keeps its copy;
-// 2. the same page opened with ?coi=1 is isolated, from the kept copy: SharedArrayBuffer is there;
+// 1. the very first visit, before the worker holds the page, is not isolated (and the game runs: nothing may depend on isolation);
+// 2. every visit after it is isolated, from the kept copy: SharedArrayBuffer is there;
 // 3. on it the game starts, its world workers answer (far land is built), and a WASM memory shared with a worker is written by the
 //    worker and read by the page (what threads of a kernel need);
 // 4. with the server gone the isolated page still starts (the copy carries the headers too);
-// 5. a plain visit afterwards is plain again: the trial leaves nothing behind.
-// What this cannot see and a person has to try on the devices: iPhone Safari, and MQTT, WebRTC and voice on an isolated page.
+// 5. ?coi=0 gives the plain page: the way back.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
@@ -44,11 +43,11 @@ try {
   // ----- 1. a plain visit -----
   await page.goto(URL0); await until('window.G && navigator.serviceWorker.controller', 'the worker took the page');
   await until(`caches.open('homy-app').then(c => c.match('app')).then(r => !!r)`, 'the copy is kept');
-  assert.equal((await state()).iso, false, 'a plain visit is not isolated'); pass('a plain visit is as before');
+  assert.equal((await state()).iso, false, 'the first visit is not isolated'); pass('the first visit, before the worker holds the page, is plain and the game runs');
 
-  // ----- 2. the trial -----
-  await page.goto(URL0 + '?coi=1'); await until('window.G && document.querySelector("#ver")', 'the game started on the isolated page');
-  assert.deepEqual(await state(), { iso: true, sab: true }, 'the page opened with ?coi=1 is isolated and has SharedArrayBuffer'); pass('?coi=1 gives an isolated page with SharedArrayBuffer');
+  // ----- 2. every later visit -----
+  await page.goto(URL0); await until('window.G && document.querySelector("#ver")', 'the game started on the isolated page');
+  assert.deepEqual(await state(), { iso: true, sab: true }, 'a visit under the worker is isolated and has SharedArrayBuffer'); pass('a visit under the worker is isolated and has SharedArrayBuffer');
 
   // ----- 3. what threads need -----
   const shared = await page.evaluate(async () => {
@@ -67,10 +66,10 @@ try {
   assert.equal((await state()).iso, true, 'the copy is isolated too'); pass('with the server gone the isolated page still starts');
   down = false;
 
-  // ----- 5. nothing left behind -----
+  // ----- 5. the way back -----
   // (in a tab of its own: leaving an isolated page changes the browsing context group, and the driver loses the old tab's handle)
-  const p2 = await browser.newPage(); await p2.goto(URL0);
+  const p2 = await browser.newPage(); await p2.goto(URL0 + '?coi=0');
   for (const t0 = Date.now(); !(await p2.evaluate('!!window.G').catch(() => false));) { assert.ok(Date.now() - t0 < 120000, 'timeout: the plain page'); await sleep(250); }
-  assert.equal(await p2.evaluate(() => self.crossOriginIsolated === true), false, 'a plain visit after the trial is plain'); pass('a plain visit afterwards is plain again');
+  assert.equal(await p2.evaluate(() => self.crossOriginIsolated === true), false, '?coi=0 is plain'); pass('?coi=0 gives the plain page');
   console.log('coi.test ok');
 } finally { await browser.close(); server.close(); }

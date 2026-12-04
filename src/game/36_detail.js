@@ -34,7 +34,7 @@ const DETAIL_ST = {
 const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'nordic', slavic: 'nordic', medit: 'medit', arab: 'adobe', adobe: 'adobe', japan: 'asian', china: 'asian', tropic: 'tropic', modern: 'modern' };
 // ONE law of rain (Detail.rain) for every house: the houses on lots of their own get it since GENV.gh HFIN_GH; since GENV.gw HFIN_GW the
 // neighbours along the home street build by that gh and the buildings of the settlements take their rain from the same law
-const HFIN_GH = 10, HFIN_GW = 103;
+const HFIN_GH = 10, HFIN_GW = 105;
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
   on(T) { return ((T && T.gw) | 0) >= DETAIL_GW; },
