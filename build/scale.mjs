@@ -123,6 +123,16 @@ export const SCALE = [
   C('item.bench_seat', 'bench seat height', 0.4, 0.5, '0.45', 'catalog'),
   C('item.street_lamp', 'garden lamp post (catalog)', 2.4, 3.5, '2.5-3', 'catalog'),
   // ---- animals (real size) ----
+  // ---- windmills and wind turbines (35_mill.js MILL_KIND) ----
+  C('mill.turbine.rotor', 'wind turbine rotor diameter', 48, 56, '52 (Vestas V52-850 kW)', 'windmills'),
+  C('mill.turbine.hub', 'wind turbine hub height', 40, 86, '40-86 (the towers of a V52)', 'windmills'),
+  C('mill.dutch.span', 'Dutch stage mill: span of the sails', 22, 28, '22-28', 'windmills'),
+  C('mill.dutch.hub', 'Dutch stage mill: windshaft over the ground', 16, 24, '16-24', 'windmills'),
+  C('mill.tower.span', 'tower mill: span of the sails', 16, 22, '16-22', 'windmills'),
+  C('mill.medit.span', 'Mediterranean tower mill: span of the sails', 10, 15, '10-14', 'windmills'),
+  C('mill.post.span', 'post mill: span of the sails', 12, 18, '12-18', 'windmills'),
+  C('mill.pump.wheel', 'wind pump: wheel diameter', 2.4, 4.9, '2.4-4.9 (8 to 16 ft)', 'windmills'),
+  C('mill.pump.hub', 'wind pump: wheel over the ground', 6, 15, '6-15', 'windmills'),
   C('animal.horse', 'horse height to the top of the head', 1.8, 2.4, '2.0-2.3 (1.6 at the withers)', 'animals'),
   C('animal.cow', 'cow height', 1.3, 1.7, '1.4-1.6', 'animals'),
   C('animal.dog', 'dog height (head)', 0.5, 0.85, '0.6-0.8 (a retriever)', 'animals'),

@@ -178,6 +178,9 @@ export const WORLDS = [
   { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
   // GENV gh 11, gw 114 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
   { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 114 },
+  // GENV gw 115 (windmills by the villages and wind farms: 35_mill.js MILL_GW; tools/mill.test.mjs): the sites of the land around
+  // the home and the columns of the nearest mill (the layer 'mills')
+  { seed: 2026, type: 'cottage', site: [], biome: 'meadow', gh: 11, gl: 11, gw: 115 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
@@ -190,6 +193,10 @@ export function layers(W, spec) {
   const town = W.Settle.over(T, -3000, -3000, 3000, 3000, []).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
   if (town) { const P = W.Settle.plan(L, town), f = hashArr(P.m); for (const b of P.bld) for (const v of b.vols) { f(v.x0); f(v.z0); f(v.x1); f(v.z1); f(v.y0); f(v.h); } out['town ' + town.style] = f.hex();
     const f2 = fnv(); for (let z = 0; z < 2; z++) for (let x = 0; x < 2; x++) colHash(L, Math.floor(town.x / 16) + x, Math.floor(town.z / 16) + z, f2); out['land in the town'] = f2.hex(); }
+  if (T.gw >= W.MILL_GW) { const A = T.mills(-6000, -6000, 6000, 6000, []).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), f = fnv();
+    for (const r of A) { for (const c of r.kind) f(c.charCodeAt(0)); for (const m of r.ms) { f(m.x); f(m.y); f(m.z); } }
+    if (A.length) { const m = A[0].ms[0]; for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) colHash(L, (m.x >> 4) + x, (m.z >> 4) + z, f); }
+    out.mills = f.hex(); }
   if (W.Roads.ok(T)) { const N = T._rn || W.Roads.init(T), f = fnv(); for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) for (const e of W.Roads.own(T, N, gx, gz)) { for (const c of e.key) f(c.charCodeAt(0)); f(e.cls); } out.roads = f.hex(); }
   return out;
 }

@@ -511,7 +511,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 363. Beekeepers at the hives
 364. A vineyard with rows of grapes
 365. A pumpkin patch
-366. A windmill with turning sails
+366. A windmill with turning sails ✅ v610 (five kinds by culture; the wind of the world clock turns them)
 367. A farm stand selling vegetables by the road
 368. A duck pond and a pigsty with mud
 369. Geese that chase passers-by
@@ -742,7 +742,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 542. Observatory on a hill
 543. Swimming pool and sports hall
 544. University campus
-545. Power station, water tower and wind turbines on the outskirts
+545. Power station, water tower and wind turbines on the outskirts (wind farms ✅ v610: rows on ridges, coasts and plains; the power station and the water tower are still to do)
 546. A cemetery with old trees
 547. Furnished interiors in ordinary settlement houses
 

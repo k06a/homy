@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  610: {
+    ru: ["🌬️ В мире появились ветряные мельницы. У деревни той культуры, что молола ветром, на возвышении за околицей стоит своя мельница: голландская с галереей, башенная, белая средиземноморская с треугольными парусами (иногда несколько в ряд), деревянная столбовка на козлах, а в сухих краях ранчо ветряной насос с баком воды. В башню можно войти: внутри жернова, мешки и этажи",
+      "⚡ Ветропарки: ряды из 2–6 ветрогенераторов (ротор 52 м, ось на высоте 65 м) стоят там, где дует: на гребнях, у моря и на открытых равнинах, поперёк преобладающего ветра мира, в трёх диаметрах ротора друг от друга",
+      "🕰️ Крылья крутит ветер мировых часов: чем сильнее ветер, тем быстрее обороты. В штиль и в бурю мельник останавливает крылья в положении покоя, а шатёр мельницы и гондола турбины сами поворачиваются к ветру. У всех игроков одного мира крылья в один и тот же миг стоят под одним углом. Коснитесь мельницы, чтобы узнать её обороты и ветер",
+      "🗺️ Для новых миров (версия мира 115); прежние миры не меняются. Дом с крестом из блоков на площади деревни в новых мирах стал амбаром: всё, что вертит ветер, теперь настоящее тело",
+      "🧪 Новые тесты: mill (в шести мирах каждая мельница стоит на сухой земле вне дорог и поселений, башня цела, и при любом ветре крылья не задевают ни землю, ни деревья, ни дома) и millrot (угол крыльев одинаков при 20 и 90 кадрах в секунду и у игрока, который пришёл позже)"],
+    en: ["🌬️ Windmills have come to the world. A village of a culture that ground by wind has its own mill on the rise just outside it: a Dutch one with a stage, a tower mill, a white Mediterranean one with triangular sails (sometimes several in a row), a wooden post mill on its trestle, and in dry ranch lands a wind pump with a water tank. A tower can be entered: millstones, sacks and floors are inside",
+      "⚡ Wind farms: rows of 2 to 6 wind turbines (a rotor of 52 m, the hub 65 m up) stand where the wind is: on ridges, by the sea and on open plains, across the prevailing wind of the world, three rotor diameters apart",
+      "🕰️ The wind of the world clock turns the sails: the stronger the wind, the faster they go. In a calm and in a storm the miller stops them in their rest position, and the cap of a mill and the nacelle of a turbine turn into the wind by themselves. For every player of a world the sails stand at the same angle at the same moment. Tap a mill to learn its turns a minute and its wind",
+      "🗺️ For new worlds (world version 115); earlier worlds do not change. The house with a cross of blocks on a village square is a granary in new worlds: whatever the wind turns is a real body now",
+      "🧪 New tests: mill (in six worlds every mill stands on dry ground off the ways and outside the settlements, its tower is whole, and in any wind the sails touch neither the ground nor a tree nor a house) and millrot (the angle of the sails is the same at 20 and at 90 frames a second and for a player who came later)"],
+  },
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
       "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",

@@ -926,6 +926,7 @@ class Terr {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
       if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
       let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
+      if (this.gw >= MILL_GW && this.millNear(x, z, q.r + 4)) continue;   // nor in the yard of a windmill or at the foot of a turbine (35_mill.js)
       if (this.gw >= TRUNK_GW && q.kind === 'hoard' && this.trunks(x, z, q.r + 2)) continue;   // nor where the hollow of the dragon's cave would cut a tree off its trunk
       this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, Math.floor(h), H);
     }
@@ -951,6 +952,7 @@ class Terr {
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
     if (this.gw >= PEN_GW && this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
+    if (this.gw >= MILL_GW && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
     let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.deck(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;
     if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
@@ -1000,6 +1002,7 @@ class Terr {
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
     if (this.deck(x, z, 8)) return null;
     if (this.gw >= PEN_GW && this.penNear(x, z, 10)) return null;   // pens and pastures stay clear (79_pen.js)
+    if (this.gw >= MILL_GW && this.millNear(x, z, 8)) return null;   // the yard of a windmill too (35_mill.js)
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
     if (this.gw >= FARM_HL_GW && this.onField(x, z, 8)) return null;
@@ -1056,6 +1059,7 @@ class Terr {
         }
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
         if (t && sp && this.gw >= FARM_HL_GW && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
+        if (t && this.gw >= MILL_GW && this.millYard(t)) t = null;   // nor in the yard of a windmill, nor a top in the sweep of a turbine (35_mill.js)
       }
     }
     this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
@@ -1074,7 +1078,7 @@ class Terr {
     const x = Math.floor((gx + .1 + U(1) * .8) * 10), z = Math.floor((gz + .1 + U(2) * .8) * 10);
     if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
       const q0 = this.q, w0 = WL; this.q = 0;
-      const pn = this.gw >= PEN_GW && this.penNear(x, z, 6);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
+      const pn = this.gw >= PEN_GW && this.penNear(x, z, 6) || this.gw >= MILL_GW && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
       if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.gw >= FARM_HL_GW && this.onField(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) > .2 ? 1 : .4 : sstep(.3, .5, f), th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
