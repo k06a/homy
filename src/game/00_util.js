@@ -20,7 +20,7 @@ if (IN_WORKER) {
   if (!g.addEventListener) g.addEventListener = () => {};
 }
 // the text of this very script: worker threads are started from it, so the game stays one file
-const SELF_SRC = !IN_WORKER && document.currentScript ? document.currentScript.textContent : '';
+const SELF_SRC = (typeof self !== 'undefined' && self.SELF_SRC) || (!IN_WORKER && document.currentScript ? document.currentScript.textContent : '');
 // ---------- utilities ----------
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];

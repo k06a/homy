@@ -105,9 +105,20 @@ const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('ba
 // the language packs come last, in a script of their own: the game starts while they are still on the way
 const langzJs = `self.HOMY_LANGZ=${JSON.stringify(langz.LANGZ)};`;
 if (/<\/script/i.test(langzJs)) throw new Error('language packs contain a closing script tag');
-html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*LANGZ*/').join(langzJs).split('/*GAME*/').join(js);
+let finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*LANGZ*/').join(langzJs).split('/*GAME*/').join(js);
 
-fs.writeFileSync(path.join(ROOT, 'index.html'), html);
+if (process.env.COMPACT === '1') {
+  const combined = js + '\n;' + langzJs;
+  const gz = zlib.gzipSync(combined, { level: 9 });
+  const b64 = gz.toString('base64');
+  const bootloader = `(async()=>{const d=document.getElementById("homy_blob").textContent.trim();const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));const s=new DecompressionStream("gzip");const w=s.writable.getWriter();w.write(b);w.close();const t=await new Response(s.readable).text();self.SELF_SRC=t;const sc=document.createElement("script");sc.textContent=t;document.body.appendChild(sc);})();`;
+  finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css)
+    .replace('<script>/*GAME*/</script>\n<script>/*LANGZ*/</script>',
+             `<script id="homy_boot">${bootloader}</script>\n<script id="homy_blob" type="text/plain">\n${b64}\n</script>`);
+}
+
+html = finalHtml;
+fs.writeFileSync(path.join(ROOT, 'index.html'), finalHtml);
 // h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match; hc: SHA-256 of the
 // game's own code (the text of every <script> without attributes, each followed by a newline: core() in sw.js), which still matches
 // when an antivirus or a proxy put a script of its own into the page on the way; len: the size of index.html in bytes

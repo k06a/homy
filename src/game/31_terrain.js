@@ -322,9 +322,9 @@ class Terr {
     let bi;
     if (hd < 900) bi = this.hb;                        // around the house: the chosen nature
     else if (t < .39) bi = 1;
-    else if (t > .61) bi = w < .475 ? 2 : w < .53 ? 6 : 3;
-    else if (w > .63) bi = 7;
-    else if (u > .7) bi = 8;
+    else if (t > .61) bi = w < .46 ? 2 : w < .55 ? 6 : 3;
+    else if (w > .61) bi = 7;
+    else if (u > .64) bi = 8;
     else if (v > .65) bi = 5;
     else if (v < .35) bi = 4;
     else bi = 0;
