@@ -32,8 +32,42 @@ const propsHang = fix => {
 { const old = propsHang(0), now = propsHang(1); console.log(`room things: ${old.length} kinds of room had blocks in mid-air before UG_PROP_GW, ${now.length} now`); for (const m of now.slice(0, 8)) console.log('  ' + m);
   if (now.length || !old.length) { console.log('FAILED: the things of a utility room hang in the air' + (old.length ? '' : ' (and the old rule shows no fault: the check sees nothing)')); process.exit(1); }
   if (process.env.PROPS) process.exit(0); }
+// Under the ground or under the sky (Under.sky): somebody is under the ground of a town only where the air round them is shut off from
+// the sky, not wherever they stand lower than its streets. (A player on the ice of a river under a tall road bridge, inside the disc of a
+// town, was told they were under the ground: the sky went black and the far land was not drawn, by day.) Pure scenes first: the old rule
+// (lower than the streets by 6 cells) calls every one of them the underground. SKY=1 runs them alone.
+const skyScenes = () => {
+  const GY = 100, mk = (solid, opt = {}) => ({ transp: [0, 0, 2], get: (x, y, z) => y < 0 ? 1 : opt.water && opt.water(x, y, z) ? 2 : solid(x, y, z) ? 1 : 0, has: opt.has || (() => true) });
+  const bed = 40, deck = (y0, y1, hw) => (x, y, z) => y <= bed || (y >= y0 && y <= y1 && Math.abs(x) <= hw) || (Math.abs(z) > 300 && y <= GY);   // a river bed with a bridge across it, banks far away
+  const tube = sh => (x, y, z) => y <= GY && !(Math.abs(x) <= 6 && y > 70 && y <= 82) && !(sh && Math.abs(x) <= 1 && Math.abs(z) <= 1 && y > 82);   // a tunnel under the street (sh: an open shaft at z = 0)
+  const S = [
+    ['the ice of a river under a tall bridge', mk(deck(96, 100, 18)), [0, bed + 1, 0], true],
+    ['a stream under a low and wide bridge', mk(deck(52, 55, 30)), [0, bed + 1, 0], true],
+    ['under a viaduct higher than a roof can be', mk(deck(120, 124, 40)), [0, bed + 1, 0], true],
+    ['a pit dug in a street', mk((x, y, z) => y <= GY && !(Math.abs(x) <= 2 && Math.abs(z) <= 2 && y > 60)), [0, 61, 0], true],
+    ['the slope of a canyon inside a town, under a crown', mk((x, y, z) => y <= Math.min(GY, 40 + Math.max(0, x)) || (y >= 60 && y <= 75 && Math.abs(x - 10) <= 8 && Math.abs(z) <= 8)), [10, 51, 0], true],
+    ['a diver in a pond under the open sky', mk((x, y, z) => y <= 60, { water: (x, y, z) => y > 60 && y <= 90 }), [0, 70, 0], true],
+    ['a tunnel under a street', mk(tube(0)), [0, 71, 40], false],
+    ['a flooded tunnel', mk(tube(0), { water: (x, y, z) => Math.abs(x) <= 6 && y > 70 && y <= 82 }), [0, 75, 40], false],
+    ['the foot of an open shaft', mk(tube(1)), [0, 71, 0], true],
+    ['the same tunnel far from the shaft', mk(tube(1)), [0, 71, 70], false],
+    ['a basement: a shut room', mk((x, y, z) => y <= GY && !(Math.abs(x) <= 10 && Math.abs(z) <= 10 && y > 80 && y <= 95)), [3, 81, 3], false],
+    ['under a bridge whose land is not loaded yet', mk(deck(52, 55, 30), { has: (x, z) => Math.abs(x) <= 10 }), [0, bed + 1, 0], false],
+  ];
+  const bad = [], old = []; let ms = 0;
+  for (const [name, w, [x, y, z], want] of S) { const got = X.Under.sky(w, x, y, z), t = performance.now(); X.Under.sky(w, x, y, z); ms = Math.max(ms, performance.now() - t); if (got !== want) bad.push(`${name}: ${got ? 'under the sky' : 'under the ground'}`); if (want && y < GY - 6) old.push(name); }
+  // the answer kept per cube (Under.lit) is the answer of the flood, and is asked once per cube
+  { const w = S[0][1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; const a = X.Under.lit(w2, 0, bed + 1, 0), n1 = n, b = X.Under.lit(w2, 1, bed + 1, 1); if (a !== true || b !== true || n !== n1) bad.push('the kept answer is asked again inside its cube'); }
+  // a dark answer serves the cells of its flood near its start without a new flood, and never a cell behind a wall or far away
+  { const w = S.find(s => s[0] === 'a tunnel under a street')[1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; X.Under.lit(w2, 0, 71, 40); const n1 = n, a = X.Under.lit(w2, 2, 72, 44), n2 = n, b = X.Under.lit(w2, 0, 71, 60);
+    if (a !== false || n2 !== n1) bad.push('a step in a tunnel floods again'); if (b !== false || n === n2) bad.push('a dark answer is taken far from where it was made'); }
+  return { bad, old, n: S.length, ms };
+};
+{ const r = skyScenes(); console.log(`sky: ${r.n} scenes, ${r.old.length} of them under the open sky and under the ground by the old rule, ${r.bad.length} wrong now; slowest flood ${r.ms.toFixed(1)} ms`); for (const m of r.bad) console.log('  ' + m);
+  if (r.bad.length || !r.old.length) { console.log('FAILED: under the ground is where the sky is shut off'); process.exit(1); }
+  if (process.env.SKY) process.exit(0); }
 const seeds = (process.env.SEEDS || (process.env.FULL ? '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803' : '20261139,7,99,8080')).split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
-const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0, hang: 0 }, fails = [];
+const tot = { towns: 0, tun: 0, km: 0, mh: 0, ch: 0, room: 0, bm: 0, pas: 0, badMh: 0, badNet: 0, badBm: 0, badPas: 0, sky: 0, bmAll: 0, hang: 0, skN: 0, skLit: 0, skB: 0, skBl: 0, skLow: 0, skDark: 0 }, fails = [];
 const t0 = performance.now();
 for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
   const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
@@ -92,11 +126,21 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
     }
     // 4. the sky: under the ground nothing is open to the street but the shafts
     for (const e of U.E) for (let t = 0; t < e.len; t += 2) { const x = Math.floor(e.ax + e.ux * t), z = Math.floor(e.az + e.uz * t); if (V(x, gy - 1, z) !== 1 && V(x, gy - 1, z) !== 2 && !U.M.some(M => x >= M.x0 && x < M.x0 + 4 && z >= M.z0 && z < M.z0 + 4) && V(x, F + 5, z) === 0) { let open = true; for (let y = F + 5; y < gy - 1; y++) if (V(x, y, z)) { open = false; break; } if (open) { tot.sky++; if (tot.sky < 6) fails.push(`${seed} ${s.name}: a tunnel open to the sky at ${x},${z}`); } } }
+    // 5. under the ground or under the sky (Under.sky on the blocks of the town): the foot of every shaft and the floor of every basement are
+    // shut off from the sky; whoever stands lower than the streets outside every tunnel, chamber, basement and passage (a quay, the bed of
+    // a canal, the ice under a bridge) is under the sky
+    { const W = { transp: [0, 0, 2], get: (x, y, z) => V(x, y, z), has: (x, z) => x >= ox && z >= oz && x < ox + S && z < oz + S };
+      for (const M of U.M) { const i = near(M.x, M.z, F, 3); if (i < 0) continue; const yy = i % HY, c = (i - yy) / HY; tot.skN++; if (X.Under.sky(W, ox + c % S, YB + yy + 1, oz + (c - c % S) / S)) { tot.skLit++; if (tot.skLit < 6) fails.push(`${seed} ${s.name}: the foot of the shaft of manhole ${M.i} at ${M.x},${M.z} is under the sky`); } }
+      for (const B of U.B) { const x = (B.x0 + B.x1) >> 1, z = (B.z0 + B.z1) >> 1; let y = B.Bs; while (y < B.yb && V(x, y, z) === 1) y++; tot.skB++; if (X.Under.sky(W, x, y, z)) tot.skBl++; }
+      for (let lz = 2; lz + PW <= S; lz += 3) for (let lx = 2; lx + PW <= S; lx += 3) for (let yy = 1; yy < YLO - X.UG.D; yy++) {
+        if (!stand(lx, lz, yy)) continue; const x = ox + lx, z = oz + lz; if (X.Under.what(U, x, z)) break;
+        tot.skLow++; if (!X.Under.sky(W, x, YB + yy + 1, z)) { tot.skDark++; if (tot.skDark < 6) fails.push(`${seed} ${s.name}: ${x},${YB + yy},${z} (${gy - YB - yy} cells under the streets, outside the underground) is shut off from the sky`); } break;
+      } }
     tot.tun += U.E.length; tot.km += U.E.reduce((a, e) => a + e.len, 0) * .2 / 1000; tot.mh += U.M.length; tot.ch += U.C.length; tot.room += U.C.filter(c => c.kind).length; tot.bm += U.B.length; tot.pas += U.Q.length;
     if (process.env.V) console.log(seed, site + '', s.name, 'kind', s.kind, 'tunnels', U.E.length, `(${U.E.filter(e => e.k).length} collectors)`, 'manholes', U.M.length, 'chambers', U.C.length, 'basements', U.B.length, 'passages', U.Q.length, Math.round(performance.now() - t1), 'ms');
   }
 }
 for (const f of fails.slice(0, 30)) console.log('  ' + f);
-const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = (bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
-console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, rungs in the air ${tot.hang}, open to the sky ${tot.sky}`, Math.round((performance.now() - t0) / 1000) + ' s');
+const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = (tot.skLit + tot.skDark > 0 || tot.skBl > tot.skB * .02 || bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
+console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, rungs in the air ${tot.hang}, open to the sky ${tot.sky}; shaft feet under the sky ${tot.skLit} of ${tot.skN}, basements under the sky ${tot.skBl} of ${tot.skB}, places lower than the streets outside the underground ${tot.skLow} (the underground by the old rule), shut off from the sky ${tot.skDark}`, Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

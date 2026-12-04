@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  601: {
+  606: {
     ru: ["⚓ Вода несёт корабль, который по ней ходит: на всём пути рейса и у причала глубина не меньше 1,1 осадки именно этого судна. Раньше рейс проверялся на одну клетку воды под корпусом, каким бы ни было судно, и ледокол мог ходить по бухте вдвое мельче своей осадки, килем сквозь дно",
       "🚤 Мелкую бухту теперь обслуживает судно с малой осадкой (катер на воздушной подушке, яхта, траулер), глубокую по-прежнему танкер или контейнеровоз. Ни один порт от этого не остался без рейса",
       "🧭 Исправлен редкий мир, который не строился вовсе (один из сотни горных): порт спрашивал у дорог проложенные линии пешеходных троп, а те через перекрёстки и железную дорогу спрашивали порт. Теперь порту достаточно плана тропы: откуда и куда она идёт",
@@ -14,6 +14,40 @@ export const NOTES = {
       "🧭 A rare world that did not build at all is mended (one mountain world in a hundred): the port asked the roads for the laid lines of the footpaths, and those asked the port back through the junctions and the railway. The plan of a footpath is enough for a port now: where it goes from and to",
       "🌱 In new worlds (world version 111); worlds made earlier stay as they were",
       "🧪 The test voyage works the needed depth out of the catalog of ships by itself and follows every hull along its track; two worlds from before the rule, where ships go along the bed, stay in the test as the proof that it sees them. The critic of the sea measures a lane with the beam and the keel of the ship that sails it"],
+  },
+  605: {
+    ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
+      "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",
+      "🧪 Новый тест shade: над открытым морем с высот от 12 до 300 м, в полдень и при низком солнце, картинка та же, что с картами теней в восемь раз глубже; своя тень целая с 12 м, бледнее с 60 м"],
+    en: ["☀️ The dark band on the land in a flight is gone: from 60 m up at noon (and from 15 m with a low sun) the land below and ahead of the player counted as shaded with nothing over it. A shadow map now answers only for its own box, and beyond it the next, larger one is asked",
+      "👤 The shadow of the player and of everything that moves (people, cars, dragons, planes) keeps the size of its caster at any height: the rays of the sun are parallel. It pales with the height, as the body covers less and less of the sun's disc, and reaches the ground from 300 m up instead of 100",
+      "🧪 A new test, shade: over open sea from 12 to 300 m up, at noon and with a low sun, the picture is the one drawn with shadow maps eight times as deep; the own shadow is whole from 12 m, paler from 60 m"],
+  },
+  604: {
+    ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
+      "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
+      "🧪 Новый тест seafill: с первого кадра и после прыжка на 30 км море ни разу не читает землю в кадре, а каждая точка карты глубин совпадает с тем, что посчитала бы сама страница"],
+    en: ["🌊 The game no longer stalls by the sea on a new land: the page worked out the depth map of the waves itself inside a frame, and after the way out of the menu or a jump to a new place one frame could take half a second. A background thread works the depths out in blocks now, and the page only copies what is ready",
+      "👀 The water beside the player comes first: a block of depths under the rings of waves is worked out at once, the far ones wait until the land is made",
+      "🧪 A new test, seafill: from the first frame and after a jump of 30 km the sea never reads the ground in a frame, and every point of the depth map is what the page itself would work out"],
+  },
+  603: {
+    ru: ["🌍 На маленькой планете больше не видно землю «с обратной стороны»: пока ближняя земля ещё грузится, в её дырах раньше рисовалась дальняя земля, ушедшая за изгиб планеты. Теперь всё, что лежит за горизонтом, скрывает сама планета: игра считает, где горизонт стоит для глаза на его высоте, и не рисует ничего дальше и ниже этой линии",
+      "🧭 Закон один для всех слоёв: точные воксели, дальние уровни, горизонт лучом, вещи, жители, машины, огни фонарей. Вершины, которые поднимаются над горизонтом, видны как раньше, и целый мир выглядит точно так же",
+      "🏗️ Землю за горизонтом игра теперь и не строит: дальний тайл, который целиком скрыт планетой, какой бы высоты гора на нём ни стояла, не запрашивается вовсе, и рабочие потоки заняты только тем, что видно. В тестовом мире это 46 из 466 дальних тайлов",
+      "🧪 Новые тесты horizon и horizonpage: линия горизонта сверена с перебором на 400 камерах и 24 тысячах точек; в кадре без ближней земли под линией горизонта не остаётся ни одного пикселя дальней земли, а кадр целого мира с законом и без него совпадает пиксель в пиксель"],
+    en: ["🌍 On the little planet the land of “the other side” no longer shows: while the near land was still loading, the far land that had gone behind the bend of the planet was drawn into its holes. Now whatever lies behind the horizon is hidden by the planet itself: the game works out where the horizon stands for an eye at its height and draws nothing farther and lower than that line",
+      "🧭 One law for every layer: exact voxels, far levels, the ray horizon, things, townsfolk, vehicles, the lights of lamps. Peaks that stand over the horizon are seen as before, and a whole world looks exactly the same",
+      "🏗️ The land behind the horizon is not built either: a far tile the planet hides whole, however high a mountain may stand on it, is not asked for at all, and the workers are busy only with what is in sight. In the test world that is 46 of 466 far tiles",
+      "🧪 New tests, horizon and horizonpage: the line of the horizon is checked against a search for 400 cameras and 24 thousand points; in a frame without the near land not one pixel of the far land is left under the line, and a frame of the whole world is the same pixel for pixel with the law and without"],
+  },
+  602: {
+    ru: ["🌉 Под мостом снова день. На льду реки, на дне канала, на набережной или в яме внутри города игра считала, что вы под землёй: небо становилось чёрным, дальний мир не рисовался, а полиция вас не видела. Причина: «под землёй» значило просто «ниже улиц города». Теперь под землёй тот, кто отрезан от неба со всех сторон: в тоннеле, коллекторе, подвале. Мост, эстакада, навес или крона над головой небо не закрывают"],
+    en: ["🌉 It is day under a bridge again. On the ice of a river, on the bed of a canal, on a quay or in a pit inside a town the game took you for being underground: the sky went black, the far world was not drawn, and the police could not see you. The cause: underground meant just lower than the streets of the town. Now underground is where the sky is shut off on every side: a tunnel, a sewer, a basement. A bridge, a viaduct, an awning or a crown overhead does not shut the sky"],
+  },
+  601: {
+    ru: ["🏠 Дома больше не мерцают полосами, пока вокруг догружается мир (было заметно на телефоне: полосы по окнам и первым этажам, которые менялись от кадра к кадру, иногда минутами). Грубая дальняя копия места рисовалась поверх уже построенного дома. Теперь у каждого места один хозяин: построенную колонку рисуют только её точные блоки, и дом виден в полной детализации сразу, как построен сам, не дожидаясь соседей"],
+    en: ["🏠 Houses no longer flicker in stripes while the world around them is still loading (seen on a phone: stripes over windows and ground floors that changed from frame to frame, sometimes for minutes). The coarse far copy of a place was drawn over a house already built. Every place has one owner now: a built column is drawn by its exact blocks alone, and a house shows in full detail as soon as it is built itself, without waiting for its neighbours"],
   },
   600: {
     ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],

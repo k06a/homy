@@ -46,12 +46,14 @@ try {
   // the mask of solids read from every one of them. On a busy runner the land comes slowly (its columns are made in workers that share
   // the cores with other tests), and a storm over land that is not there yet spills nowhere: every check of the deck and the beach then
   // read 0 without a word about why (red on main for hours, 2026-12-03). The land is waited for, and its state is a check of its own.
+  // (A column at rest is kept packed, c.z in place of c.ch: it is as exact as a spread one. The check took it for land that had not
+  // come once the test stood two minutes by the pier before it looked.)
   const ready = () => page.evaluate(() => {
     const S = G.Sea, K = S.Mk, w = G.Walk.w, wk = w.T.walk, ml = K.gl, o = { cols: 0, meshed: 0, masked: 0, planks: 0, known: 0, ml, todo: K.todo | 0, read: K.n };
     for (let cz = (wk.z0 - 16) >> 4; cz <= (wk.z1 + 16) >> 4; cz++) for (let cx = (wk.x - 40) >> 4; cx <= (wk.x + 40) >> 4; cx++) {
-      const c = w.cols.get(G.ckey(cx, cz)); o.cols++; if (!c || !c.mesh || !c.ch) continue; o.meshed++; if (K.col[(cz & 15) * 16 + (cx & 15)] === c) o.masked++; }
+      const c = w.cols.get(G.ckey(cx, cz)); o.cols++; if (!c || !c.mesh || !(c.ch || c.z)) continue; o.meshed++; if (K.col[(cz & 15) * 16 + (cx & 15)] === c) o.masked++; }
     if (ml > 0) for (let z = wk.z0 + 20; z <= wk.z1 - 9; z++) for (let x = wk.x - 3; x <= wk.x + 3; x++) {
-      const c = w.cols.get(G.ckey(x >> 4, z >> 4)), id = c && c.mesh && c.ch ? w.get(x, ml + 3, z) : 0; if (!id || w.transp[id] === 2 || w.plant[id]) continue;
+      const c = w.cols.get(G.ckey(x >> 4, z >> 4)), id = c && c.mesh && (c.ch || c.z) ? w.get(x, ml + 3, z) : 0; if (!id || w.transp[id] === 2 || w.plant[id]) continue;
       o.planks++; const m = S.cover(x + .5, z + .5); if (m && m[0] !== 255) o.known++; }
     return o;
   });
