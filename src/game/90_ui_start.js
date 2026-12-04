@@ -176,7 +176,7 @@ const UIStart = {
   pack() {
     const d = this.demo, key = this.lotSig(this.PP || P, (P.hs || d.seed) >>> 0), bg = (q, u) => { const e = $(q, this.root); if (e) e.style.backgroundImage = u ? `url(${u})` : ''; };
     const card = (b, cut) => ({ world: b.world, plan: b.plan, cut, yaw: 3.75, pitch: cut ? 1.05 : .6, zoom: cut ? .78 : .92, auto: false, cam: new Camera(), land: null });
-    this.fth = []; this.cutUI();
+    this.fth = []; this.cutUI(); this.tT = now() + 250;
     for (let i = 0; i <= d.plan.F; i++) this.tq.push({ make: () => card(d, i), done: u => { this.fth[i] = u; bg(`.ft[data-cut="${i}"]`, u); } });
     if (key !== this.vkey) { this.vkey = key; this.vth = []; for (let v = 0; v < NVAR; v++) bg(`.vt[data-v="${v}"]`, ''); }
     for (let k = 0; k < NVAR; k++) { const v = (d.v + k) % NVAR; if (!this.vth[v]) this.tq.push({ own: 1, make: () => { const b = this.make(this.seed(), this.hseed(v)); furnishWorld(b.world, b.PP); return card(b, 0); }, done: u => { this.vth[v] = u; bg(`.vt[data-v="${v}"]`, u); } }); }
@@ -250,7 +250,7 @@ const UIStart = {
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     const lo = this.landOpt(PP, d.world), gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, lo]);
     if (d.land && gs === d.landSig) d.land.relot(d.world);
-    else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; } d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; } d.land.fogR = 140;   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
