@@ -159,6 +159,8 @@ export const WORLDS = [
   // lot, the street and a town take from the shelves
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 11, gw: 106 },
   { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
+  // GENV gh 11, gw 107 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
+  { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 107 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  589: {
+    ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
+      "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 107); прежние миры остаются теми же блоками",
+      "🧪 Тест housefin проверяет каждый дом: ни один блок отделки не висит в воздухе; тест detail проверяет то же для цепей поселений"],
+    en: ["⛓️ A rain chain is whole now and hangs from its eave to the ground: its links went every other cell, so every link was a block hanging in the air. Where no eave is over the corner there is no chain",
+      "🏘️ The fix is made in the one law of rain, so it holds at once for the home, the neighbours' houses and the temple roofs of the settlements (house version 11, world version 107); earlier worlds stay the same blocks",
+      "🧪 The test housefin checks every house: no block of the finish hangs in the air; the test detail checks the same for the chains of the settlements"],
+  },
   588: {
     ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
       "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",

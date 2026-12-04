@@ -171,7 +171,10 @@
 //   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
 //   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
 //   third of the catalog stood nowhere in the world
-const GENV = { gh: 10, gl: 11, gw: 106 };
+// gh 11, gw 107: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
+//   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
+//   the chain a block hanging in the air)
+const GENV = { gh: 11, gl: 11, gw: 107 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

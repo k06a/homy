@@ -2458,6 +2458,12 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   wants a finish writes an adapter, never a rule. A finish goes on before the garden is planted: a tree gives way to a gutter,
   never the other way round. (Worlds before `HFIN_GW` keep the rain their version was released with. The villas, built by
   `villaBody`, hand in no eaves yet.)
+- **Nothing of a finish hangs in the air.** A piece is laid only where it holds on to the house: a gutter beside its eave, a pipe
+  on its wall, a rain chain as a whole column of links under an eave that is there (found red on main by the house check of the
+  generator tests the day the law landed: links every other cell were single blocks in the air; whole since `CHAIN_GH`,
+  `CHAIN_GW`). `tools/housefin.test.mjs` asks it of every block of every lot (check 2b, the flood from the ground the generator
+  tests use), `tools/detail.test.mjs` of the chains of the settlements. A test of a new finish asks "does every block hold on to
+  something" before it asks anything about looks.
 
 Enforced by `tools/housefin.test.mjs` for the houses on lots (every type that is not a villa over seeds, storeys, wings and
 garages: nothing before `HFIN_GH`, and since it only air becomes a block; the same seed gives the same finish; every pipe is whole
