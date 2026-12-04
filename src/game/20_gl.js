@@ -143,6 +143,8 @@ float fgn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
 float fogN(vec3 d, float t){ vec3 q = floor(d*70.)/70.; return fgn(q*4.5 + vec3(t*.05, -t*.03, t*.04))*.62 + fgn(q*11. - vec3(t*.08, t*.03, -t*.06))*.38; }
 vec3 fogC(vec3 base, float n){ return mix(base, mix(vec3(.06,.07,.14), vec3(.76,.84,.94), base.r), floor(smoothstep(.36, .6, 1. - n)*3. + .5)/3.); }
 `;
+// the sun as the eye sees it: a disc SUN_DISC degrees across (the tangent of half of it: the radius of the disc a cell away)
+const SUN_DISC = .53, SUN_TAN = Math.tan(SUN_DISC / 2 * Math.PI / 180);
 const FS_MAIN = `#version 300 es
 precision highp float;
 in vec3 vPos, vWorld, vCol;
@@ -161,9 +163,10 @@ uniform vec4 uVL[16], uVD[16], uVC[16], uVS[16]; uniform int uVN;   // moving li
 uniform highp usampler2D uClG, uClI; uniform highp sampler2D uClL; uniform vec4 uCl;   // the same lights binned on a grid of tiles over the ground (57_beam.js, Beam.tiles): the corner of the grid (x, z), 1 / the side of a tile, tiles a side (0: off, the list above is used); per tile the start and the count of its lights in uClI; uClL: four texels a light (L, D, C, S)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO, uLWrap; uniform vec3 uLodQ;   // uLWrap: where the origin of the light window lies in its texture, which goes round in x and z (LightVol.put)
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO, uLWrap; uniform vec3 uLodQ; uniform vec4 uOwn; uniform lowp sampler2D uOwnT;   // uLWrap: where the origin of the light window lies in its texture, which goes round in x and z (LightVol.put)
+// uOwn, uOwnT: the built columns of exact voxels (Land.ownBind): the radius they are cut out of a far level in (0: off; negative: no dither), -, half the side of the map in cells, its side in columns - 1
 uniform mediump sampler3D uLight;
-uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
+${HZ_GLSL}uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
 uniform highp sampler2DArray uShT;
 uniform mat4 uShM[4];
 uniform vec4 uShP[4], uShL;
@@ -178,24 +181,21 @@ out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
-// How much of the sun reaches p (the centre of a 5 cm texel just off the surface with the normal n): 1 — all of it.
-// The movers have a map of their own; the still world has three, and the nearest that covers the point is used.
-// The edge of a shadow is soft in proportion to the distance to whatever casts it (sharp at the foot of a wall, blurred under
-// a tall crown); the blur is an ordered dither that is fixed per texel, so it does not crawl.
 float shTap(vec2 uv, float l, float z){ return step(z, texture(uShT, vec3(uv, l)).r); }
-float shadow(vec3 p, vec3 n, float rnd){
-  vec3 s = (uShM[3]*vec4(p + n*uShP[3].w, 1.)).xyz;
-  if (max(abs(s.x), abs(s.y)) < .98) { s = s*.5 + .5; if (shTap(s.xy, uShL.w, s.z - uShP[3].z) < .5) return 0.; }
-  int l = 0; s = (uShM[0]*vec4(p + n*uShP[0].w, 1.)).xyz;
-  if (max(abs(s.x), abs(s.y)) > .95) { l = 1; s = (uShM[1]*vec4(p + n*uShP[1].w, 1.)).xyz;
-    if (max(abs(s.x), abs(s.y)) > .95) { l = 2; s = (uShM[2]*vec4(p + n*uShP[2].w, 1.)).xyz; } }
-  float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.;
+// A map answers only for its box: the square across the light and its range along it. A point further down the light than the
+// range of a map is not in its shade (the cleared depth is no caster): the next map is asked, and past the last one the answer is
+// open — the open sky of the light volume, as with the shadows off.
+float shStill(vec3 p, vec3 n, float rnd, float open){
+  int l = 0; vec3 s = (uShM[0]*vec4(p + n*uShP[0].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) > .95 || s.z > 1.) { l = 1; s = (uShM[1]*vec4(p + n*uShP[1].w, 1.)).xyz;
+    if (max(abs(s.x), abs(s.y)) > .95 || s.z > 1.) { l = 2; s = (uShM[2]*vec4(p + n*uShP[2].w, 1.)).xyz; } }
+  float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.; if (s.z > 1.) return open;
   s = s*.5 + .5; vec4 P = uShP[l]; float L = uShL[l], z = s.z - P.z;
   if (l == 2) return mix(shTap(s.xy, L, z), 1., smoothstep(.85, .99, edge));
   // a nearer map holds only what stands close by: is there anything in the next map that casts from beyond its reach?
   vec3 f = (uShM[l + 1]*vec4(p + n*uShP[l + 1].w, 1.)).xyz*.5 + .5; vec4 Q = uShP[l + 1];
   float fd = texture(uShT, vec3(f.xy, uShL[l + 1])).r;
-  if (fd < f.z - Q.z && s.z - (f.z - fd)*Q.y/P.y < uShN[l]) return 0.;
+  if (f.z < 1. && fd < f.z - Q.z && s.z - (f.z - fd)*Q.y/P.y < uShN[l]) return 0.;
   float a = .4 + 1.5708*floor(rnd*4.)*.25, sr = .6/P.x; vec2 r0 = vec2(cos(a), sin(a)), r1 = vec2(-r0.y, r0.x);
   float zb = 0., nb = 0., d;
   d = texture(uShT, vec3(s.xy, L)).r; if (d < z) { zb += d; nb++; }
@@ -206,6 +206,27 @@ float shadow(vec3 p, vec3 n, float rnd){
   if (nb < .5) return 1.;
   float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
   return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
+// What moves, in its own map. The rays of the sun are parallel, so the shadow has the size of its caster at any height; the sun
+// is a disc ${SUN_DISC}° across, so the further the caster, the less of the disc it covers and the paler its shadow: the share of
+// nine taps over the disc as seen from the texel (its radius there: the distance to the caster × SUN_TAN, Shadow.disc) that the
+// caster covers. A person 50 m up shades the ground by half, a wide wing as far up still fully. The last fifth of the range fades out.
+float shMove(vec3 p, vec3 n, float rnd){
+  vec3 s = (uShM[3]*vec4(p + n*uShP[3].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) >= .98 || s.z >= 1.) return 1.;
+  s = s*.5 + .5; float L = uShL.w, z = s.z - uShP[3].z, d = texture(uShT, vec3(s.xy, L)).r; if (d >= z) return 1.;
+  float r = (s.z - d)*uShP[3].y*${SUN_TAN.toFixed(6)}*.5/uShP[3].x; if (r*uShP[3].x < .1) return 0.;
+  float a = .4 + 1.5708*rnd; vec2 r0 = vec2(cos(a), sin(a))*r, r1 = vec2(-r0.y, r0.x);
+  float k = 9. - shTap(s.xy + r0*.4, L, z) - shTap(s.xy - r0*.4, L, z) - shTap(s.xy + r1*.4, L, z) - shTap(s.xy - r1*.4, L, z)
+               - shTap(s.xy + (r0 + r1)*.6, L, z) - shTap(s.xy - (r0 + r1)*.6, L, z) - shTap(s.xy + (r0 - r1)*.6, L, z) - shTap(s.xy - (r0 - r1)*.6, L, z);
+  return 1. - k/9.*(1. - smoothstep(.8, 1., s.z));
+}
+// How much of the sun reaches p (the centre of a 5 cm texel just off the surface with the normal n): 1 — all of it.
+// The movers have a map of their own; the still world has three, and the nearest whose box holds the point is used.
+// The edge of a shadow is soft in proportion to the distance to whatever casts it (sharp at the foot of a wall, blurred under
+// a tall crown); the blur is an ordered dither that is fixed per texel, so it does not crawl.
+float shadow(vec3 p, vec3 n, float rnd, float open){
+  float m = shMove(p, n, rnd); return m > 0. ? m*shStill(p, n, rnd, open) : 0.;
 }
 // one moving light on the texel sp (57_beam.js): whole bands like the rest of the light, brighter near and on the faces turned to it; a beam
 // fades out over the outer third of its cone. One under the open sky lights only what is under it too (la: the A channel of the light volume).
@@ -230,12 +251,19 @@ vec3 vlight(vec4 L, vec4 D, vec4 C, vec4 S, vec3 sp, vec3 wn, float la){
   return r;
 }
 void main(){
-  if (vWorld.y > uClipY) discard;
-  if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
+  if (vWorld.y > uClipY || hzHid(vWorld, uEye)) discard;   // (behind the horizon of the little planet: the globe itself hides it, 19_horizon.js)
+  // (uLod.x != 0: up to build 579 the test was uLod.x > 0, so the hard cut of the far layer (a negative uLod.x) was made only for a tile
+  // that also had an outer cut. A 0.8 m tile kept near the player after its parent had gone was drawn whole under the exact voxels,
+  // and wherever its cubes stood out in front of a wall set back, the wall flickered with them: a phone, where the far layer is on)
+  if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0.) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
     ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dw = distance(vWorld.xz, uLodO), ld = dw*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
     float lin = abs(uLod.x);   // negative: a hard cut with no dither (the far layer under the sharp near one: they overlap a little instead, see Land.drawPass)   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
     if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
     if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;
+    // one owner for every place (32_own.js): a column of exact voxels that is built is drawn by them alone, so a far level is cut there
+    // out to where the exact voxels end (uOwn.x, the same cut as theirs). The point is taken half a cell inside the cube of the face.
+    if (uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x)) { vec2 oq = vWorld.xz - vWN.xz*.5;
+      if (max(abs(oq.x - uLodO.x), abs(oq.y - uLodO.y)) < uOwn.z && texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r > .5) discard; }
   }
   // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
   // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
@@ -413,7 +441,7 @@ void main(){
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
-    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
+    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1, lg.r) : lg.r;
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
     wo = lg.a; c *= 1. - .16*wx.g*wo*(1. - uWxE.y);   // wet in the rain
     vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*(1. - .2*wc - .22*wx.b)) + uSunC*(max(ndl, 0.)*sh*(1. - .88*wc));   // a cloud takes the sun away, a thundercloud the light of the sky too
@@ -633,7 +661,7 @@ uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the 
 // A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
 uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
-float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
+float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 && a.z < 1. ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 && b.z < 1. ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }   // outside the box of a map (also along the light) the next one answers
 // What is over white (19_glow.js, 20_hdr.js): uBloom — the bloom with its mip levels, uGlow: x — its strength, z — the top of the HDR range (E), w — the levels.
 // o — the picture for an ordinary screen (the tone curve: up to white as it was, over it the hue washed towards white), o2 — the
 // codes of the HDR picture (value / E, in the same whole steps)
@@ -686,6 +714,15 @@ void main(){ gl_Position = uVP*vec4(uOff + aPos*uSize, 1.); }`;
 const OCC0 = new Float32Array(4);   // no screen door (see uOccP)
 const BM0 = new Float32Array(4);
 const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
+// The map of built columns (32_own.js: a far level is cut out of every column of exact voxels that is built) has its unit from the
+// start, a 1×1 nothing until a land binds its own (Land.ownBind): no sampler of the main shader is ever left on a unit of another kind.
+const OWN_N = 256, OWN_U = 14;   // the side of the map in columns (4096 cells: the exact voxels reach nowhere near that far); its texture unit
+{
+  gl.activeTexture(gl.TEXTURE0 + OWN_U); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0); gl.useProgram(PM.p); gl.uniform1i(PM.u.uOwnT, OWN_U);
+}
 
 // shared index buffer for quads
 const QuadIdx = {
@@ -834,6 +871,7 @@ class Camera {
     const bk = this.bk;
     if (bk > 0) {
       const dx = Math.max(x0 - this.bx, 0, this.bx - x1), dz = Math.max(z0 - this.bz, 0, this.bz - z1), d0 = Math.max(0, Math.hypot(dx, dz) - this.bw), d1 = d0 + Math.hypot(x1 - x0, z1 - z0);
+      if (Horizon.box(this, Math.hypot(dx, dz), Math.hypot(dx, dz) + Math.hypot(x1 - x0, z1 - z0), y1)) return false;   // behind the horizon: the globe hides the whole box (19_horizon.js)
       y1 -= d0 * d0 * bk; y0 -= d1 * d1 * bk;
     }
     for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
@@ -949,7 +987,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
@@ -960,6 +998,7 @@ const Render = {
       cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
       gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw);
     } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
+    Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);   // what the globe itself hides (19_horizon.js): the line of this eye, for the shader and for Camera.boxVisible
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night

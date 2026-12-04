@@ -21,7 +21,7 @@
 // shader from the position alone: no mesh is ever rebuilt. The only data is the depth field: a 256×256 texture that scrolls with
 // the player (a texel is 8 cells, filled from Terr.at by a time budget, nearest texels first).
 // Sea.h(x, z) is the same formula in JS: surfers, boats and swimming animals sit exactly on the drawn surface.
-const SEA_G = 16, SEA_TX = 8, SEA_TX2 = 32, SEA_RMAX = 7, SEA_FINE = 5, SEA_N = 256, SEA_NR = 64, SEA_IN = 900, SEA_OFF = .7, SEA_LEAN = -.9;
+const SEA_G = 16, SEA_TX = 8, SEA_TX2 = 32, SEA_RMAX = 7, SEA_FINE = 5, SEA_N = 256, SEA_B = 32, SEA_NR = 64, SEA_IN = 900, SEA_OFF = .7, SEA_LEAN = -.9;
 // wave trains: [direction offset (rad), length, height amplitude, steepness s, 0 — swell (towards the shore, −z) | 1 — wind sea]
 const SEA_W = [[0, 112, 6, .72, 0], [.14, 90, 4.2, .68, 0], [-.32, 54, 1.6, .5, 0], [0, 31, .9, .5, 1], [.55, 17, .5, .45, 1]];
 // where water may show (Sea.cover): the mask window (cells), how high over the still water solids are looked for, how far (cells) a wave runs
@@ -177,9 +177,9 @@ const PSEA = compile(VS_SEA, FS_MAIN), PSEAC = compile(VS_SEAC, `#version 300 es
 precision lowp float; out vec4 o; void main(){ o = vec4(0.); }`, ['oA', 'oB']);
 
 const Sea = {
-  w: null, tex: null, vao: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX, n: 0,
+  w: null, tex: null, vao: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX, n: 0, kind: 'sea', bx: null, bz: null, bo: null,
   // the coarse field: the same 256×256 texels, 4 times as big, for the outer rings (waves all the way out, coarser with distance)
-  F2: { tex: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX2, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, n: 0 },
+  F2: { tex: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX2, kind: 'sea4', bx: null, bz: null, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, n: 0 },
   m5: new Float32Array(64), order: null, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, nsea: 0, frame: -1, on: 1,
   cx: 0, cz: 0, R: 512, max: 0, nr: 5, cnr: 0, pc: false, fb: null, vaoC: null, ro: new Float32Array(10), K: new Float32Array(20), ra: new Float32Array(5), wv: [], sum: 1, sw: new Float32Array([0, -.03, 0, 1]), sw2: new Float32Array([0, -.037, 0, 1]), col: new Float32Array(12), state: 1, t: 0,
   // every world has its own sea: where the swell comes from, how heavy it is; the wind sea runs along the prevailing wind
@@ -207,28 +207,50 @@ const Sea = {
   bloom(x, z) { const B = this.bio; if (!B[3]) return 0; return sstep(.3, .75, Math.sin(x * .0131 + B[0]) * Math.sin(z * .0117 + B[1]) + .6 * Math.sin((x + z) * .0079 + B[2]) * Math.sin((x - z) * .0093 + B[0] * 1.7)) * B[3]; },
   bind(w) {
     if (this.w === w) return; this.w = w; this.cnr = 0; this.m5.fill(0); this.nsea = 0;
-    for (const F of [this, this.F2]) { F.wx.fill(1e9); F.data.fill(0); F.ci = 1e9; F.n = 0; F.dirty = true; }
+    for (const F of [this, this.F2]) { F.wx.fill(1e9); if (F.bx) F.bx.fill(1e9); F.data.fill(0); F.ci = 1e9; F.n = 0; F.dirty = true; }
     const K = this.Mk; K.ml = -1; K.gl = -1; K.on = 0; K.bx.fill(1e9); K.col.fill(null);
     this.world(w.seed); this.glow(w);
     const B = w.B.sea; for (let i = 0; i < 4; i++) { this.col[i * 3] = w.pr[B[i]] / 255; this.col[i * 3 + 1] = w.pg[B[i]] / 255; this.col[i * 3 + 2] = w.pb[B[i]] / 255; }
   },
-  // the depth field around (cx, cz): texels that scrolled into the window are sampled from the terrain, nearest first
-  fill(F, cx, cz, ms) {
-    const w = this.w, T = w.T, N = SEA_N, X = F.tx, ci = Math.floor(cx / X), ck = Math.floor(cz / X);
-    if (!this.order) { const o = []; for (let k = -N / 2; k < N / 2; k++) for (let i = -N / 2; i < N / 2; i++) o.push([i, k, (i + .5) * (i + .5) + (k + .5) * (k + .5)]); o.sort((a, b) => a[2] - b[2]); this.order = new Int16Array(N * N * 2); o.forEach((e, j) => { this.order[j * 2] = e[0]; this.order[j * 2 + 1] = e[1]; }); }
-    if (ci !== F.ci || ck !== F.ck) { F.ci = ci; F.ck = ck; F.cur = 0; }
-    if (F.cur >= N * N) return;
-    const t0 = now(), O = this.order, D = F.data, wx = F.wx, wz = F.wz, wl0 = WL, tq = T.q, Fe = T.fer; T.q = 0; let n = 0;
-    for (; F.cur < N * N; F.cur++) {
-      const j = F.cur * 2, i = ci + O[j], k = ck + O[j + 1], q = (k & (N - 1)) * N + (i & (N - 1));
-      if (wx[q] === i && wz[q] === k) continue;
-      if ((++n & 63) === 0 && now() - t0 > ms) break;
-      const h = T.at((i + .5) * X, (k + .5) * X), was = D[q * 4], v = T.sea && !T.pool && !frozen(T.b, T.pool) ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
-      wx[q] = i; wz[q] = k; D[q * 4] = v; D[q * 4 + 1] = clamp(T.wl, 0, 255);
+  // The field comes in blocks of SEA_B × SEA_B texels, each a fact of the seed (Facts, 32_land.js: 'sea' for the fine field, 'sea4' for
+  // the coarse one) that a worker works out: a read of the ground of a place the page holds no land of plans a whole region there, so
+  // the page never reads the ground for the sea inside a frame. A block that is not known yet is asked for and stays as it was.
+  ord() { if (!this.order) { const N = SEA_N, o = []; for (let k = -N / 2; k < N / 2; k++) for (let i = -N / 2; i < N / 2; i++) o.push([i, k, (i + .5) * (i + .5) + (k + .5) * (k + .5)]); o.sort((a, b) => a[2] - b[2]);
+    this.order = new Int16Array(N * N * 2); o.forEach((e, j) => { this.order[j * 2] = e[0]; this.order[j * 2 + 1] = e[1]; }); } return this.order; },
+  bord() { if (!this.bo) { const n = SEA_N / SEA_B, o = []; for (let k = -n / 2; k < n / 2; k++) for (let i = -n / 2; i < n / 2; i++) o.push([i, k, (i + .5) * (i + .5) + (k + .5) * (k + .5)]); o.sort((a, b) => a[2] - b[2]); this.bo = o; } return this.bo; },
+  // a block of the field as the seed has it: [depth in quarters of a cell, still level] a texel, or null where no texel of it is sea
+  block(T, X, bi, bk) {
+    const B = SEA_B, out = new Uint8Array(B * B * 2), wl0 = WL, tq = T.q; T.q = 0; let any = 0;
+    for (let k = 0; k < B; k++) for (let i = 0; i < B; i++) {
+      const h = T.at((bi * B + i + .5) * X, (bk * B + k + .5) * X), v = T.sea && !T.pool && !frozen(T.b, T.pool) ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0, j = (k * B + i) * 2;
+      out[j] = v; out[j + 1] = clamp(T.wl, 0, 255); any |= v;
+    }
+    T.q = tq; WL = wl0; return any ? out : null;
+  },
+  // a block that came: into the window of the field
+  take(F, bi, bk, r) {
+    const N = SEA_N, B = SEA_B, X = F.tx, D = F.data, wx = F.wx, wz = F.wz, Fe = this.w.T.fer;
+    for (let kk = 0; kk < B; kk++) for (let ii = 0; ii < B; ii++) {
+      const i = bi * B + ii, k = bk * B + kk, q = (k & (N - 1)) * N + (i & (N - 1)), was = D[q * 4], j = (kk * B + ii) * 2, v = r ? r[j] : 0;
+      wx[q] = i; wz[q] = k; D[q * 4] = v; D[q * 4 + 1] = r ? r[j + 1] : clamp(WL, 0, 255);
       // the fairway of a ferry is sheltered water: its deck lies level with the quays and must stay dry
       const x = (i + .5) * X, z = (k + .5) * X; D[q * 4 + 2] = Fe && x > Math.min(Fe.xm, Fe.xi) - 90 && x < Math.max(Fe.xm, Fe.xi) + 90 ? 255 * clamp(.22 + (Math.abs(z - Fe.z) - 30) / 70, .22, 1) : 255; F.n += (v ? 1 : 0) - (was ? 1 : 0);
     }
-    T.q = tq; WL = wl0; if (n) F.dirty = true; this.nsea = this.n + this.F2.n;
+    F.dirty = true;
+  },
+  // the depth field around (cx, cz): the blocks that scrolled into the window are taken as they come, nearest first
+  fill(F, cx, cz) {
+    const w = this.w, N = SEA_N, B = SEA_B, M = N / B - 1, X = F.tx * B, ci = Math.floor(cx / X + .5), ck = Math.floor(cz / X + .5);
+    if (ci !== F.ci || ck !== F.ck) { F.ci = ci; F.ck = ck; F.cur = 0; }
+    if (F.cur >= N * N) return;
+    if (!F.bx) { F.bx = new Int32Array((M + 1) * (M + 1)).fill(1e9); F.bz = new Int32Array((M + 1) * (M + 1)).fill(1e9); }
+    let left = 0; Facts.begin();
+    for (const o of this.bord()) {
+      const bi = ci + o[0], bk = ck + o[1], q = (bk & M) * (M + 1) + (bi & M); if (F.bx[q] === bi && F.bz[q] === bk) continue;
+      const r = Facts.get(F.kind, bi, bk, w); if (r === undefined) { left++; continue; }
+      this.take(F, bi, bk, r); F.bx[q] = bi; F.bz[q] = bk; Facts.drop(F.kind, bi, bk, w);   // (the field keeps it: the fact itself is let go)
+    }
+    if (!left) F.cur = N * N; this.nsea = this.n + this.F2.n;
   },
   upload(F, t) {
     if (!F.dirty || (F.cur < SEA_N * SEA_N && t - F.upT < .25)) return;   // while the field is filling: four times a second is enough
@@ -328,7 +350,7 @@ const Sea = {
   mtex() { if (!this._mt) { this._mt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this._mt); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, 1, 1, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, new Uint16Array([255, 255, 255, 32896])); } return this._mt; },
   // the still level of the sea nearest to (cx, cz) in the depth field (−1: no sea near)
   level(cx, cz) {
-    const N = SEA_N, O = this.order, D = this.data, ci = Math.floor(cx / SEA_TX), ck = Math.floor(cz / SEA_TX); if (!O) return -1;
+    const N = SEA_N, O = this.ord(), D = this.data, ci = Math.floor(cx / SEA_TX), ck = Math.floor(cz / SEA_TX);
     for (let j = 0; j < 4096; j++) { const i = ci + O[j * 2], k = ck + O[j * 2 + 1], q = (k & (N - 1)) * N + (i & (N - 1)); if (this.wx[q] === i && this.wz[q] === k && D[q * 4]) return D[q * 4 + 1]; }
     return -1;
   },
@@ -408,8 +430,8 @@ const Sea = {
     this.R = SEA_NR / 2 << (this.nr - 1);
     // (an automated run draws with a software renderer, where every vertex is dear: three rings there, unless the recipe asks for more through Sea.max)
     if (!w.T.wS) return;
-    this.fill(this, cx, cz, ms); this.upload(this, Render.time);
-    if (this.cur >= SEA_N * SEA_N && this.nr > SEA_FINE) { this.fill(this.F2, cx, cz, ms / 2); this.upload(this.F2, Render.time); }   // the coarse field once the fine one is complete
+    this.fill(this, cx, cz); this.upload(this, Render.time);
+    if (this.cur >= SEA_N * SEA_N && this.nr > SEA_FINE) { this.fill(this.F2, cx, cz); this.upload(this.F2, Render.time); }   // the coarse field once the fine one is complete
     if (!this.F2.tex && this.nr > SEA_FINE) { this.nr = SEA_FINE; this.R = SEA_NR / 2 << (this.nr - 1); }   // the outer rings wait for their field
     if (this.tex && this.nsea) this.mask(w, cx, cz, 1.5);
     if (this.tex && this.nsea && this.on) this.compute(); else this.cnr = 0;

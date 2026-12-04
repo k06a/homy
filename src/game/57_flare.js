@@ -31,8 +31,9 @@ const Flare = {
   prog() {
     if (this.P) return this.P;
     const P = this.P = compile(`#version 300 es
-layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; uniform mat4 uVP; uniform vec4 uPlanet; uniform float uPx; out vec3 vC; out float vK;
-void main(){
+layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; uniform mat4 uVP; uniform vec4 uPlanet; uniform vec3 uEye; uniform float uPx; out vec3 vC; out float vK;
+${HZ_GLSL}void main(){
+  if (hzHid(aP.xyz, uEye)) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; return; }   // a lamp behind the horizon: the globe hides it (19_horizon.js)
   vec3 w = aP.xyz; if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
   gl_Position = uVP*vec4(w, 1.); gl_Position.z -= .002*gl_Position.w;   // a lamp sits on its fixture: a hair closer, so its own housing does not hide it
   float core = aP.w*uPx/max(gl_Position.w, .05), s = max(core*3., 3.); gl_PointSize = min(s, 32.); vK = clamp(core, .4, s)/s; vC = aC.rgb*1.3;
@@ -57,7 +58,7 @@ void main(){
     for (const fn of this.prods.values()) fn(this, cam, this.t);
     const n = this.n; this.n = 0; if (!n) return;
     const P = this.prog(), u = P.u, vh = Render.cur[3];   // the height of the view in pixels (no gl.getParameter: it would stall the pipeline every frame)
-    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform1f(u.uPx, cam.p[5] * vh / 2); Glow.uni(u, Render.day);
+    gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); gl.uniform3fv(u.uEye, cam.eye); Horizon.uni(u, cam); gl.uniform1f(u.uPx, cam.p[5] * vh / 2); Glow.uni(u, Render.day);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.a, 0, n * 8);
     gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, n); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(null); gl.useProgram(PM.p); Stats.draws++;
