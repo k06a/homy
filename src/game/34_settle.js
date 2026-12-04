@@ -320,7 +320,7 @@ const Settle = {
     // every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
     const SP = Street.set(kind, (L.opt || 0).gw | 0);
     const RW = SP.slice(0, 3).map(p => p.w),
-      blvd = kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
+      blvd = kind > 0 && rnd() < (GA.blvd == null ? .88 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
     P.sg = segs;   // kept: the navigator's streets (73_navi.js)
     P.sqp = WV ? WV.sq : 0;   // the square is the walker's: a street goes round it (a town that grew, 34_weave.js SQP_GW); the car nets keep off its paving. Kept: the square itself (Weave: x, z, t, r, w, d, a)
@@ -361,7 +361,7 @@ const Settle = {
         if (w >= RW[1] && len > 150 && Math.abs(Math.abs(bx - ax) - Math.abs(bz - az)) > len * .5) stops.push(at(len * rnd.range(.35, .65), rnd() < .5 ? 1 : -1));
         else if (w >= RW[0] && len < 20 && rnd() < .12) stops.push(at(len / 2, rnd() < .5 ? 1 : -1));   // winding main streets are drawn in short pieces
       }
-      if (blvd && sw && sf === ROAD && w >= RW[1]) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + 1.2; for (let t = 12 + rnd() * 8; t < len - 6; t += 26) for (const sd of [1, -1]) stTrees.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); }
+      if (blvd && sw && sf === ROAD && w >= RW[1]) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + 1.2; for (let t = 10 + rnd() * 6; t < len - 6; t += 20) for (const sd of [1, -1]) stTrees.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); }
       if (kind > 0) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + (sw ? 1.5 : -1); for (let t = 26 + rnd() * 20, i = 0; t < len - 10; t += 62, i++) { const sd = i & 1 ? 1 : -1; lamps.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); } }
     };
     const isRoad = (x, z) => { x = Math.round(x); z = Math.round(z); if (x < 0 || z < 0 || x >= S || z >= S) return false; const v = m[z * S + x]; return v === ROAD || v === PATH || v === LINE; };
@@ -801,13 +801,30 @@ const Settle = {
         const fh = st.fh, gl = L_glass(I, rnd), acc = rnd.pick([3, 3, 6, 2]), dir = r.dir, vols = [];
         const pod = Math.min(F, rnd.int(1, 3)), v0 = vol(r.x0, r.z0, r.x1, r.z1, 0, pod * fh, { wl, acc: 2, gl, wp: 8, ww: 6, ws: 2, wh: 9, door: dir, dw: 3, gf: 1, par: 2, band: 1 }); vols.push(v0);
         let y = pod * fh, left = F - pod, ins = rnd.int(3, 7), x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1;
+        const terraces = [];
         while (left > 0 && x1 - x0 > 24 && z1 - z0 > 24) {
+          const px0 = x0, pz0 = z0, px1 = x1, pz1 = z1;
           x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
-          vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
+          vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 }));
+          terraces.push([px0, pz0, px1, pz1, x0, z0, x1, z1, y]);
+          y += n * fh; left -= n; ins = rnd.int(3, 6);
         }
         const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd)); { const d = front(v0, dir, (flen(v0, dir) >> 1) + (shop ? 8 : 0), 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
         if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
+        // Vertical Forest / Biophilic green terraces: cascading gardens and railings
+        for (const [tx0, tz0, tx1, tz1, ix0, iz0, ix1, iz1, ty] of terraces) {
+          for (let z = tz0; z <= tz1; z++) for (let x = tx0; x <= tx1; x++) {
+            if (x >= ix0 && x <= ix1 && z >= iz0 && z <= iz1) continue;
+            const edge = x === tx0 || x === tx1 || z === tz0 || z === tz1;
+            if (edge) {
+              box(x, ty + 1, z, x, ty + 2, z, I.dark);
+              if (hash2(x, z, ty) < .32) box(x, ty, z, x, ty - 1 - (hash2(x, z, 7) * 2 | 0), z, I.leaf);
+            } else if ((x + z) % 3 === 0) {
+              box(x, ty + 1, z, x, ty + 2, z, I.leaf);
+            }
+          }
+        }
       },
       // a venue in the ground floor of building bd (see 47_venue.js); its interior is generated when the building is built near the player
       // every ground volume with a door must open onto something a person can stand on. Where the cells in front of the
