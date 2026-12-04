@@ -153,6 +153,12 @@ export const WORLDS = [
   { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 103 },
   // GENV gw 104 (the network fits what it meets, 31_terrain.js RD_FIT_GW): a town by a river, its road to town and the roads round the home
   { seed: 567378838, type: 'any', site: ['town', 'river'], biome: 'meadow', gh: 9, gl: 10, gw: 104 },
+  // GENV gh 10, gw 105 (one law of rain for every house, 36_detail.js HFIN_GH, HFIN_GW): the home, its neighbours and the town with gutters and pipes from Detail.rain
+  { seed: 20261204, type: 'cottage', site: ['town'], biome: 'meadow', nb: 'street', gh: 10, gl: 10, gw: 105 },
+  // GENV gl 11, gw 106 (every thing of the catalog has a haunt: 45_furnish.js Haunt, FOUND_GL, FOUND_GW, tools/found.test.mjs): the things a
+  // lot, the street and a town take from the shelves
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 9, gl: 11, gw: 106 },
+  { seed: 987654321, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 11, gw: 106 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

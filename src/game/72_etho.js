@@ -574,7 +574,8 @@ const Etho = {
       else if (goal === 'down') { if (hgt > 1 || dd < 2) continue; s = -g[n] * .3 + rn * 4; }
       else if (goal === 'away') { const X = X0 + ix, Z = Z0 + iz, far = Math.hypot(X - hx, Z - hz) - Math.hypot(c.x - hx, c.z - hz); if (far < 3 || ty[n] === 3) continue; s = far - g[n] * .05; }   // over what is in the way (a fence, the wall of a crater) and on, away from it
       else { if (hgt < 3) continue; const X = X0 + ix, Z = Z0 + iz; s = hgt * 2 + Math.hypot(X - hx, Z - hz) * .4 - g[n] * .15 + (ty[n] === 3 ? 4 : 0); }
-      if (s > bs) { bs = s; best = n; }
+      // (a place to sit or to come down to is never on a way of vehicles — a bollard, a kerb stone in the street; a balcony over it is — Fauna.onWay; asked only of a place that would win)
+      if (s > bs && !((goal === 'perch' || goal === 'down') && Fauna.onWay(X0 + ix + .5, Y, Z0 + iz + .5))) { bs = s; best = n; }
     }
     if (best < 0) return false;
     // the way: from the start to the goal, as points [x, y, z, how]
