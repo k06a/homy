@@ -163,7 +163,11 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-const GENV = { gh: 9, gl: 10, gw: 104 };
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, the one law Detail.rain): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
+//   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
+const GENV = { gh: 10, gl: 10, gw: 105 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

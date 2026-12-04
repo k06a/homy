@@ -2443,8 +2443,31 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   the player's size on the blocks the game makes) loose from the streets and lists what it never stands on: a building
   (`home.shut`), a storey (`home.storey`), a room of a storey it reached (`home.room`), a garden (`home.yard`). A generator of
   houses, rooms or plots is right when that list is empty, and a new one needs no test of its own for being reachable.
+- **One law for every house, whichever generator made it; no house is a chosen one.** Remarked on 2026-12-03, when the home got a
+  rain of its own, written apart from the one of the towns and smarter than it. The rule: a law of the finish is written once and
+  never learns what kind of house it serves. `Detail.rain` is that law for rain. A generator only describes its house to it: its
+  eaves as a list (a run along a wall, its level, its overhang, what kind of roof ends there) and four answers about its blocks
+  (is this cell air; is the wall whole here; is this cell under another roof; how far down may a pipe come here). The buildings of
+  the settlements answer from their volumes (`Detail.site`: the wall is the function `Settle.vol` draws it by), the house on a lot
+  of its own (the home, the neighbours: `buildHouse`) answers from its blocks. The law is the same lines of code for both: a gutter
+  lies where the cell beside the eaves is empty and under no other roof; a downpipe comes down a piece of wall that is whole from
+  its foot to the eaves (no window, door, shutter, porch or bay in its way) and reaches the gutter by a swan neck under the soffit;
+  where no such wall is, the run has no pipe; upturned eaves hang rain chains at their corners, a parapet roof has a pipe down its
+  back wall or spouts. What a tradition builds is one table (`DETAIL_ST`; `DETAIL_CUL` names its row for the `cul` of a house
+  type). A better rule is therefore a change of the law and reaches every house at once, behind one version gate; a generator that
+  wants a finish writes an adapter, never a rule. A finish goes on before the garden is planted: a tree gives way to a gutter,
+  never the other way round. (Worlds before `HFIN_GW` keep the rain their version was released with. The villas, built by
+  `villaBody`, hand in no eaves yet.)
 
-Enforced by `tools/detail.test.mjs` (no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
+Enforced by `tools/housefin.test.mjs` for the houses on lots (every type that is not a villa over seeds, storeys, wings and
+garages: nothing before `HFIN_GH`, and since it only air becomes a block; the same seed gives the same finish; every pipe is whole
+from the ground to its eaves on a whole wall; nothing in the doorway; gutters, chains, spouts or nothing by the tradition; a bot
+that walks the lot reaches every cell it reached without the finish; the neighbours get it since `HFIN_GW`), by
+`tools/roomy.test.mjs` (the houses of gh 9 keep their hash) and
+by `tools/detail.test.mjs` (the one pass: in a world of `HFIN_GW` every mass with eaves of every settlement building goes through
+`Detail.rain`, every gutter, pipe, chain and spout of the plan comes out of it, with the law switched off none is left, and every
+pipe is read against the blocks `Settle.vol` draws: air where it stands, a whole wall behind it; `housefin` proves the same for the
+lot houses: with the law off the house is, block for block, the house before the gate; no finish before `DETAIL_GW` and the same plans after it; the same boxes when made twice;
 every box inside its building's bounds; every pipe on the ground or a roof; nothing in another mass or a doorway; every eaves that
 is no party wall has its gutter; every chimney over its ridge; the walker gets into as many buildings, rooms and gardens with the
 finish as without, and reports a room the test walls in; boxes and microseconds per building under their bars) and by the critic

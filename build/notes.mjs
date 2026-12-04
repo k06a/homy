@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  587: {
+    ru: ["🏡 Один закон водостока для каждого дома мира, какой бы генератор его ни построил: дом игрока, дома соседей вдоль улицы и здания поселений проходят через один и тот же код. Водосточный желоб вдоль каждого карниза и труба до земли по целому куску стены, с коленом под свесом крыши",
+      "⛩️ Отделка следует традиции дома: под загнутыми углами минки и китайского дома висят дождевые цепи, из парапета пуэбло, риада и замка торчат водосливы, у кикладского дома труба идёт по задней стене, у тростниковых крыш тропиков ничего нет",
+      "🪟 Труба никогда не встаёт перед окном, дверью, ставней, крыльцом или гаражом: если целой стены под карнизом нет, желоб остаётся без трубы. Крона садового дерева уступает желобу",
+      "🏘️ Здания городов и деревень получили от этого закона то, что раньше умел только дом на участке: труба не встаёт перед окном, дверью или балконом, желоб не лезет в соседний объём",
+      "🌱 Закон действует в новых мирах (версия дома 10, версия мира 105); дома и города миров, созданных раньше, остаются теми же блоками",
+      "🧪 Новый тест housefin: 21 тип дома на 378 участках, каждая труба цела от земли до карниза, бот обходит участок и попадает всюду, куда попадал без отделки; отделка стоит 200 блоков на дом и не замедляет его постройку. Тесты доказывают один проход: с выключенным законом ни у одного дома и ни у одного здания поселения не остаётся ни желоба, ни трубы"],
+    en: ["🏡 One law of rain for every house of the world, whichever generator built it: the home, the neighbours' houses along the street and the buildings of the settlements go through the very same code. A gutter along every eaves and a downpipe to the ground down a whole piece of wall, with a swan neck under the soffit",
+      "⛩️ The finish follows the tradition of the house: rain chains hang under the upturned corners of a minka and a Chinese house, spouts stand out of the parapet of a pueblo, a riad and a castle, a Cycladic house drains down its back wall, the thatch of the tropics has nothing",
+      "🪟 A pipe never stands before a window, a door, a shutter, a porch or a garage: where no whole wall is under the eaves, the gutter has no pipe. The crown of a garden tree gives way to a gutter",
+      "🏘️ The buildings of towns and villages got from that law what only the house on a lot could do: a pipe never stands before a window, a door or a balcony, a gutter never runs into the mass next door",
+      "🌱 The law holds in new worlds (house version 10, world version 105); the houses and towns of worlds made earlier stay the same blocks",
+      "🧪 A new test, housefin: 21 house types on 378 lots, every pipe is whole from the ground to its eaves, a bot walks the lot and gets wherever it got without the finish; the finish is 200 blocks a house and does not slow its building. The tests prove the one pass: with the law off no house and no building of a settlement keeps a gutter or a pipe"],
+  },
   586: {
     ru: ["⚡ Водители думают в два-три раза быстрее и почти не мусорят в памяти: поиск манёвра (разворот в тупике, объезд, парковка) занимал треть кадра в городе с такси и создавал половину всего мусора. Найденные манёвры те же",
       "🏁 На арене водителей появилась оценка «think»: сколько раз водитель примерил кузов к препятствиям, пока думал. Это счёт, а не секундомер, поэтому он одинаков на любой машине и входит в очки",

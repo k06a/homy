@@ -1026,5 +1026,17 @@
   "town tropic": "569a90c0",
   "land in the town": "ab6d9095",
   "roads": "341d8bac"
+ },
+ "{\"seed\":20261204,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"nb\":\"street\",\"gh\":10,\"gl\":10,\"gw\":105}": {
+  "house": "1e87bc84",
+  "furniture": "215caf05",
+  "terrain": "6e16d63b",
+  "land at home": "00d4719e",
+  "land in the wild": "ea38072e",
+  "far tile level 2": "5a8a7e58",
+  "far tile level 5": "fc1f5d29",
+  "town euro": "f34c2a11",
+  "land in the town": "b59f7532",
+  "roads": "39f4f8ae"
  }
 }
