@@ -1,17 +1,23 @@
-// every thing of the catalog has a haunt (Haunt, src/game/45_furnish.js): boards on end against the wall of a shop, the things of the
-// street before it, the things of the yard shelves on the lot of the home.
+// Nobody is put into a seat in view (docs/ARCHITECTURE.md "One concept, one way"): the officers of the car that takes an arrested player
+// walk to the doors of their seats and get in by them (Law.backTick, Drive.board), and the car sets off when they are in (Law.dep).
 import S from './369.mjs';
-import { LOAD } from './lib.mjs';
-// shopAt(pred): the nearest shop of the street whose world answers pred(s, insts); the player flies before its front. (The cars of the car park stand at z 4..26: the camera keeps before them.) yard(): over the back of the home lot.
-const LIB = `window.shopAt = pred => { const W = G.Walk, w = W.w; for (let k = 2; k < 80; k++) for (const i of [k, -k]) { if (!w.T.built(i)) continue; const s = w.slot(i); if (!s.shop) continue; w.slotWorld(s); if (pred(s, s.w.insts.filter(Boolean))) { window.SH = s; window.GY = s.w.meta.spawn.y + w.ly; return s.shop + ' ' + i; } } return 0; };
-window.front = (dx, dz, yaw, pitch) => look(SH.x0 + 60 + dx, GY - 4, dz, yaw, pitch);
-window.onEnd = (s, I) => I.filter(q => q.h === 2).length;
-window.endX = () => { const q = SH.w.insts.find(q => q && q.h === 2); return q.x + q.d[0] / 2 - 60; }; 1`.replace(/\n/g, ' ');
+const FRZ = `window.frz = on => { const W = G.Walk; if (!W._u) { W._u = W.update; W.update = function (dt) { if (window.FRZ) return; return W._u.call(W, dt); }; } window.FRZ = on; return 1; }; 1`;
+// arrest(): a patrol car on the street by the gate, its two officers get out, one of them arrests the player, the car comes up and the
+// player is told to get in. till(f): on until f(officers still outside, the unit of the car) holds. side(a, pitch, zoom): the third
+// person view from a radians round the nose of the car, the world frozen
+const LIB = `window.arrest = () => { frz(0); const W = G.Walk, L = G.Law, w = W.w, p = W.p; G.Fp.on = false; W.night = false; W.dayT = 300; G.Wx.setMode(1); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); W.keys = {};
+  const run = (s, f) => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (f && f()) return 1; } return 0; };
+  const [gx, gz] = L.gate(); p.fly = false; p.x = gx + 6; p.z = gz; p.y = G.Ground.road(p.x, p.z) + 1; run(1); L.wanted(); L.sta = L.station(p.x, p.z); L.next = 1e9;
+  const c = L.make('car_police', p.x + 16, p.z, -Math.PI / 2); if (!c) return 'no car'; G.Spawn.way(c, 'must'); L.cars.push(c); window.K = c;
+  L.out(c); run(6, () => L.cops.length === 2 && !L.cops.some(o => o.brd)); const o = L.cops[0]; if (!o) return 'nobody got out';
+  o.x = p.x + 1; o.z = p.z; o.y = p.y; L.arrest(o); run(90, () => L.st === 3);
+  return 'st ' + L.st + ', in the seats ' + K.units[0].crew.filter(q => q.cop).length + ', outside ' + L.cops.filter(q => q.cop === K).length + ', the car is on the leg ' + (K.lg && K.lg.k); };
+window.till = f => { frz(0); const W = G.Walk, L = G.Law, u = K.units[0]; let i = 0; for (; i < 2400; i++) { W.update(1 / 60); if (f(L.cops.filter(q => q.cop === K), u)) break; } return (i / 60).toFixed(1) + ' s, outside ' + L.cops.filter(q => q.cop === K).length + ', doors ' + (u.inst.dr || []).map(x => x.toFixed(2)) + ', the leg ' + (K.lg && K.lg.k) + ', v ' + K.v.toFixed(1); };
+window.side = (a, pitch, zoom) => { cam(K.yaw + Math.PI + a, pitch, zoom); const W = G.Walk; frz(0); W.update(1e-4); frz(1); return 1; }; 1`.replace(/\n/g, ' ');
 export default {
-  start: [...S.start, LIB],
+  start: [...S.start, FRZ, LIB],
   shots: [
-    { name: 'found-board-on-end', title: 'A board stands on end against the wall of a shop, beside the door', steps: ['shopAt((s, I) => onEnd(s, I) >= 1)', 'front(endX(), 0, 0, 0)', 'wait:4000', LOAD, 'front(endX() + 1, 1.5, 0, 0)', 'wait:9000'] },
-    { name: 'found-shop-front', title: 'What stands before a shop comes from the shelves of the catalog: boards, bicycles, things of the street', steps: ['shopAt((s, I) => I.filter(q => !q.inside && q.z < 30 && q.id !== "bench").length >= 3)', 'front(0, -6, 0, 0)', 'wait:4000', LOAD, 'front(0, 0, 0, .02)', 'wait:9000'] },
-    { name: 'found-yard', title: 'The yard of the home: things of the garden shelves lie and stand on the lawn, off every way', steps: ['(()=>{ const m = G.Walk.w.meta, w = G.Walk.w; window.GY = m.spawn.y; return look(m.spawn.x, m.spawn.y + 60, m.oz + (m.plan ? m.plan.D : 60) + 70, Math.PI, -.75); })()', 'wait:4000', LOAD, 'wait:9000'] },
+    { name: 'arrest-officers-at-their-doors', note: 1, title: '🚓 The arrested player is in the back seat, and the officers get in by their own doors: the door of a front seat is open and an officer steps through its opening while the car stands. They were put into the seats at once before', steps: ['arrest()', 'till((O, u) => O.some(q => q.brd && q.brd.m > .25 && q.brd.m < .6))', 'side(.5, -.2, 1.05)', 'wait:7000'] },
+    { name: 'arrest-car-sets-off', note: 1, title: '🚓 Both officers are in, the doors are shut, and only now the car sets off for the station', steps: ['till((O, u) => !O.length && K.lg && (K.lg.k === "go" || K.lg.k === "home") && K.v > 3)', 'side(.5, -.2, 1.05)', 'wait:6000'] },
   ],
 };

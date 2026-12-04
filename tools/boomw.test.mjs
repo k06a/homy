@@ -3,7 +3,8 @@
 //    gravity, where each thrown block lands): no difference allowed;
 // 2. the same charges in a page without them: they run on the JS twins alone, with no errors and about the same amount moved.
 // Charges: a 10 × 10 grid by the house going off in one frame (one shared picture), a strong one inside the house (furniture), a few
-// on their own along the street; tyre tracks lie over the lawns around them (the flattened plants stand up when a chunk is first cut).
+// on their own along the street; tyre tracks lie over the lawns around them (the flattened plants stand up when a chunk is first cut);
+// then a grid with a tenth of the frame's budget: nothing lands while its charges work, and somebody builds in the staged box meanwhile.
 import './chrome.mjs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -31,7 +32,14 @@ const run = async core => {
     // what the charges moved is the sum over their own commands (Boom.cmd), not everything in the history: the drivers held up by the rubble
     // on the street ram their way through it (Town.ram, a command of the history per crash) for as long as a stage lasts, and how long
     // that is depends on the page (measured: the blasts of two pages differ by 4 cells of 102 600, the ramming by 600 to 5 400)
-    const own = [], bc = B.cmd; B.cmd = function (...a) { const c = bc.apply(this, a); own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
+    // (nor the blast of a car the charges set on fire: it burns for half a minute and goes off in whichever stage that falls into on this
+    // page, some 700 cells that made two pages differ by more than the half percent allowed; its command is not one of the charges')
+    // (nor what the charges do to the vehicles and to whoever stands around: a wrecked car is thrown as some 700 blocks of its own in
+    // the command of the charge, and a block never lands inside a body, so the traffic of the page decided up to an eighth of a stage
+    // of three charges, 7 989 cells on one page and 9 036 on the other. At the bang there are no vehicles and nobody is in the way:
+    // tools/boomhang.test.mjs does the same for the blast it repeats)
+    { const bs = B.blastsG; B.blastsG = function* (D) { G.Town.cars.splice(0); yield* bs.call(this, D); }; G.Occ.body = () => null; }
+    const own = [], bc = B.cmd, bg = B.blastG; let car = false; B.blastG = function* (d, I) { car = !!d.car; yield* bg.call(this, d, I); }; B.cmd = function (...a) { const c = bc.apply(this, a); if (!car) own.push(c); return c; }; const moved = () => own.reduce((s, c) => s + c.cells, 0);
     const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
@@ -46,12 +54,26 @@ const run = async core => {
     B.add(8, gy(8, 8) + 1, 8, 8, 3, true); await settle();   // a strong one by the house and its furniture
     for (const [x, z, k] of [[-30, 20, 2], [-24, 20, 3], [110, -20, 5]]) B.add(x, gy(x, z), z, k, 3, true);   // a pair close together, one alone
     await settle();
-    return { st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
+    // SLOW FRAMES (a phone, a loaded runner): the work of the charges of one frame takes many frames. A tenth of the frame's budget and
+    // 36 charges over the craters and the rubble of the first hundred:
+    // - nothing they throw is laid while they still work (laid): what a blast does may not depend on the frame times. It did: rubble
+    //   of the first charges came down in the balls of the last, which took it on a slow device only;
+    // - the world is written by others meanwhile (here somebody builds: a block a frame near the charges still to go off, put), and
+    //   the copy of the land in the core is told at the doors of the land: every call is still the same as its twin. The copy knew
+    //   only of what the charges took: one ball of 104 differed on a runner of the merge queue, 90 of 100 at this budget
+    let laid = 0, put = 0;
+    if (${core}) { const ms = G.BOOM.ms, L = G.Crash.lay, wk = B.work, Q = [], id = w.get(43, gy(43, -13) - 1, -13); G.BOOM.ms = 1; G.Crash.lay = function () { if (B.jobs.length) laid++; return L.apply(this, arguments); };
+      for (let j = 0; j < 36; j++) { const x = 43 + (j % 6) * 6, z = -13 - Math.floor(j / 6) * 6, y = gy(x, z); Q.push([x, y, z]); B.add(x, y, z, 4, 3, true); }
+      let k = 0; B.work = function (b) { if (this.jobs.length) { const c = Q[35 - k * 7 % 36], x = c[0] + 1 + k % 3, y = c[1] + 1 + (k / 3 | 0) % 4, z = c[2] + 1; k++; if (!w.get(x, y, z)) { w.set(x, y, z, id); put++; } } return wk.call(this, b); };
+      await settle(); G.BOOM.ms = ms; G.Crash.lay = L; B.work = wk; }
+    return { laid, put, st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));
   assert(a.n.ball >= 100 && a.n.fling >= 100 && a.n.snap >= 1, 'the kernels ran');
   assert(a.tracks > 300, 'tyre tracks lie where the charges go off: ' + a.tracks);
+  assert.equal(a.laid, 0, 'nothing the charges threw was laid while they still worked');
+  assert(a.put > 30, 'with slow frames somebody built in the box while its charges worked: ' + a.put + ' blocks');
   assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives: ' + JSON.stringify(a.why) + ' ' + JSON.stringify(a.ex));
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
   assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');

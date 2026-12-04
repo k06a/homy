@@ -44,7 +44,7 @@ function themeSlots(it, TH, accent) {
 // Haunts: the room types of 45_furnish.js, 'yard' (the lots), 'shop:<kind>' (46_shop.js), 'front' (the wall by a shop door).
 // The parts of buildings (doors, windows, stairs) are goods of the furniture shop until the houses choose theirs from the shelves.
 const FOUND_GL = 11;   // the player's lot since this GENV.gl takes things from the shelves
-const FOUND_GW = 103;   // … and since this GENV.gw the world around does: the lots and shops of the street, the homes of settlements (P.found)
+const FOUND_GW = 105;   // … and since this GENV.gw the world around does: the lots and shops of the street, the homes of settlements (P.found)
 const HAUNT = {
   sofa: 'living majlis shop:furniture', seat: 'living bed office majlis shop:furniture', ltable: 'living majlis shop:furniture', shelf: 'living office hall shop:furniture shop:books',
   media: 'living play shop:furniture', rug: 'living bed dining majlis shop:furniture', heat: 'living shop:furniture', hall: 'hall corr', beds: 'bed maid shop:furniture',
@@ -290,6 +290,11 @@ function furnKit(w, R, L, add, S) {
       wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); lamp(rm, 'ceiling_lamp');
     }
     else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'bookcase_low', 'center'); lamp(rm, 'ceiling_lamp'); }
+    else if (t === 'shed') {   // a shed of a garden (37_estate.js): its garden tools, and the find it holds by its seed, if it holds one
+      const f = EST_FINDS.find(q => q[0] === Estate.find(S.seed)); wallAny(rm, 'tool_rack', 'center'); wallAny(rm, 'watering_can', 'corner');
+      for (const id of f ? f[2] : []) wallAny(rm, id, 'center') || wallAny(rm, id, 'corner') || mid(rm, id, 0);
+    }
+    else if (t === 'banya') { wallAny(rm, 'bench', 'center'); wallAny(rm, 'bench', 'center'); wallAny(rm, 'towel_rail', 'center'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'rain_barrel', 'corner'); }
     else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
     else if (t === 'corr') {
       // hallway: runners down the middle, sconces and pictures on the solid parts of the walls

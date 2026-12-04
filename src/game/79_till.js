@@ -191,6 +191,7 @@ const Till = {
       L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = want; ch++; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
     }
     if (ch && c.mesh) for (let cz = (r.z - 1) >> 4; cz <= (r.z + 1) >> 4; cz++) for (let cx = (r.x - 1) >> 4; cx <= (r.x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let q = (y0 - 1) >> 4; q <= (y1 + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(k * 32 + q); }
+    if (ch && L.twin) L.twin.touch(L);   // (written past the doors of the land: a copy of it is staged again, 79_boom.js)
     if (done) { G.drop(r); return ch > 0; }
     // the next change: the next whole step of its clock
     const nx = K === TILL_K.plow ? (H < TILL.plow ? TILL.plow : (step(TILL.mow) + 1) * TILL.mow) : K === TILL_K.mow ? (step(TILL.mow) + 1) * TILL.mow : r.v ? (step(TILL.melt) + 1) * TILL.melt : TILL.snow;
