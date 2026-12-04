@@ -188,7 +188,15 @@
 //   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
 //   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
 //   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
-const GENV = { gh: 10, gl: 11, gw: 109 };
+// gw 110: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW): its heights are read from the ground as the settlements
+//   made it, and the deck of a footbridge cuts no way that lies on the ground; a path into a town that had filled a strait kept its plank
+//   bridge under the town and cut a trench through the bed of the road beside it and the town's street, both under water
+//   And a settlement knows the road of its airport (35_roads.js AIR_GATE_GW): Roads.into asks Air.roads by the whole extent of the
+//   settlement, so the road is a gate and a street of the plan runs to it (it was asked round the centre only: no settlement knew it)
+//   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
+//   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
+//   into a town by a way of its own where the axis it was given to is not built
+const GENV = { gh: 10, gl: 11, gw: 110 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

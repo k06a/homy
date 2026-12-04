@@ -1068,6 +1068,13 @@ navi.test counts the crossings on the mask over 200 cells (a ratchet: 485 before
 of the net that are not joined). keepright.test measures the ways of the navigator against the asphalt as built: a street piece counts
 where the plan has asphalt out to its lanes on both sides of its line, and a roundabout with the mouths around it is nobody's side.
 
+**Every way a settlement lays is in its net.** The net (Navi.tg) holds the street pieces of the plan and the lanes of the estates that
+are paths (a dacha partnership, allotments, a kampong: Estate paints them and records them in `est.lanes` with their half width; the
+lanes of the other estates are streets of the plan already). Without the lanes a place deep in a large estate had no way: further than
+Navi.near looks from any street, the way crossed the village through its middle, over the plots and the fence, and a way to a plot was
+searched on the mask from the street on, a crossing on the mask of its own. navi.test walks from two places in the allotments of a
+village (seed 20261139, Akurnes: 149 of 1081 samples off the network on foot and 292 of 1236 by car before, none after).
+
 
 **A joint of the car net is as long as its street is wide, no longer.** Urban.graph joins the end of a street piece to the body of
 another across that one's half width (a side street at the kerb of an avenue). Past the end of the other piece the joint reaches only
@@ -2559,6 +2566,34 @@ Design and migration: `docs/WORLDGEN.md`.
     (`Span.over`, `Span.bore`); two lines that both lie on the ground cross on each other however far apart their profiles are, and the
     footpath is held at the line across its whole bed (a footpath 16 cells under a railway embankment cut a trench through it, seed
     31337 by the cliff and the sea at -2826,1599; found by `tools/seam.test.mjs` as two ports at one place of a border).
+  - *A footpath lies on the ground as it is made, and a footbridge cuts nothing that was laid* (`Span.fprof`, `Span.lay`,
+    `FP_MADE_GW`, gw 104): the heights of a footpath are read from the ground as the settlements made it (`Span.gnd`, the reading
+    every road has), so a path into a settlement stands on its ground and keeps no bridge over water the settlement filled; and the
+    land "under a deck" is cut for a footbridge only where it is land, never where a way lies on the ground. Before, a path into a
+    town that had filled a strait kept its plank bridge at the water's level 14 cells under the town, and the cut under that deck went
+    through the bed of the road beside it and the town's street: road and street under water (Ocean Park, seed 1034294781 at
+    2682,5456; found by the towns critic as `town.wet` and `town.step`). `tools/footmade.test.mjs` walks every footpath of 8 worlds:
+    no point under made ground, no road cell beside a footbridge below its road.
+  - *A settlement knows every road that ends in it, whoever lays the road* (`Roads.into`, `Edge.gates`, `AIR_GATE_GW`, gw 104): the
+    roads between the settlements, the spurs of the home street, the road of a station and the road of an airport are all asked for
+    by the whole extent of the settlement, and each is a gate a street of the plan runs to. Before, the roads of airports were asked
+    for round the centre of the settlement only, where the box of no such road reaches: no settlement of any world knew the road of
+    its airport, the road ended at the edge and no street came to meet it (12 of 12 roads in 12 worlds were not gates, 8 had no
+    carriageway within 40 cells; the way to the airport of Porto Sole, seed 567378838, crossed 122 cells of yards and stopped at a
+    fence, found by the reach critic as `reach.cut` and `way.off`). `tools/airgate.test.mjs`: every road of an airport that starts at
+    a settlement is a gate of it and has a carriageway of the plan within 12 cells of the place it comes in.
+  - *A road that ends at a settlement is brought in by a street that reaches it, whatever else the plan lays out* (`Vill.grow`,
+    `Weave.grow`, `Estate.parcels`, `GATE_IN_GW`, gw 104). Three plans lost that street. A village that is one estate sends each
+    road round its wall to the gate: that way went by six points (the end of the road, the corners, the gate) and asked the land as
+    nature left it, so a road that came in on its own embankment over a pond, or a corner of the wall on a bank, left no way round
+    and the lane ended at the wall; now it is the cheapest way over the land on a grid of 8 cells, the wall and the rim closed, land
+    off the village's level dearer by how far off it is, the earthwork of the road counted as ground (a weighted shortest path:
+    Galin et al., Procedural Generation of Roads, 2010). An estate beside the streets of a village cut back the lane a road came in
+    by: a way in is no side lane, the estate stands beside it. A town gave a road to the axis of its plan on that side and then
+    did not build the axis (beside the avenue of the road from home) or built it short: a road counts as brought in only by a way
+    that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
+    towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
+    of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
   - *A place that levels the land holds the road that enters it, and stands where that road can reach* (`Air.find`, `Air.held`,
     `Span.prof`, `Xing.pin`, `AIR_RD_GW`, gw 89): the field of an airport stands at the height of its town (it could stand up to 14
     cells over or under it, further than the road between them can climb in its length), and its road is pinned at that height as far
