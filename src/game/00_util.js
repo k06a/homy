@@ -15,7 +15,7 @@ if (IN_WORKER) {
     get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : hole,
     apply: () => hole, construct: () => hole, set: () => true, has: () => false, deleteProperty: () => true,
   });
-  for (const k of ['document', 'window', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
+  for (const k of ['document', 'window', 'navigator', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
   for (const k of ['innerWidth', 'innerHeight', 'devicePixelRatio']) if (!(k in g)) g[k] = 1;
   if (!g.addEventListener) g.addEventListener = () => {};
 }
@@ -393,7 +393,8 @@ const I18N = {
   lang: 'en', pack: null, subs: [], src: new WeakMap(), asrc: new WeakMap(), pr: null,
   pick() {
     const s = store.get('lang'); if (LANGS.some(l => l[0] === s)) return s;
-    for (const tag of navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']) {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    for (const tag of (nav && nav.languages && nav.languages.length ? nav.languages : [nav && nav.language || 'en'])) {
       let b = String(tag || '').toLowerCase().split(/[-_]/)[0]; if (b === 'tl') b = 'fil'; if (b === 'kk') b = 'ru';
       if (LANGS.some(l => l[0] === b)) return b;
     }

@@ -139,6 +139,7 @@
 //   and the air over a runway is kept free of trees (38_air.js AIR_OL_GW): obstacle limitation surfaces
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
+const GENV = { gh: 11, gl: 11, gw: 117 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

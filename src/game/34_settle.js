@@ -377,7 +377,13 @@ const Settle = {
   label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.cu ? ' ' + CULT_BY[s.cu].e : '') + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- the plan ----
-<<<<<<< HEAD
+  // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
+  doorRect(v) {
+    const s = 4, w = (v.dw || 3) + 4, cs = Math.cos(v.door), sn = Math.sin(v.door);
+    const mx = (v.x0 + v.x1) / 2, mz = (v.z0 + v.z1) / 2, fx = mx + cs * (v.x1 - v.x0) / 2, fz = mz + sn * (v.z1 - v.z0) / 2;
+    const ax = fx + cs * (s / 2), az = fz + sn * (s / 2), dx = Math.abs(cs) * s / 2 + Math.abs(sn) * w / 2, dz = Math.abs(sn) * s / 2 + Math.abs(cs) * w / 2;
+    return [Math.floor(ax - dx), Math.floor(az - dz), Math.ceil(ax + dx), Math.ceil(az + dz)];
+  },
   // RULE: the plan of a settlement is made in steps. Its one body is a generator (planG) that stops between its stages (the streets, the
   // roads that come in, every lot); `plan` runs it to its end at once (a worker, a tool, whoever cannot go on without the plan), `step`
   // runs it for a few milliseconds (the page: a job of the land's queue, Land.townAsk, asked for before the player is there), `ready`
@@ -426,15 +432,6 @@ const Settle = {
     j.P = s.plan; s.plan = null; j.q = T.q; T.q = q0; return false;
   },
   *planG(L, s) {
-=======
-  // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
-  doorRect(v, d = v.door) {
-    const m = (d & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1) >> 1, h = (v.dw | 0) + 2, c = d & 1 ? v.z0 + m : v.x0 + m;
-    return d === 0 ? [c - h, v.z0 - 4, c + h, v.z0 - 1] : d === 2 ? [c - h, v.z1 + 1, c + h, v.z1 + 4] : d === 1 ? [v.x1 + 1, c - h, v.x1 + 4, c + h] : [v.x0 - 4, c - h, v.x0 - 1, c + h];
-  },
-  plan(L, s) {
-    if (s.plan) return s.plan;
->>>>>>> origin/claude/project-thread-pyrh2l
     const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
     const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
     // The grammar of 36_arch.js: the character of a town is its regional culture with its own genes (36_cult.js); a settlement made
