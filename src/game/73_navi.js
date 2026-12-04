@@ -336,7 +336,7 @@ const Navi = {
       if (sa.d > 12 && !pre || sb.d > 12 && !kerb && !post) { const q = this.streets(w, s, a, b, car); if (q) return q; pre = post = null; }
     }
     // a car keeps to the kerb lane of a street with lanes (e.p) and drives a one-way piece only from its a to its b
-    const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
+    const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car || (e && (e.cls === 4 || e.cls === 5 || e.cls === 'track' || (e.w && e.w <= 12))) ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = pre ? pre.slice(0, -1) : [a]; out.push([sa.x, sa.z, lane(ea)]);
     const fin = () => { out.push([sb.x, sb.z, lane(eb)]); if (post) for (let i = 1; i < post.length; i++) out.push(post[i]); else if (!kerb) out.push(b); return out; };
