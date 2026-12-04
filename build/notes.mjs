@@ -10,6 +10,7 @@ export const NOTES = {
     en: ["🌫️ People, cars, animals, birds and everything that moves no longer jump into the picture or drop out of it at once: every body comes and goes pixel by pixel over half a second. A townsman used to appear 34 m away already tens of pixels tall, and the eye read that as the world loading",
       "📏 How far a body is drawn now follows from its size and the screen by one formula, the one the land uses: a thing is shown while it covers a pixel. Kinds have no numbers of their own any more, so a townsman is seen as far as the game makes him (46 m instead of 34), and a larger screen shows everything further",
       "🧪 New tests, vis and visfade: the law is checked against the rings of the land, and in the picture a car made 16 m ahead changes no pixel in the frame it is made and comes by steps of at most a third of itself a frame"],
+  },
   609: {
     ru: ["⛓️ Дождевая цепь теперь цельная и висит от карниза до земли: раньше её звенья шли через клетку, и каждое звено было блоком, висящим в воздухе. Там, где над углом нет карниза, цепи нет",
       "🏘️ Правка сделана в одном законе водостока, поэтому действует сразу для дома игрока, домов соседей и храмовых крыш поселений (версия дома 11, версия мира 114); прежние миры остаются теми же блоками",
