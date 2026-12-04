@@ -171,11 +171,36 @@
 //   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
 //   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
 //   third of the catalog stood nowhere in the world
-// gw 107: a building is as large as what is inside it needs (49_dwell.js ROOMY_GW): stairs to the building codes in every building of a
+// gw 107: a way lets the ships of a sea lane through (38_seaway.js SEAWAY_GW): a port is placed from the land without the heights of ways,
+//   where no line of a road, a ring or a railway crosses its pier and berths; where a lane passes a road over water, the road is a high
+//   bridge there (its deck over the air draught of the tallest ship of the lane, no pier in the lane) or a bascule span whose two leaves
+//   rise for every ship on the world clock; a railway is lifted over all its lanes or has a span that opens between its trains; a voyage
+//   no way lets through stays in port
+// gw 108: a track goes only where its holds can be met together (35_track.js RL_MEET_GW): no loop through a settlement whose level its track
+//   cannot meet or through a settlement of another region, a track keeps its own line where it crosses the smaller road of a corridor;
+//   a railway turns no tighter than a train takes (RL_TURN_GW: one measure of the radius for every part of its route, Rail.rmin, Rail.ease);
+//   a track may cross a road but does not run along it (RL_SIDE_GW, Rail.beside)
+//   A railway across the yard of a terminus is asked what a road across it is asked (35_track_net.js LN_XR_GW, Rail.xrail): the yard
+//   stands where a loop that passes its town can go a storey over or under it, or where none crosses it
+//   And a span of a road with a point a junction holds is no pontoon (35_span.js SP_HELD_GW): the deck came down to the water under a level crossing
+// gw 109: no settlement is left without a road by the home zone (35_roads.js RD_LONE_GW): a settlement the home and its street took
+//   every road of gets one to its nearest neighbour on its own side of them, or else the nearest road they took, led round by the
+//   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
+//   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
+//   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
+// gw 110: a footpath lies on the ground as it is made (35_span.js FP_MADE_GW): its heights are read from the ground as the settlements
+//   made it, and the deck of a footbridge cuts no way that lies on the ground; a path into a town that had filled a strait kept its plank
+//   bridge under the town and cut a trench through the bed of the road beside it and the town's street, both under water
+//   And a settlement knows the road of its airport (35_roads.js AIR_GATE_GW): Roads.into asks Air.roads by the whole extent of the
+//   settlement, so the road is a gate and a street of the plan runs to it (it was asked round the centre only: no settlement knew it)
+//   And a road that ends at a settlement is brought in by a street that reaches it (34_vill.js GATE_IN_GW): round the wall of a
+//   village that is one estate by the cheapest way over the land, past an estate that stands beside the way in, never across it, and
+//   into a town by a way of its own where the axis it was given to is not built
+// gw 111: a building is as large as what is inside it needs (49_dwell.js ROOMY_GW): stairs to the building codes in every building of a
 //   settlement (a flight 1.0 m wide, a tread of 0.4 m to a riser of 0.2 m, a landing as long as the flight is wide), upper storeys only
 //   where such stairs fit beside a room 2.4 m deep; the houses of rows, free-standing houses, blocks round a court, stacked terraces and
 //   towers are sized for it (36_arch.js) and ask for lots that hold them. A town house was 2.2 to 3.2 m wide with stairs 0.4 m wide
-const GENV = { gh: 10, gl: 11, gw: 107 };
+const GENV = { gh: 10, gl: 11, gw: 111 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

@@ -58,7 +58,7 @@ const dwFitL = (t, rs) => {
 //   RM — a room to live in 12 cells (2.4 m) in every direction;  WAY — a way past the stairs 5 cells (1.0 m)
 // A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
 // build (36_arch.js), so a house is as large as what is inside it needs
-const ROOMY_GW = 107;
+const ROOMY_GW = 111;
 const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {

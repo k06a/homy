@@ -8,6 +8,7 @@
 const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
 // `meta` and `model` of an item are made on first use. Code may keep an item for as long as it likes, but must reach the
 // model through it every time (it.model, inst.it.model), never keep the model itself.
+const LIB_SLOTS = 16;   // the colour slots an instance draws with (inst.cols, inst.mats)
 const ItemProto = {
   get meta() { let m = this._meta; if (!m) { m = this._meta = itemMeta(this.def); itemLabel(this, m); } return m; },
   set meta(m) { this._meta = m; },
@@ -29,7 +30,7 @@ const Lib = {
   bake(it) {
     if (it.state !== 2 || it._model) return;
     try {
-      const b = bakeItem(it.def), m = it.meta; m.parts = b.meta.parts;
+      const b = bakeItem(it.def), m = it.meta; m.parts = b.meta.parts; if (it.cut) cutChunks(m.parts, b.chunks, m.size, it.cut);
       decodeItem(it, m, b.chunks, true); this.live.push(it); this.bakes++;
     } catch (e) { it.state = 3; console.error('item', it.id, e); }
   },
@@ -41,6 +42,22 @@ const Lib = {
     const s = fitSize(m0, sz), s0 = m0.size; if (s[0] === s0[0] && s[1] === s0[1] && s[2] === s0[2]) return it;
     const key = s.join('x'), V = it.vars || (it.vars = new Map()); let v = V.get(key);
     if (!v) { v = Object.assign(Object.create(ItemProto), { i: it.i, id: it.id, name: it.name, cat: it.cat, top: it.top, cul: it.cul, emoji: it.emoji, def: sizedDef(it.def, s), state: 2, _meta: null, _model: null, thumb: null, base: it, sz: s }); V.set(key, v); }
+    return v;
+  },
+  // A THING IS MATTER (docs/ARCHITECTURE.md): an item some cubes of which were taken or made of another block (cut: see cutChunks, 62_items.js)
+  // is a variant of it as one of another size is: the same drawing with those cubes changed, kept per list of changes, an item like any
+  // other, so its moving parts move, a tap opens it and it is saved, sent and undone as every thing is. it: the catalog item or a variant
+  // of another size. A cube made of a block the item has no colour slot for gets a slot of its own (the instance keeps its colour and
+  // material with the others: LIB_SLOTS at most)
+  cut(it, cut) {
+    if (!cut || !cut.length || !it.def) return it;
+    const b = it.base || it, src = it.cut ? b.vars.get(it.src) || b : it, key = (src.sz ? src.sz.join('x') : '') + '#' + cut.join(','), V = b.vars || (b.vars = new Map()); let v = V.get(key);
+    if (!v) {
+      v = Object.assign(Object.create(ItemProto), { i: b.i, id: b.id, name: b.name, cat: b.cat, top: b.top, cul: b.cul, emoji: b.emoji, def: src.def, state: 2, _meta: null, _model: null, thumb: null, base: b, sz: src.sz, cut: cut.slice(), src: src.sz ? src.sz.join('x') : '' });
+      let n = 0; for (let k = 1; k < cut.length; k += 2) if (cut[k] > n) n = cut[k];
+      const S = v.meta.slots; while (S.length < Math.min(n, LIB_SLOTS)) S.push([tr('Блок', 'Block'), '#888888', MAT.plain, 1, 'Block']);
+      V.set(key, v);
+    }
     return v;
   },
   // how much memory drawn models may take: a tenth of the budget of the device
