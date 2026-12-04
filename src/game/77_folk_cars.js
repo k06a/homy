@@ -17,7 +17,7 @@
 const FOLK_CARS = ['car', 'car', 'car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup', 'car_xl', 'car_xl', 'car_tri'];
 // the places in a car of a class, the driver's among them: the least of all its looks (build/items/71_cars.mjs CAR.body: every class has a
 // two-seater, a cargo three-wheeler has one saddle), for the plan counts with the class and the look is only drawn (tools/cede.test.mjs)
-const FOLK_SEATS = { car: 2, car_mini: 2, car_van: 2, car_pickup: 2, car_xl: 6, car_tri: 1, car_police: 2, car_ambulance: 2 };
+const FOLK_SEATS = { car: 2, car_mini: 2, car_van: 2, car_pickup: 2, car_xl: 6, car_tri: 1, car_police: 2, car_ambulance: 3 };
 const FOLK_BRD = 1.5;   // seconds to get in or out of the car: the still seconds at each end of a drive (Urban.at2 holds the car 1.5 s)
 const LOT_YAW = [0, -Math.PI / 2, Math.PI, Math.PI / 2];   // a car in a stall stands nose in
 const CAR_TOL = .25;     // hours a driven leg may come in after its hour: a driver who cannot leave any earlier is a quarter of an hour late at most
@@ -40,9 +40,10 @@ const GAR_ZONE = 16, GAR_BODY = 12;   // the manoeuvre of a garage: while the mi
 const GAR_WALK = 170, GAR_WANT = 60;   // a household without a drive keeps its car in a garage of the row of its quarter: how far it walks for one, and how much nearer than an open stall it counts
 // The car of a post (Folk.duty): a venue whose posts go out in a car keeps one for every shift that has the two of its crew, in a stall
 // by the venue. w: the mark of the posts of the crew (FOLK_POST), drv: which of the two drives, n: how many stops a round has, d: the
-// hours of a stop, home: the stops are doors of homes and the car comes back to the venue after each (a call), else places of the town in one round
+// hours of a stop, home: the stops are doors of homes and the car comes back to the venue after each (a call), else places of the town in one round;
+// pt: a call takes somebody of the home along to the venue, who stays there for these hours (Folk.calls)
 const FOLK_DUTY = {
-  hospital: { car: 'car_ambulance', w: 'c', drv: 1, n: [1, 2], d: [.2, .35], home: 1, e: '🚑', tx: tr('на вызове', 'is on a call') },
+  hospital: { car: 'car_ambulance', w: 'c', drv: 1, n: [1, 2], d: [.2, .35], home: 1, e: '🚑', tx: tr('на вызове', 'is on a call'), pt: [.5, .9], ptx: tr('в приёмном покое после вызова скорой', 'is at the hospital after a call') },
   police: { car: 'car_police', w: 'r', drv: 0, n: [2, 3], d: [.12, .25], e: '🚓', tx: tr('обходит улицы', 'is on patrol') },
 };
 const DUTY_BACK = .4, DUTY_NEAR = 90, DUTY_FAR = 450;    // hours before the end of the shift the car of a post is back in its stall; a stop of a round has its car park within DUTY_NEAR cells of its door and is no further than DUTY_FAR from the venue (a drive of about an hour of the clock)
@@ -286,19 +287,40 @@ Object.assign(Folk, {
     for (const q of S) {
       if (cl !== hs && (q.lot === cl || Math.hypot(cl.x - q.p.x, cl.z - q.p.z) < 90)) continue;   // (next door to where the car stands: Folk.carDay would walk it)
       const l1 = lead(A, cl, q.lot, q.p), d = R.range(T.d[0], T.d[1]), l2 = lead(q.p, q.lot, hs, pl); if (t + l1 + d + l2 > J.e - DUTY_BACK) continue;
-      out.push({ p: q.p, s: t + l1, e: t + l1 + d, lead: l1 }); t += l1 + d; A = q.p; cl = q.lot;
-      if (T.home) { out.push({ p: pl, s: t + l2, lead: l2, base: 1 }); t += l2 + R.range(.5, 1.2); A = pl; cl = hs; }
+      const st = { p: q.p, s: t + l1, e: t + l1 + d, lead: l1 }; out.push(st); t += l1 + d; A = q.p; cl = q.lot;
+      if (T.home) { const bk = { p: pl, s: t + l2, lead: l2, base: 1 }; out.push(bk); if (T.pt) this.callPt(P, q.p.home, D, key, T, st, bk, pl); t += l2 + R.range(.5, 1.2); A = pl; cl = hs; }
     }
     if (cl !== hs) out.push({ p: pl, s: t + lead(A, cl, hs, pl), lead: lead(A, cl, hs, pl), base: 1 });
     return out;
   },
+  // Whom a call takes to the venue: one of the home who is free from the minutes before the crew is at the door until back home on foot,
+  // by what more people decided for the day (Folk.hard). Not a small child, and nobody of the crew of a post's car (their day asks for a
+  // round, and a round asks for days: no day waits for itself). Kept on the stop and on the way back (pt, stay)
+  callPt(P, hh, D, key, T, st, bk, pl) {
+    const stay = T.pt[0] + (T.pt[1] - T.pt[0]) * hash2(hh.i, key, D + 7), s0 = st.s - .25;
+    const m = hh.mem.map(m => [hash2(m.i, key, D), m]).sort((a, b) => a[0] - b[0]).map(q => q[1]).find(m => !(m.role === 'k' && m.age < 12) && !m.job.cd && !(m.car && m.car.duty)
+      && this.fits(this.hard(P, m, D).F, { s: s0, d: bk.s + stay + Math.hypot(pl.x - hh.pl.x, pl.z - hh.pl.z) * 1.4 / m.sp + .15 - s0 }, this.eve(m.role))
+      && this.hard(P, m, D).F.every(f => f.s > s0 || f.s + f.d + Math.hypot(f.p.x - hh.pl.x, f.p.z - hh.pl.z) * 1.4 / ((f.w2 || f.w || 0).sp || m.sp) * 1.1 + .1 <= st.s));   // (and home from what was before)
+    if (m) { st.pt = bk.pt = m; bk.stay = stay; }
+  },
+  // the round of the car of driver drv on day D (kept on the car), null: one of the two has the day off
+  round(P, drv, D, wd) { const C = drv.car; if (!this.works(drv, wd) || !this.works(C.mate, wd)) return null; return (C.rd && C.rd.D === D ? C.rd : (C.rd = { D, L: this.dutyRound(P, drv, D, wd, this.shopPl(C.duty)) })).L; },
+  // The calls of day D that take somebody along: person → the wish of that person, a fixed thing at the venue from the minute the car is
+  // back (kept on the plan by the day, as the blankets of the picnics are). It is decided by three, so it comes before the friends
+  // (Folk.firm). The first car that calls somebody takes them: a second call to the same person that day comes home to nobody (pt is taken off)
+  calls(P, D) {
+    if (P.cl && P.cl.D === D) return P.cl.M; const M = new Map(), wd = ((D % 7) + 7) % 7; P.cl = { D, M };
+    for (const drv of P.own || []) { const C = drv.car, T = C.duty && FOLK_DUTY[C.duty.kind]; if (!T || !T.pt) continue; const L = this.round(P, drv, D, wd); if (!L) continue;
+      for (const q of L) { if (!q.base || !q.pt) continue; if (M.has(q.pt)) { const i = L.indexOf(q); L[i - 1].pt = q.pt = null; continue; }
+        M.set(q.pt, { fx: 1, p: q.p, s: q.s, d: q.stay, e: T.e, tx: T.e + ' ' + T.ptx, sit: 1, hb: 1, cg: 0, w: { sp: Math.min(drv.sp, C.mate.sp), lag: 7.2 }, lead: q.s - L[L.indexOf(q) - 1].s + .35, amb: drv }); } }   // (lead: at home from a quarter of an hour before the crew is at the door)
+    return M;
+  },
   // the working day of one of the crew: [[place, from, to, what], …] for Folk.work, null — no round today (one of the two has the day
   // off, no place to drive to). o: what Folk.work says of the hours at the post. The driver takes the other one along (cg), who follows (Folk.rides)
   duty(P, ag, D, wd, pl, o) {
-    const drv = ag.job.cd || ag, C = drv.car, mate = C.mate; if (!this.works(drv, wd) || !this.works(mate, wd)) return null;
-    const r = C.rd && C.rd.D === D ? C.rd : (C.rd = { D, L: this.dutyRound(P, drv, D, wd, pl) }), L = r.L; if (!L.length) return null;
+    const drv = ag.job.cd || ag, C = drv.car, mate = C.mate, L = this.round(P, drv, D, wd); if (!L || !L.length) return null;
     const T = FOLK_DUTY[C.duty.kind], J = ag.job, m = { w: { sp: Math.min(drv.sp, mate.sp), lag: ag === drv ? 0 : 3.6 }, cg: ag === drv ? 1 : 0, du: 1, nh: 1 }, out = [[pl, J.s, L[0].s - L[0].lead, o]];
-    L.forEach((q, i) => out.push(q.base ? [pl, q.s, i + 1 < L.length ? L[i + 1].s - L[i + 1].lead : J.e, Object.assign({}, o, m, { lead: q.lead })] : [q.p, q.s, q.e, Object.assign({ e: T.e, tx: T.e + ' ' + T.tx, pose: 0, lead: q.lead }, m)]));
+    L.forEach((q, i) => out.push(q.base ? [pl, q.s, i + 1 < L.length ? L[i + 1].s - L[i + 1].lead : J.e, Object.assign({}, o, m, { lead: q.lead, bk: q })] : [q.p, q.s, q.e, Object.assign({ e: T.e, tx: T.e + ' ' + T.tx, pose: 0, lead: q.lead }, m)]));
     return out;
   },
 
@@ -327,6 +349,8 @@ Object.assign(Folk, {
   rides(P, ag, day) {
     const hh = ag.hh, V = day.V, D = day.D, wd = day.wd, L = [], cars = hh.cars && hh.cars.length, E = cars && ag.role === 'k' ? this.escorts(hh, wd).get(ag) : null;
     if (ag.job.cd) L.push([ag.job.cd, 1]);   // the crew of the car of a post: beside its driver
+    // whom a call takes to the hospital: on the couch in the box, on the leg of the car back to its venue (the hour is the car's, not the walker's)
+    { const k = V.findIndex(v => v.amb), v = V[k]; if (v && !v.ride && (k ? V[k - 1].p : hh.pl) === hh.pl) { const c = v.amb, U = this.day(P, c, D).V, j = U.findIndex(u => u.bk && u.bk.pt === ag); if (j > 0 && U[j].car && U[j].dep >= v.e0 - 1e-6) { v.ride = { ag: c, k: j, seat: 2 }; v.dep = U[j].dep; (U[j].rd || (U[j].rd = [])).push(ag); } } }
     if (E) for (const key of ['am', 'pm']) { const c = E[key]; if (c && c.car && c !== ag) { const sib = hh.mem.filter(m => { const e = this.escorts(hh, wd).get(m); return e && e[key] === c && m.job.s === ag.job.s && m.job.e === ag.job.e; }); L.push([c, 1 + Math.max(0, sib.indexOf(ag))]); } }
     const pr = cars && !E && this.pair(P, hh, D, wd), pd = pr && (pr.a === ag || pr.b === ag) ? this.pairDrv(pr) : null; if (pd && pd !== ag) L.push([pd, 1]);
     for (const [c, seat] of L) {
@@ -344,7 +368,7 @@ Object.assign(Folk, {
   rideTrip(P, ag, day, k) {
     const v = day.V[k], c = v.ride.ag, T = this.trip(P, c, this.day(P, c, day.D), v.ride.k); if (!T) return undefined;
     if (!T.car) { v.ride = null; return this.trip(P, ag, day, k); }
-    return v.tp = { car: 1, a: T.a, b: T.b, r1: T.r1, r2: T.r2, r3: T.r3, r: T.r3, t1: T.t1, t2: T.t2, t3: T.t3, sp: T.sp, lag: 3.6, ps: v.ride.seat, of: c, dur: T.dur };
+    return v.tp = { car: 1, a: T.a, b: T.b, r1: T.r1, r2: T.r2, r3: T.r3, r: T.r3, t1: T.t1, t2: T.t2, t3: T.t3, sp: T.sp, lag: 3.6 * v.ride.seat, ps: v.ride.seat, of: c, dur: T.dur };   // (on foot each a step behind the one before: by the seat)
   },
   // what the driver is doing on a driven leg, in words (null — already there, or not known yet)
   carSay(ag, v, h) {

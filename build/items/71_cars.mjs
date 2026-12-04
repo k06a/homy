@@ -532,6 +532,7 @@ export const CAR = {
     const zB = S.rows[0] - 8; S.doors = B.dr ? [[zB + 2, B.zf]] : []; if (B.dr > 2) S.doors.push([Math.max(B.zr + 4, S.rows[1] - 9), zB - 1]);
     if (B.bed) S.bed = [4, B.bed];
     const seats = []; for (const z of S.rows) seats.push([S.sx, z], [-S.sx, z]);
+    if (S.blind && S.x === 11) seats.push([0, Math.round((B.zr + S.blind) / 2)]);   // the couch in the box of an ambulance (a blind van with a light bar): whoever a call takes to the hospital rides there (Folk.calls)
     const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 2, 0, 4, 5][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
     const za = S.za, zb = S.zb, cg = B.cg || [(S.H0 + S.belt) / 2, .5];
     const veh = { wr: S.wr, hip: S.hip, seats, tk: [S.mono === 1 ? 0 : S.W - 6, S.mono === 2 ? 0 : S.W - 6], tw: 4, clr: S.H0, cg: [cg[0], za + cg[1] * (zb - za)] }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }

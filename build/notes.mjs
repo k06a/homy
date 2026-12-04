@@ -6,10 +6,16 @@ export const NOTES = {
   602: {
     ru: ["💬 Друзья приходят на встречу оба. Место и час встречи выбирала пара, но в свой день каждый вписывал её сам: у кого на этот час был второй друг, смена или ранний вечер, тот не приходил, а другой шёл в гости в пустой дом или сидел за столиком на двоих один. Теперь встреча принадлежит паре: её держат оба или никто, и она уступает работе, детям, семейной прогулке и покупкам вдвоём",
       "🪑 Двое на одной лавочке больше не расходятся по времени: час считается один на оба места",
-      "🧪 Тест жизни жителей проверяет каждую встречу недели: она есть в дне обоих, в один час и в одном месте. Было 1859 встреч в одиночку из 21 873, стало 0 из 19 516"],
+      "🧪 Тест жизни жителей проверяет каждую встречу недели: она есть в дне обоих, в один час и в одном месте. Было 1859 встреч в одиночку из 21 873, стало 0 из 19 516",
+      "🚑 Скорая привозит пациента. Вызов забирает с собой одного из жильцов дома, если он в этот час свободен: фельдшер и водитель ведут его к машине, он едет на кушетке в кузове, а в больнице остаётся в приёмном покое на полчаса или час и потом идёт домой сам. Перед приездом скорой он дома и никуда не уходит. В выборке из 37 поселений пациента забирают 47 вызовов из 63 за неделю, все едут в машине",
+      "🪑 У скорой третье место: кушетка в кузове. Игрок тоже может на неё сесть",
+      "🚶 Кто идёт к машине вместе с водителем, идёт за ним цепочкой, каждый на шаг позади предыдущего, а не один в другом"],
     en: ["💬 Friends both come to their meeting. The pair chose the place and the hour, but each of the two laid it into the day alone: whoever had a second friend, a shift or an early evening at that hour did not come, and the other one visited an empty home or sat at a table for two alone. Now a meeting belongs to the pair: both keep it or neither does, and it gives way to work, the children, the family outing and the shopping for two",
       "🪑 Two on one bench no longer come at different hours: the hour is counted once for both seats",
-      "🧪 The test of the residents' lives checks every meeting of a week: it is in the day of both, at one hour and one place. 1,859 of 21,873 meetings were meetings of one, now 0 of 19,516"],
+      "🧪 The test of the residents' lives checks every meeting of a week: it is in the day of both, at one hour and one place. 1,859 of 21,873 meetings were meetings of one, now 0 of 19,516",
+      "🚑 The ambulance brings a patient. A call takes one of the home along if they are free at that hour: the paramedic and the driver walk them to the car, they ride on the couch in the box, stay at the hospital for half an hour or an hour and walk home on their own. Before the ambulance comes they are at home and go nowhere. In the sample of 37 settlements 47 of the 63 calls of a week take somebody, and all of them ride",
+      "🪑 The ambulance has a third place: the couch in the box. A player can sit on it too",
+      "🚶 Whoever walks to a car with its driver walks in a file, each a step behind the one before, not one inside another"],
   },
   600: {
     ru: ["🚗 Гаражи открываются. Гараж теперь комната: стены, крыша, пол и проём с воротами, которые поднимаются перед машиной хозяев и опускаются за ней, а ночью закрыты. Машина семьи стоит внутри; подойдите к воротам, и они поднимутся",

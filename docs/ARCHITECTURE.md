@@ -1613,6 +1613,18 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
     Enforced by `tools/lives.test.mjs` (check 16: every crew with a stall near has its car, the car is nobody's own, the two
     have one round, the driver never drives alone, the car is back in its stall, nobody else rides in it, a call is at a door and
     a beat at a venue; the sample has ambulances and patrol cars and four fifths of the rounds at least are driven).
+  - **A call of the ambulance takes somebody along** (`Folk.calls`, `Folk.callPt`, `Folk.firm`): the remark on the hospital (a
+    reception, an ambulance, doctors) taken one step on: a post that goes out for people brings a person back. It is a thing of
+    three, the two of the crew and whom they take, decided with the round of the car: one of the home who is free from a quarter of
+    an hour before the crew is at the door until back home on foot, by what more people decided for the day (`Folk.hard`), and who
+    is home in time from what came before. It comes before the friends (`Folk.firm`) and keeps its hours free (`lead`: `Folk.fits`
+    holds them against every fixed thing decided later). The ride is a leg of the car at the hour of the car: `Folk.rides` finds
+    the leg by the call (`bk.pt`), not by the walker's minute. Somebody is taken once a day (the first car in the order of the
+    census; a second call comes home to nobody), a small child never, and nobody of the crew of a post's car (a round asks for
+    days and the day of a crew asks for its round: no day waits for itself). The car has a place for everybody it carries: the
+    couch in the box is a seat of the model (`CAR.make0`, `FOLK_SEATS` 3), and whoever walks to a car with its driver walks in a
+    file by the seat (`rideTrip`: `lag`). `tools/lives.test.mjs` check 18 (47 of the 63 calls of a week of the sample take
+    somebody, all 47 ride on the couch).
   - **A stall of another car park is a stall only if the legs still fit** (`Folk.poolG`, `fits`): the plan counts a leg with the
     car park of its place; when that one is full the pool gave any other within reach, and the leg to it and the leg on from it
     were never counted again (a car sent to the next car park brought its owner 26 minutes over what a leg may be late). Now the

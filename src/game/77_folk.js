@@ -398,7 +398,7 @@ const Folk = {
   nearSeat(P, pt, R0, R) { let b = -1, bd = R0; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - pt.x, q.z - pt.z) * (.6 + .8 * R()); if (d < bd) { bd = d; b = j; } }); return b < 0 ? null : this.seatPl(P, b); },
   // A meeting of two friends is a thing of the pair. Its place and hour are decided once for both (meetOf, kept by the day on the plan:
   // the seats of the two differ, the hours do not), and it is kept by both or by none (meetOk): only if it fits what more people decided
-  // for each of the two (Folk.hard) and the evening of each, and no meeting of one of them with another friend that comes before it
+  // for each of the two (Folk.firm) and the evening of each, and no meeting of one of them with another friend that comes before it
   // (pri, by the pair and the day) is kept at that hour. Returns the wish of person a (or null)
   meet(P, a, b, D, wd) {
     const M = this.meetOf(P, a, b, D, wd); if (!M || !this.meetOk(P, M, D, wd)) return null;
@@ -433,7 +433,7 @@ const Folk = {
   meetOk(P, M, D, wd) {
     if (M.ok >= 0) return M.ok;
     for (const g of [M.lo, M.hi]) {
-      if (!this.fits(this.hard(P, g, D).F, M, this.eve(g.role))) return M.ok = 0;
+      if (!this.fits(this.firm(P, g, D).F, M, this.eve(g.role))) return M.ok = 0;
       for (const f of g.fr) { const Q = f && f !== M.lo && f !== M.hi && this.meetOf(P, g, f, D, wd);
         if (Q && (Q.pri > M.pri || Q.pri === M.pri && Q.key > M.key) && Q.s + Q.d > M.s + .01 && M.s + M.d > Q.s + .01 && this.meetOk(P, Q, D, wd)) return M.ok = 0; }
     }
@@ -467,14 +467,21 @@ const Folk = {
     const eve = this.eve(ag.role), F = []; for (const w of W) if (this.fits(F, w, eve)) F.push(w);
     return ag.hd = { D, wd, we, kid, drv, bk, sp, tt, W, F };
   },
-  // does one more fixed thing find its place among those that have theirs (F), by the arbiter's rule, and end by the evening?
-  fits(F, w, eve) { return w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh ? f.lead : 0) + .01); },
+  // does one more fixed thing find its place among those that have theirs (F), by the arbiter's rule, and end by the evening? (lead: the
+  // hours one of them keeps free before it for a way that is not one's own walk: the round of a post's car, the call of an ambulance)
+  fits(F, w, eve) { return w.s + w.d <= eve + .01 && !F.some(f => f.s + f.d > w.s + .01 && w.s + w.d > f.s - (f.nh || f.amb ? f.lead : 0) + .01); },
   // The appointments of a person's day that are settled before the games of the town: work, the meetings with friends, a day out by train,
   // the family walk; each a function of the seed and the day. The arbiter (day) places them first. F: those of them that find their place
   // in the day, by the arbiter's own rule for a fixed thing (it starts when the one before it has ended, and ends by the next one)
+  // what the day holds before the friends: Folk.hard, and the call that takes one to the hospital (Folk.calls: decided by three)
+  firm(P, ag, D) {
+    if (ag.fm && ag.fm.D === D) return ag.fm;
+    const H = this.hard(P, ag, D), c = P.own ? this.calls(P, D).get(ag) : null, ok = c && this.fits(H.F, c, this.eve(ag.role));
+    return ag.fm = { D, W: c ? [...H.W, c] : H.W, F: ok ? [...H.F, c] : H.F };
+  },
   appts(P, ag, D) {
     if (ag.ap && ag.ap.D === D) return ag.ap;
-    const H = this.hard(P, ag, D), { wd, kid } = H, W = H.W.slice(), F = H.F.slice(), eve = this.eve(ag.role), put = w => { W.push(w); if (this.fits(F, w, eve)) F.push(w); };
+    const H = this.hard(P, ag, D), { wd, kid } = H, M = this.firm(P, ag, D), W = M.W.slice(), F = M.F.slice(), eve = this.eve(ag.role), put = w => { W.push(w); if (this.fits(F, w, eve)) F.push(w); };
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = f && this.meet(P, ag, f, D, wd); if (m) put(m); }
     if (typeof Train !== 'undefined') { const t = Train.plan(P, ag, D, wd); if (t) put(t); }   // a day in the next town by train (79_train.js)
@@ -482,7 +489,7 @@ const Folk = {
   },
   // is the person free from hour s to hour t of day D for one more fixed thing (a game of the town, 79_sport.js)? The answer the arbiter
   // gives such a wish: whoever is invited to a game comes to it
-  free(P, ag, D, s, t) { if (t > this.eve(ag.role) + .01) return false; for (const f of this.appts(P, ag, D).F) if (f.s + f.d > s + .01 && t > f.s - (f.nh ? f.lead : 0) + .01) return false; return true; },
+  free(P, ag, D, s, t) { return this.fits(this.appts(P, ag, D).F, { s, d: t - s }, this.eve(ag.role)); },
   day(P, ag, D) {
     if (ag.day && ag.day.D === D) return ag.day;
     if (P.pd && P.pd.D === D) { const d = P.pd.m.get(ag.i); if (d) { P.pd.m.delete(ag.i); return ag.day = d; } }   // (made ahead with the stalls of the day: Folk.warm)
@@ -540,7 +547,7 @@ const Folk = {
     // (and where each car stands: the stalls of the town are given out for the whole day at once, before anybody looks at a leg, so a
     // round that finds no stall is walked from its first step; a day made anew gets its stalls anew)
     if (drv) this.pooled(P, ag, D);
-    if (hh.cars && hh.cars.length || ag.job.cd) this.rides(P, ag, ag.day);   // and who rides along with a driver of the household (77_folk_cars.js)
+    if (hh.cars && hh.cars.length || ag.job.cd || V.some(v => v.amb)) this.rides(P, ag, ag.day);   // and who rides along with a driver of the household (77_folk_cars.js)
     return ag.day;
   },
 
@@ -560,9 +567,10 @@ const Folk = {
     const r = tp.r, w = v.w || null, sp = tp.sp, lag = tp.lag, dist = (h - ed) * sp - lag;
     o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.rx = null; o.seat = o.seats = null; o.go = 0; o.lr = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0; o.ps = 0;
     if (tp.car) {   // a driven leg: on foot to the car, the drive, on foot from the stall
-      // (who rides along walks a step behind the driver, is at the car and at the door with them, and waits with them where the car waits: the clock of the driver)
+      // (who rides along walks a step behind the driver, is at the car and at the door with them, and waits with them where the car waits: the clock of the driver;
+      // .85: at the car they stand one behind the other, a body apart, not one inside another)
       const lg = tp.ps ? lag : 0, t = h - ed - (tp.ps ? (tp.of.lag || 0) - (ag.lag || 0) : 0);
-      if (t < tp.t1) { o.r = tp.r1; o.dist = Math.max(0, t * sp - lg * (1 - t / tp.t1)); this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = o.dist > 0 ? 1 : 0; o.go = 1; return o; }
+      if (t < tp.t1) { o.r = tp.r1; o.dist = Math.max(0, t * sp - lg * Math.max(1 - t / tp.t1, .85)); this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = o.dist > 0 ? 1 : 0; o.go = 1; return o; }
       if (t < tp.t1 + tp.t2) { o.drv = 1; o.ps = tp.ps | 0; o.r = null; o.bt = (t - tp.t1) * HOUR_S; o.bd = tp.r2.dur; Urban.at2(tp.r2, o.bt, o); o.move = 0; o.go = 1; o.carry = 0; return o; }
       if (t < tp.dur) { o.r = tp.r3; o.dist = (t - tp.t1 - tp.t2) * sp; o.dist -= Math.min(lg, o.dist * .5, (tp.dur - t) * sp); this.along(tp.r3, o.dist, o, ag.ox, ag.oz); o.move = 1; o.go = 1; return o; }
       o.r = tp.r3;
