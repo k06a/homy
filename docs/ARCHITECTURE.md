@@ -281,7 +281,8 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `GROUND.hover` give how far up a floor still counts, how deep the search goes and what water is (waded, fallen into, passed, stood
   on). Around it: `Ground.drop` and `Ground.top` answer in whole cells (where an animal or a nest is put), `Ground.land` is the
   generator's answer where no blocks are made yet, `Ground.under` and `Ground.road` join the two for what comes from afar (a plane, a
-  police car that drives into view), and `Ground.cell / roof / room` are the kernel in whole cells for the searches that walk thousands
+  police car that drives into view; with a height given, `Ground.road` counts every deck within a climb of it, whatever road is the
+  road of that place: a car on a viaduct stays on it where another road passes under, `tools/taxi.deck.test.mjs`), and `Ground.cell / roof / room` are the kernel in whole cells for the searches that walk thousands
   of columns (`Nav`, the walking grid of a lot, a driver's look ahead). So a rule about the ground is written once and holds for
   everybody: the sloped top of a road ramp, no digging through a hill for the cave under it, a vehicle that is put somewhere never
   under a slab with no room. A new body that stands on something adds a row to `GROUND` at most. `tools/ground.test.mjs` checks the
@@ -1267,6 +1268,18 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   a road hands that run back to the road: its points become the points of the road with the lane of the road (`Navi.onRoad`, asked by
   `Navi.gap`; the land names the road under a point and the place along it). A stretch that only crosses a road stays as it is.
   Test: `tools/onroad.test.mjs` (lines that drift across real roads, there and back, and lines straight across).
+- **The right of a way is across its road.** `Navi.lane` moves a point of a way to its lane across the direction of the road there,
+  taken between the points of the road about `NAVI_DIR` cells before it and after it: never from a neighbour that is off the roads (the
+  place of the person at the end of a way) and not from a neighbour a cell away (the short pieces of street at a junction). With the
+  direction taken between the two neighbours whatever they were, the last point of the road moved along the street instead of across
+  it and every way of a car ended in a hook a lane wide. The way of a taxi to a person ends on the road (`Taxi.stop`): the piece from
+  the road to the person is the walk and is never driven. Test: `tools/ways.test.mjs`, part `stop` (the ways to persons by the kerbs
+  of whole towns; the old rule put back shows the hook).
+- **A square is paved and furnished.** The plan of a town says "paved" for a square and draws its streets to the middle of it, and what
+  is built on the square (stalls, a fountain, benches, trees) is in the boxes of the plan. So paving alone is not a roadway: one rule,
+  `Urban.stands(P)`, names the cells of a square where what stands there leaves a car no room, and both nets of cars read it (the
+  traffic of the town, `Urban.net`, and the navigator, `Navi.tg` and `Navi.streets`). Where streets met only on the square the net is
+  joined round it over the roadway (`Urban.bypass`), so no town falls apart. Test: `tools/ways.test.mjs`, part `square`.
 - **The driver sits on the left.** In every wheeled vehicle seat 0 is the left one of its row (or in the middle when the row has one
   seat), the steering wheel is in front of it, handlebars are on the middle line, and doors count from the driver's: even ones on the
   left, odd ones on the right. A model's +x is its left. Test: `tools/lhd.test.mjs` (every wheeled vehicle of `TOWN_VEH` and 24 looks

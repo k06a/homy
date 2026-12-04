@@ -14,7 +14,7 @@
 // it changes ('way'), the stage ('ph') and an 'at' only when its real car parts from the rule (Lock.reckon); the others draw a car of the same
 // seed on the rider (Taxi.view, Taxi.follow). With somebody inside, the car is that player's vehicle, which Net already shows (Net.rideNow):
 // the rider is drawn on the way there, while waiting and driving away.
-const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60 };
+const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, walk: 16, tail: 24, bend: 1.9 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
 const TAXI_DRV = { thr: .7 };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
@@ -84,10 +84,23 @@ const Taxi = {
     const P = l.pts; let e = -1; for (let i = raw.length - 1; i > 0; i--) if (raw[i][2] != null) { e = i; break; }
     // the line has its own points (lanes, rounded corners): the end of the part along the roads is its point nearest to the last road point
     let pe = -1; if (e >= 0) { let m = 1e9; for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i][0] - raw[e][0], P[i][1] - raw[e][1]); if (d <= m + .01) { m = d; pe = i; } } }
-    let bi = -1, bf = 0, bd = 1e9;
-    for (let i = 0; i < Math.min(pe, P.length - 1); i++) {
+    // where along the roads the way is nearest to the person (the last of the nearest: a way that passes by twice stops on the second
+    // pass). The last piece of the line, from the road to the person's own place, is the walk and never part of it: the person may stand
+    // nearer to the middle of the street than the lane of the car runs, and the car used to drive that piece across the street
+    let bi = -1, bf = 0, bd = 1e9; const hop = e >= 0 && e < raw.length - 1 ? 2 : 1;
+    for (let i = 0; i < Math.min(pe, P.length - hop); i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z);
-      if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }   // the last of the nearest: a way that passes by twice stops on the second pass
+      if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }
+    }
+    // a way that doubles back on its last cells (the lanes of two short pieces of street by the person, two streets that meet at a sharp
+    // angle: more than TAXI.bend within TAXI.tail cells, a bend no car takes in one go; it ran on past it and stood before a kerb or the
+    // water for good) ends where that bend begins, when the person is within a few steps of there (TAXI.walk more than the nearest)
+    // (the direction of the line is taken over steps of 3 cells: its rounded corners are made of pieces far shorter than a cell)
+    if (bi >= 0) {
+      const sE = l.cum[bi] + (l.cum[bi + 1] - l.cum[bi]) * bf, s0 = Math.max(0, sE - TAXI.tail), at = s => Navi.at(l, s), hd = s => { const a = at(s), b = at(Math.min(sE, s + 3)); return Math.atan2(b.x - a.x, b.z - a.z); };
+      if (sE - s0 > 6) { const h0 = hd(s0); let sk = -1, mx = 0;
+        for (let q = s0 + 3; q < sE - 1; q += 3) { const dv = Math.abs(_wrap(hd(q) - h0)); if (dv > .35 && sk < 0) sk = q; mx = Math.max(mx, dv); }
+        if (mx > TAXI.bend && sk > 0) { const a = at(sk); if (Math.hypot(a.x - x, a.z - z) <= bd + TAXI.walk) return Navi.line([...P.slice(0, a.i + 1), [a.x, a.z]]); } }
     }
     // on the street: never into the yards and the houses (the person walks the rest)
     if (bi >= 0) { const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
@@ -98,7 +111,7 @@ const Taxi = {
   // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
   // o — after a reload (Taxi.restore): the same way again (from the same start, so the same line) and how far along it the car was
   road(k, x, z, seen, o) {
-    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z], ban: o && o.bn ? String(o.bn).split(';').map(q => q.split(',').map(Number)) : undefined }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; if (k === 'come') this.q = [x, z];
+    if (k !== 'leave') this.blocked = ''; const c = this.car, L = { k, l: null, s: 0, V: TAXI.V, o: o ? [o.ox, o.oz] : [c.x, c.z], ban: o && o.bn ? String(o.bn).split(';').map(q => q.split(',').map(Number)) : undefined }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; c.stl = 0; if (k === 'come') this.q = [x, z];
     Navi.way(Walk.w, L.o, [x, z], (l, raw) => {
       if (c.gen !== g || c !== this.car) return;
       L.l = k === 'leave' ? l : this.stop(l, raw, x, z); L.on = raw.filter(q => q[2] != null).length + '/' + raw.length;
@@ -194,7 +207,7 @@ const Taxi = {
     const tgo = R ? R.o : 0;
     // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
     // (no headway for a while: going round and backing up count as nothing; waiting for the land does not count)
-    if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk0 = 0; } else if (blk && blk !== 'land' && blk !== 'car' && !c.hme) c.stk = (c.stk || 0) + dt;
+if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk0 = 0; } else if ((blk && blk !== 'land' && blk !== 'car' && !c.hme) || c.stl > .5) c.stk = (c.stk || 0) + dt;
     // a wall for good: the ride is never given up on the way. First round it off the road (Taxi.detour: over open ground, never through a
     // house), then another way along the roads that keeps away from the place (Taxi.reroute: half as long again as what is left at first,
     // then longer and longer), and only when no way at all is left the player gets out
@@ -257,6 +270,9 @@ const Taxi = {
     // the other side, off the road, another way)
     if (ns != null) c.hit = 0;
     if (ns != null && c.edgeT > 1.5) { c.edgeT = 0; c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }   // the water or an edge on the way (Pilot.edge): a wall
+    // asked to go and not moving, with nothing seen ahead (c.stl, seconds): held before an edge between two looks at it, hung on a kerb,
+    // held by the guard of all bodies. That is no headway too (the stuck steps above count it), and after a while a wall at its nose
+    if (ns != null) { if (Math.abs(tv) > 2 && Math.hypot(c.x - c.lq[0], c.z - c.lq[1]) < .02) { c.stl = (c.stl || 0) + dt; if (c.stl > 2 && !c.hit) { c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * Math.sign(tv) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * Math.sign(tv) * c.len / 2)]; } } else if (Math.abs(tv) > 2) c.stl = 0; }
     if (ns != null && Math.abs(tv) > 2 && Math.abs(c.v) < .5) { const sg = Math.sign(tv), fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg;
       if (this.core(c, c.x + fx * 1.5, c.z + fz * 1.5, c.yaw, c.y, c.tilt)) { c.hit = 1; c.wbk = [Math.floor(c.x + fx * c.len / 2), 0, Math.floor(c.z + fz * c.len / 2)]; } }
     c.lp = [c.x, c.z];

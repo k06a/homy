@@ -8,6 +8,8 @@
 //     body in them: the guard holds it;
 //  3. any vehicle moved by somebody else (a works truck, moved by its crew's code, mode 'fix'; a car of the traffic) into the girders is
 //     put back by the shared guard at the end of Town.update (Occ.keep), and the overlap scan (Occ.scan) sees ghosts too.
+//     What the guard notes about the block that stopped it never lands in a field of the physics (c.bw is the roll rate of the springs:
+//     a block written there made the pose of a held car not a number on its next frame).
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
@@ -55,7 +57,7 @@ const r = await page.evaluate(async () => {
     const c = taxi(); c.mode = mode; c.still = mode === 'park'; c.empty = true; Town.cars.push(c); let n = 0;
     for (let f = 0; f < 200; f++) { c.x += nx * .2; c.z += nz * .2; Walk.update(1 / 60); p.x = X0; p.z = Z0; p.y = B.y + 30; if (Occ.solid(c, c.x, c.z, c.yaw, { soft: 1 })) n++; }
     const seen = Occ.scan({ x: c.x, z: c.z }, 30).filter(v => v.a && v.a.startsWith(c.units[0].id)).length;
-    out.moved.push({ mode, inBlocks: n, side: +((c.x - X0) * nx + (c.z - Z0) * nz).toFixed(2), scan: seen });
+    out.moved.push({ mode, inBlocks: n, side: +((c.x - X0) * nx + (c.z - Z0) * nz).toFixed(2), scan: seen, held: Occ.held > 0, roll: c.bw == null ? 'number' : typeof c.bw, pose: Number.isFinite(c.x + c.y + c.z + c.yaw + (c.tilt || 0) + (c.bank || 0)) });
     // the scan sees a ghost in blocks: put it there by hand
     c.ghost = true; c.x = X0 + nx * (R.w + 1); c.z = Z0 + nz * (R.w + 1); Town.place(c, 0); out.moved.at(-1).ghostSeen = Occ.scan({ x: c.x, z: c.z }, 30).some(v => v.a && v.a.startsWith(c.units[0].id));
     Town.cars.splice(Town.cars.indexOf(c), 1);
@@ -67,7 +69,8 @@ if (r.err) f.push(r.err);
 else {
   for (const q of r.miss) if (q.body != null && (q.guard == null || q.guard > q.body + .5)) f.push(`guard sees the girders ${q.guard == null ? 'never' : (q.guard - q.body).toFixed(1) + ' cells later'} than the body touches them (turned ${q.turn})`);
   if (r.drive.inBlocks || r.drive.deep > .5) f.push(`the taxi going round drove its body into the girders (${r.drive.inBlocks} frames, ${r.drive.deep} cells deep)`);
-  for (const q of r.moved) { if (q.inBlocks) f.push(`a '${q.mode}' vehicle moved into the girders stayed there ${q.inBlocks} frames`); if (!q.ghostSeen) f.push(`the scan does not see a ghost '${q.mode}' vehicle in the girders`); }
+  for (const q of r.moved) { if (q.inBlocks) f.push(`a '${q.mode}' vehicle moved into the girders stayed there ${q.inBlocks} frames`); if (!q.ghostSeen) f.push(`the scan does not see a ghost '${q.mode}' vehicle in the girders`);
+    if (q.roll !== 'number' || !q.pose) f.push(`a '${q.mode}' vehicle held by the guard has springs or a pose that are not numbers (the roll rate c.bw is a ${q.roll}: the guard wrote the block that stopped it there)`); }
 }
 if (perr) f.push(perr + ' page errors');
 console.log(JSON.stringify(r));

@@ -349,9 +349,14 @@ const Drive = {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
       const [ux, uz, uy, us, uc, sl] = this.upose(c, u, x, z, yaw), [hl, hw, sh, T] = this.shape(c, u), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht)), rb = this.rollK(c, u);
       if (T && this.tool(u, T, ux, uz, uy, us, uc, sl, rb, 0) < 0) return false;
+      // a unit on a wheel-lift (78_hitch.js, hk.dy) rolls on its trailing axle and hangs by the other end: the ground under it is the line
+      // from under that axle to hk.dy below the hook (Kin.tow), not the line of its lifted body. Measured from the body, its lifted end
+      // stood two cells over a drop, so a tow truck with a car on its lift was never free where it stood, and what is not free where it
+      // stands does not look at the world (free): its driver backed the car into a fence at full pedal and broke it
+      const hk = u.hk && u.hk.dy > 0 ? u.hk : null, la = hk ? (hk.rv ? -hk.ta : hk.ta) : 0, lk = hk ? hk.dy / ((hk.rv ? -hk.hb : hk.hb) - la) : 0;
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
-        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b, g = Ground.at(px, pz, gy);
+        const a = sh + hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a + rb * b - lk * (a - la), g = Ground.at(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
         const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water

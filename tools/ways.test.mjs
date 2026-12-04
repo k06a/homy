@@ -1,4 +1,4 @@
-// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,ring,vill,foot,air
+// @parts PART=ends,slack,cliff,band,twin,moves,passes,isls,ring,vill,foot,air,square,stop
 // The faults of the railway and the road network that tools/navi.test.mjs and tools/rail.mjs found in the current worlds (KNOWN lists
 // until build 468), each fixed in its generator, each held here by a test of the rule that fixes it (docs/ARCHITECTURE.md
 // "The network is one net"):
@@ -22,12 +22,19 @@
 //           of the roundabouts
 //   air   — Air.find / Span.prof: the road of an airport is built at its own profile all the way (the field stood up to 14 cells off
 //           the height of its town with no run for the road to make it; the pad of the field cut the road down)
+//   square — Urban.stands / Urban.bypass: a square is paved and furnished: no way of a car (the net of the town's traffic, the net and the
+//           ways of the navigator) runs over a cell of a square where a market stall, a fountain, a bench or a tree leaves a car no room,
+//           and streets that met only on the square are joined round it (a taxi drove into a stall on the main square of Elgby)
+//   stop   — Taxi.stop: where the way of a taxi to a person ends. Never on the piece from the road to the person's own place (the walk),
+//           and never round a bend that doubles back within its last cells when the person is a few steps from where the bend begins
+//           (in the world of that report the taxi called to a street by the square drove on past the person, across the street and
+//           round, and stood before a kerb for good)
 //   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
-  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin', '79_taxi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Ent: { reg() {} } },
+  'const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }; X.Taxi = Taxi; X.TAXI = TAXI; X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
   'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, RL_MEET_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
@@ -265,5 +272,99 @@ if (part('air')) {
   tot.off || !tot.n ? fail(`${tot.off} of ${tot.n} airport roads are built off their own profile (${tot.worst.toFixed(1)} cells at most)`) : ok(`${tot.n} airport roads: built at their profile (${tot.worst.toFixed(1)} off at most)`);
   tot.steep > X.RD_CLS[2].sl + .005 ? fail(`an airport road climbs ${tot.steep.toFixed(3)} a cell, its class allows ${X.RD_CLS[2].sl.toFixed(3)}`) : ok(`no airport road steeper than its class (${tot.steep.toFixed(3)} of ${X.RD_CLS[2].sl.toFixed(3)})`);
   { const R0 = count(world(20261129, ['town'], C.AIR_RD_GW - 1), false); R0.off ? ok(`gw ${C.AIR_RD_GW - 1}: ${R0.off} of ${R0.n} airport roads of seed 20261129 were cut down by the pad of their field (${R0.worst.toFixed(1)} cells at most)`) : fail(`the reproduction no longer shows an airport road off its profile at gw ${C.AIR_RD_GW - 1}`); }
+}
+// A square (PLAZA on the plan: the main square, a forecourt, a yard) is paved, and the plan counts paving as what a car drives on; what
+// the square is furnished with is in the boxes of the plan. The street pieces of a town are drawn to the middle of its square, so both
+// nets ran over it, through the stalls. Here what stands on the squares is found from the plan itself (not Urban.stands): the cells of
+// a square within half a car (4 cells) of a box wheels do not climb, or of a tree.
+if (part('square')) {
+  const { Navi, Urban, SM } = X, full = Navi.full; Navi.full = 1;
+  const mk = (seed, opt, gw = GW) => { const T = new X.Terr(seed, 120, 124, { ...opt, gw }); T.at(0, 0); const w = fakeLand(X, null); w.T = T; w.opt = { gw }; w.inf = 1; return w; };
+  const taken = P => { const S = P.S, m = P.m, r = 4, b = new Uint8Array(S * S), mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0 - r - P.oz); z <= Math.min(S - 1, z1 + r - P.oz); z++) for (let x = Math.max(0, x0 - r - P.ox); x <= Math.min(S - 1, x1 + r - P.ox); x++) if (m[z * S + x] === SM.PLAZA) b[z * S + x] = 1; };
+    for (const q of P.boxes || []) if (q[4] >= 2 && q[1] <= 12) mark(q[0], q[2], q[3], q[5]); for (const t of P.trees || []) mark(Math.round(t.x), Math.round(t.z), Math.round(t.x), Math.round(t.z)); return b; };
+  const route = (w, a, b) => { const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); return J.out; };
+  const fresh = P => { delete P._tg; delete P._sb; delete P._drv; delete P._drvc; P.net = null; };
+  const parts = (N, E, car) => { const g = new Int32Array(N.length).fill(-1); let n = 0; for (let i = 0; i < N.length; i++) { if (g[i] >= 0 || !N[i].e.some(k => !car || E[k].cc !== Infinity)) continue; const st = [i]; g[i] = n; while (st.length) { const k = st.pop(); for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a; if (g[o] < 0 && !(car && e.cc === Infinity)) { g[o] = n; st.push(o); } } } n++; } return n; };
+  // one town: the edges of both nets and 24 ways across it between its streets, against what stands on its squares
+  const look = (w, s) => {
+    const P = Settle.plan(w, s), S = P.S, tk = taken(P), on = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && tk[j * S + i]; };
+    const line = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az))); let h = 0; for (let k = 0; k <= n; k++) if (on(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) h++; return h; };
+    const R = { tg: 0, net: 0, ways: 0, thru: 0, cells: 0, at: null, pt: 0, pn: 0 }, G = Navi.tg(P, s.kind), net = P.rd ? Urban.net(P) : null;
+    if (G) { for (const e of G.E) if (e.cc !== Infinity && line(G.N[e.a].x, G.N[e.a].z, G.N[e.b].x, G.N[e.b].z)) R.tg++; R.pt = parts(G.N, G.E, true); }
+    if (net) { for (const e of net.E) if (line(net.N[e.a].x, net.N[e.a].z, net.N[e.b].x, net.N[e.b].z)) R.net++; R.pn = parts(net.N, net.E, false); }
+    const ends = []; if (G) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, m = Navi.near(G, s.x + Math.cos(a) * s.R * .45, s.z + Math.sin(a) * s.R * .45, true); let b = null; for (const o of m.values()) if (!b || o.d < b.d) b = o; if (b) ends.push([b.x, b.z]); }
+    for (let i = 0; i < ends.length; i++) for (const j of [(i + 6) % ends.length, (i + 4) % ends.length]) { if (j === i) continue; const p = route(w, ends[i], ends[j]).pts; let h = 0; R.ways++;
+      for (let k = 1; k < p.length; k++) if (Math.hypot(p[k][0] - s.x, p[k][1] - s.z) < s.R && Math.hypot(p[k - 1][0] - s.x, p[k - 1][1] - s.z) < s.R) { const c = line(p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]); if (c && !R.at) R.at = [Math.round(p[k][0]), Math.round(p[k][1])]; h += c; }
+      if (h) { R.thru++; R.cells += h; } }
+    return R;
+  };
+  // the same town with the rule off (nothing stands anywhere): what the nets were before
+  const before = (w, s) => { const P = Settle.plan(w, s), st = Urban.stands; Urban.stands = Q => new Uint8Array(Q.S * Q.S); fresh(P); let R; try { R = look(w, s); } finally { Urban.stands = st; fresh(P); } return R; };
+  const towns = [];
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89); towns.push([w, Settle.at(w.T, -3722, 920), 'the square of the report']); }   // the world of the report (gw 89)
+  { const w = mk(20261139, { site: ['town'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s, '']); }
+  }
+  { const w = mk(20261129, { site: ['town'] }, 91), s = Settle.over(w.T, 2464, 2196, 2544, 2276, []).find(q => q.kind > 0);   // (the town as the worlds of gw 91 have it)
+    if (s) towns.push([w, s, 'streets that meet only on the square']); else fail('seed 20261129 gw 91: no town at 2504,2236 (the town whose streets met only on its square)'); }
+  { const w = mk(20261140, { site: ['river'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s, '']); } }
+  let n = 0, old = 0, split = 0;
+  for (const [w, s, why] of towns) {
+    if (!s) { fail('no town where one is expected'); continue; } n++;
+    const B = before(w, s), R = look(w, s), id = `seed ${w.T.s} ${s.name}`;
+    if (R.tg || R.net) fail(`${id}: ${R.tg} edges of the navigator's car net and ${R.net} of the traffic net run through what stands on a square`);
+    if (R.thru) fail(`${id}: ${R.thru} of ${R.ways} ways of a car run through what stands on a square (${R.cells} cells, first at ${R.at})`);
+    if (R.pt > B.pt || R.pn > B.pn) fail(`${id}: the rule leaves the town in more parts (the navigator's car net ${B.pt} → ${R.pt}, the traffic net ${B.pn} → ${R.pn}): streets that met on the square are not joined round it`);
+    if (B.thru || B.tg || B.net) old++;
+    if (why) {
+      // the reproductions: before the rule the car nets of this town ran through the stalls; with the rule and no way round, its net fell apart
+      if (why === 'the square of the report') B.tg && B.net ? ok(`${id}: before the rule ${B.tg} edges of the navigator's car net and ${B.net} of the traffic net ran through what stands on its square, now ${R.tg} and ${R.net}`) : fail(`${id}: the old fault is not seen (no edge of a car net through the stalls with the rule off): the test would not catch it`);
+      else { const P = Settle.plan(w, s), by = Urban.bypass; Urban.bypass = () => []; fresh(P); const G = Navi.tg(P, s.kind), net = Urban.net(P), a = parts(G.N, G.E, true), b = parts(net.N, net.E, false); Urban.bypass = by; fresh(P);
+        a > R.pt && b > R.pn ? (split++, ok(`${id}: without the way round the square its nets fall in ${a} and ${b} parts, with it ${R.pt} and ${R.pn}`)) : fail(`${id}: the town no longer shows streets that meet only on its square (${a}/${b} parts without the way round, ${R.pt}/${R.pn} with it): the test would not catch a lost way round`); }
+    }
+  }
+  if (!fails) ok(`${n} towns: no car net and no way of a car through what stands on a square (before the rule: in ${old} of them)`);
+  Navi.full = full;
+}
+// Where the way of a taxi to a person ends (Taxi.stop, 79_taxi.js). The navigator's way ends with a piece from the road to the person's own
+// place; the car keeps to the road, and it does not drive a bend that turns back on itself within the last cells of the way to save the
+// person a few steps. Persons stand by the kerbs of the streets of real towns, either side, and the taxi comes from four sides.
+if (part('stop')) {
+  const { Navi, Taxi, TAXI } = X, full = Navi.full; Navi.full = 1;
+  const mk = (seed, o, gw = GW) => { const T = new X.Terr(seed, 120, 124, { ...o, gw }); T.at(0, 0); const w = fakeLand(X, null); w.T = T; w.opt = { gw }; w.inf = 1; return w; };
+  const way = (w, a, b) => { const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); const raw = J.out.pts; return [Navi.carWay(raw), raw]; };   // (the way along the roads and streets, as the game hands it over where both ends are on them: no piece over open land, Navi.ends)
+  // how far the line turns away from the direction it had `tail` cells before its end (radians, the most over those cells; the direction
+  // over steps of 3 cells: a rounded corner of a line is made of pieces far shorter than a cell)
+  const bend = (l, tail) => { const P = l.pts, C = l.cum, at = s => { let i = 0; while (i < P.length - 2 && C[i + 1] < s) i++; const d = C[i + 1] - C[i], f = d > 0 ? Math.min(1, Math.max(0, (s - C[i]) / d)) : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
+    const s0 = Math.max(0, l.L - tail), hd = s => { const a = at(s), b = at(Math.min(l.L, s + 3)); return Math.atan2(b[0] - a[0], b[1] - a[1]); }; if (l.L - s0 < 6) return 0;
+    const h0 = hd(s0); let m = 0; for (let q = s0 + 3; q < l.L - 1; q += 3) { let d = Math.abs(hd(q) - h0) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; m = Math.max(m, d); } return m; };
+  const look = (w, p, from) => { const R = { n: 0, hop: 0, back: 0, far: 0, was: 0, at: null };
+    for (const a of from) { const [l, raw] = way(w, a, p); if (l.L < 60) continue; const hop = raw[raw.length - 1][2] == null, s = Taxi.stop(l, raw, p[0], p[1]), e = s.pts[s.pts.length - 1]; R.n++;
+      if (bend(Navi.line(l.pts.slice(0, hop ? -1 : l.pts.length)), TAXI.tail) > TAXI.bend) R.was++;   // (the road part of the navigator's own line)
+      if (hop && s.L > l.L - .01 && l.L - l.cum[l.cum.length - 2] > 1) { R.hop++; R.at = R.at || p; }   // the walk is driven
+      if (bend(s, TAXI.tail) > TAXI.bend + .2) { R.back++; R.at = R.at || p; }
+      if (Math.hypot(e[0] - p[0], e[1] - p[1]) > 60) { R.far++; R.at = R.at || p; } }
+    return R; };
+  // the person of the report: on the main street east of the square of Elgby, nearer to its middle than the lane of the car runs
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89), p = [-3533, 786], from = [[-3900, 1000], [-3700, 700], [-3400, 900], [-3600, 1000]], R = look(w, p, from);
+    // the old rule of the lane (the right of the direction between the two neighbours of a point, whatever they are) and the old end of
+    // the taxi's way (the nearest point of the whole line): the hook at the end of the way, driven to its tip
+    const lane = Navi.lane, stop = Taxi.stop; let old = 0;
+    Navi.lane = P => { if (P.length < 3) return P; const out = [P[0]]; for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); } out.push(P[P.length - 1]); return out; };
+    try { for (const a of from) { const [l] = way(w, a, p); if (bend(l, TAXI.tail + 12) > TAXI.bend) old++; } } finally { Navi.lane = lane; Taxi.stop = stop; }
+    if (R.hop || R.back || R.was) fail(`Elgby, the person of the report at -3533,786: ${R.was} of ${R.n} ways of the navigator double back at their end, ${R.hop} ways of the taxi end on the walk across the street, ${R.back} double back within their last ${TAXI.tail} cells`);
+    else if (!old) fail('Elgby, the person of the report: the old rule of the lane no longer makes a hook at the end of the way (the old fault is not shown: find another place for this check)');
+    else ok(`Elgby, the person of the report: with the old rule of the lane ${old} of ${R.n} ways doubled back at their end (a hook a lane wide), now none, and the taxi's way ends on the road`); }
+  // persons by the kerbs of whole towns
+  const towns = [];
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89); towns.push([w, Settle.at(w.T, -3722, 920)]); }
+  { const w = mk(20261139, { site: ['town'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s]); } }
+  let n = 0, was = 0, hop = 0, back = 0, far = 0, pn = 0, at = null;
+  for (const [w, s] of towns) { const P = Settle.plan(w, s), G2 = P && Navi.tg(P, s.kind); if (!G2) continue;
+    const E = G2.E.filter(e => e.cc !== Infinity && e.len > 30), from = [0, 1, 2, 3].map(k => [s.x + Math.cos(k * Math.PI / 2 + .4) * (s.R + 150), s.z + Math.sin(k * Math.PI / 2 + .4) * (s.R + 150)]);
+    for (let k = 0; k < 16 && E.length; k++) { const e = E[(k * 7919) % E.length], A = G2.N[e.a], B = G2.N[e.b], t = .2 + .6 * ((k * 37) % 10) / 10, dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, o = (k % 2 ? 1 : -1) * (2 + k % 5);
+      const R = look(w, [A.x + (B.x - A.x) * t + dz * o, A.z + (B.z - A.z) * t - dx * o], from); pn++; n += R.n; was += R.was; hop += R.hop; back += R.back; far += R.far; at = at || (R.at && [s.name, ...R.at.map(Math.round)]); } }
+  if (hop || back || far) fail(`${hop} of ${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the walk to the person, ${back} double back within their last ${TAXI.tail} cells, ${far} end more than 60 cells from the person (first: ${at})`);
+  else ok(`${n} ways of a taxi to ${pn} persons by the kerbs of ${towns.length} towns end on the road, without a bend back at the end and within 60 cells of the person (the navigator's own ways doubled back at the end in ${was} of them)`);
+  Navi.full = full;
 }
 console.log(fails ? `${fails} FAILED` : 'ok'); process.exit(fails ? 1 : 0);

@@ -88,8 +88,12 @@ const Ground = {
   // the land there was not made yet took the water level, and with the blocks made it stood on the water under the deck. Such a floor is
   // left for the first one above it with room (nothing hard from the wheels up to where the body starts: DRIVE_STEP + 1; leaves and rubble
   // are not hard)
-  road(x, z, y, room, by) {
-    const w = Walk.w, h = this.way(x, z, y, by);
+road(x, z, y, room, by) {
+    const w = Walk.w, T = w.T; let h = this.way(x, z, y, by), dk = T.deck(x, z, 0) ? LG : -1e9;
+    let dn = -1e9;
+    if (T.dk) for (const e of T.dk) if (e.d <= e.r.w + 1) { const Y = Math.ceil(e.y); if (!T.rdr || e.r === T.rdr) dk = Math.max(dk, Y); if (y != null && Y <= y + 3) dn = Math.max(dn, Y); }
+    if (y == null || dk <= y + 3) h = Math.max(h, dk);
+    h = Math.max(h, dn);
     if (!Town.loaded(x, z)) return h;
     const s = Math.max(y != null ? y : h, h - 1), f = this.at(x, z, s, GROUND.fly); let g = f != null && f > s - 60 ? f : h;
     if (g <= Math.ceil(WL)) { const top = this.way(x, z); if (top > g) g = top; }   // (no car stands on the water, or under it: on a road with a deck over the water it is the deck)
