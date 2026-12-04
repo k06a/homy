@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  600: {
+  601: {
     ru: ["🏠 Городские дома теперь строятся от того, что внутри: сначала лестница и комната по строительным нормам, потом стены вокруг. Лестницы шириной 1,0 м (были 0,4–0,6 м) с проступью 0,4 м и уклоном 27° вместо 45°, жилая комната не уже 2,4 м. Дом, в который лестница не помещается, остаётся одноэтажным или становится больше; над магазином квартиры появляются только там, где у магазина остаются зал и подсобки",
       "🛋️ Мебель в городских домах, товар на полках и зонтики кафе снова появляются: с тех пор как землю строят фоновые потоки, страница не узнавала о домах и оставляла их пустыми. Теперь она сама находит дома вокруг игрока",
       "🏢 Этажи башен и домов с террасами обставлены: комнаты каждого этажа планируются в его собственных стенах, а не в стенах первого этажа",
@@ -16,6 +16,10 @@ export const NOTES = {
       "🌳 A limb of a tree, the roof of a neighbouring wing and a neighbour's bay no longer reach into the rooms and stairs of another house",
       "📏 Towns hold about a fifth fewer houses, and every one of them can be lived in: the measure went through 2084 buildings in 12 worlds and found no narrow or steep stair and no cramped room (in the worlds before: every stair steep, one house with upper storeys in five 2.2 to 3.2 m wide)",
       "🆕 For new worlds (world version 111); old worlds do not change. The furniture is back in every world"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
