@@ -1120,5 +1120,29 @@
   "town tropic": "0af74fe6",
   "land in the town": "b6c6a831",
   "roads": "363d0a1b"
+ },
+ "{\"seed\":20261129,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"snow\",\"gh\":10,\"gl\":11,\"gw\":110}": {
+  "house": "d4b42eb4",
+  "furniture": "844538c9",
+  "terrain": "eefd600a",
+  "land at home": "3b28d80f",
+  "land in the wild": "888fdfed",
+  "far tile level 2": "0cc97b2b",
+  "far tile level 5": "042738ba",
+  "town euro": "a5fd53c2",
+  "land in the town": "d380525d",
+  "roads": "c513491c"
+ },
+ "{\"seed\":20261129,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"snow\",\"gh\":10,\"gl\":11,\"gw\":112}": {
+  "house": "d4b42eb4",
+  "furniture": "844538c9",
+  "terrain": "eefd600a",
+  "land at home": "3b28d80f",
+  "land in the wild": "888fdfed",
+  "far tile level 2": "0cc97b2b",
+  "far tile level 5": "81d8ab9c",
+  "town euro": "5ede3c3b",
+  "land in the town": "d380525d",
+  "roads": "c513491c"
  }
 }

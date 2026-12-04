@@ -169,6 +169,10 @@ export const WORLDS = [
   { seed: 1034294781, type: 'any', site: ['forest'], biome: 'any', town: 2, gh: 9, gl: 10, gw: 110 },
   // GENV gw 111 (a building is as large as what is inside it needs, 49_dwell.js ROOMY_GW): a town world, its houses sized by their stairs and rooms
   { seed: 20261205, type: 'cottage', site: ['town'], biome: 'meadow', gh: 10, gl: 11, gw: 111 },
+  // GENV gw 112 (the snow of a road is the road's, on a deck as on the land, 35_span.js DKSNOW_GW): a town in the land of snow, as it
+  // was made before and after
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 110 },
+  { seed: 20261129, type: 'cottage', site: ['town'], biome: 'snow', gh: 10, gl: 11, gw: 112 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

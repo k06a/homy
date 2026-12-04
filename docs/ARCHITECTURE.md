@@ -1013,6 +1013,40 @@ place unreachable (the sea, the zone) also stops it from standing "between" othe
 **Tests.** `tools/roadlone.test.mjs` (the census of settlements with no road, no point of a road round the zone inside it, such a
 road found by a world that has made nothing yet, the two named places), `tools/critics.test.mjs`.
 
+### The cover of a way is the way's
+
+Asked for on 2026-12-04, after a road in the land of snow that was white, then bare, then white again along one drive: the stretches
+were laid by two generators, the road on the land by `Land.gen` and the deck of every bridge by `Span.cell`, and only the first knew
+of the snow. A quarter of the length of the snowy roads was bare (in the world of seed 20261129 with a home in the snow: all 2659
+cells of deck looked at, none of the 5975 cells on the land), and the far tiles drew those same decks white, so the snow went as the
+player came near.
+
+- **What lies on a way because of where the way is (snow now; leaves, sand, puddles when they come) is a law of the way, not of the
+  generator that laid a stretch of it.** A way is one thing to the one who drives it: the road on the land, an embankment, the deck of
+  a bridge, a ramp of an interchange, the street of a town. A cover is asked of the place (the land of snow: `Terr.b === 1`) and of
+  the sky over it, and every maker of a surface answers the same.
+- **Since `DKSNOW_GW` the deck of a bridge lies under the cell of snow the road on the land lies under**, of every kind of bridge and
+  every surface (asphalt, planks): a whole cell of snow on a level deck, and on a deck that climbs a shaped block of snow over a whole
+  cell of the surface, as on a ramp of the land (nothing shaped stands on a shaped block). The parapets, kerb beams and lamps stand
+  as they did.
+- **Snow falls from the sky.** No snow where something is over the way: under the roof of a covered bridge, in a tunnel. The rails
+  of a railway stay bare, on the land and on a bridge alike (the ballast shows the track; a rule of the track, the same everywhere).
+- **Near and far say the same.** The far tiles paint a road of the snow land white whatever it lies on; the blocks up close now do
+  too.
+- A snowplough clears a deck as it clears a road (`Till.show` reads the blocks, not who made them), and the snow comes back by the
+  clock.
+
+Prior art: a bridge deck is the first part of a road to freeze and to hold snow, since it loses heat from both faces and has no ground
+under it (the sign every driver knows; FHWA Road Weather Management, https://ops.fhwa.dot.gov/weather/); a deck is never the bare
+part of a snowy road.
+
+**Applies to** every new maker of a surface a wheel or a foot travels (a new kind of bridge, a pier, a ramp, a car park) and every new
+cover of the ground: ask the place, lay the cover the neighbours lay.
+
+**Tests.** `tools/roadsnow.test.mjs` (no bare cell on any road of a snowy world, on the land or on a deck; an older world keeps its
+bare decks), the critic `road.bare` of `tools/critics/roads.mjs` in every world the critics make, `tools/deck.test.mjs` (the steps
+between the cells of a deck: the cell of snow of the road no longer meets a bare deck), `tools/till.test.mjs` `PART=snow`.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
