@@ -3,13 +3,17 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  600: {
+  601: {
     ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
       "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
       "🧪 Новый тест seafill: с первого кадра и после прыжка на 30 км море ни разу не читает землю в кадре, а каждая точка карты глубин совпадает с тем, что посчитала бы сама страница"],
     en: ["🌊 The game no longer stalls by the sea on a new land: the page worked out the depth map of the waves itself inside a frame, and after the way out of the menu or a jump to a new place one frame could take half a second. A background thread works the depths out in blocks now, and the page only copies what is ready",
       "👀 The water beside the player comes first: a block of depths under the rings of waves is worked out at once, the far ones wait until the land is made",
       "🧪 A new test, seafill: from the first frame and after a jump of 30 km the sea never reads the ground in a frame, and every point of the depth map is what the page itself would work out"],
+  },
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
   },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
