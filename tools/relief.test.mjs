@@ -35,7 +35,9 @@ for (let seed = 1; seed <= 12; seed++) {
     assert.ok(dry > 20 && deep < 26, 'seed ' + seed + ': the rift is not a deep dry crack (' + dry + ' cells, floor ' + deep + ')'); }
   { let lo = 1e9, hi = -1e9, red = 0; for (let i = -500; i <= 500; i += 5) for (const k of [0, 1]) { const y = T.at(C.x + (k ? 0 : i), C.z + (k ? i : 0)); if (T.lf === 1) red++; lo = Math.min(lo, y); hi = Math.max(hi, y); }
     assert.ok(T.at(C.x, C.z) < WL0 && hi - lo > 50 && red > 80, 'seed ' + seed + ': no canyon in a table land (' + Math.round(lo) + '..' + Math.round(hi) + ')'); }
-  assert.ok(T.caves(T.home.x - 5, T.home.z - 5, T.home.x + 5, T.home.z + 60, []).some(c => c.ex === T.home.x), 'seed ' + seed + ': no cave behind the home waterfall');
+  // (since FALL_GW the waterfall behind the house stands only where the mountain gives it a step: where there is one its cave is behind it; and the option keeps its word either way, a cave in sight of the house)
+  if (T.home) assert.ok(T.caves(T.home.x - 5, T.home.z - 5, T.home.x + 5, T.home.z + 60, []).some(c => c.ex === T.home.x), 'seed ' + seed + ': no cave behind the home waterfall');
+  assert.ok(T.caves(hx - 900, hz - 900, hx + 900, hz + 900, []).some(c => Math.hypot(c.ex - hx, c.ez - hz) < 900), 'seed ' + seed + ': no cave in sight of the house');   // (the cave behind the old home waterfall was 700 to 900 cells away)
   // the lot and the street keep their level
   for (const [x, z] of [[75, 100], [0, 0], [150, 200], [-400, -20], [900, -20], [75, -30]]) { const a = T.at(x, z); assert.ok(Math.abs(a - mk(seed, []).at(x, z)) < 1e-9 && T.lf === 0, 'seed ' + seed + ': a landform touches the lot or the street at ' + x + ',' + z); }
   // 3. without the option the land around the home has none
@@ -49,7 +51,7 @@ for (let seed = 1; seed <= 12; seed++) {
     for (let i = 0; i < c.n.length; i += 4) { assert.ok(c.n[i + 1] - c.n[i + 3] * .55 >= 1 && c.n[i + 1] + c.n[i + 3] < LSY, 'a cave leaves the world'); assert.ok(Math.hypot(c.n[i] - 75, c.n[i + 2] - 100) > 120, 'a cave under the home'); } }
   // 6. liquids run downhill (Terr.flow): the stream of every waterfall and the lava flows of the volcano are the same whatever was asked
   // first, a flow never climbs, running water is held by the ground on every side, and lava that met water stands on black stone
-  { const fl = T2 => { const o = [T2.home]; for (let gz = -3; gz < 3; gz++) for (let gx = -3; gx < 3; gx++) { const w = T2.fall(gx, gz, false); if (w) o.push(w); const sp = T2.spring(gx, gz); if (sp && T2.stream(sp).n >= 12) { o.push(sp); if (T2 === A) springs++; } } return o; };   // (springs: the same stream, laid when it has a run)
+  { const fl = T2 => { const o = T2.home ? [T2.home] : []; for (let gz = -3; gz < 3; gz++) for (let gx = -3; gx < 3; gx++) { const w = T2.fall(gx, gz, false); if (w) o.push(w); const sp = T2.spring(gx, gz); if (sp && T2.stream(sp).n >= 12) { o.push(sp); if (T2 === A) springs++; } } return o; };   // (springs: the same stream, laid when it has a run)
     const FA = fl(A), FB = fl(B); assert.equal(FA.length, FB.length);
     FA.forEach((w, i) => { const S = A.stream(w), S2 = B.stream(FB[i]); assert.ok(w.x === FB[i].x && w.lp === FB[i].lp && S.n === S2.n && (!S.n || (S.end === S2.end && S.P.join() === S2.P.join())), 'seed ' + seed + ': a stream depends on what was asked first');
       streams++; if (!S.n) return; if (S.end === 'water') joined++; else ponds++;

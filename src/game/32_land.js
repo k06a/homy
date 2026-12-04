@@ -942,7 +942,7 @@ class Land {
       if (rk) return this._u = R.red[1]; }
     if (rk) s = u = B.rock;
     else if (sd || h <= WL + 1) { if (b === 1 && h >= WL) s = B.snow; else s = u = b === 7 && !sd ? B.mud : B.sand; }
-    else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : 236) && sl < 3 ? B.snow : B.rock; u = B.stone; }
+    else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : MELT_H) && sl < 3 ? B.snow : B.rock; u = B.stone; }
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
@@ -1133,6 +1133,10 @@ class Land {
     // the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
     // (the cell of the lowest corner, which may be a cell lower or higher than the floor of its own height); where the road is level all round
     // the cell (the street, a town pad, the flat ends of the road to town; even when that level is not a whole cell) it stays as it was
+    // nothing wild stands in the water of a waterfall (worlds since FALL_GW): a boulder or a trunk in the channel on the ledge left it
+    // dry behind itself, the water is laid only into empty space (tools/falls.test.mjs)
+    if (T.gw >= FALL_GW) { const wf = T.fallNear(X0 + 8, Z0 + 8);   // (LSY: nothing wild at any height, and the cave behind the fall still goes in under the channel)
+      if (wf && X0 + 15 >= wf.x - 5 && X0 <= wf.x + 5) for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z0 + 15, wf.z + FALL_D - 1); z++) for (let x = Math.max(X0, wf.x - 5); x <= Math.min(X0 + 15, wf.x + 5); x++) _kp[(z - Z0) << 4 | (x - X0)] = LSY; }
     _sc.fill(0); _ss.fill(0); const sram = T.gw >= SHSNOW_GW;
     for (let o = 0; o < 256; o++) {
       // (a road under snow kept whole cells before SHSNOW_GW: its snow was a whole cell too, and a winter world had no ramps. Since then
@@ -1477,6 +1481,12 @@ class Land {
         for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = T.stream(wf).lp; y < wf.top; y++) put(x, y, z, B.water, true);
       }
     }
+    // --- the snout: the ice a melt water stream comes out from under (Terr.melt), a tongue of it round the basin and up the slope ---
+    if (T.gw >= FALL_GW) { const sp = T.springAt(X0 + 8, Z0 + 8) || T.springAt(X0, Z0) || T.springAt(X0 + 15, Z0 + 15);
+      if (sp && sp.melt && X0 + 15 >= sp.x - 12 && X0 <= sp.x + 12 && Z0 + 15 >= sp.z - 12 && Z0 <= sp.z + 12) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
+        const q = k * 18 + i, x = X0 + i - 1, z = Z0 + k - 1, d = Math.hypot(x - sp.x, z - sp.z), h = _hs[q]; if (d < 4 || d > 12 || _pl[q] || h < sp.lp || d > 6 + (h - sp.lp) * 2) continue;   // (not in the water, not downhill of the basin)
+        put(x, h - 1, z, B.ice); if (hash2(x, z, T.s + 953) < .5) put(x, h, z, B.ice, true); if (d < 7 && hash2(x, z, T.s + 954) < .4) put(x, h + 1, z, B.ice, true);
+      } }
     // --- cascades: where running water steps down by two cells or more, it falls as a curtain onto the lower water ---
     if (pmax) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
       const q = k * 18 + i, L = _pl[q]; if (!L) continue;

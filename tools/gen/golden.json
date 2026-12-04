@@ -1108,5 +1108,17 @@
   "town tropic": "64b022e4",
   "land in the town": "ab6d9095",
   "roads": "9e13c412"
+ },
+ "{\"seed\":8,\"type\":\"any\",\"site\":[\"sea\",\"mount\"],\"biome\":\"meadow\",\"gh\":10,\"gl\":11,\"gw\":111}": {
+  "house": "330da1ed",
+  "furniture": "41cd69a0",
+  "terrain": "12f17ca7",
+  "land at home": "35202928",
+  "land in the wild": "9caac438",
+  "far tile level 2": "62766220",
+  "far tile level 5": "a5aeee85",
+  "town rustic": "edf0d722",
+  "land in the town": "7713896b",
+  "roads": "ef23ff60"
  }
 }

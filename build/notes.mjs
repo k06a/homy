@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  606: {
+    ru: ["🏔️ Каменные башни с водой пропали. Уступ водопада был глыбой фиксированной высоты в 22–34 м, которую игра ставила где угодно, а за домом вообще без условий: на пологом склоне или у озера она торчала столбом, с вершины которого лилась вода. Теперь водопад это уступ самой горы: его верх не выше земли за ним, а вода приходит сверху по склону",
+      "⛰️ Водопады стоят в горах, там, где склон реально обрывается хотя бы на 5 м. Где такого обрыва нет, водопада нет, и за домом тоже. В русле на уступе больше не растут деревья и не лежат валуны, из-за которых оно пересыхало",
+      "🧊 С вечных снегов текут ручьи: у нижней кромки снега на высоких горах из-подо льда выходит талая вода и бежит вниз по тем же законам, что ручей родника, с порогами и каскадами. Лёд не иссякает, поэтому такой ручей есть у каждой горы, которая дотянулась до снегов",
+      "💧 Ручей больше не кончается каменной чашей с водой на крутом склоне и не заходит в выемку дороги: его последний пруд лежит там, где его держит земля",
+      "🌍 Меняются только новые миры: сохранённые остаются прежними",
+      "🧪 Новый тест falls: в 24 мирах ни один уступ не выше земли за собой, все водопады в горах; на прошлой версии тот же тест находит 73 башни из 74 водопадов"],
+    en: ["🏔️ The rock towers with water are gone. The ledge of a waterfall was a block of a fixed height of 22 to 34 m that the game put anywhere, and behind the house with no condition at all: on a gentle slope or by a lake it stood as a pillar with water running off its top. A waterfall is now a step of the mountain itself: its top is no higher than the land behind it, and the water comes down the slope from above",
+      "⛰️ Waterfalls stand in the mountains, where a slope really breaks off by 5 m at least. Where there is no such break there is no waterfall, behind the house too. No tree grows and no boulder lies in the channel on the ledge any more: they used to leave it dry",
+      "🧊 Streams run from the permanent snow: at the lower edge of the snow on high mountains melt water comes out from under the ice and runs down by the same laws as the brook of a spring, with rapids and cascades. The ice does not run out, so every mountain that reaches the snow has such a stream",
+      "💧 A brook no longer ends in a stone bowl of water on a steep slope and does not run into the cutting of a road: its last pond lies where the land holds it",
+      "🌍 Only new worlds change: saved ones stay as they were",
+      "🧪 A new test, falls: in 24 worlds no ledge stands over the land behind it and every waterfall is in the mountains; a version earlier the same test finds 73 towers of 74 waterfalls"],
+  },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
       "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",
