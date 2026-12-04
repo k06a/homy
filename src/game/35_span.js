@@ -345,8 +345,10 @@ const Span = {
     const lowB = hy[Math.max(0, i0 - 1)] < wl[i0] + 10 && hy[Math.min(n - 1, i1 + 1)] < wl[i1] + 10;
     let ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr);
     // (worlds since SP_WAY_GW: a span that another road joins at its level is a plain one, a timber or concrete slab on piers, a viaduct when
-    // long: nothing of it but a parapet stands over the deck the two roads share. A bridge that opens for ships stays as it is)
-    if (r.mt && BRT_OVER[ty] && r.mt.some(c => c >= i0 - 1 && c <= i1 + 1)) ty = r.cls === 1 || L <= 200 ? BRT.BEAM : BRT.VIA;
+    // long: nothing of it but a parapet stands over the deck the two roads share. A bridge that opens for ships stays as it is. No pontoon
+    // either: it comes down to the water, off the height the two roads meet at (a track lay 4 cells under the home road it leaves, seed
+    // 1051566186 town + lake at -2217,1824)
+    if (r.mt && (BRT_OVER[ty] || ty === BRT.PONT) && r.mt.some(c => c >= i0 - 1 && c <= i1 + 1)) ty = r.cls === 1 || L <= 200 ? BRT.BEAM : BRT.VIA;
     sp.ty = ty;
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
