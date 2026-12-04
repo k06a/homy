@@ -261,5 +261,7 @@
  "spray": 323,
  "grdfact": 30,
  "lookcol": 20,
- "rdcell": 60
+ "rdcell": 60,
+ "trycol": 25,
+ "preview": 90
 }

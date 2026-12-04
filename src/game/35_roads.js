@@ -464,6 +464,7 @@ const Roads = {
   // ---- a cell of the world: its roads with heights, and which pieces of them pass every RD_BK × RD_BK bucket ----
   cell(T, N, gx, gz) {
     const k = this.key(gx, gz); let c = N.cells.get(k); if (c) return c;
+    if (this.hold === T) { const W = this.WAIT; W.gx = gx; W.gz = gz; throw W; }
     if (typeof Land !== 'undefined' && Land.fr) this.late++;   // (made inside a frame: no worker had sent it, warm)
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), { roads, isl } = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G);
@@ -523,10 +524,14 @@ const Roads = {
   // is it one road? (a road of a cell that came from a worker and the page's own line of it are two objects with one key)
   same(a, b) { return a === b || !!a && !!b && a.key === b.key; },
   // every frame of the game's land: the cells within RD_WARM of the player's that the page has not are asked of a worker, the nearest first
-  wc: [0, 0], late: 0,
+  late: 0,
+  // hold, WAIT: while a land tries a column of its own (Land.tryCol) a road cell that is not there is not made: the try is given up
+  // lacks: is a cell still on its way from a worker (asked as due at once: a column waits for it); false once it is here or failed
+  hold: null, WAIT: { wait: 1, gx: 0, gz: 0 },
+  lacks(L, gx, gz) { const N = L.T._rn || this.init(L.T); return !N.cells.has(this.key(gx, gz)) && Facts.get('rdc', gx, gz, L, LODW.due) === undefined; },
   warm(L, px, pz) {
-    const T = L.T; if (!this.ok(T)) return; const N = T._rn || this.init(T), cx = this.wc[0] = Math.floor(px / ST_G), cz = this.wc[1] = Math.floor(pz / ST_G);
-    for (const o of RD_WARM_O) { const gx = cx + o[0], gz = cz + o[1]; if (!N.cells.has(this.key(gx, gz))) Facts.get('rdc', gx, gz); }
+    const T = L.T; if (!this.ok(T)) return; const N = T._rn || this.init(T), cx = Math.floor(px / ST_G), cz = Math.floor(pz / ST_G);
+    for (const o of RD_WARM_O) { const gx = cx + o[0], gz = cz + o[1]; if (!N.cells.has(this.key(gx, gz))) Facts.get('rdc', gx, gz, L); }
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {

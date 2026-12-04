@@ -68,7 +68,7 @@ pass('the page made nothing for it: no line, no profile, no ground record');
   const asked = []; let seq = 0; W.Facts.reset(C.L); W.LodPool.use = () => true; W.LodPool.fact = (L, kind, gx, gz, due) => { if (kind !== 'rdc') return ++seq; asked.push({ kind, gx, gz, due, j: ++seq }); return seq; }; C.L.pid = C.L.pid || 1;
   const answer = a => W.Facts.took({ k: 'rdc', id: C.L.pid, gx: a.gx, gz: a.gz, j: a.j, r: structuredClone(WA.Facts.kinds.rdc.make(TA, a.gx, a.gz)) });
   const px = G * .5, pz = G * .5; let rounds = 0, held = null;
-  for (; rounds < 60; rounds++) { const n0 = asked.length; W.Roads.warm(C.L, px, pz); const fresh = asked.slice(n0);
+  C.L.px = px; C.L.pz = pz; for (; rounds < 60; rounds++) { const n0 = asked.length; W.Roads.warm(C.L, px, pz); const fresh = asked.slice(n0);
     if (rounds === 0) { assert.ok(fresh.length > 0 && fresh.length <= 3, `a scan asks a few at a time (${fresh.length})`); assert.ok(fresh[0].gx === 0 && fresh[0].gz === 0 && fresh[0].due <= 1, 'the player\'s own cell first, due at once'); held = fresh[1]; }
     for (const a of fresh) if (a !== held) answer(a); if (!fresh.length) break; }
   assert.equal(asked.length, cells.length, `every cell around was asked for (${asked.length} of ${cells.length})`);

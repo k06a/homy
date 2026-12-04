@@ -34,7 +34,7 @@ pass(`${nrec} records of ${cells.length} cells cross threads as plain data`);
 const asked = []; let seq = 0; WB.Facts.reset(B.L); WB.LodPool.use = () => true; WB.LodPool.fact = (L, kind, gx, gz, due) => { asked.push({ kind, gx, gz, due, j: ++seq }); return seq; }; B.L.pid = B.L.pid || 1;
 const answer = a => WB.Facts.took({ k: a.kind, id: B.L.pid, gx: a.gx, gz: a.gz, j: a.j, r: facts.get(key(a.gx, a.gz)) });
 const px = G * .5, pz = G * .5; let rounds = 0;
-for (; rounds < 60; rounds++) { const n0 = asked.length; WB.Settle.warm(B.L, px, pz); const fresh = asked.slice(n0);
+B.L.px = px; B.L.pz = pz; for (; rounds < 60; rounds++) { const n0 = asked.length; WB.Settle.warm(B.L, px, pz); const fresh = asked.slice(n0);
   if (rounds === 0) { assert.ok(fresh.length > 0 && fresh.length <= 3, `a scan asks a few at a time (${fresh.length})`); const d = fresh.map(a => Math.hypot(a.gx, a.gz)); assert.ok(d.every((v, i) => !i || v >= d[i - 1]), 'the nearest first'); assert.ok(fresh.filter(a => Math.max(Math.abs(a.gx), Math.abs(a.gz)) <= 1).every(a => a.due <= 1), 'the cells beside the player are due at once'); }
   for (const a of fresh) answer(a);
   if (!fresh.length) break; }
