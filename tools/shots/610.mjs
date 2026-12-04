@@ -1,4 +1,4 @@
-// Build 589: the builders mend with their hands (79_fix.js): armfuls of blocks carried on foot, a stepladder as tall as the work,
+// Build 610: the builders mend with their hands (79_fix.js): armfuls of blocks carried on foot, a stepladder as tall as the work,
 // the wall growing from what stands
 import { game, LOAD } from './lib.mjs';
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['town'], biome: 'meadow', town: 1, roof: 'any', style: 'any' };
