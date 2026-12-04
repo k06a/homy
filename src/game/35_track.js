@@ -842,6 +842,41 @@ const Rail = {
     return L._rlP = { bal: b(MAT.stone, '#7d776f'), bal2: b(MAT.stone, '#948d84'), slp: b(MAT.wood, '#5b4433'), rail: b(MAT.metal, '#c3c7cd'), plat: b(MAT.concrete, '#bdb9b0'), edge: b(MAT.plain, '#e8d24a'),
       buf: b(MAT.metal, '#c8281e'), bufw: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85'), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow };
   },
+  // keep the railway corridor free of town buildings, shops, and parking aprons
+  keep(T, m, S, ox, oz, v) {
+    if (!this.ok(T)) return;
+    const G = 4 * (typeof ST_G !== 'undefined' ? ST_G : 160);
+    const r0x = Math.floor(ox / G) - 1, r1x = Math.floor((ox + S) / G) + 1;
+    const r0z = Math.floor(oz / G) - 1, r1z = Math.floor((oz + S) / G) + 1;
+    const loops = new Set();
+    for (let rz = r0z; rz <= r1z; rz++) for (let rx = r0x; rx <= r1x; rx++) {
+      const r = this.loop(T, rx, rz);
+      if (r && r.px && r.pz && !loops.has(r)) loops.add(r);
+    }
+    const x0 = ox, z0 = oz, x1 = ox + S, z1 = oz + S;
+    for (const r of loops) {
+      const px = r.px, pz = r.pz, n = r.n - 1;
+      const kw = (typeof RL_W !== 'undefined' ? RL_W : 6) + 8;
+      for (let i = 0; i < n; i++) {
+        const ax = px[i], az = pz[i], bx = px[i + 1], bz = pz[i + 1];
+        const minX = Math.min(ax, bx) - kw, maxX = Math.max(ax, bx) + kw;
+        const minZ = Math.min(az, bz) - kw, maxZ = Math.max(az, bz) + kw;
+        if (maxX < x0 || minX > x1 || maxZ < z0 || minZ > z1) continue;
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        const cx0 = Math.max(0, Math.floor(minX - ox)), cx1 = Math.min(S - 1, Math.ceil(maxX - ox));
+        const cz0 = Math.max(0, Math.floor(minZ - oz)), cz1 = Math.min(S - 1, Math.ceil(maxZ - oz));
+        for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
+          const wx = ox + cx, wz = oz + cz;
+          const u = clamp(((wx - ax) * dx + (wz - az) * dz) / L2, 0, 1);
+          const nx = ax + u * dx, nz = az + u * dz;
+          if (Math.hypot(wx - nx, wz - nz) <= kw) {
+            const idx = cz * S + cx;
+            if (m[idx] !== 1 && m[idx] !== 2) m[idx] = v;
+          }
+        }
+      }
+    }
+  },
   // the cells of the track: the rails one cell over the bed, the platform, its roof, lamps and a bench (the "made" phase of Land.gen)
   // C(k, i) gives the cell's [class, l, t, road object, height, on the ground]; rl(k, i): the rails under a road (a level crossing)
   draw(L, X0, Z0, put, C) {

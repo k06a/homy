@@ -467,6 +467,7 @@ const Settle = {
         if (isRoad(x + ux * 5, z + uz * 5) || isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) || isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3)) piece(x, z, x + ux * 6, z + uz * 6, 1.5, 0, PATH);
       }
       Roads.keep(L.T, m, S, ox, oz, SM.KEEP);
+      if (typeof Rail !== 'undefined' && Rail.keep) Rail.keep(L.T, m, S, ox, oz, SM.KEEP);
     }
 
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
