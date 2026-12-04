@@ -8,9 +8,9 @@
 // The constants stand with the other constants of the railways (35_track.js); the rules in docs/ARCHITECTURE.md, "Railways".
 // since this world version a loop whose laid line cannot meet two of its holds together, with no settlement between that it could go round,
 // leaves a town out and is planned again (Rail.lack)
-const RL_PAIR_GW = 115;
+const RL_PAIR_GW = 117;
 // since this world version a road that cannot come to a track is a control point of the track's line (Rail.ctl)
-const RL_CTL_GW = 115;
+const RL_CTL_GW = 117;
 Object.assign(Rail, {
   // the control points roads leave on the line of track r (line(E): the line its stations, settlements and the other tracks have settled,
   // with the holds E more; F: the holds the other tracks left). A road that cannot move is known before any crossing is decided: what it

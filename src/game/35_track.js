@@ -550,8 +550,10 @@ const Rail = {
     // held: the platforms at the level of their towns; a settlement the line passes through (a village, a town of the next region) level with it
     const H = this.passes(T, r);
     Seaway.lift(T, r, hy, wet, wl, H, true);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
+    // (a harbour asked for the lanes may have asked a junction beside this line, which made the line without the lanes of that harbour
+    // (Xplan.junc): the line made inside stands, as it does when the harbour is asked first, so the junction and the line agree)
+    T.q = q0; WL = w0; if (r.p0) return r.p0;
     Span.hold({ n, hy, closed: true }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
-    T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;
   },

@@ -1,23 +1,32 @@
-// Build 610: the stations and the crossings of a railway (35_track_net.js LN_PLAT_GW, 35_track_route.js RL_PAIR_GW, RL_CTL_GW). The terminus
-// of the towns' report in the world 987654321 "mount" (Haardrecht): a road passed a storey over the yard where the train stands, a deck over the
-// platform and the hall; now no road crosses the yard there. And the crossing of the world 8 where a dirt road held by its junction lay under
-// the bank of a track that had no room to come down: the line itself comes to the road, a level crossing.
-import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<30*${secs};i++){ W.update(1/30); p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt; } return 1 })()`;
-// the railway nearest to x, z and its point there: window._r = { r, i }
-const find = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-1500,${z}-1500,${x}+1500,${z}+1500,1)) for(let i=0;i<r.n;i++){ const d=Math.hypot(r.px[i]-(${x}),r.pz[i]-(${z})); if(!b||d<b.d) b={r,i,d}; } window._r=b; if(b) RL.pre(T,b.r); return b ? b.r.key+' point '+b.i+' at '+Math.round(b.d) : 'none' })()`;
-// the terminus nearest to x, z and the middle of its platform: window._r = { r, i }
-const term = (x, z) => `(()=>{ const T=G.Walk.w.T, RL=G.Rail; let b=null; for(const r of RL.list(T,${x}-3000,${z}-3000,${x}+3000,${z}+3000,1)){ if(!r.ln) continue; for(const q of r.st){ if(!q.term) continue; const d=Math.hypot(r.px[q.i]-(${x}),r.pz[q.i]-(${z})); if(!b||d<b.d) b={r,i:q.i,d,name:q.name,e:q.i>r.n/2?1:0}; } } window._r=b; return b ? b.r.key+' '+b.name+' point '+b.i+' end '+b.e+' at '+Math.round(b.d) : 'none' })()`;
-// the camera over the yard of that terminus: d points from the middle of the platform towards the line, a cells aside and dy over the land, looking at the platform
-const camT = (d, a, dy) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, s=window._r.e?-1:1, k=Math.max(1,Math.min(n-1,c+s*(${d}))), tx=o.px[k+1]-o.px[k-1], tz=o.pz[k+1]-o.pz[k-1], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[c],o.pz[c]); p.yaw=Math.atan2(o.px[c]-p.x,o.pz[c]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[c]-p.x,o.pz[c]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-// the camera over the point back points before it along the track, a cells aside and dy over the land, looking at the point ahead points on
-const cam = (back, a, dy, ahead) => `(()=>{ const o=window._r.r, n=o.n-1, c=window._r.i, k=Math.max(0,Math.min(n,c-(${back}))), l=Math.max(0,Math.min(n,c+(${ahead}))), k0=Math.max(0,k-1), k1=Math.min(n,k+1), tx=o.px[k1]-o.px[k0], tz=o.pz[k1]-o.pz[k0], tl=Math.hypot(tx,tz)||1; const W=G.Walk,p=W.p,T=W.w.T; W.night=false; p.fly=true; p.x=o.px[k]-tz/tl*(${a}); p.z=o.pz[k]+tx/tl*(${a}); p.y=Math.max(T.at(p.x,p.z),T.at(o.px[k],o.pz[k]))+(${dy}); p.vy=0; const ly=T.at(o.px[l],o.pz[l]); p.yaw=Math.atan2(o.px[l]-p.x,o.pz[l]-p.z); p.pitch=Math.atan2(ly-p.y, Math.hypot(o.px[l]-p.x,o.pz[l]-p.z)); return [p.x,p.y,p.z].map(Math.round).join() })()`;
-export default { scenes: [
-  { id: 'terminus', start: [...game({ ...TOWN, site: ['mount'] }, 987654321, true), '(()=>{ G.Fp.on = false; return 1 })()', term(325, -1146), camT(22, 70, 130), run(2), LOAD], shots: [
-    { name: 'terminus-clear-of-roads', note: 1, title: 'A terminus: no road crosses the yard where its train stands (a road passed a storey over the platform and the hall here, a deck as long as the bed of the tracks)', steps: [term(325, -1146), camT(22, 70, 130), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-  { id: 'crossing', start: [...game({ ...TOWN }, 8, true), '(()=>{ G.Fp.on = false; return 1 })()', find(-1744, -2368), cam(6, 40, 60, 2), run(2), LOAD], shots: [
-    { name: 'track-comes-to-the-road', note: 3, title: 'A dirt road held by its junction close by: the track comes to it for a level crossing (the bank of the track lay across the road, 7.5 cells over it)', steps: [find(-1744, -2368), cam(6, 40, 60, 2), run(2), LOAD, 'wait:20000', LOAD, 'wait:10000'] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
+export default {
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
+};

@@ -32,7 +32,7 @@ const LN_XR_GW = 108;
 // since this world version no road crosses a yard where its train stands (Rail.xcount): what Rail.slide keeps off the platform of a station on
 // a loop or on a line holds at a terminus too. A road a storey over the yard there was a deck over the platform and the hall, as long as
 // the bed of the tracks only: its far end stood 23 cells over the ground the station levels (seed 987654321 mount, Haardrecht at 325,-1146)
-const LN_PLAT_GW = 115;
+const LN_PLAT_GW = 117;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
@@ -614,8 +614,8 @@ Object.assign(Rail, {
     // through level with it
     const H = this.passes(T, r);
     Seaway.lift(T, r, hy, wet, wl, H);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
+    T.q = q0; WL = w0; if (r.p0) return r.p0;   // (made meanwhile by a harbour that asked the lanes of this line: that line stands, Rail.pre0)
     Span.hold({ n, hy, closed: false }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0);
-    T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;
   },
