@@ -354,7 +354,7 @@ Bldg.MK = {
     if (f === 'church') {
       const v = F.on(ins, -10, F.len - 1 - ins, -(F.dep - 1), 0, 22, { wl, w2: C.stone, fh: 22, door: F.dir, dw: 3, dh: 14, acc: 5, wp: 8, ww: 3, ws: 6, wh: 12, rt: H.st.roofs.length ? 'gable' : 'gable', rid: H.roofId() || C.dark, k: 1.3, o: 1, slab: 0, gx: F.hz ? 0 : 1 }); vols.push(v);
       const tw = F.on(F.mid - 5, -2, F.mid + 5, -12, 0, 44, { wl, w2: C.stone, fh: 22, gl: 0, acc: 5, rt: 'hip', rid: C.dark, k: 2.6, o: 1, slab: 0, door: F.dir, dw: 2 }); vols.push(tw);
-      F.bx(F.mid, 0, 44 + 16, F.mid, 0, 44 + 22, C.gold); F.bx(F.mid - 2, 0, 44 + 19, F.mid + 2, 0, 44 + 19, C.gold);
+      F.bx(F.mid, 0, 44 + 16, F.mid, 0, 44 + 23, C.gold);   // spire
       const sh = F.ven(vols, tw, 'chapel', 2); sh.v = v;
     } else if (f === 'mosque') {
       const v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 20, { wl, w2: C.white, fh: 20, door: F.dir, dw: 3, dh: 14, acc: 8, wp: 7, ww: 3, ws: 6, wh: 9, rt: 'dome', rid: R() < .5 ? C.teal : C.gold, slab: 0, par: 2 }); vols.push(v);
@@ -375,7 +375,7 @@ Bldg.MK = {
     F.paint(F.mid - 2, -1, F.mid + 2, -(F.dep - 3), SM.WALK);
     for (let o = 8; o < F.dep - 6; o += 7) for (let u = 5; u < F.len - 5; u += 5) {
       if (Math.abs(u - F.mid) < 5 || R() < .12) continue; const id = R() < .7 ? st : st2, hh = R.int(3, 5);
-      F.bx(u, -o, 0, u + 2, -o, hh, id); if (cross && R() < .45) { F.bx(u + 1, -o, hh + 1, u + 1, -o, hh + 4, id); F.bx(u, -o, hh + 3, u + 2, -o, hh + 3, id); }
+      F.bx(u, -o, 0, u + 2, -o, hh, id); if (R() < .35) { F.bx(u, -o, hh + 1, u + 2, -o, hh + 1, C.wood || id); } // park pedestal / bench
       F.bx(u, -o - 1, -1, u + 2, -o - 4, -1, C.turf);   // the grave
     }
     for (let i = 0; i < 5; i++) { const p = F.fr(R.int(3, F.len - 4), -R.int(4, F.dep - 5)); H.P.trees.push({ x: p[0], z: p[1], y: H.s.y, H: R.int(18, 28), k: 3, seed: (H.s.seed ^ Math.imul(p[0] + 9, 83492791) ^ p[1]) | 0, b: H.s.b, palm: 0 }); }
