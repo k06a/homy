@@ -427,6 +427,21 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   input of that rule. A block tells the shader its program through the palette (`'#rrggbb~n'`), in the one per-block byte every mesher
   already carries (`Land.wave`: JS, the Rust core, the mesh workers), never in a table only one of them knows. Test: `tools/neon.test.mjs` (`rule`: the order of quarters, cultures and hours, the share of lit signs, every
   program's law and its seam at the wrap of the clock, old worlds untouched; `page`: the shader against `Neon.lit`).
+- **A shadow map answers for its box, and a shadow has the size of what casts it** (`Shadow` in `src/game/21_sun.js`, `shStill`
+  and `shMove` of `FS_MAIN` in `src/game/20_gl.js`). A map of the sun's shadows is a box: a square across the light and a range
+  along it. Outside the box, in any of the three directions, the map says nothing: the next, larger map is asked, and past the last
+  one the light is the open sky of the light volume, exactly as with the shadows off. Never is a point in the shade because a map
+  has nothing there (the cleared depth is no caster), and every new reader of the maps (the beams of the post pass are one) tests
+  the range along the light together with the square. The rays of the sun are parallel, so a shadow keeps the size of its caster
+  at any height, for whatever casts (a person, a car, a dragon, a plane, the player's own body): what changes with the height is
+  how dark it is, by the share of the sun's disc (0.53° across, `SUN_DISC`) the caster covers as seen from the lit texel, counted
+  with taps over that disc (percentage-closer soft shadows, Fernando 2005). The movers' map reaches 336 m down the light for that.
+  (A report, 2026-12-04: a dark band across the land below and ahead in a flight, taken for the player's own giant shadow.
+  Measured: the maps were boxes around the eye with ranges of 91 to 392 m along the light, and land under their squares but past
+  the range was compared with the cleared depth and came out shaded, in the outline of the relief: from 60 m up at noon, from
+  15 m up with a low sun.) Test: `tools/shade.test.mjs` (over open sea with nothing towards the sun, from 12 to 300 m up, at
+  noon and with a low sun: the picture is the one drawn with maps that reach eight times as far; the player's own shadow is whole from 12 m,
+  paler from 60 m, gone from 300 m).
 
 ### Finds: one signal, one law of sight, a book read from the registers
 

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  605: {
+    ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
+      "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",
+      "🧪 Новый тест shade: над открытым морем с высот от 12 до 300 м, в полдень и при низком солнце, картинка та же, что с картами теней в восемь раз глубже; своя тень целая с 12 м, бледнее с 60 м"],
+    en: ["☀️ The dark band on the land in a flight is gone: from 60 m up at noon (and from 15 m with a low sun) the land below and ahead of the player counted as shaded with nothing over it. A shadow map now answers only for its own box, and beyond it the next, larger one is asked",
+      "👤 The shadow of the player and of everything that moves (people, cars, dragons, planes) keeps the size of its caster at any height: the rays of the sun are parallel. It pales with the height, as the body covers less and less of the sun's disc, and reaches the ground from 300 m up instead of 100",
+      "🧪 A new test, shade: over open sea from 12 to 300 m up, at noon and with a low sun, the picture is the one drawn with shadow maps eight times as deep; the own shadow is whole from 12 m, paler from 60 m"],
+  },
   604: {
     ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
       "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
