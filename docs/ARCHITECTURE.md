@@ -1486,7 +1486,8 @@ loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`
 - **A picture taken on purpose shows everything**: the map looking straight down and `cam.all` get every body whole; under
   automation the fades in time are off unless a test turns them on (`Vis.live`), because pictures are taken right after a thing is made.
 - **The circles of the makers are a debt that only shrinks.** `vis.own` in `tools/rules/ratchet.json` counts the radii the living
-  systems still keep as numbers (a circle a maker fills with bodies, a limit of drawing given to a unit). A new maker asks `Vis`;
+  systems still keep as numbers (a circle a maker fills with bodies, a limit of drawing given to a unit or handed to `Vis.see` as
+  a cap: the draw loops still hand it the limit they had, so this rule costs no draw). A new maker asks `Vis`;
   an old one moves under it together with its budget, and the count goes down.
 
 Built on: screen-space error as the one measure of a level of detail (Lindstrom et al. 1996 and the hierarchical LOD of 3D Tiles),
@@ -1496,7 +1497,7 @@ Engine (a budget of bodies is spent on what is largest on the screen).
 
 `tools/vis.test.mjs` holds it without a browser: the law and its agreement with the far levels of the land, the share continuous in
 distance and in time (in and out, at 30 frames a second), what must not fade, shadows and second cameras, that every file of the
-living world that draws bodies asks `Vis.see` and no formula of a kind is left, the shader, and the ratchet. `tools/visfade.test.mjs`
+living world that draws bodies asks `Vis.see`, the shaders, and the ratchet. `tools/visfade.test.mjs`
 holds it in the picture: a car made 16 m ahead on a street changes no pixel in the frame it is made, comes and goes by small steps
 between frames drawn a fifteenth of a second apart, leaves the picture as it was, and with the dissolve off the same test sees the
 whole car arrive in one frame.

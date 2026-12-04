@@ -1604,7 +1604,7 @@ const Town = {
     const one = c => {
       const r = Math.max(c.rad, c.ht, c.reach || 0) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);   // reach: an arm out (79_arm.js)
       if (c === Feed.skip) return;
-      const sh = Vis.see(c, d, cam, c.far);   // the one law of sight: how far by its size, and no body comes or goes in one frame (71_vis.js)
+      const sh = Vis.see(c, d, cam, c.far || 120 + c.rad * 40);   // the one law of sight: no body comes or goes in one frame (71_vis.js); the limit is still the budget of this loop (vis.own)
       if (!sh || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + Math.max(c.ht, c.reach || 0) + 2, c.z + r)) return;
       const old = this.mat(c); if (sh < 1) Vis.put(sh, pass);
       if (c.car && c.it._lp !== null) Lamps.paint(c);   // a vehicle: its lamps as they are now (79_lamps.js)
@@ -1641,7 +1641,7 @@ const Town = {
     }
     Anim.t = t0;
     // the picnic blankets with what is on them
-    for (const i of Life.props) { const sh = Vis.see(i, Math.hypot(i.x - e[0], i.z - e[2]), cam, 0); if (!sh) continue; if (sh < 1) Vis.put(sh, pass); drawInst(i, pass); if (sh < 1) Vis.put(1); }
+    for (const i of Life.props) { const sh = Vis.see(i, Math.hypot(i.x - e[0], i.z - e[2]), cam, 160); if (!sh) continue; if (sh < 1) Vis.put(sh, pass); drawInst(i, pass); if (sh < 1) Vis.put(1); }
   },
   // a body that was taken away while it was shown, as it stood (Vis.ghosts): its matrix is as its last frame left it
   ghost(c) { const t0 = Anim.t; Anim.t = t0 + (c.ph || 0); drawInst(c.inst, 0); Anim.t = t0; },

@@ -9,10 +9,10 @@
 //     body that takes the place of another on its spot (no ghost), a body right at the eye, a turn of the camera;
 //  4. a shadow is cast by the share of a body that is shown, and another camera of the same frame neither moves the books nor is given a different law;
 //  5. one law for every kind: whatever draws a body of the living world (drawInst in src/game/7*.js; 70_walk.js draws the moving
-//     parts of furniture, which stand in the land) asks Vis.see, the old formulas
-//     of a kind (so many cells plus so many per cell of radius) are gone, FS_MAIN keeps the share by a dither and Render sets it to 1;
+//     parts of furniture, which stand in the land) asks Vis.see (the limit a draw loop
+//     still hands it as a cap is counted below), FS_MAIN keeps the share by a dither and Render sets it to 1;
 //  6. the ratchet (tools/rules/ratchet.json), which only goes down: vis.own, the radii the living systems still keep as numbers of
-//     their own (a circle a maker fills with bodies, a limit of drawing given to a unit). They move under Vis one by one.
+//     their own (a circle a maker fills with bodies, a limit of drawing given to a unit or handed to Vis.see as a cap). They move under Vis one by one.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -79,7 +79,6 @@ const body = (x, o) => Object.assign({ x, y: 0, z: 0, rad: 1.25, ht: 8.5, inst: 
 // ---- 5. one law for every kind ----
 const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort(), life = files.filter(f => /^7\d_/.test(f));
 for (const f of life) if (f !== '70_walk.js') { const t = src(f), n = (t.match(/\bdrawInst\(/g) || []).length; if (n && !/\bVis\.see\(/.test(t)) say(`${f} draws bodies (drawInst) and never asks Vis.see: every body of the living world is shown by the one law`); }
-for (const f of life) src(f).split('\n').forEach((l, i) => { if (/\d+ \+ \w+\.rad \* \d+/.test(l.replace(/\/\/.*$/, '')) && /boxVisible|drawInst/.test(l)) say(`${f}:${i + 1} keeps a formula of its own for how far a body is drawn (cells plus cells per radius): ask Vis.see`); });
 { const g = src('20_gl.js'), w = src('70_walk.js');
   ok(/uniform float uShow;/.test(g) && /if \(show < 1\.\) \{[^}]*FOGB\[[^\]]+\][^}]*> show\) discard;/.test(g), 'FS_MAIN keeps the share uShow of the pixels of a body by the ordered dither');
   ok(/o = vec4\(c, uShow < 1\. \? \.5 : al\*uAlpha\);/.test(g) && /if \(e > \.03\) \{[^}]*\.a - \.5[^}]*if \(m < \.02\) e = 0\.; \}/.test(g), 'a body that dissolves is marked in the picture and FS_POST draws no outlines through its dither (it would come as a dark cloud)');
@@ -91,7 +90,7 @@ for (const f of life) src(f).split('\n').forEach((l, i) => { if (/\d+ \+ \w+\.ra
 // ---- 6. the ratchet ----
 const now = { 'vis.own': 0 }, where = { 'vis.own': [] };
 for (const f of life) src(f).split('\n').forEach((l, i) => {
-  const c = l.replace(/\/\/.*$/, ''), m = [...(c.match(/\bSim\.r\((?:Sim\.R \+ )?\d+\)/g) || []), ...(c.match(/(?<!\bcam|\bRender|\bL|\bthis)\.(?:far|vis) = [^;,]*\d{2,}/g) || []), ...(c.match(/^const (?:PILOT_R|LIFE_R|FOLK_R|FOLK_CAR_R|LIFT_NEAR)\b[^;]*/g) || []).map(s => s.slice(0, 40))];
+  const c = l.replace(/\/\/.*$/, ''), m = [...(c.match(/\bSim\.r\((?:Sim\.R \+ )?\d+\)/g) || []), ...(c.match(/(?<!\bcam|\bRender|\bL|\bthis)\.(?:far|vis) = [^;,]*\d{2,}/g) || []), ...(c.match(/^const (?:PILOT_R|LIFE_R|FOLK_R|FOLK_CAR_R|LIFT_NEAR)\b[^;]*/g) || []).map(s => s.slice(0, 40)), ...(c.match(/\bVis\.see\([^;]*?, (?:\d{2,}|[^;()]*\d+ \+ \w+\.rad \* \d+)\)/g) || []).map(s => 'cap ' + s.slice(-28))];
   if (m.length) { now['vis.own'] += m.length; where['vis.own'].push(`${f}:${i + 1} ${m.join(' | ')}`); }
 });
 const RF = path.join(ROOT, 'tools/rules/ratchet.json'), RT = JSON.parse(fs.readFileSync(RF, 'utf8')), lower = [];

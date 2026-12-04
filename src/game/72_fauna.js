@@ -392,7 +392,7 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || pass && !c.it.model.see) continue; const sh = Vis.see(c, d, cam, 0);   // the one law of sight (71_vis.js)
+      if (c.in || pass && !c.it.model.see) continue; const sh = Vis.see(c, d, cam, c.vis || 70 + c.rad * 45);   // the one law of sight (71_vis.js); the limit is still the budget of this loop (vis.own)
       if (!sh || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
