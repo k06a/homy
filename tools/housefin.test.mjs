@@ -14,16 +14,17 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
-import { walkable } from './gen/lib.mjs';
+import { walkable, floatingWorld } from './gen/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
-const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, setTimeout: () => 0, clearTimeout: () => 0, requestAnimationFrame: () => 0, location: { search: '', hash: '', href: '' }, addEventListener: () => 0, Float32Array, Uint8Array, Uint16Array, Int32Array, Uint32Array, Int16Array, Int8Array, Float64Array, Map, Set, JSON, Object, Array, Date });
+const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, setTimeout: () => 0, clearTimeout: () => 0, requestAnimationFrame: () => 0, location: { search: '', hash: '', href: '' }, addEventListener: () => 0, Sea: stub, SEA_TX: stub, SEA_TX2: stub, Float32Array, Uint8Array, Uint16Array, Int32Array, Uint32Array, Int16Array, Int8Array, Float64Array, Map, Set, JSON, Object, Array, Date });
 const code = ['00_util', '08_mats', '09_core', '10_vox', '30_world', '31_terrain', '32_land', '33_flora', '33_species', '36_detail', '40_house', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
-const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
+vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, CHAIN_GH, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
+const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, CHAIN_GH, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
 const TYPES = Object.keys(HTYPES).filter(k => !HTYPES[k].vil), AREAS = [0, 80, 120, 160, 240, 320], want = process.argv[2];
+const FGH = +process.env.GH || CHAIN_GH;   // (GH=10: the houses of HFIN_GH, whose chains hang in the air: check 2b must name them)
 let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
-const st = { n: 0, added: 0, gut: 0, pipes: 0, chains: 0, spouts: 0, plant: 0, walk: 0, own: 0, one: 0, ms0: 0, ms1: 0 }, by = {};
+const st = { n: 0, added: 0, gut: 0, pipes: 0, chains: 0, spouts: 0, plant: 0, walk: 0, own: 0, one: 0, hang: 0, ms0: 0, ms1: 0 }, by = {};
 const draw = (w, name) => { const S = 3; for (const side of ['garden', 'street']) {
   const IW = w.sx * S, IH = Math.round(w.sz * S * .6) + w.sy * S + 8, img = Buffer.alloc(IW * IH * 3, 235);
   const px = (X, Y, r, g, b) => { if (X >= 0 && Y >= 0 && X < IW && Y < IH) { const o = (Y * IW + X) * 3; img[o] = r; img[o + 1] = g; img[o + 2] = b; } };
@@ -42,9 +43,9 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
   assert(R, 'the tradition of ' + type + ' has no row of the finish');
   const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: 9 };
   const id = `${type} F${floors} i${i} seed${seed}`, mk = gh => { const P = Object.assign({}, P0, { gh }); return buildHouse(genPlan(P, seed, i & 3), P); };
-  let t = performance.now(); const a = mk(HFIN_GH - 1); st.ms0 += performance.now() - t; t = performance.now(); const b = mk(HFIN_GH); st.ms1 += performance.now() - t; const c = mk(HFIN_GH);
+  let t = performance.now(); const a = mk(HFIN_GH - 1); st.ms0 += performance.now() - t; t = performance.now(); const b = mk(FGH); st.ms1 += performance.now() - t; const c = mk(FGH);
   // 0. one pass: the whole finish of the house comes out of Detail.rain, the law of every house: with the law off the lot is the one before the gate
-  if (i < 2) { const keep = Detail.rain; Detail.rain = () => null; const d = mk(HFIN_GH); Detail.rain = keep; st.one++; let df = 0;
+  if (i < 2) { const keep = Detail.rain; Detail.rain = () => null; const d = mk(FGH); Detail.rain = keep; st.one++; let df = 0;
     for (let z = 0; z < a.sz && !df; z++) for (let y = 0; y < a.sy; y++) for (let x = 0; x < a.sx; x++) { const p = a.get(x, y, z), q = d.get(x, y, z); if (!p !== !q || (p && (a.pm[p] !== d.pm[q] || a.pr[p] !== d.pr[q] || a.pg[p] !== d.pg[q] || a.pb[p] !== d.pb[q]))) { df = 1; say(`${id}: with Detail.rain off the block at ${[x, y, z]} is not the one before the gate`); break; } } }
   st.n++; const s = by[type] || (by[type] = { n: 0, gut: 0, pipe: 0, chain: 0, spout: 0, flat: 0 }); s.n++;
   assert(!a.meta.fin, id + ': a finish before its gate');
@@ -57,7 +58,8 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
   st.added += added; st.gut += f.gut; st.pipes += f.pipes.length; st.chains += f.chains; st.spouts += f.spouts;
   if (f.gut) s.gut++; if (f.pipes.length) s.pipe++; if (f.chains) s.chain++; if (f.spouts) s.spout++; if (plan.roof === 'flat') s.flat++;
   if (added > 900) say(`${id}: ${added} blocks of finish`);
-  // 3. pipes
+  // 2b. nothing of the finish hangs in the air: every block of the lot holds on to the ground through other blocks (a chain to its eave, a gutter to its roof)
+  for (const q of floatingWorld(b, id => id && b.transp[id] !== 2, id => id && b.pm[id] === MAT.water)) { if (q.wet || [...q.ids.keys()].every(id => b.pm[id] === MAT.leaves || b.pm[id] === MAT.wood)) continue; st.hang++; say(`${id}: ${q.cnt} blocks hang in the air at ${q.at} (${[...q.ids.keys()].map(i => b.pal[i].join('')).join(' ')})`); }
   const G = (x, y, z) => b.get(m.ox + x, y, m.oz + z);
   for (const [x, z, top, qx, qz] of f.pipes) {
     for (let y = GY + 1; y <= top; y++) { if (!fset.has((m.ox + x) + ',' + y + ',' + (m.oz + z))) { say(`${id}: the pipe at ${[x, z]} is broken at ${y}`); break; } }
