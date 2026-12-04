@@ -1,24 +1,32 @@
-// Build 610: the builders mend with their hands (79_fix.js): armfuls of blocks carried on foot, a stepladder as tall as the work,
-// the wall growing from what stands
-import { game, LOAD } from './lib.mjs';
-const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['town'], biome: 'meadow', town: 1, roof: 'any', style: 'any' };
-// a blast on the wall of a neighbour's house (the wall is found as tools/fixhand.test.mjs finds it); window.RUN runs the world
-const setup = `(()=>{ const W=G.Walk, w=W.w, F=G.Fix, T=w.T; G.Law.harm=()=>false; G.FIX.wait=3; G.Wx.hold=0; G.Wx.setMode(1); W.night=false; G.Fp.on=false;
-  window.RUN = s => { for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return 1; };
-  window.crew = () => { const out = []; for (const a of G.Lock.A.values()) if (a.k === 'fix' && !a.gone && a.v && a.v.crew) for (const o of a.v.crew) out.push(o); return out; };
-  const gen = (x, y, z) => w.baseAt(x, y, z), gtop = (x, z) => { let y = 300; while (y > 0 && !gen(x, y, z)) y--; return y; };
-  let at = null;
-  for (let x = -60; x > -400 && !at; x--) for (let z = 6; z < 60; z++) { if (!F.lot(T, x, z)) continue; const y = gtop(x, z); if (F.roof(x, z) >= 0 && y > 20 && w.get(x, y, z) && !F.plant(w.get(x, y, z)) && !F.wild(w.get(x, y, z))) { let h = 0, y0 = y; while (y0 > 0 && gen(x, y0, z) && !F.wild(gen(x, y0, z))) { y0--; h++; } if (h >= 30) { at = [x, y0 + 1, z]; break; } } }
-  if (!at) return 0; window._at = at;
-  Object.assign(W.p, { x: at[0] + 14, y: at[1] + 30, z: at[2] - 30, fly: true }); RUN(1);
-  G.Boom.blast({ x: at[0] + .5, y: at[1] + 12, z: at[2] + .5, n: 4, own: true }); G.Crash.settle(); RUN(.5); return 1 })()`;
-// the world runs until a builder fits `pick`; then the camera stands by him (dx, dy, dz off him), looking at him
-const till = (pick, dx, dy, dz) => `until:(()=>{ RUN(2); const o = crew().find(o => ${pick}); if (!o) return 0; const p = G.Walk.p; Object.assign(p, { x: o.x + ${dx}, y: o.y + ${dy}, z: o.z + ${dz}, fly: true, vy: 0 }); p.yaw = Math.atan2(o.x - p.x, o.z - p.z); p.pitch = -.14; G.Walk.update(0); return 1 })()`;
-const wall = `(()=>{ const a = window._at, p = G.Walk.p; Object.assign(p, { x: a[0] + 22, y: a[1] + 16, z: a[2] - 34, fly: true, vy: 0 }); p.yaw = Math.atan2(a[0] - p.x, a[2] + 4 - p.z); p.pitch = -.08; G.Walk.update(0); return 1 })()`;
-export default { scenes: [
-  { id: 'hands', start: [...game(P, 20261129, true), setup], shots: [
-    { name: 'armful', note: 1, title: 'A builder carries an armful of blocks from the heap to the wall', steps: [till('o.hn > 2 && !o.lad && !o.cl', 7, 3, -9), LOAD] },
-    { name: 'ladder', note: 2, title: 'High blocks are set from a stepladder as tall as the work needs', steps: [till('o.lad && o.y - o.lad.f >= 8', 14, 5, -18), LOAD] },
-    { name: 'grows', note: 3, title: 'The wall grows from what stands: no block hangs in the air', steps: ['RUN(40)', wall, LOAD] },
-  ] },
-].map(c => ({ w: 1180, h: 820, dpr: 2, ...c })) };
+// v610: a road is as long as its climb (35_roads.js RD_CLIMB_GW, gw 115) and a crossing is held where its two roads can be (35_span.js
+// XS_REACH_GW, gw 115), in the worlds where the critics found them (tools/critics.test.mjs, the same options), made by the generator
+// before (gw 114) and now (gw 115).
+import { READY, LOAD } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
+const DEF = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', biome: 'any', town: 2, life: ['pet', 'wild', 'people', 'alien', 'magic'], relief: [], way: 'any', nb: 'any', hs: 0, ls: 0 };
+const PA = { ...DEF, site: ['river', 'mount'] };
+const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.P.gw = ${gw}; G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0; const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; }; 1`,
+  'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000',
+  `(()=>{ const T = G.Walk.w.T, k = T.link; return 'gw ' + T.gw + ' road to town: ' + (k ? k.s.name + ' at x ' + k.x + ', z ' + k.z0 + ' to ' + k.z1 : 'none'); })()`];
+const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
+const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
+// the big map over a place: x, z, the cells across the screen
+const MAP = (x, z, span) => `(()=>{ const B = G.BigMap; if (!B.on) B.open(); B.follow = false; B.cx = ${x}; B.cz = ${z}; const k = ${span} * B.k / Math.max(1, B.vw); B.zt = k; B.setZ(k); B.moved = true; return 'map z ' + k.toFixed(2) })()`;
+// a road is as long as its climb: the track of Akurnes, a village 116 cells over its neighbour Seleyri (seed 880612074): 528 cells of
+// line for a climb of 696
+const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 880612074, gw), shots: [
+  t === 'before' ? { name: 'gate-before', note: 1, title: 'Before: the only road of the village of Akurnes ends 35 blocks under the village, at a wall of its ground', steps: at(3215, 2738, 172, 3345, 2765, 168) }
+    : { name: 'gate-after', note: 2, title: 'After: the road comes into Akurnes at the level of its streets', steps: at(3330, 3052, 200, 3450, 3036, 186) },
+  { name: 'climb-' + t, note: t === 'before' ? 1 : 2, title: t === 'before' ? 'Before, on the map: the track from Seleyri (left) runs straight up to Akurnes, 528 blocks for a climb that needs 696' : 'After, on the map: the track winds across the slope, 1104 blocks, and comes into Akurnes at the level of its streets', steps: [MAP(3100, 2750, 1300), 'wait:30000'] }] });
+// a crossing is held where its two roads can be: the track of Santa Sole, a village 92 cells over its valley, and the motorway on the
+// valley floor 400 cells out (seed 3477181103): the gate of the village
+const D = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start(PA, 3477181103, gw), shots: [
+  { name: 'cross-' + t, note: 4, title: t === 'before' ? 'Before: the track leaves the village of Santa Sole 42 blocks under its streets, held down by a crossing under the motorway of the valley 400 blocks on' : 'After: the track leaves Santa Sole at the level of its streets and comes down to the valley over the motorway', steps: at(-1700, 4540, 190, -1850, 4472, 135) }] });
+// the motorway from the city of Huacheng down to Nordvik (seed 20261129): 320 cells for a fall of 36, steeper than its class in 19 places
+const E = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['town', 'mount'] }, 20261129, gw), shots: [
+  { name: 'motorway-' + t, note: 3, title: t === 'before' ? 'Before, on the map: the motorway from Huacheng (left) drops to Nordvik in 320 blocks, as steep as 1 in 4.5' : 'After, on the map: the same motorway leaves the city further north and comes down in a long curve of 864 blocks at 1 in 13', steps: [MAP(4800, 920, 1200), 'wait:30000'] }] });
+export default {
+  scenes: [B('climb-before', 114, 'before'), B('climb-after', 115, 'after'), D('cross-before', 114, 'before'), D('cross-after', 115, 'after'), E('motorway-before', 114, 'before'), E('motorway-after', 115, 'after')],
+};
