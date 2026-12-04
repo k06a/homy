@@ -2768,7 +2768,8 @@ wide, every flight climbed at 45 degrees, 368 rooms were narrower than 2.4 m.
    its whole foot (a partition one to three cells from the wall left the way a slot nobody passes). A front door moves to another
    side of a building (`Settle.plan`, the pass that turns doors to their streets) only if the stairs, which stand by the back
    wall, still reach every storey from there: the terraces of a stack used to lose their stairs to a door turned to a nearer
-   street. And what hangs lower than a person is tall (the bowl of a fountain) counts as a wall before a door.
+   street. What hangs lower than a person is tall (the bowl of a fountain) counts as a wall before a door, and no limb or leaf
+   of a planted tree is drawn in the four cells before one (`Settle.draw`).
 
 **The proof.** `tools/inside.mjs` measures every building with an inside as a person meets it, from the blocks the game makes and
 the furniture the game puts: `stair.width`, `stair.going`, `stair.riser`, `stair.foot`, `room.small`, `room.bare`, `storey.bare`,
