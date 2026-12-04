@@ -27,6 +27,7 @@ const RD_BOLD = [0, .15, .4, .6, .6];   // the share of the roads of each class 
 const RD_VIAT = 1.3, RD_VIA = 1.6;   // the way between two cities over the roads of the towns is a highway only while it is at most this × the straight line
 const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bridge (140 m)
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
+const RD_KEEP = { part: .06, low: .7 };   // the buckets of the road cells a thread keeps: this part of what it may hold for the land (Mem.share), and how far down a trim takes them (Roads.fit)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 // RD_FIT_GW: worlds since it lay the lines and the junctions of the network by what is already known of the roads they meet (found by
 // the critics of the worlds, tools/critics.test.mjs: two roads a storey apart side by side, a road at twice the slope of its class,
@@ -547,14 +548,14 @@ const Roads = {
   page() { return !IN_WORKER && typeof Guard !== 'undefined' && Guard.armed.length > 0; },   // the page of a running game (Roads.cell)
   // ---- a cell of the world: its roads with heights, and which pieces of them pass every RD_BK × RD_BK bucket ----
   cell(T, N, gx, gz) {
-    const k = this.key(gx, gz); let c = N.cells.get(k); if (c) return c;
+    const k = this.key(gx, gz); let c = N.cells.get(k); if (c) { c.t = N.ct = (N.ct || 0) + 1; return c; }
     const q0 = T.q, w0 = WL; T.q = 0;
     // (A CELL THAT CANNOT BE MADE FAILS ONCE. A cell whose roads threw was not kept, so every read of its land made it again and threw
     // again: in the frame of the page that is an error a frame (1331 in 70 s, build 609), with the picture standing behind it. On the
     // page of a running game the error is told once (Guard.fail, the card with the report) and the cell is kept with no roads: the
     // land there is the land without them until the next start. Everywhere else (the workers, which answer for each job, and the tests)
     // the throw goes on as it did)
-    let A = null; const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB);
+    let A = null, nb = 16 + 8 * RD_NB * RD_NB; const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB);
     try { A = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G); } catch (e) { T.q = q0; WL = w0; if (!this.page()) throw e; Guard.fail('Roads.cell', e); A = { roads: [], isl: [] }; }
     const { roads, isl } = A;
     for (const r of roads) {
@@ -562,10 +563,18 @@ const Roads = {
       for (let i = 0; i + 1 < r.n; i++) {
         const e = r.ws && r.ws[i] ? Math.max(e0, r.wd[i] + RD_CLS[r.cls].sk + 3) : e0;   // (a station hall widens the bed)
         const bx0 = Math.max(0, Math.floor((Math.min(r.px[i], r.px[i + 1]) - e - X0) / RD_BK)), bx1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.px[i], r.px[i + 1]) + e - X0) / RD_BK)), bz0 = Math.max(0, Math.floor((Math.min(r.pz[i], r.pz[i + 1]) - e - Z0) / RD_BK)), bz1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.pz[i], r.pz[i + 1]) + e - Z0) / RD_BK));
-        for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
+        for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (nb += 32, bk[o] = [])).push(r, i); nb += 16; }
       }
     }
-    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl }; N.cells.set(k, c); T._std = 1; return c;
+    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl, nb, t: N.ct = (N.ct || 0) + 1 }; N.cb = (N.cb || 0) + nb; N.cells.set(k, c); T._std = 1; return c;
+  },
+  // The buckets of a cell are an index over the roads the net keeps anyway (N.roads): 30 to 70 KB a cell, made again in a moment. A
+  // thread that makes far tiles all over a long view had one for every cell of the view (a phone at quality 13.5: 629 cells, 21 MB).
+  // Over `cap` bytes of them the cells looked up longest ago go, down to RD_KEEP.low of it; the roads and their heights stay.
+  fit(T, cap) {
+    const N = T && T._rn; if (!N || (N.cb || 0) <= cap) return 0; let cut = 0;
+    for (const c of [...N.cells.values()].sort((a, b) => a.t - b.t)) { if (N.cb <= cap * RD_KEEP.low) break; N.cells.delete(this.key(c.gx, c.gz)); N.cb -= c.nb; cut++; }
+    N.lc = null; return cut;
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {

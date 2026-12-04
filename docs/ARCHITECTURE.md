@@ -3118,8 +3118,9 @@ Design and migration: `docs/WORLDGEN.md`.
   - *Weighed.* A module that keeps something whose size grows (a cache, a list, a kernel's memory) has a line in
     `src/game/97_mem.js` (`Mem.reg`) or is weighed inside one. The same lines run in every worker, which answers with its sum
     (`LodPool.ask`); `Mem.js` and `Mem.wk` stand in the Memory row of the menu and in a `mem` line of the log once a minute, so a
-    report of a page that died names who was big. They do not steer the quality (the quality gives back only what it draws; a
-    constant in its sum would blunt it): they bound the caches. Part `count` holds the own count within 35% of what the browser says.
+    report of a page that died names who was big. A worker inside its share of the budget does not steer the quality (the quality gives back
+    only what follows the reach; a constant in its sum would blunt it), what it holds beyond the share does (the rule after this
+    one). Part `count` holds the own count within 35% of what the browser says.
   - *The count keeps its own pace.* A measure is taken as often as its reader reads it, never as often as the frame comes: the
     readers of the count read once in five seconds, so `Mem.step` goes round the parts once in `Mem.round` (5 s), one part at a
     time, and the frames between pay one comparison; only the first round after a start goes a part a frame. Weighed a part a
@@ -3141,6 +3142,33 @@ Design and migration: `docs/WORLDGEN.md`.
     last job: the box of a strong charge is tens of MB of scratch, and staged in the core that keeps the cold columns it stayed for good.
   - *The text of the game is ASCII* (`ascii` in `build/build.mjs`): a browser keeps a script's text for the life of the page and of
     every worker, one byte a character only while all of them are Latin-1.
+- **One budget for all threads: a bound follows what is in use, and what is not in use is given back.** A phone at its best quality (a
+  view of 12 km) was ended by its system after its one worker had grown to 161 MB by the game's own count, 200 to 500 MB by the
+  browser's, while the page itself stood well inside its budget. Three causes, one rule each (`tools/wkmem.test.mjs`, parts 7-8 of
+  `tools/poolwatch.test.mjs`):
+  - *A bound by age is no bound for a thread that reads everything inside that age.* A worker makes the far tiles of every ring of the
+    view; on the way it read the ground records of 1,092 settlements (31 MB) and filled the buckets of 629 road cells (21 MB), all
+    inside the 90 seconds after which a record may go. A cache that follows the view has a weight to stay under and lets go by last
+    use: after every piece of work a worker brings both back inside their parts of its share (`LodPool.wtrim`, `Settle.fit`,
+    `Roads.fit`; the sums are kept as things are made, nothing is walked while they fit). What it needs for the next tile is what
+    it read for the last one, so the cost is a few per cent of its time. Both are pure functions of the seed: a worker that keeps
+    next to nothing makes the same far tiles byte for byte and the same columns (part `same`).
+  - *A cap is a part of the device's budget, never a constant, and a restart is the last resort, not the bound.* The one bound used
+    to be a renewal of the worker's lands at 45 MB on any phone; a long view needed more, so the lands were renewed every two
+    minutes for ever, the region was planned anew each time, and the worker stood at 110 MB in between. A worker's share is
+    `WK_CAP.part` of `Mem.budget` (`Mem.share()`: a page that died for memory gets a smaller one with its smaller budget), and what
+    the workers hold beyond their shares weighs on `Mem.over()` like anything of the page: the reach of the view is what fills a
+    worker, and the quality is what takes the reach down (parts `bound`, `budget`).
+  - *What serves nothing is let go at once.* The kernel of the lava flow (23 MB) lives while the lava moves: with the picture of the
+    step wanted the page asks nothing, and once the flow has set (17 hours of every 24) the simulation goes on the thread that ran
+    it (part `lava`; the page used to ask for the same picture twice a second and the worker kept the kernel for the answer). A
+    pool with nothing to make for `WK_CAP.idle` seconds has its lands renewed (53 MB by the browser's count afterwards, against 200
+    to 350), but only while the budget is over `WK_CAP.tight` full: a renewal is paid for by whoever needs the land next (the
+    region planned anew, columns and far tiles late: animals fleeing a blast stood in the air for their ground), so giving back is
+    done at the price of nobody where there is room and at that price only where the page itself is the other price
+    (poolwatch.test, part 8, both sides). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
+    garbage, a system ends the hidden pages that hold the most, and the workers are the part that is had again for nothing, started
+    by the first land that needs them when the page is shown.
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).

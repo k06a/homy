@@ -262,7 +262,13 @@ const Mem = {
     if (this.meas || !self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return;
     this.meas = true; performance.measureUserAgentSpecificMemory().then(r => { this.page = r.bytes || 0; this.meas = false; }, () => { this.meas = false; });
   },
-  over() { return this.mb() / this.budget; },
+  // ONE BUDGET FOR ALL THREADS. A worker's caches follow the reach of the view just as the page's buffers do, so its land has a part
+  // of the same budget (share, bytes: WK_CAP in 32_land.js) and trims itself to it (LodPool.wtrim). What the workers hold beyond
+  // their shares (wover, from their answers to LodPool.ask) weighs on over() like anything of the page: the quality takes the reach
+  // down, and the reach is what fills a worker. A worker inside its share weighs nothing here, as before.
+  wover: 0,
+  share() { return Math.min(WK_CAP.max, WK_CAP.part * this.budget) * 1048576; },
+  over() { return (this.mb() + this.wover / 1048576) / this.budget; },
   small() { return this.budget < 400; },
   // ---- what JavaScript itself holds: the part of the page's memory the sum above leaves out ----
   // mb() is what the quality can give back (the picture, the reach of the land). The plans of the towns, the caches of the terrain and
@@ -317,17 +323,20 @@ const Mem = {
   },
   // The caches a module hangs on itself (the terrain: forty maps that grow with the land seen), weighed without walking them: for
   // every map, set and array of the object its size × the average weight of a dozen entries taken evenly, typed arrays as they are,
-  // a plain object of such (the road net) the same way one step down. skip: the keys counted elsewhere.
-  est(o, depth = 3, skip, lvl = 0) {
+  // a plain object of such (the road net) the same way one step down. skip: the keys counted elsewhere. seen: what is weighed already
+  // (Mem.weigh's set) and so counts for nothing here: a sample that reaches a thing many entries share (a port → its settlement →
+  // the ground record of the town, 200 KB) was multiplied by the size of its map, and the terrain of a worker read 37 MB too much
+  // for one look, enough to renew its lands for nothing (LodPool.renew) and to weigh on the quality (Mem.over).
+  est(o, depth = 3, skip, lvl = 0, seen) {
     let n = 0; if (!o) return 0;
     for (const k of Object.keys(o)) {
       if (skip && skip.includes(k)) continue; const v = o[k]; if (v === null || typeof v !== 'object' || v.mbig === true) continue;
       if (ArrayBuffer.isView(v)) { n += v.byteLength; continue; }
       const map = v instanceof Map, set = v instanceof Set, arr = Array.isArray(v), sz = map || set ? v.size : arr ? v.length : -1;
-      if (sz < 0) { if (lvl < 1 && Object.getPrototypeOf(v) === Object.prototype) n += this.est(v, depth, null, lvl + 1); continue; }
+      if (sz < 0) { if (lvl < 1 && Object.getPrototypeOf(v) === Object.prototype) n += this.est(v, depth, null, lvl + 1, seen); continue; }
       n += 48 + sz * (map ? 40 : set ? 24 : 8); if (!sz) continue;
       const every = Math.max(1, Math.floor(sz / 12)); let i = 0, w = 0, m = 0;
-      for (const x of (map ? v.values() : v)) { if (i++ % every === 0 && m < 12) { m++; if (x !== null && typeof x === 'object') w += this.weigh(x, depth, 300); else if (typeof x === 'string') w += x.length; } }
+      for (const x of (map ? v.values() : v)) { if (i++ % every === 0 && m < 12) { m++; if (x !== null && typeof x === 'object') w += this.weigh(x, depth, 300, seen); else if (typeof x === 'string') w += x.length; } }
       n += sz * w / m;
     }
     return n;

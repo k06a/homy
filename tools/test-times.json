@@ -265,5 +265,9 @@
  "netfix": 485,
  "pose:foot": 24,
  "roadlife": 260,
- "spray": 323
+ "spray": 323,
+ "wkmem:bound": 200,
+ "wkmem:budget": 5,
+ "wkmem:lava": 10,
+ "wkmem:same": 80
 }

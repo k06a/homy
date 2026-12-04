@@ -9,7 +9,7 @@ Mem.lands = () => IN_WORKER ? [...LodPool.lands.values()] : [Walk.w, typeof UISt
 // sample would count the shared many times over: the settlements (with the records of the towns woven into the land, Weave: a distance
 // field per town) and the road net (cells, roads, their profiles). The plans of the towns kept are a part of their own. A walk of a hundred thousand things: every ten seconds on the page.
 Mem.reg('terrain', () => { let n = 0; const seen = new Set(); for (const s of Settle.lru) if (s.plan) seen.add(s.plan);   // (the plans are a part of their own)
-  for (const L of Mem.lands()) { const T = L.T; n += Mem.est(T, 3, ['_stm', '_rn']) + Mem.weigh(T._stm, 6, 400000, seen) + Mem.weigh(T._rn, 6, 400000, seen); } return n; }, 10);
+  for (const L of Mem.lands()) { const T = L.T; n += Mem.weigh(T._stm, 6, 400000, seen) + Mem.weigh(T._rn, 6, 400000, seen); n += Mem.est(T, 3, ['_stm', '_rn'], 0, seen); } return n; }, 10);
 // the dense worlds of the lots: the home lot and the neighbours kept (Land.slru), with what the land keeps for each slot of the street
 Mem.reg('lots', () => { let n = 0; for (const L of Mem.lands()) { if (L.lot) n += Mem.weigh(L.lot, 2, 400); for (const s of L.slru || []) if (s.w) n += Mem.weigh(s.w, 2, 400) + (s.sky ? s.sky.length * 8 : 0); } return n; });
 // far tiles that came from the workers and wait for their meshes, the buffers of the mesher worker
