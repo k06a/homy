@@ -54,9 +54,12 @@ const skyScenes = () => {
     ['under a bridge whose land is not loaded yet', mk(deck(52, 55, 30), { has: (x, z) => Math.abs(x) <= 10 }), [0, bed + 1, 0], false],
   ];
   const bad = [], old = []; let ms = 0;
-  for (const [name, w, [x, y, z], want] of S) { const t = performance.now(), got = X.Under.sky(w, x, y, z); ms = Math.max(ms, performance.now() - t); if (got !== want) bad.push(`${name}: ${got ? 'under the sky' : 'under the ground'}`); if (want && y < GY - 6) old.push(name); }
+  for (const [name, w, [x, y, z], want] of S) { const got = X.Under.sky(w, x, y, z), t = performance.now(); X.Under.sky(w, x, y, z); ms = Math.max(ms, performance.now() - t); if (got !== want) bad.push(`${name}: ${got ? 'under the sky' : 'under the ground'}`); if (want && y < GY - 6) old.push(name); }
   // the answer kept per cube (Under.lit) is the answer of the flood, and is asked once per cube
   { const w = S[0][1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; const a = X.Under.lit(w2, 0, bed + 1, 0), n1 = n, b = X.Under.lit(w2, 1, bed + 1, 1); if (a !== true || b !== true || n !== n1) bad.push('the kept answer is asked again inside its cube'); }
+  // a dark answer serves the cells of its flood near its start without a new flood, and never a cell behind a wall or far away
+  { const w = S[5][1]; let n = 0; const w2 = { transp: w.transp, has: w.has, get: (x, y, z) => { n++; return w.get(x, y, z); } }; X.Under.lit(w2, 0, 71, 40); const n1 = n, a = X.Under.lit(w2, 2, 72, 44), n2 = n, b = X.Under.lit(w2, 0, 71, 60);
+    if (a !== false || n2 !== n1) bad.push('a step in a tunnel floods again'); if (b !== false || n === n2) bad.push('a dark answer is taken far from where it was made'); }
   return { bad, old, n: S.length, ms };
 };
 { const r = skyScenes(); console.log(`sky: ${r.n} scenes, ${r.old.length} of them under the open sky and under the ground by the old rule, ${r.bad.length} wrong now; slowest flood ${r.ms.toFixed(1)} ms`); for (const m of r.bad) console.log('  ' + m);

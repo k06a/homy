@@ -819,7 +819,8 @@ would have been wrong the other way: a deck, a viaduct, a crown, a balcony stand
 above down to its first block (nothing over a cell for `UG.SKH` cells is the sky: a viaduct higher than that is no roof), and the light
 floods on through the cells sight passes (air and water, the rule of `Land.raycast`), a cell a step, `UG.SKY` steps at most. The flood is
 breadth first and ends at the first lit cell, so in the open it costs one column. A column that is not loaded passes no light (a read
-there would be made up). `Under.lit` keeps the answer per cube of `UG.SKQ` cells for `UG.SKT` frames; `Under.under(o)` is the only
+there would be made up). `Under.lit` keeps the answer per cube of `UG.SKQ` cells for `UG.SKT` frames, and a dark answer for every cell
+its flood passed within `UG.SKN` of its start (a walker in a tunnel, the eye and the officers behind share one flood a second); `Under.under(o)` is the only
 question the rest of the game asks, for the player, the eye and every officer alike. Built on the flood-fill sky light of voxel
 engines: M. Lysenko, "Voxel lighting" (0fps.net, 2018); B. Arnold, "Fast flood fill lighting in a blocky voxel game" (Seed of Andromeda).
 
