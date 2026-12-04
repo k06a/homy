@@ -297,9 +297,10 @@ const Roads = {
     e.r = r; r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
   },
   // by how much a step of the free profile of a line breaks the slope of its class (cells): over 0 the line is too short for its
-  // climb. The natural land (a settlement's own ground asks for its roads) and no junction: the network asks while it draws lines
+  // climb. The natural land (a settlement's own ground asks for its roads) and no junction: the network asks while it draws lines.
+  // At a city the road is held as far out as the roundabout it meets the ring at lies flat (RD_CL_RB)
   short(T, r) {
-    const nf = T._nf, q0 = T.q, w0 = WL; T._nf = 1; T.q = 0; const B = Span.free(T, r, Span.land(T, r, true)); T._nf = nf; T.q = q0; WL = w0;
+    const nf = T._nf, q0 = T.q, w0 = WL; T._nf = 1; T.q = 0; const B = Span.free(T, r, Span.land(T, r, true), RD_CL_RB); T._nf = nf; T.q = q0; WL = w0;
     const s = RD_CLS[r.cls].sl * RD_STEP, hy = B.hy; let d = 0; for (let i = 1; i < r.n; i++) d = Math.max(d, Math.abs(hy[i] - hy[i - 1]) - s); return d;
   },
   // the line of a road that climbs, as corner points from p to q (P, Q: where it leaves a fork, else p, q), or null: the cheapest
