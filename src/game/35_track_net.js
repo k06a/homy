@@ -29,6 +29,10 @@ const LN_XBAD = 1000;   // Rail.xcount: what a road that cannot pass a yard coun
 // height of the town it passes ran through the yard of that town's terminus, both at one level, and one of the two was lifted a storey
 // inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7 cells in the yard)
 const LN_XR_GW = 108;
+// since this world version no road crosses a yard where its train stands (Rail.xcount): what Rail.slide keeps off the platform of a station on
+// a loop or on a line holds at a terminus too. A road a storey over the yard there was a deck over the platform and the hall, as long as
+// the bed of the tracks only: its far end stood 23 cells over the ground the station levels (seed 987654321 mount, Haardrecht at 325,-1146)
+const LN_PLAT_GW = 117;
 const LN_GW = 80;   // = GENV.gw of the first worlds with the network (75_seed.js)
 const LN_D = 24, LN_R = 400, LN_Y = 2 * Math.sqrt(LN_D / 2 * LN_R), LN_X = 2 * Math.sqrt(LN_D * LN_R);   // track centres (4.8 m), the turnout radius, a Y turnout's length, a crossover's
 const LN_UB = 4, LN_UC = 528, LN_LL = 476, LN_SH = 130, LN_CL = 10;   // the buffer stops from the end, the middle of the platform from the end, the loop, room for the loco beyond the throat, a clearance
@@ -342,6 +346,7 @@ Object.assign(Rail, {
       for (let i = 0; i + 1 < o.n; i++) { const cx = o.px[i], cz = o.pz[i], dx = o.px[i + 1] - cx, dz = o.pz[i + 1] - cz, ex = bx - ax, ez = bz - az, den = ex * dz - ez * dx; if (!den) continue;
         const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den; if (!(t >= -.02 && t <= 1.02 && u >= 0 && u <= 1)) continue;
         if (o.cls === 5) { n += .3; continue; }
+        if (T.gw >= LN_PLAT_GW && Math.abs(t * Math.hypot(ex, ez) - LN_UC - 40) <= RL_NOX * RD_STEP + RD_CLS[o.cls].w / 2) { n += LN_XBAD; continue; }   // (under the standing train: no way past, over or under)
         // the yard is level at its town's height and never moves, and nothing crosses it on the level: the road must pass a storey over or
         // under it (XG_CLR), flat over the width of the yard. A road held close by (its town's pad, a ring) cannot get there within its
         // grade: it dived as far as it could and came up through the tracks (seed 7: a road out of the town 2 cells under the yard).

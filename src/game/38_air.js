@@ -137,7 +137,7 @@ const Air = {
     const ax = Math.abs(A.dx) * U + Math.abs(A.nx) * V, az = Math.abs(A.dz) * U + Math.abs(A.nz) * V; return A.ob = [A.x - ax, A.z - az, A.x + ax, A.z + az];
   },
   // the fields (airports and seaplane docks) whose surfaces may reach into region (rx, rz): those of the regions up to two away
-  near(T, rx, rz) {
+  olNear(T, rx, rz) {
     const M = T._aol || (T._aol = new Map()), k = this.key(rx, rz); let N = M.get(k); if (N) return N; N = [];
     const X0 = rx * AIR_G, Z0 = rz * AIR_G, q0 = T.q, w0 = WL;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const A of [this.site(T, rx + i, rz + j), this.dok && this.dok(T) ? this.dsite(T, rx + i, rz + j) : null]) {
@@ -151,7 +151,7 @@ const Air = {
   // around (Infinity: none; worlds before AIR_OLS_GW: none)
   ceil(T, x, z, r) {
     if (T.gw < AIR_OLS_GW || !this.ok(T)) return Infinity; let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
-    if (!c || c.rx !== rx || c.rz !== rz) c = T._acl = { rx, rz, N: this.near(T, rx, rz) };
+    if (!c || c.rx !== rx || c.rz !== rz) c = T._acl = { rx, rz, N: this.olNear(T, rx, rz) };
     let y = Infinity;
     for (const A of c.N) { const b = A.ob; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || this.own(A, x, z)) continue; const ex = x - A.x, ez = z - A.z, h = A.y + this.over(ex * A.dx + ez * A.dz, ex * A.nx + ez * A.nz - (A.rv || 0), r); if (h < y) y = h; }
     return y;

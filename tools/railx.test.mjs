@@ -38,7 +38,10 @@ const say = c => `seed ${c.seed} ${c.site} ${c.r} × ${c.o} (class ${c.cls}) at 
 // (worlds since RD_FIT_GW: a dirt road under a motorway, held level 10 points either side by that flyover, and a track that crosses it
 // 4 points on, on a bank 6 high: decided "road over" 24 above the track, built on the ground, the bank of the track across the road.
 // The lower road of a grade separation takes the level it meets the track from, Xplan.lev, Rail.meet)
-for (const [seed, site, x, z, was, gate] of [[2, ['town'], -3728, 3517, 22.2, X.XB_GW], [567378838, ['town', 'river'], 1632, 1588, 30.2, X.RD_FIT_GW], [2096413595, ['river', 'mount'], -2795, 3031, 5, X.XB_GW]]) {
+// (worlds since RL_CTL_GW: a dirt road held by its junction two points off, the track on a bank 7.5 cells over it with no slack to come
+// down, a bridge over the next road 11 points on: decided "road over" a storey above the track, built on the ground under the bank. A
+// road that cannot come to a track is a control point of the track's line, Rail.ctl)
+for (const [seed, site, x, z, was, gate] of [[2, ['town'], -3728, 3517, 22.2, X.XB_GW], [567378838, ['town', 'river'], 1632, 1588, 30.2, X.RD_FIT_GW], [2096413595, ['river', 'mount'], -2795, 3031, 5, X.XB_GW], [8, ['town'], -1744, -2368, 28, X.RL_CTL_GW]]) {
   if (GW < gate) continue;
   const L = scan(seed, site), c = L.filter(c => Math.hypot(c.x - x, c.z - z) < 60);
   for (const q of c) if (off(q) > 1.05) fail(`${say(q)} (was ${was} off)`);

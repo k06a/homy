@@ -245,7 +245,13 @@
 //   nothing wild stands in its channel. And the ice of the heights feeds streams (Terr.melt): a source at the lower edge of the
 //   permanent snow in every square whose mountains reach it, with ice at its snout
 //   And running water stops where a way has moved the land (Terr.wayG), the pond at its dry end lies where the land holds it (Terr.flow)
-const GENV = { gh: 12, gl: 12, gw: 117 };
+//   no road crosses a yard where its train stands (35_track_net.js LN_PLAT_GW, Rail.xcount): a terminus stands off a road that would pass
+//   over its platform and hall, as a station on a loop or on a line does (Rail.slide)
+//   A loop whose laid line cannot meet two of its holds together, with no settlement between to go round, leaves the smaller town out
+//   (35_track_route.js RL_PAIR_GW, Rail.lack)
+//   And a road that cannot come to a track is a control point of the track's line (35_track_route.js RL_CTL_GW, Rail.ctl): the line takes a
+//   height a crossing can have there before any crossing is decided, the points of one track chosen together (Rail.pick)
+const GENV = { gh: 12, gl: 12, gw: 120 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

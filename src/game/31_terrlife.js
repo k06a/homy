@@ -3,7 +3,7 @@
 //   giants / smalls / unders — veteran trees, stands and lone trees (Wood, Sp), and forest-floor bushes, ferns, saplings and fallen logs;
 //   lairs / rares — burrows, dens, caves, nests and fairy-tale lairs (RARE_LAIR), kept off roads, fields, pens and windmills;
 //   props — boulders, driftwood, berry patches, lanterns and surf rocks across column borders;
-//   crop / tillable / onField — farmland districts and plot slope/water checks (TILL_GW, FARM_HL_GW) independent of caller scale.
+//   crop / tillable / onField — farmland districts and plot slope/water checks (FARM_HL_GW) independent of caller scale.
 Object.assign(Terr.prototype, {
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
@@ -323,11 +323,11 @@ Object.assign(Terr.prototype, {
   },
   // can plot (gx, gz) of the fields be worked (since FARM_HL_GW): its machines are vehicles with the physics of all of them, so no part of a
   // field slopes more than 3 in 10 (the land on a 6-cell grid from edge to edge: a tenth of the plots of a hilly land is steeper) and none of it is under water; such a plot stays a meadow. Once per plot; the sample this land was
-  // asked for before is left as it was
+  // asked for before is left as it was, and so is the scale of whoever asks (T.q)
   tillable(gx, gz) {
     const M = this._till || (this._till = new Map()), key = gx * 100003 + gz; let v = M.get(key); if (v !== undefined) return v;
-    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2, q0 = this.q;
-    if (this.gw >= TILL_GW) this.q = 0;   // the land itself, whoever asks first (TILL_GW)
+    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, q0 = this.q, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;
+    this.q = 0;   // (kept for the plot, so worked out at full detail whoever asks first: a far tile of a coarse level asks the land at its own scale)
     v = true;   // (and dry all over: a plot that runs down into a lake or the sea is no field — a machine would drive into the water)
     for (let k = 0; k < 19; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i] = this.natC(x0 + Math.round(i * 6.1), z0 + Math.round(k * 109 / 18)); if (h < this.wl + 1) v = false; }
     for (let k = 0; k < 19 && v; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i]; if (i && Math.abs(h - H[k * n + i - 1]) > 1.8 || k && Math.abs(h - H[(k - 1) * n + i]) > 1.8) { v = false; break; } }

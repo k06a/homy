@@ -3156,23 +3156,15 @@ Design and migration: `docs/WORLDGEN.md`.
   back with the road class of the last point a search for a port had sampled, and a town test read a street lamp as standing on a
   railway. The same holds for any function that keeps its answer in shared fields: clear them after the last call that may ask others.
   Test: `tools/gen.test.mjs determinism` (the place it was found at, and each lookup made to ask a point on a road before it answers).
-- **A world is the same whichever way it is walked.** Anton asked (2026-12-04) whether flying a large closed circle and only then
-  going into the middle of it leaves faults where the pieces meet. A cell is made when somebody first comes to it, so the cells of the
-  circle are made knowing nothing of the middle and the middle is made with all its neighbours standing; and the middle is seen from
-  afar (far tiles) before anybody stands in it. Nothing a cell is made of may depend on what was made before it: a cell reads the
-  level above it and the records of its borders, pure functions of the seed and the place, and whatever it needs to know of another
-  cell it asks for, and asking makes the same thing as coming there. *A record that is kept is made from the land itself, never at
-  the scale of its asker* (`TILL_GW`, gw 117): `Terr.tillable` keeps for every plot of the fields whether machines can work it, and
-  read the land at the scale of whoever asked first (`T.q`: a far tile leaves out the octaves finer than two of its cells). The
-  smoother land let a plot pass that the land itself refuses, so a place seen from afar first had a field with no trees where a
-  place walked into first had a meadow with its trees (seed 2599230369 with a town and a river: four trees at 596,376 to 680,369, a
-  far tile with other heights and colours). **Applies to** every function that keeps its answer (a `Map` on the terrain, a record
-  of a cell, a cache of a plan): it sets the registers its reads depend on (`T.q`, the water level) to those of the land itself
-  before it reads, and puts them back. Test: `tools/ringorder.test.mjs` makes one world in two fresh copies of the game, the far
-  tiles of the middle and the ring of cells first and then inwards in one, the middle first and outwards (each ring the other way
-  round, the far tiles last) in the other, and wants the same bytes for every cell: the place, its plan, its gates, the ways that
-  pass with their heights, the records of two borders, the ground and whole columns of blocks across them (6 worlds, 150 cells,
-  2028 records).
+- **A world is the same whichever way it is walked, and what the world remembers is worked out at full detail, whoever asks first.**
+  Anton asked (2026-12-04) whether flying a large closed circle and only then going into the middle of it leaves faults where the
+  pieces meet. Nothing a cell is made of may depend on what was made before it: a cell reads the level above it and the records of its
+  borders, pure functions of the seed and the place, and whatever it needs to know of another cell it asks for. A far tile of a coarse
+  level asks the land at its own scale (`T.q`: octaves finer than two of its cells are left out). A function that keeps its answer (a
+  plan, a network, a plot, a site) sets `T.q = 0` while it works and gives the asker's scale back, as it gives back the fields of the
+  sample it was asked for; only what is thrown away with the tile may be made at the tile's scale. `Terr.tillable` kept one answer for
+  a plot of the fields and sampled the land at the asker's scale: a plot was a field when a tile of 1.6 m asked it first and a meadow
+  when a tile of 0.8 m did, and the two tiles over it depended on their order. Tests: `tools/gen.test.mjs determinism` and `tools/ringorder.test.mjs`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
@@ -3455,6 +3447,38 @@ Design and migration: `docs/WORLDGEN.md`.
     moves, whoever comes across it. Before, a loop held at the level of the town it passed ran through the yard of that town's
     terminus, and one of the two was lifted a storey inside its own yard (seed 1469671222 river, Rosenbach: steps of 12 and 5.7
     cells; found by the critic). `tools/rail.mjs test`: that world among the far worlds (no step), and `Rail.xrail` on made tracks.
+  - *No road crosses a railway where a train stands, at any kind of station* (`Rail.slide`, `Rail.xcount`, worlds since
+    `LN_PLAT_GW`): where a train stands there is a platform beside the track and a hall behind it, and the station levels all that
+    ground; a road has no way past it, on the level, over or under. A stop on a loop and a stop on a line already stood off such a
+    road (`Rail.slide`). A terminus did not: a road was let across its yard wherever it could pass a storey over or under the
+    tracks, and over the platform that was a deck as long as the bed of the tracks only, its far end 23 cells over the levelled
+    ground (the roads critic and the reach critic: four villages cut off, seed 987654321 mount with a town moved, Haardrecht at
+    325,-1146; 15 such roads in 13 of 49 worlds). A road across a yard within the standing train (`RL_NOX` points from the middle of
+    the platform, plus half its own width) counts as a road that cannot pass, so the yard slides along its axis, stands farther
+    out or takes the other flank. A footpath may cross there. Tests: `tools/rail.mjs test` (`Rail.xcount` on a made road: across
+    the platform, along it, in the throat, behind the train; no road across a standing train at any station of the far worlds).
+  - *Where two holds of a loop cannot be met and nothing can be gone round, the loop leaves a town out* (`Rail.lack`, worlds since
+    `RL_PAIR_GW`): "a track goes only where its holds can be met together" had an answer for a settlement the loop only passes (it
+    goes round it, `Rail.unmet`) and for one town alone (its loop turns to the next side), and none for two towns of the loop
+    itself: the line as it was, with a cliff. The forecast of the plan (`Rail.reachW`) asks this before the line is laid; the laid
+    line, bent and drawn round what it must go round, came to the skirt of the next town 40 points before its platform (a platform
+    at 75, a skirt at 131, 62 points of grade between them: a step of 13.8 cells, seed 20 at -1358,1645). The laid line is asked
+    again: of the pair that lacks most, the smaller of the towns that have a station there is left out, and the loop is planned
+    anew, as it is when the forecast says so. Every such plan costs the loop a town, so the planning ends. Tests:
+    `tools/rail.mjs test` (`Rail.lack` on made holds; that world among the far worlds: no step).
+  - *A road that cannot come to a track is a control point of the track's line* (`Rail.ctl`, worlds since `RL_CTL_GW`): "the track
+    keeps its grade line and the road comes to it" has no answer where the road cannot come: held at a town's level, or by a
+    junction a few points off, at a height that is neither the track's (a level crossing), nor a storey under it, nor a storey over
+    it. Decided at the crossing alone (`Rail.junc`), the track could move by its slack only, and its slack is what the crossings
+    close by leave it: a track on a bank 7.5 cells over a dirt road, a bridge over the next road 11 points on, no slack, and the
+    road was decided "a storey over the track" where it never went; the bank of the track lay across it (seed 8 at -1744,-2368).
+    What cannot move is known before any crossing is decided: the band of the road (`Xing.band`: its towns, its junctions with
+    other roads). So it shapes the line itself, with the platforms, the settlements and the other tracks (`Rail.pre`): where the
+    line is at none of the heights a crossing takes there, the track takes the nearest of them that its own holds leave room for
+    (`Rail.room`), and every crossing close by is then decided from the line as it will be. This is how an alignment is drawn:
+    fixed points with a clearance and a greatest grade first, the free ones after. A decision somebody cannot carry out is never
+    left with the one who cannot; it goes one level up, to whoever still has room. Tests: `tools/rail.mjs test` (`Rail.ctl` on a
+    made road and track), `tools/railx.test.mjs` (that crossing by name: decided and built heights agree).
   - *The plan of a loop is a simple polygon, and a way round an obstacle keeps it one* (`Rail.cuts`, worlds since `RL_MEET_GW`): a
     loop goes round a settlement by the corners of its box, the shortest way that is clear of the box. The nearest corner may lie
     on the far side of the plan, and the loop then went round the settlement and back across itself: level with itself, a few

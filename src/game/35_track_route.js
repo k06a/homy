@@ -6,7 +6,77 @@
 //    too tight drawn the way an alignment is drawn), Rail.kept (what a piece drawn anew must keep of the piece it replaces);
 //  - the side of a road: Rail.roadsBy and Rail.beside (a piece of a track that runs along a road in its bed has a price).
 // The constants stand with the other constants of the railways (35_track.js); the rules in docs/ARCHITECTURE.md, "Railways".
+// since this world version a loop whose laid line cannot meet two of its holds together, with no settlement between that it could go round,
+// leaves a town out and is planned again (Rail.lack)
+const RL_PAIR_GW = 117;
+// since this world version a road that cannot come to a track is a control point of the track's line (Rail.ctl)
+const RL_CTL_GW = 117;
 Object.assign(Rail, {
+  // the control points roads leave on the line of track r (line(E): the line its stations, settlements and the other tracks have settled,
+  // with the holds E more; F: the holds the other tracks left). A road that cannot move is known before any crossing is decided: what it
+  // can be at is its band (Xing.band: its towns, its junctions with other roads; a road held at a town's level has that level alone), and
+  // a crossing is level (a small road, a single line, dry land, no platform: Rail.level; the road takes the last cell or two), the track
+  // a storey over the lowest the road can be, or a storey under the highest. Where the line is at none of these the track takes one of
+  // them, within the room its own holds leave (Rail.room): the line itself moves, before any road is asked, so every crossing close
+  // by is decided from the line as it will be. Decided one by one (Rail.junc), such a crossing had no answer: a track on a bank 7.5
+  // cells over a dirt road held by its junction two points off, no slack to come down (a bridge over the next road 11 points on held
+  // it), and the road was "decided" a storey over the track where it never went: the bank of the track lay across it (seed 8 at -1744,-2368).
+  // The points of one track are chosen together (Rail.pick): each alone took the height nearest to the line, a storey over one main road
+  // and 50 points on a storey under the next, 41.7 cells apart with 33 of grade between them (a trunk line, seed 99 piece -1,2). A line
+  // that settles its heights against fixed points with a clearance and a greatest grade is how an alignment is drawn (the bounded heights
+  // of the points of a profile, Ghoreishi, Shafahi and Hashemian, Urban Rail Transit 5, 2019; the choice along the line by dynamic
+  // programming, as Viterbi's). A point moved shifts the line at its neighbours: the roads that fitted the line before are asked again
+  // on the new one, and join the choice
+  ctl(T, N, r, line, F) {
+    const X = Xing, P = [], q0 = T.q, w0 = WL, base = line(), at = (hy, i) => { const a = Math.floor(i), f = i - a; return hy[this.wrap(r, a)] * (1 - f) + hy[this.wrap(r, a + 1)] * f; }; T.q = 0;
+    for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) if (!o.rail) for (const c of Xplan.xs(T, N, r, o)) {
+      const ir = c.A === r ? c.iA : c.iB, io = c.A === r ? c.iB : c.iA, ta = X.tan(o, io), tb = X.tan(r, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), w = RD_CLS[o.ring ? 3 : o.cls].w, p = X.pin(o, io), y = at(base, ir);
+      const B = p != null ? { lo: p, hi: p } : X.band(T, o, io, (w + RL_W + 12) / Math.max(.42, sn) / RD_STEP, 1); if (!B) continue;
+      const wet = T.nat(c.x, c.z) < WL - 1, low = wet ? WL + 7 : WL + 3, [l, h] = this.room(T, r, ir, 2), C = [];
+      const L = !this.level(X, T, r, ir, o, io) ? null : p != null ? B : X.band(T, o, io, (RD_CLS[7].w + w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP, 1) || B, e = p != null ? 2 : 1.75;
+      const bl = B.hi >= low ? Math.max(B.lo, low) : B.lo, ok = t => L && Math.abs(clamp(t, L.lo, L.hi) - t) <= e || t >= bl + XG_CLR - .05 || t <= B.hi - XG_CLR + .05;   // (no road under a track below the water's edge, as Rail.junc has it)
+      if (L) C.push(clamp(y, L.lo, L.hi)); C.push(Math.max(y, bl + XG_CLR)); if (B.hi - XG_CLR >= low) C.push(Math.min(y, B.hi - XG_CLR));
+      P.push({ c: ir, y, ok, C: C.filter(t => t >= l - .05 && t <= h + .05), on: 0 });
+    }
+    let E = [];
+    for (let it = 0, hy = base; it < 4 && P.length; it++) {
+      let ch = 0; for (const p of P) if (!p.on && p.C.length && !p.ok(at(hy, p.c))) p.on = ch = 1; if (!ch) break;
+      E = this.pick(r, P.filter(p => p.on), F); hy = line(E);
+    }
+    T.q = q0; WL = w0; return E;
+  },
+  // the heights of the control points P of track r ({ c, y: the line there, C: the heights the point may take }), chosen together: every
+  // point takes one of its heights or none (the line stays free there and its crossing is as it was: dear, but never a step), two points
+  // next to each other along the track lie within the grade of each other, the holds F of the line ({ c, y }) are points that have one
+  // height and are always taken, and the line moves as little as it can in all. The holds { c, y, k } of the points that took a height
+  pick(r, P, F) {
+    const s = RD_CLS[7].sl * RD_STEP, M = P.map(p => ({ c: p.c, C: p.C.map(t => ({ t, w: Math.abs(t - p.y) })), p })).concat(F.map(h => ({ c: h.c, C: [{ t: h.y, w: 0 }], fx: 1 }))).sort((a, b) => a.c - b.c);
+    if (!r.ln && M.length > 1) { let g = -1, k = 0; for (let i = 0; i < M.length; i++) { const d = i ? M[i].c - M[i - 1].c : M[0].c + r.n - 1 - M[M.length - 1].c; if (d > g) { g = d; k = i; } } M.push(...M.splice(0, k)); }   // (a loop is cut where its points lie farthest apart)
+    const NONE = 1e3, skip = m => m.fx ? 1e12 : NONE, far = (a, ta, b, tb) => { const x = Math.abs(ta - tb) - Math.max(0, this.dI(r, a.c, b.c) - 4) * s - .05; return x > 0 ? 1e6 + x * 1e3 : 0; };
+    let pre = 0, best = 1e18, end = null;
+    for (let j = 0; j < M.length; j++) {
+      const m = M[j]; for (const o of m.C) { o.v = pre + o.w; o.from = null; }
+      for (let i = j - 1, sk = 0; i >= 0; sk += skip(M[i]), i--) for (const q of M[i].C) for (const o of m.C) { const v = q.v + sk + far(M[i], q.t, m, o.t) + o.w; if (v < o.v) { o.v = v; o.from = q; } }
+      pre += skip(m); for (const o of m.C) o.m = m;
+    }
+    for (let j = M.length - 1, sk = 0; j >= 0; sk += skip(M[j]), j--) for (const o of M[j].C) if (o.v + sk < best) { best = o.v + sk; end = o; }
+    const out = []; for (let o = pre < best ? null : end; o; o = o.from) if (!o.m.fx) out.push({ c: o.m.c, y: o.t, k: o.w < .05 ? 0 : 2, kb: 0, j: { up: -1 }, ct: 1 });
+    return out;
+  },
+  // the town a loop leaves out: of two holds of its laid line next to each other that lie nearer than the grade needs for the difference
+  // of their levels (as Rail.unmet measures it), the pair that lacks most; of the towns with a station there (a platform, or the skirt of
+  // a town the loop calls at) the smaller. Rail.unmet names a settlement the line can go round and has none to name here; the forecast
+  // (Rail.reachW) saw the line before it was laid, and the laid line came to the skirt of the next town 40 points before its platform:
+  // a platform at 75 and a skirt at 131 with 62 points of grade between them, a step of 13.8 cells (seed 20 at -1358,1645). Null: all met
+  lack(T, r) {
+    const H = this.passes(T, r).sort((a, b) => a.c - b.c), s = RD_CLS[7].sl * RD_STEP, m = r.n - 1, town = h => h.q ? h.q.s : h.o && r.st.some(q => q.s === h.o) ? h.o : null; let best = null, lack = 0;
+    for (let i = 0; i < H.length; i++) {
+      const a = H[i], b = H[(i + 1) % H.length]; if (i + 1 === H.length && (r.ln || H.length < 2)) break;
+      const gap = b.c - b.k - a.c - a.k + (i + 1 === H.length ? m : 0), d = Math.abs(a.y - b.y) - Math.max(0, gap) * s; if (d <= SP_TOL || d <= lack) continue;
+      const C = [town(a), town(b)].filter(Boolean).sort((u, v) => u.R - v.R || u.gx - v.gx || u.gz - v.gz); if (C.length) { lack = d; best = C[0]; }
+    }
+    return best;
+  },
   // the roads round a box, for Rail.beside: their pieces by the squares (RL_SIDE_G) each may be met from, [ax, az, bx, bz, reach]
   roadsBy(T, N, x0, z0, x1, z1) {
     const I = new Map(), G = RL_SIDE_G;
