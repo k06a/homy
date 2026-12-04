@@ -1,6 +1,6 @@
 // v602: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW, gw 112), in the mountain world whose motorway passes
 // in its tunnel under three bridges (tools/tnunder.test.mjs, SEED=4242 SITE=river+mount), made by the generator before (gw 111)
-// and now (gw 112). The eye stands in the east tube of the motorway's tunnel, 60 cells before the bridge of the railway over it.
+// and now (gw 112). The eye stands in the east tube of the motorway's tunnel, 120 cells before the bridge of the railway over it.
 import { READY, LOAD } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 // the options a new player gets, as the critics make their worlds (tools/gen/lib.mjs DEF, tools/critics/lib.mjs spec)
@@ -11,7 +11,7 @@ const start = (P, seed, gw) => ['wait:6000', `localStorage.setItem('hsh.lang', J
 const SETTLE = [LOAD, 'wait:20000', LOAD, 'wait:6000'];
 const at = (...a) => [`camAt(${a.join(', ')})`, ...SETTLE];
 const A = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['river', 'mount'] }, 4242, gw), shots: [
-  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 39 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3372, -2023, 76, -3328, -1969, 73) }] });
+  { name: 'tunnel-' + t, note: 1, title: t === 'before' ? 'Before: a wall of rock across the motorway tunnel, under the bridge of a railway that passes 39 blocks over it' : 'After: the same tunnel, bored through under the bridge', steps: at(-3411, -2069, 76, -3328, -1969, 73) }] });
 // a bridge keeps the clear way of every other road (35_span.js SP_WAY_GW, gw 112): the home road of seed 1532667026 (forest) on its bridge
 // over the lake, where a track leaves it. The eye stands over the lane a car takes, 60 cells before the fork
 const B = (id, gw, t) => ({ id, w: 1280, h: 720, dpr: 1, start: start({ ...DEF, site: ['forest'] }, 1532667026, gw), shots: [
