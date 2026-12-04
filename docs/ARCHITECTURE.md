@@ -1953,6 +1953,43 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   asks who reads it and how, and keeps that. `tools/lots.test.mjs`: runs read as the dense box (random boxes, 16 real lots, 18.7
   million cells), the land keeps no dense array of a lot, its columns over the lots and the outline for the far tiles are the ones
   of the dense world (the hashes of the columns equal the ones before the change).
+- **What moved is moved, and only what changed is made again: the light.** The window of light around the player (160 × 128 × 160
+  cells) was made whole every time it moved by two chunks and every time anything in it changed: all its blocks read, all its
+  light spread, 13 MB of texture sent to the card. It was the largest line of the frame on the move (9.4 ms a frame against a
+  budget of 1; with this rule 6.7, and 39 MB/s to the card instead of 108: the slab still costs its cells, about 12 ms of
+  kernel each at 150 km/h, so the line leaves the frame only when the kernel leaves the main thread, which the box form allows). Now the window keeps what it holds. A step along x or z moves the contents (`LightVol.shift`) and makes only
+  the slab that came in; an edit says where it is (`Land.ltAt`, at the doors a change of the world goes through: `set`, a brick
+  put back or brought by another player, the water, an item that gives light; the generator's own writes, `put` and `poke`, say
+  nothing: they fill columns nobody has read yet, and the grass and the fields they keep rewriting are the same block to the
+  light) and only its box with the reach of the light around it is made (`LIGHT_REACH`). The texture goes round in x and z (the cell of the
+  world at X lies at X mod 160 whatever the origin, as the clipmaps of terrain address theirs), so a move sends only the slab and
+  what it lit, read from the volume in place (`LightVol.put`). The whole window is made only when there is none, when it moved
+  up or down or by more than half its width, or when somebody says the light changed without saying where (`ltDirty`).
+  Two things make a box exact. What a box may not darken outside itself is the caller's choice of the box: an edit takes the
+  reach around it, down to the floor; a slab takes nothing, since what lay outside the window gave no light and letting it in
+  can only add. And the result of the whole window had to be the fixed point a box arrives at: the sky's light was seeded only
+  beside roofs, so under water it never evened out with the air beside it, and a box made again came out brighter there than
+  the same place made whole; the seeds now go up to the topmost cell of a column that dims the sky at all.
+  The third is what stands in for a thing that is not there yet. A column the stream has not made counted as air: it lit its
+  neighbours from the side, so when it came the light around it grew darker, and its coming cost its place with the whole reach
+  around it; on a drive, where columns come all the time, that was the whole saving gone. A missing column now stands as a wall
+  that gives no light and is shown as open sky (`LightVol.blank`, `sky`; `ring` never spreads what is only shown): whatever comes
+  in its place can only add light, so its coming costs its own footprint and no reach, like a slab. The general form: **a
+  stand-in for what is not known yet is chosen so that the truth can only move the result one way**; then the truth arriving is
+  a cheap local step, never a correction of what was built on the guess. Tests: `tools/lightbox.test.mjs` (no browser: seven moves and
+  fourteen edits over a world of slabs, glass, water, leaves, lamps and glowing plants, columns that come late, one beside another
+  still shown as sky; never above the truth of a wider
+  window, never below a fresh window, equal to the truth in the core, and the Rust kernel byte for byte the JS one),
+  `tools/lightwin.test.mjs` (the same in the game, the texture read back layer by layer, the share of the texture a move and
+  an edit send, the time of a move against the whole window, a column hidden from a slab and given back: one job, its own
+  footprint sent).
+  On an isolated page the kernel lives on its thread ("Threads for the kernels", `LightT`), and the window is moved and its boxes
+  are lit there: one way to the thread, with a move and a box as its messages, not a second light beside it (a worker that kept
+  a window of its own was built in this work, measured, and dropped when the thread over a shared memory landed first). A move
+  is a message too, so the slab that came in waits a frame for it (`lv.slab`). A window that moved keeps, within the reach of
+  the light from its faces, the light of what has just left it; a whole solve knows nothing outside, so the two are compared
+  away from the faces, where the shaders fade the light out anyway (`tools/thread.test.mjs` part 3b: a move along each way and
+  an edit on the thread, a box lit each time, the bytes of a whole solve by the page's kernel).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time

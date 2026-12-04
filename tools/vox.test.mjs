@@ -43,6 +43,11 @@ if (!PART || PART === 'unit') {
   ok(check(-40, -30, -40, 50, 80, 60) === 0, 'a box that starts below the world: air below');
   ok(check(-10, LSY - 20, 3, 33, 60, 21) === 0, 'a box that ends above the world: air above');
   ok(check(-200, 100, -200, 90, 20, 90) === 0 && check(70, 0, 70, 30, 30, 30) === 0, 'a box partly, and a box wholly, where no column is: air, counted');
+  // the same box read straight into its place in a wider volume: the cells of the box as above, every other cell of the volume untouched
+  { let bad = 0; for (let k = 0; k < 60; k++) { const nx = ri(1, 40), ny = ri(1, 40), nz = ri(1, 40), X = nx + ri(0, 9), Y = ny + ri(0, 5), Z = nz + ri(0, 9), px = ri(0, X - nx), py = ri(0, Y - ny), pz = ri(0, Z - nz), x0 = ri(-80, 60), y0 = ri(-20, LSY), z0 = ri(-80, 60);
+      const V = new Uint16Array(X * Y * Z).fill(4242), d = new Uint16Array(nx * ny * nz), m1 = Vox.box(at, d, x0, y0, z0, nx, ny, nz), m2 = Vox.box(at, V, x0, y0, z0, nx, ny, nz, (py * Z + pz) * X + px, X, X * Z); if (m1 !== m2) bad++;
+      for (let y = 0; y < Y; y++) for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) { const inb = x >= px && x < px + nx && y >= py && y < py + ny && z >= pz && z < pz + nz; if (V[(y * Z + z) * X + x] !== (inb ? d[((y - py) * nz + z - pz) * nx + x - px] : 4242)) bad++; } }
+    ok(bad === 0, `60 boxes read into their place in a wider volume: ${bad} cells differ or are touched outside the box`); }
   { let bad = 0; for (let k = 0; k < 300; k++) bad += check(ri(-80, 60), ri(-20, LSY), ri(-80, 60), ri(1, 45), ri(1, 45), ri(1, 45)); ok(bad === 0, `300 boxes of any place and size: ${bad} differ`); }
   // one column: a cell read and written, the brick of one block, the highest cell, two bricks compared
   {
@@ -69,8 +74,8 @@ if (!PART || PART === 'unit') {
   }
   // the rule in the source
   const land = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  free() {', land.indexOf('  lightTick(ms) {')));
-  ok(/lv\.miss = this\.box\(lv\.view\(\), lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
-  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz) {'), land.indexOf('  // ---- one column of the tree'));
+  ok(/this\.box\(lv\.view\(\) \|\| lv\.blk, lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && /this\.box\(lv\.view\(\) \|\| lv\.blk, lv\.ox \+ x0, lv\.oy \+ y0, lv\.oz \+ z0, x1 - x0, y1 - y0, z1 - z0, \(y0 \* LW \+ z0\) \* LW \+ x0, LW, LW \* LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
+  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz) {'), land.indexOf('  // ---- one column of the tree'));
   ok(box.length > 50 && !/this\.(?:col|own|gen|look)\(/.test(box), 'Land.box makes no column: it reads the ones there');
   // 5. a packed column (32_cold.js: a brick kept as minus the handle of its packed words) reads as the same column spread out: a cell,
   //    the one block of a brick, the top of a place, two bricks compared and a region, for bricks of every size of palette (1, 2, 4,
@@ -121,13 +126,13 @@ if (!PART || PART === 'page') {
       // the game's own window was filled the same way (unless an edit came since: none in this test)
       const B = lv.view(); let diff = 0; for (let i = 0; i < D.length; i++) if (B[i] !== D[i]) diff++;
       const ts = []; for (let i = 0; i < 9; i++) { const t = performance.now(); w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz); ts.push(performance.now() - t); } ts.sort((a, b) => a - b);
-      return { n, bad, solid, miss, made, diff, lvMiss: lv.miss, ms: ts[4], cols: (nx >> 4) * (nz >> 4) };
+      return { n, bad, solid, miss, made, diff, lvMiss: lv.gone.size, ms: ts[4], cols: (nx >> 4) * (nz >> 4) };
     });
     console.log(r);
     ok(r.bad === 0, `the box of the light window, ${r.n} cells (${r.solid} of them blocks): ${r.bad} differ from the land's answers`);
     ok(r.made === 0, `reading it made ${r.made} columns (${r.miss} of ${r.cols} are not loaded)`);
     ok(r.solid > 100000, 'the window holds the land (not a window of air)');
-    ok(r.diff === 0 || r.miss !== r.lvMiss, `the window the light was spread from holds the same blocks (${r.diff} differ; columns missing then ${r.lvMiss}, now ${r.miss})`);
+    ok(r.diff === 0 || r.lvMiss > 0, `the window the light was spread from holds the same blocks (${r.diff} differ; columns the window still waits for ${r.lvMiss}, missing now ${r.miss})`);
     ok(r.ms < 8, `a read of the window takes ${r.ms.toFixed(2)} ms (it was 11.7 ms row by row on this machine)`);
   } finally { await browser.close(); }
 }

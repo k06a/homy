@@ -17,7 +17,7 @@ const WX = { S: 64, N: 256, G: 704, H: 624, DH: 40, slot: 3, cell: 640, M: [0, 0
 const WX_UI = [['🔄', tr('авто: как в мире', 'auto: as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
 const VS_RAIN = `#version 300 es
 precision highp float;
-uniform mat4 uVP; uniform vec3 uEye, uVel, uTail, uLSize, uLOrg; uniform vec4 uWxO;
+uniform mat4 uVP; uniform vec3 uEye, uVel, uTail, uLSize, uLOrg; uniform vec2 uLWrap; uniform vec4 uWxO;
 uniform float uT, uLMix, uSnow; uniform sampler2D uWx; uniform mediump sampler3D uLight;
 out float vA;
 float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }
@@ -31,7 +31,7 @@ void main(){
   vec2 uv = (p.xz - uEye.xz - uWxO.xy)*uWxO.z;
   float r = textureLod(uWx, uv, 0.).g, open = 1.;
   // and never under a roof (the A channel of the light volume)
-  if (uLMix > .5) { ivec3 lc = ivec3(floor(p - uLOrg)), ls = ivec3(uLSize); if (all(greaterThanEqual(lc, ivec3(0))) && all(lessThan(lc, ls))) open = texelFetch(uLight, lc.xzy, 0).a; }   // the very cell, not a blend with the open air next to a wall
+  if (uLMix > .5) { ivec3 lc = ivec3(floor(p - uLOrg)), ls = ivec3(uLSize); if (all(greaterThanEqual(lc, ivec3(0))) && all(lessThan(lc, ls))) open = texelFetch(uLight, ivec3((lc.x + int(uLWrap.x)) % ls.x, (lc.z + int(uLWrap.y)) % ls.z, lc.y), 0).a; }   // the very cell, not a blend with the open air next to a wall
   vA = 1. - smoothstep(.75, 1., max(abs(q.x), max(abs(q.y), abs(q.z)))/(B*.5));
   // hidden: no rain here, under a roof, or so close to the eye that it would cross the whole picture
   if (h1(i + 5.5) > r*1.15 || open < .99 || dot(q, q) < 4.) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -263,7 +263,7 @@ const Wx = {
     if (sn) { gl.uniform3f(u.uVel, Wind.u[0] * wv * .5, -7, Wind.u[1] * wv * .5); gl.uniform3f(u.uTail, 0, .55, 0); gl.uniform4f(u.uCol, .5 + .5 * d, .52 + .48 * d, .6 + .4 * d, .95); }
     else { const vx = Wind.u[0] * wv, vz = Wind.u[1] * wv; gl.uniform3f(u.uVel, vx, -62, vz); gl.uniform3f(u.uTail, vx * -.055, 62 * .055, vz * -.055); gl.uniform4f(u.uCol, .3 + .5 * d, .34 + .52 * d, .45 + .5 * d, .55); }
     gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), this.live); gl.uniform1i(u.uWx, 6);
-    gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, ok ? 1 : 0); if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); }
+    gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, ok ? 1 : 0); if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); gl.uniform2f(u.uLWrap, lmod(lv.tx, lv.sx), lmod(lv.tz, lv.sz)); }
     gl.bindVertexArray(null); gl.drawArrays(gl.LINES, 0, WX.drops * 2);
     gl.useProgram(PM.p);
   },

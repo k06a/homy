@@ -552,7 +552,7 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.rmiss = 0; this.fgen = 0; this.hereN = 0; this.meshWait = 0; this.jn = 0; this.mneed = new Set(); this.mk = -1; this.sg = 0; this.tick = 0; this.lastCol = null; this.jq = new JobQ(); this.dirty = new LandDirty(this); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
-    this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.insts = []; this.occ = true; this.ltDirty = true; this.ltBox = null; this.ltT = 0; this.ltG = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.lbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.rin = 1; this.rinT = 0; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xpx = this.xpz = 0; this.lead = new Set(); this.held = new Set(); this.rway = new Map(); this.road = null; this.wayN = 0; this.wl = null; this.ws = 0; this.want = []; this.qT = 0; this.lk = 0; this.vT = null; this.vx = this.vz = this.vs = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -625,9 +625,9 @@ class Land {
   // Reading a region never makes land, inside a frame or outside: a column that is not there reads as air and is counted, and who needs
   // the land asks for it first (own). No module walks the bricks of a column (col.ch) by itself: tools/split.test.mjs counts the ones
   // that still do (`bricks`), and the number only goes down.
-  box(dst, x0, y0, z0, nx, ny, nz) {
+  box(dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz) {
     const cols = this.cols, t = this.tick;
-    return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; c.t = t; return c.ch || c.z; }, dst, x0, y0, z0, nx, ny, nz);
+    return Vox.box((cx, cz) => { const c = cols.get(ckey(cx, cz)); if (!c) return null; c.t = t; return c.ch || c.z; }, dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz);
   }
   // ---- one column of the tree, for who holds it (c from cols, own or base; packed or spread out, a read is the same): o = (z & 15) << 4 | (x & 15)
   cell(c, o, y) { return Vox.at(c.ch || c.z, o, y); }
@@ -653,11 +653,11 @@ class Land {
   baseAt(x, y, z) { return Vox.at(this.base(x >> 4, z >> 4).ch, (z & 15) << 4 | (x & 15), y); }
   // is the brick cy of a column as the seed makes it; back(c, cy): it is so again (the builders finished there): the edit mark goes
   asBase(c, cy) { return Vox.same((c.ch || c.z)[cy], this.base(c.cx, c.cz).ch[cy]); }
-  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); }
+  back(c, cy) { const b = this.base(c.cx, c.cz).ch[cy]; this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice(); c.mod &= ~(1 << cy); this.ltCol(c, cy); }
   // the edited bricks of the world, for a save: fn(cx, cz, cy, brick) with the brick as a number or 4096 ids (a packed column is read,
   // not thawed); brickIn: a saved brick put back, marked edited
   edits(fn) { for (const c of this.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) fn(c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]); }
-  brickIn(cx, cz, cy, b) { const col = this.raw(this.own(cx, cz)); col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b); if (!col.mod) this.modMark(cx, cz); col.mod |= 1 << cy; }
+  brickIn(cx, cz, cy, b) { const col = this.raw(this.own(cx, cz)); col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b); if (!col.mod) this.modMark(cx, cz); col.mod |= 1 << cy; this.ltCol(col, cy); }
   inb(x, y, z) { return y >= 0 && y < LSY; }
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
@@ -675,7 +675,7 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.own(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
-    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltAt(x, y, z, x + 1, y + 1, z + 1); this.modEdit(x, z);
     if (this.twin) this.twin.put(this, x, y, z, id);   // whoever holds a copy of these cells is told (the blasts in the core, 79_boom.js)
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
@@ -704,11 +704,12 @@ class Land {
       if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
       if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
       if (net) Net.blk(x, y, z, 0);
+      this.ltAt(x, y, z, x + 1, y + 1, z + 1);
       const X = x & 15, Y = y & 15, Z = z & 15;
       if (X && X < 15 && Y && Y < 15 && Z && Z < 15) { D.add(k * 32 + cy); continue; }   // inside its chunk: only that one is meshed again
       for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const q = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) D.add(q * 32 + c); }
     }
-    this.ltDirty = true; if (!later) Flood.holed(this, cells, 0, cells.length);
+    if (!later) Flood.holed(this, cells, 0, cells.length);
   }
   // Edits seen from afar. Far tiles come from the seed, so a tile whose ground holds edited columns (modC) is built on this
   // thread with the real blocks laid over the generated heights (lodData), and an edit rebuilds the far tiles it falls in:
@@ -802,7 +803,7 @@ class Land {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1); if (!j && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
-    if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+    if (inst.mats.indexOf(MAT.glow) >= 0) this.ltInst(inst);
     inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(1, inst);
     if (inst.tmp) Dwell.back(this, inst);   // a piece of town furniture put back (an undo)
@@ -813,7 +814,7 @@ class Land {
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occPut(inst.x + i, inst.y + j, inst.z + k, 0, idx + 1) && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
-    this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+    this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltInst(inst);
     if (inst.tmp) Dwell.took(this, inst);   // town furniture taken away by the player stays away (49_dwell.js)
   }
   fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }
@@ -2603,24 +2604,61 @@ class Land {
   }   // the waves first: they write depth, so the still water under them is not drawn twice
 
   // ---- light: a dense window around the player ----
+  // The window follows the player in steps of whole chunks. A step along x or z moves what the window holds and makes only the slab that
+  // came in; an edit makes only its own place with the reach of the light around it; the texture takes only the cells that changed
+  // (LightVol.begin, shift, put). The whole window is made when there is none yet, when it moved up or down or further than its own
+  // width, and when somebody changed the light without saying where (ltDirty).
   lightTick(ms) {
-    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
-    const lv = this.lv, r = lv.ready(); if (!r) return false; if (r === 2) this.ltDirty = true;   // its thread has the volume (35_light.js, LightT)
+    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); this.lv.gone = new Set(); }
+    const lv = this.lv, r = lv.ready(); if (!r) return false; if (r === 2) { this.ltDirty = true; lv.slab = null; }   // its thread has the volume (35_light.js, LightT)
+    // the blocks of a box of the window into the volume. A column not made yet (never made here just for the light: on the move that
+    // stalled every frame) stands as a wall that gives no light (LightVol.blank) and is remembered: its place is lit once it is there
+    const take = (x0, y0, z0, x1, y1, z1) => { if (this.box(lv.view() || lv.blk, lv.ox + x0, lv.oy + y0, lv.oz + z0, x1 - x0, y1 - y0, z1 - z0, (y0 * LW + z0) * LW + x0, LW, LW * LW)) lost(x0, z0, x1, z1); };   // (straight into its place in the volume)
+    const lost = (x0, z0, x1, z1) => { for (let cz = (lv.oz + z0) >> 4; cz <= (lv.oz + z1 - 1) >> 4; cz++) for (let cx = (lv.ox + x0) >> 4; cx <= (lv.ox + x1 - 1) >> 4; cx++) { const k = ckey(cx, cz); if (!this.cols.has(k)) { lv.gone.add(k); const x = cx * 16 - lv.ox, z = cz * 16 - lv.oz; lv.blank(x, z, x + 16, z + 16); } } };
+    // the slab that came in with a move, once the volume has moved (on its thread the move is a message: the slab waits a frame for it)
+    if (!lv.job && lv.slab && !this.ltDirty) { const B = lv.slab; lv.slab = null; take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B); }
     if (!lv.job) {
       const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
-      const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;
-      if (!moved && lv.miss && !this.ltDirty && now() - this.ltT > 500) { let m = 0; for (let cz = lv.oz >> 4; cz < (lv.oz + LW) >> 4; cz++) for (let cx = lv.ox >> 4; cx < (lv.ox + LW) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) m++; if (m < lv.miss) this.ltDirty = true; else this.ltT = now(); }   // the missing columns came
-      if (!this.ltDirty && !moved) return true;
+      const dx = ox - lv.ox, dy = oy - lv.oy, dz = oz - lv.oz, moved = !lv.tex || Math.abs(dx) >= 32 || Math.abs(dz) >= 32 || Math.abs(dy) >= 32;
+      if (!moved && lv.gone.size && !this.ltDirty && now() - this.ltG > 150) { this.ltG = now(); for (const k of lv.gone) if (this.cols.has(k)) { this.ltIn = true; break; } }   // some of the missing columns came
+      if (!this.ltDirty && !this.ltBox && !this.ltIn && !moved) return true;
       if (moved && this.noGen && lv.tex) return true;   // the big map is moving (or far out): the light waits where it is instead of chasing it, and makes no columns to light
       const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;   // edits keep coming (the rubble of a blast lands for seconds): the light follows them a few times a second, not every frame
-      if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
-      this.ltDirty = false; this.ltT = t;
-      // the window's blocks as a dense array. A column not made yet counts as air (never made here just for the light: on the move
-      // that stalled every frame); the light is made again once they are there
-      lv.miss = this.box(lv.view(), lv.ox, lv.oy, lv.oz, LW, LH, LW); lv.begin(this);
+      this.ltT = t;
+      if (!lv.tex || this.ltDirty || Math.abs(dy) >= 32 || Math.abs(dx) > LW / 2 || Math.abs(dz) > LW / 2) {
+        if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
+        this.ltDirty = false; this.ltBox = null; lv.slab = null; lv.gone.clear();
+        if (this.box(lv.view() || lv.blk, lv.ox, lv.oy, lv.oz, LW, LH, LW)) lost(0, 0, LW, LW);
+        lv.begin(this);
+      } else if (moved) {   // one way at a time: the other follows with the next job
+        const ax = Math.abs(dx) >= 32, d = ax ? dx : dz; lv.shift(ax ? d : 0, ax ? 0 : d); if (ax) lv.ox = ox; else lv.oz = oz;
+        for (const k of lv.gone) { const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768; if (cx < lv.ox >> 4 || cx >= (lv.ox + LW) >> 4 || cz < lv.oz >> 4 || cz >= (lv.oz + LW) >> 4) lv.gone.delete(k); }
+        const a = d > 0 ? LW - d : 0, b = d > 0 ? LW : -d, B = ax ? [a, 0, 0, b, LH, LW] : [0, 0, a, LW, LH, b];
+        lv.slab = B; if (!lv.ready()) return false;
+        lv.slab = null; take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
+      } else if (this.ltIn) {   // columns came: their own place from top to bottom and no reach (in place of a wall they can only add light)
+        let E = null; this.ltIn = false;
+        for (const k of lv.gone) if (this.cols.has(k)) { lv.gone.delete(k); const x = (Math.floor(k / 65536) - 32768) * 16 - lv.ox, z = (k % 65536 - 32768) * 16 - lv.oz; if (!E) E = [x, z, x + 16, z + 16]; else { if (x < E[0]) E[0] = x; if (z < E[1]) E[1] = z; if (x + 16 > E[2]) E[2] = x + 16; if (z + 16 > E[3]) E[3] = z + 16; } }
+        if (!E) return true;
+        take(E[0], 0, E[1], E[2], LH, E[3]); lv.begin(this, [E[0], 0, E[1], E[2], LH, E[3]]);   // (the ones of the rectangle that are still missing stand as walls again)
+      } else {   // edits: their box in the window, and the reach of the light around it (down to the floor: the sky comes from above)
+        const E = this.ltBox; this.ltBox = null;
+        const x0 = Math.max(0, E[0] - lv.ox), y0 = Math.max(0, E[1] - lv.oy), z0 = Math.max(0, E[2] - lv.oz), x1 = Math.min(LW, E[3] - lv.ox), y1 = Math.min(LH, E[4] - lv.oy), z1 = Math.min(LW, E[5] - lv.oz);
+        if (x0 >= x1 || z0 >= z1 || y0 >= y1) return true;   // outside the window (above it too: the window's sky begins at its own top)
+        take(x0, y0, z0, x1, y1, z1);
+        lv.begin(this, [Math.max(0, x0 - LIGHT_REACH), 0, Math.max(0, z0 - LIGHT_REACH), Math.min(LW, x1 + LIGHT_REACH), Math.min(LH, y1 + LIGHT_REACH), Math.min(LW, z1 + LIGHT_REACH)]);
+      }
     }
     return lv.tick(ms, this);
   }
+  // Somebody changed what the light depends on in this box of the world (the upper ends not included): only that place is made again.
+  // (ltDirty = true is the same said without a place: the whole window.)
+  ltAt(x0, y0, z0, x1, y1, z1) {
+    const lv = this.lv; if (lv && lv.tex && (x1 <= lv.ox || x0 >= lv.ox + LW || z1 <= lv.oz || z0 >= lv.oz + LW || y1 <= lv.oy || y0 >= lv.oy + LH)) return;   // outside the window: when the window comes there it reads the blocks as they are then
+    const B = this.ltBox; if (!B) this.ltBox = [x0, y0, z0, x1, y1, z1]; else { if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (z0 < B[2]) B[2] = z0; if (x1 > B[3]) B[3] = x1; if (y1 > B[4]) B[4] = y1; if (z1 > B[5]) B[5] = z1; } }
+  ltCol(c, cy) { this.ltAt(c.cx * 16, cy * 16, c.cz * 16, c.cx * 16 + 16, cy * 16 + 16, c.cz * 16 + 16); }   // a brick of a column
+  // an item that gives light was put, taken or switched: the place of its lamps
+  ltInst(inst) { const m = inst.it.model, r = Math.max(m.cw, m.cd, m.ch || 0) + 3; this.ltAt(inst.x - r, inst.y - r, inst.z - r, inst.x + r, inst.y + r, inst.z + r); }
   free() {
     LodPool.drop(this);
     RayFar.drop(this);

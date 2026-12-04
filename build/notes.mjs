@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  601: {
+    ru: ["💡 Свет вокруг игрока больше не пересчитывается целиком при каждом шаге окна. Окно света сдвигается вместе с тем, что в нём уже посчитано, и досчитывается только полоса, которая в него вошла; правка мира пересчитывает только своё место с запасом на дальность света, а на видеокарту уходят только изменившиеся клетки (в поездке в 10 раз меньше данных). Свет при этом тот же, клетка в клетку",
+      "🧱 Колонна мира, которой ещё нет, для света стоит стеной и показывается открытым небом: когда она приходит, свет вокруг может только прибавиться, и досчитывается только её место"],
+    en: ["💡 The light around the player is no longer made whole at every step of its window. The window moves with what it already holds and only the slab that came in is lit; an edit of the world relights only its own place with the reach of the light around it, and the graphics card takes only the cells that changed (ten times less data on a drive). The light is the same, cell for cell",
+      "🧱 A column of the world that is not there yet stands as a wall for the light and is shown as open sky: when it comes, the light around it can only grow, and only its own place is lit"],
+  },
   600: {
     ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
     en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],

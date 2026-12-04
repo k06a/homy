@@ -306,7 +306,8 @@ World.prototype.fkey = function (inst) {
   const g = GS * CH, gx = clamp(Math.floor(inst.x / g), 0, this.ngx - 1), gz = clamp(Math.floor(inst.z / g), 0, this.ngz - 1);
   return ((gz * this.ngx + gx) << 1) | (inst.inside ? 1 : 0);
 };
-World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true; };
+World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltInst(inst); };
+World.prototype.ltInst = function () { this.ltDirty = true; };   // the light of an item changed (the lot is lit whole; the endless world lights the place: Land.ltInst)
 World.prototype.buildFurn = function (key) {
   const list = []; let no = 0, nt = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (const inst of this.insts) if (inst && inst.fk === key) {
@@ -390,7 +391,7 @@ World.prototype.canPlace = function (it, x, y, z, r, ignore, h) {
 World.prototype.addInst = function (inst) {
   let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }, inst.h); }
-  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltInst(inst);
   inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
   return idx;
 };
@@ -398,5 +399,5 @@ World.prototype.removeInst = function (inst) {
   const idx = this.insts.indexOf(inst); if (idx < 0) return;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }, inst.h); }
   this.insts[idx] = null; this.fdirty.add(inst.fk);
-  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltInst(inst);
 };
