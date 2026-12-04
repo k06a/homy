@@ -2269,7 +2269,7 @@ player had left. Each of those was a list of its own with its own order and no w
   `Land.due`), a plan not begun is dropped when the player is far away again, a plan begun is brought to its end. **Inside a frame
   nobody makes a plan**: a system of the frame asks `Settle.soon`, which gives the plan or asks for it as due now and gives none,
   and the system waits a frame like for a column that is not there (`Town.lots`, `Town.net`, `Folk.update`, the fair, the sports,
-  the art, the coaster, the farmers, the big map). A plan that is due gets a few ms of the frame at least (`TOWN_RUSH`): a frame
+  the art, the coaster, the farmers, the big map, the furniture of the houses round the player: `Dwell.look`). A plan that is due gets a few ms of the frame at least (`TOWN_RUSH`): a frame
   a little longer, not a town that is not there. *The player's own body* makes the ground it touches, and ground inside a
   settlement needs the plan: a body that outran the queue waits for that ground as a body put into a world does
   (`Walk.unplanned`, `Walk.arriving`: the plan a few ms a frame, then the columns), it does not make the plan in its frame.
