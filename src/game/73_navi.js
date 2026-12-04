@@ -184,8 +184,13 @@ const Navi = {
     const L = [], A = J.A, B = J.B; let cur = [], open = null;
     const flush = () => { if (cur.length) L.push({ pts: cur }); cur = []; };
     const ln = r => this.rln(r);
-    // (a road that leaves a greater one at a fork, 35_roads.js fork: its end in the settlement is the greater road from the fork on)
-    const fork = (r, i, out) => { const e = i < .5 ? 0 : i > r.n - 1.5 ? 1 : -1, f = e >= 0 && r.fk && r.fk[e]; if (!f) return null; const G = f.r, g = f.st ? G.n - 1 : 0, l = ln(G), seg = []; for (let k = f.k; k !== g; k += g > f.k ? 1 : -1) seg.push([G.px[k], G.pz[k], l]); seg.push([G.px[g], G.pz[g], l]); if (!out) seg.reverse(); isl(G); return seg; };
+    // (a road that leaves a greater one at a fork, 35_roads.js fork: its end in the settlement is the greater road from the fork on.
+    // The greater road may leave a still greater one itself, and the way follows the chain to the gate: three roads of the town Ozersk,
+    // seed 20261139 ['town'], leave one another south of the town, and the way on foot to Porto Sole ran 660 cells straight from the
+    // middle of the town to the end of the second, at 937,3035)
+    const fork = (r, i, out) => { const e = i < .5 ? 0 : i > r.n - 1.5 ? 1 : -1; let f = e >= 0 && r.fk && r.fk[e]; if (!f) return null; const seg = [];
+      for (let n = 0; f && n < 8; n++) { const G = f.r, g = f.st ? G.n - 1 : 0, l = ln(G); for (let k = f.k; k !== g; k += g > f.k ? 1 : -1) seg.push([G.px[k], G.pz[k], l]); seg.push([G.px[g], G.pz[g], l]); isl(G); f = G.fk && G.fk[g ? 1 : 0]; }
+      if (!out) seg.reverse(); return seg; };
     const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); isl(r);
       const pre = fork(r, i0, 0), post = fork(r, i1, 1); if (pre) seg = pre.concat(seg); if (post) seg = seg.concat(post); for (const q of seg) put(q); };
     const put = q => { if (open) { open.b = q; L.push(open); open = null; } cur.push(q); };
@@ -280,7 +285,11 @@ const Navi = {
     for (let i = 0; i < n0; i++) {
       const q = N[i]; if (q.e.length !== 1) continue; let best = null, bd = 1e9; const w0 = E[q.e[0]].w;
       for (let k = 0; k < E.length; k++) { const e = E[k]; if (e.a === i || e.b === i) continue; const A = N[e.a], B = N[e.b], hx = B.x - A.x, hz = B.z - A.z, t = clamp(((q.x - A.x) * hx + (q.z - A.z) * hz) / (hx * hx + hz * hz || 1), 0, 1), d = Math.hypot(A.x + hx * t - q.x, A.z + hz * t - q.z); if (d < bd && d <= Math.max(4, e.w) + 8) { bd = d; best = [k, t]; } }
-      if (!best) continue; const ei = best[0], e = E[ei], A = N[e.a], B = N[e.b], t = best[1], x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t; if (!free(q.x, q.z, x, z)) continue;
+      if (!best) continue; const ei = best[0], e = E[ei], A = N[e.a], B = N[e.b], t = best[1], x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t;
+      // (a walker's path that ends at the sidewalk of a street is joined to the street across the sidewalk: the footpath a town brought in,
+      // P.fp, ended two cells of sidewalk short of the avenue of Königsstadt, seed 20261129 ['town'] at -1003,571, and every way on foot
+      // through its gate crossed the town straight through its middle)
+      if (!free(q.x, q.z, x, z, w0 < NAVI_CARW)) continue;
       let j; if (t * e.len < 4) j = e.a; else if ((1 - t) * e.len < 4) j = e.b; else {   // the edge is split at the foot of the weld
         j = N.length; N.push({ x, z, e: [], g: -1 }); const ob = e.b, l0 = t * e.len, l1 = e.len - l0;
         N[ob].e[N[ob].e.indexOf(ei)] = E.length; N[j].e.push(ei, E.length); const k = e.len ? e.cc / e.len : e2c(e.w, e.p); E.push({ a: j, b: ob, w: e.w, p: e.p, len: l1, fc: l1, cc: l1 * k }); e.b = j; e.len = l0; e.fc = l0; e.cc = l0 * k; }
