@@ -2239,6 +2239,12 @@ Design and migration: `docs/WORLDGEN.md`.
     (`LodPool.ask`); `Mem.js` and `Mem.wk` stand in the Memory row of the menu and in a `mem` line of the log once a minute, so a
     report of a page that died names who was big. They do not steer the quality (the quality gives back only what it draws; a
     constant in its sum would blunt it): they bound the caches. Part `count` holds the own count within 35% of what the browser says.
+  - *The count keeps its own pace.* A measure is taken as often as its reader reads it, never as often as the frame comes: the
+    readers of the count read once in five seconds, so `Mem.step` goes round the parts once in `Mem.round` (5 s), one part at a
+    time, and the frames between pay one comparison; only the first round after a start goes a part a frame. Weighed a part a
+    frame, the parts that walk what they weigh (the lots, the far tiles, the plans) were walked six times a second: 1 to 6% of the
+    main thread's work by scene and megabytes of garbage a second. The same holds for any gauge added to a frame: its period is
+    its reader's. `tools/memcount.test.mjs`.
   - *Bounded.* A memo keyed by a place has a size above which it starts over; a memo keyed by a body is a `WeakMap` (a `Map` kept every
     townsman and vehicle that ever came near a ball); a cache sized in bytes takes the device's class (`Mem.small()`). What follows
     the land a worker has made has one bound for all of it: over `WK_CAP` MB a worker, the lands are dropped there and told again
