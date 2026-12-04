@@ -21,6 +21,7 @@
 //   · Horizon.hid(cam, d, y)        is the real point at the distance d and the height y behind the globe;
 //   · Horizon.box(cam, dn, df, y1)  is a whole box (nearest and farthest distance, real top): Camera.boxVisible, so every
 //                                   layer that culls by the frustum culls by the horizon too (far tiles, things, movers);
+//   · Land.hzPast(dn, df)           the plan of the far tiles: a tile wholly behind the horizon is not made at all (32_land.js);
 //   · HZ_GLSL + Horizon.uni(u, cam) the same test per pixel in a shader (uHz): the main shader (voxels, far meshes, things,
 //                                   the sea sheet), the lamps (57_flare.js) and the ray horizon (33_ray.js: a ray under the
 //                                   line stops at d).
@@ -55,6 +56,7 @@ const Horizon = {
       }
     }
     cam.hd = o ? o.d : 1e9; cam.ha = o ? o.a : 0;
+    if (L) { if (o) L.hzCam = cam; else if (L.hzCam === cam) L.hzCam = null; }   // the land plans by the line of the eye that looks at it (Land.hzPast)
   },
   hid(cam, d, y) { if (!(d > cam.hd)) return false; const b = Math.max(0, d - cam.bw); return y - b * b * cam.bk - cam.eye[1] < cam.ha * d; },
   // a box: dn, df — the nearest and the farthest distance of it from the eye, y1 — its real top. Its highest slope is that of the

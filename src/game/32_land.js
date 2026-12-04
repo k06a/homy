@@ -4,6 +4,7 @@
 const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   FOG_MIN = 500, FOG_MAX = 5000,                         // view distance: 100 m .. 1 km
   LW = 160, LH = 128;
+const HZ_UP = 16;   // how far over the highest thing of the world a tile is taken to reach when the plan asks if the horizon hides it (Land.hzPast)
 const LODN = 8, LODT = 32, LODKEEP = 2;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 // (LODKEEP: how many times the tiles of its own ring a level may keep past the ring while their coarser tiles are on the way, Land.lodPlan)
 const MODQ = { calm: 1500, max: 4000 };   // a far tile over an edit is built again when its edits have stopped for calm ms, at the latest max ms after the first of them
@@ -2090,6 +2091,13 @@ class Land {
   // the step of heights (cells) of the coarsest far level drawn nearer than d: a level stands on steps of half its cube (lodPump, lodData),
   // and what is drawn that much lower than the land hides that much less (Horizon.set, 19_horizon.js)
   lodQ(d) { let k = 0; const top = this.lodTop(); while (k < top && this.lodR(k + 1) < d) k++; return 1 << k; }
+  // NOTHING BEHIND THE HORIZON IS MADE. A far tile whose whole box lies behind the horizon of the little planet, whatever may stand on it
+  // (the highest thing the world has, LSY, and HZ_UP over it), is never drawn (Horizon.box in Camera.boxVisible), so the plan does not ask
+  // for it: no worker builds it, nothing of it is kept. hzCam is the camera whose line the law set last (Horizon.set), the distances of
+  // the plan are from the player, so the tile is taken nearer and farther by how far the eye stands from the player (the third person).
+  // The plan is made anew when the line has moved: the horizon by 2%, the eye by HZ_UP / 2 up or down (hzMoved). hzN: tiles not asked.
+  hzPast(dn, df) { const c = this.hzCam; if (!c || !(c.hd < 1e9)) return false; const m = Math.hypot(c.eye[0] - this.px, c.eye[2] - this.pz); return Horizon.box(c, dn - m, df + m, LSY + HZ_UP); }
+  hzMoved(P) { const c = this.hzCam, d = c ? c.hd : 0, e = c ? c.eye[1] : 0; return !this.lodU && (Math.abs(d - (P[8] || 0)) > .02 * Math.max(d, P[8] || 0) || Math.abs(e - (P[9] || 0)) > HZ_UP / 2); }
   // the lowest level the wide surface of the land has within d of (x, z): the still water of the world, and the water of the basin under
   // the cliff of the home where that is near (Terr.nat: the basin lies before the cliff, within 1700 cells of the home along the street
   // and 2300 out). Narrow things cut lower (a rift crack, a pit) hide nothing wide: they do not count.
@@ -2121,7 +2129,7 @@ class Land {
   lodPlan() {
     { const n = this.lodLost(1); if (n) Log.add('warn', `far tiles: ${n} asked for and held by nobody, asked again`); }
     if (this.lodU) return this.lodPlanU();
-    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz, owe = new Set(); this.lkeep = [];
+    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz, owe = new Set(); this.lkeep = []; this.hzN = 0;
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
       const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
@@ -2141,11 +2149,14 @@ class Land {
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
         const tx = cx + a, tz = cz + b, x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
         if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + ckey(tx, tz) * 8))) continue;
+        if (this.hzPast(d, df(x0, z0))) { this.hzN++; continue; }   // wholly behind the horizon of the little planet: never seen, so never made (hzPast)
         const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
         todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 || owe.has(k + ckey(tx, tz) * 8) ? 1 : 1.8) - k * .01]);   // (behind the player: later, but for a tile that a finer one kept past its ring waits for)
       }
     }
-    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0]; this.rinT = 0; this.lodCut();
+    todo.sort((a, b) => b[3] - a[3]); this.rinT = 0;
+    { const c = this.hzCam; this.lplan = [px, pz, this.lodC, R, 0, 0, 0, 0, c ? c.hd : 0, c ? c.eye[1] : 0]; }   // (8, 9: the line of the horizon the plan was made by, hzMoved)
+    this.lodCut();
     // with worker threads the few tiles only this thread can build go to a list of their own
     if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
@@ -2490,6 +2501,7 @@ class Land {
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
     if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    { const P = this.lplan; if (P && this.hzMoved(P)) this.lplan = null; }   // (the line of the horizon has moved: the plan is made anew)
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;

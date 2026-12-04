@@ -6,9 +6,11 @@ export const NOTES = {
   600: {
     ru: ["🌍 На маленькой планете больше не видно землю «с обратной стороны»: пока ближняя земля ещё грузится, в её дырах раньше рисовалась дальняя земля, ушедшая за изгиб планеты. Теперь всё, что лежит за горизонтом, скрывает сама планета: игра считает, где горизонт стоит для глаза на его высоте, и не рисует ничего дальше и ниже этой линии",
       "🧭 Закон один для всех слоёв: точные воксели, дальние уровни, горизонт лучом, вещи, жители, машины, огни фонарей. Вершины, которые поднимаются над горизонтом, видны как раньше, и целый мир выглядит точно так же",
+      "🏗️ Землю за горизонтом игра теперь и не строит: дальний тайл, который целиком скрыт планетой, какой бы высоты гора на нём ни стояла, не запрашивается вовсе, и рабочие потоки заняты только тем, что видно. В тестовом мире это 46 из 466 дальних тайлов",
       "🧪 Новые тесты horizon и horizonpage: линия горизонта сверена с перебором на 400 камерах и 24 тысячах точек; в кадре без ближней земли под линией горизонта не остаётся ни одного пикселя дальней земли, а кадр целого мира с законом и без него совпадает пиксель в пиксель"],
     en: ["🌍 On the little planet the land of “the other side” no longer shows: while the near land was still loading, the far land that had gone behind the bend of the planet was drawn into its holes. Now whatever lies behind the horizon is hidden by the planet itself: the game works out where the horizon stands for an eye at its height and draws nothing farther and lower than that line",
       "🧭 One law for every layer: exact voxels, far levels, the ray horizon, things, townsfolk, vehicles, the lights of lamps. Peaks that stand over the horizon are seen as before, and a whole world looks exactly the same",
+      "🏗️ The land behind the horizon is not built either: a far tile the planet hides whole, however high a mountain may stand on it, is not asked for at all, and the workers are busy only with what is in sight. In the test world that is 46 of 466 far tiles",
       "🧪 New tests, horizon and horizonpage: the line of the horizon is checked against a search for 400 cameras and 24 thousand points; in a frame without the near land not one pixel of the far land is left under the line, and a frame of the whole world is the same pixel for pixel with the law and without"],
   },
   599: {

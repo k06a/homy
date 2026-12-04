@@ -54,7 +54,7 @@ export const HZ_LIB = `(()=>{ const W = G.Walk, w = W.w, R = G.Render, gl = docu
   window.hzMode = m => { window.HZM = m; return m; };
   window.hzLine = () => { const c = W.cam, k = c.bk, bw = c.bw, E = c.eye[1], g = window.HZG == null ? 59 : window.HZG, far = w.farR() * 2; let a = -1e9, d = 0; if (!(k > 0)) return window.HZ = { d: 1e9, a: 0 };
     for (let j = 1; j <= 400000; j++) { const t = far * j / 400000, s = (g - k * Math.max(0, t - bw) ** 2 - E) / t; if (s > a) { a = s; d = t; } } return window.HZ = { d, a, k, w: bw, E, R: w.farR() }; };
-  window.hzFrame = law => { const H = G.Horizon, rt = R.rt; if (H) H.on = law ? 1 : 0; R.frame(window.TF || (window.TF = performance.now()), 0); gl.finish(); if (H) H.on = 1;
+  window.hzFrame = law => { const H = G.Horizon, rt = R.rt; const on0 = H && H.on; if (H) H.on = law ? 1 : 0; R.frame(window.TF || (window.TF = performance.now()), 0); gl.finish(); if (H) H.on = on0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); const a = new Uint8Array(rt.w * rt.h * 4); gl.readPixels(0, 0, rt.w, rt.h, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return a; };
   window.hzSlope = i => { const c = W.cam, rt = R.rt, t = Math.tan(c.fov / 2), sx = c.sx || t * c.aspect, sy = c.sy || t, f = c.sf || c.f, px = (i % rt.w + .5) / rt.w * 2 - 1, py = (Math.floor(i / rt.w) + .5) / rt.h * 2 - 1;
     const x = f[0] + px * c.r[0] * sx + py * c.u[0] * sy, y = f[1] + px * c.r[1] * sx + py * c.u[1] * sy, z = f[2] + px * c.r[2] * sx + py * c.u[2] * sy; return y / Math.hypot(x, z); };
