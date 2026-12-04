@@ -47,7 +47,11 @@ function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s o
 // mesh of its surroundings), the cells it takes, its moving parts. Its own buffer on the graphics card is made only when
 // the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
 class ItemModel {
-  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + (o.body !== o.mask ? o.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes; }
+  // (a model whose maker names no body has its mask as its body: a ship is baked apart and names the fields it sends, 77_ship.js)
+  constructor(buf, nq, o) {
+    Object.assign(this, o); if (!this.body) this.body = this.mask; this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0;
+    this.bytes = buf.byteLength + this.mask.length + (this.body !== this.mask ? this.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes;
+  }
   // a model that kept no copy of its vertices (own) and was freed has nothing to draw: whoever still holds it is told by name, once, and
   // draws nothing (build 484 uploaded null from here: a TypeError in the shadows every frame and WebGL errors)
   get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); if (this.buf) m.upload(this.buf, this.nq); else { m.upload(new Uint8Array(0), 0); Guard.fail('ItemModel.mesh', new Error('a freed model is drawn: ' + (this.id || '?'))); } } return m; }
@@ -106,7 +110,16 @@ function instMatrix(M, it, x, y, z, r, vo, h) {
 // fn(x, y, z, v, q): the cell from the corner of the instance, v — its colour slot + 1, q — the number of the cell in the model (Lib.cut)
 function maskCells(it, r, fn, h, body) {
   const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = body ? m.body || m.mask : m.mask;
-  if (h === 2) { const d = instDims(it, r, 2); for (let j = 0; j < d[1]; j++) for (let k = 0; k < d[2]; k++) for (let i = 0; i < d[0]; i++) fn(i, j, k, 1, -1); return; }   // (a board on end has no cells of the model to cut: q -1)
+  if (h === 2) {   // on end: what blocks is the box around it; its body is every cube of the model, at the cell of the box its centre stands in
+    const d = instDims(it, r, 2);
+    if (!body) { for (let j = 0; j < d[1]; j++) for (let k = 0; k < d[2]; k++) for (let i = 0; i < d[0]; i++) fn(i, j, k, 1); return; }
+    const M = instMatrix(M4.create(), it, 0, 0, 0, r, 0, 2), cl = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : Math.floor(v);
+    for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
+      const q = (j * cd + k) * cw + i, v = mk[q]; if (!v) continue; const x = i * 4 + 2, y = j * 4 + 2, z = k * 4 + 2;
+      fn(cl(M[0] * x + M[4] * y + M[8] * z + M[12], d[0]), cl(M[1] * x + M[5] * y + M[9] * z + M[13], d[1]), cl(M[2] * x + M[6] * y + M[10] * z + M[14], d[2]), v, q);
+    }
+    return;
+  }
   if (h) { // for 45°: an inverse rotation tells which model cell falls into the centre of each footprint cell
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {

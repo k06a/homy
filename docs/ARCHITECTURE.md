@@ -2982,15 +2982,16 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   (`Crash.melt`), never whole, and so does the part of a thing that a cut left joined to nothing that holds it (`Crash.shed`:
   the cubes above the row a pickaxe or a blast took out of a bookshelf come down, the rest stands). What holds a thing is
   measured on the world as it was before the act, for every thing before the first cube is taken: a lamp on a desk the blast
-  bit into has lost its hold though the desk is still there under another name. Before, a door was the exception four times
-  over: its leaf was no cell of it, the ray of the pickaxe and of the brush went through it (the pickaxe only named
-  furniture), a blast took a thing whole or not at all by the distance to its box, and a thing that lost its footing in a
-  blast went straight down as it was: the doors of a house that was blown up stood on its rubble. Not done yet: a thing does
-  not fall when the pickaxe takes the floor under it (the gravity of the world, `Bear`, does not hear of things), the builders
-  do not mend the cubes of a door, a vehicle that breaks through a wall does not take the cubes of things.
-  `tools/thing.test.mjs` (the front door of the home and a piece of furniture: the body, the ray, one cube taken and the door
-  opens, the row of the save, the brush, a wide pickaxe, a blast beside the door, a layer cut out of a bookshelf, a door on a
-  wall the foot of which is blown away, undo and redo of each).
+  bit into has lost its hold though the desk is still there under another name. A thing that stands on end at a wall is no
+  other kind: what blocks is the box around it, its body is every cube of its model at the cell of that box the cube stands in
+  (`maskCells`). Before, a door was the exception four times over: its leaf was no cell of it, the ray of the pickaxe and of
+  the brush went through it (the pickaxe only named furniture), a blast took a thing whole or not at all by the distance to
+  its box, and a thing that lost its footing in a blast went straight down as it was: the doors of a house that was blown up
+  stood on its rubble. Not done yet: a thing does not fall when the pickaxe takes the floor under it (the gravity of the
+  world, `Bear`, does not hear of things), the builders do not mend the cubes of a door, a vehicle that breaks through a wall
+  does not take the cubes of things. `tools/thing.test.mjs` (the front door of the home and a piece of furniture: the body,
+  the ray, one cube taken and the door opens, the row of the save, the brush, a wide pickaxe, a blast beside the door, a layer
+  cut out of a bookshelf, a thing on end, a door on a wall the foot of which is blown away, undo and redo of each).
 - **A cell kept for a block is let go on every way that block can end.** A landing cell is kept from the aim to the landing
   (`Crash.keep`), and a kept cell holds what lies on it (`Crash.loose`). A block that crumbles on a body, goes into the water or
   comes to rest elsewhere frees its cell (`Crash.free`); it did not, and the stone laid over it hung one cell over the ground for
