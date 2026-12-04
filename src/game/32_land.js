@@ -2096,13 +2096,13 @@ class Land {
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32, tg = step <= 4 ? new Uint16Array(N * N) : null, ts = tg ? new Uint16Array(N * N) : null, FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
-    const bore = !fld && step <= 8 && typeof Cover !== 'undefined'; let bo = null, bmin = 1e9;   // (bores on the levels of cubes up to 8 cells: those the game draws as meshes)
+    const bore = !fld && step <= 8 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null; let bo = null, bmin = 1e9;   // (bores on the levels of cubes up to 8 cells: those the game draws as meshes)
     // hs, hf: the top solid cell of each sample, as modLay and Lava.lay read it from real columns. The ground of gen fills y < floor(h),
     // so its top cell is floor(h) - 1 (until build 424 it was h: every far level stood a cell over the exact voxels, and where the two
     // met, a step crossed the road: at night the head lights lit its riser as a bright line, and the raised road beyond it only at a graze)
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0, hq = Math.floor((Math.floor(h) - 1) / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway (the bridges of the road network too)
-      if (bore && (T.tn || T.rtn)) { const o = Cover.at(this, T, Math.floor(x), Math.floor(z), step <= 4 ? step : 0); if (o) (bo || (bo = new Array(N * N)))[k * N + i] = o; }   // a way under the ground here: its bore (35_tunnel.js Cover)
+      if (bore) { if (T.rd) rda[k * N + i] = 1; if (T.tn || T.rtn) { const o = Cover.at(this, T, Math.floor(x), Math.floor(z), step <= 4 ? step : 0); if (o) (bo || (bo = new Array(N * N)))[k * N + i] = o; } }   // a way under the ground here: its bore (35_tunnel.js Cover)
       let s;
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
@@ -2193,7 +2193,7 @@ class Land {
       const x = (i - 1) * step, z = (k - 1) * step, y = o[0], top = y + o[1]; if (y - 1 < bmin) bmin = y - 1;
       _lq.push(x, y - 1, z, 2, step, step, o[2], 255); _lq.push(x, top, z, 3, step, step, o[4] || o[3], 255);
       for (let e = 0; e < 4; e++) {
-        const nq = q + (e === 0 ? 1 : e === 1 ? -1 : e === 2 ? N : -N), b = bo[nq], y1 = b ? Math.min(top, b[0]) : Math.min(top, hs[nq] + 1), y2 = b ? Math.max(y, b[0] + b[1]) : top;
+        const nq = q + (e === 0 ? 1 : e === 1 ? -1 : e === 2 ? N : -N), b = bo[nq], y1 = b ? Math.min(top, b[0]) : rda[nq] ? Math.min(top, hs[nq] + 1) : top, y2 = b ? Math.max(y, b[0] + b[1]) : top;
         for (let s2 = 0; s2 < 2; s2++) { const a0 = s2 ? y2 : y, a1 = s2 ? top : y1, id = s2 ? o[3] : b ? o[2] : o[3]; if (a1 <= a0) continue;
           if (e === 0) _lq.push(x + step, a0, z, 1, a1 - a0, step, id, 255); else if (e === 1) _lq.push(x - 1, a0, z, 0, a1 - a0, step, id, 255);
           else if (e === 2) _lq.push(x, a0, z + step, 5, step, a1 - a0, id, 255); else _lq.push(x, a0, z - 1, 4, step, a1 - a0, id, 255); }
@@ -2201,11 +2201,11 @@ class Land {
     }
     // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
     // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
-    if (!fld) { const sk = Math.max(2, step);
+    if (!fld) { const sk = Math.max(2, step), inBore = q => bo && bo[q] && hs[q] + 1 - sk < bo[q][0] + bo[q][1];
       for (let e = 0; e < 4; e++) for (let i = 1; i <= n;) {
         const q0 = e === 0 ? N + i : e === 1 ? n * N + i : e === 2 ? i * N + 1 : i * N + n, out = e === 0 ? -N : e === 1 ? N : e === 2 ? -1 : 1, dq = e < 2 ? 1 : N, h = hs[q0], id = sf[q0];
-        if (hs[q0 + out] < h) { i++; continue; }
-        let j = i + 1; while (j <= n && hs[q0 + (j - i) * dq] === h && sf[q0 + (j - i) * dq] === id && hs[q0 + (j - i) * dq + out] >= h) j++;
+        if (hs[q0 + out] < h || inBore(q0)) { i++; continue; }
+        let j = i + 1; while (j <= n && hs[q0 + (j - i) * dq] === h && sf[q0 + (j - i) * dq] === id && hs[q0 + (j - i) * dq + out] >= h && !inBore(q0 + (j - i) * dq)) j++;
         const a0 = (i - 1) * step, len = (j - i) * step, y = h + 1 - sk;
         if (e === 0) _lq.push(a0, y, 0, 5, len, sk, id, 255); else if (e === 1) _lq.push(a0, y, size - 1, 4, len, sk, id, 255);
         else if (e === 2) _lq.push(0, y, a0, 1, sk, len, id, 255); else _lq.push(size - 1, y, a0, 0, sk, len, id, 255);
