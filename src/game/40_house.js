@@ -963,11 +963,12 @@ function buildHouse(plan, P) {
   let balc = null;
   if ((P.gh | 0) >= BALC_GH) {
     const faces = [], Rb = DETAIL_ST[V ? 'modern' : DETAIL_CUL[K.cul]] || DETAIL_ST.euro, rk = Rb.bal ? Rb.bal[2] : 1;
+    // (a villa opens every wide window of its upper storeys onto a balcony where one fits)
     plan.floors.forEach((fl, f) => { if (!f) return; const y = GY + f * fh + 1;
       for (const wn of fl.wins) { if (wn.arch) continue; const onX = wn.ax === 'x', out = wn.o || (onX ? (wn.z === 0 ? -1 : 1) : (wn.x === 0 ? -1 : 1));
         const C = onX ? (a, d) => [wn.x + a, wn.z + out * d] : (a, d) => [wn.x + out * d, wn.z + a], wall = a => { const c = C(a, 0); return !!hg(c[0], y, c[1]); };
         let lo = 0, hi = wn.w - 1; while (lo > -8 && wall(lo - 1)) lo--; while (hi < wn.w + 7 && wall(hi + 1)) hi++;
-        faces.push({ C, w: wn.w, y, sy: y + wn.sill, fh, lo, hi, dw: hmB.dw, dh: hmB.dh, f, ax: wn.ax, wn, k: !V && K.balc && onX && wn.z === 0 && f === 1 ? 2 : !V && K.bal && wn.h >= vs(8) && !wn.o ? 1 : 0 }); } });
+        faces.push({ C, w: wn.w, y, sy: y + wn.sill, fh, lo, hi, dw: hmB.dw, dh: hmB.dh, f, ax: wn.ax, wn, k: !V && K.balc && onX && wn.z === 0 && f === 1 ? 2 : !V && K.bal && wn.h >= vs(8) && !wn.o ? 1 : V && wn.w >= 8 ? 2 : 0 }); } });
     const site = { air: (x, y, z) => !hg(x, y, z), over: (x, z) => w.inb(ox + x, GY, oz + z),
       room: (e, a, y) => { for (let t = 1; t <= 2; t++) { const c = e.C(a, -t), c2 = e.C(a, -t - 1); if (hg(c[0], y, c[1])) continue;
         if (!hg(c[0], y - 1, c[1]) || !hg(c2[0], y - 1, c2[1])) return 0; for (let yy = y; yy < y + BALC.door; yy++) if (hg(c[0], yy, c[1]) || hg(c2[0], yy, c2[1])) return 0; return t; } return 0; },

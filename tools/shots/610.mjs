@@ -26,7 +26,7 @@ export default { scenes: [
     shot('balcony-large', 1, 'A large balcony of a chalet: a deck at the level of the floor, a guard 1.2 m high, a door to step out through', lot(0, 26, 12, 8)),
     shot('balcony-seat', 1, 'The same balcony from its end: the chair, the box of flowers and the door of the house', lot(0, 12, 20, 13)),
   ]),
-  scene('villa', { type: 'villa', floors: 2 }, 20261207, [
+  scene('villa', { type: 'villa', floors: 3 }, 20261208, [
     shot('balcony-villa', 1, 'A large balcony of a villa, with a glass guard', lot(0, 26, 12, 8)),
   ]),
   scene('mansard', { type: 'french', floors: 3 }, 20261205, [
