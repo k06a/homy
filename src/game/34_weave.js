@@ -113,7 +113,7 @@ const Weave = {
   force: null,   // tests: { core, ext, wall } fixes the traditions
   on(T, s) { return s && s.kind > 0 && (T.gw | 0) >= WEAVE_GW; },
   make(T, s) {
-    s.wt = Settle.now; if (s.wv) return s.wv;
+    s.wt = Settle.now; if (s.wv) return s.wv; if (typeof Land !== 'undefined' && Land.fr) Settle.late++;   // (grown inside a frame: no worker had sent it, Settle.warm)
     const q0 = T.q, w0 = WL; T.q = 0;
     try { s.wv = this.grow(T, s); } finally { T.q = q0; WL = w0; }
     return s.wv;

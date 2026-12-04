@@ -349,6 +349,9 @@ const Facts = {
 const seaDue = X => (L, gx, gz) => { const B = SEA_B * X, d = Math.max(0, Math.hypot((gx + .5) * B - Sea.cx, (gz + .5) * B - Sea.cz) - B); return d > Sea.R ? L.dueAll() : LODW.due + (LODW.late - LODW.due) * d / Sea.R; };
 Facts.kind('sea', (T, gx, gz) => Sea.block(T, SEA_TX, gx, gz), null, null, seaDue(SEA_TX));
 Facts.kind('sea4', (T, gx, gz) => Sea.block(T, SEA_TX2, gx, gz), null, null, seaDue(SEA_TX2));
+// The ground record of a settlement as a fact of the seed (Settle.rec, Settle.warm: 34_settle.js). The player's own cell and its neighbours are the ground
+// under the feet and the wheels: due as the land beside the player is; the cells beyond wait for the land, as any fact does.
+Facts.kind('grd', (T, gx, gz) => Settle.rec(T, gx, gz), (T, gx, gz, r) => Settle.put(T, gx, gz, r), null, (L, gx, gz) => Math.max(Math.abs(gx - Settle.wc[0]), Math.abs(gz - Settle.wc[1])) <= 1 ? LODW.due : L.dueAll());
 // ---------- the settlements of a world, made once for all the threads ----------
 // Every thread that makes land plans the region around it first: the roads of a settlement cell need the towns of the cells around
 // (Roads.cell → Settle.cell over some 24 × 24 cells, 7.7 km a side), and each town looks for its place (Settle.look: tens of points of the
@@ -2530,7 +2533,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); }
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); if (this === Facts.w) Settle.warm(this, px, pz); }
     { const P = this.lplan; if (P && this.hzMoved(P)) this.lplan = null; }   // (the line of the horizon has moved: the plan is made anew)
     { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;

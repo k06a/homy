@@ -2144,7 +2144,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   planned a region). The page copies the blocks that came (`Sea.take`) and lets the fact go (`Facts.drop`: the field is the copy);
   a block within the rings of waves is due at once, nearest first, the rest after the land. A fact may be asked for another land
   than the game's (the start screen's: `Facts.get(kind, gx, gz, L)`, kept under that land's number). Guard: `tools/seafill.test.mjs`
-  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer). The wild herds were the third system
+  (no `Terr.at` inside `Sea.tick` from the first frame and after a jump of 30 km; every texel is the page's own answer).
+  **What a read of the ground needs is there before the read:** the ground record of a settlement (`Vill` `s.vg`, `Weave` `s.wv`:
+  where it stands and how the land is levelled for it, 30 to 350 ms to grow) was grown by the first `Terr.at` inside the place, in
+  whatever frame that read fell (855 ms on a phone on the way into a village; a third of the freeze of a new cell of the road net,
+  whose heights read the ground of the settlements a road passes). It is the kind 'grd' (`Settle.rec`, `Settle.put`): `Settle.warm`
+  asks, every frame, for the settlements of the cells within `ST_REC` of the player's that have none, the nearest first, the cells
+  beside the player due as the land there is. A record beside the player is in use (`Settle.trim` keeps it); one farther out is asked
+  for once on the way and goes by its age. A record that did not come in time is grown by the read, as before, and counted
+  (`Settle.late`): the number is the measure of what is left. Guard: `tools/grdfact.test.mjs`. The wild herds were the third system
   found doing it (a game resumed in a city: the first `Herd.update` 0.43 to 0.85 s; by the profile 2 cells of 20 cost 200 ms each,
   all of it in the first `Terr.at` near a far road, which made the roads and the villages of that region on the page): the herd of
   a cell is the kind 'herd' (`Herd.spec`, the record without the model, which only the page has; `Herd.cell` waits for it). A fact

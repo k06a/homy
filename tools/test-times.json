@@ -109,6 +109,7 @@
  "water": 125,
  "arrive": 300,
  "facts": 150,
+ "grdfact": 30,
  "lookcol": 20,
  "seafill": 200,
  "shipplan": 160,

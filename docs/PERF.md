@@ -97,6 +97,7 @@ The page's side, `drive` (45.8 fps; CPU of a frame p50 10, p95 26, max 234 ms; q
 | 1 | `Land.lightTick` | 3.3 ms a frame of a budget of 1, p95 14; in 7 of the 10 longest frames; 13.7 MB of texture a relight (140 MB/s of uploads) | row 2 (the tree of the world) | the algorithm, then the card |
 | 2 | a per-frame system asks the generator | `Folk.update` 208 ms, `Train.update` 88, `Plane.update` 77 (cold), `Aqua.update` 15 to 29 | row 1 | the next kinds of `Facts`, `Folk` first |
 | 3 | `Sea.tick` | 2.2 ms a frame, one frame of 68 (521 ms on a new land, build 579) | done: the depth field comes in blocks from a worker (`Facts` 'sea') | `tools/seafill.test.mjs` |
+| 3a | a new cell of the road net (`Roads.near` → `Roads.cell`) | 0.5 to 1.9 s once a cell of 320 m; by parts: the ground records of settlements a third, then the railways (`Rail.cand`), the footpaths (`Roads.walk`), the lines of the roads | the records: done (`Facts` 'grd', `tools/grdfact.test.mjs`); the cell itself: open | the cell from a worker |
 | 4 | `Navi.tick`, `Navi.step` | 147 ms once at the start, 42 to 76 on the way | open | the search out of the frame |
 | 5 | `Land.meshChunk`, `Land.lodData` | 1.1 ms a frame of a budget of 1; 16 to 17 ms on the main thread | open | |
 | 6 | `Mem.step` | 18 ms in one frame | the memory work | |
