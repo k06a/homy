@@ -1038,5 +1038,17 @@
   "town asian": "2ef8f49b",
   "land in the town": "e91b488f",
   "roads": "021676cb"
+ },
+ "{\"seed\":880612074,\"type\":\"any\",\"site\":[\"river\",\"mount\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":10,\"gw\":106}": {
+  "house": "e891a1b7",
+  "furniture": "f7dd8cc7",
+  "terrain": "3c325421",
+  "land at home": "27bc52e6",
+  "land in the wild": "51b61fea",
+  "far tile level 2": "1c65d0fa",
+  "far tile level 5": "4586aefe",
+  "town euro": "3b32be6d",
+  "land in the town": "1bec3dfa",
+  "roads": "f6d5a37f"
  }
 }
