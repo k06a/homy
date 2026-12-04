@@ -11,7 +11,7 @@
 const SHIP_VIS = 3200, SHIP_KEEP = 5, SHIP_SIDE = 7, SHIP_TURN = .09, SHIP_ACC = 360, SHIP_WALK = 9, SHIP_HARB = 14;   // (HARB: cells/s at most in a harbour)
 const SHIP_DWELL = { line: 170, home: 260 };   // seconds at a berth
 const SHIP_LAT = 8;   // cells/s² sideways a hull holds in a bend (its side force is 14: Ships.step)
-const SHIP_SLOT = 10, SHIP_GAP = 10;   // s: the step a timetable is moved by when it is fitted to the others of its harbour; cells of water two hulls keep between them
+const SHIP_SLOT = 10, SHIP_FINE = 2, SHIP_GAP = 10;   // s: the step a timetable is moved by when it is fitted to the others of its harbour; cells of water two hulls keep between them
 TOWN_EMO.ship = '🚢';
 const Ships = {
   w: null, m: new Map(), vg: new Map(), live: new Map(), scanT: 0, list: [], go: null, near: null, nearT: 0, trip: null,
@@ -157,17 +157,59 @@ const Ships = {
   // by putting the voyages in one after another, and checked whole, with the hulls and not with bounds: a berth window, as a port gives
   // a liner. A voyage that finds no place is not sailed; a line whose two ships would meet each other has one ship.
   // sps: the facts of the voyages, the first the most senior. → the facts of those that sail, with their period T and start ph
-  slot(T, sps) {
-    const N = sps.map(sp => this.plan(T, sp)), Tc = Math.max(0, ...N.map(G => G.T)), put = [], out = [];
+  // (RX, since SEAWAY_GW, the timetable made again once the ways are known, final below: id → the railway spans that open for that
+  // voyage. The trains are one more bound of the same problem: the common period is a whole number of the headways of that line, such a
+  // voyage takes the whole of it, and starts, a finer step at a time, where no train is due while its ships pass, Seaway.free)
+  slot(T, sps, RX) {
+    const N = sps.map(sp => this.plan(T, sp)), put = [], out = []; let Tc = Math.max(0, ...N.map(G => G.T)), Q = 0, bad = null;
+    if (RX) {
+      for (let j = 0; j < sps.length; j++) { const rx = RX.get(sps[j].id), b = rx ? Seaway.beat(rx) : 0; if (!rx) continue; if (!b || Q && Math.abs(b - Q) > 1e-6) (bad || (bad = new Set())).add(j); else Q = b; }
+      if (Q) { Q *= Math.max(1, ...N.map((G, j) => RX.get(sps[j].id) ? G.n : 1)); Tc = Math.ceil(Tc / Q - 1e-9) * Q; }
+    }
     for (let j = 0; j < sps.length; j++) {
-      const sp = Object.assign({}, sps[j]); sp.T = Tc / Math.max(1, Math.floor(Tc / N[j].T + 1e-9));
+      if (bad && bad.has(j)) continue; const rx = RX ? RX.get(sps[j].id) : null;
+      const sp = Object.assign({}, sps[j]); sp.T = rx ? Tc : Tc / Math.max(1, Math.floor(Tc / N[j].T + 1e-9));
       let G = this.plan(T, sp); if (G.n > 1 && !this.apart(G, 0, G, 1, Tc)) { sp.n = 1; G = this.plan(T, sp); }
-      const n = Math.ceil(sp.T / SHIP_SLOT); let ok = false;
-      for (let m = 0; m < n && !ok; m++) { G.ph = (sps[j].ph + m * SHIP_SLOT) % sp.T; ok = put.every(H => this.clear(G, H, Tc)); }
+      const st = rx ? SHIP_FINE : SHIP_SLOT, n = Math.ceil(sp.T / st); let ok = false;
+      for (let m = 0; m < n && !ok; m++) { G.ph = (sps[j].ph + m * st) % sp.T; ok = (!rx || Seaway.free(G, rx)) && put.every(H => this.clear(G, H, Tc)); }
       if (ok) { sp.ph = G.ph; put.push(G); out.push(sp); }
     }
     return out;
   },
+  // The timetable of a harbour once the ways over its lanes are known (since SEAWAY_GW: the lanes are laid before the ways, the ways
+  // read them, and only then is it known which voyages a way bars and which pass a railway span that opens between the trains). The
+  // voyages a way bars stay in port (a ship of the port's own first tries the other way round its bay) and the others keep their times;
+  // where a railway span opens for one of them or a tour changed, the timetable of those that sail is made again (slot, with the trains in it), and the voyages as the generator keeps them (all) take the new times:
+  // the spans open by them (Seaway.open). Does voyage G sail by it → true / false (null: not known within ms, the page asks in slices)
+  final(T, G, ms) {
+    const F = T._vfin || (T._vfin = new Map()); let R = F.get(G.hk);
+    if (!R) {
+      const Gs = T._vco.get(G.hk).map(sp => this.kept(T, sp, G.hk)); let again = false;
+      for (const H of Gs) {
+        const w = Seaway.ways(T, H, ms); if (w == null) return null; if (w && H.rx) again = true;
+        // a ship of the port's own whose bridge cannot let it through goes the other way round its bay: the tour that crosses the plan
+        // of no way (Port.tour), if its water is still there on the finished land
+        if (!w && H.kind === 'home' && H.alt === undefined) {
+          const q = H.sp.P[0], P = Port.site(T, q.gx, q.gz), V = P && Port.tour(T, P, 2), sp = V ? this.homeSpec(T, P, +H.id.slice(H.id.lastIndexOf(':') + 1), H.sp.ship, V) : null;
+          H.alt = sp ? Object.assign(this.plan(T, sp), { sp }) : null;
+        }
+        if (!w && H.alt) {
+          const v = Seaway.ways(T, H.alt, ms); if (v == null) return null;
+          if (v) { const A = H.alt; H.alt = null; H.was = H.low; Object.assign(H, this.plan(T, A.sp)); H.sp = A.sp; H.way = true; H.low = null; H.rx = A.rx; again = true; } else H.alt = null;
+        }
+      }
+      const keep = Gs.filter(H => H.way); R = new Set();
+      if (!again) for (const H of keep) R.add(H.id);
+      else {
+        for (const sp of this.slot(T, keep.map(H => Object.assign({}, H.sp, { T: 0 })), new Map(keep.filter(H => H.rx).map(H => [H.id, H.rx])))) { const H = this.kept(T, sp, G.hk); Object.assign(H, this.plan(T, sp)); H.sp = sp; R.add(H.id); }
+        for (const H of keep) if (!R.has(H.id)) H.low = H.rx ? H.rx[0] : { x: H.ends[0].x, z: H.ends[0].z, r: { cls: 0 } };   // (no second between the trains, or no water left in the timetable)
+      }
+      F.set(G.hk, R);
+    }
+    return R.has(G.id);
+  },
+  // the voyage of facts sp as the generator keeps it (hk: its harbour, the key of specs)
+  kept(T, sp, hk) { const M = T._vg || (T._vg = new Map()); let G = M.get(sp.id); if (G === undefined) { G = this.plan(T, sp); G.sp = sp; G.hk = hk; M.set(sp.id, G); } return G; },
   clear(G, H, Tc) { for (let i = 0; i < G.n; i++) for (let j = 0; j < H.n; j++) if (!this.apart(G, i, H, j, Tc)) return false; return true; },
   // do ship i of voyage G and ship j of voyage H keep apart over the clock 0 … Tc: their hulls, SHIP_GAP wider all round, never overlap.
   // The clock goes on by what the two can close of the water between them, half a second at the least
@@ -190,20 +232,34 @@ const Ships = {
   // what sails from the port of a settlement cell, as plain data: { gx, gz, P (Port.plain, null: no port there), vs: [the facts of its
   // voyages] }. A pure function of the seed, the same on every thread; always at full detail. It is the dear part of the ships: the lanes
   // are tried over the landscape of whole regions (Port.line: the ports of 9 × 9 cells, Port.clear: the ground every 24 cells of a lane)
+  // the facts of the voyages of port P, with the timetable of its harbour
+  specs(T, P) {
+    const vs = [];
+    // the voyages that share its water: its line with the ships of both ports' own, or its own ship and (no line) a passenger ship
+    // that takes people round the bay and back; their timetable is made as one (slot), the same from either port of a line
+    const ln = Port.line(T, P), M = T._vco || (T._vco = new Map()), key = ln ? 'l' + ln.id : 'p' + P.key; let all = M.get(key);
+    if (!all) {
+      all = [];
+      if (ln) { all.push(this.lineSpec(T, ln)); for (const Q of [ln.A, ln.B]) { const V = Port.loop(T, Q); if (V) all.push(this.homeSpec(T, Q, -1, Q.home, V)); } }
+      else { const V = Port.loop(T, P), L = PORT_LINE[P.kind]; if (V) all.push(this.homeSpec(T, P, -1, P.home, V), this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); }
+      all = this.slot(T, all.filter(Boolean)); M.set(key, all);   // (a voyage no ship of its list has room for is not sailed)
+    }
+    for (const sp of all) if (sp.P.some(q => q.key === P.key)) vs.push(sp);
+    return vs;
+  },
+  // the voyages of port P as the generator knows them (a way asks which ships pass under it, 38_seaway.js): planned from the same facts,
+  // kept with the land they are worked out from (a worker serves several lands), the line of two ports the same object from either end
+  all(T, P) {
+    if (P.vy) return P.vy; const ln = Port.line(T, P), hk = ln ? 'l' + ln.id : 'p' + P.key;
+    return P.vy = this.specs(T, P).map(sp => this.kept(T, sp, hk));
+  },
   spec(T, gx, gz) {
-    const q0 = T.q, w0 = WL, vs = []; T.q = 0;
+    const q0 = T.q, w0 = WL; T.q = 0;
     try {
-      const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs };
-      // the voyages that share its water: its line with the ships of both ports' own, or its own ship and (no line) a passenger ship
-      // that takes people round the bay and back; their timetable is made as one (slot), the same from either port of a line
-      const ln = Port.line(T, P), M = T._vco || (T._vco = new Map()), key = ln ? 'l' + ln.id : 'p' + P.key; let all = M.get(key);
-      if (!all) {
-        all = [];
-        if (ln) { all.push(this.lineSpec(T, ln)); for (const Q of [ln.A, ln.B]) { const V = Port.loop(T, Q); if (V) all.push(this.homeSpec(T, Q, -1, Q.home, V)); } }
-        else { const V = Port.loop(T, P), L = PORT_LINE[P.kind]; if (V) all.push(this.homeSpec(T, P, -1, P.home, V), this.homeSpec(T, P, 1, { id: L[Math.floor(hash2(P.gx, P.gz, T.s + 4722) * L.length)], n: P.home.n + 1 }, V)); }
-        all = this.slot(T, all.filter(Boolean)); M.set(key, all);   // (a voyage no ship of its list has room for is not sailed)
-      }
-      for (const sp of all) if (sp.P.some(q => q.key === P.key)) vs.push(sp);
+      const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs: [] };
+      // since SEAWAY_GW only the voyages every way over their lanes lets through (Seaway.sails; a railway span that opens fits the
+      // voyage between its trains: the timetable of the harbour made again, final)
+      const vs = T.gw >= SEAWAY_GW ? this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.sp) : this.specs(T, P);
       return { gx, gz, P: Port.plain(P), vs };
     } finally { T.q = q0; WL = w0; }
   },

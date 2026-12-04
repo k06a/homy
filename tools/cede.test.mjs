@@ -12,7 +12,9 @@
 //     second one after the change;
 //  5. a vehicle has one place only and is not in ONE below with the reason why it cannot carry two (and ONE names nothing that can);
 //  6. the code knows a way out of a vehicle for somebody whose seat was asked for (u.out, o.wp: until build 558 the people of a full
-//     vehicle got out and waited beside it).
+//     vehicle got out and waited beside it);
+//  7. the plan of the residents counts more places in a class of cars than its smallest look has (FOLK_SEATS of 77_folk_cars.js against
+//     CAR.body: whoever rides along with a resident gets a seat by the class, the look is only drawn), or a class they drive has no row.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -82,5 +84,8 @@ for (const id of [...Object.keys(SECOND), ...DECK]) if (!VEH[id]) say(`${id} is 
 { const d = src('78_drive.js'), i = d.indexOf('\n  cede('), body = d.slice(i, d.indexOf('\n  // ---- getting out', i));
   if (/crew\.splice|\.wp\b|\.out\b/.test(body)) say('Drive.cede takes somebody out of the crew or puts them beside the vehicle');
   for (const f of ['78_drive.js', '74_town.js']) if (/\b[uc]\.out\b/.test(src(f))) say(`${f} still keeps people who wait outside a vehicle (u.out)`); }
+{ const f = src('77_folk_cars.js'), FS = new Function('return ' + /const FOLK_SEATS = (\{[^}]*\})/.exec(f)[1])(), kinds = new Function('return ' + /const FOLK_CARS = (\[[^\]]*\])/.exec(f)[1])();
+  for (const k of new Set([...kinds, ...Object.keys(FS)])) { const L = CAR.body[k], least = L ? Math.min(...L.map(b => b.seats ? b.seats.length : b.rows * 2)) : 0;
+    if (!L) say(`${k}: a car of the residents with no bodies in CAR.body`); else if (FS[k] == null) say(`${k}: a car of the residents with no row in FOLK_SEATS`); else if (FS[k] > least) say(`${k}: FOLK_SEATS counts ${FS[k]} places, the smallest look of the class has ${least}`); } }
 if (bad.length) { console.log(bad.slice(0, 40).map(s => '✗ ' + s).join('\n')); console.log(`cede: ${bad.length} failures`); process.exit(1); }
 console.log(`cede ok: ${n} vehicles, ${cases} cases: whoever sat on an asked seat moved to the nearest free place and stayed aboard, a full vehicle let nobody in`);

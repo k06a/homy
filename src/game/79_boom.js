@@ -250,14 +250,27 @@ const Boom = {
     // whatever stands within twice the reach of the blast is checked once the dust settles: nothing may hang over a hole (after)
     const a = { x: cx, y: cy, z: cz, r: R * 2, t: 1.2, n: 3, cmd: null, held: [] }; this.aft.push(a);
     if (!own) return;
-    this.ph = 'hold'; a.cmd = cmd; { let k = 0; for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); if (!(++k & 15)) yield; } }
+    // A THING IS MATTER: the ball takes the cubes of a thing as it takes the cubes of the world, by the same rule (takes), and throws them
+    // with the rest. What is left of the thing is the thing it was (Cmd.recut: a door with a bite out of it opens), a step of this command;
+    // a thing that lost what held it comes down as cubes when the dust settles (pass). Before, a thing was taken whole or not at all, by
+    // the distance to its box, and the leaf of a door was no cube of it
+    // (what holds each thing is measured first, on the world as it was: a lamp on a desk the ball bites has lost what it stood on)
+    this.ph = 'hold'; a.cmd = cmd; const H = new Map(); for (const i of I) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) H.set(i, h); yield; }   // (a step per thing: the job runs steps while the frame has time)
+    this.ph = 'things';
+    for (let k = 0; k < I.length; k++) {
+      const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * 1.1) continue;
+      const Q = [], B = Cmd.cells(w, i, [], Q), q = [], n0 = loose.length;
+      for (let j = 0; j < Q.length; j++) { const x = B[j * 4], y = B[j * 4 + 1], z = B[j * 4 + 2], dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (y >= 1 && r2 <= R * R * 1.21 && this.takes(w, x, y, z, B[j * 4 + 3], r2, R, sd)) { q.push(Q[j]); loose.push(x, y, z, B[j * 4 + 3]); } }
+      if (q.length) {
+        const n = Cmd.recut(i, q, null);
+        if (n === i) loose.length = n0; else { Cmd.swap(cmd, w, i, n, 1, q.length); I[k] = null; const h = H.get(i); H.delete(i); if (n && h) H.set(n, h); }
+        yield;   // (the model of what is left is drawn here: a millisecond or two)
+      }
+      else if (!(k & 15)) yield;
+    }
+    for (const [i, h] of H) a.held.push({ i, h });
     const core = BoomCore.has(w, d.x, d.y, d.z, E), cells = (this.ph = 'ball', core ? BoomCore.ball(d, R, sd) : yield* this.scanG(w, d, R, E, sd));
     if (core && Core.verify) { const j = this.scan(w, d, R, E, sd); const k = this.diff(j, cells); if (k >= 0) Core.miss('ball', [d.x, d.y, d.z, R, j.length, cells.length, k]); }
-    // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
-    for (let k = 0; k < I.length; k++) {
-      const i = I[k]; if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
-      this.parts(i, loose); cmd.ops.push(this.opInst(i)); w.removeInst(i); I[k] = null;
-    }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
     if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null; Crash.wait.add(cmd);
@@ -287,7 +300,6 @@ const Boom = {
   // The steps of undo a blast leaves in the history are made here, never inside blast: a closure made there keeps the whole context of
   // blast alive (V8 keeps one context a function for all its closures), with the cell lists of the ball, 22 MB at the top power, for as
   // long as the step is remembered (tools/boommem.test.mjs: what stays after a collection)
-  opInst(i) { return { do: W => W.removeInst(i), undo: W => W.addInst(i) }; },
   opCar(c) { const y0 = c.y; return { do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }; },
   // the first place where two cell lists differ, or -1
   diff(a, b) { if (a.length !== b.length) return Math.min(a.length, b.length); for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return k; return -1; },
@@ -296,6 +308,8 @@ const Boom = {
   // with lumps, not a sponge of single cubes (a hash per cell did that: at power 14 some 17 000 cubes were left touching the rock at an
   // edge or a corner only, as if they hung in the air; Anton, build 462)
   scan(w, d, R, E, sd) { return this.drain(this.scanG(w, d, R, E, sd)); },
+  // does the ball take the block id at this cell, r2 from its centre (squared)
+  takes(w, x, y, z, id, r2, R, sd) { const b = Math.sqrt(r2) / R + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06; return !(b > 1.16 || b > .84 && b + this.rag(x, y, z, R, sd) > 1); },
   *scanG(w, d, R, E, sd) {
     // the cells go into a typed array (16 bytes a cell): a JS array of numbers took 8 bytes a number and its doubling slack on top, and a
     // ball of the top power holds about 1.4 million cells (tools/boommem.test.mjs)
@@ -303,7 +317,7 @@ const Boom = {
     for (let y = d.y - E; y <= d.y + E; y++, yield) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
       const id = w.get(x, y, z); if (!id || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays (water is a block like the rest: it goes with the ball)
-      const b = Math.sqrt(r2) / R + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06; if (b > 1.16 || b > .84 && b + this.rag(x, y, z, R, sd) > 1) continue;
+      if (!this.takes(w, x, y, z, id, r2, R, sd)) continue;
       if (n === cells.length) { const o = new Int32Array(n * 2); o.set(cells); cells = o; }
       cells[n++] = x; cells[n++] = y; cells[n++] = z; cells[n++] = id;
     }
@@ -339,17 +353,6 @@ const Boom = {
   },
   // still held as it was before the blast: what stood on something needs a quarter of that footing, what hung on a wall or a ceiling needs a touch
   held(w, i, h0) { const h = this.hold(w, i); return h0.b ? h.b * 4 >= h0.b : h.s > 0 || h.b > 0; },
-  // how far down it goes: until enough of its bottom rests on something (need cells), or it would go into something
-  fallBy(w, i, need) {
-    const me = w.insts.indexOf(i) + 1, cs = [], own = new Set(); maskCells(i.it, i.r, (x, y, z) => { cs.push(i.x + x, i.y + y, i.z + z); own.add(((i.y + y) * 4096 + i.z + z) * 4096 + i.x + x); }, i.h);
-    const bot = []; for (let k = 0; k < cs.length; k += 3) if (!own.has(((cs[k + 1] - 1) * 4096 + cs[k + 2]) * 4096 + cs[k])) bot.push(cs[k], cs[k + 1], cs[k + 2]);
-    for (let d = 1; d < 90 && i.y - d > 0; d++) {
-      for (let k = 0; k < bot.length; k += 3) if (this.busy(w, bot[k], bot[k + 1] - d, bot[k + 2], me)) return d - 1;
-      let on = 0; for (let k = 0; k < bot.length; k += 3) if (this.busy(w, bot[k], bot[k + 1] - d - 1, bot[k + 2], me)) on++;
-      if (on >= need) return d;
-    }
-    return 0;
-  },
   after(dt) {
     const A = this.aft, w = Walk.w;
     for (let k = A.length - 1; k >= 0; k--) {
@@ -367,24 +370,17 @@ const Boom = {
   },
   pass(a, w) {
     const r = a.r, cmd = a.cmd;
-    // things: the lowest first, so what stood on them follows them down
+    // A thing that lost what held it comes down as the wall beside it does: as cubes (Crash.melt), a part of this command. It used to go
+    // down whole: the doors of a house that was blown up stood on its rubble, each straight under its place. The lowest first, so what
+    // stood on them follows them down
     if (cmd) {
-      a.held.sort((p, q) => p.i.y - q.i.y);
+      a.held.sort((p, q) => p.i.y - q.i.y); const from = cmd.rec.length;
       for (const e of a.held) {
-        const i = e.i; if (w.insts.indexOf(i) < 0 || this.held(w, i, e.h)) continue;
-        // the few blocks it still sits on are torn off with it (they come down first, straight below)
-        const me = w.insts.indexOf(i) + 1;
-        maskCells(i.it, i.r, (x, y, z) => {
-          const X = i.x + x, Y = i.y + y - 1, Z = i.z + z, id = w.get(X, Y, Z); if (!id || w.transp[id] === 2 || w.occAt(X, Y, Z) === me) return;
-          let L = Y - 1; while (L > 0 && Y - L < 90 && !this.busy(w, X, L, Z, 0)) L--; if (Y - L >= 90) return;
-          Flood.cur = cmd; Bear.mute++; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; Bear.mute--; } cmd.rec.push(X, Y, Z, id, 0); if (L + 1 < Y) { const o = w.get(X, L + 1, Z); w.set(X, L + 1, Z, id); cmd.rec.push(X, L + 1, Z, o, id); }
-        }, i.h);
-        const d = this.fallBy(w, i, Math.max(1, Math.ceil(e.h.b / 4))); if (!d) continue;
-        const n = Object.assign({}, i, { y: i.y - d, M: M4.create() }); instMatrix(n.M, n.it, n.x, n.y, n.z, n.r, n.vo, n.h);
-        w.removeInst(i); w.addInst(n); e.i = n;
-        cmd.ops.push({ do: W => { W.removeInst(i); W.addInst(n); }, undo: W => { W.removeInst(n); W.addInst(i); } });
-        Sfx.play('place', [n.x + n.d[0] / 2, n.y, n.z + n.d[2] / 2]);
+        const i = e.i; if (w.insts.indexOf(i) < 0) continue;
+        if (this.held(w, i, e.h)) { if (i.it.cut) { const o = Crash.shed(w, i, cmd); if (o !== i) { if (o) e.i = o; Sfx.play('break', [i.x + i.d[0] / 2, i.y, i.z + i.d[2] / 2]); } } continue; }   // (it stands; a part of it a bite cut off does not)
+        Crash.melt(w, i, cmd); Sfx.play('break', [i.x + i.d[0] / 2, i.y, i.z + i.d[2] / 2]);
       }
+      if (cmd.rec.length > from || cmd.ops.length) { cmd.grow(from); Save.touch(); Walk.refreshHist(); }
     }
     // parked vehicles: down onto the highest ground under their wheels
     for (const c of Town.cars) {
@@ -475,17 +471,7 @@ const Boom = {
     return null;
   },
   // the command of a blast: the block diff of a crash (Crash.cmd) plus ops for furniture and vehicles (done before the blocks, undone after)
-  cmd() {
-    const c = Crash.cmd(), d0 = c.do, u0 = c.undo; c.ops = [];
-    c.do = function (w) { for (const o of this.ops) o.do(w); d0.call(this, w); };
-    c.undo = function (w) { u0.call(this, w); for (let i = this.ops.length - 1; i >= 0; i--) this.ops[i].undo(w); };
-    return c;
-  },
-  // the cells of a thing as blocks of the world, each in the colour and material of the part of the model it belongs to (mask: slot + 1)
-  parts(i, out) {   // → out (x, y, z, id, …)
-    const w = Walk.w, ids = i.slots.map(s => w.bid(s[1] === MAT.glass || s[1] === MAT.water ? MAT.glass : s[1] || MAT.plain, s[0]));
-    maskCells(i.it, i.r, (a, b, k, v) => out.push(i.x + a, i.y + b, i.z + k, ids[Math.max(0, (v || 1) - 1)] || ids[0]), i.h);
-  },
+  cmd() { return Crash.cmd(); },
   // the cells of a vehicle where it stands now (its model is turned by any angle): model cell centres through its matrix
   carCells(c, put) {
     const m = c.it.model, w = Walk.w, s = m.size, a = Math.cos(c.yaw) * .25, b = Math.sin(c.yaw) * .25, M = [a, 0, -b, 0, 0, .25, 0, 0, b, 0, a, 0, 0, c.y, 0, 1], ids = c.inst.slots.map(s => w.bid(s[1] || MAT.plain, s[0])), cw = m.cw, ch = m.ch, cd = m.cd;

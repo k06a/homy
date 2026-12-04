@@ -37,17 +37,46 @@ const Cmd = {
   // where that lands are added to the same command, so one undo step brings all of it back. The pickaxe, a crash, a blast, the crane
   // make the same kind of command. kind: 'del' (blocks taken away), 'add', 'paint'
   diff(e, kind = 'del') {
-    return { e, n: '', kind, box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0,
+    return { e, n: '', kind, box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0, ops: [], tq: 0,
+      // ops: the things some cubes of which it changed (Cmd.swap; tq: how many cubes) and whatever else is not a block: done before the blocks, undone after them
       grow(from) {
         const R = this.rec, b = this.box, n = R.length;
         for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
         const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
         if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
-        this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
+        this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out + this.tq) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n + this.tq) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
       },
-      do(w) { this.on = true; this.rec.do(w); if (this.fresh) this.fresh = 0; else if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, 0);   /* (done again: the builders hear of it again; the first time grow told them) */ if (typeof Dent !== 'undefined') Dent.redo(this); if (typeof Bear !== 'undefined') Bear.again(this); },
-      undo(w) { this.on = false; this.rec.undo(w); if (typeof Crash !== 'undefined') Crash.cancel(this); if (typeof Dent !== 'undefined') Dent.undo(this); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
+      do(w) { this.on = true; for (const o of this.ops) o.do(w); this.rec.do(w); if (this.fresh) this.fresh = 0; else if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, 0);   /* (done again: the builders hear of it again; the first time grow told them) */ if (typeof Dent !== 'undefined') Dent.redo(this); if (typeof Bear !== 'undefined') Bear.again(this); },
+      undo(w) { this.on = false; this.rec.undo(w); if (typeof Crash !== 'undefined') Crash.cancel(this); if (typeof Dent !== 'undefined') Dent.undo(this); for (let i = this.ops.length - 1; i >= 0; i--) this.ops[i].undo(w); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
     };
+  },
+  // A THING IS MATTER (docs/ARCHITECTURE.md). The cubes of a thing as blocks of the world, each in the colour and the material of the
+  // part of the model it belongs to, its moving parts as they stand at rest: → out (x, y, z, id, …); Q, when given, gets the number of
+  // each cube in the model (what Lib.cut speaks of)
+  cells(w, i, out = [], Q) {
+    const ids = i.slots.map(s => w.bid(s[1] === MAT.glass || s[1] === MAT.water ? MAT.glass : s[1] || MAT.plain, s[0]));
+    maskCells(i.it, i.r, (a, b, k, v, q) => { out.push(i.x + a, i.y + b, i.z + k, ids[Math.max(0, (v || 1) - 1)] || ids[0]); if (Q) Q.push(q); }, i.h, 1); return out;
+  },
+  // The thing with some of its cubes changed: Q — their numbers in the model, sl — null: they are taken, [colour, material]: they are made
+  // of that block. → the instance that stands for it then (the same thing at the same place, open or shut as it was), null when no cube
+  // of it is left, i itself when nothing changed
+  recut(i, Q, sl) {
+    const it = i.it, m = it.model, B = m.body, M = new Map(), c0 = it.cut || []; for (let k = 0; k < c0.length; k += 2) M.set(c0[k], c0[k + 1]);
+    let slots = i.slots, v = 0, n = 0;
+    if (sl) { let k = slots.findIndex(s => s[0] === sl[0] && s[1] === sl[1]); if (k < 0) { if (slots.length >= LIB_SLOTS) return i; slots = slots.concat([sl.slice()]); k = slots.length - 1; } v = k + 1; }
+    for (const q of Q) if (B[q] && B[q] !== v) { M.set(q, v); n++; }
+    if (!n) return i;
+    if (!sl) { let left = 0; for (let q = 0; q < B.length; q++) if (B[q] && M.get(q) !== 0) left++; if (!left) return null; }
+    const cut = []; for (const q of [...M.keys()].sort((a, b) => a - b)) cut.push(q, M.get(q));
+    const nit = Lib.cut(it, cut); if (nit === it) return i;   // (not an item of the library: it has no drawing to change)
+    const o = makeInst(nit, i.x, i.y, i.z, i.r, slots, i.vo, i.h); o.open = i.open; if (i.on) o.on = i.on; if (i.use) o.use = i.use; instColors(o); return o;
+  },
+  // … and the step of a command that puts it in the place of the thing as it was (b null: the thing is gone); now: the world is changed
+  // here (a blast in the middle of its work), otherwise when the command is done
+  swap(c, w, a, b, now, n) {
+    c.ops.push({ do: W => { W.removeInst(a); if (b) W.addInst(b); }, undo: W => { if (b) W.removeInst(b); W.addInst(a); } }); c.tq += n | 0;
+    const q = this.ibox(a), B = c.box; for (let k = 0; k < 3; k++) { if (q[k] < B[k]) B[k] = q[k]; if (q[k + 3] > B[k + 3]) B[k + 3] = q[k + 3]; }
+    if (now) { w.removeInst(a); if (b) w.addInst(b); }
   },
   blocks(kind, rec) {   // rec: [[x, y, z, old id, new id], ...]; kind: 'add' | 'del' | 'paint'
     const C = this.diff(kind === 'del' ? '⛏️' : kind === 'paint' ? '🎨' : '🧱', kind);
