@@ -271,6 +271,9 @@ const Weave = {
       if (Math.hypot(p[p.length - 2] - X, p[p.length - 1] - Z) < sq.r + 60) continue;   // a way out that stops at once (water, the edge) would be a stub under the square
       arts.push(add(p, TR.core === 'star' && kind === 2 || q.e && q.e.cls > 2 ? 0 : 1, { art: 1 }));   // a high street, a cardo is a street; the avenues of a star city and a motorway that comes in are main streets (a town of 80 m has no boulevards of four lanes)
     }
+    // (worlds since GATE_IN_GW, 34_vill.js) a road is brought in by the way that reaches it: one given to an axis that was not built (the
+    // axis beside the avenue of the road from home, an axis that stopped under the square) or that stopped short of it winds in by itself
+    if (T.gw >= GATE_IN_GW) for (const e of E) if (e.used && !arts.some(q => { if (!q) return false; const p = q.p; for (let k = 0; k < p.length; k += 2) if (Math.hypot(p[k] - e.x, p[k + 1] - e.z) < 14) return true; return false; })) e.used = 0;
     for (const e of E) if (!e.used) { e.used = 1; const q = add(rev(NS ? way(e.x, e.z, X, Z, { jit: WV_ORG[TR.core] ? .4 : 0, jr: 40 }) : art(e.x, e.z, datan2(Z - e.z, X - e.x), R * 1.6, { road: 1, to: [X, Z], pull: 4, jr: 40 })), e.cls > 2 ? 0 : 1, { art: 1, cin: 1 }); if (q) arts.push(q); }
     const AR = arts.filter(Boolean);
     // the street round the square: the ways that meet at the square meet on it (the square itself is for people, not cars); its carriageway

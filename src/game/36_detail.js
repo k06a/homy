@@ -37,7 +37,7 @@ const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'n
 const HFIN_GH = 10, HFIN_GW = 105;
 // a rain chain is whole (a link in every cell) and hangs only where an eave is over it: the houses since GENV.gh CHAIN_GH, the neighbours
 // and the settlements since GENV.gw CHAIN_GW (before: a link every other cell, so every link hung in the air by itself)
-const CHAIN_GH = 11, CHAIN_GW = 107;
+const CHAIN_GH = 11, CHAIN_GW = 111;
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
   on(T) { return ((T && T.gw) | 0) >= DETAIL_GW; },

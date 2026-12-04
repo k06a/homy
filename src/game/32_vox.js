@@ -56,3 +56,25 @@ const Vox = {
     return miss;
   },
 };
+
+// ---------- a dense box of cells kept as runs ----------
+// The dense world of a lot (a house with its garden, a shop) is made to be read, never changed again: its columns are copied into the
+// land, a far tile takes its outline. As one number per cell (and one more per cell for the furniture) it was 5 to 7 MB a lot, in
+// every thread that keeps six of them. A lot is air four fifths, and upward a column of it is a few runs (the ground, a wall, a room,
+// the roof), so it is kept as runs: for the column (x, z) the pairs [end height, block] upward, the air above the last one left out.
+const Runs = {
+  of(blk, sx, sy, sz) {
+    const o = new Uint32Array(sx * sz + 1), L = sx * sz; let n = 0;
+    for (let pass = 0, r = null; pass < 2; pass++) {
+      if (pass) r = new Uint16Array(n * 2); n = 0;
+      for (let q = 0; q < L; q++) {
+        let top = sy - 1; while (top >= 0 && !blk[top * L + q]) top--;
+        if (pass) o[q] = n;
+        for (let y = 0; y <= top;) { const v = blk[y * L + q]; let e = y + 1; while (e <= top && blk[e * L + q] === v) e++; if (pass) { r[n * 2] = e; r[n * 2 + 1] = v; } n++; y = e; }
+      }
+      if (pass) { o[L] = n; return { sx, sy, sz, o, r }; }
+    }
+  },
+  at(p, x, y, z) { const q = z * p.sx + x, r = p.r; for (let i = p.o[q], e = p.o[q + 1]; i < e; i++) if (y < r[i * 2]) return r[i * 2 + 1]; return 0; },
+  bytes(p) { return p.o.byteLength + p.r.byteLength; },
+};
