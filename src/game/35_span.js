@@ -27,7 +27,7 @@ const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
 // its planks over a gorge, 8 cells under the embankment of the road that crossed the same gorge beside it, cut the side of the
 // carriageway away for 30 cells (seed 1622755537 at 539,1253: the reach critic's way.edge, a side of the car 9 cells in the air).
 // Where the point lies in the bed of a road that is on the land there, the footpaths are laid before the roads
-const FP_BED_GW = 105;
+const FP_BED_GW = 107;
 // TN_GORGE_GW: a gorge is closed over only in the land a road follows. Span.free bridges a gorge at the height of its rims (Span.close),
 // and it looked for gorges in the bare land even where a tunnel had taken the ridge off: a notch between two summits, 200 cells
 // over the tunnel, held the road up at the summits' height, and the slope of the class spread that into a tent over the whole
@@ -39,7 +39,7 @@ const FP_BED_GW = 105;
 //   · a gorge is at the height of its bridge before the cuttings are made, so no road sags towards the floor of a gorge it bridges
 //   · a road in its tunnel passes under another with no junction as soon as a storey lies between their free profiles (Xplan.base)
 // tools/tnridge.test.mjs
-const TN_GORGE_GW = 105;
+const TN_GORGE_GW = 107;
 // XS_REACH_GW: a crossing is held where its two roads can be. The levels of a crossing came from the land at it and from a held
 // point of a road within the reach of one storey (Xing.npin: 17 points for a track). A village 92 cells over the valley whose track
 // meets a motorway 25 points on is beyond that reach: the track was planned under the motorway on the valley floor, could come
@@ -47,8 +47,8 @@ const TN_GORGE_GW = 105;
 // the heights a road can have at a crossing are those within its slope of the grounds of its two places (Xing.cone), and a
 // crossing decided outside them is decided again inside (Xplan.reach): level where both roads can be at one height, else apart,
 // by the arrangement that moves the two roads least from what the land asked: there the track goes over the motorway
-const XS_REACH_GW = 106;
-const XS_RAIL_GW = 105, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
+const XS_REACH_GW = 107;
+const XS_RAIL_GW = 107, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track

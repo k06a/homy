@@ -22,6 +22,8 @@
 // 25. water thrown by a blast is water like any other: come down on the sea it is taken in and the sea stays at its level, a drop on its
 //     way is no water for a hole to fill from, the record keeps one net change a cell (redo gives the same world as the first time);
 // 26. a rain of thrown water on the sea: every frame of the drops stays in its budget, the sea takes all of it in and is as it was;
+// 27. water that came down from the air is spray: it stays only where the land holds it (a pit covered wall to wall, a dimple), never
+//     as a sheet on flat ground or on the sea;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -402,6 +404,40 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   console.log('rain on a hollow:', { drops: C.n, game_s: +C.t.toFixed(2), frames: C.frames, worst_ms: +C.worst.toFixed(1), worst2_ms: +D.worst.toFixed(1), floor: C.floor });
   assert(!Flood.busy(), 'the rain on the land comes to rest'); assert.equal(C.wet, C.n, 'not a drop is lost or made'); assert.equal(C.floor, 400, 'the hollow fills from its floor');
   assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < 60 && D.worst < 60, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');
+}
+{ // 27. water that came down from the air is spray: it stays only where the land holds it (Anton, build 566: a street under a sheet of
+  // water one cell deep, 600 cells long, after charges in the river by the bridge: every cell of river water a blast threw came down
+  // as a cell of water, 8400 of them from one charge, and lay on the road as a sheet, each on its way a drop the engine moved).
+  // Flood.holds answers for the cells of one fall: a cell stays when something lies under it and all four sides are closed
+  const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(0, 32, 10, 40, 0, 64, W); w.box(0, 32, 40, 44, 0, 64, 0);   // the sea at 39 for x < 32, land up to 43
+  w.put(50, 43, 10, 0);   // a dimple of one cell
+  w.box(60, 63, 43, 44, 20, 23, 0);   // a pit 3 × 3, one deep
+  w.box(70, 73, 43, 44, 20, 23, 0);   // another one
+  w.box(80, 81, 42, 44, 40, 41, 0);   // a hole one cell wide, two deep
+  w.box(40, 44, 41, 44, 40, 44, 0); w.box(40, 44, 41, 42, 40, 44, W);   // a pond 4 × 4 in a pit, its surface two under the rim
+  const cells = [], put = (x, y, z) => cells.push(x, y, z), at = (x, y, z) => { for (let i = 0; i < cells.length; i += 3) if (cells[i] === x && cells[i + 1] === y && cells[i + 2] === z) return keep[i / 3]; return -1; };
+  for (let z = 30; z < 50; z++) for (let x = 50; x < 70; x++) if (!(x === 60 && z === 40)) put(x, 44, z);   // a sheet of 399 cells on flat ground (a road)
+  put(10, 40, 10); put(11, 40, 10);   // on the sea
+  put(50, 43, 10); put(50, 44, 10);   // into the dimple, and one on top of it
+  for (let z = 20; z < 23; z++) for (let x = 60; x < 63; x++) put(x, 43, z);   // the first pit covered wall to wall
+  for (let z = 20; z < 23; z++) for (let x = 70; x < 73; x++) if (x !== 71 || z !== 21) put(x, 43, z);   // the second with one cell missing
+  put(80, 42, 40); put(80, 43, 40);   // two in the hole, one on the other
+  for (let z = 40; z < 44; z++) for (let x = 40; x < 44; x++) put(x, 42, z);   // a whole layer onto the pond
+  put(90, 50, 50);   // one with nothing under it
+  const G = 4; w.pm[G] = 0; w.plant = []; w.plant[G] = 1; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) w.put(20 + dx + 60, 44, 55 + dz, G); put(80, 44, 55); w.put(85, 44, 55, G); put(85, 45, 55);   // one among four tufts of grass, one on a tuft
+  const keep = Flood.holds(w, cells), kept = keep.reduce((a, b) => a + b, 0);
+  for (let z = 30; z < 50; z++) for (let x = 50; x < 70; x++) if (!(x === 60 && z === 40)) assert.equal(at(x, 44, z), 0, `a sheet on flat ground is no water: (${x}, ${z}) would stay`);
+  assert.equal(at(10, 40, 10) + at(11, 40, 10), 0, 'nothing stays on the surface of the sea');
+  assert.equal(at(50, 43, 10), 1, 'a cell in a dimple stays: a puddle'); assert.equal(at(50, 44, 10), 0, 'the one on top of it stands over the rim: it goes');
+  for (let z = 20; z < 23; z++) for (let x = 60; x < 63; x++) assert.equal(at(x, 43, z), 1, 'a pit covered wall to wall keeps its layer');
+  for (let z = 20; z < 23; z++) for (let x = 70; x < 73; x++) if (x !== 71 || z !== 21) assert.equal(at(x, 43, z), 0, 'a pit covered in part keeps nothing: every cell leans on one with an open side');
+  assert.equal(at(80, 42, 40) + at(80, 43, 40), 2, 'two cells in a hole two deep both stay');
+  for (let z = 40; z < 44; z++) for (let x = 40; x < 44; x++) assert.equal(at(x, 42, z), 1, 'a whole layer onto a pond under its rim stays: the pond rises');
+  assert.equal(at(90, 50, 50), 0, 'a cell with nothing under it does not stay');
+  assert.equal(at(80, 44, 55) + at(85, 45, 55), 0, 'plants hold no water: not as walls, not as a floor');
+  assert.equal(kept, 1 + 9 + 2 + 16, 'that is all that stays');
+  { const r = cells.slice(), n = r.length / 3, o = []; for (let i = n - 1; i >= 0; i--) o.push(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]); assert.deepEqual([...Flood.holds(w, o)].reverse(), [...keep], 'the answer does not depend on the order of the cells'); }
+  console.log('spray: ok');
 }
 { // 10. the speed: a basin of a million cells (100 × 100 × 100) by the sea
   const w = new Land(0, 160, 0, 128); fresh(w); w.box(0, 160, 0, 120, 0, 128, S); w.box(0, 24, 10, 110, 0, 128, W); w.box(0, 24, 110, 120, 0, 128, 0);

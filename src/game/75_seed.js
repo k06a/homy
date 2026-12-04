@@ -163,15 +163,23 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-// gw 105: no settlement is left without a road by the home zone (35_roads.js RD_LONE_GW): a settlement the home and its street took
+// gh 10: the finish of a house on a lot of its own (36_detail.js HFIN_GH, the one law Detail.rain): a gutter along every eaves and a downpipe down a
+//   whole piece of wall, rain chains under upturned eaves, a pipe or spouts for a parapet roof, by the tradition of the house.
+// gw 105: one law of rain for every house (36_detail.js HFIN_GW): the neighbours along the home street build by gh 10 and the buildings of
+//   the settlements take their gutters, pipes, chains and spouts from Detail.rain, the law of the home; the land is the land of gw 104
+// gl 11, gw 106: every thing of the catalog has a haunt (45_furnish.js Haunt, FOUND_GL, FOUND_GW): a room of a home, a yard, the floor of
+//   a shop and the wall by its door take a few things more from the shelves that name such a place, by their own seed (gl: the player's
+//   lot; gw: the lots and shops of the street, the homes of settlements); a board stands on end against the wall of a shop. Before, a
+//   third of the catalog stood nowhere in the world
+// gw 107: no settlement is left without a road by the home zone (35_roads.js RD_LONE_GW): a settlement the home and its street took
 //   every road of gets one to its nearest neighbour on its own side of them, or else the nearest road they took, led round by the
 //   corners of the zone; the bed of a road keeps its cells under a footpath that runs along inside it (35_span.js FP_BED_GW); a
 //   gorge is closed over only in the land a road follows, never over a ridge its tunnel takes off (35_span.js TN_GORGE_GW); a
-//   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW)
-// gw 106: a road is as long as its climb (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the
-//   slope of its class is searched over the land itself, with the height of the road in the search; the heights of a crossing lie where its two roads can be from the grounds of their places (35_span.js
-//   XS_REACH_GW)
-const GENV = { gh: 9, gl: 10, gw: 106 };
+//   road and a railway that cross twice have two crossings, each decided (35_span.js XS_RAIL_GW); a road is as long as its climb
+//   (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the slope of its class is searched over the land
+//   itself, with the height of the road in the search; the heights of a crossing lie where its two roads can be from the grounds
+//   of their places (35_span.js XS_REACH_GW)
+const GENV = { gh: 10, gl: 11, gw: 107 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
