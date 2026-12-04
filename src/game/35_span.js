@@ -22,6 +22,25 @@ const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this
 // FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
 // a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
 const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
+// FP_BED_GW: the bed of a road keeps its cells under a footpath. Span.apply lays the ways at a point the farthest first, by how deep
+// the point lies inside each bed, so on the outer 6 cells of a carriageway a footpath that runs along there was the last to lay:
+// its planks over a gorge, 8 cells under the embankment of the road that crossed the same gorge beside it, cut the side of the
+// carriageway away for 30 cells (seed 1622755537 at 539,1253: the reach critic's way.edge, a side of the car 9 cells in the air).
+// Where the point lies in the bed of a road that is on the land there, the footpaths are laid before the roads
+const FP_BED_GW = 109;
+// TN_GORGE_GW: a gorge is closed over only in the land a road follows. Span.free bridges a gorge at the height of its rims (Span.close),
+// and it looked for gorges in the bare land even where a tunnel had taken the ridge off: a notch between two summits, 200 cells
+// over the tunnel, held the road up at the summits' height, and the slope of the class spread that into a tent over the whole
+// line: a highway climbed at its limit from one city to a viaduct 120 cells over a valley and came down at its limit, too late for
+// the next city (seed 880612074: 22 grade faults of one road, 1 in 4.5 at its end; the land along it lies at 88 to 126).
+//   · the gorges are those of the land the road follows (Tunnel.open), and under a ridge that is taken off nothing is a gorge;
+//   · a ridge stands between places a road can stand on (Tunnel.open, feet): beyond its two ends the land of a road is the land
+//     at its ends, and a rift a single sample wide is spanned by a deck, it is no valley to come out of a tunnel into;
+//   · a gorge is at the height of its bridge before the cuttings are made, so no road sags towards the floor of a gorge it bridges
+//   · a road in its tunnel passes under another with no junction as soon as a storey lies between their free profiles (Xplan.base)
+// tools/tnridge.test.mjs
+const TN_GORGE_GW = 109;
+const XS_RAIL_GW = 109, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
@@ -76,9 +95,18 @@ const Span = {
     // took its surface down under its own profile, and the deck before it ended in a step of 6 (tools/seam.test.mjs, seed 20261129 at
     // -1600,4107). A place that levels the land holds the road that enters it for as far as it levels
     let ah = null; if (r.air && r.air.hr) for (let i = 0; i < n; i++) if (Air.held(r.air, px[i], pz[i])) { pin[i] = r.air.y; (ah || (ah = new Uint8Array(n)))[i] = 1; }
-    const op = Tunnel.open(g, r);   // the ridges a tunnel may pass under are taken off the land the road follows
+    // the ridges a tunnel may pass under are taken off the land the road follows (worlds since TN_GORGE_GW: between places a road
+    // can stand on, Tunnel.open, feet)
+    const tg = T.gw >= TN_GORGE_GW, op = Tunnel.open(g, r, tg);
     for (let i = 0; i < n; i++) hy[i] = isNaN(pin[i]) ? (op ? op[i] : g[i]) : pin[i];
-    const clo = this.close(g, SP_WIN[r.cls] | 0);
+    // (worlds since TN_GORGE_GW) the gorges are those of the land the road follows, op: a notch in a ridge far above the tunnel
+    // that takes the ridge off is none, a saddle between two tunnels is no deeper than the land at their mouths, and under the
+    // ridge itself (op under g) the floor of the tunnel is no gorge between the lands at its two ends
+    const lo = tg && op ? op : g, clo = this.close(lo, SP_WIN[r.cls] | 0), gorge = i => clo[i] - lo[i] > SP_GORGE && !(tg && op && op[i] < g[i] - 1);
+    // (and a gorge is at the height of its bridge before the cuttings are made: they were cut from its floor, so a road came down
+    // towards every deep gorge at the slope of its class and climbed back to the bridge, a sag before each abutment, 40 cells
+    // under a plateau beside a rift 75 deep, where the depth made it "a tunnel": seed 20261129 at -1150,3000)
+    if (tg) for (let i = 0; i < n; i++) if (isNaN(pin[i]) && gorge(i)) hy[i] = Math.max(hy[i], clo[i]);   // (the water at the foot of a rift too: its banks lift it to their bridge anyway)
     // cuttings within the slope limit, then up to what the held points, the water and the gorges need
     for (let i = 1; i < n; i++) hy[i] = Math.min(hy[i], hy[i - 1] + s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.min(hy[i], hy[i + 1] + s);
@@ -86,7 +114,7 @@ const Span = {
     const hard = i => !isNaN(pin[i]) && (i < 3 || i > n - 4 || ah && ah[i] || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8));
     const cap = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) if (hard(i)) cap[i] = pin[i];
     for (let i = 1; i < n; i++) cap[i] = Math.min(cap[i], cap[i - 1] + s); for (let i = n - 2; i >= 0; i--) cap[i] = Math.min(cap[i], cap[i + 1] + s);
-    for (let i = 0; i < n; i++) { if (!isNaN(pin[i])) hy[i] = Math.max(hy[i], pin[i]); else if (wet[i]) hy[i] = Math.max(hy[i], wl[i] + 7); else if (clo[i] - g[i] > SP_GORGE) hy[i] = Math.max(hy[i], clo[i]); }
+    for (let i = 0; i < n; i++) { if (!isNaN(pin[i])) hy[i] = Math.max(hy[i], pin[i]); else if (wet[i]) hy[i] = Math.max(hy[i], wl[i] + 7); else if (gorge(i)) hy[i] = Math.max(hy[i], clo[i]); }
     for (let i = 1; i < n; i++) hy[i] = Math.max(hy[i], hy[i - 1] - s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.max(hy[i], hy[i + 1] - s);
     for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
@@ -478,6 +506,9 @@ const Span = {
     // to a station reached half the road's width over the forecourt and into the hall (tools/hall.test.mjs: hall cells that were a road's).
     // The round end of every road that would be laid after the bed is laid before it instead; nothing else changes its turn
     if (m > 1 && T.gw >= RL_RD_GW) for (let b = 0; b < m; b++) { const e = P[b]; if (!e.r.rail || e.d > (e.r.wd ? (e.r.ws ? Rail.wAt(e.r, e.i, x, z) : e.r.wd[e.i]) : e.r.w)) continue; for (let k = b + 1; k < m; k++) { const c = P[k]; if (!c.c || c.r.rail) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
+    // (worlds since FP_BED_GW) the bed of a road on the land keeps its cells under a footpath: the footpaths are laid first there
+    if (m > 1 && T.gw >= FP_BED_GW) { let bed = false; for (let k = 0; k < m && !bed; k++) { const e = P[k], r = e.r; bed = r.cls !== 5 && !r.rail && e.d <= r.w && r.br[e.i] + (r.br[e.i + 1] - r.br[e.i]) * e.t < .5; }
+      if (bed) for (let k = 1, b = 0; k < m; k++) { const c = P[k]; if (c.r.cls !== 5) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
     for (let k = 0; k < m; k++) {
       const e = P[k]; let i = e.i, t = e.t;
       const br = e.r.br; if (T.gw >= SPB_GW && !(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
@@ -1132,7 +1163,11 @@ const Xplan = {
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xs || (N.xs = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
-    for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(c => Math.hypot(c.x - x, c.z - z) < 160)) continue; L.push({ A, B, x, z, iA: Xing.near(A, x, z), iB: Xing.near(B, x, z), key: k + '@' + Math.round(x) + ',' + Math.round(z) }); }
+    // (two roads that cross twice within 160 cells make one junction of it. A road and a railway do not, worlds since XS_RAIL_GW: a
+    // crossing of theirs takes a road's width of the track, and a track that turned back in a hairpin crossed its road again 73
+    // cells past their level crossing with nothing decided there, the road 4 cells over the rails: seed 987654321 at 3968,2913)
+    const D = T.gw >= XS_RAIL_GW && !A.rail !== !B.rail ? XS_RAIL : 160;
+    for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(c => Math.hypot(c.x - x, c.z - z) < D)) continue; L.push({ A, B, x, z, iA: Xing.near(A, x, z), iB: Xing.near(B, x, z), key: k + '@' + Math.round(x) + ',' + Math.round(z) }); }
     return L;
   },
   main(r) { return !r.rail && !r.ramp && r.cls <= 4; },
@@ -1205,7 +1240,12 @@ const Xplan = {
     let far = null;
     if (T.gw >= RD_FIT_GW && !ringJ && pA == null && pB == null) {
       const bA = Span.base(T, A), bB = Span.base(T, B), at = (h, i) => { const a = Math.max(0, Math.min(h.length - 2, Math.floor(i))), f = i - a; return h[a] * (1 - f) + h[a + 1] * f; }, hA = at(bA.hy, iA), hB = at(bB.hy, iB);
-      if (Math.abs(hA - hB) > XG_CLR + XP_FAR) { const lo = hA > hB ? bB : bA, il = hA > hB ? iB : iA; far = { up: hA > hB ? 0 : 1, yA: hA, yB: hB, tn: at(lo.gn, il) - Math.min(hA, hB) > TN_DEEP }; }
+      // (worlds since TN_GORGE_GW: and a road in its tunnel under the other as soon as a storey lies between them. No ramp reaches a
+      // tunnel, and the levels of a junction are those of the land over it: a motorway 68 cells under a mountain and a track on top
+      // of it, 36 apart by their free profiles, were "near", and the motorway was planned over the track, 92 cells up out of its
+      // tunnel onto the summit, seed 4242 at 4424,-128)
+      const lo = hA > hB ? bB : bA, il = hA > hB ? iB : iA, tn = at(lo.gn, il) - Math.min(hA, hB) > TN_DEEP, d = Math.abs(hA - hB);
+      if (d > XG_CLR + XP_FAR || T.gw >= TN_GORGE_GW && tn && d >= XG_CLR) far = { up: hA > hB ? 0 : 1, yA: hA, yB: hB, tn };
     }
     const tri = T.gw >= RD_FIT_GW && same && !!A.fk && !!B.fk && [0, 1].some(e => A.fk[e] && (e ? iA > A.n - 4 : iA < 3) && [0, 1].some(q => B.fk[q] && B.fk[q].r === A.fk[e].r && (q ? iB > B.n - 4 : iB < 3)));
     const sib = !far && (same && (sn < .6 || fork) || tri);

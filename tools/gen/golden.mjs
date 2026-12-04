@@ -163,6 +163,8 @@ export const WORLDS = [
   { seed: 149, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 107 },
   // GENV gw 108 (no loop through a settlement whose level its track cannot meet, a track keeps its line beside two crossings: 35_track.js RL_MEET_GW)
   { seed: 20261202, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 10, gw: 108 },
+  // GENV gw 109 (no settlement without a road, 35_roads.js RD_LONE_GW): a village beside the home street, its road round the home zone
+  { seed: 1767951604, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 9, gl: 10, gw: 109 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
