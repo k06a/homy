@@ -44,7 +44,8 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // The road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too: the link 40 cells
 // between its edge lines, the avenue lane centres 10 cells off the middle. The link climbs evenly to a town that stands high or near: the flats
 // at its two ends are 3 steps and the grade grows to what the height asks, instead of a wall where the slope ran out.
-// The roads of a snowy land lie under a cell of snow (a snowplough clears it, 79_till.js). The island bridge deck spans the whole width of the
+// The roads of a snowy land lie under a cell of snow, on the land and on the deck of a bridge alike (35_span.js DKSNOW_GW; a snowplough
+// clears it, 79_till.js). The island bridge deck spans the whole width of the
 // street, a level street lies exactly at LG.
 // worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
 // so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle

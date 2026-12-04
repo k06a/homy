@@ -647,7 +647,7 @@ const Settle = {
         const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = o ? o.z : zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
         if (o && o.sb != null) q.sb = o.sb;
         const fr = o && o.fr || null;
-        const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g, fr);
+        const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr);
         if (r && zn) {   // the quarter decides what the building is for (Urban.shopP, Urban.pick)
           const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75;
           mark(r, q.g); A.lotB(r, q, z); P.zone = null;
@@ -817,7 +817,8 @@ const Settle = {
         const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = ((P.L.opt || 0).gw | 0) >= FACE_GW, SEE = FACED && kind > 0, far = SEE ? new Uint16Array(S * S) : null;
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
-        const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
+        // (ROOMY_GW: and what hangs lower than a person is tall, the bowl of a fountain 1.2 m up: nobody walks under it)
+        const low = Dwell.roomy(P.L), wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1 || low && q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         const pass = q => !occ[q] && !wall[q] && m[q] !== SM.WATER;
         // a flood from the streets over a queue of cell numbers (a city is up to 1400² cells: no array per step)
         const SS = S * S, WA = SM.WATER; let qn = 0;
@@ -847,8 +848,11 @@ const Settle = {
           v.ent = 1;   // no flower box under the doorway (Arch.out)
           if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || b.out) continue;   // (out: a building of a garden opens into its garden, 37_estate.js)
           let d = null; const d0 = v.door;
-          if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3]) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }   // (a side has to see a cell further at least: the steps alone move no door from the side its lot looks at)
-          else { if (open(i, v, d0)) continue; d = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].find(d => open(i, v, d)); if (d == null) continue; }
+          // (ROOMY_GW: the stairs stand by the back wall, so the side of the door decides which storeys they reach: a door moves only to a side
+          // that keeps them all, the terraces of a stack used to lose their stairs to a door turned towards a nearer street)
+          const up = side => { v.door = side; delete b.dw; const n = (Dwell.lay(P, b) || 0).n | 0; v.door = d0; delete b.dw; return n; }, n0 = low ? up(d0) : 0, sides = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].filter(k => n0 < 2 || up(k) >= n0);
+          if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of sides) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }   // (a side has to see a cell further at least: the steps alone move no door from the side its lot looks at)
+          else { if (open(i, v, d0)) continue; d = sides.find(d => open(i, v, d)); if (d == null) continue; }
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
           const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }   // the same shop, its door, sign and kerb on the new side
@@ -1118,14 +1122,30 @@ const Settle = {
     } }
     if (P.ug) Under.draw(L, P, X0, Z0, put);   // tunnels, chambers, manholes, basements and their passages (35_under.js): under what is built over them
     const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
-    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
+    // ROOMY_GW: what a volume draws outside its own box (its roof, its eaves, what stands out of its front) never enters the inside of
+    // another volume: the roof of a low wing used to hang into the storey of the house beside it, the bay of a neighbour into a stairwell
+    const own = Dwell.roomy(L) ? v => (x, y, z, id, f) => {
+      if (x < v.x0 || x > v.x1 || z < v.z0 || z > v.z1 || y >= gy + v.y0 + v.h) for (const o of g.b) for (const q of o.vols) if (q !== v && !q.lo && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y >= gy + q.y0 && y < gy + q.y0 + q.h - 1) return;
+      put(x, y, z, id, f);
+    } : () => put;
+    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, own(v));
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
-    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, put, (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
+    // no wood and no leaf of a planted tree inside the walls of a building: a limb of a tree by a house used to pass through its wall and
+    // lie over the stairs (ROOMY_GW; over the roof a crown hangs as it did)
+    // nor in the way out of a door: four cells before it, as high as a person and a half, unless the trunk itself stands there (a low limb
+    // of a park tree shut the door of an office)
+    const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
+      const d = v.door, m = (d & 1 ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1) >> 1, h = (v.dw | 0) + 2, c = d & 1 ? v.z0 + m : v.x0 + m;
+      drs.push(d === 0 ? [c - h, v.z0 - 4, c + h, v.z0 - 1] : d === 2 ? [c - h, v.z1 + 1, c + h, v.z1 + 4] : d === 1 ? [v.x1 + 1, c - h, v.x1 + 4, c + h] : [v.x0 - 4, c - h, v.x0 - 1, c + h]);
+    }
+    const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
+    const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
+    if ((T.gw | 0) >= ST_CLEAR_GW) { for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), (T.gw | 0) >= ST_LIMB_GW); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); } } else
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
     if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);   // gutters, pipes, what stands on the roofs, the landing and the canopy of a door (36_detail.js)
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // no wall of another volume, box or trunk stands in a doorway
-    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
-    for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
+    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put);   // stairs and rooms inside (49_dwell.js; what is furnished the page finds itself: Dwell.look)
+    for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); }   // shop fittings: the finest level, generated here
   },
   // what a car may drive on in a plan, the one rule of the car nets (Navi.drv, Urban.drv) and of the clearance over the ways: asphalt (a
   // street, its markings, a car park) and the dirt streets of a village (vil); not a sidewalk, a park or the paths in it (PATH in a town

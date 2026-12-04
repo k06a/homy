@@ -17,6 +17,7 @@ const BRT_OVER = [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0];   // the kinds with membe
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [], _spH = new Float32Array(39);
 const SPD_GW = 77;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
+const DKSNOW_GW = 112;   // worlds since this GENV.gw: in a land of snow the deck of a bridge lies under the same cell of snow as the road on the land (Span.cell); before it every deck was bare
 const SPW_GW = 81;   // worlds since this GENV.gw: a road is as wide as the segment a point is nearest to makes it, whichever segment gives it its height (Span.lay iw)
 const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
@@ -48,7 +49,7 @@ const TN_GORGE_GW = 109;
 // the heights a road can have at a crossing are those within its slope of the grounds of its two places (Xing.cone), and a
 // crossing decided outside them is decided again inside (Xplan.reach): level where both roads can be at one height, else apart,
 // by the arrangement that moves the two roads least from what the land asked: there the track goes over the motorway
-const XS_REACH_GW = 111;
+const XS_REACH_GW = 115;
 const XS_RAIL_GW = 109, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
 // FP_MADE_GW: worlds since it give a footpath the heights of the ground as the settlements made it (Span.gnd, as every road has them),
 // and the deck of a footbridge cuts no way that lies on the ground (tools/footmade.test.mjs: seed 1034294781, a town had filled a strait,
@@ -63,7 +64,7 @@ const FP_MADE_GW = 110;
 // no block of a bridge lies in the clear way of another way in its column (SP_WAY cells over a road, the bore of a railway over a track;
 // the slab of the bridge itself stays, the room between two levels is the planner's), and a span that another road joins at its level
 // is a plain one, as the span over another road is (Span.pick, forced): a slab on piers, nothing but a parapet over it
-const SP_WAY_GW = 112, SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
+const SP_WAY_GW = 116, SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
 // FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
 // the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
 // under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
@@ -634,11 +635,11 @@ const Span = {
   },
   // every deck over the cells of a column (Land.gen, the "made" phase)
   draw(L, X0, Z0, put) {
-    const P = this.pal(L), sh = L.T.gw >= SPD_GW, way = L.T.gw >= SP_WAY_GW;
+    const P = this.pal(L), sh = L.T.gw >= SPD_GW, way = L.T.gw >= SP_WAY_GW, sn = L.T.gw >= DKSNOW_GW;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
       const rg = _rg[q] ? way && _rd[q] || 1 : 0;   // (the class of the road on the ground: the height of its clear way, Span.way)
-      for (const e of D) { const c = sh && !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c); }
+      for (const e of D) { const c = sh && !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, sn && _bi[q] === 1 && !e.r.rail); }
     }
   },
   // the deck of a road is a ramp of shaped blocks as the road on the land is (since SPD_GW): the corners of the cell are the heights of the
@@ -667,12 +668,16 @@ const Span = {
     if (rg) (B || (B = [])).push(g, g + (rg === 7 ? RL_BORE : rg === 5 ? SP_WALK : SP_WAY));
     return B;
   },
-  cell(P, put, x, z, g, wl, e, rg, D, sc = -1) {
+  // sn: the column is in a land of snow (worlds since DKSNOW_GW). The snow of a road is the road's, whoever laid it (docs/ARCHITECTURE.md
+  // "The cover of a way is the way's"): the surface of the deck lies under the cell of snow the road on the land lies under (Land.gen),
+  // a whole cell on a level deck, and on a deck that climbs a shaped block of snow over a whole cell of the surface, as on a ramp of the
+  // land (nothing shaped on a shaped block). Not under the roof of a covered bridge: snow falls from the sky
+  cell(P, put, x, z, g, wl, e, rg, D, sc = -1, sn = false) {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
     const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : r.ln ? r.w : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
     if (P.L.T.gw >= SP_WAY_GW && (rg || D && D.length > 1)) {   // nothing of this bridge in the clear way of another way of the column: its own slab alone stays
-      const B = this.way(e, D, rg, g); if (B) { const p0 = put, y0 = y - 4, y1 = sc > 0 ? y + 1 : y; put = (X, Y, Z, id) => { if (Y < y0 || Y >= y1) for (let q = 0; q < B.length; q += 2) if (Y >= B[q] && Y < B[q + 1]) return; p0(X, Y, Z, id); }; }
+      const B = this.way(e, D, rg, g); if (B) { const p0 = put, y0 = y - 4, y1 = y + (sc > 0 ? 1 : 0) + (sn && al <= w && sp.ty !== BRT.COVER ? 1 : 0); put = (X, Y, Z, id) => { if (Y < y0 || Y >= y1) for (let q = 0; q < B.length; q += 2) if (Y >= B[q] && Y < B[q + 1]) return; p0(X, Y, Z, id); }; }
     }
     // (worlds since RD_FIT_GW: the deck of another road under this one counts as a road on the ground does, at its own height. A track
     // passed under the viaduct of a highway on a low deck of its own, and a pier of the viaduct stood on it, a wall of stone 24 cells high
@@ -681,7 +686,8 @@ const Span = {
     const col = (y0, y1, id) => { if (low && y0 <= gl + 1) { if (y1 - gl < 40) return; y0 = gl + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet, put0 = put;
-    if (sc > 0 && deckIn) { const p0 = put; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; p0(X, y, Z, Shape.id(P.L, id, sc)); } }; }   // the deck's own top, sloped, on its surface (Span.ramp)
+    const snow = sn && deckIn && ty !== BRT.COVER;
+    if ((sc > 0 || snow) && deckIn) { const p0 = put, S = P.L.B.snow; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; if (!snow) p0(X, y, Z, Shape.id(P.L, id, sc)); else if (sc > 0) { p0(X, y, Z, id); p0(X, y + 1, Z, Shape.id(P.L, S, sc)); } else p0(X, y, Z, S); } }; }   // the deck's own top, sloped, on its surface (Span.ramp), and its snow
     const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z, sc >= 0 && cls !== 5 ? Roads.px(r, t) : 0); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
     if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5) && !(sp.nav && sp.ty === BRT.BASC && a >= SEAWAY.tw && a <= Ls - SEAWAY.tw && Seaway.pose(sp.nav, typeof Farm !== 'undefined' ? Farm.T : 0))) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge (not in the air over a leaf that is up)
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };

@@ -7,8 +7,10 @@
 #   the quick way to check a fix; with none, everything;
 # · every night, main as a whole; and a push to main that did not come from the queue (a workflow change merged by hand).
 #
-# The tests run in 12 shares side by side (tools/test.mjs --shard i/12 splits the jobs by the CI times in tools/test-times.json,
-# browser jobs one after another and node jobs on the other cores of a runner): about 13 minutes.
+# The tests run in 18 shares side by side (tools/test.mjs --shard i/18 splits the jobs by the CI times in tools/test-times.json,
+# browser jobs one after another and node jobs on the other cores of a runner): about 25 minutes each by the times measured on
+# 2026-12-04 (7 hours of browser tests in all). A share may take 45 minutes: with 12 shares and times known for a third of the
+# tests, shares ran into that limit and a train could not be told green from red. Keep tools/test-times.json fresh.
 # Locally the same jobs run in one go: node tools/test.mjs (a name or name:part runs only that).
 name: tests
 on:
@@ -32,7 +34,7 @@ concurrency:
   group: tests-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tests == '') && format('whole-{0}', github.run_id) || github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !(github.ref == 'refs/heads/main' && inputs.tests == '') }}
 env:
-  SHARDS: 12
+  SHARDS: 18
 jobs:
   list:
     runs-on: ubuntu-latest

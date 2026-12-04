@@ -78,7 +78,7 @@ const AIR_GATE_GW = 110;
 // road may go; RD_CL_MAX: the most places a search may have; RD_CL_SL: the share of the slope of the class the line is laid at
 // (the rest is the room of the junctions and of the vertical curves); RD_CL_RB: the ground of a city reaches this far out of its
 // ring for a road (the roundabout it meets the ring at lies flat)
-const RD_CLIMB_GW = 111, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
+const RD_CLIMB_GW = 115, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
