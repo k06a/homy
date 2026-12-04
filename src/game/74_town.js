@@ -26,7 +26,10 @@ const TOWN_VEH = {
   car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   // the work vehicles of 79_till.js (build/items/96_work.mjs): the tractor moved back for its implement, the trucks with a bench for two
   tractor_plow: { wr: 13, tl: [TRACTOR_TOOL.tractor_plow.dz / 4, 11, 3, 2.25, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_plow.dz], [-18, 19 + TRACTOR_TOOL.tractor_plow.dz]] }, tractor_mower: { wr: 13, tl: [TRACTOR_TOOL.tractor_mower.dz / 4, 11, 3, 4, -1], hip: 24, seats: [[0, 17 + TRACTOR_TOOL.tractor_mower.dz], [-18, 19 + TRACTOR_TOOL.tractor_mower.dz]] },
-  combine: { wr: 28, hip: 46, seats: [[4, 104], [-9, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },   // the combine harvester (build/items/96_town.mjs): the driver's seat in the cab over the feeder and a second one beside it (a real cab has one for whoever learns: the farmer moves over when the player takes the wheel, Drive.cede); its rear wheels steer (Kin.geo), as they do on a real one: it turns round on a headland
+  // the combine harvester (build/items/96_town.mjs): the driver's seat in the cab over the feeder and a second one beside it (a real cab has
+  // one for whoever learns: the farmer moves over when the player takes the wheel, Drive.cede); its rear wheels steer (Kin.geo), as they
+  // do on a real one: it turns round on a headland
+  combine: { wr: 28, hip: 46, seats: [[4, 104], [-9, 104]], tk: [74, 68], tl: [8, 22, 5, 4], rs: 1 },
   truck_dump: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats }, truck_plow: { wr: TRUCK.wr, hip: TRUCK.hip, seats: TRUCK.seats },
   trailer_horse: { wr: 5 }, caravan: { wr: 6, tr: 1 }, camper: { wr: 5, tr: 1 }, trailer_boat: { wr: 6, tr: 1 }, cart_hay: { wr: 6, hip: 25, seats: [[6, 45], [-6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]], per: .8, ride: 'gait' }, unicorn: { hip: 28, seats: [[0, 17]], per: .8, ride: 'gait' }, camel: { hip: 37, seats: [[0, 16]], sway: 1, per: 1.2, ride: 'gait' }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]], ride: 'fly' },
   bicycle: { wr: 5.5, gear: .55, hip: 17, seats: [[0, 11], [0, 4]], sh: 9, lean: 1, ride: 'bike' },   // per: seconds per stride of an animal's legs (Drive.stride); gear: crank turns per wheel turn; ride: how its rider sits (63_legs.js)

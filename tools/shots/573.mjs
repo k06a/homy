@@ -1,23 +1,25 @@
-// In the car together (Folk.rides in src/game/77_folk_cars.js): a child driven to the nursery or the school by whoever takes it, two
-// of a household on the way to the groceries by car.
-import { FOLK_START } from './folk.lib.mjs';
-// rideOut(kid): the first leg of a town on which a child (kid) or a grown-up rides along with a driver of the household. AIM() puts
-// the clock a moment before the two reach the car in its stall (the clock runs on while the land loads; a car put into the middle of
-// its drive by a jump of the clock would stand inside whatever drives there), then the scene runs on: they get in and the car leaves.
-// LOOK() waits until the car drives forward and puts the camera ahead of it and a little aside, so the picture shows who sits in it
-const LIB = `window.rideOut = kid => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s), A = F.pop(P, s), D0 = weekday();
-  for (let D = D0; D < D0 + 21; D++) for (const a of A) { if ((a.role === 'k') !== !!kid) continue; const day = F.day(P, a, D), k = day.V.findIndex(v => v.ride); if (k < 0) continue;
-    F.budget = 1e9; const tp = F.trip(P, a, day, k), ed = F.left(P, a, day, k); if (!tp || !tp.car || tp.t2 < .012) continue; const c = day.V[k].ride.ag, at = G.Urban.at2(tp.r2, 5, {}), pos = { x: at.x, z: at.z };
-    const aim = () => { setDay(D, ed + tp.t1 - .02); F.budget = 1e9; view(P, s, pos, 12, 6.5, -.45); return 1; }; aim(); window.AIM = aim; window.S0 = s; window.P0 = P; window.WHO = a;
-    return s.name + ', day ' + D + ': ' + a.i + ' (' + a.role + a.age + ') rides with ' + c.i + ' in a ' + c.car.kind + ' at ' + F.hm(G.Life.h); } } return 0; };
-window.LOOK = () => { const F = G.Folk, st = F.state(P0, WHO, F.dayN(), G.Life.h), c = st && st.v && st.v.ride && st.v.ride.ag, u = c && F.cb.get(c.i); if (!u) return 0; let n = 0; while (!(u.v > 2) && n++ < 40) run(15);
-  const x0 = u.x, z0 = u.z; run(6); let dx = u.x - x0, dz = u.z - z0; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const at = { x: u.x + dx * 4, z: u.z + dz * 4 }, free = k => { const cx = at.x + dx * 11 - dz * 6 * k, cz = at.z + dz * 11 + dx * 6 * k, m = P0.m[(Math.round(cz) - P0.oz) * P0.S + Math.round(cx) - P0.ox]; return m !== 11 && !G.Town.cars.some(c => c !== u && Math.hypot(c.x - cx, c.z - cz) < 10); };
-  const k = free(1) ? 1 : free(-1) ? -1 : free(.2) ? .2 : 1; see(S0, at, 1, 6, -.42, dx * 11 - dz * 6 * k, dz * 11 + dx * 6 * k);
-  return u.kind + ' at ' + u.v.toFixed(1) + ' cells a second, ' + n + ' waits, side ' + k + ', aboard ' + F.list.filter(o => !o.hide && Math.hypot(o.x - u.x, o.z - u.z) < 4).map(o => o.ag.i + (o.ag === WHO ? ' rider' : o.ag === c ? ' driver' : '')).join(', '); }; 1`.replace(/\n/g, ' ');
+// The one law of the seats (Drive.cede, src/game/78_drive.js): whoever sat on the seat the player takes moves over and rides along,
+// and a vehicle with no free place lets nobody in. The vehicles of 369.mjs with their crews, the player at the wheel in the third person.
+import S from './369.mjs';
+// who(): where everybody of the player's vehicle sits. one(kind, seed): the first seed from there on that builds this vehicle with one
+// person aboard. full(kind, x, z, yaw, seed): a vehicle with every seat taken, the player beside it asking for the wheel (the answer
+// and who sits where come back).
+const LIB = `window.who = () => { const u = G.Walk.ride; return u ? u.occ.map((o, i) => i + ':' + (o === 'you' ? 'you' : o ? 'x' : '-')).join(' ') + ' deck ' + u.sto.filter(Boolean).length : 'on foot'; };
+window.one = (kind, s) => { for (let i = 0; i < 400; i++, s += 7) { const c = G.Town.build(kind, -4000, -4000, 0, { solo: 1, seed: s }); if (c && c.crew.length === 1 && c.units.length === 1) return s; } return s; };
+window.full = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town, D = G.Drive; G.Fp.on = true; if (p.fly) W.act('fly'); W.night = false; if (W.ride) { D.exit(true); D.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = G.Ground.at(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0;
+  for (let j = 0; j < c.veh.seats.length; j++) if (!c.occ[j]) T.sit(c, j, 'a', 1, 0); T.place(c, 0);
+  Object.assign(p, { x: x + 1, y: c.y, z: z + 7, vy: 0, yaw: Math.PI, pitch: -.15, ground: true }); window.HC = c; D.enter({ u: c, n: 0 }); W.update(1e-4);
+  return (W.ride ? 'got in' : 'stayed outside') + ', aboard ' + c.crew.length + ' of ' + c.veh.seats.length; }; 1`.replace(/\n/g, ' ');
+const SIDE = 'cam(Math.PI / 2 + 2.1, -.3)', at = (kind, seed) => `car("${kind}", -40, -13.5, Math.PI / 2, one("${kind}", ${seed}))`;
 export default {
-  start: [...FOLK_START, LIB],
+  start: [...S.start, LIB],
   shots: [
-    { name: 'ride-child', note: 1, title: 'A morning by car: the child rides to the nursery beside whoever of the family takes it', steps: ['rideOut(1)', 'run(150)', 'wait:20000', 'AIM()', 'run(200)', 'LOOK()', 'run(2)', 'wait:700'] },
-    { name: 'ride-pair', note: 1, title: 'Two of a household drive to the groceries: one at the wheel, the other beside', steps: ['rideOut(0)', 'run(150)', 'wait:20000', 'AIM()', 'run(200)', 'LOOK()', 'run(2)', 'wait:700'] },
+    { name: 'seat-motorcycle', note: 1, title: 'The player takes the bars of a motorcycle: its rider moves back and rides along as the second one', steps: [at('moto', 500), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
+    { name: 'seat-horse', note: 1, title: 'On a horse the former rider sits behind the player', steps: [at('rider', 900), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
+    { name: 'seat-kick-scooter', note: 1, title: 'On a kick scooter the former rider steps back on the deck and holds on', steps: [at('kick_scooter', 5), 'who()', SIDE, 'go(1, 0, 0)', 'wait:8000'] },
+    { name: 'seat-car', note: 1, title: 'In a convertible the driver moves over to the seat beside and the player drives', steps: [at('car_cabrio', 77), 'who()', 'cam(Math.PI / 2 + 2.4, -.45, .6)', 'go(1, 0, 0)', 'wait:8000'] },
+    { name: 'seat-full', note: 2, title: 'A sports car with both seats taken: nobody is put out, the player stays outside', steps: ['full("car_sport", -40, -13.5, Math.PI / 2, 900)', 'cam(Math.PI + .5, -.3, .8)', 'wait:8000'] },
+    { name: 'seat-combine', note: 3, title: 'The cab of a combine has a second seat: the farmer moves over and rides along while the player reaps', steps: [at('combine', 3), 'who()', 'cam(Math.PI / 2 + 2.6, -.12, 1.5)', 'go(1, 0, 0)', 'wait:8000'] },
   ],
 };

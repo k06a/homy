@@ -20,18 +20,17 @@ const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();
 const SPLIT = {
   enter: {
     seen: 'a person gets into or out of a vehicle',
-    rule: 'Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders',
-    shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP'],
+    rule: 'to the way in, then the place. Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders. Walk.lead: the player led along points to the way in of a big vehicle (the gangway of a ship; the hall, the stairs and the aisle of a plane, then the seat by Drive.enter)',
+    shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP', '70_walk.js:lead'],
     apart: [
       '74_town.js:board — bus passengers appear in a seat, no door',
-      '77_plane.js:board — plane passengers',
-      '77_ship.js:board — ship passengers',
-      '79_law.js:board — the officers who arrest the player sit down at once',
-      '79_law.js:ride — the prisoner is placed in the back seat',
-      '79_train.js:board — train passengers',
-      '79_coaster.js:ride — coaster riders',
+      '79_law.js:ride — the prisoner of the SWAT team is winched up to their helicopter and carried by a rule of its own',
+      '79_train.js:board — train passengers walk to the door of a coach by a path of their own',
+      '79_coaster.js:ride — coaster riders appear in a seat',
       '81_net.js:aboard — other players in a vehicle: placed, no door',
     ],
+    // the led walk was written out twice (the plane's, the ship's): it is Walk.lead
+    gone: ['77_plane.js:walk', '77_ship.js:walk'],
   },
   ground: {
     seen: 'the height a foot or a wheel stands on (ground, floor, bridge deck)',

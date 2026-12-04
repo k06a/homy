@@ -345,11 +345,12 @@ const Plaza = {
   // a pergola along a walk from a to b (along x or along z): posts, beams, slats, and vines with flowers over it
   pergola(K, a, b, c, alongX) {
     const R = K.R, lo = Math.min(a, b), hi = Math.max(a, b), B = (u0, y0, v0, u1, y1, v1, id) => alongX ? K.box(u0, y0, c + v0, u1, y1, c + v1, id) : K.box(c + v0, y0, u0, c + v1, y1, u1, id);
-    for (let u = lo; u <= hi; u += 4) { B(u, 0, -3, u, 6, -3, K.wood); B(u, 0, 3, u, 6, 3, K.wood); if (R() < .5) B(u, 1, R() < .5 ? -3 : 3, u, R.int(3, 6), R() < .5 ? -3 : 3, K.vine); }
-    B(lo, 7, -3, hi, 7, -3, K.wood); B(lo, 7, 3, hi, 7, 3, K.wood);
-    for (let u = lo; u <= hi; u += 2) B(u, 8, -4, u, 8, 4, K.wood);
-    for (let u = lo; u <= hi;) { const n = R.int(2, 6); B(u, 9, R.int(-4, -1), Math.min(hi, u + n), 9, R.int(1, 4), K.vine); if (R() < .6) B(u + 1, 9, R.int(-3, 3), u + 1, 9, R.int(-3, 3), R.pick(K.rose)); u += n + R.int(0, 2); }
-    K.P.perch.push(alongX ? [lo, 10, c] : [c, 10, lo]);
+    const up = ((K.P.L.opt || 0).gw | 0) >= FACE_GW ? 3 : 0;   // the beams clear a head: 2 m under them (they stood at 1.4 m: nobody walked the walk they cover, and a door that opened onto it was shut by them)
+    for (let u = lo; u <= hi; u += 4) { B(u, 0, -3, u, 6 + up, -3, K.wood); B(u, 0, 3, u, 6 + up, 3, K.wood); if (R() < .5) B(u, 1, R() < .5 ? -3 : 3, u, R.int(3, 6), R() < .5 ? -3 : 3, K.vine); }
+    B(lo, 7 + up, -3, hi, 7 + up, -3, K.wood); B(lo, 7 + up, 3, hi, 7 + up, 3, K.wood);
+    for (let u = lo; u <= hi; u += 2) B(u, 8 + up, -4, u, 8 + up, 4, K.wood);
+    for (let u = lo; u <= hi;) { const n = R.int(2, 6); B(u, 9 + up, R.int(-4, -1), Math.min(hi, u + n), 9 + up, R.int(1, 4), K.vine); if (R() < .6) B(u + 1, 9 + up, R.int(-3, 3), u + 1, 9 + up, R.int(-3, 3), R.pick(K.rose)); u += n + R.int(0, 2); }
+    K.P.perch.push(alongX ? [lo, 10 + up, c] : [c, 10 + up, lo]);
   },
   // a pond of an irregular outline (a sum of a few waves round its centre); returns its centre and mean radius
   pond(K, x, z, r) {

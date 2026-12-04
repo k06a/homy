@@ -1,24 +1,38 @@
-// What a family does together (Folk.escorts, Folk.pair, Folk.fam in src/game/77_folk.js): a small child taken to the nursery by one of
-// the household, two of a household on the way to the groceries, a family round the blanket of a picnic.
-import { FOLK_START } from './folk.lib.mjs';
-// (see() and view() come from folk.lib.mjs.) escort(): the first household of a town
-// whose small child is taken in the morning, the clock in the middle of their way; pairOut(): two on the way to the shop;
-// picnic(): a family of three or more on the grass, the clock a quarter of an hour into the picnic. The clock of the game runs on
-// while the land loads, and whoever walks walks on: AIM() puts the clock and the camera back right before the picture.
-const LIB = `window.escort = () => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s), A = F.pop(P, s), D = weekday(), wd = ((D % 7) + 7) % 7;
-  for (const hh of P.hh) for (const [k, E] of F.escorts(hh, wd)) { if (!E.am || E.am.role === 'k' || k.job.k !== 'kinder') continue; const v = F.day(P, k, D).V.find(v => v.job), pl = k.job.pl || F.shopPl(k.job.sh); if (!v || v.s - v.dep < .12) continue;
-    const t = v.dep + (v.s - v.dep) * .45, aim = () => { setDay(D, t); F.budget = 1e9; const st = F.state(P, k, D, t); if (st && st.go) see(s, st, 6, 8, -.6); return st && st.go; }; if (!aim()) continue; window.AIM = aim; window.S0 = s; window.P0 = P; window.KID = k; return s.name + ': child ' + k.i + ' (' + k.age + ') with ' + E.am.i + ' (' + E.am.role + E.am.age + ') at ' + F.hm(G.Life.h); } } return 0; };
-window.pairOut = () => { const F = G.Folk, W = G.Walk; for (const s of towns()) { if (!s.kind) continue; const P = G.Settle.plan(W.w, s), A = F.pop(P, s), D0 = weekday();
-  for (let D = D0; D < D0 + 7; D++) for (const hh of P.hh) { const pr = F.pair(P, hh, D, ((D % 7) + 7) % 7); if (!pr) continue; const v = F.day(P, pr.a, D).V.find(v => v.two), u = F.day(P, pr.b, D).V.find(v => v.two); if (!v || !u || Math.abs(v.dep - u.dep) > .02 || v.s - v.dep < .15) continue;
-    const t = v.dep + (v.s - v.dep) * .5, aim = () => { setDay(D, t); F.budget = 1e9; const st = F.state(P, pr.a, D, t); if (st && st.go) see(s, st, 6, 8, -.6); return st && st.go; }; if (!aim()) continue; window.AIM = aim; window.S0 = s; window.P0 = P; return s.name + ', day ' + D + ': ' + pr.a.i + ' and ' + pr.b.i + ' to ' + pr.w.p.sh.kind + ' at ' + F.hm(G.Life.h); } } return 0; };
-window.picnic = () => { const F = G.Folk, W = G.Walk; for (const s of towns()) { const P = G.Settle.plan(W.w, s), A = F.pop(P, s), D0 = weekday() + 5 - ((weekday() % 7) + 7) % 7;
-  for (let D = D0; D < D0 + 30; D++) for (const hh of P.hh) { const wd = ((D % 7) + 7) % 7, f = wd > 4 ? F.fam(P, hh, D, wd) : null; if (!f || !f.q || hh.mem.length < 3) continue; const n = hh.mem.filter(m => F.day(P, m, D).V.some(v => v.p.ring)).length; if (n < hh.mem.length) continue;
-    setDay(D, f.s + .25); see(s, f.q, 8, 10, -.6); window.S0 = s; window.P0 = P; window.HH = hh; return s.name + ', day ' + D + ': a family of ' + n + ' at ' + F.hm(f.s) + ' for ' + f.d.toFixed(1) + ' h'; } } return 0; }; 1`.replace(/\n/g, ' ');
+// gravity for the whole world: a pier of a viaduct cut through by the pickaxe takes the deck it carried along, and one undo brings both
+// back; blocks put into the air stand; the stones a blast throws lie on the ground
+import { game, TOWN } from './lib.mjs';
+const PUMP = `(()=>{ const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do w.update(p.x, p.y, p.z, 200, w.fx, w.fz); while (!w._idle && performance.now() - t < 2500); return 1 })()`;
+const DRAW = [PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP, 'wait:1200', PUMP];
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (!w.get(x, y - 1, z)) y--; return y; };
+window.pick = (cells, mode) => { const B = G.Build, m = B.mode; B.mode = mode; const n = B.setBlocks(cells); B.mode = m; return n; };
+window.solid = (x, y, z) => { const w = G.Walk.w, id = w.get(x, y, z); return id && w.transp[id] !== 2; };
+window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
+const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(1)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
+const QUIET = '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Fix.on = 0; return 1 })()';
+// the pier of the viaduct of world 20261129 at (1374, -994): its deck top is at 131, the cut at 105
+const PX = 1374, PZ = -994, PY = 105, EYE = `look(${PX} + 62.5, 150, ${PZ} + 30.5, Math.atan2(-62, -30), -.42)`;
+// gravity asks its questions over frames and its kernel answers from a worker: frames are stepped until nothing is asked, falls or flies
+const FALLEN = 'until:(run(.5), !G.Bear.busy() && !G.Crash.jobs.size && !G.Crash.bat && !G.Crash.list.length && !G.Crash.parts.length)';
 export default {
-  start: [...FOLK_START, LIB],
-  shots: [
-    { name: 'family-nursery', note: 1, title: 'A weekday morning: one of the family takes the small child to the nursery, they left the house together', steps: ['escort()', 'run(150)', 'wait:20000', 'AIM()', 'run(3)', 'wait:700'] },
-    { name: 'family-shopping', note: 2, title: 'Two of a household on the way to the groceries together', steps: ['pairOut()', 'run(150)', 'wait:20000', 'AIM()', 'run(3)', 'wait:700'] },
-    { name: 'family-picnic', note: 3, title: 'A weekend picnic: the family round a checked blanket on the lawn of the park', steps: ['picnic()', 'run(150)', 'wait:25000'] },
+  scenes: [
+    { id: 'pier',
+      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, QUIET, EYE, ...DRAW, ...DRAW, ...DRAW, 'wait:4000'],
+      shots: [
+        { name: 'pier-before', note: 1, title: 'A viaduct in the hills: its deck stands on piers 64 cells apart', steps: [EYE, ...DRAW, 'wait:3000'] },
+        { name: 'pier-cut', note: 1, title: 'The pickaxe took a slice out of one pier: the deck that pier carried has come down, some 25 cells to each side; the next piers keep theirs', steps: [`(()=>{ const C = []; for (let Y = ${PY} - 2; Y <= ${PY} + 2; Y++) for (let Z = ${PZ} - 8; Z <= ${PZ} + 8; Z++) for (let X = ${PX} - 8; X <= ${PX} + 8; X++) if (solid(X, Y, Z)) C.push([X, Y, Z, 0]); window.H0 = G.Hist.at; return pick(C, 'del') })()`, ...steps(2), FALLEN, 'settle()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
+        { name: 'pier-back', note: 3, title: 'One undo: the pier and the bridge are back, cell for cell', steps: ['(()=>{ G.Hist.undo(G.Walk.w); return G.Hist.at })()', ...steps(2), EYE, ...DRAW, 'wait:4000'] },
+      ] },
+    { id: 'air',
+      start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, QUIET, '(()=>{ window.Y0 = gy(8, 8); window.eye = () => look(30, Y0 + 16, -14, Math.atan2(8 - 30, 8 + 14), -.35); return eye() })()', 'wait:6000'],
+      shots: [
+        { name: 'air-blocks', note: 2, title: 'Blocks put into the air over the lawn stand there, and the block taken out of the middle of the row took nothing along: gravity acts on the loss of support, never on its absence', steps: [`(()=>{ const w = G.Walk.w; let id = 1; for (let i = 1; i < w.pal.length; i++) if (w.pm[i] === G.MAT.brick) { id = i; break; } const C = []; for (let x = 2; x <= 14; x++) for (let z = 6; z <= 9; z++) C.push([x, Y0 + 10, z, id]); for (let y = 11; y <= 13; y++) C.push([8, Y0 + y, 8, id]); pick(C, 'add'); run(1); pick([[5, Y0 + 10, 7, 0], [5, Y0 + 10, 8, 0], [11, Y0 + 10, 7, 0]], 'del'); return C.length })()`, ...steps(3), '(()=>eye())()', ...DRAW, 'wait:3000'] },
+      ] },
+    { id: 'rubble',
+      start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, QUIET, '(()=>{ window.eye = () => look(104, 100, 72, Math.atan2(82 - 104, 54 - 72), -.6); window.H0 = G.Hist.at; return eye() })()', ...DRAW, 'wait:4000'],
+      shots: [
+        { name: 'rubble-down', note: 4, title: 'After the largest charge by a house: the stones thrown onto its roof came down with the roof and lie on the ground. Fifteen of them used to stay in the air here, 13 to 15 cells up', steps: ['(()=>{ G.Boom.add(70, 78, 33, G.BOOM.top, .25, true); for (let i = 0; i < 6000 && (G.Boom.list.length || G.Boom.jobs.length || G.Hist.at === H0); i++) run(1 / 60); return G.Hist.at })()', ...steps(10), 'settle()', ...steps(3), '(()=>eye())()', ...DRAW, 'wait:4000'] },
+      ] },
   ],
 };
