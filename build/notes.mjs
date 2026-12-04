@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["❄️ В снежном краю мосты и эстакады лежат под тем же снегом, что и дорога перед ними (в новых мирах). Раньше снег на дороге обрывался у каждого моста: настил был голым, а издалека тот же мост выглядел заснеженным"],
+    en: ["❄️ In the land of snow bridges and viaducts lie under the same snow as the road before them (in new worlds). The snow of a road used to end at every bridge: the deck was bare, while from afar the same bridge looked white"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],

@@ -163,7 +163,10 @@
 //   the clear way of a deck; the road to town reaches the ground of its town and the middle of a track street, no airfield lies on
 //   it, and an airfield stands only where the land is at the height of its town; a town whose station has no place without a road under
 //   the standing train is passed by its loop (35_track.js Rail.heldW)
-const GENV = { gh: 9, gl: 10, gw: 104 };
+// gw 105: the snow of a road is the road's, whoever laid it (35_span.js DKSNOW_GW): in a land of snow the deck of every bridge lies under
+//   the same cell of snow as the road on the land (a shaped block of snow over a deck that climbs); decks were bare, a quarter of the
+//   length of the snowy roads, and white from afar
+const GENV = { gh: 9, gl: 10, gw: 105 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
