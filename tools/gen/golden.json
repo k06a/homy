@@ -1156,5 +1156,17 @@
   "town tropic": "49f8b934",
   "land in the town": "ba58e93e",
   "roads": "f43d1116"
+ },
+ "{\"seed\":20261205,\"type\":\"japan\",\"site\":[\"town\"],\"biome\":\"sakura\",\"nb\":\"street\",\"gh\":11,\"gl\":11,\"gw\":114}": {
+  "house": "3420e187",
+  "furniture": "e018af8e",
+  "terrain": "c83628c4",
+  "land at home": "5bd6da41",
+  "land in the wild": "28341a1b",
+  "far tile level 2": "f06c52b3",
+  "far tile level 5": "857b21a3",
+  "town tropic": "0af74fe6",
+  "land in the town": "b6c6a831",
+  "roads": "363d0a1b"
  }
 }

@@ -176,6 +176,8 @@ export const WORLDS = [
   // GENV gw 113 (a house on posts takes its ground in the plan of its settlement, 36_arch.js POST_GW, tools/dwell.test.mjs): a village of
   // kampong houses beside the home, the trees of its yards drawn anew around the houses
   { seed: 31337, type: 'cottage', site: [], biome: 'tropic', gh: 10, gl: 11, gw: 113 },
+  // GENV gh 11, gw 114 (a rain chain is whole and hangs from its eave, 36_detail.js CHAIN_GH, CHAIN_GW): a minka, its neighbours and the town
+  { seed: 20261205, type: 'japan', site: ['town'], biome: 'sakura', nb: 'street', gh: 11, gl: 11, gw: 114 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

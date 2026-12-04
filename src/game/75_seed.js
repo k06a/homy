@@ -206,7 +206,10 @@
 // gw 113: a house on posts takes its ground in the plan of its settlement whatever the height of its posts (36_arch.js POST_GW): the
 //   kampong house of an estate stands on posts of 9 cells and was left out of the mask, so the trees of the yards grew through its floor
 //   and one stood in its doorway; with the house in the mask the trees of such a village are drawn anew from the same seed
-const GENV = { gh: 10, gl: 11, gw: 113 };
+// gh 11, gw 114: a rain chain is whole and hangs from its eave (36_detail.js CHAIN_GH, CHAIN_GW; Detail.rain, so for every house): a link
+//   in every cell from the eave to the ground, and none where no eave is over the corner (a link every other cell left every link of
+//   the chain a block hanging in the air)
+const GENV = { gh: 11, gl: 11, gw: 114 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {
