@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  600: {
+    ru: ["📖 Книга находок прокручивается пальцем: на телефоне разделы и полки, которые не помещались на экран, были недоступны. Теперь любая панель игры, в которой содержимого больше, чем видно, прокручивается сама: сумка, список игроков, карточки. На компьютере открытая книга или сумка отпускает захваченную мышь, и колесо листает их, а не меняет инструмент"],
+    en: ["📖 The book of finds scrolls under a finger: on a phone the sections and shelves that did not fit the screen could not be reached. Now every panel of the game that holds more than it shows scrolls by itself: the bag, the list of players, the cards. On a computer an open book or bag gives a captured mouse back, so the wheel turns their pages instead of changing the tool"],
+  },
   599: {
     ru: ["🌉 Пешеходная тропа больше не роет канаву в дороге. Тропа, входившая в город рядом с дорогой, держала дощатый мостик на уровне воды под землёй, которую насыпал город, и срезала под этим мостиком насыпь дороги и городскую улицу: они оказывались под водой, со ступенью в 17 клеток у въезда в город",
       "🥾 Теперь тропа идёт по земле, какой её сделали поселения (как и любая дорога), а мостик тропы не режет ничего, что уже проложено по земле",
