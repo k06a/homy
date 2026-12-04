@@ -114,7 +114,7 @@ if (process.env.COMPACT === '1') {
   const bootloader = `(async()=>{const d=document.getElementById("homy_blob").textContent.trim();const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));const s=new DecompressionStream("gzip");const w=s.writable.getWriter();w.write(b);w.close();const t=await new Response(s.readable).text();self.SELF_SRC=t;const sc=document.createElement("script");sc.textContent=t;document.body.appendChild(sc);})();`;
   finalHtml = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css)
     .replace('<script>/*GAME*/</script>\n<script>/*LANGZ*/</script>',
-             `<script id="homy_boot">${bootloader}</script>\n<script id="homy_blob" type="text/plain">\n${b64}\n</script>`);
+             `<script id="homy_blob" type="text/plain">\n${b64}\n</script>\n<script id="homy_boot">${bootloader}</script>`);
 }
 
 html = finalHtml;

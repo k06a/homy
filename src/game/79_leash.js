@@ -97,7 +97,7 @@ const Leash = {
     if (c) {
       const gone = Fauna.list.indexOf(c) < 0, away = !!Walk.ride || !!p.fly || !!Plane.go || !!Ufo.me || !!Law.cuff;
       const H = this.hand(this.holder(c), this._h), C = this.collar(c, this.pet(c), this._c);
-      if (gone) this.free(2); else if (away || Math.hypot(H[0] - C[0], H[2] - C[2]) > LEASH.L * 4) this.free(1);
+      if (gone) this.free(2); else if (away || Math.hypot(H[0] - C[0], H[2] - C[2]) > LEASH.L * 6) this.free(1);
     }
     if (this.c) {   // where the pet is for the eyes: the hand that holds it comes into the first person view when it is ahead (79_fp.js)
       const k = this.c, dx = k.x - p.x, dz = k.z - p.z, s = Math.sin(p.yaw), co = Math.cos(p.yaw), a = Math.atan2(-dx * co + dz * s, dx * s + dz * co);
@@ -203,7 +203,20 @@ const Leash = {
       case 'idle': if (!c.go && (L.at -= dt) <= 0) { L.at = 2 + Math.random() * 3; const a = Math.random() * TAU, r = Math.random() * LEASH.L * .6; if (this.spot(c, H[0] + Math.sin(a) * r, H[2] + Math.cos(a) * r, q)) this.goTo(c, q[0], q[1], .8); } break;
       case 'sit': case 'balk': c.go = false; L.nod = L.m === 'sit' ? .3 : .22; break;
     }
-    if (snag && L.m !== 'balk') this.goTo(c, p.x, p.z, 1.6);   // the leash is caught: round the wall to the player (Nav.go finds the way), whatever it had in mind
+    if (snag && L.m !== 'balk') {
+      const tr = this.T;
+      if (tr.length > 0) {
+        let bestIdx = 0, bestDist = 1e9;
+        for (let i = 0; i < tr.length; i++) {
+          const d = Math.hypot(tr[i][0] - c.x, tr[i][1] - c.z);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        const nextIdx = Math.min(tr.length - 1, bestIdx + 2);
+        this.goTo(c, tr[nextIdx][0], tr[nextIdx][1], K.run * 1.3);
+      } else {
+        this.goTo(c, p.x, p.z, 1.6);
+      }
+    }   // the leash is caught: round the wall to the player (Nav.go finds the way), whatever it had in mind
   },
   goTo(c, x, z, run) { if (Math.hypot(x - c.x, z - c.z) < .8) { c.go = false; return; } if (!c.go || Math.abs(c.tx - x) + Math.abs(c.tz - z) > .5) { c.tx = x; c.tz = z; c.ty = c.y; } c.go = true; c.run = run; c.stuck = 0; },
   // a free spot near (x, z) on the ground the pet stands on

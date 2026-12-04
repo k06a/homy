@@ -43,7 +43,7 @@ Object.assign(Folk, {
     }
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
-    for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
+    for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z); for (const v of P.venues || []) open(v.x, v.z); for (const c of P.civic || []) open(c.x, c.z);
     if (typeof Fest !== 'undefined') Fest.onNav(P, { W, c });   // street-food carts are walls from the first route on (79_fest.js)
     { // a pocket of a few cells shut in by things (the inside of a well's rim) is no place to walk to: the nearest node of a walk must not land there
       const dr = new Uint8Array(W * W), at = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < dr.length) dr[q] = 1; };

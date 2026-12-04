@@ -11,7 +11,7 @@
 //      are the player stay, those who walk give way and keep to the right), which makes walkers flow around each other.
 // Nothing is stored: a way is recomputed from the world whenever it is needed, the world itself stays the only source of truth.
 const NAV_PIT = { min: 3, max: 16, out: 6 };   // cells: the ledge a body scrambles onto out of a pit it fell into is no lower and no higher than these; `out` cells off its rim the pit is behind it (Nav.pit)
-const NAV_N = 96, NAV_PER = 2, NAV_MAX = 2600;   // window side in cells, searches per frame, nodes a search may open
+const NAV_N = 96, NAV_PER = 8, NAV_MAX = 2600;   // window side in cells, searches per frame, nodes a search may open
 const Nav = {
   w: null, left: NAV_PER, n: 0, ms: 0, stamp: 0, bodies: [], bn: 0, t: 0, fms: 0,   // fms — milliseconds the searches of this frame took (no new search after 3)
   H: new Int16Array(NAV_N * NAV_N), ok: new Uint8Array(NAV_N * NAV_N), st: new Uint16Array(NAV_N * NAV_N), cl: new Uint16Array(NAV_N * NAV_N),

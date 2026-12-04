@@ -185,7 +185,7 @@ const Taxi = {
     const tgo = R ? R.o : 0;
     // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
     // (no headway for a while: going round and backing up count as nothing; waiting for the land does not count)
-    if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk0 = 0; } else if (blk && blk !== 'land') c.stk = (c.stk || 0) + dt;
+    if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk0 = 0; } else if (blk && blk !== 'land' && blk !== 'car' && !c.hme) c.stk = (c.stk || 0) + dt;
     // a wall for good: the ride is never given up on the way. First round it off the road (Taxi.detour: over open ground, never through a
     // house), then another way along the roads that keeps away from the place (Taxi.reroute: half as long again as what is left at first,
     // then longer and longer), and only when no way at all is left the player gets out
