@@ -543,6 +543,7 @@ Object.assign(Rail, {
     // held (Rail.passes): a yard level all along at its town's height, the platforms between at theirs, the settlements the line passes
     // through level with it
     const H = this.passes(T, r);
+    Seaway.lift(T, r, hy, wet, wl, H);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
     Span.hold({ n, hy, closed: false }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0);
     T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;

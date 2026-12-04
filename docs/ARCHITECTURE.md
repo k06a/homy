@@ -1307,6 +1307,55 @@ the world. Everything else is the look of a frame. The border between the two is
 `tools/sim.test.mjs` holds it: the same key gives the same number in any order of calls, any part of the key changes it, a mover
 may be named by a string, 20 000 draws are even and draws at neighbouring ticks are not alike, and the two counts above.
 
+### A way lets the ships through
+
+- **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton
+  (2026-12-03) reported a cargo ship lying across the roadway of a bridge and asked for bridges of two kinds, high ones and ones that
+  open. The cause was one of order: the lanes of the ships and the ways (roads, railways, footpaths) were each worked out from the land
+  alone, and neither knew of the other. Since `SEAWAY_GW` the order is fixed, each layer reads only the ones before it:
+  1. **the land without the heights of ways**: a port, its berths and its lanes (`Port.site`, `Port.room`, `Ships.specs`) come from
+     the ground without roads and without the streams that wait on roads (`Port.h`), and a port stands clear of the *plans* of the
+     ways: no line of a road, a city ring or a railway crosses its pier and its berths (`Port.planned`; the lines come from the land
+     and the towns alone, so nothing goes round in a circle). `Seaway.blind` counts a way that asked for lanes while a port was
+     being worked out; the test holds it at 0;
+  2. **the ways read the lanes** (`38_seaway.js`, `Seaway.cross`): where a road crosses a lane it takes one of two forms, picked from
+     the seed and the style of the place: a **high bridge** (deck at the water + the air draught of the tallest ship of the lane +
+     `SEAWAY.clr`, no pier in the lane) or a **bascule span** (a level deck whose two leaves open the whole lane). A level city ring
+     has only the second form. A railway is lifted over its lanes where the stations and crossings that hold its grade let it climb
+     over all of them (`Seaway.lift`: all or none, a grade has no steps), else it gets a span that opens (`Seaway.rail`);
+  3. **the ships read the ways** (`Seaway.sails`, in the facts step of a worker: `Ships.spec`): a voyage whose lane is still crossed
+     too low, or whose water a bank or a pad of a way took, stays in port; a span over a railway opens between the trains. The
+     trains are one more bound of the harbour's one timetable, never a correction of one voyage after it: once the ways are known
+     the timetable of the voyages that sail is made again (`Ships.final` → `Ships.slot`) with a common period that is a whole number
+     of the headways of the line (`Seaway.beat`) and, for a voyage through the span, a start with no train at the span or due there
+     (`Seaway.free`), so the hulls of the harbour keep apart under the new times too. A span opens only for voyages that sail.
+     The water of ships is asked of every port whose basin holds the point (`Port.over`), and a port does not stand where its basin
+     would overlap the basin of a port placed before it: two harbours in one water would need one timetable.
+- **A thing is placed by the question its use asks, with what its layer can know.** A port is placed before the ways have heights, so
+  "a ship can leave it" (`Port.leaves`) is asked of their plans: the tour of its home ship (`Port.tour`) keeps `PORT_OFF` clear of the
+  line of every railway and footpath, the ways that often cannot let a ship through; a road over a tour becomes a bridge, high or
+  opening. A ship of the port's own whose bridge still cannot let it through goes the other way round its bay (`Ships.final`: the tour
+  that crosses the plan of no way, checked on the finished land with the decks over the whole axis of the hull, `Seaway.ways`), and
+  only then stays in port. So no port lies idle because of a bridge (`tools/idle.test.mjs` holds it at the newest world version).
+- **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
+  timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
+  2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`; the hour of the
+  world reaches a worker with every request, `Wx.kw`), the keeper (`79_bascule.js`) has those columns made again when the pose has
+  moved on. Nothing is stored and nothing is sent: host and guest see the same span.
+- **One rule for everything that waits before a closed way.** A level crossing of a railway and a bascule span put the same record
+  into `Shut.L` (a strip across the road, closed or open); every driver stops before it by `Shut.stop`, the same call for cars, buses,
+  taxis and tractors. A new kind of gate adds a record, never a rule for one kind of vehicle. The physics of hulls asks the same
+  span: a deck lets a hull through while its leaves are up (`Seaway.lets` in `Hull.wet`).
+- Generalisation: *when two systems each need the other's answer, give them an order: the later one reads the earlier one's plan,
+  the earlier one never reads the later one's result, and whatever still does not fit is decided by the last reader.*
+
+Tests: `tools/seaway.test.mjs` (the clock on the page and in a worker, the timetable of a span, the drivers before a closed strip;
+four worlds: the reported one, a city ring with a bascule span, a railway with spans that open, a railway lifted high: every sailing
+voyage second by second with its whole hull over water and under no deck lower than its masts or a span not yet open, no train due
+while a railway span is not level; a bascule span level is a whole way with no pier in the lane, open it leaves the lane free up to
+the mast tops; the same hour gives the same blocks; a second run of the generator gives the same crossings),
+`tools/voyage.test.mjs` (voyages that sail).
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a

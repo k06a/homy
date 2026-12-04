@@ -14,7 +14,7 @@
 //   - nobody is cut out for it: a floor on the count of ships, and every ship still lies at its berth as long as it did before.
 // And the question of two rectangles itself (Ships.lap) is asked of known pairs.
 import { game } from './gen/load.mjs';
-const W = await game(), GW = W.GENV.gw, R = 6, S = W.Ships, SEEDS = (process.argv[2] || '2,7,8,11,16,22,70').split(',').map(Number), HRS = +(process.argv[3] || 6);
+const W = await game(), GW = W.GENV.gw, R = 6, S = W.Ships, SEEDS = (process.argv[2] || '2,7,8,11,16,22,70,716').split(',').map(Number), HRS = +(process.argv[3] || 6);   // (716: a harbour whose timetable is made again with the trains of a railway span that opens, Ships.final)
 let bad = 0, ships = 0, voyages = 0, lines = 0, two = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 // the corners of a hull at a pose, and do two such rectangles overlap (the separating axes of both)
 const rect = (q, len, hw) => { const s = Math.sin(q[2]), k = Math.cos(q[2]); return [[len / 2, hw], [len / 2, -hw], [-len / 2, -hw], [-len / 2, hw]].map(([a, b]) => [q[0] + s * a + k * b, q[1] + k * a - s * b]); };

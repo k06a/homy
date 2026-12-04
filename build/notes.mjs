@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  596: {
+    ru: ["🌉 Мосты пропускают корабли: там, где дорога пересекает фарватер, она становится либо высоким мостом (настил выше мачт самого высокого судна этого фарватера, в фарватере нет опор), либо разводным: две створки поднимаются перед каждым судном и опускаются за ним. Какой мост где, решают сид и стиль места; кольцевая дорога города всегда разводная",
+      "🚦 Разводной мост живёт по часам мира: перед судном загораются огни, опускаются шлагбаумы, машины останавливаются, створки поднимаются, а после прохода всё закрывается в обратном порядке. Хозяин и гость видят одно и то же, по сети ничего не пересылается",
+      "🚂 Железная дорога над фарватером либо поднимается высоким мостом над всеми своими фарватерами, либо получает разводной пролёт. Суда проходят его между поездами: расписание всей гавани составлено вместе с расписанием линии, и поезд не подходит к пролёту, пока тот не лежит ровно",
+      "⚓ Порт встаёт в стороне от будущих дорог: место выбирается так, чтобы линии дорог, городских колец и рельсов не пересекали пирс и причалы, а домашний рейс не шёл под железной дорогой или пешеходным мостом. Судно, которому мост всё же не может уступить, обходит бухту с другой стороны, и только если воды нет и там, остаётся в порту",
+      "🚗 Одно правило остановки для всего, что ждёт перед закрытым путём: железнодорожный переезд и разводной мост останавливают машины, автобусы, такси и тракторы одним и тем же способом",
+      "🌱 В новых мирах (версия мира 105); миры, созданные раньше, остаются как были",
+      "🧪 Новый тест seaway: шесть миров, каждое судно ведётся посекундно, и ни одно не оказывается под пролётом ниже своих мачт или под ещё не поднятыми створками; ни один поезд не подходит к пролёту, пока он не лежит ровно"],
+    en: ["🌉 Bridges let the ships through: where a road crosses a sea lane it becomes either a high bridge (its deck over the masts of the tallest ship of that lane, no pier in the lane) or a bascule bridge: two leaves rise before every ship and come down behind it. Which bridge stands where is decided by the seed and the style of the place; the ring road of a city always opens",
+      "🚦 A bascule bridge runs by the world clock: before a ship the lights come on, the gates go down, cars stop, the leaves rise, and after it everything closes in the reverse order. Host and guest see the same, nothing is sent over the network",
+      "🚂 A railway over a sea lane either climbs to a high bridge over all its lanes or gets a span that opens. Ships pass it between the trains: the timetable of the whole harbour is made together with the timetable of the line, and no train comes to the span until it lies level",
+      "⚓ A port stands clear of the roads to come: its place is chosen so that no line of a road, a city ring or a railway crosses its pier and its berths, and its home voyage passes under no railway and no footbridge. A ship whose bridge still cannot let it through goes the other way round its bay, and only if there is no water there either does it stay in port",
+      "🚗 One stopping rule for everything that waits before a closed way: a level crossing and a bascule bridge stop cars, buses, taxis and tractors in the same way",
+      "🌱 In new worlds (world version 105); worlds made earlier stay as they were",
+      "🧪 A new test, seaway: six worlds, every ship followed second by second, none under a span lower than its masts or under leaves not yet open; no train comes to a span that does not lie level"],
+  },
   595: {
     ru: ["🧠 Меньше памяти на улице с соседями: дом соседа с садом или магазин хранится по столбцам сериями блоков, а не числом на каждую клетку. Было 4,5 МБ на участок, стало 0,4 МБ, и так в каждом потоке игры (на устройстве с тремя рабочими потоками это десятки мегабайт). Дома, сады и их вид издалека прежние, клетка в клетку"],
     en: ["🧠 Less memory on a street with neighbours: a neighbour's house with its garden, or a shop, is kept by columns as runs of blocks instead of a number for every cell. It was 4.5 MB a lot and is 0.4 MB now, in every thread of the game (tens of megabytes on a device with three worker threads). The houses, the gardens and their look from afar are the same, cell for cell"],

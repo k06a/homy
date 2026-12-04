@@ -141,7 +141,7 @@ const LodPool = {
     const per = GENW.per + (urgent ? GENW.urg : 0); let b = null; for (const w of this.ws) if (w.gb < per && (!b || w.gb < b.gb)) b = w;
     if (!b) return false;
     const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 }); L.gpend.set(k, j); b.busy++; b.gb++;
-    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
+    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: p || 0 });   // T: the world clock the fields are drawn for (79_farm.js)
     return true;
   },
   // hand a tile to the worker with the fewest far tiles in hand; false when all of them have enough (a few each: a slow frame must not
@@ -265,7 +265,7 @@ const LodPool = {
     if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
       const L = this.gland(m.id), t0 = now(); let col = null;
       let why = !L ? 'land' : !L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '';   // the blocks of the home lot are the page's (Land.lotCol)
-      if (!why) { try { Farm.T = m.T || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 538 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
+      if (!why) { try { Farm.T = m.T || 0; Wx.kw = m.K || 0; col = L.gen(m.cx, m.cz); } catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }   /* (that column alone: up to build 538 the land of the worker made no column ever after, and no report said so) */ if (col && col.vq) { col = null; why = 'volcano'; } }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
       if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);

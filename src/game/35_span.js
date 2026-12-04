@@ -112,23 +112,31 @@ const Span = {
     if (r.hy) return r;
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, B = this.land(T, r), { g, gn, wl, wet } = B, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     r.gn = gn; r.wl = wl;
-    const H = Xing.holds(T, N, r);
-    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); this.ease(r, H, null); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
+    const isl0 = r.isl, H = Xing.holds(T, N, r), h = hash2(Math.round(px[0]), Math.round(pz[0]), 1415);
+    if (r.ring) {
+      hy.fill(r.ring.y); this.hold(r, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); this.ease(r, H, null); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H);
+      // (the ring of a city is level: over a sea lane it has the one form a level road has, the bascule span)
+      if (T.gw >= SEAWAY_GW) { const NX = Seaway.cross(T, r, i => !!wet[i], i => wl[i]); if (NX.length) { this.navHolds(r, NX, H, null, null, s, h); this.navCheck(r, NX); } }
+      this.runs(T, r); return r;
+    }
     this.free(T, r, B); hy.set(B.hy); const pin = B.pin, op = B.op, hard = B.hard;
+    // the sea lanes over the road (38_seaway.js): where one passes, the road is a high bridge or a bascule span
+    const NX = T.gw >= SEAWAY_GW ? r.nx || (r.nx = Seaway.cross(T, r, i => !!wet[i], i => wl[i])) : [], NV = NX.length ? this.navHolds(r, NX, H, pin, hard, s, h) : [], HN = NV.length ? H.concat(NV) : H;
     const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (hard(i)) sb.c[i] = 0;   // (the streets of a settlement keep its level: a road alongside another one copied heights from beyond that one's skirt into its own, a zigzag of 26 cells)
     if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
-    this.hold(r, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    this.hold(r, HN, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     // (worlds since RD_FIT_GW: between held heights a road climbs as its class does where that is steeper than SP_EASE. A track
     // climbs 1 in 6 by its class, and one that came down a mountain at that slope to a bridge over a railway was "eased" to 1 in 10
     // from the bridge all the way back, 23 points, and made the rest of the height at the top in 8 points at 1 in 4.5: every held
     // point on a long slope made such a ramp, most of the grade faults of the roads critic, seed 1548020161 at 4105,4410)
-    const fx = this.ease(r, H, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= RD_FIT_GW ? Math.max(SP_EASE, C.sl) : SP_EASE);
+    const fx = this.ease(r, HN, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= RD_FIT_GW ? Math.max(SP_EASE, C.sl) : SP_EASE);
     { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl, T.gw >= RD_FIT_GW); }   // (over water the deck keeps its height)
     // (a deck stands over its water: where the heights held at the ends leave the road under the level, it is no bridge but a way
     // between banks, see lay)
     for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) br[i] = sb.b[i];
     if (T.gw >= ABUT_GW) for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
+    if (NX.length && this.navCheck(r, NX)) { r.hy = null; r.isl = isl0; return this.prof(T, N, r); }
     this.runs(T, r);
     if (op) Tunnel.mark(r, gn, pin);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
@@ -272,6 +280,45 @@ const Span = {
     for (let i = 1; i < n; i++) if (fr(i)) hy[i] = clamp(hy[i], Math.max(lo[i], hy[i - 1] - SM), Math.min(up[i], hy[i - 1] + SM));
     for (let i = n - 2; i >= 0; i--) if (fr(i)) hy[i] = clamp(hy[i], Math.max(lo[i], hy[i + 1] - SM), Math.min(up[i], hy[i + 1] + SM));
   },
+  // The form of every crossing of a sea lane (38_seaway.js) and what it holds the road at: [{ c, y, k, kb }] for Span.hold.
+  //   high: the deck over the lane at the water level + the air draught of the tallest ship + SEAWAY.clr. It fits where every height the
+  //     road is held at (the streets of its settlements, its ends, its junctions) is within the slope of the class of it;
+  //   open: a bascule span, level, at the height the road has there (never lower than a deck stands over its water): the lane and
+  //     the piers of the two leaves (X.j0 … X.j1), no wider than SEAWAY.wmax.
+  // Where both fit, the seed chooses with the taste of the place (the old towns of brick and stone keep their bascules, as Amsterdam,
+  // Saint Petersburg and Chicago do; a long climb is dearer than a keeper); a road already high enough holds nothing.
+  navHolds(r, NX, H, pin, hard, s, h) {
+    const n = r.n, hy = r.hy, out = [], N = SEAWAY;
+    for (const X of NX) {
+      const need = X.wl + X.air + N.clr; let cur = 1e9; for (let i = X.i0; i <= X.i1; i++) cur = Math.min(cur, hy[i]);
+      X.form = ''; X.j0 = Math.max(0, X.i0 - 1); X.j1 = Math.min(n - 1, X.i1 + 1); X.need = need;
+      if (cur >= need) { X.form = 'high'; continue; }
+      // a bascule: its leaves, risen to SEAWAY.ang, leave the whole lane open between them
+      const wc = (X.i1 - X.i0 + 1) * RD_STEP, cs = Math.cos(N.ang), hp = Math.ceil((wc / 2 / (1 - cs) + N.tw + 8) / RD_STEP), b0 = Math.floor(X.c - hp + .5), b1 = b0 + 2 * hp - 1;
+      X.mv = !r.rail && r.cls !== 5 && !r.ramp && wc <= N.wmax && b0 >= 2 && b1 <= n - 3;
+      let can = !!hard && !X.no && X.air <= N.top && need <= LSY - 40;
+      if (can) for (let i = 0; i < n && can; i++) if (hard(i) && Math.abs(need - pin[i]) > Math.max(0, i < X.i0 ? X.i0 - i : i - X.i1) * s) can = false;
+      if (can) for (const q of H) { const d = Math.max(0, Math.abs(q.c - X.c) - (X.i1 - X.i0) / 2 - q.k); if (Math.abs(need - q.y) > d * s) { can = false; break; } }
+      const st = this.style(r, X.c), old = st === 'euro' || st === 'brick' || st === 'rustic' || st === 'nordic', t = (old ? .6 : st === 'modern' || st === 'tropic' ? .25 : .4) + (need - cur > 150 ? .25 : need - cur < 40 ? -.25 : 0);
+      const open = X.mv && (!can || hash2(Math.round(X.x), Math.round(X.z), 1416 + Math.floor(h * 97)) < t + N.bias);
+      if (open) { X.form = 'open'; X.j0 = b0; X.j1 = b1; out.push({ c: (b0 + b1) / 2, y: Math.max(X.wl + 7, hy[Math.round(X.c)]), k: (b1 - b0) / 2 + .5, kb: 0 }); }
+      else if (can) { X.form = 'high'; out.push({ c: X.c, y: need, k: (X.i1 - X.i0) / 2 + 1, kb: 0 }); }
+    }
+    return out;
+  },
+  // What was asked of the profile is checked on the profile made: a high deck that another hold kept down becomes a bascule span (true:
+  // the road is profiled once more), a span that came out neither high nor level stays an ordinary bridge (and no ship sails under
+  // it, Seaway.sails). The whole span is a deck: its piers stand beside the lane
+  navCheck(r, NX) {
+    const hy = r.hy; let again = false;
+    for (const X of NX) {
+      if (X.form === 'high') { let lo = 1e9; for (let i = X.i0; i <= X.i1; i++) lo = Math.min(lo, hy[i]); if (lo - X.wl < X.air + SEAWAY.clr - .5) { if (X.mv && !X.no) { X.no = 1; again = true; } else X.form = ''; } }
+      else if (X.form === 'open') { let lo = 1e9, hi = -1e9; for (let i = X.j0; i <= X.j1; i++) { lo = Math.min(lo, hy[i]); hi = Math.max(hi, hy[i]); } if (hi - lo > 1 || lo < X.wl + 4) X.form = ''; }
+    }
+    if (again) return true;
+    for (const X of NX) if (X.form) for (let i = X.j0; i <= X.j1; i++) r.br[i] = 1;
+    r.nv = NX; return false;
+  },
   // inside the ramp of a grade separation the road is an embankment, not a viaduct (unless the land falls away far below)
   emb(H, i, n, cl) {
     for (const h of H) { if (h.j.up < 0 || h.j.far) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, n - 1 - d); if (d <= h.k + XG_CLR * 14 / RD_STEP) return true; }   // (far: no ramp, each road at its own height)
@@ -284,30 +331,38 @@ const Span = {
     const n = r.n, br = r.br;
     for (let i = 1; i < n - 1; i++) if (!br[i] && br[i - 1]) { let j = i; while (j < n && !br[j] && j - i < 3) j++; if (j < n && br[j] && j - i <= 2) for (let q = i; q < j; q++) br[q] = 1; }
     r.sp = []; const spi = r.spi = new Int16Array(n).fill(-1);
-    for (let i = 0; i < n; i++) if (br[i]) { let j = i; while (j + 1 < n && br[j + 1]) j++; const sp = this.span(T, r, i, j); for (let q = i; q <= j; q++) spi[q] = r.sp.length; r.sp.push(sp); i = j; }
+    const add = (a, b, X) => { const sp = this.span(T, r, a, b, X); for (let q = a; q <= b; q++) spi[q] = r.sp.length; r.sp.push(sp); };
+    for (let i = 0; i < n; i++) if (br[i]) {
+      let j = i, a = i; while (j + 1 < n && br[j + 1]) j++;
+      // the span over a sea lane is a span of its own (38_seaway.js): the bridge to either side of it is what it would be anyway
+      if (r.nv) for (const X of r.nv) if (X.form && X.j0 >= a && X.j1 <= j) { if (X.j0 > a) add(a, X.j0 - 1); add(X.j0, X.j1, X); a = X.j1 + 1; }
+      if (a <= j) add(a, j); i = j;
+    }
   },
   // the style of the land the road passes: the culture of the settlement at the nearer end
   style(r, i) { if (r.ring) return r.ring.style; const a = r.a, b = r.b, s = !a ? b : !b ? a : i < r.n / 2 ? a : b; return s ? s.style : r.ramp ? 'modern' : ''; },
-  span(T, r, i0, i1) {
+  span(T, r, i0, i1, X) {
     const hy = r.hy, gn = r.gn, wl = r.wl, n = r.n; let dep = 0, wet = 0, y0 = 1e9, y1 = -1e9, ys = 0;
     for (let i = i0; i <= i1; i++) { const b = Math.max(gn[i], 0); if (hy[i] - b > dep) dep = hy[i] - b; if (gn[i] < wl[i] - 1) wet++; if (hy[i] < y0) y0 = hy[i]; if (hy[i] > y1) y1 = hy[i]; ys += hy[i]; }
     const L = (i1 - i0 + 1) * RD_STEP, wf = wet / (i1 - i0 + 1), st = this.style(r, (i0 + i1) / 2), h = hash2(Math.round(r.px[i0]), Math.round(r.pz[i0]), 1414);
     const sp = { i0, i1, L, dep, wf, st, y0, y1, yd: ys / (i1 - i0 + 1), ty: 0, cr: wf >= .6 && L > 64 && this.cross(T, r, i0, i1) };
     let near = false; for (const s of [r.a, r.b, r.ring]) if (s && Math.hypot(r.px[(i0 + i1) >> 1] - s.x, r.pz[(i0 + i1) >> 1] - s.z) < s.R + 700) near = true;
     const lowB = hy[Math.max(0, i0 - 1)] < wl[i0] + 10 && hy[Math.min(n - 1, i1 + 1)] < wl[i1] + 10;
-    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr);
+    // over a sea lane: two leaves, or one span from pier to pier with nothing under the deck (a girder, a steel truss, a bowstring arch)
+    if (X) { sp.nav = X; X.sp = sp; X.hl = L / 2; }
+    const ty = sp.ty = X ? (X.form === 'open' ? BRT.BASC : L <= 112 ? (h < .5 ? BRT.BEAM : BRT.TIED) : L <= 176 && h < .5 ? BRT.TRUSS : BRT.TIED) : this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr);
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
     else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
-    else if (ty === BRT.TRUSS) { sp.ns = Math.max(1, Math.ceil(L / 176)); sp.H = (r.rail ? 25 : 17) + (L / sp.ns > 120 ? 6 : 0); }   // a train is 19 cells tall
-    else if (ty === BRT.TIED) { sp.ns = Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, 52); }
+    else if (ty === BRT.TRUSS) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 176)); sp.H = (r.rail ? 25 : 17) + (L / sp.ns > 120 ? 6 : 0); }   // a train is 19 cells tall
+    else if (ty === BRT.TIED) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, X ? 90 : 52); }
     else if (ty === BRT.SUSP) { const f = L > 600 ? .2 : .25; sp.a0 = L * f; sp.a1 = L * (1 - f); sp.yt = Math.min(LSY - 8, y1 + Math.max(28, (sp.a1 - sp.a0) * .11 + 14)); }
     else if (ty === BRT.STAY) { sp.py = L < 420 ? [L / 2] : [L * .28, L * .72]; sp.fan = L < 420 ? L / 2 - 6 : L * .22; sp.yt = Math.min(LSY - 8, y1 + Math.max(24, sp.fan * .3 + 10)); }
     // (worlds since RD_FIT_GW: the arch stays under its deck, sp.cap. Its crown was set 6 under the mean height of the deck, so where the
     // deck dips or slopes more than that the ribs and the cross beams of the arch stood up through the carriageway: a wall of concrete
     // 2 cells high across a track's viaduct, seed 1548020161 at -4446,-13 and -3044,-1898, three villages cut off)
     else if (ty === BRT.DECK) { const a = i0 + Math.round((i1 - i0) * .1), b = i1 - Math.round((i1 - i0) * .1); sp.ys = clamp(Math.max(gn[a], gn[b]) - 2, sp.yd - dep * .9, sp.yd - 14); if (T.gw >= RD_FIT_GW) sp.cap = 1; }
-    else if (ty === BRT.BASC) sp.Lm = Math.min(64, Math.round(L * .4));
+    else if (ty === BRT.BASC) sp.Lm = X ? L - 2 * SEAWAY.tw : Math.min(64, Math.round(L * .4));
     else if (ty === BRT.PONT) {   // the deck comes down to float on the water: the banks are low, the road leans down onto it within its slope limit
       const s = RD_CLS[r.cls].sl * RD_STEP, ya = hy[Math.max(0, i0 - 1)], yb = hy[Math.min(n - 1, i1 + 1)];
       let wv = 0; for (let i = i0; i <= i1; i++) wv = Math.max(wv, wl[i]);   // one water level for the whole pontoon (a dry point inside, a rift, has none)
@@ -531,15 +586,16 @@ const Span = {
     const pg = P.L.T.gw >= RD_FIT_GW; let gl = g, low = rg; if (D && D.length > 1 && pg) for (const o of D) if (o.r !== r && o.y < e.y - 6 && o.d <= o.r.w + 2 && o.y > gl) { gl = Math.floor(o.y); low = 1; }
     const col = (y0, y1, id) => { if (low && y0 <= gl + 1) { if (y1 - gl < 40) return; y0 = gl + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
-    const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet;
+    const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet, put0 = put;
     if (sc > 0 && deckIn) { const p0 = put; let f = 1; put = (X, Y, Z, id) => { p0(X, Y, Z, id); if (f && Y === y - 1) { f = 0; p0(X, y, Z, Shape.id(P.L, id, sc)); } }; }   // the deck's own top, sloped, on its surface (Span.ramp)
     const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z, sc >= 0 && cls !== 5 ? Roads.px(r, t) : 0); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
-    if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5)) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
+    if (r.rail && deckIn && (r.ln ? Rail.onRail(r, e.l, t) : Math.abs(al - RL_RAIL) < .5) && !(sp.nav && sp.ty === BRT.BASC && a >= SEAWAY.tw && a <= Ls - SEAWAY.tw && Seaway.pose(sp.nav, typeof Farm !== 'undefined' ? Farm.T : 0))) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge (not in the air over a leaf that is up)
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); for (let k = 0; k < SP_RAIL - 2; k++) put(x, y + k, z, id); if (((t % 4) + 4) % 4 < 1) put(x, y + SP_RAIL - 2, z, P.rail); put(x, y + SP_RAIL - 1, z, P.rail); } };   // a parapet, posts and a top rail
     switch (ty) {
       case BRT.BEAM: case BRT.PONT: case BRT.BASC: {
         const gm = wood ? P.wood2 : P.conc;
+        if (ty === BRT.BASC && sp.nav) { this.basc(P, put, put0, col, x, y, z, a, al, w, Ls, sp, st, fb, surf, edge, deckIn, rail); return; }
         if (ty === BRT.PONT) {   // floats on the water, a trestle where the deck is still high near the banks
           if (deckIn) { put(x, y - 1, z, cls === 1 ? P.wood : surf()); put(x, y - 2, z, P.wood2); if (y - 2 <= wl + 3) { if (a % 14 < 10) col(wl - 2, y - 2, P.float); } else if (a % 16 < 2 && (al < 1 || al > w - 2)) col(fb, y - 2, P.wood2); }
           else if (edge) { put(x, y - 1, z, P.wood2); if (a % 4 < 1) col(y, y + SP_RAIL - 1, P.metal); put(x, y + SP_RAIL - 1, z, P.rail); }
@@ -561,7 +617,7 @@ const Span = {
         }
         // piers: posts under a wooden deck, a wall under a road, columns under a motorway
         const Pp = wood ? 16 : cls >= 3 ? 64 : 48;
-        if (a > 6 && a < Ls - 6 && (a + Pp / 2) % Pp < (wood ? 2 : 4) && !(r.fo && r.fo[e.i] && Ls < 160)) {
+        if (sp.nav ? a < 4 || a > Ls - 4 : a > 6 && a < Ls - 6 && (a + Pp / 2) % Pp < (wood ? 2 : 4) && !(r.fo && r.fo[e.i] && Ls < 160)) {   // (over a sea lane: a pier at each end, none in the water the ships use)
           if (wood) { if (al < 1 || (al > w - 2 && al <= w)) col(fb, y - 2, P.wood2); }
           else if (cls <= 2 || r.ramp) { if (al <= w - 2) col(fb, y - 3, P.conc2); }
           else { if (al <= w - 1 && al % 12 < 3) col(fb, y - 4, P.conc2); if (al <= w) put(x, y - 4, z, P.conc); }
@@ -606,7 +662,7 @@ const Span = {
           const p = Math.floor(f / Pn), ff = f - p * Pn, yd = y + H * (p % 2 ? ff / Pn : 1 - ff / Pn); col(Math.floor(yd - .8), Math.floor(yd + 1.2), sm);
         }
         if (al <= w && f % (2 * Pn) < 1.5) put(x, y + H, z, sm);
-        if ((f < 3 || f > Lq - 3) && a > 3 && a < Ls - 3 && al <= w + 2) col(fb, y - 2, P.stone[st] || P.conc2);
+        if ((f < 3 || f > Lq - 3) && (sp.nav || a > 3 && a < Ls - 3) && al <= w + 2) col(fb, y - 2, P.stone[st] || P.conc2);
         return;
       }
       case BRT.TIED: {   // a bowstring arch over each part, hangers down to the tie under the deck edge
@@ -617,7 +673,7 @@ const Span = {
           if (f % 6 < 1 && al <= w + 1) col(y, Math.floor(ya(f)), P.cable);
         }
         if (al <= w && f % 24 < 2 && ya(f) > y + 20) col(Math.floor(ya(f)) - 1, Math.floor(ya(f)) + 1, sm);
-        if ((f < 3 || f > Lq - 3) && a > 3 && a < Ls - 3 && al <= w + 2) col(fb, y - 2, P.conc2);
+        if ((f < 3 || f > Lq - 3) && (sp.nav || a > 3 && a < Ls - 3) && al <= w + 2) col(fb, y - 2, P.conc2);
         lamp(); return;
       }
       case BRT.SUSP: {   // two towers, the main cables in parabolas over the main span and down to the anchorages, hangers every 4 cells
@@ -656,6 +712,37 @@ const Span = {
         return;
       }
     }
+  },
+  // A bascule span over a sea lane (38_seaway.js), one column of it. A pier at each end, SEAWAY.tw along the road and solid down to the
+  // bed, with a keeper's tower house beside the road on either side and a gate over it; between the piers two leaves of steel, each
+  // turning on the edge of its pier. Level, they are the road (its asphalt, its lines, a rail along each edge). Risen (pose q of
+  // SEAWAY.steps, the same for every column of the span: Seaway.pose from the hour the column is made for), a leaf is the line from its
+  // pivot at the angle of the pose, drawn column by column: over the cell u cells from the pivot it stands u·tan high and 1 / cos thick,
+  // the road side up; beyond its tip the water is open from the bed to the sky
+  basc(P, put, put0, col, x, y, z, a, al, w, Ls, sp, st, fb, surf, edge, deckIn, rail) {
+    const N = SEAWAY, tw = N.tw, sm = P.steel[st] || P.metal, ts = P.stone[st] || P.conc2;
+    if (a < tw || a > Ls - tw) {
+      const ac = a < tw ? tw / 2 : Ls - tw / 2;
+      if (deckIn) { for (let Y = Math.max(1, fb); Y < y - 1; Y++) put0(x, Y, z, P.conc2); put(x, y - 1, z, surf()); }
+      else if (al <= w + 1) { for (let Y = Math.max(1, fb); Y < y + SP_RAIL; Y++) put0(x, Y, z, ts); }
+      else if (al <= w + 8) {
+        col(fb, y + 24, ts); if (Math.abs(a - ac) < 2 && al > w + 7) for (const yy of [y + 7, y + 8, y + 15, y + 16]) put0(x, yy, z, P.win);
+        const hr = Math.min(tw / 2 - .5 - Math.abs(a - ac), 4 - Math.abs(al - (w + 4.5))); if (hr > 0) col(y + 24, y + 24 + Math.round(hr * 1.6) + 1, P.roofB);
+      }
+      if (al <= w + 1 && Math.abs(a - ac) < 2) col(y + 19, y + 24, ts);   // the gate over the road (a bus is 13 cells)
+      return;
+    }
+    if (al > w + 1) return;
+    const q = Seaway.pose(sp.nav, typeof Farm !== 'undefined' ? Farm.T : 0);
+    if (!q) {
+      if (deckIn) { put(x, y - 1, z, Math.abs(a - Ls / 2) < .6 ? P.metal : surf()); put0(x, y - 2, z, sm); if (al <= w - 1) put0(x, y - 3, z, sm); }
+      else if (edge) rail(sm);
+      return;
+    }
+    const th = N.ang * q / N.steps, cs = Math.cos(th), tn = Math.tan(th), Lm = Ls / 2 - tw, u = a < Ls / 2 ? a - tw : Ls - tw - a;
+    if (u > Lm * cs) return;
+    const yb = Math.floor(y - 3 + u * tn), ht = Math.ceil((deckIn ? 3 : 5) / cs + tn);
+    for (let Y = Math.max(1, yb); Y < Math.min(LSY, yb + ht); Y++) put0(x, Y, z, deckIn && Y >= yb + ht - Math.ceil(1 / cs) ? P.asph : sm);
   },
   // the decks near (x, z) in a radius: [{ r, sp, x, z, y }] for the tests and the screenshots
   find(T, x, z, R, ty) {

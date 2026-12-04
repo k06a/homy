@@ -459,6 +459,7 @@ const Rail = {
     hy[m] = hy[0]; gn[m] = gn[0]; g[m] = g[0]; wl[m] = wl[0]; wet[m] = wet[0];
     // held: the platforms at the level of their towns; a settlement the line passes through (a village, a town of the next region) level with it
     const H = this.passes(T, r);
+    Seaway.lift(T, r, hy, wet, wl, H, true);   // over a sea lane the line is held high enough for its ships (38_seaway.js)
     Span.hold({ n, hy, closed: true }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
     T.q = q0; WL = w0;
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
@@ -489,6 +490,7 @@ const Rail = {
     for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
     if (!r.ln) { br[m] = br[0]; tn[m] = tn[0]; }
+    Seaway.rail(T, r, near);   // over a sea lane: a high bridge with no pier in the lane, or a span that opens (38_seaway.js)
     Span.force(r, H); Span.runs(T, r);
     // a hall stands on the ground: a station whose widened stretch is on a bridge or in a tunnel keeps its bare platform
     if (r.ws) for (const q of r.st) if (q.hall) {

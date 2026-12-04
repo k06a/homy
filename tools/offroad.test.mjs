@@ -9,7 +9,7 @@
 import assert from 'node:assert';
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi', '73_vcls', '79_farm', '79_pen'],
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_vcls', '79_farm', '79_pen'],
   { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false }, CAR: { cat: {}, look: () => [0, 0] }, HITCH: { top: 30 } },
   'X.Terr = Terr; X.getWL = () => WL; X.setWL = v => { WL = v; }; X.Roads = Roads; X.Navi = Navi; X.Vcls = Vcls; X.VCLS = VCLS; X.NAVI_LIM = NAVI_LIM; X.NAVI_OFF = NAVI_OFF; X.settle = v => { const o = Settle.on; Settle.on = v; return o; };');
 const { Navi, Vcls, Settle, SM } = X;

@@ -2,9 +2,10 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 2,
+   "faults": 3,
    "kinds": [
-    "rail.stop"
+    "rail.stop",
+    "sea.land"
    ]
   },
   "20261129": {
