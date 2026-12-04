@@ -440,6 +440,7 @@ const Net = {
   },
   // to every guest that has the world (those still receiving it get it right after)
   cast(o, bin, but) { for (const P of this.peers.values()) if (P !== but && P.pid) { if (P.ready) this.tx(P, o, bin); else P.q.push([o, bin]); } },
+  castNear(x, z, r, o, bin, but) { const rSq = r * r; for (const P of this.peers.values()) if (P !== but && P.pid) { const pl = this.players.get(P.pid); if (pl && pl.to && pl.to.length >= 4) { const dx = pl.to[1] - x, dz = pl.to[3] - z; if (dx * dx + dz * dz > rSq) continue; } if (P.ready) this.tx(P, o, bin); else P.q.push([o, bin]); } },
   async gz(bytes, un) {
     const S = un ? self.DecompressionStream : self.CompressionStream;
     return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
@@ -1283,7 +1284,7 @@ const Net = {
   // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
   art(e) { if (!this.live()) return; const o = { t: 'ar', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
-  boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
+  boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.castNear(d.x, d.z, 360, o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
   faIn(rows, from) {
     const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 80 || from === this.pid || !Fauna.w || Fauna.w !== Walk.w || Fauna.pending) return ok;
