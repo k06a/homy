@@ -6,6 +6,7 @@
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +24,11 @@ try {
   if (process.env.CORES) await page.evaluateOnNewDocument(c => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => c }), +process.env.CORES);
   const LIVE = !!process.env.LIVE, c0 = await page.createCDPSession();   // LIVE=1: what the page still holds at the end, by the place that allocated it (OUT/live.heap.json)
   if (LIVE) await c0.send('HeapProfiler.startSampling', { samplingInterval: 8192 });
-  await page.goto('file://' + path.resolve(html));
+  // ISO=1: the page served isolated (COOP + COEP), as the worker of the site serves it: shared memory, the kernels on threads of their own
+  let url = 'file://' + path.resolve(html);
+  if (process.env.ISO) { const srv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }); r.end(fs.readFileSync(html)); });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r)); srv.unref(); url = `http://127.0.0.1:${srv.address().port}/`; }
+  await page.goto(url);
   for (let i = 0; i < 240 && !await page.evaluate('!!(window.G && G.UIStart && G.UIStart.demo)').catch(() => false); i++) await sleep(500);
   await page.evaluate(() => { const g = document.querySelector('canvas').getContext('webgl2'), S = G.Stats;
     g.drawElements = (m, n) => { S.draws++; S.tris += n / 3; }; g.drawArrays = (m, f, n) => { S.draws++; S.tris += n / 3; };
@@ -54,6 +59,6 @@ try {
     await page.evaluate(() => Promise.all(window.__w)); fs.writeFileSync(path.join(OUT, 'blast.report.json'), JSON.stringify(r));
   }
   if (LIVE) { await c0.send('HeapProfiler.collectGarbage'); fs.writeFileSync(path.join(OUT, 'live.heap.json'), JSON.stringify((await c0.send('HeapProfiler.stopSampling')).profile)); }
-  const mem = await page.evaluate(() => ({ mem: G.Perf.mem(), js: (G.Mem.all(), G.Mem.jsv), wk: G.Mem.wk, wks: G.Mem.wks, heap: performance.memory && { used: performance.memory.usedJSHeapSize / 1048576, total: performance.memory.totalJSHeapSize / 1048576 } }));
+  const mem = await page.evaluate(() => ({ iso: self.crossOriginIsolated, mem: G.Perf.mem(), js: (G.Mem.all(), G.Mem.jsv), wk: G.Mem.wk, wks: G.Mem.wks, heap: performance.memory && { used: performance.memory.usedJSHeapSize / 1048576, total: performance.memory.totalJSHeapSize / 1048576 } }));
   fs.writeFileSync(path.join(OUT, 'mem.json'), JSON.stringify(mem)); console.log('mem', JSON.stringify(mem));
 } finally { await browser.close(); }
