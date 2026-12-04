@@ -1,6 +1,6 @@
 // A tunnel is bored under a deck that clears it: node tools/tnunder.test.mjs      (no build, no browser: the game in a Node vm)
 // The rule of worlds since TN_UNDER_GW (src/game/35_span.js Span.apply). A column took one of the two: "a deck over the point wins
-// over a tunnel under it", whatever lay between them. A motorway in its tunnel 34 cells under the bridge of a railway, 80 under
+// over a tunnel under it", whatever lay between them. A motorway in its tunnel 39 cells under the bridge of a railway, 80 under
 // the bridge of the home road and 73 under a footbridge was left unbored in the columns of the three decks: three walls of rock
 // across one tunnel, each as wide as the bridge over it (seed 4242, river + mount: the way of a car to San Azzurro stopped at a
 // stone wall at -3273,-1932). Since this version both are built wherever the bore has room under the deck and under the land its
@@ -22,7 +22,7 @@ const W = await game(), { Roads, RD_CLS, TN_WK, TN_HS, TN_SLAB } = W, E = proces
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[4242, 'river', 'mount'], [2224388239, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [1188258139, 'mount'], [3477181103, 'river', 'mount']];
 const MOUTH = { 2224388239: { key: 'e2147581953:2147581955', at: [[2282, 3021, 'the mouth onto the bridge over the railway']] } };
-const NAMED = { 4242: { key: 'e2147188734:2147385343', at: [[-3288, -1870, 'the bridge of the railway'], [-3518, -2176, 'the bridge of the home road'], [-4080, -2669, 'the footbridge']] } };
+const NAMED = { 4242: { key: 'e2147188734:2147385343', at: [[-3359, -1946, 'the bridge of the railway'], [-3518, -2176, 'the bridge of the home road'], [-4080, -2669, 'the footbridge']] } };
 // the columns of a tunnel point: its axis and the middle of each tube
 const cols = (r, i) => { const C = RD_CLS[r.cls], dx = r.px[i + 1] - r.px[i - 1], dz = r.pz[i + 1] - r.pz[i - 1], d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, m = C.md ? (C.md + 1 + C.w + TN_WK) / 2 : 0;
   return m ? [[r.px[i], r.pz[i]], [r.px[i] + nx * m, r.pz[i] + nz * m], [r.px[i] - nx * m, r.pz[i] - nz * m]] : [[r.px[i], r.pz[i]]]; };

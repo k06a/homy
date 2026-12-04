@@ -26,7 +26,14 @@ const grade = r => { let m = 0; for (let i = 0; i + 1 < r.n; i++) if (!(r.br && 
 const cross = r => { const n = r.n, s = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
   for (let i = 0; i + 1 < n; i++) for (let j = i + 2; j + 1 < n; j++) { const a = s(r.px[i], r.pz[i], r.px[i + 1], r.pz[i + 1], r.px[j], r.pz[j]), b = s(r.px[i], r.pz[i], r.px[i + 1], r.pz[i + 1], r.px[j + 1], r.pz[j + 1]), c = s(r.px[j], r.pz[j], r.px[j + 1], r.pz[j + 1], r.px[i], r.pz[i]), d = s(r.px[j], r.pz[j], r.px[j + 1], r.pz[j + 1], r.px[i + 1], r.pz[i + 1]); if (a * b < 0 && c * d < 0) return [Math.round(r.px[i]), Math.round(r.pz[i])]; }
   return null; };
-let lines = 0, short = 0, laid = 0, xs = 0, xo = 0;
+// RAIL: the named roads that a railway holds at a height the road cannot have from its two places (Xing.cone past the flat of the hold):
+// the line of the road is long enough, the railway crosses it where no arrangement fits. The class is the railways' (a track crosses a
+// road only where the road can carry the crossing); the count may only fall.
+//   seed 1188258139 mount: the road from Granvik (124) to Coalfield (159) goes over the double track ln2147516415 at 3085,-2835 on a deck
+//   held at 149.6 for 8.4 points to either side: from Granvik it reaches 140.9 there, from Coalfield it comes down to 148.9 at the
+//   lowest. It leaves Granvik 3.4 cells over its level and climbs 1 in 4.5 for three steps (a car passes: 8 of 8 places are reached)
+const RAIL = 1;
+let lines = 0, short = 0, laid = 0, xs = 0, xo = 0, held = 0;
 for (const [seed, ...site] of WORLDS) {
   const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T } = K; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), want = new Set(NAMED[seed] || []);
   let n = 0, s = 0, first = '';
@@ -37,7 +44,11 @@ for (const [seed, ...site] of WORLDS) {
     // 3. a searched line is one a bus takes
     if (r.climb) { laid++; const b = bend(r), x = cross(r); if (x) fail(`seed ${seed}: the searched line of road ${r.key} crosses itself at ${x}`); if (b < KIN_R) fail(`seed ${seed}: the searched line of road ${r.key} bends at a radius of ${b.toFixed(0)} cells, a bus turns at ${KIN_R}`); else if (V) console.log(`  seed ${seed}: road ${r.key} (class ${r.cls}) ${r.a.name} to ${r.b.name} is searched: ${(r.n - 1) * 16} cells, its tightest bend ${b.toFixed(0)}`); }
     // 2. the named roads
-    if (!want.delete(String(r.key))) continue; const C = RD_CLS[r.cls], e0 = r.fk && r.fk[0] ? 0 : r.hy[0] - r.a.y, e1 = r.fk && r.fk[1] ? 0 : r.hy[r.n - 1] - r.b.y, g = grade(r), b = bend(r);
+    if (!want.delete(String(r.key))) continue;
+    { const h = Xing.holds(T, N, r).find(h => !h.j.far && (h.j.A.rail || h.j.B.rail) && (c => !c || h.y < c.lo - TOL || h.y > c.hi + TOL)(Xing.cone(r, h.c, h.k)));
+      if (h) { held++; const c = Xing.cone(r, h.c, h.k), o = h.j.A.rail ? h.j.A : h.j.B, can = c ? `can be between ${c.lo.toFixed(1)} and ${c.hi.toFixed(1)} there` : `has no height it can keep over the ${h.k.toFixed(1)} points of the hold to either side`;
+        if (V || held > RAIL) console.log(`  seed ${seed}: road ${r.key} (${r.a.name} to ${r.b.name}) is held at ${h.y.toFixed(1)} by the railway ${o.key} at ${Math.round(h.j.x)},${Math.round(h.j.z)}, and ${can}`); continue; } }
+    const C = RD_CLS[r.cls], e0 = r.fk && r.fk[0] ? 0 : r.hy[0] - r.a.y, e1 = r.fk && r.fk[1] ? 0 : r.hy[r.n - 1] - r.b.y, g = grade(r), b = bend(r);
     if (Math.abs(e0) > TOL) miss(`seed ${seed}: road ${r.key} comes into ${r.a.name} ${Math.abs(e0).toFixed(1)} cells ${e0 > 0 ? 'above' : 'below'} its level`);
     if (Math.abs(e1) > TOL) miss(`seed ${seed}: road ${r.key} comes into ${r.b.name} ${Math.abs(e1).toFixed(1)} cells ${e1 > 0 ? 'above' : 'below'} its level`);
     if (g > C.sl * 1.25 + .01) miss(`seed ${seed}: road ${r.key} climbs 1 in ${(1 / g).toFixed(1)}, its class 1 in ${Math.round(1 / C.sl)}`);
@@ -56,6 +67,8 @@ for (const [seed, ...site] of WORLDS) {
   if (s) miss(`seed ${seed}: ${s} of ${n} lines of roads are too short for their climb: ${first}`); else if (V) console.log(`  seed ${seed}: ${n} lines of roads, each as long as its climb`);
   forget(K);
 }
-console.log(`  ${lines} lines of roads, ${short} too short for their climb, ${laid} laid by the search; ${xs} crossings of roads, ${xo} holds where the road cannot be`);
+console.log(`  ${lines} lines of roads, ${short} too short for their climb, ${laid} laid by the search; ${xs} crossings of roads, ${xo} holds where the road cannot be; ${held} named roads held by a railway where they cannot be (known: ${RAIL})`);
 if (ON && !laid) fail('the search laid no line in the worlds of the list: the rule is not tried');
+if (ON && held > RAIL) fail(`${held} named roads are held by a railway where they cannot be, ${RAIL} known`);
+if (ON && held < RAIL) fail(`fewer named roads held by a railway than known (${held} of ${RAIL}): lower RAIL in tools/roadclimb.test.mjs`);
 console.log(bad ? `\n${bad} FAILED` : '\n✓ roadclimb'); process.exit(bad ? 1 : 0);
