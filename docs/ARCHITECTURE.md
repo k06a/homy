@@ -820,6 +820,36 @@ a lake holds water, no cave water has air under or beside it; the heights are th
 skylights reach the surface.
 
 
+### Under the ground is where the sky is shut off
+
+**Rule.** A state of a place (under the ground, indoors, under water, in the dark) is read from what encloses it, never from a height
+or from what merely stands overhead. Somebody is under the ground of a town when they are lower than its streets **and** the air round
+them is not joined to the open sky. Everything that hangs on the state follows this one answer: the name of the place on the HUD, the
+picture (no sky and no far levels, whose surfaces would show through the end of a tunnel), the cut of the big map, what the police see.
+
+**Why.** The first rule was a height: lower than the streets by 6 cells, anywhere in the disc of a town. The ice of a river under a
+tall road bridge, the bed of a canal, a quay, a pit dug in a street are all lower than the streets: by day the sky there was black and
+the far land was not drawn, and the officers of a hunt lost sight of a player standing in the open. Asking for a roof overhead instead
+would have been wrong the other way: a deck, a viaduct, a crown, a balcony stand over open air.
+
+**How.** `Under.sky(w, x, y, z)` (`src/game/35_under.js`) is the sky light of a voxel world asked for one cell: a column is lit from
+above down to its first block (nothing over a cell for `UG.SKH` cells is the sky: a viaduct higher than that is no roof), and the light
+floods on through the cells sight passes (air and water, the rule of `Land.raycast`), a cell a step, `UG.SKY` steps at most. The flood is
+breadth first and ends at the first lit cell, so in the open it costs one column. A column that is not loaded passes no light (a read
+there would be made up). `Under.lit` keeps the answer per cube of `UG.SKQ` cells for `UG.SKT` frames, and a dark answer for every cell
+its flood passed within `UG.SKN` of its start (a walker in a tunnel, the eye and the officers behind share one flood a second); `Under.under(o)` is the only
+question the rest of the game asks, for the player, the eye and every officer alike. Built on the flood-fill sky light of voxel
+engines: M. Lysenko, "Voxel lighting" (0fps.net, 2018); B. Arnold, "Fast flood fill lighting in a blocky voxel game" (Seed of Andromeda).
+
+**Applies to** every overhead thing at once, with no list of kinds: bridge decks, viaducts, flyovers, station roofs, awnings, crowns,
+ice, the floors of a house over its basement, the ground over a tunnel, and what a player builds or digs. A new state of a place (in a
+cave, indoors) asks the same flood, not a height.
+
+**Test.** `node tools/under.test.mjs` (`SKY=1` the scenes alone): twelve scenes of blocks (a tall and a low wide bridge, a viaduct, a
+pit, the slope of a canyon under a crown, a pond, a tunnel dry and flooded, an open shaft, a basement, land not loaded), seven of them the underground by the old rule; then
+on the blocks of every town of the test: the foot of every shaft and the floor of every basement are shut off from the sky, and every
+place lower than the streets outside the underground is under it. Picture: `tools/shots/under-sky.mjs`.
+
 ### Running water: one traced stream, whatever its source
 
 **Rule.** Water that runs over the land is one mechanism: a line traced once down the slope (`Terr.flow`), a stony bed along it with the

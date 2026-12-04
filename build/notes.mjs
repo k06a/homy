@@ -3,6 +3,10 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  602: {
+    ru: ["🌉 Под мостом снова день. На льду реки, на дне канала, на набережной или в яме внутри города игра считала, что вы под землёй: небо становилось чёрным, дальний мир не рисовался, а полиция вас не видела. Причина: «под землёй» значило просто «ниже улиц города». Теперь под землёй тот, кто отрезан от неба со всех сторон: в тоннеле, коллекторе, подвале. Мост, эстакада, навес или крона над головой небо не закрывают"],
+    en: ["🌉 It is day under a bridge again. On the ice of a river, on the bed of a canal, on a quay or in a pit inside a town the game took you for being underground: the sky went black, the far world was not drawn, and the police could not see you. The cause: underground meant just lower than the streets of the town. Now underground is where the sky is shut off on every side: a tunnel, a sewer, a basement. A bridge, a viaduct, an awning or a crown overhead does not shut the sky"],
+  },
   601: {
     ru: ["🏠 Дома больше не мерцают полосами, пока вокруг догружается мир (было заметно на телефоне: полосы по окнам и первым этажам, которые менялись от кадра к кадру, иногда минутами). Грубая дальняя копия места рисовалась поверх уже построенного дома. Теперь у каждого места один хозяин: построенную колонку рисуют только её точные блоки, и дом виден в полной детализации сразу, как построен сам, не дожидаясь соседей"],
     en: ["🏠 Houses no longer flicker in stripes while the world around them is still loading (seen on a phone: stripes over windows and ground floors that changed from frame to frame, sometimes for minutes). The coarse far copy of a place was drawn over a house already built. Every place has one owner now: a built column is drawn by its exact blocks alone, and a house shows in full detail as soon as it is built itself, without waiting for its neighbours"],
