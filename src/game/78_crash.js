@@ -340,6 +340,44 @@ const Crash = {
     if (!k) this.wets(cmd, w);   // then its water, onto what lies now
     cmd.grow(before); Save.touch(); Walk.refreshHist(); return k;
   },
+  // A THING IS MATTER (docs/ARCHITECTURE.md). A thing that nothing holds comes down as cubes: it leaves (a step of block command cmd: undo
+  // puts it back) and each of its cubes, the lowest first, comes to rest as a block where a block let go there would (rest: down its
+  // column, a roll or two off a heap), a row of the command. → how many cubes lie
+  melt(w, i, cmd) { const B = Cmd.cells(w, i); Cmd.swap(cmd, w, i, null, 1, 0); return this.down(w, B, null, cmd); },
+  // the cubes B (x, y, z, id, …; only the ones K marks, when given) come to rest as blocks, rows of cmd
+  down(w, B, K, cmd) {
+    const O = []; for (let q = 0; q < B.length; q += 4) if (!K || K[q >> 2]) O.push(q); O.sort((a, b) => B[a + 1] - B[b + 1] || a - b);
+    let n = 0; Net.cr = 1;
+    for (const q of O) {
+      const id = B[q + 3], to = w.inb(B[q], B[q + 1], B[q + 2]) ? this.rest(w, B[q], B[q + 1], B[q + 2], 2, (hash2(B[q] + B[q + 1] * 57, B[q + 2], 11) * 64) | 0) : null; if (!to) continue;   // into the water: gone, as a thrown block
+      if (Occ.body(to[0], to[1], to[2])) { this.dust(to[0], to[1] + 1, to[2], id, 0, 3, 0); continue; }   // never into a body (71_occ.js): it crumbles on it
+      cmd.rec.push(to[0], to[1], to[2], w.get(to[0], to[1], to[2]), id); this.lay(w, to[0], to[1], to[2], id, cmd); n++;
+    }
+    return n;
+  },
+  // A part of a thing that a cut left joined to nothing that holds it comes down the same way, and the thing goes on without it (a step
+  // of cmd). Held: a cube that rests on a block or on another thing, or touches a block beside or above it, and every cube joined to
+  // such a one by a face. Asked only of a thing some cubes of which were taken, and only of the cubes that were joined to a taken one:
+  // a part that hangs by itself in the drawing of the item (the shade of a lamp) stays. → the thing as it is then (null: nothing left)
+  shed(w, i, cmd) {
+    const it = i.it, cut = it.cut; if (!cut || !it.model) return i;
+    const m = it.model, cw = m.cw, cd = m.cd, L = cw * cd, B = m.body, n = B.length, Q = [], P = Cmd.cells(w, i, [], Q), me = w.insts.indexOf(i) + 1;
+    const key = (x, y, z) => (y * 65536 + z + 32768) * 65536 + x + 32768, own = new Set(); for (let k = 0; k < Q.length; k++) own.add(key(P[k * 4], P[k * 4 + 1], P[k * 4 + 2]));
+    const S = new Uint8Array(n), C = new Uint8Array(n), st = [];
+    const flood = A => { while (st.length) { const q = st.pop(), x = q % cw, z = ((q / cw) | 0) % cd; for (const d of [x > 0 ? -1 : 0, x < cw - 1 ? 1 : 0, z > 0 ? -cw : 0, z < cd - 1 ? cw : 0, -L, L]) { const o = q + d; if (d && o >= 0 && o < n && B[o] && !A[o]) { A[o] = 1; st.push(o); } } } };
+    for (let k = 0; k < Q.length; k++) {
+      const q = Q[k]; if (S[q]) continue; const x = P[k * 4], y = P[k * 4 + 1], z = P[k * 4 + 2]; let on = !own.has(key(x, y - 1, z)) && Boom.busy(w, x, y - 1, z, me);
+      for (let j = 1; j < 6 && !on; j++) { const d = CRASH_N[j === 5 ? 0 : j]; if (d[1] < 0) continue; const id = w.get(x + d[0], y + d[1], z + d[2]); on = !!id && w.transp[id] !== 2; }
+      if (on) { S[q] = 1; st.push(q); }
+    }
+    flood(S);
+    for (let k = 0; k < cut.length; k += 2) if (!cut[k + 1]) { C[cut[k]] = 2; st.push(cut[k]); }   // (2: a taken cube, the flood starts beside it)
+    flood(C);
+    const off = [], K = new Uint8Array(Q.length); for (let q = 0; q < n; q++) if (C[q] === 1 && !S[q]) off.push(q); if (!off.length) return i;
+    for (let k = 0; k < Q.length; k++) if (C[Q[k]] === 1 && !S[Q[k]]) K[k] = 1;
+    const o = Cmd.recut(i, off, null); if (o === i) return i;
+    Cmd.swap(cmd, w, i, o, 1, 0); this.down(w, P, K, cmd); return o;
+  },
   // a block with air (or water) under it: nothing there holds it (a thing standing there does, as does a block still on its way there)
   loose(w, x, y, z) { if (y < 2) return false; const id = w.get(x, y - 1, z); return !(id && w.transp[id] !== 2) && !w.occAt(x, y - 1, z) && !this.rc.has(this.ck(x, y - 1, z)); },
   faces() {

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  580: {
+    ru: ["🚪 Двери, мебель и все остальные предметы теперь состоят из кубов, как весь мир. Кирка выбивает кубы предмета по одному, а широкая кирка берёт всё, что попало в её коробку: и блоки, и кубы предметов. То, что осталось, остаётся тем же предметом: дверь с дырой открывается как обычная дверь, сохраняется и отменяется одним шагом",
+      "🎨 Кисть заменяет куб предмета блоком из руки: любой цвет и материал, а с заливкой сразу все кубы того же цвета. Пипетка берёт блок с куба предмета",
+      "🧨 Взрыв берёт у предметов кубы внутри своего шара по тому же правилу, что и блоки, остальное остаётся предметом. Предмет, потерявший опору, осыпается кубами вместе со стеной. Раньше двери взорванного дома опускались вниз целыми и стояли на обломках"],
+    en: ["🚪 Doors, furniture and every other thing are made of cubes now, as the whole world is. The pickaxe takes the cubes of a thing one at a time, and a wide pickaxe takes whatever is in its box, blocks and cubes of things alike. What is left is the thing it was: a door with a hole in it opens like any door, is saved, and one undo step gives the cubes back",
+      "🎨 The brush replaces a cube of a thing with the block in the hand: any colour and material, and with the fill every cube of that colour at once. The pipette picks the block of a cube of a thing",
+      "🧨 A blast takes of a thing the cubes inside its ball, by the rule it takes blocks by, and the rest is still the thing. A thing that lost its footing comes down as cubes with the wall. The doors of a house that was blown up used to go down whole and stand on the rubble"],
+  },
   579: {
     ru: ["💧 Капли воды двигаются одинаково на любом устройстве: объём работы за шаг считается в клетках, а не по часам устройства. В игре вдвоём взрыв рядом с ещё падающей водой теперь даёт один и тот же мир у обоих игроков"],
     en: ["💧 Drops of water move the same on every device: the work of a step is counted in cells, not by the device's clock. Playing together, a blast next to water still falling gives both players the same world"],
