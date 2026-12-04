@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  589: {
+    ru: ["🌊 Игра больше не замирает у моря на новой земле: карту глубин для волн страница считала сама прямо в кадре, и после выхода из меню или прыжка в новое место один кадр мог занять полсекунды. Теперь глубины блоками считает фоновый поток, а страница только копирует готовое",
+      "👀 Вода рядом с игроком приходит первой: блок глубин под кольцами волн считается сразу, дальние ждут, пока построится земля",
+      "🧪 Новый тест seafill: с первого кадра и после прыжка на 30 км море ни разу не читает землю в кадре, а каждая точка карты глубин совпадает с тем, что посчитала бы сама страница"],
+    en: ["🌊 The game no longer stalls by the sea on a new land: the page worked out the depth map of the waves itself inside a frame, and after the way out of the menu or a jump to a new place one frame could take half a second. A background thread works the depths out in blocks now, and the page only copies what is ready",
+      "👀 The water beside the player comes first: a block of depths under the rings of waves is worked out at once, the far ones wait until the land is made",
+      "🧪 A new test, seafill: from the first frame and after a jump of 30 km the sea never reads the ground in a frame, and every point of the depth map is what the page itself would work out"],
+  },
   588: {
     ru: ["🛹 Скейтборды, лонгборды и сноуборды стоят у стен магазинов: на торце, с небольшим наклоном к стене, рядом с дверью. На участках они по-прежнему лежат, и лонгборд теперь тоже",
       "📦 Любую вещь каталога можно встретить в мире. Раньше каждое место называло свои вещи поимённо, и 417 из 1182 вещей каталога не стояли нигде. Теперь полка каталога называет места, где её вещи бывают (комнаты по назначению, двор, магазин своего вида, стена у его входа), а каждое такое место берёт с полок несколько вещей по своему зерну",
