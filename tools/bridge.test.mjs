@@ -22,7 +22,8 @@ try {
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${SEED}); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(5000);
   { const L = await ev(`(() => { const w = G.Walk.w, p = G.Walk.p; return G.Span.find(w.T, p.x, p.z, ${+(process.env.R || 4000)}).map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.z), b.name, b.sp.i1 - b.sp.i0, Math.round(Math.hypot(b.x - p.x, b.z - p.z))]).sort((a, b) => a[5] - b[5]); })()`);
     console.log('bridges near home [x, y, z, kind, points, far]', JSON.stringify(L.slice(0, 14)));
-    if (!process.env.AT) { const b = L.find(b => b[3] === KIND) || L[0]; if (!b) throw new Error('no bridge'); [BX, BY, BZ] = b; console.log('going to', JSON.stringify(b)); } }
+    // the nearest long one of the kind (16 points or more): a short span between two hills is held by its banks, whatever pier is cut
+    if (!process.env.AT) { const b = L.find(b => b[3] === KIND && b[4] >= 16) || L.find(b => b[3] === KIND) || L[0]; if (!b) throw new Error('no bridge'); [BX, BY, BZ] = b; console.log('going to', JSON.stringify(b)); } }
   await ev(`(() => { const W = G.Walk, w = W.w, p = W.p; window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
     G.Law.harm = () => false; G.Fix.on = 0; if (!p.fly) W.act('fly'); Object.assign(p, { x: ${BX} + .5, y: ${BY} + 30, z: ${BZ} + .5, vy: 0 }); return 1; })()`);
   for (let k = 0; k < 40; k++) { const r = await ev(`(async () => { const w = G.Walk.w, p = G.Walk.p, t = performance.now(); do { w.update(p.x, p.y, p.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } while (!w._idle && performance.now() - t < 1500); let n = 0; for (let cz = (${BZ} - 70) >> 4; cz <= (${BZ} + 70) >> 4; cz++) for (let cx = (${BX} - 70) >> 4; cx <= (${BX} + 70) >> 4; cx++) if (!w.cols.has(G.ckey ? G.ckey(cx, cz) : cx + ',' + cz)) n++; return [w._idle, n, w.cols.size]; })()`); if (k % 5 === 0) console.log('land', r); if (r[1] === 0 && k > 3) break; await sleep(700); }
@@ -41,8 +42,11 @@ try {
   const count = `(() => { const w = G.Walk.w; let deck = 0, all = 0; for (let Z = ${pz} - 45; Z <= ${pz} + 45; Z++) for (let X = ${px} - 45; X <= ${px} + 45; X++) for (let Y = ${pt} - 10; Y <= ${pt} + 6; Y++) { const id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) { all++; if (Y >= ${pt} - 3) deck++; } } return [deck, all]; })()`;
   let ok = 0; const check = (c, what) => { assert(c, what); ok++; console.log('✓', what); }, errs = []; page.on('pageerror', e => errs.push(e.message));
   const rest = async () => { await ev('run(.5)'); for (let k = 0; k < 80; k++) { await ev('run(.5)'); await sleep(200); if (!(await ev('(G.Bear.busy() ? 1 : 0) + G.Crash.wait.size + G.Crash.jobs.size + (G.Crash.bat ? 1 : 0) + G.Crash.list.length + G.Crash.parts.length'))) break; } await ev('run(1)'); };
+  // the air of part 1: beside the pier and above the deck, at the first height where nothing lies within two cells of the blocks (by a
+  // short viaduct between hills pier + 12, deck + 9 is a hillside, and a block that leans on a hillside is held by it)
+  const air = await ev(`(() => { const w = G.Walk.w, x = ${px} + 12, z = ${pz} + 12; for (let y = ${pt} + 9; y < ${pt} + 80; y++) { let free = true; for (let Y = y - 2; Y <= y + 3 && free; Y++) for (let Z = z - 2; Z <= z + 2 && free; Z++) for (let X = x - 2; X <= x + 4; X++) if (w.get(X, Y, Z)) { free = false; break; } if (free) return [x, y, z]; } return null; })()`); if (!air) throw new Error("no air beside the pier");
   // every block of the place, as one number (the world before and after must be the same world)
-  const sum = `(() => { const w = G.Walk.w; let h = 2166136261, n = 0; for (let Y = ${pg} - 4; Y <= ${pt} + 14; Y++) for (let Z = ${pz} - 60; Z <= ${pz} + 60; Z++) for (let X = ${px} - 60; X <= ${px} + 60; X++) { const id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) { n++; h = Math.imul(h ^ (id + X * 31 + Y * 131 + Z * 977), 16777619) >>> 0; } } return [h, n]; })()`;
+  const sum = `(() => { const w = G.Walk.w; let h = 2166136261, n = 0; for (let Y = ${pg} - 4; Y <= ${Math.max(pt + 14, air[1] + 2)}; Y++) for (let Z = ${pz} - 60; Z <= ${pz} + 60; Z++) for (let X = ${px} - 60; X <= ${px} + 60; X++) { const id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) { n++; h = Math.imul(h ^ (id + X * 31 + Y * 131 + Z * 977), 16777619) >>> 0; } } return [h, n]; })()`;
   const pick1 = (cells, mode) => ev(`(() => { const B = G.Build, m = B.mode; B.mode = '${mode}'; const n = B.setBlocks(${JSON.stringify(cells)}); B.mode = m; return n; })()`);
   // the pace of the frame while gravity works: every look of Bear.update that took a picture. The measure is the look nine of ten stay
   // under, with a bound on the worst: one look is a few steps of BEAR.ms and the pause of a garbage collection falls into some look or
@@ -53,7 +57,7 @@ try {
   const S0 = await ev(sum), before = await ev(count), steps0 = await ev('G.Hist.list.length'); console.log('pier at', px, py, pz, 'ground', pg, 'deck top', pt, 'blocks [deck, girder and deck]', before, 'sum', S0);
 
   // 1. blocks in the air
-  const stone = await ev(`(() => { const w = G.Walk.w; for (let id = 1; id < w.pal.length; id++) if (w.pm[id] === G.MAT.stone) return id; return 1; })()`), ax = px + 12, ay = pt + 9, az = pz + 12;
+  const stone = await ev(`(() => { const w = G.Walk.w; for (let id = 1; id < w.pal.length; id++) if (w.pm[id] === G.MAT.stone) return id; return 1; })()`), [ax, ay, az] = air; console.log("air at", ax, ay, az, "deck +", ay - pt);
   await pick1([[ax, ay, az, stone], [ax + 1, ay, az, stone], [ax + 2, ay, az, stone], [ax + 1, ay + 1, az, stone]], 'add'); await rest();
   check(await ev(`[0, 1, 2].every(d => G.Walk.w.get(${ax} + d, ${ay}, ${az}) === ${stone}) && G.Walk.w.get(${ax} + 1, ${ay} + 1, ${az}) === ${stone}`), 'blocks put into the air stand in the air');
   await pick1([[ax + 1, ay, az, 0]], 'del'); await rest();
