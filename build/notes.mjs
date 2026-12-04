@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  606: {
+    ru: ["🔦 Свет фар больше не проходит сквозь машины: ночью фары задней машины освещали переднюю со всех сторон и дорогу за ней, будто её нет. Теперь свет останавливается на первом теле на пути, и за машиной, человеком или животным в луче лежит тень",
+      "🚗 Закон один для всех, кто движется (люди, животные, машины, автобусы, поезда, лодки, самолёты, тарелки, сам игрок), и для всех движущихся огней: фар, стоп-сигналов, мигалок, налобных фонариков, посадочных огней, пламени огнемёта и луча тарелки",
+      "🧪 Новый тест lampshade: за машиной в луче дорога тёмная, перед ней и сбоку светлая; то же для человека, животного, автобуса поперёк улицы и машины на склоне"],
+    en: ["🔦 Head lights no longer shine through cars: at night the head lights of the car behind lit the car ahead on every side and the road beyond it, as if it were not there. Now the light stops at the first body in its way, and a car, a person or an animal in a beam has a shadow behind it",
+      "🚗 One law for everything that moves (people, animals, cars, buses, trains, boats, planes, saucers, the player) and for every moving light: head lights, brake lamps, beacons, head torches, landing lights, the flame of a flamethrower and the beam of a saucer",
+      "🧪 A new test, lampshade: the road behind a car in a beam is dark, before it and beside it lit; the same for a person, an animal, a bus across the street and a car on a slope"],
+  },
   605: {
     ru: ["☀️ Тёмная полоса на земле в полёте пропала: с высоты от 60 м в полдень (и от 15 м при низком солнце) земля под игроком и впереди считалась затенённой, хотя над ней ничего не было. Карта теней отвечает теперь только за свой объём, а дальше спрашивается следующая, более крупная",
       "👤 Тень игрока и всего, что движется (люди, машины, драконы, самолёты), сохраняет размер того, кто её отбрасывает, на любой высоте: лучи солнца параллельны. С высотой она бледнеет, потому что тело закрывает всё меньшую часть солнечного диска, и дотягивается до земли с 300 м вместо 100",

@@ -375,7 +375,28 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   (`Beam.tiles`), and a pixel loops only over the lights of its own tile (`vlight()` in `FS_MAIN`, `src/game/20_gl.js`). A fixed short list
   of the "best N" lights makes lights pop in and out as soon as a scene has more of them than the list holds. Test: `tools/tiles.test.mjs`.
 - **Still lights that must not shine through walls stay in the light volume** (`src/game/35_light.js`): its flood fill is what stops lamp
-  light at a wall. Tiles have no occlusion, so they are for moving lights only (which light only open-sky faces when they stand under the sky).
+  light at a wall. The tiles know the bodies and not the blocks (the next rule), so they are for moving lights only (which light only
+  open-sky faces when they stand under the sky).
+- **The light of a lamp stops at the first body in its way** (`src/game/19_shade.js`). A lamp lights a texel only when the straight way
+  between them is free. Every body that is drawn as a mover (people, animals, vehicles and each of their units, trains, boats, planes,
+  saucers, the player's own body, the other players) tells its box as it is drawn: the box of its model under the very matrix it is
+  drawn with (`Shade.rec` beside `drawInst`), so the heading, the tilt on a slope and the bank of a turn are in it and no kind has a
+  rule or a list of its own; a new kind of mover that is drawn through the same draw shades without a line written for it. A lamp
+  gets the nearest bodies its light can reach (`Shade.pick`, kept beside the light in its row of the tiles' texture), and a texel
+  asks the way to the lamp of each: the segment against the box in the frame of the box (`shade()` in `FS_MAIN`, its twin
+  `Shade.hit`). Every light that is added on a surface asks: the moving lights of `57_beam.js`, the flame, the beam of a saucer; a
+  new one takes `shade()` as it takes `seen()`. The body that carries a lamp never shades it (the box that holds the lamp), a body
+  inside a larger one is part of it (a driver in a car), and a texel of a body itself is shaded by that body only when its face is
+  turned away from the lamp, for a model is not its box. The boxes are of the frame they are used in: the movers' shadow pass draws
+  the bodies before the views, and one it did not draw is taken from the frame before and moved on by its last step (a box a frame
+  late would put the back of a moving car into its own shadow). (A report, 2026-12-04: at night the head lights of a car lit the car
+  ahead of it on every side, and the road beyond it, as if it were not there; the moving lights were added by distance and cone
+  alone.) A shadow map per light is the usual answer and costs a pass of the scene per lamp; boxes for bodies follow the capsules of
+  Iwanicki, "Lighting Technology of The Last of Us" (SIGGRAPH 2013), and the test is the slab method (Kay and Kajiya 1986; Majercik
+  et al., JCGT 2018): no pass, nothing for a texel no lamp reaches. Open: the blocks in the way of a moving light (today the open-sky
+  rule above), and the bodies in the way of the lamps that stand still (their light is the flood fill of the volume, which has no
+  direction to ask along). Test: `tools/lampshade.test.mjs` (`unit`: the law in numbers for a car, a person, an animal, a bus across
+  the street, a tilted body, the lamp's own body, a body inside another, a body known from the last frame; `page`: a street at night).
 - **Move work to the GPU only where the frame spends it.** Measured on 2026-12-02 (M5 Max, `?lbench`, `src/game/99_zbench.js`): particles,
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
