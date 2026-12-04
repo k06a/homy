@@ -54,6 +54,15 @@ export async function run(R, W) {
           let got; try { got = read(T, off[0], off[1]); } finally { if (own) o[name] = f; else delete o[name]; }
           const d = same(want, got); R.ok(!d, () => `seed 7 town meadow, ${off}: ${what} asked the world on a road at ${on} and the point came back changed: ${d}`);
         } } } }
+  // what the world remembers is worked out at full detail, whoever asks first. A far tile of a coarse level asks the land at its own scale
+  // (T.q: octaves finer than two of its cells are left out), and a lookup that keeps its answer may be asked for the first time from
+  // there. Terr.tillable keeps one answer for a plot of the fields and sampled the land at the asker's scale: plot 6,7 of this world was a
+  // field when a far tile of 1.6 m asked first and a meadow when one of 0.8 m did, so the two tiles over it depended on their order (found
+  // when a terminus moved off a road and no generator had asked the plot at full detail before them)
+  { const spec = { seed: 3483653474, site: ['town', 'forest'], relief: [] }, Ta = land(W, spec).L.T, Tb = land(W, spec).L.T, bad = []; let n = 0, left = 1;
+    for (let gz = -24; gz <= 24; gz++) for (let gx = -24; gx <= 24; gx++) { Ta.q = 8; const a = Ta.tillable(gx, gz); if (Ta.q !== 8) left = 0; Ta.q = 0; Tb.q = 0; const b = Tb.tillable(gx, gz); n++; if (a !== b) bad.push(`${gx},${gz}`); }
+    R.ok(!bad.length, () => `Terr.tillable: ${bad.length} of ${n} plots answer otherwise when a coarse far tile asks first (T.q 8): ${bad.slice(0, 6).join(' · ')}`);
+    R.ok(left, () => 'Terr.tillable leaves the scale of its asker (T.q) changed'); }
   const list = seeds(many(3), 21).map((seed, i) => ({ seed, site: SITES[i % SITES.length], relief: i % 2 ? ['volcano', 'canyon'] : [] }));
   const B = await game();
   for (const [i, spec] of list.entries()) {

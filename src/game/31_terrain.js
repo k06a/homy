@@ -1108,14 +1108,15 @@ class Terr {
   }
   // can plot (gx, gz) of the fields be worked (since FARM_HL_GW): its machines are vehicles with the physics of all of them, so no part of a
   // field slopes more than 3 in 10 (the land on a 6-cell grid from edge to edge: a tenth of the plots of a hilly land is steeper) and none of it is under water; such a plot stays a meadow. Once per plot; the sample this land was
-  // asked for before is left as it was
+  // asked for before is left as it was, and so is the scale of whoever asks (T.q)
   tillable(gx, gz) {
     const M = this._till || (this._till = new Map()), key = gx * 100003 + gz; let v = M.get(key); if (v !== undefined) return v;
-    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;
+    const sv = [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b], wl0 = WL, q0 = this.q, H = _tillH, n = 11, x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;
+    this.q = 0;   // (kept for the plot, so worked out at full detail whoever asks first: a far tile of a coarse level asks the land at its own scale)
     v = true;   // (and dry all over: a plot that runs down into a lake or the sea is no field — a machine would drive into the water)
     for (let k = 0; k < 19; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i] = this.natC(x0 + Math.round(i * 6.1), z0 + Math.round(k * 109 / 18)); if (h < this.wl + 1) v = false; }
     for (let k = 0; k < 19 && v; k++) for (let i = 0; i < n; i++) { const h = H[k * n + i]; if (i && Math.abs(h - H[k * n + i - 1]) > 1.8 || k && Math.abs(h - H[(k - 1) * n + i]) > 1.8) { v = false; break; } }
-    [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b] = sv; WL = wl0;
+    [this.crk, this.ed, this.f, this.lf, this.lq, this.m, this.sand, this.sea, this.wl, this.b] = sv; WL = wl0; this.q = q0;
     if (M.size > 8192) M.clear(); M.set(key, v); return v;
   }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach

@@ -2353,6 +2353,14 @@ Design and migration: `docs/WORLDGEN.md`.
   back with the road class of the last point a search for a port had sampled, and a town test read a street lamp as standing on a
   railway. The same holds for any function that keeps its answer in shared fields: clear them after the last call that may ask others.
   Test: `tools/gen.test.mjs determinism` (the place it was found at, and each lookup made to ask a point on a road before it answers).
+- **What the world remembers is worked out at full detail, whoever asks first.** A far tile of a coarse level asks the land at its own
+  scale (`T.q`: octaves finer than two of its cells are left out). A function that keeps its answer (a plan, a network, a plot, a
+  site) sets `T.q = 0` while it works and gives the asker's scale back, as it gives back the fields of the sample it was asked for;
+  only what is thrown away with the tile may be made at the tile's scale. `Terr.tillable` kept one answer for a plot of the fields
+  and sampled the land at the asker's scale: a plot was a field when a tile of 1.6 m asked it first and a meadow when a tile of
+  0.8 m did, and the two tiles over it depended on their order (29 of 2401 plots of one world; it showed when a terminus moved off a
+  road and no generator asked the plot at full detail before the tiles). Test: `tools/gen.test.mjs determinism` (the plots of that
+  world asked first at a coarse scale and at full detail; the far tiles in both orders).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
