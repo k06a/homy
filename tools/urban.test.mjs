@@ -10,7 +10,7 @@ import path from 'node:path';
 process.env.GW = process.env.GW || String((await import('./genv.mjs')).GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
-const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
+const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_mind'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [], on: {} }, toast() {}, Sfx: { play() {} },
   Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true }, 'X.Folk = Folk; X.HOUR_S = HOUR_S; X.FOLK_DO = FOLK_DO');
 const { Folk, Urban, Settle, HOUR_S } = X;
 Settle.tree = () => {};
@@ -45,7 +45,7 @@ function day(P, A, D, T) {
       if (h < 6.9 + dt) home.set(ag.i, [c.x, c.z]);
     }
   }
-  for (const ag of own) { const c = Folk.carAt(P, ag, D, 23.9, null, o), q = ag.hh.car.st; if (c.mv || Math.abs(c.x - q.x - .5) > .01 || Math.abs(c.z - q.z - .5) > .01) { T.away++; T.awayAt = `${ag.name} D${D} ${P.s ? '' : ''}`; if (process.env.DBG) console.log('AWAY', ag.name, D, Folk.day(P, ag, D).V.map(v => `${v.tx.slice(0, 30)} dep ${v.dep.toFixed(2)} ed ${v.ed == null ? '-' : v.ed.toFixed(2)} ${v.car ? 'CAR' + (v.car.b === q ? 'H' : '') + (v.tp ? `[walk ${v.tp.r1.len | 0} drive ${v.tp.r2.len | 0} in ${(v.tp.t2 * 60).toFixed(0)} min walk ${v.tp.r3.len | 0}; ${(v.tp.dur * 60).toFixed(0)} min]` : '') : ''}${v.w ? ' w' : ''}${v.hm ? ' HM' : ''}`).join(' | ')); } }
+  for (const ag of own) { const c = Folk.carAt(P, ag, D, 23.9, null, o), q = ag.car.st; if (c.mv || Math.abs(c.x - q.x - .5) > .01 || Math.abs(c.z - q.z - .5) > .01) { T.away++; T.awayAt = `${ag.name} D${D} ${P.s ? '' : ''}`; if (process.env.DBG) console.log('AWAY', ag.name, D, Folk.day(P, ag, D).V.map(v => `${v.tx.slice(0, 30)} dep ${v.dep.toFixed(2)} ed ${v.ed == null ? '-' : v.ed.toFixed(2)} ${v.car ? 'CAR' + (v.car.b === q ? 'H' : '') + (v.tp ? `[walk ${v.tp.r1.len | 0} drive ${v.tp.r2.len | 0} in ${(v.tp.t2 * 60).toFixed(0)} min walk ${v.tp.r3.len | 0}; ${(v.tp.dur * 60).toFixed(0)} min]` : '') : ''}${v.w ? ' w' : ''}${v.hm ? ' HM' : ''}`).join(' | ')); } }
   // what the day held
   for (const ag of own) { const V = Folk.day(P, ag, D).V; let n = 0; for (let k = 0; k < V.length; k++) { const v = V[k]; if (v.car) { n++; T.legs++; if (v.tp) { T.drive += v.tp.r2.len; T.dn++; const A = k ? V[k - 1].p : ag.hh.pl, sl = Math.hypot(A.x - v.tp.a.x, A.z - v.tp.a.z) + Math.hypot(v.p.x - v.tp.b.x, v.p.z - v.tp.b.z); T.wk = (T.wk || 0) + v.tp.r1.len + v.tp.r3.len; T.sl = (T.sl || 0) + sl; T.late = Math.max(T.late || 0, (v.ed != null ? v.ed : v.dep) - v.dep);
         // (the leg as it really is against the hours the plan gave it: a visit begins at its hour, or when the walk of the plan would have
@@ -78,7 +78,7 @@ function test() {
     // the net
     for (const l of P.parking) { lots++; let g = 0; for (const q of l.stalls) { stalls++; if (q.g) { g++; gated++; if (net.N[net.E[q.g.e].a].g !== net.main) throw new Error('a gate off the main net: ' + id); } } if (!g) dead++; }
     if (!own.length) throw new Error('nobody has a car: ' + id);
-    for (const ag of own) { const c = ag.hh.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
+    for (const ag of own) { const c = ag.car; if (c.st.own !== ag.hh || !c.st.g) throw new Error('a bad home stall: ' + id); if (ag.job.st) commute++; }
     cars += own.length; people += B.length;
     // the two towns must live the same day
     Folk.reset(); setH(2, 12); const s1 = [], s2 = [];

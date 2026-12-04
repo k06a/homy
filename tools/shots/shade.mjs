@@ -1,4 +1,4 @@
-// The sun's shadows from the air (tools/shade.test.mjs, tools/shots/589.mjs): helpers in the page.
+// The sun's shadows from the air (tools/shade.test.mjs, the shots list of the build): helpers in the page.
 //   sea()            open sea near the start with nothing between it and the sun (every point of a disc of 260 cells), into SEA0
 //   over(dayT, up)   the time of day, clear weather, the first person view without the own body, and the player held `up` cells
 //                    over that sea up the light from it, looking down the light: the middle of the picture is the middle of every
