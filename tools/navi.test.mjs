@@ -26,11 +26,13 @@ function world(seed, site) {
 // is (x, z) on a road, a footpath or a street: 1; 2 — only on what is the walker's (a footpath, a path of a park, a sidewalk, a park), for a
 // car; 0 — off the network. A car on the deck of a bridge is on the road there, whatever passes under it (T.dk: a footpath under a road bridge). A car takes the roads of the network (not class 5, the footpaths), the home street and the road to town, the
 // asphalt of a plan (streets, markings, car parks) and the dirt streets of a village; the paving of a square is the walker's.
+// (Paving in a plan without a square of its own, P.sqp, is the forecourt of a building, a fire station's or a hall's: a car drives onto it,
+// Settle.drv. Seen when a destination fell into the yard beside such a forecourt of a village.)
 function on(w, x, z, car) {
   const T = w.T; let ped = false;
   for (const s of Settle.over(T, x - 3, z - 3, x + 3, z + 3, [])) {
     if (Math.hypot(x - s.x, z - s.z) > s.R + 3) continue; const P = Settle.plan(w, s), vil = s.kind === 0;
-    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S) { const v = P.m[j * P.S + i]; if (car ? DRV.has(v) || vil && v === SM.PATH : OKF.has(v)) return 1; if (OKF.has(v) || v === SM.WALK) ped = true; } }
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S) { const v = P.m[j * P.S + i]; if (car ? DRV.has(v) || vil && v === SM.PATH || v === SM.PLAZA && !P.sqp : OKF.has(v)) return 1; if (OKF.has(v) || v === SM.WALK) ped = true; } }
   }
   const q0 = T.q; T.q = 0;
   for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (car && T.dk && T.dk.some(e => e.r.cls !== 5 && e.d <= e.r.w)) { T.q = q0; return 1; } if (T.rd === 5 && car) ped = true; else if (T.rd || T.tn || T.lk || T.road(X0, Z0) || hs(T, X0, Z0)) { T.q = q0; return 1; } }   // a road of the network, the road to town, the home street

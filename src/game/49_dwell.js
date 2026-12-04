@@ -48,11 +48,35 @@ const dwFitL = (t, rs) => {
   for (const o of ord) if (rs.some(r => dwFits(r, DW_FIT[o]))) return o;
   return t === 'bed' ? 'office' : 'bath';
 };
+// Stairs and rooms by the building codes (worlds since ROOMY_GW). A town house 2.4 m wide had stairs 0.4 m wide at 45 degrees, and
+// rooms one could not turn in. The codes agree closely: a flight at least 0.9 m clear (IRC R311.7.1 36 in; SP 55.13330 0.9 m), a riser
+// of 220 mm at most with a going of 220 mm at least and a pitch of 42 degrees at most (Approved Document K, private stair; IRC: 196 mm
+// and 254 mm), a landing as long as the flight is wide, 2.0 m of headroom; a room to live in at least 2.13 m in every direction and
+// 6.5 m2 (IRC R304), a single bedroom 2.15 m wide (the nationally described space standard). Widths one passes through are 1.15 of
+// the real ones here (build/scale.mjs: a person is drawn 0.6 m wide), a riser is one cell (0.2 m), so:
+//   W  — a flight 5 cells wide (1.0 m);  T — a tread of 2 cells to a riser of 1 (0.4 m to 0.2 m, 27 degrees);  the landing W long;
+//   RM — a room to live in 12 cells (2.4 m) in every direction;  WAY — a way past the stairs 5 cells (1.0 m)
+// A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
+// build (36_arch.js), so a house is as large as what is inside it needs
+const ROOMY_GW = 107;
+const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {
   u: new Map(),     // café → { P, sh, gy, q: [parasols] | null }
   m: new Map(),     // building → { P, b, gy, lv: Map(storey → [instances]) }
   busy: 0,          // set while Dwell itself takes its furniture away (that is not the player taking it)
+  roomy(L) { return ((L && L.opt || 0).gw | 0) >= ROOMY_GW; },
+  // the stairs of a storey fh high: the cells they take along their flights (run: two flights side by side, the landing) and across
+  stairs(fh) { const h1 = (fh - 2) >> 1, n1 = fh - 2 - h1, W = DW_ST.W; return { h1, n1, run: n1 * DW_ST.T + W, across: 2 * W + 2 }; },
+  // can a building len along its front and dep deep (outer cells, its walls counted) hold stairs to an upper storey fh high and a room
+  // beside them? 1 — along its back wall (a room DW_ST.RM deep in front of them), 2 — along a side wall (a way past them, a room in
+  // front), 0 — no: such a building is one storey high
+  // (sh: over a shop — the stair hall of the flats stands across its back, and in front of it the shop keeps its floor and its back
+  // rooms, DW_ST.SH deep: 2.8 m of floor, a kitchen or a store and a toilet, the least plan of 47_vplan.js)
+  fits(len, dep, fh, sh) {
+    const s = this.stairs(fh), R = DW_ST.RM; if (sh) return len - 2 >= s.run + DW_ST.W && dep - 2 >= s.across + 3 + DW_ST.SH ? 1 : 0;
+    return len - 2 >= s.run + DW_ST.W && dep - 2 >= s.across + 1 + R ? 1 : len - 2 >= s.across + DW_ST.WAY && dep - 2 >= s.run + DW_ST.W + 1 + R ? 2 : 0;
+  },
   // ---- the plan ----
   lay(P, b) {
     if (b.dw !== undefined) return b.dw;
@@ -73,12 +97,14 @@ const Dwell = {
     // (by the seed; or on the side where they reach more storeys)
     const frame = mr => {
       const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
-      return { mr, pt, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
+      const inv = (x, z) => { const u = dir & 1 ? z - base.z0 : x - base.x0, w = dir === 0 ? z - base.z0 : dir === 1 ? base.x1 - x : dir === 2 ? base.z1 - z : x - base.x0; return [mr ? len - 1 - u : u, w]; };   // a cell of the world in the frame
+      return { mr, pt, inv, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
     };
     const inside = (v, r) => r[0] > v.x0 && r[1] > v.z0 && r[2] < v.x1 && r[3] < v.z1;
     // the stairs: two flights with a landing at the side wall, the first one along the back wall. A tower that steps back as it rises
     // gets them further in (ins cells from the back and the side), where they reach the most storeys
-    const h1 = (fh - 2) >> 1, SW = e >= 2 * DW.SW + 3 + 8 ? DW.SW : 3, chain = blk => {
+    const RM = this.roomy(P.L), TR = RM ? DW_ST.T : 1, FT = RM ? DW_ST.W : 3, LD = RM ? DW_ST.W - 1 : 3;   // TR: cells of a tread; LD: the landing is LD + 1 cells long
+    const h1 = (fh - 2) >> 1, n1 = RM ? fh - 2 - h1 : h1, SW = RM ? DW_ST.W : e >= 2 * DW.SW + 3 + 8 ? DW.SW : 3, chain = blk => {
       const lv = [];
       for (const v of up) if (v.fh === fh && inside(v, blk)) for (let f = 0; f * fh < v.h; f++) { const y = v.y0 + f * fh; if (y >= base.y0 && !lv.some(q => q.y === y)) lv.push({ y, v }); }
       lv.sort((p, q) => p.y - q.y); let n = 0; while (n < lv.length && lv[n].y === base.y0 + n * fh) n++; lv.length = n; return lv;
@@ -88,23 +114,23 @@ const Dwell = {
     for (const mr of [m0, !m0]) {
       const f = frame(mr);
       for (let ins = 0; ins <= 12; ins += 2) {
-        const u0 = bb - ins - h1 - 3, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - 3 < a || wr < 6) break;
-        const l2 = chain(f.rect(u0 - 3, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
+        const u0 = bb - ins - n1 * TR - LD, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - FT < a || wr < 6) break;
+        const l2 = chain(f.rect(u0 - FT, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
         const ok = wr >= DW_FREE || !near(mr, u0, uE + (ins ? 1 : 0));   // the string of the second flight (wr + 1) not right in front of the door
-        if (ok && l2.length >= 2) cands.push({ st: { h1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2 }, fr: f });
-        if (ok && (!st || l2.length > st.n)) { st = { h1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2 }; fr = f; }
+        if (ok && l2.length >= 2) cands.push({ st: { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft: FT }, fr: f });
+        if (ok && (!st || l2.length > st.n)) { st = { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft: FT }; fr = f; }
       }
     }
     if (!(st && st.n >= 2) && chain(fr.rect(a, 1, bb, e)).length >= 2) {
       // a house too narrow for the stairs along its back wall gets them along a side wall: the same two flights in a frame turned
       // a quarter (u runs into the house, w across it towards the side wall), flights 2 or 3 cells wide, a way past them at least 2 wide
-      const e2 = len - 2, bb2 = dep - 2, S2 = e2 - 2 * 3 - 2 >= 3 ? 3 : 2, u0 = bb2 - h1 - 3, wr = e2 - 2 * S2 - 2;
-      if (u0 - 3 >= a + 4 && wr >= 3) for (const mr of [m0, !m0]) {
+      const e2 = len - 2, bb2 = dep - 2, S2 = RM ? SW : e2 - 2 * 3 - 2 >= 3 ? 3 : 2, u0 = bb2 - n1 * TR - LD, wr = e2 - 2 * S2 - 2;
+      if (u0 - FT >= a + 4 && wr >= (RM ? DW_ST.WAY : 3)) for (const mr of [m0, !m0]) {
         const f = frame(mr), pr = (u, w) => f.pt(len - 1 - w, u), r2 = { pt: pr, rect: (u0, w0, u1, w1) => { const p = pr(u0, w0), q = pr(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
-        const l2 = chain(r2.rect(u0 - 3, wr - 1, bb2, e2));
+        const l2 = chain(r2.rect(u0 - FT, wr - 1, bb2, e2));
         if (u0 <= DW_FREE && near(mr, 1, len - wr)) continue;   // the top of the second flight not right in front of the door
-        if (l2.length >= 2) cands.push({ st: { h1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1 }, fr: f });
-        if (l2.length >= 2 && (!st || l2.length > st.n)) { st = { h1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1 }; fr = f; }
+        if (l2.length >= 2) cands.push({ st: { h1, n1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1, t: TR, ft: FT }, fr: f });
+        if (l2.length >= 2 && (!st || l2.length > st.n)) { st = { h1, n1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1, t: TR, ft: FT }; fr = f; }
       }
     }
     const V = { sh, dir, fh, len, dep, a, bb, e, mid, sd, dwh, dmid };
@@ -130,11 +156,12 @@ const Dwell = {
     const s0 = sh ? 1 : 0; if (s0 >= n) return null;   // a shop keeps its ground floor (47_venue.js); the stairs start from the first floor of the flats
     const sb = st ? 0 : s0;   // the stairs start on the ground floor, behind a shop in a hall of their own (hall)
     // the rooms of each storey: cut along the front by partitions with a doorway near the front wall; the stairwell stays in the last room
-    const tot = bb - a + 1, cuts = [];
-    {
+    // (cutsOf: the partitions of a storey whose inside runs from a to bb along the front)
+    const tot = bb - a + 1, cutsOf = (a, bb) => {
+      const tot = bb - a + 1, cuts = [];
       // rooms DW_MIN apart at least, the stairs in the last one (a partition 4 cells before their foot at most), no partition
       // across the way in through the front door (dwh + 3 cells round its middle); as many rooms as fit, spread evenly
-      const dm = dmid(fr.mr), hi = st ? st.u0 - 4 : bb, bad = c => Math.abs(c - dm) <= dwh + 3;
+      const dm = dmid(fr.mr), hi = st ? st.u0 - st.ft - 1 : bb, bad = c => Math.abs(c - dm) <= dwh + 3;
       for (let k = Math.max(1, Math.min(Math.round(tot / 21), Math.floor((tot + 1) / DW_MIN))); k > 1 && !cuts.length; k--) {
         const cs = []; let prev = a - 1;
         for (let j = 1; j < k; j++) {
@@ -144,44 +171,55 @@ const Dwell = {
         }
         if (cs.length === k - 1) cuts.push(...cs);
       }
-    }
+      return cuts;
+    }, cuts = cutsOf(a, bb), RM = this.roomy(P.L);
     // (a narrow building of one room a storey is one family's tall house, not flats of a room each: only a wide one is flats)
     const office = sh && sh.kind === 'office', big = tot * e > 900 || n >= 4 && !(!cuts.length && !sh), rooms = [];
     // the room with the stairs is the L round them: the part in front of them and the part beside them, when that one is
     // DW_LMIN wide (frame cells inside the walls: [u0, w0, u1, w1]); not for stairs further in (their room goes round them on two sides)
-    const parts = (ua, ub, day) => {
+    const parts = (ua, ub, day, w0 = 1) => {
       if (st.ins) return null;
-      const f = st.side ? [ua, 1, ub, st.u0 - 5] : [ua, 1, ub, st.wr - 1], s = st.side ? [len - st.wr + 1, st.u0 - 4, ub, e] : [ua, st.wr, st.u0 - 4, e];
+      const f = st.side ? [ua, w0, ub, st.u0 - st.ft - 2] : [ua, w0, ub, st.wr - 1], s = st.side ? [len - st.wr + 1, st.u0 - st.ft - 1, ub, e] : [ua, st.wr, st.u0 - st.ft - 1, e];
       return s[2] - s[0] + 1 + (day && !st.side ? 3 : 0) >= DW_LMIN && s[2] >= s[0] && s[3] - s[1] + 1 >= DW_LMIN ? [f, s] : null;
     };
     // a narrow house of one room a storey has a kitchen with a living room on its first storey only where both fit
     // (23 m² less a fifth, the widest part 2.9 m across: the critic's size); else a kitchen-diner, the living room a storey up
     let kd = false;
     if (st && !(big || sh) && n - s0 > 1 && !cuts.length) {
-      const ps = parts(a, bb, 1) || [st.side ? [a, 1, bb, st.u0 - 5] : [a, 1, bb, st.wr - 1]];
+      const ps = parts(a, bb, 1) || [st.side ? [a, 1, bb, st.u0 - st.ft - 2] : [a, 1, bb, st.wr - 1]];
       let A = 0, S = 0; for (const q of ps) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
       kd = A < .8 * (Grade.NEED.living.a + Grade.NEED.kitchen.a) || S < Math.ceil(Grade.NEED.living.s * .85);
     }
     for (let i = s0; i < n; i++) {
-      const k = cuts.length + 1, tall = !kd ? DW_ROOMS.tall : n - s0 > 3 ? DW_TALL3 : ['kd', 'bb', 'bed'];   // (bedrooms before a living room up the stairs)
+      // ROOMY_GW: a storey is planned in its own volume. The shaft of a tower stands back from its podium, a terrace of a stack is a
+      // part of the cube below: their rooms were laid out over the whole base, so the furniture found walls where the plan had floor,
+      // and partitions stood out on the roof below (sa..sbb along the front, w0..se into the building; cs: the partitions of this storey)
+      let sa = a, sbb = bb, w0 = 1, se = e, cs = cuts;
+      if (RM && lv[i].v !== base && !b.out) {
+        const v = lv[i].v, p = fr.inv(v.x0, v.z0), q = fr.inv(v.x1, v.z1);
+        sa = Math.max(a, Math.min(p[0], q[0]) + 1); sbb = Math.min(bb, Math.max(p[0], q[0]) - 1); w0 = Math.max(1, Math.min(p[1], q[1]) + 1); se = Math.min(e, Math.max(p[1], q[1]) - 1);
+        if (sa !== a || sbb !== bb) cs = cutsOf(sa, sbb);
+      }
+      const own = cs !== cuts || w0 !== 1 || se !== e ? { cuts: cs, bd: [sa, w0, sbb, se] } : null;
+      const k = cs.length + 1, tall = !kd ? DW_ROOMS.tall : n - s0 > 3 ? DW_TALL3 : ['kd', 'bb', 'bed'];   // (bedrooms before a living room up the stairs)
       const seq = office && i ? null : big || sh ? DW_ROOMS.flat : n - s0 === 1 ? DW_ROOMS.one[Math.min(k, 5) - 1] : k === 1 ? [tall[Math.min(i - s0, 5)]] : i === s0 ? DW_ROOMS.ground : DW_ROOMS.upper, rs = [];
       if (b.out) { rs.push({ t: b.out, r: rect(a, 1, bb, e) }); rooms.push({ i, y: lv[i].y, rs }); continue; }   // a building of a garden (37_estate.js Estate.out): one room of its kind
       for (let j = 0; j < k; j++) {
-        const ua = j ? cuts[j - 1] + 1 : a, ub = j < cuts.length ? cuts[j] - 1 : bb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
+        const ua = j ? cs[j - 1] + 1 : sa, ub = j < cs.length ? cs[j] - 1 : sbb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
         if (k === 1 && t === 'living' && (n - s0 === 1 || big || sh)) {   // a storey of one room to live in
-          const r = stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e), Lq = stair ? parts(ua, ub, 1) : null;
+          const r = stair && st.side ? rect(ua, w0, ub, st.u0 - st.ft - 2) : rect(ua, w0, ub, stair ? st.wr - 1 : se), Lq = stair ? parts(ua, ub, 1, w0) : null;
           // a studio (a living room with a double bed) where both fit, else a cottage room: a kitchen with its table and a single bed
           // (the L round the stairs counted, the room is planned round them)
           let A = 0, S = 0; for (const q of Lq || [[0, 0, r[2] - r[0], r[3] - r[1]]]) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
           const ty = A >= .8 * (Grade.NEED.living.a + Grade.NEED.bed.a) && S >= Math.ceil(Grade.NEED.living.s * .85) ? 'studio' : 'cot';
-          rs.push(Lq ? { t: ty, r: rect(ua, 1, ub, e), L: Lq } : { t: ty, r }); continue;
+          rs.push(Lq ? { t: ty, r: rect(ua, w0, ub, se), L: Lq } : { t: ty, r }); continue;
         }
-        const Lp = stair ? parts(ua, ub, DW_DAY[t]) : null;
-        if (Lp) { rs.push({ t: dwFitL(t, Lp.map(q => rect(...q))), r: rect(ua, 1, ub, e), L: Lp }); continue; }   // the L round the stairs
-        const r = stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e);   // side stairs: the room in front of them
+        const Lp = stair ? parts(ua, ub, DW_DAY[t], w0) : null;
+        if (Lp) { rs.push({ t: dwFitL(t, Lp.map(q => rect(...q))), r: rect(ua, w0, ub, se), L: Lp }); continue; }   // the L round the stairs
+        const r = stair && st.side ? rect(ua, w0, ub, st.u0 - st.ft - 2) : rect(ua, w0, ub, stair ? st.wr - 1 : se);   // side stairs: the room in front of them
         rs.push({ t: dwFit(t, r), r });   // a bedroom only where its bed fits with a way round it
       }
-      rooms.push({ i, y: lv[i].y, rs });
+      rooms.push(Object.assign({ i, y: lv[i].y, rs }, own));
     }
     const L = P.L, I = P.I, ids = Dwell.pal(L);
     return { bm: P.ug && st && !base.y0 && fh >= 13 && Under.own(P, base.x0, base.z0, base.x1, base.z1) ? 1 : 0, base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0), sb };
@@ -189,7 +227,7 @@ const Dwell = {
   // the fittings of a shop stay out of the stair hall behind it (and out of the way to its doorway); Venue.inner hook
   clip(P, sh, inn) {
     const b = P.bld.find(o => o.shop === sh), d = b && this.lay(P, b), st = d && d.st; if (!st || d.sb >= d.s0) return inn;
-    const r = st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)), y1 = d.base.y0 + d.fh;
+    const r = st.rect(st.u0 - st.ft - 5, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)), y1 = d.base.y0 + d.fh;
     inn.x = inn.x.filter(q => q[3] < r[0] || q[0] > r[2] || q[5] < r[1] || q[2] > r[3] || q[1] >= y1);
     for (const k in inn.spots) inn.spots[k] = inn.spots[k].filter(q => q.x < r[0] || q.x > r[2] + 1 || q.z < r[1] || q.z > r[3] + 1);
     return inn;
@@ -210,43 +248,45 @@ const Dwell = {
     const sb = d.sb == null ? d.s0 : d.sb, lo = d.bm ? -1 : sb;   // bm: the stairs start in the basement (35_under.js)
     for (let i = lo; i < d.n; i++) {
       // partitions: a wall across the storey with a doorway 5 cells wide (2.2 m high) one cell from the front wall
-      fp = pt; if (i >= d.s0) for (const c of d.cuts) { F(i, c, 0, 1, c, fh - 2, e, d.part); F(i, c, 0, 2, c, 10, 6, 0); }
+      fp = pt; if (i >= d.s0) { const rm = d.rooms.find(q => q.i === i), bd = rm && rm.bd, w0 = bd ? bd[1] : 1; for (const c of rm && rm.cuts || d.cuts) { F(i, c, 0, w0, c, fh - 2, bd ? bd[3] : e, d.part); F(i, c, 0, w0 + 1, c, 10, w0 + 5, 0); } }
       if (!st) continue;
       fp = st.pt || pt;
-      const { h1, L, SW, u0, uE, wr, ins } = st, se = st.e, wa = se - SW + 1, wv = se - SW, wb = se - 2 * SW;
+      const { h1, L, SW, u0, uE, wr, ins } = st, se = st.e, wa = se - SW + 1, wv = se - SW, wb = se - 2 * SW, TR = st.t || 1, n1 = st.n1 || h1, uL = u0 + n1 * TR, u2 = uL - h1 * TR;   // uL: where the landing begins, u2: where the second flight ends
       if (i < d.s0 && i >= 0) {
         // the stair hall behind a shop: walls round the foot of the stairs, a doorway from the shop towards the first flight
         const ue = uE + (ins ? 2 : 0), we = se + (ins ? 2 : 0);
-        const ul = Math.max(1, u0 - 5); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (u0 - 5 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
+        // (ROOMY_GW: stairs that come close to the end wall have a hall up to that wall, open to the front over the whole of its foot: the way
+        // the shop keeps for the residents runs along the side wall, and a partition one to three cells from it left that way a slot)
+        const ft = st.ft, end = ft > 3 && u0 - ft - 2 < 4, ul = end ? 1 : Math.max(1, u0 - ft - 2); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (!end && u0 - ft - 2 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
         if (ins) { F(i, ue, 0, wr - 2, ue, fh - 2, we, d.part); F(i, ul, 0, we, ue, fh - 2, we, d.part); }
-        if (u0 - 5 >= 3) F(i, u0 - 5, 0, Math.max(wr - 1, se - 3), u0 - 5, 10, se, 0); else F(i, u0 - 4, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
+        if (!end && u0 - ft - 2 >= 3) F(i, u0 - ft - 2, 0, Math.max(wr - 1, se - 3), u0 - ft - 2, 10, se, 0); else F(i, end ? 1 : u0 - ft - 1, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
       }
       if (i > lo) {
         // the hole in this floor over the stairs below, and a railing around it (on the open sides of a stairwell inside a tower too)
         // (the floor reaches the string of the second flight, wb - 1, and the railing stands on it; on the top storey a railing
         // across the end of the hole over the foot of the first flight too)
         const wh = wb - 1;
-        F(i, u0, -1, wh + 1, uE, -1, wv - 1, 0); F(i, u0, -1, wv + 1, uE, -1, se, 0); F(i, u0 + h1, -1, wv, uE, -1, wv, 0);
+        F(i, u2, -1, wh + 1, uE, -1, wv - 1, 0); F(i, u0, -1, wv + 1, uE, -1, se, 0); F(i, uL, -1, wv, uE, -1, wv, 0);
         const rl = (u, w) => F(i, u, (u + w) % 2 ? 3 : 0, w, u, 3, w, d.rail);
         for (let u = u0; u <= uE; u++) { rl(u, wh); if (ins) rl(u, se + 1); }
         if (ins) for (let w = wh; w <= se + 1; w++) rl(uE + 1, w);
         if (i === d.n - 1) for (let w = wv; w <= se + (ins ? 1 : 0); w++) rl(u0 - 1, w);
-        if (i === d.n - 1) F(i, u0, 0, wv, u0 + h1 - 1, 3, wv, d.part);   // on the top storey the wall between the flights ends as a parapet
+        if (i === d.n - 1) F(i, u0, 0, wv, uL - 1, 3, wv, d.part);   // on the top storey the wall between the flights ends as a parapet
       }
       if (i < d.n - 1) {
         // up: the first flight along the back wall, the landing at the side wall, the second flight back, a wall between them
-        for (let j = 1; j <= h1; j++) F(i, u0 + j - 1, Math.max(0, j - 2), wa, u0 + j - 1, j - 1, se, d.tread);
-        F(i, u0 + h1, L - 2, wb, uE, L - 1, se, d.tread);
-        for (let m = 1; m <= h1; m++) F(i, u0 + h1 - m, L + m - 2, wb, u0 + h1 - m, L + m - 1, wv - 1, d.tread);
-        F(i, u0, 0, wv, u0 + h1 - 1, fh - 1, wv, d.part);
+        for (let j = 1; j <= n1; j++) F(i, u0 + (j - 1) * TR, Math.max(0, j - 2), wa, u0 + j * TR - 1, j - 1, se, d.tread);
+        F(i, uL, L - 2, wb, uE, L - 1, se, d.tread);
+        for (let m = 1; m <= h1; m++) F(i, uL - m * TR, L + m - 2, wb, uL - (m - 1) * TR - 1, L + m - 1, wv - 1, d.tread);
+        F(i, u0, 0, wv, uL - 1, fh - 1, wv, d.part);
         // the open side of the landing and the second flight: a closed string up to the treads and a railing 0.8 m over them
         for (let u = u0; u <= uE; u++) {
-          const t = u >= u0 + h1 ? L - 1 : L + (u0 + h1 - u) - 1, r = Math.min(t + 4, fh - 2);
+          const t = u >= uL ? L - 1 : Math.min(fh - 2, L + Math.ceil((uL - u) / TR) - 1), r = Math.min(t + 4, fh - 2);
           F(i, u, 0, wb - 1, u, t, wb - 1, d.part); if (r > t) F(i, u, (u & 1) ? r : t + 1, wb - 1, u, r, wb - 1, d.rail);
         }
         if (ins) {   // stairs further in (a tower): the outer side of the first flight and of the landing too
           const sr = (u, w, t) => { const r = Math.min(t + 4, fh - 2); F(i, u, 0, w, u, t, w, d.part); if (r > t) F(i, u, ((u + w) & 1) ? r : t + 1, w, u, r, w, d.rail); };
-          for (let u = u0; u <= uE; u++) sr(u, se + 1, u >= u0 + h1 ? L - 1 : u - u0);
+          for (let u = u0; u <= uE; u++) sr(u, se + 1, u >= uL ? L - 1 : Math.floor((u - u0) / TR));
           for (let w = wb - 1; w <= se + 1; w++) sr(uE + 1, w, L - 1);
         }
       }
@@ -256,6 +296,28 @@ const Dwell = {
   // a café terrace: its parasols are items (they fold and open), put up near the player like the furniture
   terr(P, sh, gy) { if (!IN_WORKER && !this.u.has(sh)) this.u.set(sh, { P, sh, gy, q: null, d: 1e9 }); },
   seen(P, b, gy) { if (!IN_WORKER && !this.m.has(b) && this.lay(P, b)) this.m.set(b, { P, b, gy, lv: new Map(), d: 1e9 }); },
+  // What is furnished is found by where the player is, never by who drew the blocks. The buildings used to be noted when the page drew
+  // one of their columns (Settle.draw); since the columns come from worker threads the page draws next to none, so a town stood with
+  // its stairs and partitions (blocks, made by the workers) and no furniture, no stock on the shelves and no parasols. Now the page
+  // itself looks round the player in the plan of the settlement: the buildings within reach, the nearest first, a few a look (a plan
+  // of the inside costs a millisecond or so)
+  look(w, p) {
+    if (IN_WORKER) return; const s = Settle.at(w.T, p.x, p.z); if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + DW.R) return;
+    const P = Settle.plan(w, s), gy = s.y, R = DW.R + 16, Q = [], seen = new Set();
+    for (let z = p.z - R; z < p.z + R + 32; z += 32) for (let x = p.x - R; x < p.x + R + 32; x += 32) {
+      const k = (Math.max(0, Math.floor(z) - P.bz) >> 5) * 1024 + (Math.max(0, Math.floor(x) - P.bx) >> 5), g = !seen.has(k) && P.grid.get(k); seen.add(k); if (!g) continue;
+      for (const b of g.b) {
+        const d = Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.z0 - p.z, 0, p.z - b.z1)); if (d > R) continue;
+        const sh = b.shop, um = sh && sh.inn && sh.inn.umb;
+        if (b.dw === undefined || b.dw && !this.m.has(b) || sh && (!Stock.m.has(sh) || um && um.length && !this.u.has(sh))) Q.push([d, b]);
+      }
+    }
+    Q.sort((a, c) => a[0] - c[0]);
+    for (const [, b] of Q.slice(0, 4)) {
+      this.seen(P, b, gy);
+      if (b.shop) { const inn = b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)); Stock.seen(P, b.shop, gy); if (inn.umb && inn.umb.length) this.terr(P, b.shop, gy); }
+    }
+  },
   // the storeys worth furnishing: the lower ones (seen through the windows from the street) and the ones around the player
   want(e, py) {
     const d = e.b.dw, out = new Set(); for (let i = d.s0; i < d.n && i < d.s0 + 3; i++) out.add(i);
@@ -286,9 +348,9 @@ const Dwell = {
     const Y = gy + d.base.y0 + i * d.fh, st = d.st;
     // the ways stay free: the front door, the doorways of the partitions, the stairwell with the way onto it
     if (i === 0) { const m = d.mr ? d.len - 1 - d.mid : d.mid, h = (d.base.dw | 0) + 2; keep(m - h, 1, m + h, DW_FREE, Y); }   // the way in through the door, DW_FREE deep
-    for (const c of d.cuts) keep(c - 4, 1, c + 4, 8, Y);
+    { const rm = d.rooms.find(q => q.i === i), w0 = rm && rm.bd ? rm.bd[1] : 1; for (const c of rm && rm.cuts || d.cuts) keep(c - 4, w0, c + 4, w0 + 7, Y); }
     if (st) { const kr = (u0, w0, u1, w1) => { const r = st.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
-      kr(st.u0 - 3, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
+      kr(st.u0 - st.ft, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
     const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, spare: ((w.T && w.T.gw) | 0) >= FOUND_GW, acc: c => { accent = c; } });
     const rm0 = d.rooms.find(q => q.i === i); if (!rm0) return [];
     for (const q of rm0.rs) {
@@ -339,6 +401,7 @@ const Dwell = {
   tick(w, p, ms) {
     if (!w.inf) return; const t0 = now();
     if ((this.t = (this.t || 0) + 1) % 8 === 0) this.terrTick(w, p);
+    if (this.t % 8 === 4) this.look(w, p);
     if (this.t % 8 === 0) for (const [b, e] of this.m) {
       if (e.P.L !== w) { this.m.delete(b); continue; }
       const r = b; e.d = Math.hypot(Math.max(r.x0 - p.x, 0, p.x - r.x1), Math.max(r.z0 - p.z, 0, p.z - r.z1));
@@ -347,7 +410,7 @@ const Dwell = {
     }
     for (let n = 0; n < 4 && now() - t0 < ms; n++) {
       let best = null, bi = -1, bd = DW.R;
-      for (const e of this.m.values()) if (e.d < bd && e.P.L === w) { for (const i of this.want(e, p.y)) if (!e.lv.has(i)) { best = e; bi = i; bd = e.d; break; } }
+      for (const e of this.m.values()) if (e.d < bd && e.P.L === w && w.hasBox(e.b.x0, e.b.z0, e.b.x1, e.b.z1)) { for (const i of this.want(e, p.y)) if (!e.lv.has(i)) { best = e; bi = i; bd = e.d; break; } }   // (all its columns are there: inside a frame a missing one reads as air, and a bed would stand in a wall)
       if (!best) return;
       let list; try { list = this.furnish(w, best, bi); } catch (err) { console.error('dwell', err); list = []; }
       this.put(w, best, bi, list);

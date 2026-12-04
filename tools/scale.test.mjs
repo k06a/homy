@@ -44,7 +44,7 @@ M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M[
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
-const X = load([], {}, 'X.Street = Street; X.LAMP = LAMP_H; X.STOP = STOP_R; X.PIT = PIT_W; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh');
+const X = load([], {}, 'X.Street = Street; X.LAMP = LAMP_H; X.STOP = STOP_R; X.PIT = PIT_W; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh; X.ROOMY_GW = ROOMY_GW; X.DW_ST = DW_ST');
 {
   const ps = [1, 2].flatMap(k => X.Street.set(k) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
   const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0));
@@ -76,6 +76,7 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
   const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
   M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
+if (GENV.gw >= X.ROOMY_GW) { M['town.stair'] = Math.atan2(1, X.DW_ST.T) * 180 / Math.PI; M['town.stair.w'] = Cl(X.DW_ST.W); M['town.room'] = Cl(X.DW_ST.RM); }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
 // ---- sports grounds and halls (79_bldg.js: SPR, BLDG_RL; the sizes drawn and given to the games come from them) ----
