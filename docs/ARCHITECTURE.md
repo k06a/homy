@@ -170,7 +170,7 @@ trains until nobody waits:
    meaning: flat JSON by key (the language packs, `tools/test-times.json`), the ratchets of `tools/rules/ratchet.json` by key and the
    lower number, the `EXPOSE` list of `tools/gen/load.mjs` by name, the `window.G` line of `99_main.js` by name, docs keeping both
    sides. Any other conflict is a real one: the PR leaves the queue with the files named.
-2. **The tests**: every test (`tests.yml`: bundle check, 12 shares, about 13 minutes) on the tip of the train, which is exactly the
+2. **The tests**: every test (`tests.yml`: bundle check, 18 shares, about 25 minutes) on the tip of the train, which is exactly the
    state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
 3. **Green**: main moves to the tip, every PR of the train shows as merged, Pages deploys and the release screenshots start. The queue
    writes on each PR which build it became.
