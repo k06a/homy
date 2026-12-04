@@ -32,6 +32,7 @@ for (const [n, seed] of seeds.entries()) {
       return ds.map(Math.round);
     };
     for (const b of P.bld) {
+      if (b.out) continue;   // a building of a garden (a shed, a bath house: 37_estate.js) opens into its garden: gardens.test.mjs
       const v = b.vols.find(w => !w.lo && w.y0 <= 3 && w.door >= 0 && !(w.F && w.F.pr)); if (!v) continue;
       const ds = look(v), near = Math.min(...ds); if (near > FAR) continue;
       houses++;

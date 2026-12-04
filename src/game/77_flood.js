@@ -31,7 +31,7 @@
 const FLOOD = { min: 900, T: 20, cd: 3, max: 1 << 22, up: LSY, ms: 4, lake: 1 << 21, v0: 8, v1: 40, wide: 1 << 15 };   // cells a second at least, the longest pour in seconds, Torricelli factor (cells), the most cells one pour works out (past it the water runs on), how far above the opening its surface is looked for, ms of work a frame, the widest lake surface (cells), the speed of the front in cells a second (slowest, fastest), the cells of lower water that make it a body the water runs off into
 // drops: a body of water of at most `small` cells falls cell by cell; `bfs`: the most cells looked through for a lower place beside the water
 // a drop lands on (a bigger body takes the drop in: its level would rise by less than a cell); hz: ticks a second; ms: work per frame
-const DRIP = { small: 512, bfs: 4096, hz: 30, max: 1 << 16, ms: 3, g: 49, vt: 90 };   // g: cells/s² (9.8 m/s², a cell is 20 cm); vt: the fastest fall, cells/s
+const DRIP = { small: 512, bfs: 4096, hz: 30, max: 1 << 16, ms: 3, g: 49, vt: 90, work: 120000 };   // g: cells/s² (9.8 m/s², a cell is 20 cm); vt: the fastest fall, cells/s; work: the cells one go of a tick looks at, at most
 const FBIT = new Uint32Array(128).fill(0xffffffff);   // all the cells of a chunk
 
 // The cells a command changed with the water, as chunks: per chunk of 16³ a bitset of the cells written and the ids before (a) and
@@ -67,7 +67,7 @@ class Wet {
 }
 
 const Flood = {
-  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, tk: null, big: null, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
+  w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, tk: null, big: null, wu: 0, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
   ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
   reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; this.tk = null; this.big = null; },
   busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || !!this.tk || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
@@ -415,6 +415,7 @@ const Flood = {
       if (n && j1 === 128 && !occ) w.fold(col, cy);   // all water (or all air) now: one number again
     }
     if (!n) return 0;
+    if (w.twin) w.twin.touch(w);   // (water written a chunk at a time, past Land.set: a copy of the land is staged again, 79_boom.js)
     col.sv = (col.sv | 0) + 1; if (!col.mod) w.modMark(cx, cz); col.mod |= 1 << cy; w.ltDirty = true; w.modEdit(cx * 16 + 8, cz * 16 + 8);
     if (w.ed && w.ed.length < 8192) w.ed.push(cx * 16 + 8, cz * 16 + 8);   // the walkers learn about it (Nav.edits)
     for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) { const k = ckey(x, z); for (let c = cy - 1; c <= cy + 1; c++) if (c >= 0 && c < LNCY) w.dirty.add(k * 32 + c); }
@@ -533,7 +534,7 @@ const Flood = {
   low(w, x, y, z) {
     const big = this.big, k0 = this.key(x, y - 1, z); if (big && big.has(k0)) return -1;
     const seen = new Set(), q = [x, y - 1, z]; seen.add(k0); let best = null;
-    const known = () => { if (big) for (let h = 0; h < q.length; h += 3) big.add(this.key(q[h], q[h + 1], q[h + 2])); return -1; };
+    const known = () => { this.wu += seen.size; if (big) for (let h = 0; h < q.length; h += 3) big.add(this.key(q[h], q[h + 1], q[h + 2])); return -1; };
     for (let h = 0; h < q.length; h += 3) {
       if (seen.size > DRIP.bfs) return known();
       const X = q[h], Y = q[h + 1], Z = q[h + 2];
@@ -544,15 +545,12 @@ const Flood = {
         else if (this.water(w, this.peek(w, a, b, e)) && !this.dk.has(kk)) { if (big && big.has(kk)) return known(); q.push(a, b, e); }
       }
     }
-    return best;
+    this.wu += seen.size; return best;
   },
   drips(w, dt) {
     if (!w || !w.inf) { this.dr = []; this.dk.clear(); this.tk = null; this.big = null; return; }
     this.dt = Math.min(this.dt + dt, 4 / DRIP.hz); const end = now() + DRIP.ms;
-    while (now() < end) {
-      if (!this.tk) { if (this.dt < 1 / DRIP.hz || !this.dr.length) break; this.dt -= 1 / DRIP.hz; }
-      if (!this.tick(w, end)) break;   // the time of this frame is used up in the middle of a tick: on in the next one
-    }
+    while (this.dt >= 1 / DRIP.hz && (this.dr.length || this.tk) && now() < end) { this.dt -= 1 / DRIP.hz; this.tick(w); }
   },
   // a tick in progress is put away (a command is taken back in the middle of it): the drops not looked at yet stay drops, the cells
   // the others left are looked at once the water has settled
@@ -561,15 +559,18 @@ const Flood = {
     if (!T.ph) this.dr = T.keep.concat(this.dr.slice(T.i));
     for (let j = T.j; j < T.wake.length; j += 4) this.rq.push(T.wake[j], T.wake[j + 1], T.wake[j + 2], T.wake[j + 3]);
   },
-  // One tick of the drops, in goes: with `end` (the clock of the frame, Flood.drips) it stops when that time is used up and goes on
-  // from the same drop in the next frame (false: not done yet). The order of the drops is the order of the tick as it began, so the
-  // water ends the same whatever the frame times; a tick has no size of its own (build 566: one tick took all the drops there were,
-  // 8 s of one frame). Drops that come while it is under way (this.dr past T.n) wait for the next tick
-  tick(w, end) {
+  // One tick of the drops, in goes: a go looks at DRIP.work cells at most (this.wu: a drop, the cells of the water it looked
+  // through, a cell a drop left) and the tick goes on from the same drop at the next beat of the drops' clock (false: not done yet).
+  // A tick has no size of its own (build 566: one tick took all the drops there were, 8 s of one frame). The measure is work and
+  // never the clock of the device: a go ends at the same drop on every device, so the water is the same on all of them at every
+  // moment of the game, not only at the end (a blast into water still on its way moved 975 cells more on a slower run when the
+  // go was cut by the clock). The order of the drops is the order of the tick as it began; drops that come while it is under way
+  // (this.dr past T.n) wait for the next tick
+  tick(w) {
     let T = this.tk, first = true; if (!T) { this.dr.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x); T = this.tk = { n: this.dr.length, i: 0, keep: [], wake: [], j: 0, ph: 0 }; }
-    const D = this.dr, keep = T.keep, wake = T.wake; this.big = new Set();
+    const D = this.dr, keep = T.keep, wake = T.wake; this.big = new Set(); this.wu = 0;
     for (; !T.ph && T.i < T.n; T.i++) {
-      if (end !== undefined && !first && now() >= end) return false; first = false;
+      if (!first && this.wu >= DRIP.work) return false; first = false; this.wu += 4;
       const d = D[T.i]; let { x, y, z } = d; const k0 = this.key(x, y, z), id = this.peek(w, x, y, z);
       if (!this.water(w, id)) { this.dk.delete(k0); continue; }   // taken away meanwhile
       let to = null;
@@ -604,7 +605,7 @@ const Flood = {
     if (!T.ph) { T.ph = 1; this.dr = T.n < D.length ? keep.concat(D.slice(T.n)) : keep; }
     // the cells a drop left: the water over it or beside it follows (near: a few cubes as drops, a body as a pour)
     for (; T.j < wake.length; T.j += 4) {
-      if (end !== undefined && !first && now() >= end) return false; first = false;
+      if (!first && this.wu >= DRIP.work) return false; first = false; this.wu += 32;
       const j = T.j, x = wake[j], y = wake[j + 1], z = wake[j + 2], c = wake[j + 3]; if (this.peek(w, x, y, z) !== 0) continue;
       this.rq.push(x, y, z, c);   // looked at again once all the water has settled (a pour running now may pass it by)
       this.near(w, x, y, z, c);
