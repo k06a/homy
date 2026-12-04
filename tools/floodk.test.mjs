@@ -31,7 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 const LSY = 384, LNCY = 24, MAT = { water: 7 }, ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const Net = { role: '', mute: 0, sent: [], live: () => true, cast(o, b) { this.sent.push([o, new Uint8Array(b)]); } };
-const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, now = () => performance.now();
+const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, CLOCK = { f: null }, now = () => CLOCK.f ? CLOCK.f() : performance.now();   // (CLOCK.f: the clock of a slow device, part 26)
 const tr = (ru, en) => en, instDims = () => [1, 1, 1], instColors = () => {};
 const { Recs, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
 const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist);
@@ -389,12 +389,16 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   // the same rain over a hollow in dry land (20 × 4 × 20 cells): a puddle is no body too big to look through, every drop standing
   // on it looks for its lower place. The tick goes on over as many frames as it needs: no frame over its budget, not a drop lost,
   // the hollow filled from its floor, and the same water whatever the frame times (the order of the drops is the order of the tick)
-  const land = dts => { const w = new Land(0, 96, 0, 64); fresh(w); w.box(0, 96, 0, 44, 0, 64, S); w.box(40, 60, 40, 44, 20, 40, 0);
+  // ... and the same water at every moment of the game whatever the clock of the device (mid: after 40 frames): a go of the tick is
+  // measured in work, so on a device where the clock runs a third of a millisecond with every look at it the drops are where they
+  // are on a fast one (cut by the clock, a blast into water still on its way moved other cells on a slower device)
+  const land = (dts, slow) => { const w = new Land(0, 96, 0, 64); fresh(w); let tc = 0; CLOCK.f = slow ? () => (tc += .34) : null; w.box(0, 96, 0, 44, 0, 64, S); w.box(40, 60, 40, 44, 20, 40, 0);
     const R = []; for (let z = 16; z < 44; z++) for (let x = 36; x < 64; x++) if ((x + z) & 1) for (let k = 0; k < 3; k++) R.push([x, 46 + k * 2 + (x * 3 + z) % 2, z]);
     const c = { cells: R.length, do: w => R.forEach(([x, y, z]) => w.set(x, y, z, W)) }; Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } Hist.list.push(c); Hist.at = Hist.list.length;
-    let worst = 0, t = 0, i = 0, frames = 0; while (Flood.busy() && t < 240) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); worst = Math.max(worst, performance.now() - a); t += dt; frames++; }
-    return { w, n: R.length, worst, t, frames, wet: w.count(W, 0, 96, 30, 60, 0, 64), floor: w.count(W, 40, 60, 40, 41, 20, 40), hash: w.hash() }; };
-  const C = land([1 / 60]), D = land([1 / 20, 1 / 144, 1 / 30]);
+    let worst = 0, t = 0, i = 0, frames = 0, mid = 0; while (Flood.busy() && t < 240) { const dt = dts[i++ % dts.length], a = performance.now(); Flood.update(dt); worst = Math.max(worst, performance.now() - a); t += dt; if (++frames === 40) mid = w.hash(); }
+    CLOCK.f = null; return { w, n: R.length, worst, t, frames, mid, wet: w.count(W, 0, 96, 30, 60, 0, 64), floor: w.count(W, 40, 60, 40, 41, 20, 40), hash: w.hash() }; };
+  const C = land([1 / 60]), D = land([1 / 20, 1 / 144, 1 / 30]), E = land([1 / 60], 1);
+  assert.equal(E.hash, C.hash, 'the same water on a device with a slow clock'); assert(C.mid && E.mid === C.mid, 'and the same water after 40 frames of it: ' + C.mid + ' and ' + E.mid);
   console.log('rain on a hollow:', { drops: C.n, game_s: +C.t.toFixed(2), frames: C.frames, worst_ms: +C.worst.toFixed(1), worst2_ms: +D.worst.toFixed(1), floor: C.floor });
   assert(!Flood.busy(), 'the rain on the land comes to rest'); assert.equal(C.wet, C.n, 'not a drop is lost or made'); assert.equal(C.floor, 400, 'the hollow fills from its floor');
   assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < 60 && D.worst < 60, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');

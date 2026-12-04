@@ -71,6 +71,11 @@ RULES:
 names lies inside its declaration, this document is cut into sections a word finds, and three numbers of
 `tools/rules/ratchet.json` may only go down: `read.files`, `read.units`, `read.lines`.
 
+- **What every thread reads first is one small page.** `docs/BRIEF.md` (under 8 KB) holds the rules of the work, how to run
+  things and the checklist of a pull request, and points at the sections here instead of repeating them; `CLAUDE.md` sends
+  every session to it. A rule that changes is changed here and there in the same PR. `tools/brief.test.mjs`: its size, and
+  that every section and file it names exists.
+
 ## 2. The rules every system follows
 
 1. **The world is the seed.** Terrain, settlements, roads, houses, who lives where and what they do at a given hour are pure functions
@@ -259,6 +264,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   of a drive), police officers and builders all use it; what differs is only who decides when. A taxi gives the free back seat nearest
   the player, so the door that opens is the one on their side. `tools/board.test.mjs` checks the geometry, the door and the taxi seat on
   a car turned four ways, and that no file takes a person out of a vehicle without it.
+- **Nobody is put into a seat in view: to the way in first, then the place.** Whoever is seen getting into a vehicle goes to its way in
+  with their body, and the vehicle waits for them. The officers of the car that takes an arrested player walk to the doors of their seats
+  and get in by them (`Law.backTick`), and the car sets off when they are in (`Law.dep`; whoever is not back in half a minute comes on
+  board unseen, so it never waits for ever); `Law.board` seats nobody. To the way in of a big vehicle the player is led along points by
+  one walk, `Walk.lead(G, pace, dt)`: up the gangway of a ship (`Ships.board`), through the hall, up the stairs and along the aisle of a
+  plane to the row (`Plane.lead`), then the seat by `Drive.enter`; the height follows the leg, the eyes look ahead, and Walk moves nobody
+  who is led (`Walk.leader`). A new vehicle with a way in of its own gives its points to `Walk.lead` and never walks the player itself.
+  Still apart (`split.enter`): bus passengers and coaster riders appear in a seat, train passengers walk to a coach by a path of their
+  own, the prisoner of a helicopter is winched up by a rule of its own, a player on another device is placed. `tools/board.test.mjs`
+  walks `Walk.lead` over two ways (pace, leg, height, heading, the end) and fails on a file that leads the player without it and on
+  an arrest that seats the officers; `LAW=d node tools/law.test.mjs` watches the arrest in the built game.
 - **The ground is asked in one place: `Ground` (`71_ground.js`).** The height a foot, a paw or a wheel stands on is found by
   `Ground.at(x, z, y, o)` and nowhere else; no module walks down a column of blocks by itself. Who asks says what it needs as data, never
   as code: `GROUND.walk` (a floor within a step or two, or the bottom of a pit; the default), `GROUND.sink`, `GROUND.roll`, `GROUND.fly`,
@@ -860,6 +876,32 @@ fault; ceilings per seed only fall). A tunnel counts as the road's surface where
 begins half a step before its first point.
 
 
+### The network fits what it meets
+
+**Rule.** A maker of ways asks what is already laid before it lays its own, and asks it in a form that needs nothing laid later. A road
+has a *free profile* (`Span.base`): its line over the land and the ground of its two towns, bridged, cut and rounded as the built one
+is, with no junction. The lines of the network are drawn from it: a lesser road leaves a greater one (`Roads.fork`) only where the
+greater lies on the ground and from where its own slope still reaches its place. A railway has its grade line before any junction
+(`Rail.pre0`): the lower road of a grade separation takes the level it meets a track from when one crosses it a few points on
+(`Xplan.lev`, `Rail.meet`). Between held heights a road climbs as its class does. A bridge keeps out of the clear way of the deck it
+crosses and of its own. The road to town is a road of the land (`Terr.mkLink`): it runs from the middle of the home street into the
+ground of its town, and what is placed later (an airfield, the viaduct of a ring) leaves it clear. An airfield stands at the height of
+its town, so only where the land is at that height. A station stands where no road crosses under its standing train
+(`Rail.slide`); a town with no such place is passed by its loop (`Rail.heldW`).
+
+**Why.** The reach critic (`tools/critics/reach.mjs`) drove a car from the home to every place of four river and mountain worlds: 50
+of 86 places were reached. Every cut was a seam between two makers, each right alone: a track that left a road on its bridge, the
+bank of a railway across a road held under a motorway, an arch through its own deck, an airfield across the road to town, a moat of
+two cells between the end of that road and the ground of its town. With the rule, three of the four worlds have every village, town,
+city and station reached (64 of 65 places); the fourth waits for a city to keep its ring off the home street.
+
+**Applies to** every new maker of ways and every place that levels land: ask the free profile of a road and the grade line of a
+track, never a built one, and keep clear of the road to town.
+
+**Tests.** `tools/roadfit.test.mjs` (the road to town without a step or anything in its way, airfields at their land, forks on the
+ground, the clear way over a deck at the named places), `tools/railx.test.mjs` (the named crossing), `tools/rail.mjs test` (no
+station of a loop with a road under its train), `tools/critics.test.mjs`.
+
 ### Frame rate
 
 - **The quality is spent only where it buys frames.** The frame rate controller (`Quality.tick`, `src/game/69_quality.js`) judges a step
@@ -1265,10 +1307,80 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
 - **A line-up fits its ground.** The places of a mode are a function of the ground's size, never of a fixed step alone: the two teams of
   a tug of war stand closer and are pulled a shorter way on a short lawn (`SPORT_MD.tug`), so nobody of a full team leaves the ground.
 
+- **Every post has a worker, every worker a home, every child a place to learn: one table of posts.** Anton (2026-12-03) asked for
+  buildings thought through as places of work (a hospital has a reception, doctors and an ambulance crew, a police station its duty
+  desk and patrols, and so on for every kind), and for residents who all have a home, a legend and a timetable that holds. The model is
+  data, never code per building: `FOLK_POST` (`src/game/77_folk.js`) names the posts of a venue kind in order, the first post being the
+  one a venue cannot be open without (the desk a visitor comes to), with how many stand there in a village, a town and a city and what
+  the post does (`g` leads a group out, `r` walks a round of the streets); a kind without a row has the one job of its venue row. The
+  census (`Folk.pop`) turns posts into slots of a shift and gives each to the nearest grown-up without one, first posts of all venues
+  first. The interior holds the other half of the knowledge: its staff spots are in the order of the posts (`47_venue.js`: the first of
+  a hospital is the reception, the next are the doctors' rooms; of a school one per classroom), and a post beyond the spots walks the
+  hall. From there every rule is one sentence that holds for every kind:
+  - *the week*: a venue open seven days whose every shift has two people gives each a day off in turn (`job.off`), and the last post
+    of a shift stands in for whoever is away (`Folk.post`), so the first posts are manned every open day; a keeper alone rests one day
+    a week and the venue with them (`sh.rest`, `Folk.openOn`); a venue of two shifts with nobody for the second is kept by its keeper
+    the whole day;
+  - *a place to learn*: a child goes to the school or the nursery of the settlement; where there is none, one grown-up with no job
+    outside the house teaches the children at home (the trades `teach`, `mind`), so a hamlet has its one-room school;
+  - *out together*: a class of a school (by age) and a group of a nursery have the teacher who leads them, one seed for the group and
+    a place in the file behind the teacher; on some weekdays (`FOLK_OUT`, by the seed of the group and the day) they walk to the
+    nearest park and back (`Folk.outing`), everybody at the pace of the file;
+  - *irregular, and the same everywhere*: what differs from day to day is drawn from (the person or the group, the rule, the day), so
+    two weeks are never alike and every device sees the same day.
+  The shape follows designs that have held for decades: the place holds the knowledge of what is done there and whoever comes reads
+  it (the smart objects of The Sims: Forbus and Wright, "Some notes on programming objects in The Sims", 2001); work is a list of open
+  posts taken by the nearest free hand (the job lists of Dwarf Fortress and RimWorld); a day is a list of (hours, place, activity)
+  packages (Radiant AI of The Elder Scrolls IV); every citizen has one home and one place of work or study (Cities: Skylines). What
+  is ours is that nothing of it is stored: the posts, the week and the day are functions of the seed.
+  Measured before the rule (34 settlements): the 23 villages of three worlds had no school, and all of their 136 children had nowhere
+  to learn; in towns and cities 52 of 4436 open days of venues had nobody at work (the day off of a keeper alone), every worker of a
+  hospital was a doctor and every worker of a police station an officer, whatever spot they stood at; 220 working days of park gardeners
+  and street sweepers had no work in them (no park or bench near the house).
+
+- **What people do together is decided by the group, never by one of them.** Anton (2026-12-03): families with children, shopping in
+  pairs, picnics. A thing two or more people do at one hour cannot be a wish of each (the arbiter of a day lays wishes into the gaps
+  of one person, and two people have different gaps): it is a fixed appointment drawn from the seed of the group and the day, so
+  everybody of the group gets the same place and hour, and it carries the pace of the group and a place in it (`w: { sp, lag }`), so
+  they leave at one minute, from the door of the house (`hb`: home before it, `hm1`: home after it), and walk together.
+  **What the many decided comes first**: work, then the children of the household, then the outing of the whole family
+  (`Folk.fam`), then two of a household (`Folk.pair`), then two friends (`Folk.meet`). Every group asks `Folk.bound` for the hours its
+  members are held by the levels above and takes the nearest free hour (`Folk.slot`), or does not happen that day: it never takes
+  one of its members away from a bigger group. (Before the rule the appointments were laid into the day in the order they were
+  written, each person on their own: 56 of 357 pairs of a sample were at the shop at different hours, 41 of 148 picnics were a
+  picnic of one, a child of four among them, and whoever took a child to the nursery left the house 5 to 30 minutes apart from the
+  child, straight from the walk with the dog.) The rules of a household are rows of that one shape, in a file of their own
+  (`src/game/77_folk_fam.js`: a part with its own contract does not grow the file of the day, `read.files`):
+  - *small children are taken and fetched* (`Folk.escorts`, `FOLK_ESC`): for every weekday, a child younger than ten gets whoever of
+    the household is free at that hour, by the shifts of that day: nothing to do then, or a shift that starts after the way from the
+    nursery to work; a grown-up without a shift before a grandparent before one who works before a big sister or brother. Nobody
+    free: the child walks alone, as before;
+  - *shopping together* (`Folk.pair`, `FOLK_PAIR`): on some days two grown members go for the groceries after the work of both, and
+    the errand of the household for that day is theirs;
+  - *a picnic* (`FOLK_PICNIC` of the family outings): a blanket on the grass, everybody round it facing the middle (`ring` of the
+    place), sitting on the ground; the outing is at an hour when nobody of the family is at work (somebody works at a weekend: before
+    the shift or after it), else not that day. **A place on the ground is asked of the plan, and one place is one group's**: the
+    blanket lies only where the whole of it and of the sitters is grass with nothing standing on it (`grass`, `stood`: no building,
+    stall, slide, tree, bench or lamp of the plan; a sports ground is not a lawn), on a lawn of the nearest park (`lawns`) or, where
+    the settlement has no park with a free lawn, on open grass 30 to 70 cells from the house; the lawns of a settlement are given
+    out per day by the settlement (`Folk.rugs`): no two blankets of overlapping hours lie within a blanket of one another, and a
+    family that finds no lawn goes for the walk. Nobody picnics on snow. (Before the rule a blanket lay on a skate park, under a
+    bush, and the blankets of several families on one another: 58 cases in the sample of the critic);
+  - a class behind its teacher (`Folk.outing`) and the family walk are the same shape.
+  A day's wake-up counts the way at the pace of the group (it counted the person's own, so a slow walker of a group left late).
+
 Enforced by `tools/urban.test.mjs` (every driven leg, as it really is, against the hours the plan gave it; a pool stall within reach of
 its place; no stall with two cars; every car home at night; the cars still used: a floor on car days and legs), `tools/folk.test.mjs`
 (cars on the move in the rush hour), `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world; whoever is invited
-comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground) and the other
+comes; no game after its players have to be home; a game with fewer than it needs is not played; nobody leaves the ground),
+`tools/lives.test.mjs` (the critic of lives, no browser: in every settlement of its sample every shift of a venue has its first post
+manned on every open day, nobody shares a post or works seven days, everybody has a home among the dwellings and a job with a title,
+every child a place to learn with a teacher there on every weekday, every day ends at home with its visits in order, no work on a
+day off, a group out with its teacher is out together, a day made twice is the same day and two weeks are not alike; a small child
+is taken and fetched by whoever of the household is free, the two leave home at one minute and the one who takes the child still
+works; nine pairs in ten at the shops are there together; the family of a picnic sits round one blanket at one hour and no picnic
+is a picnic of one; every sitter of a picnic sits on grass, nothing of the plan stands under the blanket and no two blankets of one
+hour lie on one another) and the other
 `tools/*.test.mjs` of the town systems.
 
 ### Everything is at its real size against the person
@@ -1404,6 +1516,17 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   509). From gw 101 (`VP_WIDE_GW`) a unit 24 cells wide or more keeps a shallower floor (13 cells at least) and the strip gets its 7.
   A generator that cannot fit everything shrinks what scales (a floor, a yard, a row of seats) and keeps what the place is for. Test:
   `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count).
+- **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
+  a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
+  scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
+  player's device or somebody of the world (`Drive.cede`, `src/game/78_drive.js`): whoever sits there slides to the nearest free seat,
+  else stands up (a bus) or steps back on the deck (a scooter), keeps the seat to come back to (`o.back`) and takes it again when it is
+  free; with no place left the answer is no and nobody moves. Until build 558 the people of a full vehicle got out and stood beside it
+  until the player left it, wherever it had been driven to meanwhile. A vehicle one person has gets a second place where a real one has
+  it (the cab of the combine harvester: the farmer moves over when the player takes the wheel) or a reason why it cannot carry two (a
+  board, a pair of skis, a kayak). Taking is never removing: who wants what another holds makes room within the thing, and where there
+  is no room it stays with the one who has it. Test: `tools/cede.test.mjs` (every vehicle with every number of people aboard: 53
+  vehicles, 651 cases; red before: 382), `tools/machines.test.mjs` part 4, `tools/seats.test.mjs` (the places themselves).
 - **Nobody vanishes before the eyes; a vehicle at the end of its road drives on as a visitor.** Anton (2026-12-02): a motorcyclist who gave
   him a ride vanished the moment he got off. A vehicle of a road between towns (`rdn`, `src/game/74_town.js`) that is seen (`Town.seen`:
   the player rides it or it is within `Sim.r(320)`) and reaches the end of its road at a planned town drives on along the streets to a
@@ -1444,13 +1567,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
   is a street of the net). The nearest clear line is looked for on both sides of the lane, out as far as the kerb lets a body go: what
-  stands on a street may leave only the kerb side free (a block built over the far half of a very wide street). A piece is judged
+  stands on a street may leave only the kerb side free (a block built over the far half of a very wide street), or only the roadway
+  beyond the lane of the other way (a block and its yard on the middle line itself): the search goes as far to the left of the middle
+  line as to the right, to the kerb on either side. A piece is judged
   together with the manoeuvre that leads onto it: the first piece from where the tail of a car that backs out of its stall comes to
   (`URB_BACK` behind its start). A corner whose straight pieces would run into one moves to the end of either moved line or onto the
   middle line. A vehicle driven by the physics checks its whole smoothed way the same way before it takes it (`Urban.blocked`, `Town.roadIn`).
   Found by `tools/roadin.test.mjs` (build 452): a visitor's car stood for good at the corner of a kiosk on the square of Königsstadt, and
-  then at a lamp of that square. Tests: `tools/folk.test.mjs` (a lane round a building on the street; no point of the residents' drives
-  with a car's body on a building).
+  then at a lamp of that square; and by `tools/folk.test.mjs` (2026-12-03): a resident's car backed out of a car park with its side two
+  cells in a yard, the search for a clear line had stopped at the lane of the other way. Tests: `tools/folk.test.mjs` (a lane round a
+  building on the street; no point of the residents' drives with a car's body on a building).
 - **Every inhabitant runs its own deterministic algorithm; the player's influence is input, not state.** Anton (2026-12-02): an untouched
   agent is a function of the seed and the world clock, the same on every device; while a player acts on it, it follows the player's
   input, and only that input goes over the network (stamped events, `Lock`, `src/game/71_lock.js`); after they part it carries on
@@ -1618,6 +1744,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   every brick of cells (the mesher 27 ms a frame in a tunnel, found by the A/B of the queue, not by my own bench, which ran the slow
   path in both of its states). The kind of a brick is asked by `typeof` first; the unit test hands the kernels arrays that refuse
   to become a primitive, and the test in the game meshes with such arrays.
+- **What the card holds is not kept in memory beside it.** After the bricks were packed the largest part of the columns' memory
+  was a copy: the records of every brick's faces (16 bytes a face), kept only so that one changed brick could have its group of
+  2×2 columns uploaded again without meshing the others. The card has those records already. Now a brick's records live in memory
+  from its meshing to the next build of its group; then `m.vo` and `m.vt` are dropped and the record says where on the card they
+  lie (`m.g`, `m.oo`, `m.ot`). A later build puts the group's new buffer together on the card: fresh records are uploaded, the
+  records of the unchanged bricks are copied from the old buffer to the new (`QMesh.join`, `copyBufferSubData` of WebGL 2), runs
+  that lay side by side as one copy. No brick is meshed again for it and nothing is read back from the card; `Land.quads` and
+  `QMesh.read` read the card for tests only. This is how the block games that draw sections from shared buffers do it (Sodium's
+  region arenas keep each section as a segment of a card buffer and no copy in memory). A record whose group's mesh is no more
+  is meshed again where it is met. Test: `tools/quads.test.mjs` (no record in memory once the land has settled; every brick
+  read from the card is what its mesher makes; an edit and its undoing mesh the bricks they touch and join their groups, and the card
+  still holds what the mesher makes).
 - **Where work moves (WebAssembly, the graphics card, a worker, or a better algorithm in place) is decided by a measured map, never by
   the name of a technique.** Anton (2026-12-03) asked for a profile of memory and CPU to see what to optimise and what to carry to
   WebAssembly and what to the card, with benches of the world generator and of the drawing. The map is `docs/PERF.md`, "Where the time
@@ -1794,22 +1932,31 @@ follows the player, a pending chunk cancelled when its last request leaves befor
 browser's Prioritized Task Scheduling (`TaskController.setPriority`, abort by the asker); the main-thread time budget of Godot Voxel
 Tools.
 
-### Threads for the kernels: a trial of an isolated page
+### Threads for the kernels: the page is isolated
 
 WASM threads and `SharedArrayBuffer` exist only on a cross-origin isolated page, which needs two response headers (COOP
 `same-origin`, COEP `require-corp`). GitHub Pages sends no headers of ours, but the page is served by our own service worker, and a
-worker may add them to its answer (the way of coi-serviceworker). So far this is **a trial, switched on by the address alone**:
+worker may add them to its answer (the way of coi-serviceworker). The trial behind `?coi=1` passed on the devices a test cannot
+reach (iPhone Safari, multiplayer through MQTT and WebRTC, voice), so:
 
-- **Only a page opened with `?coi=1` is isolated** (`sw.js`, `iso`). Every other visit gets the page byte for byte and header for
-  header as before, so the trial can be tried on any device from the published game and cannot break a player who did not ask.
-- **Nothing in the game depends on isolation yet.** A kernel that wants threads keeps its single-threaded form (and its JS twin)
-  and asks `self.crossOriginIsolated` at run time, until the trial has passed on every device the game runs on.
-- **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): a plain visit is
-  not isolated; `?coi=1` is, from the kept copy and with the server gone; the game and its world workers run there; a worker
-  writes into a shared WASM memory and the page reads it; a plain visit afterwards is plain again.
-- **What only a person can show, before isolation becomes the default**: iPhone and iPad Safari; multiplayer through MQTT and
-  WebRTC; voice; the Apple Vision Pro. `require-corp` blocks every resource of another origin that does not allow itself to be
-  embedded, so anything the game ever loads from elsewhere has to be looked at on an isolated page first.
+- **Every page the service worker serves is isolated** (`sw.js`, `iso`). `?coi=0` gives the page as the server sends it: the way
+  back when a device or a resource fails on an isolated page, and the first thing to try when something of another origin stops
+  loading.
+- **Isolation is a gift, never a need.** The very first visit comes from the server before the worker holds the page, and is not
+  isolated (no reload is forced). So a kernel that wants threads keeps its single-threaded form, asks `self.crossOriginIsolated`
+  at run time, and gives the same bytes either way: the world is a function of the seed, not of the number of threads.
+- **A thing of another origin is tried on an isolated page before it lands.** `require-corp` blocks every resource of another
+  origin that does not allow itself to be embedded (fetches with CORS, WebSockets and WebRTC are not touched).
+- **A kernel on a thread shares its memory with the page; nothing is copied.** The first one is the light volume (`LightT` in
+  `src/game/35_light.js`): the same module, with only its memory declared shared, lives in a worker; the page writes the window's
+  blocks into that memory and reads the light from it, and the spreading (36 to 170 ms of a relight, which the frames used to
+  pay in portions) takes no time of a frame. While the thread works the volume is the thread's: the page asks
+  `LightVol.ready()` before it touches it. A thread that fails, a browser that refuses, a page that is not isolated: the kernel
+  of the page takes the volume over and the light is made again. `tools/thread.test.mjs` holds all of it, and that the thread
+  gives the bytes the page's kernel gives.
+- **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): the first visit is
+  plain and the game runs; every later visit is isolated, from the kept copy and with the server gone; the game and its world
+  workers run there; a worker writes into a shared WASM memory and the page reads it; `?coi=0` is plain.
 
 ## World generator
 
@@ -2118,6 +2265,67 @@ Design and migration: `docs/WORLDGEN.md`.
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
 
+### Every door and every yard has its way
+
+Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
+fenced on every side, each with a shed that was a solid box. He asked for a passage with gates between the yards, and for sheds with
+a door, windows and, by a chance, something worth finding inside.
+
+**The rule.** Whatever a person is meant to enter is entered from a way a person walks, and the generator that makes the thing makes
+its way in with it. A front door looks at a street, a square or a footpath; a fenced piece of land has a gate onto a way; a thing
+built in a yard is a building with a door and an inside, never a box that only looks like one. A generator may not leave the way in
+to another rule, to the player's pickaxe or to chance.
+
+**Doors** (`FACE_GW`, `34_settle.js`). Measured over 12 worlds before the rule: 13 % of the doors of towns and 20 % of the doors of
+cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 to 19 % stood on a side that sees no street.
+
+1. A lot faces a way first. `Settle.plan`'s `place` chose the side a lot looks at by the most taken cells around it, and a yard, a
+   car park, a school behind its fence or a hospital wall were all "taken". It now asks the table of ways (`FACE`: street, pavement,
+   square, markings, footpath, park) and falls back to the old table only when no way is near.
+2. A lot that found no way keeps its front open: `DOOR_SEE + 2` cells before it are marked as its yard, so the next lot does not
+   build a wall there.
+3. The door is put last (`doors()`), when everything stands: it stays on the side of its lot unless another side sees further
+   (`look`: free cells straight ahead up to `DOOR_SEE`; a way, or a fence with a way right behind it, is as far as one can see).
+4. A house no way comes up to gets a footpath of its own from the doorstep down the shortest walk to a street (`DOOR_PATH`). It
+   begins at the step of a porch, not under it, and its cells are kept (`P.dp`): a walk to a door is not a street of the net.
+5. What stands over a way leaves headroom: the beams of a pergola over a park walk clear 2 m (they stood at 1.4 m, so nobody could
+   walk the walk they covered).
+
+The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
+and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
+village door opens onto its porch, and the porch is not a wall in the way.
+
+**Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
+
+1. Rows of plots that stand back to back keep a passage between their back fences. Each plot gives `EST_BP` cells of its depth, so
+   the estate keeps its size: 2 m between two rows, 1 m along the edge. A walk of flags runs down it and across the end gaps of the
+   rows out to the lane, and every garden opens onto it by a gate of `EST_GATE` cells. The flags are laid in the ground and the plan
+   keeps the passage as yard: a path in the plan of a village is a street a car takes (`Settle.drv`; the taxi of the reach critic
+   drove into the hedges), and beside the end wall of a row it would be a way the front of the end house should look at.
+2. A gate is two posts and a leaf standing open (`Estate.gate`), at every gap a person walks through in the fence of a plot of any
+   kind of estate. The gate of a rear-alley row stood behind its garage, in a piece of fence that was not there; it is in the fence now.
+3. What stands in a garden is built by the town's architect like every building (`Estate.out`): a shed, an outhouse and a bath house
+   have walls, a door towards the house, windows, a floor, a roof and one room (`b.out`, the room `Dwell` furnishes); a greenhouse is
+   glass on a frame with a door and two beds. The garages of the estates are still boxes: cars and garages belong to the residents'
+   work.
+4. A garden is laid out (`Estate.yard`): every thing takes its own piece from the back forwards with an apron kept free before its
+   door, so nothing stands in anything (a shed stood in the vegetable beds and against the greenhouse) and no door opens onto a wall.
+5. A shed holds a find or does not, by its seed alone (`Estate.find`, `EST_FINDS`): a bicycle, a workshop, a drum kit, an easel, a
+   telescope, a treasure chest. About half hold only their garden tools.
+6. A building of the gate zone (the guard house, the board, the shop, the club) stands at a lane its door opens onto: one on each
+   side of the entry lane, the next at the cross lane inside with their fronts to it, and with no cross lane by the turning head.
+   The second one on a side faced the back wall of the first.
+7. A way through a room is part of the room's plan: where the residents of the flats above walk through a dining room to their
+   stairs, the tables stop short of the back line in the columns of their way (`47_venue.js`; a table for four between the main
+   aisle and the side wall shut it).
+
+**Tests.** `tools/doorway.test.mjs` draws every settlement of 12 worlds as the game draws it and looks out of every door: a place to
+stand (`step`), nothing across the way for 1.6 m (`ahead`), a walk to a street that is not round the block (`way`), the side of the
+house that sees a street (`front`); the shares that may fail only fall, and what is left is named in the test (car washes, fire
+stations and dealers whose door looks at their own forecourt, village barns). `tools/gardens.test.mjs` lets the walker loose from the
+streets only and wants it in every garden and inside every garden building of every kind of estate, glass in the walls of each, an
+open gate in every back fence, and a share of finds that is neither nothing nor everything.
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by
@@ -2140,8 +2348,12 @@ what they make, in worlds nobody has looked at before.
   PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
   worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
   the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
-  clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in the random world of any run fails
-  that run. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
+  clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in a random world fails the nightly
+  run and a replay by `SEED`. **A change is judged by worlds it can be blamed for:** in the run of a PR or a train the random world
+  is a scout, its strict finding is printed as `FOUND` with the seed and fails nothing, because a rare fault of a world nobody chose
+  would stop changes that did not make it (a kind seen once in twelve worlds turns every third run red); what a change breaks the
+  panel shows, and what the scout finds goes to the owner of the thing. A kind a random world shows leaves the list with its seed
+  written down, and comes back by a fresh run of many worlds at the current version, never from an older one. Until then the random world's findings are listed with seed and place: they are work for the generator that owns the
   thing, fixed there (never by teaching the critic to look away), and the number is lowered in the PR that fixes it.
 - **A finding says whose it is.** Each names the seed, the place and what the generators say is there (on which road and how far from
   its axis, on a deck, on which cell of which settlement's plan): a wall met 14 cells outside a carriageway belongs to whoever drew
@@ -2281,6 +2493,67 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   nothing, a corbel holds, a leaf on a corner goes with its crown), `tools/boomhang.test.mjs` (blasts of power 6, 10 and 14 by houses
   and trees: no solid block within 2R is cut off from the ground; undo brings the world back exactly; the same blast twice gives the same
   world).
+- **Gravity acts on the loss of support, never on its absence, and the world itself tells it of every loss.** Anton asked
+  (2026-12-03) that bridges fall when their piers are destroyed, that gravity act in the whole world, and that the player still may
+  put blocks into the air. One law answers the three: a block that was joined to the ground before a change and is not after it
+  falls with what it carried; a block put into the air never lost anything and stands; a platform in the air that got a post falls
+  when the post goes; a block taken out of what stands in the air takes nothing along (the kernel: a cell taken that held on to
+  nothing brings nothing down). The door is one and nobody calls it: `Land.set` and `Land.clear` tell `Bear.lost`
+  (`src/game/78_bear.js`) that a cell which held something has become empty, at the place where they tell the water
+  (`Flood.near`). Before, only a blow asked gravity (a crash, a blast: `Crash.note`), so a pier taken away by the pickaxe left its
+  bridge in the air. Not a loss: a step of the history taken back or done again (it carries what it brought down), an edit come
+  over the net (the device that made it worked the fall out), the builders' own blocks, the fall itself, a blow that took its
+  picture before it struck. A system that removes blocks gets gravity by writing through `Land`; one that must not be heard says
+  so at the door (`Bear.mute`), never by a path of its own. Tests: `tools/bridge.test.mjs` (a real viaduct: the pickaxe cuts a
+  pier, the deck it carried comes down; blocks in the air stand), `tools/fall.test.mjs`.
+- **Whatever a change brings down belongs to the command that made the change.** Every block command is one kind of thing, a diff
+  that may grow after it was done (`Cmd.diff`: the pickaxe, a crash, a blast, the crane). The fall and where it lands are added to
+  it, so one undo step brings back the pier and the bridge, and a redo takes them again without asking gravity twice. A question
+  not answered when its command is taken back is owed and asked when the command is done again (`Bear.again`). What the world
+  takes by itself, with nobody's command, becomes a step of its own only when something comes down for it.
+- **A question costs what it asks: the picture grows only while its answer leans on its edge.** A tap of the pickaxe looks at a
+  few thousand cells (`BEAR.r`), not at the region of a blast. The edge of a picture is an anchor of its own kind (254) and the
+  kernel says whether its answer leans on it (`Fall.lean`): a block whose cheapest way ends at the ground has its real cost in any
+  larger picture, one whose way ends at the edge may not. An answer that leans is no answer: nothing of it comes down, the
+  picture doubles (up to `BEAR.top`, within the land in memory: gravity never makes land), so a cut pier looks as far as the next
+  piers. An answer that leans on no edge is the answer of the whole world: `tools/fall.test.mjs` holds that on a viaduct, a
+  house, a tree and 240 cuts of random worlds, both twins (JS, Rust) agreeing on every picture. The ground of a picture is two
+  cells under the lowest cell taken: what hangs lower than the cut is not asked yet (a known limit).
+- **A heap is settled until nothing moves.** Rubble is laid where it was to land when the blow struck; what it was to land on may
+  come down a moment later. `Crash.firm` lets down what lies on nothing, and a piece that lay on one that just went down has
+  nothing under it only after that, so the look is repeated while anything moved (a layer a frame; all at once when the world is
+  written, `Crash.settle`). The report (2026-12-03): after a blast, scattered stones sometimes stopped in the air; one look let
+  down only the bottom layer of a heap thrown onto a roof that then fell (15 stones left 13 to 15 cells over the ground). The
+  general rule: a pass that changes what the next pass would find is run to its fixed point. Test: `tools/rubble.test.mjs`.
+- **A copy of the world follows the world.** Work that takes many frames may keep a copy of the land (the box of chunks the
+  blasts stage in the core, `BoomCore`), and the world goes on being written meanwhile: the rubble of the first charges comes
+  down, a car rams the heap, a fall is laid. Whoever keeps a copy is the land's twin (`w.twin`) and is told at the land's own
+  doors: `Land.set` and `Land.clear` tell `put`, `Land.occPut` tells `occ`, and a cell kept for a block on its way is marked
+  wherever it is kept (`Crash.keep`). What the copy cannot take in (a block into a chunk held as one id) and what is written a
+  chunk at a time past those doors (running water, grass, a worked field: `touch`) makes it stale, and a stale copy is staged again before its next answer (`BoomCore.fresh`). Found by the merge queue
+  (2026-12-03): on a slow runner one ball of 104 differed from its JS twin; the copy knew only of what the charges took, so
+  with slow frames a ball left the rubble lying in it (90 balls of 100 at a tenth of the frame's budget) and the result
+  depended on the frame times. The general rule: no answer comes from a copy that was not told of a write; a copy is fed at
+  the door the write goes through, never by each writer. Test: `tools/boomw.test.mjs` (the stage with slow frames).
+- **What a blast does never depends on the frame times.** The charges of one frame are carved over many frames, and nothing they
+  threw is laid while that work goes on: a block that has arrived stays a cube at its place and becomes a block when the work is
+  done (`Crash.update`, `Boom.update`), as in the blast of one frame, where every charge went off before anything landed. Before,
+  rubble of the first charges came down in the balls of the last, which took it on a slow device and left it on a fast one (the
+  same hundred charges moved 106 000 or 171 000 blocks). The general rule: work spread over frames reads the world it would have
+  read in one frame; what it produces itself waits for its end. Test: `tools/boomw.test.mjs` (`laid` is 0 with slow frames).
+- **An order that decides a result comes from the world, never from a container.** A blast breaks the things around it into
+  blocks and aims them one after another, each past the cells kept for the ones before, so the order of the things is part of what
+  the blast does. It was the order the world holds its things in (`w.insts`): an undo puts a thing back into the first free slot,
+  and every device makes its land in an order of its own, so the same blast in the same world wrote another command (the blocks
+  of two things changed places in it). The things round a blast are taken in the order of their places (`Boom.ord`). The general rule:
+  where the turn of a thing can change what comes out, the turn is sorted by what the thing is and where it stands. Test:
+  `tools/boomhang.test.mjs` (the same blast twice, after an undo: the same command, row for row).
+- **A cell kept for a block is let go on every way that block can end.** A landing cell is kept from the aim to the landing
+  (`Crash.keep`), and a kept cell holds what lies on it (`Crash.loose`). A block that crumbles on a body, goes into the water or
+  comes to rest elsewhere frees its cell (`Crash.free`); it did not, and the stone laid over it hung one cell over the ground for
+  good wherever a car or a person passed under the rubble (the second cause of the stones in the air, 2026-12-03; it came and
+  went with the traffic, so the test failed one run in several). The general rule: whoever takes a reservation names every exit
+  that returns it. Test: `tools/rubble.test.mjs` (the blast among bodies: one landing in five crumbles).
 - **After a blast every inhabitant gets up and leaves its danger zone, by one rule.** Anton asked (2026-12-02) that after a blast
   every inhabitant get back on its feet and disperse. A blast is an event with a danger zone (`Evt` `ev.must`, twice the reach + 4 cells): every
   person in it runs out of it whatever their temper (`Evt.pick`), a resident whose home is inside goes along the street out of it and
@@ -2512,10 +2785,14 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   cells around and below (a corner only past an open side), else, standing on water, goes to the lowest empty cell beside that water
   below itself (a stack spreads into a puddle, a pit fills from its floor), else it rests; every move goes strictly down, so it always
   ends, and the number of cells never changes. A drop that lands on a body too big to look through is taken in by it (that body is
-  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: it goes on
-  in the next frame from the same drop when the time of the frame is used up (`Flood.tick(w, end)`, `DRIP.ms`), in the order it
-  began, so the water ends the same whatever the frame times (build 566: one tick took every drop there was, and each drop on the
-  sea looked through 4096 cells of it: a rain of thrown water stopped the page for 8 s; `tools/floodk.test.mjs` part 26). A big body keeps
+  looked through once for the drops of a go, not once for each: `Flood.big`). A tick of the drops has no size of its own: a go of
+  it looks at `DRIP.work` cells at most and the tick goes on from the same drop at the next beat of the drops' clock, in the order
+  it began (build 566: one tick took every drop there was, and each drop on the sea looked through 4096 cells of it: a rain of
+  thrown water stopped the page for 8 s). **A budget inside the simulation is counted in work, never read from the clock of the
+  device**: build 569 cut the go by the frame's clock, so on a slower device the drops were elsewhere at the same moment of the
+  game and a blast into water still on its way moved other cells there (one world on two devices is the rule of playing together).
+  The clock may only decide how many whole beats a frame runs. `tools/floodk.test.mjs` part 26 (the worst frame of a rain; the same
+  water mid-way on a device whose clock is slow). A big body keeps
   the pour (above). Water put by an edit (`Land.set` → `Flood.hang`) is looked at once the whole edit is in; what stood over or beside
   a cell a drop left follows (a few cubes as drops, a body as a pour). A small water on the way of a pour (a puddle, what drops left of
   a pocket) is passable like the pour's own water. The record of a command keeps the net change of each cell (what it held before, what

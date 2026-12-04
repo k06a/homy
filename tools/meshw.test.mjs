@@ -41,7 +41,7 @@ try {
   const same = await ev(`(() => { const w = G.Walk.w, h = a => { let s = 0; for (let i = 0; i < a.length; i++) s = (s * 31 + a[i]) | 0; return s; }; let n = 0, bad = 0;
     G.MeshW.on = false;
     for (const c of w.cols.values()) { if (!c.mesh || !c.ready || c.cx * 16 > -2000 + 24 * 24 || c.cx * 16 < -2100) continue;
-      for (let cy = 0; cy < 24; cy++) { const m = c.mesh[cy], A = m ? h(m.vo) + ':' + h(m.vt) : ''; w.meshChunk(c, cy); const q = c.mesh[cy], B = q ? h(q.vo) + ':' + h(q.vt) : ''; n++; if (A !== B) bad++; } }
+      for (let cy = 0; cy < 24; cy++) { const m = w.quads(c, cy), A = m ? h(m.vo) + ':' + h(m.vt) : ''; w.meshChunk(c, cy); const q = c.mesh[cy], B = q ? h(q.vo) + ':' + h(q.vt) : ''; n++; if (A !== B) bad++; } }
     G.MeshW.on = true; return [n, bad] })()`);
   console.log('chunks meshed again on the main thread', same[0], 'different', same[1]);
   assert(same[0] > 500, 'enough chunks compared'); assert.equal(same[1], 0, 'the worker gives the same meshes');
