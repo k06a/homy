@@ -36,7 +36,7 @@ const Build = {
       if (this.mode === 'add') { if (!cur && !w.solid(x, y, z) && !Walk.overlaps(x, y, z, 1, 1, 1)) cells.push([x, y, z, id]); }
       else if (cur) cells.push([x, y, z, id]);
     }
-    const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
+    const k = this.setBlocks(cells, bx); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
   },
   // --- history (see 68_hist.js): every edit of the world is a command; exec does it and remembers it, push remembers one that is already done ---
   exec(c) { Hist.exec(Walk.w, c); this.histed(true); },
@@ -45,11 +45,30 @@ const Build = {
     if (this.sel && !Walk.w.insts.includes(this.sel)) this.select(null);
     Save.touch(); Walk.refreshHist(); if (typeof HistPanel !== 'undefined') { if (fresh) HistPanel.hide(); else HistPanel.render(); }
   },
-  setBlocks(cells) {
-    const w = Walk.w, rec = [];
+  // bx: in the hands of the pickaxe and of the brush, the box the tool works on. A THING IS MATTER (docs/ARCHITECTURE.md): the cubes of
+  // the things in it go the way of the blocks in it (taken, or made of the block in the hand), as steps of the same command, and what is
+  // left of a thing is the thing it was (Cmd.recut). T: [[thing, the numbers of its cubes], …] named by the caller
+  setBlocks(cells, bx, T) {
+    const w = Walk.w, rec = [], md = this.mode;
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
-    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec));   /* (taken from somebody else's house: the builders put it back later, 79_fix.js through the command; a pickaxe does not call the police, 79_law.js harm) */ Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
-    return rec.length;
+    T = T || [];
+    if (bx && (md === 'del' || md === 'paint')) for (const i of w.insts) {
+      if (!i || !i.it || !i.it.model) continue; const b = Cmd.ibox(i); if (b[0] > bx[3] || b[3] < bx[0] || b[1] > bx[4] || b[4] < bx[1] || b[2] > bx[5] || b[5] < bx[2]) continue;
+      const Q = [], B = Cmd.cells(w, i, [], Q), q = []; for (let j = 0; j < Q.length; j++) { const x = B[j * 4], y = B[j * 4 + 1], z = B[j * 4 + 2]; if (x >= bx[0] && x <= bx[3] && y >= bx[1] && y <= bx[4] && z >= bx[2] && z <= bx[5]) q.push(Q[j]); }
+      if (q.length) T.push([i, q]);
+    }
+    let C = null, at = rec[0] || null; const N = [];
+    for (const [i, q] of T) { const n = Cmd.recut(i, q, md === 'paint' ? [this.blk.c, this.blk.m] : null); if (n === i) continue; if (!C) C = Cmd.blocks(md, rec); Cmd.swap(C, w, i, n, 0, q.length); if (n && md === 'del') N.push(n); if (!at) at = [i.x + i.d[0] / 2 - .5, i.y + i.d[1] / 2 - .5, i.z + i.d[2] / 2 - .5]; }
+    if (!C && rec.length) C = Cmd.blocks(md, rec);
+    if (C) {
+      if (C.tq) C.grow(C.rec.length); this.exec(C);
+      // (a part of a thing the pickaxe cut off from what held it comes down as cubes, rows of the same command)
+      if (N.length) { const from = C.rec.length; for (const n of N) Crash.shed(w, n, C); if (C.rec.length > from) C.grow(from); }
+      // (taken from somebody else's house: the builders put it back later, 79_fix.js through the command; a pickaxe does not call the
+      // police, 79_law.js harm)
+      Sfx.play(md === 'del' ? 'break' : md === 'paint' ? 'paint' : 'block', [at[0] + .5, at[1] + .5, at[2] + .5]);
+    }
+    return C ? rec.length + C.tq : 0;
   },
   undoLast() {
     const c = Hist.undo(Walk.w); if (!c) return toast(tr('Нечего отменять', 'Nothing to undo'));
@@ -93,7 +112,11 @@ const Build = {
     if (TOOLS[this.mode]) return Tool.use(this.mode, hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
-    if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
+    if (this.pick) {   // the pipette takes the block it points at; of a thing, the block its cube there is made of
+      let pc = hit.id ? w.pal[hit.id] : null; const i = pc ? null : hit.thing || (hit.inst ? w.insts[hit.inst - 1] : null);
+      if (i) { const B = Cmd.cells(w, i); for (let q = 0; q < B.length && !pc; q += 4) if (B[q] === hit.x && B[q + 1] === hit.y && B[q + 2] === hit.z) pc = w.pal[B[q + 3]]; }
+      if (pc) { this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return;
+    }
     if (this.area) { // picking an area with two taps
       const c = this.mode === 'add' ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : [hit.x, hit.y, hit.z];
       if (!this.reg || this.reg.b) this.reg = { a: c, b: null, ext: 0 }; else this.reg.b = c;
@@ -104,15 +127,18 @@ const Build = {
       if (!w.inb(x, y, z) || w.solid(x, y, z)) return;
       if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast(tr('🙃 Тут стоишь ты', '🙃 You are standing here'));
       this.setBlocks([[x, y, z, w.bid(this.blk.m, this.blk.c)]]);
-    } else if (this.mode === 'del') {
-      if (hit.id && this.dig > 1) {
-        const bx = this.digBox(hit), cells = [];
-        for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) if (w.get(x, y, z)) cells.push([x, y, z, 0]);
-        this.setBlocks(cells);
-      } else if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast(tr('Мебель убирается в режиме 👆', 'Remove furniture in 👆 mode'));
+    } else if (this.mode === 'del') {   // the pickaxe takes the cubes in its box: blocks of the world and cubes of things alike (setBlocks)
+      const bx = this.dig > 1 ? this.digBox(hit) : [hit.x, hit.y, hit.z, hit.x, hit.y, hit.z], cells = [];
+      for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) if (w.get(x, y, z)) cells.push([x, y, z, 0]);
+      this.setBlocks(cells, bx);
     } else if (this.mode === 'paint') {
-      if (!hit.id) { if (hit.inst && typeof Catalog !== 'undefined') Catalog.editInst(w.insts[hit.inst - 1]); return; }
-      const id = w.bid(this.blk.m, this.blk.c);
+      const id = w.bid(this.blk.m, this.blk.c), i = hit.id ? null : hit.thing || (hit.inst ? w.insts[hit.inst - 1] : null);
+      if (i) {   // the cube of a thing is made of the block in the hand; with the fill, every cube of the thing in the colour of that one
+        const Q = [], B = Cmd.cells(w, i, [], Q), m = i.it.model; let q = []; for (let j = 0; j < Q.length; j++) if (B[j * 4] === hit.x && B[j * 4 + 1] === hit.y && B[j * 4 + 2] === hit.z) q.push(Q[j]);
+        if (this.fill && q.length) { const v = m.body[q[0]]; q = []; for (let k = 0; k < m.body.length; k++) if (m.body[k] === v) q.push(k); }
+        if (q.length) this.setBlocks([], null, [[i, q]]); return;
+      }
+      if (!hit.id) return;
       this.setBlocks(this.fill ? this.flood(hit, id) : [[hit.x, hit.y, hit.z, id]]);
     }
   },
@@ -211,7 +237,7 @@ const Build = {
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
-const ARRIVE_S = 6, ARRIVE_MS = 8;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
+const ARRIVE_S = 6, ARRIVE_MS = 8, ARRIVE_TOWN = 300;   // seconds at most that a body put into a world waits for its ground (Walk.arriving); ms of a frame of the wait for the columns of that ground
 // how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
 // changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
@@ -992,7 +1018,8 @@ const Walk = {
   // the plans of the region for whoever asked first. Anton, build 485, reported 2.2 s in the first Walk.update after an update in place
   // (1.8 s here: the body's columns 0.39 s, the columns for the look ahead 0.35 s, the ground under the feet 0.29 s, the things 0.7 s).
   // Now a frame of the wait does one thing: the first none (it is the land's own start), then the page's own plans of the place (the
-  // roads and the town of the cell: every read of the ground here needs them) and of the home town, then the ground itself: the columns
+  // roads and the town of the cell: every read of the ground here needs them), of the home town and of the settlement the body
+  // stands in or near (a game resumed in a town made that plan in its first frame, 0.1 to 0.8 s), then the ground itself: the columns
   // around the body, the nearest first, a few ms of them a frame (the body's own ground is the body's to make: a worker that has just started plans
   // its region first and brings its first column seconds later; what it brings meanwhile is taken). The things of the saved game are
   // put a few a frame (things). The wait ends when the columns around the player are there and the things near them are put; at once
@@ -1003,8 +1030,10 @@ const Walk = {
     let miss = next();
     if (!w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000) miss = null;
     else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
-    if (!miss) { this.arr = null; return false; }
-    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); } else if (n > 2) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
+    if (!miss && (a.n > 3 || !w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000)) { this.arr = null; return false; }   // (not before the plans of the place are made: a.n)
+    const n = a.n++; if (n === 1) w.T.at(p.x, p.z); else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); }
+    else if (n === 3) { const s = Settle.at(w.T, p.x, p.z); if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + ARRIVE_TOWN) Settle.plan(w, s); }   // the settlement the body stands in or near: its streets and people are asked for in the first frame of the game
+    else if (n > 3 && miss) { const t0 = now(); do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next())); }
     this.things(4);
     return true;
   },
@@ -1115,19 +1144,32 @@ const Walk = {
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
   },
+  // where a ray first meets a cube of a thing that lets bodies through (a door, a rug: no cell of the world is taken by it): the hit of
+  // a block with no block in it, thing — whose cube it is. The cubes are the body of the thing (Cmd.cells): the leaf of a door as it is shut
+  cubeRay(i, e, d, far) {
+    const B = Cmd.cells(this.w, i); let h = null;
+    for (let q = 0; q < B.length; q += 4) {
+      let t0 = 0, t1 = far, ax = 0;
+      for (let a = 0; a < 3; a++) { const inv = 1 / d[a]; let ta = (B[q + a] - e[a]) * inv, tb = (B[q + a] + 1 - e[a]) * inv; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > t0) { t0 = ta; ax = a; } if (tb < t1) t1 = tb; }
+      if (t0 > t1) continue;
+      far = t0; h = { x: B[q], y: B[q + 1], z: B[q + 2], nx: 0, ny: 0, nz: 0, t: t0, id: 0, inst: 0, thing: i }; h[ax === 0 ? 'nx' : ax === 1 ? 'ny' : 'nz'] = d[ax] > 0 ? -1 : 1;
+    }
+    return h;
+  },
   // a ray from a screen point → hit on a block / furniture / a "flat" item
   pick(sx, sy, crt) {
     const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
     const reach = REACH + this.tpD;   // the third person camera hangs behind the player: the hand reaches just as far
     let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], reach, 0);
     if (Build.mode === 'look') { const a = Art.pickRay(c.eye, d, hit ? hit.t : reach); if (a) hit = a; }   // the things lying about (79_art.js)
-    if (Build.mode === 'look') { // rugs and doors have no collision: test them by their bounds
+    const cube = Build.mode === 'del' || Build.mode === 'paint';   // the pickaxe and the brush meet a thing at its cubes (cubeRay)
+    if (Build.mode === 'look' || cube) { // rugs and doors have no collision: test them by their bounds
       let best = hit ? hit.t : reach;
       for (const inst of w.insts) if (inst && inst.it.meta.walk) {
         const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
         let t0 = 0, t1 = best;
         for (let a = 0; a < 3; a++) { const inv = 1 / d[a]; let ta = (lo[a] - c.eye[a]) * inv, tb = (hi[a] - c.eye[a]) * inv; if (ta > tb) { const t = ta; ta = tb; tb = t; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
-        if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
+        if (t0 <= t1) { if (cube) { const h = this.cubeRay(inst, c.eye, d, best); if (h) { best = h.t; hit = h; } } else { best = t0; hit = { winst: inst, t: t0 }; } }
       }
     }
     if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : reach) || (hit ? null : Town.pick(c.eye, d, 160, true)); if (n) hit = n; }   // animals
@@ -1320,7 +1362,7 @@ const Walk = {
     if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {
       const c = hex2rgb(B.blk.c).map(v => v / 255);
       if (B.mode === 'add' && !B.pick) { const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz; Render.box(cam, x, y, z, 1, 1, 1, [c[0], c[1], c[2], .5]); Render.box(cam, x, y, z, 1, 1, 1, [1, 1, 1, 1], 1); }
-      else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
+      else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
     if (B.mode === 'boom') { const c = Boom.cell(hit); if (c) { const R = BOOM.R(Boom.pow), e = .02; Render.box(cam, c[0] - e, c[1] - e, c[2] - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, .25, .2, .45]); Render.box(cam, c[0] + .5 - R, c[1] + .5 - R, c[2] + .5 - R, 2 * R, 2 * R, 2 * R, [1, .35, .2, .9], 1); } }   // the charge and how far the blast reaches

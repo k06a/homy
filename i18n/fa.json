@@ -343,6 +343,7 @@
 "modern": "مدرن",
 "loft": "لافت",
 "rustic": "روستایی",
+"Block": "بلوک",
 "Blocks removed: {0}": "بلوک‌های برداشته‌شده: {0}",
 "Blocks painted: {0}": "بلوک‌های رنگ‌شده: {0}",
 "Blocks placed: {0}": "بلوک‌های گذاشته‌شده: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "چیزی برای انجام دوباره نیست",
 "💉 Block picked": "💉 بلوک انتخاب شد",
 "🙃 You are standing here": "🙃 شما همین‌جا ایستاده‌اید",
-"Remove furniture in 👆 mode": "مبلمان را در حالت 👆 بردارید",
 "🎯 Aim at a spot": "🎯 به یک نقطه نشانه بگیرید",
 "🚫 It doesn't fit here": "🚫 اینجا جا نمی‌شود",
 "{0} lives here now": "حالا {0} اینجا زندگی می‌کند",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "مغازه‌دار",
 "the field": "مزرعه",
-"the lawn of the park": "چمن پارک",
-"the meadow behind the house": "چمنزار پشت خانه",
-"is shopping together": "دونفری خرید می‌کند",
 "the garden": "باغ",
 "a round of the streets": "گشتی در خیابان‌ها",
 "a bench": "نیمکت",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "از پارکینگ پیاده به خانه می‌رود",
 "is walking from the car park: ": "از پارکینگ پیاده می‌رود: ",
 "Whose car: {0}": "ماشین چه کسی: {0}",
+"the lawn of the park": "چمن پارک",
+"the meadow behind the house": "چمنزار پشت خانه",
+"is shopping together": "دونفری خرید می‌کند",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 ایستگاه بالا! اسکی‌ها و اسنوبردها روی برف در انتهای سکو هستند: نزدیک برو و رویشان بایست. با دسته به پایین شیب برو",
 "🎫 Tickets": "🎫 بلیت‌ها",
 "pier {0}": "اسکله {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "بیل غول",
 "Spoon": "قاشق",
 "Old coin": "سکهٔ قدیمی",
-"Gold nugget": "تکهٔ طلا"
+"Gold nugget": "تکهٔ طلا",
+"Remove furniture in 👆 mode": "مبلمان را در حالت 👆 بردارید"
 }

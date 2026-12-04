@@ -10,8 +10,12 @@
 // In the real page, under a real finger: tools/findspage.test.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
-import { game, ROOT } from './gen/load.mjs';
-const W = await game(), { scrollsAt } = W;
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// the function as the game has it, taken out of its file by its name (it uses nothing of the game but its arguments)
+const util = fs.readFileSync(path.join(ROOT, 'src/game/00_util.js'), 'utf8'), at = util.indexOf('function scrollsAt('), end = util.indexOf('\n}\n', at);
+if (at < 0 || end < 0) { console.log('scroll: scrollsAt is not in 00_util.js'); process.exit(1); }
+const scrollsAt = new Function('getComputedStyle', util.slice(at, end + 3) + 'return scrollsAt;')(() => { throw new Error('a test passes its own styles'); });
 let bad = 0, n = 0; const ok = (c, ...m) => { n++; if (!c) { bad++; console.log('✗', ...m); } return c; };
 const E = (o, parent) => ({ nodeType: 1, tagName: 'DIV', scrollHeight: 100, clientHeight: 100, scrollWidth: 100, clientWidth: 100, oy: 'visible', ox: 'visible', parentElement: parent || null, ...o });
 const cs = e => ({ overflowY: e.oy, overflowX: e.ox });

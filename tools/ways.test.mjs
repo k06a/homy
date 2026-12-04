@@ -26,9 +26,9 @@
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_trunk', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
-  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
+  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, RL_MEET_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
@@ -50,8 +50,10 @@ if (part('ends')) {
 // the reproductions: what the KNOWN lists of navi.test / rail.mjs held at the previous generator version, gone at this one
 if (part('slack')) {
   // Rail.slack(i, dir) is the room to the edge of the band the holds leave: every hold h allows h.y ± (|i − h.c| − h.k)·s, and every other
-  // crossing of the loop within RL_XR points the line's height there ± half the grade between them
-  const T = world(99, ['river']), L = loops(T), s = X.RD_CLS[7].sl * S; let n = 0, bad = 0;
+  // crossing of the loop within RL_XR points the line's height there ± half the grade between them. A point that lies outside that band
+  // has no room either way (worlds since RL_MEET_GW: its holds already disagree about it, and a junction that moved it towards one of
+  // them left a step beside the other, seed 101 line ln2147581951)
+  const T = world(99, ['river']), L = loops(T), s = X.RD_CLS[7].sl * S; let n = 0, bad = 0, outside = 0;
   for (const r of L) for (let i = 0; i < r.n - 1; i += 7) {
     const y = Rail.yat(T, r, i, 1); let lo = -1e9, hi = 1e9;
     for (const h of r.H0) { const d = Rail.dI(r, i, h.c), m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
@@ -61,9 +63,10 @@ if (part('slack')) {
       const m = Math.max(0, d - 8) * s / 2, yo = Rail.yat(T, r, ir, 1); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
     }
     const up = Rail.slack(T, r, i, 1), dn = Rail.slack(T, r, i, -1); n++;
-    if (Math.abs(up - Math.min(1e3, Math.max(0, hi - y))) > 1e-3 || Math.abs(dn - Math.min(1e3, Math.max(0, y - lo))) > 1e-3) bad++;
+    const off = T.gw >= C.RL_MEET_GW && (y < lo - .05 || y > hi + .05); if (off) outside++;
+    if (Math.abs(up - (off ? 0 : Math.min(1e3, Math.max(0, hi - y)))) > 1e-3 || Math.abs(dn - (off ? 0 : Math.min(1e3, Math.max(0, y - lo)))) > 1e-3) bad++;
   }
-  bad ? fail(`Rail.slack: ${bad} of ${n} points not the band of their holds`) : ok(`Rail.slack: the band of the holds at ${n} points`);
+  bad ? fail(`Rail.slack: ${bad} of ${n} points not the band of their holds`) : ok(`Rail.slack: the band of the holds at ${n} points (${outside} outside it: no room)`);
   // the loop through Long Ashby (seed 99 river): the junction 12 points past the village moved the track 6 cells, the village lost its level
   // (the worlds just before LN_GW: since then the towns of that region are joined by a line, which goes round the village)
   const TL = world(99, ['river'], C.LN_GW - 1), r = loops(TL).find(r => r.key === 'rl2147516416'); let off = 0;

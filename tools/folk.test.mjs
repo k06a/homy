@@ -16,9 +16,9 @@
 process.env.GW = process.env.GW || '65'; const GW = +process.env.GW;
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
-const X = load(['77_folk', '77_folk_cars', '77_folk_fam'], { Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
-  Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true, Mind: { like: () => 1 }, Sim: { r: x => x } },
-  'X.SM = SM; X.URB_HW = typeof URB_HW !== "undefined" ? URB_HW : 4.5; X.Folk = Folk; X.FLAT_DESK = FLAT_DESK; X.FOLK_CAR_R = FOLK_CAR_R; X.FOLK_CAP = FOLK_CAP; X.VENUES = VENUES;');
+const X = load(['71_sim', '77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways'], { Walk: { p: { x: 0, z: 0 } }, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },
+  Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true, Mind: { like: () => 1 } },
+  'X.SM = SM; X.URB_HW = typeof URB_HW !== "undefined" ? URB_HW : 4.5; X.Folk = Folk; X.FLAT_DESK = FLAT_DESK; X.FOLK_CAR_R = FOLK_CAR_R; X.SIM = SIM; X.FOLK_CAP = FOLK_CAP; X.VENUES = VENUES;');
 const { Folk, Urban, Settle, ST_LAYOUTS, VENUES } = X;
 Settle.tree = () => {};
 const setH = (D, h) => { Life.h = h; Life.T = D * 24 + h; };
@@ -47,12 +47,12 @@ for (const o of TOWNS) {
   // of the fields is named from afar by those two numbers, with no plan of the village: 79_farm_folk.js)
   for (const a of A) { const K = Folk.kin(a.hh.seed), m = K.mem[a.hh.mem.indexOf(a)]; if (!m || K.sur !== a.hh.sur || K.mem.length !== a.hh.mem.length || ['seed', 'role', 'sex', 'name', 'full', 'age', 'sp', 'soc', 'go', 'wake', 'ox', 'oz', 'bike'].some(k => m[k] !== a[k])) fail(`${id}: ${a.full} of home ${a.hh.no} is not who the seed of the home gives`); }
   // cars: kerb bays hold residents' cars; drives from and to a bay go forwards with the traffic
-  const own = P.own, kerb = own.filter(a => a.hh.car.st.kerb);
+  const own = P.own, kerb = own.filter(a => a.car.st.kerb);
   T.cars += own.length; T.kerbCars += kerb.length; T.flats += flats; T.hh += P.hh.length; T.people += A.length; T.towns++;
   if (P.kl.length >= P.hh.length * .3 && own.length < P.hh.length * .2) fail(`${id}: only ${own.length} cars for ${P.hh.length} households with ${P.kl.length} kerb bays`);   // (an old town without parking strips has few cars: they have nowhere to stand)
   const lots = P.lots.filter(l => !l.kerb && l.stalls.some(q => q.g));
   for (const ag of kerb.slice(0, 12)) {
-    const a = ag.hh.car.st, b = lots[ag.i % lots.length].stalls.find(q => q.g), r = Urban.drive(P, a, b), back = b && Urban.drive(P, b, a);
+    const a = ag.car.st, b = lots[ag.i % lots.length].stalls.find(q => q.g), r = Urban.drive(P, a, b), back = b && Urban.drive(P, b, a);
     if (!r || !back) fail(`${id}: no drive between a kerb bay and a car park`);
     if (r.rev > 0) fail(`${id}: a car backs out of a kerb bay`);
     const h0 = Math.atan2(r.p[2] - r.p[0], r.p[3] - r.p[1]), n = back.p.length, h1 = Math.atan2(back.p[n - 2] - back.p[n - 4], back.p[n - 1] - back.p[n - 3]);
@@ -62,7 +62,7 @@ for (const o of TOWNS) {
   // the lanes the cars drive keep a car's body clear of buildings, yards, parks and water (Urban.lane with the plan, Urban.hits; build 452:
   // a lane laid over a wide street ran into the corner of a kiosk built on it, and a visitor's car stood there for good)
   { const SMb = new Set([11, 10, 8, 9]), m = P.m, S = P.S; for (const ag of own.slice(0, 40)) for (const lt of lots.slice(0, 6)) {
-    const a = ag.hh.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
+    const a = ag.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
     for (let i = 0; i + 1 < n; i++) { if (r.L[i] < 30 || r.L[i] > r.len - 30) continue; const x = r.p[i * 2], z = r.p[i * 2 + 1], dx = r.p[i * 2 + 2] - x, dz = r.p[i * 2 + 3] - z, l = Math.hypot(dx, dz); if (l < .3) continue;
       T.lanePts++; for (const w of [-3, 0, 3]) { const ci = Math.round(x - dz / l * w - P.ox), cj = Math.round(z + dx / l * w - P.oz); if (ci >= 0 && cj >= 0 && ci < S && cj < S && SMb.has(m[cj * S + ci])) { T.laneHits++; break; } } } } }
   // the rush hour: cars of the residents on the move. (The peak of one city is how many of its drivers happen to be on the way in the
@@ -81,7 +81,8 @@ for (const o of TOWNS) {
   const r2 = Urban.lane(pts, null, null, { m: new Uint8Array(S * S).fill(SMx.ROAD), S, ox: 0, oz: 0 }); if (r2.p.some((v, i) => Math.abs(v - r0.p[i]) > .01)) fail('a lane moved over where nothing is in the way');
 }
 // a driver has a body as far as the car does
-{ const p = { x: 0, z: 0 }; Folk.Rv = 230; for (const keep of [0, 1]) { const r = X.FOLK_CAR_R[keep] - 1; if (Folk.far({ x: r, z: 0, drv: 1 }, p, keep)) fail('a driving car without its driver at ' + r + ' cells'); if (!Folk.far({ x: r, z: 0, drv: 0 }, p, keep)) fail('walkers reach as far as cars (no reason for FOLK_CAR_R)'); } }
+{ const p = { x: 0, z: 0 }; Folk.Rv = 230; for (const keep of [0, 1]) { const r = X.FOLK_CAR_R[1] * (keep ? 1 + X.SIM.H : 1) - 1;   // (the player of this test stands at 0, 0: the level of a car is Sim.level's)
+    if (Folk.far({ x: r, z: 0, drv: 1 }, p, keep)) fail('a driving car without its driver at ' + r + ' cells'); if (!Folk.far({ x: r, z: 0, drv: 0 }, p, keep)) fail('walkers reach as far as cars (no reason for FOLK_CAR_R)'); } }
 console.log(`towns ${T.towns}: flats ${T.flats}, households ${T.hh}, people ${T.people}, tall buildings ${T.tall}, ways in over shops ${T.shopFlats}, at desks ${T.desks}`);
 if (T.peak < T.peakOf * RUSH_ALL) fail(`only ${T.peak} of the ${T.peakOf} cars of the cities on the move in the rush hour`);
 console.log(`cars ${T.cars} (${(100 * T.cars / T.hh) | 0}% of households, ${(100 * T.kerbCars / T.cars) | 0}% at the kerb), on the move at the rush hour of cities ${T.peak} of ${T.peakOf}`);

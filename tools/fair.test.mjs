@@ -15,7 +15,7 @@ const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const stubs = () => ({ Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {},
   Sfx: { play() {} }, Mind: { like: () => 1 }, Town: { cars: [], ready: () => true }, _turn: (a, b) => b, lifeOn: () => true });
-const mkX = () => { const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan'], stubs(), 'X.Folk = Folk; X.Fest = Fest; X.Fair = Fair; X.FAIR = FAIR; X.FAIR_DAYS = FAIR_DAYS; X.Circus = Circus'); X.Settle.tree = () => {};
+const mkX = () => { const X = load(['77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways', '79_caravan', '79_circus', '79_fair', '79_fest', '79_icevan'], stubs(), 'X.Folk = Folk; X.Fest = Fest; X.Fair = Fair; X.FAIR = FAIR; X.FAIR_DAYS = FAIR_DAYS; X.Circus = Circus'); X.Settle.tree = () => {};
   X.Circus.towns = (T, s) => ({ list: [{ gx: s.gx + 1, gz: s.gz, x: s.x + 400, z: s.z + 150 }], off: 0 });   // the circus is away (circus.test)
   return X; };
 const X = mkX(), X2 = mkX();

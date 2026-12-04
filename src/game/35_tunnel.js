@@ -11,15 +11,21 @@
 // The far tiles and the maps keep the mountain: from afar a tunnel is not seen, the road goes into the rock and comes out on the other side.
 // TN_HS — the side walls (3.2 m), the crown rises up to TN_HC more over the middle of a tube (TN_HR of its half width): 4.8 to 5.4 m clear (build/scale.mjs tunnel.h 4.6-6.5 m);
 // TN_WK — the walkway beside the lanes on each side, 5 cells = 1.0 m (tunnel.walk 0.8-1.4 m); TN_M — how far past the lanes the bore reaches
-const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_CUT = 22, TN_DEEP = 34, TN_MIN = 3, TN_HS = 16, TN_HC = 11, TN_HR = .6, TN_WK = 5, TN_M = TN_WK + 3;
+const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, TN_MIN = 3, TN_HS = 16, TN_HC = 11, TN_HR = .6, TN_WK = 5, TN_M = TN_WK + 3;
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
-  open(g, r) {
+  // feet (worlds since TN_GORGE_GW): a ridge has, on both its sides, land a road can stand on.
+  //   · the land goes on beyond the two ends of the line as it is at them (without it the end of the line is a bottomless valley,
+  //     and whatever stands within the window of it is a ridge: the plateau a road starts on, down to the floor of a rift);
+  //   · a low a single sample of the line wide (TN_PIT points to a side: a rift, a sinkhole) is no foot of a ridge: a plateau
+  //     between two rifts 20 cells wide was taken off down to their floors, 30 cells under flat land for 450 cells
+  open(g, r, feet) {
     const W = r.ring || r.ramp ? 0 : TN_WIN[r.cls] | 0, n = g.length; if (!W || n < 2 * W) return null;
-    const e = new Float32Array(n), o = new Float32Array(n);
-    for (let i = 0; i < n; i++) { let m = 1e9; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) if (g[j] < m) m = g[j]; e[i] = m; }
-    for (let i = 0; i < n; i++) { let m = -1e9; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) if (e[j] > m) m = e[j]; o[i] = m; }
+    const P = feet ? W : 0, m = n + 2 * P, e = new Float32Array(m), o = new Float32Array(n); let h = g;
+    if (feet) { h = new Float32Array(m); for (let j = 0; j < m; j++) h[j] = g[j < P ? 0 : j >= P + n ? n - 1 : j - P]; h = Span.close(h, TN_PIT); }   // (the end of the line is no rift either)
+    for (let i = 0; i < m; i++) { let v = 1e9; for (let j = Math.max(0, i - W); j <= Math.min(m - 1, i + W); j++) if (h[j] < v) v = h[j]; e[i] = v; }
+    for (let i = 0; i < n; i++) { let v = -1e9; for (let j = Math.max(0, i + P - W); j <= Math.min(m - 1, i + P + W); j++) if (e[j] > v) v = e[j]; o[i] = v; }
     let any = false; for (let i = 0; i < n; i++) if (g[i] - o[i] > TN_CUT) any = true; else o[i] = g[i];
     return any ? o : null;
   },

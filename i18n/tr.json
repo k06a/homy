@@ -343,6 +343,7 @@
 "modern": "modern",
 "loft": "loft",
 "rustic": "rustik",
+"Block": "Blok",
 "Blocks removed: {0}": "Kaldırılan bloklar: {0}",
 "Blocks painted: {0}": "Boyanan bloklar: {0}",
 "Blocks placed: {0}": "Yerleştirilen bloklar: {0}",
@@ -369,7 +370,6 @@
 "Nothing to redo": "Yinelenecek bir şey yok",
 "💉 Block picked": "💉 Blok alındı",
 "🙃 You are standing here": "🙃 Burada siz duruyorsunuz",
-"Remove furniture in 👆 mode": "Mobilyayı 👆 modunda kaldırın",
 "🎯 Aim at a spot": "🎯 Bir yere nişan alın",
 "🚫 It doesn't fit here": "🚫 Buraya sığmıyor",
 "{0} lives here now": "{0} artık burada yaşıyor",
@@ -912,9 +912,6 @@
 "{0} {1}": "{0} {1}",
 "Shopkeeper": "Dükkâncı",
 "the field": "tarla",
-"the lawn of the park": "parkın çimenliği",
-"the meadow behind the house": "evin arkasındaki çayır",
-"is shopping together": "birlikte alışveriş yapıyor",
 "the garden": "bahçe",
 "a round of the streets": "sokak turu",
 "a bench": "bank",
@@ -952,6 +949,9 @@
 "is walking home from the car park": "otoparktan eve yürüyor",
 "is walking from the car park: ": "otoparktan yürüyor: ",
 "Whose car: {0}": "Kimin arabası: {0}",
+"the lawn of the park": "parkın çimenliği",
+"the meadow behind the house": "evin arkasındaki çayır",
+"is shopping together": "birlikte alışveriş yapıyor",
 "🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick": "🎿 Üst istasyon! Kayaklar ve snowboardlar platformun ucunda karın üstünde duruyor: yaklaş ve üstüne çık. Pistten aşağı joystick ile",
 "🎫 Tickets": "🎫 Biletler",
 "pier {0}": "iskele {0}",
@@ -3342,5 +3342,6 @@
 "Giant's shovel": "Dev küreği",
 "Spoon": "Kaşık",
 "Old coin": "Eski sikke",
-"Gold nugget": "Altın külçesi"
+"Gold nugget": "Altın külçesi",
+"Remove furniture in 👆 mode": "Mobilyayı 👆 modunda kaldırın"
 }
