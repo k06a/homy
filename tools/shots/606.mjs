@@ -4,7 +4,7 @@
 import { READY, LOAD, view } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 // a world by the sea under a mountain, seed 8, as it was made at world version gw (0: now), on a clear day
-const world = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.enc(Object.assign({}, G.P, { site: ['sea', 'mount'], biome: 'meadow', town: 1 }, G.GENV${gw ? `, { gw: ${gw} }` : ''}), 8)); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.setMode && G.Wx.setMode(1); G.Walk.dayT = 400; 1', 'wait:12000', HIDE, LOAD];
+const world = gw => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); G.UIStart.typed(G.Seed.enc(Object.assign({}, G.P, { site: ['sea', 'mount'], biome: 'meadow', town: 1 }, G.GENV${gw ? `, { gw: ${gw} }` : ''}), 8)); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'G.Wx.mode = 1; G.Wx.dirty = true; G.Walk.night = false; G.Walk.dayT = 400; 1', 'wait:12000', HIDE, LOAD];
 // the home waterfall of that world as it was made before (at -267,691, its foot at 93 and its top at 236: tools/falls.test.mjs gives
 // the place): from the front, a little to the side and above
 const OLD = `G => [-267 + 130, 691 - 280, 93 + 150, Math.atan2(-130, 300), -.3]`;

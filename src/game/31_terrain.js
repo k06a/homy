@@ -808,7 +808,9 @@ class Terr {
     else {
       const w = wf;
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
-        if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 || this.gw >= FALL_GW ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
+        if (this.gw >= FALL_GW) {   // the ledge is a nose of rock: level across the middle, its flanks fall away to the sides and stand back from the face (it was a box)
+          const e = Math.max(0, dx - 10); if (z >= w.z + e * .7 && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : Math.round(e * 1.3 + (e ? hash2(x >> 1, z >> 1, 5) * 3 : 0))); if (t > h) { h = t; this.rk = 1; } } }
+        else if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         // the plunge pool: a stone bowl sunk to the level of the lowest ground around it; its rim never stands lower than the water
         const S = w.st, lp = w.lp, pd = Math.hypot(x - w.x, z - (w.z - 11));
         if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }
