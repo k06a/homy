@@ -536,7 +536,12 @@ Object.assign(Terr.prototype, {
       for (let i = 0; i < 8; i++) {
         const x = Math.floor((gx + H(10 + i)) * G), z = Math.floor((gz + H(20 + i)) * G); if (Math.hypot(x - hx, z - hz) < 170) continue;
         const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl || this.sf) continue; const hot = this.lf === 2 || this.lf === 3;   // (sf: the side of a stone standing free is no hillside)
-        for (let d = 0; d < 4; d++) { const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d], st = (this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf), h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl; if (this.flat > 0 || this.pool || this.lf === 4 || st || this.sf) continue; if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; } }
+        for (let d = 0; d < 4; d++) {
+          const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d];
+          const st = (this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf), h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl;
+          if (this.flat > 0 || this.pool || this.lf === 4 || st || this.sf) continue;
+          if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; }
+        }
       }
       if (best) {
         const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;

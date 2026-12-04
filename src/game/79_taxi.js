@@ -512,8 +512,10 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
     // how long is left: the way left at the pace of this trip so far, which starts from the average pace of a taxi (TAXI.avg) and moves to
     // what the car really makes (towns, bends, waits for the land) as the seconds go by
     const left = L && L.l ? Math.max(0, L.l.L - L.s) : c ? Math.hypot(this.x - c.x, this.z - c.z) : 0, pace = ((this.dd || 0) + TAXI.avg * 10) / ((this.dt3 || 0) + 10), sec = Math.round(left / Math.max(pace, 4)), mmss = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    const wLeft = Math.max(0, Math.round((this.waitLimit || TAXI.wait) - this.t)), wStr = Math.floor(wLeft / 60) + ':' + String(wLeft % 60).padStart(2, '0');
     const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · ⏱{0} · {1}', '🚕 The taxi is coming · ⏱{0} · {1}', Math.floor(Math.round(left / L.V) / 60) + ':' + String(Math.round(left / L.V) % 60).padStart(2, '0'), km(left)) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
-      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') + ' (' + Math.floor(Math.max(0, Math.round((this.waitLimit || TAXI.wait) - this.t)) / 60) + ':' + String(Math.max(0, Math.round((this.waitLimit || TAXI.wait) - this.t)) % 60).padStart(2, '0') + ')' : s === 3 ? tr('🚕 Едем · ⏱{0} · {1}', '🚕 On the way · ⏱{0} · {1}', mmss, km(left)) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
+      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') + ' (' + wStr + ')'
+      : s === 3 ? tr('🚕 Едем · ⏱{0} · {1}', '🚕 On the way · ⏱{0} · {1}', mmss, km(left)) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
     const sp = b.firstChild; if (sp._t !== String(txt)) { sp._t = String(txt); sp.textContent = txt; }
     b.classList.toggle('hidden', !s || s >= 4);
   },

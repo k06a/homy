@@ -311,6 +311,40 @@ const Navi = {
     }
     part('g');
     part('gf');   // the parts that hang together: g for a car, gf for a walker (with the square)
+    // A walker's path brought in (P.fp) or estate lane whose kerb junction has >=2 path edges (so it was skipped as a loose end)
+    // still joins its street across the sidewalk when a street of another walker component lies within sidewalk reach.
+    for (;;) {
+      let welded = false;
+      const szf = new Map(); for (const q of N) szf.set(q.gf, (szf.get(q.gf) || 0) + 1);
+      let mf = -1, bf = 0; for (const [k, v] of szf) if (v > bf) { bf = v; mf = k; }
+      if (szf.size <= 1) break;
+      let bi = -1, bei = -1, bt = 0, bd = 1e9, bw = 1.5;
+      for (let i = 0; i < N.length; i++) {
+        const q = N[i]; if (q.gf === mf || !q.e.length) continue;
+        let w0 = 1e9; for (const ei of q.e) w0 = Math.min(w0, E[ei].w);
+        for (let k = 0; k < E.length; k++) {
+          const e = E[k], A = N[e.a], B = N[e.b]; if (A.gf === q.gf) continue;
+          const hx = B.x - A.x, hz = B.z - A.z, t = clamp(((q.x - A.x) * hx + (q.z - A.z) * hz) / (hx * hx + hz * hz || 1), 0, 1);
+          const x = A.x + hx * t, z = A.z + hz * t, d = Math.hypot(x - q.x, z - q.z);
+          if (d < bd && d <= Math.max(4, e.w) + 14 && free(q.x, q.z, x, z, true)) { bd = d; bi = i; bei = k; bt = t; bw = Math.min(w0, e.w); }
+        }
+      }
+      if (bi >= 0) {
+        const e = E[bei], A = N[e.a], B = N[e.b], x = A.x + (B.x - A.x) * bt, z = A.z + (B.z - A.z) * bt, q = N[bi];
+        let j;
+        if (bt * e.len < 4) j = e.a;
+        else if ((1 - bt) * e.len < 4) j = e.b;
+        else {
+          j = N.length; N.push({ x, z, e: [], g: -1, gf: A.gf }); const ob = e.b, l0 = bt * e.len, l1 = e.len - l0;
+          N[ob].e[N[ob].e.indexOf(bei)] = E.length; N[j].e.push(bei, E.length);
+          const k = e.len ? e.cc / e.len : e2c(e.w, e.p);
+          E.push({ a: j, b: ob, w: e.w, p: e.p, len: l1, fc: l1, cc: l1 * k }); e.b = j; e.len = l0; e.fc = l0; e.cc = l0 * k;
+        }
+        link(bi, j, bw, Math.max(.5, Math.hypot(N[j].x - q.x, N[j].z - q.z)), false);
+        part('g'); part('gf'); welded = true;
+      }
+      if (!welded) break;
+    }
     { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
     const H = new Map(); E.forEach((e, i) => { const a = N[e.a], b = N[e.b]; for (let bz = Math.floor(Math.min(a.z, b.z) / 32); bz <= Math.floor(Math.max(a.z, b.z) / 32); bz++) for (let bx = Math.floor(Math.min(a.x, b.x) / 32); bx <= Math.floor(Math.max(a.x, b.x) / 32); bx++) { const k = bx * 65536 + bz; let l = H.get(k); if (!l) H.set(k, l = []); l.push(i); } });
     return P._tg = { N, E, H };

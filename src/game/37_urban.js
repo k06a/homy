@@ -180,23 +180,142 @@ const Urban = {
   // what a car of the town drives on: the rule of the plan (Settle.drv); the paving of a square only where no street goes round it (ped: P.sqp)
   drv(v, ped) { return Settle.drv(v, false, ped); },
   stands(P) {
-    if (P._stands) return P._stands;
-    const S = P.S, sb = P._stands = new Uint8Array(S * S);
-    for (const b of P.boxes || []) if (b[1] <= 4 && b[4] >= 0) {
-      for (let z = Math.max(0, b[2] - P.oz); z <= Math.min(S - 1, b[5] - P.oz); z++)
-        for (let x = Math.max(0, b[0] - P.ox); x <= Math.min(S - 1, b[3] - P.ox); x++) sb[z * S + x] = 1;
+    if (P._sb) return P._sb;
+    const S = P.S, m = P.m, ox = P.ox, oz = P.oz, r = URB_ROOM, b = P._sb = new Uint8Array(S * S);
+    const mark = (x0, z0, x1, z1) => {
+      for (let z = Math.max(0, z0 - r - oz); z <= Math.min(S - 1, z1 + r - oz); z++)
+        for (let x = Math.max(0, x0 - r - ox); x <= Math.min(S - 1, x1 + r - ox); x++) if (m[z * S + x] === SM.PLAZA) b[z * S + x] = 1;
+    };
+    for (const q of P.boxes || []) if (q[4] >= URB_CLIMB && q[1] <= 12) mark(q[0], q[2], q[3], q[5]);
+    for (const t of P.trees || []) mark(Math.round(t.x), Math.round(t.z), Math.round(t.x), Math.round(t.z));
+    return b;
+  },
+  // Round a square: streets that met only on a square whose furniture closes it are joined round its roadway (Kosaraju SCCs, no recursion).
+  bypass(P, N, lost, go) {
+    const out = [], n = N.length; if (!lost.length) return out;
+    const near = (x, z) => {
+      let b = -1, bd = 3.3;
+      for (let k = 0; k < n; k++) { const d = Math.abs(N[k].x - x) + Math.abs(N[k].z - z); if (d < bd) { bd = d; b = k; } }
+      return b;
+    };
+    const succ = [], pred = N.map(() => []);
+    for (let k = 0; k < n; k++) { const l = go(k); succ.push(l); for (const o of l) pred[o].push(k); }
+    const seen = new Uint8Array(n), order = [], comp = new Int32Array(n).fill(-1); let nc = 0;
+    for (let r = 0; r < n; r++) {
+      if (seen[r]) continue; const st = [[r, 0]]; seen[r] = 1;
+      while (st.length) {
+        const f = st[st.length - 1], l = succ[f[0]];
+        if (f[1] < l.length) { const o = l[f[1]++]; if (!seen[o]) { seen[o] = 1; st.push([o, 0]); } }
+        else { order.push(f[0]); st.pop(); }
+      }
     }
-    return sb;
+    for (let i = n - 1; i >= 0; i--) {
+      const r = order[i]; if (comp[r] >= 0) continue; const st = [r]; comp[r] = nc;
+      while (st.length) { const k = st.pop(); for (const o of pred[k]) if (comp[o] < 0) { comp[o] = nc; st.push(o); } }
+      nc++;
+    }
+    const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i;
+    const f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }, ends = new Set(), groups = new Map();
+    for (const q of lost) {
+      const a = near(q[0], q[1]), b = near(q[2], q[3]); if (a < 0 || b < 0) continue;
+      p[f(a)] = f(b); ends.add(a); ends.add(b);
+    }
+    for (const k of ends) { const g = f(k); let l = groups.get(g); if (!l) groups.set(g, l = []); l.push(k); }
+    for (const K of groups.values()) {
+      let cx = 0, cz = 0; for (const k of K) { cx += N[k].x; cz += N[k].z; } cx /= K.length; cz /= K.length;
+      const F = K.filter(k => succ[k].length || pred[k].length).sort((a, b) => Math.atan2(N[a].z - cz, N[a].x - cx) - Math.atan2(N[b].z - cz, N[b].x - cx));
+      for (let i = 0; i < F.length && F.length > 1; i++) {
+        const j = (i + 1) % F.length; if (comp[F[i]] === comp[F[j]] || j === 0 && F.length === 2) continue;
+        const r = this.skirt(P, N[F[i]], N[F[j]]); if (r) out.push({ a: F[i], b: F[j], pts: r.pts, w: r.w });
+      }
+    }
+    return out;
+  },
+  skirt(P, A, B) {
+    const S = P.S, m = P.m, sb = this.stands(P), M = 70, CL = 6;
+    const x0 = Math.max(0, Math.round(Math.min(A.x, B.x) - P.ox) - M), z0 = Math.max(0, Math.round(Math.min(A.z, B.z) - P.oz) - M);
+    const x1 = Math.min(S - 1, Math.round(Math.max(A.x, B.x) - P.ox) + M), z1 = Math.min(S - 1, Math.round(Math.max(A.z, B.z) - P.oz) + M);
+    const W = x1 - x0 + 1, H = z1 - z0 + 1; if (W < 2 || H < 2) return null;
+    const cl = new Uint8Array(W * H), Q = new Int32Array(W * H); let h = 0, t = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = (z0 + j) * S + x0 + i;
+      if (this.drv(m[k], P.sqp) && Settle.offSq(P, x0 + i + P.ox, z0 + j + P.oz) && !sb[k]) cl[j * W + i] = 255; else Q[t++] = j * W + i;
+    }
+    while (h < t) {
+      const c = Q[h++], i = c % W, j = (c / W) | 0, v = cl[c] + 1; if (v > CL) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H) continue;
+        const o = b * W + a; if (cl[o] > v) { cl[o] = v; Q[t++] = o; }
+      }
+    }
+    for (let c = 0; c < W * H; c++) if (cl[c] > CL) cl[c] = CL;
+    const cell = q => { const i = Math.round(q.x - P.ox) - x0, j = Math.round(q.z - P.oz) - z0; return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
+    const a = cell(A), b = cell(B); if (a < 0 || b < 0 || !cl[a] || !cl[b]) return null;
+    const d = new Float64Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1), hp = [], hk = [];
+    const push = (c, k) => {
+      let i = hp.length; hp.push(c); hk.push(k);
+      while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hp[i] = hp[p]; hk[i] = hk[p]; i = p; }
+      hp[i] = c; hk[i] = k;
+    };
+    const pop = () => {
+      const top = hp[0], c = hp.pop(), k = hk.pop(), len = hp.length;
+      if (len) {
+        let i = 0;
+        for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; hp[i] = hp[q]; hk[i] = hk[q]; i = q; }
+        hp[i] = c; hk[i] = k;
+      }
+      return top;
+    };
+    d[a] = 0; push(a, 0);
+    while (hp.length) {
+      const k = hk[0], c = pop(); if (k > d[c]) continue; if (c === b) break; const i = c % W, j = (c / W) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue; const u = i + di, v = j + dj; if (u < 0 || v < 0 || u >= W || v >= H) continue;
+        const o = v * W + u, r = cl[o]; if (!r) continue;
+        const f = k + (di && dj ? 1.414 : 1) * (1 + (CL - r) * 1.5 + (m[(z0 + v) * S + x0 + u] === SM.PLAZA ? 3 : 0));
+        if (f < d[o]) { d[o] = f; from[o] = c; push(o, f); }
+      }
+    }
+    if (from[b] < 0) return null;
+    const path = []; for (let c = b; c >= 0; c = from[c]) path.push(c); path.reverse();
+    const room = c => cl[c], see = (p, q) => {
+      const pi = p % W, pj = (p / W) | 0, qi = q % W, qj = (q / W) | 0, l = Math.ceil(Math.hypot(qi - pi, qj - pj)), need = Math.min(3, room(p), room(q));
+      for (let k = 1; k < l; k++) { const c = Math.round(pj + (qj - pj) * k / l) * W + Math.round(pi + (qi - pi) * k / l); if (cl[c] < need) return false; }
+      return true;
+    };
+    const pts = []; let w = CL, i = 0;
+    while (i < path.length - 1) {
+      let j = Math.min(path.length - 1, i + 60); while (j > i + 1 && !see(path[i], path[j])) j--; i = j;
+      if (i < path.length - 1) { const c = path[i]; pts.push([x0 + c % W + P.ox, z0 + ((c / W) | 0) + P.oz]); w = Math.min(w, room(c)); }
+    }
+    return { pts, w: Math.max(3, w) };
   },
   net(P) { if (!P.net) { const g = P.netg || (P.netg = this.netG(P)); while (!g.next().done); P.netg = null; } return P.net; },
   soon(P) { if (P.net) return P.net; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
   wait(P) { return !P.net && !!(P.rd && P.rd.length) && !this.soon(P); },
   *netG(P) {
-    const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z); };
+    const m = P.m, S = P.S, sb = this.stands(P), lost = [];
+    const ok = (x, z) => {
+      const i = Math.round(x - P.ox), j = Math.round(z - P.oz);
+      return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z) ? 1 + sb[j * S + i] : 0;
+    };
     const G = this.keep(P, P.rd, v => this.drv(v, P.sqp)); yield 'car net';
-    const gg = this.graphG(G, (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
-    let r; while (!(r = gg.next()).done) yield 'car net'; const { N, E, main } = r.value;
+    const gg = this.graphG(G, (ax, az, bx, bz) => {
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0;
+      for (let k = 0; k <= n; k++) { const r = ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; }
+      if (st) lost.push([ax, az, bx, bz]); return !st;
+    });
+    let r; while (!(r = gg.next()).done) yield 'car net'; const { N, E } = r.value;
+    for (const q of this.bypass(P, N, lost, k => {
+      const o = []; for (const i of N[k].e) { const e = E[i]; if (!e.p || !e.p.ow || e.a === k) o.push(e.a === k ? e.b : e.a); } return o;
+    })) {
+      let pr = q.a;
+      const put = k => { const A = N[pr], B = N[k], len = Math.hypot(B.x - A.x, B.z - A.z); A.e.push(E.length); B.e.push(E.length); E.push({ a: pr, b: k, w: q.w, len, c: len * 3 }); pr = k; };
+      for (const p of q.pts) { N.push({ x: p[0], z: p[1], e: [], g: -1 }); put(N.length - 1); } put(q.b);
+    }
+    const main = lost.length ? this.parts(N, E) : r.value.main;
     Street.fix(N, E, main); yield 'car net';
+    const net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0, li = 0;
     for (const lot of P.parking) { lot.i = li++; lot.ok = 0; const dx = FX[lot.dir & 3], dz = FZ[lot.dir & 3]; for (const q of lot.stalls) { q.id = id++; q.lot = lot; q.g = this.gate(P, net, q.x + .5, q.z + .5, dx, dz); if (q.g) lot.ok = 1; } yield 'car net'; }

@@ -1219,7 +1219,7 @@ yield 'doors';
           const v = vol(cx - 8, cz - 8, cx + 8, cz + 8, 0, 40, { wl: I.white, acc: 5, w2: I.stone, fh: 13, wp: 8, ww: 2, ws: 5, wh: 4, rt: 'hip', rid: roofId(), k: 1.5, o: 2, slab: 0, door: dir }); vols.push(v);
           // Worlds before MILL_GW: sails of blocks, a cross in the plane of the facade. Since then what turns by the wind is a body
           // (77_mill.js) and the mill of a village stands on the rise beside it (35_mill.js): the house on the square is its granary
-          if (((P.L.opt || 0).gw | 0) < MILL_GW) {
+          if (typeof MILL_GW === 'undefined' || ((P.L.opt || 0).gw | 0) < MILL_GW) {
             const a = front(v, dir, 8, 2), hz = dir & 1;   // the sails: a cross in the plane of the facade
             box(a[0] - (hz ? 0 : 22), 36, a[1] - (hz ? 22 : 0), a[0] + (hz ? 0 : 22), 37, a[1] + (hz ? 22 : 0), I.w2, 1); box(a[0], 14, a[1], a[0] + (hz ? 0 : 1), 58, a[1] + (hz ? 1 : 0), I.w2, 1);
             const b = front(v, dir, 8, 1); box(b[0], 35, b[1], b[0], 38, b[1], I.dark);

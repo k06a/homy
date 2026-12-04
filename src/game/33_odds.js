@@ -77,7 +77,7 @@ const Odds = {
     if (typeof Roads !== 'undefined' && Roads.on && Roads.on(T, x + .5, z + .5, R0 + 4)) return null;
     if (typeof Settle !== 'undefined' && Settle.on) { const st = Settle.at(T, x, z); if (st && Math.hypot(x - st.x, z - st.z) < st.R + R0 + 30) return null; }
     if (typeof Air !== 'undefined' && (Air.at(T, x - R0, z - R0) || Air.at(T, x + R0, z + R0))) return null;
-    if (T.gw >= MILL_GW && T.millNear(x, z, R0 + 6)) return null;   // not in the yard of a windmill (35_mill.js)
+    if (typeof MILL_GW !== 'undefined' && T.gw >= MILL_GW && T.millNear(x, z, R0 + 6)) return null;   // not in the yard of a windmill (35_mill.js)
     for (const l of T.lairs0(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(l.x - x, l.z - z) < R0 + 14) return null;   // not on an animal's home
     for (const g of T.giants(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(g.x - x, g.z - z) < (g.r || 20) + R0) return null;
     if (kind !== 'fairy' && kind !== 'ants') {   // trunks of ordinary trees keep out of what is built (a glade)
