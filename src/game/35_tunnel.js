@@ -12,7 +12,15 @@
 // TN_HS — the side walls (3.2 m), the crown rises up to TN_HC more over the middle of a tube (TN_HR of its half width): 4.8 to 5.4 m clear (build/scale.mjs tunnel.h 4.6-6.5 m);
 // TN_WK — the walkway beside the lanes on each side, 5 cells = 1.0 m (tunnel.walk 0.8-1.4 m); TN_M — how far past the lanes the bore reaches
 const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, TN_MIN = 3, TN_HS = 16, TN_HC = 11, TN_HR = .6, TN_WK = 5, TN_M = TN_WK + 3;
-const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
+// TN_UNDER_GW: a tunnel is bored under a deck that clears it. A column took one of the two, "a deck over the point wins over a tunnel
+// under it", whatever lay between them: a motorway in its tunnel 34 cells under the bridge of a railway, 80 under the bridge of the
+// home road and 73 under a footbridge was left unbored in the columns of the three decks, three walls of rock across one tunnel
+// (seed 4242, river + mount: no car reached San Azzurro). Since this version both are built wherever the bore has room: under
+// the structure of the lowest deck (TN_SLAB cells under its surface) and under the land its piers stand on. The room is the
+// height of the bore in that column (T.tnc: the crown is cut flat where a deck is near), and only where it is less than the side
+// walls of a tunnel (TN_HS, a bus is 13 cells) does the deck take the column (Span.apply). tools/tnunder.test.mjs
+const TN_UNDER_GW = 108, TN_SLAB = 4;
+const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnc = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
   // feet (worlds since TN_GORGE_GW): a ridge has, on both its sides, land a road can stand on.
@@ -60,7 +68,7 @@ const Tunnel = {
       const r = _tnr[q], C = RD_CLS[r.cls], l = _tnl[q], al = Math.abs(l), t = _tnt[q], y = Math.floor(_tn[q]), x = X0 + i, z = Z0 + k, o = k << 4 | i, W = C.w + TN_WK;
       const ti = r.tni[Math.min(r.n - 1, Math.round(t / RD_STEP))], run = ti >= 0 ? r.tns[ti] : null, a = run ? t - (run.i0 - .5) * RD_STEP : 9, Lr = run ? run.L : 99, portal = a < 3 || a > Lr - 3;
       const wr = (Y, id) => { if (Y > 0 && Y < LSY) L.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
-      const st = Span.style(r, t / RD_STEP), face = P.stone[st] || P.lin2, c = this.crown(C, l);
+      const st = Span.style(r, t / RD_STEP), face = P.stone[st] || P.lin2, cap = _tnc[q], c0 = this.crown(C, l), c = cap && c0 > cap ? cap : c0;   // (cap: the room under a deck near over the bore, TN_UNDER_GW)
       if (c > 0) {
         const k2 = Roads.surf(r.cls, l, t, x, z), walk = al > C.w + .5;
         wr(y - 2, P.lin2); wr(y - 1, walk ? P.walk : k2 === 0 ? P.asph : k2 === 1 ? P.line : k2 === 2 ? P.curb : P.dirt);
@@ -69,7 +77,7 @@ const Tunnel = {
         wr(y + c, (t % 16 < 1 && Math.abs(Math.abs(l) - (C.md ? (C.md + 1 + W) / 2 : 0)) < .8) ? P.glow : P.lin); wr(y + c + 1, P.lin);   // the lining of the crown, a lamp every 16 cells
         if (portal) for (let Y = y + c + 2; Y < y + c + 6; Y++) wr(Y, face);
         kp[o] = Math.max(kp[o], Math.min(LSY - 1, y + c + 3));
-      } else if (c < 0) { for (let Y = y - 2; Y < y + TN_HS + 12; Y++) wr(Y, Y === y + 5 && t % 24 < 1 ? P.glow : P.lin); kp[o] = Math.max(kp[o], y + TN_HS + 13); }   // the wall between the tubes
+      } else if (c < 0) { for (let Y = y - 2; Y < y + (cap ? Math.min(cap + 2, TN_HS + 12) : TN_HS + 12); Y++) wr(Y, Y === y + 5 && t % 24 < 1 ? P.glow : P.lin); kp[o] = Math.max(kp[o], y + TN_HS + 13); }   // the wall between the tubes
       else if (al <= W + 1.2) {   // the side wall: lining, a lamp in it every 8 cells and a yellow band at the height of the mirrors
         for (let Y = y - 2; Y < y + TN_HS + 2; Y++) wr(Y, Y === y + 6 && t % 8 < 1 ? P.glow : Y === y + 3 ? P.band : P.lin);
         if (portal) for (let Y = y + TN_HS + 2; Y < y + TN_HS + 16; Y++) wr(Y, face);

@@ -179,7 +179,9 @@
 //   (35_roads.js RD_CLIMB_GW): a line that cannot gain the height of its place at the slope of its class is searched over the land
 //   itself, with the height of the road in the search; the heights of a crossing lie where its two roads can be from the grounds
 //   of their places (35_span.js XS_REACH_GW)
-const GENV = { gh: 10, gl: 11, gw: 107 };
+// gw 108: a tunnel is bored under a deck that clears it (35_tunnel.js TN_UNDER_GW): the bridge of a railway, a road or a footpath far
+//   over a road tunnel no longer leaves a wall of rock across the tunnel in its columns
+const GENV = { gh: 10, gl: 11, gw: 108 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

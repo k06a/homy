@@ -456,7 +456,7 @@ const Span = {
       const br = e.r.br; if (T.gw >= SPB_GW && !(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
       h = this.lay(T, x, z, e.r, i, t, e.d, h, T.gw >= SPW_GW ? e.i : i); e.r = null;   // (the width is that of the segment the distance was measured to, SPW_GW)
     }
-    if (T.tn && dk) T.tn = 0;   // a deck over the point wins over a tunnel under it
+    if (T.tn && dk) { let lo = h + TN_SLAB; if (T.gw >= TN_UNDER_GW) for (const e of dk) if (e.y < lo) lo = e.y; const room = T.gw >= TN_UNDER_GW ? Math.floor(lo - TN_SLAB - T.tn) - 2 : 0; if (room < TN_HS) T.tn = 0; else T.tnc = room; }   // a deck over a tunnel: both where the bore has room under the deck and the land (TN_UNDER_GW, 35_tunnel.js), else the deck
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
     if (dk && T.gw >= FP_X_GW) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
     if (dk) {

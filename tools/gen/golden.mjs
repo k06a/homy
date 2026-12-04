@@ -164,6 +164,9 @@ export const WORLDS = [
   // GENV gw 107 (a road is as long as its climb, 35_roads.js RD_CLIMB_GW; a crossing is held where its roads can be, 35_span.js
   // XS_REACH_GW): a mountain world with a village 116 cells over its neighbour
   { seed: 880612074, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 107 },
+  // GENV gw 108 (a tunnel is bored under a deck that clears it, 35_tunnel.js TN_UNDER_GW): a mountain world whose motorway passes in
+  // its tunnel under three bridges
+  { seed: 4242, type: 'any', site: ['river', 'mount'], biome: 'meadow', gh: 10, gl: 11, gw: 108 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
