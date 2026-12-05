@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Sopir melihat polisi lalu pergi",
 "🚕 Off we go! {0} to go": "🚕 Berangkat! Tinggal {0}",
 "🚕 The taxi waited and drove off": "🚕 Taksi menunggu lalu pergi",
-"🚕 You got out: the taxi drives off": "🚕 Kamu turun: taksi pergi",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Taksi sedang menuju · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Mencari mobil…",
 "🚕 The taxi is waiting: get in the back": "🚕 Taksi menunggumu: duduk di belakang",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Sekop raksasa",
 "Spoon": "Sendok",
 "Old coin": "Koin kuno",
-"Gold nugget": "Bongkahan emas",
-"Remove furniture in 👆 mode": "Singkirkan perabot dalam mode 👆"
+"Gold nugget": "Bongkahan emas"
 }

@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 رأى السائق الشرطة فانطلق مبتعدًا",
 "🚕 Off we go! {0} to go": "🚕 هيا بنا! باقٍ {0}",
 "🚕 The taxi waited and drove off": "🚕 انتظر التاكسي ثم غادر",
-"🚕 You got out: the taxi drives off": "🚕 نزلت: التاكسي يغادر",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 التاكسي قادم · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 نبحث عن سيارة…",
 "🚕 The taxi is waiting: get in the back": "🚕 التاكسي ينتظرك: اركب في الخلف",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "مجرفة العملاق",
 "Spoon": "ملعقة",
 "Old coin": "عملة قديمة",
-"Gold nugget": "قطعة ذهب خام",
-"Remove furniture in 👆 mode": "أزل الأثاث في وضع 👆"
+"Gold nugget": "قطعة ذهب خام"
 }

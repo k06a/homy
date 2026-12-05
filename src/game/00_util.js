@@ -22,7 +22,8 @@ if (IN_WORKER) {
       + 'Navi Pilot PILOT_TR Plan RS Vcls VCLS Veh Movers Town TOWN_EMO TOWN_COL TOWN_NAMES TOWN_VEH RdFar Save GEN VR Life Ppl Feed posed Legs Grip Side Airway Ferry '
       + 'Boat Flood Wet Hull Helm Lift Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '
       + 'Boom BoomCore Camp Caravan Evt Fair Fest Finds Fire Fix Fp Grass GRASS Ice IceVan Jet Lamps Law LAW Leash Me Mind PlazaLife Post Quake Relax Slip Taxi Till Train '
-      + 'Ufo Who Catalog Favs Net Voice Pal UIStart P Perf Game News setLang OWN_U CRASH_DUST DRIVE_STEP LIFE_DOGS FEST_AT _turn LIFE_FUR SIM BALL_G';
+      + 'Ufo Who Catalog Favs Net Voice Pal UIStart P Perf Game News setLang OWN_U CRASH_DUST DRIVE_STEP LIFE_DOGS FEST_AT _turn LIFE_FUR SIM BALL_G '
+      + 'FarLayer LIGHT_REACH PH EYE Cars ROUND SKY CRASH SUSP YARD WATER NB multi timed frame bench lastT Bg';
     for (const k of ext.split(' ')) if (!(k in g)) g[k] = hole;
   }
   for (const k of ['innerWidth', 'innerHeight', 'devicePixelRatio']) if (!(k in g)) g[k] = 1;
@@ -33,6 +34,24 @@ const SELF_SRC = (typeof self !== 'undefined' && self.SELF_SRC) || (!IN_WORKER &
 const wkSrc = s => 'self._wk=1;' + s.replace(/try\{self\._w0&&self\._w0\(\)\}catch\([^)]*\)\{\}[\s\S]*?try\{self\._w1&&self\._w1\(\)\}catch\([^)]*\)\{\}/g, '');
 const SELF_WK_SRC = () => SELF_SRC ? wkSrc(SELF_SRC) : '';
 let ITEM_EN = {}, SLOT_EN = {}, ITEM_DEFS = [];
+const madeId = (L, id) => { if (L && L.made) { if (L.nat[id]) L.clash = (L.clash | 0) + 1; else L.made[id] = 1; } return id; };
+function wasmBytes(s) {
+  if (s.slice(0, 7) === 'AGFzbQE') {
+    const b = atob(s), n = b.length, u = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i);
+    return u;
+  }
+  const A = "!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+  const T = new Int16Array(128).fill(-1); for (let i = 0; i < 91; i++) T[A.charCodeAt(i)] = i;
+  const n = s.length, u = new Uint8Array(n); let o = 0, v = -1, b = 0, k = 0;
+  for (let i = 0; i < n; i++) {
+    const c = s.charCodeAt(i), d = c < 128 ? T[c] : -1; if (d < 0) continue;
+    if (v < 0) v = d;
+    else { v += d * 91; b |= v << k; k += (v & 8191) > 88 ? 13 : 14; do { u[o++] = b & 255; b >>= 8; k -= 8; } while (k > 7); v = -1; }
+  }
+  if (v > -1) u[o++] = (b | (v << k)) & 255;
+  return u.slice(0, o);
+}
 // ---------- utilities ----------
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];

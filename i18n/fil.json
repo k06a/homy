@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Nakita ng drayber ang pulis at umalis",
 "🚕 Off we go! {0} to go": "🚕 Tara na! {0} pa",
 "🚕 The taxi waited and drove off": "🚕 Naghintay ang taxi at umalis",
-"🚕 You got out: the taxi drives off": "🚕 Bumaba ka: aalis na ang taxi",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Papunta na ang taxi · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Naghahanap ng sasakyan…",
 "🚕 The taxi is waiting: get in the back": "🚕 Naghihintay ang taxi: umupo sa likod",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Pala ng higante",
 "Spoon": "Kutsara",
 "Old coin": "Lumang barya",
-"Gold nugget": "Tipak ng ginto",
-"Remove furniture in 👆 mode": "Alisin ang muwebles sa mode na 👆"
+"Gold nugget": "Tipak ng ginto"
 }

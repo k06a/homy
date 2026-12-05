@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 চালক পুলিশ দেখে চলে গেল",
 "🚕 Off we go! {0} to go": "🚕 চলুন! আর {0}",
 "🚕 The taxi waited and drove off": "🚕 ট্যাক্সি অপেক্ষা করে চলে গেল",
-"🚕 You got out: the taxi drives off": "🚕 আপনি নেমে গেলেন: ট্যাক্সি চলে যাচ্ছে",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 ট্যাক্সি আসছে · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 গাড়ি খোঁজা হচ্ছে…",
 "🚕 The taxi is waiting: get in the back": "🚕 ট্যাক্সি অপেক্ষা করছে: পিছনে বসুন",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "দৈত্যের বেলচা",
 "Spoon": "চামচ",
 "Old coin": "পুরোনো মুদ্রা",
-"Gold nugget": "সোনার ডেলা",
-"Remove furniture in 👆 mode": "আসবাব 👆 মোডে সরান"
+"Gold nugget": "সোনার ডেলা"
 }

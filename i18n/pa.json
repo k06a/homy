@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 ਡਰਾਈਵਰ ਪੁਲਿਸ ਵੇਖ ਕੇ ਚਲਾ ਗਿਆ",
 "🚕 Off we go! {0} to go": "🚕 ਚੱਲੋ! {0} ਬਾਕੀ",
 "🚕 The taxi waited and drove off": "🚕 ਟੈਕਸੀ ਉਡੀਕ ਕੇ ਚਲੀ ਗਈ",
-"🚕 You got out: the taxi drives off": "🚕 ਤੁਸੀਂ ਉੱਤਰ ਗਏ: ਟੈਕਸੀ ਜਾ ਰਹੀ ਹੈ",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 ਟੈਕਸੀ ਆ ਰਹੀ ਹੈ · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 ਗੱਡੀ ਲੱਭ ਰਹੇ ਹਾਂ…",
 "🚕 The taxi is waiting: get in the back": "🚕 ਟੈਕਸੀ ਉਡੀਕ ਰਹੀ ਹੈ: ਪਿੱਛੇ ਬੈਠੋ",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "ਦੈਂਤ ਦਾ ਬੇਲਚਾ",
 "Spoon": "ਚਮਚਾ",
 "Old coin": "ਪੁਰਾਣਾ ਸਿੱਕਾ",
-"Gold nugget": "ਸੋਨੇ ਦੀ ਡਲੀ",
-"Remove furniture in 👆 mode": "ਫਰਨੀਚਰ 👆 ਮੋਡ ਵਿੱਚ ਹਟਾਓ"
+"Gold nugget": "ਸੋਨੇ ਦੀ ਡਲੀ"
 }

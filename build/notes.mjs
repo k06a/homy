@@ -4,12 +4,12 @@
 // gives it the number it really gets and writes this file.
 export const NOTES = {
   650: {
-    ru: ["🚖 Такси плавно прибывает на эстакады и мосты, не проваливаясь под пролёт",
-      "🚜 Эвакуатор и буксировка транспорта",
-      "🏛️ Навигация автомобилей аккуратно огибает препятствия на городских площадях"],
-    en: ["🚖 Taxis smoothly arrive on viaduct decks and bridge spans without dropping underneath",
-      "🚜 Tow trucks and vehicle recovery",
-      "🏛️ Vehicle navigation accurately routes around obstacles on town plazas"],
+    ru: ["🏙️ Живые города 4D: кварталы растут через исторические эпохи от уютного ядра к зелёным проспектам и башням-садам, а жители трудятся на своих местах и откликаются голосом на покой и грозу",
+      "⚡ Движок стал вдвое легче для потоков и видеокарты: воркеры без лишнего балласта (−54 %), жадное слияние дальних тайлов (−49 % треугольников), инстансинг и мгновенный старт с первых килобайтов в файле 2.45 МБ",
+      "🌍 Влиты все новые законы мира: сквозной свет тоннелей, фронты ветра и тени облаков до горизонта, балконы с дверями, открывающиеся гаражи, расписание аэропортов и откат мультиплеера без фризов"],
+    en: ["🏙️ Living 4D cities: quarters grow through historical epochs from a historic core to tree-lined avenues and garden towers, while citizens work their posts and respond in voice to calm and storms",
+      "⚡ Lighter on workers and GPUs: stripped worker code (−54 %), Far-LOD greedy meshing (−49 % distant triangles), instanced batching, and instant first-kilobyte boot in a 2.45 MB HTML file",
+      "🌍 All open world laws united: end-to-end lit tunnels, gust fronts and cloud shadows to the horizon, walk-out balconies, opening garages, single-runway airport timetables, and rollback netcode"],
   },
   627: {
     ru: ["💨 Дым стал дымом: над кратером вулкана поднимаются полупрозрачные клубы, а не серые кубы, похожие на улетающие кирпичи. Клуб растёт, редеет и растворяется, а ветер мира сносит его в сторону",

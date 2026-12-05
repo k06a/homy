@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Le chauffeur a vu la police et est reparti",
 "🚕 Off we go! {0} to go": "🚕 C’est parti ! Encore {0}",
 "🚕 The taxi waited and drove off": "🚕 Le taxi a attendu puis est reparti",
-"🚕 You got out: the taxi drives off": "🚕 Vous êtes descendu : le taxi repart",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Le taxi arrive · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Recherche d’une voiture…",
 "🚕 The taxi is waiting: get in the back": "🚕 Le taxi vous attend : montez à l’arrière",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Pelle de géant",
 "Spoon": "Cuillère",
 "Old coin": "Pièce ancienne",
-"Gold nugget": "Pépite d’or",
-"Remove furniture in 👆 mode": "Les meubles s’enlèvent en mode 👆"
+"Gold nugget": "Pépite d’or"
 }

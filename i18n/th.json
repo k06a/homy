@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 คนขับเห็นตำรวจเลยขับหนีไป",
 "🚕 Off we go! {0} to go": "🚕 ออกเดินทาง! อีก {0}",
 "🚕 The taxi waited and drove off": "🚕 แท็กซี่รอแล้วก็ขับไป",
-"🚕 You got out: the taxi drives off": "🚕 คุณลงแล้ว: แท็กซี่ขับออกไป",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 แท็กซี่กำลังมา · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 กำลังหารถ…",
 "🚕 The taxi is waiting: get in the back": "🚕 แท็กซี่รออยู่: นั่งด้านหลังเลย",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "พลั่วยักษ์",
 "Spoon": "ช้อน",
 "Old coin": "เหรียญโบราณ",
-"Gold nugget": "ก้อนทองคำ",
-"Remove furniture in 👆 mode": "ลบเฟอร์นิเจอร์ในโหมด 👆"
+"Gold nugget": "ก้อนทองคำ"
 }

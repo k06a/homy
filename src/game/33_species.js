@@ -177,7 +177,7 @@ const Sp = {
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
-    const lmg = LodMesh.on && L.T.gw >= LOD_GREEDY_GW;
+    const lmg = typeof LodMesh !== 'undefined' && LodMesh.on && L.T.gw >= LOD_GREEDY_GW;
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= (lmg ? 2 : 4);   // far tiles: one leaf colour per tree, so that their faces merge into 2D quads
     if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, true);
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);

@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Dereva aliona polisi akaondoka",
 "🚕 Off we go! {0} to go": "🚕 Twende! Imebaki {0}",
 "🚕 The taxi waited and drove off": "🚕 Teksi ilisubiri ikaondoka",
-"🚕 You got out: the taxi drives off": "🚕 Umeshuka: teksi inaondoka",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Teksi inakuja · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Tunatafuta gari…",
 "🚕 The taxi is waiting: get in the back": "🚕 Teksi inakusubiri: kaa nyuma",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Sepetu ya jitu",
 "Spoon": "Kijiko",
 "Old coin": "Sarafu ya kale",
-"Gold nugget": "Donge la dhahabu",
-"Remove furniture in 👆 mode": "Ondoa samani katika hali ya 👆"
+"Gold nugget": "Donge la dhahabu"
 }

@@ -598,7 +598,7 @@ const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wa
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
 // a block type people made the ground of (the surface of a street, a lane, a square of a settlement): said by whoever lays it, once,
 // where the type is made. A type nature has under one of its names stays nature's (counted in L.clash: the two must not share a type)
-const madeId = (L, id) => { if (L.made) { if (L.nat[id]) L.clash = (L.clash | 0) + 1; else L.made[id] = 1; } return id; };
+// (madeId lives in 00_util.js so standalone settlement VM tests share the one rule)
 // The chunks of the land waiting to be meshed: a set as ever (key of the column * 32 + the chunk), and with it one job per column in
 // the land's queue (29_jobs.js), so they are meshed in the order they are due and a column that left takes its job with it. A chunk of
 // a column that is drawn already (an edit) is due at once; the chunks of a column still loading are due when the player can be there.

@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 運転手は警察を見て行ってしまった",
 "🚕 Off we go! {0} to go": "🚕 出発！あと {0}",
 "🚕 The taxi waited and drove off": "🚕 タクシーは待ちきれずに行ってしまった",
-"🚕 You got out: the taxi drives off": "🚕 降りました：タクシーは去っていきます",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 タクシーが向かっています · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 車を探しています…",
 "🚕 The taxi is waiting: get in the back": "🚕 タクシーが待っています：後ろに乗ってください",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "巨人のシャベル",
 "Spoon": "スプーン",
 "Old coin": "古いコイン",
-"Gold nugget": "金塊",
-"Remove furniture in 👆 mode": "家具は 👆 モードで片付けてください"
+"Gold nugget": "金塊"
 }

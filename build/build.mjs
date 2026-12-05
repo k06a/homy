@@ -140,7 +140,8 @@ const stamp = +(process.env.BUILD_T || t0);
 const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
 const itemDir = path.join(ROOT, 'build/items');
 const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
-for (const f of itemFiles) await import(pathToFileURL(path.join(itemDir, f)));
+const itemMods = {};
+for (const f of itemFiles) Object.assign(itemMods, await import(pathToFileURL(path.join(itemDir, f))));
 const resources = dsl.finalize();
 
 // ---------- languages ----------
@@ -164,13 +165,20 @@ function itemsJs() {
   });
   const enSet = new Set(allDefs.map(d => d.meta.en || ITEM_EN[d.id]).filter(Boolean));
   const slotIdxOf = ru => SLOT_EN[ru] ? pairs.idx(ru, SLOT_EN[ru]) : null;
-  const blocks = itemFiles.map(f => {
+  const shipBlocks = [], blocks = [];
+  for (const f of itemFiles) {
     let src = fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; });
     if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
     src = rewriteItemSrc(src, slotIdxOf, enSet);
-    return `// ${f}\n{\n${src}}\n`;
-  });
-  return `ITEM_EN={};SLOT_EN={};ITEM_DEFS=[];const ITEM_NI=[${itemNi.join(',')}],item=(id,meta,fn)=>{meta.name=trI(ITEM_NI[ITEM_DEFS.length]);delete meta.en;ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
+    (f === '72_ships.mjs' ? shipBlocks : blocks).push(`// ${f}\n{\n${src}}\n`);
+  }
+  const wkData = ['AIRC', 'PLANE', 'TRAIN', 'BUS', 'TRUCK', 'TRACTOR_TOOL', 'FOODS', 'CAR', 'PPL']
+    .filter(k => itemMods[k] !== undefined && typeof itemMods[k] === 'object')
+    .map(k => `${k}=${JSON.stringify(itemMods[k])};`).join('');
+  return {
+    pre: `${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${wkData}\n${shipBlocks.join('')}`,
+    skipped: `ITEM_EN={};SLOT_EN={};ITEM_DEFS=[];const ITEM_NI=[${itemNi.join(',')}],item=(id,meta,fn)=>{meta.name=trI(ITEM_NI[ITEM_DEFS.length]);delete meta.en;ITEM_DEFS.push({id,meta,fn});};\n${blocks.join('')}`,
+  };
 }
 
 function rewriteGameFile(src, f) {
@@ -209,7 +217,7 @@ for (const f of files) {
   setSkip(!WK_KEEP.has(f));
   const raw = fs.readFileSync(path.join(gameDir, f), 'utf8');
   body += `\n// ---- ${f} ----\n` + rewriteGameFile(raw, f) + '\n';
-  if (f === '59_dsl.js') { setSkip(true); body += '\n// ---- build/items ----\n' + itemsJs() + '\n'; }
+  if (f === '59_dsl.js') { const it = itemsJs(); setSkip(false); body += '\n// ---- build/items-data ----\n' + it.pre; setSkip(true); body += '\n// ---- build/items ----\n' + it.skipped + '\n'; }
 }
 setSkip(false);
 const plain = head + body + '\n})();';

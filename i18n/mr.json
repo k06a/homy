@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 चालक पोलिसांना पाहून निघून गेला",
 "🚕 Off we go! {0} to go": "🚕 चला! अजून {0}",
 "🚕 The taxi waited and drove off": "🚕 टॅक्सी वाट पाहून निघून गेली",
-"🚕 You got out: the taxi drives off": "🚕 तुम्ही उतरलात: टॅक्सी निघून जात आहे",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 टॅक्सी येत आहे · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 गाडी शोधत आहोत…",
 "🚕 The taxi is waiting: get in the back": "🚕 टॅक्सी वाट पाहत आहे: मागे बसा",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "राक्षसाचे फावडे",
 "Spoon": "चमचा",
 "Old coin": "जुने नाणे",
-"Gold nugget": "सोन्याचा गोळा",
-"Remove furniture in 👆 mode": "फर्निचर 👆 मोडमध्ये काढा"
+"Gold nugget": "सोन्याचा गोळा"
 }

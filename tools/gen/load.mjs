@@ -17,18 +17,27 @@ export async function source() {
   const { WK_KEEP, WK_OPEN, WK_CLOSE } = await import(pathToFileURL(path.join(ROOT, 'build/worker.mjs')));
   const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
   const itemDir = path.join(ROOT, 'build/items'), itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
-  for (const f of itemFiles) await import(pathToFileURL(path.join(itemDir, f)));
+  const itemMods = {};
+  for (const f of itemFiles) Object.assign(itemMods, await import(pathToFileURL(path.join(itemDir, f))));
   dsl.finalize();
   const { ITEM_EN, SLOT_EN } = dsl.tables, shared = [];
-  const blocks = itemFiles.map(f => `{\n${fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; })}}\n`);
-  const items = `ITEM_EN=${JSON.stringify(ITEM_EN)};\nSLOT_EN=${JSON.stringify(SLOT_EN)};\nITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
+  const shipBlocks = [], blocks = [];
+  for (const f of itemFiles) {
+    const blk = `{\n${fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; })}}\n`;
+    (f === '72_ships.mjs' ? shipBlocks : blocks).push(blk);
+  }
+  const wkData = ['AIRC', 'PLANE', 'TRAIN', 'BUS', 'TRUCK', 'TRACTOR_TOOL', 'FOODS', 'CAR', 'PPL']
+    .filter(k => itemMods[k] !== undefined && typeof itemMods[k] === 'object')
+    .map(k => `${k}=${JSON.stringify(itemMods[k])};`).join('');
+  const itemsPre = `${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${wkData}\n${shipBlocks.join('')}`;
+  const items = `ITEM_EN=${JSON.stringify(ITEM_EN)};\nSLOT_EN=${JSON.stringify(SLOT_EN)};\nITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${blocks.join('')}`;
   const dir = path.join(ROOT, 'src/game'), b64 = f => { f = path.join(ROOT, 'wasm', f); return JSON.stringify(fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : ''); };
   let body = '', inSkip = false;
   const setSkip = want => { if (want === inSkip) return; body += want ? WK_OPEN : WK_CLOSE; inSkip = want; };
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) {
     setSkip(!WK_KEEP.has(f));
     body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(dir, f), 'utf8') + '\n';
-    if (f === '59_dsl.js') { setSkip(true); body += items; }
+    if (f === '59_dsl.js') { setSkip(false); body += itemsPre; setSkip(true); body += items; }
   }
   setSkip(false);
   const expose = EXPOSE.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ');

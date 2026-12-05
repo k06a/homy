@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 ڈرائیور پولیس دیکھ کر چلا گیا",
 "🚕 Off we go! {0} to go": "🚕 چلیں! {0} باقی",
 "🚕 The taxi waited and drove off": "🚕 ٹیکسی انتظار کر کے چلی گئی",
-"🚕 You got out: the taxi drives off": "🚕 آپ اتر گئے: ٹیکسی جا رہی ہے",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 ٹیکسی آ رہی ہے · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 گاڑی ڈھونڈ رہے ہیں…",
 "🚕 The taxi is waiting: get in the back": "🚕 ٹیکسی انتظار کر رہی ہے: پیچھے بیٹھیں",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "دیو کا بیلچہ",
 "Spoon": "چمچ",
 "Old coin": "پرانا سکہ",
-"Gold nugget": "سونے کا ڈلا",
-"Remove furniture in 👆 mode": "فرنیچر 👆 موڈ میں ہٹائیں"
+"Gold nugget": "سونے کا ڈلا"
 }

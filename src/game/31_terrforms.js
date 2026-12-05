@@ -47,15 +47,15 @@ Object.assign(Terr.prototype, {
     const sd = (hash2(x, z, this.s + 131) * 1e6) | 0, h = i => hash2(sd, i, 7);
     const vtype = Math.floor(h(6) * 3); // 0: stratovolcano, 1: caldera, 2: shield volcano
     let R = home ? 400 + r * 40 : 430 + r * 130, H = home ? 235 + h(1) * 30 : 225 + h(1) * 60, rc = 34 + h(2) * 14;
-    if (vtype === 1) { // Caldera: collapsed vast crater
-      R = Math.round(R * 1.15); rc = Math.round(rc * 2.1); H = Math.round(H * 0.88);
-    } else if (vtype === 2) { // Shield volcano: broader, gentler basalt dome
-      R = Math.round(R * 1.25); H = Math.round(H * 0.78); rc = Math.round(rc * 1.35);
+    if (vtype === 1) { // Caldera: collapsed crater (deeply breached on active cones so lava spills through the canyon)
+      R = Math.round(R * 1.05); rc = Math.round(rc * (act ? 1.55 : 2.0)); H = Math.round(H * .94);
+    } else if (vtype === 2) { // Shield volcano: broad basalt dome with sustained flank slope
+      R = Math.round(R * 1.08); H = Math.round(H * .92); rc = Math.round(rc * 1.25);
     }
     const a0 = home ? Math.atan2(this.lz / 2 - z, this.lx / 2 - x) + (h(3) - .5) * 1.2 : h(3) * TAU, n = act ? 2 + Math.floor(h(4) * 3) : 0, fl = [];
     for (let i = 0; i < n; i++) fl.push({ a: a0 + (i ? (i * TAU / n) + (h(10 + i) - .5) * .9 : 0), len: R * (i ? .45 + h(20 + i) * .5 : .8 + h(20) * .25), w: 3 + h(30 + i) * 2.5 });
     const rim = LG + 6 + H * vcone(rc / R);
-    return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - (vtype === 1 ? 26 : 15)), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim), vtype };
+    return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - (vtype === 1 && !act ? 26 : 15)), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim), vtype };
   },
   // the nature of a place asked aside (Terr.biome keeps the climate of the point in hand in this.b, this._c: they stay as they were)
   biomeOf(x, z) { const b = this.b, sw = this.sw, ds = this.ds, c = this._c, c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4], r = this.biome(x, z); this.b = b; this.sw = sw; this.ds = ds; c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3; c[4] = c4; return r; },
@@ -182,11 +182,12 @@ Object.assign(Terr.prototype, {
         cone *= 1 - .13 * vnoise(ca * 5 + rr * 2 + 9, sa * 5 - rr * 2 + 9, f.sd + 3) * sstep(.14, .3, rr);   // gullies
         cone += (ridged(x / 90, z / 90, s + 121, 2, this.oc(90, 2, 2.1)) - .4) * 12 * (1 - rr) * sstep(.1, .2, rr);
         let t = LG + 6 + cone * mk; const da = Math.abs(((an - f.a0) % TAU + TAU + Math.PI) % TAU - Math.PI);
-        if (d < f.rc) {   // the crater: a bowl below the rim (the rim is lower at the notch the main flow leaves through)
-          const bowl = f.rim - (da < .5 ? 9 * (1 - da * 2) : 0) - 38 * Math.pow(1 - (d / f.rc) * (d / f.rc), .7);
+        if (d < f.rc) {   // the crater: a bowl below the rim (the rim is lower at the notch the main flow leaves through; breached calderas cut deeper)
+          const notch = f.vtype === 1 && f.act ? (da < .55 ? 18 * (1 - da / .55) : 0) : (da < .5 ? 9 * (1 - da * 2) : 0);
+          const bowl = f.rim - notch - 38 * Math.pow(1 - (d / f.rc) * (d / f.rc), .7);
           let t = bowl;
-          if (f.vtype === 1 && d < f.rc * 0.38) { // Caldera resurgent dome in the center of the crater lake!
-            const dome = (f.lv + 14) * Math.pow(1 - (d / (f.rc * 0.38)), 2);
+          if (f.vtype === 1 && !f.act && d < f.rc * .38) { // Caldera resurgent dome in the center of a sleeping crater lake
+            const dome = f.lv - 10 + 24 * Math.pow(1 - (d / (f.rc * .38)), 2);
             if (dome > t) t = dome;
           }
           if (bowl < f.lv) { if (f.act) { t = Math.max(t, f.lv); this.lf = 4; this.lq = .001; } else { t = Math.max(t, bowl); this.cl = f.lv; this.lf = 2; } }

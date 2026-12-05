@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 司机看到警察就开走了",
 "🚕 Off we go! {0} to go": "🚕 出发！还有 {0}",
 "🚕 The taxi waited and drove off": "🚕 出租车等不到你，开走了",
-"🚕 You got out: the taxi drives off": "🚕 你下车了：出租车开走了",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 出租车正在赶来 · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 正在找车…",
 "🚕 The taxi is waiting: get in the back": "🚕 出租车在等你：请坐后排",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "巨人的铁锹",
 "Spoon": "勺子",
 "Old coin": "古钱币",
-"Gold nugget": "金块",
-"Remove furniture in 👆 mode": "请在 👆 模式下移除家具"
+"Gold nugget": "金块"
 }

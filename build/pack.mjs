@@ -31,7 +31,7 @@ export function b91enc(data) {
   return out;
 }
 // the JS model, run page-less: Unz reads the packs from self.HOMY_LANGZ
-export const js = new Function('atob', 'self', 'store', 'IN_WORKER', SRC + '; return { b91bytes, wasmBytes, cmModel, cmPrime, cmUnpack, cmRef, Unz };');
+export const js = new Function('atob', 'self', 'store', 'IN_WORKER', SRC + '; return { b91bytes, cmModel, cmPrime, cmUnpack, cmRef, Unz };');
 export const b91dec = js(s => Buffer.from(s, 'base64').toString('latin1'), {}, { get: (_, d) => d }, true).b91bytes;
 // which language a pack follows: the one it is closest to (a shared script, many shared words).
 // A related language must not follow another one itself.

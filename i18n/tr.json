@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Şoför polisi görünce gitti",
 "🚕 Off we go! {0} to go": "🚕 Haydi! {0} kaldı",
 "🚕 The taxi waited and drove off": "🚕 Taksi bekledi ve gitti",
-"🚕 You got out: the taxi drives off": "🚕 İndin: taksi gidiyor",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Taksi geliyor · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Araba aranıyor…",
 "🚕 The taxi is waiting: get in the back": "🚕 Taksi bekliyor: arkaya otur",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Dev küreği",
 "Spoon": "Kaşık",
 "Old coin": "Eski sikke",
-"Gold nugget": "Altın külçesi",
-"Remove furniture in 👆 mode": "Mobilyayı 👆 modunda kaldırın"
+"Gold nugget": "Altın külçesi"
 }

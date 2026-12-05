@@ -39,6 +39,7 @@ export const WK_EXT = [
   'Grass', 'GRASS', 'Ice', 'IceVan', 'Jet', 'Lamps', 'Law', 'LAW', 'Leash', 'Me', 'Mind', 'PlazaLife', 'Post', 'Quake', 'Relax', 'Slip', 'Taxi', 'Till', 'Train', 'Ufo', 'Who',
   'Catalog', 'Favs', 'Net', 'Voice', 'Pal', 'UIStart', 'P', 'Perf', 'Game', 'News', 'setLang',
   'OWN_U', 'CRASH_DUST', 'DRIVE_STEP', 'LIFE_DOGS', 'FEST_AT', '_turn', 'LIFE_FUR', 'SIM', 'BALL_G',
+  'FarLayer', 'LIGHT_REACH', 'PH', 'EYE', 'Cars', 'ROUND', 'SKY', 'CRASH', 'SUSP', 'YARD', 'WATER', 'NB', 'multi', 'timed', 'frame', 'bench', 'lastT', 'Bg',
 ];
 
 export const WK_OPEN = '\ntry{self._w0&&self._w0()}catch(e){}\n';

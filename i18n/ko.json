@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 기사가 경찰을 보고 떠났어요",
 "🚕 Off we go! {0} to go": "🚕 출발! 남은 거리 {0}",
 "🚕 The taxi waited and drove off": "🚕 택시가 기다리다 떠났어요",
-"🚕 You got out: the taxi drives off": "🚕 내렸어요: 택시가 떠나요",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 택시가 오는 중 · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 차를 찾는 중…",
 "🚕 The taxi is waiting: get in the back": "🚕 택시가 기다려요: 뒷자리에 타세요",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "거인의 삽",
 "Spoon": "숟가락",
 "Old coin": "오래된 동전",
-"Gold nugget": "금덩이",
-"Remove furniture in 👆 mode": "가구는 👆 모드에서 치우세요"
+"Gold nugget": "금덩이"
 }

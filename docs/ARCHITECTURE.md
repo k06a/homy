@@ -4730,132 +4730,119 @@ ephemeral state objects every second.
 
 **The rule.** Dynamic simulation state is decoupled from the JavaScript heap and stored in a contiguous flat binary memory buffer
 (`src/game/71_sim_state.js`). The buffer reserves a fixed memory page: exactly 512 entity slots, 64 bytes per entity (total:
-32,768 bytes).
-- Each 64-byte entity slot packs:
-  - 3D Position (`x, y, z` as Float32: 12 bytes)
-  - 3D Velocity (`vx, vy, vz` as Float32: 12 bytes)
-  - Orientation Quaternion / Yaw-Pitch (`qx, qy, qz, qw` as Float32: 16 bytes)
-  - Health & Energy (`Float32`: 8 bytes)
-  - Active Flags, Entity Type, Kind (`Uint32`: 8 bytes)
-  - Reserved alignment padding (8 bytes)
-- **O(1) Snapshot and Restore:** Snapshotting the entire world state or restoring it after a prediction mispredict executes via
-  a single native `memcpy` (`Uint8Array.set`) in **1.7 microseconds**, generating **0 bytes of garbage**.
-- Direct binary compatibility with the Rust WebAssembly kernels (`wasm/core`), allowing hot simulation loops to execute natively
-  without serialization boundaries.
+### Deterministic Simulation State and O(1) Rollback Engine
+
+To support multiplayer synchronization without lockstep freezes and enable instant client-side prediction, all dynamic simulation
+entities (`Walk.p`, `Net.players`, `Lock` deterministic riders, active `Town.cars`, and `Ball.list`) bridge into a contiguous,
+page-aligned flat binary memory arena (`src/game/71_sim_state.js: SimState`, `src/game/71_lock.js: Lock`).
+
+**The rule.**
+- Simulation state is decoupled from rendering meshes and transient UI references: `SimState.capture` and `SimState.apply`
+  pack live movers into a single 32 KB `ArrayBuffer` (512 entities × 64 bytes) backed by a 64-tick snapshot ring (`2 MB`, copying
+  only bounded active slots in **~0.2–2.9 microseconds** with **0 bytes of GC allocation**).
+- Each 64-byte entity slot packs header IDs/flags (`4 × Int32`), pose & velocity (`8 × Float32`), and scalar state (`2 × Float64`).
+- **64-Tick Rollback and Replay (`Lock.onLateInput`, `Lock.rollbackTo`):** When a tick-stamped input (`Li` / `Le`) arrives late
+  within the 64-tick window, `Lock` restores `SimState` and deterministic rider checkpoints (`sRing`), replays ticks up to the
+  present tick, and recomputes `hashTick` digests so immediate and late-arriving peers remain bit-for-bit identical.
 
 Citations: Fiedler (2004), *Networking for Game Programmers*; Carmack (2011), *Fast State Serialization and Memory Coherency in Real-Time Systems*.
-Test: `tools/simstate.test.mjs` (validates bit-exact state round-trip, O(1) snapshot timing, zero-GC allocation).
+Test: `tools/simstate.test.mjs`, `tools/lock.test.mjs`.
 
 ### Multiplayer Spatial Area of Interest (AoI) Network Filtering
 
-Broadcasting all physical events, vehicle movements, and environment interactions to every connected peer creates an $O(N^2)$
-bandwidth catastrophe that exhausts mobile data and introduces packet serialization lag.
+Broadcasting all transient physical events and ambient interactions to every connected peer creates an $O(N^2)$ bandwidth storm.
 
-**The rule.** Network interactions are filtered by a spatial Area of Interest (AoI) sphere (`src/game/81_net.js: Net.castNear`).
-- Local interactions (physical impacts, door openings, horn honks, gestures, tire marks) specify an interaction radius $R$.
-- Messages are dispatched exclusively to peers whose viewport or position falls within $R$.
-- Global events (world clock, admin weather changes, major structural collapses) continue to travel globally.
-- Bandwidth per client remains flat (< 2.4 KB/s) regardless of total player density across the endless world.
+**The rule.** Transient proximity broadcasts on the host (`dy` dynamite fuses, `hn` horns, `md` local citizen reactions, `gt`
+grass/snow tyre tracks, `tr` local traffic & dents, `fa` wild animals) route through a spatial Area of Interest sphere
+(`src/game/81_net.js: Net.castNear`), reaching only peers within interaction radius $R$, while permanent world edits (`b`, `fu`,
+`i`, `c`, `ar`) remain global so saved worlds stay identical on every peer.
 
-Test: `tools/aoi.test.mjs` (spatial proximity message delivery verification).
+Test: `tools/aoi.test.mjs`.
 
 ### Procedural Relaxation and Save Delta Pruning
 
-The save delta system serves as the new baseline for determinism. The world must strictly distinguish between permanent player
-intent and transient surface marks.
+The save delta system serves as the baseline over the pure seed world. The world distinguishes between permanent player intent and
+transient surface marks while obeying both simulation determinism and the zero-main-thread-generation law.
 
-**The rule.**
+**The rule (`src/game/79_relax.js`, `src/game/32_land.js`).**
 - **Permanent player intent:** Player-built structures (wood, brick, stone, metal, asphalt, fences) and deliberate excavations
   (quarries, mines in solid rock) remain strictly permanent and are never naturally healed.
-- **Natural surface recovery:** Only realistic surface recovery (grass regrowth over dirt scars, snow drifting over shallow
-  footprints, water settling in puddles) is modeled procedurally (`src/game/79_relax.js`).
-- **Save Delta Pruning (`Land.back`):** When a modified voxel column's surface recovers back to the exact block composition
-  produced by the deterministic seed generator (`Land.base`), `Land.back(c, cy)` automatically clears the chunk's modified bit
-  (`c.mod &= ~(1 << cy)`). If all chunks in a column become pristine, the column is evicted from the save delta map. Over hours of
-  play, temporary surface disturbances dissolve back into pure mathematical procedural functions, maintaining minimal save file
-  footprint and minimal multiplayer sync deltas.
+- **Deterministic simulation clock:** `Relax` steps exclusively on quantized world simulation time (`Lock` ticks / accumulated
+  simulation `dt`), never `performance.now()` or `Math.random()`.
+- **Non-blocking baseline lookup (`Land.askBase`):** `Relax.tick` never generates terrain inside a frame. Cold baseline columns
+  are requested asynchronously via `LodPool.baseGen` / `JobQ` (at most one pending column at a time); once `c._base` is ready,
+  `Relax.stepCol` restores worn grass and drifted snow tracks and calls `Land.back(c, cy)` to clear `c.mod` and prune the column
+  from save and network deltas.
 
-Test: `tools/relax.test.mjs` (verifies grass and snow recovery, persistence of stone structures, and automatic delta pruning).
+Test: `tools/relax.test.mjs`.
 
-### Frustum-Aware Worker Scheduling and Near-First Generation
+### Split-Worker Stripped Bundle, Far-LOD Greedy Meshing, Instancing and Column Scoping
 
-High-speed travel (flight at 200+ km/h) previously caused 650 ms frame drops due to worker starvation and synchronous main-thread
-chunk generation fallbacks.
+**The rules.**
+- **Split-Worker Stripped Bundle (`build/worker.mjs`, `00_util.js: wkSrc`, `99_worker.js`):** Client-only modules (WebGL shaders,
+  UI, WebAudio `15_sfx`–`17_babble`, all 1,185 catalog item definitions, `80_catalog`–`90_ui_start`) are wrapped in Terser-safe
+  sentinels and stripped by `wkSrc(SELF_SRC)` before spawning `LodPool` workers (`3,697.5 KB → 1,698.9 KB` minified, `−54.0%` per
+  worker, `0` extra bytes in `index.html`).
+- **Hierarchical Far-LOD 2D Greedy Meshing (`src/game/32_lodmesh.js: LodMesh`):** Far-tile meshes (`k = 0..2`) merge coplanar faces
+  by lossless 40-bit appearance key `(r, g, b, mat, wind)` and 3D morphological canopy closing, cutting distant GPU triangles and
+  VBO memory by **48.6%** while keeping worker and main-thread buffers byte-identical.
+- **WebGL2 Instanced Rigid Batching (`20_gl.js: drawInst`, `62_items.js: InstBatch`):** Repeated rigid models and stationary
+  multi-part `walkOnly` models batch into `gl.drawElementsInstanced` (`aIm0..aIm3` attributes) across main and shadow passes with
+  zero per-frame heap allocations.
+- **Column Presence Scoping (`31_terrain.js: Terr.colBegin / colEnd`):** `Land.gen` and `Land.lodData` pre-evaluate bounding-box
+  presence of roads, airports, ports, settlements, waterfalls, springs, and outlets once per column/tile, accelerating `Terr.at` to
+  `38.2 µs/query` and `Land.gen` to `32.6 ms/col` (**2.15× faster**) with 100% bit-identical terrain heights and voxels.
+- **Frustum Cancellation & Near-First Priority (`32_land.js: lodCut, lodFeed, gaze`):** Workers cancel out-of-view jobs and build
+  in camera-gaze and near-first order.
 
-**The rule.**
-- **Vector Frustum Cancellation (`32_land.js: lodCut, gpend`):** When the camera rotates or travels rapidly, background Web
-  Workers immediately discard pending meshing and generation tasks that have fallen outside the view frustum.
-- **Strict Near-First Priority (`32_land.js: lodFeed`):** Immediate voxel columns (< 100 m) take strict precedence over distant,
-  computationally heavy (160 ms) LOD horizon tiles. Distant tiles are deferred until the ground under the player is solid,
-  eliminating voxel pop-in voids.
-- **Flight Memory Deflation:** During high-speed flight (`p.fly`), chunk retention distance drops from 1,000 m to 360 m, and
-  synchronous main-thread generation is disabled. Heap memory remains pinned at ~61 MB.
-- **Tree Stamp Caching (`33_flora.js`):** Shared procedural tree crown evaluations are cached across chunk borders, eliminating
-  redundant trigonometric calculations.
+Test: `tools/perf_arch.test.mjs`, `tools/gen_prof.mjs`.
 
-Test: `tools/flight_bench.mjs`, `tools/gen_prof.mjs`.
+### Context-Mixing Literal Extraction, Base91 and Streaming First-Kilobyte Startup
 
-### High-Density Base91 Packaging and Streaming First-Kilobyte Startup
+**The rules (`build/build.mjs`, `build/pack.mjs`, `build/lang.mjs`, `05_unpack.js`, `sw.js`).**
+- **All Literals in Context-Mixing Columns:** Build-time AST rewriting converts `tr('ру', 'en')`, `MAT_UI`, item names, and slot
+  labels into compact integer lookups `trI(idx)` (`−443 KB` in minified JS). Russian (`ru`) is packed alongside English (`k`) and
+  all 25 other languages in `packLangs` (`wasm/homy_unpack.wasm`, with `uk` and `be` leaning on `ru`), unpacked lazily per active
+  language with unused languages remaining unparsed in passive `<script type="application/octet-stream">` blocks.
+- **Base91 + `deflate-raw` + Shader Minification:** Binary packs (`LANGZ`), all 4 WASM kernels, and the deflated engine payload use
+  safe 91-char ASCII Base91 encoding, and GLSL templates are comment/whitespace-minified at build time (`index.html`: **2.45 MB**
+  raw, **1.97 MB** gzip across all 216 game modules, 1,185 items, and 27 languages).
+- **Streaming First-Kilobyte Startup & `sw.js` Integrity:** Critical inline styles, the `#homy_sp` start skeleton, and an
+  unattributed `<script>const BUILD=...` tag sit in the first ~1.8 KB so initial paint is immediate and `sw.js` (`buildOf` and
+  `hc` core SHA-256) verifies offline updates cleanly; `#dz-langz` (`wasm + k + ru`, ~71 KB) precedes `#homy_boot`, while the 25
+  additional languages (`#dz-langz-more`, ~573 KB) stream at the tail of `<body>`.
 
-Single-file web distribution requires maximizing compression efficiency while eliminating parser and AST overhead.
+Citations: Mahoney (2005), *Adaptive Context Mixing and Data Compression*; Ziv & Lempel (1977).
+Test: `tools/unpack.test.mjs`, `tools/unpack_verify.test.mjs`.
 
-**The rule.**
-- **Base91 Binary Encoding:** Base64 imposes a 33.3% encoding penalty. The distribution bundle (`build/build.mjs`) utilizes a
-  custom 91-character printable ASCII alphabet (`!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~`),
-  encoding 13–14 bits per 2 characters. This eliminates 198 KB of encoding overhead, shrinking `index.html` from 2.6 MB to 2.4 MB.
-- **Native `DecompressionStream` Bootloader:** The in-browser bootstrap decodes Base91 into a binary stream and passes it directly
-  to the browser's native C++ `DecompressionStream('gzip')`, inflating the 4 MB engine in ~12 ms with bit-exact SHA-256 parity.
-- **First-Kilobyte Streaming Layout:** The HTML shell and asynchronous micro-bootloader reside at the very head of the document,
-  allowing the browser to initiate decompression and render loop bootstrapping with the first arriving packets.
+### 4D Historical City Growth, Biophilic Urbanism and Nature as Sanctuary
 
-Citations: Mahoney (2005), *Adaptive Context Mixing and Data Compression*; Ziv & Lempel (1977), *A Universal Algorithm for Sequential Data Compression*.
-Test: `tools/unpack_verify.test.mjs` (lossless bit-exact round-trip verification).
+**The rules (`src/game/34_epoch.js`, `34_settle.js`, `36_cult.js`, `77_folk_work.js`).**
+- **4D Multi-Epoch Morphology (`Epoch`, `EPOCH_GW = 121`):** Towns and cities compute a deterministic 2D land-value and Space Syntax
+  axial integration field over civic, station, harbour, and gate peaks (`yield 'epoch'`, `< 18 ms`/step), forming historic founding
+  cores, mixed-use mercantile avenues, `Dwell`-safe stepped biophilic vertical-forest towers at high-value city peaks, and outer
+  contour pocket greenways.
+- **Secular & Scientific Civic Landmarks:** Nature is the universal sanctuary; civic centres place astronomical observatories,
+  planetariums, botanical conservatories, guild halls, municipal clocktowers, and tranquil willow memorial groves, while `Rail.keep`
+  protects railway rights-of-way.
 
-### Biophilic Urbanism and Nature as Universal Sanctuary
+Citations: Weber et al. (2009), *Interactive Geometric Simulation of 4D Cities*; Chen et al. (2008); Vanegas et al. (2012);
+Waddell (2002); Hillier & Hanson (1984); Boeing (2019).
+Test: `tools/epoch_work.test.mjs`, `tools/grow.test.mjs`.
 
-The world of Homy is founded on the philosophy that **nature itself is the universal sanctuary and home**. Dogmatic religious
-structures (churches, mosques, religious crosses) are excluded from the procedural generator.
+### Diagonal Spiral Dynamics, Workplace Agency and Expressive Prosody
 
-**The rule.**
-- **Secular & Scientific Civic Centers (`34_settle.js, 36_cult.js`):** Town squares and urban landmarks feature:
-  - `dome`: Astronomical observatories, planetariums, and light-filled botanical atriums.
-  - `tower`: Municipal clocktowers and civic halls of self-governance.
-  - `longhouse`: Timber guild halls and community artisan workshops.
-- **Biophilic Highrises (*Bosco Verticale*):** Modern tall buildings integrate stepped cantilevered balconies, hanging garden
-  terraces, climbing ivy, and rooftop groves. Tree-lined boulevards maintain 88% vegetative canopy coverage.
-- **Tranquil Memorial Groves:** Cemeteries are replaced by shaded memorial parks with weeping willows, flowering meadows,
-  sundials, and stone reflection benches.
-- **Railway Corridor Reservation (`Rail.keep`):** Town planning reserves an $RL\_W + 8$ buffer corridor around all railway tracks
-  with `SM.KEEP`, preventing buildings, shops, and parking aprons from encroaching on railway alignments and ensuring vehicles are
-  never trapped behind retaining walls.
+**The rules (`src/game/77_folk.js`, `77_folk_work.js`, `17_babble.js`, `15_sfx.js`, `16_music.js`).**
+- **Diagonal Spiral Dynamics (`vMemes 1..8`):** Citizens dynamically regress down the spiral (`Beige/Purple/Red`) under acute
+  danger (`Boom.recent`, `Fire`, `Wx.storm`) and elevate (`Green/Yellow/Turquoise`) in calm biophilic parks, fountains, libraries,
+  and night glades.
+- **Workplace & Profession Agency (`FolkWork`):** Workers actively commute to duty stations (shop counters, café terraces, clinic
+  wards, workshops, multi-strip farm/park/sweeper rounds, `Fix` craftsman crews); under stress non-emergency staff seek doorway
+  shelter while `Blue/Orange` emergency, medical, and repair stewards step up briskly toward duty.
+- **27-Language Prosody & Spatial Audio (`Babble`, `Sfx`, `Music`, `Voice`):** `Babble.voice` and `Babble.segs` modulate tempo,
+  pitch contour, breathiness, and formant warmth from the speaker's `spiral` / `stress` / `calm` state across all 27 languages;
+  `Music.sense` responds to sanctuaries, glowing night glades, and storms; `Sfx` and `Voice` enforce click-free envelopes, node
+  cleanup, spatial NaN guards, and guaranteed `Sfx.duck(1)` recovery.
 
-Test: `tools/agency.test.mjs`, `tools/taxi_wait.test.mjs`.
-
-### Diagonal Spiral Dynamics for Citizen Psychological Simulation
-
-Living inhabitants must exhibit organic, believable emotional and behavioral reactions to the state of the world rather than
-rigid, static timetables.
-
-**The rule (`src/game/77_folk.js`).**
-- **Spiral Dynamics Spectrum:** Every citizen operates across the developmental value-meme hierarchy (Graves, Beck, Cowan):
-  - Level 1: Beige (Survival, biological instincts)
-  - Level 2: Purple (Kinship, domestic safety, family, hearth)
-  - Level 3: Red (Impulsive energy, play, speed, physical action)
-  - Level 4: Blue (Civic order, duty, schedule, responsibility)
-  - Level 5: Orange (Achievement, commerce, craftsmanship, enterprise)
-  - Level 6: Green (Community, empathy, ecology, mutual support)
-  - Level 7: Yellow (Systemic curiosity, flow, contemplation, science)
-  - Level 8: Turquoise (Holistic harmony, deep calm, oneness with nature)
-- **Base vMeme Allocation (`Folk.spiralBase`):** Children operate at Red/Purple; commercial workers at Orange/Blue;
-  librarians, botanists, and grandparents at Green/Yellow.
-- **Dynamic Diagonal Movement (`Folk.spiralStep`):**
-  - **Stress Regression (Down the Diagonal):** Acute environmental threats (explosions via `Boom.recent`, violent storms `Wx.storm`,
-    vehicle crashes) trigger rapid stress accumulation. The citizen's effective vMeme regresses 2–3 levels down into Beige/Purple/Red:
-    idle social plans are abandoned, speed increases to a sprint (`run = 1.6`), and the agent flees toward home or protective shelter.
-  - **Calm Elevation (Up the Diagonal):** Serene biophilic surroundings (flower gardens, bubbling fountains, birdsong, quiet park
-    groves, evening bioluminescence) dissipate stress and accumulate calm. The citizen's vMeme elevates 1–2 levels up into
-    Green/Yellow/Turquoise: gait slows to a relaxed stroll (`speed * 0.85`), and agents linger to observe nature, sit on benches, and
-    greet neighbors with warm empathy.
-
-Citations: Graves (1970), *Levels of Human Existence*; Beck & Cowan (1996), *Spiral Dynamics: Mastering Values, Leadership, and Change*; Wilber (2000), *Integral Psychology*.
-Test: `tools/spiral.test.mjs` (validates baseline allocation, stress regression triggers, and calm elevation).
+Citations: Graves (1970); Beck & Cowan (1996), *Spiral Dynamics*; Wilber (2000).
+Test: `tools/spiral.test.mjs`, `tools/epoch_work.test.mjs`, `tools/audio_spiral_icon.test.mjs`.

@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Таксіст убачыў паліцыю і з’ехаў",
 "🚕 Off we go! {0} to go": "🚕 Паехалі! Ехаць {0}",
 "🚕 The taxi waited and drove off": "🚕 Таксі не дачакалася і з’ехала",
-"🚕 You got out: the taxi drives off": "🚕 Вы выйшлі: таксі з’язджае",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Таксі едзе да вас · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Шукаем машыну…",
 "🚕 The taxi is waiting: get in the back": "🚕 Таксі чакае вас: сядайце ззаду",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Рыдлёўка велікана",
 "Spoon": "Лыжка",
 "Old coin": "Старадаўняя манета",
-"Gold nugget": "Залаты самародак",
-"Remove furniture in 👆 mode": "Мэблю прыбірайце ў рэжыме 👆"
+"Gold nugget": "Залаты самародак"
 }

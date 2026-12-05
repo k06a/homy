@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 راننده پلیس را دید و رفت",
 "🚕 Off we go! {0} to go": "🚕 برویم! {0} مانده",
 "🚕 The taxi waited and drove off": "🚕 تاکسی منتظر ماند و رفت",
-"🚕 You got out: the taxi drives off": "🚕 پیاده شدی: تاکسی می‌رود",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 تاکسی در راه است · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 در حال پیدا کردن ماشین…",
 "🚕 The taxi is waiting: get in the back": "🚕 تاکسی منتظر است: عقب بنشین",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "بیل غول",
 "Spoon": "قاشق",
 "Old coin": "سکهٔ قدیمی",
-"Gold nugget": "تکهٔ طلا",
-"Remove furniture in 👆 mode": "مبلمان را در حالت 👆 بردارید"
+"Gold nugget": "تکهٔ طلا"
 }

@@ -27,7 +27,6 @@ function b91bytes(s) {
   if (v > -1) u[o++] = (b | (v << k)) & 255;
   return u.slice(0, o);
 }
-function wasmBytes(s) { return s.slice(0, 7) === 'AGFzbQE' ? b64bytes(s) : b91bytes(s); }
 const CM_SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094];
 // squash: log-odds (−2047..2047) → probability (0..4095); stretch (CM.st) is its inverse
 function cmSquash(d) { if (d > 2047) return 4095; if (d < -2047) return 0; const w = d & 127; d = (d >> 7) + 16; return (CM_SQ[d] * (128 - w) + CM_SQ[d + 1] * w + 64) >> 7; }

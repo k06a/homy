@@ -38,7 +38,7 @@ const LightW = {
       if (this.mod === undefined) {
         this.mod = null;
         if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || typeof WebAssembly === 'undefined' || IN_WORKER || !store.get('lightw', 1)) return null;
-        this.mod = new WebAssembly.Module(wasmBytes(LIGHT_B64));
+        this.mod = new WebAssembly.Module(typeof wasmBytes !== 'undefined' ? wasmBytes(LIGHT_B64) : Uint8Array.from(atob(LIGHT_B64), c => c.charCodeAt(0)));
       }
       return this.mod ? new WebAssembly.Instance(this.mod, {}).exports : null;
     } catch (e) { return null; }
@@ -75,7 +75,7 @@ const LightT = {
   // the bytes of the module the build carries (null: a game loaded without it, as the node tests load it)
   bin() {
     if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64) return null;
-    return wasmBytes(LIGHT_B64);
+    return typeof wasmBytes !== 'undefined' ? wasmBytes(LIGHT_B64) : Uint8Array.from(atob(LIGHT_B64), c => c.charCodeAt(0));
   },
   // a kernel on its thread for a volume of this size: an object with the face of the instance (memory, the pointers), go(seeds) in
   // place of seeds() + begin() + tick(), end() to let the thread go. null: no threads here

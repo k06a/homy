@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 Tài xế thấy cảnh sát nên bỏ đi",
 "🚕 Off we go! {0} to go": "🚕 Đi thôi! Còn {0}",
 "🚕 The taxi waited and drove off": "🚕 Taxi đợi rồi bỏ đi",
-"🚕 You got out: the taxi drives off": "🚕 Bạn đã xuống: taxi chạy đi",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 Taxi đang tới · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 Đang tìm xe…",
 "🚕 The taxi is waiting: get in the back": "🚕 Taxi đang đợi: ngồi phía sau nhé",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "Xẻng khổng lồ",
 "Spoon": "Cái thìa",
 "Old coin": "Đồng xu cổ",
-"Gold nugget": "Cục vàng",
-"Remove furniture in 👆 mode": "Dọn đồ đạc ở chế độ 👆"
+"Gold nugget": "Cục vàng"
 }

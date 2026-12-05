@@ -16,7 +16,7 @@
 //   wxLit(w)  what a cloud leaves of the light: x of the sky, y of the sun, z of the sky in the classic light.
 //   wxWet, wxHaze  wet ground in the rain; the grey of the rain between the eye and a thing fd cells away.
 // The numbers of the light live in WXL once: the GLSL is written from them and Wx.light (25_wx.js) is their twin for the game code.
-const WX_N = 256, WX_LV = 5, WX_U = 14;
+const WX_N = 256, WX_LV = 5, WX_U = 15;
 const WXL = { c0: .1, c1: .55, sun: .88, sky: .2, th: .22, csky: .3, cth: .2, g0: .2, g1: .75, gc: .4, gr: .2, gs: .4, gloom: .25, wet: .16 };
 const WX_GLSL = (() => { const f = v => v.toFixed(3), L = WXL; return `
 uniform mediump sampler2DArray uWx; uniform vec4 uWxO; uniform vec3 uWxL[${WX_LV}]; uniform vec2 uWxE;

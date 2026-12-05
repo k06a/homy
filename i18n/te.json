@@ -1677,7 +1677,6 @@
 "🚕 The driver saw the police and drove off": "🚕 డ్రైవర్ పోలీసులను చూసి వెళ్లిపోయాడు",
 "🚕 Off we go! {0} to go": "🚕 బయలుదేరుదాం! ఇంకా {0}",
 "🚕 The taxi waited and drove off": "🚕 టాక్సీ ఎదురుచూసి వెళ్లిపోయింది",
-"🚕 You got out: the taxi drives off": "🚕 మీరు దిగారు: టాక్సీ వెళ్లిపోతోంది",
 "🚕 The taxi is coming · ⏱{0} · {1}": "🚕 టాక్సీ వస్తోంది · ⏱{0} · {1}",
 "🚕 Finding a car…": "🚕 కారు కోసం వెతుకుతున్నాం…",
 "🚕 The taxi is waiting: get in the back": "🚕 టాక్సీ ఎదురుచూస్తోంది: వెనుక కూర్చోండి",
@@ -3358,6 +3357,5 @@
 "Giant's shovel": "రాక్షసుడి పార",
 "Spoon": "చెంచా",
 "Old coin": "పాత నాణెం",
-"Gold nugget": "బంగారు ముద్ద",
-"Remove furniture in 👆 mode": "ఫర్నిచర్‌ను 👆 మోడ్‌లో తీసివేయండి"
+"Gold nugget": "బంగారు ముద్ద"
 }
