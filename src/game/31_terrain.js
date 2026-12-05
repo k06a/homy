@@ -280,24 +280,33 @@ class Terr {
   oc(scale, oct, mul) { if (!this.q) return oct; let k = 0; for (let w = scale; k < oct && w >= 2 * this.q; w /= mul) k++; return k; }
   bump(x, z, cx, cz, r) { const t = clamp(1 - Math.hypot(x - cx, z - cz) / r, 0, 1); return t * t * (3 - 2 * t); }
   // the climate (temperature, humidity and two "special" noises) changes slowly: computed on a sparse grid and interpolated
-  cnode(gx, gz) {
-    const k = (gx + 32768) * 65536 + (gz + 32768); let n = this.cn.get(k);
-    if (!n) {
-      const x = gx * 48, z = gz * 48, s = this.s; n = [fbm(x / 2600, z / 2600, s + 50, 3), fbm(x / 2300, z / 2300, s + 51, 3), fbm(x / 1700, z / 1700, s + 52, 2), fbm(x / 1500, z / 1500, s + 53, 2), fbm(x / 3200, z / 3200, s + 110, 3)];   // the last one: where the table lands rise (31_terrforms.js)
-      if (this.cn.size > 40000) this.cn.clear(); this.cn.set(k, n);
+  // Zero-allocation 128x128 toroidal Float64Array climate cache (6.14 km window; 0 heap arrays, 0 GC pressure, bit-exact IEEE-754)
+  cnodeSlot(gx, gz) {
+    let K = this._cnK, V = this._cnV;
+    if (!K) { K = this._cnK = new Float64Array(16384).fill(-1); V = this._cnV = new Float64Array(16384 * 5); }
+    const idx = ((gx & 127) << 7) | (gz & 127), k = (gx + 32768) * 65536 + (gz + 32768), o = idx * 5;
+    if (K[idx] !== k) {
+      const x = gx * 48, z = gz * 48, s = this.s;
+      K[idx] = k;
+      V[o] = fbm(x / 2600, z / 2600, s + 50, 3);
+      V[o + 1] = fbm(x / 2300, z / 2300, s + 51, 3);
+      V[o + 2] = fbm(x / 1700, z / 1700, s + 52, 2);
+      V[o + 3] = fbm(x / 1500, z / 1500, s + 53, 2);
+      V[o + 4] = fbm(x / 3200, z / 3200, s + 110, 3);
     }
-    return n;
+    return o;
   }
   // biome at a point → this.b; plus "swampiness" and "desertness" (smooth, for the shape of the relief)
   biome(x, z) {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     if (gx !== this._cgx || gz !== this._cgz) {
       this._cgx = gx; this._cgz = gz;
-      this._ca = this.cnode(gx, gz); this._cb2 = this.cnode(gx + 1, gz);
-      this._cc = this.cnode(gx, gz + 1); this._cd = this.cnode(gx + 1, gz + 1);
+      this._ca = this.cnodeSlot(gx, gz); this._cb2 = this.cnodeSlot(gx + 1, gz);
+      this._cc = this.cnodeSlot(gx, gz + 1); this._cd = this.cnodeSlot(gx + 1, gz + 1);
     }
-    const a = this._ca, b = this._cb2, c = this._cc, d = this._cd, o = this._c;
-    for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
+    const V = this._cnV, a = this._ca, b = this._cb2, c = this._cc, d = this._cd, o = this._c;
+    const fx0 = 1 - fx, fz0 = 1 - fz;
+    for (let i = 0; i < 5; i++) o[i] = (V[a + i] * fx0 + V[b + i] * fx) * fz0 + (V[c + i] * fx0 + V[d + i] * fx) * fz;
     const M = this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // the climate belt of the region (31_terrgeo.js)
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;

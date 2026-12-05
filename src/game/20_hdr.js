@@ -168,6 +168,7 @@ const Hdr = {
     const mod = dev.createShaderModule({ code: HDR_WGSL });
     this.pipe = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] }, primitive: { topology: 'triangle-list' } });
     this.ubuf = dev.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.frames = 0; this.ema = 0; this.lo = 1e9;
     this.state = 'on'; this.born = performance.now();
   },
   // this frame goes to the screen through the HDR canvas

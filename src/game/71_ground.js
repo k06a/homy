@@ -26,6 +26,7 @@ const Ground = {
   // O(1) column summary ceiling for column (X, Z) when it has no separate furniture occupancy; -2 if unloaded in a frame, 1e9 if unindexed
   _ceil(w, X, Z) {
     if (!w || !w.look || !w.topOf) return 1e9;
+    if (w.has && !w.has(X, Z)) return -2;
     const c = w.look(X >> 4, Z >> 4);
     if (!c) return typeof Land !== 'undefined' && Land.fr && !w.sg ? -2 : 1e9;
     if (c.occ) return 1e9;

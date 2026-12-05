@@ -10,12 +10,20 @@ const Game = {
   },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
-    const lot = card.world, PP = UIStart.PP || P;
+    const lot = card.world, PP = UIStart.PP || P, prevLand = card.land;
     Picker.ensureFullFurn(lot, PP);
+    // Carry pre-computed Lv/Settle/Road/Far plans from preview Land BEFORE UIStart.hide() calls Land.free()
+    const prevT = prevLand && prevLand.seed === (UIStart.seed() | 0) ? prevLand.T : null;
+    const savedLv = prevT && prevT._lv ? new Map(prevT._lv) : null;
+    const savedStm = prevT && prevT._stm ? prevT._stm : null;
+    const savedRn = prevT && prevT._rn ? prevT._rn : null;
+    const savedFr = prevT && prevT._fr ? prevT._fr : null;
     card.world = null; UIStart.hide(); lot.free();
-    // the lot is stitched into the endless world; the furniture moves along with it
-    // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
+    if (savedLv) land.T._lv = savedLv;
+    if (savedStm) land.T._stm = savedStm;
+    if (savedRn) land.T._rn = savedRn;
+    if (savedFr) land.T._fr = savedFr;
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     land.code = UIStart.code(); Save.create(land); Walk.enter(land); land.sg++; try { Fauna.starter(lot.meta, PP); } finally { land.sg--; }   // (the pets of a new home are put on its floor at once: the land of the home itself is made for it, 32_land.js col)
   },

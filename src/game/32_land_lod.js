@@ -237,6 +237,10 @@ const LandLod = Object.assign(Land.prototype, {
   lodTrees(X0, Z0, size, step, hs, N, hstep, qb, what) {
     const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step);
     const thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0);
+    if (!_tc) {
+      _tc = new Uint16Array(32 * 32 * 256); _ti = new Uint16Array(32 * 32 * 256); _tb = new Uint8Array(32 * 32 * 256);
+      _tw = new Uint16Array(32 * 32 * 256); _tx = new Uint8Array(32 * 32 * 256 * 4);
+    }
     const lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
     const T = this.T, lmg = LodMesh.on, kp = Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;

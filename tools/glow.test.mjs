@@ -88,7 +88,7 @@ const SETP = `(()=>{ const out = {}, Gl = G.Glow, GL = G.GLOW, H = G.Hdr, W = G.
 
 // --- slow: the two ways of the hand-over, the governor and the switch ---
 const SL0 = `(()=>{ const H = G.Hdr, W = G.Walk; H.dry = true; window.H0 = [H.scr, H.can]; H.scr = () => true; H.can = () => true; H.want = 0; localStorage.removeItem('hsh.hdrWay'); H.way = 'copy'; H.judged = 0; H.cost = {}; H.user = 0; H.set(1); W.mtab = 'd'; W.menu(1); return 1 })()`;
-const SL1 = `(()=>{ const H = G.Hdr, q = H.dev.queue, out = {}; window.TT = 0; H.now = () => TT; H.cap = 4; window.SLOW = { copy: 25, read: 0 };
+const SL1 = `(()=>{ const H = G.Hdr, q = H.dev.queue, out = {}; window.TT = 0; H.now = () => TT; H.cap = 4; H.go('copy'); window.SLOW = { copy: 25, read: 0 };
   const c0 = q.copyExternalImageToTexture.bind(q), w0 = q.writeTexture.bind(q);
   q.copyExternalImageToTexture = (...a) => { TT += SLOW.copy; return c0(...a); }; q.writeTexture = (...a) => { TT += SLOW.read; return w0(...a); };
   window.ST = () => { const sw = document.querySelector('#menu [data-act=m-hdr]'); return { state: H.state, way: H.way, lit: H.lit(), sw: !!sw && sw.classList.contains('on'), shown: H.shown, why: H.why(), err: H.err, user: H.user, judged: H.judged, toast: (document.querySelector('#toast') || {}).textContent || '' }; };

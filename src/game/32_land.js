@@ -8,7 +8,7 @@ const HZ_UP = 16;
 const LODN = 8, LODT = 32, LODKEEP = 2;
 const MODQ = { calm: 1500, max: 4000 };
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(PADN), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18);
+const _pad = new Uint16Array(PADN), _cbrk = new Uint16Array(4096), _hs = new Int16Array(18 * 18), _hf = new Float32Array(18 * 18), _shc = new Float32Array(18 * 18);
 const _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Array(256), _mf = new Float32Array(18 * 18 * 2);
 const _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18);
 const _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18);
@@ -18,8 +18,7 @@ const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = 
 const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
 const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
-const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256), _tb = new Uint8Array(32 * 32 * 256);
-const _tw = new Uint16Array(32 * 32 * 256), _tx = new Uint8Array(32 * 32 * 256 * 4);
+let _tc = null, _ti = null, _tb = null, _tw = null, _tx = null;
 const _mj = [0, 0, 0, 0];
 
 const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };
@@ -137,9 +136,20 @@ const LodPool = {
   },
   land(id) { for (const L of Mem.lands()) if (L.pid === id) return L; return null; },
   drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); this.forget(L); },
+  // Spatial settlement-cell affinity worker picker: routes nearby columns/tiles of one 320m cell to the same worker
+  // (eliminating W-way duplicate region/town/road planning across workers) while spilling over if queued > min + slack.
+  pickGen(per, wx, wz) {
+    const ws = this.ws, n = ws.length; if (!n) return null;
+    let min = null;
+    for (let i = 0; i < n; i++) { const w = ws[i]; if (w.gb < per && (!min || w.gb < min.gb)) min = w; }
+    if (!min || n === 1 || min.gb === 0) return min;
+    const rx = Math.floor(wx / ST_G), rz = Math.floor(wz / ST_G);
+    const aff = ws[(((rx * 73856093) ^ (rz * 19349663)) >>> 0) % n];
+    return aff.gb === min.gb ? aff : min;
+  },
   gen(L, cx, cz, p, urgent) {
-    const per = GENW.per + (urgent ? GENW.urg : 0); let b = null;
-    for (const w of this.ws) if (w.gb < per && (!b || w.gb < b.gb)) b = w;
+    const per = GENW.per + (urgent ? GENW.urg : 0);
+    const b = this.pickGen(per, cx * 16 + 8, cz * 16 + 8);
     if (!b) return false;
     const j = ++this.seq, k = ckey(cx, cz);
     this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 });
@@ -149,8 +159,7 @@ const LodPool = {
   },
   baseGen(L, cx, cz) {
     if (!this.ok || !this.ws) return false;
-    let b = null;
-    for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
+    const b = this.pickGen(GENW.per, cx * 16 + 8, cz * 16 + 8);
     if (!b) return false;
     const j = ++this.seq, k = ckey(cx, cz);
     this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: 30, base: 1 });
@@ -160,9 +169,18 @@ const LodPool = {
   },
   send(L, t, id, p) {
     if (p == null) p = L.lodDue(t[0], t[1], t[2]);
-    const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per; let b = null, any = false;
-    for (const w of this.ws) if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
+    const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per, ws = this.ws, n = ws.length;
+    let b = null, any = false;
+    for (let i = 0; i < n; i++) {
+      const w = ws[i];
+      if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
+    }
     if (!b) return any ? 2 : 0;
+    if (n > 1) {
+      const sz = LODT * (2 << t[0]), rx = Math.floor((t[1] * sz + (sz >> 1)) / ST_G), rz = Math.floor((t[2] * sz + (sz >> 1)) / ST_G);
+      const aff = ws[(((rx * 73856093) ^ (rz * 19349663)) >>> 0) % n];
+      if (aff.lb < per && (!late || aff.ll < LODW.lh) && aff.lb <= b.lb + 1) b = aff;
+    }
     const ed = L.packModTile ? L.packModTile(t[0], t[1], t[2]) : null;
     const j = ++this.seq, c = ed ? '' : FarCache.want(L, t);
     this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2], late, w: b, p, c });
@@ -448,6 +466,69 @@ Facts.kind('sea', (T, gx, gz) => Sea.block(T, SEA_TX, gx, gz), null, null, seaDu
 Facts.kind('sea4', (T, gx, gz) => Sea.block(T, SEA_TX2, gx, gz), null, null, seaDue(SEA_TX2));
 Facts.kind('grd', (T, gx, gz) => Settle.rec(T, gx, gz), (T, gx, gz, r, L) => Settle.put(T, gx, gz, r, L), null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
 Facts.kind('rdc', (T, gx, gz) => Roads.ok(T) ? Roads.pack(T, Roads.cell(T, T._rn || Roads.init(T), gx, gz)) : null, (T, gx, gz, r, L) => { if (r) { Facts.drop('rdc', gx, gz, L); Roads.take(T, gx, gz, r); } }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+// Off-frame worker preparation of Port.near, Air.site/olNear, Mills, Pens, and Rare Lairs per settlement cell so main-thread tryCol never stalls
+Facts.kind('cprep', (T, gx, gz) => {
+  const ports = [];
+  if (typeof Port !== 'undefined' && Port.site) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      ports.push([gx + dx, gz + dz, Port.plain(Port.site(T, gx + dx, gz + dz))]);
+    }
+  }
+  const rx = gx >> 2, rz = gz >> 2;
+  const air = typeof Air !== 'undefined' && Air.site ? Air.plainField(Air.site(T, rx, rz)) : null;
+  const aol = typeof Air !== 'undefined' && Air.olNear ? Air.olNear(T, rx, rz).map(A => Air.plainField(A)) : [];
+  const x0 = gx * ST_G - 96, z0 = gz * ST_G - 96, x1 = (gx + 1) * ST_G + 96, z1 = (gz + 1) * ST_G + 96;
+  const ml0 = T.mlc ? new Set(T.mlc.keys()) : new Set(), wf0 = T.wfc ? new Set(T.wfc.keys()) : new Set();
+  const pc0 = T._pc ? new Set(T._pc.keys()) : new Set(), rc0 = T.rc ? new Set(T.rc.keys()) : new Set();
+  if (T.mills) T.mills(x0, z0, x1, z1, []);
+  if (T.pens) T.pens(x0, z0, x1, z1, []);
+  if (T.rares) T.rares(x0, z0, x1, z1, []);
+  const diffMap = (M, pre) => { const o = []; if (M) for (const [k, v] of M) if (!pre.has(k)) o.push([k, v]); return o; };
+  // Also include already-cached entries touching this cell window so subsequent neighbour cells never miss
+  const ml = [], wf = [], pc = [], rc = [];
+  if (T.mlc) {
+    for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
+      const k = T.millKey(i, j); if (T.mlc.has(k)) ml.push([k, T.mlc.get(k)]);
+    }
+  }
+  for (const e of diffMap(T.wfc, wf0)) wf.push(e);
+  if (T.wfc) for (const [k, v] of T.wfc) if (!wf0.has(k) ? false : true) wf.push([k, v]);
+  if (T._pc) {
+    const G = typeof PEN_G !== 'undefined' ? PEN_G : 320;
+    for (let j = Math.floor((z0 - 160) / G); j <= Math.floor((z1 + 160) / G); j++)
+      for (let i = Math.floor((x0 - 160) / G); i <= Math.floor((x1 + 160) / G); i++) {
+        const k = (i + 32768) * 65536 + (j + 32768); if (T._pc.has(k)) pc.push([k, T._pc.get(k)]);
+      }
+  }
+  if (T.rc && typeof RARE_LAIR !== 'undefined') {
+    for (let rj = 0; rj < RARE_LAIR.length; rj++) {
+      const G2 = RARE_LAIR[rj].G;
+      for (let j = Math.floor((z0 - 32) / G2); j <= Math.floor((z1 + 32) / G2); j++)
+        for (let i = Math.floor((x0 - 32) / G2); i <= Math.floor((x1 + 32) / G2); i++) {
+          const k = (RARE_GX + rj * 900 + i + 32768) * 65536 + (j + 32768);
+          if (T.rc.has(k)) rc.push([k, T.rc.get(k)]);
+        }
+    }
+  }
+  return { ports, rx, rz, air, aol, ml, wf, pc, rc };
+}, (T, gx, gz, r) => {
+  if (!r) return;
+  if (typeof Port !== 'undefined' && Port.take && r.ports) {
+    for (const p of r.ports) Port.take(T, p[0], p[1], p[2]);
+  }
+  if (typeof Air !== 'undefined' && Air.fromPlain) {
+    const ak = Air.key(r.rx, r.rz);
+    const M = T._air || (T._air = new Map());
+    if (!M.has(ak)) M.set(ak, Air.fromPlain(r.air));
+    const AO = T._aol || (T._aol = new Map());
+    if (!AO.has(ak)) AO.set(ak, (r.aol || []).map(a => Air.fromPlain(a)).filter(Boolean));
+  }
+  const putAll = (M, arr) => { if (arr) for (let i = 0; i < arr.length; i++) if (!M.has(arr[i][0])) M.set(arr[i][0], arr[i][1]); };
+  if (r.ml && r.ml.length) putAll(T.mlc || (T.mlc = new Map()), r.ml);
+  if (r.wf && r.wf.length) putAll(T.wfc || (T.wfc = new Map()), r.wf);
+  if (r.pc && r.pc.length) putAll(T._pc || (T._pc = new Map()), r.pc);
+  if (r.rc && r.rc.length) putAll(T.rc || (T.rc = new Map()), r.rc);
+}, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
 
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
@@ -1051,8 +1132,9 @@ class Land {
   slotWorld(s) {
     if (!s.w) {
       const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, Haunt.ep(0, this.T.gw | 0)) : buildHouse(s.plan, s.P);
-      if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
-      s.w = Runs.of(w.blk, w.sx, w.sy, w.sz); s.w.insts = w.insts;
+      // Furnishings never modify w.blk voxels: defer furnishWorld/furnishShop to slotInsts(s) called only when populate() pops near player!
+      s.w = Runs.of(w.blk, w.sx, w.sy, w.sz);
+      s.w.insts = null;
       if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length);
       for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
@@ -1060,6 +1142,14 @@ class Land {
       if (this.slru.length > (Mem.small() ? 3 : 6)) { const o = this.slru.shift(); o.w = null; o.map = null; }
     }
     return s.w;
+  }
+  slotInsts(s) {
+    if (s._insts) return s._insts;
+    const w = s.shop ? buildShop(s.seed, s.shop, !this.T.noRoad, Haunt.ep(0, this.T.gw | 0)) : buildHouse(s.plan, s.P);
+    if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
+    s._insts = w.insts;
+    w.free();
+    return s._insts;
   }
   slotSky(s) {
     if (s.sky) return s.sky;
@@ -1237,49 +1327,60 @@ class Land {
       : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2];
   }
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
-  // ---- chunk meshing & built-column ownership map (32_own.js) ----
   meshChunk(col, cy) {
     const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
     col.sv = (col.sv | 0) + 1;
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
-    this.raw(col);
     if (col.mj) col.mj[cy] = 0;
     if (col.sm) col.sm[cy] = null;
-    const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp;
+    const cx = col.cx, cz = col.cz, cch = col.ch || col.z, c = cch[cy], tr = this.transp;
     const drop = () => { this.gdirty.add(ckey(cx >> 1, cz >> 1)); col.mesh[cy] = null; };
     if (!keep) drop();
     if (c === 0) { if (keep) drop(); if (aw) this.fin(col); return; }
-    if (typeof c === 'number' && !tr[c]) {
+    if (typeof c === 'number' && c > 0 && !tr[c]) {
       const s = v => typeof v === 'number' && v > 0 && !tr[v], nb = (x, z) => { const n = this.own(x, z); return (n.ch || n.z)[cy]; };
-      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(nb(cx - 1, cz)) && s(nb(cx + 1, cz)) && s(nb(cx, cz - 1)) && s(nb(cx, cz + 1))) {
+      if ((cy === 0 || s(cch[cy - 1])) && cy < LNCY - 1 && s(cch[cy + 1]) && s(nb(cx - 1, cz)) && s(nb(cx + 1, cz)) && s(nb(cx, cz - 1)) && s(nb(cx, cz + 1))) {
         if (keep) drop(); if (aw) this.fin(col); return;
       }
     }
     const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
-      const nc = this.own(cx + ox, cz + oz), nb = nc.ch || nc.z;
+      const nc = !ox && !oz ? col : this.own(cx + ox, cz + oz), nb = nc.ch || nc.z;
+      let lastCy = -1, lastSrc = null;
+      if (!ox && !oz) {
+        for (let py = 0; py < PADY; py++) {
+          const wy = y0 - PADB + py, bcy = wy >> 4;
+          let src;
+          if (wy < 0) src = bed;
+          else if (wy >= LSY) src = 0;
+          else if (bcy === lastCy) src = lastSrc;
+          else { lastCy = bcy; const raw = nb[bcy]; src = lastSrc = typeof raw === 'number' && raw < 0 ? Cold.into(-raw, _cbrk) : raw; }
+          const ly = (wy & 15) << 8, row0 = py * 324 + 19;
+          if (typeof src === 'number') {
+            for (let pz = 0; pz < 16; pz++) P.fill(src, row0 + pz * 18, row0 + pz * 18 + 16);
+          } else {
+            for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | (pz << 4), (ly | (pz << 4)) + 16), row0 + pz * 18);
+          }
+        }
+        continue;
+      }
       const px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16;
       const pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
-      if (!ox && !oz) for (let py = 0; py < PADB - 3; py++) {
-        const wy = y0 - PADB + py, src = wy < 0 ? bed : col.ch[wy >> 4], ly = (wy & 15) << 8, o = py * 324 + 19;
-        if (typeof src === 'number') for (let pz = 0; pz < 16; pz++) P.fill(src, o + pz * 18, o + pz * 18 + 16);
-        else for (let pz = 0; pz < 16; pz++) P.set(src.subarray(ly | pz << 4, (ly | pz << 4) + 16), o + pz * 18);
-      }
       for (let py = PADB - 3; py < PADY; py++) {
         const wy = y0 - PADB + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nb[wy >> 4], ly = (wy & 15) << 8;
         if (typeof src === 'number' && src < 0) {
           const h = -src;
           for (let pz = pz0; pz <= pz1; pz++) {
-            const lz = ((pz + 15) & 15) << 4;
-            for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = Cold.at(h, ly | lz | ((px + 15) & 15));
+            const lz = ((pz + 15) & 15) << 4, dst = (py * 18 + pz) * 18;
+            for (let px = px0; px <= px1; px++) P[dst + px] = Cold.at(h, ly | lz | ((px + 15) & 15));
           }
         } else if (typeof src === 'number') {
           for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src;
         } else {
           for (let pz = pz0; pz <= pz1; pz++) {
-            const lz = ((pz + 15) & 15) << 4;
-            for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)];
+            const lz = ((pz + 15) & 15) << 4, dst = (py * 18 + pz) * 18;
+            for (let px = px0; px <= px1; px++) P[dst + px] = src[ly | lz | ((px + 15) & 15)];
           }
         }
       }
@@ -1310,25 +1411,6 @@ class Land {
     }
     const m = this.meshJs(P, ax, ay, az);
     if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }
-  }
-  ownPut(gx, gz) {
-    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
-      const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), at = Own.at(B, cx, cz);
-      let v = col && col.mesh && col.ready ? 255 : 0;
-      if (v && B[at] < 255) { if (B[at]) continue; if (Vis.live) { v = 1; col._ot = -1; (this.ownL || (this.ownL = [])).push(col); } }
-      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
-    }
-  }
-  ownTick() {
-    const B = this.ownB, L = this.ownL; if (!B || !L || !L.length) return;
-    for (let i = L.length - 1; i >= 0; i--) {
-      const col = L[i], at = Own.at(B, col.cx, col.cz), on = B[at] > 0 && this.cols.get(ckey(col.cx, col.cz)) === col && col.ready;
-      if (on && col._ot < 0) col._ot = Vis.t;
-      const v = on ? Own.share((Vis.t - col._ot) / VIS.born) : B[at];
-      if (!on || v >= 255) L.splice(i, 1);
-      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
-    }
   }
   ownBind() {
     const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
@@ -1498,114 +1580,6 @@ class Land {
     if (uw) gl.disable(gl.CULL_FACE);
     this.drawPass(cam, 1);
     if (uw && Render.lo.clipY == null) gl.enable(gl.CULL_FACE);
-  }
-  // ---- local 3D light window around player ----
-  ltSpan(lv) {
-    let wyMin = LSY, wyMax = -1;
-    for (let cz = lv.oz >> 4; cz <= (lv.oz + LW - 1) >> 4; cz++) {
-      for (let cx = lv.ox >> 4; cx <= (lv.ox + LW - 1) >> 4; cx++) {
-        const c = this.cols.get(ckey(cx, cz));
-        if (!c) continue;
-        if (!c.sumOk || !c.top) Vox.sumCol(c);
-        if (c.yMin < wyMin) wyMin = c.yMin;
-        if (c.yMax > wyMax) wyMax = c.yMax;
-      }
-    }
-    lv.yMin = wyMin <= wyMax ? clamp(wyMin - lv.oy, 0, LH) : LH;
-    lv.yMax = wyMin <= wyMax ? clamp(wyMax - lv.oy + 1, 0, LH) : 0;
-    lv.colTop = (X, Z) => {
-      const c = this.cols.get(ckey(X >> 4, Z >> 4));
-      return c && c.sumOk && c.top ? c.top[(Z & 15) << 4 | (X & 15)] : undefined;
-    };
-  }
-  lightTick(ms) {
-    if (!this.lv) {
-      this.lv = new LightVol(LW, LH, LW);
-      if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW);
-      Mem.setTex('lv', LW * LH * LW * 10); this.lv.gone = new Set();
-    }
-    const lv = this.lv, r = lv.ready(); if (!r) return false;
-    if (r === 2) { this.ltDirty = true; lv.slab = null; }
-    const take = (x0, y0, z0, x1, y1, z1) => {
-      if (this.box(lv.view() || lv.blk, lv.ox + x0, lv.oy + y0, lv.oz + z0, x1 - x0, y1 - y0, z1 - z0, (y0 * LW + z0) * LW + x0, LW, LW * LW)) lost(x0, z0, x1, z1);
-    };
-    const lost = (x0, z0, x1, z1) => {
-      for (let cz = (lv.oz + z0) >> 4; cz <= (lv.oz + z1 - 1) >> 4; cz++) {
-        for (let cx = (lv.ox + x0) >> 4; cx <= (lv.ox + x1 - 1) >> 4; cx++) {
-          const k = ckey(cx, cz);
-          if (!this.cols.has(k)) { lv.gone.add(k); const x = cx * 16 - lv.ox, z = cz * 16 - lv.oz; lv.blank(x, z, x + 16, z + 16); }
-        }
-      }
-    };
-    if (!lv.job && lv.slab && !this.ltDirty) {
-      const B = lv.slab; lv.slab = null;
-      this.ltSpan(lv); take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
-    }
-    if (!lv.job) {
-      const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4;
-      const oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
-      const dx = ox - lv.ox, dy = oy - lv.oy, dz = oz - lv.oz;
-      const moved = !lv.tex || Math.abs(dx) >= 32 || Math.abs(dz) >= 32 || Math.abs(dy) >= 32;
-      if (!moved && lv.gone.size && !this.ltDirty && now() - this.ltG > 150) {
-        this.ltG = now();
-        for (const k of lv.gone) if (this.cols.has(k)) { this.ltIn = true; break; }
-      }
-      if (!this.ltDirty && !this.ltBox && !this.ltIn && !moved) return true;
-      if (moved && this.noGen && lv.tex) return true;
-      const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;
-      this.ltT = t;
-      if (!lv.tex || this.ltDirty || Math.abs(dy) >= 32 || Math.abs(dx) > LW / 2 || Math.abs(dz) > LW / 2) {
-        if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
-        this.ltDirty = false; this.ltBox = null; lv.slab = null; lv.gone.clear();
-        this.ltSpan(lv);
-        if (this.box(lv.view() || lv.blk, lv.ox, lv.oy, lv.oz, LW, LH, LW)) lost(0, 0, LW, LW);
-        lv.begin(this);
-      } else if (moved) {
-        const ax = Math.abs(dx) >= 32, d = ax ? dx : dz;
-        lv.shift(ax ? d : 0, ax ? 0 : d); if (ax) lv.ox = ox; else lv.oz = oz;
-        for (const k of lv.gone) {
-          const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768;
-          if (cx < lv.ox >> 4 || cx >= (lv.ox + LW) >> 4 || cz < lv.oz >> 4 || cz >= (lv.oz + LW) >> 4) lv.gone.delete(k);
-        }
-        const a = d > 0 ? LW - d : 0, b = d > 0 ? LW : -d, B = ax ? [a, 0, 0, b, LH, LW] : [0, 0, a, LW, LH, b];
-        lv.slab = B; if (!lv.ready()) return false;
-        lv.slab = null; this.ltSpan(lv); take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
-      } else if (this.ltIn) {
-        let E = null; this.ltIn = false;
-        for (const k of lv.gone) if (this.cols.has(k)) {
-          lv.gone.delete(k);
-          const x = (Math.floor(k / 65536) - 32768) * 16 - lv.ox, z = (k % 65536 - 32768) * 16 - lv.oz;
-          if (!E) E = [x, z, x + 16, z + 16];
-          else { if (x < E[0]) E[0] = x; if (z < E[1]) E[1] = z; if (x + 16 > E[2]) E[2] = x + 16; if (z + 16 > E[3]) E[3] = z + 16; }
-        }
-        if (!E) return true;
-        this.ltSpan(lv); take(E[0], 0, E[1], E[2], LH, E[3]); lv.begin(this, [E[0], 0, E[1], E[2], LH, E[3]]);
-      } else {
-        const E = this.ltBox; this.ltBox = null;
-        const x0 = Math.max(0, E[0] - lv.ox), y0 = Math.max(0, E[1] - lv.oy), z0 = Math.max(0, E[2] - lv.oz);
-        const x1 = Math.min(LW, E[3] - lv.ox), y1 = Math.min(LH, E[4] - lv.oy), z1 = Math.min(LW, E[5] - lv.oz);
-        if (x0 >= x1 || z0 >= z1 || y0 >= y1) return true;
-        this.ltSpan(lv); take(x0, y0, z0, x1, y1, z1);
-        const reach = [Math.max(0, x0 - LIGHT_REACH), 0, Math.max(0, z0 - LIGHT_REACH), Math.min(LW, x1 + LIGHT_REACH), Math.min(LH, y1 + LIGHT_REACH), Math.min(LW, z1 + LIGHT_REACH)];
-        lv.begin(this, reach);
-      }
-    }
-    return lv.tick(ms, this);
-  }
-  ltAt(x0, y0, z0, x1, y1, z1) {
-    const lv = this.lv;
-    if (lv && lv.tex && (x1 <= lv.ox || x0 >= lv.ox + LW || z1 <= lv.oz || z0 >= lv.oz + LW || y1 <= lv.oy || y0 >= lv.oy + LH)) return;
-    const B = this.ltBox;
-    if (!B) this.ltBox = [x0, y0, z0, x1, y1, z1];
-    else {
-      if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (z0 < B[2]) B[2] = z0;
-      if (x1 > B[3]) B[3] = x1; if (y1 > B[4]) B[4] = y1; if (z1 > B[5]) B[5] = z1;
-    }
-  }
-  ltCol(c, cy) { this.ltAt(c.cx * 16, cy * 16, c.cz * 16, c.cx * 16 + 16, cy * 16 + 16, c.cz * 16 + 16); }
-  ltInst(inst) {
-    const m = inst.it.model, r = Math.max(m.cw, m.cd, m.ch || 0) + 3;
-    this.ltAt(inst.x - r, inst.y - r, inst.z - r, inst.x + r, inst.y + r, inst.z + r);
   }
   free() {
     LodPool.drop(this);

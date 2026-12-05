@@ -131,6 +131,20 @@ const Air = {
     const ax = Math.abs(A.dx) * U + Math.abs(A.nx) * V, az = Math.abs(A.dz) * U + Math.abs(A.nz) * V; return A.ob = [A.x - ax, A.z - az, A.x + ax, A.z + az];
   },
   // the fields (airports and seaplane docks) whose surfaces may reach into region (rx, rz): those of the regions up to two away
+  // Plain serializable field descriptor for worker->main Facts ('cprep') so main thread never runs Air.site / Air.dsite / Air.olNear
+  plainField(A) {
+    if (!A) return null;
+    return {
+      dock: A.dock ? 1 : 0, key: A.key, rx: A.rx, rz: A.rz, name: A.name,
+      x: A.x, z: A.z, y: A.y, nx: A.nx, nz: A.nz, dx: A.dx, dz: A.dz,
+      fx: A.fx, fz: A.fz, vs: A.vs, ky: A.ky,
+      x0: A.x0, z0: A.z0, x1: A.x1, z1: A.z1,
+      rv: A.rv, v0: A.v0, tw: A.tw, hr: A.hr, ob: this.obox(A),
+    };
+  },
+  fromPlain(p) {
+    return p ? Object.assign({ s: null, rd: null, I: null, cb: null, lb: null, rt: [] }, p) : null;
+  },
   olNear(T, rx, rz) {
     const M = T._aol || (T._aol = new Map()), k = this.key(rx, rz); let N = M.get(k); if (N) return N; N = [];
     const X0 = rx * AIR_G, Z0 = rz * AIR_G, q0 = T.q, w0 = WL;

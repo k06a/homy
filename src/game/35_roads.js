@@ -66,18 +66,21 @@ const Roads = {
     E.tn = hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[E.cls] ? 1 : 0; return E;
   },
   // the edge of pair() before its class is known (c0: the class by its two ends alone)
+  ekey(gx, gz, dx, dz) { return this.key(gx, gz) * 32 + (dz * 7 + dx + 3); },
   base(T, N, gx, gz, dx, dz) {
-    const key = 'e' + this.key(gx, gz) + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
+    const nk = this.ekey(gx, gz, dx, dz), M = N.pr || (N.pr = new Map()); let E = M.get(nk); if (E !== undefined) return E;
     E = this.cand0(T, N, gx, gz, dx, dz);
     // an edge the home zone took stays only for a settlement that has no other
-    if (E && (E.hz || E.zb) && this.lone(T, N, gx, gz) !== key && this.lone(T, N, gx + dx, gz + dz) !== key) E = null;
-    M.set(key, E); return E;
+    if (E && (E.hz || E.zb) && this.lone(T, N, gx, gz) !== E.key && this.lone(T, N, gx + dx, gz + dz) !== E.key) E = null;
+    if (M.size > 16000) M.clear();
+    M.set(nk, E); return E;
   },
   // the edge of base() by its two places and those between them alone. hz: the home zone lies across its straight line; zb: a place
   // lies between the two, beyond the home zone from one of them. Both are edges only for a settlement with no other (lone)
   cand0(T, N, gx, gz, dx, dz) {
-    const k = this.key(gx, gz), key = 'e' + k + ':' + this.key(gx + dx, gz + dz), M = N.p0 || (N.p0 = new Map()); let E = M.get(key); if (E !== undefined) return E;
-    E = null; M.set(key, null);
+    const k = this.key(gx, gz), nk = k * 32 + (dz * 7 + dx + 3), M = N.p0 || (N.p0 = new Map()); let E = M.get(nk); if (E !== undefined) return E;
+    if (M.size > 16000) M.clear();
+    E = null; M.set(nk, null);
     if (Settle.kmax(T, gx, gz) < 0) return E; const a = Settle.cell(T, gx, gz).s; if (!a) return E;
     const km = Settle.kmax(T, gx + dx, gz + dz); if (km < 0 || (dz === 3 || dx === 3 || dx === -3) && (a.kind < 2 || km < 2)) return E;   // three cells away only two cities are joined
     const b = Settle.cell(T, gx + dx, gz + dz).s; if (!b) return E;
@@ -93,7 +96,8 @@ const Roads = {
     }
     let hz = 0; if (free && this.hits(a.x, a.z, b.x, b.z, hz0)) { if (!zb) hz = 1; else free = false; }   // the home and its street lie between the two: no road across the neighbours' gardens
     if (!free) return E;
-    E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; if (hz) E.hz = 1; if (zb) E.zb = 1; M.set(key, E); return E;
+    const key = 'e' + k + ':' + this.key(gx + dx, gz + dz);
+    E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; if (hz) E.hz = 1; if (zb) E.zb = 1; M.set(nk, E); return E;
   },
   // the key of the one edge a settlement with no road gets, or null: it has a road (an edge, the road from the home street to its
   // town, a spur of that street), or there is none to give. First the nearest neighbour on its own side of the home zone that only
@@ -204,11 +208,26 @@ const Roads = {
     return true;
   },
   // ---- the coarse relief the lines are laid on: the land sampled every RD_LAT cells, shared by all the roads around ----
-  latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.natC(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; if (N.lat.size > 20000) N.lat.clear(); N.lat.set(k, v); } return v; },
+  // Zero-allocation 64x64 toroidal Float64Array lattice cache (0 heap arrays, bit-exact IEEE-754)
+  latSlot(T, N, ix, iz) {
+    let K = N._latK, V = N._latV;
+    if (!K) { K = N._latK = new Float64Array(4096).fill(-1); V = N._latV = new Float64Array(4096 * 3); }
+    const idx = ((ix & 63) << 6) | (iz & 63), k = this.key(ix, iz), o = idx * 3;
+    if (K[idx] !== k) {
+      const h = T.natC(ix * RD_LAT, iz * RD_LAT);
+      K[idx] = k; V[o] = h; V[o + 1] = h - WL; V[o + 2] = T.m;
+    }
+    return o;
+  },
+  latN(T, N, ix, iz) {
+    const o = this.latSlot(T, N, ix, iz), V = N._latV, r = this._ln || (this._ln = [0, 0, 0]);
+    r[0] = V[o]; r[1] = V[o + 1]; r[2] = V[o + 2]; return r;
+  },
   lat(T, N, x, z, o) {
     const fx = x / RD_LAT, fz = z / RD_LAT, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz;
-    const a = this.latN(T, N, ix, iz), b = this.latN(T, N, ix + 1, iz), c = this.latN(T, N, ix, iz + 1), d = this.latN(T, N, ix + 1, iz + 1);
-    for (let i = 0; i < 3; i++) o[i] = (a[i] * (1 - u) + b[i] * u) * (1 - v) + (c[i] * (1 - u) + d[i] * u) * v;
+    const a = this.latSlot(T, N, ix, iz), b = this.latSlot(T, N, ix + 1, iz), c = this.latSlot(T, N, ix, iz + 1), d = this.latSlot(T, N, ix + 1, iz + 1);
+    const V = N._latV, u0 = 1 - u, v0 = 1 - v;
+    for (let i = 0; i < 3; i++) o[i] = (V[a + i] * u0 + V[b + i] * u) * v0 + (V[c + i] * u0 + V[d + i] * u) * v;
   },
   // the price of a straight piece: its length, more over water, in the mountains, up and down, near a settlement it does not go to, near the home
   // tn: a bold road (see own): a mountain costs it a tunnel, not a climb (3 instead of 14, and its ups and downs count for a quarter there)

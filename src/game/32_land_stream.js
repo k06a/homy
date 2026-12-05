@@ -3,7 +3,143 @@
 // tryCol, jmake, jaim, remesh), packed worker brick ingest (gotGen, gotBase), and streaming ring planner (extra, plan, aloft, update).
 
 const LandStream = Object.assign(Land.prototype, {
+  queueColMesh(col, k) {
+    const ch = Vox._ch(col);
+    let n = 0;
+    for (let cy = 0; cy < LNCY; cy++) if (ch[cy] !== 0) n++;
+    if (!n) { col.todo = 0; col.ready = true; if (!col.mesh) col.mesh = new Array(LNCY).fill(null); this.gdirty.add(ckey(col.cx >> 1, col.cz >> 1)); return; }
+    col.todo = n;
+    for (let cy = 0; cy < LNCY; cy++) if (ch[cy] !== 0) this.dirty.add(k * 32 + cy);
+  },
   fin(col) { if (col.todo > 0 && --col.todo === 0) col.ready = true; },
+  ltSpan(lv) {
+    let wyMin = LSY, wyMax = -1;
+    for (let cz = lv.oz >> 4; cz <= (lv.oz + LW - 1) >> 4; cz++) {
+      for (let cx = lv.ox >> 4; cx <= (lv.ox + LW - 1) >> 4; cx++) {
+        const c = this.cols.get(ckey(cx, cz));
+        if (!c) continue;
+        if (!c.sumOk || !c.top) Vox.sumCol(c);
+        if (c.yMin < wyMin) wyMin = c.yMin;
+        if (c.yMax > wyMax) wyMax = c.yMax;
+      }
+    }
+    lv.yMin = wyMin <= wyMax ? clamp(wyMin - lv.oy, 0, LH) : LH;
+    lv.yMax = wyMin <= wyMax ? clamp(wyMax - lv.oy + 1, 0, LH) : 0;
+    lv.colTop = (X, Z) => {
+      const c = this.cols.get(ckey(X >> 4, Z >> 4));
+      return c && c.sumOk && c.top ? c.top[(Z & 15) << 4 | (X & 15)] : undefined;
+    };
+  },
+  lightTick(ms) {
+    if (!this.lv) {
+      this.lv = new LightVol(LW, LH, LW);
+      if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW);
+      Mem.setTex('lv', LW * LH * LW * 10); this.lv.gone = new Set();
+    }
+    const lv = this.lv, r = lv.ready(); if (!r) return false;
+    if (r === 2) { this.ltDirty = true; lv.slab = null; }
+    const take = (x0, y0, z0, x1, y1, z1) => {
+      if (this.box(lv.view() || lv.blk, lv.ox + x0, lv.oy + y0, lv.oz + z0, x1 - x0, y1 - y0, z1 - z0, (y0 * LW + z0) * LW + x0, LW, LW * LW)) lost(x0, z0, x1, z1);
+    };
+    const lost = (x0, z0, x1, z1) => {
+      for (let cz = (lv.oz + z0) >> 4; cz <= (lv.oz + z1 - 1) >> 4; cz++) {
+        for (let cx = (lv.ox + x0) >> 4; cx <= (lv.ox + x1 - 1) >> 4; cx++) {
+          const k = ckey(cx, cz);
+          if (!this.cols.has(k)) { lv.gone.add(k); const x = cx * 16 - lv.ox, z = cz * 16 - lv.oz; lv.blank(x, z, x + 16, z + 16); }
+        }
+      }
+    };
+    if (!lv.job && lv.slab && !this.ltDirty) {
+      const B = lv.slab; lv.slab = null;
+      this.ltSpan(lv); take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
+    }
+    if (!lv.job) {
+      const fast = this.vs > 75, st = fast ? 48 : 32;
+      const leadX = fast ? (this.vx / (this.vs || 1)) * 16 : 0, leadZ = fast ? (this.vz / (this.vs || 1)) * 16 : 0;
+      const ox = ((Math.floor(this.px + leadX) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz + leadZ) - LW / 2) >> 4) << 4;
+      const oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
+      const dx = ox - lv.ox, dy = oy - lv.oy, dz = oz - lv.oz;
+      const moved = !lv.tex || Math.abs(dx) >= st || Math.abs(dz) >= st || Math.abs(dy) >= 32;
+      if (!moved && lv.gone.size && !this.ltDirty && now() - this.ltG > 150) {
+        this.ltG = now();
+        for (const k of lv.gone) if (this.cols.has(k)) { this.ltIn = true; break; }
+      }
+      if (!this.ltDirty && !this.ltBox && !this.ltIn && !moved) return true;
+      if (moved && this.noGen && lv.tex) return true;
+      const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;
+      this.ltT = t;
+      if (!lv.tex || this.ltDirty || Math.abs(dy) >= 32 || Math.abs(dx) > LW / 2 || Math.abs(dz) > LW / 2) {
+        if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
+        this.ltDirty = false; this.ltBox = null; lv.slab = null; lv.gone.clear();
+        this.ltSpan(lv);
+        if (this.box(lv.view() || lv.blk, lv.ox, lv.oy, lv.oz, LW, LH, LW)) lost(0, 0, LW, LW);
+        lv.begin(this);
+      } else if (moved) {
+        const ax = Math.abs(dx) >= Math.abs(dz), d = ax ? dx : dz;
+        lv.shift(ax ? d : 0, ax ? 0 : d); if (ax) lv.ox = ox; else lv.oz = oz;
+        for (const k of lv.gone) {
+          const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768;
+          if (cx < lv.ox >> 4 || cx >= (lv.ox + LW) >> 4 || cz < lv.oz >> 4 || cz >= (lv.oz + LW) >> 4) lv.gone.delete(k);
+        }
+        const a = d > 0 ? LW - d : 0, b = d > 0 ? LW : -d, B = ax ? [a, 0, 0, b, LH, LW] : [0, 0, a, LW, LH, b];
+        lv.slab = B; if (!lv.ready()) return false;
+        lv.slab = null; this.ltSpan(lv); take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
+      } else if (this.ltIn) {
+        let E = null; this.ltIn = false;
+        for (const k of lv.gone) if (this.cols.has(k)) {
+          lv.gone.delete(k);
+          const x = (Math.floor(k / 65536) - 32768) * 16 - lv.ox, z = (k % 65536 - 32768) * 16 - lv.oz;
+          if (!E) E = [x, z, x + 16, z + 16];
+          else { if (x < E[0]) E[0] = x; if (z < E[1]) E[1] = z; if (x + 16 > E[2]) E[2] = x + 16; if (z + 16 > E[3]) E[3] = z + 16; }
+        }
+        if (!E) return true;
+        this.ltSpan(lv); take(E[0], 0, E[1], E[2], LH, E[3]); lv.begin(this, [E[0], 0, E[1], E[2], LH, E[3]]);
+      } else {
+        const E = this.ltBox; this.ltBox = null;
+        const x0 = Math.max(0, E[0] - lv.ox), y0 = Math.max(0, E[1] - lv.oy), z0 = Math.max(0, E[2] - lv.oz);
+        const x1 = Math.min(LW, E[3] - lv.ox), y1 = Math.min(LH, E[4] - lv.oy), z1 = Math.min(LW, E[5] - lv.oz);
+        if (x0 >= x1 || z0 >= z1 || y0 >= y1) return true;
+        this.ltSpan(lv); take(x0, y0, z0, x1, y1, z1);
+        const reach = [Math.max(0, x0 - LIGHT_REACH), 0, Math.max(0, z0 - LIGHT_REACH), Math.min(LW, x1 + LIGHT_REACH), Math.min(LH, y1 + LIGHT_REACH), Math.min(LW, z1 + LIGHT_REACH)];
+        lv.begin(this, reach);
+      }
+    }
+    return lv.tick(ms, this);
+  },
+  ltAt(x0, y0, z0, x1, y1, z1) {
+    const lv = this.lv;
+    if (lv && lv.tex && (x1 <= lv.ox || x0 >= lv.ox + LW || z1 <= lv.oz || z0 >= lv.oz + LW || y1 <= lv.oy || y0 >= lv.oy + LH)) return;
+    const B = this.ltBox;
+    if (!B) this.ltBox = [x0, y0, z0, x1, y1, z1];
+    else {
+      if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (z0 < B[2]) B[2] = z0;
+      if (x1 > B[3]) B[3] = x1; if (y1 > B[4]) B[4] = y1; if (z1 > B[5]) B[5] = z1;
+    }
+  },
+  ltCol(c, cy) { this.ltAt(c.cx * 16, cy * 16, c.cz * 16, c.cx * 16 + 16, cy * 16 + 16, c.cz * 16 + 16); },
+  ltInst(inst) {
+    const m = inst.it.model, r = Math.max(m.cw, m.cd, m.ch || 0) + 3;
+    this.ltAt(inst.x - r, inst.y - r, inst.z - r, inst.x + r, inst.y + r, inst.z + r);
+  },
+  ownPut(gx, gz) {
+    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+      const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), at = Own.at(B, cx, cz);
+      let v = col && col.mesh && col.ready ? 255 : 0;
+      if (v && B[at] < 255) { if (B[at]) continue; if (Vis.live) { v = 1; col._ot = -1; (this.ownL || (this.ownL = [])).push(col); } }
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+    }
+  },
+  ownTick() {
+    const B = this.ownB, L = this.ownL; if (!B || !L || !L.length) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const col = L[i], at = Own.at(B, col.cx, col.cz), on = B[at] > 0 && this.cols.get(ckey(col.cx, col.cz)) === col && col.ready;
+      if (on && col._ot < 0) col._ot = Vis.t;
+      const v = on ? Own.share((Vis.t - col._ot) / VIS.born) : B[at];
+      if (!on || v >= 255) L.splice(i, 1);
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+    }
+  },
   meshJs(P, ax, ay, az) {
     const tr = this.transp;
     _qo.n = 0; _qt.n = 0;
@@ -20,29 +156,34 @@ const LandStream = Object.assign(Land.prototype, {
     return !m ? null : m.vo ? { vo: m.vo, vt: m.vt } : { vo: m.g.mesh.read(m.oo, m.no * 16), vt: m.g.mesh.read(m.ot, m.nt * 16) };
   },
   populate() {
-    const ft = this.ft; if (!ft) return;
+    const ft = this.ft; if (!ft || (this.opt && this.opt.hole)) return;
     const kept = (cx, cz) => {
       const a = cx >> 2, b = cz >> 2;
       return Math.abs(a - ft[0]) <= 2 && Math.abs(b - ft[1]) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b));
     };
-    for (const s of this.slru) {
-      if (s.pop || !s.w) continue;
-      const cx0 = s.x0 >> 4, cx1 = (s.x0 + s.sx - 1) >> 4, cz1 = (s.w.sz - 1) >> 4;
+    const i0 = Math.floor((ft[0] * TILE - 160) / SLOT), i1 = Math.floor((ft[0] * TILE + TILE + 160) / SLOT);
+    for (let si = i0; si <= i1; si++) {
+      if (this.popped.has(si) || !this.T.built(si)) continue;
+      const s = this.slot(si);
+      if (s.pop) continue;
+      const sz = s.shop ? 104 : (s.P ? s.P.maxZ + 4 : SLOT);
+      const cx0 = s.x0 >> 4, cx1 = (s.x0 + s.sx - 1) >> 4, cz1 = (sz - 1) >> 4;
       if (!kept(cx0, 0) || !kept(cx1, 0) || !kept(cx0, cz1) || !kept(cx1, cz1)) continue;
       let gen = 0;
-      for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) {
-        if (!this.cols.has(ckey(cx, cz))) { this.hereAsk(cx, cz, LODW.due + gen * .05, 0, JOB_WHO.near); gen++; }
+      for (let cz = 0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
+        if (!this.cols.has(ckey(cx, cz))) { this.need(cx, cz, LODW.due + gen * .05); gen++; }
       }
       if (gen) return;
+      const insts = this.slotInsts(s);
       Net.mute++;
       try {
-        for (const i of s.w.insts) {
+        for (const i of insts) {
           if (i && !(Net.gone.size && Net.gone.has(Net.ik(i.id, i.x + s.x0, i.y + this.ly, i.z, i.r, i.h)))) {
             this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h));
           }
         }
       } finally { Net.mute--; }
-      s.pop = true; this.popped.add(s.i); if (typeof Save !== 'undefined') Save.touch();
+      s.pop = true; s._insts = null; this.popped.add(s.i); if (typeof Save !== 'undefined') Save.touch();
       return;
     }
   },
@@ -94,7 +235,14 @@ const LandStream = Object.assign(Land.prototype, {
     if (j.w0 === undefined) j.w0 = t; else if (t - j.w0 > HERE_WAIT.max) { this.heldOut++; this.own(cx, cz); return 0; }
     const w = this.rwant; if (w && Roads.lacks(this, w[0], w[1])) return t + HERE_WAIT.step;
     this.rwant = null;
-    const x0 = cx * 16, z0 = cz * 16; if (Settle.lack(this, x0, z0, x0 + 16, z0 + 16)) return t + HERE_WAIT.step;
+    const x0 = cx * 16, z0 = cz * 16; if (Settle.lack(this, x0 - 32, z0 - 32, x0 + 48, z0 + 48)) return t + HERE_WAIT.step;
+    let cpMiss = 0;
+    for (let gz = Math.floor((z0 - 32) / ST_G); gz <= Math.floor((z0 + 48) / ST_G); gz++) {
+      for (let gx = Math.floor((x0 - 32) / ST_G); gx <= Math.floor((x0 + 48) / ST_G); gx++) {
+        if (Facts.get('cprep', gx, gz, this) === undefined) cpMiss = 1;
+      }
+    }
+    if (cpMiss) return t + HERE_WAIT.step;
     Roads.hold = this.T;
     try { this.own(cx, cz); }
     catch (e) { if (e !== Roads.WAIT) throw e; this.rwant = [e.gx, e.gz]; this.heldN++; Roads.lacks(this, e.gx, e.gz); return t + HERE_WAIT.step; }
@@ -129,9 +277,8 @@ const LandStream = Object.assign(Land.prototype, {
       }
       if (!col) { const w = this.tryCol(cx, cz, j); if (w) return w; col = this.cols.get(k); this.hereN++; GENW.no++; }
       if (j.d && !col.ready && !col.todo) {
-        col.todo = LNCY;
-        if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); }
-        else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
+        if (GENW.on && LodPool.ok && this.pid) { col.todo = LNCY; this.gwait.add(k); this.gtest(cx, cz, k); }
+        else this.queueColMesh(col, k);
       }
       this.gcheck(cx, cz); return;
     }
@@ -202,6 +349,11 @@ const LandStream = Object.assign(Land.prototype, {
     for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > maxFb) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
     for (const k of this.fgone) if (this.ffar(k) < 900) { this.fgone.delete(k); this.fdirty.add(k); }
     if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
+    if (this.T) {
+      const sh = Mem.share();
+      if (typeof Settle !== 'undefined' && Settle.fit) Settle.fit(this.T, sh * ST_KEEP.part);
+      if (typeof Roads !== 'undefined' && Roads.fit) Roads.fit(this.T, sh * RD_KEEP.part);
+    }
   },
   lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; },
   have(cx, cz, p, here) {
@@ -212,8 +364,7 @@ const LandStream = Object.assign(Land.prototype, {
   },
   release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } },
   genOk(cx, cz, k) {
-    const z0 = cz * 16, x0 = cx * 16;
-    return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT)))
+    return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz)
       && !this.hot(cx, cz) && !this.gbad.has(k);
   },
   hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); },
@@ -289,7 +440,9 @@ const LandStream = Object.assign(Land.prototype, {
       this.hereAsk(x, z, this.dueCol(cx, cz, this.core(cx, cz)), 0, JOB_WHO.near); ok = false;
     }
     if (!ok) return;
-    this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
+    this.gwait.delete(k);
+    const col = this.cols.get(k);
+    if (col) this.queueColMesh(col, k);
   },
   vel(px, pz, t) {
     if (this.vT == null) { this.vT = t; this.vpx = px; this.vpz = pz; }
@@ -449,7 +602,7 @@ const LandStream = Object.assign(Land.prototype, {
         if (full && q[2] > GENW.near) { held.push(q); continue; }
         if (LodPool.gen(this, q[0], q[1], q[3], q[2] <= GENW.near)) { if (!q[4]) this.gneed.add(k); continue; }
         full = true;
-        if (q[2] <= GENW.near && (q[3] < LODW.late || hn < HERE_AHEAD)) {
+        if (!this.opt.hole && q[2] <= GENW.near && (q[3] < LODW.late || hn < HERE_AHEAD)) {
           hn++; GENW.here++; this.hereAsk(q[0], q[1], q[3], q[4] ? 0 : 1, q[4] ? JOB_WHO.way : JOB_WHO.plan); continue;
         }
         held.push(q); continue;
@@ -458,9 +611,8 @@ const LandStream = Object.assign(Land.prototype, {
       if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
       const col = this.cols.get(k);
       if (col.ready || col.todo) continue;
-      col.todo = LNCY;
-      if (gw) { this.gwait.add(k); this.gtest(q[0], q[1], k); }
-      else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
+      if (gw) { col.todo = LNCY; this.gwait.add(k); this.gtest(q[0], q[1], k); }
+      else this.queueColMesh(col, col.key);
     }
     if (qi) this.queue = held.length ? held.concat(Q.slice(qi)) : Q.slice(qi);
     LodPool.flush();

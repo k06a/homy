@@ -6,7 +6,7 @@
 const Vox = {
   at(ch, o, y) {
     if (y < 0 || y >= LSY || !ch) return 0;
-    const b = Array.isArray(ch) ? ch : (ch.ch || ch.z);
+    const b = Array.isArray(ch) || ArrayBuffer.isView(ch) ? ch : (ch.ch || ch.z);
     if (!b) return 0;
     const a = b[y >> 4];
     return typeof a === 'number' ? a >= 0 ? a : Cold.at(-a, (y & 15) << 8 | o) : a[(y & 15) << 8 | o];

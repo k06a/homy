@@ -133,28 +133,6 @@ const Flora = {
   draw(t, X0, Z0, X1, Z1, put, bark, lf, mac, tie) {
     const b = t.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     const S = t.seg, bf = typeof bark === 'function';
-    if (t._stamp) {
-      const bpts = t._stamp.b, lpts = t._stamp.l;
-      for (let i = 0; i < bpts.length; i += 6) {
-        const x = bpts[i], y = bpts[i + 1], z = bpts[i + 2];
-        if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, bf ? bark(x, y, z, bpts[i + 3], bpts[i + 4], bpts[i + 5]) : bark);
-      }
-      for (let i = 0; i < lpts.length; i += 3) {
-        const x = lpts[i], y = lpts[i + 1], z = lpts[i + 2];
-        if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) {
-          const id = lf(x, y, z);
-          if (id) put(x, y, z, id, true);
-        }
-      }
-      return;
-    }
-    const stampB = (b[3] - b[0] > 16 || b[5] - b[2] > 16) ? [] : null, stampL = stampB ? [] : null;
-    const origPut = put;
-    if (stampB) {
-      put = (x, y, z, id, soft) => {
-        origPut(x, y, z, id, soft);
-      };
-    }
     for (let i = 0; i < S.length; i += 8) {
       const ax = S[i], ay = S[i + 1], az = S[i + 2], bx = S[i + 3], by = S[i + 4], bz = S[i + 5], ra = S[i + 6], rb = S[i + 7], rm = Math.max(ra, rb);
       const x0 = Math.max(X0, Math.floor(Math.min(ax, bx) - rm)), x1 = Math.min(X1, Math.floor(Math.max(ax, bx) + rm));
@@ -165,24 +143,49 @@ const Flora = {
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const px = x + .5 - ax, py = y + .5 - ay, pz = z + .5 - az, u = clamp((px * dx + py * dy + pz * dz) / ll, 0, 1);
         const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u, rr = ra + (rb - ra) * u;
-        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z, qx, qz, up) : bark);   // (qx, qz: where the cell lies from the axis of its limb; up: how upright the limb stands)
+        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z, qx, qz, up) : bark);
       }
-      if (tie && Math.min(ra, rb) < .87) {   // steps of at most half a cell along every axis: the cells form an unbroken (26-connected) line
+      if (tie && Math.min(ra, rb) < .87) {
         const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) * 2) || 1;
         for (let k = 0; k <= n; k++) { const x = Math.floor(ax + dx * k / n), y = Math.floor(ay + dy * k / n), z = Math.floor(az + dz * k / n); if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, bf ? bark(x, y, z) : bark); }
       }
     }
     const F = t.leaf, m = mac || 1;
+    const mxA = Math.floor(X0 / m), mxB = Math.floor(X1 / m), mzA = Math.floor(Z0 / m), mzB = Math.floor(Z1 / m);
     for (let i = 0; i < F.length; i += 4) {
       const cx = F[i], cz = F[i + 2], r = F[i + 3];
-      const x0 = Math.max(Math.floor(X0 / m), Math.floor((cx - r) / m)), x1 = Math.min(Math.floor(X1 / m), Math.floor((cx + r) / m));
-      const z0 = Math.max(Math.floor(Z0 / m), Math.floor((cz - r) / m)), z1 = Math.min(Math.floor(Z1 / m), Math.floor((cz + r) / m));
+      const x0 = Math.max(mxA, Math.floor((cx - r) / m)), x1 = Math.min(mxB, Math.floor((cx + r) / m));
+      const z0 = Math.max(mzA, Math.floor((cz - r) / m)), z1 = Math.min(mzB, Math.floor((cz + r) / m));
       if (x0 > x1 || z0 > z1) continue;
-      const { y0, y1, out, keep } = this.clump(F, i, lf, m, tie);
-      for (let my = y0; my <= y1; my++) for (let mz = z0; mz <= z1; mz++) for (let mx = x0; mx <= x1; mx++) {
-        if (out(mx, my, mz)) continue;
-        const id = lf(mx, my, mz); if (!id || (keep && !keep(mx, my, mz))) continue;
-        for (let y = my * m; y < my * m + m; y++) for (let z = mz * m; z < mz * m + m; z++) for (let x = mx * m; x < mx * m + m; x++) if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, id, true);
+      // Memoize accepted star-connected macro cells per clump on skeleton t across adjacent columns & LOD passes
+      const clKey = (i >> 2) * 8 + (m === 2 ? 4 : 0) + (tie ? 2 : 0) + (lf.length === 0 ? 1 : 0);
+      let pts = t._cl && t._cl.get(clKey);
+      if (!pts) {
+        const bx = Math.floor((cx - r) / m), bx1 = Math.floor((cx + r) / m);
+        const bz = Math.floor((cz - r) / m), bz1 = Math.floor((cz + r) / m);
+        const { y0, y1, out, keep } = this.clump(F, i, lf, m, tie);
+        const tmp = [];
+        for (let my = y0; my <= y1; my++) for (let mz = bz; mz <= bz1; mz++) for (let mx = bx; mx <= bx1; mx++) {
+          if (out(mx, my, mz) || !lf(mx, my, mz) || (keep && !keep(mx, my, mz))) continue;
+          tmp.push(mx, my, mz);
+        }
+        pts = new Int16Array(tmp);
+        (t._cl || (t._cl = new Map())).set(clKey, pts);
+      }
+      if (m === 1) {
+        for (let q = 0; q < pts.length; q += 3) {
+          const x = pts[q], z = pts[q + 2];
+          if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) { const id = lf(x, pts[q + 1], z); if (id) put(x, pts[q + 1], z, id, true); }
+        }
+      } else {
+        for (let q = 0; q < pts.length; q += 3) {
+          const mx = pts[q], mz = pts[q + 2];
+          if (mx < x0 || mx > x1 || mz < z0 || mz > z1) continue;
+          const my = pts[q + 1], id = lf(mx, my, mz); if (!id) continue;
+          for (let y = my * m; y < my * m + m; y++) for (let z = mz * m; z < mz * m + m; z++) for (let x = mx * m; x < mx * m + m; x++) {
+            if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, id, true);
+          }
+        }
       }
     }
   },
