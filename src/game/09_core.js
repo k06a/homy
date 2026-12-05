@@ -14,8 +14,10 @@ const Core = {
   init() {
     if (typeof CORE_B64 !== 'string' || !CORE_B64 || typeof WebAssembly === 'undefined') return;
     try {
-      this.mod = new WebAssembly.Module(typeof wasmBytes !== 'undefined' ? wasmBytes(CORE_B64) : Uint8Array.from(atob(CORE_B64), c => c.charCodeAt(0))); const x = new WebAssembly.Instance(this.mod, {}).exports; this.x = x; this.views();
-      this.oo = x.out_o_ptr(); this.ot = x.out_t_ptr();
+      this.mod = new WebAssembly.Module(typeof wasmBytes !== 'undefined' ? wasmBytes(CORE_B64) : Uint8Array.from(atob(CORE_B64), c => c.charCodeAt(0))); const x = new WebAssembly.Instance(this.mod, {}).exports; this.x = x;
+      this.qo = x.out_qo_ptr ? x.out_qo_ptr() : 0; this.qt = x.out_qt_ptr ? x.out_qt_ptr() : 0;
+      this.oo = 0; this.ot = 0;
+      this.views();
       this.on = !IN_WORKER && !!store.get('core', 1);
     } catch (e) { this.x = null; this.on = false; }
   },
@@ -34,9 +36,22 @@ const Core = {
   // mesh the chunk that lies in Core.pad → { vo, vt, no, nt } or null (the same result as greedyQuads + quadsToVerts)
   mesh(L, ax, ay, az) {
     this.tables(L);
+    if (!this.oo) { this.oo = this.x.out_o_ptr(); this.ot = this.x.out_t_ptr(); this.views(); }
     const r = this.x.mesh_chunk(ax, ay, az), no = r & 0xffff, nt = r >>> 16; this.n++;
     if (!no && !nt) return null;
     return { vo: this.u8.slice(this.oo, this.oo + no * 64), vt: this.u8.slice(this.ot, this.ot + nt * 64), no, nt };
+  },
+  // Direct 16-byte QMesh face mesher in Rust: skips intermediate 64-byte vertices and JS packQuads completely
+  meshQ(L, ax, ay, az) {
+    if (!this.qo || !this.x.mesh_chunk_q) {
+      const m = this.mesh(L, ax, ay, az);
+      if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); }
+      return m;
+    }
+    this.tables(L);
+    const r = this.x.mesh_chunk_q(ax, ay, az), no = r & 0xffff, nt = r >>> 16; this.n++;
+    if (!no && !nt) return null;
+    return { vo: this.u8.slice(this.qo, this.qo + no * 16), vt: this.u8.slice(this.qt, this.qt + nt * 16), no, nt };
   },
   // greedyQuads(data, w, h, d, x0, y0, z0, x1, y1, z1, tr, qo, qt, null, 1) without soft blocks (the models of items: decodeItem, 62_items.js)
   // in the core: the same quads in the same order, added to qo and qt. False when the core is off (the caller runs the JS twin).
@@ -91,15 +106,15 @@ const MeshW = {
     this.w = 0;
     if (IN_WORKER || !Core.mod || typeof Worker === 'undefined' || !store.get('meshw', 1)) return;
     try {
-      const src = `'use strict';const AOI=new Uint8Array([${[..._AOI]}]),PQ=(${packQuads.toString()});let x,pad,tab,u8,oo,ot,fm=null,fk=0,fx=null;
+      const src = `'use strict';let x,pad,tab,u8,qo,qt,fm=null,fk=0,fx=null;
 onmessage=e=>{const m=e.data;
-if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),${PADN});tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);oo=x.out_o_ptr();ot=x.out_t_ptr();return;}
+if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;qo=x.out_qo_ptr();qt=x.out_qt_ptr();const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),${PADN});tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);return;}
 if(m.tab){for(let i=0;i<7;i++)tab.set(m.tab[i],i*65536);return;}
 if(m.fmod){fm=m.fmod;fk=m.keep;return;}
 if(m.g){try{const g=m.g,n=g.length,h=m.hit,s=n<=fk,y=s&&fx||new WebAssembly.Instance(fm,{}).exports;fx=s?y:null;const gp=y.begin(n,h.length);new Uint8Array(y.memory.buffer,gp,n).set(g);new Int32Array(y.memory.buffer,y.hit_ptr(),h.length).set(h);const k=y.run(m.nx,m.ny,m.nz,h.length),b=y.memory.buffer,np=y.pieces(),r={idx:new Int32Array(b,y.idx_ptr(),k).slice(),comp:new Int32Array(b,y.comp_ptr(),np+1).slice(),att:new Uint8Array(b,y.att_ptr(),np).slice()};postMessage({fj:m.fj,r},[r.idx.buffer,r.comp.buffer,r.att.buffer]);}catch(e){fx=null;postMessage({fj:m.fj,bad:1,g:m.g,hit:m.hit,nx:m.nx,ny:m.ny,nz:m.nz});}return;}
 const q=m.q,n=m.p.length,vo=new Array(n),vt=new Array(n),tr=[q.buffer];
-for(let i=0;i<n;i++){const P=m.p[i];pad.set(P);tr.push(P.buffer);const r=x.mesh_chunk(q[i*4+1],q[i*4+2],q[i*4+3]),no=r&65535,nt=r>>>16;if(!no&&!nt){vo[i]=vt[i]=null;continue;}
-tr.push((vo[i]=PQ(u8.subarray(oo,oo+no*64),AOI)).buffer,(vt[i]=PQ(u8.subarray(ot,ot+nt*64),AOI)).buffer);q[i*4+2]=no;q[i*4+3]=nt;}
+for(let i=0;i<n;i++){const P=m.p[i];pad.set(P);tr.push(P.buffer);const r=x.mesh_chunk_q(q[i*4+1],q[i*4+2],q[i*4+3]),no=r&65535,nt=r>>>16;if(!no&&!nt){vo[i]=vt[i]=null;continue;}
+tr.push((vo[i]=u8.slice(qo,qo+no*16)).buffer,(vt[i]=u8.slice(qt,qt+nt*16)).buffer);q[i*4+2]=no;q[i*4+3]=nt;}
 postMessage({q,p:m.p,vo,vt},tr);};`;
       const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       w.onmessage = e => this.got(e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'mesh: ' + (e && e.message || 'error')); Guard.fail('worker:mesh', new Error(e && e.message || 'error')); this.fail(); };
