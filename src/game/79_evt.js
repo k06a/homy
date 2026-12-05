@@ -72,7 +72,7 @@ const Evt = {
     if ((this.scan -= dt) <= 0 && Folk.P) {
       this.scan = .5; const P = Folk.P, near = c => Math.hypot(c.x - P.s.x, c.z - P.s.z) < P.s.R * .8 && c.y - P.y < 34;
       for (const c of Fauna.list) if (EVT_BEAST[c.it.id] && !c.own && near(c)) this.emit({ k: EVT_BEAST[c.it.id], x: c.x, z: c.z, src: c });
-      for (const c of Town.cars) if (c.kind === 'dragon' && near(c)) this.emit({ k: 'monster', x: c.x, z: c.z, src: c });
+      for (const c of Town.cars) if (Veh.dragon(c) && near(c)) this.emit({ k: 'monster', x: c.x, z: c.z, src: c });
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const ev = this.list[i], E = ev.E; ev.age += dt;

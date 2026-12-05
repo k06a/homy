@@ -109,8 +109,9 @@ const BoomCore = {
   },
 };
 const Boom = {
-  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null, fk: 0,
-  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; this.jobs.length = 0; },
+  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null, fk: 0, simT: 0, rn: 0,
+  rnd(s) { return Sim.rnd(Walk.w ? Walk.w.seed | 0 : 1, 'boom', ++this.rn, s | 0); },
+  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.simT = 0; this.lastT = 0; this.rn = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; this.jobs.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.pm[p.id] === MAT.water) return Crash.damp(p.cmd, i, x, y, z, p.id, 0);   /* water comes down with the rest of the command's water, when its solids lie (Crash.wets) */ if (w.get(x, y, z)) { Crash.free(x, y, z); const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } if (Occ.body(x, y, z)) { R.set(i, 0); Crash.free(x, y, z); return; }   /* never inside a body (71_occ.js) */ Net.cr = 1; Crash.lay(w, x, y, z, p.id, p.cmd); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
@@ -139,13 +140,14 @@ const Boom = {
   unbody(d) { Crash.list = Crash.list.filter(p => p.dy !== d); Crash.dirty = true; },
   ear(d) { const p = Walk.p; return clamp(1.15 - Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) / 220, 0, 1); },
   update(dt) {
+    this.simT = (this.simT || 0) + dt;
     // the picture shakes after a blast: an offset of the look that is taken back the next frame
     if (this.off) { Walk.p.pitch -= this.off; this.off = 0; }
-    if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (Math.random() - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
+    if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (this.rnd(0) - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
     if (!Crash.hold) { this.work(BOOM.ms); this.burnTick(dt); this.after(dt); }
     if (!Crash.hold && (this.upT = (this.upT || 0) - dt) <= 0) { this.upT = .5; for (const ev of Evt.list) if (ev.must && ev.left > 0 && !ev.dead) this.up(ev.x, ev.z, ev.must, 0); }
     if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q, busy = this.jobs.length > 0; for (const p of Q) { p.t -= dt; if (p.t <= 0 && !busy) this.land(p); else Q[k++] = p; } Q.length = k; }   // (nothing lands in the work of a blast: Crash.update)
-    const L = this.list, due = [], till = performance.now() + BOOM.pre; if (!L.length && !this.jobs.length) { if (Walk.w) Walk.w.release(); if (BoomCore.k && !Crash.jobs.size && !Crash.bat) BoomCore.free(); } if (!L.length || Crash.hold) return;
+    const L = this.list, due = [], till = now() + BOOM.pre; if (!L.length && !this.jobs.length) { if (Walk.w) Walk.w.release(); if (BoomCore.k && !Crash.jobs.size && !Crash.bat) BoomCore.free(); } if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
       const d = L[i]; d.t -= dt; if (Walk.w && (!d.pre || d.pre.length)) this.pre(Walk.w, d, till);
       if (d.lit > 0 && (d.lit -= dt) <= 0) this.lamp(d, false);
@@ -163,10 +165,10 @@ const Boom = {
   // up to 10) between the steps: only blasts use that memory (wk_reserve), and the jobs run one after another.
   jobs: [], ph: '', slow: [0, ''],   // ph: the step of the job now (slow: the longest step and its name, for tests and profiles)
   work(budget) {
-    const t0 = performance.now();
+    const t0 = now();
     while (this.jobs.length) {
       const j = this.jobs[0]; let r;
-      try { do { const t = performance.now(); r = j.next(); const d = performance.now() - t; if (d > this.slow[0]) this.slow = [d, this.ph]; } while (!r.done && performance.now() - t0 < budget); } catch (e) { console.error('boom', e); r = { done: true }; BoomCore.box = null; }
+      try { do { const t = now(); r = j.next(); const d = now() - t; if (d > this.slow[0]) this.slow = [d, this.ph]; } while (!r.done && now() - t0 < budget); } catch (e) { console.error('boom', e); r = { done: true }; BoomCore.box = null; }
       if (!r.done) return false;
       this.jobs.shift();
     }
@@ -186,7 +188,7 @@ const Boom = {
     if (!d.pre) d.pre = this.box(d).filter(c => !w.cols.has(ckey(c[0], c[1]))).sort((a, b) => a[2] - b[2]);
     const C = d.pre; let k = 0;
     for (let i = 0; i < C.length; i++) { const r = i < 64 ? w.have(C[i][0], C[i][1], Math.max(0, d.t)) : 0; if (r === 0) { for (; i < C.length; i++) C[k++] = C[i]; break; } if (r !== 1) C[k++] = C[i]; }
-    C.length = k; while (C.length && performance.now() < till) { const c = C.pop(); w.have(c[0], c[1], 0, true); }
+    C.length = k; while (C.length && now() < till) { const c = C.pop(); w.have(c[0], c[1], 0, true); }
   },
   *needG(w, C) { const ph = this.ph; for (const c of C) if (w.have(c[0], c[1], 0, true) === 3) { this.ph = 'land'; yield; this.ph = ph; } },
   // The charges that go off in the same frame close to one another share one picture of the world for the gravity kernel (Crash.snap,
@@ -226,12 +228,12 @@ const Boom = {
   lamp(d, on) { const w = Walk.w; if (d.lamp) { d.lamp.id = on ? w.bid(MAT.glow, '#ff3020') : w.bid(MAT.metal, '#2a2a30'); d.lamp.s = d.lamp.s0 = on ? .3 : .2; Crash.dirty = true; } },
   // A blast: d = { x, y, z, n — power, own — this device writes the blocks, car — the burning car that goes off (or none) }
   blast(d, I) {
-    this.lastT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this.lastT = (this.simT || 0) + 1e-6;
     this.lastX = d.x; this.lastZ = d.z;
     this.finish(); return this.drain(this.blastG(d, I));
   },
   recent(x, z, r) {
-    if (!this.lastT || ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - this.lastT) > 4000) return false;
+    if (!this.lastT || ((this.simT || 0) - this.lastT) > 4) return false;
     return Math.hypot(this.lastX - x, this.lastZ - z) <= r;
   },
   *blastG(d, I) {
@@ -248,7 +250,7 @@ const Boom = {
     // player's charge (by: that charge; a burning car that goes off carries the charge that lit it) is a crime if somebody saw (79_law.js wreck)
     const by = d.own && !Net.ro ? d.car ? d.by || null : d : null;
     for (const c of Town.cars.slice()) {
-      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
+      if (!c.inst || !c.it || !c.it.model || Veh.dragon(c) || Veh.body(c) === 'hull' || c.mode === 'call' || c.mode === 'fix') continue;
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
       if (loss > .01 && this.hurt(c, loss, cmd, loose, cx, cz) && by) Law.wreck(c, by, d.x, d.z);
       if (by && c.burn && !c.burn.by) c.burn.by = by;   // set on fire by the player's charge: if it goes off, it is theirs too
@@ -529,7 +531,7 @@ const Boom = {
     const fl = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.plain, '#3a3634')];
     for (const b of F.slice()) {
       const c = b.c; b.a += dt; b.t -= dt; b.x = c.x; b.z = c.z;
-      if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => Math.random() - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + Math.random() * .4), c.z + r() * s, fl[i], r() * 2, 4 + Math.random() * 4, r() * 2, .5 + Math.random() * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
+      if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => this.rnd(1) - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + this.rnd(2) * .4), c.z + r() * s, fl[i], r() * 2, 4 + this.rnd(3) * 4, r() * 2, .5 + this.rnd(4) * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
       if (!b.cA && !b.asked && b.a > 6) { b.asked = 1; if (b.ev && !b.ev.called) Evt.call('fire', b.ev, null); }   // nobody of the street phoned: a passer-by does
       if (b.cA && b.a >= b.cA + BOOM.fix) { this.unburn(c); c.dmg = 0; this.tint(c); Dent.clear(c); toast(tr('🚒 Пожарные потушили машину и починили её', '🚒 The fire brigade put the car out and repaired it'), 3000); Sfx.play('ok'); continue; }
       if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); this.blasts([{ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c, by: b.by || null }]); }
@@ -539,9 +541,9 @@ const Boom = {
   fx(d, R) {
     const w = Walk.w, p = Walk.p, cx = d.x + .5, cy = d.y + .5, cz = d.z + .5, dp = Math.hypot(cx - p.x, cy - (p.y + 4), cz - p.z), v = this.ear(d);
     Sfx.boom(.55 + .06 * d.n, [cx, cy, cz]);
-    const fire = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.glow, '#fff2c0')], r = () => Math.random() - .5;
-    for (let i = 0; i < 40; i++) { const s = 5 + R * 2.6; Crash.dust(cx - .5 + r() * R * .4, cy - .5 + r() * R * .4, cz - .5 + r() * R * .4, fire[i % 3], r() * s, r() * s + R, r() * s, .45 + Math.random() * .5, 1.3 + R * .14, 3); }
-    for (let i = 0; i < 26; i++) Smoke.puff(i % 3 ? 'soot' : 'fume', cx + r() * R, cy + r() * R * .6, cz + r() * R, r() * 6, 3 + Math.random() * 6, r() * 6, 2.2 + R * .3, 4 + Math.random() * 3 + R * .1);
+    const fire = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.glow, '#fff2c0')], r = () => this.rnd(5) - .5;
+    for (let i = 0; i < 40; i++) { const s = 5 + R * 2.6; Crash.dust(cx - .5 + r() * R * .4, cy - .5 + r() * R * .4, cz - .5 + r() * R * .4, fire[i % 3], r() * s, r() * s + R, r() * s, .45 + this.rnd(6) * .5, 1.3 + R * .14, 3); }
+    for (let i = 0; i < 26; i++) Smoke.puff(i % 3 ? 'soot' : 'fume', cx + r() * R, cy + r() * R * .6, cz + r() * R, r() * 6, 3 + this.rnd(7) * 6, r() * 6, 2.2 + R * .3, 4 + this.rnd(8) * 3 + R * .1);
     const k = clamp(1.25 - dp / (R * 5 + 30), 0, 1); if (k > 0) { this.flash(k); this.sh = Math.max(this.sh, k * 1.4); }
     if (dp < R * 2.2 && !p.fly && !Walk.ride && !Sit.on) { p.vy = Math.max(p.vy, 34 * (1 - dp / (R * 2.2)) + 8); p.ground = false; }
     // one rule for every inhabitant (Anton, build 462: after a blast everybody gets up and disperses): the event's danger zone (must,

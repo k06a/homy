@@ -25,7 +25,7 @@ const Me = {
     return o;
   },
   random() {
-    const R = RNG((Math.random() * 0x7fffffff) | 0), C = TOWN_COL, pk = k => R.int(0, this.n(k) - 1);
+    const R = RNG((Sim.rnd(Math.floor(now()), 'me', this._rn = (this._rn | 0) + 1, 0) * 0x7fffffff) | 0), C = TOWN_COL, pk = k => R.int(0, this.n(k) - 1);
     return {
       b: R.pick([2, 2, 2, 2, 3, 1, 0]), h: R.chance(.06) ? 0 : R.int(1, this.n('h') - 1), f: R.chance(.25) ? pk('f') : 0, g: R.chance(.2) ? pk('g') : 0, t: R.chance(.4) ? pk('t') : 0,
       s: pk('s'), o: R.pick([0, 0, 0, 1, 2]), x: R.chance(.35) ? pk('x') : 0,

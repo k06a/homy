@@ -4,7 +4,7 @@
 import { game, TOWN, LOAD } from './lib.mjs';
 const SETUP = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; G.Fp && (G.Fp.on = false); N.role = 'host'; N.pid = 0; N.cast = () => {}; T.carT = 1e9; T.routeT = 1e9;
   window.spot = skip => { for (let r = 10; r < 140; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 20) continue;
-    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
+    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = G.Occ.free(c, x, z, a) && [8, 16].every(d => G.Occ.free(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
   window.run = s => { for (let i = 0; i < 30 * s; i++) { W.update(1 / 30); N.tick(1 / 30); } return 1; };
   window.player = (id, n, z) => { N.addPlayer({ id, n, u: n, z, me: G.Me.random() }); return N.players.get(id); };
   window.drives = (pl, s, d, seat) => { N.rideIn(pl, d); const a = new Float32Array(14); a[1] = s[0]; a[2] = s[1]; a[3] = s[2]; a[4] = s[3]; a[6] = seat || 0; a[7] = 1 << 3 | 64; a[8] = 1; a[9] = s[0]; a[10] = s[1]; a[11] = s[2]; a[12] = s[3]; N.got(pl, a); run(1); return pl.vu && pl.vu[0]; };

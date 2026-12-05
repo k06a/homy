@@ -12,13 +12,15 @@
 // player is far away (the staff fetch them).
 // the skis at the top: [kind, w out of the station towards the slope, v across the line]; they lie along the line, tips downhill, on the
 // aprons of packed snow beside the path of the chairs (a chair sweeps 0…6 cells to either side of the middle; 35_ski.js SkiGen.draw)
-const LIFT_NEAR = 520, LIFT_FAR = 620, SKI_RACK = [['ski_pair', 8.5, 10.5], ['ski_pair', 8.5, -10.5], ['ski_pair', 8.5, -13], ['snowboard', 8.5, 13], ['snowboard', 8.5, 15]];
+const SKI_RACK = [['ski_pair', 8.5, 10.5], ['ski_pair', 8.5, -10.5], ['ski_pair', 8.5, -13], ['snowboard', 8.5, 13], ['snowboard', 8.5, 15]];
 TOWN_VEH.lift_chair = { pax: 1, hip: 8, hw: 3, sh: 9, seats: [[-6, 6], [6, 6]] };   // pax: a passenger seat, no horn or radio TOWN_EMO.lift_chair = '🚠';
 
 const LIFT_BODY = { a: 1.2, b: 3, mu: .002, air: 0 }, LIFT_KG = { chair: 60, cable: 1.6, rider: 80 };   // the cable (RailPhys): drive, brake, sheaves; kg a chair, a cell of cable, a rider
 
 const Lift = {
   w: null, Q: new Map(), live: new Map(), t: 0, rideT: 0,
+  nearR() { return Sim.visR(9, 3); },
+  farR() { return Sim.visR(9, 3.6); },
   reset(w) { this.w = w; this.Q = new Map(); this.live = new Map(); this.t = 0; },
   // ---- the loop of a lift: its length and the place, height and heading of a chair at s along it ----
   loop(r) { const R = LIFT.r, Lc = r.D + 4 * R; return { Lc, P: 2 * Lc + 2 * Math.PI * R }; },
@@ -46,39 +48,44 @@ const Lift = {
     const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
     if ((this.t -= dt) > 0) return; this.t = .5;
-    const T = w.T, want = new Set(), mine = Walk.ride && Walk.ride.car;
+    const T = w.T, want = new Set(), mine = Walk.ride && Walk.ride.car, nr = this.nearR(), fr = this.farR();
     Facts.begin();
-    for (const r of T.lifts(p.x - LIFT_NEAR, p.z - LIFT_NEAR, p.x + LIFT_NEAR, p.z + LIFT_NEAR, [], this.of)) {
-      if (Math.hypot((r.x + r.x2) / 2 - p.x, (r.z + r.z2) / 2 - p.z) > LIFT_NEAR + r.D / 2) continue;
+    for (const r of T.lifts(p.x - nr, p.z - nr, p.x + nr, p.z + nr, [], this.of)) {
+      if (Math.hypot((r.x + r.x2) / 2 - p.x, (r.z + r.z2) / 2 - p.z) > nr + r.D / 2) continue;
       want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, { r, L: this.loop(r) });
       for (let k = 0; k < SKI_RACK.length; k++) { const id = r.key * 8 + k; if (!this.live.has(id)) this.ski(id, r, k); }
     }
     for (const [k, q] of this.Q) if (!want.has(k) && !(mine && mine.lk === k)) this.Q.delete(k);
-    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind === 'lift' && !this.Q.has(c.lk)) Town.cars.splice(i, 1); }
-    for (const [k, q] of this.Q) if (!Town.cars.some(c => c.kind === 'lift' && c.lk === k)) this.make(q);   // (the skis of its rack carry its key too)
-    for (const [id, c] of this.live) {   // skis far from the player and from their rack, nobody on them: back to the rack
+    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.mode === 'lift' && !this.Q.has(c.lk)) Town.cars.splice(i, 1); }
+    for (const [k, q] of this.Q) if (!Town.cars.some(c => c.mode === 'lift' && c.lk === k)) this.make(q);
+    for (const [id, c] of this.live) {
       if (c === mine) continue; const r = this.Q.get(c.lk), d = Math.hypot(c.x - p.x, c.z - p.z);
-      if (!r || d > LIFT_FAR) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); this.live.delete(id); }
+      if (!r || d > fr) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); this.live.delete(id); }
     }
   },
   make(q) {
     const { r, L } = q, it = Town.it('lift_chair'); if (!it) return null; const n = Math.max(4, Math.round(L.P / LIFT.gap)), S = Wx.clock();
     const look = [['#2f6fd8', '#c9ccd2'], ['#d8443c', '#c9ccd2'], ['#f2c83a', '#3a3f46'], ['#3e8948', '#c9ccd2']][(r.seed >>> 0) % 4];
     const units = []; for (let k = 0; k < n; k++) { const sl = defSlots(it); sl[0][0] = look[0]; sl[1][0] = look[1]; const a = this.at(r, L, this.sOf(L, k, S)), u = Town.unit('lift_chair', sl, a[0], a[1], a[3], it); if (!u) return null; units.push(u); }
-    const c = units[0]; c.units = units; for (const u of units) { u.car = c; u.far = 700; }
-    Object.assign(c, { kind: 'lift', mode: 'lift', lk: r.key, q, cab: { s: S * LIFT.v, v: LIFT.v }, dir: 0, head: 0, tail: 0, v: LIFT.v, dist: 0, stopT: 0, honkT: 0, empty: false, far: 700, vmax: LIFT.v });
+    const c = units[0]; c.units = units; for (const u of units) u.car = c;
+    Object.assign(c, { id: 'lift:' + r.key, kind: 'lift', mode: 'lift', lk: r.key, q, cab: { s: S * LIFT.v, v: LIFT.v }, dir: 0, head: 0, tail: 0, v: LIFT.v, dist: 0, stopT: 0, honkT: 0, empty: false, vmax: LIFT.v });
     Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
-  // the chairs where the clock says; a little sway on the cable (the view sways with it: Drive.up); the rider set down at the top
+  // the chairs where the clock says; bull-wheel pilot drives RailPhys.follow in EXACT, analytical clock in PLAN/COARSE
   step(c, dt, p) {
     const { r, L } = c.q, S = Wx.clock(), me = Walk.ride && Walk.ride.car === c ? Walk.ride : null, st = c.cab, n = c.units.length;
-    this.cable(st, L, S, dt, me && me.lq < L.Lc ? this.load(r, L, n) : 0);
+    const sl = me && me.lq < L.Lc ? this.load(r, L, n) : 0;
+    const kit = {
+      plan: () => { st.s = S * LIFT.v; st.v = LIFT.v; },
+      exact: (_o, _t, sdt) => this.cable(st, L, S, sdt, sl),
+    };
+    Sim.step(c, [Sim.R * 2, this.nearR() + r.D], kit, S, dt);
     c.units.forEach((u, k) => {
       const a = this.at(r, L, st.s + k * L.P / n); u.x = a[0]; u.z = a[1]; u.y = a[2]; u.yaw = a[3]; u.lq = a[4]; u.v = st.v; u.jy = 0;
       u.tilt = .035 * Math.sin(S * 1.3 + k * 2.1); u.bank = .045 * Math.sin(S * .9 + k * 1.7); u.bp = 0; u.bx = 0;
     });
     c.bank = c.units[0].bank; c.v = st.v; c.dist += st.v * dt;
-    if (me && me.lq > L.Lc - 7 && me.lq < L.Lc + 2) this.off(c, me, r);   // the top: get off onto the platform
+    if (me && me.lq > L.Lc - 7 && me.lq < L.Lc + 2) this.off(c, me, r);
   },
   off(c, u, r) {
     Drive.exit(true); const p = Walk.p, R = LIFT.r, uu = r.D - 3, v = R + 4;

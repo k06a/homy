@@ -178,9 +178,9 @@ const Ice = {
     if (no) {
       const x = ox / no + .5, z = oz / no + .5, k = clamp(Math.sqrt(no) / 8, .4, 1.6);
       Splash.at(x, oy + 1, z, k);
-      for (let i = 0, m = Math.min(28, no); i < m; i++) { const j = (Math.random() * (F.length >> 2) | 0) * 4, a = Math.random() * TAU, v = 2 + Math.random() * 5; Crash.dust(F[j], F[j + 1], F[j + 2], this.B.ice, Math.cos(a) * v, 4 + Math.random() * 7, Math.sin(a) * v, .5 + Math.random() * .4, .5 + Math.random() * .4); }
+      for (let i = 0, m = Math.min(28, no); i < m; i++) { const rn = s => Sim.rnd(x | 0, z | 0, i + (this.nc | 0), s), j = (rn(1) * (F.length >> 2) | 0) * 4, a = rn(2) * TAU, v = 2 + rn(3) * 5; Crash.dust(F[j], F[j + 1], F[j + 2], this.B.ice, Math.cos(a) * v, 4 + rn(4) * 7, Math.sin(a) * v, .5 + rn(5) * .4, .5 + rn(6) * .4); }
       Sfx.ice(1, [x, oy + 1, z]); Sfx.play('crash', [x, oy + 1, z]);
-    } else if (nc && this.sndT <= 0) { this.sndT = .18 + Math.random() * .35; Sfx.ice(Math.min(1, .3 + nc / 30), [cx / nc + .5, y + 1, cz / nc + .5]); if (this.nc++ % 6 === 0 && Math.hypot(cx / nc - p.x, cz / nc - p.z) < 40) toast(tr('🧊 Лёд трещит!', '🧊 The ice is cracking!'), 1400); }
+    } else if (nc && this.sndT <= 0) { this.sndT = .18 + Sim.rnd(cx | 0, cz | 0, this.nc | 0, 7) * .35; Sfx.ice(Math.min(1, .3 + nc / 30), [cx / nc + .5, y + 1, cz / nc + .5]); if (this.nc++ % 6 === 0 && Math.hypot(cx / nc - p.x, cz / nc - p.z) < 40) toast(tr('🧊 Лёд трещит!', '🧊 The ice is cracking!'), 1400); }
     F.length = 0;
   },
 };

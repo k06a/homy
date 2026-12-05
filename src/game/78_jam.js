@@ -147,7 +147,7 @@ const Jam = {
   // a note flies up from its key
   fly(m) {
     const r = this.root, k = this.key(m); if (!r || !k || r.querySelectorAll('.jn').length > 24) return;
-    const b = k.getBoundingClientRect(), R = r.getBoundingClientRect(), e = el(`<span class="jn" style="left:${(b.left + b.width / 2 - R.left - 10).toFixed(0)}px;--c:${this.hue(m)};--dx:${(Math.random() * 60 - 30).toFixed(0)}px">${'♪♫♩'[m % 3]}</span>`);
+    const b = k.getBoundingClientRect(), R = r.getBoundingClientRect(), dx = (Sim.rnd(1, m, this._fn = (this._fn | 0) + 1, 0) * 60 - 30).toFixed(0), e = el(`<span class="jn" style="left:${(b.left + b.width / 2 - R.left - 10).toFixed(0)}px;--c:${this.hue(m)};--dx:${dx}px">${'♪♫♩'[m % 3]}</span>`);
     r.appendChild(e); setTimeout(() => e.remove(), 1100);
   },
   // the letter keys of a computer; true — the key was taken

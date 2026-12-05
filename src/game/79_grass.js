@@ -208,7 +208,7 @@ const Grass = {
     const m = this.comp(L, X, Y, Z); if (!m) return false;
     const C = m.cols, P = m.cells, fx = Math.sin(u.yaw) * Math.sign(v || 1), fz = Math.cos(u.yaw) * Math.sign(v || 1), sp = Math.min(Math.abs(v), 30);
     for (let i = 0; i < C.length; i += 3) { this.mark(C[i], C[i + 2], C[i + 1], T, src, GRASS.sh); const r = this.cells.get(this.key(C[i], C[i + 1])); if (r && r.sh) this.show(r, T); }
-    for (let i = 0; i < P.length && i < 48; i += 4) { const a = Math.random() * TAU, s = 1.5 + Math.random() * 3; Crash.dust(P[i], P[i + 1], P[i + 2], P[i + 3], fx * sp * .5 + Math.cos(a) * s, 3 + Math.random() * 5, fz * sp * .5 + Math.sin(a) * s, .5 + Math.random() * .4, .5 + Math.random() * .4); }
+    for (let i = 0; i < P.length && i < 48; i += 4) { const rn = s => Sim.rnd(L.seed | 0, X ^ Z, i, s), a = rn(1) * TAU, s = 1.5 + rn(2) * 3; Crash.dust(P[i], P[i + 1], P[i + 2], P[i + 3], fx * sp * .5 + Math.cos(a) * s, 3 + rn(3) * 5, fz * sp * .5 + Math.sin(a) * s, .5 + rn(4) * .4, .5 + rn(5) * .4); }
     if (Math.abs(u.x - Walk.p.x) + Math.abs(u.z - Walk.p.z) < 60) Sfx.play('step', u);
     return true;
   },

@@ -299,7 +299,7 @@ const Etho = {
     const L = Math.max(e.fid * 2.2 + 14, th.k === 'blast' ? th.o.must - Math.hypot(th.x - c.x, th.z - c.z) + 16 : 0), sw = style === 'zig' ? c.zs * .75 : turn || (_eh(c.nid, Math.floor(this.t)) - .5) * .5;
     const fx = ux * Math.cos(sw) - uz * Math.sin(sw), fz = uz * Math.cos(sw) + ux * Math.sin(sw);
     c.tx = c.x + fx * (style === 'zig' ? 8 : L); c.tz = c.z + fz * (style === 'zig' ? 8 : L); c.go = true; c.stuck = 0; c.wait = 0; c.nv = null;
-    c.run = c.mv === 'fly' ? 1.7 : c.it.id === 'rabbit' || c.it.id === 'deer' || c.it.id === 'horse' ? 2.4 : 2;
+    c.run = c.mv === 'fly' ? 1.7 : c.it.id === 'rabbit' || c.it.id === 'deer' || Veh.has(c.it.id, 'steed') ? 2.4 : 2;
     if (c.mv === 'fly') { c.ty = c.y + 10 + _eh(c.nid, 5) * 10; c.perch = false; }
     c.em = 'flee'; c.fT = 3;
   },
