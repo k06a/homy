@@ -3,6 +3,12 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  652: {
+    ru: ["🌄 Превью мира на стартовом экране прорисовывается с максимальной воксельной детализацией и дальним горизонтом, плавно подгружаясь из фоновых потоков",
+      "🗂️ Все иконки, карточка превью и локальные скриншоты документации собраны в единую структуру папки assets/ и сжаты через Zopfli"],
+    en: ["🌄 The start-screen 3D world preview renders with maximum voxel detail all the way to the distant curved horizon, streamed smoothly from background workers",
+      "🗂️ All brand icons, link preview card, and local README screenshots are organized cleanly under assets/ and compressed with Zopfli"],
+  },
   651: {
     ru: ["🛫 Расписание аэропортов и воздушных трасс корректно рассчитывается в облегчённых воркерах без ошибок",
       "🚗 Машины, корабли и кузова плавно растворяются вдали без преждевременной выгрузки их 3D-моделей и ошибок WebGL",

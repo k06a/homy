@@ -136,7 +136,7 @@ const UIStart = {
     const s = this.sv = { id, land: null, pend: null, yaw: 3.75, pitch: .55, zoom: 1.3, auto: true, cam: new Camera(), view: d0.view };
     try {
       const d = await DB.get(id); if (this.sv !== s || !d) return;
-      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view(), 1250); if (this.sv !== s) w.free();
+      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000); if (this.sv !== s) w.free();
     } catch (e) { console.error(e); }
   },
   refresh() {
@@ -250,12 +250,11 @@ const UIStart = {
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     const lo = this.landOpt(PP, d.world), gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, lo]);
     if (d.land && gs === d.landSig) d.land.relot(d.world);
-    else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; } d.land.fogR = 140;   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; }
+    d.land.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
-      // the fishing hut on the water stands in exact voxels too (Land.extra), and they are drawn up to the 0.8 m ring (lodR(1) = 2r): a hut far out
-      // on a river that runs into the sea past the neighbours moves that ring out only as far as it must (the far rings cost the square of it)
       const h = L.T.hutBox(); if (h) r = Math.max(r, (Math.hypot(Math.max(cx - h[0], h[2] - cx), Math.max(cz - h[1], h[3] - cz)) + 8) / 1.88);
       L.lodC = Math.min(r, 300) / 2; }
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = this.code();

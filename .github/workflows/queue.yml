@@ -34,6 +34,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          lfs: true
           persist-credentials: false
       - if: steps.any.outputs.n != '0'
         uses: actions/setup-node@v4

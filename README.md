@@ -28,57 +28,57 @@ Pick a house type, a location (street, river, lake, sea, cliff, mountain, forest
 
 ### ▶️ Play: **https://k06a.github.io/homy/**
 
-![Homy](preview.png)
+![Homy](assets/preview.png)
 
 ## 📸 Screenshots
 
-Fresh from the current build, on an iPad (2360×1640). The pictures are assets of a [GitHub release](https://github.com/k06a/homy/releases/tag/v101), taken by `tools/shots/readme.mjs`.
+Fresh from the current build, stored locally in [`assets/readme/`](assets/readme) (captured by `tools/shots/readme.mjs`).
 
 ### The house
 
 | | |
 |---|---|
-| ![House options and a live preview](https://github.com/k06a/homy/releases/download/v101/start.png) | ![The house cut floor by floor](https://github.com/k06a/homy/releases/download/v101/picker.png) |
+| ![House options and a live preview](assets/readme/start.png) | ![The house cut floor by floor](assets/readme/picker.png) |
 | Options with emoji, a world seed 🌱 with 🎲 for new variants and a live house in its world | The house can be rotated, zoomed and cut floor by floor, with every room labelled |
-| ![First-person living room](https://github.com/k06a/homy/releases/download/v101/living.png) | ![Catalog and colour editor](https://github.com/k06a/homy/releases/download/v101/catalog.png) |
-| Walking through the house in first person | The catalog of 200+ items: colours and materials of every part of an item |
-| ![Night](https://github.com/k06a/homy/releases/download/v101/night.png) | ![The start screen in Japanese](https://github.com/k06a/homy/releases/download/v101/start-japanese.png) |
+| ![First-person living room](assets/readme/living.png) | ![Catalog and colour editor](assets/readme/catalog.png) |
+| Walking through the house in first person | The catalog of 1,180+ items: colours and materials of every part of an item |
+| ![Night](assets/readme/night.png) | ![The start screen in Japanese](assets/readme/start-japanese.png) |
 | At night lamps and street lights really shine | 27 languages, switched at any moment with no reload |
 
 ### Places to live
 
 | | |
 |---|---|
-| ![A lakeside house](https://github.com/k06a/homy/releases/download/v101/world.png) | ![A house on a cliff above the sea](https://github.com/k06a/homy/releases/download/v101/cliff.png) |
+| ![A lakeside house](assets/readme/world.png) | ![A house on a cliff above the sea](assets/readme/cliff.png) |
 | A lakeside house: the street, neighbours, forest and mountains far into the distance | On a cliff top above the sea among sakura trees: a fishing hut on stilts at the foot, a stair down from the lookout deck |
-| ![A house on an island](https://github.com/k06a/homy/releases/download/v101/island.png) | ![The ferry at the quay](https://github.com/k06a/homy/releases/download/v101/ferry.png) |
+| ![A house on an island](assets/readme/island.png) | ![The ferry at the quay](assets/readme/ferry.png) |
 | On an island in a forest lake: the street crosses the water on a bridge | Or a ferry instead of the bridge: it runs on a timetable, with two ferrymen in shifts |
-| ![The jetty with a rowing boat](https://github.com/k06a/homy/releases/download/v101/jetty.png) | ![Waves and surfers](https://github.com/k06a/homy/releases/download/v101/surf.png) |
+| ![The jetty with a rowing boat](assets/readme/jetty.png) | ![Waves and surfers](assets/readme/surf.png) |
 | The jetty behind the garden with a rowing boat you can row and a fishing hut | A house on the beach: the surf rolls onto the sand in sets of waves |
-| ![A tropical villa by the sea](https://github.com/k06a/homy/releases/download/v101/tropics.png) | ![A snowy chalet](https://github.com/k06a/homy/releases/download/v101/snow.png) |
+| ![A tropical villa by the sea](assets/readme/tropics.png) | ![A snowy chalet](assets/readme/snow.png) |
 | A tropical villa by the sea: a beach, a pier and a boat | A chalet by a frozen lake |
-| ![An autumn forest](https://github.com/k06a/homy/releases/download/v101/autumn.png) | ![The world from high above](https://github.com/k06a/homy/releases/download/v101/planet.png) |
+| ![An autumn forest](assets/readme/autumn.png) | ![The world from high above](assets/readme/planet.png) |
 | An autumn forest of giants: every tree is grown branch by branch, with roots snaking over the ground | The endless world from high above: the horizon curves away like a little planet |
 
 ### A living world
 
 | | |
 |---|---|
-| ![A city avenue](https://github.com/k06a/homy/releases/download/v101/city.png) | ![A half-timbered town](https://github.com/k06a/homy/releases/download/v101/town.png) |
+| ![A city avenue](assets/readme/city.png) | ![A half-timbered town](assets/readme/town.png) |
 | Cities with skyscrapers, avenues, buses and cars parked at the kerb | Towns and villages in nine architectural styles, with shops, schools and people in the streets |
-| ![A resident with the card](https://github.com/k06a/homy/releases/download/v101/resident.png) | ![Animals](https://github.com/k06a/homy/releases/download/v101/animals.png) |
+| ![A resident with the card](assets/readme/resident.png) | ![Animals](assets/readme/animals.png) |
 | Every resident has a name, a family, a job and a plan for the day: tap one to see the card and follow them | Pets, farm and wild animals, birds: 28 species |
-| ![Driving in third person](https://github.com/k06a/homy/releases/download/v101/driving.png) | ![Riding a dragon](https://github.com/k06a/homy/releases/download/v101/dragon.png) |
+| ![Driving in third person](assets/readme/driving.png) | ![Riding a dragon](assets/readme/dragon.png) |
 | Hail a car, take the wheel and drive; third person 🎥 works on foot and in any vehicle | Touch a wild dragon to tame it: it comes to visit and takes you flying |
-| ![A forest fire and the fire engine](https://github.com/k06a/homy/releases/download/v101/fire.png) | |
+| ![A forest fire and the fire engine](assets/readme/fire.png) | |
 | A forest fire set with the lighter 🔥: a neighbour phones, the fire engine arrives and the crew puts it out | |
 
 ### iPhone (2556×1179)
 
 | | |
 |---|---|
-| ![Start](https://github.com/k06a/homy/releases/download/v101/iphone-start.png) | ![Living room](https://github.com/k06a/homy/releases/download/v101/iphone-living.png) |
-| ![World](https://github.com/k06a/homy/releases/download/v101/iphone-world.png) | ![Night](https://github.com/k06a/homy/releases/download/v101/iphone-night.png) |
+| ![Start](assets/readme/iphone-start.png) | ![Living room](assets/readme/iphone-living.png) |
+| ![World](assets/readme/iphone-world.png) | ![Night](assets/readme/iphone-night.png) |
 
 ## ✨ Features
 
@@ -90,7 +90,7 @@ Fresh from the current build, on an iPad (2360×1640). The pictures are assets o
 - **Cars.** Cars, city cars and minivans drive along the street in both directions, keep their distance, stop and wait until the road is clear for people crossing, and beep if you stand in their lane. Every car carries a driver and often passengers: the same townsfolk, of different ages and clothes. There is always a grocery store two lots down the street.
 - **Location and nature.** Location features are independent switches that combine: a street with next-door neighbours, a river with a footbridge, a lake or the sea with a pier, a cliff with a waterfall, a forest of giants. Together they describe one scene the house stands in: the sea alone is a house on the beach, with sand all around and under the lot; a cliff puts the house on a cliff top above the sea, a lake, a river gorge or a valley 10 m below, with a lookout deck over the edge (the drop is a local basin with its own lower water: the sea level and the land of the rest of the world stay exactly as the seed made them); a forest is a clearing in the woods with trees right at every free fence; an island puts the lot on an island with water all around, a bridge for the street and a jetty with a rowing boat (in the sea, in a lake, on a river, or a rock with sheer shores when combined with a cliff); a lake or a river means the lot stands on the shore. The street in front of the house differs from seed to seed as well: it passes by, ends at a turning circle next to the home, ends in a ring road around a green, is cut into blocks by cross streets and a back street, or is a dirt track through the trees. A 🏔️ mountain switch raises a mountain wall right at the fence. The seed composes the scene from the switches under compatibility rules (a side of the lot holds one thing), so the same switches give different topologies: the river runs along the back or under a street bridge and past the side fence; the sea shore runs straight, steps back into a cove or sends an inlet up to the street (a cape); the mountain stands at one side, behind, on two sides (a valley), in a corner or all around (an amphitheatre), drops into the sea and lets the river through a gorge. They still combine: with the sea behind, a small lake and the river move to one side, and the river falls into the sea right beside the home: it runs behind the neighbours' lots and opens through a funnel-shaped mouth in the beach, with a sand bar in front of it where the swell breaks and calm river water behind. The seed also decides where the mountain and the forest are, how big the lake is, how hilly the land is, how built-up and how lively the street is. Around it lie meadows, snow, desert, tropics, an autumn forest or sakura groves, and big spreading trees grow on the lot. By the sea with a beach the waves come in sets and surfers ride the tall ones. On some islands a ferry sails instead of the bridge: it runs on a timetable between two quays, two ferrymen work it in shifts and live in the house by the quay, and the bus from town turns around there. A rowing boat is moored at the jetty: take the oars and row wherever the water reaches.
 - **Everything is made of 20 cm blocks.** The house and the lot are built of blocks that can be placed, removed and repainted (material + colour): one at a time, by flood-filling a surface, or as a box between two corners. Undo is supported.
-- **A catalog of 200+ items**, 70+ of them animated: clocks show the real time, fans spin, the fireplace burns, doors open, car wheels roll. Items snap to a grid on floors, walls and ceilings, rotate by 45° and sit on tables and nightstands with no gap. Colours and materials can be changed before and after placing, and favourite variants are kept in favourites lists.
+- **A catalog of 1,180+ items**, 70+ of them animated: clocks show the real time, fans spin, the fireplace burns, doors open, car wheels roll. Items snap to a grid on floors, walls and ceilings, rotate by 45° and sit on tables and nightstands with no gap. Colours and materials can be changed before and after placing, and favourite variants are kept in favourites lists.
 - **Animals.** 28 species: a cat and a dog live at home, cows, sheep and horses graze in meadows, deer, foxes, hares and bears roam the forest, birds fly, ducks, swans and fish swim, camels live in the desert and penguins in the snow. They walk, hop, fly and swim; any animal can be adopted from the 🐾 catalog tab and petted with a tap. Pets, wildlife, people, aliens 👽 (little green men and flying saucers) and magical creatures 🐉 (dragons, unicorns, fairies) are categories that can be switched on and off, on the start screen and in the ☰ menu. Wild animals have homes built into the landscape: burrows, fox dens, bear and wolf caves, nests on snags and cliffs, beehives, hay sheds, chicken coops, penguin rookeries. They wander around the home, dive into it when you come too close and sleep there at night; the dog has a kennel by the porch. Everybody really walks, but only those within about 34 m of the player are simulated: the rest stand frozen and carry on when you come back.
 - **An endless world.** A street with neighbours' houses and shops, mountains, lakes, waterfalls and nine biomes: meadows, a forest of huge trees, snow, desert, savanna, tropics, swamps, an autumn forest, sakura groves and a forest of giant mushrooms. Trees are grown with the space colonization algorithm (Runions et al., 2007) and the pipe model for branch thickness, so every tree has its own limbs, twigs, leaf clumps and roots snaking over the ground. Pixel surf rolls onto the sea shore, reeds and water lilies grow in lakes, and the biomes are dotted with fallen logs, boulders, berry bushes, pumpkins, stone lanterns, termite mounds, ice spikes and glowing mushrooms. The landscape is generated deterministically from the seed around the player; the distance hides behind a "fog of war" (white by day, black by night) whose radius goes up to 640 m and is set with a slider in the ☰ menu. Or turn on 🌎 **Little planet**: the world bends down beyond the view distance like the surface of a tiny globe, and the horizon becomes a curve.
 - **Cities, towns and villages.** The seed scatters settlements over the world: nine architectural styles tied to the biomes (half-timbered, Mediterranean, Nordic, East Asian, adobe, modern with skyscrapers, brick, rustic, stilt huts), seven street layouts (grid, rays and rings, winding lanes, an old core inside a grid, a village along a road, around a green, at a crossroads), a landmark by the main square, fountains, wells, markets, town walls, fields and parks. Each one has a name, shown when you are there.
@@ -146,9 +146,8 @@ npm ci                        # once: the minifier (terser) and the headless bro
 node build/build.mjs          # build index.html (MINIFY=0 keeps the code readable)
 ./tools/publish.sh "message"  # build + commit + push (GitHub Pages serves main)
 node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, screenshots
-./tools/screens.sh            # refresh preview.png (the link preview picture)
-DRY=1 BUILD=readme node tools/release.mjs   # take the README screenshots into tmp/release/ to look at them
-node tools/icons.mjs          # regenerate the icons
+./tools/screens.sh            # refresh assets/preview.png (the link preview picture)
+node tools/icons.mjs          # regenerate assets/icon-32.png, assets/apple-touch-icon.png, assets/icon-512.png
 node tools/test.mjs           # every tools/*.test.mjs side by side (name or name:part runs only those; --list shows the jobs)
                               # GitHub runs each test, and each part of a long one, as a job of its own on every push (workflow "tests")
 node tools/undo.test.mjs      # undo / redo: the command model, then the buttons and the history panel in headless Chrome

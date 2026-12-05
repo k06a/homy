@@ -1,7 +1,7 @@
 // The game's brand icon: an isometric 3D-shaded voxel Homy cottage on a lush island terrace with warm glowing windows,
 // red gabled roof with chimney, a cozy tree beside it, water reflection at the base, and a rounded twilight-day sky backdrop.
 // Pure Node + zlib RGBA PNG encoder, zero third-party dependencies.
-//   node tools/icons.mjs   → assets/icon-32.png (embedded into the bundle), apple-touch-icon.png (192), icon-512.png
+//   node tools/icons.mjs   → assets/icon-32.png (embedded into the bundle), assets/apple-touch-icon.png (192), assets/icon-512.png
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -373,8 +373,8 @@ function renderPng(size, opaque = false) {
 
 fs.mkdirSync(path.join(ROOT, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'assets/icon-32.png'), renderPng(32, false));
-fs.writeFileSync(path.join(ROOT, 'apple-touch-icon.png'), renderPng(192, true));
-fs.writeFileSync(path.join(ROOT, 'icon-512.png'), renderPng(512, false));
+fs.writeFileSync(path.join(ROOT, 'assets/apple-touch-icon.png'), renderPng(192, true));
+fs.writeFileSync(path.join(ROOT, 'assets/icon-512.png'), renderPng(512, false));
 const { zopfliOptimize } = await import('./pngquant.mjs');
-for (const f of ['assets/icon-32.png', 'apple-touch-icon.png', 'icon-512.png']) zopfliOptimize(path.join(ROOT, f), true);
-console.log('icons: assets/icon-32.png (32), apple-touch-icon.png (192), icon-512.png (512) [quantized + zopflipng]');
+for (const f of ['assets/icon-32.png', 'assets/apple-touch-icon.png', 'assets/icon-512.png']) zopfliOptimize(path.join(ROOT, f), true);
+console.log('icons: assets/icon-32.png (32), assets/apple-touch-icon.png (192), assets/icon-512.png (512) [quantized + zopflipng]');

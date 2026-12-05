@@ -547,13 +547,13 @@ function inspectPng(relPath, wantW, wantH, wantOpaque, maxBytes) {
 }
 
 inspectPng('assets/icon-32.png', 32, 32, false, 2500);
-inspectPng('apple-touch-icon.png', 192, 192, true, 24000);
-inspectPng('icon-512.png', 512, 512, false, 90000);
-inspectPng('preview.png', 1200, 630, true, 360000);
+inspectPng('assets/apple-touch-icon.png', 192, 192, true, 24000);
+inspectPng('assets/icon-512.png', 512, 512, false, 90000);
+inspectPng('assets/preview.png', 2400, 1260, true, 2200000);
 
 const html = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
 assert.ok(!html.includes('170+ items'), 'src/index.html no longer says 170+ items');
 assert.equal((html.match(/1,180\+ items/g) || []).length, 2, 'src/index.html names 1,180+ items in description and og:description');
 assert.ok(html.includes('href="data:image/png;base64,/*ICON*/"'), 'src/index.html preserves inline base64 icon placeholder');
-assert.ok(html.includes('href="icon-512.png"') && html.includes('href="apple-touch-icon.png"'), 'src/index.html links icon-512.png and apple-touch-icon.png');
+assert.ok(html.includes('href="assets/icon-512.png"') && html.includes('href="assets/apple-touch-icon.png"'), 'src/index.html links assets/icon-512.png and assets/apple-touch-icon.png');
 console.log('✓ Brand PNG icons (32, 192, 512) & src/index.html metadata verified');

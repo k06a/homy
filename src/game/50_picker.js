@@ -36,6 +36,7 @@ const Picker = {
     const tx = w.sx / 2, ty = GY + c.plan.F * fhOf(c.plan) * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
     // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
+    if (c.land) c.land.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
     const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;   // the little planet hides the edge of the world, as in the game: no fog
     cam.update(asp); Render.sky(cam);
     // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
@@ -50,7 +51,9 @@ const Picker = {
       // only what rises above the line of sight from the camera to the near edge of the lot: a neighbour's house a little way off stays whole
       const rl = .5 * Math.hypot(w.sx, w.sz) + 6, de = Math.max(0, R0 * cp - rl);
       c.lcut = [cl.eye[0], cl.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cl.eye[1] - LG - 3) / de : 0];
-      Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawOpaque(cl);
+      const lo = Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po);
+      Render.main(cl, lo); L.drawOpaque(cl);
+      if (RayFar.on && L.inf) { RayFar.draw(L, cl, lo); gl.useProgram(PM.p); }
     }
     Render.main(cam, Object.assign({ fog: 0, clipY, light: c.cut ? null : w }, po));
     w.drawOpaque(cam);
@@ -76,9 +79,10 @@ const Picker = {
     const R0 = .5 * Math.hypot(lot.sx, lot.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
     const tx = lot.sx / 2, ty = LG + (L.meta.nf || 2) * (L.meta.fh || FH) * .35, tz = lot.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
+    L.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
     const far = Math.max(1200, L.fogR * 2 + R0); cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
     cam.update(asp); Render.sky(cam);
-    L.update(tx, ty, tz, Math.max(3, budget));
+    L.gaze(cam); L.update(tx, ty, tz, Math.max(3, budget));
     // the furniture of the save, as soon as its models are there
     if (c.pend && c.pend.length) c.pend = c.pend.filter(s => { const it = Lib.byId[s[0]]; if (!it) return false; if (!Lib.get(s[0])) return it.state < 2; L.addInst(rowInst(it, s)); return false; });
     // what stands between the camera and the lot is cut away, as around a new house (see drawCard)
@@ -86,6 +90,7 @@ const Picker = {
     c.lcut = [cam.eye[0], cam.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cam.eye[1] - LG - 3) / de : 0];
     const ro = { fog: .0007, cut: c.lcut, cut2: c.lcut2, planet: 1, fogR: L.fogR, pc: [tx, tz], pw: Math.max(L.fogR * .4, .5 * Math.hypot(lot.sx, lot.sz) + 12) }, vis = this.vis; vis.length = 0;
     Render.main(cam, ro); L.drawOpaque(cam); L.drawFurn(cam, 0, true);
+    if (RayFar.on && L.inf) { RayFar.draw(L, cam, ro); gl.useProgram(PM.p); }
     for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);

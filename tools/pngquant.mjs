@@ -196,15 +196,16 @@ export function quantizePng(w, h, rgba, maxColors = 256, dither = 0.75) {
 
 export function zopfliOptimize(file, indexed = true) {
   const orig = fs.readFileSync(file), before = orig.length;
-  let psnr = 99;
+  let psnr = 99, big = false;
   if (indexed) {
     const { w, h, rgba } = decodePng(orig);
-    const q = quantizePng(w, h, rgba, 256, w <= 64 ? 0.35 : 0.7);
+    big = w * h > 500000;
+    const q = quantizePng(w, h, rgba, 256, w <= 64 ? 0.35 : 0.78);
     psnr = q.psnr;
     if (q.png.length < orig.length) fs.writeFileSync(file, q.png);
   }
   try {
-    execFileSync('zopflipng', ['-m', '--filters=0p', '-y', file, file], { stdio: 'ignore' });
+    execFileSync('zopflipng', [big ? '-q' : '-m', '--filters=0p', '-y', file, file], { stdio: 'ignore' });
   } catch {}
   const after = fs.statSync(file).size;
   return { before, after, psnr };
