@@ -90,10 +90,10 @@ for (const h of [w4242, w5150]) {
   M.Core.init();
   ok(!!M.Core.mod, 'WebAssembly Core.mod compiled');
   const mwOut = [];
-  const mwSrc = `'use strict';const AOI=new Uint8Array([${[...M._AOI]}]),PQ=(${M.packQuads.toString()});let x,pad,tab,u8,oo,ot;
-onmessage=e=>{const m=e.data;if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),18*29*18);tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);oo=x.out_o_ptr();ot=x.out_t_ptr();return;}
+  const mwSrc = `'use strict';let x,pad,tab,u8,qo,qt;
+onmessage=e=>{const m=e.data;if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;qo=x.out_qo_ptr();qt=x.out_qt_ptr();const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),18*29*18);tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);return;}
 if(m.tab){for(let i=0;i<7;i++)tab.set(m.tab[i],i*65536);return;}
-const q=m.q,n=m.p.length,vo=new Array(n),vt=new Array(n);for(let i=0;i<n;i++){pad.set(m.p[i]);const r=x.mesh_chunk(q[i*4+1],q[i*4+2],q[i*4+3]),no=r&65535,nt=r>>>16;if(!no&&!nt){vo[i]=vt[i]=null;continue;}vo[i]=PQ(u8.subarray(oo,oo+no*64),AOI);vt[i]=PQ(u8.subarray(ot,ot+nt*64),AOI);q[i*4+2]=no;q[i*4+3]=nt;}postMessage({q,vo,vt});};`;
+const q=m.q,n=m.p.length,vo=new Array(n),vt=new Array(n);for(let i=0;i<n;i++){pad.set(m.p[i]);const r=x.mesh_chunk_q(q[i*4+1],q[i*4+2],q[i*4+3]),no=r&65535,nt=r>>>16;if(!no&&!nt){vo[i]=vt[i]=null;continue;}vo[i]=u8.slice(qo,qo+no*16);vt[i]=u8.slice(qt,qt+nt*16);q[i*4+2]=no;q[i*4+3]=nt;}postMessage({q,vo,vt,memBytes:x.memory.buffer.byteLength});};`;
   const mwCtx = vm.createContext({ WebAssembly, Uint8Array, Uint16Array, Int16Array, Int32Array, Array, Math, postMessage: r => mwOut.push(r) });
   vm.runInContext(mwSrc, mwCtx);
   mwCtx.onmessage({ data: { mod: M.Core.mod } });
@@ -103,7 +103,7 @@ const q=m.q,n=m.p.length,vo=new Array(n),vt=new Array(n);for(let i=0;i<n;i++){pa
   const pad = new Uint16Array(18 * 29 * 18);
   pad[(14 * 18 + 5) * 18 + 5] = 1; pad[(14 * 18 + 5) * 18 + 6] = 1;
   mwCtx.onmessage({ data: { q: new Int32Array([1, 0, 0, 0]), p: [pad] } });
-  ok(mwOut.length === 1 && mwOut[0].q[2] === 6 && mwOut[0].vo[0].byteLength === 96, 'MeshW worker meshed 2x1x1 box into 6 greedy faces (96 B)');
+  ok(mwOut.length === 1 && mwOut[0].q[2] === 6 && mwOut[0].vo[0].byteLength === 96 && mwOut[0].memBytes <= 1600000, 'MeshW worker meshed 2x1x1 box directly into 6 QMesh faces (96 B) in <= 1.6 MB WASM RAM');
 }
 
 // ---- 2. Hierarchical Far-LOD 2D Greedy Meshing (32_lodmesh.js) ----

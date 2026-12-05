@@ -22,24 +22,48 @@ mod exports {
 
     // The kernels live in static memory. Only the store of cold chunks grows the memory (above __heap_base): JS takes fresh views
     // after every st_pack (Cold.views in 33_cold.js), views taken before a growth are detached.
+    // Compact 16-byte QMesh output buffers (393 KB each instead of 1.57 MB each — saves 2.36 MB static RAM per WASM instance!);
+    // full 64-byte vertex scratch is allocated lazily from bump() ONLY if legacy mesh_chunk() is called (tests / verify mode).
     static mut PAD: [u16; mesh::PAD_LEN] = [0; mesh::PAD_LEN];
     static mut TABLES: mesh::Tables = mesh::Tables::new();
-    static mut OUT_O: [u8; mesh::MAX_QUADS * 64] = [0; mesh::MAX_QUADS * 64];
-    static mut OUT_T: [u8; mesh::MAX_QUADS * 64] = [0; mesh::MAX_QUADS * 64];
+    static mut OUT_QO: [u8; mesh::MAX_QUADS * 16] = [0; mesh::MAX_QUADS * 16];
+    static mut OUT_QT: [u8; mesh::MAX_QUADS * 16] = [0; mesh::MAX_QUADS * 16];
+    static mut LEGACY_O: usize = 0;
+    static mut LEGACY_T: usize = 0;
     static mut GRID: [f64; 4096] = [0.0; 4096];
+
+    unsafe fn ensure_legacy() -> (*mut [u8; mesh::MAX_QUADS * 64], *mut [u8; mesh::MAX_QUADS * 64]) {
+        if LEGACY_O == 0 {
+            LEGACY_O = bump(mesh::MAX_QUADS * 64);
+            LEGACY_T = bump(mesh::MAX_QUADS * 64);
+        }
+        (LEGACY_O as *mut [u8; mesh::MAX_QUADS * 64], LEGACY_T as *mut [u8; mesh::MAX_QUADS * 64])
+    }
 
     #[no_mangle] pub extern "C" fn pad_ptr() -> *mut u16 { addr_of_mut!(PAD) as *mut u16 }
     /// seven tables of 65536 bytes in a row: transp, soft, r, g, b, material, wave
     #[no_mangle] pub extern "C" fn tables_ptr() -> *mut u8 { addr_of_mut!(TABLES) as *mut u8 }
-    #[no_mangle] pub extern "C" fn out_o_ptr() -> *mut u8 { addr_of_mut!(OUT_O) as *mut u8 }
-    #[no_mangle] pub extern "C" fn out_t_ptr() -> *mut u8 { addr_of_mut!(OUT_T) as *mut u8 }
+    #[no_mangle] pub extern "C" fn out_qo_ptr() -> *mut u8 { addr_of_mut!(OUT_QO) as *mut u8 }
+    #[no_mangle] pub extern "C" fn out_qt_ptr() -> *mut u8 { addr_of_mut!(OUT_QT) as *mut u8 }
+    #[no_mangle] pub extern "C" fn out_o_ptr() -> *mut u8 { unsafe { ensure_legacy().0 as *mut u8 } }
+    #[no_mangle] pub extern "C" fn out_t_ptr() -> *mut u8 { unsafe { ensure_legacy().1 as *mut u8 } }
     #[no_mangle] pub extern "C" fn grid_ptr() -> *mut f64 { addr_of_mut!(GRID) as *mut f64 }
 
-    /// Mesh the chunk in PAD; (ax, ay, az) is added to every quad. Returns opaque quads | transparent quads << 16.
+    /// Direct 16-byte QMesh face mesher in PAD; returns opaque quads | transparent quads << 16.
+    #[no_mangle]
+    pub extern "C" fn mesh_chunk_q(ax: i32, ay: i32, az: i32) -> u32 {
+        unsafe {
+            let (no, nt) = mesh::mesh_chunk_q(&*addr_of_mut!(PAD), &*addr_of_mut!(TABLES), ax, ay, az, &mut *addr_of_mut!(OUT_QO), &mut *addr_of_mut!(OUT_QT));
+            no as u32 | (nt as u32) << 16
+        }
+    }
+
+    /// Legacy 64-byte vertex mesher (allocated lazily only when called by verification tests)
     #[no_mangle]
     pub extern "C" fn mesh_chunk(ax: i32, ay: i32, az: i32) -> u32 {
         unsafe {
-            let (no, nt) = mesh::mesh_chunk(&*addr_of_mut!(PAD), &*addr_of_mut!(TABLES), ax, ay, az, &mut *addr_of_mut!(OUT_O), &mut *addr_of_mut!(OUT_T));
+            let (lo, lt) = ensure_legacy();
+            let (no, nt) = mesh::mesh_chunk(&*addr_of_mut!(PAD), &*addr_of_mut!(TABLES), ax, ay, az, &mut *lo, &mut *lt);
             no as u32 | (nt as u32) << 16
         }
     }

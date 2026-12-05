@@ -14,17 +14,26 @@ pub struct Vol {
     pub bx: [i32; 6], pub dt: [i32; 6], pub boxed: bool,   // the box made again (begin_box) and the box of what changed
     pub tr: Vec<u8>, pub sf: Vec<u8>, pub glow: Vec<u8>,   // per block id: 1 glass, 2 water · 2 leaves · 1 lamp or lava, 2 glowing plant
     pub seeds: Vec<u32>,   // lamps of the items: cells (index) that light starts from at 255, given before begin
-    bk: Vec<Vec<u32>>, bio: Vec<u32>, ch: i32, step: i32, lv: i32, i: usize, busy: bool, has_bio: bool,
+    bk: Vec<Vec<u32>>, bio: Vec<u32>, sv: Vec<i32>, sstop: Vec<u8>, ch: i32, step: i32, lv: i32, i: usize, busy: bool, has_bio: bool,
 }
 
 impl Vol {
     pub fn new() -> Vol {
         Vol { sx: 0, sy: 0, sz: 0, blk: Vec::new(), l: Vec::new(), h: Vec::new(), t: Vec::new(), bx: [0; 6], dt: [0; 6], boxed: false, tr: vec![0; 65536], sf: vec![0; 65536], glow: vec![0; 65536],
-            seeds: Vec::new(), bk: (0..256).map(|_| Vec::new()).collect(), bio: Vec::new(), ch: 0, step: 0, lv: 0, i: 0, busy: false, has_bio: false }
+            seeds: Vec::new(), bk: (0..256).map(|_| Vec::new()).collect(), bio: Vec::new(), sv: Vec::new(), sstop: Vec::new(), ch: 0, step: 0, lv: 0, i: 0, busy: bool::default(), has_bio: false }
     }
     pub fn size(&mut self, sx: usize, sy: usize, sz: usize) {
-        let n = sx * sy * sz; self.sx = sx; self.sy = sy; self.sz = sz;
-        self.blk = vec![0; n]; self.l = vec![0; n * 4]; self.h = vec![0; sx * sz]; self.t = vec![0; sx * sz]; self.busy = false; self.boxed = false;
+        let n = sx * sy * sz;
+        if sx != self.sx || sy != self.sy || sz != self.sz {
+            // Drop old buffers BEFORE allocating new ones so WASM linear memory never doubles its high-water mark
+            self.blk = Vec::new(); self.l = Vec::new(); self.h = Vec::new(); self.t = Vec::new();
+            self.sv = Vec::new(); self.sstop = Vec::new();
+            self.sx = sx; self.sy = sy; self.sz = sz;
+            self.blk = vec![0; n]; self.l = vec![0; n * 4]; self.h = vec![0; sx * sz]; self.t = vec![0; sx * sz];
+        } else {
+            self.blk.fill(0); self.l.fill(0); self.h.fill(0); self.t.fill(0);
+        }
+        self.busy = false; self.boxed = false;
     }
     fn clear(&mut self) { for b in self.bk.iter_mut() { b.clear(); } self.i = 0; }
     // The contents move by whole cells in x and z: what was at (x + dx, z + dz) is at (x, z) now (the cells that came in hold leftovers)
@@ -45,9 +54,10 @@ impl Vol {
         self.clear();
         // down all the columns at once, one layer at a time (the memory in its order: a column alone would jump a layer per cell);
         // the whole column from the top of the volume, written inside the box only
-        let (blk, tr, sf, l, h, tt) = (&self.blk, &self.tr, &self.sf, &mut self.l, &mut self.h, &mut self.t);
+        let (blk, tr, sf, l, h, tt, v, stop) = (&self.blk, &self.tr, &self.sf, &mut self.l, &mut self.h, &mut self.t, &mut self.sv, &mut self.sstop);
         let (wx, wz) = (x1 - x0, z1 - z0); let nc = wx * wz;
-        let mut v: Vec<i32> = vec![255; nc]; let mut stop: Vec<u8> = vec![0; nc];
+        if v.len() < nc { v.resize(nc, 255); } v[..nc].fill(255);
+        if stop.len() < nc { stop.resize(nc, 0); } stop[..nc].fill(0);
         for z in z0..z1 { for x in x0..x1 { let c = z * sx + x; h[c] = -2; tt[c] = -1; } }
         for y in (0..sy).rev() {
             let base = y * sxz; let inb = y >= y0 && y < y1;

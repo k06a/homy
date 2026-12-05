@@ -799,15 +799,16 @@ const HNav = {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps, X = Math.floor(x0 + (x1 - x0) * t), Z = Math.floor(z0 + (z1 - z0) * t);
       const col = L.cols.get(this._ckey(X >> 4, Z >> 4));
-      if (!col || !col.ch) continue;
+      if (!col) continue;
       if (useNav && col.ready) {
         const fy = Nav.feet(X, Z, i === 0 ? curY : curY, Nav.MAN, 1);
         if (fy < 0) return true;
         curY = fy; continue;
       }
       const o = ((Z & 15) << 4) | (X & 15), baseY = Math.round(y0 + (y1 - y0) * t);
-      if (typeof Vox !== 'undefined') {
-        for (let dy = 1; dy <= 6; dy++) if (Vox.at(col.ch, o, baseY + dy)) return true;
+      for (let dy = 1; dy <= 6; dy++) {
+        const bid = L.cell ? L.cell(col, o, baseY + dy) : (L.get ? L.get(X, baseY + dy, Z) : 0);
+        if (bid) return true;
       }
     }
     return false;

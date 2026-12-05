@@ -57,7 +57,50 @@ unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32
     }
 }
 
-pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: &mut [u8; MAX_QUADS * 64], out_t: &mut [u8; MAX_QUADS * 64]) -> (usize, usize) {
+/// Direct 16-byte QMesh face record emitter — bit-for-bit identical to packQuads(emit(...)) with 4x smaller output & zero JS pass
+#[inline(always)]
+pub unsafe fn emit_q(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32, h: i32, id: usize, aoi: i32) {
+    let ax = (dir >> 1) as usize;
+    let ao4 = aoi & 255;
+    let lv0 = if aoi & 256 != 0 { (aoi >> 9) & 15 } else { -1 };
+    let a00 = ao4 & 3; let a10 = (ao4 >> 2) & 3; let a01 = (ao4 >> 4) & 3; let a11 = (ao4 >> 6) & 3;
+    let cut = if a00 + a11 < a10 + a01 { 256 } else { 0 };
+    let (r, g, b, m) = (*t.r.get_unchecked(id), *t.g.get_unchecked(id), *t.b.get_unchecked(id), *t.mat.get_unchecked(id));
+    let sf = *t.soft.get_unchecked(id);
+    let sw = if sf != 0 { sf } else { *t.wave.get_unchecked(id) };
+    let (wb, grow) = if sw == 2 || sw == 16 {
+        let cap = if sw == 16 { PLANT_LV } else { 3 };
+        let base = if lv0 < 0 { cap } else { lv0 };
+        if ax == 1 {
+            let dy = if (dir & 1) == 0 { 1 } else { 0 };
+            let e = base + dy;
+            ((sw as i32 + if e > cap { cap } else { e }) as u8, 0i32)
+        } else {
+            let dy_hi = if ((ax + 1) % 3) == 1 { w } else { h };
+            let e0 = if base > cap { cap } else { base };
+            let e1 = if base + dy_hi > cap { cap } else { base + dy_hi };
+            ((sw as i32 + e0) as u8, (e1 != e0) as i32)
+        }
+    } else {
+        (sw, 0i32)
+    };
+    let q = out.add(k * 16);
+    let q16 = q as *mut i16;
+    q16.write_unaligned(p[0] as i16);
+    q16.add(1).write_unaligned(p[1] as i16);
+    q16.add(2).write_unaligned(p[2] as i16);
+    q16.add(3).write_unaligned((w | (h << 8)) as i16);
+    q16.add(4).write_unaligned((ao4 | cut | (grow << 9)) as i16);
+    *q.add(10) = r;
+    *q.add(11) = g;
+    *q.add(12) = b;
+    *q.add(13) = dir as u8;
+    *q.add(14) = m;
+    *q.add(15) = wb;
+}
+
+#[inline(always)]
+fn mesh_chunk_inner<const Q: bool>(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: *mut u8, out_t: *mut u8) -> (usize, usize) {
     let mut mask = [0i32; 256];
     let (mut no, mut nt) = (0usize, 0usize);
     let d = data.as_ptr(); let tr = t.transp.as_ptr(); let soft = t.soft.as_ptr();
@@ -126,7 +169,7 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
                             if m == 0 { i += 1; continue; }
                             let ao4 = (m >> 16) & 255;
                             let (mut w, mut h) = (1i32, 1i32);
-                            if (ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF) && *soft.add((m & 0xffff) as usize) != 16 {   // a low plant: a face of its own cell (it bends about its root, 79_grass.js)
+                            if (ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF) && *soft.add((m & 0xffff) as usize) != 16 {
                                 while i + w < nu && *mask.get_unchecked((i + w + j * nu) as usize) == m { w += 1; }
                                 'outer: while j + h < nv {
                                     for k in 0..w { if *mask.get_unchecked((i + k + (j + h) * nu) as usize) != m { break 'outer; } }
@@ -138,8 +181,13 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
                             p[a] = l; p[u] = LO[u] + i; p[v] = LO[v] + j;
                             p[0] += ax; p[1] += ay; p[2] += az;
                             let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x1fff;
-                            if *tr.add(id) != 0 { emit(out_t.as_mut_ptr(), nt, t, p, dir, w, h, id, aoi); nt += 1; }
-                            else { emit(out_o.as_mut_ptr(), no, t, p, dir, w, h, id, aoi); no += 1; }
+                            if *tr.add(id) != 0 {
+                                if Q { emit_q(out_t, nt, t, p, dir, w, h, id, aoi); } else { emit(out_t, nt, t, p, dir, w, h, id, aoi); }
+                                nt += 1;
+                            } else {
+                                if Q { emit_q(out_o, no, t, p, dir, w, h, id, aoi); } else { emit(out_o, no, t, p, dir, w, h, id, aoi); }
+                                no += 1;
+                            }
                             i += w;
                         }
                     }
@@ -148,6 +196,86 @@ pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, 
         }
     }
     (no, nt)
+}
+
+pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: &mut [u8; MAX_QUADS * 64], out_t: &mut [u8; MAX_QUADS * 64]) -> (usize, usize) {
+    mesh_chunk_inner::<false>(data, t, ax, ay, az, out_o.as_mut_ptr(), out_t.as_mut_ptr())
+}
+
+pub fn mesh_chunk_q(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: &mut [u8; MAX_QUADS * 16], out_t: &mut [u8; MAX_QUADS * 16]) -> (usize, usize) {
+    mesh_chunk_inner::<true>(data, t, ax, ay, az, out_o.as_mut_ptr(), out_t.as_mut_ptr())
+}
+
+#[cfg(test)]
+mod qmesh_tests {
+    use super::*;
+    fn pack_quad_js(src: &[u8; 64]) -> [u8; 16] {
+        let mut aoi_lut = [0u8; 256];
+        aoi_lut[190] = 1; aoi_lut[225] = 2; aoi_lut[255] = 3;
+        let s16 = |idx: usize| -> i32 { i16::from_le_bytes([src[idx * 2], src[idx * 2 + 1]]) as i32 };
+        let dir = src[12] as usize;
+        let ax = dir >> 1; let u = (ax + 1) % 3; let w = (ax + 2) % 3;
+        let mut p = [0i32; 3];
+        for c in 0..3 {
+            let m = s16(c).min(s16(8 + c)).min(s16(16 + c)).min(s16(24 + c));
+            p[c] = m >> 2;
+        }
+        let (mut qw, mut qh, mut ao, mut c0, mut wb, mut grow) = (0i32, 0i32, 0i32, 0i32, src[15], 0i32);
+        for i in 0..4 {
+            let du = (s16(i * 8 + u) >> 2) - p[u];
+            let dv = (s16(i * 8 + w) >> 2) - p[w];
+            let cn = if du != 0 { if dv != 0 { 2 } else { 1 } } else if dv != 0 { 3 } else { 0 };
+            if du > qw { qw = du; }
+            if dv > qh { qh = dv; }
+            if i == 0 { c0 = cn; }
+            let shift = match cn { 0 => 0, 1 => 2, 2 => 6, _ => 4 };
+            ao |= (aoi_lut[src[i * 16 + 11] as usize] as i32) << shift;
+            let wi = src[i * 16 + 15];
+            if wi != wb { grow = 1; if wi < wb { wb = wi; } }
+        }
+        if (dir & 1) == 0 { p[ax] -= 1; }
+        let mut out = [0u8; 16];
+        out[0..2].copy_from_slice(&(p[0] as i16).to_le_bytes());
+        out[2..4].copy_from_slice(&(p[1] as i16).to_le_bytes());
+        out[4..6].copy_from_slice(&(p[2] as i16).to_le_bytes());
+        out[6..8].copy_from_slice(&((qw | (qh << 8)) as i16).to_le_bytes());
+        out[8..10].copy_from_slice(&((ao | (if c0 != 0 { 256 } else { 0 }) | (grow << 9)) as i16).to_le_bytes());
+        out[10] = src[8]; out[11] = src[9]; out[12] = src[10];
+        out[13] = dir as u8; out[14] = src[13]; out[15] = wb;
+        out
+    }
+
+    #[test]
+    fn emit_q_matches_pack_quads_exhaustively() {
+        let mut t = Box::new(Tables::new());
+        // id 1: solid stone; id 2: leaves (soft=2); id 3: plant (soft=16); id 4: water (wave=10)
+        t.r[1] = 120; t.g[1] = 130; t.b[1] = 140; t.mat[1] = 3;
+        t.r[2] = 50;  t.g[2] = 160; t.b[2] = 60;  t.mat[2] = 5; t.soft[2] = 2;
+        t.r[3] = 80;  t.g[3] = 190; t.b[3] = 70;  t.mat[3] = 5; t.soft[3] = 16;
+        t.r[4] = 40;  t.g[4] = 110; t.b[4] = 210; t.mat[4] = 7; t.wave[4] = 10;
+        let mut v64 = [0u8; 64];
+        let mut q16 = [0u8; 16];
+        let p = [-7, 25, 14];
+        for &id in &[1usize, 2, 3, 4] {
+            for dir in 0..6 {
+                for w in [1, 3, 16] {
+                    for h in [1, 4, 16] {
+                        for &lv in &[-1i32, 0, 1, 2, 3, 11, 12] {
+                            for ao4 in (0..=255).step_by(5) {
+                                let aoi = if lv < 0 { ao4 } else { ao4 | 256 | (lv << 9) };
+                                unsafe {
+                                    emit(v64.as_mut_ptr(), 0, &t, p, dir, w, h, id, aoi);
+                                    emit_q(q16.as_mut_ptr(), 0, &t, p, dir, w, h, id, aoi);
+                                }
+                                let expected = pack_quad_js(&v64);
+                                assert_eq!(q16, expected, "mismatch id={id} dir={dir} w={w} h={h} lv={lv} ao4={ao4}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The greedy mesher of item models (decodeItem in src/game/62_items.js: cars, people and the catalog put together from parts): the
