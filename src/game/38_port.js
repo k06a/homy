@@ -35,6 +35,13 @@ const Port = {
   // how far (x, z) is from the nearest shore along the field, in cells (negative on land)
   sea(T, x, z) { const e = T.seaE(x, z), g = Math.hypot(T.seaE(x + 16, z) - e, T.seaE(x, z + 16) - e) / 16; return g < 1e-12 ? (e < 0 ? 1e9 : -1e9) : -e / g; },
   // ---- level 1: the port of a settlement cell (cached; always computed at full detail) ----
+  regCand(T, gx, gz, s) {
+    if (!this.ok(T) || !s || !(s.sea || s.geo === 'coast' || s.geo === 'mouth' || s.geo === 'bay')) return null;
+    const sh = this.shore(T, s.x, s.z); if (!sh || Math.hypot(sh.x - s.x, sh.z - s.z) > s.R + 500) return null;
+    const kd = Math.max(0, Math.min(2, s.kind)), PL = PORT_PL[kd];
+    if (T.natC(sh.x + sh.nx * (PL * 0.6), sh.z + sh.nz * (PL * 0.6)) >= WL0 - 0.5) return null;
+    return { type: 2, ix: gx, iz: gz, x: Math.round(sh.x), z: Math.round(sh.z), y: WL0 + PORT_DECK, r: PL * 0.5 + 80, kind: kd, style: 0, cu: 0, pri: lvHash(T.s, 2, gx, gz, 2, 0), tier: 3, flags: 0 };
+  },
   site(T, gx, gz) {
     const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k);
     if (P !== undefined) return P;

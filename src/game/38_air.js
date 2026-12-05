@@ -59,6 +59,11 @@ const Air = {
   ok(T) { return this.on && Roads.ok(T); },
   key(rx, rz) { return (rx + 32768) * 65536 + (rz + 32768); },
   // ---- level 1: the airport of a region (cached; always computed at full detail) ----
+  regCand(T, rx, rz) {
+    const A = this.site(T, rx, rz); if (!A) return null;
+    const hw = Math.abs(A.x1 - A.x0) * 0.5, hh = Math.abs(A.z1 - A.z0) * 0.5;
+    return { type: 1, ix: rx, iz: rz, x: A.x, z: A.z, y: A.y, r: Math.max(hw, hh), kind: A.s ? A.s.kind : 1, style: 0, cu: 0, pri: lvHash(T.s, 2, rx, rz, 1, 0), tier: 2, flags: 0 };
+  },
   site(T, rx, rz) {
     const M = T._air || (T._air = new Map()), k = this.key(rx, rz); let A = M.get(k);
     if (A !== undefined) return A;
