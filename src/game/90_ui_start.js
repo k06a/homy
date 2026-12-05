@@ -76,8 +76,8 @@ const UIStart = {
   root: null, PP: null, regenT: 0, otab: store.get('otab', 'h'), fold: store.get('fold', false),
   show() {
     if (!this.root) {
-      this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
-        <div class="vstrip scroll new">${Array.from({ length: NVAR }, (_, i) => `<button class="vt" data-v="${i}">${i + 1}</button>`).join('')}</div><div class="fstrip new"></div></div><div class="card px">
+      this.root = el(`<div id="start"><div class="pvw"><div class="pvbg hidden"></div><div class="pvname"></div>
+        <div class="vstrip new">${Array.from({ length: NVAR }, (_, i) => `<button class="vt" data-v="${i}">${i + 1}</button>`).join('')}</div><div class="fstrip new"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm new" data-act="shuffle">🎲</button>${I18N.select()}</div>
         <div class="list scroll">
           <button class="nrow" data-act="new"><b>${tr('➕ Новый мир', '➕ New world')}</b><i class="chev"></i><small class="new">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</small></button>
@@ -94,21 +94,23 @@ const UIStart = {
       this.root.addEventListener('click', e => this.click(e));
       // tick sliders (lot size, house area): tap or drag along the ticks
       const opts = $('.opts', this.root); let sdrag = null;
-      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); this.regenT = now() + 350; };
+      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); this.regenT = now() + 180; };
       opts.addEventListener('pointerdown', e => { const t = e.target.closest('.ticks'); if (!t) return; sdrag = t; t.setPointerCapture(e.pointerId); slide(e); });
       opts.addEventListener('pointermove', e => { if (sdrag) slide(e); });
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
       // live preview: the house for the current options, it can be rotated and zoomed
-      const v = $('.pvw', this.root), pv = store.get('pv', null), card = $('.card', this.root);
+      const v = $('.pvw', this.root), pv = store.get('pv', null);
       this.demo = { seed: pv ? pv.seed | 0 : Seed.rnd(), v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v };
       Picker.bind(v, () => this.home ? this.sv : this.demo);
-      // the strips of small pictures (house variants, floor cuts) do not rotate the house
-      for (const q of ['.vstrip', '.fstrip']) for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) $(q, this.root).addEventListener(ev, e => e.stopPropagation());
-      // where the small pictures are drawn before they become images: a part of the canvas that the card hides
-      this.hole = { getBoundingClientRect: () => { const r = card.getBoundingClientRect(), w = Math.min(r.width - 24, 330); return { left: r.left + 12, top: r.top + 12, width: w, height: Math.min(r.height - 24, Math.round(w * .68)) }; } };
-      // seed field: a number or any word (words are hashed); the seed shown is always the seed of the current variant
+      // Instant drag-slider across the 12 house variants along the bottom (no background thumbnail stalls)
+      const vs = $('.vstrip', this.root); let vdrag = false;
+      const vslide = e => { const r = vs.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left) / Math.max(1, r.width) * NVAR), 0, NVAR - 1); this.setVar(i); };
+      vs.addEventListener('pointerdown', e => { e.stopPropagation(); vdrag = true; vs.setPointerCapture(e.pointerId); vslide(e); });
+      vs.addEventListener('pointermove', e => { e.stopPropagation(); if (vdrag) vslide(e); });
+      for (const ev of ['pointerup', 'pointercancel']) vs.addEventListener(ev, e => { e.stopPropagation(); vdrag = false; });
+      vs.addEventListener('wheel', e => e.stopPropagation());
+      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) $('.fstrip', this.root).addEventListener(ev, e => e.stopPropagation());
       const si = $('.seedin', this.root);
-      // a seed string brings its settings along; a plain number or a word (the seeds of older versions) only replaces the random part
       si.addEventListener('change', () => this.typed(si.value));
       si.addEventListener('focus', () => si.select());
       si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
@@ -129,14 +131,28 @@ const UIStart = {
     this.refresh();
     if (ch && this.root) { const e = $(this.home ? '.wrow.on' : '.nrow', this.root); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }
   },
-  drop() { const s = this.sv; this.sv = null; if (s && s.land) s.land.free(); },
-  // the saved world for the preview: the same record the game opens, its edits and furniture included; nothing of it lives or moves here
+  drop() {
+    const s = this.sv; this.sv = null; if (s && s.land) s.land.free();
+    if (this.root) { const bg = $('.pvbg', this.root); if (bg) { bg.classList.add('hidden'); bg.style.backgroundImage = ''; } }
+  },
+  // the saved world for the preview: shows its saved snapshot at 0 ms while unpacking the 3D lot in the next animation frame
   async load(id) {
     const d0 = this.demo; this.stop(); if (d0.world) { d0.world.free(); d0.world = null; } if (d0.land) { d0.land.free(); d0.land = null; }
-    const s = this.sv = { id, land: null, pend: null, yaw: 3.75, pitch: .55, zoom: 1.3, auto: true, cam: new Camera(), view: d0.view };
+    const bg = this.root ? $('.pvbg', this.root) : null, entry = Save.list().find(x => x.id === id);
+    if (bg) {
+      if (entry && entry.thumb) { bg.style.backgroundImage = `url(${entry.thumb})`; bg.classList.remove('hidden'); }
+      else { bg.classList.add('hidden'); bg.style.backgroundImage = ''; }
+    }
+    const s = this.sv = {
+      id, land: null, pend: null, yaw: 3.75, pitch: .55, zoom: 1.3, auto: true, cam: new Camera(), view: d0.view,
+      onReady: () => { if (this.sv === s && bg) { bg.classList.add('hidden'); bg.style.backgroundImage = ''; } },
+    };
     try {
+      await new Promise(r => requestAnimationFrame(r));
+      if (this.sv !== s) return;
       const d = await DB.get(id); if (this.sv !== s || !d) return;
-      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000); if (this.sv !== s) w.free();
+      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view(), 480);
+      if (this.sv !== s) w.free();
     } catch (e) { console.error(e); }
   },
   refresh() {
@@ -164,38 +180,17 @@ const UIStart = {
     this.setSeed(v); this.mode(false); si.value = this.code();
   },
   hide() { if (this.root) this.root.classList.add('hidden'); this.stop(); this.drop(); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } if (d && d.land) { d.land.free(); d.land = null; } },
-  // the floor cuts: 🏠 = the whole house, then one picture per floor from the top down
+  // the floor cuts: 🏠 = the whole house, then one button per floor from the top down
   cutUI() {
     const d = this.demo, cb = $('.fstrip', this.root); if (!cb || !d.plan) return; const F = d.plan.F;
-    cb.innerHTML = Array.from({ length: F + 1 }, (_, i) => `<button class="ft${i === d.cut ? ' on' : ''}" data-cut="${i}"${this.fth[i] ? ` style="background-image:url(${this.fth[i]})"` : ''}>${i ? F - i + 1 : '🏠'}</button>`).join('');
+    cb.innerHTML = Array.from({ length: F + 1 }, (_, i) => `<button class="ft${i === d.cut ? ' on' : ''}" data-cut="${i}">${i ? F - i + 1 : '🏠'}</button>`).join('');
   },
-  // ---- small pictures: a house is drawn large in the hidden part of the canvas for a few frames, copied to an image, and costs nothing after that ----
+  // Variant & floor controls update instantly without background offscreen WebGL thumbnail stalls
   tq: [], tj: null, tT: 0, vth: [], fth: [], vkey: '',
-  stop() { const j = this.tj; if (j && j.own && j.c) j.c.world.free(); this.tj = null; this.tq.length = 0; },
-  // after a build: the floors of the house on the screen, and the pack of variants when the options or the seed changed
-  pack() {
-    const d = this.demo, key = this.lotSig(this.PP || P, (P.hs || d.seed) >>> 0), bg = (q, u) => { const e = $(q, this.root); if (e) e.style.backgroundImage = u ? `url(${u})` : ''; };
-    const card = (b, cut) => ({ world: b.world, plan: b.plan, cut, yaw: 3.75, pitch: cut ? 1.05 : .6, zoom: cut ? .78 : .92, auto: false, cam: new Camera(), land: null });
-    this.fth = []; this.cutUI(); this.tT = now() + 250;
-    for (let i = 0; i <= d.plan.F; i++) this.tq.push({ make: () => card(d, i), done: u => { this.fth[i] = u; bg(`.ft[data-cut="${i}"]`, u); } });
-    if (key !== this.vkey) { this.vkey = key; this.vth = []; for (let v = 0; v < NVAR; v++) bg(`.vt[data-v="${v}"]`, ''); }
-    for (let k = 0; k < NVAR; k++) { const v = (d.v + k) % NVAR; if (!this.vth[v]) this.tq.push({ own: 1, make: () => { const b = this.make(this.seed(), this.hseed(v)); furnishWorld(b.world, b.PP); return card(b, 0); }, done: u => { this.vth[v] = u; bg(`.vt[data-v="${v}"]`, u); } }); }
-  },
-  tiles(dt) {
-    let j = this.tj;
-    if (!j) { if (!this.tq.length || now() < this.tT) return; j = this.tj = this.tq.shift(); j.n = 0; try { j.c = j.make(); j.c.view = this.hole; } catch (e) { console.error(e); this.tj = null; return; } }
-    const w = j.c.world; Picker.drawCard(j.c, dt, 8);
-    if (!w.dirty.size && !w.gdirty.size) j.n++; j.ready = j.n > 6;
-  },
-  // called right after the frame is on the canvas: the finished picture is copied out
-  snap() {
-    const j = this.tj; if (!j || !j.ready) return; this.tj = null; this.tT = now() + 40;
-    try {
-      const r = this.hole.getBoundingClientRect(), k = canvas.width / innerWidth, c = this.tc || (this.tc = document.createElement('canvas')); c.width = 176; c.height = Math.round(176 * r.height / r.width);
-      c.getContext('2d').drawImage(canvas, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, c.width, c.height); j.done(c.toDataURL('image/jpeg', .8));
-    } catch (e) { console.error(e); }
-    if (j.own) j.c.world.free();
-  },
+  stop() { this.tj = null; this.tq.length = 0; },
+  pack() { this.fth = []; this.cutUI(); },
+  tiles() {},
+  snap() {},
   // the world seed of the current variant: variants are neighbouring seeds, so any variant can be reproduced by typing its seed
   // Three layers, three seeds. The world around grows from d.seed; the house from P.hs and the lot from P.ls, and 0 there means "the same as the world".
   // The variants under the house are house seeds next to each other: they change the house only
@@ -251,11 +246,11 @@ const UIStart = {
     const lo = this.landOpt(PP, d.world), gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, lo]);
     if (d.land && gs === d.landSig) d.land.relot(d.world);
     else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; }
-    d.land.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
+    d.land.fogR = Math.min(Quality.view(), 480);
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
-      const h = L.T.hutBox(); if (h) r = Math.max(r, (Math.hypot(Math.max(cx - h[0], h[2] - cx), Math.max(cz - h[1], h[3] - cz)) + 8) / 1.88);
+      const h = PP.hutOut ? L.T.hutBox() : null; if (h) r = Math.max(r, (Math.hypot(Math.max(cx - h[0], h[2] - cx), Math.max(cz - h[1], h[3] - cz)) + 8) / 1.88);
       L.lodC = Math.min(r, 300) / 2; }
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = this.code();
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
@@ -272,8 +267,8 @@ const UIStart = {
       if (q) { const cx = W.sx / 2, cz = W.sz / 2, dx = (q[0] + q[2]) / 2 - cx, dz = (q[1] + q[3]) / 2 - cz, half = .5 * Math.hypot(W.sx, W.sz);
         d.auto = false; d.yaw = Math.atan2(-dx, -dz) + .35; d.pitch = .62; d.zoom = clamp(1.3 * (Math.hypot(dx, dz) + 24) / half, 1.05, 2.6); } }
   },
-  varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); if (i === v && c.scrollIntoView && c.parentNode.scrollWidth > c.parentNode.clientWidth) c.parentNode.scrollLeft = c.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2; }); },
-  setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; this.varUI(); },
+  varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); c.classList.toggle('lo', i < v); }); },
+  setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.varUI(); this.build(); },
   // 🎲 random house, lot and world options (furniture and creatures stay) + a new seed
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;

@@ -11,7 +11,7 @@ const Game = {
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     const lot = card.world, PP = UIStart.PP || P;
-    if (!lot.meta.furn) furnishWorld(lot, PP);
+    Picker.ensureFullFurn(lot, PP);
     card.world = null; UIStart.hide(); lot.free();
     // the lot is stitched into the endless world; the furniture moves along with it
     // the same seed that shaped the house grows the world around it

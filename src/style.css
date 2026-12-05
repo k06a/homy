@@ -27,15 +27,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start{position:absolute;inset:0;display:flex;align-items:stretch;gap:10px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));pointer-events:none!important}
 #start>*{pointer-events:auto}
 #start .pvw{flex:1;min-width:0;min-height:0;position:relative;touch-action:none;cursor:grab;border:3px solid var(--line);box-shadow:0 0 0 3px var(--panel2)}
+#start .pvbg{position:absolute;inset:0;background:#12131f center/cover no-repeat;pointer-events:none}
 #start .pvname{position:absolute;left:10px;top:8px;right:10px;font-size:14px;line-height:1.4;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none}
 #start .pvname b{color:#feae34}
-/* strips of small pictures over the preview: the pack of house variants along the bottom, the floor cuts down the right side */
-#start .vstrip{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:default;scrollbar-width:none;padding:3px}
-#start .vstrip::-webkit-scrollbar{display:none}
-#start .fstrip{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;cursor:default;padding:3px}
-.vt,.ft{flex:none;width:92px;height:63px;padding:2px 5px;font:inherit;font-size:12px;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000,0 0 4px #000;text-align:left;display:flex;align-items:flex-start;background:#12131f center/cover;border:3px solid var(--line);cursor:pointer;image-rendering:pixelated}
-.ft{width:72px;height:49px}
-.vt.on,.ft.on{border-color:#feae34;box-shadow:0 0 0 3px #feae34}
+/* compact tactile variant slider along the bottom and floor-slice buttons down the right side */
+#start .vstrip{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:3px;touch-action:none;cursor:ew-resize;padding:3px;background:rgba(18,19,31,.72);border:3px solid var(--line)}
+#start .fstrip{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;cursor:default;padding:3px}
+.vt,.ft{font:inherit;font-size:13px;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:2px solid var(--line);cursor:pointer;user-select:none}
+.vt{flex:1;min-width:22px;height:30px;padding:0;border-width:2px}
+.vt.lo{background:rgba(254,174,52,.22)}
+.ft{width:40px;height:34px;padding:0;background:rgba(18,19,31,.78);border-width:3px}
+.vt.on,.ft.on{background:#feae34;color:#181425;text-shadow:none;border-color:#fff}
 #start .card{width:min(520px,48%);max-height:100%;display:flex;flex-direction:column;padding:14px 16px;order:-1}
 @media (orientation:portrait){#start{flex-direction:column}#start .card{width:auto;order:1;max-height:58%}}
 #start h1{margin:0 0 2px;font-size:25px;letter-spacing:.5px;text-shadow:3px 3px 0 var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -371,8 +373,8 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wrow.on{flex-wrap:wrap}.wrow.on .wb{flex:1 0 100%}
 .imp{align-self:flex-start}
 @media (max-width:460px){.wth{width:80px}}
-#start:not(.home) .pvname{right:96px}
-@media (max-width:700px),(max-height:520px){.vt{width:66px;height:45px}.ft{width:54px;height:37px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:74px}}
+#start:not(.home) .pvname{right:56px}
+@media (max-width:700px),(max-height:520px){.vt{height:26px;font-size:11px}.ft{width:34px;height:28px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:48px}}
 @media (max-height:520px){.nrow small{display:none}.nrow{padding:6px 10px}}
 .mrow .seedv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400}
 

@@ -19,6 +19,56 @@ const Picker = {
     v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     v.addEventListener('wheel', e => { const c = card(); if (c) { c.zoom = clamp(c.zoom * Math.exp(e.deltaY * .0015), .18, 2.2); c.auto = false; } e.preventDefault(); }, { passive: false });
   },
+  // Fast ~3 ms exterior-only furnishing for the start-screen turntable (doors, terrace, pool, balcony, porch);
+  // full indoor room furnishing (100+ ms) is deferred until floor slicing (cut > 0), zooming inside, or entering the game.
+  furnExt(w, PP) {
+    const m = w.meta; if (m.furn || m.furnExt || !m.plan) return;
+    m.furnExt = true; w.initOcc();
+    const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 997);
+    const L = id => Lib.get(id);
+    const put = (it, x, y, z, r) => {
+      const ins = (x > ox && x < ox + W && z > oz && z < oz + D) || (plan.wings || []).some(g => x > ox + g.x0 && x < ox + g.x1 && z > oz + g.z0 && z < oz + g.z1);
+      const i = makeInst(it, x, y, z, r, null);
+      i.inside = it.id.slice(0, 4) !== 'door' && ins; w.addInst(i); return i;
+    };
+    const add = (it, x, y, z, r) => it && w.canPlace(it, x, y, z, r, 0) ? put(it, x, y, z, r) : null;
+    for (const d of m.doors || []) if (d[2] === GY + 1 || d[3] <= oz + 1 || d[3] >= oz + D - 1 || d[1] <= ox + 1 || d[1] >= ox + W - 1) add(L(d[0]), d[1], d[2], d[3], d[4]);
+    if (!PP.furnish) return;
+    const g = (id, x, z, r, y) => { const it = L(id), d = it && instDims(it, r || 0); return it && !yardWay(m, x, z, d[0], d[2], 0) ? add(it, x, y == null ? GY : y, z, r || 0) : null; };
+    if (m.pool) {
+      const p = m.pool;
+      for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
+      g('parasol', p.x0 + 16, p.z1 + 5, 0); g('pool_ladder', p.x1 - 3, p.z0 - 1, 0);
+    }
+    if (m.pond) g('bench', m.pond.x0 - 1, m.pond.z0 - 6, 0);
+    if (m.balc) for (const q of m.balc.large) Detail.seat({ x0: ox + q.x0, z0: oz + q.z0, x1: ox + q.x1, z1: oz + q.z1, dw: q.dw, door: q.door.map(d => [ox + d[0], oz + d[1]]) }, (id, x, z, r) => { const it = L(id); return it ? add(it, x, q.y, z, r) : null; }, (id, r) => { const it = L(id); return it ? instDims(it, r) : null; });
+    if (m.terrace) {
+      const t = m.terrace, y = GY + 1;
+      g('bench', t.x0 + 3, t.z0 + 1, 0, y);
+      const tb = g('garden_table', t.x0 + 16, t.z0 + 4, 0, y);
+      if (tb) { const d = instDims(tb.it, 0), ch = L('garden_chair'); if (ch) { g('garden_chair', tb.x - ch.model.cd, tb.z + 1, 3, y); g('garden_chair', tb.x + d[0], tb.z + 1, 1, y); } }
+      g('bbq_grill', t.x0 + 30, t.z0 + 1, 0, y);
+    }
+    if (PP.garden) {
+      const free = (x, z, cw, cd) => yardFree(w, m, GY, x, z, cw, cd);
+      for (const id of R.shuffle(['swing_set', 'fire_pit', 'picnic_table', 'trampoline', 'dog_house', 'well']).slice(0, 3)) {
+        const it = L(id); if (!it) continue;
+        for (let t = 0; t < 20; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = R.int(oz + D + 6, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && add(it, x, GY, z, r)) break; }
+      }
+    }
+    const px = ox + plan.door.x + 2;
+    g('lantern_post', px - 6, 4, 0); g('mailbox', px + 7, 3, 2);
+  },
+  ensureFullFurn(w, PP) {
+    if (!w || w.meta.furn) return;
+    if (w.meta.furnExt) {
+      for (const b of w.fb.values()) b.mesh.free();
+      w.fb.clear(); if (w.fdirty) w.fdirty.clear();
+      w.insts.length = 0; if (w.occ) w.occ.fill(0);
+      w.meta.furnExt = false;
+    }
+    furnishWorld(w, PP);
+  },
   // draw one 3D house model in the rectangle of its element (c.view); budget — ms for finishing meshes/light
   drawCard(c, dt, budget) {
     const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return budget;
@@ -26,45 +76,50 @@ const Picker = {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     const w = c.world, cam = c.cam;
     if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
-    if (budget > 0 && !w.remesh(budget)) budget = 0;
-    // the furniture is real from the first frame: the models this house needs are drawn out of turn (Lib.get), the rest of the library follows
-    if (!w.meta.furn) furnishWorld(w, UIStart.PP || P);
-    if (budget > 0) w.lightTick(4);
+    const t0 = now();
+    if (budget > 0 && !w.remesh(Math.min(budget, 6))) budget = 0;
+    const all = c.cut > 0 || c.zoom < .45;
+    if (all) this.ensureFullFurn(w, UIStart.PP || P);
+    else if (!w.meta.furn && !w.meta.furnExt && !w.dirty.size) this.furnExt(w, UIStart.PP || P);
+    const rem = Math.max(0, budget - (now() - t0));
+    if (rem > 1) w.lightTick(Math.min(3, rem));
     if (c.auto) c.yaw += dt * .22;
     cam.fov = .6;
     const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
     const tx = w.sx / 2, ty = GY + c.plan.F * fhOf(c.plan) * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-    // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
-    if (c.land) c.land.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
-    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;   // the little planet hides the edge of the world, as in the game: no fog
+    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
     cam.update(asp); Render.sky(cam);
     // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
     const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
     const clipY = c.cut ? GY + (c.plan.F - c.cut) * fhOf(c.plan) + 11 : null, L = c.land;
-    // the world around the lot (the same seed as in the game): drawn by a camera raised by L.ly, because the lot sits that much higher in the world
     let cl = null;
     if (L) {
       cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.far = far; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
-      L.gaze(cl); L.update(tx, ty + L.ly, tz, Math.max(3, budget));   // (the camera before the update: what it sees is made first, LOOK)
-      // everything taller than the ground between the camera and the lot is cut away (giant trees across the street would hide the house)
-      // only what rises above the line of sight from the camera to the near edge of the lot: a neighbour's house a little way off stays whole
+      L.gaze(cl); L.update(tx, ty + L.ly, tz, Math.max(2, Math.min(5, budget - (now() - t0))));
       const rl = .5 * Math.hypot(w.sx, w.sz) + 6, de = Math.max(0, R0 * cp - rl);
       c.lcut = [cl.eye[0], cl.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cl.eye[1] - LG - 3) / de : 0];
-      const lo = Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po);
-      Render.main(cl, lo); L.drawOpaque(cl);
-      if (RayFar.on && L.inf) { RayFar.draw(L, cl, lo); gl.useProgram(PM.p); }
+      Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po));
+      L.drawOpaque(cl);
     }
     Render.main(cam, Object.assign({ fog: 0, clipY, light: c.cut ? null : w }, po));
     w.drawOpaque(cam);
-    const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
-    w.drawFurn(cam, 0, all);
-    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim) && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    const vis = this.vis; vis.length = 0;
+    const hasFurn = w.meta.furn || w.meta.furnExt;
+    if (hasFurn) {
+      w.drawFurn(cam, 0, all);
+      for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim) && (all || !inst.inside)) {
+        const d = inst.d;
+        if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
+      }
+      for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    }
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); w.drawTransp(cam);
-    w.drawFurn(cam, 1, all);
-    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    if (hasFurn) {
+      w.drawFurn(cam, 1, all);
+      for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    }
     if (L) { Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawTransp(cl); }
     Render.blend(false);
     return budget;
@@ -79,19 +134,31 @@ const Picker = {
     const R0 = .5 * Math.hypot(lot.sx, lot.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
     const tx = lot.sx / 2, ty = LG + (L.meta.nf || 2) * (L.meta.fh || FH) * .35, tz = lot.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-    L.fogR = Math.min(Quality.view() * (navigator.webdriver ? 1 : RayFar.on ? 3 : 1), navigator.webdriver ? 1250 : 12000);
     const far = Math.max(1200, L.fogR * 2 + R0); cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
     cam.update(asp); Render.sky(cam);
-    L.gaze(cam); L.update(tx, ty, tz, Math.max(3, budget));
-    // the furniture of the save, as soon as its models are there
-    if (c.pend && c.pend.length) c.pend = c.pend.filter(s => { const it = Lib.byId[s[0]]; if (!it) return false; if (!Lib.get(s[0])) return it.state < 2; L.addInst(rowInst(it, s)); return false; });
-    // what stands between the camera and the lot is cut away, as around a new house (see drawCard)
+    const t0 = now();
+    L.gaze(cam); L.update(tx, ty, tz, Math.max(3, Math.min(6, budget)));
+    if (c.onReady && L.groups.size > 0) { c.onReady(); c.onReady = null; }
+    // Time-slice saved furniture model decoding to <= 3 ms per frame so saved world preview never stutters
+    if (c.pend && c.pend.length) {
+      const pEnd = now() + 3; let pi = 0; const keep = [];
+      for (; pi < c.pend.length; pi++) {
+        if (now() > pEnd) { for (; pi < c.pend.length; pi++) keep.push(c.pend[pi]); break; }
+        const s = c.pend[pi], it = Lib.byId[s[0]];
+        if (!it) continue;
+        if (!Lib.get(s[0])) { if (it.state < 2) keep.push(s); continue; }
+        L.addInst(rowInst(it, s));
+      }
+      c.pend = keep.length ? keep : null;
+    }
     const rl = .5 * Math.hypot(lot.sx, lot.sz) + 6, de = Math.max(0, R0 * cp - rl);
     c.lcut = [cam.eye[0], cam.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cam.eye[1] - LG - 3) / de : 0];
     const ro = { fog: .0007, cut: c.lcut, cut2: c.lcut2, planet: 1, fogR: L.fogR, pc: [tx, tz], pw: Math.max(L.fogR * .4, .5 * Math.hypot(lot.sx, lot.sz) + 12) }, vis = this.vis; vis.length = 0;
     Render.main(cam, ro); L.drawOpaque(cam); L.drawFurn(cam, 0, true);
-    if (RayFar.on && L.inf) { RayFar.draw(L, cam, ro); gl.useProgram(PM.p); }
-    for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) {
+      const d = inst.d;
+      if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
+    }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); L.drawTransp(cam); L.drawFurn(cam, 1, true);
