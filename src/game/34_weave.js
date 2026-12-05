@@ -245,7 +245,7 @@ const Weave = {
     const AR = arts.filter(Boolean);
     // the street round the square: the ways that meet at the square meet on it (the square itself is for people, not cars); its carriageway
     // and sidewalk lie wholly outside the square
-    const SW = Street.set(kind);
+    const SW = Street.set(kind, 1);
     { const m = SW[1].w + SW[1].sw + 2, W2 = (sq.w || 0) / 2 + m, D2 = (sq.d || 0) / 2 + m, to = (u, v) => [X + u * dcos(a0) - v * dsin(a0), Z + u * dsin(a0) + v * dcos(a0)], P = [];
       if (sq.t === 'rect') for (const [u0, v0, u1, v1] of [[-W2, -D2, W2, -D2], [W2, -D2, W2, D2], [W2, D2, -W2, D2], [-W2, D2, -W2, -D2]]) { const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / 12); for (let k = 0; k < n; k++) P.push(to(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n)); }
       else { const n = Math.ceil(TAU * Math.max(W2, D2, sq.r + m) / 12); for (let k = 0; k < n; k++) { const t = k / n * TAU; P.push(sq.t === 'disc' ? to((sq.r + m) * dcos(t), (sq.r + m) * dsin(t)) : to(W2 * dcos(t), D2 * dsin(t))); } }

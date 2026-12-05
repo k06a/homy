@@ -1293,12 +1293,16 @@ class Land {
     if (aw) { MeshW.send(this, col, cy, P, ax, ay, az); return; }
     if (Core.rec) Core.rec.push(P.slice());
     if (Core.on) {
+      if (!Core.verify && Core.meshQ) {
+        let mq; try { mq = Core.meshQ(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); mq = null; }
+        if (Core.on) { if (mq) col.mesh[cy] = mq; return; }
+      }
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }
       if (Core.verify) {
         const j = this.meshJs(P, ax, ay, az);
         const eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
         if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) {
-          Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && j.nt]);
+          Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && m.nt]);
         }
       }
       if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }

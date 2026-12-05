@@ -64,7 +64,7 @@ M['street.stop'] = Cl(X.STOP);
 const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/, 'RD_CLS')[1])();
 const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (35_roads: the edge lines at w − 2.6, the median md, 1.4 to the first line)
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
-M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
+M['span.level'] = Cl(+grab('35_xing', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
 M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.foot'] = Cl(2 * grab('35_span', /SP_FOOT = ([\d.]+)/, 'SP_FOOT')[1]);   // parapet over the deck; the footbridge deck, both halves
 { const m = grab('35_tunnel', /TN_HS = (\d+), TN_HC = (\d+), TN_HR = ([\d.]+), TN_WK = (\d+)/, 'TN_HS TN_HC TN_HR TN_WK'), hs = +m[1], hc = +m[2], hr = +m[3], wk = +m[4];
   // the clear height over the middle of a tube (Tunnel.crown), for the classes that have tunnels; the walkway from the edge of the road to the wall
@@ -97,9 +97,9 @@ M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(
     const court = (cl, cw, ml, mw) => { const ok = Co.w[0] - 7 >= cl + ml && Co.d[0] - 7 >= cw + mw; return ok ? [Cl(cl), Cl(cw)] : [rng(Co.w, w => Cl(w - 11)), rng(Co.d, d => Cl(d - 11))]; };
     [M['sport.basket.len'], M['sport.basket.wid']] = court(SPR.basket[0], SPR.basket[1], 8, 4); M['sport.rim'] = Cl(SPR.rim);
     [M['sport.tennis.len'], M['sport.tennis.wid']] = court(SPR.tennis[0], SPR.tennis[1], 12, 12); M['sport.tennis.net'] = Cl(SPR.tnet + 1);
-    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]); M['sport.lane'] = Cl(+grab('79_bldg', /const ln = (\d+), T =/, 'the stadium lanes')[1]);
+    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]);     M['sport.lane'] = Cl(+grab('79_bldg', /const ln = (\d+), T =/, 'the stadium lanes')[1]);
     M['hall.row'] = Cl(SPR.row); M['hall.seat'] = Cl(SPR.seat);
-    M['pool.lane'] = Cl(+grab('79_bldg', /u \+= (\d+)\) F\(u, -1, 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
+    M['pool.lane'] = Cl(+grab('79_bldg_civic', /u \+= (\d+)\) F\(u, -1, 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
     void b;
   }
 }

@@ -826,14 +826,18 @@ const Street = {
   // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
   mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
-  set(kind) {
+  set(kind, wvs) {
     const M = (...a) => this.mk(...a);
     // narrow sidewalks, the lanes of the old core with none (a lane 2.8 m each way, a one-way lane 3.8 m: still a car and a half)
-    if (kind) return (this._wvs || (this._wvs = [null,
+    if (kind && wvs) return (this._wvs || (this._wvs = [null,
       [M(1, 1, 0, 15, 0, 0, 8), M(1, 1, 0, 14, 0, 0, 5), M(2, 1, 0, 14, 0, 0, 0), M(3, 1, 1, 16, 0, 0, 0), M(1, 2, 1, 15, 0, 0, 5)],
       [M(1, 1, 0, 17, 0, 0, 10), M(1, 1, 0, 15, 0, 0, 6), M(2, 1, 0, 14, 0, 0, 0), M(3, 1, 1, 16, 0, 0, 0), M(1, 2, 1, 15, 0, 0, 6)],
     ]))[kind];
-    return this._vln || (this._vln = [M(2, 1, 0, 18, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0)]);
+    if (!kind) return this._vln || (this._vln = [M(2, 1, 0, 18, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0)]);
+    return (this._car || (this._car = [null,
+      [M(1, 1, 0, 19, 0, 12, 12), M(1, 1, 0, 19, 0, 0, 10), M(2, 1, 0, 14, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],
+      [M(0, 2, 0, 20, 4, 0, 15), M(1, 1, 0, 19, 0, 12, 12), M(2, 1, 0, 15, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],
+    ]))[kind];
   },
   // the same street both ways (a one-way lane that turned out to be a dead end, or the piece the net cannot do without): the width stays
   two(p) { return Object.assign({}, p, { c: p.c === 3 ? 2 : p.c, ow: 0, n: 1, lw: p.w - p.pk, cl: 0 }); },

@@ -307,7 +307,7 @@ function bench(n) {
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
 window.G = {
-  Epoch, FolkWork, GenStore, VoxEditTree, HNav, HNAV_MODE, HNAV_TIER, HNAV_FLAG, SimState, SIM_KIND,
+  Epoch, FolkWork, Citizen, SettlePlan, TrackProf, LotGen, GenStore, VoxEditTree, HNav, HNAV_MODE, HNAV_TIER, HNAV_FLAG, SimState, SIM_KIND,
   BALC, Smoke, SMOKE, Cover, COVER, Vis, VIS, Own, MILL, MILL_KIND, MILL_TW, MILL_POST, MILL_BODY, MILL_YAW, MillGen, Mill,
   Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_CUL,
   Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE,

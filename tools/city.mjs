@@ -13,13 +13,26 @@ const GENV_GW = +/GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 
 const GFLOOR_GW = +/GFLOOR = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1];   // the oldest world the game still makes
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 export function load(extra = [], more = {}, expose = '') {
-  if (extra.includes('77_folk')) {
-    if (!extra.includes('71_sim')) extra = ['71_sim', ...extra];
-    if (!extra.includes('77_folk_work')) extra = [...extra, '77_folk_work'];
-  }
+  const sibs = {
+    '32_land': ['32_land_gen', '32_land_lod', '32_land_stream'],
+    '34_settle': ['34_settle_plan'],
+    '35_span': ['35_xing'],
+    '35_track': ['35_track_prof'],
+    '40_house': ['40_house_build'],
+    '70_walk': ['70_walk_build'],
+    '74_town': ['74_town_spawn', '74_town_draw'],
+    '77_folk': ['71_sim', '73_hnav', '77_citizen', '77_folk_work'],
+    '78_drive': ['78_drive_board'],
+    '79_bldg': ['79_bldg_civic'],
+    '81_net': ['81_net_sync'],
+  };
+  const base = ['00_util', '08_mats', '09_rphys', '19_neon', '30_genstore', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '34_epoch', '34_settle', '34_settle_plan', '34_vill', '34_weave', '36_arch', '36_cult', '36_detail', '37_estate', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', '73_hnav', '79_bldg', '79_bldg_civic', '79_coaster'];
+  const all = [...base];
+  for (const f of extra) { all.push(f); if (sibs[f]) all.push(...sibs[f]); }
+  for (const f of [...all]) if (sibs[f]) all.push(...sibs[f]);
+  const files = [...new Set(all)].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js'))).sort();
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, structuredClone, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Ent: { reg() {} }, TOWN_VEH: {}, TOWN_EMO: {}, ...more });
-  const files = ['00_util', '08_mats', '30_lv', '19_neon', '09_rphys', '31_terrain', '31_terrlife', '33_flora', '33_species', '34_epoch', '34_settle', '34_vill', '34_weave', '36_arch', '36_detail', '36_cult', '37_garage', '37_urban', '37_estate', '38_plaza', '42_plan', '47_venue', '49_dwell', ...extra.filter(f => f < '79_bldg'), '79_bldg', '79_coaster', ...extra.filter(f => f > '79_bldg' && f !== '79_coaster')].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Epoch: typeof Epoch === "undefined" ? null : Epoch, FolkWork: typeof FolkWork === "undefined" ? null : FolkWork, Coaster: typeof Coaster === "undefined" ? null : Coaster, Weave: typeof Weave === "undefined" ? null : Weave, Vill: typeof Vill === "undefined" ? null : Vill, Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, Estate: typeof Estate === "undefined" ? null : Estate, EST_TY: typeof EST_TY === "undefined" ? null : EST_TY, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;

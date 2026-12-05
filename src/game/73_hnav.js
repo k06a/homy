@@ -807,7 +807,7 @@ const HNav = {
       }
       const o = ((Z & 15) << 4) | (X & 15), baseY = Math.round(y0 + (y1 - y0) * t);
       for (let dy = 1; dy <= 6; dy++) {
-        const bid = L.cell ? L.cell(col, o, baseY + dy) : (L.get ? L.get(X, baseY + dy, Z) : 0);
+        const bid = L.cell ? L.cell(col, o, baseY + dy) : (L.get ? L.get(X, baseY + dy, Z) : (typeof Vox !== 'undefined' ? Vox.at(col, o, baseY + dy) : 0));
         if (bid) return true;
       }
     }

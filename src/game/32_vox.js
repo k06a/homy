@@ -5,8 +5,10 @@
 //  - VoxEditTree: 4x4 quadtree (64, 256, 1024, 4096) with versions and Merkle FNV-1a hashes of edited subtrees for O(log N) save & net sync.
 const Vox = {
   at(ch, o, y) {
-    if (y < 0 || y >= LSY) return 0;
-    const a = ch[y >> 4];
+    if (y < 0 || y >= LSY || !ch) return 0;
+    const b = Array.isArray(ch) ? ch : (ch.ch || ch.z);
+    if (!b) return 0;
+    const a = b[y >> 4];
     return typeof a === 'number' ? a >= 0 ? a : Cold.at(-a, (y & 15) << 8 | o) : a[(y & 15) << 8 | o];
   },
 

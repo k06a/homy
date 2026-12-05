@@ -90,7 +90,7 @@ const SettlePlan = {
     const V = kind === 0 ? Vill.make(L.T, s) : null, WV = WVON ? Weave.make(L.T, s) : null, VD = V || WV;
     const disc = VD ? (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r && Vill.d(VD, ox + x, oz + z) <= -3 : (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     const onRd = VD ? (x, z) => (x - c) * (x - c) + (z - c) * (z - c) <= Re * Re && Vill.d(VD, ox + x, oz + z) <= 0 : (x, z) => disc(x, z, Re);
-    const SP = Street.set(kind), RW = SP.slice(0, 3).map(p => p.w), blvd = kind > 0 && rnd() < (GA.blvd == null ? .88 : GA.blvd);
+    const SP = Street.set(kind, 1), RW = SP.slice(0, 3).map(p => p.w), blvd = kind > 0 && rnd() < (GA.blvd == null ? .88 : GA.blvd);
     const SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD;
     const stTrees = [], lamps = [], benches = [], stops = [], streets = [], segs = [], own = new Uint16Array(S * S);
     P.sg = segs; P.sqp = WV ? WV.sq : 0;
