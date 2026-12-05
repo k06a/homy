@@ -411,7 +411,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // finer towards the middle (lodC), and the rings reach the corners of the screen (R). → [x, y, z, lodC, R], or null.
   focus(w, p) {
     if (!this.on && this.flk < 0 || VR.two || !this.vw || this.flk >= 0 && !(this.flR > .35)) return Sim.E = null;   // in flight: the land of the map once a pixel covers about as much ground as on the map (its cubes are no coarser than the pixels then)
-    const f = this.mf || (this.mf = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), T = w.T, q0 = T.q, w0 = WL; T.q = 0; const h = T.at(this.cx, this.cz), wl = WL; T.q = q0; WL = w0;   // the landscape function sets the water level as it goes
+    const f = this.mf || (this.mf = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), T = w.T, q0 = T.q, w0 = WL; T.q = 0;
+    const h = w.readyAt && !w.readyAt(this.cx, this.cz, this.cx, this.cz) ? T.natC(this.cx, this.cz) : T.at(this.cx, this.cz), wl = WL; T.q = q0; WL = w0;
     const H = Math.hypot(this.vw, this.vh) / 2;   // from the middle to a corner, in pixels
     // playing: the land is made a little ahead of the camera along the way, so a fast car or a plane does not run into the unmade land
     const V = this.vel, v = this.top() ? Math.hypot(V[0], V[1]) : 0, ah = Math.min(v * .7, Math.min(this.vw, this.vh) / 2 * this.z / this.k * .5), ax = v > 1 ? V[0] / v : 0, az = v > 1 ? V[1] / v : 0;

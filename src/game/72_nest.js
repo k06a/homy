@@ -100,6 +100,7 @@ const Nest = {
   update(dt, p, on) {
     if (!this.w || !on) { this.drop(); return; }
     const G = NEST.G, R = NEST.R, e = Sim.eye(p), t = Night.clock(), T = Life.T; this.seen.clear(); this.n = 0; this.near = null;
+    if (this.w.readyAt && !this.w.readyAt(e.x - R, e.z - R, e.x + R, e.z + R)) return;
     for (let gz = Math.floor((e.z - R) / G); gz <= Math.floor((e.z + R) / G); gz++) for (let gx = Math.floor((e.x - R) / G); gx <= Math.floor((e.x + R) / G); gx++) {
       const c = this.cell(gx, gz); if (!c) continue; const d = Math.hypot(c.x - e.x, c.z - e.z); if (d > R) continue;
       if (c.y == null) { if (!Fauna.loaded(c.x, c.z)) continue; const y = this.top(c.x, c.y0, c.z); if (y == null) continue; c.y = y; }

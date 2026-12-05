@@ -20,8 +20,14 @@
 // Under a camera that looks straight down (the map) or shows everything (cam.all) the share is 1: nothing fades in a picture taken on purpose.
 const VIS = { band: .15, born: .45, gone: .35, near: 12, K0: 420 };
 const Vis = {
-  f: 630, k: VIS.K0, fr: 0, t: 0, cam: null, w: null, live: !(typeof navigator !== 'undefined' && navigator.webdriver),   // live: fades in time (off under automation, where pictures are taken right after a thing is made; a test sets it)
+  f: 630, k: VIS.K0, fr: 0, t: 0, cur: 1, cam: null, w: null, live: !(typeof navigator !== 'undefined' && navigator.webdriver),   // live: fades in time (off under automation, where pictures are taken right after a thing is made; a test sets it)
   list: [], was: [], gh: [],
+  // visits every body still shown or dissolving as a ghost so model caches (Cars, Ships, Dent) do not free its mesh mid-fade
+  held(fn) {
+    for (let i = 0; i < this.list.length; i++) fn(this.list[i]);
+    for (let i = 0; i < this.was.length; i++) fn(this.was[i]);
+    for (let i = 0; i < this.gh.length; i++) fn(this.gh[i].c);
+  },
   // once a frame, before the scene: cam — the camera of the view, f — its focal length in pixels, err — the pixels of error the land allows
   set(cam, f, err, dt, w) {
     if (w !== this.w) { this.w = w; this.list.length = this.was.length = this.gh.length = 0; }
@@ -49,20 +55,26 @@ const Vis = {
     if (cam === this.cam) c._vs = s;
     return s;
   },
-  put(s, pass) { gl.uniform1f(PM.u.uShow, s < 1 && pass ? s + 2 : s); },   // pass 1: the see-through parts (their alpha is the blend: no mark for the outlines)
+  put(s, pass) { this.cur = s; gl.uniform1f(PM.u.uShow, s < 1 && pass ? s + 2 : s); },   // pass 1: the see-through parts (their alpha is the blend: no mark for the outlines)
   // after the makers have drawn their bodies (the view's camera, the first pass): whoever was shown a frame ago and was not asked for
   // in this one has been taken away, and dissolves where it stood. fn(c): draws body c as it was (its matrix is still in c.inst.M)
   ghosts(cam, fn) {
     if (cam !== this.cam) return;
     const G = this.gh, fr = this.fr;
+    const alive = c => {
+      if (!c || !c.inst) return false;
+      const it = c.inst.it; if (!it) return true;
+      const m = '_model' in it ? it._model : it.model;
+      return !m || !!(m._mesh || m.buf);
+    };
     if (this.live) for (const c of this.was) {
-      if (c._vf === fr || !(c._vs > .5) || c._vd < VIS.near || !c.inst) continue;
+      if (c._vf === fr || !(c._vs > .5) || c._vd < VIS.near || !alive(c)) continue;
       let put = false; for (const o of this.list) if (Math.abs(o.x - c.x) < 2 && Math.abs(o.z - c.z) < 2 && Math.abs((o.y || 0) - (c.y || 0)) < 4) { put = true; break; }   // another stands in its place
       if (!put) G.push({ c, t: this.t, s: c._vs });
     }
     for (let i = G.length - 1; i >= 0; i--) {
       const g = G[i], s = g.s * (1 - (this.t - g.t) / VIS.gone);
-      if (s <= 0 || g.c._vf === fr) { G.splice(i, 1); continue; }
+      if (s <= 0 || g.c._vf === fr || !alive(g.c)) { G.splice(i, 1); continue; }
       this.put(s); fn(g.c);
     }
     this.put(1);

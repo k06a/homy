@@ -419,7 +419,8 @@ const Facts = {
   // leaves the cell with nothing: the page does not try the same thing in a frame
   took(m) {
     const L = this.w, own = !!L && m.id === L.pid, k = m.k + ' ' + m.gx + ' ' + m.gz + (own ? '' : ' @' + m.id); if (this.ask.get(k) !== m.j) return; this.ask.delete(k); this.n[m.k]--;
-    if (m.err || m.gone) { Guard.fail('Facts.' + m.k, Object.assign(new Error('the ' + m.k + ' of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err || 'no answer').split('\n')[0]), { stack: String(m.err || '') })); this.got.set(k, null); return; }
+    if (m.gone) return;   // the land (e.g. start-screen preview) was dropped while the fact waited in the worker queue
+    if (m.err) { Guard.fail('Facts.' + m.k, Object.assign(new Error('the ' + m.k + ' of cell ' + m.gx + ',' + m.gz + ': ' + String(m.err).split('\n')[0]), { stack: String(m.err) })); this.got.set(k, null); return; }
     if (own) return this.put(m.k, m.gx, m.gz, m.r);
     // a fact of another land (the world of the start-screen preview) is taken in by that land's own generator too
     this.got.set(k, m.r === undefined ? null : m.r); const t = this.kinds[m.k].take, L2 = t && LodPool.land(m.id); if (L2) t(L2.T, m.gx, m.gz, m.r, L2);
@@ -1870,6 +1871,19 @@ class Land {
   // whole land (the columns of a place miss the same one). The wait is bounded (HERE_WAIT.max): a worker that is slow or gone never
   // leaves a hole, the page makes the column then as it always did (counted in Roads.late, Settle.late).
   // → 0 when the column is made, or the time the job is due again
+  // Are the regional settlement ground records and road cells covering [x0..x1] × [z0..z1] already held on the page?
+  // When workers are active, missing cells are queued to workers so per-frame spawners step aside instead of stalling 200-400 ms.
+  readyAt(x0, z0, x1, z1) {
+    if (!this.inf || !this.pid || !LodPool.ok) return true;
+    let miss = Settle.lack(this, x0, z0, x1, z1);
+    if (Roads.ok(this.T)) {
+      const N = this.T._rn || Roads.init(this.T);
+      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++)
+        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++)
+          if (!N.cells.has(Roads.key(gx, gz)) && Facts.get('rdc', gx, gz, this) === undefined) miss = 1;
+    }
+    return !miss;
+  }
   tryCol(cx, cz, j) {
     const t = this.jnow(); if (!this.pid || !LodPool.ok) { this.own(cx, cz); return 0; }
     if (j.w0 === undefined) j.w0 = t; else if (t - j.w0 > HERE_WAIT.max) { this.heldOut++; this.own(cx, cz); return 0; }

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  651: {
+    ru: ["🛫 Расписание аэропортов и воздушных трасс корректно рассчитывается в облегчённых воркерах без ошибок",
+      "🚗 Машины, корабли и кузова плавно растворяются вдали без преждевременной выгрузки их 3D-моделей и ошибок WebGL",
+      "⚡ Животные, рыбы, гнёзда и большая карта ждут фоновую подготовку региона в воркере без микрофризов при быстрой езде и полёте"],
+    en: ["🛫 Airport timetables and air routes compute cleanly inside stripped workers without errors",
+      "🚗 Cars, ships, and dented hulls smoothly dissolve at distance without premature model eviction or WebGL errors",
+      "⚡ Wildlife, fish, nests, and the big map await background worker region prep without frame hitches during fast travel"],
+  },
   650: {
     ru: ["🏙️ Живые города 4D: кварталы растут через исторические эпохи от уютного ядра к зелёным проспектам и башням-садам, а жители трудятся на своих местах и откликаются голосом на покой и грозу",
       "⚡ Движок стал вдвое легче для потоков и видеокарты: воркеры без лишнего балласта (−54 %), жадное слияние дальних тайлов (−49 % треугольников), инстансинг и мгновенный старт с первых килобайтов в файле 2.45 МБ",

@@ -165,6 +165,7 @@ const Dent = {
     for (const c of Town.cars) for (const u of c.units) { if (u.it.dbase) used.add(u.it); if (u.dn && u.dn.length && !this.q.has(u)) { const near = this.close(u, u.it.dbase ? DENT.far : DENT.near); if (near !== !!u.it.dbase) this.q.set(u, 0); } }
     for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) if (u.it.dbase) used.add(u.it);
     if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) if (u.it.dbase) used.add(u.it);
+    if (typeof Vis !== 'undefined') Vis.held(c => { if (c.units) { for (const u of c.units) if (u.it.dbase) used.add(u.it); } else if (c.inst && c.inst.it.dbase) used.add(c.inst.it); });
     for (const it of this.live) if (!used.has(it)) { it.model.free(); this.live.delete(it); }
     this.shop(dt);
   },

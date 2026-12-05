@@ -280,7 +280,10 @@ const InstBatch = {
     return true;
   },
   take(inst, pass) {
-    const mdl = inst.it.model; if (!mdl) return false;
+    if (typeof Vis !== 'undefined' && Vis.cur < 1) return false;
+    const W = typeof Walk !== 'undefined' ? Walk : null;
+    if (W && W.w && W.cam && inst.M && typeof Cover !== 'undefined' && Cover.of(inst, W.w, W.cam.eye)) return false;
+    const mdl = inst.it.model; if (!mdl || (!mdl._mesh && !mdl.buf)) return false;
     let q0 = 0, nq = 0;
     if (!mdl.anim && mdl.parts.length === 1) {
       const p = mdl.parts[0]; nq = pass ? p.nt : p.no; q0 = p.q0 + (pass ? p.no : 0);

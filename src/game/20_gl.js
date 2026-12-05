@@ -805,9 +805,9 @@ class Mesh {
   upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; } }
   // bytes from off on, within what upload gave the buffer
   sub(off, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
-  draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
+  draw(q0, n) { if (n > 0 && q0 + n <= this.nq && this.vao) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
   drawInst(q0, n, mats, count) {
-    if (n <= 0 || count <= 0) return;
+    if (n <= 0 || count <= 0 || q0 + n > this.nq || !this.vao) return;
     if (typeof gl.drawElementsInstanced !== 'function' || typeof gl.vertexAttribDivisor !== 'function') {
       for (let i = 0; i < count; i++) { gl.uniformMatrix4fv(PM.u.uModel, false, mats.subarray(i * 16, i * 16 + 16)); this.draw(q0, n); }
       return;

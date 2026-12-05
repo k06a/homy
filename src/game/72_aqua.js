@@ -116,6 +116,7 @@ const Aqua = {
     for (const g of [...this.live.values()]) if (Math.hypot(g.cx - p.x, g.cz - p.z) > Sim.r(AQ_R[g.lv]) + g.R + 40) this.sleep(g);
     for (let lv = 0; lv < 2; lv++) {
       const G = AQ_G[lv], R = Sim.r(AQ_R[lv]), pad = lv ? G * .6 : 0, near = [];
+      if (this.w.readyAt && !this.w.readyAt(p.x - R - pad, p.z - R - pad, p.x + R + pad, p.z + R + pad)) continue;
       for (let gz = Math.floor((p.z - R - pad) / G); gz <= Math.floor((p.z + R + pad) / G); gz++) for (let gx = Math.floor((p.x - R - pad) / G); gx <= Math.floor((p.x + R + pad) / G); gx++) {
         const c = this.cell(lv, gx, gz); if (!c) continue;
         for (const g of c) if (!this.live.has(g.id)) { g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g); }

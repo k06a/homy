@@ -110,6 +110,7 @@ const Cars = {
     const used = new Set(), use = u => used.add(u.it.dbase || u.it); for (const c of Town.cars) for (const u of c.units) use(u);   // (a dented car wears a model of its own: 78_dent.js; its clean one stays)
     for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) use(u);
     if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) use(u);   // blown up, but one undo may bring it back
+    if (typeof Vis !== 'undefined') Vis.held(c => { if (c.units) for (const u of c.units) use(u); else if (c.inst) use(c.inst); });
     for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
   },
   // the colours of one vehicle: the body as given (or from the palette of its kit: CAR.pal), the rest from the number h. The second colour

@@ -377,7 +377,7 @@ const Fauna = {
     Farm.update(dt, p, ready && w.inf);    // the farming year: fields made again as they change, the combine and the tractors (79_farm.js)
     if (!wild && this.homes.size) this.homes.clear();
     const e = Sim.eye(p);   // where the animals are made and dropped: the player, or the middle of the big map (Sim.E)
-    this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = Sim.E ? .4 : 1; this.settle(e); }
+    this.hT -= dt; if (this.hT <= 0 && ready && wild && (!w.readyAt || w.readyAt(e.x - 280, e.z - 280, e.x + 280, e.z + 280))) { this.hT = Sim.E ? .4 : 1; this.settle(e); }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const c = this.list[i]; if (c.aq || c.lg || c.ufo || c.ext || c.hd) continue;   // hd: an animal of a pen or of a wild herd, moved by its flock (79_pen.js, 72_herd.js); water life: placed by Aqua; legends: by Legend; carried by a flying saucer: by Ufo (79_ufo.js)
       if (c.gone && !c.own) { if (c.home) this.stow(c); this.list.splice(i, 1); continue; }   // caught by a predator, or away for the winter
@@ -390,7 +390,7 @@ const Fauna = {
     }
     this.n = n;
     this.spT -= dt;
-    if (this.spT <= 0 && ready) { this.spT = .6; if (this.wild() && n < FAUNA_MAX) this.spawn(e); }
+    if (this.spT <= 0 && ready) { this.spT = .6; if (this.wild() && n < FAUNA_MAX && (!w.readyAt || w.readyAt(e.x - 120, e.z - 120, e.x + 120, e.z + 120))) this.spawn(e); }
   },
   // ---- drawing ----
   // pass 1: the see-through parts (a ghost's sheet, a saucer's dome) after the rest of the world

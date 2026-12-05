@@ -51,6 +51,7 @@ const Ships = {
   },
   gc() {
     const used = new Set(); for (const c of Town.cars) if (c.kind === 'ship') used.add(c.it);
+    if (typeof Vis !== 'undefined') Vis.held(c => { if (c && c.kind === 'ship' && c.it) used.add(c.it); });
     for (const [key, it] of this.m) { if (this.m.size < SHIP_KEEP) break; if (!used.has(it) && !it.j) { it.model.free(); this.m.delete(key); } }
   },
   // ---- voyages (cached by id) ----
