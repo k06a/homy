@@ -27,7 +27,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start{position:absolute;inset:0;display:flex;align-items:stretch;gap:10px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));pointer-events:none!important}
 #start>*{pointer-events:auto}
 #start .pvw{flex:1;min-width:0;min-height:0;position:relative;touch-action:none;cursor:grab;border:3px solid var(--line);box-shadow:0 0 0 3px var(--panel2)}
-#start .pvbg{position:absolute;inset:0;background:#12131f center/cover no-repeat;pointer-events:none}
 #start .pvname{position:absolute;left:10px;top:8px;right:10px;font-size:14px;line-height:1.4;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none}
 #start .pvname b{color:#feae34}
 /* compact tactile variant slider along the bottom and floor-slice buttons down the right side */

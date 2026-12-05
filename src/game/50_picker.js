@@ -7,7 +7,10 @@ const Picker = {
     v.addEventListener('pointerdown', e => { const c = card(); if (!c) return; v.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); c.auto = false; });
     v.addEventListener('pointermove', e => {
       const c = card(), p = ptrs.get(e.pointerId); if (!c || !p) return;
-      if (ptrs.size === 1) { c.yaw -= (e.clientX - p[0]) * .008; c.pitch = clamp(c.pitch + (e.clientY - p[1]) * .006, .06, 1.5); }
+      if (ptrs.size === 1) {
+        c.yaw -= (e.clientX - p[0]) * .008;
+        c.pitch = clamp(c.pitch + (e.clientY - p[1]) * .006, c.tp ? -.75 : .06, c.tp ? 1.35 : 1.5);
+      }
       else if (ptrs.size === 2) {
         let o; for (const [id, q] of ptrs) if (id !== e.pointerId) o = q;
         const d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
@@ -124,24 +127,22 @@ const Picker = {
     Render.blend(false);
     return budget;
   },
-  // a saved world in the same rectangle: the lot is part of the land here (edits and furniture as they were saved), the camera circles the lot
+  // Saved world preview: live 3D render from the save in paused third-person mode (world frozen at saved clock & player pose)
   drawLand(c, dt, budget) {
     const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return;
     const asp = Render.view(v.left, v.top, v.width, v.height); gl.clear(gl.DEPTH_BUFFER_BIT);
     const L = c.land, cam = c.cam;
     if (!L) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-    const lot = L.lot; if (c.auto) c.yaw += dt * .22; cam.fov = .6;
-    const R0 = .5 * Math.hypot(lot.sx, lot.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
-    const tx = lot.sx / 2, ty = LG + (L.meta.nf || 2) * (L.meta.fh || FH) * .35, tz = lot.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
-    cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-    const far = Math.max(1200, L.fogR * 2 + R0); cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
-    cam.update(asp); Render.sky(cam);
-    const t0 = now();
-    L.gaze(cam); L.update(tx, ty, tz, Math.max(3, Math.min(6, budget)));
-    if (c.onReady && L.groups.size > 0) { c.onReady(); c.onReady = null; }
-    // Time-slice saved furniture model decoding to <= 3 ms per frame so saved world preview never stutters
+
+    const p = c.p || L.meta.spawn;
+    cam.fov = 84 * Math.PI / 180 * (asp < 1 ? 1.15 : 1);
+    cam.near = .35;
+
+    // Decode nearest saved furniture around the player first (<= 4 ms per frame) so the room/yard around the player appears immediately
     if (c.pend && c.pend.length) {
-      const pEnd = now() + 3; let pi = 0; const keep = [];
+      const pEnd = now() + (c.firstFrame ? 6 : 3);
+      c.firstFrame = false;
+      let pi = 0; const keep = [];
       for (; pi < c.pend.length; pi++) {
         if (now() > pEnd) { for (; pi < c.pend.length; pi++) keep.push(c.pend[pi]); break; }
         const s = c.pend[pi], it = Lib.byId[s[0]];
@@ -151,18 +152,99 @@ const Picker = {
       }
       c.pend = keep.length ? keep : null;
     }
-    const rl = .5 * Math.hypot(lot.sx, lot.sz) + 6, de = Math.max(0, R0 * cp - rl);
-    c.lcut = [cam.eye[0], cam.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cam.eye[1] - LG - 3) / de : 0];
-    const ro = { fog: .0007, cut: c.lcut, cut2: c.lcut2, planet: 1, fogR: L.fogR, pc: [tx, tz], pw: Math.max(L.fogR * .4, .5 * Math.hypot(lot.sx, lot.sz) + 12) }, vis = this.vis; vis.length = 0;
-    Render.main(cam, ro); L.drawOpaque(cam); L.drawFurn(cam, 0, true);
-    for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) {
-      const d = inst.d;
-      if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
+
+    // Stream deferred far edited chunks lazily without blocking initial unpack
+    if (c.pendChunks && c.pendChunks.length) {
+      const cEnd = now() + 2;
+      while (c.pendChunks.length && now() <= cEnd) {
+        const ch = c.pendChunks.pop();
+        L.brickIn(ch[0], ch[1], ch[2], ch[3]);
+      }
     }
-    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
-    Render.blend(true); L.drawTransp(cam); L.drawFurn(cam, 1, true);
-    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
-    Render.blend(false);
+
+    // Third-person pivot above player's head, pulled down under low indoor ceilings and pulled forward in front of walls (Walk.third)
+    const cp = Math.cos(c.pitch), dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
+    const fx = -dx, fy = -dy, fz = -dz;
+    const eyeY = p.y + EYE, up = 2.6;
+    const top = L.raycast(p.x, eyeY, p.z, 0, 1, 0, up + .6, 0);
+    const P0 = p.x, P1 = eyeY + (top ? Math.max(0, Math.min(up, top.t - .6)) : up), P2 = p.z;
+
+    const want = 17 * c.zoom;
+    let rx = -fz, rz = fx; const rl0 = Math.hypot(rx, rz) || 1; rx /= rl0; rz /= rl0;
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+    const th = Math.tan(cam.fov / 2) * cam.near * 1.6 + .25, tw = th * Math.max(1, asp);
+    let lim = want;
+    for (let i = 0; i < 5; i++) {
+      const a = i === 1 ? -tw : i === 2 ? tw : 0, b = i === 3 ? -th : i === 4 ? th : 0;
+      let qx = dx * want + rx * a + ux * b, qy = dy * want + uy * b, qz = dz * want + rz * a + uz * b;
+      const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
+      const h = L.raycast(P0, P1, P2, qx, qy, qz, ql, 0);
+      if (h) lim = Math.min(lim, Math.max(0, h.t * want / ql - .45));
+    }
+    const dist = Math.min(want, lim);
+    cam.eye = [P0 + dx * dist, P1 + dy * dist, P2 + dz * dist];
+    cam.f = [fx, fy, fz];
+
+    const far = Math.max(1200, L.fogR * 2 + dist);
+    cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
+    cam.update(asp);
+
+    // Paused time-of-day sky & sun for this save
+    const prevDayT = Walk.dayT, prevLT = Life.T;
+    if (c.dayT != null) Walk.dayT = c.dayT;
+    if (c.lifeT != null) Life.T = c.lifeT;
+
+    const prevW = Walk.w, prevP = Walk.p, prevMe = Walk.me, prevBody = Walk.body, prevLive = Vis.live;
+    try {
+      Walk.w = L; Walk.p = p; Walk.me = c.me; Walk.body = dist > 3.2;
+      Vis.live = false;
+      Vis.set(cam, Render.rt.h / (2 * Math.tan(cam.fov / 2)), Quality.err(), 0, L);
+
+      const fl = Math.hypot(fx, fz) || 1;
+      L.gaze(cam);
+      L.update(p.x, p.y, p.z, Math.max(3, Math.min(7, budget)), fx / fl, fz / fl);
+      L.lightTick(2);
+      // Materialize only saved pending rows (pets on one frame, saved cars on the next) with dt=0, then keep 100% frozen on pause
+      if (c.entLoaded && L.cols.size >= 4) {
+        if (!c.hydrated) {
+          c.hydrated = 1;
+          if (Fauna.pending) try { Fauna.update(0, p); } catch (e) {}
+        } else if (c.hydrated === 1) {
+          c.hydrated = 2;
+          if (Town.pend) try { Town.update(0, p); } catch (e) {}
+        }
+      }
+
+      Render.sky(cam);
+      const ro = { fog: .0007, light: L, planet: 1, fogR: L.fogR, pc: [p.x, p.z], pw: Math.max(L.fogR * .4, 60) };
+      const vis = this.vis; vis.length = 0;
+      Render.main(cam, ro);
+      L.drawOpaque(cam);
+      L.drawFurn(cam, 0, true);
+      for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) {
+        const d = inst.d;
+        if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
+      }
+      InstBatch.begin();
+      for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+      if (c.entLoaded) { Fauna.draw(cam, 0); Ufo.draw(cam, 0); PlazaLife.draw(cam); Town.draw(cam, 0); }
+      else if (c.me && Walk.body) { Town.mat(c.me); drawInst(c.me.inst, 0); }
+      InstBatch.flush();
+
+      gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+      Render.blend(true);
+      L.drawTransp(cam);
+      L.drawFurn(cam, 1, true);
+      InstBatch.begin();
+      if (c.entLoaded) { Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1); }
+      else if (c.me && Walk.body) { Town.mat(c.me); drawInst(c.me.inst, 1); }
+      for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+      InstBatch.flush();
+      Render.blend(false);
+    } finally {
+      Vis.live = prevLive;
+      Walk.w = prevW; Walk.p = prevP; Walk.me = prevMe; Walk.body = prevBody;
+      Walk.dayT = prevDayT; Life.T = prevLT;
+    }
   },
 };

@@ -76,7 +76,7 @@ const UIStart = {
   root: null, PP: null, regenT: 0, otab: store.get('otab', 'h'), fold: store.get('fold', false),
   show() {
     if (!this.root) {
-      this.root = el(`<div id="start"><div class="pvw"><div class="pvbg hidden"></div><div class="pvname"></div>
+      this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="vstrip new">${Array.from({ length: NVAR }, (_, i) => `<button class="vt" data-v="${i}">${i + 1}</button>`).join('')}</div><div class="fstrip new"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm new" data-act="shuffle">🎲</button>${I18N.select()}</div>
         <div class="list scroll">
@@ -132,27 +132,76 @@ const UIStart = {
     if (ch && this.root) { const e = $(this.home ? '.wrow.on' : '.nrow', this.root); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }
   },
   drop() {
-    const s = this.sv; this.sv = null; if (s && s.land) s.land.free();
-    if (this.root) { const bg = $('.pvbg', this.root); if (bg) { bg.classList.add('hidden'); bg.style.backgroundImage = ''; } }
+    const s = this.sv; this.sv = null;
+    if (s) {
+      if (s.entLoaded && Game.state !== 'walk') {
+        try { Fauna.list.length = 0; Town.cars.length = 0; Town.ppl.length = 0; Sky.reset(); } catch (e) {}
+      }
+      if (s.land) s.land.free();
+    }
   },
-  // the saved world for the preview: shows its saved snapshot at 0 ms while unpacking the 3D lot in the next animation frame
+  // Saved world preview: live paused 3rd-person render from the player's saved coordinates & frozen world state (no stretched thumbnail)
   async load(id) {
     const d0 = this.demo; this.stop(); if (d0.world) { d0.world.free(); d0.world = null; } if (d0.land) { d0.land.free(); d0.land = null; }
-    const bg = this.root ? $('.pvbg', this.root) : null, entry = Save.list().find(x => x.id === id);
-    if (bg) {
-      if (entry && entry.thumb) { bg.style.backgroundImage = `url(${entry.thumb})`; bg.classList.remove('hidden'); }
-      else { bg.classList.add('hidden'); bg.style.backgroundImage = ''; }
-    }
     const s = this.sv = {
-      id, land: null, pend: null, yaw: 3.75, pitch: .55, zoom: 1.3, auto: true, cam: new Camera(), view: d0.view,
-      onReady: () => { if (this.sv === s && bg) { bg.classList.add('hidden'); bg.style.backgroundImage = ''; } },
+      id, tp: true, land: null, pend: null, pendChunks: null, p: null, me: null, entLoaded: false, firstFrame: true,
+      yaw: Math.PI, pitch: .2, zoom: 1, auto: false, cam: new Camera(), view: d0.view, dayT: null, lifeT: null,
     };
     try {
-      await new Promise(r => requestAnimationFrame(r));
-      if (this.sv !== s) return;
       const d = await DB.get(id); if (this.sv !== s || !d) return;
-      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view(), 480);
-      if (this.sv !== s) w.free();
+      const pl = store.get('pl.' + id) || null;
+      // Split far edited chunks out of synchronous Save.unpack so initial preview frame appears immediately
+      const allChunks = Array.isArray(d.chunks) ? d.chunks : [], nearChunks = [], farChunks = [];
+      const refX = pl ? pl.x : (d.lot ? d.lot.sx / 2 : 64), refZ = pl ? pl.z : (d.lot ? d.lot.sz / 2 : 64);
+      for (let i = 0; i < allChunks.length; i++) {
+        const c = allChunks[i], dx = c[0] * 16 + 8 - refX, dz = c[1] * 16 + 8 - refZ;
+        if (dx * dx + dz * dz <= 192 * 192) nearChunks.push(c); else farChunks.push(c);
+      }
+      const dFast = farChunks.length ? Object.assign({}, d, { chunks: nearChunks }) : d;
+      const w = Save.unpack(dFast);
+      if (this.sv !== s) { w.free(); return; }
+      w.initOcc();
+      w.fogR = Math.min(Quality.view(), 560);
+
+      const sp = pl || w.meta.spawn;
+      const p = { x: sp.x, y: sp.y, z: sp.z, vy: 0, yaw: sp.yaw || 0, pitch: sp.pitch != null ? sp.pitch : -.18, ground: !sp.fly, fly: !!sp.fly };
+      s.p = p;
+      s.yaw = p.yaw + Math.PI;
+      s.pitch = clamp(-(p.pitch || -.18), -.55, 1.15);
+      s.me = Me.body(p);
+      s.me.whole = 1; s.me.gait = 0;
+      if (p.fly) s.me.inst.arms = 4;
+
+      // Sort furniture nearest-to-player first so items inside the room/yard around the player appear on the first frame
+      const insts = (d.insts || []).slice();
+      insts.sort((a, b) => ((a[1] - p.x) ** 2 + (a[3] - p.z) ** 2) - ((b[1] - p.x) ** 2 + (b[3] - p.z) ** 2));
+      s.pend = insts;
+      s.pendChunks = farChunks;
+
+      // Seed the column right under the player's feet so indoor wall/ceiling raycast and floor mesh are ready immediately
+      const pcx = p.x >> 4, pcz = p.z >> 4;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) w.tryCol(pcx + dx, pcz + dz);
+      w.remesh(6);
+
+      // Restore frozen living-world entities (pets, vehicles, neighbours, saved time-of-day) on pause when save is current
+      if (!w.old && Game.state !== 'walk') {
+        let ent = store.get('ent.' + id) || null;
+        if (!ent) { try { ent = await DB.get(id + '.e'); } catch (e) {} }
+        if (this.sv !== s) { w.free(); return; }
+        if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
+        const prevW = Walk.w, prevP = Walk.p, prevDay = Walk.dayT, prevLT = Life.T;
+        try {
+          Walk.w = w; Walk.p = p; Walk.dayT = pl && pl.night ? DAY_S + .01 : 2 * HOUR_S;
+          Fauna.reset(w, d.fauna); Town.reset(w);
+          if (ent) Ent.load(ent, w);
+          s.dayT = Walk.dayT; s.lifeT = Life.T; s.entLoaded = true;
+        } finally {
+          Walk.w = prevW; Walk.p = prevP; Walk.dayT = prevDay; Life.T = prevLT;
+        }
+      } else {
+        s.dayT = pl && pl.night ? DAY_S + .01 : 2 * HOUR_S;
+      }
+      s.land = w;
     } catch (e) { console.error(e); }
   },
   refresh() {
@@ -279,8 +328,9 @@ const UIStart = {
     d.seed = Seed.rnd(); d.v = 0; d.auto = true; P.hs = P.ls = 0; this.fresh(); store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
-    const d = this.demo; if (!d) return; Anim.tick(t);
-    if (this.home) { if (this.sv) Picker.drawLand(this.sv, dt, 10); return; }
+    const d = this.demo; if (!d) return;
+    if (this.home) { if (this.sv) Picker.drawLand(this.sv, 0, 10); return; }
+    Anim.tick(t);
     if (this.regenT ? now() >= this.regenT : !d.world) this.build();
     Picker.drawCard(d, dt, 10); this.tiles(dt);
   },
