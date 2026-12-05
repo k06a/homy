@@ -40,13 +40,12 @@ const Train = {
   // ---- the trains near the player ----
   update(dt, p) {
     this.xs.length = 0; if (!this.ok()) return; const T = this.w.T, S = Wx.clock();
-    if ((this.scanT -= dt) <= 0) { this.scanT = 1.5; const D = Sim.r(1400); this.L = Rail.list(T, p.x - D, p.z - D, p.x + D, p.z + D, 1); }
-    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.tr && c.tr.r.jn && Rail.at(c.tr.r, c.tr.j, S).off && !this.hand(c, S) && c.tr.lost++ > 60) Town.cars.splice(i, 1); }   // over a joint of a trunk line: the next piece has it
-    // which trains are close enough to be there: any of the head, the middle and the tail within reach
-    const D = Sim.r(620), want = new Set();
+    if ((this.scanT -= dt) <= 0) { this.scanT = 1.5; const D = Sim.r(Sim.visR(40, 8.2)); this.L = Rail.list(T, p.x - D, p.z - D, p.x + D, p.z + D, 1); }
+    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.tr && c.tr.r.jn && Rail.at(c.tr.r, c.tr.j, S).off && !this.hand(c, S) && c.tr.lost++ > 60) Town.cars.splice(i, 1); }
+    const D = Sim.r(Sim.visR(40, 3.6)), want = new Set();
     for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const q = Rail.at(r, j, S); if (!q || q.off) continue; const sp = r.ln ? Rail.span(q) : null; for (const s of sp ? [sp[0], (sp[0] + sp[1]) / 2, sp[1]] : [q.s, q.s - RL_LEN / 2, q.s - RL_LEN]) { const a = this.pt(r, s); if (Math.hypot(a[0] - p.x, a[1] - p.z) < D) { want.add(r.key + ':' + j); break; } } } }
     const have = new Set();
-    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind !== 'train') continue; if (want.has(c.tk) || Walk.ride && Walk.ride.car === c) have.add(c.tk); else Town.cars.splice(i, 1); }
+    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.mode !== 'rail') continue; if (want.has(c.tk) || Walk.ride && Walk.ride.car === c) have.add(c.tk); else Town.cars.splice(i, 1); }
     for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const k = r.key + ':' + j; if (want.has(k) && !have.has(k)) this.make(r, j, S); } }
     for (const [k, cr] of this.crowd) if (!Town.cars.some(c => c.tk && k.endsWith(':' + c.tk))) { this.crowd.delete(k); for (const w of cr) w.wait = 1; }
     this.gate(dt, p, S); this.sig(p, S); this.wait(p, S);
@@ -55,15 +54,14 @@ const Train = {
   // a train with its crew: the driver in the cab, the passengers in the seats; who they are follows from the loop, the train and its round
   make(r, j, S) {
     const lap = Rail.lt(r, j, S)[3], seed = (Math.imul(r.rx * 73856093 ^ r.rz * 19349663, 1) ^ j * 83492791 ^ lap * 2654435761) >>> 0, R = RNG(seed);
-    const look = TRAIN_LOOK[Math.floor((r.lk != null ? r.lk : hash2(r.rx, r.rz, 516)) * TRAIN_LOOK.length)];   // (r.lk: one livery all along a trunk line)
+    const look = TRAIN_LOOK[Math.floor((r.lk != null ? r.lk : hash2(r.rx, r.rz, 516)) * TRAIN_LOOK.length)];
     const unit = (id, col) => { const it = Town.it(id); if (!it) return null; const sl = defSlots(it); sl[0][0] = col; return Town.unit(id, sl, r.px[0], r.pz[0], 0, it); };
     const c = unit('train_loco', look[0]); if (!c) return null;
     c.units = [c]; for (let k = 0; k <= RL_CARS * 2; k++) { const u = unit(k ? 'train_car' : 'train_loco', look[k ? 1 : 0]); if (!u) return null; c.units.push(u); }
-    c.units.forEach((u, k) => { u.car = c; u.flip = k & 1; u.coach = k > 1 ? 1 : 0; });   // the halves: 0, 1 the loco, then two a coach
+    c.units.forEach((u, k) => { u.car = c; u.flip = k & 1; u.coach = k > 1 ? 1 : 0; });
     Town.sit(c, 0, R.chance(.8) ? 'a' : 'o', 1, 4, null, R);
     for (const u of c.units) if (u.coach) this.fill(u, R.int(4, 20), R);
-    Object.assign(c, { kind: 'train', mode: 'rail', tk: r.key + ':' + j, tr: { r, j, k: -2, xk: new Set(), lost: 0 }, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, seed, vmax: RL_V, empty: false, y: 0, far: 900 });
-    for (const u of c.units) u.far = 900;
+    Object.assign(c, { kind: 'train', mode: 'rail', tk: r.key + ':' + j, tr: { r, j, k: -2, xk: new Set(), lost: 0 }, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, seed, vmax: RL_V, empty: false, y: 0 });
     Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
   // n more passengers take free seats, then standing places
@@ -180,7 +178,19 @@ const Train = {
       if (k < 0 && tr.k >= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 260) Sfx.play('horn', c);
       tr.k = k;
     }
-    if (k >= 0 && tr.in == null && q.left < RL_DW - 5) { tr.in = 1; this.board(c, r.st[k]); }
+    if (k >= 0 && tr.in == null && q.left < RL_DW - 5) {
+      tr.in = 1;
+      const st = r.st[k], cr = this.crowd.get(st.s.name + ':' + c.tk);
+      if (cr) {
+        this.crowd.delete(st.s.name + ':' + c.tk);
+        for (const w of cr) {
+          let best = null, bd = 1e9;
+          for (const u of c.units) if (u.coach) { const [x, z] = this.door(u, this.side(c, st), 1.5), d = Math.hypot(x - w.o.x, z - w.o.z); if (d < bd) { bd = d; best = { u, x, z }; } }
+          if (!best) continue;
+          w.pts = [[w.o.x, w.o.z], [best.x, best.z]]; w.t = 0; w.u = best.u; w.gone = 0; w.wait = 0;
+        }
+      }
+    }
     if (k < 0) tr.in = null;
     // the horn before a level crossing; the wheels over the rail joints
     if (c.v > 5 && Math.hypot(c.x - p.x, c.z - p.z) < 700) for (const j of r.xs) {
@@ -203,7 +213,7 @@ const Train = {
     }
   },
   // is the train standing at a platform with its doors open?
-  open(c) { return c && c.kind === 'train' && c.tr.k >= 0; },
+  open(c) { return !!(c && c.mode === 'rail' && c.tr && c.tr.k >= 0); },
   // the side of a station seen from unit u (a half turned round sees it on its other hand)
   sd(u, side) { return u.flip ? -side : side; },
   // the door of unit u on the platform side: [x, z] outside it
@@ -225,10 +235,14 @@ const Train = {
       if (!u.coach) continue; const out = u.crew.filter(o => o.inst.hip && !o.fk); let n = Math.floor(R() * Math.min(7, out.length * .5 + 1));
       for (const o of u.crew) if (o.fk && (o.fk.ret ? o.fk.k === k : o.fk.to === k)) out.push(o), n++;   // the townsfolk: home again, or there
       for (; n > 0 && out.length; n--) {
-        const f = out.findIndex(o => o.fk), o = out.splice(f >= 0 ? f : Math.floor(R() * out.length), 1)[0]; Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); if (!near) continue;
+        const f = out.findIndex(o => o.fk), o = out.splice(f >= 0 ? f : Math.floor(R() * out.length), 1)[0];
+        const q0 = Drive.body(u, o.sz, o.sx, o.sy), s0 = Math.max(0, o.seat | 0);
+        Town.vacate(u, o); u.crew.splice(u.crew.indexOf(o), 1); if (!near) continue;
         const [dx, dz] = this.door(u, this.side(c, st)), [px, pz] = this.door(u, this.side(c, st), 3);
+        const fy = this.floor(dx, dz, st, false);
         o.inst.legs = 0; o.inst.arms = 0; o.gait = 0;
-        if (st.hall) { this.walk.push({ o, q: st, pts: [[dx, dz], ...this.via(c, st, px, pz, R, o.fk && o.fk.ret ? gate : null)], t: -(R() * 4 + 1), gone: 1, fi: 3 }); continue; }   // into the hall and out to the town
+        o.brd = Drive.board(u, s0, 'out', [dx, fy, dz], q0); Drive.through(o.brd, 0, o);
+        if (st.hall) { this.walk.push({ o, q: st, pts: [[dx, dz], ...this.via(c, st, px, pz, R, o.fk && o.fk.ret ? gate : null)], t: -(R() * 4 + 1), gone: 1, fi: 3 }); continue; }
         const end = this.pt(c.tr.r, st.i * RD_STEP + (R.chance(.5) ? 1 : -1) * (150 + R() * 40), this.side(c, st) * ((st.off || 0) + RL_PW[0] + 3 + R() * 7));
         this.walk.push({ o, q: st, pts: [[dx, dz], [px, pz], [end[0], end[1]]], t: -(R() * 4 + 1), gone: 1 });
       }
@@ -237,18 +251,10 @@ const Train = {
   },
   // standing passengers sit down where seats got free
   settle(c) { for (const u of c.units) if (u.coach) for (const o of u.crew) if (o.st != null) { const j = u.veh.seats.findIndex((s, n) => !u.occ[n]); if (j < 0) break; Town.seat(u, o, j); o.inst.legs = 1; } },
-  // ... a few seconds later those who waited walk to the nearest door and get in (a full carriage leaves them on the platform)
-  board(c, st) {
-    const cr = this.crowd.get(st.s.name + ':' + c.tk); if (!cr) return; this.crowd.delete(st.s.name + ':' + c.tk);
-    for (const w of cr) {
-      let best = null, bd = 1e9; for (const u of c.units) if (u.coach) { const [x, z] = this.door(u, this.side(c, st), 1.5), d = Math.hypot(x - w.o.x, z - w.o.z); if (d < bd) { bd = d; best = { u, x, z }; } }
-      if (!best) continue; w.pts = [[w.o.x, w.o.z], [best.x, best.z]]; w.t = 0; w.u = best.u; w.gone = 0; w.wait = 0;
-    }
-  },
   // those who wait for the next train: a few people along the edge of the platform where the train will stand, facing the track
   wait(p, S) {
     for (const c of Town.cars) {
-      if (c.kind !== 'train') continue; const tr = c.tr, r = tr.r, tt = Rail.tt(r), q = Rail.at(r, tr.j, S); if (!q || q.k >= 0) continue;
+      if (c.mode !== 'rail') continue; const tr = c.tr, r = tr.r, tt = Rail.tt(r), q = Rail.at(r, tr.j, S); if (!q || q.k >= 0) continue;
       // the next stop of this train and how soon it is there
       const nx = this.next(r, tr.j, S, q); if (!nx) continue;
       const nk = nx.k, st = r.st[nk], key = st.s.name + ':' + c.tk; if (this.crowd.has(key)) continue;
@@ -275,13 +281,22 @@ const Train = {
   },
   // one walker on a platform: along its points; true when it is done (out of sight at the end of the platform, or in the train)
   stroll(w, dt) {
-    const o = w.o; if (w.wait) { o.gait = 0; return Math.hypot(o.x - Walk.p.x, o.z - Walk.p.z) > Sim.r(420); }   // waits until the player is far
+    const o = w.o;
+    if (o.brd) { if (Drive.through(o.brd, dt, o)) { o.brd = null; if (w.inSeat) return true; } return false; }
+    if (w.wait) { o.gait = 0; return Math.hypot(o.x - Walk.p.x, o.z - Walk.p.z) > Sim.r(Sim.visR(8.5, 2.5)); }
     w.t += dt; if (w.t < 0) { o.gait = 0; return false; }
     let a = w.t * TRAIN_WALK, i = 1; const P = w.pts; while (i < P.length - 1 && a > Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])) { a -= Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); i++; }
     const A = P[i - 1], B = P[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, f = Math.min(1, a / l);
     o.x = A[0] + (B[0] - A[0]) * f; o.z = A[1] + (B[1] - A[1]) * f; o.y = this.floor(o.x, o.z, w.q, w.fi != null && i >= w.fi); o.yaw = Math.atan2(B[0] - A[0], B[1] - A[1]); o.gait = f < 1 ? 1 : 0;
     if (f < 1 || i < P.length - 1) return false;
-    if (w.u) { const u = w.u, c = u.car; if (Town.cars.indexOf(c) >= 0 && this.open(c) && this.fill1(u, o)) return true; w.u = null; o.gait = 0; w.wait = 1; return false; }   // got in, or the doors shut: waits for the next one
+    if (w.u) {
+      const u = w.u, c = u.car, at = [o.x, o.y, o.z];
+      if (Town.cars.indexOf(c) >= 0 && this.open(c) && this.fill1(u, o)) {
+        o.brd = Drive.board(u, Math.max(0, o.seat | 0), 'in', at, Drive.body(u, o.sz, o.sx, o.sy));
+        w.inSeat = 1; w.u = null; return false;
+      }
+      w.u = null; o.gait = 0; w.wait = 1; return false;
+    }
     return w.gone;
   },
   // a walker takes a free seat (or a standing place) of unit u
@@ -294,7 +309,7 @@ const Train = {
   // Each has two gates, one at the kerb of each lane, before the track for the cars coming that way; three looks of a gate: the lights off,
   // the left one or the right one lit. The state comes from the timetable (Rail.xstate). Town.stepRoute asks Shut.stop (79_bascule.js).
   gate(dt, p, S) {
-    const R = Sim.r(420), seen = new Set(); let ring = null;
+    const R = Sim.r(Sim.visR(10, 2.5)), seen = new Set(); let ring = null;
     for (const r of this.L) for (const j of r.xs) {
       if (Math.abs(j.x - p.x) > R || Math.abs(j.z - p.z) > R) continue; seen.add(j.key);
       let G = this.gates.get(j.key); if (!G) { G = this.mkGate(r, j); if (!G) continue; this.gates.set(j.key, G); }
@@ -320,7 +335,7 @@ const Train = {
   },
   // the block signals near the player (Rail.sigs, Rail.aspect): a post beside the track the trains of its way run on, its lights towards them
   sig(p, S) {
-    this.ss.length = 0; const it = Town.it('rail_signal'), R = Sim.r(420), seen = new Set(); if (!it) return;
+    this.ss.length = 0; const it = Town.it('rail_signal'), R = Sim.r(Sim.visR(8, 2.5)), seen = new Set(); if (!it) return;
     for (const r of this.L) Rail.sigs(r).forEach((g, k) => {
       const key = r.key + ':' + k; let o = this.sgs.get(key);
       if (!o) {
@@ -397,7 +412,12 @@ const Train = {
     if (q && q.k >= 0) nm = r.st[q.k].name; else if (q) { const nx = this.next(r, k.tr.j, Wx.clock(), q); if (nx) nm = r.st[nx.k].name; } void tt;
     const thru = r.jn && (r.jn[0] || r.jn[1]);
     if (thru && q && q.k < 0) { const g = Rail.stops(r, k.tr.j).find(g => g.ta > q.t); nm = g ? r.st[g.k].name : Rail.trAhead(this.w.T, r, q.d) || '…'; }   // (the next stop may be on a piece ahead)
-    toast('🚆 ' + (q && q.k >= 0 ? tr('Поезд стоит на станции «{0}», двери открыты: заходите!', 'The train stands at {0}, the doors are open: get in!', nm) : thru ? tr('Поезд идёт по магистрали без конца, от города к городу. Следующая станция: «{0}»', 'The train runs on the trunk line, on and on from town to town. Next station: {0}', nm) : r.ln ? tr('Поезд идёт по линии {0}. Следующая станция: «{1}»', 'The train runs on the line {0}. Next station: {1}', r.st.map(s => s.name).join(' ↔ '), nm) : tr('Поезд идёт по кольцу {0}. Следующая станция: «{1}»', 'The train runs round the loop {0}. Next station: {1}', r.st.map(s => s.name).join(' → '), nm)), 4200);
+    const names = r.st.map(s => s.name);
+    const msg = q && q.k >= 0 ? tr('Поезд стоит на станции «{0}», двери открыты: заходите!', 'The train stands at {0}, the doors are open: get in!', nm)
+      : thru ? tr('Поезд идёт по магистрали без конца, от города к городу. Следующая станция: «{0}»', 'The train runs on the trunk line, on and on from town to town. Next station: {0}', nm)
+      : r.ln ? tr('Поезд идёт по линии {0}. Следующая станция: «{1}»', 'The train runs on the line {0}. Next station: {1}', names.join(' ↔ '), nm)
+      : tr('Поезд идёт по кольцу {0}. Следующая станция: «{1}»', 'The train runs round the loop {0}. Next station: {1}', names.join(' → '), nm);
+    toast('🚆 ' + msg, 4200);
   },
 };
 // The light inside the carriages: after dark (or in a tunnel) the row of ceiling lamps of every half coach lights its saloon, the faces of
@@ -406,7 +426,7 @@ const TRAIN_LIT = { y: 14, r: 34, c: [1.55, 1.4, 1.05], far: 320 };
 Beam.on('train', cam => {
   const e = cam.eye, L = TRAIN_LIT; if (!Town.cars.length) return;
   for (const c of Town.cars) {
-    if (c.kind !== 'train') continue; const dark = Lamps.dark || c.units[0].rf; if (!dark) continue;
+    if (c.mode !== 'rail') continue; const dark = Lamps.dark || c.units[0].rf; if (!dark) continue;
     for (const u of c.units) { if (!u.coach || Math.hypot(u.x - e[0], u.z - e[2]) > L.far) continue; Beam.add(u.x, u.y + L.y, u.z, 0, -1, 0, L.c[0], L.c[1], L.c[2], L.r, 0, 1, 0); }
   }
 });

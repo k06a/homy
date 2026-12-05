@@ -127,9 +127,6 @@ const at = (px, o, t) => { Walk.p.x = px; Walk.p.z = 0; log.length = 0; return S
 // modules with radii and a law of their own for when a mover has a body or is moved by the physics: 'file:CONSTANT — what it decides'
 const OWN = [
   '73_pilot.js:PILOT_R — cars driven through the physics within it',
-  '76_life.js:LIFE_R — a family appears when its house is this close',
-  '77_folk.js:FOLK_R — bodies of the townsfolk',
-  '77_lift.js:LIFT_NEAR — chairs and riders of a lift',
   '77_hull.js:Helm.keep — a hull on the plan far away (who calls it decides by a radius of its own)',
 ];
 const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();

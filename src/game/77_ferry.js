@@ -101,7 +101,7 @@ const Ferry = {
     }
   },
   tap(c) {
-    if (c && c.kind === 'boat') return toast(c.slip ? tr('🚤 Катер. Подойди к борту и садись за руль', '🚤 A motorboat. Step up to its side and take the wheel') : tr('🚣 Лодка. Подойди к борту и садись на вёсла', '🚣 A rowing boat. Step up to its side and take the oars'), 2600);
+    if (c && Veh.body(c) === 'hull' && c.mode !== 'ferry') return toast(c.slip ? tr('🚤 Катер. Подойди к борту и садись за руль', '🚤 A motorboat. Step up to its side and take the wheel') : tr('🚣 Лодка. Подойди к борту и садись на вёсла', '🚣 A rowing boat. Step up to its side and take the oars'), 2600);
     const o = this.onDuty(), f = s => this.times(s).map(t => this.hhmm(t)).join(', ');
     if (c) Horn.toot(c, 1, null, 1.2); else Sfx.play('honk');
     toast('⛴️ ' + (o ? tr('Паромщик {0}.', 'Ferryman {0}.', o.name) : tr('Паромщики дома, смена с 6:00.', 'The ferrymen are at home, the shift starts at 6:00.')) + ' ' + tr('С берега: {0}. С острова: {1}', 'From the shore: {0}. From the island: {1}', f(0), f(1)), 5200);

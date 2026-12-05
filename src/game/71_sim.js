@@ -26,6 +26,58 @@ const Sim = {
   eye(p) { return this.E || p; },
   // a radius around the player stretched to the screen of the map (the margin above the screen keeps the step between making and dropping)
   r(R) { const E = this.E; return E ? Math.max(R, E.r + R * .25) : R; },
+  // coarse body horizon from Vis.far(size), bounded by k * this.R so high-DPI screens stay within loaded simulation chunks
+  visR(s, k = 2) {
+    const vf = typeof Vis !== 'undefined' && Vis.far ? Vis.far(s) : s * 420;
+    return Math.min(vf, this.R * k);
+  },
+  // shared standing height lookup routed through 71_ground.js
+  floor(x, z, y, o) { return typeof Ground !== 'undefined' && Ground.at ? Ground.at(x, z, y, o) : null; },
+  // shared leg physics for walkers (people, animals, legends) steered by their agent ('life' or 'etho')
+  walk(o, tx, tz, sp, dt, prof) {
+    if (!(dt > 0)) return 0;
+    const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz), stop = prof && prof.stop || .35;
+    const trn = (a, b, r) => { let u = (b - a) % (Math.PI * 2); if (u > Math.PI) u -= Math.PI * 2; else if (u < -Math.PI) u += Math.PI * 2; return a + Math.max(-r, Math.min(r, u)); };
+    if (d <= stop) {
+      o.vx = o.vz = o.v = 0; o.gait = (o.gait || 0) + (0 - (o.gait || 0)) * Math.min(1, dt * 9);
+      return 0;
+    }
+    const step = Math.min(d, sp * dt), useNav = prof !== false && typeof Nav !== 'undefined' && Nav.go && typeof Town !== 'undefined' && Town.loaded && Town.loaded(o.x, o.z);
+    if (useNav) {
+      const p0x = o.x, p0z = o.z, r = Nav.go(o, tx, tz, step, prof || Nav.MAN);
+      if (r > 0) {
+        const ux = o.nx != null ? o.nx : dx / d, uz = o.nz != null ? o.nz : dz / d;
+        o.yaw = trn(o.yaw || 0, Math.atan2(ux, uz), dt * 8.5);
+        o.vx = (o.x - p0x) / dt; o.vz = (o.z - p0z) / dt; o.v = Math.hypot(o.vx, o.vz);
+        if (typeof Drop !== 'undefined' && Drop.feet && Nav.foot) { const fy = Nav.foot(o, o.x, o.z); if (fy !== null) Drop.feet(o, fy, dt); }
+        o.gait = (o.gait || 0) + (1 - (o.gait || 0)) * Math.min(1, dt * 9);
+        return 1;
+      }
+      o.vx = o.vz = o.v = 0; o.gait = (o.gait || 0) + (0 - (o.gait || 0)) * Math.min(1, dt * 9);
+      return r;
+    }
+    const ux = dx / d, uz = dz / d;
+    o.x += ux * step; o.z += uz * step;
+    o.yaw = trn(o.yaw || 0, Math.atan2(ux, uz), dt * 8.5);
+    o.vx = ux * (step / dt); o.vz = uz * (step / dt); o.v = step / dt;
+    o.gait = (o.gait || 0) + (1 - (o.gait || 0)) * Math.min(1, dt * 9);
+    return 1;
+  },
+  // shared fin physics for aquatic creatures (water_life, swimming fauna & legends) steered by 'etho'
+  swim(o, tx, ty, tz, sp, dt, okFn, turnRate = 6) {
+    if (!(dt > 0)) return 0;
+    const dx = tx - o.x, dz = tz - o.z, dy = (ty != null ? ty : o.y) - (o.y || 0), d = Math.hypot(dx, dz);
+    const trn = (a, b, r) => { let u = (b - a) % (Math.PI * 2); if (u > Math.PI) u -= Math.PI * 2; else if (u < -Math.PI) u += Math.PI * 2; return a + Math.max(-r, Math.min(r, u)); };
+    const step = d > 1e-4 ? Math.min(d, sp * dt) : 0;
+    const nx = d > 1e-4 ? o.x + dx / d * step : o.x, nz = d > 1e-4 ? o.z + dz / d * step : o.z;
+    const ny = (o.y || 0) + dy * Math.min(1, dt * 12);
+    if (okFn && !okFn(nx, ny, nz)) { o.vx = o.vz = o.v = 0; return -1; }
+    const vx = (nx - o.x) / dt, vz = (nz - o.z) / dt, vy = (ny - (o.y || 0)) / dt, v = Math.hypot(vx, vz);
+    if (v > .25 && v < 80) o.yaw = trn(o.yaw || 0, Math.atan2(nx - o.x, nz - o.z), dt * turnRate);
+    o.x = nx; o.z = nz; o.y = ny; o.vx = vx; o.vy = vy; o.vz = vz; o.v = v;
+    o.gait = (o.gait || 0) + ((v > .25 ? 1 : 0) - (o.gait || 0)) * Math.min(1, dt * 8);
+    return v > .25 ? 1 : 0;
+  },
   // is the point within the simulation radius (+ pad cells) of the player, or under the map that watches?
   live(x, z, pad) {
     if (this.dev.size && ++this.n >= SIM.SWEEP) this.forget();

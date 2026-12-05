@@ -131,7 +131,7 @@ const RdFar = {
     const w = Walk.w, T = w && w.T; this.fr++; this.lanes = 0;
     if (!this.on || !T || !w.inf || Town.w !== w || !Roads.ok(T)) { if (!this.all) this.clear(); return; }
     if (this.w !== w) this.reset(w);
-    const SS = this.sets, nb = this.nb, R = this.R = this.reach(), t = Wx.clock(), E = Sim.E, c0 = Sim.eye(p), Rin = E ? E.r : Sim.r(440);
+    const SS = this.sets, nb = this.nb, R = this.R = this.reach(), t = Wx.clock(), E = Sim.E, c0 = Sim.eye(p), Rin = E ? E.r : Sim.visR(10, 44);
     if ((this.lt -= dt) <= 0 || Math.hypot(p.x - this.lx, p.z - this.lz) > 300) this.scan(T, p, R);
     // the living cars of the stream: their numbers in it are theirs
     const live = this.live; live.clear(); for (const c of Town.cars) if (c.rj != null && c.rk && c.rk.fw) live.add(c.rk.fw.id * 4194304 + (c.rj & 4194303));

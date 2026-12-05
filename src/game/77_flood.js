@@ -68,7 +68,7 @@ class Wet {
 
 const Flood = {
   w: null, n: 0, ps: [], rq: [], hq: [], dr: [], dk: new Set(), dt: 0, tk: null, big: null, wu: 0, dm: new Uint32Array(128), dn: new Uint32Array(128), wp: null, mute: 0, cur: null, fA: new Uint32Array(128), fB: new Uint32Array(128), fC: new Uint32Array(128),   // ps: the pours running; cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
-  ext: new Map(), xw: null, seq: Date.now() % 1e9, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
+  ext: new Map(), xw: null, seq: 1, EXT: 1 << 23,   // the commands of the other players (their water on this device) by 'who:number'; the numbers of this device's commands; bytes kept for the others
   reset() { this.w = null; this.ps.length = 0; this.n = 0; this.ext.clear(); this.rq = []; this.hq = []; this.dr = []; this.dk.clear(); this.dt = 0; this.tk = null; this.big = null; },
   busy() { return this.ps.length > 0 || this.hq.length > 0 || this.dr.length > 0 || !!this.tk || this.rq.length > 0 && !(Crash.rc && Crash.rc.size); },
   water(w, id) { return id && w.pm[id] === MAT.water; },

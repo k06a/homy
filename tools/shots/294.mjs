@@ -6,7 +6,7 @@ import { game, TOWN, LOAD } from './lib.mjs';
 // spot(): a place near home where a car stands free and can roll ahead → [x, y, z, yaw]
 const SETUP = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; G.Fp && (G.Fp.on = false); N.role = 'host'; N.pid = 0;
   window.spot = (from, skip) => { for (let r = 10; r < 120; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = from[0] + Math.cos(a) * r, z = from[1] + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 16) continue;
-    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
+    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = G.Occ.free(c, x, z, a) && [8, 16].every(d => G.Occ.free(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
   window.run = s => { for (let i = 0; i < 60 * s; i++) { W.update(1 / 60); N.tick(1 / 60); } return 1; }; return 1 })()`.replace(/\n/g, ' ');
 // I drive my car, Mila (player 5) sits next to me; the third-person camera looks at the car from her side
 const DRIVER = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p, s = spot([p.x, p.z]); if (!s) return 'no spot'; window.S1 = s;

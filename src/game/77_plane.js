@@ -86,17 +86,44 @@ const Plane = {
     Town.sit(u, 0, 'a', 1, 4, null, R); Town.sit(u, 1, 'a', 1, 4, null, R);
     const f = .35 + R() * .4; for (let j = 2; j < u.veh.seats.length; j++) if (R() < f) Town.sit(u, j, R.chance(.75) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0, null, R);
   },
-  // one step of a plane of the timetable (from Town.update)
+  // one step of a plane of the timetable (from Town.update): Sim.step with timetable in PLAN/COARSE, Pilot + flight dynamics in EXACT
+  pilot(c, q, S, dt) {
+    const o1 = this._p1 || (this._p1 = [0, 0, 0, 0, 0, 0, 0]);
+    Air.pose(q.p, Math.min(q.p.dur, q.t + 1.2), o1);
+    const dx = o1[0] - c.x, dz = o1[2] - c.z, dy = o1[1] - c.y, d = Math.hypot(dx, dz) || 1;
+    const tyaw = d > 2 ? Math.atan2(dx, dz) : o1[3], errY = _wrap(tyaw - c.yaw);
+    const yr = clamp(errY * 1.8, -.85, .85);
+    c.yaw += yr * dt;
+    const vt = Math.max(0, o1[6] + clamp((d - o1[6] * 1.2) * .8, -18, 18));
+    c.v += (vt - c.v) * Math.min(1, dt * 2.5);
+    c.x += Math.sin(c.yaw) * c.v * dt + (o1[0] - Math.sin(tyaw) * o1[6] * 1.2 - c.x) * Math.min(1, dt * 1.6);
+    c.z += Math.cos(c.yaw) * c.v * dt + (o1[2] - Math.cos(tyaw) * o1[6] * 1.2 - c.z) * Math.min(1, dt * 1.6);
+    const vyT = clamp(dy / 1.2, -35, 35);
+    c.vy = (c.vy || 0) + (vyT - (c.vy || 0)) * Math.min(1, dt * 2.4);
+    c.y += c.vy * dt + (o1[1] - vyT * 1.2 - c.y) * Math.min(1, dt * 2);
+    c.bank += (clamp(o1[5] || Math.atan(c.v * yr / 49), -.6, .6) - c.bank) * Math.min(1, dt * 3);
+    c.tilt += (-o1[4] - c.tilt) * Math.min(1, dt * 3);
+    c.dist += c.v * dt;
+  },
   step(c, dt) {
-    const q = Air.when(c.R, c.i, this.clock()), o = Air.pose(q.p, q.t, this.o);
-    c.x = o[0]; c.y = o[1]; c.z = o[2]; c.yaw = o[3]; c.tilt = -o[4]; c.bank = o[5]; c.v = o[6]; c.dist += o[6] * dt; c.q = q;
-    if (c.R.ty === 'sea' && o[1] < WL0 + 1) {   // on the water a seaplane rides the waves: up and down with them, the nose and the wings with their slope
+    const S = this.clock(), q = Air.when(c.R, c.i, S), o = Air.pose(q.p, q.t, this.o);
+    c.q = q; c.aid = c.aid || ('air:' + c.seed);
+    const kit = {
+      plan: pl => { pl.x = o[0]; pl.y = o[1]; pl.z = o[2]; pl.yaw = o[3]; pl.tilt = -o[4]; pl.bank = o[5]; pl.v = o[6]; pl.vy = 0; pl.dist += o[6] * dt; },
+      exact: (pl, _t, sdt) => {
+        if (!(sdt > 0) || q.gate || Math.hypot(o[0] - pl.x, o[2] - pl.z) > 45) return kit.plan(pl);
+        this.pilot(pl, q, S, sdt);
+      },
+    };
+    const id0 = c.id; c.id = c.aid;
+    Sim.step(c, [Sim.R * 2.5, PLANE_VIS], kit, S, dt);
+    c.id = id0;
+    if (c.R.ty === 'sea' && o[1] < WL0 + 1) {
       const f = Math.sin(c.yaw), g = Math.cos(c.yaw), L = 30, B = 16, e = dt ? Math.min(1, dt * 6) : 1, h = Sea.h(c.x, c.z);
       c.wy = (c.wy || 0) + (h * .85 - (c.wy || 0)) * e; c.y += c.wy;
       c.tilt -= Math.atan2(Sea.h(c.x + f * L, c.z + g * L) - Sea.h(c.x - f * L, c.z - g * L), 2 * L) * .7; c.bank += Math.atan2(Sea.h(c.x - g * B, c.z + f * B) - Sea.h(c.x + g * B, c.z - f * B), 2 * B) * .7;
     }
-    Town.place(c, dt); this.props(c, dt, !q.gate || q.left > q.stay - 25 || q.left < 30);   // the engines run from the stand until a while after it stops, and again before it leaves
-    // the engines: a roar that grows with the speed, heard far away
+    Town.place(c, dt); this.props(c, dt, !q.gate || q.left > q.stay - 25 || q.left < 30);
     if (dt && c.v > 25 && (c.sndT -= dt) <= 0) { c.sndT = 1.5; const p = Walk.p; if (Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) < 900 && !(Walk.ride && Walk.ride.car === c && Walk.tpOn && !Walk.tpOn())) Sfx.play('jet', c); }
   },
   // the propellers of a turboprop (their parts spin by the roll of the model, see AIRC): they spin up and down with the engines
@@ -174,8 +201,11 @@ const Plane = {
       for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'click']) e.addEventListener(ev, x => { x.stopPropagation(); if (ev !== 'click') return; const b = x.target.closest('[data-fly]'); if (b) this.pick(b.dataset.fly); });
     }
     const S = this.clock(), L = this.plan(A, S), K = this.tk, N = this.nw, st = q => { const d = q.dep - S; return d <= AIR_GATE ? `<b class="yb">${tr('посадка', 'boarding')}</b>` : `<i>${tr('посадка в {0}', 'boards {0}', this.hhmm(d - AIR_GATE))}</i>`; };
-    const row = (f, j) => { const a = f.legs[0], z = f.legs[f.legs.length - 1], mine = K && K.d === f.to;
-      return `<div class="yr${mine ? ' mine' : ''}" data-fly="${j}"><span class="yt">${this.hhmm(a.dep - S)}</span> ${AIR_K[a.R.ty].emo} <span class="yn">${Air.fno(a.R, a.i, A)}</span> <b>${esc(f.to.name)}</b>${f.legs.length > 1 ? ' <i>' + tr('через {0}', 'via {0}', esc(a.Y.name)) + '</i>' : ''}<div class="ys">${this.gl(a.R, A)} · ${st(a)} · ${tr('прилёт {0}', 'arrives {0}', this.hhmm(z.arr - S))}</div></div>`; };
+    const row = (f, j) => {
+      const a = f.legs[0], z = f.legs[f.legs.length - 1], mine = K && K.d === f.to;
+      const via = f.legs.length > 1 ? ' <i>' + tr('через {0}', 'via {0}', esc(a.Y.name)) + '</i>' : '';
+      return `<div class="yr${mine ? ' mine' : ''}" data-fly="${j}"><span class="yt">${this.hhmm(a.dep - S)}</span> ${AIR_K[a.R.ty].emo} <span class="yn">${Air.fno(a.R, a.i, A)}</span> <b>${esc(f.to.name)}</b>${via}<div class="ys">${this.gl(a.R, A)} · ${st(a)} · ${tr('прилёт {0}', 'arrives {0}', this.hhmm(z.arr - S))}</div></div>`;
+    };
     this.bdL = L;
     this.bd.innerHTML = `<div class="yh"><b>${A.dock ? '🛩️ ' + tr('Гидросамолёты', 'Seaplanes') : '🛫 ' + tr('Вылеты', 'Departures')} · ${esc(A.name)}</b><span class="yc">${this.hhmm(0)}</span><button class="xb" data-fly="x"><i class="xx"></i></button></div>`
       + (K ? `<div class="yk">🎫 ${tr('Ваш билет: {0}', 'Your ticket: {0}', esc(K.d.name))}${K.legs.length > 1 ? ' ' + tr('через {0}', 'via {0}', esc(K.legs[0].Y.name)) : ''}</div>` : '')
@@ -224,7 +254,8 @@ const Plane = {
     if (!c || Town.cars.indexOf(c) < 0) { const q = Air.when(L.R, L.i, this.clock()); c = this.make(L.R, L.i, Air.pose(q.p, q.t, this.o)); if (!c) return; this.live.set(key, c); }
     const free = []; for (let j = 2; j < c.veh.seats.length; j++) if (!c.occ[j]) free.push(j);
     if (!free.length) { toast(tr('✈️ На этот рейс мест нет, ждём следующий', '✈️ This flight is full, the next one then'), 3000); this.tk.legs[this.tk.k] = Object.assign({}, L, { dep: L.dep + L.R.P / 2 }); return; }
-    const win = free.filter(j => (j - 2) % ((this.ty(c).let || PLANE_LET).length) < 2), pool = win.length ? win : free, seat = pool[Math.floor(Math.random() * pool.length)];
+    const win = free.filter(j => (j - 2) % ((this.ty(c).let || PLANE_LET).length) < 2), pool = win.length ? win : free;
+    const seat = pool[Math.floor(Sim.rnd(this.w ? this.w.seed : 1, 'air:' + key, Math.floor(this.clock()), 0) * pool.length)];
     c.occ[seat] = 'held'; this.hide();
     this.go = { c, seat, P: this.path(L.X, this.stand(L.R, L.X), p, c, seat), i: 1, k: 'in', A: L.X };
     toast(tr('✈️ Рейс {0} в {1}, место {2}. Проходите к самолёту!', '✈️ Flight {0} to {1}, seat {2}. This way to the plane, please!', Air.fno(L.R, L.i, L.X), L.Y.name, this.seatName(seat, c)), 4200);
@@ -300,9 +331,10 @@ const Plane = {
     this.fl = { c, seat: r.s, to: r.to ? S(T, r.ta, r.tb) : null, st: '' }; if (!this.fl.to) this.fl.to = c.q && c.q.to;
     if (r.dx != null) { const D = S(T, r.dx, r.dz); if (D) this.tk = { d: D, legs: [], k: 0, at: null }; }   // flying on a ticket further on
   },
+  isPlane(c) { return !!(c && Veh.body(c) === 'wing' && !Veh.has(c, 'solo')); },
   // the Walk hint while flying: where to, height and speed
   hint() {
-    const u = Walk.ride, c = u && u.car; if (!c || c.kind !== 'plane' || !Drive.sit) return '';
+    const u = Walk.ride, c = u && u.car; if (!this.isPlane(c) || !Drive.sit) return '';
     const g = c.gy == null ? c.y : c.gy, km = Math.round(Math.abs(c.v) / 5 * 3.6), m = Math.max(0, Math.round((c.y - g) / 5));
     if (c.mode === 'air') { const to = this.fl && this.fl.to; return '✈️ ' + (to ? tr('Рейс в {0}', 'Flight to {0}', to.name) + ' · ' : '') + tr('{0} км/ч · {1} м', '{0} km/h · {1} m', km, Math.round((c.y - LG) / 5)); }
     return '✈️ ' + tr('{0} км/ч · {1} м · тяга {2}%', '{0} km/h · {1} m · power {2}%', km, m, Math.round((c.pw || 0) * 100));
@@ -413,7 +445,7 @@ Plane.lights = function (F, cam, t) {
   const pt = (c, x, y, z) => this.pt(c, x, y, z, o);
   const dir = (c, x, y, z, dx, dy, dz) => this.ldir(c, x, y, z, dx, dy, dz, D);
   for (const c of Town.cars) {
-    if (c.kind !== 'plane' || Math.hypot(c.x - e[0], c.z - e[2]) > 2600) continue;
+    if (!this.isPlane(c) || Math.hypot(c.x - e[0], c.z - e[2]) > 2600) continue;
     const own = c.mode !== 'air', run = own ? (c.pw || 0) > 0 || !!(Walk.ride && Walk.ride.car === c) : !(c.q && c.q.gate), alt = c.y - T.nat(c.x, c.z), fast = Math.abs(c.v || 0) > 25;
     const L = this.ty(c).lt, cx = c.it.model.size[0] / 2, [tx, ty, tz] = L.tip;
     D.day = .25;
@@ -447,7 +479,7 @@ Plane.beams = function (cam) {
   if (Render.day > .8) return;
   const T = this.T(); if (!T || !T._air) return; const e = cam.eye, D = PLANE_BD, o = PLANE_L.o;
   for (const c of Town.cars) {
-    if (c.kind !== 'plane' || Math.hypot(c.x - e[0], c.z - e[2]) > 2600 || !this.landing(c, c.y - T.nat(c.x, c.z))) continue;
+    if (!this.isPlane(c) || Math.hypot(c.x - e[0], c.z - e[2]) > 2600 || !this.landing(c, c.y - T.nat(c.x, c.z))) continue;
     const pri = Walk.ride && Walk.ride.car === c ? 2 : 1, L = this.ty(c).lt, cx = c.it.model.size[0] / 2;
     for (const sg of [1, -1]) { this.ldir(c, cx + sg * L.land[0], L.land[1], L.land[2], 0, -.06, 1, D); Beam.add(o[0], o[1], o[2], D.dx, D.dy, D.dz, 1.6, 1.52, 1.4, 260, .3, pri); }
     this.ldir(c, cx, L.taxi[0], L.taxi[1], 0, -.1, 1, D); Beam.add(o[0], o[1], o[2], D.dx, D.dy, D.dz, 1, .96, .88, 120, .5, pri);

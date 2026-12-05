@@ -120,8 +120,8 @@ const Fair = {
     for (let j = 0; j < n; j++) {
       let dx, dy, dz;
       if (b.k === 1) { const a = j / n * TAU; dx = Math.cos(a); dy = Math.sin(a) * .35; dz = Math.sin(a); }   // a ring
-      else { const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(1 - u * u); dx = r * Math.cos(a); dy = u; dz = r * Math.sin(a); }   // a ball
-      const willow = b.k === 2, s = willow ? v * .7 : v * (.85 + Math.random() * .3);
+      else { const u = Sim.rnd(b.x | 0, b.z | 0, j, 1) * 2 - 1, a = Sim.rnd(b.x | 0, b.z | 0, j, 2) * TAU, r = Math.sqrt(1 - u * u); dx = r * Math.cos(a); dy = u; dz = r * Math.sin(a); }   // a ball
+      const willow = b.k === 2, s = willow ? v * .7 : v * (.85 + Sim.rnd(b.x | 0, b.z | 0, j, 3) * .3);
       Crash.dust(b.x - .5, b.y - .5, b.z - .5, j % 4 ? b.c : b.c2, dx * s, dy * s + 3, dz * s, willow ? 2.6 : 1.7, 1.5, willow ? 9 : 5);
     }
     Sfx.from([b.x, b.y, b.z], 160, () => { Sfx.noise(.4, .5, 420); Sfx.tone(120, 40, .35, 'sine', .3); for (let k = 0; k < 6; k++) Sfx.tone(2400 + k * 300, 1800, .04, 'square', .02, .25 + k * .09); });

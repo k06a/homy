@@ -20,7 +20,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   let wb = 1; for (let i = 1; i < w.pm.length; i++) if (w.pm[i] === 1 && !w.transp[i]) { wb = i; break; }
   const bw = () => { for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, wb); };
   const blow = []; for (const [k, v] of [['golf_cart', 18], ['car', 16], ['car', 24], ['car', 34], ['car', 48], ['car_sport', 70], ['car_bus', 24], ['car_bus', 36]]) {
-    bw(); car(k, .5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car(k, .5, z0, 0); HC.y = y0; while (!G.Drive.worldFree(HC, HC.x, z0, 0, 2.6) && z0 > 32.5 - L / 2 - 6) { z0 -= .5; } HC.z = z0; HC.y = y0; G.Town.place(HC, 0); const free = G.Drive.worldFree(HC, HC.x, HC.z, HC.yaw, 2.6), h0 = G.Hist.at; HC.v = v; G.Drive.tank = 1, W.joy = [0, 0]; let n = 0; for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, v); W.update(1 / 60); }
+    bw(); car(k, .5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car(k, .5, z0, 0); HC.y = y0; while (!G.Occ.free(HC, HC.x, z0, 0) && z0 > 32.5 - L / 2 - 6) { z0 -= .5; } HC.z = z0; HC.y = y0; G.Town.place(HC, 0); const free = G.Occ.free(HC, HC.x, HC.z, HC.yaw), h0 = G.Hist.at; HC.v = v; G.Drive.tank = 1, W.joy = [0, 0]; let n = 0; for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, v); W.update(1 / 60); }
     const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.rows().filter(r => r[3] && !r[4]).length : 0;
     blow.push([k, G.Vcls.get(HC).cls, v, Math.round(G.Vcls.energy(HC, v)), b, (HC.z + L / 2).toFixed(1), free ? '' : 'stuck at start']); HC.v = 0; if (c) G.Build.undoLast(); }
   R.blow = blow; for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0);
@@ -34,7 +34,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   R.pace = Object.entries(pace).map(([n, a]) => [n, a.length, Math.min(...a).toFixed(0), (a.reduce((p, q) => p + q) / a.length).toFixed(0), Math.max(...a).toFixed(0)]);
   const roam = []; const gb = (x, z, y) => { for (let Y = Math.floor(y) + 1; Y > y - 60; Y--) if (w.solid(Math.floor(x), Y - 1, Math.floor(z))) return Y; return -1e9; };
   const sp = W.w.meta.spawn; for (const k of ['car_sport', 'car', 'car_bus', 'car_pickup']) for (let a = 0; a < 8; a++) {
-    const yaw = a * Math.PI / 4 + .2; let r = 16, fr = false; for (; r < 140 && !fr; r += 3) { car(k, sp.x + Math.sin(yaw) * r, sp.z + Math.cos(yaw) * r, yaw); fr = G.Drive.worldFree(HC, HC.x, HC.z, yaw, 2.6) && !G.Drive.buried(HC, HC.x, HC.z, yaw); } if (!fr) continue; G.Drive.tank = 1, W.joy = [0, -1]; let bur = 0, hov = 0, run = 0, ib = 0, far = 0, hits = 0, h0 = G.Hist.at, pvy = 0;
+    const yaw = a * Math.PI / 4 + .2; let r = 16, fr = false; for (; r < 140 && !fr; r += 3) { car(k, sp.x + Math.sin(yaw) * r, sp.z + Math.cos(yaw) * r, yaw); fr = G.Occ.free(HC, HC.x, HC.z, yaw) && !G.Drive.buried(HC, HC.x, HC.z, yaw); } if (!fr) continue; G.Drive.tank = 1, W.joy = [0, -1]; let bur = 0, hov = 0, run = 0, ib = 0, far = 0, hits = 0, h0 = G.Hist.at, pvy = 0;
     for (let i = 0; i < 60 * 8; i++) { W.update(1 / 60); G.Drive.tank = 1, W.joy = [Math.sin(i / 50) * .25, -1];
       ib = !HC.ghost && G.Drive.buried(HC, HC.x, HC.z, HC.yaw, 1) ? ib + 1 : 0; if (ib > 5) bur++;
       const fx = Math.sin(HC.yaw), fz = Math.cos(HC.yaw), hl = HC.len * .35, g = Math.max(gb(HC.x + fx * hl, HC.z + fz * hl, HC.y), gb(HC.x - fx * hl, HC.z - fz * hl, HC.y), gb(HC.x, HC.z, HC.y));

@@ -51,7 +51,7 @@ const Jet = {
     st.acc = (st.acc || 0) + J.rate * dt; const n = Math.min(Math.floor(st.acc), 12); st.acc -= n;
     const art = k === 'art' ? J : null, nj = art && art.jets || 1, pj = art || (k === 'cannon' || k === 'hose' ? J : null);
     for (let i = 0; i < n && this.list.length < JET.max; i++) {
-      const r = Math.random, q = (r() - .5) * 2 * J.cone, s = (r() - .5) * 2 * J.cone, v = J.v * (.9 + .2 * r()), lag = r() * dt;   // spread over the frame: no gaps at a low frame rate
+      const r = () => Sim.rnd(Walk.w ? Walk.w.seed | 0 : 1, 'jet', this._rn = (this._rn | 0) + 1, 0), q = (r() - .5) * 2 * J.cone, s = (r() - .5) * 2 * J.cone, v = J.v * (.9 + .2 * r()), lag = r() * dt;   // spread over the frame: no gaps at a low frame rate
       let vx = (dx + ax * q + bx * s) * v, vy = (dy + by * s) * v, vz = (dz + az * q + bz * s) * v;
       if (nj > 1) { const j = i % nj, a = nj >= 6 ? j * TAU / nj : (j - (nj - 1) / 2) * .32, ca = Math.cos(a), sa = Math.sin(a), x0 = vx; vx = x0 * ca - vz * sa; vz = x0 * sa + vz * ca; }   // several nozzles: a fan, or all round (an octopus)
       this.list.push({ k: k === 'flame' ? 0 : 2, x: o[0] + vx * lag, y: o[1] + vy * lag, z: o[2] + vz * lag, vx, vy, vz, t: lag, T: J.T[0] + (J.T[1] - J.T[0]) * r(), h: r(), hit: 0, s: J.s[0], J: pj, ai });
@@ -89,19 +89,19 @@ const Jet = {
       const v = p.t / p.T;
       if (p.k === 0) { p.s = JET.flame.s[0] + (JET.flame.s[1] - JET.flame.s[0]) * Math.min(1, Math.pow(v * 1.5, 1.3)) * (v > .8 ? 1 - (v - .8) * 2.5 : 1) * (.8 + .4 * p.h); lx += p.x; ly += p.y; lz += p.z; lw++; }
       else p.s = (J.s[0] + (J.s[1] - J.s[0]) * Math.min(1, v * 3) * (.6 + .6 * p.h)) * (p.hit ? 1 - v * .5 : 1) * (J.foam && p.hit ? 1.6 : 1);
-      p.id = p.k === 0 ? ids.fire[v < .035 ? 0 : clamp(Math.floor(1 + (v + (Math.random() - .5) * .14) * 8.4 + p.h * .7 - .35), 1, 8)] : J.pal ? J.pal[clamp(Math.floor(v * 3 + p.h * 2.2), 0, J.pal.length - 1)] : ids.water[clamp(Math.floor(v * 3 + p.h * 2.2), 0, 4)];
+      p.id = p.k === 0 ? ids.fire[v < .035 ? 0 : clamp(Math.floor(1 + (v + (Sim.rnd(w.seed | 0, i, p.t * 60 | 0, 1) - .5) * .14) * 8.4 + p.h * .7 - .35), 1, 8)] : J.pal ? J.pal[clamp(Math.floor(v * 3 + p.h * 2.2), 0, J.pal.length - 1)] : ids.water[clamp(Math.floor(v * 3 + p.h * 2.2), 0, 4)];
       L[n++] = p;
     }
     L.length = n;
     // the light of the flame: in the middle of the burning bits, flickering
-    if (lw > 6) { const k = Math.min(1, lw / 60) * (.85 + .3 * Math.random()); this.L[0] = lx / lw; this.L[1] = ly / lw + 1; this.L[2] = lz / lw; this.L[3] = 26; this.LC[0] = 1.9 * k; this.LC[1] = 1.05 * k; this.LC[2] = .35 * k; this.light = this.L; }
+    if (lw > 6) { const k = Math.min(1, lw / 60) * (.85 + .3 * Sim.rnd(w.seed | 0, 'jfl', this._rn = (this._rn | 0) + 1, 2)); this.L[0] = lx / lw; this.L[1] = ly / lw + 1; this.L[2] = lz / lw; this.L[3] = 26; this.LC[0] = 1.9 * k; this.LC[1] = 1.05 * k; this.LC[2] = .35 * k; this.light = this.L; }
     this.act(dt, w);
   },
   wy: 1e9, wp: null,
   solid(w, x, y, z) { return w.solid(Math.floor(x), Math.floor(y), Math.floor(z)); },
   wet(w, x, y, z) { const id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id && w.pm[id] === MAT.water; },
   bump(p, a, b, c) {
-    const first = !p.hit; p.hit = 1; const sp = Math.abs(p[a]), r = Math.random;
+    const first = !p.hit; p.hit = 1; const sp = Math.abs(p[a]), r = () => Sim.rnd(Walk.w ? Walk.w.seed | 0 : 1, 'jbm', this._rn = (this._rn | 0) + 1, 3);
     if (p.k === 2 && p.J && p.J.foam) { p.vx *= .1; p.vy *= .1; p.vz *= .1; }   // foam sticks where it lands
     else if (p.k === 2) { p[a] = -p[a] * .25; p[b] = p[b] * .5 + (r() - .5) * sp * .5; p[c] = p[c] * .5 + (r() - .5) * sp * .5; if (a !== 'vy') p.vy = Math.max(p.vy, sp * .15 * r()); }   // a drop splashes back
     else { p[a] = 0; p[b] += (r() - .5) * sp * .8; p[c] += (r() - .5) * sp * .8; if (p.k === 0 && a === 'vy') p.vy = 0; }   // fire spreads out over the face
@@ -124,7 +124,7 @@ const Jet = {
       if (w.inf) Fire.tap({ x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) }, 8);
       // a car under the fire heats up and catches fire in a second
       for (const c of cars) {
-        if (c.burn || c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'ship' || c.kind === 'ferry' || c.kind === 'boat' || Walk.ride && (Walk.ride === c || Walk.ride.car === c)) continue;
+        if (c.burn || Veh.body(c) === 'wing' || Veh.body(c) === 'hull' || Walk.ride && (Walk.ride === c || Walk.ride.car === c)) continue;
         const r = Math.max(c.len || 8, c.wid || 4) * .5 + 2; if (Math.abs(c.x - x) > r || Math.abs(c.z - z) > r || y < c.y - 2 || y > c.y + (c.ht || 6) + 3) continue;
         const hv = (this.heat.get(c) || 0) + .15; this.heat.set(c, hv); if (hv >= 1) { this.heat.delete(c); c.dmg = Math.max(c.dmg || 0, BOOM.fire); Boom.ignite(c); Boom.tint(c); }
       }
@@ -138,7 +138,7 @@ const Jet = {
   // o: { x, y, z, vx, vy, vz, T, s, pal, bounce, frost, smoke, face }; a gum bubble (face) grows in front of the mouth and bursts
   bubble(o) {
     let nb = 0; for (const p of this.list) if (p.k === 3) nb++; if (nb >= JET.bubs || this.list.length >= JET.max) return null;
-    const p = { k: 3, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, T: o.T || 5, h: Math.random(), hit: 0, s: .1, s1: o.s || .5, pal: o.pal, id: o.pal[0], bounce: o.bounce, frost: o.frost, smoke: o.smoke, face: o.face, ice: 0 };
+    const p = { k: 3, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, T: o.T || 5, h: Sim.rnd(Walk.w ? Walk.w.seed | 0 : 1, 'jbb', this._rn = (this._rn | 0) + 1, 4), hit: 0, s: .1, s1: o.s || .5, pal: o.pal, id: o.pal[0], bounce: o.bounce, frost: o.frost, smoke: o.smoke, face: o.face, ice: 0 };
     this.list.push(p); return p;
   },
   // one bubble for one frame: false when it is gone (popped)
@@ -160,7 +160,7 @@ const Jet = {
   },
   // a bubble bursts: a few specks of soap (or a puff of smoke) and a tiny pop
   pop(p, w) {
-    if (p.smoke) for (let i = 0; i < 4; i++) Smoke.puff('fume', p.x, p.y, p.z, (Math.random() - .5) * 2, 1 + Math.random(), (Math.random() - .5) * 2, p.s * .7, 1.6 + Math.random());
+    if (p.smoke) for (let i = 0; i < 4; i++) { const r = s => Sim.rnd(w.seed | 0, 'jpop', (this._rn = (this._rn | 0) + 1) + i, s); Smoke.puff('fume', p.x, p.y, p.z, (r(0) - .5) * 2, 1 + r(1), (r(2) - .5) * 2, p.s * .7, 1.6 + r(3)); }
     else Crash.dust(p.x, p.y, p.z, p.id, 0, 1, 0, Math.min(.9, p.s), .15);
     if (Math.hypot(p.x - Walk.p.x, p.z - Walk.p.z) < 30) Sfx.play('pop', [p.x, p.y, p.z]);
     return false;

@@ -149,11 +149,13 @@ const Coaster = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !Settle.on || !Town.ready()) return;
     if ((this.scanT -= dt) <= 0) {
-      this.scanT = 2; const s = Settle.at(w.T, p.x, p.z), want = new Set();
-      if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 300) { const P = Settle.soon(w, s); if (!P) { this.scanT = 0; return; }   // (its plan is being made in steps: what there is stays, the look comes again)
-        for (const r of P.coast || []) if (Math.hypot(r.a[0] - p.x, r.a[1] - p.z) < Sim.r(420)) { want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, this.prep(r, s.y)); } }
+      this.scanT = 2; const s = Settle.at(w.T, p.x, p.z), want = new Set(), cr = typeof Sim !== 'undefined' && Sim.visR ? Sim.r(Sim.visR(10, 2.5)) : 420;
+      if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 300) {
+        const P = Settle.soon(w, s); if (!P) { this.scanT = 0; return; }
+        for (const r of P.coast || []) if (Math.hypot(r.a[0] - p.x, r.a[1] - p.z) < cr) { want.add(r.key); if (!this.Q.has(r.key)) this.Q.set(r.key, this.prep(r, s.y)); }
+      }
       for (const k of [...this.Q.keys()]) if (!want.has(k) && !(Walk.ride && Walk.ride.car.ck === k)) this.Q.delete(k);
-      for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.kind === 'coaster' && !this.Q.has(c.ck)) Town.cars.splice(i, 1); }
+      for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.mode === 'coast' && !this.Q.has(c.ck)) Town.cars.splice(i, 1); }
       for (const [k, q] of this.Q) if (!Town.cars.some(c => c.ck === k)) this.make(q);
     }
   },
@@ -162,20 +164,35 @@ const Coaster = {
     const look = [['#d8443c', '#f2c83a'], ['#2f6fd8', '#f4f1ea'], ['#3e8948', '#f2c83a'], ['#e8862a', '#2a2a30']][Math.floor(hash2(q.r.a[0], q.r.a[1], 78) * 4)];
     const unit = () => { const it = Town.it('coaster_car'); if (!it) return null; const sl = defSlots(it); sl[0][0] = look[0]; sl[1][0] = look[1]; return Town.unit('coaster_car', sl, q.X[0], q.Z[0], 0, it); };
     const c = unit(); if (!c) return null; c.units = [c]; for (let k = 1; k < COAST.n; k++) { const u = unit(); if (!u) return null; c.units.push(u); }
-    for (const u of c.units) { u.car = c; u.far = 600; }
-    Object.assign(c, { kind: 'coaster', mode: 'coast', ck: q.r.key, q, lap: lp.lap, open: lp.open, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, empty: false, far: 600, vmax: q.vmax });
-    this.ride(c, R); Spawn.track(c); this.step(c, 0, Walk.p); return c;
+    for (const u of c.units) u.car = c;
+    Object.assign(c, { kind: 'coaster', mode: 'coast', ck: q.r.key, q, lap: lp.lap, open: lp.open, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, empty: false, vmax: q.vmax });
+    this.seatLap(c, R, 1); Spawn.track(c); this.step(c, 0, Walk.p); return c;
   },
-  // riders of a lap: some seats taken by townsfolk (who they are follows from the lap); the player's seat is never given away
-  ride(c, R) {
-    for (const u of c.units) { for (const o of u.crew.slice()) if (o !== Walk.me) { Town.vacate && Town.vacate(u, o); } u.crew = u.crew.filter(o => o === Walk.me); for (let j = 0; j < u.occ.length; j++) if (u.occ[j] !== 'you') u.occ[j] = null; }
-    for (const u of c.units) for (let j = 0; j < u.veh.seats.length; j++) if (!u.occ[j] && R.chance(.55)) Town.sit(u, j, R.chance(.7) ? 'a' : 'k', 1, 0, null, R);
+  // riders of a lap board from the station platform via shared Drive.board / Drive.through (no Coaster.ride bypass)
+  seatLap(c, R, instant) {
+    for (const u of c.units) {
+      for (const o of u.crew.slice()) if (o !== Walk.me) { Town.vacate && Town.vacate(u, o); }
+      u.crew = u.crew.filter(o => o === Walk.me);
+      for (let j = 0; j < u.occ.length; j++) if (u.occ[j] !== 'you') u.occ[j] = null;
+    }
+    for (const u of c.units) for (let j = 0; j < u.veh.seats.length; j++) {
+      if (u.occ[j] || !R.chance(.55)) continue;
+      const o = Town.sit(u, j, R.chance(.7) ? 'a' : 'k', 1, 0, null, R);
+      if (o && !instant && typeof Drive !== 'undefined' && Drive.board && Drive.beside) {
+        const [bx, bz] = Drive.beside(u, j, 1.4), q = Drive.body(u, o.sz, o.sx, o.sy);
+        o.brd = Drive.board(u, j, 'in', [bx, u.y, bz], q);
+        Drive.through(o.brd, 0, o);
+      }
+    }
   },
-  open(c) { return !!(c && c.kind === 'coaster' && c.open); },
+  open(c) { return !!(c && c.mode === 'coast' && c.open); },
   // a tap on a car: when the next ride starts, or that it is on its way
   tap(c) {
     const lp = this.at(c.q, Wx.clock()), fr = c.units.reduce((a, u) => a + u.occ.filter(o => !o).length, 0);
-    toast(lp.open ? tr('🎢 Поезд ждёт на станции, свободных мест: {0}. Садись, отправление через {1} с', '🎢 The train waits at the station, {0} free seats. Get in, it leaves in {1} s', fr, Math.ceil(lp.wait)) : tr('🎢 Поезд на трассе, {0} км/ч. Он вернётся на станцию, и можно будет сесть', '🎢 The train is on the run, {0} km/h. It comes back to the station, and you can get in', Math.round(lp.v * .72)), 2600);
+    const msg = lp.open
+      ? tr('🎢 Поезд ждёт на станции, свободных мест: {0}. Садись, отправление через {1} с', '🎢 The train waits at the station, {0} free seats. Get in, it leaves in {1} s', fr, Math.ceil(lp.wait))
+      : tr('🎢 Поезд на трассе, {0} км/ч. Он вернётся на станцию, и можно будет сесть', '🎢 The train is on the run, {0} km/h. It comes back to the station, and you can get in', Math.round(lp.v * .72));
+    toast(msg, 2600);
   },
   // is the chain pulling a train whose front is at s?
   chain(t, s) { return s >= t.lift[0] && s <= t.lift[1]; },
@@ -201,7 +218,8 @@ const Coaster = {
   // ---- 6. one step (from Town.update): every car a chord of the line behind the one ahead ----
   step(c, dt, p) {
     const q = c.q, lp = this.drive(c, dt, Wx.clock()), was = c.open; c.open = lp.open && Math.abs(c.v) < .3; c.dist += c.ds || 0; c.ds = 0;
-    if (lp.lap !== c.lap) { c.lap = lp.lap; this.ride(c, RNG((hash2(q.r.a[0], q.r.a[1], 77) * 4294967296 ^ lp.lap * 2654435761) >>> 0)); }
+    if (lp.lap !== c.lap) { c.lap = lp.lap; this.seatLap(c, RNG((hash2(q.r.a[0], q.r.a[1], 77) * 4294967296 ^ lp.lap * 2654435761) >>> 0), 0); }
+    for (const u of c.units) for (const o of u.crew) if (o && o.brd && Drive.through(o.brd, dt, o)) o.brd = null;
     c.units.forEach((u, k) => {
       const sc = c.s - k * (COAST.U + COAST.gap), a = this.pt(q, sc - COAST.U * .36), b = this.pt(q, sc + COAST.U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       u.x = (a[0] + b[0]) / 2; u.z = (a[1] + b[1]) / 2; u.y = (a[2] + b[2]) / 2; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); u.tilt = Math.atan2(a[2] - b[2], d); u.jy = 0;

@@ -15,7 +15,7 @@ const SLIP = { look: 4, bow: 6, ang: .7, sl: 5, ns: 6, vmax: 26, near: 220, far:
 const Slip = {
   boats: [], of: null, ofT: 0, lab: '', hl: null,   // hl: the hull asked about before it is on the water (spot)
   reset() { this.boats = []; this.of = null; this.ofT = 0; this.lab = ''; this.hl = null; },
-  is(i) { return !!i && i.id === 'trailer_boat'; },
+  is(i) { return !!i && Veh.has(i, 'slip'); },
   // the pose of a trailer, on the hitch (a unit) or standing as furniture: [x, z, yaw, length, its inst]
   pose(t) {
     if (!t.units) { const L = t.it.model.size[2] / 4; return [t.x + t.d[0] / 2, t.z + t.d[2] / 2, Camp.yaw(t), L, t]; }

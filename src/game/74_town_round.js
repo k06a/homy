@@ -73,7 +73,7 @@ Town.avFits = function (c, B, sa, sb, e0, o, L) {
     const me = { len: m.len + 1, wid: m.wid + .6 }, hw = m.wid / 2 * .9, mo = m.off || 0;
     for (let s = sa; s <= sb + 1e-6; s += 1.5) {
       const q = B.at(s + mo), e = this.loAt(e0, o, s + mo - sa, L), yaw = q[2] - Math.atan(this.loSl(e0, o, s + mo - sa, L)), nx = -Math.cos(q[2]), nz = Math.sin(q[2]), x = q[0] + nx * e, z = q[1] + nz * e;
-      if (m === c && !Drive.worldFree(c, x, z, yaw, DRIVE_STEP + .6)) return false;   // (every unit of it, in a line behind)
+      if (m === c && !Drive.poised(c, x, z, yaw, () => Drive._occOk(c, x, z, yaw, false))) return false;   // (every unit of it, in a line behind)
       if (base === 1) for (const k of [-hw, hw]) if (this.onRoad(q[0] + nx * (e + k), q[1] + nz * (e + k)) === 0) return false;
       for (const k of this.cars) if (k !== c && !k.hid && Math.abs(k.v || 0) < .5 && Math.abs(k.x - x) < 40 && Math.abs(k.z - z) < 40 && Math.abs(k.y - c.y) < 8) for (const u of k.units) if (Drive.rects(me, x, z, yaw, u)) return false;
     }

@@ -71,23 +71,22 @@ const Hitch = {
     if (!quiet && r.b.mode === 'tow') { r.b.mode = 'park'; r.b.v = 0; Net.touch(r.b); }
   },
   held(c) { return this.ropes.some(r => r.b === c); },
-  // can the body of b stand at this pose, dragged: the ground under it at most HITCH.climb above where it is (water does not stop it, it
-  // goes along the bottom), and nothing solid inside the body above that ground. Returns the new height and the tilt, or null.
-  fits(b, x, z, yaw) {
-    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), hl = b.len / 2 - .3, hw = Math.max(.2, b.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), top = clamp(Math.ceil(b.ht), 4, 8);
-    let gf = null, gr = null;
-    for (let i = -na; i <= na; i++) for (const j of [-1, 0, 1]) {
-      if (j === 0 && i % 2) continue;
-      const a = hl * i / na, px = x + s * a + cs * hw * j, pz = z + cs * a - s * hw * j, g = Ground.drop(px, pz, b.y + HITCH.climb + 1, 72);
-      if (g == null || g > b.y + HITCH.climb) return null;
-      if (!Ground.clear(w, Math.floor(px), Math.floor(pz), g + 1, g + top, 2)) return null;
-      if (i === na) gf = Math.max(gf == null ? -1e9 : gf, g); if (i === -na) gr = Math.max(gr == null ? -1e9 : gr, g);
-    }
-    return [(gf + gr) / 2, Math.atan2(gr - gf, hl * 2), gf, gr];
+  // dragged pose check via shared Occ.solid + Ground (folds Hitch.fits into Occ, allowing water-bottom drag and HITCH.climb steps)
+  towPose(b, x, z, yaw) {
+    const s = Math.sin(yaw), cs = Math.cos(yaw), hl = b.len / 2 - .3;
+    const gf = Sim.floor(x + s * hl, z + cs * hl, b.y + HITCH.climb + 1);
+    const gr = Sim.floor(x - s * hl, z - cs * hl, b.y + HITCH.climb + 1);
+    const gm = Sim.floor(x, z, b.y + HITCH.climb + 1);
+    if (gf == null || gr == null || gm == null || gf > b.y + HITCH.climb || gr > b.y + HITCH.climb || gm > b.y + HITCH.climb) return null;
+    const y0 = b.y, t0 = b.tilt, ny = (gf + gr) / 2, nt = Math.atan2(gr - gf, hl * 2);
+    b.y = ny; b.tilt = nt;
+    const hit = Occ.solid(b, x, z, yaw, { slack: HITCH.climb + 1, soft: 1 });
+    b.y = y0; b.tilt = t0;
+    return hit ? null : [ny, nt, gf, gr];
   },
   // b stands level with the truck: the ground under both its ends within a step of the ground under the truck
-  level(a, b) { const q = this.fits(b, b.x, b.z, b.yaw); return !!q && Math.abs(q[2] - a.y) < 1.2 && Math.abs(q[3] - a.y) < 1.2; },
-  // every frame: the winches reel in and the cables drag what hangs on them
+  level(a, b) { const q = this.towPose(b, b.x, b.z, b.yaw); return !!q && Math.abs(q[2] - a.y) < 1.2 && Math.abs(q[3] - a.y) < 1.2; },
+  // every frame: the winches reel in and the cables pull towed vehicles via Pilot steering + shared Drive wheel kinematics
   tick(dt) {
     for (const r of this.ropes.slice()) {
       const { a, b } = r;
@@ -97,18 +96,20 @@ const Hitch = {
       let H = this.hook(b, r.end), dx = C[0] - H[0], dz = C[1] - H[1], d = Math.hypot(dx, dz);
       a.hm = d > r.len - .05 && Math.abs(a.v) > .2 ? mb : 0;
       if (d > r.len + .01) {
-        // the hooked end goes towards the cradle by what the cable is short of, the other end trails (the same tractrix as a trailer)
         const e = Math.min(d - r.len, 8 * dt + .02), hx = H[0] + dx / d * e, hz = H[1] + dz / d * e, o = b.len / 2 - .4, T = this.hook(b, -r.end);
-        const ax = Math.atan2(hx - T[0], hz - T[1]), yaw = r.end > 0 ? ax : ax + Math.PI, x = hx - Math.sin(ax) * o, z = hz - Math.cos(ax) * o, q = this.fits(b, x, z, yaw);
+        const ax = Math.atan2(hx - T[0], hz - T[1]), yaw = r.end > 0 ? ax : ax + Math.PI, x = hx - Math.sin(ax) * o, z = hz - Math.cos(ax) * o, q = this.towPose(b, x, z, yaw);
         if (q) {
-          b.dist = (b.dist || 0) + e * (r.end > 0 ? 1 : -1); b.x = x; b.z = z; b.yaw = yaw; b.y += (q[0] - b.y) * Math.min(1, dt * 8); b.tilt = (b.tilt || 0) + (q[1] - (b.tilt || 0)) * Math.min(1, dt * 6); b.vy = 0;
+          const sg = r.end > 0 ? 1 : -1;
+          b.steer = clamp(_wrap(yaw - b.yaw) * 2.2 * sg, -1, 1);
+          if (typeof Drive !== 'undefined' && Drive.turn) Drive.turn(b, -b.steer, (yaw - b.yaw) / Math.max(dt, 1e-3), dt);
+          b.v = (e / Math.max(dt, 1e-3)) * sg;
+          b.dist = (b.dist || 0) + e * sg; b.x = x; b.z = z; b.yaw = yaw; b.y += (q[0] - b.y) * Math.min(1, dt * 8); b.tilt = (b.tilt || 0) + (q[1] - (b.tilt || 0)) * Math.min(1, dt * 6); b.vy = 0;
           if ((r.t -= dt) <= 0) { r.t = .6; Sfx.play('step', b); }
           H = this.hook(b, r.end); dx = C[0] - H[0]; dz = C[1] - H[1]; d = Math.hypot(dx, dz);
-        } else { r.stuck = (r.stuck || 0) + dt; r.len = l0; }   // it does not budge: the winch stalls (and never pays the cable out)
-        // still too far (the truck drove off faster than it follows): the cable holds the truck back
+        } else { b.v = 0; r.stuck = (r.stuck || 0) + dt; r.len = l0; }
         if (d > r.len + .05) { const k = (d - r.len) / d; a.x -= dx * k; a.z -= dz * k; if ((a.v || 0) * ((-dx) * Math.sin(a.yaw) + (-dz) * Math.cos(a.yaw)) < 0) a.v *= Math.max(0, 1 - dt * 12); Town.place(a, 0); }
         Town.place(b, dt);
-      }
+      } else b.v = 0;
       const lv = r.reel && d < 1.2 && this.level(a, b);
       if (lv) {   // at the cradle, both axles up out of the ditch: up it goes
         this.unrope(b, true); this.join(a, b, 'lift', r.end < 0);
@@ -140,7 +141,7 @@ const Hitch = {
         }
       };
       for (const b of Town.cars) if (b !== a && b.units.length === 1 && Math.abs(b.v || 0) < .5) look(b);
-      for (const i of Walk.w.insts) if (i && TOWN_VEH[i.id] && DRIVE_TOP[i.id] && !HITCH_NO[i.id] && i.id !== 'car_tow' && Math.hypot(i.x + i.d[0] / 2 - a.x, i.z + i.d[2] / 2 - a.z) < HITCH.reach + 12) {
+      for (const i of Walk.w.insts) if (i && TOWN_VEH[i.id] && DRIVE_TOP[i.id] && !HITCH_NO[i.id] && !TOWN_VEH[i.id].wl && Math.hypot(i.x + i.d[0] / 2 - a.x, i.z + i.d[2] / 2 - a.z) < HITCH.reach + 12) {
         const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, it = Lib.get(i.id); if (!it) continue;
         look({ veh: TOWN_VEH[i.id], id: i.id, x: i.x + d[0] / 2, y: i.y, z: i.z + d[2] / 2, yaw, len: it.model.size[2] / 4 }, i);
       }

@@ -50,8 +50,8 @@ const Ships = {
     itemLabel(it, r.meta); it.meta = r.meta; it.model = new ItemModel(r.buf, r.nq, o); it.model.own(); it.model.vs = r.veh.vs; it.veh = r.veh; it.j = 0;
   },
   gc() {
-    const used = new Set(); for (const c of Town.cars) if (c.kind === 'ship') used.add(c.it);
-    if (typeof Vis !== 'undefined') Vis.held(c => { if (c && c.kind === 'ship' && c.it) used.add(c.it); });
+    const used = new Set(); for (const c of Town.cars) if (Veh.ship(c)) used.add(c.it);
+    if (typeof Vis !== 'undefined') Vis.held(c => { if (c && Veh.ship(c) && c.it) used.add(c.it); });
     for (const [key, it] of this.m) { if (this.m.size < SHIP_KEEP) break; if (!used.has(it) && !it.j) { it.model.free(); this.m.delete(key); } }
   },
   // ---- voyages (cached by id) ----
@@ -375,7 +375,7 @@ const Ships = {
     Town.place(c, dt); c.roll = c.dist / 16;   // the paddle wheels turn with the way made
     // the horn when it casts off, the bow wave while it sails (near the player)
     if (o[4] !== c.leg) { const was = c.leg, g = c.G.legs[o[4]]; c.leg = o[4]; if (was >= 0 && g && g.k === 'side' && c.G.legs[was].k === 'dock' && Math.hypot(c.x - Walk.p.x, c.z - Walk.p.z) < 900) Horn.toot(c, 2, null, 2.2); }
-    if (dt && c.v > 8 && (c.sprT = (c.sprT || 0) - dt) <= 0 && Math.hypot(c.x - Walk.p.x, c.z - Walk.p.z) < 220) { c.sprT = .35; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), a = c.len / 2; Splash.at(c.x + fx * a + fz * (Math.random() - .5) * c.wid * .5, WL0 + .5, c.z + fz * a - fx * (Math.random() - .5) * c.wid * .5, .3 + c.v / 120); }
+    if (dt && c.v > 8 && (c.sprT = (c.sprT || 0) - dt) <= 0 && Math.hypot(c.x - Walk.p.x, c.z - Walk.p.z) < 220) { c.sprT = .35; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), a = c.len / 2, k1 = Sim.rnd(c.seed | 0, c.i | 0, c.dist | 0, 1) - .5, k2 = Sim.rnd(c.seed | 0, c.i | 0, c.dist | 0, 2) - .5; Splash.at(c.x + fx * a + fz * k1 * c.wid * .5, WL0 + .5, c.z + fz * a - fx * k2 * c.wid * .5, .3 + c.v / 120); }
   },
   // the name of a kind of ship (marked strings: made when asked, in the language of the moment)
   kind(id) {
@@ -400,7 +400,7 @@ const Ships = {
   boardable(p) {
     if (Walk.ride || this.go) return null; const S = this.clock(), o = [0, 0, 0, 0, 0, 0];
     for (const c of Town.cars) {
-      if (c.kind !== 'ship' || !c.veh.pax) continue; this.pose(c.G, c.i, S, o); const g = c.G.legs[o[4]]; if (g.k !== 'dock') continue;
+      if (!Veh.ship(c) || !c.veh.pax) continue; this.pose(c.G, c.i, S, o); const g = c.G.legs[o[4]]; if (g.k !== 'dock') continue;
       const P = g.b.P, on = Town.ride === c; if (!P) continue;
       if (on) return { c, P, b: g.b, on, left: g.T - o[5] };
       const [u, v] = Port.uv(P, p.x, p.z); if (Math.abs(u) <= PORT_PW / 2 && v > P.PL - c.len - 30 && v < P.PL && Math.abs(p.y - P.y) < 3 && g.T - o[5] > 12) return { c, P, b: g.b, on, left: g.T - o[5] };

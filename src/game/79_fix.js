@@ -423,7 +423,13 @@ const Fix = {
   // the crew gets out at the doors of the cab
   out(s) {
     const c = s.car; if (!c) return; s.crew = [];
-    for (const o of c.crew.slice()) { const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat; Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.brd = Drive.board(c, n, 'out', [x, Spawn.life(null, x, z, { y: c.y, way: 1 }), z], q); Drive.through(o.brd, 0, o); /* out by the door of the seat: the one way, Drive.board */ o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
+    for (const o of c.crew.slice()) {
+      const [x, z] = Drive.beside(c, o.seat, 1.4), q = [o.x, o.y, o.z], n = o.seat;
+      Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0;
+      o.brd = Drive.board(c, n, 'out', [x, Spawn.life(null, x, z, { y: c.y, way: 1 }), z], q);
+      Drive.through(o.brd, 0, o);
+      o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o);
+    }
     c.crew.length = 0; Sfx.play('door', c);
   },
   // and back in when the work is done; whoever is not back in time comes on board unseen
@@ -700,15 +706,31 @@ const Fix = {
   // along the roads when the work is done. Without a way (not asked yet: far from the player) a straight line
   drive(s, c, dt) {
     const pk = this.park(s), go = s.ph === 1, away = s.ph === 4, f = go ? clamp(1 - s.t / pk.dT, 0, 1) : away ? clamp(s.t / pk.dT, 0, 1) : 0, R = go ? s.rt : away ? s.rb : null;
-    let x, z, yaw; const mv = (go || away) && f > 0 && f < 1;
+    let x, z, yaw, qS = 0; const mv = (go || away) && f > 0 && f < 1;
     if (R) {
-      const D = Math.min(pk.D, R.L) * f, q = go ? R.L - D : D, a = Navi.at(R, q); x = a.x; z = a.z;
-      yaw = go && R.L - q < 8 ? this.pyaw(s) : Navi.at(R, q + 6).yaw;
-    }
-    else { const D = pk.D * f, k = away ? -1 : 1; x = pk.x + pk.ux * D * k; z = pk.z + pk.uz * D * k; yaw = go || away ? Math.atan2(-pk.ux * k, -pk.uz * k) : this.pyaw(s); }
-    c.yaw = dt && c.dr ? _turn(c.yaw, yaw, dt * 4) : yaw; c.dr = 1;
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, gf = Ground.road(x + fx * hl, z + fz * hl, c.y), gr = Ground.road(x - fx * hl, z - fz * hl, c.y), e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = x; c.z = z; c.v = mv ? FIX.V : 0; c.dist += c.v * dt; c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+      const D = Math.min(pk.D, R.L) * f; qS = go ? R.L - D : D; const a = Navi.at(R, qS); x = a.x; z = a.z;
+      yaw = go && R.L - qS < 8 ? this.pyaw(s) : Navi.at(R, qS + 6).yaw;
+    } else { const D = pk.D * f, k = away ? -1 : 1; x = pk.x + pk.ux * D * k; z = pk.z + pk.uz * D * k; yaw = go || away ? Math.atan2(-pk.ux * k, -pk.uz * k) : this.pyaw(s); }
+    c.fid = c.fid || ('fix:' + s.id);
+    const id0 = c.id; c.id = c.fid;
+    const kit = {
+      plan: car => {
+        car.yaw = dt && car.dr ? _turn(car.yaw, yaw, dt * 4) : yaw; car.dr = 1;
+        const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw), hl = car.len * .35;
+        const gf = Ground.road(x + fx * hl, z + fz * hl, car.y), gr = Ground.road(x - fx * hl, z - fz * hl, car.y), e = dt ? Math.min(1, dt * 10) : 1;
+        car.x = x; car.z = z; car.v = mv ? FIX.V : 0; car.dist += car.v * dt;
+        car.y += ((gf + gr) / 2 - car.y) * e; car.tilt = (car.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (car.tilt || 0)) * e;
+      },
+      exact: (car, _t, sdt) => {
+        if (!mv || !R || !(sdt > 0) || typeof Pilot === 'undefined' || !Town.loaded(car.x, car.z) || Math.hypot(x - car.x, z - car.z) > 26) return kit.plan(car);
+        car.dr = 1;
+        const W = Pilot.navi(R), sp = Pilot.proj(W, car.x, car.z, qS, 16, 20);
+        const vt = clamp(FIX.V + (qS - sp) * 1.5, 0, FIX.V * 1.25);
+        Pilot.drive(car, W, sp, vt, sdt);
+      },
+    };
+    Sim.step(c, [typeof PILOT_R !== 'undefined' ? PILOT_R : Sim.R, FIX.near], kit, s.t, dt);
+    c.id = id0;
     if (c.instB) c.inst = s.ph >= 1 && s.ph <= 3 && Math.floor(Anim.t * 3 + s.id) % 2 ? c.instB : c.instA;
     Town.place(c, dt);
   },

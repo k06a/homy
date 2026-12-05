@@ -5,7 +5,7 @@ import { game, TOWN } from './lib.mjs';
 // ride(n, yaw, pitch): the player takes seat n (for checks by hand). bench(n): n townspeople who all planned to sit on the same place of one bench.
 const LIB = `window.bus = (seed, fill) => { const W = G.Walk, sp = W.w.meta.spawn; W.night = false;
   const c = G.Town.build('car_bus', sp.x + .5, -20.5, Math.PI / 2, { solo: 1, seed }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = Math.floor(sp.y); c.mode = 'park'; c.v = 0; G.Town.place(c, 0); window.HC = c;
-  for (let n = 0; n < (fill || 0) && G.Town.board(c); n++); return JSON.stringify({ seated: c.occ.filter(Boolean).length, standing: c.sto.filter(Boolean).length }); };
+  for (let n = 0; n < (fill || 0); n++) { let j = c.veh.seats.findIndex((s, i) => i > 0 && !c.occ[i]); if (j > 0) { G.Town.sit(c, j, 'a', 1, 0); continue; } j = (c.veh.stand || []).findIndex((s, i) => !c.sto[i]); if (j >= 0) G.Town.sit(c, ~j, 'a', 0, 0); else break; } return JSON.stringify({ seated: c.occ.filter(Boolean).length, standing: c.sto.filter(Boolean).length }); };
 window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); W.refreshActs(); return 1; };
 window.ride = (n, yaw, pitch) => { const p = G.Walk.p; G.Drive.enter({ u: HC, n, now: 1 }); G.Drive.end(); p.yaw = yaw; p.pitch = pitch; return JSON.stringify({ seated: HC.occ.filter(Boolean).length, standing: HC.sto.filter(Boolean).length, out: (HC.out || []).length }); };
 window.bench = n => { const F = G.Folk, W = G.Walk, w = W.w, s = w.T.link.s, P = G.Settle.plan(w, s), pop = F.pop(P, s), D = F.dayN();

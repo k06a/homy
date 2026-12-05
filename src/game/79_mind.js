@@ -278,7 +278,7 @@ const Mind = {
     const L = this.bodies(), T = Life.T, props = this.props, strings = this.strings, cam = Walk.cam; props.length = 0; strings.length = 0;
     // the local player's vehicle: people ahead of it jump out of its way
     const u = Walk.ride, car = u && (u.car || u), v = car && car.v || 0;
-    if ((this.rushT -= dt) <= 0 && u && Math.abs(v) > 12 && !(car.kind === 'plane')) {
+    if ((this.rushT -= dt) <= 0 && u && Math.abs(v) > 12 && !Veh.plane(car)) {
       const yaw = v < 0 ? u.yaw + Math.PI : u.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), reach = 10 + Math.abs(v) * 1.6;
       for (const c of L) { const dx = c.x - u.x, dz = c.z - u.z, a = dx * fx + dz * fz, b = dx * fz - dz * fx; if (a > -2 && a < reach && Math.abs(b) < 7 && !(c.dg && c.dg.t > .3)) { this.rushT = .45; this.emit('r', u.x, u.z, yaw, Math.abs(v)); break; } }
     }
@@ -349,11 +349,12 @@ const Mind = {
           props.push(o);
           // bubbles float up from the wand; the water pistol squirts (at the player, if a mischievous kid is near)
           // the bubbles are real ones near the player (they drift with the wind and pop on whoever they touch: 79_jet.js), a trail of tiny ones further away
-          if (aid === 'bubbles' && Math.random() < dt * 3) { if (p && Math.hypot(p.x - c.x, p.z - c.z) < 50 && Art.A('bub_ring')) ArtFx.blow(o.x + sn * .8, o.y + 1.6, o.z + cs * .8, sn, .2, cs, Art.A('bub_ring'), 1); else if (typeof Splash !== 'undefined') Splash.bubbles(o.x + sn * .5, o.y + 2.2, o.z + cs * .5, o.y + 9 + Math.random() * 6, 2, .9); }
-          if (aid === 'dig' && Math.random() < dt * 2 && Walk.w && typeof Crash !== 'undefined') { const id = Walk.w.get(Math.floor(o.x + sn), Math.floor(c.y - 1), Math.floor(o.z + cs)); if (id) Crash.dust(o.x + sn * 1.5 - .5, c.y + .2, o.z + cs * 1.5 - .5, id, sn * 2, 4 + Math.random() * 2, cs * 2, .3, .25); }
+          const mr = s => Sim.rnd(Walk.w ? Walk.w.seed | 0 : 1, c.name || 'm', this._rn = (this._rn | 0) + 1, s);
+          if (aid === 'bubbles' && mr(0) < dt * 3) { if (p && Math.hypot(p.x - c.x, p.z - c.z) < 50 && Art.A('bub_ring')) ArtFx.blow(o.x + sn * .8, o.y + 1.6, o.z + cs * .8, sn, .2, cs, Art.A('bub_ring'), 1); else if (typeof Splash !== 'undefined') Splash.bubbles(o.x + sn * .5, o.y + 2.2, o.z + cs * .5, o.y + 9 + mr(1) * 6, 2, .9); }
+          if (aid === 'dig' && mr(2) < dt * 2 && Walk.w && typeof Crash !== 'undefined') { const id = Walk.w.get(Math.floor(o.x + sn), Math.floor(c.y - 1), Math.floor(o.z + cs)); if (id) Crash.dust(o.x + sn * 1.5 - .5, c.y + .2, o.z + cs * 1.5 - .5, id, sn * 2, 4 + mr(3) * 2, cs * 2, .3, .25); }
           if (aid === 'squirt') {
             if (p && Math.hypot(p.x - c.x, p.z - c.z) < 12 && !c.gait) c.yaw = _turn(c.yaw, Math.atan2(p.x - c.x, p.z - c.z), dt * 6);
-            if (Math.random() < dt * 4 && Walk.w && typeof Crash !== 'undefined') { const ids = Splash.ids(Walk.w); for (let j = 0; j < 3; j++) Crash.dust(o.x + sn * 1.8 - .5, o.y + .6 - .5, o.z + cs * 1.8 - .5, ids[j % 3], sn * (11 + Math.random() * 4), 2.5 + Math.random() * 2, cs * (11 + Math.random() * 4), .3, .22 + .1 * Math.random()); }
+            if (mr(4) < dt * 4 && Walk.w && typeof Crash !== 'undefined') { const ids = Splash.ids(Walk.w); for (let j = 0; j < 3; j++) Crash.dust(o.x + sn * 1.8 - .5, o.y + .6 - .5, o.z + cs * 1.8 - .5, ids[j % 3], sn * (11 + mr(5) * 4), 2.5 + mr(6) * 2, cs * (11 + mr(7) * 4), .3, .22 + .1 * mr(8)); }
           }
         }
       }

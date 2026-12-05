@@ -54,8 +54,24 @@ Object.assign(Folk, {
     Urban.net(P);
     // the bays along the kerbs are the residents' too (most of a town's cars sleep there, build 443); a few are left to strangers
     // (and the stalls of the houses come last in the list, Folk.homeLots: the numbers of the others stay what they are without them)
-    const HL = this.homeLots(P), LOTS = P.lots = P.parking.concat(Urban.kerbs(P), HL);
-    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = lot.home ? 0 : lot.row ? (q.g ? 0 : 1) : !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) ? 1 : 0; if (!q.vis) lot.nUse++; } }
+    const HL = this.homeLots(P), LOTS = P.lots = P.parking.concat(Urban.kerbs(P), HL), net = Urban.net(P);
+    const stallSmooth = q => {
+      if (!q.g || q.kerb || q.lot.home || q.lot.row) return true;
+      const e = net.E[q.g.e]; if (!e) return false;
+      const at = [q.g.x, q.g.z, e.w, e.p], o = {}, p = {};
+      for (const nd of [e.a, e.b]) {
+        const N = net.N[nd]; if (Math.hypot(N.x - q.g.x, N.z - q.g.z) < 2 || e.p && !Street.go(e, nd === e.a ? e.b : e.a)) continue;
+        const r = Urban.lane([at, [N.x, N.z, e.w, e.p]], q, null, P); if (!r || !(r.revT > 0)) continue;
+        Urban.at2(r, 0, o);
+        for (let t = .05; t <= r.revT + .1; t += .05) {
+          Urban.at2(r, t, p);
+          if (Math.abs(Math.atan2(Math.sin(p.yaw - o.yaw), Math.cos(p.yaw - o.yaw))) > .18 || Math.hypot(p.x - o.x, p.z - o.z) > 28 * .05 + .25) return false;
+          o.x = p.x; o.z = p.z; o.yaw = p.yaw;
+        }
+      }
+      return true;
+    };
+    for (const lot of LOTS) { lot.nOwn = lot.nJob = lot.nUse = 0; for (const q of lot.stalls) { q.own = q.job = null; q.vis = lot.home ? 0 : lot.row ? (q.g ? 0 : 1) : !q.g || lot.ave || hash2(q.x, q.z, 71) < (lot.kerb ? .22 : lot.shop ? .34 : .16) || !stallSmooth(q) ? 1 : 0; if (!q.vis) lot.nUse++; } }
     const free = (lot, x, z, kind) => { let b = null, bd = 1e9; for (const q of lot.stalls) if (!q.vis && !q.own && !q.job && (!lot.row || this.garFit(P, q, kind))) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
     for (const hh of HH) { hh.car = null; hh.cars = []; for (const m of hh.mem) { m.car = null; if (m.job) m.job.cd = null; } }
     // the cars of the posts first (FOLK_DUTY): one for every shift of a venue that has both of its crew, in the stall nearest to the
@@ -406,36 +422,73 @@ Object.assign(Folk, {
     for (const u of c.units) { u.crew = []; u.occ = []; }   // nobody rides along: its driver is a resident with a life of their own
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.res = ag; c.steer = 0; return Spawn.place(c, 'skip', y);   // its place taken (a block, a car, somebody there): it is not there now
   },
-  // every frame: bodies for the cars near the player, each put where it is now
+  // Pilot way wrapper over an Urban.drive route r2 so folk_cars use Pilot + Drive.phys in SIM.EXACT
+  carWay(r2) {
+    if (r2._pw) return r2._pw;
+    const p = r2.p, L = r2.L, n = L.length - 1;
+    return r2._pw = {
+      L: r2.len,
+      at(s) {
+        const c = clamp(s, 0, r2.len); let lo = 0, hi = n;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= c) lo = m; else hi = m; }
+        const span = Math.max(1e-5, L[hi] - L[lo]), f = (c - L[lo]) / span;
+        const ax = p[lo * 2], az = p[lo * 2 + 1], bx = p[hi * 2], bz = p[hi * 2 + 1];
+        return [ax + (bx - ax) * f, az + (bz - az) * f, Math.atan2(bx - ax, bz - az)];
+      },
+    };
+  },
+  // every frame: bodies for the cars near the player, stepped through Sim.step (PLAN/COARSE analytical, EXACT Pilot + Drive.phys)
   carsTick(dt, p, P, D, h, y, pl) {   // p: where the bodies are made (the player or the eye of the map), pl: the player
-    this.cR = Sim.r(340); const cb = this.cb, dh = this.h0 == null ? 0 : Math.min(.03, Math.max(0, (h - this.h0 + 24) % 24)), o = this._c || (this._c = {}); this.h0 = h; let made = 0;
+    const exR = typeof PILOT_R !== 'undefined' ? PILOT_R : Sim.R, coR = Sim.visR ? Sim.visR(22, 1.8) : 300;
+    FOLK_CAR_R[0] = exR; FOLK_CAR_R[1] = coR;
+    this.cR = Sim.r(Sim.visR ? Sim.visR(22, 2) : 340);
+    const cb = this.cb, dh = this.h0 == null ? 0 : Math.min(.03, Math.max(0, (h - this.h0 + 24) % 24)), o = this._c || (this._c = {}); this.h0 = h; let made = 0;
     for (const ag of P.own) {
       let c = cb.get(ag.i);
-      if (c && (c.mode !== 'park' || !c.empty || Town.cars.indexOf(c) < 0)) { if (c.mode !== 'park' || !c.empty) { c.still = 0; c.res = null; ag.noCar = D; } cb.delete(ag.i); c = null; }   // the player took it: it is the player's now, the owner does without one today
+      if (c && (c.mode !== 'park' || !c.empty || Town.cars.indexOf(c) < 0)) { if (c.mode !== 'park' || !c.empty) { c.still = 0; c.res = null; ag.noCar = D; } cb.delete(ag.i); c = null; }
       if (ag.noCar === D) continue;
       const st = this.carAt(P, ag, D, h - (ag.lag || 0), p, o); if (st === undefined) continue;
-      // (the one law of the levels, Sim.level: a car is a body on its plan near an eye, never moved by the physics)
-      if (!st || Sim.level(st.x, st.z, FOLK_CAR_R, c ? SIM.COARSE : 0) === SIM.PLAN) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
-      if (!c) { if (made >= (Sim.E ? 6 : 2)) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; cb.set(ag.i, c); }
+      if (!st || Sim.level(st.x, st.z, FOLK_CAR_R, c ? (c.lv || SIM.COARSE) : 0) === SIM.PLAN) { if (c) { Sim.mend(c.id); const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
+      if (!c) { if (made >= (Sim.E ? 6 : 2)) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; c.id = 'fcar:' + ag.i; cb.set(ag.i, c); }
       c.resMv = st.mv;
       if (st.mv) {
-        // somebody in the way: the player, a walker, a car ahead that goes the same way
         const sg = st.rev ? -1 : 1, fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg, hl = c.len / 2;
         const hit = (x, z, far, wide) => { const dx = x - c.x, dz = z - c.z, ah = dx * fx + dz * fz - hl; return ah > -1 && ah < far && Math.abs(dx * fz - dz * fx) < wide; };
         let block = !Walk.ride && Math.abs(pl.y - y) < 10 && hit(pl.x, pl.z, 9, 5.5);
         if (!block) for (const b of this.act.values()) if (!b.hide && b.ag !== ag && hit(b.x, b.z, 7, 5)) { block = true; break; }
         if (!block) for (const k of Town.cars) if (k !== c && (k.res ? k.resMv : k.mode === 'you' || Math.abs(k.v) > .5) && (k.mode === 'you' || Math.sin(k.yaw) * fx + Math.cos(k.yaw) * fz > .2) && hit(k.x, k.z, 9 + k.len / 2, 5.5)) { block = true; break; }
-        if ((ag.push = Math.max(0, (ag.push || 0) - dt)) > 0) block = false; else if (block && (ag.lag || 0) > .2) { block = false; ag.push = 4; }   // waited long enough: squeeze through
-        // Blocks in the way (a wall built across the street; Occ.keep put the body back in the frame before and left c.hit): the plan
-        // waits for its body and never runs on without it. Nobody squeezes through a wall: after FOLK_HELD hours the car is left where
-        // it stands and its owner does without one today, as when the player took it.
+        if ((ag.push = Math.max(0, (ag.push || 0) - dt)) > 0) block = false; else if (block && (ag.lag || 0) > .2) { block = false; ag.push = 4; }
         if (c.hit) { c.hit = 0; block = true; if ((ag.held = (ag.held || 0) + dh) > FOLK_HELD) { c.still = 0; c.res = null; ag.noCar = D; ag.held = ag.lag = 0; cb.delete(ag.i); continue; } } else if (ag.held) ag.held = Math.max(0, ag.held - dh);
         if (block) ag.lag = (ag.lag || 0) + dh; else if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35);
-        const step = Math.hypot(st.x - c.x, st.z - c.z), y0 = c.yaw; c.dist += step * sg; c.yaw = step > 3 + 60 * dt ? st.yaw : _turn(c.yaw, st.yaw, dt * 8); c.v = step / Math.max(dt, .001) * sg;
-        let dy = (c.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
-        c.steer = clamp(c.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - c.steer) * Math.min(1, dt * 6), -1, 1); c.x = st.x; c.z = st.z;
-      } else { if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35); c.x = st.x; c.z = st.z; c.yaw = Math.abs(c.v) > 0 ? _turn(c.yaw, st.yaw, dt * 8) : st.yaw; if (Math.abs(_turn(c.yaw, st.yaw, 9) - c.yaw) < .01) c.v = 0; c.steer *= Math.max(0, 1 - dt * 6); }
-      c.y = Drop.stand(c, c.x, c.z, y, dt); Town.place(c, dt);
+      } else if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35);
+      const stNow = ag.lag ? this.carAt(P, ag, D, h - ag.lag, null, o) || st : st;
+      const canPhys = stNow.mv && !stNow.rev && typeof Pilot !== 'undefined' && typeof Drive !== 'undefined' && Drive.phys && Town.loaded && Town.loaded(c.x, c.z);
+      const kit = {
+        plan: car => {
+          const sg = stNow.rev ? -1 : 1, step = Math.hypot(stNow.x - car.x, stNow.z - car.z), y0 = car.yaw;
+          if (stNow.mv) {
+            car.dist += step * sg; car.yaw = step > 3 + 60 * dt ? stNow.yaw : _turn(car.yaw, stNow.yaw, dt * 8); car.v = step / Math.max(dt, .001) * sg;
+            let dy = (car.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
+            car.steer = clamp(car.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - car.steer) * Math.min(1, dt * 6), -1, 1);
+            car.x = stNow.x; car.z = stNow.z;
+          } else {
+            car.x = stNow.x; car.z = stNow.z; car.yaw = Math.abs(car.v) > 0 ? _turn(car.yaw, stNow.yaw, dt * 8) : stNow.yaw;
+            if (Math.abs(_turn(car.yaw, stNow.yaw, 9) - car.yaw) < .01) car.v = 0;
+            car.steer *= Math.max(0, 1 - dt * 6);
+          }
+        },
+        exact: (car, _t, sdt) => {
+          if (!canPhys) return kit.plan(car);
+          const day = ag.day, vLeg = day && day.V[day.k], tp = vLeg && vLeg.tp;
+          if (!tp || !tp.r2 || Math.hypot(stNow.x - car.x, stNow.z - car.z) > 18) return kit.plan(car);
+          const W = this.carWay(tp.r2), sProj = Pilot.proj(W, car.x, car.z, stNow.d || 0, 14, 18);
+          const errS = (stNow.d || 0) - sProj, vt = clamp(16 + errS * 2.2, 0, car.vmax || 24);
+          Pilot.drive(car, W, sProj, vt, sdt);
+        },
+      };
+      Sim.step(c, FOLK_CAR_R, kit, h, dt);
+      if (typeof Drop !== 'undefined' && Drop.stand) c.y = Drop.stand(c, c.x, c.z, y, dt);
+      Town.place(c, dt);
     }
   },
   // the driver sits at the wheel, whoever rides along on a seat of their own (st.ps) (the same seat arithmetic as the crews of the traffic, Town.seat). In the still seconds at both ends of the

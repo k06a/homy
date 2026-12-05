@@ -113,7 +113,7 @@ export function lib() {
       else { c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; } thr = c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0; }
       if (algo !== 'old') [thr, st] = P.safe(c, thr, st);   // (the new driver feels its way: Pilot.safe)
       else { const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr), look = c.v * c.v / (2 * G.Vcls.get(c).brk) + 2, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw);
-        if (sg && !D.free(c, c.x + hx * sg * look, c.z + hz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0; }
+        if (sg && !G.Occ.free(c, c.x + hx * sg * look, c.z + hz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0; }
     }
     D.phys(c, thr, st, dt); c.jy = 0; G.Town.place(c, dt);
     return Math.abs(wrap(gy - c.yaw)) < .3 && Math.abs(lat) < 3 && ax > -3;
