@@ -134,10 +134,16 @@ const Helm = {
     o.x = q[0]; o.z = q[1]; o.yaw = q[2]; o.vx = (b[0] - ax) / .2; o.vz = (b[1] - az) / .2; o.r = _wrap(b[2] - ay) / .2;
     o.ax = (b[0] - 2 * q[0] + ax) / .01; o.az = (b[1] - 2 * q[1] + az) / .01; return o;   // and its acceleration (fed forward too)
   },
-  follow(c, ref, F) {
+  follow(c, ref, F, dt) {
     const H = c.H, G = HELM, I = this.I, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
     const ex = ref.x - c.x, ez = ref.z - c.z, es = ex * s + ez * k, el = ex * k - ez * s;   // the error ahead and to the side (l = (cos, −sin))
-    const fx = F ? F[0] : 0, fz = F ? F[1] : 0, wx = ref.vx - fx, wz = ref.vz - fz;    // the plan's velocity through the water
+    const fx = F ? F[0] : 0, fz = F ? F[1] : 0;
+    let rvx = ref.vx, rvz = ref.vz;
+    if (typeof Occ !== 'undefined' && Occ.avoid && Math.hypot(rvx, rvz) > 2) {
+      const av = Occ.avoid(c, c.x, c.z, rvx, rvz, dt || 1 / 30);
+      if (av.who) { rvx = av.vx; rvz = av.vz; }
+    }
+    const wx = rvx - fx, wz = rvz - fz;    // the plan's velocity through the water
     const ur = wx * s + wz * k, vr = wx * k - wz * s, cap = G.cap * H.vf + 4;
     const ud = ur + clamp(G.kp * es, -cap, cap), vd = vr + clamp(G.kp * el, -cap, cap);
     // the heading: the plan's, and under way the sideways error turned into a heading towards the line (LOS, lookahead los lengths)

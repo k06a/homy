@@ -19,8 +19,93 @@
 // See docs/ARCHITECTURE.md, "Nothing is inside anything".
 const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
 const Occ = {
-  miss: 0, last: null, at: null,
-  reset() { this.pend = []; this.miss = 0; this.last = null; },
+  miss: 0, last: null, at: null, _grid: new Map(), _gPool: [], _gN: 0, _gStamp: -1,
+  reset() { this.pend = []; this.miss = 0; this.last = null; this._grid.clear(); this._gN = 0; this._gStamp = -1; },
+  // Rebuilds the 16x16 spatial hash grid of active vehicles, vessels, and walkers once per frame
+  rebuildGrid(force) {
+    const fr = typeof Render !== 'undefined' && Render.frame != null ? Render.frame : (typeof Nav !== 'undefined' ? Nav.fr : -1);
+    if (!force && fr >= 0 && fr === this._gStamp) return this._grid;
+    this._gStamp = fr;
+    const G = this._grid, P = this._gPool;
+    for (const l of G.values()) l.length = 0;
+    this._gN = 0;
+    const put = (o, x, y, z, vx, vz, r, fix, isCar, isHull) => {
+      if (!Number.isFinite(x + z)) return;
+      const e = P[this._gN] || (P[this._gN] = {}); this._gN++;
+      e.o = o; e.x = x; e.y = y || 0; e.z = z; e.vx = vx || 0; e.vz = vz || 0; e.r = r; e.fix = fix; e.car = isCar; e.hull = isHull;
+      const k = ((Math.floor(x) >> 4) + 32768) * 65536 + ((Math.floor(z) >> 4) + 32768);
+      let l = G.get(k); if (!l) G.set(k, l = []); l.push(e);
+    };
+    if (typeof Town !== 'undefined' && Town.cars) {
+      for (const c of Town.cars) {
+        if (!c || c.hid || c.kind === 'dragon' || c.alt > 0) continue;
+        const v = c.v || 0, sy = Math.sin(c.yaw || 0), cy = Math.cos(c.yaw || 0), vs = c.vs || 0;
+        const vx = c.vx != null ? c.vx : sy * v + cy * vs, vz = c.vz != null ? c.vz : cy * v - sy * vs;
+        const r = Math.max(1.2, ((c.wid || 6) + Math.min(c.len || 10, 14)) * 0.25);
+        put(c, c.x, c.y, c.z, vx, vz, r, c.mode === 'park' ? 1 : 0, 1, this.hull(c) ? 1 : 0);
+      }
+    }
+    if (typeof Nav !== 'undefined' && Nav.bodies && Nav.bodies.length) {
+      for (const b of Nav.bodies) {
+        const q = b.o; if (!q || b.car) continue;
+        put(q, b.x, b.y, b.z, q.vx || 0, q.vz || 0, b.r || 0.5, b.fix ? 1 : 0, 0, 0);
+      }
+    } else if (typeof Walk !== 'undefined' && Walk.p) {
+      this.walkers(q => { put(q, q.x, q.y, q.z, q.vx || 0, q.vz || 0, 0.5, q === Walk.p ? 1 : 0, 0, 0); return false; });
+    }
+    return G;
+  },
+  // Unified reciprocal velocity / clearance steering over Occ spatial grid (vehicles, boats, walkers)
+  avoid(body, x, z, vx, vz, dt = 1 / 30) {
+    const sp = Math.hypot(vx, vz);
+    const out = [vx, vz]; out.vx = vx; out.vz = vz; out.scale = 1; out.turn = 0; out.who = null;
+    if (sp < 1e-4) return out;
+    const G = this.rebuildGrid(typeof Render === 'undefined' || Render.frame == null);
+    const isHull = body && this.hull(body), isCar = !!(body && (body.units || body.veh || isHull));
+    const rSelf = body && body.r != null && !isCar ? body.r : body && (body.wid || body.len) ? Math.max(1.2, ((body.wid || 6) + Math.min(body.len || 10, 14)) * 0.25) : 0.6;
+    const ySelf = body && body.y != null ? body.y : 0;
+    const H = clamp(Math.max(1.2, dt * 45), 0.8, 3.0), reach = sp * H + rSelf + 12;
+    const cr = Math.min(4, Math.ceil(reach / 16)), cx0 = Math.floor(x) >> 4, cz0 = Math.floor(z) >> 4;
+    const ux = vx / sp, uz = vz / sp;
+    let dvx = 0, dvz = 0, scale = 1, who = null, minT = 1e9;
+    for (let dz = -cr; dz <= cr; dz++) for (let dx = -cr; dx <= cr; dx++) {
+      const cell = G.get((cx0 + dx + 32768) * 65536 + (cz0 + dz + 32768)); if (!cell) continue;
+      for (let i = 0; i < cell.length; i++) {
+        const nb = cell[i], o = nb.o;
+        if (o === body || (body && o && this.linked(body, o)) || Math.abs(nb.y - ySelf) > 6) continue;
+        if (isHull && !nb.hull) continue;
+        if (!isHull && nb.hull) continue;
+        if (isHull && body.H && o && o.H && o.H.m * 4 < body.H.m) continue;
+        const px = nb.x - x, pz = nb.z - z, d2 = px * px + pz * pz;
+        if (d2 > reach * reach) continue;
+        const R = rSelf + nb.r + OCC_SLACK + (isCar && !nb.car ? 0.8 : 0.3);
+        const rvx = vx - nb.vx, rvz = vz - nb.vz, rv2 = rvx * rvx + rvz * rvz;
+        const tcpa = rv2 > 1e-3 ? clamp((px * rvx + pz * rvz) / rv2, 0, H) : 0;
+        const ex = px - rvx * tcpa, ez = pz - rvz * tcpa, ed = Math.hypot(ex, ez);
+        if (ed >= R) continue;
+        const ahead = px * ux + pz * uz; if (ahead < -rSelf * 0.5) continue;
+        const alpha = nb.fix || (isCar && !nb.car) ? 1.0 : 0.55;
+        const pen = (R - ed) / Math.max(R, 0.5), w = alpha * pen * (1 - tcpa / (H + 0.5));
+        // Right-hand passing rule in (x, z) where right of (ux, uz) is (-uz, ux)
+        const rx = -uz, rz = ux, side = px * rx + pz * rz;
+        const lat = side > 0.4 ? -1 : 1; // obstacle on right -> steer left, else keep right
+        dvx += rx * lat * sp * w * 0.85 - ux * sp * w * 0.6;
+        dvz += rz * lat * sp * w * 0.85 - uz * sp * w * 0.6;
+        const dFront = Math.max(0, Math.sqrt(d2) - R);
+        scale = Math.min(scale, clamp(dFront / Math.max(2, sp * 0.9), isCar && !nb.car ? 0 : 0.15, 1));
+        if (tcpa < minT) { minT = tcpa; who = o; }
+      }
+    }
+    if (who) {
+      let nvx = (vx + dvx) * Math.max(scale, 0.25), nvz = (vz + dvz) * Math.max(scale, 0.25);
+      if (scale < 0.05) nvx = nvz = 0;
+      const nsp = Math.hypot(nvx, nvz), cap = sp * Math.max(scale, 0.35);
+      if (nsp > cap && nsp > 1e-4) { nvx *= cap / nsp; nvz *= cap / nsp; }
+      out[0] = out.vx = nvx; out[1] = out.vz = nvz; out.scale = scale; out.who = who;
+      out.turn = (nvx * (-uz) + nvz * ux) / Math.max(sp, 1);
+    }
+    return out;
+  },
   // (foliage is passable: a crown over a bus roof, reeds and lilies round a hull, grass tufts under a car. What a body goes through
   // is said to the one loop that looks up a column, Ground.hit: soft 1 — foliage, 2 — whatever crumbles)
   wet(w, X, Y, Z) { const id = w.get(X, Y, Z); return !!id && w.transp[id] === 2; },

@@ -19,6 +19,11 @@ Object.assign(Folk, {
   // (made in steps, as the census is: navG; nav makes what is left of them at once)
   nav(P) { if (!P.nav) { const g = P.ng || (P.ng = this.navG(P)); while (!g.next().done); P.ng = null; } return P.nav; },
   *navG(P) {
+    if (typeof HNav !== 'undefined' && HNav.walkG) {
+      if (!P._hnav && HNav.blockDataG) { const bg = HNav.blockDataG(P.L, P.s, P); while (!bg.next().done) yield 'ways'; }
+      yield* HNav.walkG(P);
+      return;
+    }
     const S = P.S, W = (S + 1) >> 1, m = P.m, c = new Uint8Array(W * W), ob = new Uint8Array(W * W), rd = P.sw ? 90 : 12, CO = [24, rd, 10, 10, rd, 10, 40, 40, 13, 0, 22, 0, 13];
     const block = (x, z) => { x -= P.ox; z -= P.oz; if (x >= 0 && z >= 0 && x < S && z < S) ob[(z >> 1) * W + (x >> 1)] = 1; };
     for (const b of P.boxes) if (b[4] >= 1 && b[1] <= 7 && b[3] - b[0] < 40 && b[5] - b[2] < 40) for (let z = b[2]; z <= b[5]; z++) for (let x = b[0]; x <= b[3]; x++) block(x, z);
@@ -152,6 +157,11 @@ Object.assign(Folk, {
       }
     }
     return Infinity;
+  },
+  // Multi-modal inter-settlement citizen journey via HNav (walk -> bus/rail/ferry -> walk)
+  multiRoute(L, A, B, mode) {
+    if (typeof HNav === 'undefined') return null;
+    return HNav.route(L, A.x, A.z, B.x, B.z, { mode: mode || (HNAV_MODE.FOOT | HNAV_MODE.BUS | HNAV_MODE.RAIL | HNAV_MODE.HULL) });
   },
   // the point of a way after d cells of it
   along(r, d, o, ox, oz) {
