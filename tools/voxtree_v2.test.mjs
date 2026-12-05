@@ -29,7 +29,7 @@ const ok = (c, msg) => { if (c) pass++; else { fail++; console.error('FAIL:', ms
   }
 }
 
-const patch = s => s.replace('globalThis.__W = {', 'globalThis.__W = { Vox, Ground, Net, Vis, Camera, Minimap, Cold, Int16Array, Int32Array, Uint32Array, Float32Array, ');
+const patch = s => s.replace('globalThis.__W = {', 'globalThis.__W = { Vox, Ground, Net, Vis, Camera, Minimap, Cold, InstBatch, iosEase, Int16Array, Int32Array, Uint32Array, Float32Array, ');
 const W = await game({ patch });
 const spec = { seed: 4242, site: ['town', 'sea'], relief: [] };
 const { L } = land(W, spec);
@@ -197,6 +197,23 @@ const { L } = land(W, spec);
   Minimap.fillCached(L, imgData, 64, 50000, -50000, 12);
   const dtWarm = performance.now() - t1;
   ok(dtWarm < 2.0, `cached Minimap/BigMap raster pan runs in ${dtWarm.toFixed(3)} ms (< 2 ms, cold=${dt.toFixed(2)} ms)`);
+
+  // Verify iosEase cubic-bezier(0.42, 0, 0.58, 1) ease-in & ease-out properties
+  ok(W.iosEase(0) === 0 && W.iosEase(1) === 1 && Math.abs(W.iosEase(0.5) - 0.5) < 1e-4, 'iosEase hits 0, 0.5, 1 smoothly');
+  ok(W.iosEase(0.15) < 0.10 && W.iosEase(0.85) > 0.90, 'iosEase eases in gently at start and eases out smoothly at end');
+
+  // Verify n===1 multi-part walkOnly models (e.g. a single moored rowboat with bone 1 & 2 oars) dispatch via drawInst (instM=true), never draw() (which reads stale uBone from Walk.me!)
+  let usedDraw = 0, usedDrawInst = 0;
+  const mockMesh = { draw() { usedDraw++; }, drawInst() { usedDrawInst++; } };
+  const singleRowboat = {
+    it: { model: { anim: true, walkOnly: true, parts: [{ q0: 0, no: 4, nt: 0 }, { q0: 4, no: 2, nt: 0, a: { t: 'swing', walk: 1 } }], _mesh: mockMesh, get mesh() { return mockMesh; }, nq: 6, bsC: [0, 0, 0], bsR: 2 } },
+    M: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 80, 20, 1]),
+    cols: new Float32Array(48), mats: new Float32Array(16), ck: 7,
+  };
+  W.InstBatch.begin(cam);
+  ok(W.InstBatch.take(singleRowboat, 0) === true, 'InstBatch accepts stationary multi-part walkOnly model');
+  W.InstBatch.flush();
+  ok(usedDraw === 0 && usedDrawInst === 1, 'InstBatch.flush dispatches n===1 multi-part model via drawInst (instM=true) so uBone from Walk.me never bleeds');
 }
 
 console.log(`voxtree_v2: ${pass} passed, ${fail} failed`);

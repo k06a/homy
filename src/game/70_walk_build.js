@@ -649,7 +649,7 @@ const WalkHud = Object.assign(Walk, {
       case 'pfeed': Pen.feed(); break;
       case 'hatch': Under.toggle(); break;
       case 'fly':
-        if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = this.fvy = 0;
+        if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; this.flyReset();
         this.keys.hold_up = this.keys.hold_down = false; this.refreshActs();
         toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp':

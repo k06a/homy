@@ -19,7 +19,7 @@ const PLACE_UI = {
 
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, jr: false, runL: false, runK: 0, keys: {}, hud: null,
-  eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
+  eyeY: 0, fvx: 0, fvy: 0, fvz: 0, fsp: 0, _flR: null, _flD: [0, 0, 1], pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),
   fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), st: store.get('st', null), mtab: store.get('mtab', 'w'),
   planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false,
@@ -33,6 +33,7 @@ const Walk = {
     this.duck = false; this.okP = null; this.arr = { t0: now(), n: 0 };
     this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE);
     this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null;
+    this.flyReset();
     Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null;
     if (this.me) this.me.yaw = this.p.yaw;
     Lock.reset();
@@ -235,17 +236,18 @@ const Walk = {
     const t = this.rampTop(p.x, p.y, p.z); if (t == null) return;
     if (t >= p.y - 1e-6 ? t - p.y < 1.01 : snap && p.ground && p.y - t < .6) { p.y = t; p.ground = true; if (p.vy < 0) p.vy = 0; }
   },
+  flyReset() { this.fvx = this.fvy = this.fvz = this.fsp = 0; this._flR = null; },
   moveStep(dx, dy, dz) {
     const p = this.p;
     if (dx) {
       const nx = p.x + dx;
       if (!this.hitTest(nx, p.y, p.z)) { if (!this.edge(nx, p.z)) p.x = nx; }
-      else if (!this.stepUp(nx, p.z)) { this.mantle(nx, p.z); if (p.x !== nx) this.climb(nx, p.z, 0, Math.sign(dx)); }
+      else if (!this.stepUp(nx, p.z)) { this.mantle(nx, p.z); if (p.x !== nx) { this.climb(nx, p.z, 0, Math.sign(dx)); if (p.fly) this.fvx = 0; } }
     }
     if (dz) {
       const nz = p.z + dz;
       if (!this.hitTest(p.x, p.y, nz)) { if (!this.edge(p.x, nz)) p.z = nz; }
-      else if (!this.stepUp(p.x, nz)) { this.mantle(p.x, nz); if (p.z !== nz) this.climb(p.x, nz, 1, Math.sign(dz)); }
+      else if (!this.stepUp(p.x, nz)) { this.mantle(p.x, nz); if (p.z !== nz) { this.climb(p.x, nz, 1, Math.sign(dz)); if (p.fly) this.fvz = 0; } }
     }
     if (dy) {
       const ny = p.y + dy;
@@ -256,7 +258,7 @@ const Walk = {
           p.y = t != null && t >= ny && t <= p.y + 1e-6 && !this.hitTest(p.x, t, p.z) ? t : Math.ceil(ny - 1e-9);
           p.ground = true;
         }
-        p.vy = 0;
+        p.vy = 0; if (p.fly) this.fvy = 0;
       }
     }
     if (this.w.nshp && (dx || dz || dy < 0)) this.onRamp(!!(dx || dz));
@@ -380,15 +382,47 @@ const Walk = {
     const sp = (p.fly ? 26 * this.fspd : p.duck ? 17 * DUCK : 17 * (1 + (RUN - 1) * this.runK)) * (inWater ? .55 : 1);
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.runHint(dt, ml, runQ, inWater);
-    const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
+    let vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
     const upK = k.hold_up || k.Space, dnK = k.hold_down || km.down;
     if (p.fly) {
       const vv = 20 * Math.max(1, Math.sqrt(this.fspd));
-      this.fvy += ((upK ? vv : 0) - (dnK ? vv : 0) - this.fvy) * (1 - Math.exp(-dt * 9));
-      if (Math.abs(this.fvy) < .02) this.fvy = 0;
-      p.vy = this.fvy + VR.climb(p, sp * mz);
+      const ty = (upK ? vv : 0) - (dnK ? vv : 0) + VR.climb(p, sp * mz);
+      const tMag = Math.hypot(vx, ty, vz), D = this._flD;
+      let R = this._flR;
+      if (tMag > .02) {
+        const dx = vx / tMag, dy = ty / tMag, dz = vz / tMag;
+        const dot = D[0] * dx + D[1] * dy + D[2] * dz;
+        if (this.fsp < .5) {
+          D[0] = dx; D[1] = dy; D[2] = dz;
+        } else if (dot < -.25) {
+          // Sharp reversal mid-flight: smoothly brake & reverse through Apple iosEase curve
+          this.fvx += (vx - this.fvx) * (1 - Math.exp(-dt * 7));
+          this.fvy += (ty - this.fvy) * (1 - Math.exp(-dt * 7));
+          this.fvz += (vz - this.fvz) * (1 - Math.exp(-dt * 7));
+          this.fsp = Math.hypot(this.fvx, this.fvy, this.fvz);
+          if (this.fsp > .02) { D[0] = this.fvx / this.fsp; D[1] = this.fvy / this.fsp; D[2] = this.fvz / this.fsp; }
+          R = this._flR = { v0: this.fsp, v1: tMag, u: 0, dur: .24 + .12 * Math.log2(Math.max(1, tMag / 26)) };
+        } else {
+          const turnK = 1 - Math.exp(-dt * 16);
+          D[0] += (dx - D[0]) * turnK; D[1] += (dy - D[1]) * turnK; D[2] += (dz - D[2]) * turnK;
+          const dl = Math.hypot(D[0], D[1], D[2]) || 1; D[0] /= dl; D[1] /= dl; D[2] /= dl;
+        }
+        if (!R || Math.abs(R.v1 - tMag) > Math.max(.5, tMag * .04)) {
+          const peak = Math.max(this.fsp, tMag);
+          R = this._flR = { v0: this.fsp, v1: tMag, u: 0, dur: .22 + .14 * Math.log2(Math.max(1, peak / 26)) };
+        }
+      } else if (this.fsp > 0 && (!R || R.v1 !== 0)) {
+        R = this._flR = { v0: this.fsp, v1: 0, u: 0, dur: .20 + .15 * Math.log2(Math.max(1, this.fsp / 26)) };
+      }
+      if (R) {
+        R.u = R.dur > 0 ? Math.min(1, R.u + dt / R.dur) : 1;
+        this.fsp = R.v0 + (R.v1 - R.v0) * iosEase(R.u);
+        if (R.u >= 1 && R.v1 === 0 || this.fsp < .02 && R.v1 === 0) { this.fsp = 0; this._flR = null; }
+      }
+      this.fvx = D[0] * this.fsp; this.fvy = D[1] * this.fsp; this.fvz = D[2] * this.fsp;
+      vx = this.fvx; vz = this.fvz; p.vy = this.fvy;
     } else {
-      this.fvy = 0;
+      if (this.fsp || this.fvy) this.flyReset();
       p.vy -= (inWater ? 20 : GRAV) * dt;
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; }
@@ -416,7 +450,10 @@ const Walk = {
       for (let i = 1; i < 40 && !done; i++) if (!this.hitTest(p.x, by + i, p.z)) { p.y = by + i; done = true; }
     }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
-    if (!led) for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+    if (!led) {
+      for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+      if (p.fly) this.fsp = Math.hypot(this.fvx, this.fvy, this.fvz);
+    }
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     if (p.ground && !p.fly && !this.ride && !Sit.on && w.inf) Ice.foot(p, dt); else Ice.me = null;
     if (top != null && p.y + EYE < top - 1) {

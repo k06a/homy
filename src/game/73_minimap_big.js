@@ -48,11 +48,7 @@ let BM_UNDER = null;   // the program that lays the schematic picture under the 
 const bmSm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // The flight between the eyes and the map: BM_FLY ms on Apple's ease-in-out time curve, cubic-bezier(.42, 0, .58, 1)
 // (x(t) is solved by Newton's method; y(t) of that curve is 3t² − 2t³)
-const BM_FLY = 800, bmEase = u => {
-  u = clamp(u, 0, 1); let t = u;
-  for (let i = 0; i < 6; i++) { const m = 1 - t, x = 1.26 * t * m * m + 1.74 * t * t * m + t * t * t - u, d = 1.26 * m * m + .96 * t * m + 1.26 * t * t; if (Math.abs(x) < 1e-5 || d < 1e-6) break; t = clamp(t - x / d, 0, 1); }
-  return t * t * (3 - 2 * t);
-};
+const BM_FLY = 800, bmEase = iosEase;
 const BigMap = Object.assign(Object.create(Minimap), {
   on: false, play: !!store.get('bmplay', 0), pz: 1, sp: 0, ld: [0, 0], vel: [0, 0], lp: null, jy: null, el: null, ra: 0, cut: null, cutT: 0, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
   isOpen() { return this.on; },
@@ -82,7 +78,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const zone = (x, y) => { const r = this.el.getBoundingClientRect(), lx = (x - r.left) / this.vw, ly = (y - r.top) / this.vh; return ly > .35 && (Walk.lh ? lx > .45 : lx < .55); };
     box.addEventListener('pointerdown', ev => {
       try { box.setPointerCapture(ev.pointerId); } catch (e) {}
-      P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; lt = now();
+      P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; this._pan = null; lt = now();
       if (P.size === 1) {
         moved = 0;
         if (this.top() && ev.pointerType !== 'mouse' && zone(ev.clientX, ev.clientY)) this.stick(ev.pointerId, ev.clientX, ev.clientY);
@@ -111,7 +107,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (a === 'x') this.close();
       else if (a === 'play') this.setPlay(!this.play);
       else if (a === 'game') this.setPlay(true);
-      else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; }
+      else if (a === 'me') { this.vx = this.vz = 0; this.lsig = ''; const p = Walk.p; if (p && !this.top()) this.panTo(p.x, p.z, this.zt, true); else this.follow = true; }
       else if (a === 'del') this.point(null);
       else if (a === 'find') this.find(!this.fOn);
       else if (a === 'fi') this.goTo(this.fl[+b.dataset.i]);
@@ -590,17 +586,36 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     $('.bmsl', this.el).innerHTML = L.map((q, i) => `<button class="btn" data-bm="fi" data-i="${i}"><i>${q.e}</i><span>${esc(q.n)}</span><b>${this.dist(d(q) / 5)}</b></button>`).join('') + (this.fi < this.fc.length ? '<div class="bmsw">…</div>' : '');
   },
   // the map flies to a place of the list: a settlement fills the screen, a point keeps a close scale
-  show(q) { this.open(); if (!this.on) return; this.goTo(q); this.pin = q; },   // open on a place and stand a sign there until the map is closed: q { x, z, k, e: the sign }
-  goTo(q) {
-    if (!q) return; this.find(false); this.browse(); this.follow = false; this.vx = this.vz = 0; this.cx = q.x; this.cz = q.z; this.moved = true;
-    this.zoom(q.k ? q.k * 2.6 * this.k / Math.min(this.vw, this.vh) : Math.min(this.zt, 2)); Sfx.play('ui');
+  panTo(x1, z1, z1t, followEnd) {
+    const d = Math.hypot(x1 - this.cx, z1 - this.cz), z0 = this.z, zEnd = clamp(z1t || this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]);
+    if (d < 4 && Math.abs(zEnd - z0) < .05) { this.cx = x1; this.cz = z1; this.zoom(zEnd); this.follow = !!followEnd; this.moved = true; return; }
+    const dur = clamp(380 + Math.log2(1 + d / 160) * 65, 380, 820);
+    const zArc = Math.max(z0, zEnd, clamp(d * this.k / Math.max(120, Math.min(this.vw, this.vh)) * .65, BM_ZMIN, BM_SC[BM_SC.length - 1]));
+    this.follow = false; this.vx = this.vz = 0;
+    this._pan = { t0: now(), dur, x0: this.cx, z0: this.cz, x1, z1, s0: z0, s1: zEnd, sMid: zArc, followEnd: !!followEnd };
+  },
+  show(q) { this.open(); if (!this.on) return; this.goTo(q, true); this.pin = q; },   // open on a place and stand a sign there until the map is closed: q { x, z, k, e: the sign }
+  goTo(q, instant) {
+    if (!q) return; this.find(false); this.browse(); this.follow = false; this.vx = this.vz = 0;
+    const zt = q.k ? q.k * 2.6 * this.k / Math.min(this.vw, this.vh) : Math.min(this.zt, 2);
+    if (instant) { this._pan = null; this.cx = q.x; this.cz = q.z; this.moved = true; this.zoom(zt); }
+    else this.panTo(q.x, q.z, zt, false);
+    Sfx.play('ui');
   },
   at(x, z) { return [this.vw / 2 + (x - this.cx) / this.z * this.k, this.vh / 2 + (z - this.cz) / this.z * this.k]; },
   dist(m) { return m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)); },
   tick(w, p) {
     if (!this.on) return; if (w !== this.w || !w.inf) return this.close(true);
     const t0 = now(), dt = Math.min(50, t0 - (this.tk || t0)); this.tk = t0;
-    if (this.top()) this.cam(p, dt / 1000);
+    if (this._pan) {
+      const P = this._pan, u = clamp((t0 - P.t0) / P.dur, 0, 1), e = bmEase(u);
+      const tx = P.followEnd ? p.x : P.x1, tz = P.followEnd ? p.z : P.z1;
+      this.cx = P.x0 + (tx - P.x0) * e; this.cz = P.z0 + (tz - P.z0) * e; this.moved = true;
+      const arch = Math.sin(Math.PI * e), sLin = P.s0 * Math.pow(P.s1 / P.s0, e);
+      const sNow = sLin * Math.pow(Math.max(1, P.sMid / sLin), arch * .55);
+      this.zt = u >= 1 ? P.s1 : sNow; this.setZ(this.zt);
+      if (u >= 1) { this._pan = null; if (P.followEnd) this.follow = true; }
+    } else if (this.top()) this.cam(p, dt / 1000);
     else if (this.follow) { if (p.x !== this.cx || p.z !== this.cz) { this.cx = p.x; this.cz = p.z; this.moved = true; } }
     else if (!this.held && (this.vx || this.vz)) { this.cx += this.vx * dt; this.cz += this.vz * dt; const f = Math.pow(.994, dt); this.vx *= f; this.vz *= f; if (Math.hypot(this.vx, this.vz) * this.k / this.z < .02) this.vx = this.vz = 0; this.moved = true; }   // the glide after a flick
     if (Math.abs(this.zt - this.z) > this.z * .002) this.setZ(this.z * Math.pow(this.zt / this.z, 1 - Math.pow(.985, dt))); else if (this.z !== this.zt) this.setZ(this.zt);   // + − and the wheel ease to their scale

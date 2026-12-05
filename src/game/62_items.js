@@ -353,7 +353,8 @@ const InstBatch = {
       }
       if (cam && cam.take && !cam.take(b.nq * n)) continue;
       gl.uniform3fv(u.uSlotCol, b.cols); gl.uniform1fv(u.uSlotMat, b.mats);
-      if (n === 1) { gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16)); b.mdl.mesh.draw(b.q0, b.nq); }
+      // Multi-part models have bone>0 baked into vertex side bytes; when n===1 they MUST go through drawInst (instM=true) so VS_MAIN uses aIm0..3 instead of stale uBone from Walk.me!
+      if (n === 1 && b.mdl.parts.length === 1) { gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16)); b.mdl.mesh.draw(b.q0, b.nq); }
       else b.mdl.mesh.drawInst(b.q0, b.nq, b.mat, n);
       this.calls++; this.insts += n;
     }

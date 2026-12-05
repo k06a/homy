@@ -58,6 +58,17 @@ const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lmod = (a, n) => (a % n + n) % n;   // the remainder that is never negative
 const lerp = (a, b, t) => a + (b - a) * t;
+// Apple iOS CAMediaTimingFunctionEaseInEaseOut: cubic-bezier(.42, 0, .58, 1), solved by Newton's method
+function iosEase(u) {
+  u = clamp(u, 0, 1); let t = u;
+  for (let i = 0; i < 6; i++) {
+    const m = 1 - t, x = 1.26 * t * m * m + 1.74 * t * t * m + t * t * t - u;
+    const d = 1.26 * m * m + .96 * t * m + 1.26 * t * t;
+    if (Math.abs(x) < 1e-5 || d < 1e-6) break;
+    t = clamp(t - x / d, 0, 1);
+  }
+  return t * t * (3 - 2 * t);
+}
 const TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 // Sine, cosine and arctangent from + − × ÷ and floor alone, so the Rust core (wasm/src/world.rs) gives the very same bits: Math.sin and

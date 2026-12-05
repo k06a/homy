@@ -167,7 +167,7 @@ const Law = {
   },
   wanted() { const p = Walk.p; this.st = 1; this.t = 0; this.next = 0; this.sent = 0; this.waves = 0; this.lost = 0; this.megaT = 8; this.m = 'foot'; this.drop0(p); this.sta = this.station(p.x, p.z); this.ui(); Save.touch(); },
   // the flight is over the moment the police look for the player: they fall to the ground (and cannot take off again until it is over)
-  drop0(p) { if (!p.fly) return; p.fly = false; p.vy = 0; Walk.fvy = 0; Walk.keys.hold_up = Walk.keys.hold_down = false; Walk.refreshActs(); Walk.syncButtons(); toast(tr('🚨 Полиция! Полёт отключён', '🚨 Police! No more flying'), 2400); },
+  drop0(p) { if (!p.fly) return; p.fly = false; p.vy = 0; Walk.flyReset(); Walk.keys.hold_up = Walk.keys.hold_down = false; Walk.refreshActs(); Walk.syncButtons(); toast(tr('🚨 Полиция! Полёт отключён', '🚨 Police! No more flying'), 2400); },
   // ---- the police station: the nearest town that has one (the plan of a settlement places it, CIVIC in 34_settle.js) ----
   station(x, z) {
     const w = Walk.w, T = w.T, cx = Math.floor(x / ST_G), cz = Math.floor(z / ST_G), all = [];
