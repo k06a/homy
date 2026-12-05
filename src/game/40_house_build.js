@@ -594,6 +594,24 @@ function buildHouse(plan, P) {
   // Whatever was asked for is built: when the garden is too full for it (a pool, a pond and several buildings on a narrow lot), the whole lot
   // is made again a little deeper. Lots where everything fits are not touched, so they stay as they were
   if (P.lot && !P.maxZ && (P.deep | 0) < 8 && (P.outs || []).some(k => OUT_SIZE[k] && !outs.some(o => o.k === k))) return buildHouse(plan, Object.assign({}, P, { deep: (P.deep | 0) + 1 }));
+  if ((P.gl | 0) >= 13 && outs.length) {
+    // Stepping-stone garden walkways linking the back door / terrace to garden outbuildings (own RNG stream, off water/berths)
+    const Rst = RNG(plan.seed ^ 0x57eb5701), stepStone = B(MAT.stone, Rst.pick(['#aba498', '#9c9589', '#b8b0a2']));
+    const sx0 = ox + (plan.gdoor ? plan.gdoor.x + 2 : (W >> 1)), sz0 = backZ + 1;
+    for (const o of outs) {
+      if (o.k === 'hut' && pond) continue;
+      const tx = (o.x0 + o.x1) >> 1, tz = Math.max(sz0, o.z0 - 2);
+      const steps = Math.max(1, Math.ceil(Math.hypot(tx - sx0, tz - sz0) / 2.6));
+      for (let i = 1; i <= steps; i++) {
+        const f = i / steps, px0 = Math.round(sx0 + (tx - sx0) * f + Math.sin(f * Math.PI) * 1.2), pz0 = Math.round(sz0 + (tz - sz0) * f);
+        if (px0 < 6 || pz0 < 6 || px0 >= SX - 6 || pz0 >= SZ - 6 || !isFree(px0 - 1, pz0 - 1, px0 + 2, pz0 + 2)) continue;
+        if (!w.get(px0, GY, pz0) && w.pm[w.get(px0, GY - 1, pz0)] === MAT.grass) {
+          w.fill(px0, GY - 1, pz0, px0 + 1, GY - 1, pz0 + 1, stepStone);
+          if (ways) ways.push([px0 - 1, pz0 - 1, px0 + 2, pz0 + 2]);
+        }
+      }
+    }
+  }
   R = sub(6);
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');
@@ -748,7 +766,7 @@ const LotGen = {
     return { li: meta[0], lj: meta[1], x0: meta[2], z0: meta[3], s: meta[4], meta, pri, lots, trees, props };
   },
 };
-Lv.def('lot', {
+if (Lv.defs.block && Lv.defs.dist) Lv.def('lot', {
   lv: 'L',
   reads: { block: LV_G, dist: 320 },
   pack: r => LotGen.pack(r),

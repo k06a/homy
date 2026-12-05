@@ -101,6 +101,9 @@ export const WORLDS = [
   { seed: 20261204, type: 'chalet', site: ['town'], biome: 'meadow', nb: 'street', gh: 12, gl: 12, gw: 122 },
   { seed: 8, type: 'any', site: ['sea', 'mount'], biome: 'meadow', gh: 12, gl: 12, gw: 122 },
   { seed: 20, type: 'cottage', site: ['town'], biome: 'meadow', gh: 12, gl: 12, gw: 122 },
+  // gh 13, gl 13, gw 123: semantic vista landmarks, geographic harbour/alpine town squares, solar garden room orientation, connected garden paths & tradition-matched interiors
+  { seed: 20261206, type: 'japan', site: ['town', 'sea', 'cliff'], biome: 'sakura', outs: ['gazebo', 'bath'], extras: ['furnish'], gh: 13, gl: 13, gw: 123 },
+  { seed: 20261207, type: 'chalet', site: ['town', 'mount', 'lake'], biome: 'snow', outs: ['shed', 'green'], extras: ['furnish', 'garage'], gh: 13, gl: 13, gw: 123 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

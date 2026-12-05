@@ -196,7 +196,7 @@ const LodPool = {
   send(L, t, id, p) {
     if (p == null) p = L.lodDue(t[0], t[1], t[2]);
     if (p > (L._maxDue || 0)) L._maxDue = p;
-    const isStart = L.opt.hole || (typeof Game !== 'undefined' && Game.state === 'start');
+    const isStart = !!(L.opt && L.opt.hole);
     const late = !isStart && p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per, ws = this.ws, n = ws.length;
     let b = null, any = false;
     for (let i = 0; i < n; i++) {
@@ -437,10 +437,6 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f, m.ed || null);
-    if (!((this._wtrim = (this._wtrim | 0) + 1) & 15) && L.T) {
-      if (typeof Settle !== 'undefined' && Settle.fit) Settle.fit(L.T, 5 << 20);
-      if (typeof Roads !== 'undefined' && Roads.fit) Roads.fit(L.T, 4 << 20);
-    }
     return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
   },
 };

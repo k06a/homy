@@ -2,13 +2,24 @@
 // The furniture "knows" about windows and doors: tall cabinets do not block windows, the desk and the sink reach for a window, the bed head goes to a solid wall,
 // the sofa faces the TV, armchairs stand at 45°. Wood and fabric colours follow one scheme for the whole house.
 const THEMES = [
-  { wood: '#b98a5a', wood2: '#6b4a32', a: '#4f7a8c', b: '#d9a441', rug: '#3f6a8a', k: '#e8e2d5' },   // light oak, turquoise and mustard
-  { wood: '#7a5638', wood2: '#4a3324', a: '#b8554a', b: '#e8d5a8', rug: '#8a3a3a', k: '#f1ece2' },   // walnut and terracotta
-  { wood: '#d9c3a0', wood2: '#b08a5a', a: '#6f8f6a', b: '#e9dcc0', rug: '#6a8f7a', k: '#dfe7df' },   // birch and sage
-  { wood: '#4a403a', wood2: '#2a2624', a: '#7a7f8a', b: '#c9785a', rug: '#4a4a52', k: '#3f4650' },   // dark modern, grey and rust
-  { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // classic, blue and gold
-  { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // warm wood and dusty rose
+  { wood: '#b98a5a', wood2: '#6b4a32', a: '#4f7a8c', b: '#d9a441', rug: '#3f6a8a', k: '#e8e2d5' },   // 0: light oak, turquoise and mustard
+  { wood: '#7a5638', wood2: '#4a3324', a: '#b8554a', b: '#e8d5a8', rug: '#8a3a3a', k: '#f1ece2' },   // 1: walnut and terracotta
+  { wood: '#d9c3a0', wood2: '#b08a5a', a: '#6f8f6a', b: '#e9dcc0', rug: '#6a8f7a', k: '#dfe7df' },   // 2: birch and sage
+  { wood: '#4a403a', wood2: '#2a2624', a: '#7a7f8a', b: '#c9785a', rug: '#4a4a52', k: '#3f4650' },   // 3: dark modern, grey and rust
+  { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // 4: classic, blue and gold
+  { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // 5: warm wood and dusty rose
+  { wood: '#cdb083', wood2: '#4d3a2c', a: '#3d5875', b: '#dcd6c6', rug: '#5b6d5a', k: '#ece7da' },   // 6: Kyoto hinoki, indigo and tatami sage
+  { wood: '#e2cfb0', wood2: '#a88963', a: '#5d7c8a', b: '#eae3d5', rug: '#7b8a8e', k: '#f2efe8' },   // 7: Nordic pale birch, fjord wool and linen
+  { wood: '#8c6239', wood2: '#4f3520', a: '#2f6a9c', b: '#f2eadb', rug: '#b55c3c', k: '#f6f2ea' },   // 8: Mediterranean olive wood, cobalt and limestone
+  { wood: '#9e6f43', wood2: '#563921', a: '#8c4438', b: '#dfd0b8', rug: '#6e3b32', k: '#e5dac8' },   // 9: Alpine larch, hearth crimson and natural wool
 ];
+const TRAD_THEMES = {
+  japan: [6, 2], china: [6, 1], asia: [6, 2], gadang: [6, 1], pavilion: [6, 2],
+  nordic: [7, 2], north: [7, 0], izba: [9, 7], terem: [9, 4], chalet: [9, 1],
+  medit: [8, 1], greek: [8, 2], south: [8, 1], riad: [8, 4], adobe: [1, 8], gulf: [4, 8],
+  new: [3, 7], villa: [3, 8, 0], patio: [7, 3, 8],
+  manor: [4, 1], victorian: [4, 5], french: [4, 2], tudor: [9, 4], castle: [9, 4],
+};
 const BED_ACCENTS = ['#5a7fb5', '#b5705a', '#6f9a7a', '#a87fb5', '#d9a441', '#5a9aa8', '#c96a7a'];
 const THEMED_WOOD = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'bed_double', 'bed_single', 'bunk_bed', 'chair', 'dining_table', 'round_table', 'coffee_table', 'wardrobe', 'wardrobe_wide', 'nightstand', 'desk', 'bookshelf', 'side_table',
   'dresser', 'tv_stand', 'tv_console', 'console_table', 'bookcase_low', 'display_cabinet', 'vanity', 'bench_seat', 'shoe_rack', 'wall_shelf', 'pouf', 'rocking_chair', 'toy_box', 'crib', 'high_chair']);
@@ -352,7 +363,10 @@ function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
   const L = id => Lib.get(id);
-  const th = (HTYPES[plan.type] || {}).th, TH = THEMES[th ? th[plan.seed % th.length] : plan.seed % THEMES.length];   // interior themes follow the house type
+  const semGl = (P && (P.gl | 0) >= 13);
+  const th = (semGl && TRAD_THEMES[plan.type]) || (HTYPES[plan.type] || {}).th;
+  const baseN = semGl ? THEMES.length : 6;
+  const TH = THEMES[th ? th[plan.seed % th.length] : plan.seed % baseN];   // interior themes follow the house tradition
   let accent = TH.a;   // fabric colour of the current room
   const themed = it => themeSlots(it, TH, accent);
   const put = (it, x, y, z, r, vo, h) => {

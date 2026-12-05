@@ -132,7 +132,24 @@ const Plaza = {
       const e = (dx, dz) => { let k = 0; while (k < 90 && K.mv(x + dx * (k + 1), z + dz * (k + 1)) === SM.PARK) k++; return k; }, a = e(-1, 0), b = e(1, 0), c = e(0, -1), d = e(0, 1);
       if (a + b > 30 && c + d > 30) return this.park(X, x - a - P.ox, z - c - P.oz, a + b + 1, c + d + 1, 1);
     }
-    const fl = PLZ.PAVE[GA.sq] ? GA.sq : R.pick(PLZ.SQ[s.style] || ['plain']); P.sqf = fl;
+    let fl;
+    if (PLZ.PAVE[GA.sq]) fl = GA.sq;
+    else if (K.L && K.L.T && (K.L.T.gw | 0) >= 123) {
+      let wetEdge = !!(s.wv && s.wv.shore);
+      if (!wetEdge) {
+        const T0 = K.L.T, probeR = s.R + 36;
+        for (let i = 0; i < 8 && !wetEdge; i++) {
+          const a = i * TAU / 8;
+          if (T0.nat(s.x + Math.cos(a) * probeR, s.z + Math.sin(a) * probeR) < WL - .5) wetEdge = true;
+        }
+      }
+      const base = (PLZ.SQ[s.style] || ['plain']).filter(q => wetEdge || q !== 'harbour');
+      if (!base.length) base.push('market');
+      if (wetEdge && !base.includes('harbour') && s.style !== 'asian' && s.style !== 'adobe') base.unshift('harbour');
+      if (s.y > WL + 95 && base.length > 1 && base.includes('market')) fl = R() < .65 ? 'market' : R.pick(base);
+      else fl = R.pick(base);
+    } else fl = R.pick(PLZ.SQ[s.style] || ['plain']);
+    P.sqf = fl;
     // the paving
     const pat = R.pick(PLZ.PAVE[fl] || PLZ.PAVE.plain), ex = Math.max(hx, hz, rp) + 3, zen = pat === 'zen';
     this.region(K, { x, z, x0: x - ex, x1: x + ex, z0: z - ex, z1: z + ex, on: 1 << PLA, pat, sc: pat === 'star' ? R.int(6, 8) : pat === 'rings' ? R.int(3, 5) : pat === 'grid' ? R.int(4, 6) : R.int(3, 4), n: R.pick([8, 12, 16, 24]), r0: R.int(5, 8),

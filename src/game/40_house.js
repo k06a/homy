@@ -484,7 +484,18 @@ function genPlan(P, seed, kind, hint) {
         // the critic costs ≥ 0 (42_plan.js GR_COST), so a try whose own penalty is already no better than the best cost cannot win: it is
         // not graded. The same house wins as when every try is graded (tools/plan.test.mjs); the critic ran 40 times a house, ~half the time
         if (p.pen >= bc) continue;
-        const g = Grade.plan(p), c = p.pen + g.cost / 8; if (c < bc) { bc = c; b = p; b.grade = g.score; }
+        let siteCost = 0;
+        if ((Q.gh | 0) >= 13 && p.floors && p.floors[0]) {
+          // Architectural intimacy gradient & garden-vista daylight (non-negative cost >= 0 preserves branch-and-bound):
+          let hasGardenDay = false;
+          for (const r of p.floors[0].rooms) {
+            if (r.z1 < p.D - 1) continue;
+            if (r.type === 'living' || r.type === 'dining' || r.type === 'kd') hasGardenDay = true;
+            else if (r.type === 'wc' || r.type === 'storage' || r.type === 'laundry') siteCost += 0.35;
+          }
+          if (!hasGardenDay && p.floors[0].rooms.some(r => r.type === 'living' || r.type === 'dining')) siteCost += 0.45;
+        }
+        const g = Grade.plan(p), c = p.pen + g.cost / 8 + siteCost; if (c < bc) { bc = c; b = p; b.grade = g.score; }
       }
       if (b) return b;
     }

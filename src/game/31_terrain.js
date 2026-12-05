@@ -223,7 +223,11 @@ class Terr {
     // Two waters by the house (the sea or a lake behind the garden and a river past the side fence): the seed picks which one the hut stands on
     if (this.rv && this.wR && (!wk || hash2(this.s, 63, 977) < .5)) {   // the river: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
       const e = this.rv, ox = e < 0 ? -4 : this.lx + 4, oz = Math.round(this.lz * .55); let zw = -1;
-      for (let w = 4; w < 70; w++) if (this.natC(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
+      const berthOk = w => {
+        for (let dw = -2; dw <= 18; dw += 4) for (let du = 18; du <= 28; du += 3) if (this.at(ox + e * (w + dw), oz + du) >= this.wl - 2) return false;
+        return true;
+      };
+      for (let w = 4; w < 70; w++) if (this.natC(ox + e * w, oz + 10) < this.wl - 1.5 && berthOk(w)) { zw = w; break; }
       if (zw >= 0) return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
     }
     if (this.rm && this.rs && hash2(this.s, 63, 977) < .5) {   // the river that runs past the side of the garden into the sea: the hut stands on it upstream of the mouth, a walkway from its near bank

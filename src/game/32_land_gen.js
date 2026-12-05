@@ -601,7 +601,7 @@ const LandGen = Object.assign(Land.prototype, {
         s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach);
         u = this._u;
         if (rk === 4) { _rc[k * 16 + i] = 1; rd = 1; }
-        if (tw && !rd && this.trod(s) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); }
+        if (tw && !rd && this.trod(s) && !T.penNear(x, z, 4) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); }
       }
       if (rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
@@ -615,7 +615,7 @@ const LandGen = Object.assign(Land.prototype, {
         }
       }
     }
-    _sc.fill(0); _ss.fill(0);
+    _sc.fill(0); _ss.fill(0); _cl.fill(LSY);
     for (let o = 0; o < 256; o++) {
       const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o]) continue;
       let lo = _hf[q], hi = lo;
@@ -1110,7 +1110,7 @@ const LandGen = Object.assign(Land.prototype, {
         }
       }
       if (r > .1 && (s === B.grass || s === B.sgrass || s === B.pgrass || s === B.agrass || s === B.tgrass)) {
-        const mg = vnoise(x / 23, z / 23, this.seed + 311) - .56;
+        const mg = vnoise(x / 23, z / 23, this.seed + 311) - (s === B.tgrass ? .61 : .56);
         if (mg > 0 && r < .1 + mg * 2.4) {
           const id = s === B.sgrass ? B.dry2 : s === B.agrass ? FF.dryg : FF.tall, hh = 1 + ((r * 977 | 0) % 3);
           for (let j = 0; j < hh; j++) put(x, h + j, z, j && j === hh - 1 && s !== B.sgrass ? FF.tall2 : id, true);
@@ -1127,7 +1127,7 @@ const LandGen = Object.assign(Land.prototype, {
       }
       const rg = hash2(x, z, sdg);
       if (rg < .25 && s !== B.rock && s !== B.sand || rg < .028) {
-        const gd = vnoise(x / 19, z / 19, sdg) - (s === B.fgrass || bi === 8 || bi === 7 ? .42 : bi === 3 ? .48 : .52);
+        const gd = vnoise(x / 19, z / 19, sdg) - (s === B.fgrass || bi === 8 || bi === 7 ? .42 : .52);
         const u = rg * 4.0, k2 = (rg * 9973 | 0) & 7;
         if (gd > 0 && u < gd * (bi === 8 ? 5 : 3.2)) {
           const stalk = (st, n, top) => { for (let j = 0; j < n; j++) put(x, h + j, z, st, true); put(x, h + n, z, top, true); };

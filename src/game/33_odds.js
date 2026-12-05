@@ -43,26 +43,41 @@ const Odds = {
     const h = T.at(x, z); if (T.flat > 0 || T.pool || T.lf > 1 || T.rk || T.rd || T.deck(x, z, 20)) return null;
     const b = T.b, m = T.m, f = T.f, sand = T.sand, y = Math.floor(h), r = H(3);
     if (h < WL + (sand ? .5 : 2)) return null;
-    if (T.penNear(x, z, 14)) return null;                                             // nor in a pen or on its pasture (79_pen.js)
+    if (T.penNear(x, z, 24)) return null;                                             // nor in a pen or on its pasture (79_pen.js)
     // what may stand here, by weight
+    const sem = (T.gw | 0) >= 123;
+    let vistaDir = -1, prom = 0, waterVista = 0;
+    if (sem && !sand) {
+      let minV = y;
+      const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+      for (let di = 0; di < 4; di++) {
+        const vh = T.nat(x + dirs[di][0] * 52, z + dirs[di][1] * 52);
+        if (vh < WL) { waterVista = 1; if (vh < minV) { minV = vh; vistaDir = di; } }
+        else if (vh < minV) { minV = vh; vistaDir = di; }
+      }
+      prom = y - Math.floor(minV);
+      T.at(x, z);
+    }
     const L = [], add = (k, w) => { if (w > 0) L.push([k, w]); };
     const mild = b === 0 || b === 4 || b === 5, wood = f > .45;
+    const scenic = sem && (prom >= 10 || waterVista) ? 2.2 : 1;
     if (sand) { add('wreck', 3); add('camp', b === 1 ? 0 : 1); }
-    else if (m > .32) { if (r > .45) return null; add('cairn', 2); add('spring', b === 1 ? 2 : 1); add('henge', .6); }   // the mountains: fewer, a cairn on a pass more often than not
+    else if (m > .32) { if (r > .45) return null; add('cairn', 2 * scenic); add('spring', b === 1 ? 2 : 1); add('henge', .6 * scenic); if (sem && b === 5 && prom >= 10) add('torii', 2.5); }
     else {
       add('fairy', b === 8 ? 5 : mild && f > .2 ? 2.2 : 0);
       add('ants', (b === 0 || b === 4 || b === 1) && wood ? 3 : 0);
-      add('cairn', b === 1 || b === 2 || b === 6 ? 1.2 : 0);
-      add('henge', (b === 0 || b === 1 || b === 4 || b === 5 || b === 6) && !wood ? 1.2 : 0);
-      add('well', (b === 0 || b === 4 || b === 6 || b === 2 || b === 5) && !wood ? 1.6 : 0);
-      add('ruin', b !== 3 && b !== 7 && b !== 8 ? 1 : 0);
-      add('camp', b !== 2 && b !== 7 && f > .25 ? 1.8 : 0);
+      add('cairn', (b === 1 || b === 2 || b === 6 ? 1.2 : sem && prom >= 12 ? 1.5 : 0) * scenic);
+      add('henge', (b === 0 || b === 1 || b === 4 || b === 5 || b === 6) && !wood ? 1.2 * scenic : 0);
+      add('well', (b === 0 || b === 4 || b === 6 || b === 2 || b === 5) && !wood && (!sem || prom < 12) ? 1.6 : 0);
+      add('ruin', b !== 3 && b !== 7 && b !== 8 && (!sem || prom < 14) ? 1 : 0);
+      add('camp', b !== 2 && b !== 7 && f > .25 ? 1.8 * (waterVista ? 1.4 : 1) : 0);
       add('spring', b === 1 ? 2 : 0);
-      add('torii', b === 5 ? 4 : 0);
+      add('torii', (b === 5 ? 4 : sem && waterVista && (b === 0 || b === 4) && !wood ? 1.4 : 0) * scenic);
     }
     if (!L.length) return null;
     let t = 0; for (const e of L) t += e[1]; let u = r * t, kind = L[0][0]; for (const e of L) { u -= e[1]; if (u <= 0) { kind = e[0]; break; } }
-    const R0 = ODD_KIND[kind][2], d = Math.floor(H(4) * 4);
+    const R0 = ODD_KIND[kind][2];
+    const d = sem && vistaDir >= 0 && (kind === 'torii' || kind === 'henge' || kind === 'cairn' || kind === 'camp') ? vistaDir : Math.floor(H(4) * 4);
     // the ground under it: things that hold water or stand on posts need it level; nothing on a field, a road, in a town, at an airport
     const flatN = kind === 'fairy' || kind === 'ants' || kind === 'cairn' ? 4 : kind === 'wreck' ? 3 : 2;
     let lo = y, hi = y;
@@ -89,7 +104,7 @@ const Odds = {
       let sea = false; for (let i = 0; i < 16 && !sea; i++) { const a = i / 16 * TAU; T.at(x + Math.cos(a) * 34, z + Math.sin(a) * 34); if (T.sea) sea = true; }
       if (!sea) return null;
     }
-    const o = { kind, x, z, y: kind === 'spring' || kind === 'well' ? lo : y, r: R0, d, b, seed: (gx * 2654435761) ^ (gz * 40503) ^ s, v: H(5), parts: null };
+    const o = { kind, x, z, y: kind === 'spring' || kind === 'well' ? lo : y, r: R0, d, b, belv: sem && kind === 'torii' && (prom >= 10 || waterVista) ? 1 : 0, seed: (gx * 2654435761) ^ (gz * 40503) ^ s, v: H(5), parts: null };
     this.shape(o, H);
     return o;
   },
@@ -252,6 +267,7 @@ const Odds = {
         if (au === 0 && av === 0) put(x, y0 + 11, z, P.red);                                 // the strut between the beams
         if (au <= 7 && av === 0) { put(x, y0 + 12, z, P.red); put(x, y0 + 13, z, P.blk); if (au >= 6) put(x, y0 + 14, z, P.blk); }   // kasagi: the top beam, ends turned up
         if (au <= 1 && av <= 9) put(x, g - 1, z, P.slab);   // the stone path through the gate
+        if (o.belv && v >= 5 && v <= 8 && au <= 4) put(x, g - 1, z, P.slab);   // flush stone viewing terrace facing the vista
         if (au === 4 && av === 6) { fill(Math.min(g, y0), y0 + 3, P.slab); put(x, y0 + 3, z, P.lamp); put(x, y0 + 4, z, P.slab); }   // a pair of stone lanterns
         if (au <= 8 && av <= 9) keep(x, z, au <= 7 && av <= 1 ? y0 + 16 : g + 2);
       }

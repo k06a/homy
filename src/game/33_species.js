@@ -162,8 +162,8 @@ const Sp = {
       for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
       const r0 = Math.max(.6, H * g[5]), rt = S.rt || [H > 15 ? 3 + (t.seed >>> 7) % 3 : 0, .22, .75], D = 2 + 2 * big;
       const nk = T && T.hole ? .38 : 1;
-      return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: H * g[0], env, n: Math.round((70 + H * 3 + 340 * big) * nk), D, di: Math.max(7, H * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: S.lean || .05,
-        tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) });
+      return Wood.ask(T, () => Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: H * g[0], env, n: Math.round((70 + H * 3 + 340 * big) * nk), D, di: Math.max(7, H * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: S.lean || .05,
+        tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) }));
     });
   },
   // the skeleton of a tree of a closed stand: the measures of the crown come from he (Sp.he), lifted H - he; the trunk is as thick as
@@ -173,8 +173,8 @@ const Sp = {
     const rx = Math.max(3, C * g[2]), ry = Math.max(2.5, C * g[3]), cy = y + up + C * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
     for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
     const r0 = Math.max(.6, H * g[5]), rt = S.rt || [3 + (t.seed >>> 7) % 3, .22, .75], D = 2 + 2 * big, nk = T && T.hole ? .38 : 1;
-    return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: up + C * g[0], env, n: Math.round((70 + C * 3 + 340 * big) * nk), D, di: Math.max(7, C * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: (S.lean || .05) * C / H,
-      tropism: [0, g[6], 0], leaf: 2.6 + C * .035, roots: rt[0], rootL: C * rt[1] + r0 * 2, rootR: Math.min(r0 * rt[2], S.rt ? 3 : 1.6), ground: (x, z) => Math.floor(T.at(x, z)) });
+    return Wood.ask(T, () => Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: up + C * g[0], env, n: Math.round((70 + C * 3 + 340 * big) * nk), D, di: Math.max(7, C * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: (S.lean || .05) * C / H,
+      tropism: [0, g[6], 0], leaf: 2.6 + C * .035, roots: rt[0], rootL: C * rt[1] + r0 * 2, rootR: Math.min(r0 * rt[2], S.rt ? 3 : 1.6), ground: (x, z) => Math.floor(T.at(x, z)) }));
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
@@ -318,7 +318,7 @@ const Sp = {
 // in the footpaths of 35_roads.js); the line is a gently bent curve. A trail is bare trodden earth a few cells wide; no tree,
 // bush or fallen trunk stands on it (Terr.clear) and nothing wild grows over it lower than a walker.
 const WOOD = { D: 16, walk: 6, cr: [23, 29], gap: [58, .7, .74], lone: .035, G: 256, N: 16, tw: 1.5, pad: 5, slope: .5, pass: .68 };
-const WOOD_LO = [0, .42, 0, .3, .44, 0, 0, .4, 0];   // per biome: the level of the slow noise above which the land is a wood (0: the biome has its own rule)
+const WOOD_LO = [0, .42, 0, 0, .44, 0, 0, .4, 0];   // per biome: the level of the slow noise above which the land is a wood (0: the biome has its own rule)
 const Wood = {
   w: 0,   // (after stand) how much of a wood the place is before its gaps: 0 open land … 1 inside a wood
   // how closed the roof is wanted at (x, z): 0 — no tall tree (open land or a gap), 1 — an old stand. b, f, m — the biome, the
@@ -342,8 +342,10 @@ const Wood = {
   // ---- trails ----
   // the land as the coarse levels see it at a few points, the sample Terr was asked for before left as it was (as Terr.tillable)
   ask(T, fn) {
-    const sv = [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b], wl0 = WL, r = fn();
-    [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b] = sv; WL = wl0; return r;
+    const sv = [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b], wl0 = WL, q0 = T.q;
+    T.q = 0;
+    const r = fn();
+    [T.crk, T.ed, T.f, T.lf, T.lq, T.m, T.sand, T.sea, T.wl, T.b] = sv; WL = wl0; T.q = q0; return r;
   },
   mem(T) { return T._wd || (T._wd = { n: new Map(), e: new Map() }); },
   // the node of cell (i, j): { x, z, h, ok — dry walkable land }

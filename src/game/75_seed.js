@@ -20,7 +20,8 @@
 // and the lot are kept as they are, Save.resume), and a seed below it is lifted to the current numbers (Seed.lift).
 // The numbers above the floor:
 // gw 122: Worldgen DAG v2 floor
-const GENV = { gh: 12, gl: 12, gw: 122 };
+// gh 13, gl 13, gw 123: semantic vista landmarks, geographic harbour/alpine town squares, solar garden room orientation, connected garden paths & tradition-matched interiors
+const GENV = { gh: 13, gl: 13, gw: 123 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {
