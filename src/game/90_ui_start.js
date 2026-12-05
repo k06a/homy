@@ -338,7 +338,6 @@ const UIStart = {
     if (d.land && this.built && this.built.land && typeof gl !== 'undefined' && gl && this.root && String(this.draw).length > 30) {
       const ov = d.zoom > .65;
       d.land.noX = ov; d.land.noGen = ov;
-      d.land.update(d.world.sx / 2, GY + d.land.ly, d.world.sz / 2, 12);
     }
   },
   varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); c.classList.toggle('lo', i < v); }); },

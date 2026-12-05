@@ -1526,6 +1526,20 @@ class Land {
       if (tk && !cam.take(n)) continue;
       gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
     }
+    if (!coarse && ly !== 2 && this._bootLot) {
+      const bl = this._bootLot;
+      let anyLeft = false;
+      for (let gz = 0; gz < bl.ngz; gz++) for (let gx = 0; gx < bl.ngx; gx++) {
+        if (this.groups.has(ckey(gx, gz))) continue;
+        anyLeft = true;
+        const g = bl.groups[gz * bl.ngx + gx]; if (!g) continue;
+        const n = pass ? g.nt : g.no;
+        if (!n || !cam.boxVisible(g.x0, g.y0 + this.ly, g.z0, g.x1, g.y1 + this.ly, g.z1)) continue;
+        gl.uniformMatrix4fv(u.uModel, false, this._bootLotM);
+        g.mesh.draw(pass ? g.no : 0, n);
+      }
+      if (!anyLeft) { bl.free(); this._bootLot = null; }
+    }
     if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
     if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
     if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
@@ -1605,6 +1619,7 @@ class Land {
     Settle.forget(this);
     if (Core.land === this) { Core.land = null; Core.palN = 0; }
     if (MeshW.land === this) { MeshW.land = null; MeshW.palN = 0; }
+    if (this._bootLot) { this._bootLot.free(); this._bootLot = null; }
     for (const g of this.groups.values()) g.mesh.free();
     for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); }
     for (const b of this.fb.values()) b.mesh.free();

@@ -11,10 +11,12 @@ const Game = {
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     const lot = card.world, PP = UIStart.PP || P, prevLand = card.land;
-    Picker.ensureFullFurn(lot, PP);
+    const hadFullFurn = !!lot.meta.furn;
+    if (!hadFullFurn && !lot.meta.furnExt) Picker.furnExt(lot, PP);
     // Carry ALL pre-computed Lv/Settle/Road/Rail/Air/Port/Mill/Pen/Rare caches from preview Land BEFORE UIStart.hide() calls Land.free()
-    const prevT = prevLand && prevLand.seed === (UIStart.seed() | 0) ? prevLand.T : null;
-    const savedT = {};
+    const prevOk = prevLand && prevLand.seed === (UIStart.seed() | 0);
+    const prevT = prevOk ? prevLand.T : null;
+    const savedT = {}, savedLods = [];
     if (prevT) {
       // Never copy _rn or _rl from a hole:true preview Land (its candidate caches omit continental roads & railways!)
       const keys = prevT.hole ? ['_lv', '_stm', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc']
@@ -22,27 +24,64 @@ const Game = {
       for (const k of keys) {
         if (prevT[k]) savedT[k] = prevT[k] instanceof Map ? new Map(prevT[k]) : prevT[k];
       }
+      if (prevLand.lods) {
+        for (let k = 0; k < prevLand.lods.length; k++) {
+          if (prevLand.lods[k] && prevLand.lods[k].size) {
+            savedLods[k] = new Map(prevLand.lods[k]);
+            prevLand.lods[k].clear(); // transfer ownership of GPU QMesh VBOs so UIStart.hide() does not free them!
+          }
+        }
+      }
     }
-    card.world = null; UIStart.hide(); lot.free();
+    card.world = null; UIStart.hide();
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const k in savedT) land.T[k] = savedT[k];
-    for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
+    for (let k = 0; k < savedLods.length; k++) if (savedLods[k] && land.lods[k]) {
+      for (const [lk, lv] of savedLods[k]) if (!lv.f) land.lods[k].set(lk, lv);
+    }
+    const extInsts = [];
+    for (const i of lot.insts) if (i) {
+      const mi = makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h);
+      land.addInst(mi);
+      if (!hadFullFurn) extInsts.push(mi);
+    }
+    if (!hadFullFurn) {
+      land.meta.furn = true; // prevent synchronous furnishWorld on Frame 1; upgrade right after Frame 1 paints!
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+        if (Walk.w !== land) return;
+        Net.mute++;
+        try {
+          for (const mi of extInsts) land.delInst(mi);
+          land.meta.furn = false;
+          furnishWorld(land, PP);
+        } finally { Net.mute--; }
+      }, 16)));
+    }
+    // Zero-copy GPU handoff: keep lot's existing GPU meshes via _bootLot so Frame #1 renders the full house in <5ms (0 '1-brick' delay)!
+    for (const b of lot.fb.values()) b.mesh.free(); lot.fb.clear();
+    land.attachBootLot(lot);
+    if (typeof gl !== 'undefined' && gl && land.fdirty && land.fdirty.size) {
+      for (const k of [...land.fdirty]) { land.fdirty.delete(k); land.buildFurn(k); }
+    }
     land.code = UIStart.code(); Save.create(land);
     Walk.starterQ = [lot.meta, PP];
     Walk.enter(land);
-    LodPool.use(land);
-    if (LodPool.ok && Walk.p) {
-      const px = Walk.p.x, pz = Walk.p.z, cx0 = Math.floor(px) >> 4, cz0 = Math.floor(pz) >> 4;
-      StShare.tick(land, px, pz); FarShare.tick(land);
-      Settle.warm(land, px, pz); Roads.warm(land, px, pz);
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-        const cx = cx0 + dx, cz = cz0 + dz, ck = ckey(cx, cz);
-        if (!land.cols.has(ck) && !land.gpend.has(ck) && land.genOk(cx, cz, ck)) {
-          LodPool.gen(land, cx, cz, -20 + Math.abs(dx) + Math.abs(dz), true);
+    land._deferPool = 1;
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      land._deferPool = 0; land.qT = 0;
+      if (Walk.w === land && LodPool.use(land) && Walk.p) {
+        const px = Walk.p.x, pz = Walk.p.z, cx0 = Math.floor(px) >> 4, cz0 = Math.floor(pz) >> 4;
+        StShare.tick(land, px, pz); FarShare.tick(land);
+        Settle.warm(land, px, pz); Roads.warm(land, px, pz);
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const cx = cx0 + dx, cz = cz0 + dz, ck = ckey(cx, cz);
+          if (!land.cols.has(ck) && !land.gpend.has(ck) && land.genOk(cx, cz, ck)) {
+            LodPool.gen(land, cx, cz, -20 + Math.abs(dx) + Math.abs(dz), true);
+          }
         }
+        LodPool.flush();
       }
-      LodPool.flush();
-    }
+    }, 16)));
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -378,8 +417,10 @@ if (!IN_WORKER) (async () => {
     if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
     if (ok) return;
   }
-  if (!store.get('nofarc', 0)) FarCache.pre();
-  if (!LodPool.ws) LodPool.init(); // warm worker pool immediately before Start Screen renders!
   Game.toStart();
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!store.get('nofarc', 0)) FarCache.pre();
+    if (!LodPool.ws) LodPool.init();
+  }, 16));
 })();
 if (!IN_WORKER) requestAnimationFrame(frame);

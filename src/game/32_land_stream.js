@@ -91,6 +91,24 @@ const LandStream = Object.assign(Land.prototype, {
     this._snapSaved = true;
     return true;
   },
+  // Zero-copy handoff of the already-meshed Start Screen house World (`lot`) + ownB=255 mask so Frame #1 renders the full house in <5ms (never a 1-brick LOD box)
+  attachBootLot(lot) {
+    if (!lot || this.opt.hole || typeof gl === 'undefined' || !gl) { if (lot) lot.free(); return; }
+    lot.remesh(50);
+    this._bootLot = lot;
+    this._bootLotM = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, this.ly, 0, 1]);
+    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
+    const cxEnd = (lot.sx >> 4) - 1, czEnd = (lot.sz >> 4) - 1;
+    for (let cz = 0; cz <= czEnd; cz++) for (let cx = 0; cx <= cxEnd; cx++) {
+      const at = Own.at(B, cx, cz);
+      if (B[at] !== 255) {
+        B[at] = 255;
+        const row = at / OWN_N | 0;
+        if (!(row >= this.ownR0)) this.ownR0 = row;
+        if (!(row <= this.ownR1)) this.ownR1 = row;
+      }
+    }
+  },
   buildGroup(gk) {
     const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = [];
     let g = this.groups.get(gk), no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1, old = 0;

@@ -84,6 +84,7 @@ const Picker = {
     const all = c.cut > 0 || c.zoom < .45;
     if (all) this.ensureFullFurn(w, UIStart.PP || P);
     else if (!w.meta.furn && !w.meta.furnExt && !w.dirty.size) this.furnExt(w, UIStart.PP || P);
+    else if (!w.meta.furn && w.meta.furnExt && !w.dirty.size && (w._fWarm = (w._fWarm | 0) + 1) === 4) this.ensureFullFurn(w, UIStart.PP || P);
     const rem = Math.max(0, budget - (now() - t0));
     if (rem > 1) w.lightTick(Math.min(3, rem));
     if (c.auto) c.yaw += dt * .22;
