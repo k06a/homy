@@ -43,7 +43,7 @@ const Odds = {
     const h = T.at(x, z); if (T.flat > 0 || T.pool || T.lf > 1 || T.rk || T.rd || T.deck(x, z, 20)) return null;
     const b = T.b, m = T.m, f = T.f, sand = T.sand, y = Math.floor(h), r = H(3);
     if (h < WL + (sand ? .5 : 2)) return null;
-    if (T.gw >= PEN_GW && T.penNear(x, z, 14)) return null;                                             // nor in a pen or on its pasture (79_pen.js)
+    if (T.penNear(x, z, 14)) return null;                                             // nor in a pen or on its pasture (79_pen.js)
     // what may stand here, by weight
     const L = [], add = (k, w) => { if (w > 0) L.push([k, w]); };
     const mild = b === 0 || b === 4 || b === 5, wood = f > .45;
@@ -77,7 +77,7 @@ const Odds = {
     if (typeof Roads !== 'undefined' && Roads.on && Roads.on(T, x + .5, z + .5, R0 + 4)) return null;
     if (typeof Settle !== 'undefined' && Settle.on) { const st = Settle.at(T, x, z); if (st && Math.hypot(x - st.x, z - st.z) < st.R + R0 + 30) return null; }
     if (typeof Air !== 'undefined' && (Air.at(T, x - R0, z - R0) || Air.at(T, x + R0, z + R0))) return null;
-    if (typeof MILL_GW !== 'undefined' && T.gw >= MILL_GW && T.millNear(x, z, R0 + 6)) return null;   // not in the yard of a windmill (35_mill.js)
+    if (T.millNear && T.millNear(x, z, R0 + 6)) return null;   // not in the yard of a windmill (35_mill.js)
     for (const l of T.lairs0(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(l.x - x, l.z - z) < R0 + 14) return null;   // not on an animal's home
     for (const g of T.giants(x - R0, z - R0, x + R0, z + R0, [])) if (Math.hypot(g.x - x, g.z - z) < (g.r || 20) + R0) return null;
     if (kind !== 'fairy' && kind !== 'ants') {   // trunks of ordinary trees keep out of what is built (a glade)

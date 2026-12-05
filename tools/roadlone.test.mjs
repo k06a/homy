@@ -12,7 +12,7 @@
 // zone took, so there the test only counts the settlements with no road).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Settle } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.RD_LONE_GW;
+const W = await game(), { Roads, Settle } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const mk = seed => world(W, seed, { spec: { gw: GW } });
 const inside = (r, hz) => { let n = 0; for (let i = 0; i < r.n; i++) if (r.px[i] > hz[0] && r.px[i] < hz[2] && r.pz[i] > hz[1] && r.pz[i] < hz[3]) n++; return n; };

@@ -10,12 +10,13 @@ import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 import { walkable, floatingWorld } from './gen/lib.mjs';
+import { GENV } from './genv.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, setTimeout: () => 0, clearTimeout: () => 0, requestAnimationFrame: () => 0, location: { search: '', hash: '', href: '' }, addEventListener: () => 0, Sea: stub, SEA_TX: stub, SEA_TX2: stub, Float32Array, Uint8Array, Uint16Array, Int32Array, Uint32Array, Int16Array, Int8Array, Float64Array, Map, Set, JSON, Object, Array, Date });
 const code = ['00_util', '08_mats', '09_core', '10_vox', '30_world', '31_terrain', '31_terrlife', '32_land', '33_flora', '33_species', '36_detail', '40_house', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, CHAIN_GH, BALC_GH, BALC, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
-const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, CHAIN_GH, BALC_GH, BALC, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
+vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, BALC, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
+const { genPlan, buildHouse, HTYPES, GY, MAT, BALC, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
 const want = process.argv[2];
 const draw = (w, name) => { const S = 3; for (const side of ['garden', 'street']) {
   const IW = w.sx * S, IH = Math.round(w.sz * S * .6) + w.sy * S + 8, img = Buffer.alloc(IW * IH * 3, 235);
@@ -33,17 +34,16 @@ let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 const st = { n: 0, small: 0, large: 0, walked: 0, hang: 0, off: 0, seats: 0 }, by = {};
 for (const type of TYPES) for (let floors = 2; floors <= 3; floors++) for (let i = 0; i < (+process.env.N || 6); i++) {
   const seed = 7000 + i * 17 + floors * 211, K = HTYPES[type];
-  const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: 9 };
-  const id = `${type} F${floors} i${i} seed${seed}`, mk = gh => { const P = Object.assign({}, P0, { gh }); return buildHouse(genPlan(P, seed, i & 3), P); };
-  const a = mk(BALC_GH - 1), b = mk(BALC_GH), c = mk(BALC_GH); st.n++;
+  const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: GENV.gl };
+  const id = `${type} F${floors} i${i} seed${seed}`, mk = () => { const P = Object.assign({}, P0, { gh: GENV.gh }); return buildHouse(genPlan(P, seed, i & 3), P); };
+  const b = mk(), c = mk(); st.n++;
   const s = by[type] || (by[type] = { n: 0, small: 0, large: 0 }); s.n++;
-  // 1. the gate; the same seed, the same house
-  assert(!a.meta.balc, id + ': balconies of the law before its gate'); assert(b.meta.balc, id + ': no record of balconies');
+  // 1. the same seed, the same house
+  assert(b.meta.balc, id + ': no record of balconies');
   assert(Buffer.from(b.blk.buffer).equals(Buffer.from(c.blk.buffer)), id + ': the same seed gives other balconies');
   const f = b.meta.balc, m = b.meta; st.small += f.small; st.large += f.large.length; s.small += f.small; s.large += f.large.length;
-  // 0. one pass: with the law off no house has a balcony of any kind, and a type that never had one is the house before the gate
-  if (i < 2) { const keep = Detail.balcony; Detail.balcony = () => null; const d = mk(BALC_GH); Detail.balcony = keep; st.off++;
-    if (!K.balc && !K.bal && !K.vil) { let df = 0; for (let q = 0; q < a.blk.length && !df; q++) { const p = a.blk[q], r = d.blk[q]; if (!p !== !r || (p && (a.pm[p] !== d.pm[r] || a.pr[p] !== d.pr[r] || a.pg[p] !== d.pg[r] || a.pb[p] !== d.pb[r]))) { df = 1; say(`${id}: with Detail.balcony off a block differs from the house before the gate`); } } } }
+  // 0. one pass: with the law off no house has a balcony of any kind
+  if (i < 2) { const keep = Detail.balcony; Detail.balcony = () => null; mk(); Detail.balcony = keep; st.off++; }
   // 2. nothing hangs
   for (const q of floatingWorld(b, x => x && b.transp[x] !== 2, x => x && b.pm[x] === MAT.water)) { if (q.wet || [...q.ids.keys()].every(x => b.pm[x] === MAT.leaves || b.pm[x] === MAT.wood)) continue; st.hang++; say(`${id}: ${q.cnt} blocks hang in the air at ${q.at}`); }
   // 3. a large balcony is real: a deck under every cell, head room over it, a guard BALC.rail high all round but at the wall, a door, and

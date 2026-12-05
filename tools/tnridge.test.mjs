@@ -14,7 +14,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since TN_GORGE_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Span, Tunnel, RD_CLS } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.TN_GORGE_GW;
+const W = await game(), { Roads, Span, Tunnel, RD_CLS } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, BRH = 9, NAMED = { 880612074: 'e2147516412:2147516415', 4242: 'e2147647486:2147713024' }, RIFT = [880612074, 'e2147581952:2147450882', 1999, 1595];
 let under = 0, over = 0;

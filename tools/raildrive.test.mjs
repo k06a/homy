@@ -11,11 +11,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GW as GENV_GW } from './genv.mjs';
 import { load } from './roads.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8');
 const X = load(src.slice(src.indexOf('const TRAIN_BODY'), src.indexOf('const TRAIN_LIT')));
-const RL = X.Rail, T_ = X.Train, GW = +(process.env.GW || 63);
+const RL = X.Rail, T_ = X.Train, GW = +(process.env.GW || GENV_GW);
 let bad = 0, runs = 0, worst = 0, steep = 0, stops = 0; const fail = m => { if (bad++ < 30) console.log('✗ ' + m); };
 const run = (r, j, S0, dts) => {
   const c = { tr: { r, j } }, tt = RL.tt(r), out = { err: 0, vmax: 0, back: 0, both: 0, stand: new Map(), trace: [] };

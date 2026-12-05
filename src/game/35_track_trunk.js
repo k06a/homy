@@ -1,4 +1,4 @@
-// ---------- trunk lines: railways that run on through the towns to the horizon (worlds since GENV.gw TR_GW) ----------
+// ---------- trunk lines: railways that run on through the towns to the horizon ----------
 // The rule (2026-12-02): besides the lines of a region (35_track_net.js) there are trunk lines that never end: they pass town after
 // town and go on beyond the horizon, and their trains run through. A line ends only where the land does (the sea, a place no line
 // gets through), at the last town before it, with a terminus like any other (no town on the last piece: a halt in the country).
@@ -23,7 +23,6 @@
 // φ⁻ − x / TR_VR: two waves along the corridor, so every piece knows when a train comes in over each joint and when it must hand it
 // on, from its own two joints alone. Between them the run is fitted to that time: the speed it cruises at, then the stop at the
 // station. All trains pass a joint at TR_VJ. At the end of a line the train runs round (Rail.lnB) and takes a slot of the other wave.
-const TR_GW = 92;   // = GENV.gw of the first worlds with trunk lines (75_seed.js)
 const TR_K = 3;   // rows of regions per corridor (3.8 km)
 const TR_JX = .1, TR_JD = [0, -320, 320, -640, 640], TR_ZC = .1, TR_ZA = 2000, TR_ZN = 4, TR_ZR = 2000;   // a joint: its x within ±TR_JX / 2 of a region from the border of two columns, moved by one of TR_JD; the corridor's middle line within ±TR_ZC / 2 of its band off the band's, winding ±TR_ZA with a knot every TR_ZN joints; how far north or south of it a joint may lie
 const TR_M = 3400, TR_ML = 2400, TR_W = 8;   // how far aside of its joints a piece may go, how far aside a town may lie to get a station; the joints each way whose land the height of a joint follows

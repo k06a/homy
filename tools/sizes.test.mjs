@@ -18,11 +18,12 @@
 //      are a tenth of all roads (fewer towns make fewer of them: 24 % before SIZE_GW, 12 % since)
 //   node tools/sizes.test.mjs            (about 2 min)
 import { load, fakeLand } from './doors.test.mjs';
+import { GW as GENV_GW } from './genv.mjs';
 import fs from 'node:fs';
 
 const SRC = fs.readFileSync(new URL('../src/game/34_settle.js', import.meta.url), 'utf8');
-const SGW = +SRC.match(/SIZE_GW = (\d+)/)[1], ORD = +SRC.match(/ST_ORD = (\d+)/)[1];   // the gate and the top order, read from the source
-const GW = +(process.env.GW || SGW), NEW = GW >= SGW, SEEDS = (process.env.SEEDS || '20261139,20261201,5150').split(',').map(Number), N = 1 << ORD;
+const ORD = +SRC.match(/ST_ORD = (\d+)/)[1];   // the top order, read from the source
+const GW = +(process.env.GW || GENV_GW), NEW = true, SEEDS = (process.env.SEEDS || '20261139,20261201,5150').split(',').map(Number), N = 1 << ORD;
 const X = load(), bad = []; let checks = 0;
 const ok = (c, msg) => { checks++; if (!c) { bad.push(msg); console.log('  ✗ ' + msg); } };
 const world = seed => { const T = new X.Terr(seed, 120, 124, { gw: GW }); T.at(0, 0); return T; };

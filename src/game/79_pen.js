@@ -1,4 +1,4 @@
-// ---------- pens: folds, paddocks, corrals and sties with their livestock, a shepherd and a herding dog (worlds since GENV.gw PEN_GW) ----------
+// ---------- pens: folds, paddocks, corrals and sties with their livestock, a shepherd and a herding dog ----------
 // Like every generator of the world the pens are a function of the seed: Terr.pens finds open level meadow on a coarse grid (no store, no
 // map), Pen.draw puts the fence, the gate posts, the shelter and the trough into the columns of the land. What happens inside follows from
 // the clock (Life.h) and from small rule sets:
@@ -12,13 +12,11 @@
 //   feeding      — at the feeding hours the keeper fills the trough and the animals gather at it; the player can feed them over the fence
 // Every device steps the pens near its players; the owner of the world sends where the animals are and the gate (Pen.netOut), a guest's
 // gate and food go to the owner. Ent keeps the animals of the pens that were seen, so after a reload everybody is where it was.
-const PEN_GW = 67;
-// gw 83: the drove way. A fold is worked ground: from the gate to the pasture runs a way the flock is driven along, twice a day. The
+// The drove way: a fold is worked ground; from the gate to the pasture runs a way the flock is driven along, twice a day. The
 // land keeps it open (no tree, bush, rock or trunk on it, PEN_WAY cells to either side on top of what each of them keeps off a pen),
 // the trees stand further back from the fence, so their crowns do not reach it, and the way is trodden bare. A pasture is taken only
 // where the way to it can be walked: no water, road, rock, field or step of the land across it; no pen stands on a field of the farms.
-// Before, a fold could stand in a wood with its pasture behind the thicket, and the dog could not bring the flock through.
-const PEN_WAY_GW = 83, PEN_WAY = 4;
+const PEN_WAY = 4;
 const PEN_G = 288;   // the grid of the generator: at most one pen per cell
 // the kinds: sp — the species, n — how many, W × D — the fence (cells, W along the gate side), pas — goes out to a pasture with a shepherd
 // and a dog, mud — the floor is mud, sh — the shelter [width, depth], feed — the feeding hours
@@ -51,7 +49,6 @@ const PEN_DOG = [['#1b1b1f', '#f4f4f0', '#d8443c', '#1b1b1f'], ['#5a3a22', '#f4f
 
 // ---- the generator: Terr.pens (the columns of the land and the far tiles in the workers ask it) ----
 Terr.prototype.pens = function (x0, z0, x1, z1, out) {
-  if (this.gw < PEN_GW) return out;
   const R = 150;   // a pen with its pasture reaches this far from the middle of its grid cell
   for (let gz = Math.floor((z0 - R) / PEN_G); gz <= Math.floor((z1 + R) / PEN_G); gz++) for (let gx = Math.floor((x0 - R) / PEN_G); gx <= Math.floor((x1 + R) / PEN_G); gx++) {
     const q = this.pen(gx, gz); if (!q) continue;
@@ -61,11 +58,10 @@ Terr.prototype.pens = function (x0, z0, x1, z1, out) {
 };
 // is (x, z) within pad cells of a pen, or on the pasture of a fold (trees, bushes and the homes of wild animals keep off)
 Terr.prototype.penNear = function (x, z, pad) {
-  if (this.gw < PEN_GW) return false;
-  const way = this.gw >= PEN_WAY_GW, r = pad + (way ? PEN_WAY : 0), a = this._pn || (this._pn = []); a.length = 0; this.pens(x - r, z - r, x + r, z + r, a);
+  const r = pad + PEN_WAY, a = this._pn || (this._pn = []); a.length = 0; this.pens(x - r, z - r, x + r, z + r, a);
   for (const q of a) {
     if (x >= q.x0 - pad && x <= q.x1 + pad && z >= q.z0 - pad && z <= q.z1 + pad) return true;
-    if (q.px != null && (Math.hypot(x - q.px, z - q.pz) < 36 + pad || way && Pen.wayD(q, x, z) < r)) return true;
+    if (q.px != null && (Math.hypot(x - q.px, z - q.pz) < 36 + pad || Pen.wayD(q, x, z) < r)) return true;
   }
   return false;
 };
@@ -94,9 +90,8 @@ const Pen = {
     const K = PEN_KIND[kind];
     const d = Math.floor(H(4) * 4), along = d & 1;   // the side of the gate: 0 +x, 1 +z, 2 −x, 3 −z
     const WX = along ? K.W : K.D, WZ = along ? K.D : K.W, x0 = cx - (WX >> 1), z0 = cz - (WZ >> 1), x1 = x0 + WX, z1 = z0 + WZ;
-    // level open ground: the heights under the fence and around it, no water, no road, no town, no giant tree
-    // (nor a field of the farms since gw 83: a sty stood in the middle of the stubble, in the way of the combine)
-    const fld = T.gw >= PEN_WAY_GW ? (x, z) => !T.flat && T.crop(x, z, T.b, T.m, T.f) : () => 0;
+    // level open ground: the heights under the fence and around it, no water, no road, no town, no giant tree, nor a field of the farms
+    const fld = (x, z) => !T.flat && T.crop(x, z, T.b, T.m, T.f);
     let lo = 1e9, hi = -1e9, sum = 0, n = 0;
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) {
       const x = x0 - 6 + (WX + 12) * i / 6, z = z0 - 6 + (WZ + 12) * j / 6, y = T.at(x, z);
@@ -113,7 +108,7 @@ const Pen = {
       let ok = true; for (let i = 0; i < 9 && ok; i++) { const u = i ? i * .7 : 0, rr = i ? 26 : 0, xx = px + Math.cos(u) * rr, zz = pz + Math.sin(u) * rr, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || T.f > .35 || yy < WL + 1.5 || Math.abs(yy - y) > 12 || fld(xx, zz)) ok = false; }
       if (ok) { const st = Settle.at(T, px, pz); if (st && Math.hypot(px - st.x, pz - st.z) < st.R + 40) ok = false; }
       if (ok) for (const g of T.giants(px - 40, pz - 40, px + 40, pz + 40, [])) if (Math.hypot(g.x - px, g.z - pz) < g.r + 34) { ok = false; break; }
-      if (ok && T.gw >= PEN_WAY_GW) {   // the way there from the gate can be walked: dry, no road, rock or step across it, no giant on it
+      if (ok) {   // the way there from the gate can be walked: dry, no road, rock or step across it, no giant on it
         const g0x = cx + N[0] * ((along ? WZ : WX) / 2 + 4), g0z = cz + N[1] * ((along ? WZ : WX) / 2 + 4), n = Math.ceil(Math.hypot(px - g0x, pz - g0z) / 3); let py = y;
         for (let i = 0; i <= n && ok; i++) { const xx = g0x + (px - g0x) * i / n, zz = g0z + (pz - g0z) * i / n, yy = T.at(xx, zz); if (T.flat > 0 || T.rd || T.pool || T.rk || T.sand || T.lf > 1 || yy < WL + 1.5 || Math.abs(yy - py) > 2.5 || fld(xx, zz)) ok = false; py = yy; }
         if (ok) for (const g of T.giants(Math.min(g0x, px) - 30, Math.min(g0z, pz) - 30, Math.max(g0x, px) + 30, Math.max(g0z, pz) + 30, [])) { const t = clamp(((g.x - g0x) * (px - g0x) + (g.z - g0z) * (pz - g0z)) / ((px - g0x) ** 2 + (pz - g0z) ** 2), 0, 1); if (Math.hypot(g.x - g0x - (px - g0x) * t, g.z - g0z - (pz - g0z) * t) < g.r + 12) { ok = false; break; } }
@@ -142,10 +137,9 @@ const Pen = {
     // the drove way, trodden bare by the flock: a winding strip of earth from the gate to the pasture, wider where the flock bunches
     // up in front of the gate, patchy at its edges
     // up to the height of a man nothing wild grows on it (no tuft, flower or low branch across the whole width of the way)
-    // (the keeps of these worlds are set when the pen is drawn: Land.gen drops what a wild thing writes under a keep, and a pen is drawn
-    // as one. Before gw 83 a cell was kept one high before its post, hay or trough went in: their lowest cell is missing in those worlds)
-    const way = L.T.gw >= PEN_WAY_GW, keep = way ? PEN_MAN.hh + 1 : 1, late = [], kp1 = way && kp ? (x, z, y) => late.push(x, z, y) : kp;
-    if (q.px != null && way) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+    // (the keeps are set after the pen is drawn: Land.gen drops what a wild thing writes under a keep, and a pen is drawn as one)
+    const keep = PEN_MAN.hh + 1, late = [], kp1 = kp ? (x, z, y) => late.push(x, z, y) : null;
+    if (q.px != null) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
       if (x >= q.x0 - 3 && x <= q.x1 + 3 && z >= q.z0 - 3 && z <= q.z1 + 3) continue;
       const d = this.wayD(q, x + .5, z + .5); if (d > PEN_WAY + .5) continue;
       if (kp1) kp1(x, z, gh(x, z) + keep);
@@ -159,7 +153,7 @@ const Pen = {
       // the ground: level at y inside and on a ring of 3 around (earth where it has to be raised, cleared where it was higher)
       if (g > y) for (let Y = y; Y < g; Y++) put(x, Y, z, 0); else for (let Y = g; Y < y; Y++) put(x, Y, z, B.dirt);
       put(x, y - 1, z, inside ? top : B.bg[q.b]);
-      if (kp1) kp1(x, z, y + keep);   // no flowers or grass blades inside or on the fence line (before gw 83 only the lowest cell was kept: the head of a flower two cells tall stayed in the air)
+      if (kp1) kp1(x, z, y + keep);   // no flowers or grass blades inside or on the fence line
       if (edge) {
         const gate = v > P.hd && Math.abs(u) < gw, k = (q.d & 1 ? x - q.x0 : z - q.z0), corner = (x === q.x0 || x === q.x1) && (z === q.z0 || z === q.z1);
         const post = corner || k % 6 === 0 || (v > P.hd && Math.abs(Math.abs(u) - gw - .5) < .6);
@@ -188,7 +182,7 @@ const Pen = {
   trough(P, o) { return this.at(P, P.hw - 6, -P.hd * .35, o); },
   // ---- living pens ----
   reset(w) { for (const st of this.live.values()) this.sleep(st, true); this.w = w; this.live = new Map(); this.units = []; this.scanT = 0; this.near = null; this.lab = ''; },
-  on() { const w = this.w; return !!(w && w.inf && w.T && w.T.gw >= PEN_GW && Fauna.on('pet')); },
+  on() { const w = this.w; return !!(w && w.inf && w.T && Fauna.on('pet')); },
   update(dt, p) {
     const w = this.w; if (!w || w !== Walk.w) return;
     if (!this.on() || !(Lib.done && Lib.loaded >= Lib.total)) { if (this.live.size) for (const st of [...this.live.values()]) this.sleep(st); return; }

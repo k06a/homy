@@ -41,8 +41,7 @@ const say = c => `seed ${c.seed} ${c.site} ${c.r} × ${c.o} (class ${c.cls}) at 
 // (worlds since RL_CTL_GW: a dirt road held by its junction two points off, the track on a bank 7.5 cells over it with no slack to come
 // down, a bridge over the next road 11 points on: decided "road over" a storey above the track, built on the ground under the bank. A
 // road that cannot come to a track is a control point of the track's line, Rail.ctl)
-for (const [seed, site, x, z, was, gate] of [[2, ['town'], -3728, 3517, 22.2, X.XB_GW], [567378838, ['town', 'river'], 1632, 1588, 30.2, X.RD_FIT_GW], [2096413595, ['river', 'mount'], -2795, 3031, 5, X.XB_GW], [8, ['town'], -1744, -2368, 28, X.RL_CTL_GW]]) {
-  if (GW < gate) continue;
+for (const [seed, site, x, z, was] of [[2, ['town'], -3728, 3517, 22.2], [567378838, ['town', 'river'], 1632, 1588, 30.2], [2096413595, ['river', 'mount'], -2795, 3031, 5], [8, ['town'], -1744, -2368, 28]]) {
   const L = scan(seed, site), c = L.filter(c => Math.hypot(c.x - x, c.z - z) < 60);
   for (const q of c) if (off(q) > 1.05) fail(`${say(q)} (was ${was} off)`);
   if (!c.length) console.log(`  (seed ${seed} ${site}: no crossing at ${x},${z} in this world version: the named fault is not looked at)`);
@@ -53,14 +52,14 @@ const all = []; for (const seed of seeds) for (const site of sites) for (const c
 const uniq = new Map(); for (const c of all) uniq.set(c.seed + ':' + c.r + ':' + c.o + ':' + c.x + ':' + c.z + ':' + c.site, c);
 const offs = all.filter(c => off(c) > 1.05), kinds = { level: 0, over: 0, under: 0 };
 for (const c of offs) { kinds[c.lc ? 'level' : c.yo > c.yr ? 'over' : 'under']++; if (process.env.V) console.log('  ' + say(c)); }
-const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {}, key = 'gw' + (GW >= X.XB_GW ? 'new' : 'old') + (process.env.SEEDS || process.env.SITES ? ':' + seeds.join() + ':' + sites.join(';') : '');
+const known = fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, 'utf8')) : {}, key = 'gwnew' + (process.env.SEEDS || process.env.SITES ? ':' + seeds.join() + ':' + sites.join(';') : '');
 const cap = known[key];
 console.log(`${all.length} crossings of roads and railways in ${seeds.length * sites.length} worlds (${all.filter(c => c.lc).length} level); off their decided heights by more than a cell: ${offs.length} (level ${kinds.level}, road over ${kinds.over}, road under ${kinds.under})${cap ? `, ceiling ${cap.level + cap.over + cap.under}` : ''}`);
 if (cap) for (const k of ['level', 'over', 'under']) if (kinds[k] > cap[k]) fail(`${kinds[k]} crossings (${k}) off their decided heights, the ceiling is ${cap[k]} (V=1 lists them)`);
 if (process.env.UPDATE || !cap && !(process.env.SEEDS || process.env.SITES)) { known[key] = cap ? { level: Math.min(cap.level, kinds.level), over: Math.min(cap.over, kinds.over), under: Math.min(cap.under, kinds.under) } : kinds; fs.writeFileSync(KNOWN, JSON.stringify(known, null, 1) + '\n'); console.log('ceilings written: ' + JSON.stringify(known[key])); }   // (a run over some seeds only writes no ceiling of its own)
 
 // 4. where a crossing may not be what it is, whatever the road can reach
-if (GW >= X.XB_GW) {
+{
   const sub = all.filter(c => !c.lc && c.yo < c.yr && c.yo < c.wl + 3 - .01), deep = all.filter(c => c.lc && c.tn), dbl = all.filter(c => c.lc && c.tk === 2);
   for (const c of sub) fail(`${say(c)}: the road passes under the track below the water's edge (water ${c.wl.toFixed(1)}, land ${c.nat.toFixed(1)})`);
   for (const c of deep) fail(`${say(c)}: a level crossing inside the road's tunnel, ${(c.gnd - c.yr).toFixed(1)} cells under the land`);

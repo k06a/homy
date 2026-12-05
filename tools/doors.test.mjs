@@ -24,7 +24,7 @@ export function load(extra = [], more = {}, expose = '') {   // extra: more file
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   code = 'const StShare = { on: false, pre: null };\n' + code;   // (the street cells the page shares with workers, 32_land.js: not in this test)
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Detail: typeof Detail === "undefined" ? null : Detail, DETAIL_ST: typeof DETAIL_ST === "undefined" ? null : DETAIL_ST, Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, UG_LADDER_GW, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };' + expose, ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Detail: typeof Detail === "undefined" ? null : Detail, DETAIL_ST: typeof DETAIL_ST === "undefined" ? null : DETAIL_ST, Terr, Settle, Roads, Dwell, VENUES, SM, MAT, Grade, Under, UG, UG_ROOMS, Venue, Vplan: typeof Vplan === "undefined" ? null : Vplan };' + expose, ctx);
   return ctx.X;
 }
 export function fakeLand(X) {
@@ -146,8 +146,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   // shut yards than towns and villages: 1.2 % there against 0.85 % at gw 25 (92 of 7513 against 56 of 6596), from the same town planner
   // since FACE_GW (a lot looks at a way, the door is put last on the side that sees furthest, 34_settle.js): 7 of 3751 (0.19 %), against
   // 29 of 3898 in the worlds just before it; what is left are storeys over shops and volumes without a door of their own
-  const FACE = +/const FACE_GW = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/34_settle.js'), 'utf8'))[1];
-  const MAX = +(process.env.MAX || (GW >= FACE ? .003 : .013)), fail = nbad > blds * MAX;
+  const MAX = +(process.env.MAX || .003), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

@@ -1,4 +1,4 @@
-// ---------- windmills and wind turbines: what turns (worlds since GENV.gw MILL_GW) ----------
+// ---------- windmills and wind turbines: what turns ----------
 // Where they stand and what is built of blocks is a pure function of the seed (35_mill.js: Terr.mills, MillGen.draw). Here are the
 // bodies: a machine near the player is a vehicle of Town.cars (kind 'mill', mode 'mill') of two or three units: the rotor (the sails of
 // a mill, the wheel of a wind pump, the blades of a turbine), the head that carries it and turns into the wind (the cap of a tower
@@ -32,7 +32,7 @@ const MILL_BODY = {
 const Mill = {
   w: null, Q: new Map(), M: new Map(), t: 0,
   reset(w) { this.w = w; this.Q = new Map(); this.t = 0; },
-  on() { const w = this.w; return !!w && w.inf && w.T.gw >= MILL_GW; },
+  on() { const w = this.w; return !!w && w.inf; },
   // the site of a cell as far as the page knows it: a fact of the seed that a worker works out (undefined while it is not known)
   of(kind, gx, gz) { return Facts.get(kind, gx, gz); },
 

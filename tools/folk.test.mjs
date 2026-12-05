@@ -15,7 +15,8 @@
 // a town with a road in has its wide avenue, and the lanes check below found one place (town euro): a block stands on the far half of
 // a street 38 cells wide, its yard along the middle of the roadway, and a resident's car that backed out of its stall swung its tail
 // over the corner of that yard, 12 of 35418 points (Urban.lane now looks on both sides of the lane and from where the tail comes to)
-process.env.GW = process.env.GW || '65'; const GW = +process.env.GW;
+import { GW as GENV_GW } from './genv.mjs';
+process.env.GW = process.env.GW || String(GENV_GW); const GW = +process.env.GW;
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12 };
 const X = load(['71_sim', '77_folk', '77_folk_cars', '77_folk_fam', '77_folk_ways'], { Walk: { p: { x: 0, z: 0 } }, Life, LIFE_DOGS: ['Rex', 'Bim'], LIFE_FUR: [['#a0a0a0', '#808080']], TOWN_COL: { skin: ['#e8b89a'], car: ['#b8443c'] }, sexed: (s, t) => t, Sit: {}, Evt: { list: [] }, toast() {}, Sfx: { play() {} },

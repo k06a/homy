@@ -1,4 +1,4 @@
-// ---------- sport: the grounds of a town, the games on them, and the 50 things people play (worlds since GENV.gw SPORT_GW) ----------
+// ---------- sport: the grounds of a town, the games on them, and the 50 things people play ----------
 // A stack of small generators, each a pure function of the seed and the clock (like 77_folk.js):
 //   1. grounds (Sport.reg, Sport.site) — where games can happen: the football pitch, the courts and the stadium of 79_bldg.js (the stadium
 //      gets a running track), and new ones: the yard of a block (a boarded box with small goals, a pad of asphalt with hopscotch, a
@@ -17,7 +17,6 @@
 // keeper practice, slalom, baseball, cricket, lapta, pétanque, gorodki, croquet, skittles, putting, cornhole, dodgeball; and without:
 // sprints, relays, jogging the track, sack races, tag, tug of war, the long rope, hopscotch, pull-ups, bar workouts, swings, the slide,
 // the seesaw.
-const SPORT_GW = 62;
 const SPORT_REC = 10;   // records of a background game per second
 const SPORT_BUD = 60;   // records made per frame at most (about 3 ms): a town full of games catches up over a few frames, never in one
 // grounds: the label, how far people come from (cells), the ball that lies there when nobody plays
@@ -111,7 +110,7 @@ const SPORT_SP = { k: 17, a: 20, o: 9 };
 const Sport = {
   units: [], ppl: [], cur: new Map(), sims: new Map(), free: new Map(), s: null, P: null, toastT: 0,
   reset() { if (this.on1) for (const c of this.on1) { c.jy = 0; c.tilt = 0; } this.on1 = null; this.units = []; this.ppl = []; this.cur = new Map(); this.sims = new Map(); for (const b of this.free.values()) Ball.drop(b); this.free = new Map(); this.s = this.P = null; },
-  on(L) { return ((((L || 0).opt || 0).gw) | 0) >= SPORT_GW; },
+  on() { return true; },
   // local coordinates of a ground: a along its length, b across. World ↔ local
   w(G, a, b) { return [G.x + a * G.ux - b * G.uz, G.z + a * G.uz + b * G.ux]; },
   l(G, x, z) { const dx = x - G.x, dz = z - G.z; return [dx * G.ux + dz * G.uz, -dx * G.uz + dz * G.ux]; },
@@ -810,7 +809,7 @@ SPORT_MD.bowl = {
 SPORT_MD.run = {
   init(S) {
     const G = S.G, n = S.P.length, f = S.sp.f; S.st = { f };
-    S.P.forEach((p, i) => { p.lane = (i - (n - 1) / 2) * (G.ln || 2.2);   // a lane each: 1.22 m on a track of real size (G.ln, REAL_GW)
+    S.P.forEach((p, i) => { p.lane = (i - (n - 1) / 2) * (G.ln || 2.2);   // a lane each: 1.22 m on a track of real size (G.ln)
       p.home = f === 'loop' || f === 'relay' ? this.loop(G, i / n * 2 + .02, p.lane * .3) : [-G.hl + 3, p.lane]; p.a = p.home[0]; p.b = p.home[1]; p.ph = S.R(); });
     if (f === 'sack') S.P.forEach(p => { p.home = [-G.hl * .7, p.lane]; p.a = p.home[0]; p.b = p.home[1]; });
   },
@@ -945,13 +944,13 @@ SPORT_MD.seesaw = {
   props(S, t, A, out, y) { const it = Town.it('prop_plank'); if (!it) return; const G = S.G, e = S.st.c, w = Sport.w(G, e[0], e[1]), o = S.pl || (S.pl = Town.make(it, defSlots(it), 0, 0, 0, 0)); o.x = w[0]; o.z = w[1]; o.y = y + 2; o.yaw = Sport.yaw(G, 0); o.tilt = -this.th(t); out.push(o); },
 };
 
-// ---------- the new grounds of 79_bldg.js (rows with gw: worlds before SPORT_GW keep their towns as they were) ----------
+// ---------- the new grounds of 79_bldg.js ----------
 if (typeof BLDG !== 'undefined') {
-  // placed right after the football pitch (before the big lots, so a town has room for them); the dice of older worlds do not change, they skip these rows
+  // placed right after the football pitch (before the big lots, so a town has room for them)
   const rows = Object.entries(BLDG); for (const [k] of rows) delete BLDG[k];
   for (const [k, v] of rows) { BLDG[k] = v; if (k === 'pitch') Object.assign(BLDG, {
-    yard: { n: [.6, 1.6, 3], z: ['res'], t: [.15, .95], w: [72, 80], d: [52, 58], sb: 2, g: 2, vill: 1, gw: SPORT_GW },
-    sand: { n: [0, .35, .8], z: ['fun', 'res'], t: [.2, .95], w: [46, 52], d: [32, 36], sb: 2, g: 2, gw: SPORT_GW },
+    yard: { n: [.6, 1.6, 3], z: ['res'], t: [.15, .95], w: [72, 80], d: [52, 58], sb: 2, g: 2, vill: 1 },
+    sand: { n: [0, .35, .8], z: ['fun', 'res'], t: [.2, .95], w: [46, 52], d: [32, 36], sb: 2, g: 2 },
   }); }
   Object.assign(Bldg.MK, {
     // the yard of a block: a boarded box with small goals, a pad of asphalt with hopscotch, a ping-pong table, the bars, a playground
@@ -964,7 +963,7 @@ if (typeof BLDG !== 'undefined') {
       for (const o of [o0, o1]) { F.bx(u0, o, 0, um - 2, o, 2, brd); F.bx(um + 2, o, 0, u1, o, 2, brd); if (o === o1) F.bx(um - 1, o, 0, um + 1, o, 2, brd); }
       for (const u of [u0, u1]) F.bx(u, o0, 0, u, o1, 2, brd);
       Bldg.MK.lines(F, C, u0 + 1, o0 - 1, u1 - 1, o1 + 1); F.bx(um, o0 - 1, -1, um, o1 + 1, -1, C.line);
-      const bw = Bldg.real(H.L) ? 5 : 4, bh = Bldg.real(H.L) ? 6 : 4;   // the goals of the box: since REAL_GW those of street hockey, 1.83 × 1.22 m (before: 1.4 × 0.8 m)
+      const bw = 5, bh = 6;   // the goals of the box: street hockey, 1.83 × 1.22 m
       for (const [u, s] of [[u0 + 1, 1], [u1 - 1, -1]]) { F.bx(u, mo - bw, 0, u, mo - bw, bh, C.white); F.bx(u, mo + bw, 0, u, mo + bw, bh, C.white); F.bx(u, mo - bw, bh, u, mo + bw, bh, C.white); F.bx(u - s, mo - bw, 0, u - s, mo + bw, bh - 1, C.line); }
       Sport.reg(P, 'box', F, u0 + 1, o0 - 1, u1 - 1, o1 + 1, { gw: bw, gh: bh, wall: 1 });
       // the pad of asphalt: hopscotch in chalk
@@ -1001,10 +1000,10 @@ if (typeof BLDG !== 'undefined') {
       }
       F.label('yard');
     },
-    // a beach volleyball court: sand, a rope line round it, a net across the middle (1.8 m up before REAL_GW, 2.43 m since)
+    // a beach volleyball court: sand, a rope line round it, a net across the middle (2.43 m up)
     sand(H, F, C, R) {
-      const L = F.len, D = F.dep, rl = Bldg.real(H.L), P = H.P, cu = rl ? SPR.vcourt[0] >> 1 : 0, cv = rl ? SPR.vcourt[1] >> 1 : 0;   // a FIVB court of 16 × 8 m since REAL_GW
-      const u0 = rl ? F.mid - cu : 4, u1 = rl ? F.mid + cu - 1 : L - 5, o0 = rl ? -(D >> 1) + cv : -4, o1 = rl ? -(D >> 1) - cv + 1 : -(D - 5), nh = rl ? SPR.vnet : 9;
+      const L = F.len, D = F.dep, P = H.P, cu = SPR.vcourt[0] >> 1, cv = SPR.vcourt[1] >> 1;   // a FIVB court of 16 × 8 m
+      const u0 = F.mid - cu, u1 = F.mid + cu - 1, o0 = -(D >> 1) + cv, o1 = -(D >> 1) - cv + 1, nh = SPR.vnet;
       F.paint(1, -1, L - 2, -(D - 2), SM.PARK); F.bx(1, -1, -1, L - 2, -(D - 2), -1, C.sand);
       F.bx(u0, o0, -1, u1, o0, -1, C.blue); F.bx(u0, o1, -1, u1, o1, -1, C.blue); F.bx(u0, o0, -1, u0, o1, -1, C.blue); F.bx(u1, o0, -1, u1, o1, -1, C.blue);
       F.bx(F.mid, o0 + 1, 0, F.mid, o0 + 1, nh, C.steel); F.bx(F.mid, o1 - 1, 0, F.mid, o1 - 1, nh, C.steel); F.bx(F.mid, o0, nh, F.mid, o1, nh, C.white); F.bx(F.mid, o0, nh - 2, F.mid, o1, nh - 1, C.line);

@@ -19,7 +19,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since TN_UNDER_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, RD_CLS, TN_WK, TN_HS, TN_SLAB } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.TN_UNDER_GW;
+const W = await game(), { Roads, RD_CLS, TN_WK, TN_HS, TN_SLAB } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[4242, 'river', 'mount'], [2224388239, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [1188258139, 'mount'], [3477181103, 'river', 'mount'], [2071191325, 'town', 'mount']];
 const MOUTH = { 2224388239: { key: 'e2147581953:2147581955', at: [[2282, 3021, 'the mouth onto the bridge over the railway']] }, 2071191325: { key: 'e2147385346:2147581955', at: [[501, 3596, 'the mouth of the motorway onto its bridge']] } };

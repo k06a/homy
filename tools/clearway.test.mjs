@@ -14,7 +14,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since SP_WAY_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Span, Xing, RD_CLS, BRT, SP_FOOT, SP_WAY, SP_WALK, RL_BORE } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.SP_WAY_GW;
+const W = await game(), { Roads, Span, Xing, RD_CLS, BRT, SP_FOOT, SP_WAY, SP_WALK, RL_BORE } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[1532667026, 'forest'], [1051566186, 'town', 'lake'], [1433777947, 'mount'], [4242, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [3477181103, 'river', 'mount']];
 const NAMED = { 1532667026: [['h1', 60, 78, 12, 'the home road on its bridge over the lake'], ['e2147581951:2147581953', 6, 20, 7, 'the track where it leaves the home road']] };

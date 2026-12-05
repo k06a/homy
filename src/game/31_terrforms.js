@@ -12,7 +12,6 @@
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
-const ROCK_GW = 117;   // rock standing free: hoodoos, fins with arches, tors, erratic boulders (Terr.mkRocks)
 // the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
 const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
 Object.assign(Terr.prototype, {
@@ -131,7 +130,7 @@ Object.assign(Terr.prototype, {
         if (h(0) < .035) { const k = this.link; if (d > 1700 && Math.abs(z + 20) > 900 && !(k && Math.abs(x - k.x) < 900 && z < k.z0 + 900 && z > k.z1 - 900)) add(this.mkVolc(x, z, h(3) < .62 ? 1 : 0, h(4), 0), 570); continue; }   // a volcano has the cell to itself
         if (h(5) < .26) { const kind = h(6) < .6 ? 0 : 1, R = kind ? 150 + h(7) * 130 : 26 + h(7) * 30; if (d > 1050 + R) add({ t: 1, x, z, R, kind, sd: (h(8) * 1e6) | 0 }, R + 12); }
         if (h(9) < .2) { const an = h(10) * Math.PI, L = 330 + h(11) * 200, x2 = Math.round((i + .25 + h(12) * .5) * G), z2 = Math.round((j + .25 + h(13) * .5) * G); if (Math.hypot(x2 - hx, z2 - hz) > 1050 + L) add({ t: 2, x: x2, z: z2, ax: Math.cos(an), az: Math.sin(an), L, up: 6 + h(14) * 12, hot: h(15) < .3 ? 1 : 0, sd: (h(16) * 1e6) | 0 }, L + 260); }
-        if (this.gw >= ROCK_GW && h(20) < .55) { const x3 = Math.round((i + .2 + h(21) * .6) * G), z3 = Math.round((j + .2 + h(22) * .6) * G); if (Math.hypot(x3 - hx, z3 - hz) > 1200) { const f = this.mkRocks(x3, z3, h(23), (h(24) * 1e6) | 0); if (f) add(f, f.R + 12); } }
+        if (h(20) < .55) { const x3 = Math.round((i + .2 + h(21) * .6) * G), z3 = Math.round((j + .2 + h(22) * .6) * G); if (Math.hypot(x3 - hx, z3 - hz) > 1200) { const f = this.mkRocks(x3, z3, h(23), (h(24) * 1e6) | 0); if (f) add(f, f.R + 12); } }
       }
       if (this.fc.size > 600) this.fc.clear(); this.fc.set(key, a);
     }
@@ -226,7 +225,7 @@ Object.assign(Terr.prototype, {
         const w = (8 + 12 * vnoise(u / 70, 1.1, f.sd + 1)) * Math.sqrt(tp), av = Math.abs(v); if (av >= w) continue;
         const tj = av / w + (vnoise(x / 9, z / 9, f.sd + 2) - .5) * .22, fl = 14 + 10 * vnoise(u / 120, 9.9, f.sd + 3);
         if (fl < h) { h = fl + (h - fl) * (tj < .58 ? 0 : tj < .8 ? .4 : 1) * 1; this.fk = 1; this.dry = 1; if (f.hot && tj < .3) { this.lf = 4; this.lq = .001; } else if (tj < .58) this.lf = 2; }
-      } else {   // ---- rock standing free (ROCK_GW): stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
+      } else {   // ---- rock standing free: stones on gentle dry ground, each a rule of height; what is cut out of them (the neck of a hoodoo
         // under its cap, the window of an arch) is a carved volume (Terr.rockCave), so the far view shows them whole ----
         const B = f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
         const kk = mk * sstep(.3, .2, m) * sstep(wl + 2, wl + 5, h); if (kk <= 0) continue;
@@ -294,7 +293,7 @@ Object.assign(Terr.prototype, {
       if (lv < lr - .25) { lr = lv; nr = P.length; }
       dx = dx * o.turn + bx; dz = dz * o.turn + bz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
     }
-    // (o.hold, worlds since FALL_GW) The pond at a dry end lies where the ground holds it: a stream that was stopped on a steep slope
+    // (o.hold) The pond at a dry end lies where the ground holds it: a stream that was stopped on a steep slope
     // (by a way, by something levelled) had its pond there all the same, a bowl of water with a wall of stone up to 40 cells high on
     // the downhill side. The end goes back up the stream to the last place where the land just outside the rim of the pond stands no lower than
     // FLOW_HOLD cells under its water (the land as the ways leave it, Terr.wayG); a stream with no such place has no dry end and so
@@ -365,10 +364,10 @@ Object.assign(Terr.prototype, {
     w.lp = lp;
     const ca = Math.cos(a0), sa = Math.sin(a0), g = w === this.home ? null : [Math.floor(w.x / 900) * 900 + 12, Math.floor(w.z / 900) * 900 + 12, Math.floor(w.x / 900) * 900 + 888, Math.floor(w.z / 900) * 900 + 888];
     w.st = { n: 0, lp };   // (while it is traced: what the trace asks of the world may ask for this stream)
-    const ways = this.gw >= BROOK_GW && Roads.ok(this);
+    const ways = Roads.ok(this);
     const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * (rr - 1), cz + sa * (rr - 1), { step: 2, len: sp ? 760 : 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
-      hold: this.gw >= FALL_GW, ban: (x, z) => sp ? Math.hypot(x - cx, z - cz) < 4 : (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
-      stop: (x, z, h) => this.wstop(x, z, h, ways) });   // clear of everything levelled, with room for its pond (since BROOK_GW of the ways too: a road took the water of a brook that ran into its skirt, and the bed went on dry)
+      hold: true, ban: (x, z) => sp ? Math.hypot(x - cx, z - cz) < 4 : (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
+      stop: (x, z, h) => this.wstop(x, z, h, ways) });   // clear of everything levelled and of the ways, with room for its pond
     if (S.n) for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
     S.lp = lp; this.q = q0; WL = w0; return w.st = S;
   },
@@ -376,20 +375,18 @@ Object.assign(Terr.prototype, {
   // pond), and the earthwork of a way (ways)
   wstop(x, z, h, ways) {
     const k = this.link;
-    return this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && (Roads.reach(this, x, z, 10) || this.gw >= FALL_GW && Math.abs(this.wayG(x, z, h) - h) > 1));
+    return this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) || (ways && (Roads.reach(this, x, z, 10) || Math.abs(this.wayG(x, z, h) - h) > 1));
   },
-  // The land at a point as the ways leave it (h: as nature made it there, just asked by Terr.nat). Worlds since FALL_GW: running water is
-  // traced over the land of nature, and Roads.reach knows a way only as far as the inner half of its skirt, so a stream ran on into
-  // the outer skirt of a deep cutting, where the land is tens of cells lower than nature left it: its water stood at the level of
-  // the land that was no longer there (the mountain world of seed 99, a highway cut 100 cells deep beside a melt water stream).
-  // Running water stops where a way has moved the land by more than a cell, and its last pond is measured on this land (Terr.flow).
+  // The land at a point as the ways leave it (h: as nature made it there, just asked by Terr.nat). Running water is
+  // traced over the land of nature, and Roads.reach knows a way only as far as the inner half of its skirt, so a stream stops
+  // where a way has moved the land by more than a cell, and its last pond is measured on this land (Terr.flow).
   wayG(x, z, h) {
     if (!Roads.ok(this)) return h;
     const q0 = this.q; this.q = 0; const bk = Roads.near(this, x, z); this.q = q0; if (!bk) return h;
     this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
     const g = Roads.apply(this, x, z, bk, h); this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; return g;
   },
-  // ---- the outlets of the waters of the top (worlds since OUT_GW) ----
+  // ---- the outlets of the waters of the top ----
   // The basin under the cliff has a dry rim where it fades back into the world (Terr.nat), so a lake or a river of the top that the
   // basin cut is held by a bank at the line where the rise begins. A lake that a bank holds has an outlet: one for every OUT_G cells
   // of that line, where the water of the top stands deepest against it. The outlet is a notch through the bank a cell under the lake,
@@ -423,7 +420,7 @@ Object.assign(Terr.prototype, {
         pre.push(p[0], p[1]);
       }
       if (!ok) continue;
-      const p = at(bu, t), S = this.flow(p[0], p[1], { step: 2, len: 760, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: side < 2 ? -sg : 0, dz: side < 2 ? 0 : -1, pad: 11, pre, hold: this.gw >= FALL_GW, stop: (x, z, h) => this.wstop(x, z, h, ways) });
+      const p = at(bu, t), S = this.flow(p[0], p[1], { step: 2, len: 760, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: side < 2 ? -sg : 0, dz: side < 2 ? 0 : -1, pad: 11, pre, hold: true, stop: (x, z, h) => this.wstop(x, z, h, ways) });
       S.w = OUT_W; S.open = open; for (let k = 0; k < S.n; k++) if (S.P[k * 4 + 2] > lw - 1) S.P[k * 4 + 2] = lw - 1;   // a cell under the lake from the start: the water steps down into the notch
       if (S.n * 4 > pre.length * 2 + 16 && S.P[(S.n - 1) * 4 + 2] < lw - OUT_DROP) { o = { st: S, x: p[0], z: p[1], side, lw }; break; }   // (not one that found its way back to the water it left, nor one that a hollow under the bank takes at once)
     }
@@ -431,7 +428,7 @@ Object.assign(Terr.prototype, {
   },
   // the outlets whose stream may reach a point (looked up before the point itself: tracing one asks other points)
   outsAt(x, z, out) {
-    out.length = 0; if (!this.cliff || this.isl || this.gw < OUT_GW || this.q || this._nr) return out;
+    out.length = 0; if (!this.cliff || this.isl || this.q || this._nr) return out;
     const c = this.lx / 2, ax = Math.abs(x - c), R = 780;
     const see = (side, u) => { for (let i = Math.floor((u - R) / OUT_G); i <= Math.floor((u + R) / OUT_G); i++) { const o = this.outlet(side, i); if (o && x >= o.st.x0 && x <= o.st.x1 && z >= o.st.z0 && z <= o.st.z1) out.push(o); } };
     if (ax > 1700 - R && ax < 1720) see(x > c ? 1 : 0, z);
@@ -452,7 +449,7 @@ Object.assign(Terr.prototype, {
     }
     return h;
   },
-  // ---- waterfalls (worlds since FALL_GW) ----
+  // ---- waterfalls ----
   // A waterfall is a step in the bed of a brook (a knickpoint) that the falling water has worn back into the slope: a gorge with an
   // amphitheatre at its head (Lamb & Dietrich 2009, "The persistence of waterfalls in fractured rock"), the plunge pool under the head
   // wall, the brook above coming down the slope to the lip. So the fall takes the land as it is and only cuts: its top is the natural
@@ -536,15 +533,15 @@ Object.assign(Terr.prototype, {
         if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
       for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
     }
-    if (this.gw >= ROCK_GW) this.rockCaves(x0, z0, x1, z1, out);   // the necks of hoodoos, the windows of arches
-    if (this.gw >= KARST_GW && this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
+    this.rockCaves(x0, z0, x1, z1, out);   // the necks of hoodoos, the windows of arches
+    if (this.karsts) this.karsts(x0, z0, x1, z1, out);   // the deep systems inside the mountains (31_terrkarst.js)
     return out;
   },
   cave(gx, gz) {
     const G = CAVE_G, s = this.s, H = k => hash2(gx, gz, s + 500 + k), out = [], hx = this.lx / 2, hz = this.lz / 2;
     // a tunnel: from a point, a heading and a pitch, sphere by sphere; it ends where it would come out into a town, a road or the home lot
     const dig = (c, x, y, z, yaw, n, r0, seed, wet, depth) => {
-      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z; const nw = this.gw >= KARST_GW, sk = Math.max(3, Math.floor(n * .4));
+      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z, sk = Math.max(3, Math.floor(n * .4));
       for (let i = 0; i < n; i++) {
         const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
         if (i > 1) { const hs = this.at(x, z);
@@ -552,7 +549,7 @@ Object.assign(Terr.prototype, {
         const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
         c.n.push(x, yy, z, rr); y = yy;
         // a skylight: the roof of a lava tube fell in, daylight comes down a shaft (the first place past the middle with a roof of rock over it)
-        if (nw && c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
+        if (c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
         if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
         if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
         yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);
@@ -575,7 +572,7 @@ Object.assign(Terr.prototype, {
       }
       if (best) {
         const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
-        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? this.gw >= KARST_GW ? 4 + Math.floor(H(3) * 11) : 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
+        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? 4 + Math.floor(H(3) * 11) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
         if (c.n.length >= 12) out.push(c);
       }
     }

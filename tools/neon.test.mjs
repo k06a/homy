@@ -19,9 +19,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PART = process.env.PART || '';
 const ok = (c, m) => { assert.ok(c, m); };
 if (!PART || PART === 'rule') {
-  process.env.GW = '71';
+  const { GW } = await import('./genv.mjs');
+  process.env.GW = String(GW);
   const { load, fakeLand, town } = await import('./city.mjs');
-  const X = load([], {}, 'X.Neon = Neon; X.NEON = NEON; X.NEON_GW = NEON_GW; X.NEON_GLSL = NEON_GLSL; X.PLZ = typeof PLZ === "undefined" ? null : PLZ; X.hex2rgb = hex2rgb; X.GENV_OK = 1');
+  const X = load([], {}, 'X.Neon = Neon; X.NEON = NEON; X.NEON_GLSL = NEON_GLSL; X.PLZ = typeof PLZ === "undefined" ? null : PLZ; X.hex2rgb = hex2rgb; X.GENV_OK = 1');
   const { Neon, NEON, VENUES, MAT } = X, T = NEON.t;
   // ---- the rule ----
   ok(Neon.night([9, 17]) === 0 && Neon.night([0, 24]) === 1 && Neon.night([16, 24]) === 1 && Math.abs(Neon.night([8, 21]) - .5) < 1e-9, 'the share of the evening a venue is open');
@@ -70,11 +71,10 @@ if (!PART || PART === 'rule') {
     return { out, L, P }; };
   const TOWNS = [{ cu: 'kowloon', style: 'modern' }, { cu: 'paris', style: 'euro' }, { cu: 'farm', style: 'rustic' }];
   const share = {};
-  for (const tw of TOWNS) { let lit = 0, all = 0, old = 0;
+  for (const tw of TOWNS) { let lit = 0, all = 0;
     for (let i = 0; i < 4; i++) { const o = { style: tw.style, cu: tw.cu, kind: 2, layout: X.ST_LAYOUTS[2][i % X.ST_LAYOUTS[2].length], seed: 31 + i * 17 }; if (!X.ST_STYLES[tw.style].kinds[2]) o.kind = 1, o.layout = X.ST_LAYOUTS[1][i % X.ST_LAYOUTS[1].length];
-      const a = signs(o, X.NEON_GW), b = signs(o, X.NEON_GW), z = signs(o, X.NEON_GW - 1);
+      const a = signs(o, GW), b = signs(o, GW);
       ok(JSON.stringify(a.out) === JSON.stringify(b.out), 'the same town twice has the same signs');
-      for (const g of z.out) { ok(g.mat !== MAT.neon, 'no neon in a world before NEON_GW'); const Tr = VENUES[g.kind]; ok(Tr.f ? g.mat === MAT.glow && g.hex === Tr.f : g.mat === MAT.plain, 'the old sign of ' + g.kind + ' is as it was'); if (Tr.f) old++; }
       ok(a.L.pal.filter(e => e && e[0] === MAT.neon).length > 0 || !a.out.some(g => VENUES[g.kind].f), 'the palette holds the tubes');
       for (const g of a.out) { all++; const Tr = VENUES[g.kind]; if (g.mat === MAT.neon) { lit++; const m = /^(#[0-9a-f]{6})~(\d+)$/.exec(g.hex); ok(m, 'a tube is a colour with a program: ' + g.hex); ok((+m[2] & 7) === (g.top & 7), 'the program carries the top row'); ok(Neon.p(Tr, a.P.neon, g.role) > 0, 'a lit sign has a reason'); }
         else { ok(g.mat === MAT.plain, 'a sign that is not lit is painted'); ok(!Tr.f, 'a trade whose sign always shone is lit: ' + g.kind); ok(Neon.p(Tr, a.P.neon, g.role) < 1, 'a painted sign could have been lit or not'); } } }

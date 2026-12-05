@@ -1,4 +1,4 @@
-// 4D historical city growth (src/game/34_epoch.js, EPOCH_GW) and profession & workplace agency (src/game/77_folk_work.js):
+// 4D historical city growth (src/game/34_epoch.js) and profession & workplace agency (src/game/77_folk_work.js):
 //   node tools/epoch_work.test.mjs
 import assert from 'node:assert';
 import { load, fakeLand, town } from './city.mjs';
@@ -41,18 +41,12 @@ X.Circus && (X.Circus.towns = (T, s) => ({ list: [{ gx: s.gx + 1, gz: s.gz, x: s
 const origSay = X.Mind.say.bind(X.Mind);
 X.Mind.say = (c, k) => { said.push([c.ag && c.ag.i, k]); return origSay(c, k); };
 
-const { Epoch, EPOCH_GW, Settle, Folk, FolkWork, Sim } = X;
-assert.ok(EPOCH_GW >= 120, 'EPOCH_GW is gated at >= 120');
+const { Epoch, Settle, Folk, FolkWork, Sim } = X;
 
 // ---- Part 1: 4D Historical City Growth (Epoch) ----
 {
-  // 1. Version gating: gw < EPOCH_GW leaves P.ep off; gw >= EPOCH_GW enables P.ep on towns and cities, never villages
-  const Lold = fakeLand(X, true); Lold.opt.gw = 117; Lold.T.gw = 117;
-  const sold = town(X, Lold, { style: 'euro', cu: 'fachwerk', kind: 2, layout: 'mixed', seed: 42 });
-  const Pold = Settle.plan(Lold, sold);
-  assert.ok(!Pold.ep, 'worlds below EPOCH_GW do not build P.ep');
-
-  const Lvil = fakeLand(X, null); Lvil.opt.gw = EPOCH_GW; Lvil.T.gw = EPOCH_GW;
+  // 1. Epoch enables P.ep on towns and cities, never villages
+  const Lvil = fakeLand(X, null);
   const svil = town(X, Lvil, { style: 'rustic', cu: 'cotswold', kind: 0, layout: 'organic', seed: 19 });
   const Pvil = Settle.plan(Lvil, svil);
   assert.ok(!Pvil.ep && Pvil.bld.length >= 8, 'villages stay rural without P.ep and build cleanly');
@@ -65,7 +59,7 @@ assert.ok(EPOCH_GW >= 120, 'EPOCH_GW is gated at >= 120');
     { style: 'brick', cu: 'brownstone', kind: 2, layout: 'mixed', seed: 71, link: true },
   ]) {
     const mk = stepMode => {
-      const L = fakeLand(X, spec.link || null); L.opt.gw = EPOCH_GW; L.T.gw = EPOCH_GW;
+      const L = fakeLand(X, spec.link || null);
       const s = town(X, L, spec);
       let stages = [];
       if (stepMode) {
@@ -119,7 +113,7 @@ assert.ok(EPOCH_GW >= 120, 'EPOCH_GW is gated at >= 120');
 
 // ---- Part 2: Profession & Workplace Agency + Spiral Dynamics ----
 {
-  const L = fakeLand(X, true); L.opt.gw = EPOCH_GW; L.T.gw = EPOCH_GW;
+  const L = fakeLand(X, true);
   const s = town(X, L, { style: 'euro', cu: 'paris', kind: 2, layout: 'grid', seed: 101 });
   const P = Settle.plan(L, s);
   const pop = Folk.pop(P, s);
@@ -127,7 +121,7 @@ assert.ok(EPOCH_GW >= 120, 'EPOCH_GW is gated at >= 120');
   if (X.Fest) X.Fest.site(P);
 
   // 1. Determinism of census and daily schedules
-  const L2 = fakeLand(X, true); L2.opt.gw = EPOCH_GW; L2.T.gw = EPOCH_GW;
+  const L2 = fakeLand(X, true);
   const s2 = town(X, L2, { style: 'euro', cu: 'paris', kind: 2, layout: 'grid', seed: 101 });
   const P2 = Settle.plan(L2, s2), pop2 = Folk.pop(P2, s2);
   Folk.nav(P2); if (X.Fest) X.Fest.site(P2);
@@ -168,7 +162,7 @@ assert.ok(EPOCH_GW >= 120, 'EPOCH_GW is gated at >= 120');
   assert.ok(withBreak >= 15, `workers take lunch and/or evening leisure breaks before returning home (${withBreak})`);
 
   // 3. Village farmers work multiple field strips + lunch break
-  const Lv = fakeLand(X, null); Lv.opt.gw = EPOCH_GW; Lv.T.gw = EPOCH_GW;
+  const Lv = fakeLand(X, null);
   const sv = town(X, Lv, { style: 'rustic', cu: 'slavic', kind: 0, layout: 'linear', seed: 15 });
   const Pv = Settle.plan(Lv, sv), popV = Folk.pop(Pv, sv); Folk.nav(Pv);
   const farmer = popV.find(a => a.job && a.job.k === 'farm');

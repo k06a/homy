@@ -12,8 +12,8 @@
 //  6) a world of the generator before it has none of this
 import { game, land, vox } from './gen/lib.mjs';
 const W = await game(), fails = [], bad = (...m) => { fails.push(m.join(' ')); console.log('✗', ...m); }, ok = (c, ...m) => { if (c) console.log('✓', ...m); else bad(...m); };
-const { MAT, BIO_GW, GLOW, Sp, SP, Sea } = W, seeds = (process.env.SEEDS || '20261129,777777,4242').split(',').map(Number);
-const mk = (seed, o, gw = BIO_GW) => land(W, { seed, type: 'cottage', floors: 1, town: 0, trees: 1, gh: W.GENV.gh, gl: W.GENV.gl, gw, ...o }).L;
+const { MAT, GLOW, Sp, SP, Sea } = W, seeds = (process.env.SEEDS || '20261129,777777,4242').split(',').map(Number);
+const mk = (seed, o, gw = W.GENV.gw) => land(W, { seed, type: 'cottage', floors: 1, town: 0, trees: 1, gh: W.GENV.gh, gl: W.GENV.gl, gw, ...o }).L;
 const matOf = (L, id) => id ? L.pm[id] : -1;
 
 // 1) the blocks
@@ -102,17 +102,6 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
   const L = mk(seeds[0], { site: ['sea'] }); Sea.glow(L); let n = 0, on = 0, mx = 0;
   for (let z = -4000; z <= 4000; z += 50) for (let x = -4000; x <= 4000; x += 50) { n++; const b = Sea.bloom(x, z); if (b > 0) on++; mx = Math.max(mx, b); }
   ok(on / n > .05 && on / n < .45 && mx > .9, `plankton blooms in a part of the water: ${(on / n * 100).toFixed(0)}%`);
-  const O = mk(seeds[0], { site: ['sea'] }, BIO_GW - 1); Sea.glow(O);
-  ok(Sea.bloom(0, 0) === 0 && Sea.bio[3] === 0, 'the sea of an older world stays dark');
-}
-
-// 6) a world of the generator before it
-{
-  const L = mk(seeds[0], { site: ['mount'], biome: 'tropic' }, BIO_GW - 1), T = L.T; let n = 0;
-  ok(T.glow(0, 0) === 0 && T.glow(500, 300) === 0, 'no night gardens in an older world');
-  for (const c of T.caves(-900, -900, 900, 900, []).slice(0, 2)) for (let j = 0; j < c.n.length; j += 4) { const x = Math.floor(c.n[j]), z = Math.floor(c.n[j + 2]); for (let y = 2; y < L.sy; y++) { const id = vox(L, x, y, z); if (id && (L.pm[id] === MAT.gmoss || W.HANG_BLK.has(L.pal[id][0] + L.pal[id][1]))) n++; } }
-  for (let z = -160; z < 160; z += 16) for (let x = -160; x < 160; x += 16) { const c = L.col(x >> 4, z >> 4); for (const a of c.ch) if (typeof a !== 'number') for (let i = 0; i < 4096; i += 7) { const id = a[i]; if (id && (L.pm[id] === MAT.gmoss || W.HANG_BLK.has(L.pal[id][0] + L.pal[id][1]))) n++; } }
-  ok(!n && !L._gf, 'an older world has none of the new blocks', n || '');
 }
 console.log(fails.length ? `\n${fails.length} failed` : '\nok');
 process.exit(fails.length ? 1 : 0);

@@ -25,7 +25,6 @@ const look = gw => {
 const now = look(0);
 console.log(`gw ${now.gw}: ${now.sum[0]} cells of snowy roads looked at, ${now.sum[1]} bare; on decks ${now.sum[2]}, ${now.sum[3]} bare; decks by class ${JSON.stringify(now.cls)}`);
 for (const f of now.C.worst('road.bare', 6)) console.log('  ', f.msg, 'at', f.x, f.z);
-ok(now.gw >= W.DKSNOW_GW, 'a world with the snow on its decks: gw ' + now.gw);
 ok(now.sum[0] > 5000 && now.sum[2] > 1000, `snowy roads and decks found: ${now.sum[0]}, ${now.sum[2]}`);
 ok(Object.keys(now.cls).length >= 3, 'decks of three classes of road: ' + JSON.stringify(now.cls));
 ok(now.sum[1] === 0, `no bare cell on a snowy road: ${now.sum[1]} (${now.sum[3]} on decks)`);
@@ -50,8 +49,5 @@ ok(now.sum[1] === 0, `no bare cell on a snowy road: ${now.sum[1]} (${now.sum[3]}
   ok(c.deck[1] >= c.deck[0] * .97, `the far tiles show the snow of a deck: ${c.deck[1]} of ${c.deck[0]}`);
   ok(c.off[1] <= c.off[0] * .03, `no snow on a road outside the snow land from afar: ${c.off[1]} of ${c.off[0]}`);   // (a cell of 2 on the very border of the lands is asked at its own middle)
 }
-const old = look(W.DKSNOW_GW - 1);
-console.log(`gw ${old.gw}: on decks ${old.sum[2]}, ${old.sum[3]} bare`);
-ok(old.gw === W.DKSNOW_GW - 1 && old.sum[3] > old.sum[2] * .9, 'an older world keeps its bare decks: ' + old.sum[3] + ' of ' + old.sum[2]);
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('roadsnow: ok');

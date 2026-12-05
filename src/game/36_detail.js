@@ -16,7 +16,6 @@
 // What a region builds is one row of DETAIL_ST per style; the dice of a building are hashes of its own seed, so nothing is stored in
 // a plan and nothing of a plan's own dice moves. Detail.plan makes the finish of one building as a flat list of boxes when a column
 // near it is first drawn (about twenty boxes, 28 bytes each, gone with the plan); the far tiles never ask for it.
-const DETAIL_GW = 102;
 // per style: gut — 1 gutters and pipes, 2 canales, 3 rain chains;  flat — a flat roof drains down its back wall;  ridge — a ridge course;
 // sky — chance of roof windows;  ru — chance per 2 m × 2 m of flat roof of a thing on it;  can — chance of a canopy over a door;  lamp — of a lamp by it
 const DETAIL_ST = {
@@ -34,23 +33,14 @@ const DETAIL_ST = {
 // 2 solid, 3 glass, 4 wood]
 // the row of DETAIL_ST a house tradition (the `cul` of a house type, 40_house.js HTYPES) builds by
 const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'nordic', slavic: 'nordic', medit: 'medit', arab: 'adobe', adobe: 'adobe', japan: 'asian', china: 'asian', tropic: 'tropic', modern: 'modern' };
-// ONE law of rain (Detail.rain) for every house: the houses on lots of their own get it since GENV.gh HFIN_GH; since GENV.gw HFIN_GW the
-// neighbours along the home street build by that gh and the buildings of the settlements take their rain from the same law
-const HFIN_GH = 10, HFIN_GW = 105;
-// a rain chain is whole (a link in every cell) and hangs only where an eave is over it: the houses since GENV.gh CHAIN_GH, the neighbours
-// and the settlements since GENV.gw CHAIN_GW (before: a link every other cell, so every link hung in the air by itself)
-const CHAIN_GH = 11, CHAIN_GW = 114;
-// ONE law of balconies (Detail.balcony) for every house: the houses on lots and the villas since GENV.gh BALC_GH, the neighbours and the
-// settlements since GENV.gw BALC_GW. Two kinds: a small one is of the facade only (a rail before a French window, nobody stands on it);
-// a large one is real: a deck at the level of the floor, a door through the wall, a rail, room to stand and to sit.
+// ONE law of rain (Detail.rain) and ONE law of balconies (Detail.balcony) for every house.
 // BALC in cells of 20 cm: rail — the top of the guard over the deck (1.2 m: 0.9 m IRC R312, 1.07 m IBC 1015, 1.1 m Approved Document K,
 // 1.2 m SP 54); deep … min — the depth of a deck (1.6 … 1.2 m; 1.5 m is the usable depth of the housing design guides); door, dw — the
 // height and the width of its door; wide — the width of a deck of one door (2.2 m, and 1.6 m more than its door at least), narrow — the least a short wall may cut it to
-const BALC_GH = 12, BALC_GW = 117;
 const BALC = { rail: 6, deep: 8, min: 6, door: 10, dw: 4, wide: 11, narrow: 9 };
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
-  on(T) { return ((T && T.gw) | 0) >= DETAIL_GW; },
+  on() { return true; },
   ids(P) { const L = P.L, I = P.I; return P.dI || (P.dI = { gut: I.dark, pipe: I.dark, wood: I.dark2, stone: I.stone, glass: I.glass, lit: I.lit, white: I.white, pot: L.bid(MAT.roof, '#b5553a'), zinc: L.bid(MAT.metal, '#8d9399') }); },
   // the cell u along side `side` of volume v (0: z0, 1: x1, 2: z1, 3: x0), d cells out of the wall
   cell(v, side, u, d) { return side === 0 ? [v.x0 + u, v.z0 - d] : side === 1 ? [v.x1 + d, v.z0 + u] : side === 2 ? [v.x0 + u, v.z1 + d] : [v.x0 - d, v.z0 + u]; },
@@ -73,42 +63,21 @@ const Detail = {
   plan(P, s, b) {
     if (b.dt) return b.dt;
     const R = DETAIL_ST[s.style] || DETAIL_ST.euro, D = this.ids(P), out = [], m = P.m, S = P.S;
-    const one = ((P.L.T && P.L.T.gw) | 0) >= HFIN_GW;
     const box = (x0, y0, z0, x1, y1, z1, id) => { out.push(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id); };
     const mask = (x, z) => { const lx = x - P.ox, lz = z - P.oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
     // a course one cell thick from a to e at height y, left out where another mass stands in it (a taller wing, the house next door)
     const run = (v, a, e, y, id) => { const dx = Math.sign(e[0] - a[0]), dz = Math.sign(e[1] - a[1]), n = Math.abs(e[0] - a[0]) + Math.abs(e[1] - a[1]); let f = -1;
       for (let i = 0; i <= n + 1; i++) { const x = a[0] + dx * i, z = a[1] + dz * i, free = i <= n && !this.hit(P, x, z, y, y, v); if (free && f < 0) f = i; else if (!free && f >= 0) { box(a[0] + dx * f, y, a[1] + dz * f, a[0] + dx * (i - 1), y, a[1] + dz * (i - 1), id); f = -1; } } };
-    // the balconies first (since BALC_GW), so that no pipe comes down through a deck
-    const decks = ((P.L.T && P.L.T.gw) | 0) >= BALC_GW ? this.balcs(P, s, b, R, D, box) : [];
+    // the balconies first, so that no pipe comes down through a deck
+    const decks = this.balcs(P, s, b, R, D, box);
     for (const v of b.vols) {
       if (v.lo || v.rt === 'dome' || (v.F && v.F.pr) || v.h < v.fh - 1 || v.gt) continue;
-      const r = this.roof(v), len = sd => sd & 1 ? r.lz : r.lx, blind = sd => v.pw >> sd & 1, h = n => hash2(v.seed | 0, n, 911);
-      const front = v.door >= 0 ? v.door : 0, back = (front + 2) & 3;
-      // a downpipe at cell u of side sd from height top down: to the ground, or onto the roof of the mass under it
-      const pipe = (sd, u, top, d1) => {
-        const c = this.cell(v, sd, u, 1); let y0 = 0;
-        if (v.y0 > 3) { if (!this.under(b, c[0], c[1], v.y0, v)) return false; y0 = v.y0; }
-        if (top - y0 < 6 || this.hit(P, c[0], c[1], y0, top, v)) return false;
-        const mk = mask(c[0], c[1]); if (mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT) return false;
-        box(c[0], y0, c[1], c[0], top, c[1], D.pipe);
-        if (d1 > 1) run(v, c, this.cell(v, sd, u, d1), top, D.pipe);
-        return true;
-      };
-      const pipes = (sd, top, d1) => { const n = len(sd); if (n < 10) return; pipe(sd, 0, top, d1); for (let i = 1; i * DETAIL_PIPE < n; i++) pipe(sd, i * DETAIL_PIPE >= n - 8 ? n - 1 : i * DETAIL_PIPE, top, d1); };
-      // the rain: one law for every house since HFIN_GW (Detail.rain); the rules below it are those of the worlds before
-      if (one) { const st = this.site(P, b, v, R, box); if (decks.length) { const air = st.air; st.air = (x, y, z) => air(x, y, z) && !decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && y >= q[1] && y <= q[4]); } if (st.eaves.length) this.rain({ site: st, eaves: st.eaves, R, seed: v.seed, whole: ((P.L.T && P.L.T.gw) | 0) >= CHAIN_GW, I: { gut: D.gut, pipe: D.pipe, spout: D.wood } }); }
+      const r = this.roof(v), len = sd => sd & 1 ? r.lz : r.lx, h = n => hash2(v.seed | 0, n, 911);
+      const front = v.door >= 0 ? v.door : 0;
+      const st = this.site(P, b, v, R, box); if (decks.length) { const air = st.air; st.air = (x, y, z) => air(x, y, z) && !decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && y >= q[1] && y <= q[4]); } if (st.eaves.length) this.rain({ site: st, eaves: st.eaves, R, seed: v.seed, whole: true, I: { gut: D.gut, pipe: D.pipe, spout: D.wood } });
       if (r.rt === 'gable' || r.rt === 'hip') {
         const yg = r.Y - r.drop, hip = r.rt === 'hip';
         if (hip && v.cap < 999 && v.h <= v.fh) continue;
-        if (one) ; else if (R.gut === 1 && !(hip && v.lift)) {
-          const sides = hip ? [0, 1, 2, 3] : r.ax ? [0, 2] : [1, 3];
-          for (const sd of sides) { if (blind(sd)) continue;
-            const a = this.cell(v, sd, -r.o - (hip ? 1 : 0), r.o + 1), e = this.cell(v, sd, len(sd) - 1 + r.o + (hip ? 1 : 0), r.o + 1); run(v, a, e, yg, D.gut);
-            pipes(sd, yg - 1, r.o + 1); }
-        } else if (R.gut === 3 && hip && v.y0 <= 3) {   // rain chains under the corners of the eaves: a link every other cell
-          for (const [x, z] of [[r.ex0, r.ez0], [r.ex1, r.ez0], [r.ex0, r.ez1], [r.ex1, r.ez1]]) { if (this.hit(P, x, z, 0, yg, v)) continue; const mk = mask(x, z); if (mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT) continue; for (let y = yg - 1; y >= 1; y -= 2) box(x, y, z, x, y, z, D.gut); }
-        }
         if (!hip) {
           const acr = r.ax ? r.lz : r.lx, c0 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o - 1) >> 1), c1 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o) >> 1), yt = yg + r.ridge + 1;
           if (R.ridge && !v.ge && r.ridge >= 3) { for (const c of c0 === c1 ? [c0] : [c0, c1]) { if (r.ax) run(v, [r.ex0, c], [r.ex1, c], yt, v.rid); else run(v, [c, r.ez0], [c, r.ez1], yt, v.rid); } }
@@ -127,9 +96,6 @@ const Detail = {
         }
       } else if (r.rt === 'flat' && v.par > 0) {
         const Y = r.Y;
-        if (one) ; else if (R.gut === 2) {   // canales: a spout every 3.2 m of a wall that is not a party wall
-          for (let sd = 0; sd < 4; sd++) { if (blind(sd)) continue; const n = len(sd); for (let u = 6 + (h(10 + sd) * 6 | 0); u < n - 4; u += 16) { const a = this.cell(v, sd, u, 1), e = this.cell(v, sd, u, 2); if (this.hit(P, e[0], e[1], Y - 1, Y, v)) continue; box(a[0], Y - 1, a[1], e[0], Y - 1, e[1], D.wood); } }
-        } else if (R.flat && v.acc !== 3 && v.h <= 6 * v.fh && !blind(back)) pipes(back, Y - 1, 1);
         // what stands on a flat roof: one place per 2 m × 2 m, kept off the parapet, never under another mass
         if (r.lx >= 14 && r.lz >= 14 && R.ru) for (let j = 0; v.z0 + 3 + j * 10 + 5 <= v.z1 - 3; j++) for (let i = 0; v.x0 + 3 + i * 10 + 5 <= v.x1 - 3; i++) {
           const hh = hash2(i * 31 + j, v.seed | 0, 913); if (hh >= R.ru) continue;
@@ -167,7 +133,7 @@ const Detail = {
       if (put(id, x, z, r)) { n++; break; } }
     return n;
   },
-  // the balconies of building b of a settlement (since BALC_GW): the places are the bays the grammar of the facade gives a balcony
+  // the balconies of building b of a settlement: the places are the bays the grammar of the facade gives a balcony
   // (Arch.balc: one of its own, or a part of a continuous one), the law (Detail.balcony) makes each a small or a large one. A room is
   // behind a door where the plan of the inside (Dwell.lay) has a room of that storey there, off its stairs. A deck never hangs over a
   // carriageway, a car park or a tram line, never round a tree, never into another mass or within a deck's depth of one.
@@ -279,7 +245,7 @@ const Detail = {
   // The law: a gutter lies along an eaves where the cell is air and under no other roof; its downpipe comes down a piece of wall
   // that is whole from its foot to the eaves and reaches the gutter by a swan neck under the soffit, one per DETAIL_PIPE cells; a
   // run with no such wall has no pipe. Upturned eaves and the chain traditions hang rain chains at the corners; a parapet roof has
-  // a pipe down its back wall or spouts through its walls. o.R is the row of DETAIL_ST; o.whole: chains are whole (CHAIN_GH). Returns the counts
+  // a pipe down its back wall or spouts through its walls. o.R is the row of DETAIL_ST; o.whole: chains are whole. Returns the counts
   rain(o) {
     const { site, R, I } = o, h = n => hash2(o.seed | 0, n, 917), fin = { gut: 0, pipes: [], chains: 0, spouts: 0, links: [] };
     const pipe = (e, a, top, d1) => {

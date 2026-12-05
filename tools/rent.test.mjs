@@ -15,7 +15,7 @@ export function load() {
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
   const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrlife', '31_terrforms', '31_terrgeo', '38_port', '38_seaway', '33_flora', '33_species', '34_epoch', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '35_rent', '36_arch', '36_detail', '36_cult', '38_air', '42_plan', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = 'const StShare = { on: false, pre: null };\n' + files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_G, rentSlot, SLIP_GW, SLIP_V, SLIP_W, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Terr, hash2, RENT_G, rentSlot, SLIP_V, SLIP_W, WL0, ROAD, GENV: typeof GENV === "undefined" ? null : GENV };', ctx);
   ctx.X.ctx = ctx; return ctx.X;
 }
 const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
@@ -62,7 +62,7 @@ if (n < SEEDS / 2) bad('too few places', n);
 {
   let ns = 0, nr = 0;
   for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
-    const T = new X.Terr(s * 7919 + 13, 120, 124, { site, gw: Math.max(GW, X.SLIP_GW) }), L = T.rents(-R, -R, R, R, []);
+    const T = new X.Terr(s * 7919 + 13, 120, 124, { site, gw: GW }), L = T.rents(-R, -R, R, R, []);
     for (const r of L) {
       nr++; if (!r.sl) continue; ns++; const at = (u, v) => T.at(r.x + r.dx * u - r.dz * v, r.z + r.dz * u + r.dx * v);
       if (Math.abs(r.sl) !== X.SLIP_V) bad('a slipway off its side of the jetty', s, site, r.x, r.z, r.sl);

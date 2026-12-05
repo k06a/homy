@@ -137,11 +137,6 @@ function live(se, S, P, s, D) {
   ok(!se.live && !Ball.list.includes(ball), 'walking away ends live play and lets the ball go');
   return true;
 }
-// the world before SPORT_GW: no new grounds
-{
-  const o = TOWNS[3], SGW = +/const SPORT_GW = (\d+)/.exec(fs.readFileSync(new URL('../src/game/79_sport.js', import.meta.url), 'utf8'))[1], a = mk(X, o, SGW - 1);   // (the last world before it; it was gw 46, which no build makes any more)
-  ok(!a.P.gnd && !Sport.grounds(a.P).length && !a.P.place.some(q => q.k === 'yard' || q.k === 'sand'), 'a world before SPORT_GW keeps its towns (no grounds, no yards)');
-}
 // a part of the towns: the kinds of ground are still counted over all of them (planning a town is quick, its days are not)
 // (and their timetables with them: "every game is played somewhere" is a claim about all the towns. A part asked it of its own eleven,
 // where two pitches made a relay once in two weeks: a town with fewer residents has fewer sessions, and the part went red by its sample)

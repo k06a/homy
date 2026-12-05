@@ -2,21 +2,10 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
-// RD_FIT_GW: worlds since it fit the network to what it meets (35_roads.js, where the rule is told; docs/ARCHITECTURE.md "The network
-// fits what it meets"). Here: the road to town reaches the middle of a home street that is a track and 4 cells into the ground of its
-// town (Terr.at), and lies level across the ring of a city (mkLink)
-const RD_FIT_GW = 104;
-const CUT_DRY_GW = 82;   // since CUT_DRY_GW an earthwork never floods the land it lowers (Terr.at)
-const SPRING_GW = 93;   // springs on the slopes with brooks of their own (Terr.spring), boulders where running water steps down (32_land.js)
-const BROOK_GW = 82;   // since BROOK_GW the stream of a waterfall ends in its pond before the earthwork of a way (Terr.stream)
-const WL_EVEN_GW = 82;   // since WL_EVEN_GW the water level has no jump where the basin under the cliff ends (Terr.nat)
-const OUT_GW = 86;   // since OUT_GW a lake of the top that the rim of the basin holds has an outlet (Terr.outlet), and a pad never lowers land under the water of its place
-// since FALL_GW a waterfall is a step of the mountain it stands on, never higher than the land behind it (Terr.fallOn). FALL_MIN: the
-// least height of a fall, FALL_D: how far the ledge reaches into the slope, cells; MELT_H: the line of the permanent snow over the
-// ground level, where the ice of the heights feeds a stream (Terr.melt); FLOW_HOLD: how far under its water the land round the pond
-// at the dry end of a stream may stand (Terr.flow)
-const FALL_GW = 117, FALL_MIN = 25, FALL_D = 56, MELT_H = 236, FLOW_HOLD = 3;
-const SEAWAY_GW = 107;   // since SEAWAY_GW the ways let the ships of the sea lanes through (38_seaway.js): a harbour and its lanes come from the land without ways, a way over a lane is a high bridge or a bascule span
+// FALL_MIN: the least height of a fall, FALL_D: how far the ledge reaches into the slope, cells; MELT_H: the line of the permanent snow over
+// the ground level, where the ice of the heights feeds a stream (Terr.melt); FLOW_HOLD: how far under its water the land round the pond at the
+// dry end of a stream may stand (Terr.flow)
+const FALL_MIN = 25, FALL_D = 56, MELT_H = 236, FLOW_HOLD = 3;
 const OUT_G = 160;   // one outlet of the water of the top at most per OUT_G cells of the line where the rise of the basin begins (Terr.outlet)
 const OUT_CUT = 5;   // the deepest notch an outlet cuts through the bank that holds its lake (cells over the water)
 const OUT_DROP = 8;   // an outlet runs down that many cells at least
@@ -49,29 +38,12 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // The road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too: the link 40 cells
 // between its edge lines, the avenue lane centres 10 cells off the middle. The link climbs evenly to a town that stands high or near: the flats
 // at its two ends are 3 steps and the grade grows to what the height asks, instead of a wall where the slope ran out.
-// The roads of a snowy land lie under a cell of snow, on the land and on the deck of a bridge alike (35_span.js DKSNOW_GW; a snowplough
-// clears it, 79_till.js). The island bridge deck spans the whole width of the
-// street, a level street lies exactly at LG.
-// worlds since CLEAR_GW grow no tree, bush or fallen trunk on a road or a footpath: the generators leave the corridor out (Terr.clear),
-// so the far tiles (which do not cut what the near land cuts, Land._kp) show the same road as the land up close (Anton: a trunk in the middle
-// of a forest road, seen from afar)
-const CLEAR_GW = 69;
-// worlds since TRUNK_GW: no crown is left hanging without its trunk. A tree (a giant, an ordinary one, a young one of the undergrowth) does
-// not grow where a cave opens to the sky (Land.gen keeps every wild thing out of such a column, _kp = LSY: the trunk went, the crown
-// stayed), and no animal digs its cave, den or burrow by the trunk of a tree (the hollow cut the trunk through). Found by Anton's mountain
-// screenshot of 2026-12-02; tools/gen/land.mjs looks for hanging pieces by the roads that dig deepest
-const TRUNK_GW = 88;
-const KARST_GW = 84;   // deep cave systems inside the high ground (31_terrkarst.js), longer sea caves, skylights of lava tubes
-// More that glows at night (since BIO_GW): moss on cave walls and trunks, lianas, the bed of the sea (32_land.js, 33_species.js), the glowing sea (23_sea.js)
-const BIO_GW = 87;
-const MOOR_GW = 69, MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
-// since QUAY_GW the turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
-// circle of QUAY_L cells (the rear axle of the bus turns no tighter than Kin.rmin ≈ 41.6) and leaves it on a bend of the same radius into the lane
-// back (Terr.rdc.L, .bx, .D). The paving reaches QUAY_SW past the circle, where the front corner of the bus swings out (its reach from the rear axle
-// and half its width: √((46 + 7)² + 48²) − 46 ≈ 25), and QUAY_W inside the bend; it stops at the edge of the street by the houses, where the bus
-// still drives straight. tools/quay.test.mjs checks the radius and that no body reaches over the quay. Before, the circle was 28 and the bend 14:
-// a bus could not follow them, drove wide, and its nose hung over the water
-const QUAY_GW = 91, QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
+// The roads of a snowy land lie under a cell of snow, on the land and on the deck of a bridge alike (35_span.js; a snowplough
+// clears it, 79_till.js). The island bridge deck spans the whole width of the street, a level street lies exactly at LG.
+const MOOR = [16, 7];   // boats are moored over open water for their whole hull (Terr.moor, Terr.open); the rowing boat's hull, cells
+// The turning place at a ferry quay is as big as the longest vehicle of the bus line needs: the line turns round there on a
+// circle of QUAY_L cells and leaves it on a bend of the same radius into the lane back (Terr.rdc.L, .bx, .D).
+const QUAY_L = 46, QUAY_SW = 25, QUAY_W = 9;
 // The creatures of fairy tales are a find, not a sight: they never wander in out of nowhere (Fauna.spawn), each lives in a home of its own
 // on a coarse grid with one roll of the dice per cell, where the land fits (1 km = 5000 cells):
 //   a dragon's hoard (a cave big enough for it, with gold) on a mountain: a cell of 1 km² in three holds one if its mountains are there (one per ~10 km² of a world, tools/rare.test.mjs)
@@ -126,13 +98,6 @@ function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filt
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
-// TILL_GW: a record that is kept is made from the land itself, whoever asks for it first. Terr.tillable keeps its answer for a plot and
-// read the land at the scale of its asker: a far tile asks at its own coarse scale (Land.lodData, T.q: the octaves finer than two of
-// its cells are left out), the smoother land let a plot pass that the land itself refuses, and the answer stayed. A world seen from
-// afar first had fields, and no trees on them, where a world walked into first had a meadow with its trees (seed 2599230369
-// ['town', 'river'], four trees at 596,376 to 680,369 and a far tile of 1024 cells with other heights and colours: found by
-// tools/ringorder.test.mjs). Worlds made before keep the answer of their first asker.
-const TILL_GW = 117;
 class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
@@ -289,15 +254,14 @@ class Terr {
   // open water a hull floats on at (x, z): deeper than a cell under the water level of the world, not frozen (ice in the cold biome), not a
   // pond of its own level and not the inside of a sand bar
   open(x, z) { return this.at(x, z) < this.wl - 1 && !frozen(this.b, this.pool) && !this.pool; }
-  // where the rowing boat of the home lies (Boat.home): the covered berth of the boathouse, or (no boathouse) beside the end of the boardwalk.
-  // Since MOOR_GW the second is chosen, not assumed: the nearest place in a fixed order of tries where open water lies under the whole
+  // where the rowing boat of the home lies (Boat.home): the covered berth of the boathouse, or (no boathouse) beside the end of the boardwalk:
+  // the nearest place in a fixed order of tries where open water lies under the whole
   // hull and a cell round it (MOOR: its length and width) and the hull stays clear of the boardwalk; null: none (a frozen river, a pond too
   // small): no boat. { x, z, yaw, box } — Land.gen keeps the box clear (no reeds, rocks or ice); the runtime checks again (Occ.fit).
   moor() {
     if (this._moor !== undefined) return this._moor;
     const b = this.berth(), k = this.walk; if (b) return this._moor = b;
     if (!k || this.cliff) return this._moor = null;
-    if (this.gw < MOOR_GW) return this._moor = { x: k.x - 9.5, z: k.z1 - 10, yaw: 0, box: [k.x - 15, k.z1 - 22, k.x - 7, k.z1 + 6] };
     const hl = MOOR[0] / 2 + 1, hw = MOOR[1] / 2 + 1;
     const ok = (x, z) => {
       if (x + hw > k.x - 7 && x - hw < k.x + 7 && z - hl < k.z1 + 1) return false;   // not over the boardwalk
@@ -369,12 +333,11 @@ class Terr {
   idist(x, z) { return dRect(x, z, 12, -28, this.lx - 12, this.lz - 12) - 57 - (vnoise(x / 60, z / 60, this.s + 85) - .5) * 26; }
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
-  // is (x, z) clear of every road and footpath by pad cells (always, in worlds before CLEAR_GW): where a wild thing may stand
-  // Night gardens (since BIO_GW): lands where living things glow more than elsewhere. There the moss on the trunks glows, lianas and beards
+  // Night gardens: lands where living things glow more than elsewhere. There the moss on the trunks glows, lianas and beards
   // of lichen carry beads of light, the caves below are mossy and the bed of the water is a garden. One field of the seed: 0 outside,
   // up to 1 in the middle of a garden (about a fifth of the land), so the glowing kinds are found together and a place is known by them.
-  glow(x, z) { return this.gw >= BIO_GW ? sstep(.6, .72, vnoise(x / 170, z / 170, this.s + 779)) : 0; }
-  clear(x, z, pad) { return this.gw < CLEAR_GW || !Roads.on(this, x, z, pad, true) && !(this.gw >= WOOD_GW && Wood.on(this, x, z, pad + 1)); }   // (nor on a trail of the woods, 33_species.js Wood)
+  glow(x, z) { return sstep(.6, .72, vnoise(x / 170, z / 170, this.s + 779)); }
+  clear(x, z, pad) { return !Roads.on(this, x, z, pad, true) && !Wood.on(this, x, z, pad + 1); }   // (nor on a trail of the woods, 33_species.js Wood)
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   // the deck of the bridge over a river by the lot spans the whole bed that flatAt keeps unlevel across the wide street
   brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(ROAD.c)) < (this._bw || (this._bw = 46 + Math.abs(this.rx(ROAD.side0) - this.rx(ROAD.side1)) / 2)); if (!this.isl || this.fer) return false;
@@ -437,8 +400,8 @@ class Terr {
         const dj = d + (vnoise(x / 13, z / 13, s + 82) - .5) * 4, a = 3 + 6 * vnoise(x / 31, 7.7, s + 84);
         cf = dj <= 0 ? 0 : vnoise(x / 70, 3.3, s + 83) < .45 ? sstep(0, 4, dj) : dj < 2 ? dj * .2 : dj < 2 + a ? .4 : dj < 4 + a ? .4 + (dj - 2 - a) * .3 : 1;
       }
-      const ca = isl ? 1 - sstep(iw, iw + 90, d) : this.near(x) * (1 - sstep(1500, 2300, d)), even = this.gw >= WL_EVEN_GW;   // how much of the basin is left this far from home
-      if (even) wd = (WL0 - WLB) * sstep(0, .4, ca);
+      const ca = isl ? 1 - sstep(iw, iw + 90, d) : this.near(x) * (1 - sstep(1500, 2300, d));   // how much of the basin is left this far from home
+      wd = (WL0 - WLB) * sstep(0, .4, ca);
       ck = cf * ca;
       if (ck > 0) {
         let lo = WLB + 8 + (h - LG) * .4; if (isl) lo = lerp(WLB - 9, lo, sstep(iw * .5, iw * .8, d)); else if (st === 'river') lo = lerp(lo, Math.max(h, WL0 + 3), sstep(190, 330, d));
@@ -449,14 +412,13 @@ class Terr {
         // below, after the waters of the place): the basin has a rim all round; the water of the top that the rim holds leaves over
         // it by its outlets (Terr.outlet: a stream down the rise). Before, the level jumped at ck = .5 along a straight line: water
         // and its bed stood there as a wall of 40 cells, behind a thin bank that the waters of the place and of the world cut through
-        if (even) { wu = (WL0 - WLB) * sstep(0, .4, ck); wl = WL0 - Math.round(wu); }
-        else { if (ck > .5) wl = WLB; const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim; }
+        wu = (WL0 - WLB) * sstep(0, .4, ck); wl = WL0 - Math.round(wu);
       }
     }
     if (this.geo) { h = this.geo(x, z, h, m); m = this.gm; }   // seas and rivers far from home (31_terrgeo.js)
     { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
     if (this.geo && (this.igf >= 0 || this.ick)) { if (this.ilf && !this.lf) this.lf = this.ilf; if (this.ick) this.crk = 1; if (this.igf >= 0) f = this.igf * (1 - sstep(.3, .7, m)); }   // an island of the open sea (31_terrgeo.js)
-    const hd = this.dry ? h : -1, even = this.gw >= WL_EVEN_GW;
+    const hd = this.dry ? h : -1;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
     if (this.gs && h < wl) this.sea = 1; if (this.gsd) this.sand = 1;   // the sea and the beaches of 31_terrgeo.js
@@ -471,7 +433,7 @@ class Terr {
       if (this.ws && !isl && dz < 0 && h < wl + 3) h += (wl + 3 - h) * (this.ws < 0 ? 1 - sstep(-80, -10, x) : sstep(this.lx + 10, this.lx + 80, x)) * this.near(x);
       if (dz > -100) {
         const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x) * ck;
-        if (mk > 0) { const t = lerp(h, dz < 0 ? wl + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(wl - (this.gw >= WL_EVEN_GW ? 42 - 26 * sstep(0, 8, WL0 - wl) : wl < WL0 ? 16 : 42), wl + 1.5 - dz * .18), mk); h = isl && dz < 0 ? Math.min(h, t) : t;   // around an island the sea only deepens the water, it builds no beach across it
+        if (mk > 0) { const t = lerp(h, dz < 0 ? wl + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(wl - (42 - 26 * sstep(0, 8, WL0 - wl)), wl + 1.5 - dz * .18), mk); h = isl && dz < 0 ? Math.min(h, t) : t;   // around an island the sea only deepens the water, it builds no beach across it
           if (mk > .5 && dz > -64 && dz < 40 && !(isl && di > 0 && di < iw)) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
     }
@@ -498,14 +460,11 @@ class Terr {
       }
     }
     // the water of the world never reaches the cliff edge (it would hang there as a wall): the last metres before the edge stay dry
-    // (since WL_EVEN_GW: wherever the level falls at the foot by more than a step, not by how near the home it is: where the cliff fades
-    // out, half of that rise left the water of the top a cell under its level, over a face that is dry; the crack of a rift stays as it is)
-    if (this.cliff && wl === WL0 && h < WL0 + 3 && !(even && hd >= 0 && Math.abs(hd - h) < .5)) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (even ? sstep(0, 3, wd) : isl ? 1 : this.near(x))); }
+    if (this.cliff && wl === WL0 && h < WL0 + 3 && !(hd >= 0 && Math.abs(hd - h) < .5)) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * sstep(0, 3, wd)); }
     const F = this.fer;   // the fairway of the ferry between its two quays: deep enough everywhere
     if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) { const k = 1 - sstep(15, 22, Math.abs(z - F.z)); if (k > 0 && h > WL0 - 6) h = lerp(h, WL0 - 6, k); }
-    // the crack of a rift is dry, unless other water took its place (since WL_EVEN_GW: took it, not touched it: where a sea or the rise
-    // of the cliff top fades out it moved the floor by a hair, and the crack filled to the brim there, 40 cells of water with a wall)
-    if (even ? hd >= 0 && Math.abs(hd - h) < .5 : hd === h) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }
+    // the crack of a rift is dry, unless other water took its place
+    if (hd >= 0 && Math.abs(hd - h) < .5) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }
     if (this.dl > 0) {   // lava met this water: black stone stands in it (see Terr.lavaPlan)
       const t = this.dw + .6 + 2.6 * Math.sqrt(this.dl); if (t > h) { h = t; if (this.lf !== 4) { this.lf = 4; this.lq = 2; } this.sand = 0; this.f = 0; }
     }
@@ -541,14 +500,14 @@ class Terr {
       while (this.idist(xi, fz) < -3 && n++ < 400) xi += e; xm = xi; n = 0;
       while (this.idist(xm, fz) < this.iw + 15 && n++ < 600) xm += e; n = 0;
       while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
-      // the turning place: a paved circle of R by the street on the far side (since QUAY_GW the top of its loop on the lane next to the houses), its loop L (the circle the bus line drives) and, since QUAY_GW,
+      // the turning place: a paved circle of R by the street on the far side (the top of its loop on the lane next to the houses), its loop L (the circle the bus line drives) and
       // the bend of the same radius from the loop into the lane back: centre D, and bx — how far from cx (towards town) it meets that lane
-      const q = this.gw >= QUAY_GW, L = q ? QUAY_L : 28, R = L + (q ? QUAY_SW + 2 : 8), cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
-      const bx = q ? 2 * L * Math.sqrt(1 - zl * zl) : 42; let slot = Math.floor((xm + e * 82) / SLOT) + (e > 0 ? 1 : -1);
+      const L = QUAY_L, R = L + QUAY_SW + 2, cx = xm + e * (R + 2), zl = (ROAD.ln[1] - ROAD.ln[-1]) / (2 * L);
+      const bx = 2 * L * Math.sqrt(1 - zl * zl); let slot = Math.floor((xm + e * 82) / SLOT) + (e > 0 ? 1 : -1);
       this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
       rdk = rdk === 'track' ? 'track' : 'through';
-      this.rdc = { x: cx, z: q ? ROAD.ln[1] - L : ROAD.z1 + 1 - R, R, L, bx, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - R - 8;
-      if (q) this.rdc.D = [cx + e * bx, this.rdc.z - 2 * L * zl];
+      this.rdc = { x: cx, z: ROAD.ln[1] - L, R, L, bx, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - R - 8;
+      this.rdc.D = [cx + e * bx, this.rdc.z - 2 * L * zl];
       if (e > 0) { this.rdx0 = xm; this.rdi0 = Math.ceil(xm / SLOT); } else { this.rdx1 = xm; this.rdi1 = Math.floor(xm / SLOT) - 1; }
       let hs = Math.round(cx + e * (bx + 20)); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
       k.hs = hs;
@@ -596,7 +555,7 @@ class Terr {
       else s = Math.abs(z - ROAD.c) < 1 && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
     }
     const c = this.rdc;
-    if (c && (!c.D || z <= ROAD.z1)) {   // (a big turning place of QUAY_GW stops at the edge of the street by the houses)
+    if (c && (!c.D || z <= ROAD.z1)) {   // (a big turning place stops at the edge of the street by the houses)
       const d = c.D ? Math.min(Math.hypot(x - c.x, z - c.z), this.rdcBend(x, z)) : Math.hypot(x - c.x, z - c.z);
       if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
       else if (d <= c.R + 7 && !s) s = 2;
@@ -613,7 +572,7 @@ class Terr {
     }
     return s;
   }
-  // the bend out of the loop of a ferry turning place (Terr.rdc.D, QUAY_GW) as a distance comparable with the one to the middle of the circle: R at
+  // the bend out of the loop of a ferry turning place (Terr.rdc.D) as a distance comparable with the one to the middle of the circle: R at
   // the paved edge, less inside. The bend is the quarter of a circle L round D, on the side of the water above D; it is paved from QUAY_W inside
   // its arc out to R round D (the swing of the front of a bus on its outer side)
   rdcBend(x, z) {
@@ -666,31 +625,11 @@ class Terr {
   // Its water goes on down the slope: the plunge pool and the stream are laid by Terr.stream (31_terrforms.js) the first time a point near it is asked for.
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
-    if (this.gw >= FALL_GW) { w = this.fallOn(gx, gz, home); if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w; }
-    // The ledge faces -z, so the fall wants a place where the land drops away that way: the water then has a slope to run down.
-    // A few candidate spots, the one with the steepest drop in front wins (the home fall always stands, the others need a real drop).
-    const q = this.q; this.q = 0;   // cached: always at full detail
-    let x = 0, z = 0, best = -1e9, ok = 0, x0, z0;
-    if (home) { const st = this.site; x0 = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z0 = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
-    for (let i = 0; i < (home ? 16 : 6); i++) {   // the home fall: its old place first, then a 5 × 3 grid of spots around it
-      const cx = home ? x0 + (i ? ((i - 1) % 5 - 2) * 55 : 0) : Math.round((gx + .2 + hash2(gx, gz, this.s + 61 + i * 7) * .6) * 900), cz = home ? z0 + (i ? (Math.floor((i - 1) / 5) - 1) * 60 : 0) : Math.round((gz + .2 + hash2(gx, gz, this.s + 62 + i * 7) * .6) * 900);
-      const h = this.nat(cx, cz), good = home || !(this.m < .5 || this.vo || this.lf || this.flatAt(cx, cz) > 0); if (!good) continue;
-      if (home && (this.m < .3 || this.flatAt(cx, cz) > 0) && !(cx === x0 && cz === z0)) continue;
-      const d = h - Math.max(this.nat(cx, cz - 22), this.nat(cx, cz - 44)) + (home && cx === x0 && cz === z0 ? 3 : 0);   // the old place of the home fall keeps a small edge
-      if (d > best) { best = d; x = cx; z = cz; ok = 1; }
-    }
-    const base = ok ? Math.max(WL0, Math.round(this.nat(x, z))) : 0; this.q = q;
-    const hm = this.home; if (!home && hm && Math.abs(x - hm.x) < 900 && Math.abs(z - hm.z) < 900) ok = 0;   // the home fall has its valley to itself
-    w = !ok || (!home && (best < 5 || hash2(gx, gz, this.s + 63) > .65)) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
-    if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w;   // (a pure cache: the home fall is kept in this.home)
+    w = this.fallOn(gx, gz, home); if (this.falls.size > 4000) this.falls.clear(); this.falls.set(key, w); return w;
   }
-  // Worlds since FALL_GW: a waterfall is a step of the mountain itself. Before, the ledge was a block of rock 110 to 170 cells over its
-  // foot wherever the land in front of it dropped by 5 cells, and the home one stood without any condition: on a gentle slope (and
-  // every slope here is gentler than that block) it was a tower of 20 to 35 m with water running off it, the land behind it far below
-  // its top. Now the top of the ledge is the lowest land along its back edge (across its whole width, so the ledge is cut into the
-  // slope and nothing of it stands over what is behind), a fall is at least FALL_MIN high, and a place is found where the mountain
-  // gives that: of a grid of spots in the square (the home fall: around its place on the mountain behind the house) the one with the
-  // highest real step wins. One law for the home fall and the wild ones: where no slope is steep enough there is no waterfall.
+  // A waterfall is a step of the mountain itself: the top of the ledge is the lowest land along its back edge (across its whole width, so
+  // the ledge is cut into the slope and nothing of it stands over what is behind), a fall is at least FALL_MIN high, and a place is found
+  // where the mountain gives that. One law for the home fall and the wild ones: where no slope is steep enough there is no waterfall.
   fallOn(gx, gz, home) {
     const q = this.q, hm = this.home, half = 30; this.q = 0; let w = null, x0 = 0, z0 = 0;
     if (home) { const st = this.site; x0 = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z0 = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
@@ -727,18 +666,18 @@ class Terr {
       if (h - lo > best) { best = h - lo; x = cx; z = cz; hb = h; }
     }
     this.q = q; w = best > 5 ? { x, z, base: Math.round(hb), spring: 1 } : null;
-    if (this.gw >= FALL_GW) { const g = this.melt(gx, gz, rdk); if (g) w = g; }   // the ice of the heights is a source too, and one that never fails: it comes before the spring of its square
+    { const g = this.melt(gx, gz, rdk); if (g) w = g; }   // the ice of the heights is a source too, and one that never fails: it comes before the spring of its square
     const live = f => f && (!f.cut || this.stream(f).up > 0);   // (a place the land gives a fall and no water reaches is no waterfall)
     const f = w && this.fall(gx, gz, false), hm = this.home; if (live(f) && Math.hypot(f.x - x, f.z - z) < 160 || w && live(hm) && Math.hypot(hm.x - x, hm.z - z) < 260) w = null;   // a waterfall keeps its valley
     this.falls.set(key, w); return w;
   }
   springAt(x, z) {
-    if (this.q || this._nr || this.gw < SPRING_GW) return null;   // (_nr: the ground of a harbour, as in fallAt below)
+    if (this.q || this._nr) return null;   // (_nr: the ground of a harbour, as in fallAt below)
     const w = this.spring(Math.floor(x / 900), Math.floor(z / 900)); if (!w) return null;
     const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
     return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
   }
-  // Melt water (worlds since FALL_GW): where a mountain stands in the permanent snow (the line Land.surf whitens the heights from), the
+  // Melt water: where a mountain stands in the permanent snow (the line Land.surf whitens the heights from), the
   // ice feeds a stream at the lower edge of that snow, the snout: a source by the law of the springs (the same basin, the same traced
   // brook, the same places it keeps off), only it draws no lot, since the ice does not run out: every square whose land reaches the
   // snow has its stream. Of a grid of spots under the snow line with snow in reach above, the snout over the steepest drop wins.
@@ -760,7 +699,7 @@ class Terr {
   }
   // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
   fallAt(x, z) {
-if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
+    if (this._nr || this.q > 16) return null;
     const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
     for (let i = 0; i < 2; i++) {
       const w = i ? this.fall(gx, gz, false) : h; if (!w) continue;
@@ -782,24 +721,19 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
       const s = Settle.cell(this, gx, gz).s; if (!s) continue;
       const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d >= 3600) continue;   // a town or a city rather than a village
-      // and one the road climbs to gently. Since RING_OFF_GW a city is reached at the level of its ring (the steps of the climb end before
+      // and one the road climbs to gently. A city is reached at the level of its ring (the steps of the climb end before
       // the ring's bed), and a place the road could reach only steeper than its class may is left to the roads of the network
-      const fit = this.gw >= RING_OFF_GW, g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - (fit && s.kind === 2 ? LINK_FA + LINK_RING - 2 : 4)), e = g > 1 ? d * g * g : d;
-      if (fit && g > LINK_U) continue;
+      const g = (Math.abs(s.y - LG) + 2) / Math.max(1, Math.ceil((ROAD.side0 - s.z - s.R + 10) / 8) - (s.kind === 2 ? LINK_FA + LINK_RING - 2 : 4)), e = g > 1 ? d * g * g : d;
+      if (g > LINK_U) continue;
       // (and its straight line passes no other settlement: a place of the far row behind one of the near row is left to the network too)
-      if (fit && gz < -1) { let hit = false; for (let ox = g0 - 2; ox <= g0 + 2 && !hit; ox++) { const o = Settle.cell(this, ox, -1).s; hit = !!o && Math.abs(o.x - s.x) < o.R + (o.kind === 2 ? RD_RING + RD_CLS[3].w + RD_CLS[3].sk : ST_SK) + 20; } if (hit) continue; }
+      if (gz < -1) { let hit = false; for (let ox = g0 - 2; ox <= g0 + 2 && !hit; ox++) { const o = Settle.cell(this, ox, -1).s; hit = !!o && Math.abs(o.x - s.x) < o.R + (o.kind === 2 ? RD_RING + RD_CLS[3].w + RD_CLS[3].sk : ST_SK) + 20; } if (hit) continue; }
       if (e < bd) { bd = e; best = s; }
     }
     if (best) {
       const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1);
-      // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells). With 6 + 14 flat steps and
-      // 1 per 8 a high or near town did not fit: the two ends pulled apart and the land between them kept a wall (half the worlds)
-      // (worlds since RD_FIT_GW: at a city the flat reaches across its ring road, 22 steps. With 14 the road was still climbing under the
-      // outer half of the ring, 3 cells under it: where the ring passed on a viaduct its parapet stood across the road, seed 1548020161.
-      // Since RING_OFF_GW a road with no room for that still comes to a city on the level from before its ring, LINK_RING steps: with 3
-      // it climbed the skirt of the city under the deck of the ring, whose slab stood across it, seed 4242 at -2345,-327)
-      const fr = s.kind === 2 && this.gw >= RING_OFF_GW ? LINK_RING : 0;
-      let fa = 6, fb = this.gw >= RD_FIT_GW && s.kind === 2 ? 22 : 14, u = 1; const dy = Math.abs(s.y - LG);
+      // fa, fb — the flat steps at the street and at the town end, u — the steepest grade (cells up per 8 cells)
+      const fr = s.kind === 2 ? LINK_RING : 0;
+      let fa = 6, fb = s.kind === 2 ? 22 : 14, u = 1; const dy = Math.abs(s.y - LG);
       if (n - fa - fb + 2 < dy + 2) { fa = LINK_FA; fb = Math.max(3, fr); u = Math.max(1, (dy + 2) / Math.max(1, n - fa - fb + 2)); }
       const pin = i => i < fa ? LG : i > n - fb ? s.y : null;
       for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
@@ -848,7 +782,7 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
           for (const P of Port.near(this, gx, gz)) if (x1 >= P.x0 && x0 <= P.x1 && z1 >= P.z0 && z0 <= P.z1) { ptM = 1; break; }
     }
     let wfM = 0;
-    if (!(q > 16 && this.gw >= FALL_GW)) {
+    if (q <= 16) {
       const chk = w => {
         if (!w) return false;
         if (w.cut) {
@@ -864,12 +798,12 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
         for (let gx = Math.floor(x0 / 900), gx1 = Math.floor(x1 / 900); gx <= gx1; gx++) if (chk(this.fall(gx, gz, false))) { wfM = 1; break; }
     }
     let osM = 0;
-    if (this.cliff && !this.isl && this.gw >= OUT_GW && !q) {
+    if (this.cliff && !this.isl && !q) {
       const c = this.lx / 2, R = 780;
       if (x1 > c + 1700 - R && x0 < c + 1720 || x1 > c - 1720 && x0 < c - (1700 - R) || (x1 > c - (1080 + R) && x0 < c + 1080 + R)) osM = 1;
     }
     let spM = 0;
-    if (!q && this.gw >= SPRING_GW) {
+    if (!q) {
       for (let gz = Math.floor(z0 / 900), gz1 = Math.floor(z1 / 900); gz <= gz1 && !spM; gz++)
         for (let gx = Math.floor(x0 / 900), gx1 = Math.floor(x1 / 900); gx <= gx1; gx++) {
           const w = this.spring(gx, gz); if (!w) continue;
@@ -885,8 +819,8 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
           const Ro = s.R + ST_SK; if (x1 >= s.x - Ro && x0 <= s.x + Ro && z1 >= s.z - Ro && z0 <= s.z + Ro) { stM = 1; break; }
         }
     }
-    const k = this.link, lg = this.gw >= RD_FIT_GW;
-    const lkM = k && x1 > k.x - 56 && x0 < k.x + 56 && z0 <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z1 >= k.z1 - (lg ? 4 : 0) ? 1 : 0;
+    const k = this.link;
+    const lkM = k && x1 > k.x - 56 && x0 < k.x + 56 && z0 <= (this.trk(k.x) ? ROAD.c : k.z0 + 1) && z1 >= k.z1 - 4 ? 1 : 0;
     this._cb = { x0, z0, x1, z1, q, rnM, rn1, apM, ptM, wfM, osM, spM, stM, lkM, prev };
   }
   colEnd() { if (this._cb) this._cb = this._cb.prev; }
@@ -912,9 +846,8 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
       const w = wf;
       if (w && w.cut) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea; h = this.knickAt(w, x, z, h); this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
       else if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
-        if (this.gw >= FALL_GW) {   // the ledge is a nose of rock: level across the middle, its flanks fall away to the sides and stand back from the face (it was a box)
-          const e = Math.max(0, dx - 10); if (z >= w.z + e * .7 && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : Math.round(e * 1.3 + (e ? hash2(x >> 1, z >> 1, 5) * 3 : 0))); if (t > h) { h = t; this.rk = 1; } } }
-        else if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
+        // the ledge is a nose of rock: level across the middle, its flanks fall away to the sides and stand back from the face
+        const e = Math.max(0, dx - 10); if (z >= w.z + e * .7 && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : Math.round(e * 1.3 + (e ? hash2(x >> 1, z >> 1, 5) * 3 : 0))); if (t > h) { h = t; this.rk = 1; } }
         // the plunge pool: a stone bowl sunk to the level of the lowest ground around it; its rim never stands lower than the water
         const S = w.st, lp = w.lp, pd = Math.hypot(x - w.x, z - (w.z - 11));
         if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }
@@ -934,16 +867,9 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
     if (this.cl) { this.pool = this.cl; this.rk = 1; }   // the lake of a sleeping volcano
     const k = this.link; this.lk = 0;
-    // (worlds since RD_FIT_GW: where the home street is a track, level only 14 cells either side of its middle, the road to town is
-    // levelled up to that middle. It began at the far edge of a full street, 12 cells beyond what a track levels: where the track lies in
-    // a cutting its bank stood across the mouth of the road, a ridge 15 cells high, seed 567378838 at 810,-53.
-    // And at its town the road reaches 4 cells into the town's own ground. It ended at R - 10 while the ground of a grown town ends at
-    // R - 12, and the skirt of a town leaves water alone: over a river the two rows between were a moat 27 deep across the avenue,
-    // seed 1548020161 at 2207,-1967)
-    const lg = this.gw >= RD_FIT_GW;
-    if ((!cb || cb.lkM) && k && z <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z >= k.z1 - (lg ? 4 : 0) && x > k.x - 56 && x < k.x + 56) {
+    if ((!cb || cb.lkM) && k && z <= (this.trk(k.x) ? ROAD.c : k.z0 + 1) && z >= k.z1 - 4 && x > k.x - 56 && x < k.x + 56) {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
-      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5 && d > k.w && this.gw >= CUT_DRY_GW && h < wl + 1) h = wl + 1;   // (the bank of a way, as Span.lay)
+      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5 && d > k.w && h < wl + 1) h = wl + 1;   // (the bank of a way, as Span.lay)
         if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
     this.wl = wl; WL = wl;   // (the hooks above may have asked other points: the ways below look at the level of this one)
@@ -951,18 +877,10 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     if (rn) h = Roads.apply(this, x, z, rn, h);
     if (ap) h = Air.pad(this, ap, x, z, h);
     if (pt) h = Port.pad(this, pt, x, z, h);
-    // An earthwork makes no water and lets none out, and no way lies under water. A way whose cells lie under the water level of their
-    // place and under no deck (a road under the cliff that reaches with its width over the edge, where the water of the top stands 40
-    // cells higher; a road held low by the village it leaves, across a marsh) is drained: its cells take the level under it, and the
-    // inner half of its skirt is a bank (Span.lay). Any other land an earthwork took down, dry by nature, never goes under the water
-    // of its place: the bank that held a lake still holds it. Before, such land filled: a wedge of water that ended in a wall at the road
-    // Since OUT_GW "dry" is the land as it lay before the earthwork that took it down, not only as nature had it: a levelled lot that
-    // stood over the shallows of a lake and that the skirt of a railway cutting then lowered used to be half drained (where nature was
-    // a hair over the level) and half flooded (where it was a hair under): water over dry land along a line. A levelled place is drained
-    // only when it is itself what lies under the level (a yard of a way, a pad in a hollow), never because a way's skirt dipped into it
-    if (Math.floor(h) < wl && this.gw >= CUT_DRY_GW && !this.pool) {
-      const way = (this.rd && this.rd !== 5 || this.lk) && !this.rdb && !this.rtn && !this.tn, hd = this.gw >= OUT_GW ? Math.max(hn, hp) : hn;
-      if (way || this.flat >= .99 && hd >= wl && (this.gw < OUT_GW || fp < .99 || hp < wl)) wl = wl > WLB && h >= WLB ? WLB : 0;
+    // An earthwork makes no water and lets none out, and no way lies under water.
+    if (Math.floor(h) < wl && !this.pool) {
+      const way = (this.rd && this.rd !== 5 || this.lk) && !this.rdb && !this.rtn && !this.tn, hd = Math.max(hn, hp);
+      if (way || this.flat >= .99 && hd >= wl && (fp < .99 || hp < wl)) wl = wl > WLB && h >= WLB ? WLB : 0;
       else if (hd >= wl) h = Math.min(hd, wl + 1);
     }
     this.wl = wl; WL = wl; this.h = h; return h;

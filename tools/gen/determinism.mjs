@@ -39,9 +39,9 @@ export async function run(R, W) {
   // (a railway, class 7, where no way runs: tools/gen/town.mjs found a street lamp of a town "on a road of the world", builds 502-509).
   { const FL = ['rd', 'rdb', 'rdg', 'rrl', 'rtn', 'tn', 'pool', 'rk', 'flat', 'wl', 'sand', 'lf'], read = (T, x, z) => [T.at(x, z), ...FL.map(k => +T[k] || 0)];
     const same = (a, b) => { const d = a.findIndex((v, i) => v !== b[i]); return d < 0 ? null : `${d ? 'T.' + FL[d - 1] : 'the height'} ${a[d]}, then ${b[d]}`; };
-    // the place it was found at, in the world it was found in (the world version before the rank lattice moved the towns)
-    { const T = land(W, { seed: 7, site: ['town'], biome: 'meadow', gw: 86 }).L.T, d = same(read(T, 42011.5, 20011.5), read(T, 42011.5, 20011.5));
-      R.ok(!d, () => `seed 7 town meadow (gw 86), 42011.5,20011.5: the first ask of the point and the second differ: ${d}`); }
+    // the place it was found at
+    { const T = land(W, { seed: 7, site: ['town'], biome: 'meadow' }).L.T, d = same(read(T, 42011.5, 20011.5), read(T, 42011.5, 20011.5));
+      R.ok(!d, () => `seed 7 town meadow, 42011.5,20011.5: the first ask of the point and the second differ: ${d}`); }
     // by construction, in the world of now: each lookup of Terr.at in turn asks the world on a road before it answers; the point off every way stays as it was
     { const T = land(W, { seed: 7, site: ['town'], biome: 'meadow' }).L.T; let on = null, off = null;
       for (let z = -6000; z <= 6000 && !(on && off); z += 37) for (let x = -6000; x <= 6000 && !(on && off); x += 37) { T.at(x + .5, z + .5); if (T.rd && T.rd !== 5 && T.rdg) on = on || [x + .5, z + .5]; else if (!off && !T.rd && !T.flat && !W.Roads.near(T, x + .5, z + .5)) off = [x + .5, z + .5]; }

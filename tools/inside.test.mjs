@@ -42,14 +42,7 @@ if (!PART || PART === 1) {
   ok(D.fits(28, 27, 18) === 1 && D.fits(27, 27, 18) !== 1 && D.fits(28, 26, 18) === 0, 'the least house with its stairs along the back wall is 28 x 27 cells (5.6 x 5.4 m)');
   ok(D.fits(19, 41, 18) === 2 && D.fits(18, 41, 18) === 0 && D.fits(19, 40, 18) === 0, 'the least narrow house with its stairs along a side wall is 19 x 41 cells (3.8 x 8.2 m)');
   ok(D.fits(12, 30, 18) === 0 && D.fits(16, 24, 18) === 0, 'the houses of the report (2.4 and 3.2 m wide) hold no stairs');
-  ok(D.roomy({ opt: { gw: W.ROOMY_GW } }) && !D.roomy({ opt: { gw: W.ROOMY_GW - 1 } }) && !D.roomy({}), 'the rule is on from its world version');
-}
-if (!PART || PART === 2) {
-  // the measure on towns of the world version before the rule: narrow steep stairs and small rooms must be found (a measure that
-  // finds nothing proves nothing)
-  const W = await game(), R = panel(W, [SEEDS[2], SEEDS[3]], { bare: 1 }, W.ROOMY_GW - 1);
-  ok(R.by['stair.width'] > 10 && R.by['stair.going'] > 10, `stairs under 1.0 m wide and at 45 degrees are found: ${R.by['stair.width'] | 0} narrow, ${R.by['stair.going'] | 0} steep among ${R.st} buildings with stairs`);
-  ok(R.by['room.small'] > 0, `rooms under 2.4 m are found: ${R.by['room.small'] | 0}`);
+  ok(D.roomy({ opt: { gw: GW } }), 'the rule is on');
 }
 for (const part of [3, 4]) if (!PART || PART === part) {
   const W = await game(), seeds = E.SEEDS ? E.SEEDS.split(',').map(Number) : SEEDS.slice((part - 3) * 6, (part - 2) * 6), R = panel(W, seeds), by = R.by;

@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import { game, ROOT } from './gen/load.mjs';
 import { house } from './gen/lib.mjs';
-const W = await game(), { Lib, HTYPES, Haunt, HAUNT, HAUNT_ELSE, HAUNT_BIG, FOUND_GL, FOUND_GW, CAT_TREE, SHOPS, GENV, GY, instDims, instMatrix, maskCells, makeInst } = W;
+const W = await game(), { Lib, HTYPES, Haunt, HAUNT, HAUNT_ELSE, HAUNT_BIG, FOUND_EP, CAT_TREE, SHOPS, GENV, GY, instDims, instMatrix, maskCells, makeInst } = W;
 let bad = 0, n = 0; const ok = (c, ...m) => { n++; if (!c) { bad++; if (bad < 40) console.log('✗', ...m); } return c; };
 const N = +process.env.N || 240, NS = +process.env.NS || 40;
 
@@ -21,7 +21,7 @@ const ROOMS = ['living', 'kitchen', 'dining', 'bed', 'bath', 'wc', 'hall', 'corr
 const PLACES = new Set([...ROOMS, 'yard', 'front', ...Object.keys(SHOPS).map(k => 'shop:' + k)]);
 for (const t of CAT_TREE) for (const s of t[3]) ok((s[0] in HAUNT) !== (s[0] in HAUNT_ELSE), 'the shelf', s[0], 'names its haunts or the law that sets it out, one of the two');
 for (const k in HAUNT) for (const h of HAUNT[k].split(' ')) ok(PLACES.has(h), 'the haunt', h, 'of the shelf', k, 'is no place a generator fills');
-ok(GENV.gl >= FOUND_GL && GENV.gw >= FOUND_GW, 'a new world takes things from the shelves');
+ok(Haunt.ep(GENV.gl, GENV.gw) === FOUND_EP.length, 'a new world takes things from the shelves');
 const haunted = Lib.items.filter(it => HAUNT[it.cat] && !(it.meta && it.meta.animal));
 ok(haunted.length > 600, 'the haunted shelves hold most of the catalog', haunted.length);
 for (const h of PLACES) ok(Haunt.pool(h).length || h === 'shop:grocery',   // (the goods of a grocery are the stock of its shelves)
@@ -29,16 +29,12 @@ for (const h of PLACES) ok(Haunt.pool(h).length || h === 'shop:grocery',   // (t
 
 // ---- 2. the census ----
 const seen = new Map(), T = Object.keys(HTYPES), see = (i, where) => { if (i && !seen.has(i.id)) seen.set(i.id, where); };
-let flat = 0, inWay = 0, lots = 0, spare = 0;
+let flat = 0, inWay = 0, lots = 0;
 for (let i = 0; i < N; i++) {
   const spec = { seed: 1000 + i * 7919, type: T[i % T.length], lot: 3 + i % 4, area: 1 + i % 4, garden: 2, outs: ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass'], extras: ['garage', 'furnish'] };
   const h = house(W, spec), w = h.lot, m = w.meta; lots++;
   for (const q of w.insts) { if (!q) continue; see(q, 'lot ' + spec.seed); if (q.it.def && q.it.def.meta.lean) { flat++; ok(q.h !== 2, 'a board lies flat on a lot'); }
     if (!q.inside && q.y === GY && !q.it.meta.walk) for (const a of m.ways || []) if (q.x <= a[2] && q.x + q.d[0] - 1 >= a[0] && q.z <= a[3] && q.z + q.d[2] - 1 >= a[1]) { inWay++; ok(false, q.id, 'stands on a way of the yard of lot', spec.seed); } }
-  if (i < 6) {   // the gates: a lot of the version before holds exactly what it held, and nothing of it moved
-    const o = house(W, { ...spec, gl: FOUND_GL - 1 }).lot, key = q => [q.id, q.x, q.y, q.z, q.r].join(), was = new Set(o.insts.filter(Boolean).map(key)), now = w.insts.filter(Boolean);
-    ok(now.length > was.size, 'a lot of today holds more than the lot of gl', FOUND_GL - 1, now.length, was.size); spare += now.length - was.size;
-  }
 }
 ok(flat > 0, 'boards lie on lots');
 let ends = 0, fronts = 0;
@@ -66,7 +62,7 @@ const src = fs.readdirSync(ROOT + '/src/game').map(f => fs.readFileSync(ROOT + '
 const none = haunted.filter(it => !seen.has(it.id) && !named(it.id)).map(it => it.id);
 ok(none.length <= haunted.length * .05, 'the sample meets 95% of the haunted things; not met:', none.join(' '));
 if (process.env.V) console.log('  not met in the sample:', none.join(' '));
-console.log(`  ${seen.size} kinds stand in ${lots} lots and ${NS * 5} shops; of ${haunted.length} haunted ${none.length} not met, ${cant.length} fit no haunt; ${spare} things more on 6 lots`);
+console.log(`  ${seen.size} kinds stand in ${lots} lots and ${NS * 5} shops; of ${haunted.length} haunted ${none.length} not met, ${cant.length} fit no haunt`);
 
 // ---- 3. on end ----
 for (const id of ['skateboard', 'longboard', 'snowboard']) {
@@ -84,11 +80,11 @@ for (const id of ['skateboard', 'longboard', 'snowboard']) {
   }
 }
 // a thing added to the catalog later (meta.ep) is offered only to places of its time: the shelves of an older place are what they were
-{ const { FOUND_EP } = W, late = Lib.items.filter(it => it.def && it.def.meta.ep);
-  ok(late.length > 0, 'the catalog has things added after the first shelves'); ok(FOUND_EP[0][0] === FOUND_GL && FOUND_EP[0][1] === FOUND_GW, 'the first epoch is the gates of the haunts');
+{ const late = Lib.items.filter(it => it.def && it.def.meta.ep);
+  ok(late.length > 0, 'the catalog has things added after the first shelves');
   for (let e = 1; e < FOUND_EP.length; e++) ok(FOUND_EP[e][0] > FOUND_EP[e - 1][0] && FOUND_EP[e][1] > FOUND_EP[e - 1][1] && FOUND_EP[e][0] <= GENV.gl && FOUND_EP[e][1] <= GENV.gw, 'the epochs rise and are of this build', e);
   for (const it of late) ok(it.def.meta.ep > 0 && it.def.meta.ep < FOUND_EP.length, it.id, 'names an epoch of the table');
-  ok(Haunt.ep(FOUND_GL - 1, 0) === 0 && Haunt.ep(0, FOUND_GW - 1) === 0 && Haunt.ep(FOUND_GL, 0) === 1 && Haunt.ep(0, FOUND_GW) === 1 && Haunt.ep(GENV.gl, 0) === FOUND_EP.length && Haunt.ep(0, GENV.gw) === FOUND_EP.length, 'a place sees the epochs of its version');
+  ok(Haunt.ep(0, 0) === 0 && Haunt.ep(GENV.gl, 0) === FOUND_EP.length && Haunt.ep(0, GENV.gw) === FOUND_EP.length, 'a place sees the epochs of its version');
   let cutN = 0, seen = 0;
   for (const h of new Set(Object.values(HAUNT).join(' ').split(' '))) for (let e = 1; e <= FOUND_EP.length; e++) {
     const P = Haunt.pool(h, e), all = Haunt.pool(h, FOUND_EP.length); ok(P.every(it => (it.def.meta.ep | 0) < e), h, e, 'holds nothing that came after it');

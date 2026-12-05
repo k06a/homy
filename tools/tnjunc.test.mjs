@@ -10,7 +10,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since TN_JUNC_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Xing } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.TN_JUNC_GW;
+const W = await game(), { Roads, Xing } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[2224388239, 'river', 'mount'], [4242, 'river', 'mount'], [3477181103, 'river', 'mount'], [1433777947, 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount']];
 const NAMED = { 2224388239: { ring: '@-2215,-3476:o0', what: 'the roundabout of the road to Bir Rimal and the ring of the city, under the mountain' } };

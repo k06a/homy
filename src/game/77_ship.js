@@ -158,7 +158,7 @@ const Ships = {
   // by putting the voyages in one after another, and checked whole, with the hulls and not with bounds: a berth window, as a port gives
   // a liner. A voyage that finds no place is not sailed; a line whose two ships would meet each other has one ship.
   // sps: the facts of the voyages, the first the most senior. → the facts of those that sail, with their period T and start ph
-  // (RX, since SEAWAY_GW, the timetable made again once the ways are known, final below: id → the railway spans that open for that
+  // (RX, the timetable made again once the ways are known, final below: id → the railway spans that open for that
   // voyage. The trains are one more bound of the same problem: the common period is a whole number of the headways of that line, such a
   // voyage takes the whole of it, and starts, a finer step at a time, where no train is due while its ships pass, Seaway.free)
   slot(T, sps, RX) {
@@ -177,7 +177,7 @@ const Ships = {
     }
     return out;
   },
-  // The timetable of a harbour once the ways over its lanes are known (since SEAWAY_GW: the lanes are laid before the ways, the ways
+  // The timetable of a harbour once the ways over its lanes are known (the lanes are laid before the ways, the ways
   // read them, and only then is it known which voyages a way bars and which pass a railway span that opens between the trains). The
   // voyages a way bars stay in port (a ship of the port's own first tries the other way round its bay) and the others keep their times;
   // where a railway span opens for one of them or a tour changed, the timetable of those that sail is made again (slot, with the trains in it), and the voyages as the generator keeps them (all) take the new times:
@@ -255,9 +255,9 @@ const Ships = {
     const q0 = T.q, w0 = WL; T.q = 0;
     try {
       const P = Port.site(T, gx, gz); if (!P) return { gx, gz, P: null, vs: [] };
-      // since SEAWAY_GW only the voyages every way over their lanes lets through (Seaway.sails; a railway span that opens fits the
+      // only the voyages every way over their lanes lets through (Seaway.sails; a railway span that opens fits the
       // voyage between its trains: the timetable of the harbour made again, final)
-      const vs = T.gw >= SEAWAY_GW ? this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.sp) : this.specs(T, P);
+      const vs = this.all(T, P).filter(G => Seaway.sails(T, G)).map(G => G.sp);
       return { gx, gz, P: Port.plain(P), vs };
     } finally { T.q = q0; WL = w0; }
   },
@@ -274,7 +274,7 @@ const Ships = {
     if (G.ends.some(b => !b.ok)) return null;
     const len = G.q.L * 5, hw = G.q.B * 2.5 * .8, la = len * .46, o = [0, 0, 0, 0, 0, 0], ST = PORT_STEP, pts = [[la, 0], [-la, 0], [len * .2, hw], [len * .2, -hw], [0, hw], [0, -hw], [-len * .3, hw], [-len * .3, -hw]];   // (the points of Hull.free, and the middle of each side)
     // (mo: out at sea and swinging round in a basin the hull keeps off the water of every berth too, Port.moor: a ship lying there cannot give way)
-    const kw = T.gw >= KEEL_GW ? Port.keel(G.q) : 1, ok = (x, z, mo) => Port.open(T, x, z, kw) && !(mo && Port.moor(T, x, z));
+    const kw = Port.keel(G.q), ok = (x, z, mo) => Port.open(T, x, z, kw) && !(mo && Port.moor(T, x, z));
     const at = (t, all, mo) => {
       this.pose(G, 0, t - G.ph, o); const s = Math.sin(o[2]), k = Math.cos(o[2]);
       if (all) { for (let a = -la; a <= la; a += ST) for (const b of [-hw, 0, hw]) if (!ok(o[0] + s * a + k * b, o[1] + k * a - s * b, mo)) return false; return true; }

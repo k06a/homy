@@ -19,7 +19,6 @@
 //     "Movable span options", 2022); a bascule gives unlimited clearance while open;
 //   - the traffic at a movable bridge (MUTCD 2009, chapter 4J): signals and warning gates before the span, interlocked with it: the lights
 //     first, then the gates come down, the span moves only behind closed gates, and in the reverse order when it closes.
-// (SEAWAY_GW, the GENV.gw these rules begin with, stands with the other numbers of the land in 31_terrain.js)
 // clr: the margin over the air draught (cells, 2 m); side: water kept beside a hull (4 m); bias: added to the share of road crossings that
 // open rather than climb (Span.navHolds; a test moves it to see both forms); tw: the pier of a leaf along the road; ang: how
 // far a leaf rises; steps: the poses a leaf is drawn in between level and open; wmax: the widest lane two leaves bridge (cells along the
@@ -28,7 +27,7 @@
 // stern has left (tail)
 const SEAWAY = { clr: 10, side: 20, bias: 0, tw: 12, ang: 78 * Math.PI / 180, steps: 4, wmax: 480, top: 235, R: 3, warn: 5, gate: 4, clear: 10, rise: 16, lead: 8, tail: 4 };
 const Seaway = {
-  ok(T) { return T.gw >= SEAWAY_GW && Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
+  ok(T) { return Port.ok(T) && Roads.ok(T) && typeof Ships !== 'undefined' && typeof SHIP !== 'undefined' && !!T.seaE; },
   // ---- the strips the hulls of a voyage sweep: [{ xs, zs (a line), hw (half the width), x0, z0, x1, z1 }] ----
   // a sail leg: the lane, with the ships keeping to the right of each other (keep); a run in a harbour: the beam; a move sideways off a
   // berth and a turn on the spot: the whole length of the hull round its middle
@@ -92,7 +91,7 @@ const Seaway = {
   // a railway has one form, the high one: where a lane passes its line, the grade line (hy, before the junctions) is held at the height
   // the tallest ship needs, and the grade of the class brings the line up to it and down again. H: the holds of the line (Span.hold)
   lift(T, r, hy, wet, wl, H, closed) {
-    if (!(T.gw >= SEAWAY_GW)) return; const s = RD_CLS[7].sl * RD_STEP, m = r.n - 1, up = [];
+    const s = RD_CLS[7].sl * RD_STEP, m = r.n - 1, up = [];
     for (const X of this.cross(T, this.box(r), i => !!wet[i], i => wl[i])) {
       const need = X.wl + X.air + SEAWAY.clr, hk = (X.i1 - X.i0) / 2 + 1; let cur = 1e9; for (let i = X.i0; i <= X.i1; i++) cur = Math.min(cur, hy[i]);
       if (cur >= need) continue; if (X.air > SEAWAY.top || need > LSY - 40) return;
@@ -109,7 +108,7 @@ const Seaway = {
   // way (near): a railway that cannot climb to a high bridge beside its station opens for the ships, as the railways of harbours do
   // (the trains keep their timetable: the ships are timed between them, Seaway.free). Sets r.nv; the spans come from Span.runs
   rail(T, r, near) {
-    if (!(T.gw >= SEAWAY_GW)) return; const NX = this.cross(T, this.box(r), i => !!r.wet[i], i => r.wl[i]); if (!NX.length) return;
+    const NX = this.cross(T, this.box(r), i => !!r.wet[i], i => r.wl[i]); if (!NX.length) return;
     const hy = r.hy, n = r.n, N = SEAWAY, cs = Math.cos(N.ang);
     for (const X of NX) {
       let lo = 1e9; for (let i = X.i0; i <= X.i1; i++) lo = Math.min(lo, hy[i]);
@@ -236,7 +235,7 @@ const Seaway = {
   // (clock: the clock of the ships; a test that sails a voyage on its own clock puts its own here)
   clock() { return Wx.clock(); },
   lets(T, e) {
-    if (!(T.gw >= SEAWAY_GW)) return false; const r = e.r, sp = r.sp && r.spi ? r.sp[r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)]] : null;
+    const r = e.r, sp = r.sp && r.spi ? r.sp[r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)]] : null;
     return !!(sp && sp.nav && sp.ty === BRT.BASC) && this.open(sp.nav, this.clock()).a >= 1;
   },
   // the pose the leaves are drawn in at world hour lt (Life.T): 0 level … SEAWAY.steps open. The generator draws a column for the hour it

@@ -48,7 +48,7 @@ M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M[
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
-const X = load([], {}, 'X.Street = Street; X.LAMP = LAMP_H; X.STOP = STOP_R; X.PIT = PIT_W; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh; X.ROOMY_GW = ROOMY_GW; X.DW_ST = DW_ST');
+const X = load([], {}, 'X.Street = Street; X.LAMP = LAMP_H; X.STOP = STOP_R; X.PIT = PIT_W; X.GAR = { GAR_H, dims: Garage.dims.bind(Garage) }; X.townFh = townFh; X.DW_ST = DW_ST');
 {
   const ps = [1, 2].flatMap(k => X.Street.set(k) || []), lane = p => Cl(p.lw);   // towns and cities; villages (kind 0) apart
   const main = ps.filter(p => p.c <= 1 && !p.ow), side = ps.filter(p => p.c >= 2 || p.ow), vil = [].concat(X.Street.set(0));
@@ -80,16 +80,15 @@ M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.
   const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
   M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
-if (GENV.gw >= X.ROOMY_GW) { M['town.stair'] = Math.atan2(1, X.DW_ST.T) * 180 / Math.PI; M['town.stair.w'] = Cl(X.DW_ST.W); M['town.room'] = Cl(X.DW_ST.RM); }
+{ M['town.stair'] = Math.atan2(1, X.DW_ST.T) * 180 / Math.PI; M['town.stair.w'] = Cl(X.DW_ST.W); M['town.room'] = Cl(X.DW_ST.RM); }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(st.fh))));   // 34_settle.js townFh: the storey of a style in the worlds of this build
 
 // ---- sports grounds and halls (79_bldg.js: SPR, BLDG_RL; the sizes drawn and given to the games come from them) ----
 {
   const b = src('79_bldg'), SPR = new Function('return ' + grab('79_bldg', /const SPR = (\{.*?\});/, 'SPR')[1])(), RL = new Function('return ' + grab('79_bldg', /const BLDG_RL = (\{.*?\});/, 'BLDG_RL')[1])();
-  const RG = +grab('79_bldg', /const REAL_GW = (\d+)/, 'REAL_GW')[1];
-  if (GENV.gw >= RG) {
+  {
     M['sport.goal.h'] = Cl(SPR.goal[1]); M['sport.goal.w'] = Cl(SPR.goal[0]);   // the posts at ±(w+1)/2, the bar at h: w × h clear
-    { const m = grab('79_sport', /const bw = Bldg\.real\(H\.L\) \? (\d+) : \d+, bh = Bldg\.real\(H\.L\) \? (\d+) : \d+/, 'the yard box goal'); M['sport.box.goal.h'] = Cl(+m[2]); }
+    { const m = grab('79_sport', /const bw = (\d+), bh = (\d+)/, 'the yard box goal'); M['sport.box.goal.h'] = Cl(+m[2]); }
     // the lot of an open-air ground: BLDG_RL when it has a real one, else its row in BLDG
     const lot = k => RL[k] || new Function('return ' + grab('79_bldg', new RegExp('\\n  ' + k + ': \\{ n: [^\\n]*?(\\{|, )w: (\\[\\d+, \\d+\\]), d: (\\[\\d+, \\d+\\])'), k)[0].replace(/^[^w]*w: (\[\d+, \d+\]), d: (\[\d+, \d+\]).*$/s, '({ w: $1, d: $2 })'))();
     const P = lot('pitch'), Co = lot('courts');
@@ -98,9 +97,9 @@ M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => X.townFh(
     const court = (cl, cw, ml, mw) => { const ok = Co.w[0] - 7 >= cl + ml && Co.d[0] - 7 >= cw + mw; return ok ? [Cl(cl), Cl(cw)] : [rng(Co.w, w => Cl(w - 11)), rng(Co.d, d => Cl(d - 11))]; };
     [M['sport.basket.len'], M['sport.basket.wid']] = court(SPR.basket[0], SPR.basket[1], 8, 4); M['sport.rim'] = Cl(SPR.rim);
     [M['sport.tennis.len'], M['sport.tennis.wid']] = court(SPR.tennis[0], SPR.tennis[1], 12, 12); M['sport.tennis.net'] = Cl(SPR.tnet + 1);
-    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]); M['sport.lane'] = Cl(+grab('79_bldg', /rl = Bldg\.real\(H\.L\), ln = (\d+), T =/, 'the stadium lanes')[1]);
+    M['sport.volley.net'] = Cl(SPR.vnet + 1); M['sport.volley.len'] = Cl(SPR.vcourt[0]); M['sport.lane'] = Cl(+grab('79_bldg', /const ln = (\d+), T =/, 'the stadium lanes')[1]);
     M['hall.row'] = Cl(SPR.row); M['hall.seat'] = Cl(SPR.seat);
-    M['pool.lane'] = Cl(+grab('79_bldg', /u \+= Bldg\.real\(K\.L\) \? (\d+) : 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
+    M['pool.lane'] = Cl(+grab('79_bldg', /u \+= (\d+)\) F\(u, -1, 7/, 'the pool lanes')[1]); M['pool.len'] = rng(RL.pool.d, d => Cl(d - 16)); M['bowling.len'] = rng(RL.bowling.d, d => Cl(d - 18));
     void b;
   }
 }

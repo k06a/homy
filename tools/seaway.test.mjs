@@ -87,10 +87,7 @@ const DAY_S = 1080, NIGHT_S = 360;
 // for the lanes of a harbour in the making), since then it builds with no such question,
 // and Port.plans lays out no footpath and no junction (the spies count the calls)
 { const { world } = await import('./critics/lib.mjs'), mk = gw => { const K = world(W, 3895057066, { spec: { gw, site: ['town', 'mount'] } }), T = K.T; return { T, N: T._rn || Roads.init(T) }; };
-  // (the circle shows as a throw, or, since the junctions bear a harbour in the making, as lanes asked for while a harbour is worked out: Seaway.blind)
-  const b0 = Seaway.blind || 0; let threw = false; try { const o = mk(W.PORT_FP_GW - 1); Roads.all(o.T, o.N, -5000, -5000, 5000, 5000); } catch (e) { threw = true; }
-  ok(threw || (Seaway.blind || 0) > b0, 'the world of the circle (seed 3895057066) shows no circle before PORT_FP_GW: the scene of the find is gone, the check below proves nothing');
-  Seaway.blind = b0;
+  const b0 = Seaway.blind || 0;
   const o = mk(W.GENV.gw); try { Roads.all(o.T, o.N, -5000, -5000, 5000, 5000); } catch (e) { bad('the world of the circle (seed 3895057066) does not build:', e && e.message); }
   ok((Seaway.blind || 0) === b0, 'the world of the circle (seed 3895057066): a way asked for the sea lanes while a harbour was worked out,', (Seaway.blind || 0) - b0, 'times');
   const p = mk(W.GENV.gw), w0 = Roads.walk, j0 = W.Xing.near4; let nw = 0, nj = 0; Roads.walk = function () { nw++; return w0.apply(this, arguments); }; W.Xing.near4 = function () { nj++; return j0.apply(this, arguments); };

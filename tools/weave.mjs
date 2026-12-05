@@ -38,8 +38,9 @@ const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.fr
 const f2 = v => v.toFixed(2);
 export const line = (s, V, m) => `${s.cu || s.style} k${s.kind} ${V.tr.core}+${V.tr.ext}${V.tr.wall ? '+wall' : ''}${V.site.shore ? ' shore' : ''}${V.site.hill > 1.6 ? ' hill' : ''} · φ ${f2(m.phi)} bent ${f2(m.bent)} T ${f2(m.T)} X ${f2(m.X)} dead ${f2(m.dead)} round ${f2(m.round)} n ${m.n}`;
 
+import { GW } from './genv.mjs';
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const X = load(), a = process.argv, mode = a[2], dir = a[3] || '/tmp/weave', gw = +(process.env.GW || 66);
+  const X = load(), a = process.argv, mode = a[2], dir = a[3] || '/tmp/weave', gw = +(process.env.GW || GW);
   if (process.env.CORE || process.env.EXT || process.env.WALL) X.Weave.force = { core: process.env.CORE, ext: process.env.EXT, wall: process.env.WALL ? process.env.WALL === '1' : null };
   fs.mkdirSync(dir, { recursive: true });
   const seeds = mode === 'sheet' ? Array.from({ length: +(a[4] || 8) }, (_, i) => +(a[5] || 20261200) + i) : a.slice(4).map(Number);

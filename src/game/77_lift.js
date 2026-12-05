@@ -1,4 +1,4 @@
-// ---------- chairlifts and skis on the snowy slopes (worlds since GENV.gw SKI_GW) ----------
+// ---------- chairlifts and skis on the snowy slopes ----------
 // The lifts are a pure function of the seed (35_ski.js: Terr.lifts, SkiGen.draw: the stations, the towers, the cable). Here the chairs go
 // round: a loop of the cable (up on the +v line, round the bull wheel at the top, down on the -v line, round the wheel at the bottom) at
 // LIFT.v, the chairs evenly spaced on it. The cable is a rail body of the one rail physics (09_rphys.js, like the trains and the roller
@@ -43,7 +43,7 @@ const Lift = {
   load(r, L, n) { const up = r.y1 - r.y0, M = n * LIFT_KG.chair + L.P * LIFT_KG.cable + LIFT_KG.rider; return LIFT_KG.rider / M * up / Math.hypot(r.D, up); },
   // ---- the lifts near the player: a car of chairs for each (one unit a chair), the skis of the rack at its top ----
   update(dt, p) {
-    const w = this.w; if (!w || !w.inf || !Town.ready() || w.T.gw < SKI_GW) return;
+    const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
     if ((this.t -= dt) > 0) return; this.t = .5;
     const T = w.T, want = new Set(), mine = Walk.ride && Walk.ride.car;
@@ -98,7 +98,7 @@ const Lift = {
   },
   // the lifts within reach, for the 🔍 list of the big map
   // (the generator's own answer, whole: for a list somebody asked for, not for a frame)
-  near(x, z, R) { const w = this.w; return w && w.T.gw >= SKI_GW ? w.T.lifts(x - R, z - R, x + R, z + R, []) : []; },
+  near(x, z, R) { const w = this.w; return w ? w.T.lifts(x - R, z - R, x + R, z + R, []) : []; },
   // the lift of a cell of the ski grid as far as the page knows it: a fact of the seed that a worker works out (Facts 'lift', 32_land.js).
   // The page used to look for the lifts of the cells around itself, twice a second: a snowy slope is looked for at points all over a cell
   // (Terr.lift), and every new game began with a second in here (the first frames of the walk: the plans of the regions those points lie in)

@@ -153,7 +153,7 @@ const Till = {
         if (Shape.base(L, g) !== L.B.snow || !at(gy - 1)) { G.drop(r); return false; }
         for (let i = 0; i < ids.length; i++) was.push(gy + 1 + i, ids[i]);
         was.push(gy, g);
-        const b = at(gy - 1); if (g !== L.B.snow && L.shp && L.shp[g] && !(L.shp[b]) && Shape.base(L, b) !== L.B.snow) { was.push(gy - 1, b); r.cut = Shape.id(L, b, L.shp[g]); }   // snow on a ramp lies on a whole cell of road: pushed off, the road shows its ramp (Land.gen SHSNOW_GW)
+        const b = at(gy - 1); if (g !== L.B.snow && L.shp && L.shp[g] && !(L.shp[b]) && Shape.base(L, b) !== L.B.snow) { was.push(gy - 1, b); r.cut = Shape.id(L, b, L.shp[g]); }   // snow on a ramp lies on a whole cell of road: pushed off, the road shows its ramp (Land.gen)
       }
       r.gy = gy; r.was = was; r.ap = 1;
     }

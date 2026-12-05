@@ -395,7 +395,7 @@ void main(){
         if (abs(d - rp.z) < .9 || (rp.z > 5. && abs(d - rp.z*.5) < .7)) { c = mix(c, vec3(1.15)*(.35 + .65*uDay), min(1., rp.w*1.2)); al = max(al, .6 + .38*rp.w); stir = max(stir, min(1., rp.w*1.5)); } else if (d < rp.z) { c *= 1. - .15*rp.w; stir = max(stir, .35*rp.w); }
       }
     }
-    // The glowing sea (worlds since BIO_GW, uBio.w): where plankton blooms (Sea.bloom, the same field) the water lights up in the dark
+    // The glowing sea (uBio.w): where plankton blooms (Sea.bloom, the same field) the water lights up in the dark
     // wherever it is stirred: the foam of the surf and of the crests, the lapping edge of a lake, the rings round a swimmer and a
     // boat; and here and there a speck flashes on its own. Still water stays dark.
     if (uBio.w > 0. && uDay < .98) {

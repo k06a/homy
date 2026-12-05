@@ -19,11 +19,6 @@
 //   pr — the wall is a row of piers (an arcade, a porch, a gallery): ap — pitch, pw — extra pier width, ar — 1 round, 2 pointed, 3 brackets; all — open on four sides; rl — a rail between the posts.
 // A volume adds: F, f0 — storeys below it, nf — storeys of the whole building, pw — blind (party) sides as a bit mask, ap — sides with things in front,
 //   gm — the wall of the ground floor, ac — accent (shutters), aw — awning colour, orm — bay windows: 1 the middle bay, 2 the outer bays, ge — the gable form.
-// since POST_GW a house on posts takes its ground in the mask of the plan whatever the height of its posts (before: only posts lower
-// than 9 cells, and the kampong house of 37_estate.js stands on 9: the trees of the yard grew through its floor)
-const POST_GW = 113;
-// SHOPLOT_GW: a lot of a quarter that will hold a venue is asked as deep as a house over a shop wants (Arch.next, Urban.shopLot)
-const SHOPLOT_GW = 117;
 const Arch = {
   force: null,   // a test may fix the character of every town (the index in Arch.G[style])
   b: -1, p: 0, n: 0, ws: 0, wh: 0, ww: 0, wp: 0,
@@ -148,7 +143,7 @@ const Arch = {
     // the facade programs of this plan: the style's ones with the plan's block ids and the depth they need
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
-      if (!F) { F = FA[key] = Object.assign({ I }, A.fa[k] || Arch.FA0[k]); F.bl = ((L.T && L.T.gw) | 0) >= BALC_GW ? 1 : 0;   // (bl: its balconies are drawn by the one law, Detail.balcs)
+      if (!F) { F = FA[key] = Object.assign({ I }, A.fa[k] || Arch.FA0[k]); F.bl = 1;   // (bl: its balconies are drawn by the one law, Detail.balcs)
         F.dp = Math.max(F.ck | 0, F.bk && !F.bl ? F.bd2 || 2 : 0, F.fb || F.vg || F.ln ? 1 : 0, F.od | 0, shop ? 3 : 0); }
       return F;
     };
@@ -193,7 +188,7 @@ const Arch = {
         }
       }
       if (rf === 'ef' && o.dorm && T.k >= .7) T.dm = 1;   // (no roof window among the dormers: 36_detail.js)
-      // DETAIL_GW: a chimney stands where a flue comes up, on the ridge a little in from an end wall (the hearth is at the wall between two houses),
+      // a chimney stands where a flue comes up, on the ridge a little in from an end wall (the hearth is at the wall between two houses),
       // its top 1 m over the ridge (a flue within 0.6 m of a ridge ends at least 0.6 m over it: Approved Document J, diagram 17), under a
       // crown of stone with clay pots; before, a bare shaft at a place the dice chose
       if (o.chim && T.rt !== 'flat' && typeof Detail !== 'undefined' && Detail.on(L.T)) {
@@ -212,18 +207,18 @@ const Arch = {
     // the colours of one house in the theme of the town
     const cols = o => { const wl = rnd.pick(TH.walls), c = { wl, w2: rnd.pick(TH.tr), ac: rnd.pick(TH.ac), gm: o.gm && TH.gm.length ? rnd.pick(TH.gm) : 0, aw: rnd.pick(I.awn), pl: TH.pl }; if (o.tint) c.gl = rnd.pick(I.tints); if (o.wr) c.rid = wl; return c; };
     const storeys = (o, z) => clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 && o.n[1] > 2 ? 1 : 0), 1, Math.floor(LIM / fh) - 3);
-    // ROOMY_GW (49_dwell.js): a building is as large as what is inside it needs. Upper storeys want stairs to the building codes and a
+    // (49_dwell.js): a building is as large as what is inside it needs. Upper storeys want stairs to the building codes and a
     // room beside them, so a type asks Dwell.fits before it builds: the least front on a lot `dep` deep (minW: the stairs along the
     // back wall of a wide house, along a side wall of a narrow deep one; 0 — too shallow for either, one storey), the least depth
     // behind a front (minD), and mass() itself builds one storey where the rest would have no way up
     const RM = Dwell.roomy(L), SD = Dwell.stairs(fh), W1 = SD.run + DW_ST.W + 2, D1 = SD.across + 3 + DW_ST.RM, W2 = SD.across + DW_ST.WAY + 2, D2 = SD.run + DW_ST.W + 3 + DW_ST.RM, D1s = SD.across + 5 + DW_ST.SH;   // D1s: the depth of a house over a shop
     const minW = dep => dep >= D2 ? W2 : dep >= D1 ? W1 : 0, minD = (len, sk) => len >= W1 ? (sk ? D1s : D1) : len >= W2 && !sk ? D2 : 0;
     const K = {
-      TH, fa, fm, mass, tree: H.tree, lotW: RM ? W1 + 4 : 0, lotD: RM ? D1 + 6 : 0, lotDs: RM ? D1s + 6 : 0, rowD: RM ? D2 : 0, rowW: RM ? W2 : 0, shopLot: ((L.opt || 0).gw | 0) >= SHOPLOT_GW,   // lotW, lotD (ROOMY_GW): the least lot of a building with upper storeys
+      TH, fa, fm, mass, tree: H.tree, lotW: RM ? W1 + 4 : 0, lotD: RM ? D1 + 6 : 0, lotDs: RM ? D1s + 6 : 0, rowD: RM ? D2 : 0, rowW: RM ? W2 : 0, shopLot: true,   // lotW, lotD: the least lot of a building with upper storeys
       // a row of houses wall to wall, each with its own colour, height and gable (o.even: one height and one cornice line along the street)
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), arc0 = o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0; let nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), last = 0; const n0 = storeys(o, z);   // (the dice in the order of the worlds before)
-        // ROOMY_GW: houses of a row as wide as their stairs and a room want on a lot this deep (a single storey: a room), and no shorter at the back
+        // houses of a row as wide as their stairs and a room want on a lot this deep (a single storey: a room), and no shorter at the back
         const mw = RM ? minW(f.dep - arc0) : 0, uwMin = RM ? (n0 > 1 && mw ? mw : W2) : 1; if (RM) nu = Math.max(1, Math.min(nu, Math.floor(f.len / uwMin)));
         for (let i = 0; i < nu; i++) {
           const u0 = Math.round(f.len * i / nu), u1 = Math.round(f.len * (i + 1) / nu) - 1, c = cols(o); if (c.wl === last) c.wl = rnd.pick(TH.walls); last = c.wl;
@@ -241,7 +236,7 @@ const Arch = {
       house(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = storeys(o, z); let fg = rnd.int(o.fg[0], o.fg[1]); const ms = rnd.int(2, 4); let hw = Math.min(f.len - 2 * ms, rnd.int(o.hw[0], o.hw[1])), u0 = rnd() < .5 ? ms : f.len - ms - hw, hd = Math.min(f.dep - fg - 3, rnd.int(o.hd[0], o.hd[1]));
         const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, k = o.k ? rnd.range(o.k[0], o.k[1]) : 0, rid = c.rid || roofOf(), y0 = o.st | 0, sk = rnd() < sp(o.shop || 0) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
-        // ROOMY_GW: a house of several storeys is as wide and as deep as its stairs and a room want (its garden in front gives way first)
+        // a house of several storeys is as wide and as deep as its stairs and a room want (its garden in front gives way first)
         if (RM && n > 1) {
           hw = Math.min(f.len - 4, Math.max(W1, hw + Math.max(0, W1 - o.hw[0]))); { const D = sk ? D1s : D1; hd = Math.max(D, hd + Math.max(0, D - o.hd[0])); } if (hd > f.dep - fg - 3) { if (!y0) fg = Math.max(Math.min(fg, 3), f.dep - 3 - hd); hd = Math.min(hd, f.dep - fg - 3); }   // (the sizes its style draws, moved up so that the least of them holds the stairs)
           u0 = Math.min(u0, f.len - 2 - hw); if (u0 < 2) u0 = 2;
@@ -261,10 +256,10 @@ const Arch = {
             for (let j = 1; j < y0; j++) bx(f, mid + sg * (1 + j), w0 - 2, y0 - 1 - j, mid + sg * (1 + j), w0, y0 - 1 - j, I.floor);
           } else for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
-        // the ground of the house in the mask of the plan: every volume that starts lower than 9 cells, and since POST_GW every volume that
+        // the ground of the house in the mask of the plan: every volume that starts lower than 9 cells, and every volume that
         // stands on the posts of the house however high they are (no tree grows through its floor); what is open below (a porch of piers)
         // or starts higher (a jetty) leaves the ground free
-        const top = (L.T.gw | 0) >= POST_GW ? Math.max(8, y0) : 8, own = v => (v.y0 | 0) <= top;
+        const top = Math.max(8, y0), own = v => (v.y0 | 0) <= top;
         H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if (own(v) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);
         done(m, dir, sk);
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
@@ -279,7 +274,7 @@ const Arch = {
       // a big block that fills its lot: several shops in the ground floor, with a court when the lot is deep
       block(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = Math.max(2, storeys(o, z)), roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, arc = o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0, rid = c.rid || roofOf();
-        const ct = o.court && f.len >= 50 && f.dep >= 52 && rnd() < o.court, t0 = ct ? rnd.int(15, 18) : 0, t = RM && ct ? Math.max(t0, (o.shop ? D1s : D1) + arc) : t0, court = ct && !(RM && (f.len < 2 * t + 12 || f.dep < 2 * t + 12)),   // (ROOMY_GW: the ranges round a court are as deep as a flat with its stairs)
+        const ct = o.court && f.len >= 50 && f.dep >= 52 && rnd() < o.court, t0 = ct ? rnd.int(15, 18) : 0, t = RM && ct ? Math.max(t0, (o.shop ? D1s : D1) + arc) : t0, court = ct && !(RM && (f.len < 2 * t + 12 || f.dep < 2 * t + 12)),   // (the ranges round a court are as deep as a flat with its stairs)
           O = Object.assign({}, o, c, { n, roof, rid, arc: 0, sk: '', k: o.k ? rnd.range(o.k[0], o.k[1]) : 0, orm: 0 });
         const up = mass(court ? f.rc(0, 0, f.len - 1, t - 1) : f.rc(0, 0, f.len - 1, f.dep - 1), dir, Object.assign({}, O, { up: 1, y0: fh, n: n - 1, gm: 0, jet: 0, orm: o.orm && rnd() < o.orm ? 2 : 0, chim: o.chim }));
         for (const v of up.vols) { v.f0 = (v.f0 | 0) + 1; v.nf = n; v.door = -1; } build(up.vols);
@@ -299,7 +294,7 @@ const Arch = {
       // a tower on a podium of shops: the shaft stands back from the street, the top steps in once more
       tower(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), pn = o.pod || 1, n = clamp(rnd.int(o.n[0], o.n[1]) - z * 2, 4, top9 - pn - 1); let ins = rnd.int(2, 5); const sk = rnd() < sp(o.shop || 0) ? Venue.pick(P, s, rnd) : '';
-        // (ROOMY_GW: the shaft and its stepped top stand back only as far as the stairs up through them leave room)
+        // (the shaft and its stepped top stand back only as far as the stairs up through them leave room)
         const lim = RM ? Math.min(f.len - W1 - 4, f.dep - D1 - 4) : 1e3; if (ins * 2 > lim) ins = Math.max(0, lim >> 1);
         const pod = mass(f.rc(0, 0, f.len - 1, f.dep - 1), dir, Object.assign({}, o, c, { n: pn, fa: o.pfa || o.fa, roof: 'flat', par: 1, sk, gl: 0 || I.glass, aw: 0 })); done(pod, dir, sk);
         const step0 = o.step && n > 7 && rnd() < o.step ? Math.max(2, Math.round(n * rnd.range(.2, .35))) : 0, step = RM && ins * 2 + 6 > lim ? 0 : step0, vs = [];
@@ -314,7 +309,7 @@ const Arch = {
         const f = fm(r, dir), c = cols(o), n = clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 ? 1 : 0), 1, 4), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) ? Venue.pick(P, s, rnd) : '', vs = [];
         let u0 = 0, u1 = f.len - 1, w0 = 0, w1 = f.dep - 1, T = null, cs = null;
         for (let i = 0; i < n; i++) {
-          // (ROOMY_GW: a terrace keeps the room of the stairs up to it, or is not built)
+          // (a terrace keeps the room of the stairs up to it, or is not built)
           if (i) { let cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)); const c = rnd() < .5;
             if (RM) { cu = Math.min(cu, u1 - u0 + 1 - W1); cw = Math.min(cw, w1 - w0 + 1 - D1); if (cu < 4 || cw < 4) break; }
             if (cs == null) cs = c; if (cs) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < 16 || w1 - w0 < 16) break; if (RM && !Dwell.fits(u1 - u0 + 1, w1 - w0 + 1, fh)) break; }   // every terrace steps back from the same side, so the stairs in the back corner reach them all
@@ -335,7 +330,7 @@ const Arch = {
     const list = A.ty[Math.min(z, A.ty.length - 1)]; let tot = 0; for (const t of list) tot += t[1];
     let r = rnd() * tot, t = list[0]; for (const q of list) { r -= q[1]; if (r < 0) { t = q; break; } }
     const o = t[2], D = Arch.LOT[t[0]], w = o.lw || D.w, d = o.ld || D.d;
-    const up = K.lotW && o.n && o.n[1] > 1;   // (ROOMY_GW) a type that may have upper storeys asks for a lot that holds their stairs, on its second try too (34_settle.js)
+    const up = K.lotW && o.n && o.n[1] > 1;   // a type that may have upper storeys asks for a lot that holds their stairs, on its second try too (34_settle.js)
     return { ty: t[0], o, w: Math.max(rnd.int(w[0], w[1]), up ? K.lotW : 0), d: Math.max(rnd.int(d[0], d[1]), up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 0),   // (a row: deep enough for narrow houses with their stairs along a side wall)
       g: o.g == null ? D.g : o.g, sb: D.sb, nw: up ? (t[0] === 'row' ? K.rowW : K.lotW) : 20, nd: up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 24 };
   },

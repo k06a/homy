@@ -61,8 +61,8 @@ const touch = (a, b) => { if (Math.hypot(a.x - b.x, a.z - b.z) > REACH[a.ty] + R
 const fields = (Air, T) => { const L = []; for (let rz = -RR; rz < RR; rz++) for (let rx = -RR; rx < RR; rx++) { const A = Air.site(T, rx, rz); if (A) L.push(A); const D = Air.dok(T) && Air.dsite(T, rx, rz); if (D) L.push(D); } return L; };
 const fact = R => R ? [R.A.key, R.B.key, R.k, R.P, R.ph, R.g, R.ty].join(' ') : 'none';
 let nAir = 0, nRt = 0, nPl = 0, far = 0; const sum = {};
-for (const gw of [GW, W.AIR_APART_GW - 1]) {
-  const old = gw < W.AIR_APART_GW, S = sum[gw] = { air: 0, raw: 0, fly: 0, g: 0, moved: 0 };
+for (const gw of [GW]) {
+  const S = sum[gw] = { air: 0, raw: 0, fly: 0, g: 0, moved: 0 };
   for (const seed of SEEDS) {
     const Air = W.Air, T = new W.Terr(seed, 120, 124, { site: ['town'], gw }), tag = `gw ${gw} seed ${seed}`, t0 = performance.now(), L = fields(Air, T), RS = new Map();
     S.air += L.length; const RAW = new Set();
@@ -128,7 +128,7 @@ for (const gw of [GW, W.AIR_APART_GW - 1]) {
     for (const [k, e] of seen) say(`${tag} ${k}: ${(e.n * H).toFixed(0)} s, first at ${e.t} s`);
     if (process.env.V) console.log(`${tag}: ${L.length} fields, ${RS.size} routes, ${pl.length} aircraft, ${seen.size} faults, ${Math.round(performance.now() - t0)} ms`);
   }
-  if (S.fly < S.raw * (old ? .8 : .97)) say(`gw ${gw}: only ${S.fly} of ${S.raw} routes found a place in the timetables`);
+  if (S.fly < S.raw * .97) say(`gw ${gw}: only ${S.fly} of ${S.raw} routes found a place in the timetables`);
 }
 // nobody is cut out: the fields of these worlds (28 fields and docks of 5 worlds when written; 29 on the field as it was laid before)
 if (process.argv.length < 3) { if (sum[GW].air < 26) say(`only ${sum[GW].air} airports and docks in these worlds (28 when written)`); }

@@ -13,8 +13,6 @@ const GY = 10;   // ground level (top of the grass)
 // lot share them (HM).
 const HM = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 17, wk: 1, st: 2, ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } };
 const houseM = () => HM, outM = () => HM;
-const LOTTREE_GL = 9;   // lots since this GENV.gl plant their big trees on sites of the lot alone (Poisson-disk from the lot seed): another house leaves them where they are
-const YARD_GL = 10;   // lots since this GENV.gl keep a record of their ways (meta.ways) and nothing set down in the yard stands on one (45_furnish.js yardWay, yardFree)
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
@@ -710,7 +708,6 @@ function buildHouse(plan, P) {
         for (const a of [-1, wn.w]) for (let y = y0 - 1; y <= y1 + 1; y++) at(a, y, 0, acc);
         if (y1 + 3 <= fy + ct) { for (let a = -1; a <= wn.w; a++) at(a, y1 + 2, 0, trim); for (let a = (wn.w >> 1) - 1; a <= (wn.w >> 1) + (wn.w & 1 ? 1 : 0); a++) at(a, y1 + 3, 0, trim); }
       }
-      if (K.bal && f > 0 && wn.h >= vs(8) && !wn.o && (P.gh | 0) < BALC_GH) { const ir = B(MAT.metal, '#2a2a2e'); for (let a = -1; a <= wn.w; a++) { at(a, y0 - 1, out, ir); at(a, y0 + 2, out, ir); if (a & 1 || a === -1 || a === wn.w) at(a, y0, out, ir), at(a, y0 + 1, out, ir); } }   // a wrought-iron balconette
       if (K.mull && wn.w >= Math.round(10 * wk)) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
       if (shut && wn.w <= Math.round(12 * wk) && wn.h <= vs(8) && wn.h > vs(3)) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // shutters
       if (K.flow && P.flowers && onX && wn.sill >= vs(3) && wn.h > vs(3) && (f === 0 || K.flow > 1) && !(K.ver && f === 0 && wn.z === 0)) {   // flower boxes under the windows
@@ -856,13 +853,6 @@ function buildHouse(plan, P) {
     for (let x = -3; x <= xr; x += 6) { if (x < dr.x - 2 || x > dr.x + 6 + de) post(x, -3); if (!plan.gdoor || x < plan.gdoor.x - 1 || x > plan.gdoor.x + 5 + ge) post(x, D + 3); }
     for (let z = 3; z <= D; z += 6) { post(-3, z); if (!gar) post(W + 3, z); }
   }
-  if (K.balc && F > 1 && (P.gh | 0) < BALC_GH) {   // a balcony along the facade on the first floor (since BALC_GH: the one law below)
-    const by = GY + fh, deck = B(MAT.wood, '#8a5a36');
-    hf(1, by, -4, W - 1, by, -1, deck);
-    for (let x = 1; x <= W - 1; x += 2) hf(x, by + 1, -4, x, by + 3, -4, rail);
-    hf(1, by + 4, -4, W - 1, by + 4, -4, rail); for (const x of [1, W - 1]) { hf(x, by + 1, -3, x, by + 3, -1, rail); hf(x, by + 4, -4, x, by + 4, -1, rail); }
-    for (const x of [1, dr.x - 2, dr.x + 6 + de, W - 1]) hf(x, GY, -4, x, by - 1, -4, rail);
-  }
   if (st.srub) {   // a log frame: courses of logs, every other one shaded; the logs of the two walls take turns sticking out at a corner
     const c = hex2rgb(plan.wallColor), lo = B(st.mat, rgb2hex(Math.round(c[0] * .72), Math.round(c[1] * .72), Math.round(c[2] * .72))), end = B(MAT.wood, '#d9b98a');
     const x0 = -(plan.wl || 0), x1 = W + (plan.wr || 0), z1 = D + (plan.wb || 0);
@@ -958,10 +948,10 @@ function buildHouse(plan, P) {
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
-  // --- balconies: the one law of every house (36_detail.js Detail.balcony); every window of an upper storey is a place for one. Houses and
-  // villas since GENV.gh BALC_GH. Before the rain, so that no pipe comes down through a deck ---
+  // --- balconies: the one law of every house (36_detail.js Detail.balcony); every window of an upper storey is a place for one.
+  // Before the rain, so that no pipe comes down through a deck ---
   let balc = null;
-  if ((P.gh | 0) >= BALC_GH) {
+  if (typeof Detail !== 'undefined') {
     const faces = [], Rb = DETAIL_ST[V ? 'modern' : DETAIL_CUL[K.cul]] || DETAIL_ST.euro, rk = Rb.bal ? Rb.bal[2] : 1;
     // (a villa opens every wide window of its upper storeys onto a balcony where one fits)
     plan.floors.forEach((fl, f) => { if (!f) return; const y = GY + f * fh + 1;
@@ -977,9 +967,9 @@ function buildHouse(plan, P) {
     // its doors are doors of the house: a glass leaf that opens, a way the furniture keeps free (45_furnish.js)
     if (balc) { balc.xd = []; for (const q of balc.large) { const e = faces[q.n]; for (const a of q.da) balc.xd.push(e.ax === 'x' ? { f: e.f, ax: 'x', x: e.wn.x + a, z: e.wn.z, w: q.dw, h: q.dh } : { f: e.f, ax: 'z', x: e.wn.x, z: e.wn.z + a, w: q.dw, h: q.dh }); } }
   }
-  // --- the finish: the one law of rain of every house (36_detail.js Detail.rain): gutters, downpipes, rain chains, spouts; houses since GENV.gh HFIN_GH ---
+  // --- the finish: the one law of rain of every house (36_detail.js Detail.rain): gutters, downpipes, rain chains, spouts ---
   let fin = null;
-  if (!V && (P.gh | 0) >= HFIN_GH) {
+  if (!V && typeof Detail !== 'undefined') {
     const wgs = plan.wings || [], m = ov + 1, eo = hip ? m : ovg, eaves = [];
     const free = (x, z, e) => { for (const g of wgs) if (g !== e.g && x >= g.x0 - m && x <= g.x1 + m && z >= g.z0 - m && z <= g.z1 + m) return false; return !e.g || !(x >= -m && x <= W + m && z >= -m && z <= D + m); };
     const S = [[(a, d) => [a, -d], W], [(a, d) => [W + d, a], D], [(a, d) => [a, D + d], W], [(a, d) => [-d, a], D]];
@@ -995,7 +985,7 @@ function buildHouse(plan, P) {
     // the answers of this house to the law: its blocks
     const site = { air: (x, y, z) => !hg(x, y, z), eave: (e, x, z) => { for (let y = e.y; y < e.y + 8; y++) if (hg(x, y, z)) return y; return null; }, wall: (e, a, y) => { const q = e.C(a, 0), id = hg(q[0], y, q[1]); return !!id && w.pm[id] !== MAT.glass; }, free,
       base: (e, x, z) => hg(x, GY, z) ? GY + 1 : GY, box: (x0, y0, z0, x1, y1, z1, id) => hf(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id) };
-    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, whole: (P.gh | 0) >= CHAIN_GH, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
+    fin = Detail.rain({ site, eaves, R: DETAIL_ST[DETAIL_CUL[K.cul]] || DETAIL_ST.euro, seed: plan.seed, whole: true, I: { gut, pipe: gut, spout: K.vigas ? rail : stone } });
   }
   // --- lot ---
   R = sub(1);
@@ -1005,8 +995,7 @@ function buildHouse(plan, P) {
   // what the lot keeps for a way over its ground (meta.ways, rectangles of cells): the path from the gate to the door, the driveway,
   // the step of the garden door, the back gate, the ground before the door of an outbuilding. Nothing that is set down in the yard
   // afterwards stands there (yardWay, yardFree: 45_furnish.js)
-  // (a lot made by an older number has no record: its yard is furnished as it was, tools/gen/golden.mjs)
-  const ways = (P.gl | 0) >= YARD_GL ? [] : null, way = (x0, z0, x1, z1) => { if (ways) ways.push([x0, z0, x1, z1]); };
+  const ways = [], way = (x0, z0, x1, z1) => { ways.push([x0, z0, x1, z1]); };
   const pad = K.pad || 3;
   mark(ox - pad, oz - 7, ox + W + gar + pad, oz + D + pad);
   if (balc) for (const q of balc.large) mark(ox + q.x0 - 3, oz + q.z0 - 3, ox + q.x1 + 3, oz + q.z1 + 3);   // nothing is planted under or through a deck
@@ -1194,7 +1183,7 @@ function buildHouse(plan, P) {
     const bigKinds = bio === 1 ? ['spruce', 'spruce', 'fir', 'birch', 'pine', 'larch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak', 'linden', 'larch'] : bio === 5 ? ['sakura', 'sakura', 'willow', 'ginkgo', 'bpine'] : bio === 6 ? ['acacia', 'acacia', 'baobab'] :
       bio === 3 ? ['jtree', 'fig', 'kapok', 'jtree'] : bio === 7 ? ['willow', 'cypress'] : K.big ? K.big.map(k => LOT_SP[k] || 'oak') : ['oak', 'oak', 'maple', 'birch', 'linden', 'willow', 'pine', 'elm', 'spruce', 'aspen', 'sakura'];
     const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2, hcap = [56, 74, 92][Math.min(2, G)] + lotK * 16;
-    // Since LOTTREE_GL the big trees stand on sites of the lot alone: a Poisson-disk set drawn from the lot seed (dart throwing in a fixed
+    // The big trees stand on sites of the lot alone: a Poisson-disk set drawn from the lot seed (dart throwing in a fixed
     // order, at least SITE_D apart), taken in that order where the house, the water and the outbuildings leave room. A site the house
     // covers is skipped and the next one comes in, so every other tree stays exactly where it was when the house changes (the three
     // layers: another house leaves the trees of the lot). Its kind and height are keyed to the site, not to its place in the list.
@@ -1206,18 +1195,10 @@ function buildHouse(plan, P) {
       for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .7);
       return r >= 9 ? Math.min(r, 24) : 0;
     };
-    const bySite = (P.gl | 0) >= LOTTREE_GL;
     for (let i = 0, k = 0; i < nBig; i++) {
       R = sub(20 + i); let best = null;
-      if (bySite) { for (; k < sites.length && !best; k++) { const [x, z] = sites[k], r = room(x, z); if (r) { best = [x, z, r]; R = sub(200 + k); } } if (!best) break; }
-      else for (let t = 0; t < 70; t++) {
-        const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
-        let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) continue; r = Math.min(r, rh * 1.25);
-        for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
-        for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .7);
-        if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
-        if (best && best[2] >= 24) { best[2] = 24; break; }   // roomy enough: the first such spot is taken, so the tree stays where it is when the house beside it changes
-      }
+      for (; k < sites.length && !best; k++) { const [x, z] = sites[k], r = room(x, z); if (r) { best = [x, z, r]; R = sub(200 + k); } }
+      if (!best) break;
       if (!best) break;
       const sp = R.pick(bigKinds), S = SP[sp]; let H = Math.round(Math.min(hcap, S.H[1], Math.max(26, best[2] / (Sp.cr({ sp, H: 1 }) * .8))) * R.range(.8, 1));
       // a neighbour's tall tree stays inside the columns of its own slot of the street: only those columns know the lot

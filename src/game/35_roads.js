@@ -30,57 +30,14 @@ const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_KEEP = { part: .06, low: .7 };   // the buckets of the road cells a thread keeps: this part of what it may hold for the land (Mem.share), and how far down a trim takes them (Roads.fit)
 const RD_WARM = 2, RD_WARM_O = (() => { const a = []; for (let dz = -RD_WARM; dz <= RD_WARM; dz++) for (let dx = -RD_WARM; dx <= RD_WARM; dx++) a.push([dx, dz]); return a.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); })();   // the cells of the road net this far around the player's cell are asked of a worker ahead (Roads.warm), the nearest first
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
-// RD_FIT_GW: worlds since it lay the lines and the junctions of the network by what is already known of the roads they meet (found by
-// the critics of the worlds, tools/critics.test.mjs: two roads a storey apart side by side, a road at twice the slope of its class,
-// a road with no surface, a road folded over itself):
+// The lines and the junctions of the network fit what is already known of the roads they meet:
 //   · a lesser road leaves a greater one (Roads.fork) only where the greater lies on the ground, with room to run beside it, and from
 //     where its own slope still brings it to the height of the place it goes to (RD_FK_RUN of the run is counted);
-//   · the way round an airport (Air.dodge) is taken by a line that passes through its rectangle, not by one that ends on its border;
-//   · the deck of a road over a railway spans the bed the track has there: a double line, the fan of a yard (Rail.bedW, Xing.hk);
-//   · two lesser roads that leave one greater road at the same place cross each other at its height (Xplan.base);
-//   · two roads more than a storey and XP_FAR apart where their lines cross pass each other with no junction (Xplan.base);
-//   · where it leaves the greater road is judged by the greater's free profile (Span.base): its line over the land and the ground of
-//     its two towns, bridged, cut and rounded as Span.prof does it, with no junction, so the network can ask it while it draws lines;
-//   · the lower road of a grade separation that a railway crosses a few points on takes the level it meets the track from
-//     (Xplan.lev, Rail.meet, Rail.level), and a small road may meet a track level when the side of a flyover is chosen (Xplan.side);
-//   · between held heights a road climbs as its class does where that is steeper than SP_EASE (Span.prof);
-//   · a bridge keeps out of the clear way of a deck: the arch of a deck bridge stays under its own deck, piers and arches start over
-//     the deck they cross (Span.span, Span.cell);
-//   · the road to town (Terr.mkLink, a road of the land) runs from the middle of the home street into the ground of its town, level
-//     across the ring of a city, and keeps its land under a deck at its level (Terr.at, Span.lay); no airfield lies on it, and an
-//     airfield stands only where the land is at the height of its town (Air.find, AIR_OFF)
-//   · a station of a loop stands where no road crosses under its standing train; a town with no such place is passed by the loop
-//     (Rail.slide, Rail.heldW: this.su)
-// (the constant: 31_terrain.js)
+//   · no settlement is left without a road by the home zone (Roads.lone, RD_HZ_M);
+//   · a road is as long as its climb (Roads.climb).
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
-// RD_LONE_GW: no settlement is left without a road by the home zone. The home and its street take every road whose straight line
-// crosses them (Roads.cand0: no road across the neighbours' gardens); a village beside the street whose only neighbour by the rule
-// of nearest places lies beyond it was left with footpaths alone, 620 cells off every road (Hanahara, seed 1767951604: a car reached
-// 16 of 18 places of that world). A settlement with no road at all gets one (Roads.lone):
-//   · to its nearest neighbour on its own side of the zone, when only places beyond the zone lay "between" the two: a place it has
-//     no road to is no way round (as a place over the open sea is none);
-//   · or, with no such neighbour, the nearest of the roads the zone took, led round the zone by its corners, RD_HZ_M outside it
-//     (Roads.round, Roads.legs, e.via)
-const RD_LONE_GW = 109, RD_HZ_M = 160;
-// since AIR_GATE_GW a settlement knows the road of its airport (Roads.into asked Air.roads round its centre only, where no such
-// road is: the road ended at the edge of the settlement and no street came to meet it)
-const AIR_GATE_GW = 110;
-// RD_CLIMB_GW: a road is as long as its climb. The line of a road is bent on the coarse relief (Roads.cost: the land every RD_LAT
-// cells), and nothing asked whether a road of its class gains the height of its place on it: a track of 528 cells to a village 116
-// cells over its neighbour (a track climbs 1 in 6: 696 cells) kept its slope all the way and came in 35 cells under the village,
-// a wall across its only road (Akurnes, seed 880612074; 18 of 1966 gates of 40 worlds, tools/gatelevel.test.mjs). The rule, for
-// every class: where the free profile of the line (Span.free on the natural land: the heights of its two places, the water, the
-// gorges, the tunnels) cannot keep the slope of the class (Roads.short), the line is searched on the land itself (Roads.climb):
-// the cheapest way over a grid of RD_CG cells (by class: a motorway turns wider) for a road that keeps its slope,
-// the height of the road and its heading being part of each place of the search. The hairpins and the ways round a hill come out
-// of the price. The searched line is kept when it measures better than the bent one. tools/roadclimb.test.mjs
-// (An anisotropic shortest path with the slope in its cost: Galin, Peytavie, Marechal, Guerin, Procedural Generation of Roads, 2010.)
-// RD_CL_TOL: the break of slope that makes a line too short (cells a step; the rounding of Span.free leaves 1.1 at a held point);
-// RD_CL_C, RD_CL_F: the price of a cell of cutting and of fill; RD_CL_LO, RD_CL_HI: how far under and over its two places the
-// road may go; RD_CL_MAX: the most places a search may have; RD_CL_SL: the share of the slope of the class the line is laid at
-// (the rest is the room of the junctions and of the vertical curves); RD_CL_RB: the ground of a city reaches this far out of its
-// ring for a road (the roundabout it meets the ring at lies flat)
-const RD_CLIMB_GW = 115, RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
+const RD_HZ_M = 160;
+const RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -104,7 +61,7 @@ const Roads = {
   pair(T, N, gx, gz, dx, dz) {
     const E = this.base(T, N, gx, gz, dx, dz); if (!E || E.cls) return E;
     // the class: what the two places are to each other, or greater when the road lies on the way between two cities (Roads.trunk)
-    E.cls = T.gw >= SIZE_GW ? Math.max(E.c0, this.trunk(T, N, E)) : E.c0;
+    E.cls = Math.max(E.c0, this.trunk(T, N, E));
     // tn: a bold road that takes the mountains on, through tunnels and over bridges, where an ordinary one goes round them (more of the big roads)
     E.tn = hash2(gx * 7 + dx, gz * 7 + dz, T.s + 1717) < RD_BOLD[E.cls] ? 1 : 0; return E;
   },
@@ -112,7 +69,7 @@ const Roads = {
   base(T, N, gx, gz, dx, dz) {
     const key = 'e' + this.key(gx, gz) + ':' + this.key(gx + dx, gz + dz), M = N.pr || (N.pr = new Map()); let E = M.get(key); if (E !== undefined) return E;
     E = this.cand0(T, N, gx, gz, dx, dz);
-    // (worlds since RD_LONE_GW) an edge the home zone took stays only for a settlement that has no other
+    // an edge the home zone took stays only for a settlement that has no other
     if (E && (E.hz || E.zb) && this.lone(T, N, gx, gz) !== key && this.lone(T, N, gx + dx, gz + dz) !== key) E = null;
     M.set(key, E); return E;
   },
@@ -128,13 +85,13 @@ const Roads = {
     // a strait is bridged, the open sea is not (ships and planes go there); and a settlement over the open sea is no way
     //   round, so it does not take the place of a road between two on the same land
     if (this.sea(T, a.x, a.z, b.x, b.z) > RD_SEA) return E;
-    let free = true, zb = 0; const hz0 = N.hz, lone = T.gw >= RD_LONE_GW;
+    let free = true, zb = 0; const hz0 = N.hz;
     for (let cz = gz - 1; cz <= gz + dz + 1 && free; cz++) for (let cx = gx + Math.min(0, dx) - 1; cx <= gx + Math.max(0, dx) + 1; cx++) {
       if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
       if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d && !(this.sea(T, a.x, a.z, c.x, c.z) > RD_SEA || this.sea(T, c.x, c.z, b.x, b.z) > RD_SEA)) {
-        if (lone && (this.hits(a.x, a.z, c.x, c.z, hz0) || this.hits(c.x, c.z, b.x, b.z, hz0))) zb = 1; else { free = false; break; } }   // (zb: the place between lies beyond the home zone from one of the two)
+        if (this.hits(a.x, a.z, c.x, c.z, hz0) || this.hits(c.x, c.z, b.x, b.z, hz0)) zb = 1; else { free = false; break; } }   // (zb: the place between lies beyond the home zone from one of the two)
     }
-    let hz = 0; if (free && this.hits(a.x, a.z, b.x, b.z, hz0)) { if (lone && !zb) hz = 1; else free = false; }   // the home and its street lie between the two: no road across the neighbours' gardens
+    let hz = 0; if (free && this.hits(a.x, a.z, b.x, b.z, hz0)) { if (!zb) hz = 1; else free = false; }   // the home and its street lie between the two: no road across the neighbours' gardens
     if (!free) return E;
     E = { a, b, d, c0: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, cls: 0, key, r: null, tn: 0 }; if (hz) E.hz = 1; if (zb) E.zb = 1; M.set(key, E); return E;
   },
@@ -170,7 +127,7 @@ const Roads = {
       if (ok) for (const v of L) V.push(v); px = qx; pz = qz; };
     for (const c of e.via) { leg(c[0], c[1]); V.push(c[0], c[1]); } leg(qx, qz);
   },
-  // ---- the trunk roads (worlds since SIZE_GW, 34_settle.js). The cities are the centres of blocks of 4 × 4 cells and more, so the next
+  // ---- the trunk roads (34_settle.js). The cities are the centres of blocks of 4 × 4 cells and more, so the next
   // city is 4-6 cells away and no road of three cells reaches it: 45 highways of a test land became 4. A highway is not a new line across
   // the land: by the transport rule of the central places (Christaller 1933, K = 4) a lesser centre lies on the way between two greater
   // ones, and a road grows where the traffic between the cities already goes. Two cities up to RD_FAR cells apart with no city nearer to
@@ -297,8 +254,8 @@ const Roads = {
       let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
       return this.mk(e.key, e.cls, W, a, b); };
     let r = fin(V);
-    // (worlds since RD_CLIMB_GW) a road too short for its climb is led over the land itself
-    if (T.gw >= RD_CLIMB_GW) { const d = this.short(T, r); if (d > RD_CL_TOL) { N.av = av; const U = this.climb(T, N, e, p, P, Q, q); N.av = null; if (U) { const u = fin(U), du = this.short(T, u); if (du < d * .5 || du <= RD_CL_TOL) { r = u; r.climb = 1; } } } }
+    // a road too short for its climb is led over the land itself
+    { const d = this.short(T, r); if (d > RD_CL_TOL) { N.av = av; const U = this.climb(T, N, e, p, P, Q, q); N.av = null; if (U) { const u = fin(U), du = this.short(T, u); if (du < d * .5 || du <= RD_CL_TOL) { r = u; r.climb = 1; } } } }
     e.r = r; r.bold = e.tn; if (fk && (fk[0] || fk[1])) r.fk = fk; N.roads.set(e.key, r); return r;
   },
   // by how much a step of the free profile of a line breaks the slope of its class (cells): over 0 the line is too short for its
@@ -375,23 +332,14 @@ const Roads = {
     for (const f of this.ends(T, N, s)) {
       if (f === e || !(f.cls > e.cls || f.cls === e.cls && f.key < e.key)) continue;
       const p = f.a === s ? f.b : f.a, vx = p.x - s.x, vz = p.z - s.z, cs = (ux * vx + uz * vz) / (ul * (Math.hypot(vx, vz) || 1));
-      // (worlds since RD_FIT_GW: a road of its own class too, when the lesser's own line runs beside it: three tracks came to one gate of
-      // a village over one valley on three bridges 20 to 60 cells apart, their fills in each other's way, seed 20261129 at 4186,-600)
-      if (cs < RD_FORK && !(cs > .2 && (f.cls > e.cls || T.gw >= RD_FIT_GW) && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
+      // (a road of its own class too, when the lesser's own line runs beside it)
+      if (cs < RD_FORK && !(cs > .2 && this.along(W0, this.edge(T, N, f), s, RD_CLS[e.cls].w + RD_CLS[f.cls].w + 8))) continue;
       if (!G || f.cls > G.cls || f.cls === G.cls && f.key < G.key) G = f;
     }
     if (!G) return null;
     const r = this.edge(T, N, G), st = G.a === s ? 0 : 1, n = r.n, at = i => st ? n - 1 - i : i, R0 = s.R + (s.kind === 2 ? RD_RING + RD_RAD + 60 : 140);
-    // (worlds since RD_FIT_GW) the place of the fork is one where a junction can be built and the lesser road can go on from. The
-    // greater road is known by its free profile (Span.base: its line and the land, no junction yet). Before, only water under the
-    // greater ruled a place out, so the lesser left it in the middle of a viaduct over a dry gorge, at ground level a storey under
-    // the deck (seed 20261129 at -116,2551), or inside its tunnel, 44 cells under a mountain and 92 over the town 460 cells away,
-    // down to which it then fell at 1 in 4.5 where its class allows 1 in 9 (seed 987654321 at 662,3086):
-    //   · on the ground: no deck and no deep cutting or tunnel of the greater at the fork, nor beside the stretch the lesser runs
-    //     alongside it before it bends away (Roads.away);
-    //   · within reach: from the height the greater has there the slope of the lesser's class joins the level of the place it goes to
-    //     over RD_FK_RUN of the straight run that is left
-    const B = T.gw >= RD_FIT_GW ? Span.base(T, r) : null, ga = st ? -1 : 1, sl = RD_CLS[e.cls].sl, oR = o.R + (o.kind === 2 ? RD_RING + 34 : 30);
+    // the place of the fork is one where a junction can be built and the lesser road can go on from (Span.base: free profile, no junction yet)
+    const B = Span.base(T, r), ga = st ? -1 : 1, sl = RD_CLS[e.cls].sl, oR = o.R + (o.kind === 2 ? RD_RING + 34 : 30);
     const fits = (c, x, z) => {
       for (let j = Math.max(0, Math.min(c, c + ga * 5) - 2), j1 = Math.min(n - 1, Math.max(c, c + ga * 5) + 2); j <= j1; j++) if (B.wet[j] || B.hy[j] - B.g[j] > SP_BRH || B.gn[j] - B.hy[j] > RD_FK_CUT) return false;
       return Math.abs(B.hy[c] - o.y) <= sl * (Math.hypot(o.x - x, o.z - z) - oR - 5 * RD_STEP) * RD_FK_RUN;
@@ -503,7 +451,7 @@ const Roads = {
       if ((gz < g0z - 2 || gz > g1z + 2 || gx < g0x - 2 || gx > g1x + 2) && Settle.kmax(T, gx, gz) < 2) continue;   // three cells out: only a city can own a road that reaches here
       for (const e of this.own(T, N, gx, gz)) {
       if (!e.r) { const a = e.a, b = e.b; let m = e.d * .47 + 90, ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), az = Math.min(a.z, b.z), bz = Math.max(a.z, b.z);
-        if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }   // (a road round the home zone, RD_LONE_GW)
+        if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }   // (a road round the home zone)
         if (ax - m > x1 || bx + m < x0 || az - m > z1 || bz + m < z0) continue; }
       const r = this.edge(T, N, e); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     } }
@@ -676,7 +624,7 @@ const Roads = {
     return Math.max(Math.abs(x), Math.abs(z)) / (Math.hypot(x, z) || 1);
   },
   // ---- the surface of a road cell: 0 asphalt, 1 a line, 2 the median, 3 bare earth, 4 grass between the ruts (Land.gen, after T.at) ----
-  // m (since SPB_GW, Roads.px): the markings are drawn as lines of pixels. Measured across the road in rows of cells (u = l / m, one row
+  // m (Roads.px): the markings are drawn as lines of pixels. Measured across the road in rows of cells (u = l / m, one row
   // of cells is one unit of u whatever the direction), each line is a half-open band of a whole number of rows, so every row along the road
   // holds the same number of line cells: a line on a bend steps evenly, one cell wide, where bands of cells by the true distance were one
   // cell in some rows and two in others, and the median 9 cells in one row and 11 in the next (a ragged edge, 2026-12-02)
@@ -751,9 +699,8 @@ const Roads = {
     const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
     const ap = Air.ok(T); let A = null; const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
     const oth = (x, z) => { const o = Settle.at(T, x, z); return !!o && o !== a && o !== f.b && Math.hypot(x - o.x, z - o.z) < o.R + 30; };   // round the settlements it does not go to
-    // (worlds since FP_X_GW) and round the islands of the roundabouts: a footpath across one was cut by it (Span.apply: no way over an
-    // island) and a walker who took it crossed the green (navi.test, seed 20261129 at 2904,1770)
-    const IL = []; if (T.gw >= FP_X_GW) for (const j of Xing.near4(T, N, Math.min(ax, bx) - m, Math.min(az, bz) - m, Math.max(ax, bx) + m, Math.max(az, bz) + m)) for (const s of j.isl) IL.push(s);
+    // and round the islands of the roundabouts: a footpath across one was cut by it (Span.apply: no way over an island)
+    const IL = []; for (const j of Xing.near4(T, N, Math.min(ax, bx) - m, Math.min(az, bz) - m, Math.max(ax, bx) + m, Math.max(az, bz) + m)) for (const s of j.isl) IL.push(s);
     const isl = (x, z) => { for (const s of IL) if (Math.hypot(x - s.x, z - s.z) < s.rr + G / 2) return true; return false; };
     const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.natC(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || oth(x, z) || IL.length && isl(x, z) ? -2e4 : h; } return v; };
     const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
@@ -795,7 +742,7 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
     for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
-    { const m = T.gw >= AIR_GATE_GW ? s.R + 40 : 1; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
+    { const m = s.R + 40; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
     for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
     N.inc.set(k, L); return L;

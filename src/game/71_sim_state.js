@@ -1,26 +1,23 @@
-// ---------- flat binary simulation state (WASM linear memory compatible) ----------
-// Manages the deterministic simulation state in a contiguous flat buffer (32 KB, half a WASM page).
-// Enables instant O(1) snapshots and rollbacks via bounded buffer copy without JS heap allocations or GC pressure.
-const SIM_RECORD_SIZE = 64; // bytes per entity: 4x i32 header (16B) + 8x f32 pose (32B) + 2x f64 aux (16B)
-const SIM_MAX_ENTITIES = 512;
+// ---------- flat binary simulation state v2 (64 KB = 1 WASM linear memory page, 1024 movers) ----------
+// Manages the deterministic simulation state in a contiguous 64 KB flat buffer for all world movers (players, peers, lock agents,
+// vehicles, citizens, fauna, aircraft, ships, trains, balls). Enables O(1) snapshots and 64-tick rollbacks with zero GC allocations.
+const SIM_RECORD_SIZE = 64; // 4x i32 header (16B) + 8x f32 pose (32B) + 2x f64 aux (16B)
+const SIM_MAX_ENTITIES = 1024; // 1024 * 64 = 65536 bytes (1 WASM page)
 const SIM_SNAPSHOT_TICKS = 64; // ring buffer capacity (~3.2 seconds at 20Hz)
-const SIM_KIND = { PLAYER: 1, PEER: 2, LOCK: 3, VEH: 4, BALL: 5 };
+const SIM_KIND = { PLAYER: 1, PEER: 2, LOCK: 3, VEH: 4, BALL: 5, CITIZEN: 6, FAUNA: 7, AIR: 8, SEA: 9, RAIL: 10 };
 
 const SimState = {
-  // Current live simulation state buffer (512 * 64 = 32768 bytes = 32 KB)
   buf: new ArrayBuffer(SIM_MAX_ENTITIES * SIM_RECORD_SIZE),
   u8: null,
   f32: null,
   f64: null,
   i32: null,
 
-  // Snapshot ring buffer (64 slots * 32768 bytes = 2 MB; copies only up to maxSlot)
   snapBuf: new ArrayBuffer(SIM_SNAPSHOT_TICKS * SIM_MAX_ENTITIES * SIM_RECORD_SIZE),
   snapU8: null,
   snapTicks: new Int32Array(SIM_SNAPSHOT_TICKS).fill(-1),
   snapCounts: new Int32Array(SIM_SNAPSHOT_TICKS),
 
-  // Fast entity slot mapping: idHash -> slotIndex
   slots: new Map(),
   freeSlots: [],
   nextSlot: 0,
@@ -56,9 +53,7 @@ const SimState = {
     if (typeof id === 'number') return id | 0;
     const s = String(id);
     let h = 0x811c9dc5 | 0;
-    for (let i = 0; i < s.length; i++) {
-      h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    }
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return h | 0;
   },
 
@@ -71,7 +66,6 @@ const SimState = {
       this.i32[b + 2] = owner | 0;
       return slot;
     }
-
     if (this.freeSlots.length > 0) slot = this.freeSlots.pop();
     else if (this.nextSlot < SIM_MAX_ENTITIES) slot = this.nextSlot++;
     else return -1;
@@ -85,15 +79,14 @@ const SimState = {
     this.i32[b + 0] = h;
     this.i32[b + 1] = kind | 0;
     this.i32[b + 2] = owner | 0;
-    this.i32[b + 3] = 1; // bit 0: active
+    this.i32[b + 3] = 1;
     return slot;
   },
 
   free(id) {
     const h = this.hash(id);
     const slot = this.slots.get(h);
-    if (slot === undefined) return;
-    this._freeSlot(slot, h);
+    if (slot !== undefined) this._freeSlot(slot, h);
   },
 
   _freeSlot(slot, h) {
@@ -102,47 +95,31 @@ const SimState = {
     this.slots.delete(h);
     this.freeSlots.push(slot);
     this.count--;
-    while (this.maxSlot > 0 && !(this.i32[((this.maxSlot - 1) << 4) + 3] & 1)) {
-      this.maxSlot--;
-    }
+    while (this.maxSlot > 0 && !(this.i32[((this.maxSlot - 1) << 4) + 3] & 1)) this.maxSlot--;
   },
 
-  slotOf(id) {
-    return this.slots.get(this.hash(id));
-  },
+  slotOf(id) { return this.slots.get(this.hash(id)); },
 
-  // Set standard transform fields (x, y, z, vx, vy, vz, yaw, pitch)
   setPose(slot, x, y, z, vx = 0, vy = 0, vz = 0, yaw = 0, pitch = 0) {
     if (slot < 0 || slot >= SIM_MAX_ENTITIES) return;
     const b = slot << 4;
-    this.f32[b + 4] = x;
-    this.f32[b + 5] = y;
-    this.f32[b + 6] = z;
-    this.f32[b + 7] = vx;
-    this.f32[b + 8] = vy;
-    this.f32[b + 9] = vz;
-    this.f32[b + 10] = yaw;
-    this.f32[b + 11] = pitch;
+    this.f32[b + 4] = x; this.f32[b + 5] = y; this.f32[b + 6] = z;
+    this.f32[b + 7] = vx; this.f32[b + 8] = vy; this.f32[b + 9] = vz;
+    this.f32[b + 10] = yaw; this.f32[b + 11] = pitch;
   },
 
   setAux(slot, a0 = 0, a1 = 0) {
     if (slot < 0 || slot >= SIM_MAX_ENTITIES) return;
     const b64 = slot << 3;
-    this.f64[b64 + 6] = a0;
-    this.f64[b64 + 7] = a1;
+    this.f64[b64 + 6] = a0; this.f64[b64 + 7] = a1;
   },
 
   getPose(slot, out = {}) {
     if (slot < 0 || slot >= SIM_MAX_ENTITIES) return null;
     const b = slot << 4;
-    out.x = this.f32[b + 4];
-    out.y = this.f32[b + 5];
-    out.z = this.f32[b + 6];
-    out.vx = this.f32[b + 7];
-    out.vy = this.f32[b + 8];
-    out.vz = this.f32[b + 9];
-    out.yaw = this.f32[b + 10];
-    out.pitch = this.f32[b + 11];
+    out.x = this.f32[b + 4]; out.y = this.f32[b + 5]; out.z = this.f32[b + 6];
+    out.vx = this.f32[b + 7]; out.vy = this.f32[b + 8]; out.vz = this.f32[b + 9];
+    out.yaw = this.f32[b + 10]; out.pitch = this.f32[b + 11];
     return out;
   },
 
@@ -152,13 +129,22 @@ const SimState = {
   _putAuto(id, kind, owner, ep, x, y, z, vx, vy, vz, yaw, pitch, a0 = 0, a1 = 0) {
     const slot = this.alloc(id, kind, owner);
     if (slot < 0) return -1;
-    this.i32[(slot << 4) + 3] = 3 | (ep << 8); // active (1) + auto-bridged (2) + epoch
+    this.i32[(slot << 4) + 3] = 3 | (ep << 8);
     this.setPose(slot, x, y, z, vx, vy, vz, yaw, pitch);
     this.setAux(slot, a0, a1);
     return slot;
   },
 
-  // Bridge live movers from the world into the flat binary buffer
+  // Direct registration hook for unified Sim.step movers (Citizen, Fauna, Aqua, Plane, Ships, Train)
+  syncMover(id, kind, owner, o) {
+    if (!o) return -1;
+    const yaw = o.yaw != null ? o.yaw : (o.a || 0), sp = o.v || 0;
+    const vx = o.vx != null ? o.vx : Math.sin(yaw) * sp;
+    const vz = o.vz != null ? o.vz : Math.cos(yaw) * sp;
+    return this._putAuto(id, kind, owner | 0, this.epoch || 1,
+      o.x || 0, o.y || 0, o.z || 0, vx, o.vy || 0, vz, yaw, o.pitch || 0, o.s || 0, sp);
+  },
+
   capture(w) {
     const ep = ((this.epoch + 1) & 0x7fff) || 1;
     this.epoch = ep;
@@ -220,15 +206,36 @@ const SimState = {
 
     const cars = (w && (w.cars || w.movers)) || (typeof Town !== 'undefined' && Town.cars) || null;
     if (Array.isArray(cars)) {
-      for (let i = 0; i < cars.length && this.count < SIM_MAX_ENTITIES - 16; i++) {
+      for (let i = 0; i < cars.length && this.count < SIM_MAX_ENTITIES - 64; i++) {
         const c = cars[i];
         if (!c || c.hid) continue;
-        if (!w && p && (c.x - p.x) * (c.x - p.x) + (c.z - p.z) * (c.z - p.z) > 90000) continue;
+        if (!w && p && (c.x - p.x) * (c.x - p.x) + (c.z - p.z) * (c.z - p.z) > 160000) continue;
         const cid = 'car.' + (c.id != null ? c.id : c.seed != null ? (c.seed >>> 0) : i);
         const yaw = c.yaw || 0, sp = c.v || 0;
         const vx = c.vx != null ? c.vx : Math.sin(yaw) * sp;
         const vz = c.vz != null ? c.vz : Math.cos(yaw) * sp;
         this._putAuto(cid, SIM_KIND.VEH, 0, ep, c.x || 0, c.y || 0, c.z || 0, vx, c.vy || 0, vz, yaw, c.pitch || 0, c.s || 0, sp);
+      }
+    }
+
+    const citizens = (w && w.citizens) || (typeof Folk !== 'undefined' && Folk.liveList ? Folk.liveList() : null);
+    if (Array.isArray(citizens)) {
+      for (let i = 0; i < citizens.length && this.count < SIM_MAX_ENTITIES - 32; i++) {
+        const m = citizens[i];
+        if (!m || m.lv === 0) continue;
+        const mid = 'cit.' + (m.id != null ? m.id : i);
+        this._putAuto(mid, SIM_KIND.CITIZEN, 0, ep, m.x || 0, m.y || 0, m.z || 0, m.vx || 0, m.vy || 0, m.vz || 0, m.yaw || 0, 0, m.vMeme || 0, m.v || 0);
+      }
+    }
+
+    const fauna = (w && w.fauna) || (typeof Fauna !== 'undefined' && Fauna.list) || null;
+    if (Array.isArray(fauna)) {
+      for (let i = 0; i < fauna.length && this.count < SIM_MAX_ENTITIES - 16; i++) {
+        const f = fauna[i];
+        if (!f) continue;
+        if (!w && p && (f.x - p.x) * (f.x - p.x) + (f.z - p.z) * (f.z - p.z) > 160000) continue;
+        const fid = 'fau.' + (f.id != null ? f.id : f.seed != null ? (f.seed >>> 0) : i);
+        this._putAuto(fid, SIM_KIND.FAUNA, 0, ep, f.x || 0, f.y || 0, f.z || 0, f.vx || 0, f.vy || 0, f.vz || 0, f.yaw || f.a || 0, f.pitch || 0, 0, f.v || 0);
       }
     }
 
@@ -242,7 +249,6 @@ const SimState = {
       }
     }
 
-    // Reclaim auto-bridged slots whose mover is no longer active
     for (let i = this.maxSlot - 1; i >= 0; i--) {
       const b = i << 4, fl = this.i32[b + 3];
       if ((fl & 3) === 3 && (fl >>> 8) !== ep) this._freeSlot(i, this.i32[b]);
@@ -250,7 +256,6 @@ const SimState = {
     return this.count;
   },
 
-  // Write flat binary buffer poses back onto live mover objects
   apply(w, skipLockAgents = false) {
     const P = this._pose;
     const L = (w && w.lock) || (typeof Lock !== 'undefined' ? Lock : null);
@@ -261,18 +266,11 @@ const SimState = {
         if (slot === undefined) continue;
         this.getPose(slot, P);
         const s = a.s;
-        if (s.r) {
-          s.s = this.getAux0(slot);
-          s.v = this.getAux1(slot);
-        } else {
-          if ('x' in s) s.x = P.x;
-          if ('y' in s) s.y = P.y;
-          if ('z' in s) s.z = P.z;
-          if ('vx' in s) s.vx = P.vx;
-          if ('vy' in s) s.vy = P.vy;
-          if ('vz' in s) s.vz = P.vz;
-          if ('yaw' in s) s.yaw = P.yaw;
-          else if ('a' in s) s.a = P.yaw;
+        if (s.r) { s.s = this.getAux0(slot); s.v = this.getAux1(slot); }
+        else {
+          if ('x' in s) s.x = P.x; if ('y' in s) s.y = P.y; if ('z' in s) s.z = P.z;
+          if ('vx' in s) s.vx = P.vx; if ('vy' in s) s.vy = P.vy; if ('vz' in s) s.vz = P.vz;
+          if ('yaw' in s) s.yaw = P.yaw; else if ('a' in s) s.a = P.yaw;
           if ('pitch' in s) s.pitch = P.pitch;
         }
       }
@@ -283,21 +281,15 @@ const SimState = {
         const slot = this.slotOf('locks.' + id);
         if (slot === undefined) continue;
         this.getPose(slot, P);
-        if ('x' in s) s.x = P.x;
-        if ('y' in s) s.y = P.y;
-        if ('z' in s) s.z = P.z;
-        if ('vx' in s) s.vx = P.vx;
-        if ('vy' in s) s.vy = P.vy;
-        if ('vz' in s) s.vz = P.vz;
-        if ('yaw' in s) s.yaw = P.yaw;
-        else if ('a' in s) s.a = P.yaw;
+        if ('x' in s) s.x = P.x; if ('y' in s) s.y = P.y; if ('z' in s) s.z = P.z;
+        if ('vx' in s) s.vx = P.vx; if ('vy' in s) s.vy = P.vy; if ('vz' in s) s.vz = P.vz;
+        if ('yaw' in s) s.yaw = P.yaw; else if ('a' in s) s.a = P.yaw;
         if ('pitch' in s) s.pitch = P.pitch;
         if ('s' in s) s.s = this.getAux0(slot);
         if ('v' in s) s.v = this.getAux1(slot);
       }
     }
 
-    // In live multiplayer rollback without an explicit world container, do not snap local camera Walk.p
     if (skipLockAgents && !w) return;
 
     const p = (w && (w.player || w.p)) || (w ? null : (typeof Walk !== 'undefined' && Walk.p) || null);
@@ -306,9 +298,7 @@ const SimState = {
       if (slot !== undefined) {
         this.getPose(slot, P);
         p.x = P.x; p.y = P.y; p.z = P.z; p.vy = P.vy; p.yaw = P.yaw;
-        if ('vx' in p) p.vx = P.vx;
-        if ('vz' in p) p.vz = P.vz;
-        if ('pitch' in p) p.pitch = P.pitch;
+        if ('vx' in p) p.vx = P.vx; if ('vz' in p) p.vz = P.vz; if ('pitch' in p) p.pitch = P.pitch;
       }
     }
 
@@ -322,11 +312,8 @@ const SimState = {
         this.getPose(slot, P);
         if (typeof pl.x === 'number') {
           pl.x = P.x; pl.y = P.y; pl.z = P.z;
-          if ('vx' in pl) pl.vx = P.vx;
-          if ('vy' in pl) pl.vy = P.vy;
-          if ('vz' in pl) pl.vz = P.vz;
-          if ('yaw' in pl) pl.yaw = P.yaw;
-          if ('pitch' in pl) pl.pitch = P.pitch;
+          if ('vx' in pl) pl.vx = P.vx; if ('vy' in pl) pl.vy = P.vy; if ('vz' in pl) pl.vz = P.vz;
+          if ('yaw' in pl) pl.yaw = P.yaw; if ('pitch' in pl) pl.pitch = P.pitch;
         } else {
           if (pl.c && typeof pl.c.x === 'number') { pl.c.x = P.x; pl.c.y = P.y; pl.c.z = P.z; pl.c.yaw = P.yaw; }
           if (pl.to && pl.to.length >= 5) { pl.to[1] = P.x; pl.to[2] = P.y; pl.to[3] = P.z; pl.to[4] = P.yaw; }
@@ -337,34 +324,26 @@ const SimState = {
     const cars = (w && (w.cars || w.movers)) || (w ? null : (typeof Town !== 'undefined' && Town.cars) || null);
     if (Array.isArray(cars)) {
       for (let i = 0; i < cars.length; i++) {
-        const c = cars[i];
-        if (!c) continue;
+        const c = cars[i]; if (!c) continue;
         const cid = 'car.' + (c.id != null ? c.id : c.seed != null ? (c.seed >>> 0) : i);
-        const slot = this.slotOf(cid);
-        if (slot === undefined) continue;
+        const slot = this.slotOf(cid); if (slot === undefined) continue;
         this.getPose(slot, P);
         c.x = P.x; c.y = P.y; c.z = P.z; c.yaw = P.yaw;
-        if ('vx' in c) c.vx = P.vx;
-        if ('vy' in c) c.vy = P.vy;
-        if ('vz' in c) c.vz = P.vz;
+        if ('vx' in c) c.vx = P.vx; if ('vy' in c) c.vy = P.vy; if ('vz' in c) c.vz = P.vz;
         if ('pitch' in c) c.pitch = P.pitch;
-        if ('s' in c) c.s = this.getAux0(slot);
-        if ('v' in c) c.v = this.getAux1(slot);
+        if ('s' in c) c.s = this.getAux0(slot); if ('v' in c) c.v = this.getAux1(slot);
       }
     }
 
     const balls = (w && w.balls) || (w ? null : (typeof Ball !== 'undefined' && Ball.list) || null);
     if (Array.isArray(balls)) {
       for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        if (!b) continue;
+        const b = balls[i]; if (!b) continue;
         const bid = 'ball.' + (b.id != null ? b.id : i);
-        const slot = this.slotOf(bid);
-        if (slot === undefined) continue;
+        const slot = this.slotOf(bid); if (slot === undefined) continue;
         this.getPose(slot, P);
         b.x = P.x; b.y = P.y; b.z = P.z; b.vx = P.vx; b.vy = P.vy; b.vz = P.vz;
-        if ('yaw' in b) b.yaw = P.yaw;
-        if ('pitch' in b) b.pitch = P.pitch;
+        if ('yaw' in b) b.yaw = P.yaw; if ('pitch' in b) b.pitch = P.pitch;
       }
     }
   },
@@ -374,7 +353,6 @@ const SimState = {
     return this.snapTicks[slotIdx] === tick;
   },
 
-  // O(1) bounded simulation snapshot without any object allocation
   snapshot(tick) {
     const slotIdx = (tick % SIM_SNAPSHOT_TICKS + SIM_SNAPSHOT_TICKS) % SIM_SNAPSHOT_TICKS;
     const offset = slotIdx * (SIM_MAX_ENTITIES * SIM_RECORD_SIZE);
@@ -385,11 +363,9 @@ const SimState = {
     return slotIdx;
   },
 
-  // O(1) rollback / restore of the simulation state to a past tick
   restore(tick) {
     const slotIdx = (tick % SIM_SNAPSHOT_TICKS + SIM_SNAPSHOT_TICKS) % SIM_SNAPSHOT_TICKS;
-    if (this.snapTicks[slotIdx] !== tick) return false; // expired or missing checkpoint
-
+    if (this.snapTicks[slotIdx] !== tick) return false;
     const used = this.snapCounts[slotIdx];
     const offset = slotIdx * (SIM_MAX_ENTITIES * SIM_RECORD_SIZE);
     const bytes = used * SIM_RECORD_SIZE;
@@ -403,17 +379,12 @@ const SimState = {
     this.count = 0;
     for (let i = used - 1; i >= 0; i--) {
       const b = i << 4;
-      if (this.i32[b + 3] & 1) {
-        this.slots.set(this.i32[b], i);
-        this.count++;
-      } else {
-        this.freeSlots.push(i);
-      }
+      if (this.i32[b + 3] & 1) { this.slots.set(this.i32[b], i); this.count++; }
+      else this.freeSlots.push(i);
     }
     return true;
   },
 
-  // Deterministic 32-bit FNV-1a digest over active slots
   digest() {
     let h = 0x811c9dc5 | 0;
     for (let i = 0; i < this.maxSlot; i++) {
@@ -424,7 +395,7 @@ const SimState = {
       for (let w = 4; w < 16; w++) h = Math.imul(h ^ this.i32[b + w], 16777619);
     }
     return h >>> 0;
-  }
+  },
 };
 
 SimState.init();

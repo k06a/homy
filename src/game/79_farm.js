@@ -17,19 +17,18 @@
 // Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM_HL_GW = 70;   // since FARM_HL_GW the machines stay inside their plots (FARM_G1) and the plots are free of rocks and trees (31_terrain.js onField)
 const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
 FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 // the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the
 // second strip; a cell is worked when the middle of the tool (cut cells ahead of the middle of the machine) is over it, H days a plot.
-// Since FARM_HL_GW the whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
-// 31 cells past the end of a strip), and the ends of the plot are worked on the turns; before, the turn went 16 cells into the next plot
-const FARM_G0 = { A: 0, S1: FARM.S1, LEN: FARM.LEN, H: FARM.H, cut: 0 }, FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
+// The whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
+// 31 cells past the end of a strip), and the ends of the plot are worked on the turns.
+const FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
 const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
-  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: false, g: FARM_G0, seen: new Set(), said: '', chk: 0, n: 0,
+  T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: true, g: FARM_G1, seen: new Set(), said: '', chk: 0, n: 0,
   reset(w) { this.w = w; FarmFolk.reset(); if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
-  geo(T) { this.hl = T.gw >= FARM_HL_GW; this.g = this.hl ? FARM_G1 : FARM_G0; },
+  geo() { this.hl = true; this.g = FARM_G1; },
   // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
   plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
   kind(gx, gz, s) { return 1 + Math.floor(hash2(gx, gz, s + 141) * 6); },   // as Terr.crop picks it
@@ -124,7 +123,6 @@ const Farm = {
   // Round bales (1.4 m across, 1.2 m wide) lie one in a 12 × 16 square, their axis along x or z; a stack (3.2 m across, 3.4 m high on
   // a pole) stands one in a 20 × 27 square. Whether they are there goes by the day of the plot's cycle, so each is whole or not at all.
   hay(L, x, z, h, put, k) {
-    const hl = L.T.gw >= FARM_HL_GW;
     const s = L.T.s, o = this.at(x, z, s, this.T), X = x - o.x0, Z = z - o.z0, gx = o.gx, gz = o.gz, P = this.pal(L);
     if (X < 0 || Z < 0 || X >= 60 || Z >= 108) return false;
     const stack = k === 6 && this.stacks(gx, gz, s);
@@ -134,7 +132,7 @@ const Farm = {
       const u = o.u; if (u < FARM.H + FARM.dry || u >= FARM.grow + (FARM.L - FARM.grow) * 2 / 3) return false;   // till the grass is two thirds grown (a step of code())
       if (!this.fits(L.T, cx, cz, Math.ceil(R), Math.ceil(R), k)) return false;
       const Hs = 14 + H1 * 6, n = Math.max(1, Math.round(Hs * Math.pow(1 - Math.pow(d / R, 2.2), .55)));
-      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, !hl);   // weathered on the top
+      for (let y = 0; y < n; y++) put(x, h + y, z, y > n - 3 || y > Hs * .55 && hash2(x, z + y, 929) < .35 ? P.old : P.stack, false);   // weathered on the top
       if (d < .8) for (let y = 0; y < 4; y++) put(x, h + n + y, z, P.pole, true);
       return true;
     }
@@ -144,7 +142,7 @@ const Farm = {
     if (this.hayStep(k, o.u) !== 1 || o.u >= FARM.grow || !this.fits(L.T, cx, cz, 3, 3, k)) return false;
     const film = k === 6 && hash2(gx, gz, s + 935) < FARM.wrap, end = a === -3 || a === 2;
     const body = film ? P.film : k === 6 ? P.hay : P.straw2, rim = film ? P.filmE : k === 6 ? P.hayE : P.strawE;
-    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, !hl); }   // the rolled layers show on the ends (a bale is whole: since FARM_HL_GW it presses a bump of the soil under it in)
+    for (let y = 0; y <= 6; y++) { const q = b * b + (y - 3) * (y - 3); if (q > 11.5) continue; put(x, h + y, z, end && Math.round(Math.sqrt(q)) & 1 ? rim : body, false); }   // the rolled layers show on the ends (a bale is whole: it presses a bump of the soil under it in)
     return true;
   },
   // is the hay of a meadow plot built into stacks (else rolled into bales)?

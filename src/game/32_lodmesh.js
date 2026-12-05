@@ -2,7 +2,7 @@
 // Merges adjacent coplanar top, bottom and vertical side faces of identical appearance (r, g, b, material, wind)
 // into minimal 2D rectangles clamped to QMesh 16-bit extent limits (LOD_MAX_EXT <= 32767).
 // Sorting by appearance rather than local palette index keeps worker and main-thread buffers byte-for-byte identical.
-const LOD_GREEDY_GW = 117, LOD_MAX_EXT = 16384;
+const LOD_MAX_EXT = 16384;
 const _lmQ = new Uint8Array(16);
 
 const LodMesh = {

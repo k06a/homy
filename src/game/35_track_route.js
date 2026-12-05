@@ -1,4 +1,4 @@
-// ---------- the measures of a railway's route (worlds since GENV.gw RL_TURN_GW and RL_SIDE_GW) ----------
+// ---------- the measures of a railway's route ----------
 // What every hand that draws the route of a railway is held to (Rail.plan and Rail.bend of 35_track.js, the ways round airports and
 // settlements, the yards and platforms of 35_track_net.js), in one place:
 //  - the radius: Rail.rmin (the tightest radius of the parabola the rounding lays at a corner, from its two legs and its turn),
@@ -6,11 +6,6 @@
 //    too tight drawn the way an alignment is drawn), Rail.kept (what a piece drawn anew must keep of the piece it replaces);
 //  - the side of a road: Rail.roadsBy and Rail.beside (a piece of a track that runs along a road in its bed has a price).
 // The constants stand with the other constants of the railways (35_track.js); the rules in docs/ARCHITECTURE.md, "Railways".
-// since this world version a loop whose laid line cannot meet two of its holds together, with no settlement between that it could go round,
-// leaves a town out and is planned again (Rail.lack)
-const RL_PAIR_GW = 117;
-// since this world version a road that cannot come to a track is a control point of the track's line (Rail.ctl)
-const RL_CTL_GW = 117;
 Object.assign(Rail, {
   // the control points roads leave on the line of track r (line(E): the line its stations, settlements and the other tracks have settled,
   // with the holds E more; F: the holds the other tracks left). A road that cannot move is known before any crossing is decided: what it
@@ -99,7 +94,7 @@ Object.assign(Rail, {
     }
     return hit / (n + 1) * L * RL_SIDE;
   },
-  // A track crosses a road at RL_XA or wider (worlds since RL_SIDE_GW). A piece of the polygon V ([x, z, ...]) that crosses a piece of a road
+  // A track crosses a road at RL_XA or wider. A piece of the polygon V ([x, z, ...]) that crosses a piece of a road
   // (I: Rail.roadsBy) at a sharper angle turns aside before the crossing, crosses at RL_XT and turns back: two points, RL_XL to either
   // side of the crossing at most, a corner's room (RL_RMIN) from the ends. Where the crossing lies by a corner of the polygon the corner goes
   // and the two points stand between its neighbours: rounded, such a corner lay along the road. A crossing at 13° lies in the bed of the

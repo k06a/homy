@@ -23,7 +23,7 @@ const IceVan = {
     for (let i = 0; i < E.length; i++) {
       const e = E[i], A = N[e.a], B = N[e.b]; if (A.g !== net.main || e.w < 3.5 || e.p && e.p.ow) continue;
       // the kerb stop keeps 6 cells off a junction; a node where a street only goes on (a cut of the net: a car park entrance, a crossing
-      // of a footway) is no junction, so a street cut into short pieces still has its stops (the lanes of a town of WVS_GW are such streets)
+      // of a footway) is no junction, so a street cut into short pieces still has its stops (the lanes of a grown town are such streets)
       const lo = A.e.length > 2 ? 6 / e.len : 0, hi = B.e.length > 2 ? 1 - 6 / e.len : 1; if (lo > hi || e.len < 4) continue;
       const hx = B.x - A.x, hz = B.z - A.z, t = clamp(((x - A.x) * hx + (z - A.z) * hz) / (hx * hx + hz * hz || 1), lo, hi), px = A.x + hx * t, pz = A.z + hz * t, d = Math.hypot(px - x, pz - z);
       if (d < bd) { bd = d; b = { e: i, t, x: px, z: pz }; }

@@ -16,7 +16,7 @@ export function run(K, C, sq) {
   const at = (x, z) => { T.q = 0; T.dk = null; T.rdb = 0; const h = T.at(Math.round(x), Math.round(z)); return { h, wl: Math.max(T.pool || 0, W.getWL()), dk: T.dk, rd: T.rd, rdb: T.rdb }; };
   // (q: the look of the ship that sails the lane: the strip is as wide as its hull and the water as deep as its keel needs, Port.keel)
   const lane = (V, what, q) => {
-    const HW = q ? Math.max(6, q.B * 2.5) : HULL, DR = q && Port.keel && T.gw >= (W.KEEL_GW || 1e9) ? Port.keel(q) : DRAFT;
+    const HW = q ? Math.max(6, q.B * 2.5) : HULL, DR = q && Port.keel ? Port.keel(q) : DRAFT;
     let land = 0, la = null, br = 0, ba = null, bc = 0, cells = 0;
     for (let i = 0; i + 3 < V.length; i += 2) {
       const ax = V[i], az = V[i + 1], bx = V[i + 2], bz = V[i + 3], L = Math.hypot(bx - ax, bz - az) || 1, px = -(bz - az) / L, pz = (bx - ax) / L, n = Math.ceil(L / 6);

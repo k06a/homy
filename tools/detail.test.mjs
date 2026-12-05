@@ -18,8 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand, walkTown } from './doors.test.mjs';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(ROOT, 'src/game/36_detail.js'), 'utf8'), GW = +/const DETAIL_GW = (\d+)/.exec(src)[1]; const HGW = +/CHAIN_GW = (\d+)/.exec(src)[1];   // (the newest gate of the one law)
+import { GW } from './genv.mjs';
 const X = load(); let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const D = X.Detail, SM = X.SM;
 const seeds = (process.env.SEEDS || '20261139,7,123456,99,4242,31337').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
@@ -29,20 +28,13 @@ const sig = P => { let h = 0; for (const b of P.bld) for (const v of b.vols) h =
 
 // is cell (x, z) at height y inside a volume of the plan other than self (its walls, rooms or roof space)
 const inVol = (P, x, z, y, self) => P.bld.some(b => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.vols.some(w => w !== self && !w.lo && x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && y >= w.y0 && y < w.y0 + w.h + 8));
-// 1. before the gate
-const old = new Map(); let n0 = 0;
-towns(GW - 1, (L, s, P) => { old.set(s.x + ',' + s.z, [P.bld.length, P.bld.reduce((a, b) => a + b.vols.length, 0)]); if (D.on(L.T)) n0++; });
-ok(old.size > 5 && !n0, `1. ${old.size} settlements of a world of version ${GW - 1}: the finish is off`);
-
-// 2 … 6, 8: once in a world of DETAIL_GW (the rain by the rules of that version) and once in a world of HFIN_GW (the rain by the one law)
 const rain0 = D.rain, MAT = X.MAT;
 const pass = (GW, one, pin) => {
-const old = new Map(); towns(GW - 1, (L, s, P) => { old.set(s.x + ',' + s.z, [P.bld.length, P.bld.reduce((a, b) => a + b.vols.length, 0)]); });
-let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, moved = 0, nt = 0, calls = 0, left = 0, stub = 0, pchk = 0, pbad = 0, gcell = 0, gmiss = 0, hs = 0, links = 0, lone = 0, chains = 0, spouts = 0; const first = {};
+let nb = 0, nbox = 0, maxBox = 0, ms = 0, same = 0, differ = 0, out = 0, hang = 0, road = 0, inWall = 0, inDoor = 0, eaves = 0, noGut = 0, pipes = 0, chim = 0, chimLow = 0, canop = 0, land = 0, sky = 0, roofT = 0, nt = 0, calls = 0, left = 0, stub = 0, pchk = 0, pbad = 0, gcell = 0, gmiss = 0, hs = 0, links = 0, lone = 0, chains = 0, spouts = 0; const first = {};
 const note = (k, m) => { if (!first[k]) first[k] = m; };
 const stat = {};
 towns(GW, (L, s, P) => {
-  nt++; const o = old.get(s.x + ',' + s.z); if (!o || o[0] !== P.bld.length || o[1] !== P.bld.reduce((a, b) => a + b.vols.length, 0)) moved++;
+  nt++;
   const I = D.ids(P), R = X.DETAIL_ST[s.style] || X.DETAIL_ST.euro, m = P.m, S = P.S, mask = (x, z) => { const lx = x - P.ox, lz = z - P.oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
   const st = stat[s.style] || (stat[s.style] = { b: 0, box: 0 });
   for (const b of P.bld) {
@@ -87,7 +79,6 @@ towns(GW, (L, s, P) => {
   }
 });
 ok(nt > 5 && nb > 300, `   ${nt} settlements of a world of version ${GW}, ${nb} buildings`);
-ok(!moved, `1. the plans themselves are the ones of version ${GW - 1}: the same buildings and volumes in every settlement${moved ? ' (' + moved + ' differ)' : ''}`);
 ok(!differ && same === nb, `2. the finish of every building made twice is the same${differ ? ' (' + differ + ' differ)' : ''}`);
 ok(!out, `3. every box inside the bounds of its building${out ? ': ' + out + ', e.g. ' + first.out : ''}`);
 ok(pipes > 100 && !hang && !road, `4. ${pipes} downpipes: each stands on the ground or on a roof of its building${hang ? ', ' + hang + ' hang: ' + first.hang : ''}${road ? ', ' + road + ' on carriageways: ' + first.road : ''}`);
@@ -103,20 +94,16 @@ if (one) { ok(calls > 300 && !left && !stub, `10. one pass: ${calls} masses with
   ok(pchk > 100 && !pbad, `10. ${pchk} downpipes read against the drawn blocks: each in air before a whole wall${pbad ? ' but ' + pbad + ': ' + first.pwall : ''}`);
   ok(chains > 3 && spouts > 10 && !lone, `10. also from the law: ${chains} corners with rain chains of ${links} links, each whole under a block of its eave${lone ? ' but ' + lone + ': ' + first.lone : ''}; ${spouts} spouts`); }
 };
-pass(GW, false, process.env.SEEDS ? 0 : 1253984624);
-pass(HGW, true);
+pass(GW, true);
 
 // 7. the walker
 { // a city with storeys of several rooms (few houses of a town have them): found by that property within 3 settlement cells of the homes
   const mk = (seed, gw, gx, gz) => { const T = new X.Terr(seed, 120, 124, { site: SITES[seeds.indexOf(seed) % SITES.length], gw }), L = fakeLand(X); L.T = T; L.opt = { gw }; const s = X.Settle.cell(T, gx, gz).s; return s && { L, s, P: X.Settle.plan(L, s) }; };
   const multi = t => t.P.bld.reduce((n, bb) => { const d = X.Dwell.lay(t.P, bb); return n + (d ? d.rooms.filter(l => l.rs.length >= 2).length : 0); }, 0);
-  // (the city two cells east of the home of the fourth seed: the test fails as "nothing to check" should the generators move it)
-  const at = [seeds[3], 2, 0], b = mk(...[at[0], GW, at[1], at[2]]); let a;
+  const at = [seeds[3], 2, 0], b = mk(...[at[0], GW, at[1], at[2]]);
   if (!b || !multi(b)) { ok(false, '7. nothing to check: no storey of several rooms in the settlement at cell 2,0 of seed ' + at[0]); console.log(`FAILED: ${fails}`); process.exit(1); }
-  a = mk(at[0], GW - 1, at[1], at[2]); const wa = walkTown(X, a.L, a.s, a.P), wb = walkTown(X, b.L, b.s, b.P);
-  ok(wb.length <= wa.length && wb.rooms.length <= wa.rooms.length && wb.yards.length <= wa.yards.length, `7. ${b.s.name} (${b.P.bld.length} buildings, ${wb.nrooms} rooms, ${wb.nyards} gardens): with the finish the walker is kept out of ${wb.length} buildings, ${wb.rooms.length} rooms, ${wb.yards.length} gardens (without: ${wa.length}, ${wa.rooms.length}, ${wa.yards.length})`);
-  // a room walled in by the test: the walker must say so
-  let room = null, bd = null; for (const bb of b.P.bld) { const d = X.Dwell.lay(b.P, bb); if (!d || wb.some(q => q.b === bb)) continue; for (const lv of d.rooms) { const q = lv.rs.length >= 2 && lv.rs.find(q => !q.L && q.r[2] - q.r[0] >= 5 && q.r[3] - q.r[1] >= 5 && !(d.door[0] >= q.r[0] - 1 && d.door[0] <= q.r[2] + 1 && d.door[1] >= q.r[1] - 1 && d.door[1] <= q.r[3] + 1))   /* (not the room the front door opens into: walled in, the whole storey is lost and reported as that) */; if (q && !room) { room = { q, y: b.s.y + d.base.y0 + lv.i * d.fh }; bd = bb; } } if (room) break; }
+  const wb = walkTown(X, b.L, b.s, b.P);
+  let room = null, bd = null; for (const bb of b.P.bld) { const d = X.Dwell.lay(b.P, bb); if (!d || wb.some(q => q.b === bb)) continue; for (const lv of d.rooms) { const q = lv.rs.length >= 2 && lv.rs.find(q => !q.L && q.r[2] - q.r[0] >= 5 && q.r[3] - q.r[1] >= 5 && !(d.door[0] >= q.r[0] - 1 && d.door[0] <= q.r[2] + 1 && d.door[1] >= q.r[1] - 1 && d.door[1] <= q.r[3] + 1)); if (q && !room) { room = { q, y: b.s.y + d.base.y0 + lv.i * d.fh }; bd = bb; } } if (room) break; }
   if (!room) ok(false, '7. nothing to check: no storey with two rooms in ' + b.s.name + '');
   else { const r = room.q.r, wc = walkTown(X, b.L, b.s, b.P, put => { for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) if (x === r[0] || x === r[2] || z === r[1] || z === r[3]) for (let y = room.y; y < room.y + 12; y++) put(x, y, z, 1); });
     ok(wc.rooms.some(q => q.b === bd && q.r === r), `7. a ${room.q.t} walled in by the test (${r}) is reported by the walker as a room not reached`); } }

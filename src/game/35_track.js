@@ -30,54 +30,12 @@ const RL_CARS = 3, RL_U = 110, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_
 // the station hall: behind the platform on the town's side, its floor level with the platform, doors onto the
 // platform and towards the town, steps down to the forecourt. RL_HL: half its length · RL_HD: its depth · RL_HT: the height of its walls ·
 // RL_HW: the half width of the bed there on the hall's side (the platform, the hall, the steps and a forecourt)
-// RL_REACH (worlds since RL_REACH_GW): the farthest a loop runs beyond the towns of its region, each ±R (cells; the most of 1296
-// loops measured was 2734). A loop that would leave that box is not built, so Rail.cand skips a region whose box misses the query and a
-// loop asks for the airports only of the regions its box meets: what one look reads of the railways is bounded (docs/WORLDGEN.md phase 5b)
-const RL_REACH = 3000, RL_REACH_GW = 61;
-// RL_BAND_GW: worlds since it move a grade line at a junction only within the band its holds leave it (Rail.slack)
-const RL_BAND_GW = 71;
-// RL_TWIN_GW: worlds since it give a road that crosses a loop twice close by one kind of crossing at both (Rail.twin)
-const RL_TWIN_GW = 71, RL_XR = 64;
-// RL_PASS_GW: worlds since it stand a station along its platform line where its platform can reach the levels of the settlements and
-// platforms its line comes to next within the grade (Rail.reachW)
-const RL_PASS_GW = 71;
-// RL_OVER_GW: worlds since it find a station's place along its platform line by both rules at once: where its platform reaches the levels
-// it comes to next (Rail.reachW) and off the roads that would cross under the standing train (Rail.slide). The two were applied in
-// turn, the second from the place of the first "on that way" up to RL_SLIDE: the band a road keeps clear is 2 L = 772 cells wide, wider
-// than the slide, so a station sent 480 cells along by its grade into the band of a highway could not leave it and stayed 79 cells from
-// the road. There a road may only go over the track, the track is level, and the highway was held by its roundabout 3 points on: a deck
-// 3 cells over the rails (xing.test, seed 1 of the layout of ranked settlements; 6 of 60 stations built round 26 homes stood on a road).
-// Now the slide goes on over one road (up to RL_SLIDE + L) as far as the grade still holds and the station stays within RL_EDGE of its
-// town's edge, and where no place is clear the station stands where the fewest roads cross under its train, the nearest of them as far
-// as can be. And a highway its own town holds at its level keeps the station the run of a track's climb away (Rail.slide: LH); a town
-// with no such place on its line is left out of the loop (Rail.heldW), as one whose platform cannot reach the next levels is (Rail.reachW).
-// The land is the third rule of the same search (Rail.slide: bad), and the loop turns back on a side clear of the cities it has no
-// station at and goes round their rings (Rail.plan: CT). In that sample: 21 of 22 cities keep a station, cuttings deeper than 24 cells at
-// a platform 12 → 9, level crossings of a ring road by a loop passing a city 4 → 0, steps in the rails 12 → 7
-const RL_OVER_GW = 97, RL_EDGE = 380, RL_FILL = 40;
-// RL_MEET_GW: worlds since it lay no loop through a settlement whose level the track cannot meet. The grade line is held level at every
-// platform and through every settlement the line passes (Rail.passes); two such holds nearer to each other than the grade needs for
-// their difference left a step in the rails, 7 cells in one point, since each hold alone was right (the critic of the railways: a loop
-// turning back through a village 4 points beyond the platform of a city 7 cells higher, seed 20261202; through a village and on past
-// the skirt of a town 7 cells higher 7 points on, seed 20261129). Rail.reachW asks this of a platform and the first holds beside it on
-// a forecast of the line; here the laid line is asked, every pair of holds next to each other (Rail.unmet), and the settlement that has
-// no station on the loop is passed round, as a city the loop has no station at is (RL_OVER_GW), then the line is laid again
-const RL_MEET_GW = 108;
-// (worlds since RL_TURN_GW) a railway turns no tighter than a train takes. The rounding of its polygon lays a parabola at every corner, from
-// the middle of one edge to the middle of the next, and the tightest place of that parabola follows from the two half edges and the turn
-// alone (Rail.rmin). Every part that makes the polygon is held to that one measure: a bend towards cheaper ground pays for a corner it
-// would sharpen under RL_RMIN (Rail.tight), and a corner between a short edge and a long one gets a point on the long edge that makes
-// its legs equal (Rail.ease). The critic of the railways found bends of radius 12 and 24 on a line and 9 on a loop (2026-12-03).
-const RL_TURN_GW = 108, RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does (half the widest road, the bed of a double line, a verge of 6): the road round the field takes the nearer border, and the two lay on one line for 274 cells (seed 12 at 3157,3762)
-// (worlds since RL_SIDE_GW) a track may cross a road but does not run along it. A railway between two towns is planned over the same land
-// by the same prices as the road between them, so the two chose the same ground: the track lay in the bed of the road for 544 and 608
-// cells (seed 987654321 at 2467,2820, seed 55 at 2453,2668), crossing it again and again at angles no crossing can be built at. A piece
-// of a track inside the two beds of a road and within RL_SIDE_A of its direction costs RL_SIDE a cell (the land itself: 10, at most 50).
-const RL_SIDE_GW = 108, RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128, RL_XA = Math.cos(Math.PI / 6), RL_XT = Math.PI / 4.5, RL_XL = 150;   // (a crossing: no sharper than 30°, drawn anew at 40°)
-// RL_RD_GW: worlds since it give every station a road (Rail.sroad): from the streets of its town to the forecourt before its hall, so a
-// taxi, a bus or a fire engine gets to the trains. A station used to stand 80 to 350 cells outside its town with no road to it at all
-// (the critics of reach, tools/critics/reach.mjs: 0 of 20 stations reached in 4 worlds)
-const RL_RD_GW = 100, RL_RD_IN = 72;   // RL_RD_IN: the last stretch of the road runs square to the track for this far
+const RL_REACH = 3000;
+const RL_XR = 64;
+const RL_EDGE = 380, RL_FILL = 40;
+const RL_RMIN = 60, RL_AIR = 60;   // RL_AIR: a railway goes round an airfield this much farther out than a road does
+const RL_SIDE = 200, RL_SIDE_A = Math.cos(17 * Math.PI / 180), RL_SIDE_G = 128, RL_XA = Math.cos(Math.PI / 6), RL_XT = Math.PI / 4.5, RL_XL = 150;   // (a crossing: no sharper than 30°, drawn anew at 40°)
+const RL_RD_IN = 72;   // RL_RD_IN: the last stretch of the road runs square to the track for this far
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
@@ -85,13 +43,13 @@ const Rail = {
   init(T) { return T._rl || (T._rl = { loops: new Map(), xs: new Map() }); },
   // ---- level 1 and 2: the loop of a region ----
   // The railways of the regions are made each alone, in no order, so none of them can ask another how it runs: that one might be asking back.
-  // (worlds since LN_XR_GW, 35_track_net.js) What a region's railway is with nobody asked is its draft (Rail.draft), and a draft asks no one,
+  // What a region's railway is with nobody asked is its draft (Rail.draft), and a draft asks no one,
   // so anybody may ask for it. A loop is its own draft. A line whose yards no loop of a neighbour crosses without room to pass (Rail.xbad)
   // is its draft too; one that has such a yard is laid again with the loops asked (ask: Rail.xcount counts them as it counts the roads)
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    let r = T.gw >= LN_XR_GW ? this.draft(T, rx, rz) : this.railOf(T, rx, rz, 0);
-    if (r && r.ln && T.gw >= LN_XR_GW && this.xbad(T, r)) r = this.railOf(T, rx, rz, 1);
+    let r = this.draft(T, rx, rz);
+    if (r && r.ln && this.xbad(T, r)) r = this.railOf(T, rx, rz, 1);
     M.set(k, r); return r;
   },
   draft(T, rx, rz) { const I = this.init(T), M = I.drafts || (I.drafts = new Map()), k = Roads.key(rx, rz); if (M.has(k)) return M.get(k); const r = this.railOf(T, rx, rz, 0); M.set(k, r); return r; },
@@ -99,14 +57,14 @@ const Rail = {
     const k = Roads.key(rx, rz), q0 = T.q, w0 = WL, a0 = this.ask; T.q = 0; this.ask = ask; this.mk = (this.mk || 0) + 1; let r;   // (mk: a railway is being made, Rail.roads; Rail.make holds it too, for whoever asks it alone)
     try {
     r = this.make(T, rx, rz);
-    if (r && T.gw >= TR_GW && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
+    if (r && this.trClash(T, r)) {   // a trunk line passes here (35_track_trunk.js): the towns it passes have it, the others keep a railway of their own if one fits clear of it
       const TW = this.towns(T, rx, rz), S = TW.S.filter(s => !this.trBy(T, s)); r = S.length && S.length < TW.S.length ? this.make(T, rx, rz, { S, box: TW.box }) : null;
       if (r && this.trClash(T, r)) r = null;
       if (!r) { this.why = 'trunk'; (this.init(T).trx || (this.init(T).trx = new Set())).add(k); }
     }
     } finally { this.mk--; this.ask = a0; }
     T.q = q0; WL = w0;
-    if (r && T.gw >= LN_GW) r.sg = 1; return r;   // (sg: block signals, 35_track_net.js)
+    if (r) r.sg = 1; return r;   // (sg: block signals, 35_track_net.js)
   },
   // the towns of region rx, rz and the box its loop stays in (towns ±R ± RL_REACH; null: no towns), kept per region
   towns(T, rx, rz) {
@@ -118,24 +76,20 @@ const Rail = {
     }
     const R = S.length ? { S, box: [x0 - RL_REACH, z0 - RL_REACH, x1 + RL_REACH, z1 + RL_REACH] } : null; M.set(k, R); return R;
   },
-  // (worlds since RL_OVER_GW: first the plan that turns back on a side clear of the cities it has no station at; where that plan fails, the plan by the old sides)
   // (mk: a railway is being made, Rail.roads; whoever asks Rail.make alone holds it too)
-  make(T, rx, rz, TW0) { this.mk = (this.mk || 0) + 1; try { return T.gw >= RL_OVER_GW && this.plan(T, rx, rz, TW0, 1) || this.plan(T, rx, rz, TW0, 0); } finally { this.mk--; } },   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
+  make(T, rx, rz, TW0) { this.mk = (this.mk || 0) + 1; try { return this.plan(T, rx, rz, TW0, 1) || this.plan(T, rx, rz, TW0, 0); } finally { this.mk--; } },   // (TW0: the towns to join, where not all of the region's: Rail.loop beside a trunk line)
   plan(T, rx, rz, TW0, pick) {
-    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = TW0 || this.towns(T, rx, rz), cone = T.gw >= RL_REACH_GW;   // rc: a city's station stands farther out, its hall between the ring road and the track
+    const N = T._rn || Roads.init(T), rc = RL_HRC, TW = TW0 || this.towns(T, rx, rz);   // rc: a city's station stands farther out, its hall between the ring road and the track
     if (!TW) return this.why = 'towns', null;
-    if (T.gw >= LN_GW) { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
+    { const r = this.mkLine(T, rx, rz, TW); if (r) return r; }   // a line from town to town (35_track_net.js); where none fits (towns too near each other, no room for a yard) the loop
     const B = TW.box, out = new Set(); let W, side = 0, lone = 0;   // side: the first side a loop round one town may try (lone: the next one)
     const hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
-    if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (cone && ((rx + dx) * AIR_G > B[2] || (rx + dx + 1) * AIR_G < B[0] || (rz + dz) * AIR_G > B[3] || (rz + dz + 1) * AIR_G < B[1])) continue; const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
+    if (Air.ok(T)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if ((rx + dx) * AIR_G > B[2] || (rx + dx + 1) * AIR_G < B[0] || (rz + dz) * AIR_G > B[3] || (rz + dz + 1) * AIR_G < B[1]) continue; const A = Air.site(T, rx + dx, rz + dz); if (A) O.push([A.x0 + AIR_SK - 80, A.z0 + AIR_SK - 80, A.x1 - AIR_SK + 80, A.z1 - AIR_SK + 80]); }   // the airports (38_air.js)
     const inO = (x, z, m) => O.some(o => x > o[0] - m && x < o[2] + m && z > o[1] - m && z < o[3] + m);
-    // (worlds since RL_OVER_GW) a city the loop has no station at (left out of it, or of a region next to it) is passed outside its ring
-    // road, as an airport is. A loop of two towns turned back "far round" through the middle of the city it had just left out: it crossed
-    // the ring on the level, twice, held at the level of the city there, and a few points on it was a storey over the city's highway, a
-    // step of 12 cells in the rails (seed 1, Neuberg). CT: the cities around, inC: a point within the ring of one the towns S do not hold
-    const CT = []; if (T.gw >= RL_OVER_GW) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const Q = dx || dz ? this.towns(T, rx + dx, rz + dz) : TW; if (Q) for (const c of Q.S) if (c.kind === 2) CT.push(c); }
+    // a city the loop has no station at (left out of it, or of a region next to it) is passed outside its ring road, as an airport is
+    const CT = []; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const Q = dx || dz ? this.towns(T, rx + dx, rz + dz) : TW; if (Q) for (const c of Q.S) if (c.kind === 2) CT.push(c); }
     const inC = (x, z, S, m) => CT.some(c => !S.includes(c) && Math.abs(x - c.x) < c.R + RD_RING + m && Math.abs(z - c.z) < c.R + RD_RING + m);
-    // (worlds since RL_PASS_GW) a town whose platform no place along its platform line brings within the grade of the next platform's level
+    // a town whose platform no place along its platform line brings within the grade of the next platform's level is left out (Rail.reachW)
     // is left out, the smaller of the two (Rail.reachW): the line could only join them with a cliff (Chiang Nan 76 and Montejo 177, seed 4242)
     // Every plan costs the loop a town or a side of its last town, so the planning ends: a town alone turns its loop to the next side, and
     // with every town left out there is no line (the old plan was asked again for ever: seed 5150 by the sea, tools/rail.mjs test)
@@ -175,13 +129,7 @@ const Rail = {
         W = [A, B, { x: B.x + ex * 600 + nx * K * .7, z: B.z + ez * 600 + nz * K * .7 }, { x: (A.x + B.x) / 2 + nx * K, z: (A.z + B.z) / 2 + nz * K }, { x: A.x - ex * 600 + nx * K * .7, z: A.z - ez * 600 + nz * K * .7 }];
       }
       // the control polygon: at each town a straight piece across its direction (the platform), then round the home and the road to town
-      // (worlds since RL_PASS_GW) a station stands far enough along its platform line from the settlements and platforms its line comes to
-      // next that the grade joins their levels (Rail.reachW: w.bi)
-      // (worlds since RL_OVER_GW) and a town at whose platform line every place for the station is within the run of a highway the town
-      // holds at its level (Rail.slide, Rail.heldW) is left out the same way: the loop would cross that highway where neither the road
-      // nor the track can give way a storey
-      // (worlds since RD_FIT_GW: and a town whose station would stand with any road under its train, this.su)
-      let drop = T.gw >= RL_PASS_GW ? this.reachW(T, N, W) : null; if (!drop && T.gw >= RL_OVER_GW) drop = this.heldW(T, N, W); if (!drop) break;
+      let drop = this.reachW(T, N, W); if (!drop) drop = this.heldW(T, N, W); if (!drop) break;
       if (S.length === 1 && lone < 4) side = lone; else { out.add(drop); side = 0; }
     }
     const W0 = W.map(w => [w.x, w.z]);
@@ -201,7 +149,7 @@ const Rail = {
     for (const o of O.concat(OC)) for (let i = 0; i < P.length; i++) {
       const a = P[i], b = P[(i + 1) % P.length], soft = !!o.c; if (!Roads.hits(a[0], a[1], b[0], b[1], o)) continue;
       if (soft) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((o.c.x - a[0]) * dx + (o.c.z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a[0] + dx * t - o.c.x, a[1] + dz * t - o.c.z) >= o.h) continue; }   // (the ring is a circle: a piece across a corner of its square is clear of it)
-      const m = 260, C = [[o[0] - m, o[1] - m], [o[2] + m, o[1] - m], [o[2] + m, o[3] + m], [o[0] - m, o[3] + m]], SIMPLE = T.gw >= RL_MEET_GW, ok = (p, q) => !Roads.hits(p[0], p[1], q[0], q[1], o) && !(SIMPLE && this.cuts(P, p, q, i));   // (and the plan stays a simple polygon, Rail.cuts)
+      const m = 260, C = [[o[0] - m, o[1] - m], [o[2] + m, o[1] - m], [o[2] + m, o[3] + m], [o[0] - m, o[3] + m]], ok = (p, q) => !Roads.hits(p[0], p[1], q[0], q[1], o) && !this.cuts(P, p, q, i);   // (and the plan stays a simple polygon, Rail.cuts)
       let best = null, bl = 1e18;
       for (let c = 0; c < 4; c++) { const p = C[c]; if (ok(a, p) && ok(p, b)) { const l = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(b[0] - p[0], b[1] - p[1]); if (l < bl) { bl = l; best = [p]; } } }
       if (!best) for (let c = 0; c < 4; c++) for (const e of [1, 3]) { const p = C[c], q = C[(c + e) % 4]; if (ok(a, p) && ok(p, q) && ok(q, b)) { const l = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(q[0] - p[0], q[1] - p[1]) + Math.hypot(b[0] - q[0], b[1] - q[1]); if (l < bl) { bl = l; best = [p, q]; } } }
@@ -209,21 +157,21 @@ const Rail = {
     }
     // the line: bent towards the cheaper ground between the corners, around the airports, rounded hard
     let V = []; this.av = AV.length ? AV : null;
-    const TURN = T.gw >= RL_TURN_GW, np = P.length;
-    if (T.gw >= RL_SIDE_GW) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } this.rdn = this.roadsBy(T, N, x0 - 800, z0 - 800, x1 + 800, z1 + 800); }
+    const np = P.length;
+    { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } this.rdn = this.roadsBy(T, N, x0 - 800, z0 - 800, x1 + 800, z1 + 800); }
     const I = this.rdn; try { for (let i = 0; i < np; i++) {
       const a = P[i], b = P[(i + 1) % np], c = P[(i + 2) % np], l = V.length; V.push(a[0], a[1]);
       // (the point before a: the last one laid, for the first piece the corner before it; the point after b: the next corner, for the last piece the first one laid)
-      this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, TURN ? [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]] : undefined);
+      this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]]);
     } } finally { this.av = null; this.rdn = null; }
-    V.push(P[0][0], P[0][1]); V = TURN ? this.around(T, V) : Air.dodge(T, V, null); 
-    if (TURN) { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
+    V.push(P[0][0], P[0][1]); V = this.around(T, V);
+    { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
       if (I) V = this.square(V, I, fix, keep); V = this.ease(V, 1, fix, keep); }
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
       if (d > .01) { const k = d < 6 ? n : n + 1, X = new Float32Array(k), Z = new Float32Array(k); X.set(r.px.subarray(0, k - 1)); Z.set(r.pz.subarray(0, k - 1)); X[k - 1] = r.px[0]; Z[k - 1] = r.pz[0]; r.px = X; r.pz = Z; r.n = k; r.len = (k - 1) * RD_STEP; } } r.rail = 1; r.rx = rx; r.rz = rz; r.x0 -= 16; r.z0 -= 16; r.x1 += 16; r.z1 += 16;   // the bbox covers the platforms
-    if (cone && (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3])) return this.why = 'reach', null;   // beyond its box (RL_REACH)
+    if (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3]) return this.why = 'reach', null;   // beyond its box (RL_REACH)
     // the stations: the point of the line nearest to each passing point, the platform on the town's side
     r.st = []; r.wd = new Float32Array(r.n).fill(RL_W);
     for (const q of st) {
@@ -243,16 +191,11 @@ const Rail = {
     }
     return r;
     };
-    // (worlds since RL_MEET_GW) the laid line is asked whether it meets its holds (Rail.unmet). Where it does not, it is laid again round
-    // the settlement that cannot be met; where that does not help, a loop round one town turns back on its next side
-    let r = lay([]); if (!r || T.gw < RL_MEET_GW) return r;
-    // (a loop runs through the settlements of its own region only, at their level: a settlement of another region it goes round. The loop
-    // of that region may run through it too, each held at its level there, and where the two crossed inside it one had to be a storey
-    // over the other: a step of 24 cells, seed 13 at -658,-1177. Whose region a settlement lies in both loops know without asking each other)
+    // the laid line is asked whether it meets its holds (Rail.unmet). Where it does not, it is laid again round the settlement that cannot be met
+    let r = lay([]); if (!r) return r;
     let AV = [];
     for (let k = 0; k < 3; k++) { const F = this.passes(T, r).map(h => h.o).filter(o => o && !AV.includes(o) && !r.st.some(q => q.s === o) && (Math.floor(o.gx / 4) !== rx || Math.floor(o.gz / 4) !== rz)); if (!F.length) break; const r1 = lay(AV.concat(F)); if (!r1) break; AV = AV.concat(F); r = r1; }
-    // (worlds since RL_PAIR_GW, 35_track_route.js: and where no settlement can be gone round, a loop of several towns leaves one out, Rail.lack)
-    const PAIR = T.gw >= RL_PAIR_GW && W.filter(w => w.s).length > 1, cut = q => { const d = PAIR ? this.lack(T, q) : null; if (d) { out.add(d); side = 0; } return d; };
+    const PAIR = W.filter(w => w.s).length > 1, cut = q => { const d = PAIR ? this.lack(T, q) : null; if (d) { out.add(d); side = 0; } return d; };
     const um = this.unmet(T, r); if (!um) { if (cut(r)) continue; return r; }
     const why = this.why, r2 = lay(AV.concat([um])); if (r2 && !this.unmet(T, r2)) { if (cut(r2)) continue; return r2; } this.why = why;
     if (W.filter(w => w.s).length !== 1 || lone >= 4) { const q = r2 && Math.abs(r2.len - r.len) < 1 ? r2 : r; if (cut(q)) continue; return q; }   // (no other plan: the line as it was)
@@ -325,25 +268,22 @@ const Rail = {
       // the nearest place where every hold on both sides is met; none: where the worst one lacks least
       let bs = 0, be = lack(0);
       for (let d = 16; d <= 2 * RL_SLIDE && be > 0; d += 16) for (const s of [d, -d]) { if (Math.abs(w.u0 + s) > RL_SLIDE) continue; const e = lack(s); if (e < be - .01) { be = e; bs = s; if (e <= 0) break; } }
-      if (bs) { let e = bs; const g = Math.sign(bs);   // from there on that way (Rail.slide), since RL_OVER_GW as far as the holds are still met (w.bi[2])
-        if (T.gw >= RL_OVER_GW && be <= 0) for (let q = bs + g * 16; Math.abs(w.u0 + q) <= RL_SLIDE + RL_NOX * RD_STEP + RL_SLACK && lack(q) <= 0; q += g * 16) e = q;
+      if (bs) { let e = bs; const g = Math.sign(bs);   // from there on that way (Rail.slide), as far as the holds are still met (w.bi[2])
+        if (be <= 0) for (let q = bs + g * 16; Math.abs(w.u0 + q) <= RL_SLIDE + RL_NOX * RD_STEP + RL_SLACK && lack(q) <= 0; q += g * 16) e = q;
         w.bi = [w.u0 + bs, g, w.u0 + e]; }
       // a hold the line as forecast still cannot reach within the grade: the town is left out (Rail.make), of two platforms the smaller one
       for (const [sg, u, , , , D, v] of C) if (D - (u - sg * bs) > 2 * RD_STEP) return v && (v.s.R < w.s.R || v.s.R === w.s.R && v.s.y > w.s.y) ? v.s : w.s;
     }
     return null;
   },
-  // the town of the plan W whose station finds no place clear of a highway its town holds (Rail.slide: this.sh), the smallest of them; null: none
-  // (worlds since RD_FIT_GW: or no place clear of every road, this.su. The fallback of the slide, "where the fewest roads cross under the
-  // standing train", stood a station on a road: the loop of Saint-roche, seed 6, which an airfield no longer keeps from being built,
-  // is held 128 cells one way by its grade and has a class 2 road 248 that way; beyond the road the line runs into a hill)
+  // the town of the plan W whose station finds no place clear of every road (Rail.slide: this.sh, this.su), the smallest of them; null: none
   heldW(T, N, W) {
     let drop = null;
     for (let i = 0; i < W.length; i++) {
       const w = W[i]; if (!w.s) continue;
       const pv = W[(i + W.length - 1) % W.length], nx = W[(i + 1) % W.length]; let tx = -w.uz, tz = w.ux; if (tx * (nx.x - pv.x) + tz * (nx.z - pv.z) < 0) { tx = -tx; tz = -tz; }
       if (w.bi) this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]); else this.slide(T, N, w, tx, tz);
-      if ((this.sh || T.gw >= RD_FIT_GW && this.su) && (!drop || w.s.R < drop.R || w.s.R === drop.R && (w.s.gx - drop.gx || w.s.gz - drop.gz) < 0)) drop = w.s;
+      if ((this.sh || this.su) && (!drop || w.s.R < drop.R || w.s.R === drop.R && (w.s.gx - drop.gx || w.s.gz - drop.gz) < 0)) drop = w.s;
     }
     return drop;
   },
@@ -352,14 +292,8 @@ const Rail = {
   // a city meets the ring on a roundabout close by (35_roads.js radial), and from that level it could not climb a storey in time (the
   // interchange planner found a road on a deck a few cells over the platform). The smallest slide, either way, up to RL_SLIDE cells.
   slide(T, N, w, tx, tz, bias, dir, end) {
-    // (worlds since RL_OVER_GW) a highway of the station's own town that crosses the line where the town still holds it at its level (its
-    // streets, the roundabout on the ring, and from there the run its slope needs to climb a storey) has one way past the track: the
-    // track a storey over or under it, for a highway crosses no track on the level. The station stands at the level of the same town, so
-    // from such a crossing it keeps the run the track needs to come a storey down to its platform (LH: the half platform, XG_CLR at the
-    // grade of a track, the deck). Nearer, neither could give way: the road was decided a storey under the track and built 8 cells
-    // under it, in a dip it left at 1 in 4.5 (tools/railx.test.mjs, seed 1 at 274,3418, the station of Neuberg 26 points away)
-    const over = T.gw >= RL_OVER_GW, L = RL_NOX * RD_STEP + RL_SLACK, LH = (RL_PL + XG_CLR / (RD_CLS[7].sl * RD_STEP)) * RD_STEP + 48, S2 = over ? RL_SLIDE + L : RL_SLIDE, E = RL_ST + S2 + (over ? Math.max(L, LH) : L), nx = -tz, nz = tx, U = [], UL = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
-    const held = (o, x, z) => over && o.cls >= 3 && w.s && (o.a === w.s || o.b === w.s) && Math.hypot(x - w.s.x, z - w.s.z) < w.s.R + (w.s.kind === 2 ? RD_RING + 112 : 30) + XG_CLR / RD_CLS[o.cls].sl + 48;
+    const over = true, L = RL_NOX * RD_STEP + RL_SLACK, LH = (RL_PL + XG_CLR / (RD_CLS[7].sl * RD_STEP)) * RD_STEP + 48, S2 = RL_SLIDE + L, E = RL_ST + S2 + Math.max(L, LH), nx = -tz, nz = tx, U = [], UL = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
+    const held = (o, x, z) => o.cls >= 3 && w.s && (o.a === w.s || o.b === w.s) && Math.hypot(x - w.s.x, z - w.s.z) < w.s.R + (w.s.kind === 2 ? RD_RING + 112 : 30) + XG_CLR / RD_CLS[o.cls].sl + 48;
     for (const o of Roads.cand(T, N, Math.min(a[0], b[0]) - 40, Math.min(a[1], b[1]) - 40, Math.max(a[0], b[0]) + 40, Math.max(a[1], b[1]) + 40, [])) {
       if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
       for (let i = 0; i + 1 < o.n; i++) {
@@ -367,15 +301,7 @@ const Rail = {
         const f = sa / (sa - sb), x = o.px[i] + (o.px[i + 1] - o.px[i]) * f, z = o.pz[i] + (o.pz[i + 1] - o.pz[i]) * f, u = (x - w.x) * tx + (z - w.z) * tz; if (Math.abs(u) < E) { U.push(u); UL.push(held(o, x, z) ? LH : L); }
       }
     }
-    // bias (worlds since RL_PASS_GW): the station is to stand at least |bias| cells that way (Rail.reachW moves a station whose platform cannot
-    // reach the level of a settlement or another platform close by along the line within its grade): the first place from there on
-    // (worlds since RL_OVER_GW) no clear place within RL_SLIDE: over one road, up to S2 (with a bias: while the holds are still met, end);
-    // none there either: where the fewest roads cross under the standing train, the nearest of them as far as can be
-    // (worlds since RL_OVER_GW) and the land: a station stands at the level of its town, so along its platform the land (the coarse relief
-    // the lines are laid on) is to be no more than a tunnel's depth over that level and no more than RL_FILL under it. A place off the roads
-    // with such land comes first; where the line has none, the land is to be no worse than where the station stood unmoved: a slide over
-    // a road took a station 540 cells along into a hill, in a cutting 155 cells deep (seed 4, El Luz)
-    const LB = [0, 0, 0], BM = new Map(), bad = u0 => { if (!over || !w.s) return 0; let e = BM.get(u0); if (e == null) { e = 0; for (let k = -2; k <= 2; k++) { Roads.lat(T, N, w.x + tx * (u0 + k * RL_PL * 8), w.z + tz * (u0 + k * RL_PL * 8), LB); e = Math.max(e, LB[0] - w.s.y - RL_TUN, w.s.y - LB[0] - RL_FILL); } BM.set(u0, e); } return e; };
+    const LB = [0, 0, 0], BM = new Map(), bad = u0 => { if (!w.s) return 0; let e = BM.get(u0); if (e == null) { e = 0; for (let k = -2; k <= 2; k++) { Roads.lat(T, N, w.x + tx * (u0 + k * RL_PL * 8), w.z + tz * (u0 + k * RL_PL * 8), LB); e = Math.max(e, LB[0] - w.s.y - RL_TUN, w.s.y - LB[0] - RL_FILL); } BM.set(u0, e); } return e; };
     const b0 = bad(dir ? bias : 0), lims = b0 > 0 ? [0, b0] : [0];
     const near = u0 => Math.abs(u0) <= RL_SLIDE || !w.s || Math.hypot(w.x + tx * u0 - w.s.x, w.z + tz * u0 - w.s.z) - w.s.R <= RL_EDGE, free = u0 => near(u0) && U.every((u, i) => Math.abs(u - u0) > UL[i]);
     const cost = u0 => { let n = 0, h = 0, m = 1e9; for (let i = 0; i < U.length; i++) { const d = Math.abs(U[i] - u0); if (d <= RL_NOX * RD_STEP) n++; else if (d <= UL[i] && UL[i] > L) h++; if (d < m) m = d; } return n * 1e6 + h * 1e4 + Math.min(99, bad(u0)) * 100 - m; };   // (h: a held highway nearer than the track's run)
@@ -397,7 +323,7 @@ const Rail = {
     return ret(bu);
   },
   // the midpoint bending of a road (Roads.bend), gentler: rails do not wind
-  // K (worlds since RL_TURN_GW): the point before p and the point after q, [x, z, x, z] (NaN where there is none): a bend that would
+  // K: the point before p and the point after q, [x, z, x, z] (NaN where there is none): a bend that would
   // sharpen the corner at p, at q or its own under RL_RMIN pays for it
   bend(T, N, px, pz, qx, qz, dep, out, K) {
     const L = Math.hypot(qx - px, qz - pz); if (L < 700 || dep > 3) return;
@@ -457,7 +383,7 @@ const Rail = {
     const f = t / RD_STEP, i = Math.min(r.n - 2, Math.floor(f)), k = f - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1;
     return [r.px[i] + dx * k - dz / d * a * q.side, r.pz[i] + dz * k + dx / d * a * q.side];
   },
-  // ---- the road to a station (worlds since RL_RD_GW) ----
+  // ---- the road to a station ----
   // Every station has a road: from the forecourt before its hall (before the platform where it has no hall) to its town, the first
   // RL_RD_IN cells square to the track, held at the height of the station at its end. A halt in the country has no town: its road
   // runs on to the nearest settlement. It is a road like
@@ -470,7 +396,7 @@ const Rail = {
   // reaches half its width on over the bed: there the bed keeps its cells (Span.apply), the forecourt is the station's
   fore(q) { const a = (q.hall ? RL_HW : RL_PW[1] + 1) + 2; return [q.hall ? q.hu : 0, q.fo < 0 ? -a : a]; },   // (fo -1: the far side of the tracks, Rail.sroad)
   // where a road vehicle serves station q: the kerb of its forecourt where it has a road (Rail.sroad), else the middle of its platform
-  door(T, r, q) { const o = T.gw >= RL_RD_GW ? this.sroad(T, r, q) : null, i = this.wrap(r, q.i); return o ? [o.px[o.n - 1], o.pz[o.n - 1]] : [r.px[i], r.pz[i]]; },
+  door(T, r, q) { const o = this.sroad(T, r, q), i = this.wrap(r, q.i); return o ? [o.px[o.n - 1], o.pz[o.n - 1]] : [r.px[i], r.pz[i]]; },
   scls(q) { return q.s && q.s.kind && !q.s.stub ? 2 : 1; },   // (the class of the road: a street of the town, a track from a halt in the country)
   sroad(T, r, q) {
     if (q.rd !== undefined) return q.rd; let s = q.s; if (!s) return q.rd = null;
@@ -495,7 +421,7 @@ const Rail = {
   },
   // the station roads whose line may pass the rectangle (none while a railway is being made: see sroad)
   roads(T, x0, z0, x1, z1, out) {
-    if (!this.ok(T) || T.gw < RL_RD_GW || this.mk) return out; const M = 3600;   // (the road of a halt runs up to two settlement cells)
+    if (!this.ok(T) || this.mk) return out; const M = 3600;   // (the road of a halt runs up to two settlement cells)
     for (const r of this.cand(T, x0 - M, z0 - M, x1 + M, z1 + M, [])) for (const q of r.st) { const o = this.sroad(T, r, q); if (o && o.x0 <= x1 && o.x1 >= x0 && o.z0 <= z1 && o.z1 >= z0) out.push(o); }
     return out;
   },
@@ -510,7 +436,7 @@ const Rail = {
   regs(T, x0, z0, x1, z1, out, of) {
     if (!this.ok(T)) return out;
     for (let rz = Math.floor(z0 / RL_G) - 1; rz <= Math.floor(z1 / RL_G) + 1; rz++) for (let rx = Math.floor(x0 / RL_G) - 1; rx <= Math.floor(x1 / RL_G) + 1; rx++) {
-      if (T.gw >= RL_REACH_GW) { const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue; }
+      const W = this.towns(T, rx, rz); if (!W || W.box[0] > x1 || W.box[2] < x0 || W.box[1] > z1 || W.box[3] < z0) continue;
       const r = of.call(this, T, rx, rz); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
     return out;
@@ -518,7 +444,7 @@ const Rail = {
   drafts(T, x0, z0, x1, z1, out) { return this.regs(T, x0, z0, x1, z1, out, this.draft); },
   cand(T, x0, z0, x1, z1, out) {
     this.regs(T, x0, z0, x1, z1, out, this.loop);
-    if (T.gw >= TR_GW) this.trCand(T, x0, z0, x1, z1, out);   // the pieces of the trunk lines (35_track_trunk.js)
+    this.trCand(T, x0, z0, x1, z1, out);   // the pieces of the trunk lines (35_track_trunk.js)
     return out;
   },
   // the loops around a rectangle with their heights (the maps, the trains)
@@ -553,7 +479,7 @@ const Rail = {
     // (a harbour asked for the lanes may have asked a junction beside this line, which made the line without the lanes of that harbour
     // (Xplan.junc): the line made inside stands, as it does when the harbour is asked first, so the junction and the line agree)
     T.q = q0; WL = w0; if (r.p0) return r.p0;
-    Span.hold({ n, hy, closed: true }, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); hy[m] = hy[0];
+    Span.hold({ n, hy, closed: true }, H, s, SP_TOL); hy[m] = hy[0];
     r.p0 = hy; r.H0 = H; r.gn = gn; r.wl = wl; r.g0 = g; r.wet = wet;
     return hy;
   },
@@ -562,9 +488,9 @@ const Rail = {
     if (r.pre) return r.pre; if (r._c) { this._re = (this._re || 0) + 1; return r._c; }   // (asked again while its control points are found: the line so far)
     const p0 = this.pre0(T, r), N = T._rn || Roads.init(T), H = r.H0.slice();
     for (const o of this.cand(T, r.x0, r.z0, r.x1, r.z1, [])) if (o !== r) for (const j of Xing.pair(T, N, r, o)) { const me = j.A === r, c = me ? j.iA : j.iB, y = me ? j.yA : j.yB; if (Math.abs(y - this.yat(T, r, c, 1)) > .05) H.push({ c, y, k: 2, kb: 0, j: { up: -1 } }); }
-    const line = E => { const A = E ? H.concat(E) : H; if (A.length === r.H0.length) return p0; const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: !r.ln }, A, RD_CLS[7].sl * RD_STEP, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[r.n - 1] = hy[0]; return hy; };
-    r.HP = H.slice(r.H0.length);   // (the holds two tracks left each other: Rail.slack counts them for a road, RL_MEET_GW)
-    if (T.gw >= RL_CTL_GW) { r._c = line(); try { for (const h of this.ctl(T, N, r, line, r.HP)) H.push(h); } finally { r._c = null; } r.HP = H.slice(r.H0.length); }   // (and the roads that cannot come to it, 35_track_route.js)
+    const line = E => { const A = E ? H.concat(E) : H; if (A.length === r.H0.length) return p0; const hy = p0.slice(); Span.hold({ n: r.n, hy, closed: !r.ln }, A, RD_CLS[7].sl * RD_STEP, SP_TOL); if (!r.ln) hy[r.n - 1] = hy[0]; return hy; };
+    r.HP = H.slice(r.H0.length);   // (the holds two tracks left each other: Rail.slack counts them for a road)
+    { r._c = line(); try { for (const h of this.ctl(T, N, r, line, r.HP)) H.push(h); } finally { r._c = null; } r.HP = H.slice(r.H0.length); }   // (and the roads that cannot come to it, 35_track_route.js)
     return r.pre = line();
   },
   // ---- level 4: the heights of a loop ----
@@ -578,7 +504,7 @@ const Rail = {
     const H = r.H0.slice();
     const XH = Xing.holds(T, N, r); for (const h of XH) H.push(h);
     // a junction that takes the track at its grade line holds it there without a flat piece (the road is the one that levels out)
-    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (!r.ln) hy[m] = hy[0];
+    Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, SP_TOL); if (!r.ln) hy[m] = hy[0];
     const near = i => { if (r.ln && this.yard(r, i * RD_STEP) >= 0) return true; for (const q of r.st) if (this.dI(r, i, q.i) <= RL_PL + 2) return true; for (const h of XH) if (this.dI(r, i, h.c) <= h.k + 2) return true; return false; };
     for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
@@ -610,28 +536,19 @@ const Rail = {
   // grade from the nearest hold alone, from the hold's height, not from the line's: a line already falling at its grade off a village got
   // "8.7 cells of room" for a junction 12 points away, the junction moved it 6 cells and the village's hold lost to it (Span.hold: the
   // nearer wins), so the track ran through the village a storey below it (rail.mjs test, seed 99)
-  // (worlds since RL_TWIN_GW) every other crossing of the loop within RL_XR points is a hold at the line's height too, and each of two may
-  // take only half of the grade between them: a bridge that lifted the track 11 cells left it 43 points on no way down to the next crossing,
-  // held at the line, and the track had a cliff there (rail.mjs steep steps, seed 4242)
-  // (worlds since RL_MEET_GW, post) for a road the room is measured from the line the tracks have settled between themselves (Rail.pre), and where
-  // two tracks cross is a hold of it as a platform is: asked from the line before, a track that had gone 18 cells down under another loop had "room"
-  // counted from where it no longer was, a dirt road two points on took it back up to the land for a level crossing, and the track stood at
-  // two heights two points apart (seed 4, loop rl2147516415 at 1648,-2286: a step of 18.9)
+  // every other crossing of the loop within RL_XR points is a hold at the line's height too, and each of two may take only half of the grade between them;
+  // for a road (post) the room is measured from the line the tracks have settled between themselves (Rail.pre)
   slack(T, R, i, dir, post) {
-    this.pre0(T, R); const Z = post && T.gw >= RL_MEET_GW ? 0 : 1, s = RD_CLS[7].sl * RD_STEP, P = R.n - 1, y = this.yat(T, R, i, Z); let lo = -1e9, hi = 1e9;
-    if (T.gw < RL_BAND_GW) { let m = 1e3; for (const h of R.H0) { const d = this.dI(R, i, h.c); m = Math.min(m, Math.max(0, d - h.k) * s); } return m; }
+    this.pre0(T, R); const Z = post ? 0 : 1, s = RD_CLS[7].sl * RD_STEP, y = this.yat(T, R, i, Z); let lo = -1e9, hi = 1e9;
     for (const h of Z ? R.H0 : R.H0.concat(R.HP)) { const d = this.dI(R, i, h.c); const m = Math.max(0, d - h.k) * s; lo = Math.max(lo, h.y - m); hi = Math.min(hi, h.y + m); }
-    if (T.gw >= RL_TWIN_GW) {   // the other crossings of the loop close by keep the track at its line: each of two may take half the grade between them
+    {   // the other crossings of the loop close by keep the track at its line: each of two may take half the grade between them
       const N = T._rn, ii = this.wrap(R, Math.round(i)), x = R.px[ii], z = R.pz[ii], E = RL_XR * RD_STEP;
       for (const o of Roads.cand(T, N, x - E, z - E, x + E, z + E, [])) if (!o.rail) for (const c of Xplan.xs(T, N, R, o)) {
         const ir = c.A === R ? c.iA : c.iB; const d = this.dI(R, i, ir); if (d < .5 || d > RL_XR) continue;
         const m = Math.max(0, d - 8) * s / 2, yo = this.yat(T, R, ir, Z); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
       }
     }
-    // (since RL_MEET_GW) a line that is itself outside what a crossing close by leaves it (on a grade, within the flat of that crossing) has no room
-    // at all: the room was counted towards that crossing's height, the track was lifted 1.7 cells to a road with a flat piece of its own, and a point
-    // on stood the next crossing at the line's height, 2 cells up (seed 101)
-    if (T.gw >= RL_MEET_GW && (y < lo - .05 || y > hi + .05)) return 0;
+    if (y < lo - .05 || y > hi + .05) return 0;
     return Math.max(0, Math.min(1e3, dir > 0 ? hi - y : y - lo));
   },
   // the heights a hold with a flat piece of k points each way may take at point i of R, between what cannot move (its platforms, its joints, the
@@ -652,20 +569,17 @@ const Rail = {
   },
   yat(T, R, i, z) { const p = z ? this.pre0(T, R) : this.pre(T, R), a = Math.floor(i), f = i - a; return p[this.wrap(R, a)] * (1 - f) + p[this.wrap(R, a + 1)] * f; },   // (an open line: wrap clamps)
   junc(X, T, A, B, iA, iB, x, z) {
-    const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), yp = Span.gnd(T, x, z), low = y => y - yp <= 8, wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
+    const ta = X.tan(A, iA), tb = X.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), yp = Span.gnd(T, x, z), wet = y0n < WL - 1, yg = wet ? WL + 7 : Math.max(WL + 3, y0n), lo = wet ? WL + 7 : WL + 3;
     const rA = !!A.rail, R = rA ? A : B, O = rA ? B : A, iR = rA ? iA : iB, iO = rA ? iB : iA;
-    // (worlds since XB_GW: what holds the road is asked whole, Xing.band: its towns at any distance, a greater road alongside, its
-    // junctions. A road 27 points from its town was asked to pass 36 cells over the town's level, a storey above a track on an
-    // embankment; a dirt road was given a level crossing 18 cells above the greater road it joins five points on: neither got there)
-    const XB = T.gw >= XB_GW, k0 = O.rail ? 0 : (RD_CLS[O.ring ? 3 : O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP;
-    const pO = O.rail ? null : X.pin(O, iO), nO = pO == null && !O.rail && !XB ? X.npin(O, iO) : null, yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
-    const nJ = O.rail ? null : XB ? (pO == null ? X.band(T, O, iO, k0) : null) : X.jpin(T, O, iO, k0);   // an interchange on the road close by holds it at its level
-    const rch = (n, y) => !n ? y : n.lo != null ? clamp(y, n.lo, n.hi) : clamp(y, n.y - n.d * n.s, n.y + n.d * n.s), rO = y => rch(nJ, rch(nO, y));
-    // (level with the track the road lies flat over the bed only, Xing.hk: a shorter flat than under or on a deck, so it comes nearer. Asked with the
-    // flat of a bridge, a dirt road two points out of the corridor it shares with a greater road had no height but that one's, 3.6 cells over the track)
-    const nL = XB && nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = XB ? y => rch(nL, y) : rO;
+    // what holds the road is asked whole, Xing.band: its towns at any distance, a greater road alongside, its junctions
+    const k0 = O.rail ? 0 : (RD_CLS[O.ring ? 3 : O.cls].w + RL_W + 12) / Math.max(.42, sn) / RD_STEP;
+    const pO = O.rail ? null : X.pin(O, iO), yR = this.yat(T, R, iR, O.rail), fO = O.rail ? this.yat(T, O, iO, 1) : pO != null ? pO : X.free(T, O, iO);
+    const nJ = O.rail ? null : pO == null ? X.band(T, O, iO, k0) : null;   // an interchange on the road close by holds it at its level
+    const rch = (n, y) => !n ? y : n.lo != null ? clamp(y, n.lo, n.hi) : clamp(y, n.y - n.d * n.s, n.y + n.d * n.s), rO = y => rch(nJ, y);
+    // (level with the track the road lies flat over the bed only, Xing.hk: a shorter flat than under or on a deck, so it comes nearer)
+    const nL = nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = y => rch(nL, y);
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
-    if (T.gw >= RD_FIT_GW && !O.rail) j.wb = this.bedW(R, iR, O, sn);
+    if (!O.rail) j.wb = this.bedW(R, iR, O, sn);
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // a road that runs in one corridor with a greater road of its settlement (Span.sib) crosses the track as that
     // one does, at its heights: decided one by one, the two of a corridor went one over the track and one under it, a storey apart side by side
@@ -675,18 +589,17 @@ const Rail = {
         if (C === O || C.rail || C.cls > 4 || !(C.ring || C.cls > O.cls || C.cls === O.cls && C.key < O.key) || !(O.a && (O.a === C.a || O.a === C.b) || O.b && (O.b === C.a || O.b === C.b))) continue;
         const f = X.near(C, x, z), [cx, cz] = X.pt(C, f), [tx, tz] = X.tan(C, f); if (Math.hypot(cx - x, cz - z) >= w + RD_CLS[C.ring ? 3 : C.cls].w + 6 || Math.abs(ox * tx + oz * tz) < .9) continue;
         for (const g of X.pair(T, N, C, R)) if (Math.hypot(g.x - x, g.z - z) < 160 && g.ty !== XG.CROSS) {
-          // (since RL_MEET_GW the road takes the greater road's height and its side, the track keeps its own line where that leaves the room: a line on a grade had 2 cells more three points on, was held there at the height it has at the greater road's bridge, and a step of 14 cells was left to its next crossing, seed 17)
-          const gy = g.A === C ? g.yA : g.yB, gr0 = g.A === C ? g.yB : g.yA, gr = T.gw < RL_MEET_GW ? gr0 : gr0 > gy ? Math.max(yR, gy + XG_CLR) : Math.min(yR, gy - XG_CLR); set(gr, gy); j.ty = g.ty; j.up = g.up < 0 ? -1 : (g.A === C) === (g.up === 0) ? (rA ? 1 : 0) : (rA ? 0 : 1); j.sg = C; return j; }
+          // the road takes the greater road's height and its side, the track keeps its own line where that leaves the room
+          const gy = g.A === C ? g.yA : g.yB, gr0 = g.A === C ? g.yB : g.yA, gr = gr0 > gy ? Math.max(yR, gy + XG_CLR) : Math.min(yR, gy - XG_CLR); set(gr, gy); j.ty = g.ty; j.up = g.up < 0 ? -1 : (g.A === C) === (g.up === 0) ? (rA ? 1 : 0) : (rA ? 0 : 1); j.sg = C; return j; }
       }
     }
     // no level crossing where a train stands at a platform: there the road goes over the track
     const inY = this.yard(R, iR * RD_STEP) >= 0, atSt = R.st && R.st.some(q => this.dI(R, iR, q.i) <= RL_NOX) || inY;   // (nor in the yard of a terminus, ever)
     const big0 = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt || R.tk === 2, big = big0 || this.twin(X, T, R, O, iR, iO, sn); if (big && !big0) j.tw = 1;   // (a double line crosses no road on the level. j.tw: a bridge for its neighbour's sake alone, Rail.chain)
-    // (since RL_MEET_GW) to a road that cannot move the track comes by its slack only; what is left, a cell at most, is the road's kerb. A track on its
-    // full grade, lifted .7 to a ring road with a flat piece, had no way down under a motorway 19 points on: a step of 14.6 (seed 99 river at 4136,123)
-    const pin = () => { if (T.gw < RL_MEET_GW) return pO; const q = this.slack(T, R, iR, pO - yR, 1), y = yR + clamp(pO - yR, -q, q); return Math.abs(pO - y) <= 1 ? y : pO; };
+    // to a road that cannot move the track comes by its slack only; what is left, a cell at most, is the road's kerb
+    const pin = () => { const q = this.slack(T, R, iR, pO - yR, 1), y = yR + clamp(pO - yR, -q, q); return Math.abs(pO - y) <= 1 ? y : pO; };
     if (!big && Math.abs(yR - fO) <= 14 && Math.abs(pO != null ? pO - yR : rL(yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
-      const d = rL(yR) - yR, sl = XB && pO == null ? this.slack(T, R, iR, d, 1) : 0, y = pO != null ? pin() : yR + clamp(d, -sl, sl); set(y, pO != null ? pO : y); j.lc = 1;   // (towards the height the road reaches, as far as the track's slack lets it come)
+      const d = rL(yR) - yR, sl = pO == null ? this.slack(T, R, iR, d, 1) : 0, y = pO != null ? pin() : yR + clamp(d, -sl, sl); set(y, pO != null ? pO : y); j.lc = 1;   // (towards the height the road reaches, as far as the track's slack lets it come)
       return j;
     }
     // a bridge: the road over the track (motorways, rings, a road high above, a track on the ground), or the track over the road
@@ -696,49 +609,33 @@ const Rail = {
       for (let q = 0; q < o.length; q += 3) d += this.yat(T, R, X.near(R, o[q + 1], o[q + 2]), 1) - this.yat(T, O, X.near(O, o[q + 1], o[q + 2]), 1);
       up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR, up ? 1 : -1), sO = this.slack(T, O, iO, up ? -1 : 1), a0 = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a0 : -a0); yo = fO + (up ? a0 - D : D - a0);
-      // (since RL_MEET_GW) where the two have less room together than a storey, the roads close by (they follow a track) no longer count, only what
-      // cannot move (Rail.room): each track is first where its own holds let a flat piece be, and the rest of the storey is shared by the room left.
-      // With no room on either side the whole storey went to the second of the pair, 18 cells down six points before its own station (seed 4)
-      if (T.gw >= RL_MEET_GW && sR + sO < D) {
+      // where the two have less room together than a storey, the roads close by (they follow a track) no longer count, only what cannot move (Rail.room)
+      if (sR + sO < D) {
         const [l1, h1] = this.room(T, R, iR, 2), [l2, h2] = this.room(T, O, iO, 2), bR = l1 <= h1 ? clamp(yR, l1, h1) : yR, bO = l2 <= h2 ? clamp(fO, l2, h2) : fO;
         const D2 = Math.max(0, up ? bO + XG_CLR - bR : bR + XG_CLR - bO), qR = Math.max(0, up ? h1 - bR : bR - l1), qO = Math.max(0, up ? bO - l2 : h2 - bO), a = qR + qO > 1e-3 ? D2 * qR / (qR + qO) : D2 / 2;
         yr = bR + (up ? a : -a); yo = bO + (up ? a - D2 : D2 - a);
       } }
     else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO;
-      // (the track cannot leave its band: the road crosses it level. Since RL_BAND_GW also over water and off the ground, where the road
-      // held at its town's level comes out on a causeway: the track went 24 cells up over it beside a level crossing of the town's ring
-      // road two points on, and the station of Österdal 25 points on was not level, seed 99)
-      // (since RL_MEET_GW: whenever the level is nearer than the storey. A double line three cells over the road of an airfield, level all its
-      // length, took the whole storey without the room for it, 21 cells up beside a bridge it passes under: steps of 18.7, 5.9 and 4, seed 12 at 3181,3495)
-      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= (T.gw >= RL_MEET_GW ? Math.max(2, Math.abs(yr - yR) - .01) : 2) && (T.gw >= RL_BAND_GW || !wet && low(yR)) && !inY) { set(pin(), pO); j.lc = 1; return j; } }
+      // the track cannot leave its band: the road crosses it level whenever the level is nearer than the storey
+      if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= Math.max(2, Math.abs(yr - yR) - .01) && !inY) { set(pin(), pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
       yo = up ? yR - XG_CLR : yR + XG_CLR;
-      if (nO || nJ) {   // a road held close by (a settlement, an interchange): the side it can reach, and if it reaches neither, the track
-        // moves to it (within the slack its platforms leave), as it does for a road held at a town's level
-        const opt = u => { let o = rO(u ? yR - XG_CLR : yR + XG_CLR); if (XB && u && o < lo && rO(lo) >= lo - 1e-6) o = lo;   // (a road that would pass under the track below the water's edge passes at the edge, and the track lifts by the rest)
+      if (nJ) {   // a road held close by (a settlement, an interchange): the side it can reach, and if it reaches neither, the track moves to it
+        const opt = u => { let o = rO(u ? yR - XG_CLR : yR + XG_CLR); if (u && o < lo && rO(lo) >= lo - 1e-6) o = lo;   // (a road that would pass under the track below the water's edge passes at the edge, and the track lifts by the rest)
           const t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
         const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
-        // (since RL_MEET_GW by its true slack and not a cell more here too: a track coming down at its full grade was lifted .6 of a cell to a road held
-        // 23.4 under it, "a cell is always there", got a flat piece of five points for it, and its next crossing 62 points on at the line's height could
-        // no longer be met: a step of 45.6 cells between the two, seed 37 loop rl2147516415 at 4815,28. The road takes the last cell on its approach)
-        if (m.c < 1e9 && m.c <= Math.max(T.gw >= RL_MEET_GW ? .05 : 1, this.slack(T, R, iR, m.t - yR, 1))) { up = m.u; yo = m.o; yr = m.t; }
-        // (since XB_GW the track comes to the road as far as its slack lets it, on the ground, off it or over water, where the two share a causeway:
-        // the road has no other height to be at. The track moves by its true slack and not a cell more, the road takes the last cell or two on a
-        // steeper approach: a track with another crossing eight points on has none, and lifted by .8 there it got a flat piece and a step of 5 cells
-        // to the next one. Never under the land deeper than a cutting goes: two tunnels do not meet on the level)
-        else if (XB && !O.ring && !inY && R.tk !== 2 && yp - yR <= RL_TUN && Math.abs(rL(yR) - yR) <= this.slack(T, R, iR, rL(yR) - yR, 1) + 1.75) { const d = rL(yR) - yR, sl = this.slack(T, R, iR, d, 1), y = yR + clamp(d, -sl, sl); set(y, y); j.lc = 1; return j; }
-        else if (!XB && Math.abs(rO(yR) - yR) <= 2 && !O.ring && !wet && low(yR) && !inY) { set(yR, yR); j.lc = 1; return j; }   // neither: a road held at the track's own level (it leaves a town beside its station) crosses it level, never a cliff (on the ground: not where both would be bridges. The ground of a town is its pad, and in a cutting, with the land above both, they cross level too: else the road went over the track there and left a cliff to the junction it is held at)
-        else if (m.c < 1e9) { up = m.u; if (XB && up && yR - XG_CLR < lo) up = 0; yo = up ? yR - XG_CLR : yR + XG_CLR; }   // (neither side reached and no level crossing: never an underpass below the water's edge, a road 15 cells under a lake)
+        if (m.c < 1e9 && m.c <= Math.max(.05, this.slack(T, R, iR, m.t - yR, 1))) { up = m.u; yo = m.o; yr = m.t; }
+        // the track comes to the road as far as its slack lets it, on the ground, off it or over water, where the two share a causeway
+        else if (!O.ring && !inY && R.tk !== 2 && yp - yR <= RL_TUN && Math.abs(rL(yR) - yR) <= this.slack(T, R, iR, rL(yR) - yR, 1) + 1.75) { const d = rL(yR) - yR, sl = this.slack(T, R, iR, d, 1), y = yR + clamp(d, -sl, sl); set(y, y); j.lc = 1; return j; }
+        else if (m.c < 1e9) { up = m.u; if (up && yR - XG_CLR < lo) up = 0; yo = up ? yR - XG_CLR : yR + XG_CLR; }   // (neither side reached and no level crossing: never an underpass below the water's edge, a road 15 cells under a lake)
       }
     }
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
     if (Math.max(yr, yo) <= yg + 4) j.ty = XG.UNDER;
     return j;
   },
-  // (worlds since RD_FIT_GW) whether road O (index io) and loop R (index ir) would cross on the level if their heights agreed, as Rail.junc
-  // decides it: a small road, an angle over 17°, a single line, no platform or yard, dry land, the track's own grade line (Rail.pre0, which
-  // no junction moves) within 14 cells of the road's land
+  // whether road O (index io) and loop R (index ir) would cross on the level if their heights agreed, as Rail.junc decides it
   level(X, T, R, ir, O, io) {
     if (O.rail || O.ring || O.cls >= 3 || R.tk === 2) return false;
     const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]); if (sn < .3) return false;
@@ -746,10 +643,8 @@ const Rail = {
     const w0 = WL, [x, z] = X.pt(O, io), wet = T.nat(x, z) < WL - 1; WL = w0;
     return !wet && Math.abs(this.yat(T, R, ir, 1) - X.free(T, O, io)) <= 14;
   },
-  // (worlds since RD_FIT_GW) the level nearest to y from which road O, held level k points either side of its index iO by a junction with
-  // another road (the lower road of a grade separation, Xplan.lev), still comes to the tracks that cross it close by on the level
-  // (Rail.level): within its slope over the points left between that hold and the flat of the crossing. No such level (two tracks a
-  // storey apart): y
+  // the level nearest to y from which road O, held level k points either side of its index iO by a junction with another road,
+  // still comes to the tracks that cross it close by on the level (Rail.level)
   meet(X, T, O, iO, k, y) {
     if (O.rail || O.ring || O.cls >= 3 || !this.ok(T)) return y;
     const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + 14 / s + 6) * RD_STEP; let lo = -1e9, hi = 1e9;
@@ -762,23 +657,16 @@ const Rail = {
     }
     return lo > hi ? y : clamp(y, lo, hi);
   },
-  // (worlds since XB_GW) the crossings of one road with one railway, taken together once each is decided (Xing.pair). A road that
-  // runs along a line crosses it again and again, and each crossing alone was right: a bridge here, a level crossing 14 points on by
-  // the road's town. But the road must get from one to the next within its grade, between the flats each one takes of it (a deck
-  // over an oblique crossing is 25 points long), and it could not: it stayed a storey over the level crossing and came into its
-  // town 37 cells over the streets (towns by rank, seed 123456). Two crossings next to each other along the road that it cannot
-  // join: the bridge of the two becomes a level crossing where one may be (not over water, in a tunnel, in a yard, at a platform, on a double
-  // line, of a main road or a ring, and where the road can come to the track at all, Xing.band); two level crossings a track on a
-  // grade keeps apart come towards each other as far as the track's slack lets them
+  // the crossings of one road with one railway, taken together once each is decided (Xing.pair)
   chain(X, T, L) {
     const rA = !!L[0].A.rail, R = rA ? L[0].A : L[0].B, O = rA ? L[0].B : L[0].A; if (O.rail || O.ring) return;
     const s = RD_CLS[O.cls].sl * RD_STEP, io = j => rA ? j.iB : j.iA, ir = j => rA ? j.iA : j.iB, yo = j => rA ? j.yB : j.yA, yr = j => rA ? j.yA : j.yB, set = (j, a, b) => { if (rA) { j.yA = a; j.yB = b; } else { j.yA = b; j.yB = a; } };
     const S = L.filter(j => !j.sg).sort((a, b) => io(a) - io(b)); if (S.length < 2) return;
-    const Z = T.gw >= RL_MEET_GW ? 0 : 1;   // (the line a crossing with a road is decided on: the one the tracks have settled, as Rail.junc reads it. Made level at the line before, see Rail.slack)
+    const Z = 0;   // (the line a crossing with a road is decided on: the one the tracks have settled, as Rail.junc reads it)
     const gap = (a, b) => Math.abs(yo(a) - yo(b)) - Math.max(0, io(b) - io(a) - X.hk(O, a).k - X.hk(O, b).k) * s;   // over 0: what the road lacks between the two
     const may = j => {
       const i = ir(j), y = this.yat(T, R, i, Z); if (j.lc || R.tk === 2 || O.cls >= 3 || T.nat(j.x, j.z) < WL - 1 || Span.gnd(T, j.x, j.z) - y > RL_TUN || this.yard(R, i * RD_STEP) >= 0 || R.st && R.st.some(q => this.dI(R, i, q.i) <= RL_NOX)) return false;
-      if (T.gw >= RL_MEET_GW && Math.abs(X.free(T, O, io(j)) - y) > 14) return false;   // (as Rail.junc asks of a level crossing: a track 23 cells down in a cutting, the road stayed on its bridge, seed 37 at 4838,258)
+      if (Math.abs(X.free(T, O, io(j)) - y) > 14) return false;
       const B = X.band(T, O, io(j), (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, j.sn) / RD_STEP); return !B || y >= B.lo - 2 && y <= B.hi + 2;
     };
     const level = j => { const y = this.yat(T, R, ir(j), Z); j.lc = 1; j.ty = XG.CROSS; j.up = -1; j.rmp = null; j.isl = []; set(j, y, y); };
@@ -794,9 +682,7 @@ const Rail = {
           if (dh + dl > .01 && !hi.mv && !lw.mv) { set(hi, yo(hi) - dh, yo(hi) - dh); set(lw, yo(lw) + dl, yo(lw) + dl); hi.mv = lw.mv = 1; ch = 1; }
         }
       }
-      // (since RL_MEET_GW) a crossing that is a bridge only because the next one along the road was (Rail.twin) is asked again once that one has been
-      // made level: its reason is gone, and the road, level with the track 29 points back and passing under another loop two points on, was still
-      // asked to be a storey over this track between the two (seed 4 at 1454,-2329: the road lay on the track, a crossing nobody guards)
+      // a crossing that is a bridge only because the next one along the road was (Rail.twin) is asked again once that one has been made level
       if (!ch && !Z) for (const j of S) {
         if (!j.tw || j.lc) continue; const y = this.yat(T, R, ir(j), 0), k = (RL_W + RD_CLS[O.cls].w + 6) / Math.max(.42, j.sn) / RD_STEP;
         if (L.some(c => c !== j && !c.lc && Math.abs(io(c) - io(j)) < X.hk(O, c).k + k + Math.abs(yo(c) - y) / s + 2) || Math.abs(X.free(T, O, io(j)) - y) > 14 || !may(j)) continue;
@@ -805,12 +691,10 @@ const Rail = {
       if (!ch) break;
     }
   },
-  // (worlds since RL_TWIN_GW) whether another crossing of the same road with the same loop, close along the road, is a grade separation the
-  // road could not come down from (or up from) to a level crossing here within its grade: then this one is a bridge as well, on the same side.
-  // Decided one by one, a road that crossed a loop twice, obliquely on a bridge 21 cells over the track and 28 points on level with it,
-  // was held at both and the nearer won: the level crossing was left a storey under the road (rail.mjs test, seed 4242)
+  // whether another crossing of the same road with the same loop, close along the road, is a grade separation the
+  // road could not come down from (or up from) to a level crossing here within its grade: then this one is a bridge as well, on the same side
   twin(X, T, R, O, iR, iO, sn) {
-    if (T.gw < RL_TWIN_GW || O.rail || this._tw) return false;
+    if (O.rail || this._tw) return false;
     const s = RD_CLS[O.cls].sl * RD_STEP, yR = this.yat(T, R, iR), k = (RL_W + RD_CLS[O.cls].w + 6) / Math.max(.42, sn) / RD_STEP;
     for (const c of Xplan.xs(T, T._rn, R, O)) {
       const io = c.A === O ? c.iA : c.iB; if (Math.abs(io - iO) < .5) continue;

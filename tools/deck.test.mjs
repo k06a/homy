@@ -46,7 +46,7 @@ const PROBE = RAD => {
       prev = g;
     }
   }
-  return { gw: T.gw, spd: G.SPD_GW || 1e9, spans, n, steps, share: +(shaped / Math.max(1, cells)).toFixed(2), out, trk };
+  return { gw: T.gw, spans, n, steps, share: +(shaped / Math.max(1, cells)).toFixed(2), out, trk };
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 let R;
@@ -68,7 +68,6 @@ console.log(`gw ${R.gw}: ${R.spans} rising bridges, ${R.n} steps between cells o
 console.log(`tracks on the land: ${R.trk.n} steps between cells, ${R.trk.steps} of more than half a cell ${JSON.stringify(R.trk.at)}`);
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 ok(!R.errs, 'page errors: ' + (R.errs || []).join(' | '));
-ok(R.gw >= R.spd, 'a world with ramps on its decks: gw ' + R.gw);
 ok(R.spans >= 10 && R.n > 5000, `bridges found: ${R.spans}, ${R.n} cells`);
 ok(R.steps <= MAXSTEPS, `at most ${MAXSTEPS} steps along the decks: ${R.steps}`);
 ok(R.share > .5, 'the decks are shaped: ' + R.share);

@@ -125,7 +125,7 @@ const Plaza = {
     const ext = (dx, dz) => { let k = 0; while (k < 90 && K.mv(x + dx * (k + 1), z + dz * (k + 1)) === (kind ? PLA : SM.PATH)) k++; return k; };
     const hx = Math.min(ext(1, 0), ext(-1, 0)), hz = Math.min(ext(0, 1), ext(0, -1)), rect = Math.min(hx, hz) > rp + 6;
     if (kind === 0) {   // P.mid: where the centrepiece stands (none where the streets leave it no room: the court at the gate of an estate stays clear)
-      if (K.L.T && (K.L.T.gw | 0) >= VIL_MID_GW) { const q = this.aside(K, x, z); if (!q) return; [x, z] = q; }
+      if (K.L.T) { const q = this.aside(K, x, z); if (!q) return; [x, z] = q; }
       P.mid = [x, z]; return this.village(K, x, z, rp);
     }
     if (K.mv(x, z) === SM.PARK) {   // the middle block of a grid town left as a lawn: it becomes a park of the town's kind
@@ -188,7 +188,7 @@ const Plaza = {
     for (let q = 0; q < N * N; q++) { const i = q % N, k = (q / N) | 0, sc = Math.min(D[q], 40) - Math.hypot(i - H, k - H) * .08; if (sc > bv) { bv = sc; b = q; } }
     return D[H * N + H] >= Math.min(D[b], 40) * .8 ? [x0, z0] : [x0 - H + b % N, z0 - H + ((b / N) | 0)];
   },
-  // (worlds since VIL_MID_GW, 34_vill.js) where the centrepiece of a village stands: the free spot nearest the middle (x, z) that lies
+  // (34_vill.js) where the centrepiece of a village stands: the free spot nearest the middle (x, z) that lies
   // VIL_OFF cells and more from the middle line of every street a car takes, on the ground of the village (a path or bare ground: the
   // corner of the crossing); the ground round it becomes a path. null when there is no such spot within 150 cells
   aside(K, x, z) {
@@ -345,7 +345,7 @@ const Plaza = {
   // a pergola along a walk from a to b (along x or along z): posts, beams, slats, and vines with flowers over it
   pergola(K, a, b, c, alongX) {
     const R = K.R, lo = Math.min(a, b), hi = Math.max(a, b), B = (u0, y0, v0, u1, y1, v1, id) => alongX ? K.box(u0, y0, c + v0, u1, y1, c + v1, id) : K.box(c + v0, y0, u0, c + v1, y1, u1, id);
-    const up = ((K.P.L.opt || 0).gw | 0) >= FACE_GW ? 3 : 0;   // the beams clear a head: 2 m under them (they stood at 1.4 m: nobody walked the walk they cover, and a door that opened onto it was shut by them)
+    const up = 3;   // the beams clear a head: 2 m under them
     for (let u = lo; u <= hi; u += 4) { B(u, 0, -3, u, 6 + up, -3, K.wood); B(u, 0, 3, u, 6 + up, 3, K.wood); if (R() < .5) B(u, 1, R() < .5 ? -3 : 3, u, R.int(3, 6), R() < .5 ? -3 : 3, K.vine); }
     B(lo, 7 + up, -3, hi, 7 + up, -3, K.wood); B(lo, 7 + up, 3, hi, 7 + up, 3, K.wood);
     for (let u = lo; u <= hi; u += 2) B(u, 8 + up, -4, u, 8 + up, 4, K.wood);

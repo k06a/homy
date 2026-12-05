@@ -8,7 +8,7 @@
 // Nothing of it comes near the home (GEO_H0..GEO_H1): the scene the player chose stays as it is.
 // What a point tells the rest of the generator (set by Terr.geo, read after Terr.nat / Terr.at): gco — the continent field over the
 // threshold (< 0 is the sea), grd — the distance to the nearest river axis in cells (1e9: no river near), grw — that river's half width.
-const RIVF_GW = 93, OXB = 700;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
+const OXB = 700;   // what rivers leave: islands and bars in mid-stream, fords, oxbow lakes (Terr.geo)
 const RIV_V = 4.2;   // the current in the middle of a river, cells a second (about 0.8 m/s)
 const GEO_C = 15000, GEO_R = 3800, GEO_GR = .493 / GEO_R, GEO_MID = .49, GEO_H0 = 1900, GEO_H1 = 2700;
 // ---- the level above: continents and oceans, climate belts, islands of many kinds ----
@@ -87,7 +87,7 @@ Object.assign(Terr.prototype, {
         let v = WL0 + 3.5 + Math.max(0, d - wr - 10) * (.09 + .55 * m);
         if (d < wr) { const k = d / wr; v = Math.min(v, WL0 - .5 - 7 * (1 - k * k)); }
         else if (d < wr + 10) v = Math.min(v, WL0 + .3 + (d - wr) * .32);
-        if (this.gw >= RIVF_GW && e > .03) {   // (not in an estuary: ships turn there)
+        if (e > .03) {   // (not in an estuary: ships turn there)
           // what a river leaves in its bed and beside it (docs/LANDFORMS.md): an island or a bar of sand in mid-stream where the river is
           // wide, a ford where the whole bed is shallow gravel, an oxbow lake on the plain: a piece of an old channel beside the river.
           // Each is a patch of a slow noise along the river, so its place is the seed's and every scale of the world has it.
@@ -97,7 +97,7 @@ Object.assign(Terr.prototype, {
         }
         if (v < g) { g = v; this.gm = m * sstep(wr + 30, wr + 300, d); }
         if (d < wr + 5 && g > WL0 - 9 && g < WL0 + 3) this.gsd = 1;
-        if (this.gw >= RIVF_GW && e > .03 && m < .25) {   // the oxbow: dug into the land as it is (the valley rule above is not asked again)
+        if (e > .03 && m < .25) {   // the oxbow: dug into the land as it is (the valley rule above is not asked again)
           const o = this.oxbow(Math.floor(x / OXB), Math.floor(z / OXB));
           if (o && d > wr + 24 && n0 * o.sg > 0) { const od = Math.hypot(x - o.x, z - o.z), t = sstep(wr + 24, wr + 34, d) * sstep(.25, .15, m) * sstep(WL0 + 30, WL0 + 20, g) * sstep(.625, .615, this._c[4]);   // (_c[4]: a table land rises here, 31_terrforms.js)
             // the loop lies on its own piece of flood plain (the river levelled it while it wandered here; the valley side ends at it in a bluff)

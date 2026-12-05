@@ -20,7 +20,7 @@ const GLIDE = {
   // R = W / (2·tan δ)) and it does not kick-turn on the spot; too long and heavy for a real ollie: it hops a curb, no more
   longboard: { turn: 1.5, spin: .8, roll: .35, drag: .0016, pop: 9.5, grind: 3, side: 1, big: .6, kick: { a: 14.2, leg: 32, reach: 3.8, ft: 1, out: 1 } },
   roller_skates: { turn: 3.2, spin: 2.6, roll: 1, drag: .0018, pop: 16.5, grind: 3.2, side: 0, kick: { a: 9.3, leg: 36, reach: 3.6, rec: .1, dn: .05, legs: 2 } },
-  // skis and a snowboard (since SKI_GW, 77_lift.js): on snow they slide with little friction (snow: GLIDE_DRY elsewhere), a turn skids
+  // skis and a snowboard (77_lift.js): on snow they slide with little friction (snow: GLIDE_DRY elsewhere), a turn skids
   // off speed in proportion to how sharp it is (skid), the snowplough or the edge is the brake; the drag holds a straight run on a steep
   // slope to about 70 km/h
   // (their push: both poles planted and pulled past the hips; the free foot of a snowboarder skating along the flat)

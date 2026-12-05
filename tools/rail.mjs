@@ -66,23 +66,13 @@ if (cmd === 'test') {
   // -603,-3261, steps of 9 and 21 cells). And two at crossings of open lines: a road beside a greater road was given the track's height at
   // that road's bridge three points on (seed 17 at -4153,-8382, a step of 14 cells), a track was lifted to a level crossing within the flat
   // of the next one (seed 101 at 6996,-2666). No step in any grade line, and every loop meets the holds of its line (Rail.unmet)
-  if (X.RL_MEET_GW && GW >= X.RL_MEET_GW) {
-    // the runs of a track along a road in the worlds below: a ceiling that only falls. The two left: seed 4, the loop rl2147516415 runs beside the dirt
-    // road e2147647485:2147516414 at 1981,-2269 for 144 cells and crosses it by a corner of its plan with a short leg (Rail.square has no room);
-    // seed 12, the line ln2147516416 goes round the airfield of its town where the town's ring road o2147581954 passes the field, 288 cells at 3097,3707
+  {
+    // the runs of a track along a road in the worlds below: a ceiling that only falls.
     const SIDE_KNOWN = 2;
-    // the crossings of a railway and a road under 30° in the same worlds, a ceiling that only falls: those Rail.square has no room to turn (a corner of a
-    // plan with a short leg, a platform's straight, a road that passes an airfield where the line goes round it)
     const SHARP_KNOWN = 10;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
-    // (worlds of the route rules) the land under every track of every double line of these worlds, walked the way the critic of the railways walks it
-    // (tools/critics/rails.mjs lanes): no step. A road bridge over a double line was as long as over one track, and the feet of its abutments
-    // stood on the outer rails (the report of 2026-12-03; seed 1045821913 forest at 3692,1040: 14 cells up and down on each track). At world
-    // version 102 these worlds had 34 such steps in six of them; the deck sized by the whole bed (Rail.bedW of RD_FIT_GW) leaves 26 in one,
-    // the route rules none
     const { lanes } = await import('./critics/rails.mjs');
-    // (a gate the tools do not hand out reads as "not yet" and its checks are silently skipped: the checks of the route rules were, after a merge)
-    for (const k of ['RL_MEET_GW', 'RL_TURN_GW', 'RL_SIDE_GW', 'LN_XR_GW', 'LN_PLAT_GW', 'RL_PAIR_GW', 'RL_CTL_GW', 'LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
+    for (const k of ['LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
     const FAR = [[987654321, ['mount'], 6400], [20261129, ['town', 'mount'], 8000], [20261202, ['town'], 6400], [17, ['town'], 8000], [101, ['town'], 8000], [55, ['town'], 6400], [3418645655, ['town'], 6400], [123456, ['town'], 6400], [4, ['town'], 6400], [15, ['town'], 6400], [13, ['town'], 8000],
       // (and what the critic found in worlds of other sites: a step of 45.6 between two crossings, a line through a village of a forest, the throats of two yards)
       [37, ['town'], 8000], [1045821913, ['forest'], 6400], [1271045454, ['lake', 'forest'], 6400], [1171619097, ['any'], 6400],
@@ -106,7 +96,7 @@ if (cmd === 'test') {
       if (Math.abs(lo - (73 - 3 * s7)) > 1e-6 || Math.abs(hi - (73 + 3 * s7)) > 1e-6 || l2 !== 73 || h2 !== 73 || l3 > -1e8 || h3 < 1e8) fail(`Rail.room: ${lo.toFixed(2)}..${hi.toFixed(2)} round a platform at 73, expected ${(73 - 3 * s7).toFixed(2)}..${(73 + 3 * s7).toFixed(2)}; on it ${l2}..${h2}`); }
     // The way out of a yard, on made ground (no world: the discs of the settlements are given). A yard runs along +x and ends at 160,0, a
     // settlement of radius 440 stands 430 cells ahead of it, the line goes on to a yard at 1300,0.
-    if (X.RL_TURN_GW && GW >= X.RL_TURN_GW && X.LN_LEAD) { const sd0 = RL.sdiscs, town = { name: 'ahead' }, own = { name: 'own' }, corners = V => { let m = 1e9; for (let i = 2; i + 3 < V.length; i += 2) m = Math.min(m, RL.rcorner(V[i - 2], V[i - 1], V[i], V[i + 1], V[i + 2], V[i + 3])); return m; };
+    if (X.LN_LEAD) { const sd0 = RL.sdiscs, town = { name: 'ahead' }, own = { name: 'own' }, corners = V => { let m = 1e9; for (let i = 2; i + 3 < V.length; i += 2) m = Math.min(m, RL.rcorner(V[i - 2], V[i - 1], V[i], V[i + 1], V[i + 2], V[i + 3])); return m; };
       try {
         // Rail.skirt: the way round begins at the tangent of the end, not with a step back to a corner of the polygon behind it: no corner under 40
         RL.sdiscs = () => [{ o: town, x: 590, z: 0, R: 440 }];
@@ -118,42 +108,26 @@ if (cmd === 'test') {
         const r0 = ask([]), r1 = ask([{ o: town, x: 400, z: 0, R: 300 }]), r2 = ask([{ o: town, x: 400, z: 200, R: 300 }]), r3 = ask([{ o: town, x: 400, z: 200, R: 300 }, { o: own, x: 100, z: -400, R: 400 - L }]);
         if (!r0 || r1 || !r2 || r3) fail(`Rail.yroom: free ${r0}, a settlement dead ahead ${r1}, to one side ${r2}, with the own town on the other side ${r3} (true, false, true, false expected)`);
       } finally { RL.sdiscs = sd0; }
-      // Rail.xrail, a railway across a yard (the yard from 0,0 to 600,0 level at 80, the loop straight across it at x 300, a storey is 24 cells,
-      // the grade .727 a point): no loop: 0; a loop free of holds: 1 (it passes as a road that can); held at 80 at the crossing (it runs through
-      // the town at its level): what a road that cannot pass counts; held at 80 twelve points away: the same (8.7 cells of room);
-      // held 60 points away: 1; and a loop that runs along the yard in its bed is in it for all that length
-      if (X.LN_XR_GW && GW >= X.LN_XR_GW) { const d0 = RL.drafts; try {
+      { const d0 = RL.drafts; try {
         const mk = (H0, along) => { const n = 121, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = along ? (i - 60) * 16 + 300 : 300; pz[i] = along ? 20 : (i - 60) * 16; } return { rail: 1, n, px, pz, p0: new Float32Array(n).fill(80), H0, x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }; };
         const ask = L => { RL.drafts = () => L; return RL.xrail({ gw: GW }, 0, 0, 600, 0, 80); };
         const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 104, k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
         if (a0 !== 0 || a1 !== 1 || a2 !== X.LN_XBAD || a3 !== X.LN_XBAD || a4 !== 1 || a5 !== 1 || a6 !== 0) fail(`Rail.xrail: none ${a0}, free ${a1}, held at the yard's level there ${a2}, twelve points away ${a3}, sixty points away ${a4}, along the yard a storey up ${a5}, a line of a neighbour ${a6} (0, 1, ${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 0 expected)`);
       } finally { RL.drafts = d0; } }
-      // Rail.xcount, a road across a yard (the yard along x, the middle of its platform at 0,0, level at 80; the road free of holds, so it
-      // could pass a storey over): across the platform and 150 cells along it, where the train stands, it counts as a road that cannot pass;
-      // in the throat (340 cells) and behind the train towards the buffers (400 cells) as one that can
-      if (X.LN_PLAT_GW && GW >= X.LN_PLAT_GW) { const c0 = X.Roads.cand, p0 = X.Xing.pin, n0 = X.Xing.npin; try {
+      { const c0 = X.Roads.cand, p0 = X.Xing.pin, n0 = X.Xing.npin; try {
         const mk = x => { const n = 41, px = new Float32Array(n).fill(x), pz = new Float32Array(n); for (let i = 0; i < n; i++) pz[i] = (i - 20) * 16 + 8; return { key: 'made', cls: 1, n, px, pz, x0: x, x1: x, z0: -312, z1: 328 }; };
         X.Xing.pin = () => null; X.Xing.npin = () => null;
         const ask = x => { X.Roads.cand = () => [mk(x)]; return RL.xcount({ gw: GW }, null, { c: [0, 0], ux: 1, uz: 0, E: { y: 80 } }, RL.yU({ tk: 1 })); };
-        const a0 = ask(0), a1 = ask(150), a2 = ask(340), a3 = ask(-400), b0 = (X.Roads.cand = () => [mk(0)], RL.xcount({ gw: X.LN_PLAT_GW - 1 }, null, { c: [0, 0], ux: 1, uz: 0, E: { y: 80 } }, RL.yU({ tk: 1 })));
-        if (a0 !== X.LN_XBAD || a1 !== X.LN_XBAD || a2 !== 1 || a3 !== 1 || b0 !== 1) fail(`Rail.xcount: a road across the platform ${a0}, 150 cells along it ${a1}, in the throat ${a2}, behind the train ${a3}, across the platform a world version before ${b0} (${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 1 expected)`);
+        const a0 = ask(0), a1 = ask(150), a2 = ask(340), a3 = ask(-400);
+        if (a0 !== X.LN_XBAD || a1 !== X.LN_XBAD || a2 !== 1 || a3 !== 1) fail(`Rail.xcount: a road across the platform ${a0}, 150 cells along it ${a1}, in the throat ${a2}, behind the train ${a3} (${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1 expected)`);
       } finally { X.Roads.cand = c0; X.Xing.pin = p0; X.Xing.npin = n0; } }
-      // Rail.lack, the town a loop leaves out (two towns, A the smaller; holds as Rail.passes gives them): a platform of A at 75 and the
-      // skirt of B at 131 with 62 points of grade between them: A; the same with 90 points between: none; a platform and a village
-      // without a station too near: the town of the platform; a line: none
-      if (X.RL_PAIR_GW && GW >= X.RL_PAIR_GW) { const p0 = RL.passes; try {
+      { const p0 = RL.passes; try {
         const A = { R: 200, gx: 1, gz: 1, name: 'A' }, B = { R: 300, gx: 2, gz: 1, name: 'B' }, V = { R: 60, gx: 3, gz: 1, name: 'V' }, r = { n: 741, st: [{ s: A }, { s: B }] };
         const ask = (H, ln) => { RL.passes = () => H.map(h => ({ ...h })); const o = RL.lack({ gw: GW }, ln ? { ...r, ln: 1 } : r); return o ? o.name : 'none'; }, pa = { c: 1, y: 75, k: 16, q: { s: A } }, pb = { c: 400, y: 131, k: 16, q: { s: B } };
         const l0 = ask([pa, { c: 96, y: 131, k: 17, o: B }, pb]), l1 = ask([pa, { c: 124, y: 131, k: 17, o: B }, pb]), l2 = ask([pa, { c: 60, y: 131, k: 6, o: V }, { c: 300, y: 75, k: 16, q: { s: B } }]), l3 = ask([{ c: 700, y: 75, k: 16, q: { s: A } }, { c: 20, y: 131, k: 16, q: { s: B } }], 1);
         if (l0 !== 'A' || l1 !== 'none' || l2 !== 'A' || l3 !== 'none') fail(`Rail.lack: a platform and a skirt too near ${l0}, far enough ${l1}, a platform and a village ${l2}, the two ends of a line ${l3} (A, none, A, none expected)`);
       } finally { RL.passes = p0; } }
-      // Rail.ctl, the control points roads leave on a track's line (the line level at 100 along x, a road across it at point 20): a dirt road
-      // that can only be at 92 where a level crossing may be: the track comes to it; the same where none may be (a platform, a double
-      // line): the track a storey over it at 116; a road at 99: nothing (the road takes the last cell); a road that can be anywhere from 70
-      // to 76: nothing (it passes a storey under); a road nothing holds: nothing; a street held at 110 where no level crossing may be: the
-      // track a storey under it at 86; and where the track's own holds leave room from 90 to 110 only: nothing, no height there is one it
-      // can take
-      if (X.RL_CTL_GW && GW >= X.RL_CTL_GW) { const S = { cand: X.Roads.cand, xs: X.Xplan.xs, pin: X.Xing.pin, band: X.Xing.band, level: RL.level, room: RL.room }; try {
+      { const S = { cand: X.Roads.cand, xs: X.Xplan.xs, pin: X.Xing.pin, band: X.Xing.band, level: RL.level, room: RL.room }; try {
         const n = 41, r = { key: 'r', rail: 1, ln: 1, n, px: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), pz: new Float32Array(n), x0: -320, x1: 320, z0: 0, z1: 0 };
         const o = { key: 'o', cls: 1, n, px: new Float32Array(n), pz: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), x0: 0, x1: 0, z0: -320, z1: 320 }, hy = new Float32Array(n).fill(100);
         X.Roads.cand = () => [o]; X.Xplan.xs = () => [{ A: o, B: r, iA: 20, iB: 20, x: 0, z: 0 }];
@@ -161,12 +135,7 @@ if (cmd === 'test') {
         const c = [ask({ lo: 92, hi: 92 }, true), ask({ lo: 92, hi: 92 }, false), ask({ lo: 99, hi: 99 }, true), ask({ lo: 70, hi: 76 }, false), ask(null, true), ask(null, false, 110), ask({ lo: 92, hi: 92 }, false, null, [90, 110])], want = ['20:92', '20:116', 'none', 'none', 'none', '20:86', 'none'];
         if (c.join(' ') !== want.join(' ')) fail(`Rail.ctl: the control points of a road held at 92 with a level crossing, without one, at 99, free from 70 to 76, held by nothing, a street at 110, no room: ${c.join(' ')} (${want.join(' ')} expected)`);
       } finally { X.Roads.cand = S.cand; X.Xplan.xs = S.xs; X.Xing.pin = S.pin; X.Xing.band = S.band; RL.level = S.level; RL.room = S.room; } }
-      // Rail.pick, the control points of one track chosen together (a line; the grade .727 cells a point): a point that may be a storey
-      // over its road at 156.6 or under it at 117.6 (the line at 143.1) and 50 points on one that may be at 159.3 or 112.7 (the line at
-      // 120.9): each alone would take the nearest, 43.9 cells apart with 33.4 of grade between; together both go under. With a hold of the
-      // line at 150 thirty points before the first: both go over. And two points that have one height each, too far apart for the grade:
-      // the one that moves the line less keeps its height, the other takes none
-      if (X.RL_CTL_GW && GW >= X.RL_CTL_GW) {
+      {
         const r = { n: 600, ln: 1 }, A = C => ({ c: 100, y: 143.1, C }), B = C => ({ c: 150, y: 120.9, C }), say = H => H.sort((a, b) => a.c - b.c).map(h => h.c + ':' + h.y).join(' ') || 'none';
         const k = [say(RL.pick(r, [A([156.6, 117.6]), B([159.3, 112.7])], [])), say(RL.pick(r, [A([156.6, 117.6]), B([159.3, 112.7])], [{ c: 70, y: 150, k: 2 }])), say(RL.pick(r, [A([156.6]), B([112.7])], []))], want = ['100:117.6 150:112.7', '100:156.6 150:159.3', '150:112.7'];
         if (k.join(' | ') !== want.join(' | ')) fail(`Rail.pick: two points alone, with a hold of the line before them, with one height each: ${k.join(' | ')} (${want.join(' | ')} expected)`);
@@ -208,10 +177,9 @@ if (cmd === 'test') {
       // side: cut; outside the square: none; along the second side (touching it all along): none
       { const P = [[0, 0], [100, 0], [100, 100], [0, 100]], c1 = RL.cuts(P, [100, 100], [50, -50], 2), c2 = RL.cuts(P, [100, 100], [50, 150], 2) || RL.cuts(P, [50, 150], [0, 100], 2), c3 = RL.cuts(P, [100, 100], [100, 0], 2);
         if (!c1 || c2 || c3) fail(`Rail.cuts: across the plan ${c1}, outside it ${c2}, along a side ${c3} (true, false, false expected)`); }
-      // Span.emb at a level crossing (worlds since SP_HELD_GW; the crossing at point 15.2 of the road, held 1.4 points each way): the points it
-      // holds and one beyond are on the ground, the next is free to be a bridge; asked without the rule, none is held
-      { const H = [{ c: 15.2, k: 1.4, j: { up: -1, lc: 1 } }], S = X.Span, e = [15, 17, 18].map(i => S.emb(H, i, 142, false, true)), e0 = S.emb(H, 15, 142, false, false);
-        if (!e[0] || !e[1] || e[2] || e0) fail(`Span.emb at a level crossing: at it ${e[0]}, 1.8 points on ${e[1]}, 2.8 points on ${e[2]}, without the rule ${e0} (true, true, false, false expected)`); }
+      // Span.emb at a level crossing: the points it holds and one beyond are on the ground, the next is free to be a bridge
+      { const H = [{ c: 15.2, k: 1.4, j: { up: -1, lc: 1 } }], S = X.Span, e = [15, 17, 18].map(i => S.emb(H, i, 142, false));
+        if (!e[0] || !e[1] || e[2]) fail(`Span.emb at a level crossing: at it ${e[0]}, 1.8 points on ${e[1]}, 2.8 points on ${e[2]} (true, true, false expected)`); }
     }
     // the radius of the track at a point: the circle through it and the points before and after it (the critic of the railways: a bend under
     // 40 cells is tighter than a train of three cars takes)
@@ -253,8 +221,7 @@ if (cmd === 'test') {
         for (const o of new Set(X.Roads.cand(T, N, x - 270, z - 270, x + 270, z + 270, []))) { if (o.rail || o.cls === 5 || o.cls === 7) continue;
           for (const j of X.Xing.pair(T, N, r, o)) { let d = Math.abs((j.A === r ? +j.iA : +j.iB) - q.i); if (!r.ln) d = Math.min(d, r.n - 1 - d); if (d * 16 > 190) continue; n++; console.log('a road across a standing train', r.key, q.name, o.key, Math.round(j.x) + ',' + Math.round(j.z)); } } }
       return n; };
-    let plat = 0; const gPLAT = X.LN_PLAT_GW && GW >= X.LN_PLAT_GW;
-    const gTURN = X.RL_TURN_GW && GW >= X.RL_TURN_GW, gSIDE = X.RL_SIDE_GW && GW >= X.RL_SIDE_GW, gMEET = X.RL_MEET_GW && GW >= X.RL_MEET_GW;
+    let plat = 0; const gPLAT = 1, gTURN = 1, gSIDE = 1, gMEET = 1;
     for (const [seed, site, D] of FAR) {
       const T = world(seed, site);
       for (const r of RL.list(T, -D, -D, D, D, 1)) { lines++;
@@ -280,7 +247,7 @@ if (cmd === 'test') {
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
   // under the standing train. There a road may only go over the track and the track, level, cannot make room for it. Counted on the loops
   // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 60 stations; none since), with the count of cities that keep a station
-  if (X.RL_OVER_GW) {
+  {
     const UNDER = 0, E = 286; let n = 0, under = 0, city = 0;
     for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
       const T = world(seed); T.at(0, 0); const N = T._rn || R.init(T);
@@ -292,30 +259,24 @@ if (cmd === 'test') {
           if (hit) { under++; if (process.env.V) console.log('under', seed, q.s.name, Math.round(x), Math.round(z), 'a road of class', hit); } } }
     }
     console.log(`${n} stations of loops around 26 homes (${city} of cities), ${under} with a road under the standing train`);
-    if (GW >= X.RL_OVER_GW) { if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); if (city < 19) fail(`only ${city} cities have a station on a loop (21 when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`); }
+    if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); if (city < 19) fail(`only ${city} cities have a station on a loop (21 when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`);
   }
-  // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
-  // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
-  if (X.RL_REACH_GW) {
+  {
     let n = 0, lost = 0, far = 0; const make = RL.make;
     RL.make = function (T, rx, rz) { const r = make.call(this, T, rx, rz); if (!r && this.why === 'reach') { lost++; fail(`seed ${T.s} region ${rx},${rz}: loop dropped by RL_REACH`); } if (r) { n++; const B = this.towns(T, rx, rz).box, o = X.RL_REACH - Math.min(r.x0 - B[0], r.z0 - B[1], B[2] - r.x1, B[3] - r.z1); far = Math.max(far, o); } return r; };
     for (const seed of [20261129, 20261139, 7, 123456, 99, 4242, 20261202, 777]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
-      const T = new X.Terr(seed, 120, 124, { site, gw: X.RL_REACH_GW }); for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) RL.loop(T, rx, rz);
+      const T = new X.Terr(seed, 120, 124, { site, gw: GW }); for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) RL.loop(T, rx, rz);
     }
     RL.make = make;
-    console.log(`gw ${X.RL_REACH_GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
+    console.log(`gw ${GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
   }
-  // worlds since RL_PASS_GW: Rail.make leaves a town out of the loop when the grade cannot reach it and plans the loop again; every plan
-  // must cost the loop a town or a side of its last town, so the planning ends. It did not: with the last town left out the old plan was
-  // asked again for ever (seed 5150 by the sea in the desert, region 0,0: the golden world of this seed never came back; seed 260429754
-  // in a forest, region -1,-1: Terr.at(-2160, -2736) never returned; seed 20261146 in a town house, region 0,-1: the game never started)
-  if (X.RL_PASS_GW && GW >= X.RL_PASS_GW) {
+  {
     const reach = RL.reachW; let asks = 0, cap = 0;
     RL.reachW = function (T, N, W) { if (++asks > cap) throw new Error('asked ' + asks + ' times'); return reach.call(this, T, N, W); };
     for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261146, ['town']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {
       const T = new X.Terr(seed, 120, 124, { site, biome, gw: GW }); RL.init(T);
       for (let rz = -1; rz <= 1; rz++) for (let rx = -1; rx <= 1; rx++) {
-        const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = (TW.S.length + 4) * (X.RL_OVER_GW && GW >= X.RL_OVER_GW ? 2 : 1);   // a town a plan, and the four sides of the last one (since RL_OVER_GW twice: the plan by the sides clear of the cities, then the plan by the old sides)
+        const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = (TW.S.length + 4) * 2;
         const q0 = T.q; T.q = 0; try { RL.make(T, rx, rz); } catch (e) { if (!/^asked/.test(e.message)) throw e; fail(`seed ${seed} ${site} region ${rx},${rz}: the loop of ${TW.S.length} towns was planned more than ${cap} times: the planning does not end`); } T.q = q0;
       }
     }

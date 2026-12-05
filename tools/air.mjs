@@ -14,7 +14,7 @@ export function load() {
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, StShare: { on: false, pre: null }, structuredClone, now: () => performance.now() });   // StShare: the street cells the page shares with the workers (32_land.js), not here
   const files = ['00_util', '08_mats', '30_lv', '19_neon', '31_terrain', '31_terrlife', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_epoch', '34_settle', '34_vill', '34_weave', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '36_arch', '36_detail', '36_cult', '38_air', '38_airslot', '30_outline', '38_port', '38_seaway', '38_dock', '42_plan', '47_venue', '49_dwell', '73_navi'];
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, AIR_K, AIR_DOOR, AIR_RL, AIR_TW, AIR_TX, DOCK_GW, DOCK_SV, DOCK_SH, DOCK_UL, DOCK_V0, DOCK_V1, DOCK_DOOR, DOCK_FL, DOCK_FT, DOCK_DY, WL0, hash2, getWL: () => WL };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, AIR_ST, AIR_SV, AIR_K, AIR_DOOR, AIR_RL, AIR_TW, AIR_TX, DOCK_SV, DOCK_SH, DOCK_UL, DOCK_V0, DOCK_V1, DOCK_DOOR, DOCK_FL, DOCK_FT, DOCK_DY, WL0, hash2, getWL: () => WL };', ctx);
   return ctx.X;
 }
 const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));

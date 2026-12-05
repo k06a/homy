@@ -3,7 +3,7 @@
 //   giants / smalls / unders — veteran trees, stands and lone trees (Wood, Sp), and forest-floor bushes, ferns, saplings and fallen logs;
 //   lairs / rares — burrows, dens, caves, nests and fairy-tale lairs (RARE_LAIR), kept off roads, fields, pens and windmills;
 //   props — boulders, driftwood, berry patches, lanterns and surf rocks across column borders;
-//   crop / tillable / onField — farmland districts and plot slope/water checks (FARM_HL_GW) independent of caller scale.
+//   crop / tillable / onField — farmland districts and plot slope/water checks independent of caller scale.
 Object.assign(Terr.prototype, {
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
@@ -24,9 +24,9 @@ Object.assign(Terr.prototype, {
     if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
     if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
-    if (this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
-    // (worlds since WOOD_GW) in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
-    if (this.gw >= WOOD_GW && (b === 0 || WOOD_LO[b])) { const c = Wood.stand(this, x, z, b, this.f, this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
+    if (this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
+    // in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
+    if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, this.f, this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
     if (Math.floor(h) + H * 1.05 > Air.ceil(this, x, z, H * .45)) return null;
     return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
@@ -123,8 +123,8 @@ Object.assign(Terr.prototype, {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const v = this.at(x + Math.cos(i * .785) * q.r * .7, z + Math.sin(i * .785) * q.r * .7); lo = Math.min(lo, v); hi = Math.max(hi, v); }
       if (hi - lo > q.st) continue;                                                                        // a ledge or a level spot, not a cliff face
       let shade = false; for (const g of this.giants(x - q.r, z - q.r, x + q.r, z + q.r, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + q.r) shade = true; if (shade) continue;
-      if (typeof MILL_GW !== 'undefined' && this.gw >= MILL_GW && this.millNear && this.millNear(x, z, q.r + 4)) continue;   // nor in the yard of a windmill or at the foot of a turbine (35_mill.js)
-      if (this.gw >= TRUNK_GW && q.kind === 'hoard' && this.trunks(x, z, q.r + 2)) continue;   // nor where the hollow of the dragon's cave would cut a tree off its trunk
+      if (this.millNear && this.millNear(x, z, q.r + 4)) continue;   // nor in the yard of a windmill or at the foot of a turbine (35_mill.js)
+      if (q.kind === 'hoard' && this.trunks(x, z, q.r + 2)) continue;   // nor where the hollow of the dragon's cave would cut a tree off its trunk
       this.at(x, z); return this.rareAt(j, q, key, gx, gz, x, z, Math.floor(h), H);
     }
     return null;
@@ -132,9 +132,9 @@ Object.assign(Terr.prototype, {
   rareAt(j, q, key, gx, gz, x, z, y, H) {
     return { key, x, z, y, kind: q.kind, sp: q.sp, n: q.n, d: Math.floor(H(30) * 4), top: y, wx: 0, wz: 0, seed: (gx * 73856093) ^ (gz * 19349663) ^ this.s ^ (j + 1) * 83492791, b: this.b, rare: 1, r: q.r };
   },
-  // (worlds since TRUNK_GW) the trunk of an ordinary tree stands within r of (x, z): a hollow dug there would cut it through
+  // the trunk of an ordinary tree stands within r of (x, z): a hollow dug there would cut it through
   trunks(x, z, r) { const q0 = this.q, w0 = WL; let hit = false; for (const t of this.smalls(x - r, z - r, x + r, z + r, [])) if (Math.hypot(t.x - x, t.z - z) < r) { hit = true; break; } this.q = q0; WL = w0; return hit; },
-  // (worlds since TRUNK_GW) a cave opens to the sky within m cells of (x, z), whose ground is h: the sphere of a passage comes within three
+  // a cave opens to the sky within m cells of (x, z), whose ground is h: the sphere of a passage comes within three
   // cells of the surface there (Land.gen cuts a sphere out to r × 1.14, the jitter of its rim). Asks other points: the state at(x, z) set is gone
   cavOpen(x, z, h, m) {
     const q0 = this.q, w0 = WL; let hit = false;
@@ -148,8 +148,8 @@ Object.assign(Terr.prototype, {
     if (x > -40 && z > ROAD.side0 - 30 && x < this.lx + 40 && z < this.lz + 40) return null;             // not next to the home lot
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
-    if (this.gw >= PEN_GW && this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
-    if (typeof MILL_GW !== 'undefined' && this.gw >= MILL_GW && this.millNear && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
+    if (this.penNear(x, z, 18)) return null;   // nor in a pen or on its pasture (79_pen.js)
+    if (this.millNear && this.millNear(x, z, 12)) return null;   // nor in the yard of a windmill (35_mill.js)
     let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.deck(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;
     if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
@@ -173,8 +173,8 @@ Object.assign(Terr.prototype, {
     else if (f > .45 || b === 3 || b === 4 || b === 7 || b === 8) e = pick([['den', 'fox', 2, 3], ['cave', 'bear', 1, 2], ['cave', 'wolf', 2, 1.5], ['hollow', 'squirrel', 2, 3], ['leafpile', 'hedgehog', 1, 2], ['burrow', 'rabbit', 2, 2], ['snag', 'sparrow', 3, 2], ['hive', 'bee', 3, 2], ['bed', 'deer', 2, 2]]);
     else e = pick([['burrow', 'rabbit', 3, 4], ['hive', 'bee', 3, 2], ['leafpile', 'hedgehog', 1, 1.5], ['shed', 'cow', 2, 1.5], ['shed', 'sheep', 3, 1.5], ['shed', 'horse', 2, 1.5], ['shed', 'goat', 2, 1], ['shed', 'pig', 2, 1], ['coop', 'chicken', 3, 2], ['den', 'fox', 1, 1.5], ['snag', 'sparrow', 3, 2], ['bed', 'deer', 2, 1.5]]);
     if (!e) return null;
-    if (this.gw >= TRUNK_GW && (e[0] === 'cave' || e[0] === 'den' || e[0] === 'burrow') && this.trunks(x, z, 16)) return null;   // its hollow would cut a tree off its trunk
-    if (this.gw >= FARM_HL_GW && this.onField(x, z, 12)) return null;   // (not on a field: its machines work all of it, 79_farm.js — a den or a leaf pile in the wheat would stop a combine)
+    if ((e[0] === 'cave' || e[0] === 'den' || e[0] === 'burrow') && this.trunks(x, z, 16)) return null;   // its hollow would cut a tree off its trunk
+    if (this.onField(x, z, 12)) return null;   // (not on a field: its machines work all of it, 79_farm.js — a den or a leaf pile in the wheat would stop a combine)
     const kind = e[0], hh = kind === 'snag' ? 9 + Math.floor(r2 * 7) : kind === 'eyrie' ? 13 + Math.floor(r2 * 6) : kind === 'rocknest' ? 3 : 0;
     return { key, x, z, y, kind, sp: e[1], n: Math.max(1, e[2] - (r2 < .35 ? 1 : 0)), d: Math.floor(H(5) * 4), top: y + hh, wx, wz, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, b };
   },
@@ -189,7 +189,7 @@ Object.assign(Terr.prototype, {
     }
     return out;
   },
-  // is a field plot (crop) within r cells of (x, z)? Worlds since FARM_HL_GW keep the plots free of rocks and trees: the machines of the
+  // is a field plot (crop) within r cells of (x, z)? The plots are kept free of rocks and trees: the machines of the
   // farming year drive every cell of them (79_farm.js). Moves the probe (this.at): ask before at() of the spot itself
   onField(x, z, r) { for (const [dx, dz] of [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]]) { this.at(x + dx, z + dz); if (!this.flat && this.crop(x + dx, z + dz, this.b, this.m, this.f)) return true; } return false; },
   prop(gx, gz) {
@@ -198,11 +198,11 @@ Object.assign(Terr.prototype, {
     const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
     if (this.deck(x, z, 8)) return null;
-    if (this.gw >= PEN_GW && this.penNear(x, z, 10)) return null;   // pens and pastures stay clear (79_pen.js)
-    if (typeof MILL_GW !== 'undefined' && this.gw >= MILL_GW && this.millNear && this.millNear(x, z, 8)) return null;   // the yard of a windmill too (35_mill.js)
+    if (this.penNear(x, z, 10)) return null;   // pens and pastures stay clear (79_pen.js)
+    if (this.millNear && this.millNear(x, z, 8)) return null;   // the yard of a windmill too (35_mill.js)
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
-    if (this.gw >= FARM_HL_GW && this.onField(x, z, 8)) return null;
+    if (this.onField(x, z, 8)) return null;
     const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1) return null;
     const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];
@@ -234,14 +234,14 @@ Object.assign(Terr.prototype, {
     const key = (gx + 32768) * 65536 + (gz + 32768); let t = this.smc.get(key); if (t !== undefined) return t;
     const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
-    const fld = this.gw >= FARM_HL_GW && this.onField(x, z, 5);
-    const pn = this.gw >= PEN_GW && this.penNear(x, z, this.gw >= PEN_WAY_GW ? 20 : 14);   // no tree in a pen, on the pasture of a fold or on the way between them; further back since gw 83: no crown over the fence (79_pen.js)
+    const fld = this.onField(x, z, 5);
+    const pn = this.penNear(x, z, 20);   // no tree in a pen, on the pasture of a fold or on the way between them, nor a crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 2))) {
+    if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
-      // (worlds since WOOD_GW) a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
-      const wc = this.gw >= WOOD_GW && BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
+      // a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
+      const wc = BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
       if (wc >= 0) { th = ww * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); dens = Math.max(ww > 0 ? wc : WOOD.lone, ed * .6); }
       if (r <= dens && (wc < 0 || Wood.keep(this, gx, gz))) {
         const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
@@ -264,8 +264,8 @@ Object.assign(Terr.prototype, {
         if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
         if (t && !sp && y + Math.max(t.H, 14 + (t.H >> 1)) + 3 > Air.ceil(this, x, z, 9)) t = null;
         if (t && st && sp) t.st = 1;
-        if (t && sp && this.gw >= FARM_HL_GW && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
-        if (t && typeof MILL_GW !== 'undefined' && this.gw >= MILL_GW && this.millYard && this.millYard(t)) t = null;   // nor in the yard of a windmill, nor a top in the sweep of a turbine (35_mill.js)
+        if (t && sp && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
+        if (t && this.millYard && this.millYard(t)) t = null;   // nor in the yard of a windmill, nor a top in the sweep of a turbine (35_mill.js)
       }
     }
     this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
@@ -284,14 +284,14 @@ Object.assign(Terr.prototype, {
     const x = Math.floor((gx + .1 + U(1) * .8) * 10), z = Math.floor((gz + .1 + U(2) * .8) * 10);
     if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
       const q0 = this.q, w0 = WL; this.q = 0;
-      const pn = this.gw >= PEN_GW && this.penNear(x, z, 6) || typeof MILL_GW !== 'undefined' && this.gw >= MILL_GW && this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
+      const pn = this.penNear(x, z, 6) || this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
-      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.gw >= FARM_HL_GW && this.onField(x, z, 4) || this.gw >= TRUNK_GW && this.cavOpen(x, z, h, 1))) {
+      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
-        // (worlds since WOOD_GW, Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
+        // (Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
         // young trees, ferns and bushes, thick; 2 under the closed roof — ferns and a stump now and then: the floor stays clear to walk
         let zone = -1;
-        if (this.gw >= WOOD_GW && (b === 0 || WOOD_LO[b])) { const c = Wood.stand(this, x, z, b, f, m), w = Wood.w; zone = w <= 0 ? 0 : c > .5 ? 2 : 1; th = w * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); }
+        if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, f, m), w = Wood.w; zone = w <= 0 ? 0 : c > .5 ? 2 : 1; th = w * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); }
         if (r < (zone < 0 ? wood > .3 ? .2 * wood + th * .46 : .045 : zone === 2 ? .1 + th * .08 : zone ? .42 : .045)) {
           const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };
           if (zone < 0 ? wood <= .3 : !zone) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
@@ -305,7 +305,7 @@ Object.assign(Terr.prototype, {
           else if (v < .12 + th * .08) { o.kind = 'stump'; o.R = 4; }
           else if (v < .26 + th * .1) { const L = BS.t, n = L.length; o.kind = 'sap'; o.sp = L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n]; o.H = Math.round(Math.max(6, Math.min(18, SP[o.sp].H[0] * (.35 + U(6) * .5)))); o.R = Math.ceil(Sp.reach(o.sp, o.H)); o.lot = 1; }
           else if (v < .66) { o.kind = 'fern'; o.R = 8; }
-          p = this.gw >= PEN_WAY_GW && o.R > 6 && this.penNear(x, z, o.R) ? null : o;   // nothing reaches the fence of a pen or the drove way of a fold: a trunk lay across it (79_pen.js)
+          p = o.R > 6 && this.penNear(x, z, o.R) ? null : o;   // nothing reaches the fence of a pen or the drove way of a fold: a trunk lay across it (79_pen.js)
         }
       }
       this.q = q0; WL = w0;
@@ -318,10 +318,10 @@ Object.assign(Terr.prototype, {
     if ((b !== 0 && b !== 4 && b !== 5) || f > .2 || m > .08) return 0;
     const s = this.s; if (vnoise(x / 420, z / 420, s + 140) < .56) return 0;
     const gz = Math.floor(z / 112), xo = x + (gz & 1) * 32, gx = Math.floor(xo / 64); if (xo - gx * 64 < 2 || z - gz * 112 < 2) return 0;
-    if (this.gw >= FARM_HL_GW && !this.tillable(gx, gz)) return 0;
+    if (!this.tillable(gx, gz)) return 0;
     return 1 + Math.floor(hash2(gx, gz, s + 141) * 6);
   },
-  // can plot (gx, gz) of the fields be worked (since FARM_HL_GW): its machines are vehicles with the physics of all of them, so no part of a
+  // can plot (gx, gz) of the fields be worked: its machines are vehicles with the physics of all of them, so no part of a
   // field slopes more than 3 in 10 (the land on a 6-cell grid from edge to edge: a tenth of the plots of a hilly land is steeper) and none of it is under water; such a plot stays a meadow. Once per plot; the sample this land was
   // asked for before is left as it was, and so is the scale of whoever asks (T.q)
   tillable(gx, gz) {

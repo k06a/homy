@@ -32,8 +32,6 @@ for (let seed = 1; seed <= many(24); seed++) {
     if (T.nat(w.x, w.z + W.FALL_D + 64) < w.top - 1) fail(`${at}: the land behind it does not go on up, its water has nowhere to come from`);
     if (Math.max(T.nat(w.x, w.z - 22), T.nat(w.x, w.z - 44)) > w.base + 4) fail(`${at}: the ground in front of it climbs again`);
     if (made.length < 3 && seed % SITES.length < 2) made.push([seed, w]); }
-  // 4. the same worlds a version earlier
-  const T0 = terr(W, seed, W.FALL_GW - 1); for (const w of all(T0)) { old++; if (over(T0, w) > 20) towers++; }
 }
 // 5. voxels of a few of them
 let sheet = 0, chan = 0;
@@ -53,8 +51,8 @@ for (const [seed, w0] of made) {
 //    In voxels: water in its basin, ice round it.
 let melts = 0, drop = 0, ice = 0, mv = null;
 for (let seed = 1; seed <= many(12); seed++) {
-  const T = terr(W, seed, W.GENV.gw), TB = terr(W2, seed + 0, W.GENV.gw), T0 = terr(W, seed, W.FALL_GW - 1), SL = W.LG + W.MELT_H, A = [], Bq = [];
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const w = T.spring(i - 4, j - 4), v = TB.spring(3 - i, 3 - j), o = T0.spring(i - 4, j - 4); if (w && w.melt) A.push(w); if (v && v.melt) Bq.push(v); if (o && o.melt) fail(`seed ${seed}: a melt water source in a world before the gate`); }
+  const T = terr(W, seed, W.GENV.gw), TB = terr(W2, seed + 0, W.GENV.gw), SL = W.LG + W.MELT_H, A = [], Bq = [];
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const w = T.spring(i - 4, j - 4), v = TB.spring(3 - i, 3 - j); if (w && w.melt) A.push(w); if (v && v.melt) Bq.push(v); }
   assert.equal(A.map(w => [w.x, w.z, w.base]).sort().join('|'), Bq.map(w => [w.x, w.z, w.base]).sort().join('|'), `seed ${seed}: the melt water sources depend on what was asked first`);
   for (const w of A) { const S = T.stream(w), P = S.P, at = `seed ${seed}: the melt water source at ${w.x},${w.z}`; if (!(S.n >= 12)) continue; melts++;
     const h = T.nat(w.x, w.z); if (Math.abs(h - SL) > 6) fail(`${at} is ${Math.round(h - SL)} cells off the snow line`); if (T.m < .5) fail(`${at} is not in the mountains`);
@@ -72,7 +70,7 @@ if (mv) { const [seed, w0] = mv, L = land(W, { seed, site: SITES[seed % SITES.le
 //    off ends some of them on a steep slope, a bowl of water with a wall of stone on its downhill side
 let ends = 0, bowls = 0, deep = 0;
 const bowl = (T, w) => { const S = T.stream(w), P = S.P; if (!(S.n >= 12) || S.end === 'water') return -1; const e = (S.n - 1) * 4, L = Math.floor(P[e + 2]); let lo = 1e9; for (let a = 0; a < 16; a++) lo = Math.min(lo, T.at(P[e] + Math.cos(a * Math.PI / 8) * 10, P[e + 1] + Math.sin(a * Math.PI / 8) * 10)); return L - lo; };   // (the land as it is made, ways and all, just outside the rim of the pond)
-const W3 = await game({ patch: src => { const o = src.replaceAll('hold: this.gw >= FALL_GW', 'hold: false').replace('this.gw >= FALL_GW && Math.abs(this.wayG(x, z, h) - h) > 1', 'false'); assert.ok(o !== src, 'the rule of the dry end is not where the test switches it off'); return o; } });
+const W3 = await game({ patch: src => { const o = src.replaceAll('hold: true', 'hold: false').replace('Math.abs(this.wayG(x, z, h) - h) > 1', 'false'); assert.ok(o !== src, 'the rule of the dry end is not where the test switches it off'); return o; } });
 for (let seed = 1; seed <= many(12); seed++) for (const gw of [W.GENV.gw, 0]) {
   const T = terr(gw ? W : W3, seed, W.GENV.gw), A = all(T); for (let j = -4; j < 4; j++) for (let i = -4; i < 4; i++) { const w = T.spring(i, j); if (w) A.push(w); }
   for (const w of A) { const d = bowl(T, w); if (d < 0) continue; if (!gw) { if (d > 8) { bowls++; deep = Math.max(deep, d); } continue; }
@@ -81,10 +79,9 @@ for (let seed = 1; seed <= many(12); seed++) for (const gw of [W.GENV.gw, 0]) {
 // (the place the scan of tools/water.test.mjs found it at: the mountain world of seed 99, the melt water stream of the square -1,0, which ran on into the outer skirt of a highway cutting 100 cells deep)
 { const mk = G => { const T = new G.Terr(99, 120, 124, { site: ['mount'], gw: W.GENV.gw }); T.at(0, 0); return T; }, T3 = mk(W3), T1 = mk(W), d3 = bowl(T3, T3.spring(-1, 0)), d1 = bowl(T1, T1.spring(-1, 0));
   if (d3 > 8) { bowls++; deep = Math.max(deep, d3); } if (d1 > W.FLOW_HOLD + 1) fail(`seed 99: the melt water stream of the square -1,0 ends in a pond ${d1.toFixed(1)} cells over the land beside it`); else if (d1 >= 0) ends++; }
-console.log(`falls: ${worlds} worlds, ${falls} waterfalls (${homes} behind the house), the highest ${tall} cells; ${sheet} cells of falling water and ${chan} of the channels checked; a version earlier: ${towers} towers of ${old} waterfalls`);
+console.log(`falls: ${worlds} worlds, ${falls} waterfalls (${homes} behind the house), the highest ${tall} cells; ${sheet} cells of falling water and ${chan} of the channels checked`);
 if (fails.length) { console.log('✗ falls:\n  ' + fails.join('\n  ')); process.exit(1); }
 assert.ok(falls >= worlds / 2 && homes >= 2, 'too few waterfalls are left in the mountains');
-assert.ok(towers >= old * .8 && old >= worlds, 'the reproduction lost the towers: the test no longer sees the defect');
 assert.ok(made.length >= 2 && sheet > 200 && chan > 500, 'no waterfall was made in voxels');
 console.log(`       ${melts} melt water streams from the snow line, the longest fall ${Math.round(drop)} cells, ${ice} columns of ice at a snout`);
 assert.ok(melts >= 4 && drop > 40, 'too few melt water streams');

@@ -10,6 +10,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { source, game } from './gen/load.mjs';
+import { GW } from './genv.mjs';
 import { stripWorkerSrc } from '../build/worker.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,7 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const fullSrc = await source();
   const wk = await game({ patch: s => stripWorkerSrc(s) });
   assert.ok(fullSrc.length > 0, 'loaded game source');
-  wk.post({ j: 1, t: 'land', id: 7, seed: 4642235, sx: 160, sz: 160, meta: { spawn: { x: 80, y: 64, z: 80 }, outs: [] }, pal: [], opt: { site: ['river', 'lake'], biome: 'desert', gw: 121, town: 1 } });
+  wk.post({ j: 1, t: 'land', id: 7, seed: 4642235, sx: 160, sz: 160, meta: { spawn: { x: 80, y: 64, z: 80 }, outs: [] }, pal: [], opt: { site: ['river', 'lake'], biome: 'desert', gw: GW, town: 1 } });
   wk.pump();
   wk.post({ j: 2, t: 'fact', k: 'air', id: 7, gx: 1, gz: -1 });
   wk.pump();
@@ -156,7 +157,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   // Test 4: Land.readyAt prevents cold synchronous Roads.cell / Settle.rec in Fauna / Aqua / Nest when workers are active
   {
     const lot = { sx: 64, sz: 64, sy: 64, blk: new Uint16Array(64 * 64 * 64), pal: [null], meta: { spawn: { x: 32, y: 64, z: 32 }, outs: [] } };
-    const L = new ctx.__W.Land(4642235, lot, null, { site: ['river', 'lake'], biome: 'desert', gw: 121, town: 1, inf: true });
+    const L = new ctx.__W.Land(4642235, lot, null, { site: ['river', 'lake'], biome: 'desert', gw: GW, town: 1, inf: true });
     L.pid = 7;
     G.LodPool.ok = true;
     G.LodPool.use = () => true;

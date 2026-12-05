@@ -17,7 +17,7 @@ export async function run(R, W) {
     const L = w.L, T = L.T, B = L.B, id = JSON.stringify(spec), road = new Set([B.asph, B.line].filter(Boolean)); worlds++;
     let bad = 0;
     // the generators: where every wild thing of the square stands
-    if (T.gw >= W.CLEAR_GW) {
+    {
       const on = (x, z, pad) => W.Roads.on(T, x, z, pad, true);
       for (const t of T.smalls(-RR, -RR, RR, RR, [])) { wild++; if (bad < 3 && on(t.x + .5, t.z + .5, t.H > 24 ? 1.5 : 1)) { bad++; R.fail(`${id}: a tree (${t.sp || 'tree'}, ${t.H} cells) stands on a road at ${t.x},${t.z}`); } }
       for (const t of T.giants(-RR, -RR, RR, RR, [])) { wild++; if (bad < 3 && on(t.x, t.z, t.r)) { bad++; R.fail(`${id}: a giant tree stands on a road at ${t.x},${t.z}`); } }

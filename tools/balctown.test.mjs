@@ -11,17 +11,12 @@
 //   5. a door is cut only for a large balcony.
 import assert from 'node:assert';
 import { load, fakeLand, walkTown } from './doors.test.mjs';
-const X = load([], {}, 'X.BALC = BALC; X.BALC_GW = BALC_GW; X.Arch = Arch;'), D = X.Detail, SM = X.SM, BALC = X.BALC, GW = X.BALC_GW;
+import { GW } from './genv.mjs';
+const X = load([], {}, 'X.BALC = BALC; X.Arch = Arch;'), D = X.Detail, SM = X.SM, BALC = X.BALC;
 const seeds = (process.env.SEEDS || '123456,99,31337,4242').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
 const towns = (gw, each) => { for (const [n, seed] of seeds.entries()) { const T = new X.Terr(seed, 120, 124, { site: SITES[n % SITES.length], gw }), L = fakeLand(X); L.T = T; L.opt = { gw };
   for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = X.Settle.cell(T, gx, gz).s; if (s) each(L, s, X.Settle.plan(L, s)); } } };
 let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
-
-// 1. before the gate
-let n0 = 0, old = 0, rec = 0;
-towns(GW - 1, (L, s, P) => { n0++; for (const b of P.bld) { D.plan(P, s, b); if (b.bal) rec++; for (const v of b.vols) if (v.F && v.F.bk && !v.F.bl && v.F.dp >= 2) old++; } });
-assert(n0 > 3 && !rec, 'a record of balconies before the gate'); assert(old > (process.env.SEEDS ? 0 : 20), 'old ' + old + ': ' + 'the worlds before the gate lost the balconies of their facades');
-console.log(`1. ${n0} settlements of a world of version ${GW - 1}: ${old} volumes with balconies of their facades, none of the law`);
 
 // 2 … 5
 const law = D.balcony, st = { towns: 0, b: 0, small: 0, large: 0, walked: 0, doors: 0, cut: 0, boxes: 0, high: 0, branch: 0 }, by = {};

@@ -24,7 +24,7 @@ const HERD_N = { horse: [5, 9], deer: [4, 8], bison: [8, 14], reindeer: [8, 14],
 const Herd = {
   w: null, cells: new Map(), live: new Map(), scanT: 0, n: 0, netT: 0, _o: [0, 0], left: -1,
   reset(w) { this.w = w; this.cells = new Map(); for (const g of this.live.values()) this.sleep(g); this.live = new Map(); this.scanT = .5; this.n = 0; this.left = -1; },
-  on() { return !!this.w && this.w.inf && (this.w.T.gw || 0) >= PEN_GW && Fauna.on('wild'); },
+  on() { return !!this.w && this.w.inf && Fauna.on('wild'); },
   // ---- the generator ----
   // The herd of a cell is a fact of the seed (Facts, 32_land.js): a worker works it out, because the grounds of a herd are asked of the
   // generator far beyond the land the page holds, and one such question makes the roads and the villages of a region (0.2 s and more).

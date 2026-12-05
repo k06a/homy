@@ -7,7 +7,7 @@ const SHOPS = {
   flowers: { e: '🌷', n: tr('Цветы', 'Flower shop'), wall: '#f4efe6', acc: '#f77bba', floor: [MAT.tile, '#d9e6dc'] },
 };
 const SHOP_KINDS = Object.keys(SHOPS);
-function buildShop(seed, kind, lot, found) {   // found: the shop takes things from the shelves (45_furnish.js Haunt, FOUND_GW); lot: a car park in front, three places on each side of the entrance (Town.shopLot knows the places)
+function buildShop(seed, kind, lot, found) {   // found: the shop takes things from the shelves (45_furnish.js Haunt); lot: a car park in front, three places on each side of the entrance (Town.shopLot knows the places)
   const R = RNG(seed), T = SHOPS[kind], SX = 120, SZ = 124, w = new World(SX, GY + 40, SZ), B = (m, c) => w.bid(m, c);
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966')); w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c')); w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
   const x0 = 20, x1 = 100, z0 = 30, z1 = 90, top = GY + 18;

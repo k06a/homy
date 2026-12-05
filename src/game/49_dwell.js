@@ -48,7 +48,7 @@ const dwFitL = (t, rs) => {
   for (const o of ord) if (rs.some(r => dwFits(r, DW_FIT[o]))) return o;
   return t === 'bed' ? 'office' : 'bath';
 };
-// Stairs and rooms by the building codes (worlds since ROOMY_GW). A town house 2.4 m wide had stairs 0.4 m wide at 45 degrees, and
+// Stairs and rooms by the building codes. A town house 2.4 m wide had stairs 0.4 m wide at 45 degrees, and
 // rooms one could not turn in. The codes agree closely: a flight at least 0.9 m clear (IRC R311.7.1 36 in; SP 55.13330 0.9 m), a riser
 // of 220 mm at most with a going of 220 mm at least and a pitch of 42 degrees at most (Approved Document K, private stair; IRC: 196 mm
 // and 254 mm), a landing as long as the flight is wide, 2.0 m of headroom; a room to live in at least 2.13 m in every direction and
@@ -57,16 +57,14 @@ const dwFitL = (t, rs) => {
 //   W  — a flight 5 cells wide (1.0 m);  T — a tread of 2 cells to a riser of 1 (0.4 m to 0.2 m, 27 degrees);  the landing W long;
 //   RM — a room to live in 12 cells (2.4 m) in every direction;  WAY — a way past the stairs 5 cells (1.0 m)
 // A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
-// build (36_arch.js), so a house is as large as what is inside it needs
-const ROOMY_GW = 111;
-const OWNROOM_GW = 117;   // a storey whose own room is under 2.4 m is not planned
+// build (36_arch.js), so a house is as large as what is inside it needs; a storey whose own room is under 2.4 m is not planned.
 const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {
   u: new Map(),     // café → { P, sh, gy, q: [parasols] | null }
   m: new Map(),     // building → { P, b, gy, lv: Map(storey → [instances]) }
   busy: 0,          // set while Dwell itself takes its furniture away (that is not the player taking it)
-  roomy(L) { return ((L && L.opt || 0).gw | 0) >= ROOMY_GW; },
+  roomy() { return true; },
   // the stairs of a storey fh high: the cells they take along their flights (run: two flights side by side, the landing) and across
   stairs(fh) { const h1 = (fh - 2) >> 1, n1 = fh - 2 - h1, W = DW_ST.W; return { h1, n1, run: n1 * DW_ST.T + W, across: 2 * W + 2 }; },
   // can a building len along its front and dep deep (outer cells, its walls counted) hold stairs to an upper storey fh high and a room
@@ -141,9 +139,9 @@ const Dwell = {
       // (a plan with more beds first: fewer rooms would only give the critic less to find)
       const top = Math.max(...cands.map(c => c.st.n)), beds = d => { let n = 0; for (const r of d.rooms) for (const q of r.rs) if (DW_FIT[q.t]) n++; return n; };
       let best, bc = Infinity;
-      // (OWNROOM_GW: a plan may come out lower than its stairs reach, see finish: of the plans the tallest, then the best graded)
-      const OWN = ((P.L && P.L.opt || 0).gw | 0) >= OWNROOM_GW; let bn = 0;
-      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) : Infinity, dn = OWN && d ? d.n : 0; if (!best || dn > bn || dn === bn && k < bc) { best = d; bc = k; bn = dn; } }
+      // (a plan may come out lower than its stairs reach, see finish: of the plans the tallest, then the best graded)
+      let bn = 0;
+      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) : Infinity, dn = d ? d.n : 0; if (!best || dn > bn || dn === bn && k < bc) { best = d; bc = k; bn = dn; } }
       return b.dw = best;
     }
     return b.dw = this.finish(P, b, base, st, fr, lv, V);
@@ -194,7 +192,7 @@ const Dwell = {
       kd = A < .8 * (Grade.NEED.living.a + Grade.NEED.kitchen.a) || S < Math.ceil(Grade.NEED.living.s * .85);
     }
     for (let i = s0; i < n; i++) {
-      // ROOMY_GW: a storey is planned in its own volume. The shaft of a tower stands back from its podium, a terrace of a stack is a
+      // a storey is planned in its own volume. The shaft of a tower stands back from its podium, a terrace of a stack is a
       // part of the cube below: their rooms were laid out over the whole base, so the furniture found walls where the plan had floor,
       // and partitions stood out on the roof below (sa..sbb along the front, w0..se into the building; cs: the partitions of this storey)
       let sa = a, sbb = bb, w0 = 1, se = e, cs = cuts;
@@ -214,10 +212,10 @@ const Dwell = {
           // a studio (a living room with a double bed) where both fit, else a cottage room: a kitchen with its table and a single bed
           // (the L round the stairs counted, the room is planned round them)
           let A = 0, S = 0; for (const q of Lq || [[0, 0, r[2] - r[0], r[3] - r[1]]]) { const x = q[2] - q[0] + 1, y = q[3] - q[1] + 1; A += x * y * .04; S = Math.max(S, Math.min(x, y)); }
-          // (OWNROOM_GW) a storey is built only if its own room is one to live in: the flat over a shop stood in a volume set back
+          // a storey is built only if its own room is one to live in: the flat over a shop stood in a volume set back
           // from the front of the shop, and what was left of it in front of the stairs was 2.2 m deep. Such a storey and those
           // above it are not planned: the same building planned that much lower (tools/inside.mjs, room.small)
-          if (S < DW_ST.RM && i > sb && ((P.L && P.L.opt || 0).gw | 0) >= OWNROOM_GW) return this.finish(P, b, base, i >= 2 ? st : null, fr, lv.slice(0, i), V);
+          if (S < DW_ST.RM && i > sb) return this.finish(P, b, base, i >= 2 ? st : null, fr, lv.slice(0, i), V);
           const ty = A >= .8 * (Grade.NEED.living.a + Grade.NEED.bed.a) && S >= Math.ceil(Grade.NEED.living.s * .85) ? 'studio' : 'cot';
           rs.push(Lq ? { t: ty, r: rect(ua, w0, ub, se), L: Lq } : { t: ty, r }); continue;
         }
@@ -262,7 +260,7 @@ const Dwell = {
       if (i < d.s0 && i >= 0) {
         // the stair hall behind a shop: walls round the foot of the stairs, a doorway from the shop towards the first flight
         const ue = uE + (ins ? 2 : 0), we = se + (ins ? 2 : 0);
-        // (ROOMY_GW: stairs that come close to the end wall have a hall up to that wall, open to the front over the whole of its foot: the way
+        // (stairs that come close to the end wall have a hall up to that wall, open to the front over the whole of its foot: the way
         // the shop keeps for the residents runs along the side wall, and a partition one to three cells from it left that way a slot)
         const ft = st.ft, end = ft > 3 && u0 - ft - 2 < 4, ul = end ? 1 : Math.max(1, u0 - ft - 2); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (!end && u0 - ft - 2 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
         if (ins) { F(i, ue, 0, wr - 2, ue, fh - 2, we, d.part); F(i, ul, 0, we, ue, fh - 2, we, d.part); }
@@ -361,7 +359,7 @@ const Dwell = {
       kr(st.u0 - st.ft, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
     // (the way in from the door of a large balcony stays free too: Detail.balcs)
     const bal = [];
-    if (e.s && typeof Detail !== 'undefined' && ((e.P.L.T && e.P.L.T.gw) | 0) >= BALC_GW) {
+    if (e.s && typeof Detail !== 'undefined') {
       const base = d.base, bs = e.bs || (e.bs = e.P.bld.filter(o => o === e.b || (o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0)));
       for (const o of bs) { Detail.plan(e.P, e.s, o); for (const q of (o.bal || 0).large || []) if (gy + q.y === Y) bal.push(q); }
       for (const q of bal) { const ix = q.sd === 1 ? -1 : q.sd === 3 ? 1 : 0, iz = q.sd === 0 ? 1 : q.sd === 2 ? -1 : 0, h = q.dw >> 1;

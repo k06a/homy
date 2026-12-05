@@ -1,4 +1,4 @@
-// ---------- towns that grew: the street network of a town or a city (worlds made since GENV.gw WEAVE_GW) ----------
+// ---------- towns that grew: the street network of a town or a city ----------
 // Before, every town was a levelled disc filled by one of four global templates (grid, rings, random walks, a mix), so all of them looked
 // alike: an even circle with straight lines. Real towns are the sum of their history on their land: an old core that grew along the roads
 // that met at a ford, a market or a castle, a wall line that became a boulevard, newer quarters laid out as grids aligned with the road
@@ -27,56 +27,14 @@
 // made once per settlement (s.wv) without a Land, so a worker can make it and another can read it (docs/WORLDGEN.md, level B). Trigonometry
 // is dsin / dcos / datan2 and every choice is a hash of (seed, stream, index), so every device and the Rust core get the same bits.
 // From the streets a distance field D (8-cell grid, negative inside) as in 34_vill.js: Settle.pad levels only where the town stands.
-const WEAVE_GW = 66;
-// WVS_GW: towns to the measure of real small towns (Anton 2026-12-02: more roads than cars, far too many streets for a small town;
-// a town of WEAVE_GW was 44-48 % asphalt where a small historic town is 15-25 % streets, UN-Habitat 2013): the streets as far apart
-// as a block of two rows of lots (WV_DSK: the spacing of a pattern ×, so an edge between junctions is 40-70 m as in old cores, Boeing 2019),
-// two streets alongside no closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square
-// to the size of the town
-const WVS_GW = 79;
+// Towns to the measure of real small towns: the streets as far apart as a block of two rows of lots (WV_DSK), two streets alongside no
+// closer than most of a block, the lanes of an old core narrow and without sidewalks (Street.set), the square to the size of the town.
 const WV_DSK = { burg: 1.15, castrum: 1.4, medina: 1, indies: 1.6, star: 1.5, strip: 1.2, wedges: 1.5, ensanche: 1.6, loops: 1.3, ribbon: 1.3 };
 const WV_FRONT = 46;   // the farthest the middle of a lot may lie from a street (cells): a house and its front yard
 const WV_NFK = .6;
-// WV_RIM_GW: the way of a road that comes in stays on the ground a street may stand on. The ground of a town ends 12 cells inside R (the
-// field D of `grow`) and its own streets keep 24 cells inside (`ext`), but the way in was searched as far out as R − 4: over hilly land the
-// cheapest path ran along the very edge, the plan of the town (34_settle.js) drew no street there, and the road in was left cut off from the
-// streets (seed 20261139 Millworth: 437 cells of such street; tools/weave.test.mjs rule 11, tools/navi.test.mjs). Now it is searched within
-// R − WV_RIM, the limit of the town's own streets, and leaves that only on its first step in from the road
-const WV_RIM_GW = 90;
 const WV_RIM = 24;   // cells inside R: the limit of the streets of a town (`ext`)
-// FOOT_IN_GW: a footpath of the network that ends at a town is brought in like a road. A town levels the ground of its streets and
-// blocks alone and its plan paints nothing off that ground, so the path Settle.plan ran on from the gate was painted only on its last
-// run of level ground: the footpath stopped at the edge of the town, up to 260 cells from the first street, and the navigator crossed
-// the land between them in a straight line (footgate.test: 19 of 62 footpaths; navi.test, seed 20261140, North Harbor at 887,-1936).
-// A village has brought its footpaths in by a lane since VIL_NET_GW (34_vill.js). Now Weave.grow finds the cheapest way over the land
-// from the gate to the street that is the cheapest to come to (the search of the roads, `way`, with many goals; round the estates),
-// levels the ground along it (W.feet, the distance field), the plan paints it as a path and names its pieces (P.fp), and the navigator
-// takes them into the ways of the town (Navi.tg) like the lanes of an estate.
-const FOOT_IN_GW = 117;
 const WV_FOOT = 8;   // cells of level ground each side of the line of a footpath that comes in (a path of 3 cells and the blend of the field's 8-cell grid)
-// SQP_GW: the square of a town is the walker's in every net. The streets that come to the square have always met on the street round it
-// (`sqr`), and the square was laid over the middle of the ways for people alone; but the car nets (Navi.tg, Urban.net) still counted its
-// paving as a carriageway and joined the ways across it, through the fountain, the trees and the stalls (the critics of the worlds: a
-// way to nearly every town ended in a wall on its square). The nets of every town that grew now keep off the paving (the plan says
-// P.sqp, whatever the world version: a net is made anew each time, it is no land); worlds since SQP_GW also join their one-way lanes
-// (Street.joinG in 34_settle.js, which is land) by that net
-const SQP_GW = 95;
-// WV_BODY_GW: a street is there along its whole body. The streets find each other by the points of their lines (the grid `OG`): to stop
-// at a street, to keep away from one alongside, and to tell what hangs together as one network. A traced street has a point every 12
-// cells, but the avenue from home is one straight piece of two points, R long: nothing saw it but at its two ends. In a star town its
-// axes start at the edge of the square, 30-42 cells from the middle, so nothing was joined to the avenue, and "one network" kept the
-// part of the first arterial, the avenue alone: the city lost every street it had grown, with the ways in of its roads (seed 20261140,
-// Gouhuizen: 22 streets made, 1 kept; tools/weave.test.mjs rule 12). Now a piece longer than a step is marked along its body, and what
-// hangs together is told from every street within reach of a point, not from the nearest one alone
-const WV_BODY_GW = 95;
-// SQ_THRU_GW: where the street round the square is not whole, a way crosses the square. The square is the walker's and the ways that
-// come to it meet on the street round it; but that street is laid in pieces between the ways, off the water and off the land the town
-// cannot level. Where a piece was missing on both sides of the square (a lens of a square on a ridge: seed 99, Isby), the high street
-// that came in from the north and the one from the south ended at the kerb of the square with no way for a car between them: the town
-// was two towns. As in a street market (the Straßenmarkt of a burg town: the market is the high street made broad, and the traffic
-// goes through it), the ways that are not joined round the square keep their carriageway across it (sq.thru, q.thru)
-const SQ_THRU_GW = 95;
-const WV_WG = 16, WV_WF = .25;   // the way of a road in (WVS_GW): its grid (cells) and the cost of a block of height off the town level per cell   // the wider spacing of WVS_GW leaves fewer, longer streets: the field turns over a shorter run so that they still wind
+const WV_WG = 16, WV_WF = .25;   // the way of a road in: its grid (cells) and the cost of a block of height off the town level per cell
 const WV_ORG = { burg: 1, medina: 1, strip: 1, loops: 1, ribbon: 1 };   // organic patterns: every street that is not a way in or out is a lane
 const WV_FS = 32, WV_G = 8, WV_TOL = ST_TOL;   // how far (blocks) the land may lie from the town level and still be levelled: a village, a town, a city
 const WV_CORE = ['burg', 'castrum', 'medina', 'indies', 'star', 'strip'];
@@ -121,7 +79,7 @@ const WV_PAT = {
 };
 const Weave = {
   force: null,   // tests: { core, ext, wall } fixes the traditions
-  on(T, s) { return s && s.kind > 0 && (T.gw | 0) >= WEAVE_GW; },
+  on(T, s) { return !!(s && s.kind > 0); },
   make(T, s) {
     s.wt = Settle.now; if (s.wv) return s.wv; if (typeof Land !== 'undefined' && Land.fr) Settle.late++;   // (grown inside a frame: no worker had sent it, Settle.warm)
     const q0 = T.q, w0 = WL; T.q = 0;
@@ -164,7 +122,7 @@ const Weave = {
     let slope = 0, nsl = 0, shoreN = 0;
     for (let j = 1; j < FN - 1; j++) for (let i = 1; i < FN - 1; i++) { const x = fx0 + i * WV_FS - X, z = fz0 + j * WV_FS - Z; if (x * x + z * z > R * R) continue; const k = j * FN + i; if (F[k] > 90) { shoreN++; continue; } slope += Math.sqrt((H[k + 1] - H[k - 1]) ** 2 + (H[k + FN] - H[k - FN]) ** 2) / (2 * WV_FS); nsl++; }
     const site = { hill: nsl ? slope / nsl * 8 : 0, shore: shoreN > nsl * .06 || /coast|river|lake|mouth|bay|island|conf/.test(s.geo || '') };   // hill: about 1 on open land (its bumps), 1.6 and more in the hills
-    const TOL = WV_TOL[kind], TR = this.pick(s, hk, site), CP = WV_PAT[TR.core], EP = WV_PAT[TR.ext], NS = (T.gw | 0) >= WVS_GW, ksc = (kind === 2 ? 1 : .86) * (.86 + hk(2, 6) * .34);   // a town (kind 1) has narrower streets: closer; every town its own size of blocks
+    const TOL = WV_TOL[kind], TR = this.pick(s, hk, site), CP = WV_PAT[TR.core], EP = WV_PAT[TR.ext], ksc = (kind === 2 ? 1 : .86) * (.86 + hk(2, 6) * .34);   // a town (kind 1) has narrower streets: closer; every town its own size of blocks
     // how far the land stays near the town level in 32 directions (the reach of the land)
     const NA = 32, RC = []; for (let k = 0; k < NA; k++) { const a = k / NA * TAU, ca = dcos(a), sa = dsin(a); let d = 12; for (; d < R - 20; d += 12) if (fit(X + ca * d, Z + sa * d) > TOL + 2) break; RC.push(d); }
     // the sizes: the old core and how far the town grew, with a slow wobble round it (never a circle)
@@ -176,9 +134,9 @@ const Weave = {
 
     // ---- streets: polylines in world cells; an occupancy grid with the direction of every point ----
     const st = [], OG = new Map(), ok = (x, z) => ((Math.floor(x / 32) + 4096) << 13) + (Math.floor(z / 32) + 4096);
-    const BODY = (T.gw | 0) >= WV_BODY_GW, og = (x, z, i, ang) => { const key = ok(x, z); let a = OG.get(key); if (!a) OG.set(key, a = []); a.push(x, z, i, ang); };
+    const og = (x, z, i, ang) => { const key = ok(x, z); let a = OG.get(key); if (!a) OG.set(key, a = []); a.push(x, z, i, ang); };
     const reg = (q, from) => { const p = q.p; for (let k = from || 0; k < p.length; k += 2) { const k2 = k + 2 < p.length ? k + 2 : k - 2, ang = k2 >= 0 ? datan2(p[k2 + 1] - p[k + 1], p[k2] - p[k]) : 0; og(p[k], p[k + 1], q.i, ang);
-      if (BODY && k + 2 < p.length) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], d = Math.sqrt(dx * dx + dz * dz); for (let t = 12; t < d - 6; t += 12) og(p[k] + dx * t / d, p[k + 1] + dz * t / d, q.i, ang); } } };   // WV_BODY_GW: a long straight piece is there along its whole body
+      if (k + 2 < p.length) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], d = Math.sqrt(dx * dx + dz * dz); for (let t = 12; t < d - 6; t += 12) og(p[k] + dx * t / d, p[k + 1] + dz * t / d, q.i, ang); } } };   // a long straight piece is there along its whole body
     // the nearest point of another street within r; par: only one running alongside (its direction within .5 rad of ang)
     const near = (x, z, r, self, ang, par) => {
       let best = null, bd = r * r; const n = Math.ceil(r / 32), ca = par ? dcos(ang) : 0, sa = par ? dsin(ang) : 0;
@@ -217,14 +175,13 @@ const Weave = {
       }
       return p;
     };
-    // WVS_GW: the way of a road that comes in is the cheapest path over the land from where it meets the town to `to` (Dijkstra on a grid
+    // the way of a road that comes in is the cheapest path over the land from where it meets the town to `to` (Dijkstra on a grid
     // of WV_WG cells with 16 headings; cost = length × (1 + how far the ground leaves the town level) and water dear: Galin et al. 2010,
-    // Beneš et al. 2014), so it always reaches the road; it joins the first street it meets on the way in (jr). The greedy walk of `art`
-    // pulled to the road could wander off and stop at the edge of the town, short of the road (seed 20261129: 13 of 31 roads).
+    // Beneš et al. 2014), so it always reaches the road; it joins the first street it meets on the way in (jr).
     const way = (fx, fz, tx, tz, o) => {
       o = o || {}; const G = WV_WG, N = Math.ceil((R + 2 * G) / G), W = 2 * N + 1, NW = W * W, cx = i => X + (i - N) * G;
       const at = (x, z) => [clamp(Math.round((x - X) / G) + N, 0, W - 1), clamp(Math.round((z - Z) / G) + N, 0, W - 1)];
-      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, RW2 = (R - ((T.gw | 0) >= WV_RIM_GW ? WV_RIM : 4)) ** 2;
+      const [si, sj] = at(fx, fz), [ti, tj] = at(tx, tz), S0 = sj * W + si, RW2 = (R - WV_RIM) ** 2;
       let T0 = tj * W + ti;   // (o.stop: the search ends at the first cell it says so, the cheapest to come to: its answer [x, z] is the end of the way)
       const C = new Float64Array(NW).fill(Infinity), B = new Int32Array(NW).fill(-1), Hp = [], Hc = [];
       const push = (k, c) => { let i = Hp.length; Hp.push(k); Hc.push(c); while (i) { const u = (i - 1) >> 1; if (Hc[u] <= c) break; Hp[i] = Hp[u]; Hc[i] = Hc[u]; i = u; } Hp[i] = k; Hc[i] = c; };
@@ -236,7 +193,7 @@ const Weave = {
         const k = pop(), c = C[k]; if (k === T0) break; const i = k % W, j = (k - i) / W;
         if (o.stop) { const e = o.stop(cx(i), cx(j) - X + Z); if (e) { T0 = k; tx = e[0]; tz = e[1]; break; } }
         for (const [di, dj] of D16) { const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= W) continue; const nx = cx(ni), nz = cx(nj) - X + Z, x0 = cx(i), z0 = cx(j) - X + Z;
-          if ((nx - X) ** 2 + (nz - Z) ** 2 > RW2) continue;   // (inside the town: the road meets it at R − 14; WV_RIM_GW: and on the ground a street may stand on)
+          if ((nx - X) ** 2 + (nz - Z) ** 2 > RW2) continue;   // (inside the town: the road meets it at R − 14, on the ground a street may stand on)
           const L = Math.sqrt(di * di + dj * dj) * G, nc = c + L * .5 * (step((x0 + nx) / 2, (z0 + nz) / 2) + step(nx, nz)), nk = nj * W + ni;
           if (nc < C[nk]) { C[nk] = nc; B[nk] = k; push(nk, nc); } }
       }
@@ -260,10 +217,9 @@ const Weave = {
     const sqW = TR.core === 'indies' || TR.core === 'castrum';
     // the square: a lens of the market street (burg, strip), a rectangle of a planned core (castrum, indies), a disc (medina, star; the
     // roundabout of the avenue from home)
-    const sq = lk || TR.core === 'medina' || TR.core === 'star' ? { t: 'disc', x: X, z: Z, r: Math.round(TR.core === 'star' ? 30 + hk(5, 0) * 12 : NS ? 24 + hk(5, 0) * 10 : 16 + hk(5, 0) * 10), a: a0 }
-      : sqW ? { t: 'rect', x: X, z: Z, a: a0, w: Math.round(60 + hk(5, 0) * 30), d: Math.round(44 + hk(5, 1) * 26) } : NS ? { t: 'lens', x: X, z: Z, a: a0, w: Math.round((96 + hk(5, 0) * 44) * (kind === 2 ? 1.15 : 1)), d: Math.round((42 + hk(5, 1) * 14) * (kind === 2 ? 1.15 : 1)) } : { t: 'lens', x: X, z: Z, a: a0, w: Math.round(70 + hk(5, 0) * 60), d: Math.round(26 + hk(5, 1) * 16) };
-    // (WVS_GW: the market street widens into a square that holds a market: three stalls with their customers on either side, 19-28 × 8-11 m;
-    //  a lens of WEAVE_GW, 5-8 m across, held a fair in too few towns once the walks along the streets were gone)
+    const sq = lk || TR.core === 'medina' || TR.core === 'star' ? { t: 'disc', x: X, z: Z, r: Math.round(TR.core === 'star' ? 30 + hk(5, 0) * 12 : 24 + hk(5, 0) * 10), a: a0 }
+      : sqW ? { t: 'rect', x: X, z: Z, a: a0, w: Math.round(60 + hk(5, 0) * 30), d: Math.round(44 + hk(5, 1) * 26) } : { t: 'lens', x: X, z: Z, a: a0, w: Math.round((96 + hk(5, 0) * 44) * (kind === 2 ? 1.15 : 1)), d: Math.round((42 + hk(5, 1) * 14) * (kind === 2 ? 1.15 : 1)) };
+    // (the market street widens into a square that holds a market: three stalls with their customers on either side, 19-28 × 8-11 m)
     sq.r = sq.t === 'disc' ? sq.r : Math.round(Math.max(sq.w, sq.d) / 2);
     const arts = [];
     if (lk) arts.push(add([X, Z, X, Z + R - 10], 0, { ave: 1, art: 1 }));
@@ -277,20 +233,19 @@ const Weave = {
     for (const q of plan) {
       if (!armOk(q.a)) continue; const x0 = q.st && TR.core === 'star' ? X + dcos(q.a) * sq.r : X, z0 = q.st && TR.core === 'star' ? Z + dsin(q.a) * sq.r : Z;
       let p;
-      if (q.e && q.st) { p = art(x0, z0, q.a, Rc * .9, { straight: 1 }); const n = p.length; p = p.concat(NS ? rev(way(q.e.x, q.e.z, p[n - 2], p[n - 1])).slice(2) : art(p[n - 2], p[n - 1], q.a, R * 1.6, { road: 1, to: [q.e.x, q.e.z], pull: 5 }).slice(2)); }
-      else if (q.e) p = NS ? rev(way(q.e.x, q.e.z, x0, z0, { jit: WV_ORG[TR.core] ? .4 : 0, jr: 22 })) : art(x0, z0, q.a, R * 1.6, { road: 1, to: [q.e.x, q.e.z], pull: 5, stiff: TR.core === 'strip' ? 7 : 5 });
+      if (q.e && q.st) { p = art(x0, z0, q.a, Rc * .9, { straight: 1 }); const n = p.length; p = p.concat(rev(way(q.e.x, q.e.z, p[n - 2], p[n - 1])).slice(2)); }
+      else if (q.e) p = rev(way(q.e.x, q.e.z, x0, z0, { jit: WV_ORG[TR.core] ? .4 : 0, jr: 22 }));
       else p = art(x0, z0, q.a, R, q.st ? { straight: 1 } : { stiff: TR.core === 'strip' ? 7 : 5 });
       if (Math.hypot(p[p.length - 2] - X, p[p.length - 1] - Z) < sq.r + 60) continue;   // a way out that stops at once (water, the edge) would be a stub under the square
       arts.push(add(p, TR.core === 'star' && kind === 2 || q.e && q.e.cls > 2 ? 0 : 1, { art: 1 }));   // a high street, a cardo is a street; the avenues of a star city and a motorway that comes in are main streets (a town of 80 m has no boulevards of four lanes)
     }
-    // (worlds since GATE_IN_GW, 34_vill.js) a road is brought in by the way that reaches it: one given to an axis that was not built (the
-    // axis beside the avenue of the road from home, an axis that stopped under the square) or that stopped short of it winds in by itself
-    if (T.gw >= GATE_IN_GW) for (const e of E) if (e.used && !arts.some(q => { if (!q) return false; const p = q.p; for (let k = 0; k < p.length; k += 2) if (Math.hypot(p[k] - e.x, p[k + 1] - e.z) < 14) return true; return false; })) e.used = 0;
-    for (const e of E) if (!e.used) { e.used = 1; const q = add(rev(NS ? way(e.x, e.z, X, Z, { jit: WV_ORG[TR.core] ? .4 : 0, jr: 40 }) : art(e.x, e.z, datan2(Z - e.z, X - e.x), R * 1.6, { road: 1, to: [X, Z], pull: 4, jr: 40 })), e.cls > 2 ? 0 : 1, { art: 1, cin: 1 }); if (q) arts.push(q); }
+    // a road is brought in by the way that reaches it: one given to an axis that was not built or that stopped short of it winds in by itself
+    for (const e of E) if (e.used && !arts.some(q => { if (!q) return false; const p = q.p; for (let k = 0; k < p.length; k += 2) if (Math.hypot(p[k] - e.x, p[k + 1] - e.z) < 14) return true; return false; })) e.used = 0;
+    for (const e of E) if (!e.used) { e.used = 1; const q = add(rev(way(e.x, e.z, X, Z, { jit: WV_ORG[TR.core] ? .4 : 0, jr: 40 })), e.cls > 2 ? 0 : 1, { art: 1, cin: 1 }); if (q) arts.push(q); }
     const AR = arts.filter(Boolean);
     // the street round the square: the ways that meet at the square meet on it (the square itself is for people, not cars); its carriageway
     // and sidewalk lie wholly outside the square
-    const SW = Street.set(kind, T.gw | 0);
+    const SW = Street.set(kind);
     { const m = SW[1].w + SW[1].sw + 2, W2 = (sq.w || 0) / 2 + m, D2 = (sq.d || 0) / 2 + m, to = (u, v) => [X + u * dcos(a0) - v * dsin(a0), Z + u * dsin(a0) + v * dcos(a0)], P = [];
       if (sq.t === 'rect') for (const [u0, v0, u1, v1] of [[-W2, -D2, W2, -D2], [W2, -D2, W2, D2], [W2, D2, -W2, D2], [-W2, D2, -W2, -D2]]) { const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / 12); for (let k = 0; k < n; k++) P.push(to(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n)); }
       else { const n = Math.ceil(TAU * Math.max(W2, D2, sq.r + m) / 12); for (let k = 0; k < n; k++) { const t = k / n * TAU; P.push(sq.t === 'disc' ? to((sq.r + m) * dcos(t), (sq.r + m) * dsin(t)) : to(W2 * dcos(t), D2 * dsin(t))); } }
@@ -330,14 +285,14 @@ const Weave = {
       if (AS.length) { let bd = 1e18, ba = 0; for (let bz = -3; bz <= 3; bz++) for (let bx = -3; bx <= 3; bx++) { const L2 = SB.get(sbk(x + bx * 128, z + bz * 128)); if (L2) for (const n of L2) { const ax = AS[n], az = AS[n + 1], ux = AS[n + 2] - ax, uz = AS[n + 3] - az, ll = ux * ux + uz * uz || 1, t = clamp(((x - ax) * ux + (z - az) * uz) / ll, 0, 1), qd = (x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2; if (qd < bd) { bd = qd; ba = datan2(uz, ux); } } } AD[k] = Math.sqrt(bd); if (aw > 0) put(ba, aw * Math.exp(-bd / (110 * 110))); }
       if (site.shore && WD[k] < 400 && WD[k] > 0 && i > 0 && j > 0 && i < FN - 1 && j < FN - 1) { const gx = WD[k + 1] - WD[k - 1], gz = WD[k + FN] - WD[k - FN]; if (gx || gz) put(datan2(gz, gx) + HALF_PI, 2.2 * Math.exp(-((WD[k] / 160) ** 2))); }   // along the shore
       if (i > 1 && j > 1 && i < FN - 2 && j < FN - 2 && F[k] < 90) { const gx = H[k + 2] - H[k - 2], gz = H[k + 2 * FN] - H[k - 2 * FN], g = Math.sqrt(gx * gx + gz * gz) / (4 * WV_FS); if (g > .08) put(datan2(gz, gx) + HALF_PI, Math.min(2.5, (g - .08) * 15)); }   // along the contour lines of a real slope (a 128-cell baseline: not the bumps)
-      const nz = CP.nz * cm + EP.nz * (1 - cm), nf = (CP.nf * cm + EP.nf * (1 - cm)) * (NS ? WV_NFK : 1), th = .5 * datan2(S, C) + (nz ? nz * (2 * vnoise(x / nf, z / nf, sd & 65535) - 1) * Math.PI / 2 : 0);
+      const nz = CP.nz * cm + EP.nz * (1 - cm), nf = (CP.nf * cm + EP.nf * (1 - cm)) * WV_NFK, th = .5 * datan2(S, C) + (nz ? nz * (2 * vnoise(x / nf, z / nf, sd & 65535) - 1) * Math.PI / 2 : 0);
       FC[k] = dcos(2 * th); FS[k] = dsin(2 * th);
     }
     // the major direction at a point (radians, mod π); the minor one is +π/2
     const dirAt = (x, z) => { const c = bil(FC, x, z), s2 = bil(FS, x, z); return .5 * datan2(s2, c); };
     const cmAt = (x, z) => { const v = bil(CM, x, z); return v > 1 ? 0 : v; };
     const pat = (x, z) => cmAt(x, z) > .5 ? CP : EP;
-    const dkC = NS ? WV_DSK[TR.core] : 1, dkE = NS ? WV_DSK[TR.ext] : 1;
+    const dkC = WV_DSK[TR.core], dkE = WV_DSK[TR.ext];
     const dsAt = (x, z) => (CP.ds * dkC * cmAt(x, z) + EP.ds * dkE * (1 - cmAt(x, z))) * ksc;
 
     // ---- the streets of the districts: hyperstreamlines of the field, spaced evenly (Jobard & Lefer 1997) ----
@@ -352,7 +307,7 @@ const Weave = {
         if (adf(c, a) > .45) { end = 'node'; break; }
         a = c; const nx = x + dcos(a) * stp, nz = z + dsin(a) * stp;
         if (!inA(nx, nz)) { end = 'edge'; break; }
-        const dt = dsAt(nx, nz) * (NS ? .6 : .5);
+        const dt = dsAt(nx, nz) * .6;
         if (d > 30 && near(nx, nz, dt, self, a, true)) { end = 'par'; break; }
         const j = d > 16 ? near(nx, nz, 14, self) : null;
         if (j && j[2] !== last) {
@@ -403,23 +358,22 @@ const Weave = {
       }
       let p = null; if (sides[0] && sides[1]) p = rev(sides[1]).concat(sides[0].slice(2)); else p = sides[0] || (sides[1] && rev(sides[1]));
       if (!p) continue; if (ko && !jn) continue;   // a street alongside that meets nothing would be an island
-      const cm = cmAt(x, z), lv = NS ? (WV_ORG[cm > .5 ? TR.core : TR.ext] || plv > 1 || len(p) < ds * 2.2 ? 2 : 1) : cm > .5 && (TR.core === 'burg' || TR.core === 'medina') ? 2 : plv <= 1 && len(p) > ds * 2.2 ? 1 : 2;   // a street of the old core is a lane
+      const cm = cmAt(x, z), lv = WV_ORG[cm > .5 ? TR.core : TR.ext] || plv > 1 || len(p) < ds * 2.2 ? 2 : 1;   // a street of the old core is a lane
       const q = add(p, lv, { core: cm > .5 ? 1 : 0 }); if (q) seeds(q);
     }
 
     // one network: a street joined to nothing (a piece of the wall ring between the arterials, …) is dropped with everything grown from it
     { const par = st.map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
-      if (BODY) { for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const x = q.p[k], z = q.p[k + 1];   // every street within reach, not the nearest alone (two pieces of the street round the square end in one point of the way they meet: each found the other, never the way)
-        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a = OG.get(ok(x + dx * 32, z + dz * 32)); if (a) for (let n = 0; n < a.length; n += 4) if (a[n + 2] !== q.i && (a[n] - x) ** 2 + (a[n + 1] - z) ** 2 < 196) { const u = f(q.i), v = f(a[n + 2]); if (u !== v) par[u] = v; } } } }
-      else for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const j = near(q.p[k], q.p[k + 1], 14, q.i); if (j) par[f(q.i)] = f(j[2]); }
+      for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const x = q.p[k], z = q.p[k + 1];   // every street within reach, not the nearest alone (two pieces of the street round the square end in one point of the way they meet: each found the other, never the way)
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a = OG.get(ok(x + dx * 32, z + dz * 32)); if (a) for (let n = 0; n < a.length; n += 4) if (a[n + 2] !== q.i && (a[n] - x) ** 2 + (a[n + 1] - z) ** 2 < 196) { const u = f(q.i), v = f(a[n + 2]); if (u !== v) par[u] = v; } } }
       const root = f(AR.length ? AR[0].i : 0), keep = st.filter(q => f(q.i) === root); if (keep.length < st.length) { st.length = 0; keep.forEach((q, i) => { q.i = i; st.push(q); }); OG.clear(); for (const q of st) reg(q); } }
-    // gw 72: estates (37_estate.js) take a rectangle beside a street each; the side lanes that crossed it now end at its fence
-    const est = typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind, fit, TOL, dC, st, sq, SW, reindex: () => { st.forEach((q, i) => { q.i = i; }); OG.clear(); for (const q of st) reg(q); } }) : [];
-    // (worlds since FOOT_IN_GW) the footpaths of the network that end here come in like the roads: the cheapest way over the land from
+    // estates (37_estate.js) take a rectangle beside a street each; the side lanes that crossed it now end at its fence
+    const est = typeof Estate !== 'undefined' ? Estate.parcels({ s, R, X, Z, kind, fit, TOL, dC, st, sq, SW, reindex: () => { st.forEach((q, i) => { q.i = i; }); OG.clear(); for (const q of st) reg(q); } }) : [];
+    // the footpaths of the network that end here come in like the roads: the cheapest way over the land from
     // the gate to a street, whichever street is the cheapest to come to (the search stops at the first cell beside one: Dijkstra with
     // many goals); round the estates (a path does not cross their fence)
-    const feet = (T.gw | 0) >= FOOT_IN_GW && NS ? [] : null;   // (null: a world before the rule, Settle.plan runs the paths in as it did)
-    if (feet && typeof Roads !== 'undefined' && Roads.ok && Roads.ok(T)) {
+    const feet = [];
+    if (typeof Roads !== 'undefined' && Roads.ok && Roads.ok(T)) {
       const shun = est.length ? (x, z) => est.some(e => x > e.x0 - 8 && x < e.x1 + 8 && z > e.z0 - 8 && z < e.z1 + 8) : null, got = new Set();
       for (const f of Roads.feetInto(T, s)) {
         const key = Math.round(f.x) + ',' + Math.round(f.z); if (got.has(key)) continue; got.add(key);   // (two footpaths may end in one point)
@@ -440,8 +394,8 @@ const Weave = {
       for (let k = 0; k < n - 2; k += 8) { const e = Math.min(n - 2, k + 8); capsule(DL, p[k], p[k + 1], p[e], p[e + 1], q.w + (q.lv === 2 ? 84 : 100) * (kind === 2 ? 1 : .85)); }
     }
     capsule(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 30);
-    const EM = est.length ? Estate.land(est, { DL, DR: (T.gw | 0) >= EST_IN_GW ? DR : null, gx0, gz0, GN, G: WV_G, capsule }) : null;   // gw 72: the land of the estates is levelled with the blocks (graded)
-    if (feet) for (const p of feet) for (let k = 2; k < p.length; k += 2) capsule(DR, p[k - 2], p[k - 1], p[k], p[k + 1], WV_FOOT);   // the ground of a footpath that comes in
+    const EM = est.length ? Estate.land(est, { DL, DR, gx0, gz0, GN, G: WV_G, capsule }) : null;   // the land of the estates is levelled with the blocks (graded)
+    for (const p of feet) for (let k = 2; k < p.length; k += 2) capsule(DR, p[k - 2], p[k - 1], p[k], p[k + 1], WV_FOOT);   // the ground of a footpath that comes in
     const D = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
       const k = j * GN + i, x = gx0 + i * WV_G, z = gz0 + j * WV_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - TOL) * 6);
@@ -449,9 +403,9 @@ const Weave = {
     }
     // which ends of a street meet another one (1 the start, 2 the end): a lane joined at both ends may be one-way
     for (const q of st) { q.ends = 0; for (const e of [0, 1]) { const k = e ? q.p.length - 2 : 0, j = near(q.p[k], q.p[k + 1], (q.w || 20) + 8, q.i); if (j) q.ends |= 1 << e; } }
-    // SQ_THRU_GW: are the ways that reach into the square joined outside it (round it, or by the streets farther out)? What hangs together
+    // are the ways that reach into the square joined outside it (round it, or by the streets farther out)? What hangs together
     // is told from the points of the streets off the square (half a car's body and a cell off its kerb)
-    if ((T.gw | 0) >= SQ_THRU_GW && BODY) {
+    {
       const inq = (x, z) => sq.t === 'disc' ? dC(x, z) <= sq.r + 6 : this.inSq(sq, x, z, 6), par = st.map((q, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
       for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const x = q.p[k], z = q.p[k + 1]; if (inq(x, z)) continue;
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a = OG.get(ok(x + dx * 32, z + dz * 32)); if (a) for (let n = 0; n < a.length; n += 4) if (a[n + 2] !== q.i && (a[n] - x) ** 2 + (a[n + 1] - z) ** 2 < 196 && !inq(a[n], a[n + 1])) { const u = f(q.i), v = f(a[n + 2]); if (u !== v) par[u] = v; } } }
@@ -488,7 +442,7 @@ const Weave = {
     }
     // the square, all of it for people: the streets that come to it meet on the street round it (q.sqr)
     const q = V.sq, cx = Math.round(q.x - ox), cz = Math.round(q.z - oz), r = Math.ceil(q.t === 'disc' ? q.r : Math.max(q.w, q.d) / 2 + 2);
-    // (SQ_THRU_GW: but the street of a way that crosses it, q.thru: its carriageway and sidewalks stay as they were laid)
+    // (the street of a way that crosses it, q.thru: its carriageway and sidewalks stay as they were laid)
     const TH = q.thru ? V.st.filter(u => u.thru).map(u => { const w = RW[Math.min(2, u.lv)] + 4, g = []; for (let i = 2; i < u.p.length; i += 2) if (Math.hypot(u.p[i] - q.x, u.p[i + 1] - q.z) < r + 40) g.push(u.p[i - 2], u.p[i - 1], u.p[i], u.p[i + 1]); return { w, g }; }) : null;
     const thru = (x, z) => { for (const u of TH) for (let i = 0; i < u.g.length; i += 4) { const ax = u.g[i], az = u.g[i + 1], ux = u.g[i + 2] - ax, uz = u.g[i + 3] - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); if ((x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2 <= u.w * u.w) return true; } return false; };
     for (let z = Math.max(0, cz - r); z <= Math.min(S - 1, cz + r); z++) for (let x = Math.max(0, cx - r); x <= Math.min(S - 1, cx + r); x++)

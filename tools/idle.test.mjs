@@ -18,7 +18,7 @@
 //      tour still), ports the old rule left without a tour sail one now, and what stays idle there is counted and may only go down;
 //   4. the rule does not empty the coasts: a floor on the ports of today's worlds.
 import { game } from './gen/load.mjs';
-const W = await game(), GW = W.GENV.gw, Port = W.Port, S = W.Ships, GATE = W.PORT_LEAVE_GW || 0, MIN = 70, t00 = performance.now();
+const W = await game(), GW = W.GENV.gw, Port = W.Port, S = W.Ships, GATE = 0, MIN = 70, t00 = performance.now();
 let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 // the tour as the old rule made it (38_port.js before PORT_TOUR): six directions at the length drawn, one side, a turn of 260 cells
 const old = (T, P) => {

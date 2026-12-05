@@ -1,4 +1,4 @@
-// ---------- neon signs: the sign of a venue that lights up after sunset (worlds since GENV.gw NEON_GW) ----------
+// ---------- neon signs: the sign of a venue that lights up after sunset ----------
 // A lit sign is the pictogram of its trade drawn in tubes: blocks of MAT.neon in the cells of the 7×7 board (47_venue.js sign). By day a
 // tube is dull glass; when the sky gets dark it is struck and shines by its material (GLOW.lum, emit() of 19_glow.js, so the ✨ Glow
 // of the player and an HDR screen treat it like every other light).
@@ -21,7 +21,6 @@
 // The program rides in the palette: a block '#rrggbb~n' (World.bid) carries n to the shader in the byte the wind of leaves uses
 // (Land.wave: the table of that byte every mesher reads, where the kinds of water and the run of lava are too), n = 64 + 32·kind + 8·b + a: a — the row phase (the top row of the sign, mod 8), b — one of four staggers, so
 // neighbouring signs neither strike at the same moment nor flash in step. Neon.lit is the program, its GLSL twin is NEON_GLSL.
-const NEON_GW = 85;
 const NEON = {
   kinds: ['steady', 'blink', 'chase', 'spell', 'fail'],
   // the colours of the trade: neon gas itself (red-orange), argon with mercury (blue), and the phosphor coats over it
@@ -40,7 +39,7 @@ const NEON = {
   dim: .15,             // a flickering tube between its flashes
 };
 const Neon = {
-  on(L) { return (((L && L.opt) || 0).gw | 0) >= NEON_GW; },
+  on() { return true; },
   // the share of the evening a venue is open (0..1) by its opening hours [from, to]
   night(h) { const E = NEON.eve; if (!h) return 0; if (h[1] - h[0] >= 24) return 1; return clamp((Math.min(h[1], E[1]) - Math.max(h[0], E[0])) / (E[1] - E[0]), 0, 1); },
   // how electric the streets of a settlement are: A — its grammar (Cult.make / Arch.G: fur, neon), style — its family, kind 0 — a village

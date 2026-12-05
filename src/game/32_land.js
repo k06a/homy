@@ -984,7 +984,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= BALC_GW ? BALC_GH : (this.T.gw | 0) >= CHAIN_GW ? CHAIN_GH : (this.T.gw | 0) >= HFIN_GW ? HFIN_GH : GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0) };   // the neighbours build by the house rules of the world's gw (a later gh they take gets a gw step here: HFIN_GW, the finish of 36_detail.js)
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0) };   // the neighbours build by the house rules of the world's gw
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       // a house too big for its slot gets another storey, then fewer square metres, no garage, fewer bedrooms
@@ -1111,8 +1111,7 @@ class Land {
     return this._ff = { g, k: new Map(g.map((id, i) => [id, i])), wheat: lv('#e2c35a'), ear: lv('#f0d77a'), rye: lv('#9dbb50'), rear: lv('#c9cf6a'), sun: b(MAT.petal, '#f2c21e'), sunc: b(MAT.plain, '#5a3d20'), lav: lv('#6f8a5a'), lavf: b(MAT.petal, '#8a6fd0'),
       ridge: b(MAT.dirt, '#5c4430'), hay: b(MAT.plain, '#d9bb55'), moss: b(MAT.grass, '#4a7a34'), tall: lv('#6fae4a'), tall2: lv('#8fc75a'), dryg: lv('#b8a84a') };
   }
-  // What glows at night besides the plants of B.bio (worlds since BIO_GW; made apart from the rest: the palettes of worlds saved before it
-  // keep their order): moss — the glowing moss and lichen of cave walls, coral — of the sea bed (rigid crusts, MAT.gmoss), bead — beads
+  // What glows at night besides the plants of B.bio: moss — the glowing moss and lichen of cave walls, coral — of the sea bed (rigid crusts, MAT.gmoss), bead — beads
   // of light on hanging strands (HANG_BLK, 30_world.js: they sway with the strand they hang on)
   gfx() {
     if (this._gf) return this._gf; const m = c => this.bid(MAT.gmoss, c);
@@ -1120,7 +1119,7 @@ class Land {
     for (const k in G) for (const id of G[k]) this.nat[id] = 1;
     return G;
   }
-  // The bed of the sea glows (since BIO_GW): gardens of sea anemones (a foot of coral, tentacles that sway), heads of coral two cells across
+  // The bed of the sea glows: gardens of sea anemones (a foot of coral, tentacles that sway), heads of coral two cells across
   // and sea pens, one kind to a patch of 8 cells and one colour to 16; thick under a night garden (g = Terr.glow), in sparse patches
   // elsewhere. Every cell decides for itself from hashes of its place, so columns agree; a few cells of water stay over a head of coral
   // (it is rigid: a keel must not find it). True when the cell is taken.
@@ -1270,7 +1269,7 @@ class Land {
       for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
         const q = k * 18 + i, hv = T.at(X0 + i - 1, Z0 + k - 1), h = Math.floor(hv);
         _hs[q] = h; _hf[q] = hv; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea;
-        _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr && T.gw >= SPB_GW ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
+        _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rm[q] = T.rd && T.rdr ? Roads.px(T.rdr, T.rdt) : 0; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg;
         _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++;
         _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnc[q] = T.tnc; _tnr[q] = T.tnr; ntn++; }
         if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
@@ -1282,7 +1281,7 @@ class Land {
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     // the trails of the woods and meadows that cross the column (33_species.js Wood): trodden earth, nothing wild on it or low over it
-    const trl = T.gw >= WOOD_GW ? Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []) : null, tw = trl && trl.length ? WOOD.tw : 0;
+    const trl = Wood.near(T, X0, Z0, X0 + 15, Z0 + 15, 3, []), tw = trl && trl.length ? WOOD.tw : 0;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
@@ -1298,25 +1297,24 @@ class Land {
       } else if (_rd[q] && _rg[q] && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z, _rm[q])) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone; if (_rd[q] !== 5) _rc[k * 16 + i] = 1;
         if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
-      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4 && T.gw >= SPD_GW) { _rc[k * 16 + i] = 1; rd = 1; }
-        if (tw && !rd && this.trod(s) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); } }   // the grass between the ruts of a track is part of the road since SPD_GW: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
+      } else { rd = 0; const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; if (rk === 4) { _rc[k * 16 + i] = 1; rd = 1; }
+        if (tw && !rd && this.trod(s) && Wood.dist(trl, x + .5, z + .5) < tw + hash2(x, z, 78) * .8) { tr = 1; s = this.trail(); } }   // the grass between the ruts of a track is part of the road: a ramp, and under the same cell of snow as the ruts in winter (no stairs up the middle of a track)
       if (rd && _bi[q] === 1 && !_pl[q] && _hs[q] >= WL) snow[k * 16 + i] = 1;
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : tr ? h + 14 : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     // the top cell of a road that climbs is cut to its slope (10_shape.js): the corners from the heights of the land around it
     // (the cell of the lowest corner, which may be a cell lower or higher than the floor of its own height); where the road is level all round
     // the cell (the street, a town pad, the flat ends of the road to town; even when that level is not a whole cell) it stays as it was
-    // nothing wild stands in the water of a waterfall (worlds since FALL_GW): a boulder or a trunk in the channel on the ledge left it
+    // nothing wild stands in the water of a waterfall: a boulder or a trunk in the channel on the ledge left it
     // dry behind itself, the water is laid only into empty space (tools/falls.test.mjs)
-    if (T.gw >= FALL_GW) { const wf = T.fallNear(X0 + 8, Z0 + 8);   // (LSY: nothing wild at any height, and the cave behind the fall still goes in under the channel)
+    { const wf = T.fallNear(X0 + 8, Z0 + 8);   // (LSY: nothing wild at any height, and the cave behind the fall still goes in under the channel)
       if (wf && X0 + 15 >= wf.x - 5 && X0 <= wf.x + 5) for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z0 + 15, wf.z + FALL_D - 1); z++) for (let x = Math.max(X0, wf.x - 5); x <= Math.min(X0 + 15, wf.x + 5); x++) _kp[(z - Z0) << 4 | (x - X0)] = LSY; }
-    _sc.fill(0); _ss.fill(0); const sram = T.gw >= SHSNOW_GW;
+    _sc.fill(0); _ss.fill(0);
     for (let o = 0; o < 256; o++) {
-      // (a road under snow kept whole cells before SHSNOW_GW: its snow was a whole cell too, and a winter world had no ramps. Since then
-      // the snow on a ramp is a shaped block of snow one cell over the road, with the ramp's corners: its top is the road's top a cell higher,
-      // as the whole snow cell is over a level road. The road under it is a whole cell, so the snow lies on something solid (no shaped block
-      // on a shaped block: a wheel, a walker and Town.ground stand on the snow); the snowplough that pushes it off cuts the road to the ramp, 79_till.js)
-      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o] || snow[o] && !sram) continue;
+      // (the snow on a ramp is a shaped block of snow one cell over the road, with the ramp's corners: its top is the road's top a cell higher,
+      // as the whole snow cell is over a level road. The road under it is a whole cell, so the snow lies on something solid; the snowplough
+      // that pushes it off cuts the road to the ramp, 79_till.js)
+      const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o]) continue;
       let lo = _hf[q], hi = lo; for (const j of [-19, -18, -17, -1, 1, 17, 18, 19]) { const v = _hf[q + j]; if (v < lo) lo = v; else if (v > hi) hi = v; } if (hi - lo < .03) continue;   // level here (a town pad, the flat ends of the road to town)
       // a corner more than half a cell off this one is another level (the bank under a bridge, the land under the edge of a deck, a cliff
       // beside the road; a road climbs a quarter of a cell at most, a third along a diagonal): no slope that way
@@ -1342,9 +1340,9 @@ class Land {
     }
     // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
     // below the water level of the column they fill with water. Then what grows and glows inside: stalagmites, stalactites, glowing mushrooms, crystals ---
-    // (since BIO_GW glowing moss grows on the walls: a wall of this column may face a hollow of the next one, so the caves are asked two
+    // (glowing moss grows on the walls: a wall of this column may face a hollow of the next one, so the caves are asked two
     // cells wider and what they cut out of the ring of cells right outside the column is noted: ring = [cell inside, from, to, …])
-    const ring = T.gw >= BIO_GW ? [] : null, cvs = ring ? T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []) : T.caves(X0, Z0, X0 + 15, Z0 + 15, []);
+    const ring = [], cvs = T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []);
     if (cvs.length) {
       const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
       for (const c of cvs) { const n = c.n; if (c.hot) hot = 1;
@@ -1385,7 +1383,7 @@ class Land {
         }
       }
       const at = (o, Y) => { const ch = col.ch[Y >> 4]; return typeof ch === 'number' ? ch : ch[(Y & 15) << 8 | o]; }, wr = (o, Y, id) => { this.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
-      // Glowing moss (since BIO_GW): the rock and earth that face a hollow carry it in zones a couple of dozen cells across (more of them
+      // Glowing moss: the rock and earth that face a hollow carry it in zones a couple of dozen cells across (more of them
       // under a night garden, Terr.glow), in cushions of two cells, one colour to a part of the cave; thinner on the floor, none in a lava tube
       // and none in the skin of the land (three cells).
       // A pure rule of the cell and of what the caves cut out next to it, so the columns agree along their borders.
@@ -1448,7 +1446,7 @@ class Land {
       }
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp);
-    if (T.gw >= MOOR_GW) { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
+    { const mb = T.moor() && T.moor().box; if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) for (let z = Math.max(Z0, mb[1]); z <= Math.min(Z1, mb[3]); z++) for (let x = Math.max(X0, mb[0]); x <= Math.min(X1, mb[2]); x++) { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < WL0 + 16) _kp[o] = WL0 + 16; } }   // the mooring of the home's boat: nothing wild (a boulder, reeds) rises into it (Terr.moor)
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -1556,10 +1554,10 @@ class Land {
         }
       }
     }
-    if (T.gw >= STAIR_GW && T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
+    if (T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
     { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
-      if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
-      if (T.gw >= MILL_GW) for (const r of T.mills(X0, Z0, X1, Z1, [])) MillGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // windmills and wind turbines: what stands still (35_mill.js)
+      for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
+      for (const r of T.mills(X0, Z0, X1, Z1, [])) MillGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // windmills and wind turbines: what stands still (35_mill.js)
     made = false; wild = true;
     this.trees(X0, Z0, X1, Z1, put);
     // --- homes of wild animals and landscape props ---
@@ -1567,12 +1565,12 @@ class Land {
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; };
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
-    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js, worlds since GENV.gw PEN_GW)
+    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);   // folds, paddocks, corrals and sties (79_pen.js)
     for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);   // odds and ends of the land (33_odds.js)
     const FF = this.ffx(), FM = Farm.pal(this).set;
     for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
-    const BIO = B.bio, sdg = this.seed + 777, GF = T.gw >= BIO_GW ? this.gfx() : null, sdb = this.seed + 787;
+    const BIO = B.bio, sdg = this.seed + 777, GF = this.gfx(), sdb = this.seed + 787;
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
@@ -1585,7 +1583,7 @@ class Land {
         else if (GF && _se[q] && dep >= 4 && dep <= 44 && this.seabed(x, z, h, dep, r, sdb, T.glow(x, z), GF, put)) ;   // (what glows on the bed of the sea)
         else if (_se[q]) { if (dep > 5 && cl > .6 && r < .04) { const L = Math.min(dep - 3, 2 + (r * 400 & 3)); for (let y = 0; y < L; y++) put(x, h + y, z, y === L - 1 && gr ? BIO[2] : B.kelp); } else if (dep <= 0 && r < .006) put(x, h, z, r < .003 ? B.shell : B.dot, true); }
         else if (bi !== 1 && bi !== 2) {
-          // glowing weed on the bed of a lake (since BIO_GW): in a night garden, and in the patches where the water plants glow
+          // glowing weed on the bed of a lake: in a night garden, and in the patches where the water plants glow
           const g = GF && dep >= 2 && dep <= 14 ? T.glow(x, z) : 0;
           if (GF && dep >= 2 && dep <= 14 && (g > 0 || gr) && r > .6 && r < .68 + g * .1 && vnoise(x / 11, z / 11, sdb + 4) + g * .3 > .6) { const n = 1 + (r * 1000 & 1) + (dep > 4 ? 1 : 0); for (let y = 0; y < n; y++) put(x, h + y, z, BIO[y === n - 1 ? 1 : 7]); }
           else if (dep <= 3 && cl > .57 && r < (cl - .57) * 1.6) reed(x, z, h, r, gr ? BIO[0] : 0);
@@ -1653,14 +1651,14 @@ class Land {
       }
     // --- waterfall: the channel at the top and the falling water in front of the ledge ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
-    if (wf && !wf.cut && X1 >= wf.x - 5 && X0 <= wf.x + 5) {   // (a fall cut into the slope, FALL_GW, is running water like any other: the cascades below)
+    if (wf && !wf.cut && X1 >= wf.x - 5 && X0 <= wf.x + 5) {   // (a fall cut into the slope is running water like any other: the cascades below)
       for (let x = Math.max(X0, wf.x - 4); x <= Math.min(X1, wf.x + 4); x++) {
         for (let z = Math.max(Z0, wf.z); z <= Math.min(Z1, wf.z + 55); z++) for (let y = wf.top - 3; y < wf.top; y++) put(x, y, z, B.water, true);
         for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = T.stream(wf).lp; y < wf.top; y++) put(x, y, z, B.water, true);
       }
     }
     // --- the snout: the ice a melt water stream comes out from under (Terr.melt), a tongue of it round the basin and up the slope ---
-    if (T.gw >= FALL_GW) { const sp = T.springAt(X0 + 8, Z0 + 8) || T.springAt(X0, Z0) || T.springAt(X0 + 15, Z0 + 15);
+    { const sp = T.springAt(X0 + 8, Z0 + 8) || T.springAt(X0, Z0) || T.springAt(X0 + 15, Z0 + 15);
       if (sp && sp.melt && X0 + 15 >= sp.x - 12 && X0 <= sp.x + 12 && Z0 + 15 >= sp.z - 12 && Z0 <= sp.z + 12) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
         const q = k * 18 + i, x = X0 + i - 1, z = Z0 + k - 1, d = Math.hypot(x - sp.x, z - sp.z), h = _hs[q]; if (d < 4 || d > 12 || _pl[q] || h < sp.lp || d > 6 + (h - sp.lp) * 2) continue;   // (not in the water, not downhill of the basin)
         put(x, h - 1, z, B.ice); if (hash2(x, z, T.s + 953) < .5) put(x, h, z, B.ice, true); if (d < 7 && hash2(x, z, T.s + 954) < .4) put(x, h + 1, z, B.ice, true);
@@ -1668,12 +1666,12 @@ class Land {
     // --- cascades: where running water steps down by two cells or more, it falls as a curtain onto the lower water ---
     if (pmax) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
       const q = k * 18 + i, L = _pl[q]; if (!L) continue;
-      const up = Math.max(_pl[q - 1], _pl[q + 1], _pl[q - 18], _pl[q + 18]); if (up < L + 2 || up > L + (T.gw >= SPRING_GW ? 200 : 60)) continue;   // (a brook of a spring may go over a cliff: a waterfall of its own)
+      const up = Math.max(_pl[q - 1], _pl[q + 1], _pl[q - 18], _pl[q + 18]); if (up < L + 2 || up > L + 200) continue;   // (a brook of a spring may go over a cliff: a waterfall of its own)
       for (let y = L; y < up; y++) put(X0 + i - 1, y, Z0 + k - 1, B.water, true);
     }
     // --- rapids: where running water steps down by one cell the bed is steep (the channel types of Peytavie et al. 2019, "Procedural
     // Riverscapes": by the slope a calm reach, a rapid with boulders, a cascade), and boulders stand in it, their heads out of the water ---
-    if (pmax && T.gw >= SPRING_GW) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
+    if (pmax) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
       const q = k * 18 + i, L = _pl[q]; if (!L || L <= WL0) continue;
       const a = _pl[q - 1], b = _pl[q + 1], c = _pl[q - 18], d = _pl[q + 18]; if (!(a && Math.abs(a - L) === 1 || b && Math.abs(b - L) === 1 || c && Math.abs(c - L) === 1 || d && Math.abs(d - L) === 1)) continue;
       const x = X0 + i - 1, z = Z0 + k - 1, r = hash2(x, z, this.T.s + 941); if (r > .16) continue;
@@ -1984,7 +1982,7 @@ class Land {
         if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, !far2 && lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
       }
     };
-    const far2 = LodMesh.on && T.gw >= LOD_GREEDY_GW && (this._lt | 0) >= 2;
+    const far2 = LodMesh.on && (this._lt | 0) >= 2;
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     // the tall trees of the lots (see lotPlant): they only take empty cells, so nothing that is built gives way
     if (what & 2 && Z0 < Math.max(SLOT, this.lot.sz) + 60 && Z1 > -60) {
@@ -2037,8 +2035,8 @@ class Land {
     const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
     // the roads are kept clear here too, as up close (_kp): a cube column on a road or a path takes no tree below the height of a bus
-    // (asked once per column, when a tree first reaches it; worlds since CLEAR_GW, whose generators already keep trunks off the roads)
-    const T = this.T, lmg = LodMesh.on && T.gw >= LOD_GREEDY_GW, kp = T.gw >= CLEAR_GW && Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
+    // (asked once per column, when a tree first reaches it)
+    const T = this.T, lmg = LodMesh.on, kp = Roads.ok(T) ? new Int16Array(n * n).fill(-1) : null;
     // in an edited column a tree is drawn where the real blocks still have it (es: the edited columns of the tile, Land.lodData): one cut
     // down, blown away or dug out is gone from afar too, one still standing by a crater keeps its shape
     const es = this._mes;
@@ -2240,7 +2238,7 @@ class Land {
       }
       for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = k * N + i; if (acc[q] && !wsf[q] && !(med && med[q]) && acc[q] / (step * step) > hash2(X0 / step + i, Z0 / step + k, 4177) && tp[q] > hs[q]) { hs[q] = Math.floor(tp[q] / quant) * quant; sf[q] = lid[q]; } }
     }
-    const lmg = LodMesh.on && T.gw >= LOD_GREEDY_GW;
+    const lmg = LodMesh.on;
     if (lmg && step >= 4 && !med) {
       const q2 = step * 2;
       for (let q = 0; q < N * N; q++) if (wsf[q] && wls[q] - hs[q] >= q2) hs[q] = Math.floor(hs[q] / q2) * q2;
@@ -2390,7 +2388,7 @@ class Land {
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the piers of sea ports
     Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // seaplane docks
     MillGen.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the towers of windmills
-    const wf = step > 16 && T.gw >= FALL_GW ? null : T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
+    const wf = step > 16 ? null : T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf && wf.cut) { const fx = Math.round(wf.x + wf.ux * 2), fz = Math.round(wf.z + wf.uz * 2); box(_lt, fx - 3 - X0, T.stream(wf).lp, fz - 3 - Z0, fx + 4 - X0, wf.top, fz + 4 - Z0, B.water); }
     else if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };

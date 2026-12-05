@@ -1,4 +1,4 @@
-// ---------- windmills and wind turbines: where they stand and what is built there (worlds since GENV.gw MILL_GW) ----------
+// ---------- windmills and wind turbines: where they stand and what is built there ----------
 // Two levels of the generator, both pure functions of the seed (tools load this file without the game):
 //  - the mill of a settlement (Terr.millOf: one per cell of the settlements' grid ST_G): a village or a small town of a culture that
 //    ground its grain by wind has a mill on the highest open ground just outside it, of the kind its culture built (MillGen.kindOf):
@@ -15,7 +15,7 @@
 // trestle of a post mill, the lattice mast and the tank of a wind pump, the pad and the kiosk of a turbine. What turns (the cap and the
 // sails, the buck of a post mill, the wheel of a pump, the tower, the nacelle and the rotor of a turbine) are bodies of the game
 // (77_mill.js). Sizes are real ones in cells of 20 cm (MILL_KIND; build/scale.mjs rows mill.*).
-const MILL_GW = 117, MILL_FG = 4800;
+const MILL_FG = 4800;
 // kind → e, n: the name; R: the radius of the rotor; hub: its axle over the floor; ov: the plane of the
 // rotor in front of the axis of the tower; tilt: how far the windshaft leans back (the sails clear the foot of the tower); nb: sails or blades; tsr: the speed of the tips over
 // the speed of the wind; vt: the fastest its tips were made to go (m/s); vin, vout: the wind (m/s) it starts in and the wind it is stopped in; r0: the radius of what is built;
@@ -44,7 +44,6 @@ Object.assign(Terr.prototype, {
   // the sites whose machines reach into [x0, x1] × [z0, z1]. of(kind, gx, gz): the site of a cell as far as the asker knows it (the page
   // inside a frame: Mill.of, a fact a worker works out; undefined while it is not known); without it the generator's own
   mills(x0, z0, x1, z1, out, of) {
-    if (this.gw < MILL_GW) return out;
     const take = r => { if (r && r.x1 >= x0 && r.x0 <= x1 && r.z1 >= z0 && r.z0 <= z1) out.push(r); };
     { const G = ST_G, R = MILL.rv; for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) take(of ? of('mill', gx, gz) : this.millOf(gx, gz)); }
     { const G = MILL_FG, R = MILL.rf; for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) { const P = this.farmPlan(gx, gz); if (P && P.x1 >= x0 && P.x0 <= x1 && P.z1 >= z0 && P.z0 <= z1) take(of ? of('wfarm', gx, gz) : this.farmOf(gx, gz)); } }
@@ -61,7 +60,7 @@ Object.assign(Terr.prototype, {
   farmOf(gx, gz) { return this.millMemo(this.wfc || (this.wfc = new Map()), gx, gz, this.windFarm); },
   millPut(gx, gz, r) { (this.mlc || (this.mlc = new Map())).set(this.millKey(gx, gz), r); },
   farmPut(gx, gz, r) { (this.wfc || (this.wfc = new Map())).set(this.millKey(gx, gz), r); },
-  // a machine's own ground within r of (x, z): what is built and, for a mill, the yard its sails sweep (worlds since MILL_GW)
+  // a machine's own ground within r of (x, z): what is built and, for a mill, the yard its sails sweep
   millNear(x, z, r) {
     for (const s of this.mills(x - r, z - r, x + r, z + r, [])) { const K = MILL_KIND[s.kind], q = Math.max(MillGen.yard(K), K.r0 + 4) + r; for (const m of s.ms) if (Math.hypot(m.x - x, m.z - z) < q) return true; }
     return false;
@@ -281,7 +280,6 @@ const MillGen = {
   },
   // far tiles: the towers as boxes (the bodies of the game draw what turns, from as far as it is seen)
   lodBox(L, X0, Z0, size, big, box, qb) {
-    if (L.T.gw < MILL_GW) return;
     const I = this.pal(L);
     for (const r of L.T.mills(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       const P = MILL_TW[r.kind];
@@ -294,7 +292,6 @@ const MillGen = {
   },
   // the name of the machine the walker is near, or '' (of: as Terr.mills)
   label(T, x, z, of) {
-    if (T.gw < MILL_GW) return '';
     for (const r of T.mills(x - 8, z - 8, x + 8, z + 8, [], of)) for (const m of r.ms) { const K = MILL_KIND[r.kind]; if (Math.hypot(x - m.x, z - m.z) <= K.r0 + 14) return K.e + ' ' + K.n; }
     return '';
   },

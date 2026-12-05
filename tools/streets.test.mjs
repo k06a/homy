@@ -4,10 +4,8 @@
 // two-way streets, old centres keep one-way lanes; the car net is one where every place can be reached from every other (strongly
 // connected); the drives of the residents (Urban.drive) and the ways of the navigator and the services (Navi.town0) never go against a
 // one-way street and keep to the right half of a two-way one; markings are painted, kerb bays found.
-import fs from 'node:fs';
-// The planned streets (Settle.plan without a land): worlds of gw 65, the last number before the towns grow from the land (34_weave.js,
-// WEAVE_GW 66), which needs a real Terr and has tools/weave.test.mjs. A town of gw 66 has no streets on the fake land of city.mjs.
-process.env.GW = process.env.GW || '65';
+import { GW } from './genv.mjs';
+process.env.GW = process.env.GW || String(GW);
 const NG = +process.env.GW, RB = 40;   // RB: out of a stall across a street (as wide as 62 cells) to its lane is not judged; NG: the version under test
 const { load, fakeLand, town } = await import('./city.mjs');
 const X = load(['73_navi'], { Town: { loaded: () => false }, Roads: { into: () => [], ok: () => false }, RD_CLS: [], Walk: {} }, 'X.Navi = Navi; X.Street = Street');

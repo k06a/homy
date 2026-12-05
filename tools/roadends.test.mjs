@@ -14,12 +14,11 @@
 // it may only go down.
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } }, 'X.Terr = Terr; X.Roads = Roads; X.Navi = Navi; X.C = { WV_BODY_GW, VIL_EST_GW, SQP_GW, SQ_THRU_GW };');
-const { Settle, Navi, Roads, C } = X, gw = +(process.env.GW || GW), RG = +(process.env.RG || 1), V = process.env.V, NEARBY = 60, KNOWN = 1;
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } }, 'X.Terr = Terr; X.Roads = Roads; X.Navi = Navi;');
+const { Settle, Navi, Roads } = X, gw = +(process.env.GW || GW), RG = +(process.env.RG || 1), V = process.env.V, NEARBY = 60, KNOWN = 1;
 const WORLDS = [[20261139, ['town']], [20261140, ['river']], [7, ['mount']], [123456, ['town', 'sea']], [20261129, ['island', 'sea']], [987654321, ['lake', 'forest']], [99, ['mount']], [44, ['town', 'sea']]];
 const worlds = process.env.SEEDS ? process.env.SEEDS.split(/[ ,]+/).map((v, i) => [+v, WORLDS[i % WORLDS.length][1]]) : WORLDS, KIND = ['village', 'town', 'city'];
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
-for (const k in C) if (C[k] > GW) fail(`${k} ${C[k]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 let places = 0, ends = 0, far = 0, cut = 0, nonet = 0, thru = 0, squares = 0; const bad = [];
 for (const [seed, site] of worlds) {
   const T = new X.Terr(seed, 120, 124, { site, gw }); T.at(0, 0); const w = fakeLand(X, null); w.T = T; w.opt = { gw }; w.inf = 1;

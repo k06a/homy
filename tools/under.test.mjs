@@ -29,7 +29,7 @@ const propsHang = fix => {
   }
   return out;
 };
-{ const old = propsHang(0), now = propsHang(1); console.log(`room things: ${old.length} kinds of room had blocks in mid-air before UG_PROP_GW, ${now.length} now`); for (const m of now.slice(0, 8)) console.log('  ' + m);
+{ const old = propsHang(0), now = propsHang(1); console.log(`room things: ${old.length} kinds of room had blocks in mid-air without the fix, ${now.length} now`); for (const m of now.slice(0, 8)) console.log('  ' + m);
   if (now.length || !old.length) { console.log('FAILED: the things of a utility room hang in the air' + (old.length ? '' : ' (and the old rule shows no fault: the check sees nothing)')); process.exit(1); }
   if (process.env.PROPS) process.exit(0); }
 // Under the ground or under the sky (Under.sky): somebody is under the ground of a town only where the air round them is shut off from
@@ -141,6 +141,6 @@ for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SI
   }
 }
 for (const f of fails.slice(0, 30)) console.log('  ' + f);
-const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = (tot.skLit + tot.skDark > 0 || tot.skBl > tot.skB * .02 || bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || (GW >= X.UG_LADDER_GW && tot.hang > 0));   // a rung in mid-air: none at all
+const bad = tot.badMh + tot.badNet + tot.badBm + tot.badPas + tot.sky, fail = (tot.skLit + tot.skDark > 0 || tot.skBl > tot.skB * .02 || bad > Math.max(2, tot.mh * .01) || tot.towns && !tot.mh || tot.badBm > tot.bmAll * .01 || tot.hang > 0);   // a rung in mid-air: none at all
 console.log(`${fail ? 'FAILED' : 'ok'}: ${tot.towns} towns, ${tot.tun} tunnels (${tot.km.toFixed(1)} km), ${tot.mh} manholes, ${tot.ch} chambers (${tot.room} utility rooms), ${tot.bm} basements, ${tot.pas} passages; shut shafts ${tot.badMh}, cut-off shafts ${tot.badNet}, basements without stairs ${tot.badBm}, dead passages ${tot.badPas}, rungs in the air ${tot.hang}, open to the sky ${tot.sky}; shaft feet under the sky ${tot.skLit} of ${tot.skN}, basements under the sky ${tot.skBl} of ${tot.skB}, places lower than the streets outside the underground ${tot.skLow} (the underground by the old rule), shut off from the sky ${tot.skDark}`, Math.round((performance.now() - t0) / 1000) + ' s');
 process.exit(fail ? 1 : 0);

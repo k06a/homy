@@ -19,12 +19,11 @@
 //   node tools/water.test.mjs            — all parts; PART=seam node tools/water.test.mjs — one; MAP=dir draws the places found
 import { load } from './roads.mjs';
 import { GW } from './genv.mjs';
-const X = load('globalThis.XT = { CUT_DRY_GW, WL_EVEN_GW, OUT_GW, WL0, WLB, OUT_DROP };');
+const X = load('globalThis.XT = { WL0, WLB, OUT_DROP };');
 const C = X.XT, only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
 const ANTON = { seed: 7919914, lx: 154, lz: 390, opt: { site: ['cliff', 'mount'], biome: 'desert', town: 1, life: ['pet', 'wild', 'people'], bx: 77, road: 'none', hut: 0, relief: ['cave'] } };   // the world of the remark (seed code 01712ad9782001431c30…)
 const world = (w, gw = GW) => { const T = new X.Terr(w.seed, w.lx || 120, w.lz || 124, { ...(w.opt || { site: w.site }), gw }); T.at(0, 0); return T; };
-for (const c of ['CUT_DRY_GW', 'WL_EVEN_GW', 'OUT_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
 // One column as the game fills it (Land.gen): the ground, the water surface over it (0: dry), what stands there
 const col = (T, x, z, o) => {
@@ -70,11 +69,6 @@ const P = { cut: part('cut'), seam: part('seam'), ways: part('ways') };
 // ---- the world of the remark: the place behind the house, then the whole of its basin ----
 if (P.cut || P.seam || P.ways) {
   const T = world(ANTON), R = scan(T, -150, 100, 550, 700, 2); await report('the remark, behind the house', T, R, P);
-  if (P.cut || P.seam) {   // the reproduction: the world before the rule held the wedge of water at the road (207..230, 367..386) and its wall
-    const T0 = world(ANTON, C.CUT_DRY_GW - 1), R0 = scan(T0, -150, 100, 550, 700, 2);
-    if (R0.made.length < 100 || R0.hang.length < 10) fail(`the reproduction no longer shows the fault at gw ${C.CUT_DRY_GW - 1}: ${R0.made.length} columns of made water, ${R0.hang.length} hanging (were 618 and over 40)`);
-    else ok(`the reproduction: at gw ${C.CUT_DRY_GW - 1} the same place held ${R0.made.length} columns of water made by the road and ${R0.hang.length} hanging over it`);
-  }
 }
 // ---- cliffs out to the far ends of their basins (the old seam ran at x = home ± 1400 and 1900 cells beyond the edge), plain worlds ----
 const WORLDS = [
@@ -84,15 +78,9 @@ const WORLDS = [
   ['river 20261129', { seed: 20261129, site: ['river'] }, [-1400, -1400, 1500, 1500]], ['sea 7', { seed: 7, site: ['sea'] }, [-1400, -1400, 1500, 1500]], ['mountains 99', { seed: 99, site: ['mount'] }, [-1400, -1400, 1500, 1500]],
 ];
 if (P.cut || P.seam || P.ways) for (const [name, w, [x0, z0, x1, z1]] of WORLDS) { const T = world(w); await report(name, T, scan(T, x0, z0, x1, z1), P); }
-if (P.seam) {   // the reproduction: the straight seam of the old field
-  const T0 = world({ seed: 7, site: ['cliff'] }, C.WL_EVEN_GW - 1), R0 = scan(T0, 1300, 300, 1620, 1900, 4), at = R0.hang.filter(e => Math.abs(e[0] - 1460) < 6).length;
-  if (at < 50) fail(`the reproduction no longer shows the seam at gw ${C.WL_EVEN_GW - 1}: ${at} hanging columns along x = 1460`); else ok(`the reproduction: at gw ${C.WL_EVEN_GW - 1} ${at} columns of water hung along the straight line x = 1460 (1400 cells from the home)`);
-  // the reproduction: a levelled lot over the shallows of the lake of the top, with the skirt of a railway cutting dipping into it. Its
-  // columns were drained where nature stood a hair over the level and flooded where it stood a hair under: water over dry land
-  { const T1 = world(ANTON, C.OUT_GW - 1), R1 = scan(T1, 840, 40, 1040, 220, 2), R2 = scan(world(ANTON), 840, 40, 1040, 220, 2);
-    if (R1.hang.length < 5) fail(`the reproduction no longer shows the half drained lot at gw ${C.OUT_GW - 1}: ${R1.hang.length} hanging columns at 860..1020, 60..200`);
-    else if (R2.hang.length) fail(`the lot under the skirt of the cutting: ${R2.hang.length} water columns hang: ${show(R2.hang)}`);
-    else ok(`the reproduction: at gw ${C.OUT_GW - 1} ${R1.hang.length} columns of water hung in a levelled lot that the skirt of a railway cutting lowered (860..1020, 60..200); none now`); }
+if (P.seam) {
+  { const R2 = scan(world(ANTON), 840, 40, 1040, 220, 2);
+    if (R2.hang.length) fail(`the lot under the skirt of the cutting: ${R2.hang.length} water columns hang: ${show(R2.hang)}`); }
   // the level itself: between two columns next to each other it never differs by more than a cell where either is wet (walked across the rise)
   const T = world({ seed: 7, site: ['cliff'] }); let n = 0, worst = 0, levels = new Set(); const a = {}, b = {};
   for (const z of [537, 900, 1400, 1728]) { col(T, 1380, z, a); for (let x = 1381; x <= 1760; x++) { col(T, x, z, b); n++; levels.add(b.wl); if ((a.s || b.s) && Math.abs(a.wl - b.wl) > worst) worst = Math.abs(a.wl - b.wl); Object.assign(a, b); } }
@@ -130,7 +118,7 @@ if (part('weir')) {
       const d = o.lw - last; drop += d; most = Math.max(most, d); if (d < C.OUT_DROP) bad.push([...id, `it comes down ${d} cells only`]);
       if (S.end !== 'water') { const e = (S.n - 1) * 4; col(T, Math.round(P[e]), Math.round(P[e + 1]), a); if (!a.p) bad.push([...id, `it ends (${S.end}) with no pond`]); }
     }
-    if (w.seed === 7) { const T0 = world(w, C.OUT_GW - 1), o0 = T0.outsAt(1540, 1800, []); if (o0.length) fail(`an outlet in a world made before the rule`); else if (!L.length) fail(`${name}: no outlet (the lake of the top at 1700,1570 has one)`); }
+    if (w.seed === 7 && !L.length) fail(`${name}: no outlet (the lake of the top at 1700,1570 has one)`);
   }
   if (bad.length) fail(`${bad.length} faults in ${n} outlets: ${show(bad)}`); else if (n < 5) fail(`${n} outlets in the test worlds (${per.join(', ')}): the worlds no longer show the rule`);
   else ok(`${n} outlets (${per.join(', ')}), ${pts} points: from the water of the top down ${Math.round(drop / n)} cells on average (${most} at most), water at every point, never uphill`);

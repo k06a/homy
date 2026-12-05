@@ -7,9 +7,8 @@
 //     the neck under it, the window of an arch goes right through the fin at the ground with room for a person and rock over it;
 //  4. every kind really occurs.
 import assert from 'node:assert';
-import fs from 'node:fs';
 import { game, land, dense, many } from './gen/lib.mjs';
-const W = await game(), W2 = await game(), GW = +fs.readFileSync(new URL('../src/game/31_terrforms.js', import.meta.url), 'utf8').match(/const ROCK_GW = (\d+)/)[1];
+const W = await game(), W2 = await game(), GW = W.GENV.gw;
 const KIND = f => f.t === 4 ? 'fin' : ['hoodoo', 'tor', 'erratic'][f.k], fails = [], fail = m => { if (fails.length < 20) fails.push(m); }, cnt = { hoodoo: 0, fin: 0, tor: 0, erratic: 0 }, seenK = { hoodoo: 0, fin: 0, tor: 0, erratic: 0 };
 let caps = 0, capless = 0, arches = 0, cells = 0, raised = 0;
 const all = (T, rev) => { const m = new Map(), R = 7; for (let a = -R; a < R; a++) for (let b = -R; b < R; b++) { const gz = rev ? -1 - a : a, gx = rev ? -1 - b : b; for (const f of T.forms(gx, gz)) if (f.t >= 3) m.set(f.x + ',' + f.z, f); } return [...m.values()].sort((p, q) => p.x - q.x || p.z - q.z); };
@@ -25,7 +24,7 @@ for (let seed = 1; seed <= many(3); seed++) {
     if ((k === 'hoodoo' || k === 'fin') !== dry) fail(`seed ${seed}: a ${k} in the nature ${b} at ${f.x},${f.z}`);
     if (k === 'tor' && b === 1) fail(`seed ${seed}: a tor in the snow at ${f.x},${f.z}`); }
   // 2. with the rule against without it
-  { const mk = gw => { const t = new W.Terr(seed, 120, 124, { site: ['town'], gw }); t.q = 0; return t; }, N = mk(GW), O = mk(GW - 1);
+  { const mk = () => { const t = new W.Terr(seed, 120, 124, { site: ['town'], gw: GW }); t.q = 0; return t; }, N = mk(), O = mk(); O.mkRocks = () => null;
     for (const f of all(N, 0).slice(0, 40)) for (let z = f.z - Math.ceil(f.R) - 40; z <= f.z + f.R + 40; z += 5) for (let x = f.x - Math.ceil(f.R) - 40; x <= f.x + f.R + 40; x += 5) { const ho = O.nat(x, z), h = N.nat(x, z); if (h === ho) continue; raised++;
       if (h < ho) fail(`seed ${seed}: the land at ${x},${z} was lowered by a rock form (${ho.toFixed(1)} → ${h.toFixed(1)})`);
       if (Math.abs(x - f.x) > f.R + 12 || Math.abs(z - f.z) > f.R + 12) { const o = N.forms(Math.floor(x / 1200), Math.floor(z / 1200)).some(g => g.t >= 3 && Math.abs(x - g.x) <= g.R + 12 && Math.abs(z - g.z) <= g.R + 12); if (!o) fail(`seed ${seed}: the land changed at ${x},${z}, outside any rock form`); } } }

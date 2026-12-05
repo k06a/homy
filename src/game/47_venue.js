@@ -126,10 +126,10 @@ const Venue = {
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
     const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
       const { yb, su } = this.signAt(v, len);
-      // since gw NEON_GW a sign is lit by one rule (19_neon.js: the trade's evening hours, the town, the quarter), in tubes that come on
-      // at dusk; the always-lit signs of a few trades (f) are an input of that rule. Older worlds keep theirs
-      const nz = Neon.on(L) ? Neon.sign(T, { seed: sd, town: P.neon || 0, role: P.zones && P.zones[sh.zn] ? P.zones[sh.zn].role : '', top: Math.floor(P.y) + y0 + yb + 7 }) : null;   // top: the world's y of the top row
-      const fg = nz ? L.bid(MAT.neon, Neon.hex(nz.hex, nz.code)) : T.f && !Neon.on(L) ? L.bid(MAT.glow, T.f) : C.white;
+      // a sign is lit by one rule (19_neon.js: the trade's evening hours, the town, the quarter), in tubes that come on
+      // at dusk; the always-lit signs of a few trades (f) are an input of that rule
+      const nz = Neon.sign(T, { seed: sd, town: P.neon || 0, role: P.zones && P.zones[sh.zn] ? P.zones[sh.zn].role : '', top: Math.floor(P.y) + y0 + yb + 7 });   // top: the world's y of the top row
+      const fg = nz ? L.bid(MAT.neon, Neon.hex(nz.hex, nz.code)) : C.white;
       // the board is not hung into the space the cars of a roller coaster sweep (its track runs along the inside of the fence
       // of a funfair, and a shop may face that fence): the door goes without it
       if (typeof Coaster !== 'undefined') { const p = pt(su, -1), q = pt(su, -9), x0 = Math.min(p[0], q[0]), z0 = Math.min(p[1], q[1]), x1 = Math.max(p[0], q[0]), z1 = Math.max(p[1], q[1]);
@@ -395,9 +395,9 @@ const Venue = {
     }
     if (FD) {   // tables on a grid spaced for the m² a seat of the trade, the way behind the counter kept free
       const regs = dreg || [[a, mid - 4, 5, e - 3], [mid + 4, b, 5, e - 3]], ap = pl && pl.H && pl.H.ap;
-      // (FACE_GW: the residents of the flats above walk through the dining room to their stairs: the tables in the columns of their way stop
-      // three cells short of the back line, an aisle across to it. Before, a four between the main aisle and the side wall shut it)
-      if (ap && ((L.opt || 0).gw | 0) >= FACE_GW) for (const r of regs) if (r[1] >= ap.u0 - 1 && r[0] <= ap.u1 + 1) r[3] -= 3;
+      // (the residents of the flats above walk through the dining room to their stairs: the tables in the columns of their way stop
+      // three cells short of the back line, an aisle across to it)
+      if (ap) for (const r of regs) if (r[1] >= ap.u0 - 1 && r[0] <= ap.u1 + 1) r[3] -= 3;
       Vplan.dine({ a, b, mid, F, I, spot }, regs, Vplan.TRADE[sh.kind].q || 1.5, T.ctr === 'bar' ? I.floor : C.white);
     }
     if (pl) {

@@ -32,14 +32,12 @@ const BLDG_TOP = [
   ['works', '🛠️', 'have'], ['factory', '🏭', 'own'], ['warehouse', '📦', 'own'], ['site', '🏗️', 'own'], ['watertower', '🗼', 'own'], ['substation', '⚡', 'own'], ['farm', '🐄', 'own'],
 ];
 
-// Worlds since REAL_GW (Anton asked on 2026-12-02 to check every construction against the size of people): the sports grounds and the halls
-// people sit in at the sizes of real ones, against the person 1.75 m tall (build/scale.mjs, docs/SCALE.md). In cells of 20 cm:
+// The sports grounds and the halls people sit in at the sizes of real ones, against the person 1.75 m tall (build/scale.mjs, docs/SCALE.md).
+// In cells of 20 cm:
 //   goal — a futsal goal (FIFA Futsal Laws, law 1): 3 × 2 m clear; pitch — the smallest futsal pitch for national games, 25 × 16 m;
 //   basket — a FIBA court 28 × 15 m, rim 3.05 m up, board 1.8 × 1.05 m from 2.9 m; tennis — an ITF doubles court 23.77 × 10.97 m, net
 //   0.914 m in the middle (posts to 1 m); vnet / vcourt — FIVB beach volleyball, the top of the net 2.4 m up (2.43), court 16 × 8 m; lane — World Athletics, 1.22 m a lane;
 //   row / seat — the pitch of the rows (0.95 m) and of the seats (0.55 × 1.15, our people are stocky) of a cinema, a theatre, a church.
-// Earlier towns had them at a third to two thirds of that (a goal 1.4 m high, a lane 0.4 m wide, rows 0.6 m apart).
-const REAL_GW = 78;
 const SPR = { area: .15, goal: [15, 10], pitch: [125, 80], basket: [140, 75], rim: 15, board: [9, 5, 14], tennis: [119, 55], tnet: 4, vnet: 11, vcourt: [80, 40], lane: 6, row: 5, seat: 3, lit: 90 };
 // the lots at the real sizes: the field, its run-off and the fence (stadium: the pitch, three lanes, five tiers of stands); the indoor pool
 // holds a 25 m pool (FINA short course), the bowling alley 18.29 m lanes with the approach and the pinsetters behind them
@@ -159,7 +157,7 @@ const BLDG_K = [1, .6, .75];   // all the counts of BLDG.n by village / town / c
 const BLDG_FAITH = { euro: 'church', nordic: 'church', brick: 'church', rustic: 'church', medit: 'church', tropic: 'church', modern: 'church', adobe: 'mosque', asian: 'temple' };
 
 const Bldg = {
-  real(L) { return ((L.opt || 0).gw | 0) >= REAL_GW; },
+  real() { return true; },
   // load time: the new venues and palettes join the tables of 47_venue.js
   reg() {
     for (const k in BLDG_VEN) { BLDG_VEN[k].bg = 1; VENUES[k] = BLDG_VEN[k]; VEN_KEYS.push(k); }
@@ -184,10 +182,10 @@ const Bldg = {
     const H = Object.assign({ A: o.A, P, s, I: P.I, R, kind, L: P.L, snow: s.b === 1, dry: s.b === 2 || s.b === 6 }, o.A.H);
     H.C = this.pal(P.L, H.I);
     for (const k in BLDG) {
-      const B = BLDG[k]; if (B.gw && (((P.L.opt || 0).gw) | 0) < B.gw) continue;   // a row of a later world version: older worlds keep their towns
+      const B = BLDG[k];
       let n = (B.n[kind] || 0) * BLDG_K[kind]; if (k === 'rail') n = 0; n = (n | 0) + (R() < n % 1 ? 1 : 0);
-      const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null, RL = this.real(P.L) && BLDG_RL[k];
-      // a ground of real size (REAL_GW) is too big for a blind throw at a block between streets: after the throws, every point of a 6-cell
+      const zs = Z && B.z ? Z.filter(q => B.z.includes(q.role)) : null, RL = BLDG_RL[k];
+      // a ground of real size is too big for a blind throw at a block between streets: after the throws, every point of a 6-cell
       // grid in its ring of the town is tried, in an order of the town's own dice (the first free superblock wins, deterministically)
       const scan = RL ? () => { const q = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) if (!m[z * S + x]) q.push([R(), x, z]); return q.sort((a, b) => a[0] - b[0]); } : null;
       let grid = null;
@@ -550,7 +548,7 @@ Bldg.MK = {
   pitch(H, F, C, R) {
     F.paint(1, -1, F.len - 2, -(F.dep - 2), SM.PARK); const u0 = 4, u1 = F.len - 5, o0 = -4, o1 = -(F.dep - 5), mo = (o0 + o1) >> 1;
     this.lines(F, C, u0, o0, u1, o1); F.bx(F.mid, o0, -1, F.mid, o1, -1, C.line);
-    const rl = Bldg.real(H.L), gw = rl ? (SPR.goal[0] + 1) >> 1 : 6, gh = rl ? SPR.goal[1] : 7, ar = rl ? Math.round(SPR.area * (u1 - u0)) : 8;   // the posts ±gw (clear between them), the bar at gh; the line of the area (futsal: 6 m of a 40 m field)
+    const gw = (SPR.goal[0] + 1) >> 1, gh = SPR.goal[1], ar = Math.round(SPR.area * (u1 - u0));   // the posts ±gw (clear between them), the bar at gh; the line of the area (futsal: 6 m of a 40 m field)
     for (const u of [u0, u1]) { const s = u === u0 ? 1 : -1; F.bx(u, mo + gw, 0, u, mo + gw, gh - 1, C.white); F.bx(u, mo - gw, 0, u, mo - gw, gh - 1, C.white); F.bx(u, mo + gw, gh, u, mo - gw, gh, C.white); F.bx(u - s * 3, mo + gw, 0, u - s * 3, mo - gw, 0, C.dark); F.bx(u + s * ar, mo + gw + ar - 2, -1, u + s * ar, mo - gw - ar + 2, -1, C.line); }
     F.pg = { gw, gh };
     Bldg.fence(F, 0, 4, C.dark, 3); for (let u = F.mid - 12; u <= F.mid + 12; u += 6) { F.bx(u, -2, 1, u + 4, -2, 1, C.wood); F.bx(u, -2, 0, u, -2, 0, C.dark); }
@@ -562,17 +560,17 @@ Bldg.MK = {
     const ten = R() < .5, u0 = 3, u1 = F.len - 4, o0 = -3, o1 = -(F.dep - 4), mo = (o0 + o1) >> 1;
     F.paint(1, -1, F.len - 2, -(F.dep - 2), SM.PLAZA); F.bx(1, -1, -1, F.len - 2, -(F.dep - 2), -1, ten ? C.court : C.clay); F.bx(u0 + 2, o0 - 2, -1, u1 - 2, o1 + 2, -1, ten ? C.green : C.orange);
     this.lines(F, C, u0 + 2, o0 - 2, u1 - 2, o1 + 2);
-    const rl = Bldg.real(H.L), [cl, cw] = ten ? SPR.tennis : SPR.basket, fits = rl && cl + (ten ? 12 : 8) <= u1 - u0 && cw + (ten ? 12 : 4) <= o0 - o1;
-    // a hoop since REAL_GW: the post, the board 1.8 × 1 m from 2.8 m up, the rim on top at 3 m (FIBA: 1.8 × 1.05, 2.9 and 3.05)
+    const [cl, cw] = ten ? SPR.tennis : SPR.basket, fits = cl + (ten ? 12 : 8) <= u1 - u0 && cw + (ten ? 12 : 4) <= o0 - o1;
+    // a hoop: the post, the board 1.8 × 1 m from 2.8 m up, the rim on top at 3 m (FIBA: 1.8 × 1.05, 2.9 and 3.05)
     const hoop = (u, s) => { const [bw, bh, by] = SPR.board; F.bx(u, mo, 0, u, mo, by + bh - 1, C.steel); F.bx(u + 2 * s, mo - (bw >> 1), by, u + 2 * s, mo + (bw >> 1), by + bh - 1, C.white); F.bx(u + 2 * s, mo, by, u + 2 * s, mo, by + bh - 1, C.steel); F.bx(u + 3 * s, mo, SPR.rim - 1, u + 5 * s, mo, SPR.rim - 1, C.red); };
     if (fits) {   // the lines of the real court in the middle of the lot: an ITF court in its run-off, a FIBA court with its two metres
       const a0 = F.mid - (cl >> 1), a1 = a0 + cl - 1, b0 = mo + (cw >> 1), b1 = b0 - cw + 1;
       F.bx(a0, b0, -1, a1, b1, -1, ten ? C.green : C.orange); this.lines(F, C, a0, b0, a1, b1); F.cr = [a0, b0, a1, b1];
       if (ten) { F.bx(F.mid, b0 + 3, 0, F.mid, b1 - 3, SPR.tnet, C.white); F.bx(a0 + 27, b0 - 7, -1, a1 - 27, b0 - 7, -1, C.line); F.bx(a0 + 27, b1 + 7, -1, a1 - 27, b1 + 7, -1, C.line); F.bx(a0 + 27, b0 - 7, -1, a0 + 27, b1 + 7, -1, C.line); F.bx(a1 - 27, b0 - 7, -1, a1 - 27, b1 + 7, -1, C.line); }
       else { F.bx(F.mid, b0, -1, F.mid, b1, -1, C.line); hoop(a0 - 2, 1); hoop(a1 + 2, -1); }
-    } else if (ten) { F.bx(F.mid, o0 - 1, 0, F.mid, o1 + 1, rl ? SPR.tnet : 3, C.white); F.bx(u0 + 8, o0 - 2, -1, u0 + 8, o1 + 2, -1, C.line); F.bx(u1 - 8, o0 - 2, -1, u1 - 8, o1 + 2, -1, C.line); }
-    else { F.bx(F.mid, o0 - 2, -1, F.mid, o1 + 2, -1, C.line); if (rl) { hoop(u0 - 1, 1); hoop(u1 + 1, -1); } else for (const [u, s] of [[u0 + 1, 1], [u1 - 1, -1]]) { F.bx(u, mo, 0, u, mo, 13, C.steel); F.bx(u + s, mo - 2, 10, u + s, mo + 2, 13, C.white); F.bx(u + 2 * s, mo, 10, u + 3 * s, mo, 10, C.red); } }
-    Bldg.fence(F, 0, rl ? 18 : 10, C.dark, 2);   // a court fence of 3.6 m (real 3-4 m)
+    } else if (ten) { F.bx(F.mid, o0 - 1, 0, F.mid, o1 + 1, SPR.tnet, C.white); F.bx(u0 + 8, o0 - 2, -1, u0 + 8, o1 + 2, -1, C.line); F.bx(u1 - 8, o0 - 2, -1, u1 - 8, o1 + 2, -1, C.line); }
+    else { F.bx(F.mid, o0 - 2, -1, F.mid, o1 + 2, -1, C.line); hoop(u0 - 1, 1); hoop(u1 + 1, -1); }
+    Bldg.fence(F, 0, 18, C.dark, 2);   // a court fence of 3.6 m (real 3-4 m)
     F.label(ten ? 'tennis' : 'basket'); H.P.parks.push({ x: (F.r.x0 + F.r.x1) >> 1, z: (F.r.z0 + F.r.z1) >> 1, w: F.r.x1 - F.r.x0, d: F.r.z1 - F.r.z0, sp: 1 });
   },
   // open air: a skate park, ramps of concrete and a rail
@@ -588,10 +586,10 @@ Bldg.MK = {
   stadium(H, F, C, R) {
     const L = F.len, D = F.dep, t = 4, n = 5, s0 = 2, home = R.pick([C.red, C.blue, C.green, C.yellow, C.orange]), away = C.white;
     const u0 = s0 + n * t + 2, u1 = L - 1 - u0, o0 = -(s0 + n * t + 2), o1 = -(D - 1 - (s0 + n * t + 2));
-    // since SPORT_GW a running track of six cells goes round the pitch (79_sport.js): the pitch is that much smaller
-    const rl = Bldg.real(H.L), ln = 2, T = typeof Sport !== 'undefined' && Sport.on(H.L) ? 3 * ln : 0, v0 = u0 + T, v1 = u1 - T, w0 = o0 - T, w1 = o1 + T;
+    // a running track of six cells goes round the pitch (79_sport.js): the pitch is that much smaller
+    const ln = 2, T = typeof Sport !== 'undefined' && Sport.on(H.L) ? 3 * ln : 0, v0 = u0 + T, v1 = u1 - T, w0 = o0 - T, w1 = o1 + T;
     F.paint(u0, o0, u1, o1, SM.PARK); this.lines(F, C, v0 + 2, w0 - 2, v1 - 2, w1 + 2); F.bx(F.mid, w0 - 2, -1, F.mid, w1 + 2, -1, C.line);
-    const gw = rl ? (SPR.goal[0] + 1) >> 1 : 5, gh = rl ? SPR.goal[1] : 6, ar = rl ? Math.round(SPR.area * (v1 - v0)) : 9;   // the goals: futsal ones since REAL_GW, the area in proportion to the field
+    const gw = (SPR.goal[0] + 1) >> 1, gh = SPR.goal[1], ar = Math.round(SPR.area * (v1 - v0));   // the goals: futsal ones, the area in proportion to the field
     for (const u of [v0 + 2, v1 - 2]) { const mo = (w0 + w1) >> 1, s = u < F.mid ? 1 : -1; F.bx(u, mo + gw, 0, u, mo + gw, gh - 1, C.white); F.bx(u, mo - gw, 0, u, mo - gw, gh - 1, C.white); F.bx(u, mo + gw, gh, u, mo - gw, gh, C.white); F.bx(u + s * ar, mo + gw + ar - 4, -1, u + s * ar, mo - gw - ar + 4, -1, C.line); }
     if (T) {   // the track: red clay round the grass, two white lines between three lanes
       F.bx(u0, o0, -1, u1, w0 + 1, -1, C.clay); F.bx(u0, w1 - 1, -1, u1, o1, -1, C.clay); F.bx(u0, o0, -1, v0 - 1, o1, -1, C.clay); F.bx(v1 + 1, o0, -1, u1, o1, -1, C.clay);
@@ -637,11 +635,8 @@ Bldg.IN = {
   // rows of seats facing the back wall: the screen or the stage. w0 — the first row, w1 — the last
   rows(K, w0, w1, col, gap) {
     const { a, b, mid, F, spot } = K, g = gap || 2;
-    if (Bldg.real(K.L)) {   // REAL_GW: rows 1 m apart, seats 0.6 m apart, 0.4 × 0.4 m, 0.4 m up, the back to 1 m; 0.4 m clear between the rows
-      for (let w = w0 + 1; w <= w1; w += SPR.row) for (let u = a + 2; u <= b - 3; u += SPR.seat) { if (Math.abs(u - mid) <= g + 1 || Math.abs(u + 1 - mid) <= g + 1) continue; F(u, 0, w - 1, u + 1, 1, w, col); F(u, 2, w + 1, u + 1, 4, w + 1, col); spot('sit', u, w, 2, [[mid, 3], [mid, w - 2], [u, w - 2]]); }
-      return;
-    }
-    for (let w = w0; w <= w1; w += 3) for (let u = a + 2; u <= b - 2; u += 2) { if (Math.abs(u - mid) <= g) continue; F(u, 0, w, u, 1, w, col); F(u, 2, w + 1, u, 4, w + 1, col); spot('sit', u, w, 2, [[mid, 3], [mid, w - 1], [u, w - 1]]); }
+    // rows 1 m apart, seats 0.6 m apart, 0.4 × 0.4 m, 0.4 m up, the back to 1 m; 0.4 m clear between the rows
+    for (let w = w0 + 1; w <= w1; w += SPR.row) for (let u = a + 2; u <= b - 3; u += SPR.seat) { if (Math.abs(u - mid) <= g + 1 || Math.abs(u + 1 - mid) <= g + 1) continue; F(u, 0, w - 1, u + 1, 1, w, col); F(u, 2, w + 1, u + 1, 4, w + 1, col); spot('sit', u, w, 2, [[mid, 3], [mid, w - 2], [u, w - 2]]); }
   },
   part(K, w, gaps, id) {   // a wall across the room with doorways at u in gaps
     const { a, b, F, H } = K; let s = a; for (const g of [...gaps, 1e9]) { const t = Math.min(b, g - 3); if (t >= s) F(s, 0, w, t, H, w, id); if (g < 1e9) F(g - 2, 11, w, g + 2, H, w, id); s = g + 3; }
@@ -680,7 +675,7 @@ Bldg.IN = {
       spot('staff', mid, e - 8, 0, 1);
       return Bldg.IN.done(K);
     }
-    const pp = Bldg.real(K.L) ? SPR.row : 4, pd = pp > 4 ? 1 : 0;   // pews 1 m apart, the seat 0.4 m deep since REAL_GW (before: 0.8 m, 0.2 m)
+    const pp = SPR.row, pd = 1;   // pews 1 m apart, the seat 0.4 m deep
     for (let w = 8 + pd; w < e - 11; w += pp) for (const [u0, u1] of [[a + 2, mid - 3], [mid + 3, b - 2]]) { F(u0, 0, w - pd, u1, 1, w, I.floor); F(u0, 2, w + 1, u1, 4, w + 1, I.floor); for (let u = u0 + 1; u < u1; u += 3) spot('sit', u, w, 2, [[mid, 3], [mid, w - 1], [u, w - 1]]); }
     F(mid - 4, 0, e - 6, mid + 4, 3, e - 5, C.white); F(mid - 3, 4, e - 6, mid - 3, 5, e - 6, I.lit); F(mid + 3, 4, e - 6, mid + 3, 5, e - 6, I.lit);
     F(mid, 4, e, mid, 16, e, I.gold); F(mid - 3, 12, e, mid + 3, 12, e, I.gold); F(a + 2, 0, e - 2, a + 4, 0, e - 1, I.floor);
@@ -794,7 +789,7 @@ Bldg.IN = {
   pool(K, C, I) {
     const { a, b, e, F, spot } = K, rope = [K.L.bid(MAT.plain, '#d8443c'), C.white];
     F(a + 4, -4, 6, b - 4, -1, e - 4, I.water); for (let u = a + 3; u <= b - 3; u++) for (const w of [5, e - 3]) F(u, -1, w, u, -1, w, I.tile || C.white);
-    for (let u = a + 10; u < b - 6; u += Bldg.real(K.L) ? 12 : 7) F(u, -1, 7, u, -1, e - 5, 0, { k: 4, ids: rope });   // lanes of 2.5 m since REAL_GW (FINA), 1.4 m before
+    for (let u = a + 10; u < b - 6; u += 12) F(u, -1, 7, u, -1, e - 5, 0, { k: 4, ids: rope });   // lanes of 2.5 m (FINA)
     for (let u = a + 4; u <= b - 6; u += 6) { F(u, 0, 2, u + 3, 0, 3, C.white); spot('sit', u + 1, 2, 2); }
     F(b - 2, 0, e - 8, b - 2, 7, e - 6, C.white); F(b - 3, 8, e - 8, b - 1, 8, e - 6, C.white); spot('staff', b - 2, e - 7, 1, [[K.mid, 3], [b - 2, 3], [b - 2, e - 7]], 9);
     return Bldg.IN.done(K, 8);

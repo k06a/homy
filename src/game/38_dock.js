@@ -1,11 +1,11 @@
-// ---------- seaplane docks (worlds since GENV.gw DOCK_GW): the islands and the shore towns joined by seaplanes, a pure function of the seed ----------
+// ---------- seaplane docks: the islands and the shore towns joined by seaplanes, a pure function of the seed ----------
 // The docks are the airports of the water and work like them (38_air.js), so the timetable, the flights, the board and the tickets are the
 // same code:
 //  1. A region of AIR_G cells has at most one dock, at a settlement on the water: an island town or village first, else a port town, the
 //     bigger first. It lies on the shore just outside the settlement, away from the harbour of the ships (Port, 38_port.js) and wholly
 //     inside its region, where the water in front of it is deep enough for the floats all along its lane.
 //  2. The dock is a rectangle in its own frame, as an airport: u along the water lane, v towards the shore. The lane (v = 0, as long as a
-//     runway), the taxi line (v = AIR_TW), the four moorings (u = AIR_ST, the plane's middle at v = DOCK_SV, its nose to the shore) with a
+//     runway), the taxi line (v = AIR_TW + DOCK_TS), the four moorings (u = AIR_ST, the plane's middle at v = DOCK_SV, its nose to the shore) with a
 //     finger pier on the door side of each, the boardwalk along the shore (v = DOCK_SH) with the ticket kiosk in its middle, buoys at the
 //     ends of the lane, lamps and a windsock.
 //  3. The routes: a dock is joined to the next dock east, south, west and north of it, up to AIR_HOP regions away (Air.nb, Air.route).
@@ -13,13 +13,13 @@
 //  4. A flight is laid out by Air.fly like any other: pushed off the pier, a taxi along the taxi line to the end of the lane, the take-off
 //     run on the water, the flight, the landing on the lane of the other dock and the taxi to its mooring. On the water the plane rides the
 //     waves (Plane.step).
-const DOCK_GW = 64, DOCK_K = 4294967296, DOCK_SV = AIR_K.sea.sv, DOCK_SH = 292, DOCK_UL = AIR_RL + 40, DOCK_V0 = -80, DOCK_V1 = DOCK_SH + 30;   // the key offset of a dock (an airport's key + DOCK_K); the mooring (v); the boardwalk (v); the rectangle
+const DOCK_K = 4294967296, DOCK_SV = AIR_K.sea.sv, DOCK_SH = 292, DOCK_UL = AIR_RL + 40, DOCK_V0 = -80, DOCK_V1 = DOCK_SH + 30;   // the key offset of a dock (an airport's key + DOCK_K); the mooring (v); the boardwalk (v); the rectangle
 // the door of a moored seaplane (v), its sill and the top of its floats over the water (AIRC.sea: DOCK_SV + (door middle − D / 2) / 4, floor / 4,
 // floats[2] / 4; checked by tools/air.mjs test); the deck over the water
 const DOCK_DOOR = DOCK_SV + 15.25, DOCK_FL = 15.5, DOCK_FT = 6.5, DOCK_DY = 3;
-const DOCK_TS = 8;   // worlds since AIR_APART_GW: the taxi line lies this much further from the lane (the wings of a seaplane are 21.6 m, the two lines were 22 m apart)
+const DOCK_TS = 8;   // the taxi line lies this much further from the lane (the wings of a seaplane are 21.6 m)
 Object.assign(Air, {
-  dok(T) { return this.ok(T) && T.gw >= DOCK_GW; },
+  dok(T) { return this.ok(T); },
   // ---- level 1: the dock of a region (cached; always computed at full detail) ----
   dsite(T, rx, rz) {
     const M = T._dock || (T._dock = new Map()), k = this.key(rx, rz) + DOCK_K; let D = M.get(k);
@@ -44,7 +44,7 @@ Object.assign(Air, {
     // (the boardwalk may stand in the shallows: only where the seaplanes go must be deep, the ways they taxi every 8 cells)
     const VW = DOCK_SV + 50, S = [[-DOCK_UL + 20, DOCK_V0 + 10], [DOCK_UL - 20, DOCK_V0 + 10], [-DOCK_UL + 20, VW], [DOCK_UL - 20, VW]];
     for (let v = DOCK_V0 + 10; v <= VW; v += 30) for (let u = -DOCK_UL + 20; u <= DOCK_UL - 20; u += 40) S.push([u, v]);
-    const TL = T.gw >= AIR_APART_GW ? AIR_TW + DOCK_TS : AIR_TW;   // the taxi line: the wings of one on it clear of the wings of one on the lane
+    const TL = AIR_TW + DOCK_TS;   // the taxi line: the wings of one on it clear of the wings of one on the lane
     for (let u = -AIR_RL; u <= AIR_RL; u += 8) S.push([u, -14], [u, 0], [u, 14], [u, TL]);
     for (let v = 0; v <= VW; v += 8) { for (const u of [-AIR_TX, AIR_TX]) S.push([u, v]); for (const u of AIR_ST) S.push([u - 18, v], [u, v], [u + 17, v]); }
     for (let j = 0; j < 24; j++) {

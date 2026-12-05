@@ -3,6 +3,7 @@
 // region), the same when asked again in another order; the seaplanes of their routes are pushed off the pier, taxi, take off and land on the
 // water of the lane, fly clear of the ground, end at the mooring of the other dock; the pier reaches the door of a moored seaplane.
 import { load } from './air.mjs';
+import { GW } from './genv.mjs';
 const X = load(); let bad = 0; const fail = m => { if (bad++ < 25) console.log('FAIL', m); };
 // the moored seaplane's door, sill and floats where the pier and its steps expect them (AIRC.sea)
 { const { AIRC } = await import('../build/items/96_town_air.mjs'), P = AIRC.sea;
@@ -15,7 +16,7 @@ const W = [[20276977, [[-2, 0], [0, 2]]], [20261139, [[-1, -5], [0, -5]]]];   //
 let docks = 0, routes = 0, flights = 0, clr = 1e9, islands = 0;
 const deep = (T, x, z) => { T.q = 0; return T.nat(x, z) < X.WL0 - 3 && !T.pool; };
 for (const [seed, regs] of W) {
-  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: X.DOCK_GW });
+  const T = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW });
   for (const [rx, rz] of regs) {
     const D = X.Air.dsite(T, rx, rz); if (!D) { fail(`seed ${seed} region ${rx},${rz}: no dock`); continue; } docks++;
     if (D.s.isl) islands++; if (!D.s.isl && !D.s.sea) fail(`${D.name}: not an island or a port`);
@@ -42,10 +43,8 @@ for (const [seed, regs] of W) {
     }
   }
   // the same docks when asked in another order (a fresh world)
-  const T2 = new X.Terr(seed, 120, 124, { site: ['town'], gw: X.DOCK_GW });
+  const T2 = new X.Terr(seed, 120, 124, { site: ['town'], gw: GW });
   for (const [rx, rz] of regs.slice().reverse()) { const a = X.Air.dsite(T, rx, rz), b = X.Air.dsite(T2, rx, rz); if (!!a !== !!b || a && `${a.x},${a.z},${a.nx},${a.nz},${a.vs}` !== `${b.x},${b.z},${b.nx},${b.nz},${b.vs}`) fail(`seed ${seed} ${rx},${rz}: not deterministic`); }
-  // before DOCK_GW there are none
-  const T0 = new X.Terr(seed, 120, 124, { site: ['town'], gw: X.DOCK_GW - 1 }); if (X.Air.dsite(T0, regs[0][0], regs[0][1])) fail('a dock in an older world');
 }
 console.log(`${docks} docks, ${routes} routes, ${flights} flights; the lowest ${Math.round(clr)} cells over the ground`);
 if (!routes) fail('no seaplane route');

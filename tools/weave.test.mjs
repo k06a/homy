@@ -31,13 +31,10 @@ import { towns } from './weave.mjs';
 import { stats, roundness, fromSegs, graph, phiFloor } from './weave.lib.mjs';
 import { REAL, range } from './weave.real.mjs';
 import { meter } from './cost.mjs';
-import fs from 'node:fs';
-
-const SRC = fs.readFileSync(new URL('../src/game/34_weave.js', import.meta.url), 'utf8');
-const WGW = +SRC.match(/WEAVE_GW = (\d+)/)[1], SGW = +SRC.match(/WVS_GW = (\d+)/)[1], RGW = +(SRC.match(/WV_RIM_GW = (\d+)/) || [0, 1e9])[1], BGW = +(SRC.match(/WV_BODY_GW = (\d+)/) || [0, 1e9])[1];   // the gates, read from the source
+import { GW as GENV_GW } from './genv.mjs';
 const RIM_TOL = 1;   // (cells: the field is sampled on a grid)
 
-const GW = +(process.env.GW || Math.max(WGW, SGW, RGW < 1e9 ? RGW : 0, BGW < 1e9 ? BGW : 0)), FULL = !!process.env.FULL;
+const GW = +(process.env.GW || GENV_GW), FULL = !!process.env.FULL;
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, m) => { if (!c) fail(m); };
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }, mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
@@ -96,7 +93,7 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) **
   if (G.length) ok(gm('planned', 'w4') > gm('organic', 'w4') && gm('planned', 'k') > gm('organic', 'k'), `9: planned towns are not more four-way and connected than grown ones`);
 }
 
-if (GW >= WGW) {
+{
   // ---- 3, 4, 6: the record on real land ----
   const X = loadWorld(); let n = 0, ends = 0, short = 0, rimOff = 0; const CM = meter(); const seeds = FULL ? [20261129, 20261139, 20261200, 20261201, 20261202, 20261203, 20261204] : [20261129, 20261139, 20261201];
   for (const seed of seeds) {
@@ -121,7 +118,7 @@ if (GW >= WGW) {
       for (const e of X.Roads.into(T, s)) { let bd = 1e9; for (const g of seg) bd = Math.min(bd, dseg(e.x, e.z, g)); ends++; if (bd > 20) { short++; fail(`10: ${id}: a road (class ${e.cls}) ends ${bd.toFixed(0)} cells short of the town's streets`); } }
       // 11: every street lies on the ground of its town
       { let off = 0, worst = 0; for (const g of seg) { const l = Math.hypot(g[2] - g[0], g[3] - g[1]), d = X.Vill.d(V, (g[0] + g[2]) / 2, (g[1] + g[3]) / 2); if (d > RIM_TOL) { off += l; worst = Math.max(worst, d); } }
-        rimOff += off; if (off > (GW >= RGW ? 0 : 1e9)) fail(`11: ${id}: ${off.toFixed(0)} cells of street lie off the ground of the town (up to ${worst.toFixed(1)} cells beyond it)`); }
+        rimOff += off; if (off > 0) fail(`11: ${id}: ${off.toFixed(0)} cells of street lie off the ground of the town (up to ${worst.toFixed(1)} cells beyond it)`); }
     }
   }
   const tt = CM.ms();   // (ms of the reference machine: tools/cost.mjs)
@@ -141,7 +138,7 @@ if (GW >= WGW) {
     for (const [core, ext] of [['star', 'wedges'], ['star', 'ensanche'], ['indies', 'ensanche'], ['burg', 'ribbon']]) {
       const a = one(core, ext, seed).V.st.length, s2 = { gx: 0, gz: 0, x: 5000, z: 5000, y: 70, R: 600, kind: 2, cu: 'fachwerk', style: 'euro', seed, geo: 'plain' };
       X.Weave.force = { core, ext, wall: false }; T.link = { s: s2, x: s2.x, z0: 0, z1: s2.z + s2.R, pr: 0, w: 20, sg: 1, hs: 0 }; const b = X.Weave.make(T, s2); X.Weave.force = null; T.link = null;
-      if (GW >= BGW) ok(b.st.length >= a * .6 && b.st.some(q => q.ave) && b.st.filter(q => q.art && !q.ave).length >= 2, `12: a ${core} city with the avenue from home keeps ${b.st.length} streets (${b.st.filter(q => q.art && !q.ave).length} ways out) of the ${a} it has without the avenue (seed ${seed})`);
+      ok(b.st.length >= a * .6 && b.st.some(q => q.ave) && b.st.filter(q => q.art && !q.ave).length >= 2, `12: a ${core} city with the avenue from home keeps ${b.st.length} streets (${b.st.filter(q => q.art && !q.ave).length} ways out) of the ${a} it has without the avenue (seed ${seed})`);
     }
     const bg = one('burg', 'ribbon', seed); ok(bg.m.bent > .4 && bg.m.T > bg.m.X, `5: a burg is straight or crosses more than it meets (bent ${bg.m.bent.toFixed(2)}, T ${bg.m.T.toFixed(2)}, X ${bg.m.X.toFixed(2)})`);
   }

@@ -1,4 +1,4 @@
-// ---------- 4D historical city growth, land value and morphological redevelopment (worlds since GENV.gw EPOCH_GW) ----------
+// ---------- 4D historical city growth, land value and morphological redevelopment ----------
 // Bridges the scientific urban growth model (tools/grow.lib.mjs) into real settlements of the world (Settle.planG, Urban):
 //  - Weber, Mueller, Wonka, Gross 2009 ("Interactive Geometric Simulation of 4D Cities"): settlements grow through historical epochs
 //    by central-place rank (towns: Epochs 0..2; cities: Epochs 0..4), with selective redevelopment where land value outgrows old stock;
@@ -8,14 +8,12 @@
 //  - Waddell 2002 (UrbanSim) & Vanegas et al. 2009: 2D land value and Clark height gradient from civic, station, harbour and gate peaks;
 //  - Hillier & Hanson 1984 (Space Syntax) & Boeing 2019 ("Urban spatial order"): axial street integration drives avenue mixed-use fronts.
 // Pure function of the settlement plan P and seed: typed arrays on an 8-cell grid, step-budgeted with `yield 'epoch'` inside Settle.planG.
-const EPOCH_GW = 121;
 const EPOCH_G = 8;
 
 const Epoch = {
-  // active for towns and cities (kind >= 1) in worlds generated at or above EPOCH_GW
+  // active for towns and cities (kind >= 1)
   on(L, s) {
-    const gw = L && L.opt ? L.opt.gw : L && L.T ? L.T.gw : L ? L.gw : 0;
-    return !!(s && s.kind > 0 && (gw | 0) >= EPOCH_GW);
+    return !!(s && s.kind > 0);
   },
 
   // Space Syntax axial integration of the street segments of plan P: connected broad avenues score highest in [0, 1]

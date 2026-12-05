@@ -11,7 +11,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since XS_RAIL_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Xing, Xplan, XS_RAIL } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.XS_RAIL_GW;
+const W = await game(), { Roads, Xing, Xplan, XS_RAIL } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, NAMED = [987654321, 'mount', 'e2147647489:2147713026', 'ln2147516416', 3968, 2913];
 const at = (r, i) => { const a = Math.max(0, Math.min(r.n - 2, Math.floor(i))), f = i - a; return r.hy[a] * (1 - f) + r.hy[a + 1] * f; };

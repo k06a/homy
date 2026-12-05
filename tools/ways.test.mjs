@@ -35,14 +35,13 @@ import { GW } from './genv.mjs';
 import vm from 'node:vm';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin', '79_taxi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Ent: { reg() {} } },
   'const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }; X.Taxi = Taxi; X.TAXI = TAXI; X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
-  'X.C = { LN_GW, RL_W, XG_CLR, RL_PL, RL_XR, RL_BAND_GW, RL_TWIN_GW, RL_PASS_GW, RL_MEET_GW, RL_CTL_GW, VIL_NET_GW, VIL_IN_GW, FP_X_GW, FP_CLR, FP_ROOM_GW, SP_TOL_GW, AIR_RD_GW };');
+  'X.C = { RL_W, XG_CLR, RL_PL, RL_XR, FP_CLR };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = m => console.log('ok  ', m);
 const world = (seed, site, gw = GW) => { const T = new X.Terr(seed, 120, 124, { site, gw }); T.at(0, 0); return T; };
 const loops = T => Rail.list(T, -2 * G, -2 * G, 3 * G, 3 * G, 1);
 const SEEDS = [20261129, 20261139, 7, 123456, 99, 4242];
-for (const c of ['RL_BAND_GW', 'RL_TWIN_GW', 'RL_PASS_GW', 'VIL_NET_GW', 'FP_X_GW', 'SP_TOL_GW']) if (C[c] > GW) fail(`${c} ${C[c]} is above GENV.gw ${GW}: the rule is not in the current worlds`);
 
 // the generator ends: the regions that never came back (builds 477 to 486), each built under a time limit, and what they get now
 if (part('ends')) {
@@ -70,19 +69,10 @@ if (part('slack')) {
       const m = Math.max(0, d - 8) * s / 2, yo = Rail.yat(T, r, ir, 1); lo = Math.max(lo, yo - m); hi = Math.min(hi, yo + m);
     }
     const up = Rail.slack(T, r, i, 1), dn = Rail.slack(T, r, i, -1); n++;
-    const off = T.gw >= C.RL_MEET_GW && (y < lo - .05 || y > hi + .05); if (off) outside++;
+    const off = y < lo - .05 || y > hi + .05; if (off) outside++;
     if (Math.abs(up - (off ? 0 : Math.min(1e3, Math.max(0, hi - y)))) > 1e-3 || Math.abs(dn - (off ? 0 : Math.min(1e3, Math.max(0, y - lo)))) > 1e-3) bad++;
   }
   bad ? fail(`Rail.slack: ${bad} of ${n} points not the band of their holds`) : ok(`Rail.slack: the band of the holds at ${n} points (${outside} outside it: no room)`);
-  // the loop through Long Ashby (seed 99 river): the junction 12 points past the village moved the track 6 cells, the village lost its level
-  // (the worlds just before LN_GW: since then the towns of that region are joined by a line, which goes round the village)
-  const TL = world(99, ['river'], C.LN_GW - 1), r = loops(TL).find(r => r.key === 'rl2147516416'); let off = 0;
-  for (let i = 0; i < r.n; i++) { const o = Settle.at(TL, r.px[i], r.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r.px[i] - o.x, r.pz[i] - o.z) < o.R && Math.abs(r.hy[i] - o.y) > .6) off++; }
-  off ? fail(`seed 99: the loop runs through Long Ashby off its level at ${off} points`) : ok('seed 99: the loop runs through Long Ashby at its level');
-  // and at the version before the rule the fault is there (the test catches it)
-  const T0 = world(99, ['river'], C.RL_BAND_GW - 1), r0 = loops(T0).find(r => r.key === 'rl2147516416'); let off0 = 0;
-  for (let i = 0; i < r0.n; i++) { const o = Settle.at(T0, r0.px[i], r0.pz[i]); if (o && o.name === 'Long Ashby' && Math.hypot(r0.px[i] - o.x, r0.pz[i] - o.z) < o.R && Math.abs(r0.hy[i] - o.y) > .6) off0++; }
-  off0 ? ok(`gw ${C.RL_BAND_GW - 1}: the fault is caught (${off0} points)`) : fail(`gw ${C.RL_BAND_GW - 1}: the old fault is not seen: the test would not catch it`);
 }
 // no cliff in a track between two crossings close by: one crossing may move the track only by half the grade to the other (Rail.slack).
 // Steep steps of other causes are printed (a long flat bridge deck on a climbing line, a town out of reach: see docs/ARCHITECTURE.md)
@@ -97,27 +87,20 @@ if (part('cliff')) {
         else if (gw === GW) console.log('  info: steep step', seed, r.key, i, Math.round(r.px[i]), Math.round(r.pz[i]), (r.hy[i] - r.hy[i - 1]).toFixed(1));
       } } }
     return [n, two]; };
-  const [n, two] = steps(GW), [n0, two0] = steps(C.RL_TWIN_GW - 1);
+  const [n, two] = steps(GW);
   two ? fail(`${two} cliffs in the tracks between two crossings`) : ok(`no cliff in a track between two crossings`);
-  // no step steeper than twice the grade anywhere in a track (Span.hold, SP_TOL: two holds at the line's height, a bridge and a level
-  // crossing 31 points apart on a line falling at the full grade, met with 0.02 cells to spare and left a step of 22 cells, seed 123456)
-  n ? fail(`${n} steep steps in the tracks`) : ok(`no steep step in a track (${n0} at gw ${C.RL_TWIN_GW - 1})`);
-  two0 ? ok(`gw ${C.RL_TWIN_GW - 1}: ${two0} cliffs between crossings are caught`) : fail(`gw ${C.RL_TWIN_GW - 1}: no cliff between crossings seen: the test would not catch it`);
+  n ? fail(`${n} steep steps in the tracks`) : ok(`no steep step in a track`);
 }
-// a junction moves a track only within the band its platforms, settlements and the other crossings leave it (Rail.slack), in every way
-// it is decided: a road held at a town's level by water (seed 99, Österdal: the road out of the town and its ring road meet at the line,
-// the track went 24 cells up over the one and stayed level with the other two points on, the station 25 points on was not level)
+// a junction moves a track only within the band its platforms, settlements and the other crossings leave it (Rail.slack)
 if (part('band')) {
   let cp = 0, out = 0; const over = gw => { let n = 0, bad = 0; for (const seed of SEEDS) for (const site of [['town'], ['river']]) { const T = world(seed, site, gw);
     for (const r of loops(T)) { for (const h of Xing.holds(T, T._rn, r)) { if (h.j.lc || h.j.sg) continue; n++;
-      // (worlds since RL_CTL_GW: the line a junction moves the track from is the one its control points have shaped, Rail.pre, and the points themselves lie within the room the track's own holds leave, Rail.room)
-      const post = C.RL_CTL_GW && gw >= C.RL_CTL_GW ? 1 : 0, y = Rail.yat(T, r, h.c, post ? 0 : 1), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d, post) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d, post).toFixed(1)); } }
-      if (C.RL_CTL_GW && gw >= C.RL_CTL_GW) for (const q of r.HP || []) { if (!q.ct) continue; cp++; const [l, h] = Rail.room(T, r, q.c, 2); if (q.y < l - .05 || q.y > h + .05) { out++; if (gw === GW) console.log('  a control point outside its room', seed, site, r.key, q.c.toFixed(1), q.y.toFixed(1), l.toFixed(1), h.toFixed(1)); } } } }
+      const y = Rail.yat(T, r, h.c, 0), d = h.y - y; if (Math.abs(d) > Rail.slack(T, r, h.c, d, 1) + 2.05) { bad++; if (gw === GW) console.log('  over the band', seed, site, r.key, Math.round(h.j.x), Math.round(h.j.z), 'by', d.toFixed(1), 'room', Rail.slack(T, r, h.c, d, 1).toFixed(1)); } }
+      for (const q of r.HP || []) { if (!q.ct) continue; cp++; const [l, h] = Rail.room(T, r, q.c, 2); if (q.y < l - .05 || q.y > h + .05) { out++; if (gw === GW) console.log('  a control point outside its room', seed, site, r.key, q.c.toFixed(1), q.y.toFixed(1), l.toFixed(1), h.toFixed(1)); } } } }
     return [n, bad]; };
-  const [n, bad] = over(GW), [, bad0] = over(C.RL_BAND_GW - 1);
+  const [n, bad] = over(GW);
   bad ? fail(`${bad} of ${n} grade separations move a track beyond its band`) : ok(`${n} grade separations: every track within its band`);
-  if (C.RL_CTL_GW && GW >= C.RL_CTL_GW) out ? fail(`${out} of ${cp} control points of the tracks lie outside the room of their track`) : ok(`${cp} control points of the tracks (Rail.ctl): each within the room of its track`);
-  bad0 ? ok(`gw ${C.RL_BAND_GW - 1}: ${bad0} moves beyond the band are caught`) : fail(`gw ${C.RL_BAND_GW - 1}: no move beyond the band: the test would not catch it`);
+  out ? fail(`${out} of ${cp} control points of the tracks lie outside the room of their track`) : ok(`${cp} control points of the tracks (Rail.ctl): each within the room of its track`);
 }
 // every level crossing of the loops: road and track at one height; a road that crosses a loop twice within reach: one kind at both
 if (part('twin')) {
@@ -158,10 +141,6 @@ if (part('moves')) {
   // (a pair farther apart than a station may move, RL_SLIDE, is left as it was: a step in the track that tools/rail.mjs counts as steep)
   bad ? fail(`${bad} of ${pairs} pairs of a platform and another held stretch out of the grade's reach (${L} loops)`) : ok(`${pairs} pairs of a platform and another held stretch within the grade's reach (${L} loops)`);
   plat ? fail(`${plat} of ${st} platforms not level`) : ok(`${st} platforms level`);
-  // East Plaza (seed 99): the city 9 cells lower began 4 points past its platform at the version before the rule
-  const T0 = world(99, ['town'], C.RL_PASS_GW - 1), r0 = loops(T0).find(r => r.key === 'rl2147450879'), q0 = r0.st.find(q => q.name === 'East Plaza');
-  let lv = true; for (let k = -10; k <= 10; k++) if (Math.abs(r0.hy[Rail.wrap(r0, q0.i + k)] - q0.y) > .6) lv = false;
-  lv ? fail(`gw ${C.RL_PASS_GW - 1}: East Plaza level: the test would not catch the old fault`) : ok(`gw ${C.RL_PASS_GW - 1}: the fault is caught (East Plaza not level)`);
 }
 // the islands of a road asked before and after its profile are the same list; no point of a route of the navigator on an island
 if (part('isls')) {
@@ -213,7 +192,7 @@ if (part('passes')) {
 // and a road that ends at the village has a street up to its very end (before VIL_IN_GW an arm sent to a road could stop short of it)
 if (part('vill')) {
   let vs = 0, split = 0, ft = 0, loose = 0, rd = 0, bare = 0;
-  const short = (T, s, V) => { let n = 0; for (const e of Roads.into(T, s)) { rd++; let d = 1e9; for (const q of V.st) for (let k = 0; k < q.p.length; k += 2) d = Math.min(d, Math.hypot(q.p[k] - e.x, q.p[k + 1] - e.z)); if (d > 3) { n++; if (T.gw >= C.VIL_IN_GW) console.log('  road ends with no street', T.seed, s.name, Math.round(e.x), Math.round(e.z), Math.round(d)); } } return n; };
+  const short = (T, s, V) => { let n = 0; for (const e of Roads.into(T, s)) { rd++; let d = 1e9; for (const q of V.st) for (let k = 0; k < q.p.length; k += 2) d = Math.min(d, Math.hypot(q.p[k] - e.x, q.p[k + 1] - e.z)); if (d > 3) { n++; console.log('  road ends with no street', T.seed, s.name, Math.round(e.x), Math.round(e.z), Math.round(d)); } } return n; };
   for (const seed of [20261140, 20261129, 20261139, 7, 123456, 99, 4242, 777]) {
     const T = world(seed, ['town']), w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1;
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -228,8 +207,6 @@ if (part('vill')) {
   split ? fail(`${split} of ${vs} villages with streets in pieces`) : ok(`${vs} villages: one street net each`);
   loose ? fail(`${loose} of ${ft} footpaths into a village end off its streets`) : ok(`${ft} footpaths into villages end on a street`);
   bare ? fail(`${bare} of ${rd} roads that end at a village have no street to their end`) : ok(`${rd} roads that end at a village: a street up to the end of each`);
-  { const T = world(20261139, ['town'], C.VIL_IN_GW - 1), s = Settle.cell(T, 1, 1).s, n = s && s.kind === 0 ? short(T, s, Vill.make(T, s)) : -1;   // Porto Sole: the arm towards Costa Bianco's road stopped 110 cells short
-    n > 0 ? ok(`the check: before VIL_IN_GW ${n} road of ${s.name} ended with no street`) : fail(`the check finds no bare road end in the old world (${n})`); }
 }
 // footpaths and roads: a footpath meets a road at its height or passes with room; never on an island
 if (part('foot')) {
@@ -257,8 +234,6 @@ if (part('foot')) {
   }
   tot.low ? fail(`${tot.low} of ${tot.xs} crossings of a footpath with a road or a railway neither level nor with room (${C.FP_CLR} cells under a deck or over a tunnel)`) : ok(`${tot.xs} crossings of ${tot.fp} footpaths with roads and railways (${tot.rails}): level, or with room to pass`);
   tot.isl ? fail(`${tot.isl} footpaths across the island of a roundabout`) : ok(`no footpath across an island`);
-  { const R0 = count(world(FAR[0], FAR[1], C.FP_ROOM_GW - 1), FAR[2], FAR[3], FAR[4], FAR[5], false);   // the reproduction
-    R0.low ? ok(`gw ${C.FP_ROOM_GW - 1}: ${R0.low} footpath passes ${C.FP_CLR} cells under a line that lies on the ground there (seed ${FAR[0]})`) : fail(`the reproduction no longer shows the footpath through the embankment at gw ${C.FP_ROOM_GW - 1}`); }
 }
 if (part('air')) {
   // every column the road of an airport lays (not the island of a roundabout on it, not where another road of its corridor is nearer)
@@ -274,7 +249,6 @@ if (part('air')) {
   for (const [seed, site] of [[20261129, ['town']], [5, ['town', 'lake']], [777, ['town']]]) { const R = count(world(seed, site), true); tot.n += R.n; tot.off += R.off; tot.worst = Math.max(tot.worst, R.worst); tot.steep = Math.max(tot.steep, R.steep); }
   tot.off || !tot.n ? fail(`${tot.off} of ${tot.n} airport roads are built off their own profile (${tot.worst.toFixed(1)} cells at most)`) : ok(`${tot.n} airport roads: built at their profile (${tot.worst.toFixed(1)} off at most)`);
   tot.steep > X.RD_CLS[2].sl + .005 ? fail(`an airport road climbs ${tot.steep.toFixed(3)} a cell, its class allows ${X.RD_CLS[2].sl.toFixed(3)}`) : ok(`no airport road steeper than its class (${tot.steep.toFixed(3)} of ${X.RD_CLS[2].sl.toFixed(3)})`);
-  { const R0 = count(world(20261129, ['town'], C.AIR_RD_GW - 1), false); R0.off ? ok(`gw ${C.AIR_RD_GW - 1}: ${R0.off} of ${R0.n} airport roads of seed 20261129 were cut down by the pad of their field (${R0.worst.toFixed(1)} cells at most)`) : fail(`the reproduction no longer shows an airport road off its profile at gw ${C.AIR_RD_GW - 1}`); }
 }
 // A square (PLAZA on the plan: the main square, a forecourt, a yard) is paved, and the plan counts paving as what a car drives on; what
 // the square is furnished with is in the boxes of the plan. The street pieces of a town are drawn to the middle of its square, so both
@@ -304,11 +278,8 @@ if (part('square')) {
   // the same town with the rule off (nothing stands anywhere): what the nets were before
   const before = (w, s) => { const P = Settle.plan(w, s), st = Urban.stands; Urban.stands = Q => new Uint8Array(Q.S * Q.S); fresh(P); let R; try { R = look(w, s); } finally { Urban.stands = st; fresh(P); } return R; };
   const towns = [];
-  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89); towns.push([w, Settle.at(w.T, -3722, 920), 'the square of the report']); }   // the world of the report (gw 89)
   { const w = mk(20261139, { site: ['town'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s, '']); }
   }
-  { const w = mk(20261129, { site: ['town'] }, 91), s = Settle.over(w.T, 2464, 2196, 2544, 2276, []).find(q => q.kind > 0);   // (the town as the worlds of gw 91 have it)
-    if (s) towns.push([w, s, 'streets that meet only on the square']); else fail('seed 20261129 gw 91: no town at 2504,2236 (the town whose streets met only on its square)'); }
   { const w = mk(20261140, { site: ['river'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s, '']); } }
   let n = 0, old = 0, split = 0;
   for (const [w, s, why] of towns) {
@@ -347,19 +318,9 @@ if (part('stop')) {
       if (bend(s, TAXI.tail) > TAXI.bend + .2) { R.back++; R.at = R.at || p; }
       if (Math.hypot(e[0] - p[0], e[1] - p[1]) > 60) { R.far++; R.at = R.at || p; } }
     return R; };
-  // the person of the report: on the main street east of the square of Elgby, nearer to its middle than the lane of the car runs
-  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89), p = [-3533, 786], from = [[-3900, 1000], [-3700, 700], [-3400, 900], [-3600, 1000]], R = look(w, p, from);
-    // the old rule of the lane (the right of the direction between the two neighbours of a point, whatever they are) and the old end of
-    // the taxi's way (the nearest point of the whole line): the hook at the end of the way, driven to its tip
-    const lane = Navi.lane, stop = Taxi.stop; let old = 0;
-    Navi.lane = P => { if (P.length < 3) return P; const out = [P[0]]; for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); } out.push(P[P.length - 1]); return out; };
-    try { for (const a of from) { const [l] = way(w, a, p); if (bend(l, TAXI.tail + 12) > TAXI.bend) old++; } } finally { Navi.lane = lane; Taxi.stop = stop; }
-    if (R.hop || R.back || R.was) fail(`Elgby, the person of the report at -3533,786: ${R.was} of ${R.n} ways of the navigator double back at their end, ${R.hop} ways of the taxi end on the walk across the street, ${R.back} double back within their last ${TAXI.tail} cells`);
-    else if (!old) fail('Elgby, the person of the report: the old rule of the lane no longer makes a hook at the end of the way (the old fault is not shown: find another place for this check)');
-    else ok(`Elgby, the person of the report: with the old rule of the lane ${old} of ${R.n} ways doubled back at their end (a hook a lane wide), now none, and the taxi's way ends on the road`); }
   // persons by the kerbs of whole towns
   const towns = [];
-  { const w = mk(5228564, { site: ['island'], biome: 'desert' }, 89); towns.push([w, Settle.at(w.T, -3722, 920)]); }
+  { const w = mk(5228564, { site: ['island'], biome: 'desert' }); for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s]); } }
   { const w = mk(20261139, { site: ['town'] }); for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s]); } }
   let n = 0, was = 0, hop = 0, back = 0, far = 0, pn = 0, at = null;
   for (const [w, s] of towns) { const P = Settle.plan(w, s), G2 = P && Navi.tg(P, s.kind); if (!G2) continue;

@@ -12,26 +12,16 @@
 // TN_HS — the side walls (3.2 m), the crown rises up to TN_HC more over the middle of a tube (TN_HR of its half width): 4.8 to 5.4 m clear (build/scale.mjs tunnel.h 4.6-6.5 m);
 // TN_WK — the walkway beside the lanes on each side, 5 cells = 1.0 m (tunnel.walk 0.8-1.4 m); TN_M — how far past the lanes the bore reaches
 const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_PIT = 2, TN_CUT = 22, TN_DEEP = 34, TN_MIN = 3, TN_HS = 16, TN_HC = 11, TN_HR = .6, TN_WK = 5, TN_M = TN_WK + 3;
-// TN_UNDER_GW: a tunnel is bored under a deck that clears it. A column took one of the two, "a deck over the point wins over a tunnel
-// under it", whatever lay between them: a motorway in its tunnel 34 cells under the bridge of a railway, 80 under the bridge of the
-// home road and 73 under a footbridge was left unbored in the columns of the three decks, three walls of rock across one tunnel
-// (seed 4242, river + mount: no car reached San Azzurro). Since this version both are built wherever the bore has room: under
-// the structure of the lowest deck (TN_SLAB cells under its surface) and under the land its piers stand on. The room is the
-// height of the bore in that column (T.tnc: the crown is cut flat where a deck is near), and only where it is less than the side
-// walls of a tunnel (TN_HS, a bus is 13 cells) does the deck take the column (Span.apply). tools/tnunder.test.mjs
-const TN_UNDER_GW = 116, TN_SLAB = 4;
-// A tunnel begins outside the junction of its road (worlds since TN_JUNC_GW, Tunnel.mark). The tunnel points of a road were those where
-// the natural land lies far over it, whatever else is built there. A road that meets the ring of its city under a mountain has its
-// roundabout in an open cutting, and its tunnel began 61 cells from the middle of a roundabout whose ring runs at 66: the wall between
-// the two tubes and the lining of the mouth stood across the ring, a wall of concrete 28 cells high (seed 2224388239 river + mount at
-// -2212,-3408; four of seven mountain worlds have such a roundabout). A road has no tunnel point inside what a junction at its level
-// holds of it (Xing.holds: the junction with its flat, a point more): the mouth stands past the junction, the road between is in the
-// cutting the junction is in. A road that passes another in its tunnel with no junction (far) keeps its tunnel
-const TN_JUNC_GW = 116;
+// A tunnel is bored under a deck that clears it: under the structure of the lowest deck (TN_SLAB cells under its surface) and under the
+// land its piers stand on. The room is the height of the bore in that column (T.tnc: the crown is cut flat where a deck is near), and
+// only where it is less than the side walls of a tunnel (TN_HS, a bus is 13 cells) does the deck take the column (Span.apply).
+const TN_SLAB = 4;
+// A tunnel begins outside the junction of its road (Tunnel.mark): a road has no tunnel point inside what a junction at its level holds
+// of it (Xing.holds: the junction with its flat, a point more); a road that passes another in its tunnel with no junction (far) keeps its tunnel.
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnc = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
-  // feet (worlds since TN_GORGE_GW): a ridge has, on both its sides, land a road can stand on.
+  // feet: a ridge has, on both its sides, land a road can stand on.
   //   · the land goes on beyond the two ends of the line as it is at them (without it the end of the line is a bottomless valley,
   //     and whatever stands within the window of it is a ridge: the plateau a road starts on, down to the floor of a rift);
   //   · a low a single sample of the line wide (TN_PIT points to a side: a rift, a sinkhole) is no foot of a ridge: a plateau
@@ -46,7 +36,7 @@ const Tunnel = {
     return any ? o : null;
   },
   // the tunnel points of a laid road: r.tn (0/1 per point), r.tns its runs [{ i0, i1 }], r.tni the run of each point (-1 none)
-  // (H: the holds of the road's junctions, worlds since TN_JUNC_GW: no tunnel point inside a junction at the road's level)
+  // (H: the holds of the road's junctions: no tunnel point inside a junction at the road's level)
   mark(r, gn, pin, H) {
     const n = r.n, hy = r.hy, br = r.br, tn = new Uint8Array(n); let any = 0, jn = null;
     if (H) for (const h of H) { if (!h.j || h.j.far || h.j.up >= 0) continue; if (!jn) jn = new Uint8Array(n); for (let i = Math.max(0, Math.ceil(h.c - h.k - 1)); i <= Math.min(n - 1, Math.floor(h.c + h.k + 1)); i++) jn[i] = 1; }
@@ -80,7 +70,7 @@ const Tunnel = {
       const r = _tnr[q], C = RD_CLS[r.cls], l = _tnl[q], al = Math.abs(l), t = _tnt[q], y = Math.floor(_tn[q]), x = X0 + i, z = Z0 + k, o = k << 4 | i, W = C.w + TN_WK;
       const ti = r.tni[Math.min(r.n - 1, Math.round(t / RD_STEP))], run = ti >= 0 ? r.tns[ti] : null, a = run ? t - (run.i0 - .5) * RD_STEP : 9, Lr = run ? run.L : 99, portal = a < 3 || a > Lr - 3;
       const wr = (Y, id) => { if (Y > 0 && Y < LSY) L.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
-      const st = Span.style(r, t / RD_STEP), face = P.stone[st] || P.lin2, cap = _tnc[q], c0 = this.crown(C, l), c = cap && c0 > cap ? cap : c0;   // (cap: the room under a deck near over the bore, TN_UNDER_GW)
+      const st = Span.style(r, t / RD_STEP), face = P.stone[st] || P.lin2, cap = _tnc[q], c0 = this.crown(C, l), c = cap && c0 > cap ? cap : c0;   // (cap: the room under a deck near over the bore)
       if (c > 0) {
         const k2 = Roads.surf(r.cls, l, t, x, z), walk = al > C.w + .5;
         wr(y - 2, P.lin2); wr(y - 1, walk ? P.walk : k2 === 0 ? P.asph : k2 === 1 ? P.line : k2 === 2 ? P.curb : P.dirt);

@@ -16,78 +16,12 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_OVER = [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0];   // the kinds with members over the deck: truss, tied arch, suspension, cable-stayed, covered, rope (Span.span)
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const _apN = [], _spH = new Float32Array(39);
-const SPD_GW = 77;   // worlds since this GENV.gw: the deck of a bridge is a ramp of shaped blocks, no steps (Span.ramp), its markings pixel lines
-const DKSNOW_GW = 112;   // worlds since this GENV.gw: in a land of snow the deck of a bridge lies under the same cell of snow as the road on the land (Span.cell); before it every deck was bare
-const SPW_GW = 81;   // worlds since this GENV.gw: a road is as wide as the segment a point is nearest to makes it, whichever segment gives it its height (Span.lay iw)
-const SPB_GW = 77, SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // worlds since this GENV.gw: the height along a road is continuous across its bends (Span.along);
+const SPB_M = 8, _bA = [0, 0], _bB = [0, 0];   // the height along a road is continuous across its bends (Span.along);
 // two roads side by side take one profile while the gap between their asphalts is under SPB_M cells (Span.sib), not only where they overlap
-// FP_X_GW: worlds since it give a footpath that meets a road or a railway at nearly its height a crossing on it (Span.fx): FP_CLR the room
-// a walker needs under a deck (cells, with the deck), FP_RAMP how much a footpath climbs per point (16 cells) back to its own height
-const FP_X_GW = 71, FP_CLR = 16, FP_RAMP = 8;
-// FP_BED_GW: the bed of a road keeps its cells under a footpath. Span.apply lays the ways at a point the farthest first, by how deep
-// the point lies inside each bed, so on the outer 6 cells of a carriageway a footpath that runs along there was the last to lay:
-// its planks over a gorge, 8 cells under the embankment of the road that crossed the same gorge beside it, cut the side of the
-// carriageway away for 30 cells (seed 1622755537 at 539,1253: the reach critic's way.edge, a side of the car 9 cells in the air).
-// Where the point lies in the bed of a road that is on the land there, the footpaths are laid before the roads
-const FP_BED_GW = 109;
-// TN_GORGE_GW: a gorge is closed over only in the land a road follows. Span.free bridges a gorge at the height of its rims (Span.close),
-// and it looked for gorges in the bare land even where a tunnel had taken the ridge off: a notch between two summits, 200 cells
-// over the tunnel, held the road up at the summits' height, and the slope of the class spread that into a tent over the whole
-// line: a highway climbed at its limit from one city to a viaduct 120 cells over a valley and came down at its limit, too late for
-// the next city (seed 880612074: 22 grade faults of one road, 1 in 4.5 at its end; the land along it lies at 88 to 126).
-//   · the gorges are those of the land the road follows (Tunnel.open), and under a ridge that is taken off nothing is a gorge;
-//   · a ridge stands between places a road can stand on (Tunnel.open, feet): beyond its two ends the land of a road is the land
-//     at its ends, and a rift a single sample wide is spanned by a deck, it is no valley to come out of a tunnel into;
-//   · a gorge is at the height of its bridge before the cuttings are made, so no road sags towards the floor of a gorge it bridges
-//   · a road in its tunnel passes under another with no junction as soon as a storey lies between their free profiles (Xplan.base)
-// tools/tnridge.test.mjs
-const TN_GORGE_GW = 109;
-// XS_REACH_GW: a crossing is held where its two roads can be. The levels of a crossing came from the land at it and from a held
-// point of a road within the reach of one storey (Xing.npin: 17 points for a track). A village 92 cells over the valley whose track
-// meets a motorway 25 points on is beyond that reach: the track was planned under the motorway on the valley floor, could come
-// down a third of the way only, and came out of its village 42 cells under it (Santa Sole, seed 3477181103). Since this version
-// the heights a road can have at a crossing are those within its slope of the grounds of its two places (Xing.cone), and a
-// crossing decided outside them is decided again inside (Xplan.reach): level where both roads can be at one height, else apart,
-// by the arrangement that moves the two roads least from what the land asked: there the track goes over the motorway
-const XS_REACH_GW = 115;
-const XS_RAIL_GW = 109, XS_RAIL = 64;   // since XS_RAIL_GW a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
-// FP_MADE_GW: worlds since it give a footpath the heights of the ground as the settlements made it (Span.gnd, as every road has them),
-// and the deck of a footbridge cuts no way that lies on the ground (tools/footmade.test.mjs: seed 1034294781, a town had filled a strait,
-// the path into it kept its plank bridge at the water's level 14 cells under the town, and the land "under the deck" was cut through the
-// bed of the road beside it and the street of the town: road and street under water)
-const FP_MADE_GW = 110;
-// A bridge keeps the clear way of every other road (worlds since SP_WAY_GW, Span.way and Span.span). Each bridge was drawn alone: across
-// another road at its level only its parapet, kerb beam and lamps were left out (Span.cell, meet), and what a kind of bridge has over its
-// deck (the hangers and towers of a suspension bridge, the stays and pylons of a cable-stayed one, the chords of a truss, the walls of
-// a covered bridge) stood in the other carriageway: a track left the home road on its bridge over a lake, each on a great bridge of its
-// own, and the hangers of one stood in a lane of the other, 17 of 24 places cut off (seed 1532667026 forest at 2352,-505). Two laws:
-// no block of a bridge lies in the clear way of another way in its column (SP_WAY cells over a road, the bore of a railway over a track;
-// the slab of the bridge itself stays, the room between two levels is the planner's), and a span that another road joins at its level
-// is a plain one, as the span over another road is (Span.pick, forced): a slab on piers, nothing but a parapet over it
-const SP_WAY_GW = 116, SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
-// FP_ROOM_GW: worlds since it let a footpath keep its own height at a road or a railway only where there is room in fact: the upper of
-// the two on a deck there, or the lower one in a tunnel. FP_CLR between two lines on the ground is no room: a plank bridge ran 19 cells
-// under a railway that crosses the shallows on an embankment, and each cut the other (the bridge through the embankment, the track
-// without its bed for 16 cells; tools/seam.test.mjs, seed 31337 at -2826,1600). There the footpath crosses on the line, as a nearer one
-const FP_ROOM_GW = 89;
-const AIR_RD_GW = 89;   // since AIR_RD_GW the road of an airport is held at the height of the field as far as the pad of the field reaches (Span.prof)
-// since XN_PIN_GW a junction whose two roads both lie in the streets of a settlement (Xing.pin) keeps the height the settlement gives it:
-// the window of Xplan.fit (what the other junctions of the node leave the roads) brought the junction of a road with the ring of its
-// city 4 cells under the city, the ring dipped to it on a deck and the road's earthwork cut a wall at the edge of the city's paving
-// (seed 20261129 at 3412,1424; tools/gatelevel.test.mjs). The check stood after the clamp and spoke only when the window was empty
-const XN_PIN_GW = 98;
-const XN_HELD_GW = 93;   // since XN_HELD_GW a lesser crossing of a node is decided inside the heights its two roads can have there, held by the crossings of the node decided before it (Xplan.plan, Xplan.held)
-const XB_GW = 90;   // = GENV.gw of the first worlds where a railway asks the whole band of a road before it decides their crossing (Xing.band, Rail.junc)
-// ABUT_GW: a bridge lands on an abutment. The end point of a road that is held at the level of what it joins (the home street, the
-// streets of a settlement, the pad of an airfield) stands on the ground of that place, and a deck begins only after it. Where the land
-// under the made ground of the home street is wet, the road that runs on from the end of the street was a bridge from its very first
-// point, and the land under a deck is cut 3 cells below it within the width of the road (Span.lay): round the first point that cut
-// reached 26 cells back into the street, where no deck is. A trench 15 cells long and 3 deep across the street stopped every car there:
-// 15 of the 21 destinations round the home of seed 20261129 (tools/homeend.test.mjs; 3 of 18 open ends of home streets in 10 worlds)
-const ABUT_GW = 96;
-// since this world version a span with a point a junction holds keeps its heights: no pontoon there (Span.force r.hd, Span.pick)
-const SP_HELD_GW = 108;
-const SP_TOL_GW = 71, SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
+const FP_CLR = 16, FP_RAMP = 8;
+const XS_RAIL = 64;   // a road and a railway that cross again XS_RAIL cells on have two crossings, each decided (Xplan.xs)
+const SP_WAY = 18, SP_WALK = 10;   // the clear way over a road (a bus is 13 cells) and over a footpath (a walker is 9)
+const SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each other and still meet in the middle (cells)
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
 const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m) (Span.vc)
@@ -115,23 +49,17 @@ const Span = {
       const R = st.R + (st.kind === 2 ? RD_RING + (rb || 34) : 30); for (let i = 0; i < n; i++) { const j = e ? n - 1 - i : i; if (Math.hypot(px[j] - st.x, pz[j] - st.z) > R) break; pin[j] = st.y; }
     }
     const k = T.link; if (k) for (let i = 0; i + 1 < n; i++) if ((px[i] - k.x) * (px[i + 1] - k.x) <= 0 && pz[i] < k.z0 && pz[i] > k.z1) pin[i] = pin[i + 1] = T.linkH(pz[i]);
-    // (worlds since AIR_RD_GW) the road of an airport lies at the height of the field wherever the pad of the field reaches it (Air.pad
-    // levels the land there after the roads are laid): held only round its end, it came along the skirt 11 cells over the field, the pad
-    // took its surface down under its own profile, and the deck before it ended in a step of 6 (tools/seam.test.mjs, seed 20261129 at
-    // -1600,4107). A place that levels the land holds the road that enters it for as far as it levels
+    // the road of an airport lies at the height of the field wherever the pad of the field reaches it (Air.pad levels the land there)
     let ah = null; if (r.air && r.air.hr) for (let i = 0; i < n; i++) if (Air.held(r.air, px[i], pz[i])) { pin[i] = r.air.y; (ah || (ah = new Uint8Array(n)))[i] = 1; }
-    // the ridges a tunnel may pass under are taken off the land the road follows (worlds since TN_GORGE_GW: between places a road
-    // can stand on, Tunnel.open, feet)
-    const tg = T.gw >= TN_GORGE_GW, op = Tunnel.open(g, r, tg);
+    // the ridges a tunnel may pass under are taken off the land the road follows (between places a road can stand on, Tunnel.open, feet)
+    const op = Tunnel.open(g, r, true);
     for (let i = 0; i < n; i++) hy[i] = isNaN(pin[i]) ? (op ? op[i] : g[i]) : pin[i];
-    // (worlds since TN_GORGE_GW) the gorges are those of the land the road follows, op: a notch in a ridge far above the tunnel
-    // that takes the ridge off is none, a saddle between two tunnels is no deeper than the land at their mouths, and under the
-    // ridge itself (op under g) the floor of the tunnel is no gorge between the lands at its two ends
-    const lo = tg && op ? op : g, clo = this.close(lo, SP_WIN[r.cls] | 0), gorge = i => clo[i] - lo[i] > SP_GORGE && !(tg && op && op[i] < g[i] - 1);
+    // the gorges are those of the land the road follows, op
+    const lo = op ? op : g, clo = this.close(lo, SP_WIN[r.cls] | 0), gorge = i => clo[i] - lo[i] > SP_GORGE && !(op && op[i] < g[i] - 1);
     // (and a gorge is at the height of its bridge before the cuttings are made: they were cut from its floor, so a road came down
     // towards every deep gorge at the slope of its class and climbed back to the bridge, a sag before each abutment, 40 cells
     // under a plateau beside a rift 75 deep, where the depth made it "a tunnel": seed 20261129 at -1150,3000)
-    if (tg) for (let i = 0; i < n; i++) if (isNaN(pin[i]) && gorge(i)) hy[i] = Math.max(hy[i], clo[i]);   // (the water at the foot of a rift too: its banks lift it to their bridge anyway)
+    for (let i = 0; i < n; i++) if (isNaN(pin[i]) && gorge(i)) hy[i] = Math.max(hy[i], clo[i]);   // (the water at the foot of a rift too: its banks lift it to their bridge anyway)
     // cuttings within the slope limit, then up to what the held points, the water and the gorges need
     for (let i = 1; i < n; i++) hy[i] = Math.min(hy[i], hy[i - 1] + s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.min(hy[i], hy[i + 1] + s);
@@ -147,7 +75,7 @@ const Span = {
     for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
     B.op = op; B.hard = hard; return B;
   },
-  // both, of a road that has only its line yet (worlds since RD_FIT_GW): the free profile needs no junction, so the network may ask
+  // both, of a road that has only its line yet: the free profile needs no junction, so the network may ask
   // where a greater road lies on the ground and how high while it still draws the lines of the lesser ones (Roads.fork). Over the
   // natural land: the pad of a settlement is laid by its plan, and a plan asks for the lines of the roads (kept in r._f)
   base(T, r) {
@@ -168,56 +96,49 @@ const Span = {
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, B = this.land(T, r), { g, gn, wl, wet } = B, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     r.gn = gn; r.wl = wl;
     const isl0 = r.isl, H = Xing.holds(T, N, r), h = hash2(Math.round(px[0]), Math.round(pz[0]), 1415);
-    if (T.gw >= SP_WAY_GW) r.mt = Xing.meets(T, N, r);
+    r.mt = Xing.meets(T, N, r);
     if (r.ring) {
-      hy.fill(r.ring.y); this.hold(r, H, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); this.ease(r, H, null); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H);
+      hy.fill(r.ring.y); this.hold(r, H, s, SP_TOL); this.ease(r, H, null); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H);
       // (the ring of a city is level: over a sea lane it has the one form a level road has, the bascule span)
-      if (T.gw >= SEAWAY_GW) { const NX = Seaway.cross(T, r, i => !!wet[i], i => wl[i]); if (NX.length) { this.navHolds(r, NX, H, null, null, s, h); this.navCheck(r, NX); } }
+      { const NX = Seaway.cross(T, r, i => !!wet[i], i => wl[i]); if (NX.length) { this.navHolds(r, NX, H, null, null, s, h); this.navCheck(r, NX); } }
       this.runs(T, r); return r;
     }
     this.free(T, r, B); hy.set(B.hy); const pin = B.pin, op = B.op, hard = B.hard;
     // the sea lanes over the road (38_seaway.js): where one passes, the road is a high bridge or a bascule span
-    const NX = T.gw >= SEAWAY_GW ? r.nx || (r.nx = Seaway.cross(T, r, i => !!wet[i], i => wl[i])) : [], NV = NX.length ? this.navHolds(r, NX, H, pin, hard, s, h) : [], HN = NV.length ? H.concat(NV) : H;
+    const NX = r.nx || (r.nx = Seaway.cross(T, r, i => !!wet[i], i => wl[i])), NV = NX.length ? this.navHolds(r, NX, H, pin, hard, s, h) : [], HN = NV.length ? H.concat(NV) : H;
     const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (hard(i)) sb.c[i] = 0;   // (the streets of a settlement keep its level: a road alongside another one copied heights from beyond that one's skirt into its own, a zigzag of 26 cells)
     if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
-    this.hold(r, HN, s, T.gw >= SP_TOL_GW ? SP_TOL : 0); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
-    // (worlds since RD_FIT_GW: between held heights a road climbs as its class does where that is steeper than SP_EASE. A track
-    // climbs 1 in 6 by its class, and one that came down a mountain at that slope to a bridge over a railway was "eased" to 1 in 10
-    // from the bridge all the way back, 23 points, and made the rest of the height at the top in 8 points at 1 in 4.5: every held
-    // point on a long slope made such a ramp, most of the grade faults of the roads critic, seed 1548020161 at 4105,4410)
-    const fx = this.ease(r, HN, sb ? i => hard(i) || sb.c[i] : hard, T.gw >= RD_FIT_GW ? Math.max(SP_EASE, C.sl) : SP_EASE);
-    { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl, T.gw >= RD_FIT_GW); }   // (over water the deck keeps its height)
+    this.hold(r, HN, s, SP_TOL); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    // between held heights a road climbs as its class does where that is steeper than SP_EASE
+    const fx = this.ease(r, HN, sb ? i => hard(i) || sb.c[i] : hard, Math.max(SP_EASE, C.sl));
+    { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl, true); }   // (over water the deck keeps its height)
     // (a deck stands over its water: where the heights held at the ends leave the road under the level, it is no bridge but a way
     // between banks, see lay)
-    for (let i = 0; i < n; i++) if (wet[i] && (hy[i] > wl[i] + 1 || T.gw < CUT_DRY_GW) || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false, T.gw >= SP_HELD_GW) && isNaN(pin[i])) br[i] = 1;
-    this.force(r, H, T.gw >= SP_HELD_GW); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) { br[i] = sb.b[i]; if (r.mt && br[i]) r.mt.push(i); }   // (alongside the greater road on its bridge: one deck, SP_WAY_GW)
-    if (T.gw >= ABUT_GW) for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
+    for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 1 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false, true) && isNaN(pin[i])) br[i] = 1;
+    this.force(r, H, true); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) { br[i] = sb.b[i]; if (r.mt && br[i]) r.mt.push(i); }   // (alongside the greater road on its bridge: one deck)
+    for (const e of [0, n - 1]) if (br[e] && !isNaN(pin[e]) && !(r.fo && r.fo[e]) && !(sb && sb.c[e])) br[e] = 0;   // (a deck forced by a junction or copied from the road alongside stays)
     if (NX.length && this.navCheck(r, NX)) { r.hy = null; r.isl = isl0; return this.prof(T, N, r); }
     this.runs(T, r);
-    if (op) Tunnel.mark(r, gn, pin, T.gw >= TN_JUNC_GW ? H : null);   // where the land stays far over the road: a tunnel (never where a bridge is)
+    if (op) Tunnel.mark(r, gn, pin, H);   // where the land stays far over the road: a tunnel (never where a bridge is)
     return r;
   },
   // two roads of one settlement that leave it the same way (a road and a track to places in one direction, a road that runs on along the
   // ring of its city) lie side by side, their asphalts overlapping, for hundreds of cells: each with its own profile one ran over the other,
-  // a lane over a lane, a step or a wall between them. Where they overlap the lesser one takes the heights (and the bridges) of the greater
-  // (the ring, then the higher class, then the lower key: the greater never asks the lesser, so there is no loop); they part at 1 in 10.
-  // (since SPB_GW also where the asphalts only touch or a verge of under SPB_M cells parts them: edge to edge, each on its own profile, they
-  // met in a step of up to four cells, a cliff across the asphalt where a track leaves a road)
+  // a lane over a lane, a step or a wall between them. Where they overlap or a verge of under SPB_M cells parts them the lesser one takes the
+  // heights (and the bridges) of the greater (the ring, then the higher class, then the lower key); they part at 1 in 10.
   // { c (1 alongside), y, b } per point, or null
   sib(T, N, r, H) {
     if (r.ring || r.rail || r.cls > 4) return null; const n = r.n, wr = RD_CLS[r.cls].w; let c = null, y = null, b = null;
     const own = new Uint8Array(n), mark = C => { own.fill(0); for (const h of H) { if (C && h.j && (h.j.A === C || h.j.B === C)) continue; for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) own[i] = 1; } };   // (its own junctions keep their heights)
-    // (since SPB_GW but the junction with the greater road itself: at a shallow fork that hold is one flat height for as long as the lesser
-    // lies across the greater, while the greater climbs on under it; the lesser takes the greater's heights there, the way its asphalt runs)
-    mark(null); const sp = T.gw >= SPB_GW;
+    mark(null);
     for (const C of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) {
       if (C === r || C.rail || C.cls > 4 || !(C.ring || C.cls > r.cls || C.cls === r.cls && C.key < r.key)) continue;
-      if (sp) mark(C);
+      mark(C);
       if (C.x0 > r.x1 || r.x0 > C.x1 || C.z0 > r.z1 || r.z0 > C.z1) continue;
       if (!(r.a && (r.a === C.a || r.a === C.b) || r.b && (r.b === C.a || r.b === C.b))) continue;   // (of one settlement: a road crossing another at a shallow angle keeps its junction)
       const wc = RD_CLS[C.ring ? 3 : C.cls].w, on = new Uint8Array(n), oy = new Float32Array(n), ob = new Uint8Array(n); let any = 0;
       for (let i = 0; i < n; i++) {
-        if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc + (T.gw >= SPB_GW ? SPB_M : -2)) continue;
+        if (own[i]) continue; const f = Xing.near(C, r.px[i], r.pz[i]), [x, z] = Xing.pt(C, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) >= wr + wc + SPB_M) continue;
         const [ax, az] = Xing.tan(C, f), [bx, bz] = Xing.tan(r, i); if (Math.abs(ax * bx + az * bz) < .9 && !(r.fk && (r.fk[0] && r.fk[0].r === C && i < 12 || r.fk[1] && r.fk[1].r === C && i > n - 13))) continue;   // (out of a fork: wherever its asphalt is still on the greater's)
         if (!any) { this.prof(T, N, C); any = 1; }
         const fi = Xing.fi(C, f), k = Math.min(C.n - 2, Math.floor(fi)), yc = Xing.hy(C, f);
@@ -245,9 +166,7 @@ const Span = {
   },
   // the junction holds: exact height across the other road, then back to the free profile within the slope limit
   // (all holds at once: where two of them cannot both be met, the nearer one wins). tol: two bands that miss each other by no more than
-  // tol cells meet in the middle (worlds since SP_TOL_GW: SP_TOL). Two holds on a grade line that falls at the full grade between them
-  // touch, and a hundredth of a cell of rounding gave the stretch between to the nearer one: a step of 22 cells in a railway
-  // between a bridge and a level crossing 31 points apart, both at the line's height (rail.mjs test, seed 123456)
+  // tol cells meet in the middle (SP_TOL).
   hold(r, H, s, tol = 0) {
     if (!H.length) return; const n = r.n, hy = r.hy, cl = r.closed, P = n - 1;
     for (let i = 0; i < n; i++) {
@@ -321,9 +240,7 @@ const Span = {
       }
       if (worst < .02) break;
     }
-    // (worlds since RD_FIT_GW, keep: "no step steeper than it was" is kept to the end. The two passes above take turns, and where
-    // they cannot both be met, a dip at the foot of a slope at the limit of its class whose lowest point is held over water, the
-    // rounding had the last word: the track fell into the dip at 1 in 4.5, seed 5150 at 6350,-2066. The slope has it now)
+    // (keep: "no step steeper than it was" is kept to the end)
     if (keep) for (let it = 0; it < 60; it++) { let w = 0;
       for (let q = 0; q + 1 < n; q++) { const i = it & 1 ? n - 2 - q : q, d = hy[i + 1] - hy[i], m = sl[i], e = d > m ? d - m : d < -m ? d + m : 0; if (!e) continue;
         const fa = fr(i), fb = fr(i + 1); if (!fa && !fb) continue; w = Math.max(w, Math.abs(e)); hy[i] += e * fa / (fa + fb); hy[i + 1] -= e * fb / (fa + fb); }
@@ -375,18 +292,14 @@ const Span = {
     for (const X of NX) if (X.form) for (let i = X.j0; i <= X.j1; i++) r.br[i] = 1;
     r.nv = NX; return false;
   },
-  // inside the ramp of a grade separation the road is an embankment, not a viaduct (unless the land falls away far below)
-  // (worlds since SP_HELD_GW, lc) and where it meets a track on the level: the two share one bank there. A road 9.6 cells over a hollow was a
-  // bridge at its level crossing, and under its deck the land was cleared across the whole road, the bank of the track with it: a notch 6
-  // cells deep in the track 57 cells from the crossing, under the edge of a motorway's deck (seed 15 at -982,-3097)
+  // inside the ramp of a grade separation (and where lc meets a track on the level) the road is an embankment, not a viaduct
   emb(H, i, n, cl, lc) {
     for (const h of H) { const l = lc && h.j.lc; if (!l && (h.j.up < 0 || h.j.far)) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, n - 1 - d); if (d <= h.k + (l ? 1 : XG_CLR * 14 / RD_STEP)) return true; }   // (far: no ramp, each road at its own height)
     return false;
   },
   // the upper road of a grade separation is a bridge over the lower one
   force(r, H, held) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } }
-    // (worlds since SP_HELD_GW) the points a junction holds at its height are marked (r.hd), for whoever shapes the road after its heights are
-    // settled: a span with such a point keeps the height it has (Span.span)
+    // the points a junction holds at its height are marked (r.hd), for whoever shapes the road after its heights are settled
     if (held) for (const h of H) for (let i = Math.max(0, Math.floor(h.c - h.k)); i <= Math.min(n - 1, Math.ceil(h.c + h.k)); i++) (r.hd || (r.hd = new Uint8Array(n)))[i] = 1; },
   // the runs of bridge points become spans
   runs(T, r) {
@@ -414,10 +327,7 @@ const Span = {
     if (X) { sp.nav = X; X.sp = sp; X.hl = L / 2; }
     let held = false; if (r.hd) for (let i = i0; i <= i1 && !held; i++) held = !!r.hd[i];
     let ty = X ? (X.form === 'open' ? BRT.BASC : L <= 112 ? (h < .5 ? BRT.BEAM : BRT.TIED) : L <= 176 && h < .5 ? BRT.TRUSS : BRT.TIED) : this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr, held);
-    // (worlds since SP_WAY_GW: a span that another road joins at its level is a plain one, a timber or concrete slab on piers, a viaduct when
-    // long: nothing of it but a parapet stands over the deck the two roads share. A bridge that opens for ships and a span over a sea lane stay as they are. No pontoon
-    // either: it comes down to the water, off the height the two roads meet at (a track lay 4 cells under the home road it leaves, seed
-    // 1051566186 town + lake at -2217,1824)
+    // (a span that another road joins at its level is a plain one, a timber or concrete slab on piers, a viaduct when long)
     if (!X && r.mt && (BRT_OVER[ty] || ty === BRT.PONT) && r.mt.some(c => c >= i0 - 1 && c <= i1 + 1)) ty = r.cls === 1 || L <= 200 ? BRT.BEAM : BRT.VIA;
     sp.ty = ty;
     // the shape of each kind
@@ -427,10 +337,7 @@ const Span = {
     else if (ty === BRT.TIED) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, X ? 90 : 52); }
     else if (ty === BRT.SUSP) { const f = L > 600 ? .2 : .25; sp.a0 = L * f; sp.a1 = L * (1 - f); sp.yt = Math.min(LSY - 8, y1 + Math.max(28, (sp.a1 - sp.a0) * .11 + 14)); }
     else if (ty === BRT.STAY) { sp.py = L < 420 ? [L / 2] : [L * .28, L * .72]; sp.fan = L < 420 ? L / 2 - 6 : L * .22; sp.yt = Math.min(LSY - 8, y1 + Math.max(24, sp.fan * .3 + 10)); }
-    // (worlds since RD_FIT_GW: the arch stays under its deck, sp.cap. Its crown was set 6 under the mean height of the deck, so where the
-    // deck dips or slopes more than that the ribs and the cross beams of the arch stood up through the carriageway: a wall of concrete
-    // 2 cells high across a track's viaduct, seed 1548020161 at -4446,-13 and -3044,-1898, three villages cut off)
-    else if (ty === BRT.DECK) { const a = i0 + Math.round((i1 - i0) * .1), b = i1 - Math.round((i1 - i0) * .1); sp.ys = clamp(Math.max(gn[a], gn[b]) - 2, sp.yd - dep * .9, sp.yd - 14); if (T.gw >= RD_FIT_GW) sp.cap = 1; }
+    else if (ty === BRT.DECK) { const a = i0 + Math.round((i1 - i0) * .1), b = i1 - Math.round((i1 - i0) * .1); sp.ys = clamp(Math.max(gn[a], gn[b]) - 2, sp.yd - dep * .9, sp.yd - 14); sp.cap = 1; }
     else if (ty === BRT.BASC) sp.Lm = X ? L - 2 * SEAWAY.tw : Math.min(64, Math.round(L * .4));
     else if (ty === BRT.PONT) {   // the deck comes down to float on the water: the banks are low, the road leans down onto it within its slope limit
       const s = RD_CLS[r.cls].sl * RD_STEP, ya = hy[Math.max(0, i0 - 1)], yb = hy[Math.min(n - 1, i1 + 1)];
@@ -475,12 +382,11 @@ const Span = {
   // footpaths: the land as it is, a plank or rope bridge over water and over the gorges they cannot go round
   fprof(T, r) {
     if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), gn = r.gn = new Float32Array(n), wl = r.wl = new Float32Array(n);
-    const made = T.gw >= FP_MADE_GW;   // (the ground as the settlements made it, like every road: a path into a town that filled a strait kept a plank bridge under the town's ground)
-    for (let i = 0; i < n; i++) { const h = made ? this.gnd(T, r.px[i], r.pz[i]) : T.nat(r.px[i], r.pz[i]); gn[i] = h; wl[i] = WL; if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
+    for (let i = 0; i < n; i++) { const h = this.gnd(T, r.px[i], r.pz[i]); gn[i] = h; wl[i] = WL; if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
     const clo = this.close(hy, SP_WIN[5]); for (let i = 0; i < n; i++) if (clo[i] - hy[i] > 12) { br[i] = 1; hy[i] = clo[i]; }
     for (let i = 0; i < n; i++) if (br[i] === 1) { if (i > 0 && !br[i - 1]) br[i - 1] = 2; if (i + 1 < n && !br[i + 1]) br[i + 1] = 2; }
     for (let i = 0; i < n; i++) if (br[i]) br[i] = 1;
-    if (T.gw >= FP_X_GW && T._rn) this.fx(T, r);
+    if (T._rn) this.fx(T, r);
     this.runs(T, r);
     for (const sp of r.sp) if (sp.ty === BRT.ROPE) {   // the rope bridge sags between its two ends
       const a = Math.max(0, sp.i0), b = Math.min(n - 1, sp.i1), ya = hy[a], yb = hy[b], m = b - a, sag = Math.min(10, sp.L / 16);
@@ -488,11 +394,9 @@ const Span = {
     }
     return r;
   },
-  // (worlds since FP_X_GW) where footpath r crosses a road or a railway with less than FP_CLR between their heights, it crosses on it: held
-  // at its height across its width and ramped back to the land within FP_RAMP. Footpaths have no junctions (Xing): a plank bridge over a
-  // river ran 5.6 cells under the deck of a road bridge, no room to walk under it, and the car on the deck was "on a footpath" (navi.test,
-  // seed 20261129 at 2330,-325). A footpath that passes over or under with room keeps its own height; room is a deck over a line or a
-  // tunnel under one (FP_ROOM_GW), never two lines on the ground
+  // where footpath r crosses a road or a railway with less than FP_CLR between their heights, it crosses on it: held
+  // at its height across its width and ramped back to the land within FP_RAMP. A footpath that passes over or under with room keeps its
+  // own height; room is a deck over a line or a tunnel under one, never two lines on the ground
   // is line r on a deck / in a tunnel at its point f (a fraction of points)?
   over(r, f) { const i = Math.min(Math.floor(f), r.n - 2), t = f - i; return !!r.br && r.br[i] + (r.br[i + 1] - r.br[i]) * t >= .5; },
   bore(r, f) { const i = Math.min(Math.floor(f), r.n - 2), t = f - i; return r.tn ? r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5 : !!(r.rtun && r.rtun[i] && r.rtun[i + 1]); },
@@ -503,11 +407,9 @@ const Span = {
       if (o.rail) Rail.prof(T, N, o); else this.prof(T, N, o);
       for (let q = 0; q < c.length; q += 3) {
         const fi = Xing.near(r, c[q + 1], c[q + 2]), i0 = Math.round(fi), fo = Xing.near(o, c[q + 1], c[q + 2]), yo = Xing.hy(o, fo);
-        if (Math.abs(hy[i0] - yo) >= FP_CLR && (T.gw < FP_ROOM_GW || (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo)))) continue;
+        if (Math.abs(hy[i0] - yo) >= FP_CLR && (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo))) continue;
         const ta = Xing.tan(r, fi), tb = Xing.tan(o, Xing.near(o, c[q + 1], c[q + 2])), sn = Math.max(.3, Math.abs(ta[0] * tb[1] - ta[1] * tb[0])), k = Math.ceil(((o.rail ? RL_W : RD_CLS[o.ring ? 3 : o.cls].w) + 4) / sn / RD_STEP);
-        // (held from the point before the crossing to the point after it, each way k more: counted from the nearest point alone, the ramp
-        // began up to half a step early, inside the bed of the line, and took two cells of it down, FP_ROOM_GW)
-        const ia = T.gw >= FP_ROOM_GW ? Math.floor(fi) : i0, ib = T.gw >= FP_ROOM_GW ? Math.ceil(fi) : i0;
+        const ia = Math.floor(fi), ib = Math.ceil(fi);
         for (let i = Math.max(0, ia - k); i <= Math.min(n - 1, ib + k); i++) set[i] = Xing.hy(o, Xing.near(o, r.px[i], r.pz[i]));
       }
     }
@@ -535,26 +437,20 @@ const Span = {
     }
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; for (let k = 0; k < m; k++) if (P[k].r === e.r) { if (e.d > P[k].d + 1) dk.splice(q, 1); break; } }   // a deck only where it is the nearest part of its road: past the end of a span the land road is nearer (no seam a step higher)
     for (let a = 1; a < m; a++) { const e = P[a]; let b = a; while (b > 0 && P[b - 1].s < e.s) { P[b] = P[b - 1]; b--; } P[b] = e; }   // the farthest first
-    // (worlds since RL_RD_GW) the bed of a railway keeps its cells under the round end of a road that ends at its kerb: the end of the road
-    // to a station reached half the road's width over the forecourt and into the hall (tools/hall.test.mjs: hall cells that were a road's).
-    // The round end of every road that would be laid after the bed is laid before it instead; nothing else changes its turn
-    if (m > 1 && T.gw >= RL_RD_GW) for (let b = 0; b < m; b++) { const e = P[b]; if (!e.r.rail || e.d > (e.r.wd ? (e.r.ws ? Rail.wAt(e.r, e.i, x, z) : e.r.wd[e.i]) : e.r.w)) continue; for (let k = b + 1; k < m; k++) { const c = P[k]; if (!c.c || c.r.rail) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
-    // (worlds since FP_BED_GW) the bed of a road on the land keeps its cells under a footpath: the footpaths are laid first there
-    if (m > 1 && T.gw >= FP_BED_GW) { let bed = false; for (let k = 0; k < m && !bed; k++) { const e = P[k], r = e.r; bed = r.cls !== 5 && !r.rail && e.d <= r.w && r.br[e.i] + (r.br[e.i + 1] - r.br[e.i]) * e.t < .5; }
+    // the bed of a railway keeps its cells under the round end of a road that ends at its kerb
+    if (m > 1) for (let b = 0; b < m; b++) { const e = P[b]; if (!e.r.rail || e.d > (e.r.wd ? (e.r.ws ? Rail.wAt(e.r, e.i, x, z) : e.r.wd[e.i]) : e.r.w)) continue; for (let k = b + 1; k < m; k++) { const c = P[k]; if (!c.c || c.r.rail) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
+    // the bed of a road on the land keeps its cells under a footpath: the footpaths are laid first there
+    if (m > 1) { let bed = false; for (let k = 0; k < m && !bed; k++) { const e = P[k], r = e.r; bed = r.cls !== 5 && !r.rail && e.d <= r.w && r.br[e.i] + (r.br[e.i + 1] - r.br[e.i]) * e.t < .5; }
       if (bed) for (let k = 1, b = 0; k < m; k++) { const c = P[k]; if (c.r.cls !== 5) continue; for (let j = k; j > b; j--) P[j] = P[j - 1]; P[b++] = c; } }
     for (let k = 0; k < m; k++) {
       const e = P[k]; let i = e.i, t = e.t;
-      const br = e.r.br; if (T.gw >= SPB_GW && !(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
-      h = this.lay(T, x, z, e.r, i, t, e.d, h, T.gw >= SPW_GW ? e.i : i); e.r = null;   // (the width is that of the segment the distance was measured to, SPW_GW)
+      const br = e.r.br; if (!(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
+      h = this.lay(T, x, z, e.r, i, t, e.d, h, e.i); e.r = null;   // (the width is that of the segment the distance was measured to)
     }
-    // (worlds since TN_UNDER_GW: a road is one thing in a column, its tunnel up to the middle of a step and its deck from there. The deck of
-    // the road's own next step was listed over the tunnel's half of the step too, took the column from the tunnel and was not built where
-    // the side of the mountain stood over it: half a step that was neither's, a lump of rock across the mouth, seed 2224388239 at 2247,3022.
-    // A list the nearer land road emptied took the column too)
-    if (T.tn && dk && T.gw >= TN_UNDER_GW) { for (let q = dk.length - 1; q >= 0; q--) if (dk[q].r === T.tnr && Math.abs(dk[q].y - T.tn) < TN_SLAB) dk.splice(q, 1); if (!dk.length) dk = null; }
-    if (T.tn && dk) { let lo = h + TN_SLAB; if (T.gw >= TN_UNDER_GW) for (const e of dk) if (e.y < lo) lo = e.y; const room = T.gw >= TN_UNDER_GW ? Math.floor(lo - TN_SLAB - T.tn) - 2 : 0; if (room < TN_HS) T.tn = 0; else T.tnc = room; }   // a deck over a tunnel: both where the bore has room under the deck and the land (TN_UNDER_GW, 35_tunnel.js), else the deck
+    if (T.tn && dk) { for (let q = dk.length - 1; q >= 0; q--) if (dk[q].r === T.tnr && Math.abs(dk[q].y - T.tn) < TN_SLAB) dk.splice(q, 1); if (!dk.length) dk = null; }
+    if (T.tn && dk) { let lo = h + TN_SLAB; for (const e of dk) if (e.y < lo) lo = e.y; const room = Math.floor(lo - TN_SLAB - T.tn) - 2; if (room < TN_HS) T.tn = 0; else T.tnc = room; }   // a deck over a tunnel: both where the bore has room under the deck and the land (35_tunnel.js), else the deck
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
-    if (dk && T.gw >= FP_X_GW) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
+    if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
     if (dk) {
       for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (Math.floor(e.y) <= Math.floor(h) + 1) { if (e.d <= e.r.w + 2 && e.y > h) h = e.y; if (!T.rdg && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road, at the height of the deck (the land under a deck rises only half way)
       if (dk.length) {
@@ -564,7 +460,7 @@ const Span = {
     }
     return h;
   },
-  // Where along road r a point (x, z) by its segment i lies, as a point index with a fraction (since SPB_GW). The nearest point of the line
+  // Where along road r a point (x, z) by its segment i lies, as a point index with a fraction. The nearest point of the line
   // jumps from one segment to the next across the bisector on the inner side of a bend, and the height of a wide road that climbs jumps
   // with it, up to a cell and more: a step across the lanes no ramp can take. Instead each segment owns the strip between the bisectors
   // of its two ends (the joint at a bend, the normal at the ends of the road), and the fraction is where the point lies between them:
@@ -586,10 +482,8 @@ const Span = {
     }
     return i + .5;
   },
-  // iw: the segment distance d was measured to (Span.apply). Since SPW_GW the bed is as wide as that segment makes it, while the height runs
-  // along the line by Span.along (i, t). With the width taken at i too, a point in the wide bed of a station hall that Span.along gave to the
-  // next segment (a platform, 22 cells wide) was 55 cells from a bed of 22: left as the hill was, a wall of land 10 m high across the
-  // platform beside the hall (found by tools/seam.test.mjs on the border x = -3200 of seed 5, town + lake).
+  // iw: the segment distance d was measured to (Span.apply): the bed is as wide as that segment makes it, while the height runs
+  // along the line by Span.along (i, t).
   lay(T, x, z, r, i, t, d, h, iw = i) {
     const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, iw, x, z) : r.wd[iw]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
@@ -602,19 +496,15 @@ const Span = {
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
-      if (C.foot && T.rdg && T.rd !== 5 && T.rdr !== r && T.gw >= FP_MADE_GW) return h;   // the deck of a footbridge never cuts a way that lies on the ground (it cut a trench through the bed of a road it ended beside; the planks are not laid there, FP_X_GW)
-      if (T.rdg && T.rdr !== r && h - hr < 2.5) return h;   // another road on the ground at the deck's level (two roads of a corridor, one a bridge a little longer): the deck lies on it, no step cut under it
-      // (worlds since RD_FIT_GW: and the road to town, a road of the land, T.lk. The ring of a city crossed it on a viaduct at the level
-      // of the two: the land of the road was cut 3 cells under the deck and the parapets of the viaduct stood across it, seed 1548020161
-      // at 2210,-1838, six places cut off)
-      if (T.lk && T.gw >= RD_FIT_GW && Math.abs(h - hr) < 2.5) return h;
+      if (C.foot && T.rdg && T.rd !== 5 && T.rdr !== r) return h;   // the deck of a footbridge never cuts a way that lies on the ground
+      if (T.rdg && T.rdr !== r && h - hr < 2.5) return h;   // another road on the ground at the deck's level: the deck lies on it, no step cut under it
+      if (T.lk && Math.abs(h - hr) < 2.5) return h;
       return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
     }
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
     h += (hr - h) * w;
-    // a way never stands in water: the inner half of its skirt is a bank at least a cell over the water of its place (a causeway keeps its
-    // shoulders dry, a way that runs under the level of a lake beside it runs between banks; Terr.at drains the way itself)
-    if (w > .5 && d > W && T.gw >= CUT_DRY_GW && h < T.wl + 1) h = T.wl + 1;
+    // a way never stands in water: the inner half of its skirt is a bank at least a cell over the water of its place
+    if (w > .5 && d > W && h < T.wl + 1) h = T.wl + 1;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;
@@ -635,14 +525,14 @@ const Span = {
   },
   // every deck over the cells of a column (Land.gen, the "made" phase)
   draw(L, X0, Z0, put) {
-    const P = this.pal(L), sh = L.T.gw >= SPD_GW, way = L.T.gw >= SP_WAY_GW, sn = L.T.gw >= DKSNOW_GW;
+    const P = this.pal(L);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
-      const rg = _rg[q] ? way && _rd[q] || 1 : 0;   // (the class of the road on the ground: the height of its clear way, Span.way)
-      for (const e of D) { const c = sh && !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, sn && _bi[q] === 1 && !e.r.rail); }
+      const rg = _rg[q] ? _rd[q] || 1 : 0;   // (the class of the road on the ground: the height of its clear way, Span.way)
+      for (const e of D) { const c = !e.r.rail ? this.ramp(q, e) : -1; this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, rg, D, c, _bi[q] === 1 && !e.r.rail); }
     }
   },
-  // the deck of a road is a ramp of shaped blocks as the road on the land is (since SPD_GW): the corners of the cell are the heights of the
+  // the deck of a road is a ramp of shaped blocks as the road on the land is: the corners of the cell are the heights of the
   // same deck in this cell and the next ones along x, z and both (as Land.gen takes them for a road on the ground). Where the next cell has
   // no part of this deck (its edge, the end of the bridge) the plane through the three others gives it; a corner more than half a cell off
   // is another level and is held level. Returns the code of the shaped block (0: a whole cell) and leaves its cell in Shape.y
@@ -659,7 +549,7 @@ const Span = {
   // rg: another road lies on the ground of this column: nothing that stands on the ground (a pier, a tower, a post) blocks it, a bus passes
   // under (a tall pier keeps its part high over the road, a short one is left out); D: every deck over the column: where another deck or a
   // road on the land is at this deck's level (two roads meet), there is no rail, kerb beam or lamp across it
-  // the clear ways of the other ways in the column of deck e (SP_WAY_GW): the heights [from, to) in pairs, or null. Over the carriageway
+  // the clear ways of the other ways in the column of deck e: the heights [from, to) in pairs, or null. Over the carriageway
   // of every other deck, and of the road on the ground (rg: its class), the room a vehicle of that way takes: SP_WAY over a road, the
   // bore of a tunnel over a railway, SP_WALK over a footpath
   way(e, D, rg, g) {
@@ -668,7 +558,7 @@ const Span = {
     if (rg) (B || (B = [])).push(g, g + (rg === 7 ? RL_BORE : rg === 5 ? SP_WALK : SP_WAY));
     return B;
   },
-  // sn: the column is in a land of snow (worlds since DKSNOW_GW). The snow of a road is the road's, whoever laid it (docs/ARCHITECTURE.md
+  // sn: the column is in a land of snow. The snow of a road is the road's, whoever laid it (docs/ARCHITECTURE.md
   // "The cover of a way is the way's"): the surface of the deck lies under the cell of snow the road on the land lies under (Land.gen),
   // a whole cell on a level deck, and on a deck that climbs a shaped block of snow over a whole cell of the surface, as on a ramp of the
   // land (nothing shaped on a shaped block). Not under the roof of a covered bridge: snow falls from the sky
@@ -676,13 +566,11 @@ const Span = {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
     const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : r.ln ? r.w : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
-    if (P.L.T.gw >= SP_WAY_GW && (rg || D && D.length > 1)) {   // nothing of this bridge in the clear way of another way of the column: its own slab alone stays
+    if (rg || D && D.length > 1) {   // nothing of this bridge in the clear way of another way of the column: its own slab alone stays
       const B = this.way(e, D, rg, g); if (B) { const p0 = put, y0 = y - 4, y1 = y + (sc > 0 ? 1 : 0) + (sn && al <= w && sp.ty !== BRT.COVER ? 1 : 0); put = (X, Y, Z, id) => { if (Y < y0 || Y >= y1) for (let q = 0; q < B.length; q += 2) if (Y >= B[q] && Y < B[q + 1]) return; p0(X, Y, Z, id); }; }
     }
-    // (worlds since RD_FIT_GW: the deck of another road under this one counts as a road on the ground does, at its own height. A track
-    // passed under the viaduct of a highway on a low deck of its own, and a pier of the viaduct stood on it, a wall of stone 24 cells high
-    // across the track, seed 567378838 at 1631,1569)
-    const pg = P.L.T.gw >= RD_FIT_GW; let gl = g, low = rg; if (D && D.length > 1 && pg) for (const o of D) if (o.r !== r && o.y < e.y - 6 && o.d <= o.r.w + 2 && o.y > gl) { gl = Math.floor(o.y); low = 1; }
+    // the deck of another road under this one counts as a road on the ground does, at its own height
+    let gl = g, low = rg; if (D && D.length > 1) for (const o of D) if (o.r !== r && o.y < e.y - 6 && o.d <= o.r.w + 2 && o.y > gl) { gl = Math.floor(o.y); low = 1; }
     const col = (y0, y1, id) => { if (low && y0 <= gl + 1) { if (y1 - gl < 40) return; y0 = gl + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet, put0 = put;
@@ -729,7 +617,7 @@ const Span = {
         if (deckIn) put(x, y - 1, z, surf()); else { put(x, y - 1, z, sm); put(x, y, z, sm); if (Math.floor(a) % 4 < 2) put(x, y + 1, z, sm); }
         const Pa = sp.P, pl = Math.max(4, Math.round(Pa * .2)), f = (((a % Pa) + Pa) % Pa) - Pa / 2, ho = (Pa - pl) / 2, Ht = Math.max(ho * 2.4, 18);
         for (let Y = fb; Y <= y - 2; Y++) {
-          if (pg && low && Y < gl + 18 && y - 2 - gl >= 12) continue;   // (RD_FIT_GW: a road under the arches passes through the masonry, a gate a bus fits)
+          if (low && Y < gl + 18 && y - 2 - gl >= 12) continue;   // (a road under the arches passes through the masonry, a gate a bus fits)
           const dd = y - 2 - Y, tier = Math.floor(dd / Ht), yy = dd - tier * Ht, hoT = ho - tier * 1.5;
           const open = hoT > 2 && Math.abs(f) < hoT && yy > 2 && (yy - 2) > hoT * (1 - Math.sqrt(Math.max(0, 1 - (f / hoT) * (f / hoT))));
           if (!open) put(x, Y, z, sm);
@@ -740,7 +628,7 @@ const Span = {
         const Pp = sp.P, f = (((a % Pp) + Pp) % Pp) - Pp / 2;
         if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); if (al <= w - 2) { const gd = 2 + Math.floor(5 * Math.pow(Math.max(0, 1 - Math.abs(f) / (Pp * .35)), 2)); col(y - 2 - gd, y - 2, P.conc); } }
         else rail(P.conc);
-        if (Math.abs(f) < 3.5 && a > 6 && a < Ls - 6) { if (al <= w - 1) col(y - 6, y - 3, P.conc2); const lo = pg && low; if (!(lo && y - gl < 40)) for (let Y = lo ? gl + 18 : fb; Y < y - 5; Y++) if (al <= w * .32 + (y - Y) * .05) put(x, Y, z, P.conc2); }   // (RD_FIT_GW: as col does, a road passes under)
+        if (Math.abs(f) < 3.5 && a > 6 && a < Ls - 6) { if (al <= w - 1) col(y - 6, y - 3, P.conc2); if (!(low && y - gl < 40)) for (let Y = low ? gl + 18 : fb; Y < y - 5; Y++) if (al <= w * .32 + (y - Y) * .05) put(x, Y, z, P.conc2); }   // (as col does, a road passes under)
         lamp(); return;
       }
       case BRT.DECK: {   // one arch from wall to wall of the gorge, posts from the arch to the deck
@@ -863,7 +751,7 @@ const Xing = {
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = Xplan.xs(T, N, A, B).map(c => Xplan.junc(T, N, c)); if (L.includes(undefined)) return L.filter(j => j);   // (asked while planned, Xplan.junc: none yet, and the list is not kept)
-    if (T.gw >= XB_GW && L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
+    if (L.length > 1 && !A.rail !== !B.rail) Rail.chain(this, T, L);
     M.set(k, L); return L;   // planned by nodes (Xplan below)
   },
   // the (fractional) index of the point of road R nearest to (x, z)
@@ -902,7 +790,7 @@ const Xing = {
     for (let e = Math.ceil(i); e <= P; e++) { const y = this.pin(R, e); if (y != null) { take(y, e - i); break; } }
     return lo < -1e8 && hi > 1e8 || lo > hi ? null : { lo, hi };
   },
-  // the heights road R can have at index i (worlds since XB_GW): within its slope of every point of it that is held before a railway
+  // the heights road R can have at index i: within its slope of every point of it that is held before a railway
   // is asked: the streets of its settlements at either end, however far (npin looked no farther than a grade separation climbs, but a
   // track a storey over the town's level asks for more), the stretches where it takes the heights of a greater road alongside
   // (Span.sib), its junctions with other roads. k0: the points its own flat takes at i. { lo, hi } or null (nothing holds it).
@@ -1002,10 +890,8 @@ const Xing = {
   holds(T, N, r) {
     const H = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
-      // (a crossing of a track that a road makes as the greater road of its corridor does, Rail.junc j.sg, holds the track at its own height
-      // since RL_TWIN_GW: taken for two roads of one corridor, it held the track at the greater road's height at the track's index, 5 cells
-      // over the line 4 points from a level crossing, seed 4242)
-      if (j.sg && !(T.gw >= RL_TWIN_GW && (j.A.rail || j.B.rail))) {   // two roads of one corridor (Xplan): the greater keeps its own profile, the lesser meets it at the height the greater has there
+      // (a crossing of a track that a road makes as the greater road of its corridor does, Rail.junc j.sg, holds the track at its own height)
+      if (j.sg && !(j.A.rail || j.B.rail)) {   // two roads of one corridor (Xplan): the greater keeps its own profile, the lesser meets it at the height the greater has there
         if (j.sg === r) continue; Span.prof(T, N, j.sg); const f = j.sg === j.A ? j.iA : j.iB, y = this.hy(j.sg, f); H.push({ c: j.sg === j.A ? j.iB : j.iA, y, k: 2, kb: 0, j }); continue;
       }
       H.push(this.hk(r, j)); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
@@ -1024,7 +910,7 @@ const Xing = {
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) if (!j.sg && j.isl.length) for (const s of j.isl) I.push(s);
     return I;
   },
-  // the points of road r where another road is on its surface at its level (SP_WAY_GW, Span.span): a level junction, and the two roads
+  // the points of road r where another road is on its surface at its level (Span.span): a level junction, and the two roads
   // of a corridor whichever of them asks (the greater has no hold there: holds)
   meets(T, N, r) {
     const M = [];
@@ -1033,9 +919,7 @@ const Xing = {
   },
   // the hold of junction j on road r (geometry only, no profiles: the junctions of the railways ask for it, see jpin)
   hk(r, j) {
-    // (wo: the half width of the other road; of a railway the bed it has at the crossing, worlds since RD_FIT_GW, Rail.bedW: the deck of
-    // a road over a double line by the yard of a terminus was made for one track, 8 cells to either side, the bed is 34: the far
-    // tracks cut the embankment of the road and it had no surface for 15 cells, seed 987654321 at 6283,4752)
+    // (wo: the half width of the other road; of a railway the bed it has at the crossing, Rail.bedW)
     const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = oth.rail && j.wb ? j.wb : RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
     // (an oblique crossing: the other road lies under the edges of this one over (wo + wu · cos) / sin of its length, which on the wide roads
     // is far more than wo / sin: a deck of wo / sin left the corners of the lower road under the embankment of the upper one)
@@ -1242,10 +1126,8 @@ const Xplan = {
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xs || (N.xs = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
-    // (two roads that cross twice within 160 cells make one junction of it. A road and a railway do not, worlds since XS_RAIL_GW: a
-    // crossing of theirs takes a road's width of the track, and a track that turned back in a hairpin crossed its road again 73
-    // cells past their level crossing with nothing decided there, the road 4 cells over the rails: seed 987654321 at 3968,2913)
-    const D = T.gw >= XS_RAIL_GW && !A.rail !== !B.rail ? XS_RAIL : 160;
+    // (two roads that cross twice within 160 cells make one junction of it; a road and a railway use XS_RAIL)
+    const D = !A.rail !== !B.rail ? XS_RAIL : 160;
     for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(c => Math.hypot(c.x - x, c.z - z) < D)) continue; L.push({ A, B, x, z, iA: Xing.near(A, x, z), iB: Xing.near(B, x, z), key: k + '@' + Math.round(x) + ',' + Math.round(z) }); }
     return L;
   },
@@ -1320,29 +1202,18 @@ const Xplan = {
     // (and two such roads that run side by side up to the crossing and only part there: the crossing is where the corridor forks)
     const same = !ringJ && [A.a, A.b].some(s => s && (s === B.a || s === B.b)), wAB = RD_CLS[A.cls].w + RD_CLS[B.cls].w;
     const fork = same && [-1, 1].some(g => [3, 6, 9].some(d => { const f = iA + g * d; if (f < 0 || f > A.n - 1) return false; const [px, pz] = X.pt(A, f), [qx, qz] = X.pt(B, X.near(B, px, pz)); return Math.hypot(px - qx, pz - qz) < wAB; }));
-    // (worlds since RD_FIT_GW) and two lesser roads that leave one greater road at the same place (Roads.fork), one to each side: their
-    // ends cross on the greater road, and that crossing is part of their junction with it, at its height. Planned as a crossing of its
-    // own it was held at the level of the land while the greater passed on a bank 9 cells over it: one of the two met the greater, the
-    // other ran under its deck (seed 20261129 at -116,2551)
-    // (worlds since RD_FIT_GW) two roads far apart in height where their lines cross, each by its free profile (Span.base): one on its
-    // viaduct over a valley or on the land over the other's tunnel. They pass each other there, each at its own height, and no junction
-    // is planned: a junction holds its two roads a storey apart (or level, in a corridor), which took a viaduct 115 cells down to
-    // the road in the valley under it, or a road of the valley up onto the viaduct (seed 987654321 at 963,3109).
+    // two roads far apart in height where their lines cross, each by its free profile (Span.base), pass each other with no junction
     // { up (0 A, 1 B), yA, yB, tn: the lower one is in its tunnel there, no deck is needed over it }
     let far = null;
-    if (T.gw >= RD_FIT_GW && !ringJ && pA == null && pB == null) {
+    if (!ringJ && pA == null && pB == null) {
       const bA = Span.base(T, A), bB = Span.base(T, B), at = (h, i) => { const a = Math.max(0, Math.min(h.length - 2, Math.floor(i))), f = i - a; return h[a] * (1 - f) + h[a + 1] * f; }, hA = at(bA.hy, iA), hB = at(bB.hy, iB);
-      // (worlds since TN_GORGE_GW: and a road in its tunnel under the other as soon as a storey lies between them. No ramp reaches a
-      // tunnel, and the levels of a junction are those of the land over it: a motorway 68 cells under a mountain and a track on top
-      // of it, 36 apart by their free profiles, were "near", and the motorway was planned over the track, 92 cells up out of its
-      // tunnel onto the summit, seed 4242 at 4424,-128)
       const lo = hA > hB ? bB : bA, il = hA > hB ? iB : iA, tn = at(lo.gn, il) - Math.min(hA, hB) > TN_DEEP, d = Math.abs(hA - hB);
-      if (d > XG_CLR + XP_FAR || T.gw >= TN_GORGE_GW && tn && d >= XG_CLR) far = { up: hA > hB ? 0 : 1, yA: hA, yB: hB, tn };
+      if (d > XG_CLR + XP_FAR || tn && d >= XG_CLR) far = { up: hA > hB ? 0 : 1, yA: hA, yB: hB, tn };
     }
-    const tri = T.gw >= RD_FIT_GW && same && !!A.fk && !!B.fk && [0, 1].some(e => A.fk[e] && (e ? iA > A.n - 4 : iA < 3) && [0, 1].some(q => B.fk[q] && B.fk[q].r === A.fk[e].r && (q ? iB > B.n - 4 : iB < 3)));
+    const tri = same && !!A.fk && !!B.fk && [0, 1].some(e => A.fk[e] && (e ? iA > A.n - 4 : iA < 3) && [0, 1].some(q => B.fk[q] && B.fk[q].r === A.fk[e].r && (q ? iB > B.n - 4 : iB < 3)));
     const sib = !far && (same && (sn < .6 || fork) || tri);
-    // (worlds since XS_REACH_GW) what each road can reach here from the grounds of its two places (Xing.cone), for Xplan.reach
-    let kA = null, kB = null; if (T.gw >= XS_REACH_GW && !far && !sib) { const sm = Math.max(.42, sn), cs = Math.sqrt(Math.max(0, 1 - sn * sn)), wA = RD_CLS[cA].w, wB = RD_CLS[cB].w; kA = X.cone(A, iA, (wB + wA * cs + 6) / sm / RD_STEP); kB = X.cone(B, iB, (wA + wB * cs + 6) / sm / RD_STEP); }
+    // what each road can reach here from the grounds of its two places (Xing.cone), for Xplan.reach
+    let kA = null, kB = null; if (!far && !sib) { const sm = Math.max(.42, sn), cs = Math.sqrt(Math.max(0, 1 - sn * sn)), wA = RD_CLS[cA].w, wB = RD_CLS[cB].w; kA = X.cone(A, iA, (wB + wA * cs + 6) / sm / RD_STEP); kB = X.cone(B, iB, (wA + wB * cs + 6) / sm / RD_STEP); }
     return { far, c, A, B, iA, iB, x, z, ta, tb, sn, y0n, wet, yg, pA, pB, fA, fB, nA, nB, kA, kB, cA, cB, lo, hi, h, rel, ringJ, st, sib, lgA: leg(A, iA), lgB: leg(B, iB), imp: hi * 10 + lo + (ringJ ? 0 : .5) - (sib ? 30 : 0) };
   },
   // the kinds worth trying at a crossing, the first the usual one
@@ -1366,7 +1237,7 @@ const Xplan = {
   },
   // the levels of a junction of kind ty (old make, after the choice of the kind); up: force which road goes over (0 A, 1 B), yU: and its level
   lev(T, b, ty, up, yU) { const j = this.lev0(T, b, ty, up, yU); return (b.kA || b.kB) && yU == null ? this.reach(T, b, j, up) : j; },
-  // (worlds since XS_REACH_GW) junction j of crossing b brought inside what its two roads can reach from the grounds of their places
+  // junction j of crossing b brought inside what its two roads can reach from the grounds of their places
   // (b.kA, b.kB: Xing.cone). Level: at a height both can have; where there is none they pass apart. Apart: each of the two
   // arrangements (as decided, and the other road over unless up is asked) is brought inside with a storey between the roads, and
   // the one that moves the two roads least from what the land asked is taken, the decided one first
@@ -1397,13 +1268,8 @@ const Xplan = {
     if (up == null) up = A.ring ? 0 : B.ring ? 1 : pA != null || nA && !nB ? 1 : pB != null || nB && !nA ? 0 : rel > 4 ? (fA > fB ? 0 : 1) : cA !== cB ? (cA > cB ? 0 : 1) : 0;
     const fLo = up ? fA : fB, pLo = up ? pA : pB, pUp = up ? pB : pA, wmin = wet ? wlx + 7 : wlx + 3;
     let yLo = pLo != null ? pLo : Math.max(wmin, rch(up ? nA : nB, clamp(fLo, yg - XG_CLR, yg))), yUp = pUp != null && !(up ? B : A).ring ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR;
-    // (worlds since RD_FIT_GW) a railway that crosses the lower road under the deck or a few points beyond it: the lower road is held at
-    // this level over the whole of its hold, 10 points either side under a motorway at a shallow angle, so it takes the level it can
-    // meet the track from (Rail.meet: the track's own grade line, which no junction moves), and the upper road passes over both.
-    // Decided from the land alone, a dirt road lay on the ground under a motorway and a track crossed it 4 points on, on a bank 6
-    // cells high: the crossing was decided 24 over the track, the road never left the ground, and the bank of the track stood
-    // across it, a wall of stone 24 high on the way to three villages (seed 567378838 at 1631,1569)
-    if (T.gw >= RD_FIT_GW && pLo == null && yU == null && !ringJ) {
+    // a railway that crosses the lower road under the deck or a few points beyond it: the lower road takes the level it can meet the track from
+    if (pLo == null && yU == null && !ringJ) {
       const y = Rail.meet(Xing, T, up ? A : B, up ? iA : iB, (RD_CLS[up ? cA : cB].w + RD_CLS[up ? cB : cA].w + 12) / Math.max(.42, sn) / RD_STEP, yLo);
       if (y !== yLo) { yLo = Math.max(wmin, rch(up ? nA : nB, y)); yUp = pUp != null ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR; }
     }
@@ -1425,9 +1291,7 @@ const Xplan = {
         for (const L of Rail.cand(T, x - E, z - E, x + E, z + E, [])) {
           const o = []; Roads.cross(R, L, o);
           for (let q = 0; q < o.length; q += 3) { const d = Math.abs(Xing.near(R, o[q + 1], o[q + 2]) - i); if (d > D) continue; const iL = Xing.near(L, o[q + 1], o[q + 2]), yr = Rail.yat(T, L, iL, 1);
-            // (worlds since RD_FIT_GW: a small road may also cross the track on the level, Rail.level: priced as two storeys only, the
-            // dirt road went over the motorway to clear a track it could have met on the ground)
-            const ov = Math.abs(yr + XG_CLR - y), un = Math.abs(yr - XG_CLR - y), lv = T.gw >= RD_FIT_GW && Rail.level(Xing, T, L, iL, R, Xing.near(R, o[q + 1], o[q + 2])) ? Math.abs(yr - y) : 1e9, m = Math.min(ov, un, lv);
+            const ov = Math.abs(yr + XG_CLR - y), un = Math.abs(yr - XG_CLR - y), lv = Rail.level(Xing, T, L, iL, R, Xing.near(R, o[q + 1], o[q + 2])) ? Math.abs(yr - y) : 1e9, m = Math.min(ov, un, lv);
             c[up] += Math.max(0, m - Math.max(0, d - 3) * s - Rail.slack(T, L, iL, m === lv ? y - yr : ov < un ? y - XG_CLR - yr : y + XG_CLR - yr)); }
         }
       }
@@ -1451,25 +1315,21 @@ const Xplan = {
     if (P.sib) best.j.sg = this.great(P.A, P.B);
     nd.J.set(P.c.key, best.j); nd.P = best.j;
     // the other crossings of the node: no ramps; one alongside the primary road passes under (over) the same structure
-    // (worlds since XN_HELD_GW) the corridors first, the greater ones before the lesser: what they are does not depend on the other
-    // crossings, and the others ask what they hold. A corridor is level only where the lesser road can be at the height of the greater:
-    // a short road that leaves one town along one road and enters the next along another is held by both, and where it cannot get
-    // from the one height to the other it is no part of the second corridor: it crosses that road like any other
-    const XH = T.gw >= XN_HELD_GW, tol = SP_TOL;
-    if (XH) for (let q = 1; q < L.length; q++) if (L[q].sib) { const b = L[q], g = this.great(b.A, b.B), l = g === b.A ? b.B : b.A;
+    // the corridors first, the greater ones before the lesser: what they are does not depend on the other crossings, and the others ask what they hold
+    const tol = SP_TOL;
+    for (let q = 1; q < L.length; q++) if (L[q].sib) { const b = L[q], g = this.great(b.A, b.B), l = g === b.A ? b.B : b.A;
       const hg = this.held(T, nd, g, g === b.A ? b.iA : b.iB, 2, 1), hl = this.held(T, nd, l, l === b.A ? b.iA : b.iB, 2);
       if (hg && hl && (hg.lo > hl.hi + tol || hl.lo > hg.hi + tol)) continue;
       const j = this.lev(T, b, XG.CROSS); j.sg = g; nd.J.set(b.c.key, j); }
     for (let q = 1; q < L.length; q++) {
-      const b = L[q], pj = best.j; let j = null; if (XH && (b.sib ? nd.J.has(b.c.key) : false)) continue;
+      const b = L[q], pj = best.j; let j = null; if (b.sib && nd.J.has(b.c.key)) continue;
       const sh = b.A === pj.A || b.A === pj.B ? b.A : b.B === pj.A || b.B === pj.B ? b.B : null;   // the road shared with the primary crossing
-      if (b.sib && !XH) { j = this.lev(T, b, XG.CROSS); j.sg = this.great(b.A, b.B); }   // a corridor of two roads: the lesser meets the greater at the greater's height (Xing.holds)
-      else if (sh && pj.up >= 0) {
+      if (sh && pj.up >= 0) {
         const o = sh === b.A ? b.B : b.A, po = sh === pj.A ? pj.B : pj.A, [ox, oz] = X.tan(o, sh === b.A ? b.iB : b.iA), [px, pz] = X.tan(po, sh === pj.A ? pj.iB : pj.iA);
         const shUp = (sh === pj.A) === (pj.up === 0), ySh = sh === pj.A ? pj.yA : pj.yB;
         if (Math.abs(ox * px + oz * pz) > .85 || Math.hypot(b.x - pj.x, b.z - pj.z) < 120) j = this.lev(T, b, XG.FLY, shUp ? (sh === b.A ? 0 : 1) : (sh === b.A ? 1 : 0), shUp ? ySh : null);   // alongside: the same deck
       }
-      if (!j) { const cd = this.cands(b), t = cd[0] === XG.CROSS || cd[0] === XG.ROUND ? cd[0] : XG.FLY; j = this.lev(T, b, t); if (XH) j = this.fit(T, nd, b, j); }
+      if (!j) { const cd = this.cands(b), t = cd[0] === XG.CROSS || cd[0] === XG.ROUND ? cd[0] : XG.FLY; j = this.fit(T, nd, b, this.lev(T, b, t)); }
       nd.J.set(b.c.key, j);
     }
   },
@@ -1494,9 +1354,8 @@ const Xplan = {
     const hA = this.held(T, nd, A, iA, (wB + wA * cs + 6) / sm / RD_STEP), hB = this.held(T, nd, B, iB, (wA + wB * cs + 6) / sm / RD_STEP); if (!hA && !hB) return j;
     const a = hA || { lo: -1e9, hi: 1e9 }, c = hB || { lo: -1e9, hi: 1e9 }, wmin = wet ? WL + 7 : WL + 3;
     if (j.up < 0) {   // level: where both reach
-      if (T.gw >= XN_PIN_GW && b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides, before any window)
+      if (b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides, before any window)
       const lo = Math.max(a.lo, c.lo, wmin), hi = Math.min(a.hi, c.hi); if (lo <= hi + SP_TOL) { const y = clamp(j.yA, lo, Math.max(lo, hi)); if (y === j.yA) return j; return this.lev(T, b, j.ty, null, y); }
-      if (b.pA != null && b.pB != null) return j;   // (both in the streets of a settlement: its own ground decides)
     }
     // apart: the road that is held higher goes over
     const up = j.up >= 0 && a.lo <= a.hi && c.lo <= c.hi && Math.max(a.lo, c.lo) <= Math.min(a.hi, c.hi) ? j.up : (a.lo + a.hi > c.lo + c.hi ? 0 : 1), U = up ? c : a, D = up ? a : c;

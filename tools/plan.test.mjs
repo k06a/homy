@@ -10,9 +10,10 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlans } from './plan.lib.mjs';
+import { GENV } from './genv.mjs';
 const T = loadPlans(), { genPlan, buildHouse, HTYPES, Grade } = T, out = process.argv[2];
 const AREAS = [0, 60, 120, 160, 240, 320], N = +(process.env.N || 6), HARD = ['reach', 'broken', 'entry', 'landing', 'passbed', 'passwet', 'passmaj', 'dark', 'pencil'];
-const P0 = (type, floors, i, gh) => ({ type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, wings: 1, gh, gl: 8, biome: 'meadow', garden: 1, lot: [0, 900, 1600][i % 3], furnish: 0 });
+const P0 = (type, floors, i, gh) => ({ type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, wings: 1, gh, gl: GENV.gl, biome: 'meadow', garden: 1, lot: [0, 900, 1600][i % 3], furnish: 0 });
 const grade = gh => {
   const R = { n: 0, sum: 0, err: 0, kinds: {}, hard: [], worst: [] };
   for (const type of Object.keys(HTYPES)) for (let F = 1; F <= 3; F++) for (let i = 0; i < N; i++) {

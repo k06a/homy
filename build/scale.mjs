@@ -84,13 +84,13 @@ export const SCALE = [
   C('house.garage.door.w', 'home garage door width', 2.8, 3.4, '2.4-2.5 × 1.15', 'houses'),
   C('house.garage.door.h', 'home garage door height', 2.2, 2.6, '2.0-2.25', 'houses'),
   C('town.storey', 'town building storey, floor to floor (lowest of the styles)', 3.0, 4.2, '3.0-3.5 (shops 4)', 'town buildings'),
-  // the inside of a town building (49_dwell.js DW_ST, ROOMY_GW; docs/ARCHITECTURE.md "A building is as large as what is inside it needs")
+  // the inside of a town building (49_dwell.js DW_ST; docs/ARCHITECTURE.md "A building is as large as what is inside it needs")
   C('town.stair', 'stair pitch of a town building (degrees, not metres)', 25, 38, '30-37° (42° at most, Approved Document K)', 'town buildings'),
   C('town.stair.w', 'clear width of a flight and its landing in a town building', 1.0, 1.3, '0.9 × 1.15 (IRC R311.7.1: 36 in; SP 55.13330: 0.9 m)', 'town buildings'),
   C('town.room', 'least width of a room to live in, in a town building', 2.4, 3.2, '2.15-2.4 (IRC R304: 7 ft; the UK space standard: 2.15 m)', 'town buildings'),
   C('carpark.stall', 'multistorey car park stall width', 2.8, 3.2, '2.5 × 1.15', 'scale'),
   C('carpark.level', 'multistorey car park, deck to deck', 2.8, 3.4, '2.6-3.0', 'scale'),
-  // ---- sports grounds and halls (79_bldg.js REAL_GW: worlds before it keep their smaller grounds) ----
+  // ---- sports grounds and halls (79_bldg.js) ----
   C('sport.goal.h', 'goal of a town pitch or a stadium, clear height', 1.95, 2.1, '2.0 (futsal; 2.44 a full pitch)', 'sport'),
   C('sport.goal.w', 'goal of a town pitch or a stadium, clear width', 2.9, 3.2, '3.0 (futsal; 7.32 a full pitch)', 'sport'),
   C('sport.box.goal.h', 'goal of the yard box, clear height', 1.15, 1.3, '1.22 (street hockey)', 'sport'),

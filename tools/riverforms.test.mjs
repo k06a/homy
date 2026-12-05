@@ -12,11 +12,10 @@
 //     or the coast took over shows no water at all: never a part of one).
 import assert from 'node:assert';
 import { game } from './gen/lib.mjs';
-import fs from 'node:fs';
-const W = await game(), WL0 = W.WL0, GW = +fs.readFileSync(new URL('../src/game/31_terrgeo.js', import.meta.url), 'utf8').match(/const RIVF_GW = (\d+)/)[1];   // the gate of the rule
+const W = await game(), W0 = await game({ patch: s => s.replace('if (e > .03) {   // (not in an estuary', 'if (false) {').replace('if (e > .03 && m < .25) {   // the oxbow', 'if (false) {') }), WL0 = W.WL0, GW = W.GENV.gw;
 let riv = 0, isl = 0, ford = 0, ox = 0, shoes = 0; const fails = [], fail = m => { if (fails.length < 20) fails.push(m); };
 for (const seed of [1, 2, 3]) {
-  const mk = gw => { const T = new W.Terr(seed, 120, 124, { site: ['town'], gw }); T.q = 16; return T; }, A = mk(GW), O = mk(GW - 1), B = mk(GW);
+  const mk = G => { const T = new G.Terr(seed, 120, 124, { site: ['town'], gw: GW }); T.q = 16; return T; }, A = mk(W), O = mk(W0), B = mk(W);
   const pts = []; for (let z = -8000; z <= 8000; z += 12) for (let x = -8000; x <= 8000; x += 12) if (Math.abs(x) > 2600 || Math.abs(z) > 2600) pts.push(x, z);
   const hb = new Float64Array(pts.length / 2); for (let i = pts.length - 2; i >= 0; i -= 2) hb[i / 2] = B.nat(pts[i], pts[i + 1]);   // asked backwards
   for (let i = 0; i < pts.length; i += 2) { const x = pts[i], z = pts[i + 1], ho = O.nat(x, z), d = O.grd, w = O.grw, e = O.gco, m = O.gm, lf = O.lf, h = A.nat(x, z), at = `seed ${seed} at ${x},${z}`;

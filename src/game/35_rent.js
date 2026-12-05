@@ -3,11 +3,11 @@
 // RentGen.draw builds it with the land: a jetty on piles out into the water, a kiosk with a striped awning behind it. The kayaks moored
 // along the jetty are vehicles of the game (77_rent.js). Pure functions of the seed: tools load this file without the game.
 const RENT_G = 480;
-// The slipway beside a rental (worlds since GENV.gw SLIP_GW): a concrete ramp down into the water for a boat on its trailer (79_slip.js).
+// The slipway beside a rental: a concrete ramp down into the water for a boat on its trailer (79_slip.js).
 // It runs along the jetty, SLIP_V cells to one side of it (clear of the moored kayaks), SLIP_W cells either side of its middle: a straight
 // slope of one cell in SLIP_K, through the height of the jetty deck where u = -8, cut into the bank where the bank is higher and built up
 // in the water down to three cells under it; on the land above, the ground as it is (cars come over it). Its top is cut into shaped blocks.
-const SLIP_GW = 68, SLIP_V = 20, SLIP_W = 6, SLIP_K = 3;
+const SLIP_V = 20, SLIP_W = 6, SLIP_K = 3;
 // where the k-th kayak (0..3) of a place is moored: [u along the jetty, v across it], b — where the water is deep enough. Two on each side
 // of the jetty, side by side (a kayak is 3.6 m long and 0.76 m wide), the hull wholly over deep water
 const rentSlot = (b, k) => [b + 11, (k & 1 ? 1 : -1) * (6.1 + (k >> 1) * 4.6)];
@@ -31,7 +31,7 @@ Object.assign(Terr.prototype, {
     const G = RENT_G, s = this.s, H = k => hash2(gx, gz, s + 700 + k);
     if (H(0) > .45) return null;
     const dry = (x, z, lo, hi) => { const h = this.at(x, z) - this.wl + WL0; return this.wl > 0 && h >= lo && h <= hi && this.flat <= 0 && !this.pool && !this.rd && !this.sea && this.lf <= 1 && !this.deck(x, z, 10); };
-    const wet = (x, z) => this.at(x, z) < this.wl - 1.2 && !this.sea && !this.pool && !this.flat && !(this.gw >= MOOR_GW && frozen(this.b, this.pool));   // (since MOOR_GW: not a frozen river, kayaks do not lie in the ice)
+    const wet = (x, z) => this.at(x, z) < this.wl - 1.2 && !this.sea && !this.pool && !this.flat && !frozen(this.b, this.pool);   // (not a frozen river: kayaks do not lie in the ice)
     const home = (x, z) => x > -120 && x < this.lx + 120 && z > ROAD.side0 - 80 && z < this.lz + 120;
     for (const [cx, cz, wx, wz] of this.rentCands(gx, gz, H)) {
       if (cx < gx * G || cx >= (gx + 1) * G || cz < gz * G || cz >= (gz + 1) * G) continue;   // each place belongs to one cell
@@ -58,7 +58,7 @@ Object.assign(Terr.prototype, {
       if (tree) continue;
       // the slipway on the side the seed says first: dry ground along it inland, open water beyond its end for a boat; else none (sl 0)
       let sl = 0;
-      if (this.gw >= SLIP_GW) for (const sg of H(20) < .5 ? [1, -1] : [-1, 1]) {
+      for (const sg of H(20) < .5 ? [1, -1] : [-1, 1]) {
         const vc = sg * SLIP_V, at = (k, e) => [x + dx * k + px * (vc + e), z + dz * k + pz * (vc + e)]; let ok = true;
         for (const k of [-28, -20, -12, -5]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!dry(q[0], q[1], WL0 - .3, WL0 + 14)) ok = false; }   // a steep bank is cut
         for (const k of [b + 6, b + 16, b + 26]) for (const e of [-SLIP_W, 0, SLIP_W]) if (ok) { const q = at(k, e); if (!wet(q[0], q[1])) ok = false; }

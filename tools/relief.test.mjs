@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game/');
 const read = f => fs.readFileSync(dir + f, 'utf8');
 const pre = 'const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, tr = (ru, en) => en, IN_WORKER = true;' +
-  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }, Roads = { on: false, ok: () => false }, PORT_GW = 1e9;' +
+  'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) }, Roads = { on: false, ok: () => false };' +
   'const NUL = new Proxy({}, { get: (t, k) => k === "on" ? false : () => null }), Port = NUL, Air = NUL;';   // no towns, roads, ports or airports: the land alone (as tools/lava.test.mjs)
 const G = new Function(pre + read('31_terrain.js') + read('31_terrforms.js') + read('31_terrgeo.js') + '; return { Terr, RELIEF, FORM_G, CAVE_G, CAVE_R, LG, WL0, LSY, hash2 };')();
 const { Terr, RELIEF, LG, WL0, LSY } = G, mk = (seed, relief, site) => new Terr(seed, 150, 200, { site: site || ['town'], biome: 'meadow', town: 1, relief, gw: GW });   // the current rules (springs, the even water level, …)

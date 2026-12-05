@@ -12,10 +12,9 @@
 //   6. the town keeps one street network: a town with estates in it can still be driven from any street to any other
 //   node tools/estate.test.mjs     (about 1 min)
 import { load, fakeLand, town } from './city.mjs';
-import fs from 'node:fs';
+import { GW as GENV_GW } from './genv.mjs';
 
-const EGW = +fs.readFileSync(new URL('../src/game/37_estate.js', import.meta.url), 'utf8').match(/EST_GW = (\d+)/)[1];
-const GW = +(process.env.GW || EGW);
+const GW = +(process.env.GW || GENV_GW);
 process.env.GW = String(GW);
 const X = load(); X.Settle.tree = () => {};
 let fails = 0; const fail = m => { fails++; console.log('FAIL', m); }, ok = (c, m) => { if (!c) fail(m); };
@@ -93,7 +92,7 @@ if (X.Estate) X.Estate.force = null;
 // graded, the streets have their own earthworks, and the lane between them was clipped by the land, so the estate and its car parks hung on a
 // piece of street no car of the town could reach.
 {
-  const NOW = GW > EGW ? GW : (await import('./genv.mjs')).GW; let n = 0, cut = 0;   // (the rules above run at EST_GW; this one at the world version of today, or the one asked for)
+  const NOW = GW; let n = 0, cut = 0;
   for (const [style, kind] of [['modern', 2], ['euro', 2], ['brick', 2], ['asian', 2], ['euro', 1], ['modern', 1]]) for (const seed of [3, 11, 29, 41]) {
     const L = fakeLand(X, null); L.T.gw = L.opt.gw = NOW; L.T.natC = (x, z) => 70 + 10 * Math.sin(x / 61 + seed) * Math.sin(z / 47 + kind);   // hills of 2 m, 60 to 75 m apart
     const s = town(X, L, { style, kind, layout: 'grid', seed }), P = X.Settle.plan(L, s); if (!P.est || !P.est.length) continue; n += P.est.length;

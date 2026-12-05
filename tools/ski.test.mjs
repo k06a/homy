@@ -7,10 +7,10 @@
 //  4) the stations: level platforms at both ends; the skis lie on the packed snow of the top platform with free room over them.
 import { game, land, vox } from './gen/lib.mjs';
 const W = await game(), fails = [], bad = (...m) => { fails.push(m.join(' ')); console.log('✗', ...m); };
-const { LIFT, SKI_GW, Lift } = W, seeds = (process.env.SEEDS || '20261129,777777,4242,31337,8080,1234567,99,2026').split(',').map(Number);
+const { LIFT, Lift } = W, seeds = (process.env.SEEDS || '20261129,777777,4242,31337,8080,1234567,99,2026').split(',').map(Number);
 let n = 0;
 for (const seed of seeds) {
-  const spec = { seed, type: 'north', site: ['mount'], biome: 'snow', gh: 9, gl: 8, gw: SKI_GW }, h = land(W, spec), L = h.L, T = L.T;
+  const spec = { seed, type: 'north', site: ['mount'], biome: 'snow' }, h = land(W, spec), L = h.L, T = L.T;
   const R = 4000, A = T.lifts(-R, -R, R, R, []), B = new W.Land(seed | 0, h.lot, null, L.opt).T.lifts(-R, -R, R, R, []);
   if (JSON.stringify(A.map(r => [r.x, r.z, r.x2, r.z2, r.S])) !== JSON.stringify(B.map(r => [r.x, r.z, r.x2, r.z2, r.S]))) bad(seed, 'the lifts differ on a second run');
   for (const r of A) {

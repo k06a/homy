@@ -12,7 +12,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rules hold since RD_FIT_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Air, Span, RD_CLS, ROAD } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.RD_FIT_GW;
+const W = await game(), { Roads, Air, Span, RD_CLS, ROAD } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const mk = (seed, site) => world(W, seed, { spec: Object.assign({ gw: GW }, site ? { site } : {}) });
 const at = (T, x, z) => { T.q = 0; return T.at(x, z); };

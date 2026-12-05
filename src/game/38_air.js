@@ -15,10 +15,7 @@
 //     approach of the other runway, landing, taxi to the stand. It is laid out once (fly) and then sampled every 1/4 s; where a plane is
 //     follows from the world clock alone (when), so it needs no saving and every player sees the same plane at the same place.
 // Terr.at levels the land (pad), Land.gen paints and builds the voxels (keep, draw), the far tiles take boxes (lodSurf, lodBox).
-// AIR_DY (worlds before AIR_RD_GW, 35_span.js): how far over or under its town a field could stand. The road of an airport leaves
-// the town at the height of the town and enters the pad of the field at the height of the field, both hold it, and the stretch between
-// them is no longer than 6 cells: the road could not make the height, the pad cut it down (up to 12 cells under its own profile at the
-// forecourt, at 27 of 57 airports of six worlds) and a deck before it ended in a step. A field stands at the height of its town now
+// A field stands at the height of its town.
 const AIR_DY = 14;
 const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64, AIR_OFF = 16;
 const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, AIR_GATE = 120;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), how long before it leaves a plane boards (s)
@@ -26,16 +23,13 @@ const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // 
 const AIR_CN = [-AIR_TX, -200, 200, AIR_TX];   // the connectors between the runway and the taxiway
 const AIR_PV = AIR_SV + 8;   // the pilot's plane (v): its nose AIR_GAP and more clear of the wing of a jet on the taxiway (38_airslot.js)
 const AIR_DOOR = AIR_SV + 52.5, AIR_FL = 10;   // the front door of a plane at a stand (v) and its sill over the field: PLANE.door and PLANE.floor (build/items/96_town.mjs) in cells
-// AIR_APART_GW (worlds since this GENV.gw): the runway lies AIR_RS further from the taxiway (A.rv: its centre line in the frame, 0
-// before), and the field is that much deeper on the far side (A.v0). The taxiway lay 22 m from the centre line of the runway and the
-// wings are 28 m: the wing of an aircraft on the runway went 6 m through the wing of one on the taxiway beside it, so the two could
-// never be used at once. Now 30 m, wing tips 2 m apart (a real field keeps far more: ICAO Annex 14, table 3-1; this one is as tight
-// as its apron, where the tail of a parked jet is 1.8 m from the wing tip of one taxiing past, laid out for the first, smaller plane).
-const AIR_APART_GW = 117, AIR_RS = 40;
+// The runway lies AIR_RS further from the taxiway (A.rv: its centre line in the frame), and the field is that much deeper on the far side
+// (A.v0): 30 m between runway and taxiway, wing tips 2 m apart (ICAO Annex 14, table 3-1).
+const AIR_RS = 40;
 const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], AIR_HOP = 3;   // the four ways out of an airport; how many regions a route may span
 const AIR_LINES = [['#3a5fa8', '#d8443c'], ['#c8202a', '#1d2a55'], ['#1f8a5b', '#f2c230'], ['#f28c28', '#3a3a40'], ['#5b3fa8', '#36c2d8'], ['#0f6e8c', '#e8e2d2'], ['#b8202a', '#f4f1ea'], ['#1d2a55', '#f2c230'], ['#2a8f4a', '#f4f1ea'], ['#d84a8c', '#3a2a5a'], ['#e8b020', '#1a1a1a'], ['#4a90d0', '#ffffff']];   // airline colours: the tail, the stripe
 const AIR_H = .25, AIR_PB = 6;   // seconds between the samples of a flight; the speed of a pushback (a tug: about 1.2 m/s)
-// THE AIR OVER A RUNWAY IS KEPT (worlds since AIR_OLS_GW): the obstacle limitation surfaces of an aerodrome, ICAO Annex 14 vol. I ch. 4, for
+// THE AIR OVER A RUNWAY IS KEPT: the obstacle limitation surfaces of an aerodrome, ICAO Annex 14 vol. I ch. 4, for
 // the runway the fields have (168 m: code number 1, non-instrument; tables 4-1 and 4-2). In cells of 20 cm, heights over the field:
 //   · the strip: 30 m to either side of the centre line and 30 m beyond each threshold, at the height of the field;
 //   · the approach surface and the take-off climb surface of each end (for code 1 they are one and the same trapezoid): the inner edge
@@ -48,7 +42,7 @@ const AIR_H = .25, AIR_PB = 6;   // seconds between the samples of a flight; the
 // where they would not fit) and everything wild that Land.gen writes (Air.keep: nothing over a surface, so nothing in the strip).
 // Not yet held to them: the land itself and the houses of settlements (the site of a field is chosen before it knows its surfaces);
 // the critic of the air counts both (tools/critics/air.mjs: air.land, air.thing).
-const AIR_OLS_GW = 117, AIR_OL = { in: 150, d0: 150, div: .1, sl: .05, len: 8000, tr: .2, top: 225 };
+const AIR_OL = { in: 150, d0: 150, div: .1, sl: .05, len: 8000, tr: .2, top: 225 };
 // The aircraft of the routes (77_plane.js draws them, build/items: PLANE and AIRC): how fast it climbs, cruises and comes in, how far down the
 // runway it lifts off (u from the middle), how high it cruises, and where its middle stands at a stand: the stairs of a stand reach the front
 // door at AIR_DOOR, so a plane whose door is nearer its middle stands further in (sv = AIR_DOOR − (door middle − D/2) / 4, checked by tools/air.mjs).
@@ -79,16 +73,14 @@ const Air = {
     if (!s) return null;
     const hz = (T._rn || Roads.init(T)).hz, k0 = Math.floor(hash2(rx, rz, T.s + 911) * 4), X0 = rx * AIR_G, Z0 = rz * AIR_G, E = AIR_SK + 8;
     for (let j = 0; j < 4; j++) for (const lat of [0, 180, -180, 360, -360]) {
-      const rv = T.gw >= AIR_APART_GW ? -AIR_RS : 0, V0 = AIR_V0 + rv, o = AIR_DIR[(k0 + j) % 4], nx = -o[0], nz = -o[1], dx = -nz, dz = nx, F = s.R + (s.kind === 2 ? RD_RING : 0) + 110;   // o: out of the town; n: back towards it
+      const rv = -AIR_RS, V0 = AIR_V0 + rv, o = AIR_DIR[(k0 + j) % 4], nx = -o[0], nz = -o[1], dx = -nz, dz = nx, F = s.R + (s.kind === 2 ? RD_RING : 0) + 110;   // o: out of the town; n: back towards it
       const fx = Math.round(s.x + o[0] * F + dx * lat), fz = Math.round(s.z + o[1] * F + dz * lat), x = fx - nx * AIR_V1, z = fz - nz * AIR_V1;
       const ax = x + (-AIR_UL - E) * dx + (V0 - E) * nx, az = z + (-AIR_UL - E) * dz + (V0 - E) * nz, bx = x + (AIR_UL + E) * dx + (AIR_V1 + E) * nx, bz = z + (AIR_UL + E) * dz + (AIR_V1 + E) * nz;
       const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
       if (x0 < X0 || z0 < Z0 || x1 >= X0 + AIR_G || z1 >= Z0 + AIR_G) continue;   // wholly inside the region
       if (x1 > hz[0] - 200 && x0 < hz[2] + 200 && z1 > hz[1] - 200 && z0 < hz[3] + 200) continue;   // away from the home and its street
-      // (worlds since RD_FIT_GW) and off the road from the home street to its town (T.link, a road of the land, not of the network: the
-      // roads of the network go round an airport, this one was built over: the field of Phrapang lay across it, seed 1548020161 at
-      // 2195,-1700, and the terminal stood on the carriageway: 8 of 22 places cut off from the home)
-      if (T.gw >= RD_FIT_GW && T.link) { const k = T.link, m = AIR_SK + RD_CLS[2].w + 30; if (x1 > k.x - m && x0 < k.x + m && z1 > Math.min(k.z0, k.z1) - m && z0 < Math.max(k.z0, k.z1) + m) continue; }
+      // and off the road from the home street to its town (T.link, a road of the land, not of the network)
+      if (T.link) { const k = T.link, m = AIR_SK + RD_CLS[2].w + 30; if (x1 > k.x - m && x0 < k.x + m && z1 > Math.min(k.z0, k.z1) - m && z0 < Math.max(k.z0, k.z1) + m) continue; }
       let ok = true;
       for (const q of Settle.over(T, x0 - 300, z0 - 300, x1 + 300, z1 + 300, [])) {   // no settlement under it; its own town only at the forecourt
         const d = Math.hypot(Math.max(x0 - q.x, 0, q.x - x1), Math.max(z0 - q.z, 0, q.z - z1));
@@ -103,13 +95,10 @@ const Air = {
         if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
       }
       if (!ok || !n || wet > 20 || hi - lo > 48) continue;
-      // (worlds since RD_FIT_GW) and at the height of its town: a field stands at its town's level (AIR_DY), so land that lies a
-      // storey or more under or over that level is no place for it. The field of San Rosa, a city on a plateau at 119, was a table 44
-      // cells over the valley beside it, its road a bank 58 high (seed 567378838 at -597,3145); 6 of 42 fields measured stood more
-      // than 16 off their land. The next place round the town is tried, and a town with none has no airport
-      if (T.gw >= RD_FIT_GW && Math.abs(sum / n - s.y) > AIR_OFF) continue;
-      const dy = T.gw >= AIR_RD_GW ? 0 : AIR_DY, y = Math.max(WL0 + 4, clamp(Math.round(sum / n), s.y - dy, s.y + dy));   // (at the height of its town, see AIR_DY)
-      return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rv, v0: V0, tw: AIR_TW, rd: null, I: null, cb: null, rt: [], hr: T.gw >= AIR_RD_GW ? AIR_SK + RD_CLS[2].w + 2 : 0 };
+      // and at the height of its town: land that lies a storey or more under or over that level is no place for it
+      if (Math.abs(sum / n - s.y) > AIR_OFF) continue;
+      const y = Math.max(WL0 + 4, s.y);
+      return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rv, v0: V0, tw: AIR_TW, rd: null, I: null, cb: null, rt: [], hr: AIR_SK + RD_CLS[2].w + 2 };
     }
     return null;
   },
@@ -148,16 +137,16 @@ const Air = {
   // what a field has built itself stands by its own plan (the terminal, the tower, the lamps; the piers of a dock)
   own(A, x, z) { return A.dock ? x >= A.x0 && x <= A.x1 && z >= A.z0 && z <= A.z1 : this.inside(A, x, z, 0); },
   // the height (y of the world) under which a thing at (x, z) reaching r cells around must stay: the lowest surface of the fields
-  // around (Infinity: none; worlds before AIR_OLS_GW: none)
+  // around (Infinity: none)
   ceil(T, x, z, r) {
-    if (T.gw < AIR_OLS_GW || !this.ok(T)) return Infinity; let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
+    if (!this.ok(T)) return Infinity; let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
     if (!c || c.rx !== rx || c.rz !== rz) c = T._acl = { rx, rz, N: this.olNear(T, rx, rz) };
     let y = Infinity;
     for (const A of c.N) { const b = A.ob; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || this.own(A, x, z)) continue; const ex = x - A.x, ez = z - A.z, h = A.y + this.over(ex * A.dx + ez * A.dz, ex * A.nx + ez * A.nz - (A.rv || 0), r); if (h < y) y = h; }
     return y;
   },
   // is (x, z) of the airport's own road where the pad of the field levels the land (with the width of the road)? There the road is held
-  // at the height of the field (Span.prof, Xing.pin; worlds since AIR_RD_GW: A.hr)
+  // at the height of the field (Span.prof, Xing.pin: A.hr)
   held(A, x, z) { if (!A.hr) return false; const uv = this.uv(A, x, z); return Math.hypot(Math.max(0, Math.abs(uv[0]) - AIR_UL), Math.max(0, A.v0 - uv[1], uv[1] - AIR_V1)) < A.hr; },
   // Terr.at, last thing: level the land at the airport (a smooth skirt around it); no road, path or water inside
   pad(T, A, x, z, h) {
@@ -298,7 +287,7 @@ const Air = {
   },
   // Land.gen hook: nothing wild grows on the field
   keep(L, X0, Z0, kp, cl) {
-    if (cl) { cl.fill(LSY); if (L.T.gw >= AIR_OLS_GW && this.ceil(L.T, X0 + 8, Z0 + 8, 12) < LSY) for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) cl[k << 4 | i] = Math.min(LSY, Math.floor(this.ceil(L.T, X0 + i + .5, Z0 + k + .5, 0))); }   // nor over the surfaces of a runway (AIR_OL)
+    if (cl) { cl.fill(LSY); if (this.ceil(L.T, X0 + 8, Z0 + 8, 12) < LSY) for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) cl[k << 4 | i] = Math.min(LSY, Math.floor(this.ceil(L.T, X0 + i + .5, Z0 + k + .5, 0))); }   // nor over the surfaces of a runway (AIR_OL)
     const A = this.col(L.T, X0, Z0); if (!A) return;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) if (this.inside(A, X0 + i, Z0 + k, 4)) kp[k << 4 | i] = LSY;
   },
@@ -362,11 +351,8 @@ const Air = {
     for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) {
       const A = this.site(T, rx, rz); if (!A || A === skip) continue;
       const m = 70 + (far || 0), R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
-      // (worlds since RD_FIT_GW: a piece that passes through the rectangle, not one that ends on its border. The road that goes round
-      // an airport runs along the border, and a lesser road that leaves it there (Roads.fork) ends on the border: its last piece was
-      // taken for one that enters the rectangle where it ends and leaves where it begins, and the way "round" from the one to the other
-      // folded the road back over itself, two decks of one road 4 cells apart, 37 steps: seed 1509154513 at -1970,-2695)
-      const ins = (x, z) => x > R[0] && x < R[2] && z > R[1] && z < R[3], thru = i => { if (T.gw < RD_FIT_GW) return true; for (let k = 0; k <= 64; k++) if (ins(V[i] + (V[i + 2] - V[i]) * k / 64, V[i + 1] + (V[i + 3] - V[i + 1]) * k / 64)) return true; return false; };
+      // (a piece that passes through the rectangle, not one that ends on its border)
+      const ins = (x, z) => x > R[0] && x < R[2] && z > R[1] && z < R[3], thru = i => { for (let k = 0; k <= 64; k++) if (ins(V[i] + (V[i + 2] - V[i]) * k / 64, V[i + 1] + (V[i + 3] - V[i + 1]) * k / 64)) return true; return false; };
       let i0 = -1, i1 = -1; for (let i = 0; i + 3 < V.length; i += 2) if (Roads.hits(V[i], V[i + 1], V[i + 2], V[i + 3], R) && thru(i)) { if (i0 < 0) i0 = i; i1 = i; }
       if (i0 < 0) continue;
       // where the line enters and leaves the grown rectangle (just outside its border)

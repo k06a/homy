@@ -1,4 +1,4 @@
-// ---------- the way down a cliff: stairs down the face behind the lots (worlds since GENV.gw STAIR_GW) ----------
+// ---------- the way down a cliff: stairs down the face behind the lots ----------
 // Rule (docs/ARCHITECTURE.md, "Connectivity"): wherever lots stand on a rim that drops in a sheer face to land or water below, a person can
 // walk down and back up on foot. Here: the home on a cliff (over the sea, a lake, a river gorge, a valley, a rocky island) gets a stair
 // beside its lookout deck, and the cliff rim along the street gets one in every street slot (SLOT), so no lot is more than half a slot
@@ -11,14 +11,13 @@
 // flight is cut into the rock; over air it stands on posts (wood) or piers (stone). At the foot a short ramp steps down to the ground,
 // or a landing stage lies on the water for a swimmer or a boat.
 // Pure functions of the seed (Terr.stairs plans, StairGen draws with the land in Land.gen); tools load this file without the game.
-const STAIR_GW = 65;
 // the layout in the frame of a stair: u along the face (from the top landing), v out from the face. Bands: A v 0..4 next to the rock,
 // a rail at v 5, B v 6..10, the outer rail at v 11. Landings at u 0..4 (L, the top one among them) and u 29..33 (R), flights at u 5..28.
 const ST_RUN = 24, ST_LAND = 5, ST_BAND = 5, ST_W = 2 * ST_BAND + 1, ST_LEN = ST_RUN + 2 * ST_LAND, ST_RISE = 12, ST_HEAD = 10, ST_EXIT = 40;
 Object.assign(Terr.prototype, {
   // the stairs whose box reaches into [x0, x1] × [z0, z1]
   stairs(x0, z0, x1, z1, out) {
-    if (this.gw < STAIR_GW || !this.cliff) return out;
+    if (!this.cliff) return out;
     const C = this.stc || (this.stc = new Map()), R = ST_LEN + 8;
     // the home's stair (key 0) and, on a cliff along the street (not on an island), one in every other street slot near home
     const ks = [0]; if (!this.isl) for (let k = Math.floor((x0 - R) / SLOT); k <= Math.floor((x1 + R) / SLOT); k++) if (k && this.near(k * SLOT + SLOT / 2) > .3) ks.push(k);

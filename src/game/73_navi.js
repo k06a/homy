@@ -270,7 +270,7 @@ const Navi = {
     // search of Navi.near from any street, the way crossed the settlement through its middle, over the plots and the fence (seed
     // 20261139, village Akurnes, from 1143,-960), and a way to a plot was searched on the mask from the street on (seed 123456, Kai Kai)
     for (const e of P.est || []) for (const l of e.lanes) if (l[2]) rd.push([l[0][0], l[0][1], l[1][0], l[1][1], l[2], undefined]);
-    // and so is a footpath of the network the town brought in to a street (P.fp, FOOT_IN_GW of 34_weave.js): a path the plan painted
+    // and so is a footpath of the network the town brought in to a street (P.fp, 34_weave.js): a path the plan painted
     for (const g of P.fp || []) rd.push([g[0], g[1], g[2], g[3], g[4], undefined]);
     const G = Urban.keep(P, Urban.ave(P, rd), ok);
     if (!G.length) return P._tg = null;

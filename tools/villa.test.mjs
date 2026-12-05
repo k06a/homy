@@ -21,7 +21,7 @@ const { genPlan, buildHouse, HTYPES, GY, FH } = ctx.T;
 const TYPES = Object.keys(HTYPES).filter(k => HTYPES[k].vil), AREAS = [0, 80, 120, 160, 240, 320, 480];
 const stat = {}, dump = [], want = process.argv[2];
 let n = 0, fall = 0, bad = 0; const say = t => { bad++; if (bad < 30) console.log('✗ ' + t); };
-const gold = crypto.createHash('sha256'), gold11 = crypto.createHash('sha256');
+const gold = crypto.createHash('sha256');
 for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
   const seed = 1000 + i * 7 + floors * 131, beds = 1 + i % 5, baths = 1 + i % 3, area = AREAS[i % AREAS.length];
   const P = { type, floors, beds, baths, area, size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: 'meadow', wings: 1, outs: [], furnish: 1, gh: GH, gl: GL };
@@ -29,8 +29,6 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
   assert.deepStrictEqual(JSON.parse(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v)), JSON.parse(JSON.stringify(again, (k, v) => k === 'gal' ? undefined : v)), 'the same seed gives another plan');
   const id = `${type} F${floors} beds${beds} area${area} seed${seed}`;
   gold.update(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v));
-  // (the villas of gh 11 keep the blocks they had before the balconies of the one law, gh 12 BALC_GH, until the floor passes them)
-  if (i < 20) { const P11 = Object.assign({}, P, { gh: 11 }), p11 = genPlan(P11, seed, i & 3); gold11.update(JSON.stringify(p11, (k, v) => k === 'gal' ? undefined : v)); if (p11.vil) { const w11 = buildHouse(p11, P11); gold11.update(Buffer.from(w11.blk.buffer)); gold11.update(JSON.stringify(w11.pal)); } }
   if (!plan.vil) { fall++; continue; }
   const key = type + ' ' + plan.vil.parti; stat[key] = (stat[key] || 0) + 1;
   { const b = plan.vil.b || {}; for (const k of ['dh', 'frame', 'fins', 'deck', 'sunk']) if (b[k]) stat['bold ' + k] = (stat['bold ' + k] || 0) + 1; if (plan.vil.parti === 'aitch' && plan.vil.pool) stat['bold thru'] = (stat['bold thru'] || 0) + 1; }
@@ -81,5 +79,4 @@ for (const k of ['villa cross', 'bold dh', 'bold frame', 'bold fins', 'bold deck
   console.log(`the seed picks the type: ${v} villas of 400, ${b} with bold moves`); assert(v >= 140 && b >= 100, 'villas are rare again'); }
 // THE PROMISE OF GENV: a house of the current numbers stays the same blocks until the floor (75_seed.js GFLOOR) passes them. A change of this
 // hash means a saved world would be rebuilt: give the change a new generator version (GENV.gh) and write the new hash with GOLD=1
-const GOLD11 = '06a5602d919a9d83795252b0e02bcd4ce059a3691c558ef01ddb1fcc13a65390', got11 = gold11.digest('hex'); if (process.env.GOLD) console.log('gh 11', got11); else assert.strictEqual(got11, GOLD11, 'the villas of gh 11 have changed');
 const GOLD = 'd29df476ca0ecbafdd44b134e0e91a51925b5261745d92e101174d91b763d28a', got = gold.digest('hex'); if (process.env.GOLD) console.log(got); else assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');

@@ -30,7 +30,7 @@ const FOLK_HELD = .2;     // hours of the clock a car waits before blocks built 
 const FOLK_CAR2 = .5;     // the share of the households that would take a second car when another grown-up of theirs works far from home
 const CAR_WITH = .1;      // hours a driver with somebody along may leave before the hour they would leave on foot
 const POOL_SPARE = .4;    // hours a pool stall is kept after its car was to leave (a driver who runs late)
-// A garage (37_estate.js GAR_GW) holds a car that leaves GAR_GAP cells of its room free. FOLK_LEN: the longest look of a class, cells
+// A garage (37_estate.js) holds a car that leaves GAR_GAP cells of its room free. FOLK_LEN: the longest look of a class, cells
 // (build/scale_items.mjs: its metres × 5; tools/garage.test.mjs holds the two together). The door of a garage (the item door_garage, a
 // thing of the residents and not of the walls) rolls up GAR_AHEAD (hours of the clock: 3 s) before the car of the house moves within GAR_R cells of the opening
 // and comes down GAR_AHEAD after, and for a player within GAR_NEAR: nobody goes through a shut door
@@ -113,7 +113,7 @@ Object.assign(Folk, {
   // The stalls of the houses: a plot of an estate with a drive (the pad of a row unit, the drive before a garage: plots[].pk of
   // 37_estate.js) is a car park of one stall for the household that lives on it, entered from its street like any other (Urban.gate).
   // A plot whose lane is no street of the cars (a path of a garden colony) has none
-  // A stall inside a garage (pk[3] of a plot, a stall of a row of garages; GAR_GW) knows its room and its opening (q.gar)
+  // A stall inside a garage (pk[3] of a plot, a stall of a row of garages) knows its room and its opening (q.gar)
   homeLots(P) {
     if (P.hl) return P.hl; const out = P.hl = [], net = Urban.net(P), FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
     // (the way out of a garage: straight to the kerb where the record tells how far the carriageway is, G.far of a row, so the car turns

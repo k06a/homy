@@ -125,17 +125,17 @@ const Sp = {
       I = { bark: tb(MAT.wood, S.bark), lf: (au ? S.al : S.lf).map(c => tb(S.dead ? MAT.wood : MAT.leaves, c)), b2: S.b2 ? tb(MAT.wood, S.b2) : 0, mk: S.mk ? tb(MAT.wood, S.mk) : 0,
         fr: S.fr ? tb(MAT.petal, S.fr[0]) : 0, st: S.st ? tb(S.st[4] ? MAT.wood : MAT.leaves, au && !S.st[4] ? S.al[0] : S.st[3]) : 0, vine: S.vine ? tb(MAT.leaves, S.vine) : 0,
         moss: tb(MAT.grass, '#4a7a34'), lich: tb(MAT.leaves, '#9aa88a'), snow: tb(MAT.leaves, '#eef3f7') };
-      if (L.T.gw >= BIO_GW) { I.gmo = SP_GMOSS.map(c => tb(MAT.gmoss, c)); I.bead = L.gfx().bead.map(id => treeId(L, id)); I.lia = tb(MAT.leaves, '#2e6e34'); }   // what glows on a tree at night: moss on the trunk, beads of light on its strands, the liana they hang on
+      if (L.gfx) { I.gmo = SP_GMOSS.map(c => tb(MAT.gmoss, c)); I.bead = L.gfx().bead.map(id => treeId(L, id)); I.lia = tb(MAT.leaves, '#2e6e34'); }   // what glows on a tree at night: moss on the trunk, beads of light on its strands, the liana they hang on
       if (t.b === 1 && S.f === 'b' && !S.dead) I.lf[1] = I.snow;   // snow dusts the crowns in the snowy land
       M.set(key, I);
     }
     return I;
   },
-  // Does the tree glow at night (since BIO_GW)? 0 — no, else 1 + the colour of its beads (the moss takes it modulo its own colours). Every
+  // Does the tree glow at night? 0 — no, else 1 + the colour of its beads (the moss takes it modulo its own colours). Every
   // tree of a night garden (Terr.glow) does, and some elsewhere: two in five in the jungle, one in three in the swamp, one in eight in a
   // thicket; the colour belongs to the place (128 cells), so a wood glows in one colour and the next one in another.
   glows(L, t) {
-    const T = L.T; if (T.gw < BIO_GW || t.lot) return 0;
+    const T = L.T; if (t.lot || !T.glow) return 0;
     const u = hash2(t.seed, 5, 792), p = t.b === 3 ? .4 : t.b === 7 ? .33 : (t.th || 0) > .3 ? .125 : 0;
     if (u >= p && T.glow(t.x, t.z) < .15) return 0;
     return 1 + ((hash2(t.x >> 7, t.z >> 7, T.s + 793) * 5) | 0);
@@ -147,7 +147,7 @@ const Sp = {
     const S = SP[sp], g = S.g, C = he || H;
     return S.f === 'b' ? Math.max(C * g[2] * 1.5 + 8, (he ? he * (S.rt ? S.rt[1] : .22) + H * g[5] * 2 : H * (S.rt ? S.rt[1] : .22)) + 4) : S.f === 'c' ? C * g[1] + 3 : H * (g[0] + .22) + 5;
   },
-  // A tree of a closed stand (t.st, worlds since WOOD_GW) carries the crown of an open-grown tree of height he on a bare trunk: he is
+  // A tree of a closed stand (t.st) carries the crown of an open-grown tree of height he on a bare trunk: he is
   // the height at which the species' crown is as wide as the roof of the wood leaves it (WOOD.cr, by the tree's seed)
   he(sp, H, seed) {
     const S = SP[sp], g = S.g, rc = WOOD.cr[0] + (WOOD.cr[1] - WOOD.cr[0]) * hash2(seed & 1023, 3, 11);
@@ -177,14 +177,14 @@ const Sp = {
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
-    const lmg = typeof LodMesh !== 'undefined' && LodMesh.on && L.T.gw >= LOD_GREEDY_GW;
+    const lmg = typeof LodMesh !== 'undefined' && LodMesh.on;
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= (lmg ? 2 : 4);   // far tiles: one leaf colour per tree, so that their faces merge into 2D quads
     if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, true);
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
     // trunk and on the roots (thick in a thicket, in the swamp and in the jungle; on some trees elsewhere)
-    // (since BIO_GW the moss of a tree that glows (Sp.glows) glows: all round only at the very foot and on the roots (gf), in cushions of
+    // (the moss of a tree that glows (Sp.glows) glows: all round only at the very foot and on the roots (gf), in cushions of
     // two cells; above that it glows on the north side of the trunk alone, up to two fifths of its height: at night it shows where north is.
     // The moss of a thicket that covers a trunk to half its height stays the ordinary one on the other sides)
     const gv = this.glows(L, t), gmo = gv ? I.gmo[(gv - 1) % I.gmo.length] : 0;
@@ -213,7 +213,7 @@ const Sp = {
       }
     }
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
-    // (since BIO_GW the strands of a tree that glows carry beads of light: at the tip and every sixth cell; a tree of a night garden that has
+    // (the strands of a tree that glows carry beads of light: at the tip and every sixth cell; a tree of a night garden that has
     // no strands of its own grows lianas for them)
     const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : gv && !S.dead && L.T.glow(t.x, t.z) >= .15 ? [.28, .06, .2, 0] : null); if (!st || (far && L._lt >= (lmg && !S.st ? 4 : 8))) return;
     const F = sk.leaf, sid = S.st ? I.st : th > .3 ? I.lich : I.lia, m = H >= 48 ? 3 : 2, bd = gv && !st[4] ? I.bead[(gv - 1) % I.bead.length] : 0;
@@ -276,7 +276,7 @@ const Sp = {
   },
 };
 
-// ---------- the wood as a stand (worlds since GENV.gw WOOD_GW): old woods with a closed roof, open land between them, trodden trails ----------
+// ---------- the wood as a stand: old woods with a closed roof, open land between them, trodden trails ----------
 // Before, a "wood" was scattered trees 8 m tall whose crowns covered a fifth of the ground (tools/woods.test.mjs measures a stand).
 // Now the land with trees is a mosaic of two states with a narrow edge between them:
 //   a wood — every cell of the tree grid (6 m) holds a candidate, thinned to a hard-core pattern (Matérn 1960, type II: of two
@@ -292,7 +292,6 @@ const Sp = {
 // is dry and no steeper than WOOD.slope between samples (points of interest, a proximity graph and a walker's price of the slope, as
 // in the footpaths of 35_roads.js); the line is a gently bent curve. A trail is bare trodden earth a few cells wide; no tree,
 // bush or fallen trunk stands on it (Terr.clear) and nothing wild grows over it lower than a walker.
-const WOOD_GW = 117;
 const WOOD = { D: 16, walk: 6, cr: [23, 29], gap: [58, .7, .74], lone: .035, G: 256, N: 16, tw: 1.5, pad: 5, slope: .5, pass: .68 };
 const WOOD_LO = [0, .42, 0, .3, .44, 0, 0, .4, 0];   // per biome: the level of the slow noise above which the land is a wood (0: the biome has its own rule)
 const Wood = {

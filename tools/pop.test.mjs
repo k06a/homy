@@ -7,10 +7,8 @@
 //      (Arch.next, Urban.shopLot, SHOPLOT_GW): the shops wide enough for stairs and too shallow for them, a ceiling that only falls
 //   3  the measure sees the defect: at the version before SHOPLOT_GW there are more of them
 //   node tools/pop.test.mjs [list]     GW=n another world version, list: every town
-import fs from 'node:fs';
-const src = f => fs.readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8');
-const GENV = +/const GENV = \{[^}]*gw: (\d+)/.exec(src('75_seed.js'))[1], ROOMY = +/const ROOMY_GW = (\d+)/.exec(src('49_dwell.js'))[1], SHOPLOT = +/const SHOPLOT_GW = (\d+)/.exec(src('36_arch.js'))[1];
-const GW = +(process.env.GW || GENV), list = process.argv[2] === 'list';
+import { GW as GENV_GW } from './genv.mjs';
+const GW = +(process.env.GW || GENV_GW), list = process.argv[2] === 'list';
 process.env.GW = String(GW);
 const { load, fakeLand, town } = await import('./city.mjs');
 const Life = { T: 12, h: 12, vis: [], dogs: [] }, Anim = { t: 0 };
@@ -40,11 +38,7 @@ function count(gw) {
 }
 const t0 = performance.now(), N = count(GW);
 console.log(`gw ${GW}: ${TOWNS.length} towns, buildings ${N.b}, residents ${N.p} (${(N.p / BEFORE * 100).toFixed(0)} % of the ${BEFORE} before the rule of insides), buildings with flats ${N.flats}, shops too shallow for flats ${N.shallow}`);
-if (GW >= ROOMY) ok(N.p >= FLOOR * BEFORE, `the towns keep their residents: ${N.p}, at least ${Math.ceil(FLOOR * BEFORE)} (${FLOOR * 100} % of those before the rule; the floor only rises)`);
-if (GW >= SHOPLOT) {
-  ok(N.shallow <= SHALLOW, `shops wide enough for the stairs of flats and too shallow for them: ${N.shallow} (at most ${SHALLOW}; the ceiling only falls)`);
-  const O = count(SHOPLOT - 1);
-  ok(O.shallow > 1.5 * N.shallow && O.p < N.p, `the measure sees the defect: before SHOPLOT_GW ${O.shallow} such shops and ${O.p} residents`);
-}
+ok(N.p >= FLOOR * BEFORE, `the towns keep their residents: ${N.p}, at least ${Math.ceil(FLOOR * BEFORE)} (${FLOOR * 100} % of those before the rule; the floor only rises)`);
+ok(N.shallow <= SHALLOW, `shops wide enough for the stairs of flats and too shallow for them: ${N.shallow} (at most ${SHALLOW}; the ceiling only falls)`);
 console.log(`${fails ? 'FAILED' : 'ok'}: pop (GW ${GW}) ${Math.round((performance.now() - t0) / 1000)} s`);
 process.exit(fails ? 1 : 0);

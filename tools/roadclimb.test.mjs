@@ -15,7 +15,7 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since RD_CLIMB_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Xing, RD_CLS, RD_CL_TOL, KIN_R } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = GW >= W.RD_CLIMB_GW;
+const W = await game(), { Roads, Xing, RD_CLS, RD_CL_TOL, KIN_R } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, TOL = 1.5, WORLDS = [[880612074], [1532667026, 'forest'], [1188258139, 'mount'], [3477181103, 'river', 'mount'], [20261129, 'town', 'mount']];
 const NAMED = { 20261129: ['e2147647488:2147713024'], 880612074: ['e2147581953:2147647489'], 1532667026: ['e2147516413:2147516414', 'e2147516414:2147581951'], 1188258139: ['e2147581950:2147647486'], 3477181103: ['e2147385344:2147385345', 'e2147385346:2147450882', 'e2147385346:2147385347'] };

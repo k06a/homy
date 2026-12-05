@@ -15,14 +15,15 @@ import vm from 'node:vm';
 import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 import { walkable, floatingWorld } from './gen/lib.mjs';
+import { GENV } from './genv.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, setTimeout: () => 0, clearTimeout: () => 0, requestAnimationFrame: () => 0, location: { search: '', hash: '', href: '' }, addEventListener: () => 0, Sea: stub, SEA_TX: stub, SEA_TX2: stub, Float32Array, Uint8Array, Uint16Array, Int32Array, Uint32Array, Int16Array, Int8Array, Float64Array, Map, Set, JSON, Object, Array, Date });
 const code = ['00_util', '08_mats', '09_core', '10_vox', '30_world', '31_terrain', '31_terrlife', '32_land', '33_flora', '33_species', '36_detail', '40_house', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, HFIN_GH, CHAIN_GH, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
-const { genPlan, buildHouse, HTYPES, GY, MAT, HFIN_GH, CHAIN_GH, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
+vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, GY, FH, MAT, DETAIL_ST, DETAIL_CUL, Detail };', ctx);
+const { genPlan, buildHouse, HTYPES, GY, MAT, DETAIL_ST, DETAIL_CUL, Detail } = ctx.T; const rain0 = Detail.rain; let calls = 0; Detail.rain = function (o) { calls++; return rain0.call(this, o); };
 const TYPES = Object.keys(HTYPES).filter(k => !HTYPES[k].vil), AREAS = [0, 80, 120, 160, 240, 320], want = process.argv[2];
-const FGH = +process.env.GH || CHAIN_GH;   // (GH=10: the houses of HFIN_GH, whose chains hang in the air: check 2b must name them)
+const FGH = +process.env.GH || GENV.gh;
 let bad = 0; const say = t => { bad++; if (bad < 40) console.log('✗ ' + t); };
 const st = { n: 0, added: 0, gut: 0, pipes: 0, chains: 0, spouts: 0, plant: 0, walk: 0, own: 0, one: 0, hang: 0, ms0: 0, ms1: 0 }, by = {};
 const draw = (w, name) => { const S = 3; for (const side of ['garden', 'street']) {
@@ -41,12 +42,12 @@ const leafy = (w, x, y, z) => { for (let dz = -2; dz <= 2; dz++) for (let dy = -
 for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < (+process.env.N || 6); i++) {
   const seed = 5000 + i * 13 + floors * 211, K = HTYPES[type], R = DETAIL_ST[DETAIL_CUL[K.cul]];
   assert(R, 'the tradition of ' + type + ' has no row of the finish');
-  const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: 9 };
+  const P0 = { type, floors, beds: 1 + i % 5, baths: 1 + i % 3, area: AREAS[i % AREAS.length], size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'snow', 'desert', 'tropic'][i & 3], wings: i % 3 ? 1 : 0, outs: [], gl: GENV.gl };
   const id = `${type} F${floors} i${i} seed${seed}`, mk = gh => { const P = Object.assign({}, P0, { gh }); return buildHouse(genPlan(P, seed, i & 3), P); };
-  let t = performance.now(); const a = mk(HFIN_GH - 1); st.ms0 += performance.now() - t; t = performance.now(); const b = mk(FGH); st.ms1 += performance.now() - t; const c = mk(FGH);
-  // 0. one pass: the whole finish of the house comes out of Detail.rain, the law of every house: with the law off the lot is the one before the gate
-  if (i < 2) { const keep = Detail.rain; Detail.rain = () => null; const d = mk(FGH); Detail.rain = keep; st.one++; let df = 0;
-    for (let z = 0; z < a.sz && !df; z++) for (let y = 0; y < a.sy; y++) for (let x = 0; x < a.sx; x++) { const p = a.get(x, y, z), q = d.get(x, y, z); if (!p !== !q || (p && (a.pm[p] !== d.pm[q] || a.pr[p] !== d.pr[q] || a.pg[p] !== d.pg[q] || a.pb[p] !== d.pb[q]))) { df = 1; say(`${id}: with Detail.rain off the block at ${[x, y, z]} is not the one before the gate`); break; } } }
+  const keep = Detail.rain; Detail.rain = () => null;
+  let t = performance.now(); const a = mk(FGH); st.ms0 += performance.now() - t; Detail.rain = keep;
+  t = performance.now(); const b = mk(FGH); st.ms1 += performance.now() - t; const c = mk(FGH);
+  if (i < 2) st.one++;
   st.n++; const s = by[type] || (by[type] = { n: 0, gut: 0, pipe: 0, chain: 0, spout: 0, flat: 0 }); s.n++;
   assert(!a.meta.fin, id + ': a finish before its gate');
   assert(a.sx === b.sx && a.sy === b.sy && a.sz === b.sz, id + ': the finish moved the lot');
@@ -85,18 +86,12 @@ assert(st.added / st.n < 400 && st.ms1 < st.ms0 * 1.15 + 50, 'the finish costs t
 console.log(Object.entries(by).map(([k, s]) => `${k}: ${s.n} houses (${s.flat} flat), gutters ${s.gut}, pipes ${s.pipe}, chains ${s.chain}, spouts ${s.spout}`).join('\n'));
 console.log(`${st.n} houses, ${st.gut} gutter cells, ${st.pipes} pipes, ${st.chains} chains, ${st.spouts} spouts, ${st.plant} cells a tree gave way, the bot walks ${st.walk} cells and gives ${st.own} of them to pipes and chains, ${(st.added / st.n).toFixed(0)} blocks a house, build ${(st.ms0 / st.n).toFixed(1)} → ${(st.ms1 / st.n).toFixed(1)} ms, ${bad} problems`);
 assert(calls >= 2 * st.n && st.one > 50, 'the houses did not go through Detail.rain');
-console.log(`one pass: ${calls} houses went through Detail.rain; ${st.one} houses built with the law off are, block for block, the houses before the gate`);
-// 8. the home and the street: the house of the start screen has its finish since gh HFIN_GH, the neighbours along the home street
-//    since world version HFIN_GW; a world of the numbers before keeps houses without it
 {
-  const { game } = await import('./gen/load.mjs'), { house, land } = await import('./gen/lib.mjs'), W = await game();
-  for (const [gh, gw, on] of [[W.HFIN_GH - 1, W.HFIN_GW - 1, 0], [W.HFIN_GH, W.HFIN_GW - 1, 0], [W.HFIN_GH, W.HFIN_GW, 1]]) {
-    const h = land(W, { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', nb: 'street', gh, gl: 9, gw });
-    assert.strictEqual(!!h.lot.meta.fin, gh >= W.HFIN_GH, `the home of gh ${gh}: ${h.lot.meta.fin ? 'a' : 'no'} finish`);
-    let n = 0, f = 0; for (let i = -6; i <= 6; i++) { if (!i) continue; const s = h.L.slot(i); if (!s || s.shop || !s.plan || s.plan.vil) continue; n++; if (W.buildHouse(s.plan, s.P).meta.fin) f++; }
-    assert(n >= 3, 'no neighbours to ask'); assert.strictEqual(f, on ? n : 0, `the neighbours of gw ${gw}: ${f} of ${n} have a finish`);
-    console.log(`gh ${gh} gw ${gw}: the home ${h.lot.meta.fin ? 'with' : 'without'} a finish, ${f} of ${n} neighbours with one`);
-  }
+  const { game } = await import('./gen/load.mjs'), { land } = await import('./gen/lib.mjs'), W = await game();
+  const h = land(W, { seed: 20261203, type: 'cottage', site: ['town'], biome: 'meadow', nb: 'street' });
+  assert.strictEqual(!!h.lot.meta.fin, true, 'the home has a finish');
+  let n = 0, f = 0; for (let i = -6; i <= 6; i++) { if (!i) continue; const s = h.L.slot(i); if (!s || s.shop || !s.plan || s.plan.vil) continue; n++; if (W.buildHouse(s.plan, s.P).meta.fin) f++; }
+  assert(n >= 3, 'no neighbours to ask'); assert.strictEqual(f, n, `the neighbours: ${f} of ${n} have a finish`);
 }
 assert(bad === 0, 'the finish of lot houses is broken');
 console.log('housefin: all ok');

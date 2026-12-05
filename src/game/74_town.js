@@ -604,7 +604,7 @@ const Town = {
     // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
     const rc = N.term, tl = [], bx = rc ? rc.bx || 42 : 0;
     if (rc && rc.D) {
-      // since QUAY_GW (Terr.rdc.L, .D): the loop of radius L and the bend of the same radius back into the lane, both as wide as the longest bus turns.
+      // (Terr.rdc.L, .D): the loop of radius L and the bend of the same radius back into the lane, both as wide as the longest bus turns.
       // Drawn for sg > 0 (coming along zi towards the water, which lies on +x): the top of the circle, clockwise round to where the bend round D
       // takes over, the bend up to the lane zo; for sg < 0 the same picture mirrored and driven the other way round
       const L = rc.L, D = rc.D, zl = (zi - zo) * sg / (2 * L), T = 1.5 * Math.PI - Math.asin(zl), f0 = Math.asin(zl), dD = (D[0] - rc.x) * sg, Q = [[-(bx + 12), zi * (sg > 0) + zo * (sg < 0)]];

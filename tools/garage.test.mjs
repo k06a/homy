@@ -18,7 +18,7 @@ import { walkTown } from './doors.test.mjs';
 const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const cmd = process.argv[2] || 'test', NOW = +/GENV = \{[^}]*gw: (\d+)/.exec(rd('../src/game/75_seed.js'))[1];
 const X = load([], { NAVI_CARW: +/const NAVI_CARW = (\d+)/.exec(rd('../src/game/73_navi.js'))[1] }, ';Object.assign(globalThis.X, { Dwell })'); X.Settle.tree = () => {};
-const SM = X.SM, KEYS = Object.keys(X.EST_TY), est = rd('../src/game/37_estate.js'), GAR = +/const GAR_GW = (\d+)/.exec(est)[1], GDH = +/EST_GDH = (\d+)/.exec(est)[1];
+const SM = X.SM, KEYS = Object.keys(X.EST_TY), est = rd('../src/game/37_estate.js'), GDH = +/EST_GDH = (\d+)/.exec(est)[1];
 let fails = 0; const fail = m => { fails++; console.log('✗', m); };
 const tot = { garages: 0, 'with a drive before': 0, 'on an alley': 0, 'in a row': 0, shut: 0, low: 0, tight: 0, blind: 0 }, kinds = new Set();
 function look(key, style, kind, seed, R, gw) {
@@ -28,7 +28,6 @@ function look(key, style, kind, seed, R, gw) {
   if (!(P.est || []).length && !(P.grow || []).length) return null;
   const recs = []; for (const e of P.est || []) for (const p of e.plots) for (const k of p.pk || []) if (k[3]) recs.push([e, p, k]);
   for (const r of P.grow || []) for (const q of r.stalls) recs.push([{ k: 'row' }, null, [q.x, q.z, r.dir, q.gar]]);
-  if (gw < GAR) return recs.length;
   const E = walkTown(X, L, s, P, null, 1).env, { S, ox, oz, YB, HY, gy, vox, stand, PW, UP, DOWN } = E, m = P.m, N = S * S, y0 = gy - YB;
   const seen = new Uint8Array(N * HY), Q = []; const push = (lx, lz, yy) => { const i = (lz * S + lx) * HY + yy; if (!seen[i]) { seen[i] = 1; Q.push(i); } };
   for (let lz = 0; lz + PW <= S; lz++) for (let lx = 0; lx + PW <= S; lx++) { const v = m[lz * S + lx]; if (v !== SM.ROAD && v !== SM.WALK && v !== SM.LINE && v !== SM.PLAZA) continue; for (let d = 0; d <= 3; d++) if (stand(lx, lz, y0 + d)) { push(lx, lz, y0 + d); break; } }
@@ -57,7 +56,7 @@ const t0 = performance.now(), sigs = [];
 for (const key of KEYS) for (const seed of X.EST_TY[key].park === 'drive' && X.EST_TY[key].row[1] === 1 ? [11, 23, 5, 7, 9, 13] : [11, 23]) {   // (a detached house has a garage where its plot is wide enough for one: more seeds)
   const sg = look(key, 'euro', 0, seed, 420, NOW); if (sg) sigs.push([key, seed, sg]); }
 for (const [style, kind, seed] of [['euro', 2, 3], ['modern', 2, 11], ['brick', 2, 29], ['euro', 1, 3]]) look(null, style, kind, seed, undefined, NOW);
-{ const big = sigs.filter(s => s[2].length > 4)[0]; if (!big) fail('no estate of the sample has a garage'); else { if (look(big[0], 'euro', 0, big[1], 420, NOW) !== big[2]) fail(`${big[0]}: the garages of an estate differ when it is made twice`); const old = look(big[0], 'euro', 0, big[1], 420, GAR - 1); if (old) fail(`${big[0]}: a world of version ${GAR - 1} has ${old} garages a car drives into`); } }
+{ const big = sigs.filter(s => s[2].length > 4)[0]; if (!big) fail('no estate of the sample has a garage'); else { if (look(big[0], 'euro', 0, big[1], 420, NOW) !== big[2]) fail(`${big[0]}: the garages of an estate differ when it is made twice`); } }
 if (tot.garages < 40) fail(`only ${tot.garages} garages in the sample`);
 if (!tot['with a drive before'] || !tot['on an alley'] || !tot['in a row']) fail(`the sample has ${tot['with a drive before']} garages beside a house, ${tot['on an alley']} on an alley and ${tot['in a row']} in the rows of the quarters: every kind is wanted`);
 for (const [k, t] of [['shut', 'nobody gets into'], ['low', 'have no free opening under a lintel:'], ['tight', 'have something in the way of the car:'], ['blind', 'have no roof or no paving:']]) if (tot[k]) fail(`${t} ${tot[k]} of ${tot.garages} garages`);
@@ -65,5 +64,5 @@ for (const [k, t] of [['shut', 'nobody gets into'], ['low', 'have no free openin
 { const cars = rd('../src/game/77_folk_cars.js'), LEN = new Function('return ' + /const FOLK_LEN = (\{[^}]*\})/.exec(cars)[1])(), CL = new Function('return ' + /const FOLK_CARS = (\[[^\]]*\])/.exec(cars)[1])(), sc = rd('../build/scale_items.mjs');
   for (const k of new Set(CL)) { const m = new RegExp('^' + (k === 'car_tri' ? 'car_trike' : k) + ' ([\\d.]+)-([\\d.]+)$', 'm').exec(sc); if (LEN[k] == null) fail(`FOLK_LEN has no row for ${k}`); else if (!m) fail(`build/scale_items.mjs has no size for ${k}`); else if (LEN[k] < +m[2] * 5) fail(`FOLK_LEN.${k} = ${LEN[k]} cells, the longest look of the class is ${+m[2]} m = ${+m[2] * 5} cells`); }
   const out = rd('../build/items/84_out.mjs'), d = /^I\('door_garage'.*$/m.exec(out); if (!d || !/t: 'draw', axis: 'y'/.test(d[0])) fail('the item door_garage with a part that rolls up is gone'); }
-console.log(`${fails ? 'FAILED' : 'ok'}: ${tot.garages} garages of ${[...kinds].join(', ')} (${tot['with a drive before']} beside a house, ${tot['on an alley']} on an alley, ${tot['in a row']} in the rows of the quarters of towns): a room under a roof with a free opening ${GDH} cells high, the way of a car out of it free, somebody on foot gets inside; none in a world of version ${GAR - 1}; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+console.log(`${fails ? 'FAILED' : 'ok'}: ${tot.garages} garages of ${[...kinds].join(', ')} (${tot['with a drive before']} beside a house, ${tot['on an alley']} on an alley, ${tot['in a row']} in the rows of the quarters of towns): a room under a roof with a free opening ${GDH} cells high, the way of a car out of it free, somebody on foot gets inside; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(fails ? 1 : 0);

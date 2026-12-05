@@ -11,7 +11,7 @@
 //     thumb of wind farm layout: 3 to 5 across the wind), and none in the wake of another.
 import { game, land, vox } from './gen/lib.mjs';
 const W = await game(), fails = [], bad = (...m) => { fails.push(m.join(' ')); if (fails.length < 60) console.log('✗', ...m); };
-const { MILL_GW, MILL, MILL_KIND, MILL_TW, MillGen, Mill, Wind, Settle } = W, TAU = Math.PI * 2;
+const { MILL, MILL_KIND, MILL_TW, MillGen, Mill, Wind, Settle } = W, TAU = Math.PI * 2;
 const seeds = (process.env.SEEDS || '20261129,777777,31337,8080,2026,99').split(',').map(Number), R = +(process.env.R || 6000), tot = {}; let nm = 0, nf = 0;
 for (const [cu, want] of [['dutch', ['dutch']], ['hanse', ['dutch']], ['frontier', ['pump']], ['pueblo', ['pump']], ['cycladic', ['medit']], ['andalus', ['medit']], ['slavic', ['post', 'dutch']], ['svea', ['post', 'dutch']], ['fachwerk', ['post', 'tower']]]) {
   const got = new Set(); for (let i = 0; i < 20; i++) got.add(MillGen.kindOf({ kind: 0, cu }, (i + .5) / 20));
@@ -19,10 +19,9 @@ for (const [cu, want] of [['dutch', ['dutch']], ['hanse', ['dutch']], ['frontier
   if (MillGen.kindOf({ kind: 3, cu }, .3)) bad('a city of', cu, 'has a mill at its edge');
 }
 for (const seed of seeds) {
-  const t0 = Date.now(), h = land(W, { seed, gw: MILL_GW }), L = h.L, T = L.T, A = T.mills(-R, -R, R, R, []);
+  const t0 = Date.now(), h = land(W, { seed }), L = h.L, T = L.T, A = T.mills(-R, -R, R, R, []);
   const sig = a => JSON.stringify(a.map(r => [r.kind, r.key, r.ms.map(m => [m.x, m.y, m.z])]));
   if (sig(A) !== sig(new W.Land(seed | 0, h.lot, null, L.opt).T.mills(-R, -R, R, R, []))) bad(seed, 'the sites differ on a second run');
-  if (seed === seeds[0]) { const old = land(W, { seed, gw: MILL_GW - 1 }); if (old.L.T.mills(-R, -R, R, R, []).length) bad(seed, 'a world of version', MILL_GW - 1, 'has mills'); }
   // a tile does not wait for a far place: the row of a farm is sited (the whole land under every turbine) only for a box its plan
   // can reach, and the plan (the natural land alone) holds every turbine the siting gives
   { const T2 = new W.Land(seed | 0, h.lot, null, L.opt).T; T2.mills(-300, -300, 300, 300, []);

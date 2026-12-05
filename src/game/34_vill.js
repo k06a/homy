@@ -29,33 +29,8 @@ const VIL_TW = {
 const VIL_SK = 56;    // the skirt: cells over which the land blends back from the village level
 const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
 const VIL_FS = 16, VIL_G = 8;
-// VIL_NET_GW: worlds since it join the pieces of a village's streets into one net (Vill.grow)
-const VIL_IN_GW = 82;   // since VIL_IN_GW every road that ends at a village gets its way in (Vill.grow)
-const VIL_NET_GW = 71;   // the grids of the land's fit and of the distance field
-// VIL_EST_GW: a road that comes to an estate goes round its wall to the gate. An estate takes the whole of its village: one street runs
-// from its gate out to the first road, and every other road wound its way in towards the gate straight across the estate, where the
-// plan of the estate was laid over it: the lane ended at the wall, a part of the net by itself (seed 20261139, Dar Wahat at 3626,-445
-// and Akurnes: two of the three roads each; the navigator then crossed the grounds, tools/navi.test.mjs). Now such a way is the
-// shortest one round the wall (the corners of the estate, set off by the width of a lane: a visibility graph of one rectangle, de Berg
-// et al., Computational Geometry, ch. 15), over land only, and it ends on the street of the gate
-const VIL_EST_GW = 95;
-// GATE_IN_GW: the street a road comes in by is kept. (1) The way round the wall of an estate (VIL_EST_GW) had six points to go by,
-// the end of the road, the four corners and the gate, and asked the land as nature left it at each: where the road came in over a pond
-// on its own embankment, or a corner stood on a bank, there was no way round, the lane went straight at the gate and ended at the wall
-// (3 of 379 roads into villages of 12 worlds, all at villages that are one estate: Gründorf, seed 933894223 at -3852,4537). Now the
-// way is the cheapest one over the land (Vill.grow, over). (2) An estate beside the streets of a village (Estate.parcels) cut back
-// every lane it lay on but the main street, the lane a road comes in by among them: the piece left outside its fence was too short to
-// keep, and the road ended with no street. A way in is no side lane: an estate stands beside it
-const GATE_IN_GW = 110;
-// VIL_MID_GW: the well, the cross or the old tree of a village stands beside the way of its streets, not in it. The middle of a village
-// is where its streets meet, and its centrepiece stood on that very point: every car through the village drove into the well or the
-// trunk, and the benches round it (the critics of the worlds: the way to most villages ended in a wall there). It now stands on the
-// nearest free spot VIL_OFF cells off the middle line of every piece the car net is made of (the streets, the avenue from the home and
-// its roundabout; as far from the edge of a street broader than a village lane): on the corner of the crossing, as a village cross
-// or a linden does (38_plaza.js Plaza.aside). A village whose streets leave no such spot within 30 m has no centrepiece (an estate:
-// its streets are lanes between walls, and the court at its gate stays clear)
-const VIL_MID_GW = 95;
-const VIL_OFF = 22;   // cells from the middle line of a street to the middle of the centrepiece: half a bus (6.5), the bench and the beds round it (up to 12), and room to pass
+// VIL_OFF: cells from the middle line of a street to the middle of the centrepiece: half a bus (6.5), the bench and the beds round it (up to 12), and room to pass
+const VIL_OFF = 22;
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
@@ -85,7 +60,7 @@ const Vill = {
   // ---- the plan ----
   grow(T, s) {
     const R = s.R, R1 = Math.max(R * .5, 110), X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function';
-    const HAM = s.ham ? 1 : 0;   // SIZE_GW (34_settle.js): a hamlet, a handful of farmsteads on a lane (German Weiler, Drubbel: about 3 to 15), with no church, school or shop
+    const HAM = s.ham ? 1 : 0;   // a hamlet, a handful of farmsteads on a lane (German Weiler, Drubbel: about 3 to 15), with no church, school or shop
     const adf = (a, b) => Math.abs(((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI);
     // the fit of the land: how far it lies from the village level (blocks), 99 for water
     const FN = Math.ceil(2 * R / VIL_FS) + 2, fx0 = X - R - VIL_FS, fz0 = Z - R - VIL_FS, F = new Float32Array(FN * FN);
@@ -108,8 +83,8 @@ const Vill = {
     if (wk < 0 || lk) W[1] = 0; else W[1] *= 2.5;
     if (lk) W[3] = W[5] = 0;   // the avenue of the road from home runs into the core: no green and no highway grid there
     if (HAM) { W[2] = W[3] = W[5] = 0; W[6] += 2; }   // a hamlet: a row along a lane, a fork, a crossing or loose farms; never a heap of lanes, a green or a grid
-    // gw 72: a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
-    W.push(typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
+    // a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
+    W.push(typeof Estate !== 'undefined' && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
     let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
     if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
     if (typeof Estate !== 'undefined' && Estate.force && W[8] > 0) ty = 8;
@@ -266,8 +241,7 @@ const Vill = {
       sq = { x: cx + nx * 20, z: cz + nz * 20, r: 0 };
     }
     // the roads that come in and are no arm: each winds its way in to the nearest street (then turned round: it starts where it joins)
-    // (worlds since VIL_EST_GW) round the wall of an estate to the street of its gate: null where there is no such way over land
-    // (worlds since GATE_IN_GW) the cheapest way over the land from the end of a road to the street of the gate: a weighted shortest
+    // round the wall of an estate to the street of its gate: the cheapest way over the land from the end of a road to the street of the gate: a weighted shortest
     // path on a grid of VIL_G cells with eight neighbours (Galin et al., Procedural Generation of Roads, 2010: the cost of a step is
     // its length times what the land asks there). The wall with the width of a lane round it is closed, the rim of the village is
     // closed; land off the level of the village costs by how far off it is, water the most (a causeway is dear, not forbidden: the
@@ -303,45 +277,26 @@ const Vill = {
       const p = [ex, ez]; for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]), nn = Math.max(1, Math.round(d / 12)); for (let t = 1; t <= nn; t++) p.push(a[0] + (b[0] - a[0]) * t / nn, a[1] + (b[1] - a[1]) * t / nn); }
       return p;
     };
-    const round = (ex, ez, cls) => {
-      if (T.gw >= GATE_IN_GW) return over(ex, ez, cls);
-      const m = 18, x0 = EW.x0 - m, z0 = EW.z0 - m, x1 = EW.x1 + m, z1 = EW.z1 + m, N = [[ex, ez], [x0 - 2, z0 - 2], [x1 + 2, z0 - 2], [x1 + 2, z1 + 2], [x0 - 2, z1 + 2], [EW.sx, EW.sz]];
-      const free = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 4)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (x > x0 && x < x1 && z > z0 && z < z1 && k > 0 && k < n || wet(x, z) || Math.hypot(x - X, z - Z) > R - 8 && k > 0) return false; } return true; };
-      const D = N.map(() => 1e18), F = N.map(() => -1), done = N.map(() => false); D[0] = 0;
-      for (;;) { let u = -1; for (let i = 0; i < N.length; i++) if (!done[i] && D[i] < 1e17 && (u < 0 || D[i] < D[u])) u = i; if (u < 0 || u === 5) break; done[u] = true; for (let v = 1; v < N.length; v++) if (!done[v] && free(N[u], N[v])) { const d = D[u] + Math.hypot(N[v][0] - N[u][0], N[v][1] - N[u][1]); if (d < D[v]) { D[v] = d; F[v] = u; } } }
-      if (D[5] > 1e17) return null;
-      const way = []; for (let v = 5; v >= 0; v = F[v]) way.push(N[v]); way.reverse();
-      const p = [ex, ez]; for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 12)); for (let t = 1; t <= n; t++) p.push(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n); }
-      return p;
-    };
+    const round = (ex, ez, cls) => over(ex, ez, cls);
     for (const e of E) if (!e.used) {
-      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = EW && T.gw >= VIL_EST_GW && round(e.x, e.z, e.cls) || trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
+      const o = { road: 1, to: EW ? [EW.sx, EW.sz] : [cx, cz], pull: 3, free: 12 }, p = EW && round(e.x, e.z, e.cls) || trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
       if (q && !EW) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
     }
-    // (worlds since VIL_IN_GW) a way in always arrives: every road that ends at the village has a street up to its end, whichever plan
-    // drew it. An arm of the main street sent to a road stops when it meets another street or comes round to itself, and a road that met
-    // the edge at a slant found no first step inside it (the trace stops at the rim): either way the road ended with no street, a
-    // hundred cells of open ground from the nearest one (navi.test, seed 20261139, Porto Sole at 3066,2461). Then a lane winds from the
-    // nearest street out to the road's end, and closes the last steps straight
-    if (T.gw >= VIL_IN_GW && st.length) for (const e of E) {
+    // a way in always arrives: every road that ends at the village has a street up to its end, whichever plan drew it
+    if (st.length) for (const e of E) {
       let bd = 1e18, bx = cx, bz = cz; for (const o2 of st) for (let m = 0; m < o2.p.length; m += 2) { const d = (o2.p[m] - e.x) ** 2 + (o2.p[m + 1] - e.z) ** 2; if (d < bd) { bd = d; bx = o2.p[m]; bz = o2.p[m + 1]; } }
       if (bd < 9) continue;
       const p = trace(bx, bz, Math.atan2(e.z - bz, e.x - bx), Math.sqrt(bd) * 1.5, { road: 1, to: [e.x, e.z], pull: 12, free: 1e9 });
       for (;;) { const x = p[p.length - 2], z = p[p.length - 1], d = Math.hypot(e.x - x, e.z - z); if (d < 1) break; const k = Math.min(1, 12 / d); p.push(x + (e.x - x) * k, z + (e.z - z) * k); }
       add(p, e.cls > 1 ? 1 : 2, { cin: 1 });
     }
-    // (worlds since VIL_NET_GW) a footpath of the network that ends here winds its way in to the nearest street as a lane, like a road that
-    // comes in (no houses along it): the plan levels and paints it. Before, Settle.plan drew it straight in and painted only its last run on
-    // level ground, so a path that met the village far from its streets stopped at the edge (navi.test, seed 20261129 at 605,-1090)
-    if (T.gw >= VIL_NET_GW && typeof Roads !== 'undefined' && Roads.ok(T)) for (const f of Roads.feetInto(T, s)) {
+    // a footpath of the network that ends here winds its way in to the nearest street as a lane, like a road that comes in (no houses along it)
+    if (typeof Roads !== 'undefined' && Roads.ok(T)) for (const f of Roads.feetInto(T, s)) {
       if (Math.hypot(f.x - cx, f.z - cz) > R + 40) continue;
       const p = trace(f.x, f.z, Math.atan2(cz - f.z, cx - f.x), R * 1.6, { road: 1, to: [cx, cz], pull: 3, free: 12 }); add(rev(p), 2, { cin: 1, foot: 1 });
     }
-    // (worlds since VIL_NET_GW) one street net: the pieces that touch no other street of the core's net (a road that came in, wound along
-    // another street kept 32 to 56 cells off it and stopped at the edge; an arm that met a street before its road) are joined to it by a
-    // lane from their nearest point, the shortest first, as a road network generator closes its graph (a minimum spanning join). Two pieces
-    // of Grindavík, 25 cells apart, made the navigator cross the village ground between them (navi.test, seed 20261140 at -2350,640)
-    if (T.gw >= VIL_NET_GW && st.length > 1) {
+    // one street net: the pieces that touch no other street of the core's net are joined to it by a lane from their nearest point, the shortest first
+    if (st.length > 1) {
       const up = st.map((q, i) => i), f = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
       for (const q of st) for (let k = 0; k < q.p.length; k += 2) { const j = near(q.p[k], q.p[k + 1], q.w + 8, q.i); if (j) up[f(q.i)] = f(j[2]); }
       for (let it = 0; it < st.length; it++) {
@@ -375,9 +330,9 @@ const Vill = {
       const u = { x, z, lx: P[0] + nx * (y.q.w + 30), lz: P[1] + nz * (y.q.w + 30), bx: P[0] + nx * (y.q.w + 1), bz: P[1] + nz * (y.q.w + 1), ux: P[2], uz: P[3], nx, nz, o, far: y.far, tz: Math.hypot(x - cx, z - cz) < R * .33 && !y.far ? 1 : 2, fd: y.fd, fw: Math.round(y.step * .5), st: y.q.i };
       sl.push(u);
     }
-    // gw 72: estates (37_estate.js) beside the streets: the side lanes that crossed one end at its fence, the slots on it are given up
-    const est = EW ? [EW] : typeof Estate !== 'undefined' && (T.gw | 0) >= EST_GW ? Estate.parcels({ s, R, X, Z, kind: 0, fit, TOL: VIL_TOL, dC: (x, z) => Math.hypot(x - X, z - Z), st, sq: sq || { x: X, z: Z, r: 0 }, SW: Street.set(0, T.gw | 0),
-      ww: q => q.w + 2, firm: q => q.ave || q.green || q.lv === 0 || q.lv === 4 || T.gw >= GATE_IN_GW && (q.cin || q.est || E.some(e => { const p = q.p, n = p.length; return Math.hypot(p[0] - e.x, p[1] - e.z) < 14 || Math.hypot(p[n - 2] - e.x, p[n - 1] - e.z) < 14; })), reindex: () => { OG.clear(); st.forEach((q, i) => { q.i = i; reg(q.p, i); }); } }) : [];
+    // estates (37_estate.js) beside the streets: the side lanes that crossed one end at its fence, the slots on it are given up
+    const est = EW ? [EW] : typeof Estate !== 'undefined' ? Estate.parcels({ s, R, X, Z, kind: 0, fit, TOL: VIL_TOL, dC: (x, z) => Math.hypot(x - X, z - Z), st, sq: sq || { x: X, z: Z, r: 0 }, SW: Street.set(0),
+      ww: q => q.w + 2, firm: q => q.ave || q.green || q.lv === 0 || q.lv === 4 || q.cin || q.est || E.some(e => { const p = q.p, n = p.length; return Math.hypot(p[0] - e.x, p[1] - e.z) < 14 || Math.hypot(p[n - 2] - e.x, p[n - 1] - e.z) < 14; }), reindex: () => { OG.clear(); st.forEach((q, i) => { q.i = i; reg(q.p, i); }); } }) : [];
     for (const e of est) for (let i = sl.length - 1; i >= 0; i--) { const u = sl[i]; if (u.x > e.x0 - 40 && u.x < e.x1 + 40 && u.z > e.z0 - 40 && u.z < e.z1 + 40) sl.splice(i, 1); }
     // fields behind the slots: a strip the width of the plot, from behind the house to fd further back (not over another slot's house)
     for (const u of sl) if (u.fd > 12) {

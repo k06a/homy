@@ -69,7 +69,7 @@ const Urban = {
   band(zn, z) { return zn.role === 'core' ? 0 : zn.role === 'work' || zn.role === 'fun' ? Math.min(z, 1) : Math.max(z, 1); },
   // how often the ground floor of a building here is a venue (p — what the building type would do by itself; P.zone, P.znear are set by the lot being built)
   // will a lot of the quarter most likely hold a venue (the first line of shopP read before the lot is placed)? Then the lot is asked as
-  // deep as a house over a shop wants (Arch.next, SHOPLOT_GW): the quarter chose the venue after the lot was cut, and a house on a lot
+  // deep as a house over a shop wants (Arch.next): the quarter chose the venue after the lot was cut, and a house on a lot
   // too shallow for a stair hall behind the sales floor stayed one storey, with no flat over the shop
   shopLot(Z) { return Z.role === 'res' ? Z.must.length > 0 && Z.homes >= 10 : Z.must.length > 0 || Z.shops < Z.cap * 2; },
   shopP(P, p) {
@@ -101,10 +101,8 @@ const Urban = {
       for (const q of C) {
         if (!need) break; if (m[q[2] * S + q[1]] || got.some(g => Math.hypot(g[0] - q[1], g[1] - q[2]) < 70)) continue;
         const n = zn.role === 'work' ? R.int(5, 7) : R.int(5, 7), r = o.place(q[1], q[2], n * 12 + 1, 26, 0, 1) || o.place(q[1], q[2], 37, 26, 0, 1); if (!r) continue;
-        // (GAR_GW: a car park of a quarter of homes that lies further from the middle of the town than the middle of its quarter is a row of
-        // garages where the land behind it is free, Urban.garLot. A row is deeper than a car park, and the land towards the middle is the
-        // land of the tall houses: with every other car park a row, the first one first, two rows of a city of 48 homes stood where three
-        // blocks of flats had been, 34 of its 158 people were gone and nine shifts of its venues had nobody)
+        // (a car park of a quarter of homes that lies further from the middle of the town than the middle of its quarter is a row of
+        // garages where the land behind it is free, Urban.garLot)
         if (o.garrow && zn.role === 'res' && Math.hypot(q[1] - cm, q[2] - cm) > Math.hypot(zn.lx - cm, zn.lz - cm) && this.garLot(r, m, S, GAR_DEEP - 26)) o.garrow(r); else { o.carpark(r); P.parking[P.parking.length - 1].zn = zn.i; }
         got.push([q[1], q[2]]); need--;
       }

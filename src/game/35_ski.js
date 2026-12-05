@@ -1,16 +1,15 @@
-// ---------- the ski lifts of snowy slopes: where they are and what is built there (worlds since GENV.gw SKI_GW) ----------
+// ---------- the ski lifts of snowy slopes: where they are and what is built there ----------
 // A grid of SKI_G cells; in a cell at most one chairlift, straight up a snowy slope of the snow lands (biome 1) or of a mountain high enough
 // to keep its snow. The line runs along one of eight headings from the bottom station to the top one; the cable is held up by towers, as
 // many and as tall as it takes for a chair (it hangs LIFT_HANG under the cable) to clear the ground by 3 cells everywhere. A strip along the
 // line is kept clear of trees (kp), as on a real lift. SkiGen.draw builds the stations, the towers and the cable with the land; the chairs
 // and the skis are things of the game (77_lift.js). Pure functions of the seed: tools load this file without the game.
-const SKI_GW = 63, SKI_G = 896;
+const SKI_G = 896;
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
   // the lifts whose line or stations reach into [x0, x1] × [z0, z1]. of(gx, gz): the lift of a cell as far as the asker knows it (the
   // page inside a frame: Lift.of, the fact a worker works out); without it the generator's own (liftOf)
   lifts(x0, z0, x1, z1, out, of) {
-    if (this.gw < SKI_GW) return out;
     const G = SKI_G, R = 420;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = of ? of(gx, gz) : this.liftOf(gx, gz);
