@@ -375,4 +375,6 @@ fs.mkdirSync(path.join(ROOT, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'assets/icon-32.png'), renderPng(32, false));
 fs.writeFileSync(path.join(ROOT, 'apple-touch-icon.png'), renderPng(192, true));
 fs.writeFileSync(path.join(ROOT, 'icon-512.png'), renderPng(512, false));
-console.log('icons: assets/icon-32.png (32), apple-touch-icon.png (192), icon-512.png (512)');
+const { zopfliOptimize } = await import('./pngquant.mjs');
+for (const f of ['assets/icon-32.png', 'apple-touch-icon.png', 'icon-512.png']) zopfliOptimize(path.join(ROOT, f), true);
+console.log('icons: assets/icon-32.png (32), apple-touch-icon.png (192), icon-512.png (512) [quantized + zopflipng]');

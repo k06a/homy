@@ -509,54 +509,47 @@ console.log('✓ 27-language babble profiles, diverse scripts & emoji interjecti
   console.log('✓ Music.render pure determinism, non-clipping PCM & sanctuary/glade/storm sensing verified');
 }
 
-// ---- 5. Brand icons (32, 192, 512) PNG structure & visual richness + src/index.html metadata ----
-function inspectPng(relPath, wantSize, wantOpaque) {
+// ---- 5. Brand icons (32, 192, 512) & preview.png structure, compression & richness + src/index.html metadata ----
+const { decodePng } = await import('./pngquant.mjs');
+function inspectPng(relPath, wantW, wantH, wantOpaque, maxBytes) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
   assert.deepEqual([...buf.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${relPath}: PNG signature`);
-  let off = 8, w = 0, h = 0, bitDepth = 0, colorType = 0;
-  const idat = [];
+  assert.ok(buf.length <= maxBytes, `${relPath}: compressed size ${buf.length} <= ${maxBytes}`);
+  let off = 8;
   while (off < buf.length) {
     const len = buf.readUInt32BE(off), type = buf.subarray(off + 4, off + 8).toString('ascii');
-    const data = buf.subarray(off + 8, off + 8 + len), crc = buf.readUInt32BE(off + 8 + len);
+    const crc = buf.readUInt32BE(off + 8 + len);
     assert.equal(zlib.crc32(buf.subarray(off + 4, off + 8 + len)) >>> 0, crc, `${relPath}: valid CRC for ${type}`);
-    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); bitDepth = data[8]; colorType = data[9]; }
-    else if (type === 'IDAT') idat.push(data);
-    else if (type === 'IEND') break;
+    if (type === 'IEND') break;
     off += 12 + len;
   }
-  assert.equal(w, wantSize, `${relPath}: width ${wantSize}`);
-  assert.equal(h, wantSize, `${relPath}: height ${wantSize}`);
-  assert.equal(bitDepth, 8, `${relPath}: 8-bit`);
-  assert.equal(colorType, 6, `${relPath}: RGBA`);
-  const raw = zlib.inflateSync(Buffer.concat(idat));
-  const stride = wantSize * 4 + 1;
-  assert.equal(raw.length, stride * wantSize, `${relPath}: scanline buffer size`);
+  const { w, h, rgba } = decodePng(buf);
+  assert.equal(w, wantW, `${relPath}: width ${wantW}`);
+  assert.equal(h, wantH, `${relPath}: height ${wantH}`);
 
   const colors = new Set();
-  let warmGlow = 0, redRoof = 0, lushGreen = 0, skyWater = 0, cornerAlpha = raw[4];
-  for (let y = 0; y < wantSize; y++) {
-    const row = y * stride;
-    assert.equal(raw[row], 0, `${relPath}: filter byte`);
-    for (let x = 0; x < wantSize; x++) {
-      const o = row + 1 + x * 4, r = raw[o], g = raw[o + 1], b = raw[o + 2], a = raw[o + 3];
-      if (a > 200) {
-        colors.add((r << 16) | (g << 8) | b);
-        if (r > 215 && g > 175 && b < 165) warmGlow++;
-        if (r > 165 && g < 105 && b < 90) redRoof++;
-        if (g > 135 && g > r * 1.2 && g > b * 1.15) lushGreen++;
-        if (b > 130 && b > r * 1.3) skyWater++;
-      }
+  let warmGlow = 0, redRoof = 0, lushGreen = 0, skyWater = 0;
+  const cornerAlpha = rgba[3];
+  for (let i = 0; i < w * h; i++) {
+    const o = i * 4, r = rgba[o], g = rgba[o + 1], b = rgba[o + 2], a = rgba[o + 3];
+    if (a > 200) {
+      colors.add((r << 16) | (g << 8) | b);
+      if (r > 215 && g > 175 && b < 165) warmGlow++;
+      if (r > 165 && g < 105 && b < 90) redRoof++;
+      if (g > 135 && g > r * 1.2 && g > b * 1.15) lushGreen++;
+      if (b > 130 && b > r * 1.3) skyWater++;
     }
   }
-  assert.ok(colors.size >= (wantSize === 32 ? 120 : 1200), `${relPath}: rich shading detail (${colors.size} colors)`);
+  assert.ok(colors.size >= 100, `${relPath}: rich shading detail (${colors.size} palette colors)`);
   assert.ok(warmGlow > 0 && redRoof > 0 && lushGreen > 0 && skyWater > 0, `${relPath}: contains cottage roof, warm windows, green island & blue water/sky`);
-  if (wantOpaque) assert.equal(cornerAlpha, 255, `${relPath}: opaque corners for iOS touch icon`);
+  if (wantOpaque) assert.equal(cornerAlpha, 255, `${relPath}: opaque corners`);
   else assert.equal(cornerAlpha, 0, `${relPath}: rounded-squircle transparent corner`);
 }
 
-inspectPng('assets/icon-32.png', 32, false);
-inspectPng('apple-touch-icon.png', 192, true);
-inspectPng('icon-512.png', 512, false);
+inspectPng('assets/icon-32.png', 32, 32, false, 2500);
+inspectPng('apple-touch-icon.png', 192, 192, true, 24000);
+inspectPng('icon-512.png', 512, 512, false, 90000);
+inspectPng('preview.png', 1200, 630, true, 360000);
 
 const html = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
 assert.ok(!html.includes('170+ items'), 'src/index.html no longer says 170+ items');

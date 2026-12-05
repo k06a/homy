@@ -10,4 +10,5 @@ AERIAL="(()=>{const w=G.Walk.w,p=G.Walk.p; if(G.Walk.hud&&!G.Walk.hud.classList.
 LOAD="until:(()=>{const w=G.Walk.w,p=G.Walk.p,t=performance.now(); w.fogR=G.Quality.view(); do w.update(p.x,p.y,p.z,200,w.fx,w.fz); while(!w._idle&&performance.now()-t<8000); return w._idle})()"
 TITLE="(()=>{const d=document.createElement('div'); d.innerHTML='<div style=\"position:fixed;left:44px;bottom:36px;font:900 76px ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:6px 6px 0 #181425,-2px -2px 0 #181425,2px -2px 0 #181425,-2px 2px 0 #181425;letter-spacing:1px\">🏡 Homy<div style=\"font-size:28px;margin-top:6px\">1,180+ items · living towns · endless voxel world · one HTML file</div></div>'; document.body.appendChild(d); for(const q of ['#hud #tr','#bubs']){const e=document.querySelector(q); if(e) e.style.display='none';} return 1})()"
 W=1200 H=630 DPR=1 node tools/shot.mjs wait:6000 "localStorage.setItem('hsh.lang', JSON.stringify('en')); 1" wait:9000 "$READY" "$GEN" wait:10000 "G.Game.play(); 1" "until:!!G.Walk.w" wait:8000 "$AERIAL" "$LOAD" wait:45000 "$TITLE" wait:500 "shot:$(pwd)/preview.png"
+node tools/pngquant.mjs preview.png
 ls -la preview.png
