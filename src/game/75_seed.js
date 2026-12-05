@@ -251,7 +251,9 @@
 //   (35_track_route.js RL_PAIR_GW, Rail.lack)
 //   And a road that cannot come to a track is a control point of the track's line (35_track_route.js RL_CTL_GW, Rail.ctl): the line takes a
 //   height a crossing can have there before any crossing is decided, the points of one track chosen together (Rail.pick)
-const GENV = { gh: 12, gl: 12, gw: 120 };
+// gw 121: 4D historical city growth (34_epoch.js EPOCH_GW): 2D land-value and Space Syntax street integration fields over civic, station,
+//   harbour and highway peaks; morphological epoch rings (Founding core, Mercantile/Streetcar avenues, Biophilic peaks & contour garden suburbs)
+const GENV = { gh: 12, gl: 12, gw: 121 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

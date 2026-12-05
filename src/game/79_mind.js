@@ -201,7 +201,8 @@ const Mind = {
     b.c = c; b.raw = txt; b.s = (face || MIND_MOOD[q.mood][0]) + ' ' + sexed(c.sex, txt); b.t = 4.2;
     // and it is heard: a chibi babble in the sound of the language on the screen, from the person's place (17_babble.js)
     if (typeof Babble !== 'undefined') {
-      const ag = c.ag, sp = c.spiral ?? c.vMeme ?? (ag && (ag.spiral ?? ag.vMeme)) ?? clamp(Math.round(1 + (q.li + q.lw) * .875), 1, 8);
+      const ag = c.ag, rSp = c.spiral ?? c.vMeme ?? (ag && (ag.vMeme ?? (ag.spiral && ag.spiral.vMeme) ?? ag.spiral));
+      const sp = typeof rSp === 'number' ? rSp : clamp(Math.round(1 + (q.li + q.lw) * .875), 1, 8);
       const st = c.stress ?? (ag && ag.stress) ?? clamp(q.f * .7 + q.a * .45, 0, 1);
       const cm = c.calm ?? (ag && ag.calm) ?? clamp((q.rest ? .55 : 0) + Math.max(0, q.r - .6) * .8 - q.f - q.a, 0, 1);
       Babble.say(c, sexed(c.sex, txt), { k: m.k, sex: c.sex, age: m.age, role: m.role, mood: q.mood, spiral: sp, stress: st, calm: cm }, txt);

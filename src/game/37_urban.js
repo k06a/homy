@@ -75,7 +75,8 @@ const Urban = {
   shopP(P, p) {
     const Z = P.zone;
     if (Z.role === 'res') return (P.znear || Z.homes >= 10) && Z.must.length ? 1 : Z.shops < Z.cap + 2 ? Math.min(p, .5) * .12 : 0;
-    return Z.must.length ? 1 : Z.shops >= Z.cap * 2 ? Math.min(p, .5) * .3 : Math.max(p, Z.role === 'work' ? .45 : .7);   // past twice the musts a quarter fills up with homes
+    const r = Z.must.length ? 1 : Z.shops >= Z.cap * 2 ? Math.min(p, .5) * .3 : Math.max(p, Z.role === 'work' ? .45 : .7);   // past twice the musts a quarter fills up with homes
+    return P.ep && P.epX ? Epoch.shopBoost(P, P.epX, P.epZ, r) : r;
   },
   // which venue: first what the quarter must have, then by its menu (a kind that is already there is less likely)
   pick(P, s, rnd) {

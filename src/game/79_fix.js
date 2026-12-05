@@ -115,7 +115,7 @@ const Fix = {
     all.sort((a, b) => a[0] - b[0]);
     for (const [, t] of all.slice(0, 2)) {
       const P = Settle.plan(w, t), sh = P && (P.shops.find(q => q.kind === 'works') || P.shops.find(q => q.kind === 'townhall'));
-      return s.yd = { x: sh ? sh.x : t.x, z: sh ? sh.z : t.z, name: t.name };
+      return s.yd = { x: sh ? sh.x : t.x, z: sh ? sh.z : t.z, name: t.name, st: t, sh };
     }
     return s.yd = { x: mx + 2000, z: T.noRoad ? mz : TOWN_LANE[1], name: '' };
   },
@@ -393,6 +393,7 @@ const Fix = {
     const R = RNG(s.id * 131 + k * 7 + 3), it = this.look((s.id + k) % 5), C = TOWN_COL;
     const o = Town.make(it, [R.pick(C.skin), R.pick(C.hair), FIX_COL.vest, FIX_COL.legs, FIX_COL.boots, '#1b1b1f', FIX_COL.hat, '#1b1b1f', FIX_COL.vest].map((v, i) => [v, MAT[PPL.slots[i][2]]]), 0, LG, 0, 0);
     o.role = 'a'; o.sex = R.chance(.8) ? 'm' : 'f'; o.name = R.pick(TOWN_NAMES[o.sex]); o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0; o.blk = 0; o.ph = R() * 9; o.fix = s; o.sw = 0; o.hn = 0;
+    if (typeof FolkWork !== 'undefined') FolkWork.bindFix(s, k, o);
     return o;
   },
   truck(s, x, z, yaw) {
