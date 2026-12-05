@@ -1,6 +1,6 @@
 // ---------- the exact voxels as a tree v2: region reads, column summaries, brick mips & edit quadtree (docs/VOXTREE.md) ----------
 // Provides the single contract for exact voxel storage:
-//  - Vox: brick-by-brick region reads (step 1, 2, 4, 8, 16), lazy brick mip pyramids (2/4/8), and column summaries (top16x16, yMin/yMax, ver);
+//  - Vox: brick-by-brick region reads (step 1, 2, 4, 8, 16), lazy brick mip pyramids (2/4/8/16), and column summaries (top16x16, yMin/yMax, ver);
 //  - Runs: vertical span compression for static lot/model volumes, plus coarse mip folding for far-LOD stamping;
 //  - VoxEditTree: 4x4 quadtree (64, 256, 1024, 4096) with versions and Merkle FNV-1a hashes of edited subtrees for O(log N) save & net sync.
 const Vox = {
@@ -31,6 +31,7 @@ const Vox = {
   },
 
   cells(a, t) { return typeof a === 'number' ? Cold.into(-a, t) : a; },
+  _ch(nd) { return !nd ? null : Array.isArray(nd) || nd instanceof Int32Array ? nd : nd.ch || nd.z || null; },
 
   top(ch, o, y = LSY - 1) {
     if (y >= LSY) y = LSY - 1;
@@ -57,10 +58,10 @@ const Vox = {
   },
 
   // ---- VOXTREE Step 3: Column summaries (top 16x16, [yMin, yMax], per-brick version) ----
-  sumCol(col) {
-    if (!col || !col.ch) return null;
-    const ch = col.ch, top = col.top || (col.top = new Int16Array(256));
-    if (!col.ver) col.ver = new Uint32Array(24);
+  sumCol(nd) {
+    const ch = this._ch(nd); if (!ch) return null;
+    const top = nd.top || (nd.top = new Int16Array(256));
+    if (!nd.ver) nd.ver = new Uint32Array(24);
     top.fill(-1);
     let yMin = LSY, yMax = -1, left = 256;
     for (let cy = 23; cy >= 0; cy--) {
@@ -83,35 +84,38 @@ const Vox = {
         }
       }
     }
-    col.yMin = yMax < 0 ? 0 : yMin;
-    col.yMax = yMax;
-    col.sumOk = 1;
-    return col;
+    nd.yMin = yMax < 0 ? 0 : yMin;
+    nd.yMax = yMax;
+    nd.sumOk = 1;
+    return nd;
   },
 
   // Incremental column summary update on single-cell write
-  touchCell(col, o, y, id) {
-    if (!col || y < 0 || y >= LSY) return;
+  touchCell(nd, o, y, id) {
+    if (!nd || y < 0 || y >= LSY) return;
     const cy = y >> 4;
-    if (col.ver) col.ver[cy] = (col.ver[cy] + 1) >>> 0;
-    if (col._mips) col._mips[cy] = null;
-    if (!col.sumOk || !col.top) return;
+    if (nd.ver) nd.ver[cy] = (nd.ver[cy] + 1) >>> 0;
+    if (nd._mips) nd._mips[cy] = null;
+    if (!nd.sumOk || !nd.top) return;
     if (id) {
-      if (y > col.top[o]) col.top[o] = y;
-      if (col.yMax < 0 || y < col.yMin) col.yMin = y;
-      if (y > col.yMax) col.yMax = y;
-    } else if (y === col.top[o]) {
-      col.top[o] = this.top(col.ch, o, y - 1);
-      if (y === col.yMax || y === col.yMin) col.sumOk = 0;
+      if (y > nd.top[o]) nd.top[o] = y;
+      if (nd.yMax < 0 || y < nd.yMin) nd.yMin = y;
+      if (y > nd.yMax) nd.yMax = y;
+    } else if (y === nd.top[o]) {
+      const ch = this._ch(nd);
+      nd.top[o] = ch ? this.top(ch, o, y - 1) : -1;
+      if (y === nd.yMax || y === nd.yMin) nd.sumOk = 0;
+    } else if (y === nd.yMin) {
+      nd.sumOk = 0;
     }
   },
 
   // Incremental invalidation when an entire brick is replaced or folded
-  touchBrick(col, cy) {
-    if (!col || cy < 0 || cy >= 24) return;
-    if (col.ver) col.ver[cy] = (col.ver[cy] + 1) >>> 0;
-    if (col._mips) col._mips[cy] = null;
-    col.sumOk = 0;
+  touchBrick(nd, cy) {
+    if (!nd || cy < 0 || cy >= 24) return;
+    if (nd.ver) nd.ver[cy] = (nd.ver[cy] + 1) >>> 0;
+    if (nd._mips) nd._mips[cy] = null;
+    nd.sumOk = 0;
   },
 
   // ---- VOXTREE Step 6: Lazy brick mip pyramid (step = 2 -> 8^3, step = 4 -> 4^3, step = 8 -> 2^3, step = 16 -> 1) ----
@@ -146,15 +150,17 @@ const Vox = {
   },
 
   // Returns mip of brick cy at step (2 -> Uint16Array(512), 4 -> Uint16Array(64), 8 -> Uint16Array(8), 16 -> number), or number if uniform
-  mip(colOrCh, cy, step) {
-    const isCol = !Array.isArray(colOrCh) && colOrCh && colOrCh.ch;
-    const ch = isCol ? colOrCh.ch : colOrCh, a = ch[cy];
+  mip(nd, cy, step) {
+    const isCol = !Array.isArray(nd) && !(nd instanceof Int32Array) && !!nd;
+    const ch = isCol ? this._ch(nd) : nd;
+    if (!ch) return 0;
+    const a = ch[cy];
     if (typeof a === 'number' && a >= 0) return a;
     if (step <= 1) return this.cells(a, this.t0 || (this.t0 = new Uint16Array(4096)));
     let slot = null, ver = 0;
     if (isCol) {
-      ver = colOrCh.ver ? colOrCh.ver[cy] : 0;
-      const mips = colOrCh._mips || (colOrCh._mips = new Array(24).fill(null));
+      ver = nd.ver ? nd.ver[cy] : 0;
+      const mips = nd._mips || (nd._mips = new Array(24).fill(null));
       slot = mips[cy];
       if (!slot || slot.ver !== ver) slot = mips[cy] = { ver, m2: null, m4: null, m8: null, m16: -1 };
       if (step === 2 && slot.m2) return slot.m2;
@@ -188,10 +194,17 @@ const Vox = {
     if (step > 1) return this._boxMip(at, dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz, step);
     const x1 = x0 + nx, z1 = z0 + nz, ya = y0 < 0 ? 0 : y0, yb = y0 + ny > LSY ? LSY : y0 + ny; let miss = 0;
     for (let cz = z0 >> 4; cz <= (z1 - 1) >> 4; cz++) for (let cx = x0 >> 4; cx <= (x1 - 1) >> 4; cx++) {
-      const col = at(cx, cz), ch = col && col.ch ? col.ch : col;
+      const nd = at(cx, cz), ch = this._ch(nd);
       if (!ch) { miss++; continue; }
-      const ax = Math.max(cx << 4, x0), w = Math.min((cx << 4) + 16, x1) - ax, az = Math.max(cz << 4, z0), bz = Math.min((cz << 4) + 16, z1), lx = ax & 15;
-      for (let cy = ya >> 4; cy <= (yb - 1) >> 4; cy++) {
+      let cy0 = ya >> 4, cy1 = (yb - 1) >> 4;
+      if (nd && nd.sumOk) {
+        if (nd.yMax < 0 || ya > nd.yMax || yb <= nd.yMin) continue;
+        if (nd.yMin >> 4 > cy0) cy0 = nd.yMin >> 4;
+        if (nd.yMax >> 4 < cy1) cy1 = nd.yMax >> 4;
+      }
+      const ax = Math.max(cx << 4, x0), w = Math.min((cx << 4) + 16, x1) - ax;
+      const az = Math.max(cz << 4, z0), bz = Math.min((cz << 4) + 16, z1), lx = ax & 15;
+      for (let cy = cy0; cy <= cy1; cy++) {
         let a = ch[cy]; if (a === 0) continue;
         if (typeof a === 'number' && a < 0) a = Cold.into(-a, this.t0 || (this.t0 = new Uint16Array(4096)));
         const ay = Math.max(cy << 4, ya), by = Math.min((cy << 4) + 16, yb);
@@ -216,11 +229,11 @@ const Vox = {
     const maxY = LSY / step, ya = y0 < 0 ? 0 : y0, yb = y0 + ny > maxY ? maxY : y0 + ny;
     const x1 = x0 + nx, z1 = z0 + nz; let miss = 0;
     for (let cz = z0 >> sh; cz <= (z1 - 1) >> sh; cz++) for (let cx = x0 >> sh; cx <= (x1 - 1) >> sh; cx++) {
-      const col = at(cx, cz); if (!col) { miss++; continue; }
+      const nd = at(cx, cz); if (!nd) { miss++; continue; }
       const ax = Math.max(cx << sh, x0), w = Math.min((cx << sh) + bs, x1) - ax;
       const az = Math.max(cz << sh, z0), bz = Math.min((cz << sh) + bs, z1), lx = ax & mask;
       for (let cy = ya >> sh; cy <= (yb - 1) >> sh; cy++) {
-        const m = this.mip(col, cy, step);
+        const m = this.mip(nd, cy, step);
         if (m === 0) continue;
         const ay = Math.max(cy << sh, ya), by = Math.min((cy << sh) + bs, yb);
         if (typeof m === 'number') {
@@ -311,14 +324,15 @@ const VoxEditTree = {
 
   colKey(cx, cz) { return cx + ',' + cz; },
 
-  // Computes a deterministic 32-bit hash of all edited bricks of a column (mod bitmask)
-  hashCol(col) {
-    if (!col || !col.mod) return 0;
-    let h = 0x811c9dc5 | 0, m = col.mod;
+  // Computes a deterministic 32-bit hash of all edited bricks of a column (mod bitmask), packed or spread out
+  hashCol(nd) {
+    const ch = Vox._ch(nd);
+    if (!nd || !nd.mod || !ch) return 0;
+    let h = 0x811c9dc5 | 0, m = nd.mod;
     for (let cy = 0; cy < 24; cy++) {
       if (!(m & (1 << cy))) continue;
       h = Math.imul(h ^ cy, 16777619);
-      const a = col.ch[cy];
+      const a = ch[cy];
       if (typeof a === 'number' && a >= 0) { h = Math.imul(h ^ (a + 0x10000), 16777619); continue; }
       const c = Vox.cells(a, Vox.t0 || (Vox.t0 = new Uint16Array(4096)));
       for (let i = 0; i < 4096; i += 4) {
@@ -331,13 +345,13 @@ const VoxEditTree = {
   },
 
   // Marks column (cx, cz) edited or reverted and folds Merkle hashes up through 64 -> 256 -> 1024 -> 4096 -> root
-  mark(T, cx, cz, col) {
+  mark(T, cx, cz, nd) {
     if (!T) return;
-    const ck = this.colKey(cx, cz), ch = typeof col === 'number' ? col >>> 0 : this.hashCol(col);
+    const ck = this.colKey(cx, cz), ch = typeof nd === 'number' ? nd >>> 0 : this.hashCol(nd);
     if (ch) T.cols.set(ck, ch); else T.cols.delete(ck);
 
     for (let li = 0; li < 4; li++) {
-      const sh = 2 + li * 2; // col is 16 cells: 64=4 cols (>>2), 256=16 cols (>>4), 1024=64 cols (>>6), 4096=256 cols (>>8)
+      const sh = 2 + li * 2;
       const nx = cx >> sh, nz = cz >> sh, nk = nx + ',' + nz;
       let h = 0x811c9dc5 | 0, any = 0;
       if (li === 0) {
@@ -372,8 +386,37 @@ const VoxEditTree = {
     T.rootVer = (T.rootVer + 1) >>> 0;
   },
 
+  // Compact plain-JSON serialization for multiplayer sync & incremental save inspection
+  toJSON(T) {
+    if (!T) return { rootHash: 0, rootVer: 0, cols: [], lv: [[], [], [], []] };
+    return {
+      rootHash: T.rootHash >>> 0,
+      rootVer: T.rootVer >>> 0,
+      cols: [...T.cols.entries()],
+      lv: T.lv.map(m => [...m.entries()].map(([k, v]) => [k, v.hash >>> 0, v.ver >>> 0])),
+    };
+  },
+
+  fromJSON(d) {
+    const T = this.create();
+    if (!d) return T;
+    T.rootHash = (d.rootHash || 0) >>> 0;
+    T.rootVer = (d.rootVer || 0) >>> 0;
+    if (Array.isArray(d.cols)) for (const [k, h] of d.cols) if (h) T.cols.set(String(k), h >>> 0);
+    if (Array.isArray(d.lv)) for (let li = 0; li < 4; li++) {
+      const src = d.lv[li]; if (!Array.isArray(src)) continue;
+      for (const e of src) {
+        const k = String(e[0]), p = k.indexOf(',');
+        T.lv[li].set(k, { hash: e[1] >>> 0, ver: (e[2] || 1) >>> 0, nx: +k.slice(0, p), nz: +k.slice(p + 1) });
+      }
+    }
+    return T;
+  },
+
   // Top-down Merkle tree diff between two VoxEditTrees: returns edited [cx, cz] columns that differ in O(log N)
   diff(A, B) {
+    if (A && !(A.cols instanceof Map)) A = this.fromJSON(A);
+    if (B && !(B.cols instanceof Map)) B = this.fromJSON(B);
     const out = [];
     if (!A && !B) return out;
     if ((A ? A.rootHash : 0) === (B ? B.rootHash : 0)) return out;

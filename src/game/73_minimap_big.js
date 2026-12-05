@@ -43,7 +43,7 @@ const BM_RM = 1.5;
 const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6, BM_LIFE = 2;   // BM_LIFE: from this many cells per pixel of the game in, the map shows the life around its middle (a person is about 3 cells across)
 // play from above: cells across the screen standing still, more per cell per second over a walk, the lead (seconds of travel ahead),
 // how far the lead may take the player from the middle (a share of the way to the nearer edge), the zoom the player may add or take away
-const BM_FR = 9, BM_FN = 40, BM_POUT = 2.2, BM_TURN = 3.2, BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const BM_FR = 9, BM_FN = 40, BM_POUT = 2.2, BM_TURN = 3.2, BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];
 let BM_UNDER = null;   // the program that lays the schematic picture under the real one
 const bmSm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // The flight between the eyes and the map: BM_FLY ms on Apple's ease-in-out time curve, cubic-bezier(.42, 0, .58, 1)
@@ -80,7 +80,14 @@ const BigMap = Object.assign(Object.create(Minimap), {
     // playing (🎮): a finger in the thumb's corner (zone) is the joystick (it starts where the finger lands), two change the height of the
     // camera. A finger dragging the map anywhere else, the mouse dragging it, or two fingers pulling it far out turn it into the map (🗺)
     const zone = (x, y) => { const r = this.el.getBoundingClientRect(), lx = (x - r.left) / this.vw, ly = (y - r.top) / this.vh; return ly > .35 && (Walk.lh ? lx > .45 : lx < .55); };
-    box.addEventListener('pointerdown', ev => { try { box.setPointerCapture(ev.pointerId); } catch (e) {} P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; lt = now(); if (P.size === 1) { moved = 0; if (this.top() && ev.pointerType !== 'mouse' && zone(ev.clientX, ev.clientY)) this.stick(ev.pointerId, ev.clientX, ev.clientY); } else { this.stick(null); pinch = mid()[2]; z0 = this.top() ? this.pz : this.z; moved = 99; } });
+    box.addEventListener('pointerdown', ev => {
+      try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+      P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; lt = now();
+      if (P.size === 1) {
+        moved = 0;
+        if (this.top() && ev.pointerType !== 'mouse' && zone(ev.clientX, ev.clientY)) this.stick(ev.pointerId, ev.clientX, ev.clientY);
+      } else { this.stick(null); pinch = mid()[2]; z0 = this.top() ? this.pz : this.z; moved = 99; }
+    });
     box.addEventListener('pointermove', ev => {
       const a = P.get(ev.pointerId); if (!a) return; const dx = ev.clientX - a[0], dz = ev.clientY - a[1]; a[0] = ev.clientX; a[1] = ev.clientY;
       if (this.top()) {
@@ -98,14 +105,23 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (ev.type === 'pointerup' && moved <= 8 && !P.size && !this.top()) this.tap(a[0], a[1]); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
     box.addEventListener('wheel', ev => { ev.preventDefault(); this.zoom(this.zt * Math.exp(clamp(ev.deltaY, -240, 240) * .0022), ev.clientX, ev.clientY); }, { passive: false });
-    e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'play') this.setPlay(!this.play); else if (a === 'game') this.setPlay(true); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
-      else if (a === 'find') this.find(!this.fOn); else if (a === 'fi') this.goTo(this.fl[+b.dataset.i]);
+    e.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-bm]'); if (!b) return;
+      ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm;
+      if (a === 'x') this.close();
+      else if (a === 'play') this.setPlay(!this.play);
+      else if (a === 'game') this.setPlay(true);
+      else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; }
+      else if (a === 'del') this.point(null);
+      else if (a === 'find') this.find(!this.fOn);
+      else if (a === 'fi') this.goTo(this.fl[+b.dataset.i]);
       else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
       else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
       else if (a === 'taxi') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Taxi.call(m.x, m.z); } }
       else if (a === 'rm') { Navi.del(this.w, this.sel); this.edit(-1); }
       else if (a === 'ok') this.edit(-1);
-      else this.scale(a === '+' ? -1 : 1); });
+      else this.scale(a === '+' ? -1 : 1);
+    });
     addEventListener('resize', () => { if (this.on) this.size(); });
   },
   open() {
@@ -144,7 +160,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // (the error of a thing LSY high at the edge is about a pixel). Returns how far the camera is from the pivot.
   flyCam(cam, k, w) {
     const e = cam.eye, f = cam.f, r = Render.cur, g = Render.rt.k / Render.dpr * this.z / this.k, Hh = r[3] * g / 2, T = w.T, q0 = T.q, w0 = WL;
-    T.q = 0; const gy = Math.max(T.at(this.cx, this.cz), WL); T.q = q0; WL = w0;
+    T.q = 0;
+    const rawH = w.readyAt && !w.readyAt(this.cx, this.cz, this.cx, this.cz) ? T.natC(this.cx, this.cz) : T.at(this.cx, this.cz);
+    const gy = Math.max(rawH, WL); T.q = q0; WL = w0;
     const o = bmSm(k / .7), t0 = Math.tan(cam.fov / 2), t1 = Math.min(t0, Math.max(.002, g / 80)), D1 = Hh / t1, d0 = 2, D = d0 * Math.pow(D1 / d0, k) - d0 * (1 - k);
     if (!(D >= 0 && D < 1e7 && gy > -1e6 && k >= 0 && k <= 1)) { Log.add('ui', 'map flight: broken camera k ' + k + ' D ' + D + ' gy ' + gy); this.flt.ms = 0; return 0; }   // never a broken camera: the flight ends on the next frame instead
     const y0 = Math.atan2(f[0], f[2]), p0 = Math.asin(clamp(f[1], -1, 1)); let dy = Math.PI - y0; dy -= TAU * Math.round(dy / TAU);
@@ -178,7 +196,15 @@ const BigMap = Object.assign(Object.create(Minimap), {
   hint(auto) {
     if (!this.play) return toast(auto ? tr('🗺️ Карта: смотри, ищи 🔍, ставь метки · 🎮 вернёт к игре', '🗺️ Map: look around, search 🔍, set marks · 🎮 takes you back to playing') : tr('🗺️ Карта', '🗺️ Map'), auto ? 2400 : 1200);
     const n = store.get('bmh', 0); if (n >= 3) return toast(tr('🎮 Игра сверху', '🎮 Playing from above'), 1200); store.set('bmh', n + 1);
-    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Куда тащишь, туда и бежишь или едешь. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️'), 3600);
+    const deskMsg = tr(
+      '🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️',
+      '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️'
+    );
+    const touchMsg = tr(
+      '🎮 Игра сверху: палец у кольца внизу — джойстик. Куда тащишь, туда и бежишь или едешь. Потянешь карту — откроется 🗺️',
+      '🎮 Playing from above: a finger by the ring below is the joystick. You run or drive where you drag it. Drag the map to open 🗺️'
+    );
+    toast(Mouse.desk ? deskMsg : touchMsg, 3600);
   },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
@@ -218,7 +244,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     V[0] += (vx - V[0]) * a; V[1] += (vz - V[1]) * a;
     const v = Math.hypot(V[0], V[1]); this.sp += (v - this.sp) * (1 - Math.exp(-s / (v > this.sp ? .8 : 2.4)));   // up at once, down slowly: a stop at the lights does not zoom in
     this.zt = clamp((BM_PV + BM_PS * Math.max(0, this.sp - 12)) / (MM_S - 24) * this.pz, BM_ZMIN, BM_SC[BM_SC.length - 1]);
-    const lim = Math.min(this.vw, this.vh) / 2 * this.z / this.k * BM_PM; let tx = V[0] * BM_PL, tz = V[1] * BM_PL; const tl = Math.hypot(tx, tz); if (tl > lim) { tx *= lim / tl; tz *= lim / tl; }
+    const lim = Math.min(this.vw, this.vh) / 2 * Math.max(this.z, this.zt) / this.k * BM_PM; let tx = V[0] * BM_PL, tz = V[1] * BM_PL; const tl = Math.hypot(tx, tz); if (tl > lim) { tx *= lim / tl; tz *= lim / tl; }
     if (jump) { this.ld[0] = this.ld[1] = 0; } const b = 1 - Math.exp(-s * 2.2); this.ld[0] += (tx - this.ld[0]) * b; this.ld[1] += (tz - this.ld[1]) * b;
     let cx = p.x + this.ld[0], cz = p.z + this.ld[1];
     if (this.land) { if (jump || Math.hypot(cx - this.cx, cz - this.cz) < this.z * 3) this.land = false; else { const k = 1 - Math.exp(-s * 4); cx = this.cx + (cx - this.cx) * k; cz = this.cz + (cz - this.cz) * k; } }   // back from the map: the camera glides down to the player
@@ -239,7 +265,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
     // appears around it first (the texels beyond the old picture's edge are sampled before the ones under it)
     const far = had && this.sc > this.old.sc; this.cv.style.zIndex = far ? 0 : 1;
     if (had) { this.old.cv.style.zIndex = far ? 1 : 0; if (far) { const r = S / 2 * this.old.sc / this.sc * .8, od = this.od; let a = 0, b = this.nf; while (a < b) { const m = (a + b) >> 1; if (od[m] < r) a = m + 1; else b = m; } this.f0 = a; } }
-    this.ox = Math.round((this.cx / this.sc - S / 2) / 8) * 8; this.oz = Math.round((this.cz / this.sc - S / 2) / 8) * 8; this.lsig = ''; this.moved = true;
+    this.ox = Math.round((this.cx / this.sc - S / 2) / 8) * 8; this.oz = Math.round((this.cz / this.sc - S / 2) / 8) * 8;
+    this.fillCached(0, S);
+    this.lsig = ''; this.moved = true;
   },
   fresh() { this.level(true); },
   // + and − : one step of the scale, eased; zoom(): any scale, around a point of the screen (the cursor, the middle of a pinch)
@@ -256,7 +284,11 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // where the canvases lie on the screen; the bitmap follows the centre in steps of 8 texels and is redrawn at once, so nothing jumps
   place() {
     const S = MM_S, sc = this.sc; if (!sc) return;
-    if (Math.abs(this.cx / sc - this.ox - S / 2) > 8 || Math.abs(this.cz / sc - this.oz - S / 2) > 8) { this.shift(Math.round((this.cx / sc - S / 2) / 8) * 8, Math.round((this.cz / sc - S / 2) / 8) * 8); this.compose(); this.drawT = now(); this.dirty = false; }
+    if (Math.abs(this.cx / sc - this.ox - S / 2) > 8 || Math.abs(this.cz / sc - this.oz - S / 2) > 8) {
+      this.shift(Math.round((this.cx / sc - S / 2) / 8) * 8, Math.round((this.cz / sc - S / 2) / 8) * 8);
+      this.fillCached(0, S);
+      this.compose(); this.drawT = now(); this.dirty = false;
+    }
     const put = (cv, ox, oz, c) => { const s = this.k * c / this.z; cv.style.transform = `translate(${(this.vw / 2 - (this.cx / c - ox) * s).toFixed(2)}px,${(this.vh / 2 - (this.cz / c - oz) * s).toFixed(2)}px) scale(${s.toFixed(5)})`; };
     put(this.cv, this.ox, this.oz, sc); if (this.old) put(this.old.cv, this.old.ox, this.old.oz, this.old.sc);
     this.lsig = '';
@@ -307,21 +339,57 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // ---- the roads and the settlements: lines and dots over the picture ----
   // What is in view is asked from the generator cell by cell, nearest to the middle first, one cell per frame (rcd: the cells that are done,
   // rds: their roads by key). The canvas is redrawn in the frame the view or the data changed.
-  roads(w, t) {
-    const T = w.T, z = this.z; if (!Roads.ok(T) || z > BM_RD[2]) { if (this.rdOn || this.rdD) { this.rdOn = false; this.rdD = false; this.drawRoads(-1, 0, 0); } return; }
-    this.rdOn = true; const mode = z > BM_RD[1] ? 1 : 0, hw = this.vw / this.k * z / 2, hh = this.vh / this.k * z / 2, g = v => Math.floor(v / ST_G);
-    if (!this.held && this.z === this.zt && !this.vx && !this.vz || t - (this.rcT || 0) > 250) {   // a cell may take a few milliseconds: one per frame while the map is still, four a second while it moves
+  roads(w, t, t0) {
+    const T = w.T, z = this.z;
+    if (!Roads.ok(T) || z > BM_RD[2]) {
+      if (this.rdOn || this.rdD) { this.rdOn = false; this.rdD = false; this.drawRoads(-1, 0, 0); }
+      return;
+    }
+    this.rdOn = true;
+    const mode = z > BM_RD[1] ? 1 : 0, hw = this.vw / this.k * z / 2, hh = this.vh / this.k * z / 2, g = v => Math.floor(v / ST_G);
+    const canAsk = (!this.held && this.z === this.zt && !this.vx && !this.vz || t - (this.rcT || 0) > 250) && now() - t0 < .7;
+    if (canAsk) {
       let best = null, bd = 1e9; const cx = g(this.cx), cz = g(this.cz);
-      for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) { const k = Roads.key(gx, gz), c = this.rcd.get(k); if (c !== undefined && (c & 1 << mode)) continue; const d = Math.hypot(gx - cx, gz - cz); if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; } }
+      for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) {
+        for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) {
+          const k = Roads.key(gx, gz), c = this.rcd.get(k);
+          if (c !== undefined && (c & 1 << mode)) continue;
+          const x0 = gx * ST_G, z0 = gz * ST_G;
+          if (w.readyAt && !w.readyAt(x0, z0, x0 + ST_G - 1, z0 + ST_G - 1)) {
+            const kc = Settle.known && Settle.known(T, gx, gz);
+            if (kc && kc.s && !this.rds.has('s' + k)) { this.rds.set('s' + k, { dot: kc.s }); this.rdD = true; }
+            continue;
+          }
+          const d = Math.hypot(gx - cx, gz - cz);
+          if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; }
+        }
+      }
       if (best) {
-        const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
-        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, via: e.via, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
-        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); for (const r of Rail.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
+        const [gx, gz, k, c] = best, x0 = gx * ST_G, z0 = gz * ST_G, s = Settle.cell(T, gx, gz).s;
+        this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
+        if (mode) {
+          if (s && s.kind === 2) {
+            this.rds.set('s' + k, { dot: s });
+            for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) {
+              this.rds.set('q' + e.key, {
+                cls: e.cls, a: e.a, b: e.b, via: e.via,
+                x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z),
+              });
+            }
+          }
+        } else {
+          if (s) this.rds.set('s' + k, { dot: s });
+          for (const r of Roads.list(T, x0, z0, x0 + ST_G, z0 + ST_G, 0)) this.rds.set(r.key, r);
+          for (const r of Rail.list(T, x0, z0, x0 + ST_G, z0 + ST_G, 0)) this.rds.set(r.key, r);
+          if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, x0, z0, x0 + ST_G, z0 + ST_G)) this.rds.set(r.key, r);
+        }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
     }
-    if (z <= BM_TOWN && !this.held) this.plans(w, hw, hh);
-    if (this.rdD && (this.rdF || !this.moving() || t - (this.rdT || 0) > 600)) { this.rdD = this.rdF = false; this.rdT = t; this.drawRoads(mode, hw, hh); }   // new roads while the map moves wait a little: the canvas is drawn whole each time
+    if (z <= BM_TOWN && !this.held && now() - t0 < .7) this.plans(w, hw, hh);
+    if (this.rdD && (this.rdF || !this.moving() || t - (this.rdT || 0) > 600)) {
+      this.rdD = this.rdF = false; this.rdT = t; this.drawRoads(mode, hw, hh);
+    }
   },
   // close in: the towns in view are planned (one per frame, the nearest first), so that their streets, buildings and shops can be drawn;
   // the texels over a town that were drawn as bare land are sampled again
@@ -463,7 +531,12 @@ void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vT = c; gl_Positi
 precision mediump float; uniform sampler2D uT; uniform float uK; in vec2 vT; out vec4 o;
 void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK, 1.); }`)), u = P.u;
     gl.activeTexture(gl.TEXTURE0);
-    if (!this.tex) { this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, MM_S, MM_S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); this.texD = true; }
+    if (!this.tex) {
+      this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, MM_S, MM_S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      this.texD = true;
+    }
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     if (this.texD) { this.texD = false; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MM_S, MM_S, gl.RGBA, gl.UNSIGNED_BYTE, this.img.data); }
     const sc = this.sc, d = Render.day;
@@ -494,15 +567,22 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     const p = Walk.p, w = this.w, g0x = Math.floor(p.x / ST_G), g0z = Math.floor(p.z / ST_G), R = BM_FR, C = [];
     for (let gz = -R; gz <= R; gz++) for (let gx = -R; gx <= R; gx++) C.push([g0x + gx, g0z + gz, gx * gx + gz * gz]);
     C.sort((a, b) => a[2] - b[2]); this.fc = C; this.fi = 0; this.fst = [];
-    const hb = w.meta.box, sp = w.meta.spawn, L = [{ e: '🏠', n: tr('Дом', 'Home'), x: hb ? (hb.x0 + hb.x1) / 2 : sp.x, z: hb ? (hb.z0 + hb.z1) / 2 : sp.z, k: 0 }];
+    const hb = w.meta.box, sp = w.meta.spawn, L = [{ e: '🏠', n: loc(tr('Дом', 'Home')), x: hb ? (hb.x0 + hb.x1) / 2 : sp.x, z: hb ? (hb.z0 + hb.z1) / 2 : sp.z, k: 0 }];
     Navi.marks(w).forEach((m, i) => L.push({ e: NAVI_IC[m.ic], n: i === w.mark ? tr('Цель', 'Destination') : tr('Метка', 'Mark'), x: m.x, z: m.z, k: 0 }));
     { const d = r => Math.hypot(r.x - p.x, r.z - p.z); for (const r of Rent.near(p.x, p.z, 2000).sort((a, b) => d(a) - d(b)).slice(0, 3)) L.push({ e: '🛶', n: tr('Прокат каяков', 'Kayak rental'), x: r.x, z: r.z, k: 0 }); }   // 77_rent.js
     if (Net.role) for (const pl of Net.players.values()) { const a = pl.to; if (a) L.push({ e: '👤', n: String(Net.label(pl)).replace(/<[^>]*>/g, ''), x: a[1], z: a[3], k: 0 }); }
     this.fb = L; this.fdraw();
   },
   findTick() {
-    if (!this.fOn || this.fi >= this.fc.length) return; const T = this.w.T, t = now(); let got = 0;
-    while (this.fi < this.fc.length && now() - t < 4) { const [gx, gz] = this.fc[this.fi++]; if (Settle.kmax(T, gx, gz) < 0) continue; const st = Settle.cell(T, gx, gz).s; if (st && st.name) { this.fst.push({ e: ST_KIND_UI[st.kind][1], n: st.name, x: st.x, z: st.z, k: st.R }); got = 1; } }
+    if (!this.fOn || this.fi >= this.fc.length) return;
+    const T = this.w.T, t = now(); let got = 0;
+    while (this.fi < this.fc.length && now() - t < .65) {
+      const [gx, gz] = this.fc[this.fi++];
+      if (Settle.kmax(T, gx, gz) < 0) continue;
+      const kc = this.w.pid && LodPool.ok && Settle.known ? Settle.known(T, gx, gz) : Settle.cell(T, gx, gz);
+      const st = (kc || Settle.cell(T, gx, gz)).s;
+      if (st && st.name) { this.fst.push({ e: ST_KIND_UI[st.kind][1], n: st.name, x: st.x, z: st.z, k: st.R }); got = 1; }
+    }
     if (got || this.fi >= this.fc.length) this.fdraw();
   },
   fdraw() {
@@ -531,18 +611,41 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     this.rdMove(t0);
     const ra = this.realK(); if (ra !== this.ra) { const q = Math.round(ra * 50) !== Math.round(this.ra * 50) || !ra !== !this.ra || (ra === 1) !== (this.ra === 1); this.ra = ra; if (q) { this.el.style.background = `rgba(18,19,31,${(1 - ra).toFixed(2)})`; $('.bmc', this.el).style.opacity = (1 - ra).toFixed(2); this.rdD = true; } }
     if (this.old && (this.fp >= this.nf || this.ph && this.sc >= 16) && !this.dirty) { const o = this.old; this.old = null; o.cv.style.transition = 'opacity .25s'; o.cv.style.opacity = 0; }
-    // fill the empty texels from the centre outwards, then keep refreshing what is there
-    const n = this.nf, t = now(), ord = this.order, src = this.src;
+    // fill the empty texels from the centre outwards (< 0.7 ms CPU budget + 4x4 stride interpolation), then refresh
+    const n = this.nf, t = now(), ord = this.order, src = this.src, ms = .65;
     if (this.fp < n) {
-      const f0 = this.f0, ms = (this.old ? 8 : 5) * (this.ra >= 1 ? .4 : 1), S = MM_S, rgb = this.rgb, hgt = this.hgt;
-      if (!this.ph) {   // a coarse level, first pass: one texel of every 4 × 4 block stands for the whole block
-        do { for (let b = 0; b < 32 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n], i = q % S, j = (q - i) / S; if ((i & 3) || (j & 3) || src[q]) continue; this.sample(q); this.dirty = true; for (let v = 0; v < 4 && j + v < S; v++) for (let u = 0; u < 4 && i + u < S; u++) { const o = q + v * S + u; if (!src[o]) { rgb[o] = rgb[q]; hgt[o] = hgt[q]; src[o] = 3; } } } } while (this.fp < n && now() - t < ms);
+      const f0 = this.f0, S = MM_S, rgb = this.rgb, hgt = this.hgt;
+      if (!this.ph) {
+        do {
+          for (let b = 0; b < 32 && this.fp < n; b++) {
+            const q = ord[(this.fp++ + f0) % n], i = q % S, j = (q - i) / S;
+            if ((i & 3) || (j & 3) || src[q]) continue;
+            this.sample(q); this.dirty = true;
+            const c0 = rgb[q], h0 = hgt[q];
+            const hx = i + 4 < S && src[q + 4] ? hgt[q + 4] : h0, hz = j + 4 < S && src[q + 4 * S] ? hgt[q + 4 * S] : h0;
+            for (let v = 0; v < 4 && j + v < S; v++) for (let u = 0; u < 4 && i + u < S; u++) {
+              const o = q + v * S + u;
+              if (!src[o]) { rgb[o] = c0; hgt[o] = h0 + (((hx - h0) * u + (hz - h0) * v) >> 2); src[o] = 3; }
+            }
+          }
+        } while (this.fp < n && now() - t < ms);
         if (this.fp >= n) { this.ph = 1; this.fp = 0; }
-      } else do { for (let b = 0; b < 16 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n]; if (!src[q] || src[q] === 3) { this.sample(q); this.dirty = true; } } } while (this.fp < n && now() - t < ms);
+      } else {
+        do {
+          for (let b = 0; b < 16 && this.fp < n; b++) {
+            const q = ord[(this.fp++ + f0) % n];
+            if (!src[q] || src[q] === 3) { this.sample(q); this.dirty = true; }
+          }
+        } while (this.fp < n && now() - t < ms);
+      }
+    } else {
+      for (let b = 0, nb = this.ra >= 1 ? 96 : 256; b < nb && now() - t < ms; b++) {
+        if (this.sample(ord[this.rp])) this.dirty = true;
+        if (++this.rp >= n) this.rp = 0;
+      }
     }
-    else for (let b = 0, nb = this.ra >= 1 ? 128 : 512; b < nb; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
-    if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
-    this.roads(w, t); this.over(w, p); this.others(); this.findTick();
+    if (this.dirty && t - this.drawT > (this.old ? 50 : 140) && now() - t0 < .85) { this.dirty = false; this.drawT = t; this.compose(); }
+    this.roads(w, t, t0); this.over(w, p); this.others(); if (now() - t0 < .85) this.findTick();
     if (t - (this.whT || 0) > 400) { this.whT = t; const h = $('#hint', Walk.hud), tx = h ? h.textContent : '', q = $('.bmw', this.el); if (q.textContent !== tx) q.textContent = tx; }   // where am I: the line of the walk (town, district, room)
   },
   // The other players of a shared world, at every scale: an arrow of their colour where they look and their name (Net.label).
@@ -572,7 +675,13 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     const ym = !!way && w.mark < 0, y = $('.bmy', e), l = $('.bml', e); y.classList.toggle('hidden', !ym); l.classList.toggle('hidden', !way || !!Navi.rt); $('[data-bm=del]', e).classList.toggle('hidden', !way);
     const home = (hb ? dRect(p.x, p.z, hb.x0, hb.z0, hb.x1, hb.z1) : Math.hypot(hx - p.x, hz - p.z)) / 5;
     let txt = '🏠 ' + (home < .5 ? tr('дома', 'home') : this.dist(home));
-    if (way) { const b = put('.bmy', way.x, way.z), dx = b[0] - a[0], dz = b[1] - a[1]; l.style.width = Math.hypot(dx, dz).toFixed(1) + 'px'; l.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px) rotate(${Math.atan2(dz, dx).toFixed(4)}rad)`; txt = (M[w.mark] ? NAVI_IC[M[w.mark].ic] : '📍') + ' ' + this.dist((Navi.rt ? Navi.rt.len : Math.hypot(way.x - p.x, way.z - p.z)) / 5) + ' · ' + txt; }
+    if (way) {
+      const b = put('.bmy', way.x, way.z), dx = b[0] - a[0], dz = b[1] - a[1];
+      l.style.width = Math.hypot(dx, dz).toFixed(1) + 'px';
+      l.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px) rotate(${Math.atan2(dz, dx).toFixed(4)}rad)`;
+      const dWay = (Navi.rt ? Navi.rt.len : Math.hypot(way.x - p.x, way.z - p.z)) / 5;
+      txt = (M[w.mark] ? NAVI_IC[M[w.mark].ic] : '📍') + ' ' + this.dist(dWay) + ' · ' + txt;
+    }
     $('.bmd', e).textContent = txt; $('.bmi', e).textContent = '↔ ' + this.dist(this.vw / this.k * this.z / 5);
     // the destination off the screen: an arrow on the edge towards it with the distance (in play mostly: drive by it without the map)
     const E = $('.bme', e); let off = false;

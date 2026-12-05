@@ -179,12 +179,28 @@ class LightVol {
     const x0 = B ? B[0] : 0, y0 = B ? B[1] : 0, z0 = B ? B[2] : 0, x1 = B ? B[3] : sx, y1 = B ? B[4] : sy, z1 = B ? B[5] : sz;
     if (!B) L.fill(0); else for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const i = (y * sz + z) * sx; L.fill(0, (i + x0) * 4, (i + x1) * 4); }
     for (let i = 0; i < 256; i++) bk.push([]);
+    const hasTops = !!(w && w.cols && w.topOf && typeof ckey === 'function'), ox = this.ox, oy = this.oy, oz = this.oz;
+    let lcx = 1e9, lcz = 1e9, col = null;
     for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
       // A: 255 down to the first roof (a crown is not a roof): under a roof the shade is a lit room, under a tree it is deep shade
       let v = 255, y = sy - 1, h = -2, d = -1; const c = z * sx + x;
-      for (; y >= 0; y--) {   // (the whole column, from the top of the volume: what stands above the box shades it, and the roof may lie below it)
+      if (hasTops && blk[(sy - 1) * sxz + c] !== LIGHT_VOID) {
+        const cx = (ox + x) >> 4, cz = (oz + z) >> 4;
+        if (cx !== lcx || cz !== lcz) { lcx = cx; lcz = cz; col = w.cols.get(ckey(cx, cz)); }
+        if (col && col.sumOk && col.top) {
+          const topRel = col.top[((oz + z) & 15) << 4 | ((ox + x) & 15)] - oy;
+          const airLo = Math.max(y0, topRel + 1), airHi = y1;
+          for (let ay = airLo; ay < airHi; ay++) { const qi = (ay * sxz + c) * 4; L[qi] = 255; L[qi + 3] = 255; }
+          if (topRel < sy - 1) y = topRel;
+        }
+      }
+      for (; y >= 0; y--) {
         const i = y * sxz + c, id = blk[i];
-        if (id) { const t = tr[id]; if (!t) { if (h === -2) h = y; if (d < 0) d = y; v = 0; if (sf[id] !== 2) break; } else if (t === 2 && v > 0) { if (d < 0) d = y; v = Math.max(0, v - 30); if (!v && h === -2) h = y - 1; } }
+        if (id) {
+          const t = tr[id];
+          if (!t) { if (h === -2) h = y; if (d < 0) d = y; v = 0; if (sf[id] !== 2) break; }
+          else if (t === 2 && v > 0) { if (d < 0) d = y; v = Math.max(0, v - 30); if (!v && h === -2) h = y - 1; }
+        }
         if (y >= y0 && y < y1) { if (v > 0) L[i * 4] = v; L[i * 4 + 3] = 255; }
       }
       H[c] = h === -2 ? -1 : h; T[c] = d;
@@ -218,9 +234,14 @@ class LightVol {
     const src = (i, x, y, z) => { if (glow[blk[i]] === 2) { bio.push(i); return; }   // glowing plants are remembered for their own pass
       seed(x - 1, y, z); seed(x + 1, y, z); seed(x, y - 1, z); seed(x, y + 1, z); seed(x, y, z - 1); seed(x, y, z + 1); };
     if (glow.length) {
-      if (!B) { for (let i = 0, n = blk.length; i < n; i++) if (glow[blk[i]]) { const x = i % sx, r = (i - x) / sx, z = r % sz; src(i, x, (r - z) / sz, z); } }
-      else { const xa = Math.max(0, B[0] - 1), ya = Math.max(0, B[1] - 1), za = Math.max(0, B[2] - 1), xb = Math.min(sx, B[3] + 1), yb = Math.min(sy, B[4] + 1), zb = Math.min(sz, B[5] + 1);   // (and one cell out: a lamp there lights a cell of the box)
-        for (let y = ya; y < yb; y++) for (let z = za; z < zb; z++) for (let x = xa, i = y * sxz + z * sx + x; x < xb; x++, i++) if (glow[blk[i]]) src(i, x, y, z); }
+      if (!B) {
+        const ya = this.yMin != null ? Math.max(0, this.yMin) : 0, yb = this.yMax != null ? Math.min(sy, this.yMax + 1) : sy;
+        for (let y = ya; y < yb; y++) for (let z = 0; z < sz; z++) for (let x = 0, i = y * sxz + z * sx; x < sx; x++, i++) if (glow[blk[i]]) src(i, x, y, z);
+      } else {
+        const xa = Math.max(0, B[0] - 1), ya = Math.max(0, B[1] - 1), za = Math.max(0, B[2] - 1);
+        const xb = Math.min(sx, B[3] + 1), yb = Math.min(sy, B[4] + 1), zb = Math.min(sz, B[5] + 1);
+        for (let y = ya; y < yb; y++) for (let z = za; z < zb; z++) for (let x = xa, i = y * sxz + z * sx + x; x < xb; x++, i++) if (glow[blk[i]]) src(i, x, y, z);
+      }
     }
     for (const inst of w.insts) if (inst) {
       const sc = inst.it.model.slotC, M = inst.M;

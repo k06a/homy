@@ -52,6 +52,22 @@ class ItemModel {
   constructor(buf, nq, o) {
     Object.assign(this, o); if (!this.body) this.body = this.mask; this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0;
     this.bytes = buf.byteLength + this.mask.length + (this.body !== this.mask ? this.body.length : 0) + o.hmap.length; Mem.cpu += this.bytes;
+    if (nq > 0 && buf && buf.byteLength >= nq * 64) {
+      const v = new Int16Array(buf), nv = nq * 4;
+      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let i = 0; i < nv; i++) {
+        const x = v[i * 8], y = v[i * 8 + 1], z = v[i * 8 + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      this.bsC = [(x0 + x1) * .5, (y0 + y1) * .5, (z0 + z1) * .5];
+      this.bsR = Math.hypot(x1 - x0, y1 - y0, z1 - z0) * .5;
+    } else {
+      const sz = this.size || [4, 4, 4];
+      this.bsC = [sz[0] * .5, sz[1] * .5, sz[2] * .5];
+      this.bsR = Math.hypot(sz[0], sz[1], sz[2]) * .5;
+    }
   }
   // a model that kept no copy of its vertices (own) and was freed has nothing to draw: whoever still holds it is told by name, once, and
   // draws nothing (build 484 uploaded null from here: a TypeError in the shadows every frame and WebGL errors)
@@ -270,10 +286,14 @@ function drawPart(p, inst, u, pass) {
   if (!p.a) boneSet(u, p.b || 0, inst.M); else { lit = partState(p.a, inst); if (lit < 0) return lit; boneSet(u, p.b || 0, _PM); }
   gl.uniform1f(u.uLit, lit); inst.it.model.mesh.draw(p.q0 + (pass ? p.no : 0), n); return lit;
 }
-// Zero-allocation instanced batch queue for repeated rigid meshes sharing model and slot material state
+// Zero-allocation instanced batch queue with sphere-frustum & Horizon occlusion culling
 const InstBatch = {
-  on: 0, list: [], calls: 0, insts: 0,
-  begin() { this.on = 1; this.list.length = 0; },
+  on: 0, cam: null, list: [], calls: 0, insts: 0, culled: 0,
+  begin(cam) {
+    this.on = 1;
+    this.cam = cam || (typeof Render !== 'undefined' && Render.lcam) || null;
+    this.list.length = 0;
+  },
   same(b, inst) {
     for (let i = 0; i < 48; i++) if (b.cols[i] !== inst.cols[i]) return false;
     for (let i = 0; i < 16; i++) if (b.mats[i] !== inst.mats[i]) return false;
@@ -291,23 +311,47 @@ const InstBatch = {
       q0 = 0; nq = mdl.nq;
     } else return false;
     if (!nq) return true;
+    const M = inst.M, c = mdl.bsC;
+    const cx = M[0] * c[0] + M[4] * c[1] + M[8] * c[2] + M[12];
+    const cy = M[1] * c[0] + M[5] * c[1] + M[9] * c[2] + M[13];
+    const cz = M[2] * c[0] + M[6] * c[1] + M[10] * c[2] + M[14];
+    const s2 = Math.max(M[0] * M[0] + M[1] * M[1] + M[2] * M[2], M[4] * M[4] + M[5] * M[5] + M[6] * M[6], M[8] * M[8] + M[9] * M[9] + M[10] * M[10]);
+    const r = mdl.bsR * Math.sqrt(s2) + .5;
+    const cam = this.cam;
+    if (cam && cam.sphereVisible && !cam.sphereVisible(cx, cy, cz, r)) { this.culled++; return true; }
     const ib = mdl._ib || (mdl._ib = []), ck = inst.ck >>> 0;
     let b = null;
-    for (let i = 0; i < ib.length; i++) { const c = ib[i]; if (c.ck === ck && c.pass === pass && c.q0 === q0 && this.same(c, inst)) { b = c; break; } }
+    for (let i = 0; i < ib.length; i++) { const q = ib[i]; if (q.ck === ck && q.pass === pass && q.q0 === q0 && this.same(q, inst)) { b = q; break; } }
     if (!b) {
-      b = { mdl, pass, q0, nq, ck, cols: new Float32Array(inst.cols), mats: new Float32Array(inst.mats), mat: new Float32Array(64), n: 0 };
+      b = {
+        mdl, pass, q0, nq, ck, cols: new Float32Array(inst.cols), mats: new Float32Array(inst.mats),
+        mat: new Float32Array(64), n: 0, x0: 1e9, y0: 1e9, z0: 1e9, x1: -1e9, y1: -1e9, z1: -1e9,
+      };
       ib.push(b);
     }
     if ((b.n + 1) * 16 > b.mat.length) { const m = new Float32Array(b.mat.length * 2); m.set(b.mat); b.mat = m; }
-    b.mat.set(inst.M, b.n * 16);
-    if (!b.n++) this.list.push(b);
+    b.mat.set(M, b.n * 16);
+    if (!b.n++) {
+      b.x0 = cx - r; b.y0 = cy - r; b.z0 = cz - r; b.x1 = cx + r; b.y1 = cy + r; b.z1 = cz + r;
+      this.list.push(b);
+    } else {
+      if (cx - r < b.x0) b.x0 = cx - r; if (cy - r < b.y0) b.y0 = cy - r; if (cz - r < b.z0) b.z0 = cz - r;
+      if (cx + r > b.x1) b.x1 = cx + r; if (cy + r > b.y1) b.y1 = cy + r; if (cz + r > b.z1) b.z1 = cz + r;
+    }
     return true;
   },
   flush() {
-    this.on = 0; if (!this.list.length) return;
+    const cam = this.cam; this.on = 0; this.cam = null;
+    if (!this.list.length) return;
     const u = PM.u; gl.uniform1f(u.uLit, 1);
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i], n = b.n; b.n = 0; if (!n) continue;
+      if (cam && cam.sphereVisible) {
+        const bcx = (b.x0 + b.x1) * .5, bcy = (b.y0 + b.y1) * .5, bcz = (b.z0 + b.z1) * .5;
+        const br = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) * .5;
+        if (!cam.sphereVisible(bcx, bcy, bcz, br)) { this.culled += n; continue; }
+      }
+      if (cam && cam.take && !cam.take(b.nq * n)) continue;
       gl.uniform3fv(u.uSlotCol, b.cols); gl.uniform1fv(u.uSlotMat, b.mats);
       if (n === 1) { gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16)); b.mdl.mesh.draw(b.q0, b.nq); }
       else b.mdl.mesh.drawInst(b.q0, b.nq, b.mat, n);
