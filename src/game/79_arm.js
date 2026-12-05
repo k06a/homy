@@ -358,8 +358,8 @@ const Arm = {
   // the nearest fire engine whose outlet is within reach of the nozzle
   engine(p) {
     let b = null, bd = HOSE.take; const o = this.V2;
-    for (const c of Town.cars) if (c.id === 'car_fire' && c.units) { const d = Math.hypot(this.outlet(c, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = c; } }
-    for (const i of Walk.w.insts) if (i && i.it.id === 'car_fire' && Math.abs(i.x - p.x) < 40 && Math.abs(i.z - p.z) < 40) { const d = Math.hypot(this.outlet(i, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = i; } }
+    for (const c of Town.cars) if (Veh.has(c, 'pump') && c.units) { const d = Math.hypot(this.outlet(c, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = c; } }
+    for (const i of Walk.w.insts) if (i && Veh.has(i.it, 'pump') && Math.abs(i.x - p.x) < 40 && Math.abs(i.z - p.z) < 40) { const d = Math.hypot(this.outlet(i, o)[0] - p.x, o[2] - p.z); if (d < bd) { bd = d; b = i; } }
     return b;
   },
   // E / 🧯: the nozzle off the nearest engine, or back onto it

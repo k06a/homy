@@ -5,7 +5,7 @@ const tick = n => `(()=>{ for (let i = 0; i < ${n}; i++) G.Walk.update(1 / 60); 
 const undo = '(()=>{ while (G.Hist.at > (window.H0 || 0)) G.Build.undoLast(); return G.Hist.at })()';
 // a vehicle of the given kind with its nose at the same place in front of the house wall, at speed v, then 1.5 s of the world
 const blow = (k, v) => `(()=>{ window.H0 = G.Hist.at; car('${k}', 78.5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car('${k}', 78.5, z0, 0);
-  while (!G.Drive.worldFree(HC, HC.x, z0, 0, 2.6) && z0 > 32.5 - L / 2 - 6) z0 -= .5; HC.z = z0; G.Town.place(HC, 0); G.Crash.sync = 1; G.Walk.joy = [0, 0];
+  while (!G.Occ.free(HC, HC.x, z0, 0) && z0 > 32.5 - L / 2 - 6) z0 -= .5; HC.z = z0; G.Town.place(HC, 0); G.Crash.sync = 1; G.Walk.joy = [0, 0];
   for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, ${v}); G.Walk.update(1 / 60); } HC.v = 0; HC.z -= 34; HC.x += 30; G.Town.place(HC, 0); return G.Hist.at - H0 })()`.replace(/\n/g, ' ');
 const wallView = 'look(70, 72, 20, .35, -.12)';
 // the race: one of each class side by side on a strip, full throttle for 2.2 s (the same pedal as the player's: Drive.pedal)

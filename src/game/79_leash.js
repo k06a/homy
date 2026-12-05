@@ -69,12 +69,13 @@ const Leash = {
   },
   looking(c, p) { const dx = c.x - p.x, dz = c.z - p.z; return Math.hypot(dx, dz) < LEASH.L + 4 && Math.abs(_wrap(Math.atan2(dx, dz) - p.yaw)) < .75; },
   btn() { return this.lab === 'take' ? `<button class="btn go" data-act="leash">${tr('🦮 На поводок', '🦮 Leash')}</button>` : this.lab === 'free' ? `<button class="btn go" data-act="leash">${tr('🐾 Отпустить', '🐾 Let go')}</button>` : ''; },
+  rnd(c, s) { return Sim.rnd(Fauna.w ? Fauna.w.seed | 0 : 1, c && c.nid || 'lsh', this._rn = (this._rn | 0) + 1, s | 0); },
   emo() { return this.lab === 'take' ? '🦮' : this.lab === 'free' ? '🐾' : ''; },
   toggle() { if (this.c) this.free(0); else { const n = this.near || this.find(Walk.p); if (n) this.take(n); } },
   take(c, quiet) {
     if (!c || c.lw || c.lh != null || Fauna.list.indexOf(c) < 0) return;
     if (this.c) this.free(0, true);
-    c.lw = { m: 'heel', t: 1 + Math.random() * 2, sx: c.x, sz: c.z, at: 0, nod: 0, tg: null, bk: 0, pull: 0 };
+    c.lw = { m: 'heel', t: 1 + this.rnd(c, 0) * 2, sx: c.x, sz: c.z, at: 0, nod: 0, tg: null, bk: 0, pull: 0 };
     c.go = false; c.nv = null; c.wait = 0; c.run = 1; c.goHome = false; c.perch = false;
     this.c = c; this.stuck = 0; this.said = 0; this.want = 0; this.lab = 'free'; this.T.length = 0;
     if (!quiet) { Sfx.animal(c.it.id, c); toast(tr('🦮 {0} на поводке. Гуляем!', '🦮 {0} is on the leash. Walkies!', this.nm(c)), 2200); }
@@ -83,7 +84,7 @@ const Leash = {
   // why: 0 — let go by the player, 1 — the player rode, flew or was carried away (the pet waits there), 2 — the pet is gone, 3 — the leash slipped
   free(why, quiet) {
     const c = this.c; if (!c) return; this.why = why; this.c = null; this.ah = null; this.lab = '';
-    c.lw = null; c.nod = 0; c.go = false; c.nv = null; c.run = 1; c.wait = why === 1 ? 40 : 1 + Math.random() * 2;
+    c.lw = null; c.nod = 0; c.go = false; c.nv = null; c.run = 1; c.wait = why === 1 ? 40 : 1 + this.rnd(c, 1) * 2;
     if (!quiet && why !== 2) toast(why === 1 ? tr('{0} подождёт тебя здесь', '{0} will wait for you here', this.nm(c)) : why === 3 ? tr('😮 Поводок выскользнул из рук', '😮 The leash slipped out of your hand') : tr('🐾 {0} — без поводка', '🐾 {0} is off the leash', this.nm(c)), 2000);
     Save.touch(); Walk.refreshActs();
   },
@@ -178,7 +179,7 @@ const Leash = {
     L.t -= dt;
     if (L.t <= 0 || L.m === 'tug' && (!L.tg || L.tg.in || L.tg.hide || Math.hypot(L.tg.x - c.x, L.tg.z - c.z) < 3.5)) this.choose(c, K, L, moving, hy, H);
     // a cat dragged along for a while digs in
-    if (!K.dog && L.m !== 'balk' && this.taut > .9 && (L.pull += dt) > 1.4) { L.pull = 0; if (Math.random() < .55) this.set(L, 'balk', 2 + Math.random() * 3); }
+    if (!K.dog && L.m !== 'balk' && this.taut > .9 && (L.pull += dt) > 1.4) { L.pull = 0; if (this.rnd(c, 2) < .55) this.set(L, 'balk', 2 + this.rnd(c, 3) * 3); }
     const q = this._q, snag = L.sg < 2.5;
     L.nod = 0; c.run = 1;
     switch (L.m) {
@@ -190,17 +191,17 @@ const Leash = {
         break;
       }
       case 'sniff': {   // goes to a spot and puts its nose down to it
-        if (!L.at) { this.goTo(c, L.sx, L.sz, 1.3); if (Math.hypot(L.sx - c.x, L.sz - c.z) < 1.2 || !c.go) { L.at = 1; L.t = 1.5 + Math.random() * 2.5; } }
+        if (!L.at) { this.goTo(c, L.sx, L.sz, 1.3); if (Math.hypot(L.sx - c.x, L.sz - c.z) < 1.2 || !c.go) { L.at = 1; L.t = 1.5 + this.rnd(c, 4) * 2.5; } }
         else { c.go = false; L.nod = -.42; }
         break;
       }
       case 'tug': {   // after something: as fast as it can, the leash taut
         const g = L.tg; this.goTo(c, g.x, g.z, K.run); L.bk -= dt;
-        if (L.bk <= 0 && K.dog) { L.bk = .7 + Math.random() * .8; Sfx.animal(c.it.id, c); }
+        if (L.bk <= 0 && K.dog) { L.bk = .7 + this.rnd(c, 5) * .8; Sfx.animal(c.it.id, c); }
         break;
       }
-      case 'roam': this.goTo(c, L.sx, L.sz, 1.1); if (!c.go) this.set(L, 'idle', 1 + Math.random() * 2); break;   // a cat goes its own way
-      case 'idle': if (!c.go && (L.at -= dt) <= 0) { L.at = 2 + Math.random() * 3; const a = Math.random() * TAU, r = Math.random() * LEASH.L * .6; if (this.spot(c, H[0] + Math.sin(a) * r, H[2] + Math.cos(a) * r, q)) this.goTo(c, q[0], q[1], .8); } break;
+      case 'roam': this.goTo(c, L.sx, L.sz, 1.1); if (!c.go) this.set(L, 'idle', 1 + this.rnd(c, 6) * 2); break;   // a cat goes its own way
+      case 'idle': if (!c.go && (L.at -= dt) <= 0) { L.at = 2 + this.rnd(c, 7) * 3; const a = this.rnd(c, 8) * TAU, r = this.rnd(c, 9) * LEASH.L * .6; if (this.spot(c, H[0] + Math.sin(a) * r, H[2] + Math.cos(a) * r, q)) this.goTo(c, q[0], q[1], .8); } break;
       case 'sit': case 'balk': c.go = false; L.nod = L.m === 'sit' ? .3 : .22; break;
     }
     if (snag && L.m !== 'balk') {
@@ -220,20 +221,20 @@ const Leash = {
   },
   goTo(c, x, z, run) { if (Math.hypot(x - c.x, z - c.z) < .8) { c.go = false; return; } if (!c.go || Math.abs(c.tx - x) + Math.abs(c.tz - z) > .5) { c.tx = x; c.tz = z; c.ty = c.y; } c.go = true; c.run = run; c.stuck = 0; },
   // a free spot near (x, z) on the ground the pet stands on
-  spot(c, x, z, out) { for (let i = 0; i < 4; i++) { const X = x + (i ? (Math.random() - .5) * 4 : 0), Z = z + (i ? (Math.random() - .5) * 4 : 0); if (Fauna.loaded(X, Z) && Nav.free(X, Z, c.y, c.no)) { out[0] = X; out[1] = Z; return true; } } return false; },
+  spot(c, x, z, out) { for (let i = 0; i < 4; i++) { const X = x + (i ? (this.rnd(c, 10) - .5) * 4 : 0), Z = z + (i ? (this.rnd(c, 11) - .5) * 4 : 0); if (Fauna.loaded(X, Z) && Nav.free(X, Z, c.y, c.no)) { out[0] = X; out[1] = Z; return true; } } return false; },
   choose(c, K, L, moving, hy, H) {
-    const r = Math.random(), g = Math.random() < (K.dog ? .45 : .3) ? this.prey(c, K) : null;
+    const r = this.rnd(c, 12), g = this.rnd(c, 13) < (K.dog ? .45 : .3) ? this.prey(c, K) : null;
     if (g) {
-      this.set(L, 'tug', 2 + Math.random() * 2.5); L.tg = g;
+      this.set(L, 'tug', 2 + this.rnd(c, 14) * 2.5); L.tg = g;
       if (K.dog && !(this.said & 1)) { this.said |= 1; toast(tr('{0} тянет поводок: там {1}!', '{0} pulls at the leash: {1} over there!', this.nm(c), g.it && g.it.meta.emoji || '🐕'), 1800); }
       return;
     }
     let m;
     if (K.dog) m = moving ? (r < .6 ? 'heel' : 'sniff') : (r < .4 ? 'sit' : r < .8 ? 'sniff' : 'idle');
     else m = moving ? (r < .45 ? 'heel' : r < .7 ? 'balk' : r < .85 ? 'roam' : 'sniff') : (r < .45 ? 'idle' : r < .75 ? 'balk' : 'sniff');
-    this.set(L, m, m === 'heel' ? 3 + Math.random() * 4 : m === 'sit' ? 4 + Math.random() * 6 : m === 'balk' ? 2 + Math.random() * 3 : 4 + Math.random() * 3);
+    this.set(L, m, m === 'heel' ? 3 + this.rnd(c, 15) * 4 : m === 'sit' ? 4 + this.rnd(c, 16) * 6 : m === 'balk' ? 2 + this.rnd(c, 17) * 3 : 4 + this.rnd(c, 18) * 3);
     if (m === 'sniff' || m === 'roam') {   // a spot ahead of the player (sniffing) or off to a side (a cat's own way), within the leash or just past it
-      const a = hy + (Math.random() < .5 ? -1 : 1) * (m === 'roam' ? 1.2 + Math.random() * 1.4 : .3 + Math.random() * .9), r2 = LEASH.L * (m === 'roam' ? 1.1 : .6 + Math.random() * .7);
+      const a = hy + (this.rnd(c, 19) < .5 ? -1 : 1) * (m === 'roam' ? 1.2 + this.rnd(c, 20) * 1.4 : .3 + this.rnd(c, 21) * .9), r2 = LEASH.L * (m === 'roam' ? 1.1 : .6 + this.rnd(c, 22) * .7);
       if (this.spot(c, H[0] + Math.sin(a) * r2, H[2] + Math.cos(a) * r2, this._q)) { L.sx = this._q[0]; L.sz = this._q[1]; } else this.set(L, 'heel', 2);
     }
     if (m === 'balk') { Sfx.animal(c.it.id, c); if (!(this.said & 2)) { this.said |= 2; toast(tr('{0} упирается: дальше ни шагу!', '{0} digs in: not one step further!', this.nm(c)), 1800); } }
@@ -251,10 +252,10 @@ const Leash = {
   follow(d, o, dt, moving, put) {
     const T = d.T || (d.T = []); this.trail(o, T);
     const q = this._q, H = this.hand(o, this._h);
-    if (moving && (d.sn = (d.sn == null ? 3 + Math.random() * 6 : d.sn) - Math.max(0, dt)) < 0) {   // sniffing: stays until it is near the end of the leash
+    if (moving && (d.sn = (d.sn == null ? 3 + this.rnd(d, 23) * 6 : d.sn) - Math.max(0, dt)) < 0) {   // sniffing: stays until it is near the end of the leash
       const C = this.collar(d, null, this._c);
       if (d.sn > -2.5 && Math.hypot(C[0] - H[0], C[2] - H[2]) < LEASH.L * .85) { d.tilt = -.28; if (put) d.gait *= .8; q[0] = d.x; q[1] = d.z; d.tx = d.x; d.tz = d.z; return q; }
-      d.sn = 3 + Math.random() * 7;
+      d.sn = 3 + this.rnd(d, 24) * 7;
     }
     d.tilt = 0;
     this.behind(o, T, moving ? 3.4 : 2.2, q); d.tx = q[0]; d.tz = q[1];

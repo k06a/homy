@@ -234,8 +234,8 @@ const SimState = {
         const f = fauna[i];
         if (!f) continue;
         if (!w && p && (f.x - p.x) * (f.x - p.x) + (f.z - p.z) * (f.z - p.z) > 160000) continue;
-        const fid = 'fau.' + (f.id != null ? f.id : f.seed != null ? (f.seed >>> 0) : i);
-        this._putAuto(fid, SIM_KIND.FAUNA, 0, ep, f.x || 0, f.y || 0, f.z || 0, f.vx || 0, f.vy || 0, f.vz || 0, f.yaw || f.a || 0, f.pitch || 0, 0, f.v || 0);
+        const fid = 'fau.' + (f.id != null ? f.id : f.nid != null ? f.nid : f.seed != null ? (f.seed >>> 0) : i);
+        this._putAuto(fid, SIM_KIND.FAUNA, 0, ep, f.x || 0, f.y || 0, f.z || 0, f.vx || 0, f.vy || 0, f.vz || 0, f.yaw || f.a || 0, f.pitch || 0, 0, f.v != null ? f.v : (f.sp || 0));
       }
     }
 
@@ -335,6 +335,36 @@ const SimState = {
       }
     }
 
+    const citizens = (w && w.citizens) || (w ? null : (typeof Folk !== 'undefined' && Folk.liveList ? Folk.liveList() : null));
+    if (Array.isArray(citizens)) {
+      for (let i = 0; i < citizens.length; i++) {
+        const m = citizens[i]; if (!m) continue;
+        const mid = 'cit.' + (m.id != null ? m.id : i);
+        const slot = this.slotOf(mid); if (slot === undefined) continue;
+        this.getPose(slot, P);
+        m.x = P.x; m.y = P.y; m.z = P.z; m.yaw = P.yaw;
+        if ('vx' in m) m.vx = P.vx; if ('vy' in m) m.vy = P.vy; if ('vz' in m) m.vz = P.vz;
+        const vm = this.getAux0(slot), sp = this.getAux1(slot);
+        if (vm) { m.vMeme = vm; if (m.ag) m.ag.vMeme = vm; }
+        if ('v' in m) m.v = sp;
+      }
+    }
+
+    const fauna = (w && w.fauna) || (w ? null : (typeof Fauna !== 'undefined' && Fauna.list) || null);
+    if (Array.isArray(fauna)) {
+      for (let i = 0; i < fauna.length; i++) {
+        const f = fauna[i]; if (!f) continue;
+        const fid = 'fau.' + (f.id != null ? f.id : f.nid != null ? f.nid : f.seed != null ? (f.seed >>> 0) : i);
+        const slot = this.slotOf(fid); if (slot === undefined) continue;
+        this.getPose(slot, P);
+        f.x = P.x; f.y = P.y; f.z = P.z;
+        if ('yaw' in f) f.yaw = P.yaw; else if ('a' in f) f.a = P.yaw;
+        if ('pitch' in f) f.pitch = P.pitch;
+        if ('vx' in f) f.vx = P.vx; if ('vy' in f) f.vy = P.vy; if ('vz' in f) f.vz = P.vz;
+        if ('v' in f) f.v = this.getAux1(slot); else if ('sp' in f) f.sp = this.getAux1(slot);
+      }
+    }
+
     const balls = (w && w.balls) || (w ? null : (typeof Ball !== 'undefined' && Ball.list) || null);
     if (Array.isArray(balls)) {
       for (let i = 0; i < balls.length; i++) {
@@ -346,6 +376,13 @@ const SimState = {
         if ('yaw' in b) b.yaw = P.yaw; if ('pitch' in b) b.pitch = P.pitch;
       }
     }
+    return true;
+  },
+
+  rollback(tick, w, skipLockAgents = false) {
+    if (!this.restore(tick)) return false;
+    this.apply(w, skipLockAgents);
+    return true;
   },
 
   hasSnapshot(tick) {

@@ -23,14 +23,10 @@ const SPLIT = {
     rule: 'to the way in, then the place. Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders. Walk.lead: the player led along points to the way in of a big vehicle (the gangway of a ship; the hall, the stairs and the aisle of a plane, then the seat by Drive.enter)',
     shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP', '70_walk.js:lead'],
     apart: [
-      '74_town.js:board — bus passengers appear in a seat, no door',
-      '79_law.js:ride — the prisoner of the SWAT team is winched up to their helicopter and carried by a rule of its own',
-      '79_train.js:board — train passengers walk to the door of a coach by a path of their own',
-      '79_coaster.js:ride — coaster riders appear in a seat',
       '81_net.js:aboard — other players in a vehicle: placed, no door',
     ],
-    // the led walk was written out twice (the plane's, the ship's): it is Walk.lead
-    gone: ['77_plane.js:walk', '77_ship.js:walk'],
+    // the led walk was written out twice (the plane's, the ship's): it is Walk.lead; bus, train, coaster and SWAT arrest folded into Drive.board / Walk.lead
+    gone: ['77_plane.js:walk', '77_ship.js:walk', '74_town.js:board', '79_law.js:ride', '79_train.js:board', '79_coaster.js:ride'],
   },
   ground: {
     seen: 'the height a foot or a wheel stands on (ground, floor, bridge deck)',
@@ -45,14 +41,10 @@ const SPLIT = {
     rule: 'on foot, one step for everybody: Nav.feet with the body as data (step up and down, height, the water it wades), Nav.foot for a walker; a vehicle at a pose: Occ.free / Occ.solid; the column in the way of any body is looked at by Ground.hit',
     shared: ['71_nav.js:feet', '71_nav.js:foot', '71_nav.js:free', '71_occ.js:free', '71_occ.js:solid', '71_occ.js:foot', '71_occ.js:fit', '71_occ.js:stand'],
     apart: [
-      '78_drive.js:free — a vehicle that moves, among the vehicles and the people: rectangles of its own (Drive.rects), not the bodies of Occ',
-      '78_drive.js:worldFree — the ground near the wheels of a vehicle that moves and a sparse look over it',
       '77_hull.js:free — a hull that moves: six points of water, the vessels by their mass',
-      '78_hitch.js:fits — a body that is dragged: its own points and its own step',
     ],
-    // folded in (PR 2 of the refactor): animals, the residents' lots and the birds of a square ask Nav.feet; Ufo.free put an abductee down
-    // and was never a test of a body (now Ufo.release)
-    gone: ['72_fauna.js:foot', '76_life.js:feet', '79_plaza_life.js:free', '79_ufo.js:free'],
+    // folded in: animals, the residents' lots and the birds of a square ask Nav.feet; vehicles and dragged bodies ask Occ.solid / Occ.free
+    gone: ['72_fauna.js:foot', '76_life.js:feet', '79_plaza_life.js:free', '79_ufo.js:free', '78_drive.js:free', '78_drive.js:worldFree', '78_hitch.js:fits'],
   },
   sit: {
     seen: 'a person sits on a bench, a chair, a seat',
@@ -111,7 +103,7 @@ const DETECT = {
   // the bricks of a column (col.ch: a number or 4096 ids for each 16 cells of height) walked by hand outside the land. A region is read by
   // Land.box (32_vox.js, docs/VOXTREE.md): the ones left are next, so the land can keep its bricks any way it likes
   // (the bricks are seen by who holds them, `c.ch`, `col.ch`, `gen(…).ch`, not by one spelling of a walk: `const ch = c.ch` hid seven)
-  bricks: { seen: 'places that walk the bricks of a column by hand', home: '32_land.js', re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
+  bricks: { seen: 'places that walk the bricks of a column by hand', home: /^32_(?:land|vox)\.js$/, re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
   // a column is kept packed or spread out as the land sees fit (32_cold.js): every read is the same over both forms, so nobody outside
   // asks which one it is, spreads one by hand or skips a packed one (the water once left packed columns dry, the minimap and the sea's
   // mask left them unread: packed was "far away" then, and is every idle column now)
@@ -156,11 +148,11 @@ for (const [k, C] of Object.entries(SPLIT)) {
 const hits = {};
 for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { if (D.home instanceof RegExp ? D.home.test(f) : f === D.home) continue; const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
 
-const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8'));
+const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8')), lower = [];
 for (const [k, n] of Object.entries(count)) {
   if (R[k] == null) say(`${k} has no number in tools/rules/ratchet.json: add "${k}": ${n}`);
   else if (n > R[k]) say(`${k} went up: ${n} > ${R[k]}. A second way of a shared concept was added: go through the shared one instead`);
-  else if (n < R[k]) say(`${k} went down to ${n} (was ${R[k]}): good, lower it in tools/rules/ratchet.json`);
+  else if (n < R[k]) lower.push(`${k}: ${R[k]} → ${n}`);
 }
 if (process.argv.includes('--list')) {
   let total = 0;
@@ -168,5 +160,6 @@ if (process.argv.includes('--list')) {
   for (const [k, D] of Object.entries(DETECT)) { total += count['split.' + k]; console.log(`\n${k} (${D.seen}): ${count['split.' + k]}\n  ${hits[k].join(', ')}`); }
   console.log(`\ntotal second ways: ${total}`);
 }
+if (lower.length) console.log(`the ratchet can go down, lower it in tools/rules/ratchet.json: ${lower.join(', ')}`);
 if (bad.length) { console.error(bad.map(s => '✗ ' + s).join('\n')); process.exit(1); }
 console.log('split ok: ' + Object.entries(count).map(([k, n]) => `${k.slice(6)} ${n}`).join(', '));

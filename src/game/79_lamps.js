@@ -115,7 +115,7 @@ const Lamps = {
     return 0;
   },
   // what the beacons of an item are: 1 blue and red (the police), 2 amber (the works truck), 0 red (a fire engine)
-  bk(it) { if (it._bk == null) { const S = it.meta.slots; it._bk = it.id === 'car_works' || it.id === 'car_crane' ? 2 : S.some(s => s[4] === 'Blue beacon') ? 1 : 0; } return it._bk; },
+  bk(it) { if (it._bk == null) { const S = it.meta.slots; it._bk = Veh.has(it, 'amber') ? 2 : S.some(s => s[4] === 'Blue beacon') ? 1 : 0; } return it._bk; },
   // the blink of the turn signals and the hazard lights: one clock for everybody, so the cars of a queue blink in step as in life… nearly
   on() { return (this.t / LAMP.blink) % 1 < .55; },
   // ---- what it looks like: the lamp slots of a unit, just before it is drawn (Town.draw) ----

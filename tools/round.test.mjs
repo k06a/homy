@@ -35,7 +35,7 @@ const LIB = `window.RT = { blocks: [], cars: [],
         if ((m.x - X0 - 12 * d) * d < 0 && (c.x - X0 - 12 * d) * d >= 0) { if (own) { R.by++; R.t.push(+t.toFixed(0)); if (dir > 0 ? m.zmin < mid : m.zmax > mid) R.left++; R.tr.push([c.kind, +m.zmin.toFixed(1), +m.zmax.toFixed(1)]); } else R.other++; }
         if (own && (m.x - X0 - 125 * d) * d < 0 && (c.x - X0 - 125 * d) * d >= 0 && Math.abs(c.z - lz) < 1.5 && c.loS == null) R.back++;
         m.x = c.x;
-        if (Math.abs(c.x - X0) < 40 && c.phy && !D.worldFree(c, c.x, c.z, c.yaw, 2.6)) R.hit++;
+        if (Math.abs(c.x - X0) < 40 && c.phy && G.Occ.solid(c, c.x, c.z, c.yaw, { soft: 1, slack: 2.6 })) R.hit++;
         for (const k of T.cars) if (k !== c && Math.abs(k.x - c.x) < 30 && Math.abs(k.z - c.z) < 30) for (const u of c.units) for (const v of k.units) if (D.rects(u, u.x, u.z, u.yaw, v)) { R.lap++; if (!R.who) R.who = [+t.toFixed(1), c.kind, c.mode, c.x | 0, c.z | 0, +c.v.toFixed(1), !!c.avo, k.kind, k.mode, k.x | 0, k.z | 0, +k.v.toFixed(1), !!k.avo].join(' '); }
       }
       if (stopAt && R.by >= stopAt && R.back >= stopAt) { R.sec = +t.toFixed(0); break; }

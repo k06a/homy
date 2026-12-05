@@ -231,7 +231,7 @@ const Glide = {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), nx = c.x + fx * c.v * dt, nz = c.z + fz * c.v * dt, X = Math.floor(nx), Z = Math.floor(nz);
     const on = w.solid(X, r.Y, Z) && !w.solid(X, r.Y + 1, Z), wall = this.hit(c, nx, nz, r.Y + 1.05);
     if (!wall) { c.x = nx; c.z = nz; }
-    if ((Math.random() < dt * 30) && sp > 3) { const ids = this._sp || (this._sp = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.glow, '#ffb060')]); Crash.dust(c.x - .5, c.y - .2, c.z - .5, ids[(Math.random() * 2) | 0], (Math.random() - .5) * 4 - fx * c.v * .3, 2 + Math.random() * 3, (Math.random() - .5) * 4 - fz * c.v * .3, .1, .4, -1); }
+    { const rn = s => Sim.rnd(w.seed | 0, c.seed | 0, this._grN = (this._grN | 0) + 1, s); if ((rn(0) < dt * 30) && sp > 3) { const ids = this._sp || (this._sp = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.glow, '#ffb060')]); Crash.dust(c.x - .5, c.y - .2, c.z - .5, ids[(rn(1) * 2) | 0], (rn(2) - .5) * 4 - fx * c.v * .3, 2 + rn(3) * 3, (rn(4) - .5) * 4 - fz * c.v * .3, .1, .4, -1); } }
     if (pop || !on || wall || sp < 1.5) {
       const L = Math.abs((r.ax ? c.z : c.x) - c.g0); c.gr = null; c.air = true; c.vy = pop ? G.pop : 0; c.at = 0; if (wall) c.v = 0;
       if (on && !pop) {   // stalled on the rail: the rider steps off it to the open side

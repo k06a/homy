@@ -151,8 +151,8 @@ const Ufo = {
     // sparks drawn up the beam (or down it, when somebody is put down)
     const ab = s.ab, sp = ab && (ab.ph === 'lift' || ab.ph === 'down') ? 26 : s.bm > .5 ? 5 : 0;
     if (sp && Math.hypot(s.x - p.x, s.z - p.z) < 260) {
-      const w = this.w, id = this.gid || (this.gid = w.bid(MAT.glow, '#c8fff0')), n = Math.floor(sp * dt + Math.random()), up = !ab || ab.ph !== 'down';
-      for (let i = 0; i < n; i++) { const y = lerp(s.gy, s.y, Math.random()), r = (UFO.BR + (s.y - y) * UFO.BK) * Math.sqrt(Math.random()) * .9, a = Math.random() * TAU; Crash.dust(s.x + Math.cos(a) * r - .25, y, s.z + Math.sin(a) * r - .25, id, 0, up ? 9 : -9, 0, .7 + Math.random() * .5, .45, 0); }
+      const w = this.w, ur = k => Sim.rnd(w ? w.seed | 0 : 1, s.id, this._rn = (this._rn | 0) + 1, k), id = this.gid || (this.gid = w.bid(MAT.glow, '#c8fff0')), n = Math.floor(sp * dt + ur(0)), up = !ab || ab.ph !== 'down';
+      for (let i = 0; i < n; i++) { const y = lerp(s.gy, s.y, ur(1)), r = (UFO.BR + (s.y - y) * UFO.BK) * Math.sqrt(ur(2)) * .9, a = ur(3) * TAU; Crash.dust(s.x + Math.cos(a) * r - .25, y, s.z + Math.sin(a) * r - .25, id, 0, up ? 9 : -9, 0, .7 + ur(4) * .5, .45, 0); }
     }
   },
   // towards a point at a speed limit: the pilot of the saucer works its thrust (Hover.seek, 78_hover.js: the one physics of a hovering
@@ -230,7 +230,7 @@ const Ufo = {
   release(V) {
     const c = V.c, dazed = '😵 ' + tr('озирается: где это я?', 'is looking around: where am I?');
     if (V.k === 'me') { this.me = null; this.meT = 25; Walk.p.vy = 0; toast('🛸 ' + tr('Инопланетяне высадили тебя неподалёку', 'The aliens have dropped you off nearby'), 3200); return; }
-    if (V.k === 'fa') { c.ufo = 0; c.in = false; if (!c.home) { c.hx = c.x; c.hy = c.y; c.hz = c.z; } c.go = false; c.wait = 2 + 3 * Math.random(); c.tx = c.x; c.ty = c.y; c.tz = c.z; c.stuck = 0; return; }
+    if (V.k === 'fa') { c.ufo = 0; c.in = false; if (!c.home) { c.hx = c.x; c.hy = c.y; c.hz = c.z; } c.go = false; c.wait = 2 + 3 * Sim.rnd(this.w ? this.w.seed | 0 : 1, c.nid || 1, this._rn = (this._rn | 0) + 1, 5); c.tx = c.x; c.ty = c.y; c.tz = c.z; c.stuck = 0; return; }
     c.hide = false; c.inst.arms = 0; c.inst.legs = 0; c.say = dazed;
     if (V.k === 'nb') {
       const f = c.fam; c.ufo = 0;

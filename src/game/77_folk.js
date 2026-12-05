@@ -1,39 +1,43 @@
-// ---------- townsfolk: the people of cities, towns and villages (kit K2) ----------
-// Nobody here is stored or stepped. A life is a stack of small generators, each a pure function of the world seed and the clock:
-//   1. census (Folk.pop)   — the households behind the doors of a settlement: who lives there, names, ages, the dog; a job at a venue
-//                            that stands in the world (or a trade without one), a school for the kids, friends, hobbies;
-//   2. aspects (FOLK_DO, Folk.work, Folk.meet, the family outing) — independent rule sets of the sides of life: work or school, food,
-//                            shopping, pets, hobbies, friends, the rhythm of the week. Each one only makes wishes ("bread, before noon,
-//                            at my bakery") from its own random stream of (person or household or pair, rule, day);
-//   3. the arbiter (Folk.day) — lays the wishes of one person into one day: fixed things first, then by priority, each into the first
-//                            gap where it fits together with the walk there. A meeting comes from the pair and a family walk from
-//                            the household, so both sides arrive at the same place on their own;
-//   4. the way (Folk.route) — A* over the plan mask on a 2-cell grid: sidewalks, squares and paths are cheap, a road is expensive
-//                            except at a zebra crossing, benches, lamps, fences and trees are walls. Computed only for people near the player;
-//   5. the moment (Folk.state) — where the person is at hour h: a point of the way, or a spot inside the venue;
-//   6. things and companions (Folk.place) — the shopping bag in the hand, the dog on the leash, the bicycle: read off the same plan.
-// So the same people are in the same places after a reload and on every device, and those far from the player cost nothing.
-// Only the ones near the player get a body (the same models as the neighbours of the home street).
-const FOLK_R = 230;       // bodies appear within this many cells of the player
-const FOLK_WARM = 4;      // ms of a frame for the first build of a settlement's people (Folk.warm), and for the searches of ways (Folk.route, 77_folk_ways.js)
-const FOLK_AHEAD = 23.5;  // from this hour on the stalls of tomorrow are made ahead
-const FOLK_CAR_R = [0, 300];   // the level of the cars of the residents (Sim.level: [exact, coarse]): never moved by the physics, a body on the plan within 300 cells (and whoever sits in them with it: Folk.far)
-const FOLK_SP = 6.4 * HOUR_S;   // walking speed, cells per game hour (6.4 cells a second by day)
-// Every storey people can live on holds flats, and every flat a household (Anton, 2026-12-02: someone lives in every house and is somewhere by their own plan of life). Until build 443 a building was one household whatever its height, the storeys of a tower
-// over its podium and the flats over a shop had nobody, and a city had some 60 households and 15 to 20 cars (tools/folk.audit.mjs).
-// Residents are never stored, so this holds in every world at once (the generator versions of GENV are for what is built).
-const FLAT_A = 1500;           // floor cells (60 m²) a flat takes: a storey holds as many flats as fit, at least one
-const FLAT_DESK = 260;         // floor cells (10 m²) of an office or a workshop for each one who works there
-const FOLK_CAP = [600, 1800, 4000];   // people a village, a town, a city may have at the most (a guard for the cost, not a quota)
+// ---------- townsfolk: the people of cities, towns and villages (kit K2, unified with Citizen) ----------
+// Pure function of world seed and Life clock; stepped near the player through Sim.step + Citizen (77_citizen.js):
+//   1. census (Folk.pop) — households, professions, schools, friends, hobbies and cars;
+//   2. aspects & arbiter (FOLK_DO, Folk.day) — fixed duties, household errands, leisure wishes;
+//   3. ways & moment (Folk.route, Folk.state) — walkable grid paths and venue spots at hour h;
+//   4. bodies & Sim.step (Folk.place, Folk.update, Folk.liveList) — shared leg/wheel physics near an eye.
+const FOLK_WARM = 4;      // ms of a frame for incremental census and route searches
+const FOLK_AHEAD = 23.5;  // late evening pre-warm hour for tomorrow's stalls
+let FOLK_CAR_R = [170, 300];   // [exact, coarse] radii of residents' cars, updated from Pilot/Vis in carsTick
+const FOLK_SP = 6.4 * HOUR_S;  // walking speed, cells per game hour
+const FLAT_A = 1500;           // floor cells (60 m²) per flat
+const FLAT_DESK = 260;         // floor cells (10 m²) per office/workshop worker
+const FOLK_CAP = [600, 1800, 4000];
 const FOLK_DAYS = [tr('понедельник', 'Monday'), tr('вторник', 'Tuesday'), tr('среда', 'Wednesday'), tr('четверг', 'Thursday'), tr('пятница', 'Friday'), tr('суббота', 'Saturday'), tr('воскресенье', 'Sunday')];
-// names (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name
 const FOLK_NM = {
-  m: [tr('Миша', 'Mike'), tr('Петя', 'Pete'), tr('Ваня', 'John'), tr('Саша', 'Alex'), tr('Дима', 'Dan'), tr('Костя', 'Ken'), tr('Гоша', 'George'), tr('Лёва', 'Leo'), tr('Андрей', 'Andrew'), tr('Серёжа', 'Sam'), tr('Паша', 'Paul'), tr('Юра', 'Yuri'), tr('Олег', 'Oliver'), tr('Игорь', 'Greg'), tr('Витя', 'Victor'), tr('Женя', 'Gene'), tr('Рома', 'Roman'), tr('Антон', 'Anton'), tr('Никита', 'Nick'), tr('Глеб', 'Glen'), tr('Тимур', 'Tim'), tr('Артём', 'Arthur'), tr('Боря', 'Boris'), tr('Кирилл', 'Cyril')],
-  f: [tr('Аня', 'Anna'), tr('Маша', 'Mary'), tr('Катя', 'Kate'), tr('Оля', 'Olivia'), tr('Лена', 'Helen'), tr('Соня', 'Sophie'), tr('Нина', 'Nina'), tr('Вера', 'Vera'), tr('Таня', 'Tanya'), tr('Ира', 'Irene'), tr('Света', 'Lana'), tr('Наташа', 'Natalie'), tr('Юля', 'Julia'), tr('Даша', 'Daria'), tr('Настя', 'Stacy'), tr('Ксюша', 'Xenia'), tr('Полина', 'Pauline'), tr('Алёна', 'Alina'), tr('Рита', 'Rita'), tr('Варя', 'Barbara'), tr('Женя', 'Jane'), tr('Люба', 'Luba'), tr('Зоя', 'Zoe'), tr('Майя', 'Maya')],
+  m: [
+    tr('Миша', 'Mike'), tr('Петя', 'Pete'), tr('Ваня', 'John'), tr('Саша', 'Alex'), tr('Дима', 'Dan'), tr('Костя', 'Ken'),
+    tr('Гоша', 'George'), tr('Лёва', 'Leo'), tr('Андрей', 'Andrew'), tr('Серёжа', 'Sam'), tr('Паша', 'Paul'), tr('Юра', 'Yuri'),
+    tr('Олег', 'Oliver'), tr('Игорь', 'Greg'), tr('Витя', 'Victor'), tr('Женя', 'Gene'), tr('Рома', 'Roman'), tr('Антон', 'Anton'),
+    tr('Никита', 'Nick'), tr('Глеб', 'Glen'), tr('Тимур', 'Tim'), tr('Артём', 'Arthur'), tr('Боря', 'Boris'), tr('Кирилл', 'Cyril'),
+  ],
+  f: [
+    tr('Аня', 'Anna'), tr('Маша', 'Mary'), tr('Катя', 'Kate'), tr('Оля', 'Olivia'), tr('Лена', 'Helen'), tr('Соня', 'Sophie'),
+    tr('Нина', 'Nina'), tr('Вера', 'Vera'), tr('Таня', 'Tanya'), tr('Ира', 'Irene'), tr('Света', 'Lana'), tr('Наташа', 'Natalie'),
+    tr('Юля', 'Julia'), tr('Даша', 'Daria'), tr('Настя', 'Stacy'), tr('Ксюша', 'Xenia'), tr('Полина', 'Pauline'), tr('Алёна', 'Alina'),
+    tr('Рита', 'Rita'), tr('Варя', 'Barbara'), tr('Женя', 'Jane'), tr('Люба', 'Luba'), tr('Зоя', 'Zoe'), tr('Майя', 'Maya'),
+  ],
   km: [tr('Тёма', 'Tommy'), tr('Федя', 'Freddy'), tr('Гриша', 'Gus'), tr('Ваня', 'Johnny'), tr('Сева', 'Seb'), tr('Марк', 'Mark'), tr('Лёша', 'Alex'), tr('Тима', 'Timmy'), tr('Стёпа', 'Steve'), tr('Даня', 'Danny'), tr('Матвей', 'Matt'), tr('Яша', 'Jake')],
   kf: [tr('Лиза', 'Lizzy'), tr('Ася', 'Amy'), tr('Мила', 'Milly'), tr('Варя', 'Betty'), tr('Уля', 'Julie'), tr('Тася', 'Tessa'), tr('Соня', 'Sophie'), tr('Ника', 'Nikki'), tr('Ева', 'Eve'), tr('Алиса', 'Alice'), tr('Маруся', 'Molly'), tr('Кира', 'Kira')],
-  om: [tr('Ваня', 'Joe'), tr('Коля', 'Nick'), tr('Петя', 'Pete'), tr('Боря', 'Bob'), tr('Гена', 'Gene'), tr('Лёня', 'Leo'), tr('Фёдор', 'Ted'), tr('Миша', 'Mike'), tr('Семён', 'Sam'), tr('Толя', 'Tony')], of: [tr('Галя', 'Rose'), tr('Зина', 'May'), tr('Тоня', 'Ann'), tr('Люба', 'Liz'), tr('Валя', 'Val'), tr('Нюра', 'Nora'), tr('Клава', 'Clara'), tr('Шура', 'Sue'), tr('Рая', 'Ruth'), tr('Тамара', 'Tamara')],
-  sur: [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'), tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton'), tr('Фёдоровы', 'Ford'), tr('Егоровы', 'Adams'), tr('Никитины', 'Nelson'), tr('Макаровы', 'Mason'), tr('Захаровы', 'Shaw'), tr('Борисовы', 'Burns'), tr('Яковлевы', 'Lane'), tr('Романовы', 'Ross'), tr('Воробьёвы', 'Sparks'), tr('Жуковы', 'Beetle'), tr('Медведевы', 'Barnes'), tr('Тихоновы', 'Quill'), tr('Крыловы', 'Wing'), tr('Назаровы', 'Nash'), tr('Виноградовы', 'Vine'), tr('Комаровы', 'Marsh')] };
+  om: [tr('Ваня', 'Joe'), tr('Коля', 'Nick'), tr('Петя', 'Pete'), tr('Боря', 'Bob'), tr('Гена', 'Gene'), tr('Лёня', 'Leo'), tr('Фёдор', 'Ted'), tr('Миша', 'Mike'), tr('Семён', 'Sam'), tr('Толя', 'Tony')],
+  of: [tr('Галя', 'Rose'), tr('Зина', 'May'), tr('Тоня', 'Ann'), tr('Люба', 'Liz'), tr('Валя', 'Val'), tr('Нюра', 'Nora'), tr('Клава', 'Clara'), tr('Шура', 'Sue'), tr('Рая', 'Ruth'), tr('Тамара', 'Tamara')],
+  sur: [
+    tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'),
+    tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'), tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'),
+    tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton'), tr('Фёдоровы', 'Ford'), tr('Егоровы', 'Adams'),
+    tr('Никитины', 'Nelson'), tr('Макаровы', 'Mason'), tr('Захаровы', 'Shaw'), tr('Борисовы', 'Burns'), tr('Яковлевы', 'Lane'), tr('Романовы', 'Ross'),
+    tr('Воробьёвы', 'Sparks'), tr('Жуковы', 'Beetle'), tr('Медведевы', 'Barnes'), tr('Тихоновы', 'Quill'), tr('Крыловы', 'Wing'), tr('Назаровы', 'Nash'),
+    tr('Виноградовы', 'Vine'), tr('Комаровы', 'Marsh'),
+  ],
+};
 // households: [how common, who lives there (a — adult, k — kid, o — grandparent)]
 const FOLK_HH = [[2, 'a'], [3, 'aa'], [3, 'aak'], [3, 'aakk'], [.7, 'aakkk'], [1, 'ak'], [2, 'oo'], [1.5, 'o'], [1, 'aako']];
 const FOLK_KID = { toys: 1, ice: 1, bakery: 1, pets: 1, books: 1, pizza: 1, library: 1 };
@@ -134,79 +138,35 @@ const FOLK_DO = {};
 })();
 
 const Folk = {
-  // ---- real ground height at (x, z) so nobody hovers over slopes or water ----
+  // real ground height at (x, z), delegated to Citizen when loaded
   groundAt(x, z, defY) {
+    if (typeof Citizen !== 'undefined') return Citizen.groundAt(x, z, defY);
     if (typeof Walk !== 'undefined' && Walk.w) {
       const w = Walk.w, edited = w.modC && w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4));
       if (!edited && typeof Town !== 'undefined' && Town.loaded && Town.loaded(x, z) && typeof Ground !== 'undefined') {
-        const g = Ground.at(x, z, (defY || LG) + 6);
-        if (g != null) return g;
+        const g = Ground.at(x, z, (defY || LG) + 6); if (g != null) return g;
       }
-      if (w.T) {
-        const h = w.T.at(x, z);
-        if (h != null) return h;
-      }
+      if (w.T) { const h = w.T.at(x, z); if (h != null) return h; }
     }
     return defY;
   },
-  // ---- dynamic vehicle dodging based on closing speed & time-to-impact (TTI) ----
   dodgeVeh(c, dt) {
-    if (typeof Town === 'undefined' || !Town.cars || !Town.cars.length) return;
-    const px = c.x, pz = c.z;
-    for (const car of Town.cars) {
-      if (!car) continue;
-      const v = Math.max(car.v || 0, (typeof Drive !== 'undefined' && Drive.car === car ? Math.hypot(Drive.vx || 0, Drive.vz || 0) : 0));
-      if (v < 0.8) continue;
-      const dx = px - car.x, dz = pz - car.z;
-      const dist2 = dx * dx + dz * dz;
-      if (dist2 > 1200 || dist2 < 0.01) continue;
-      const cs = Math.cos(car.yaw), sn = Math.sin(car.yaw);
-      const ahead = dx * sn + dz * cs;
-      const lat = dx * cs - dz * sn;
-      const hw = (car.wid || 3.5) / 2 + 2.8;
-      if (ahead > 0.5 && ahead < 32 && Math.abs(lat) < hw) {
-        const tti = ahead / Math.max(1, v);
-        const side = lat >= 0 ? 1 : -1;
-        const lx = cs * side, lz = -sn * side;
-        if (tti > 2.0) {
-          // Elegant leisurely step aside
-          this.aside(c, lx * dt * 2.8, lz * dt * 2.8);
-        } else if (tti > 1.0) {
-          // Quick jog aside
-          c.run = 1;
-          this.aside(c, lx * dt * 5.5, lz * dt * 5.5);
-        } else {
-          // Nimble dodge / jump aside
-          c.run = 1;
-          c.dodge = Math.min(1, (c.dodge || 0) + dt * 4.5);
-          this.aside(c, lx * dt * 9.0, lz * dt * 9.0);
-          c.y += Math.sin((c.dodge || 0) * Math.PI) * 1.5;
-          c.inst.arms = 3;
-        }
-        break;
-      } else if (c.dodge > 0) {
-        c.dodge = Math.max(0, c.dodge - dt * 2);
-      }
-    }
+    if (typeof Citizen !== 'undefined') return Citizen.dodgeVeh(c, dt, (o, dx, dz) => this.aside(o, dx, dz));
   },
-  // ---- Diagonal Spiral Dynamics psychological model ----
   spiralBase(ag) {
+    if (typeof Citizen !== 'undefined') return Citizen.vMemeBase(ag);
     if (typeof FolkWork !== 'undefined') return FolkWork.base(ag);
-    if (ag.k) return 3;
-    if (ag.o) return 6;
-    const j = ag.job && ag.job.k;
-    return j === 'park' || j === 'flowers' || j === 'library' ? 6 : j === 'police' || j === 'fire' || j === 'post' ? 4 : 5;
+    return ag.k ? 3 : ag.o ? 6 : 5;
   },
   spiralStep(c, dt, w) {
+    if (typeof Citizen !== 'undefined') return Citizen.spiralStep(this.P, c, dt);
     if (typeof FolkWork !== 'undefined') return FolkWork.spiral(this.P, c, dt);
-    const ag = c.ag; if (!ag) return;
-    ag.stress = ag.stress || 0; ag.calm = ag.calm || 0;
-    const danger = (typeof Boom !== 'undefined' && Boom.recent && Boom.recent(c.x, c.z, 70)) || (typeof Wx !== 'undefined' && ((Wx.storm || 0) > .5 || (Wx.s || 0) > .5));
-    if (danger) { ag.stress = Math.min(1, ag.stress + dt * 2.5); ag.calm = 0; }
-    else { ag.stress = Math.max(0, ag.stress - dt * .15); ag.calm = clamp(ag.calm + (ag.stress <= .05 ? dt * .2 : -dt * .2), 0, 1); }
-    ag.vMeme = clamp(Math.round(this.spiralBase(ag) - ag.stress * 3.2 + ag.calm * 1.8), 1, 8);
-    if (ag.vMeme <= 2) { c.run = 1; c.tense = 1; } else if (ag.vMeme >= 6) c.stroll = 1;
   },
+  liveList() {
+    if (typeof Citizen !== 'undefined') return Citizen.liveList();
+    const out = []; for (const [k, c] of this.act) if (c && !c.hide) { c.id = c.id || ('fk:' + k); out.push(c); } return out;
+  },
+  footR() { return typeof Sim !== 'undefined' && Sim.visR ? Sim.visR(8.5, 1.35) : 230; },
   list: [], dogs: [], act: new Map(), rc: new Map(), s: null, P: null, at: 0, budget: 0, shop: null, D: 0, _o: {},
   reset() { this.list = []; this.dogs = []; this.act = new Map(); this.rc = new Map(); this.rq = null; this.s = this.P = null; this.at = 0; this.shop = null; if (this.carsOff) this.carsOff(); },
   // a random stream of its own for (somebody, a rule, a day): no rule ever shifts the dice of another one
@@ -217,30 +177,6 @@ const Folk = {
   hm(t) { const m = Math.round(t * 60); return Math.floor(m / 60) % 24 + ':' + String(m % 60).padStart(2, '0'); },
   // is the venue open on this day of the week (0 — Monday)? Small shops have a day off of their own
   openOn(sh, wd) { const k = sh.kind; return FOLK_ALWAYS[k] && !sh.rest ? true : FOLK_WEEK[k] ? wd < 5 : wd !== (sh.v.seed & 1 ? 6 : (sh.v.seed >>> 1) % 7); },   // (rest: a keeper alone, see pop)
-  // the posts of a venue in a settlement of kind sk (0 a village, 1 a town, 2 a city), one row of FOLK_POST per person at a time; null — the kind has no table
-  posts(kind, sk) { const T = FOLK_POST[kind]; if (!T) return null; const L = []; for (const r of T) for (let i = 0, n = Array.isArray(r[1]) ? r[1][sk] : r[1]; i < n; i++) L.push(r); return L; },
-  // The post somebody stands at on this day of the week: their own, or — for the last one of the shift who is in — the post of whoever
-  // has the day off, when that post comes before their own (so the first posts of a shift are manned every day the venue is open)
-  post(ag, wd) {
-    const J = ag.job, C = J.sh.crew && J.sh.crew[J.q]; if (!C || J.off == null) return J.n;
-    const o = C.find(a => a.job.off === wd); if (!o || o === ag) return J.n;
-    let l = C.length - 1; if (C[l] === o) l--; return C[l] === ag && o.job.n < J.n ? o.job.n : J.n;
-  },
-  // A class or a nursery group goes out with its teacher: on some weekdays (the share J.gc of them, by the seed of the group and the
-  // day, so everybody of the group draws the same) for about an hour before noon, to the park nearest to their place — a round of its
-  // walk in a file behind the teacher — else to the square or the middle of the settlement. Returns { p: the place of this person
-  // there, s, e: the hours, gap: the way there in hours at the pace of the file, w: that pace and the place in the file } or null
-  outing(P, J, pl, D) {
-    if (J.gs == null) return null; const R = this.R(J.gs, 61, D); if (R() >= J.gc) return null;
-    const s = R.range(9.6, 10.6), d = R.range(.6, 1), u = R(), sq = P.loops && P.loops.find(l => l.sq), st = P.s; let b = null, bd = 220;
-    for (const q of P.parks) { const dd = Math.hypot(q.x - pl.x, q.z - pl.z); if (dd < bd) { bd = dd; b = q; } }
-    const k = J.rk, ox = (k % 5 - 2) * 1.6, oz = ((k / 5 | 0) % 5 - 2) * 1.6, nm = '🌳 ' + tr('парк', 'the park');
-    const p = b ? b.lp ? this.onLoop(b.lp, u * b.lp.len - k * 1.5, nm) : { x: b.x + ox, z: b.z + oz, snap: 1, nm }
-      : sq && Math.hypot(sq.p[0] - pl.x, sq.p[1] - pl.z) < 220 ? this.onLoop(sq, u * sq.len - k * 1.5, '⛲ ' + tr('площадь', 'the square'))
-      : Math.hypot(st.x - pl.x, st.z - pl.z) < 220 ? { x: st.x + ox, z: st.z + oz, snap: 1, nm: '⛲ ' + tr('центр', 'the centre') } : null;
-    if (!p) return null; const sp = FOLK_SP * .8;
-    return { p, s, e: s + d, gap: Math.hypot(p.x - pl.x, p.z - pl.z) * 1.4 / sp + .06, w: { sp, lag: k * 2.2 } };
-  },
   shopPl(sh) { return sh.pl || (sh.pl = { x: sh.x + .5, z: sh.z + .5, sh }); },
   plName(pl) { return pl.sh ? Venue.name(pl.sh.kind) : pl.home ? (pl.home.fl ? '🏢 ' + tr('дом {0}, кв. {1}', 'house {0}, flat {1}', pl.home.no, pl.home.fl) : '🏡 ' + tr('дом {0}', 'house {0}', pl.home.no)) : pl.nm || ''; },
 
@@ -306,7 +242,7 @@ const Folk = {
       const L = this.posts(sh.kind, s.kind); sh.crew = two ? [[], []] : [[]]; sh.ce = c2;
       for (let k = 0, n = L ? L.length : Math.max(FOLK_ST[sh.kind] || 1, sh.wa ? Math.round(sh.wa / FLAT_DESK) : 0); k < n; k++) for (let q = 0; q < (two ? 2 : 1); q++) slots.push({ sh, k, q, s: q ? (o + c) / 2 : o2, e: two && !q ? (o + c) / 2 : c2, far: desk, r: L && L[k] });
     }
-    slots.sort((a, b) => a.k - b.k || a.q - b.q); slots.length = Math.min(slots.length, Math.round(ad.length * (urb ? .8 : .65)));
+    slots.sort((a, b) => a.k - b.k || (b.sh.wa ? 1 : 0) - (a.sh.wa ? 1 : 0) || a.q - b.q); slots.length = Math.min(slots.length, Math.round(ad.length * (urb ? .8 : .65)));
     let sn = 0;
     for (const sl of slots) {
       // a shop is kept by somebody who lives near it; an office or a workshop takes people from all over the town (so they commute)
@@ -319,7 +255,7 @@ const Folk = {
     // the week of a venue that is open seven days: where every shift has two people or more they rest in turn (and the last post of
     // the shift stands in for whoever is away, Folk.post); a keeper alone rests one day a week, and the venue with them (openOn)
     for (const sh of P.shops) { const C = sh.crew; if (!C || !FOLK_ALWAYS[sh.kind]) continue; if (C.some(c => c.length < 2)) sh.rest = 1; else C.forEach((c, q) => c.forEach((a, i) => { a.job.off = (sh.v.seed + q * 2 + i * 3) % 7; })); }
-    const fields = s.kind < 2 ? this.fields(P) : [], post = P.shops.find(q => q.kind === 'post' && !q.v.y0);
+    const fields = s.kind < 2 ? this.fields(P) : [], post = P.shops.find(q => !q.v.y0 && FOLK_JOB[q.kind] === FOLK_JOB.post);
     const X = [[fields.length ? [6, 1.2][s.kind] : 0, 'farm'], [1.5, 'home'], [P.parks.length ? .6 : 0, 'park', 0], [s.kind ? .5 : 0, 'sweep', 0], [post ? .5 : 0, 'mail', 0], [1.2, 'none']];   // [how common, trade, how many have it already]
     const trade = (a, k, o) => { const t = FOLK_TRADE[k]; a.job = Object.assign({ k, t: t[1], e0: t[0] }, o); };
     const near = (a, kind) => { let b = null, bd = 1e9; for (const sh of P.shops) if (sh.kind === kind && !sh.v.y0) { const d = Math.hypot(sh.x - a.hh.home.x, sh.z - a.hh.home.z); if (d < bd) { bd = d; b = sh; } } return b; };
@@ -357,162 +293,11 @@ const Folk = {
       // (the net of the walkers before the cars: a stall is given to a home by the walk between the two, Folk.walkOk)
       if (!P.nav) { const g = P.ng || (P.ng = this.navG(P)); for (let r; !(r = g.next()).done;) yield r.value; P.ng = null; }
       yield* this.carPop(P, s, A, HH); }   // who has a car and where it sleeps (77_folk_cars.js)
+    if (typeof Citizen !== 'undefined') for (const a of A) Citizen.stampMember(a, a.hh, a.hh.mem.indexOf(a), s.seed);
     P.hh = HH; P.folk = A;
   },
   // some points in the fields around a village
   fields(P) { const o = [], S = P.S, m = P.m; for (let z = 6; z < S - 6; z += 9) for (let x = 6; x < S - 6; x += 9) { const v = m[z * S + x]; if ((v === SM.FIELD || v === SM.FIELD2) && hash2(x, z, 5) < .5) o.push([P.ox + x + .5, P.oz + z + .5]); } return o; },
-
-  // ---- 2. the aspects of a life ----
-  // does this person work (or go to school) on this day of the week?
-  works(ag, wd) {
-    const J = ag.job;
-    switch (J.k) {
-      case 'staff': return this.openOn(J.sh, wd) && wd !== J.off;
-      case 'pupil': case 'kinder': return !!(J.sh || J.pl) && wd < 5;
-      case 'teach': case 'mind': return wd < 5;
-      case 'farm': return wd !== 6;
-      case 'mail': return wd < 6;
-      case 'park': case 'sweep': return wd < 5;
-    }
-    return false;
-  },
-  // the hours a person is busy with it (for those who plan a meeting with them)
-  shift(ag, wd) { const J = ag.job; return !this.works(ag, wd) ? null : J.s ? [J.s, J.e] : J.k === 'farm' ? [7.6, 17.2] : J.k === 'park' ? [8, 16] : [7.4, 13.6]; },
-  // where a rule takes a person: a venue of one of the kinds (the favourite one: near the house, and the same most of the time), a bench, a park…
-  spot(P, ag, at, R, wd, D) {
-    if (typeof FEST_AT !== 'undefined' && FEST_AT[at]) return Fest.spot(P, ag, at, R, wd, D);   // a cart, a show, the ice-cream van, a fair, the circus (79_fest.js)
-    const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
-    if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
-    if (at === 'centre') {
-      const lp = P.loops && P.loops.find(l => l.sq);   // the main square (38_plaza.js): a round of it, from a point of the ring round the fountain
-      if (lp) return Math.hypot(h.x - s.x, h.z - s.z) > 260 ? null : this.onLoop(lp, R() * lp.len, '⛲ ' + tr('площадь', 'the square'));
-      return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
-    }
-    if (at === 'sqseat' || at === 'sqrest') {   // a bench of a square or a park: the nearest few to the house (sqrest: there or nowhere)
-      let L = ag.sqs; if (!L) { L = ag.sqs = []; P.seats.forEach((q, j) => { if (!q.sq) return; const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < 280) L.push([d + 50 * hash2(j, ag.i, 5), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 4); }
-      return L.length ? this.seatPl(P, R.pick(L)[1]) : at === 'sqseat' ? this.spot(P, ag, 'seat', R, wd) : null;
-    }
-    if (at === 'seat') {
-      let L = ag.seats; if (!L) { L = ag.seats = []; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d > 14 && d < 150) L.push([d + 60 * hash2(j, ag.i, 3), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 5); }
-      return L.length ? this.seatPl(P, R.pick(L)[1]) : null;
-    }
-    if (at === 'park' || at === 'walk') {
-      let b = null, bd = 1e9; for (const q of P.parks) { const d = Math.hypot(q.x - h.x, q.z - h.z) * (.7 + .6 * hash2(q.x, ag.i, 4)); if (d < bd && d < 190) { bd = d; b = q; } }
-      if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
-      if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
-      if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      // a round of the streets turns at a point of open ground: in towns of wide streets the blocks are big, and a point inside one would send
-      // the way round to its far side, far longer than the plan's guess (4 times the straight line) — a few tries for a point that is on a way already
-      const nm = '🚶 ' + tr('круг по улицам', 'a round of the streets'), nv = this.nav(P); let x = 0, z = 0;
-      for (let i = 0; i < (nv ? 6 : 1); i++) {
-        const a = R() * TAU, r = R.range(60, 110); x = clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30); z = clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30);
-        if (!nv) break; const n = this.snap(P, nv, x, z); if (n >= 0 && Math.hypot((n % nv.W) * 2 + 1 + P.ox - x, ((n / nv.W) | 0) * 2 + 1 + P.oz - z) < 4) break;
-      }
-      return pt(x, z, nm);
-    }
-    let best = null, b2 = null, bv = 0, v2 = 0;
-    for (let j = 0; j < P.shops.length; j++) {
-      const sh = P.shops[j]; if (!at.includes(sh.kind) || !this.openOn(sh, wd) || (ag.role === 'k' && at.length > 3 && !FOLK_KID[sh.kind])) continue;
-      const d = Math.hypot(sh.x - h.x, sh.z - h.z); if (d > (ag.role === 'a' ? 210 : 150)) continue;
-      const v = (.4 + hash2(j, ag.i, 7)) / ((25 + d) * (25 + d)); if (v > bv) { b2 = best; v2 = bv; best = sh; bv = v; } else if (v > v2) { b2 = sh; v2 = v; }
-    }
-    const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
-  },
-  // a place on a closed walk: whoever comes there walks round it for the stay and is back at the same point when it is time to go on
-  onLoop(lp, u, nm) { const o = {}; Plaza.lpt(lp, u, o); return { x: o.x, z: o.z, lp, u, nm }; },
-  seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
-  // work and school: fixed hours at the place the census gave; a long shift has a lunch break
-  work(P, ag, D, wd, W, tt) {
-    const J = ag.job, tx = J.e0 + ' ' + J.t, fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
-    if (J.k === 'staff' || J.k === 'pupil' || J.k === 'kinder' || J.k === 'teach' || J.k === 'mind') {
-      const pl = J.pl || this.shopPl(J.sh), kid = J.k === 'pupil' || J.k === 'kinder'; let o = kid ? { tx: J.e0 + ' ' + (J.k === 'pupil' ? tr('на уроках', 'is at school') : tr('в детском саду', 'is at nursery')) } : J.k === 'staff' ? { pn: this.post(ag, wd) } : null;
-      // out with the class or the group: there in a file behind the teacher, and back to the lessons
-      // taken there and fetched: from the door of the house and back to it, at the pace of the two (o: the first visit of the day, oz: the last)
-      let oz = o; if (kid) { const E = this.escorts(ag.hh, wd).get(ag), w = E && { sp: E.sp, lag: 3.6 }; if (w && E.am) o = Object.assign({}, o, { w, hb: 1 }); oz = w && E.pm ? Object.assign({}, o, { w2: w, hm1: 1 }) : o; }
-      const out = this.outing(P, J, pl, D);
-      if (out) {
-        const cls = J.k === 'pupil' || J.k === 'staff' && J.sh.kind === 'school' || J.k === 'teach';
-        fix(pl, J.s, out.s - out.gap, o); oz = Object.assign({}, oz, { hb: 0 });
-        fix(out.p, out.s, out.e, { e: '🚸', tx: '🚸 ' + (cls ? tr('на прогулке с классом', 'is out with the class') : tr('на прогулке с группой', 'is out with the group')), pose: 0, w: out.w });
-        return fix(pl, out.e + out.gap, J.e, Object.assign({}, oz, { w: out.w }));
-      }
-      // the crew of the car of a post (an ambulance, a patrol car: Folk.duty in 77_folk_cars.js): out on its round and back at the post
-      const du = J.k === 'staff' && (J.cd || ag.car && ag.car.duty) ? this.duty(P, ag, D, wd, pl, o) : null;
-      if (du) { for (const q of du) fix(q[0], q[1], q[2], q[3]); return; }
-      if (J.w === 'r') {   // a patrol: a round of doors near the station in the middle of the shift
-        const R = this.R(ag.seed, 53, D), L = []; let t = J.s + R.range(1.2, 2), pr = pl;
-        for (const hh of P.hh) { const d = Math.hypot(hh.home.x - pl.x, hh.home.z - pl.z); if (d > 40 && d < 190 && R.chance(.15)) L.push(hh); }
-        L.sort((a, b) => Math.atan2(a.home.z - pl.z, a.home.x - pl.x) - Math.atan2(b.home.z - pl.z, b.home.x - pl.x)); L.length = Math.min(L.length, 5);
-        if (L.length) { fix(pl, J.s, t, o); for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .1, { e: '🚓', tx: '🚓 ' + tr('обходит улицы', 'is on patrol'), pose: 0 }); t += .1; pr = p; } return fix(pl, t + tt(pr, pl), J.e, o); }
-      }
-      if (kid || J.e - J.s < 6.4) return fix(pl, J.s, J.e, oz);
-      // lunch: at home if it is next door, else the favourite place near work, else a sandwich on a bench
-      const m = (J.s + J.e) / 2 - .2, R = this.R(ag.seed, 50, D), lp = Math.hypot(pl.x - ag.hh.home.x, pl.z - ag.hh.home.z) < 55 ? ag.hh.pl : this.near(P, pl, ['cafe', 'pizza', 'bakery', 'tavern'], 80, wd, J.sh) || this.nearSeat(P, pl, 90, R) || pl, t1 = m + tt(pl, lp);
-      fix(pl, J.s, m, o); if (lp !== pl) W.push({ fx: 1, p: lp, s: t1, d: .42, e: '🥪', tx: '🥪 ' + tr('обедает', 'is having lunch'), sit: 1 }); fix(pl, lp === pl ? m : t1 + .42 + tt(lp, pl), J.e, o);
-    } else if (typeof FolkWork !== 'undefined' && FolkWork.trade(P, ag, D, wd, W, tt, fix)) return;
-    else if (J.k === 'farm') { fix(J.pl, 7.6, 11.8); fix(J.pl, 13.6, 17.2); }
-    else if (J.k === 'park' || J.k === 'sweep') {
-      // rounds: a few places in turn
-      const R = this.R(ag.seed, 51, D), n = J.k === 'park' ? 3 : 4, t0 = J.k === 'park' ? 8 : 7.4, len = J.k === 'park' ? 2.4 : 1.4;
-      for (let i = 0; i < n; i++) { const p = (J.k === 'park' ? this.spot(P, ag, 'park', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd)) || this.spot(P, ag, 'walk', R, wd); if (p) fix({ x: p.x + 2.5, z: p.z + 1.5, snap: 1, nm: p.nm }, t0 + i * (len + .25), t0 + i * (len + .25) + len); }
-    } else if (J.k === 'mail') {
-      // the postman: sorts the mail at the post office, then walks a round of doors
-      const R = this.R(ag.seed, 52, D), po = this.shopPl(J.sh), L = []; fix(po, 9, 9.45, { n: 1 });
-      for (const hh of P.hh) { const d = Math.hypot(hh.home.x - po.x, hh.home.z - po.z); if (d < 150 && R.chance(.4)) L.push(hh); }
-      L.sort((a, b) => Math.atan2(a.home.z - po.z, a.home.x - po.x) - Math.atan2(b.home.z - po.z, b.home.x - po.x)); L.length = Math.min(L.length, 9);
-      let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
-      // then the round of the post boxes (79_post.js), and the letters back to the post office
-      const B = typeof Post !== 'undefined' ? Post.round(P, ag) : [];
-      for (const b of B) { const p = Post.at(b); t += tt(pr, p); fix(p, t, t + .05, { tx: '📮 ' + tr('вынимает письма из почтового ящика', 'is emptying a post box'), pose: 1, cb: '#8a5a36' }); t += .05; pr = p; }
-      if (B.length) { t += tt(pr, po); fix(po, t, t + .35, { n: 1 }); }
-    }
-  },
-  // the venue of one of the kinds nearest to a point
-  near(P, pt, kinds, R0, wd, not) { let b = null, bd = R0; for (const sh of P.shops) if (sh !== not && kinds.includes(sh.kind) && this.openOn(sh, wd)) { const d = Math.hypot(sh.x - pt.x, sh.z - pt.z); if (d < bd) { bd = d; b = sh; } } return b ? this.shopPl(b) : null; },
-  nearSeat(P, pt, R0, R) { let b = -1, bd = R0; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - pt.x, q.z - pt.z) * (.6 + .8 * R()); if (d < bd) { bd = d; b = j; } }); return b < 0 ? null : this.seatPl(P, b); },
-  // A meeting of two friends is a thing of the pair. Its place and hour are decided once for both (meetOf, kept by the day on the plan:
-  // the seats of the two differ, the hours do not), and it is kept by both or by none (meetOk): only if it fits what more people decided
-  // for each of the two (Folk.firm) and the evening of each, and no meeting of one of them with another friend that comes before it
-  // (pri, by the pair and the day) is kept at that hour. Returns the wish of person a (or null)
-  meet(P, a, b, D, wd) {
-    const M = this.meetOf(P, a, b, D, wd); if (!M || !this.meetOk(P, M, D, wd)) return null;
-    const me = a === M.lo ? 0 : 1;
-    return { fx: 1, p: M.p[me], s: M.s, d: M.d, e: M.e, tx: M.e + ' ' + (M.p[0].home && !me ? tr('принимает гостей', 'has a guest') : M.n) + ': ' + b.full, sit: 1, mt: b, si: M.si + me };
-  },
-  meetOf(P, a, b, D, wd) {
-    const lo = a.i < b.i ? a : b, hi = lo === a ? b : a, T = P.mt || (P.mt = new Map()), key = lo.i * 65536 + hi.i; let C = T.get(D);
-    if (!C) { if (T.size > 1) T.delete(T.keys().next().value); T.set(D, C = new Map()); }
-    let M = C.get(key); if (M === undefined) C.set(key, M = this.meet0(P, lo, hi, D, wd, key));
-    return M;
-  },
-  meet0(P, lo, hi, D, wd, key) {
-    const we = wd > 4, R = this.R(lo.seed ^ (hi.seed >>> 3), 60, D), kid = lo.role === 'k';
-    if (kid && (lo.age < 8 || hi.age < 8)) return null;   // (a small kid does not walk the town alone)
-    if (lo.hh === hi.hh || R() > (.16 + .2 * (lo.soc + hi.soc) / 2) * (we ? 1.6 : 1)) return null;
-    const mid = { x: (lo.hh.home.x + hi.hh.home.x) / 2, z: (lo.hh.home.z + hi.hh.home.z) / 2 }, k = R(), d = R.range(.6, 1.1), G = [lo, hi];
-    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, p2 = null, e = '🫖', n = tr('в гостях', 'is visiting'), bench = -1;
-    if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = tr('встреча', 'is meeting'); } }
-    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench); p2 = bench + 1 < P.seats.length ? this.seatPl(P, bench + 1) : pl; e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
-    if (!pl) pl = lo.hh.pl;   // at the home of the first of the two
-    const p = [pl, p2 || pl], way = i => Math.hypot(p[i].x - G[i].hh.home.x, p[i].z - G[i].hh.home.z) * 1.4 / G[i].sp;
-    G.forEach((g, i) => { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + way(i) + .3; });
-    // not while one of the two is with the children, out with the family or shopping with somebody of the house (Folk.bound)
-    const B = [...this.bound(P, lo, D, wd, 2), ...this.bound(P, hi, D, wd, 2)];
-    if (B.length) { const g = Math.max(way(0), way(1)) + .12, t = this.slot(B, s - g, d + g * 2, 9, 19), s0 = s; if (t == null) return null;
-      if (Math.abs(t + g - s0) > .001) { s = t + g; if (pl.sh && !Venue.open(pl.sh.kind, s) || pl.sh && !Venue.open(pl.sh.kind, s + d)) return null; } }
-    if (G.some(g => { const f = this.shift(g, wd); return f && s < f[1] + .5 && s + d > f[0] - .5; })) return null;   // (moved out of the shift of one into the shift of the other)
-    if (s > (kid ? 17.6 : 19)) return null;
-    return { lo, hi, key, p, s, d, e, n, si: R() * 64 | 0, pri: hash2(lo.i, hi.i, D * 7 + 3), ok: -1 };
-  },
-  meetOk(P, M, D, wd) {
-    if (M.ok >= 0) return M.ok;
-    for (const g of [M.lo, M.hi]) {
-      if (!this.fits(this.firm(P, g, D).F, M, this.eve(g.role))) return M.ok = 0;
-      for (const f of g.fr) { const Q = f && f !== M.lo && f !== M.hi && this.meetOf(P, g, f, D, wd);
-        if (Q && (Q.pri > M.pri || Q.pri === M.pri && Q.key > M.key) && Q.s + Q.d > M.s + .01 && M.s + M.d > Q.s + .01 && this.meetOk(P, Q, D, wd)) return M.ok = 0; }
-    }
-    return M.ok = 1;
-  },
 
   // ---- 3. the arbiter: one person's day out of everybody's wishes ----
   // the hour a person is home by: the end of the day the arbiter plans (a late wish, a jog after dark, moves it for that one day)
@@ -711,95 +496,85 @@ const Folk = {
     const A = k ? V[k - 1].p : ag.hh.pl, r = v.r || (v.r = this.route(P, A, v.p)); if (!r) return undefined;
     const w = v.w, sp = (w && w.sp) || day.sp, lag = (w && w.lag) || 0; return v.tp = { r, sp, lag, dur: (r.len + lag) / sp };
   },
-  // inside a venue: from the door to the spots and back, squeezed exactly into the stay [t0, t1] (so the person leaves on time whatever the room looks like)
-  inside(P, ag, v, t0, t1, h, o) {
-    const sh = v.p.sh; let N = v.N;
-    if (!N) {
-      const inn = sh.inn || (sh.inn = Venue.inner(P, sh)), sp = inn.spots, R = RNG((ag.seed ^ Math.imul((v.s * 1000) | 0, 0x9e3779b1)) >>> 0), J = ag.job; N = v.N = [];
-      const add = (x, z, w, yaw, pose, q, ls) => { const p = N[N.length - 1]; N.push({ x, z, w, yaw, pose, q, ls, l: p ? Math.hypot(x - p.x, z - p.z) : 0 }); };
-      const go = (q, w, pose, ls) => { for (const c of q.via) add(c[0], c[1], 0, 0, 0); add(q.x, q.z, w, q.yaw, pose, pose === 2 ? q : null, ls); for (let i = q.via.length - 1; i >= 0; i--) add(q.via[i][0], q.via[i][1], 0, 0, 0); };
-      const pick = (L, i) => L && L.length ? L[i % L.length] : null;
-      // a guest of a café with a terrace sits outside on about half of the daytime visits (the choice is the person's and the hour's, never the weather's:
-      // the day must be the same on every device). The order is taken at the counter first, then the way goes back out through the door
-      const ter = v.sit && !v.job && sp.out.length && t0 > 8 && t0 < 21 && hash2(ag.seed, (v.s * 1000) | 0, 77) < .55;
-      add(v.p.x, v.p.z, 0, 0, 0);
-      const fw = v.job && typeof FolkWork !== 'undefined' && FolkWork.inside(P, ag, v, sh, inn, t0, t1, R, add, go, pick);
-      if (fw) ;
-      else if (ter) { if (sp.queue.length && v.id) { add(inn.door[0], inn.door[1], 0, 0, 0); go(sp.queue[0], .15, 0); add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); } go(pick(sp.out, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.out); add(v.p.x, v.p.z, 0, 0, 0); }
-      else add(inn.door[0], inn.door[1], .001, 0, 0);
-      if (fw || ter) ;
-      else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'office' && sp.sit.length) go(pick(sp.sit, J.n - 1), 1, 2);   // at a desk
-      else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'works' && sp.browse.length) go(pick(sp.browse, J.n - 1), 1, 3);   // at the bench
-      else if (v.job && J.k === 'staff') { const n = v.pn != null ? v.pn : J.n, q = (n < sp.staff.length ? sp.staff[n] : pick(sp.browse, n)) || pick(sp.staff, n) || pick(sp.queue, 0); if (q) go(q, 1, 3); }   // at the post of the day; a post beyond the staff spots walks the hall
-      else if (v.job && J.k === 'mail') { const q = pick(sp.staff, 1) || pick(sp.queue, 0); if (q) go(q, 1, 3); }
-      else if (v.job) { const q = pick(J.k === 'kinder' && sp.lie ? sp.lie : sp.sit, ag.i) || pick(sp.browse, ag.i); if (q) go(q, 1, q === pick(sp.browse, ag.i) ? 1 : 2); }
-      else if (v.sit && sp.sit.length) { if (sp.queue.length && v.id) go(sp.queue[0], .15, 0); go(pick(sp.sit, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.sit); }
-      else { for (let k = 0, n = sp.browse.length ? R.int(1, sh.kind === 'market' ? 3 : 2) : 0; k < n; k++) go(R.pick(sp.browse), 1, 1); if (sp.queue.length) go(sp.queue[R.int(0, Math.min(2, sp.queue.length - 1))], .7, 0); }
-      if (!fw && !ter) { add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); }
-      N.L = 0; N.Wt = 0; for (const n of N) { N.L += n.l; N.Wt += n.w; }
-      if (N.L / ag.sp > (t1 - t0) * .7) { N.length = 2; N[1].w = 1; add(v.p.x, v.p.z, 0, 0, 0); N.L = 2 * N[1].l; N.Wt = 1; }   // came too late to go round the place: a look from the door
-    }
-    const stay = Math.max(.01, t1 - t0), wk = Math.min(N.L / ag.sp, stay * .7), wt = stay - wk, u = clamp(h - t0, 0, stay); let t = 0;
-    for (let i = 0; i < N.length; i++) {
-      const n = N[i], ta = t + n.l / N.L * wk, td = ta + n.w / N.Wt * wt;
-      if (u < ta) { const p = N[i - 1], f = (u - t) / Math.max(1e-6, ta - t); o.x = p.x + (n.x - p.x) * f; o.z = p.z + (n.z - p.z) * f; o.yaw = Math.atan2(n.x - p.x, n.z - p.z); o.move = 1; return; }
-      if (u <= td || i === N.length - 1) { o.x = n.x; o.z = n.z; o.yaw = n.w > .01 ? n.yaw : o.yaw || 0; o.pose = n.pose; o.seat = n.q; o.seats = n.ls; return; }
-      t = td;
-    }
-  },
-  // where to look for a person who has no body now (at home, or far away): the place they are at or are heading to
-  where(P, ag) { const fk = FarmFolk.busy(P, ag), fa = fk && FarmFolk.at(fk); if (fa) return [fa[0], fa[1], 0]; const st = this.state(P, ag, this.dayN(), Life.h); if (st) return [st.x, st.z, 0]; const day = ag.day, p = st === undefined ? day.V[day.k].p : Life.h < day.V[0].dep ? ag.hh.pl : day.V[day.k].p; return [p.x, p.z, 1]; },
-  // what a person is doing now, in words
-  say(P, ag) {
-    const b = this.act.get(ag.i); if (b && b.re && b.re.tx) return b.re.tx;   // busy with something that happened (79_evt.js)
-    const fk = FarmFolk.busy(P, ag); if (fk) return FarmFolk.say(fk) + ' · ' + this.plName(ag.job.pl || ag.hh.pl);   // at the wheel of a machine of the fields (79_farm_folk.js)
-    const D = this.dayN(), h = Life.h, day = this.day(P, ag, D), V = day.V; if (h < V[0].dep) return (h < 6.5 || h > 21 ? '😴 ' + tr('спит', 'is asleep') : '🏡 ' + tr('дома', 'is at home')) + ' · ' + this.plName(ag.hh.pl);
-    let k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++; const v = V[k], r = v.r, w = v.w, A = k ? V[k - 1].p : ag.hh.pl; if (v.car) { const q = this.carSay(ag, v, h); if (q) return q; } const there = v.car || (h - v.dep) * ((w && w.sp) || day.sp) - ((w && w.lag) || 0) >= (r ? r.len : Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.3), nm = this.plName(v.p);
-    if (there) return v.hm ? (h > 21 ? '😴 ' + tr('спит', 'is asleep') : v.tx) + ' · ' + nm : v.tx + (nm ? ' · ' + nm : '');
-    return (v.hm ? (v.c ? '🛍️ ' + tr('несёт покупки домой', 'is carrying the shopping home') : '🏡 ' + tr('идёт домой', 'is going home')) : (day.bk && !w ? '🚲 ' + tr('едет: ', 'is cycling: ') : w && w.dog ? '🐕 ' + tr('идёт с собакой: ', 'is walking the dog: ') : '➡️ ' + tr('идёт: ', 'is on the way: ')) + (nm || v.tx)) + (v.hm ? '' : ' · ' + tr('к {0}', 'by {0}', this.hm(v.s)));
-  },
-
   // ---- 6. bodies, things and companions ----
   body(ag, x, z, D) {
     const R = RNG(ag.seed), c = Life.person(R, ag.role, ag.sex, R.pick(TOWN_COL.skin), x, z); if (!c) return null;
-    c.folk = 1; c.ag = ag; c.name = ag.full;
-    const J = ag.job, uni = J.k === 'staff' && FOLK_UNI[J.sh.kind]; if (uni && this.works(ag, ((D % 7) + 7) % 7)) { c.inst.slots[2][0] = uni; instColors(c.inst); }   // the work clothes
+    c.folk = 1; c.ag = ag; c.id = ag.cid || ('fk:' + ag.i); c.name = ag.full; c.vMeme = ag.vMeme || 5;
+    const J = ag.job, uni = J.k === 'staff' && FOLK_UNI[J.sh.kind]; if (uni && this.works(ag, ((D % 7) + 7) % 7)) { c.inst.slots[2][0] = uni; instColors(c.inst); }
     return c;
   },
   prop(id, c, col) { const it = Town.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; const o = Town.make(it, sl, c.x, c.y, c.z, c.yaw); o.of = c; o.folk = 1; o.veh = it.veh || TOWN_VEH[id] || {}; return o; },
+  bikeWay(r) {
+    if (r._bw) return r._bw;
+    const p = r.p, n = (p.length >> 1) - 1, L = new Float32Array(n + 1);
+    for (let i = 1; i <= n; i++) L[i] = L[i - 1] + Math.hypot(p[i * 2] - p[(i - 1) * 2], p[i * 2 + 1] - p[(i - 1) * 2 + 1]);
+    return r._bw = {
+      L: L[n],
+      at(s) {
+        const c = clamp(s, 0, L[n]); let lo = 0, hi = n;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= c) lo = m; else hi = m; }
+        const f = (c - L[lo]) / Math.max(1e-5, L[hi] - L[lo]);
+        const ax = p[lo * 2], az = p[lo * 2 + 1], bx = p[hi * 2], bz = p[hi * 2 + 1];
+        return [ax + (bx - ax) * f, az + (bz - az) * f, Math.atan2(bx - ax, bz - az)];
+      },
+    };
+  },
   place(c, st, y, dt) {
-    const ag = c.ag, ride = st.bike && st.go, hip = c.inst.hip; c.hide = 0; c.gu = null;
+    const ag = c.ag, ride = st.bike && st.go, hip = c.inst.hip; c.hide = 0; c.gu = null; c.id = c.id || ('fk:' + ag.i);
     if (st.drv) { c.fy = y; return this.seatIn(c, st, y, dt); }
-    // where the day puts the person, plus the step aside they took to let somebody pass (Nav.crowd); the step fades when the way is clear again
     const fade = dt < 0 ? 0 : c._crowd ? 1.0 : Math.max(0, 1 - dt * 1.6); c._crowd = false; c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     this.dodgeVeh(c, dt);
-    c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
+    const tx = st.x + c.px, tz = st.z + c.pz, spCells = (ag.sp || FOLK_SP) / (typeof HOUR_S !== 'undefined' ? HOUR_S : 77.14);
+    const fR = [Sim.R, this.footR()];
+    if (dt < 0 || !st.move || ride) {
+      c.x = tx; c.z = tz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9);
+      c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
+      c.lv = Sim.level(tx, tz, fR, c.lv || SIM.COARSE);
+    } else {
+      const kit = {
+        plan: o => { o.x = tx; o.z = tz; o.yaw = _turn(o.yaw, st.yaw, dt * 9); o.v = spCells; o.gait += (1 - o.gait) * Math.min(1, dt * 9); },
+        exact: (o, _t, sdt) => {
+          const d = Math.hypot(tx - o.x, tz - o.z);
+          if (d > 8 || !(typeof Town !== 'undefined' && Town.loaded && Town.loaded(o.x, o.z))) return kit.plan(o);
+          Sim.walk(o, tx, tz, Math.max(spCells * 1.15, d / Math.max(sdt, 1 / 60)), sdt, false);
+        },
+      };
+      Sim.step(c, fR, kit, Life.h || 0, dt);
+    }
     c.inst.legs = ride ? 2 : st.pose === 2 || st.pose === 4 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 || st.pose === 4 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    // The height: asked once a frame of the one law (Drop.stand: a crater under them, down into it and out again), at the place the body
-    // really is: where a reaction to an event has taken it (c.ev, 79_evt.js) when it has left the place of its day. c.fy: where the feet
-    // stand, the pose adds to it; the reaction reads it and writes no height of its own.
-    // c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const e = c.ev, gx = e ? e.x : c.x, gz = e ? e.z : c.z, gy = this.groundAt(gx, gz, y);
     c.fy = Drop.stand(c, gx, gz, gy, dt);
-    c.y = c.fy + (ride ? (TOWN_VEH.bicycle.hip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
+    const bikeHip = (TOWN_VEH.bicycle && TOWN_VEH.bicycle.hip) || 10;
+    c.y = c.fy + (ride ? (bikeHip - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : st.pose === 4 ? (2 - hip) / 4 : 0);
     c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-    // the shopping bag hangs in the hand that leads (63_side.js), in the colours of the shop
-    if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } { const hs = 1.45 * Side.hand(c); b.x = c.x + cs * hs; b.z = c.z - sn * hs; } b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
-    // the blanket of a picnic lies in the middle of the family (whoever is first of the household brings it)
+    if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } const hs = 1.45 * Side.hand(c); b.x = c.x + cs * hs; b.z = c.z - sn * hs; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
     if (st.rx != null && st.v.p.rug) { const b = c.rug || (c.rug = this.prop('rug', c, '#d8443c')); if (b) { if (!b.chk) { b.chk = 1; b.inst.slots[0] = ['#d8443c', MAT.checker]; instColors(b.inst); } b.x = st.rx; b.z = st.rz; b.y = this.groundAt(b.x, b.z, gy) - (2 - hip) / 4; b.yaw = 0; b.on = 1; } } else if (c.rug) c.rug.on = 0;
-    // the bicycle: ridden on the way, left at the door while its owner is inside
-    if (st.bike) { const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length])); if (b) { b.on = 1; b.y = ride ? c.y - (TOWN_VEH.bicycle.hip - hip) / 4 : gy; if (ride) {
-      // the saddle under the rider (the seat of the bicycle, as in Town.seat), the wheels and the pedals turn with the way made (Legs.roll),
-      // and the rider holds the bars and pedals by the rule of every rider (Grip.hold in Town.draw, 63_legs.js)
-      const S = b.veh.seats ? b.veh.seats[0] : [0, b.it.model.size[2] / 2], sz = (S[1] - b.it.model.size[2] / 2) / 4, d = b.rx == null || dt <= 0 ? 0 : Math.hypot(c.x - b.rx, c.z - b.rz);
-      b.x = c.x - sn * sz; b.z = c.z - cs * sz; b.yaw = c.yaw; b.rx = c.x; b.rz = c.z; if (d < 4) { b.rd = (b.rd || 0) + d; b.v = dt > 0 ? d / dt : 0; if (b.veh.wr) Legs.roll(b, b.rd, b.v, dt); }
-      c.gu = b; c.gn = 0;
-    } else { const p = st.v.p, k = p.bk; if (k) { const o = ((ag.seed >>> 3) % 11 - 5) * 1.5; b.x = k.x + Math.cos(k.yaw) * o; b.z = k.z - Math.sin(k.yaw) * o; b.yaw = k.yaw; } else { b.x = p.x + 1.8; b.z = p.z + .8; b.yaw = 1; } } } } else if (c.bike) c.bike.on = 0;   // a place may say where the bikes are left (bk: a row by the way in)
-    // the dog trots ahead on the leash and sits down next to its owner
+    if (st.bike) {
+      const b = c.bike || (c.bike = this.prop('bicycle', c, TOWN_COL.car[ag.seed % TOWN_COL.car.length]));
+      if (b) {
+        b.on = 1; b.id = b.id || ('fbike:' + ag.i); b.y = ride ? c.y - (bikeHip - hip) / 4 : gy;
+        if (ride) {
+          const S = b.veh.seats ? b.veh.seats[0] : [0, b.it.model.size[2] / 2], sz = (S[1] - b.it.model.size[2] / 2) / 4;
+          const bx = c.x - sn * sz, bz = c.z - cs * sz;
+          const canBikePhys = dt > 0 && st.r && typeof Pilot !== 'undefined' && typeof Drive !== 'undefined' && Drive.phys && Town.loaded && Town.loaded(bx, bz) && b.units;
+          const bkit = {
+            plan: bk => { const d = bk.rx == null || dt <= 0 ? 0 : Math.hypot(c.x - bk.rx, c.z - bk.rz); bk.x = bx; bk.z = bz; bk.yaw = c.yaw; bk.rx = c.x; bk.rz = c.z; if (d < 4) { bk.rd = (bk.rd || 0) + d; bk.v = dt > 0 ? d / dt : 0; if (bk.veh.wr && typeof Legs !== 'undefined') Legs.roll(bk, bk.rd, bk.v, dt); } },
+            exact: (bk, _t, sdt) => {
+              if (!canBikePhys) return bkit.plan(bk);
+              const W = this.bikeWay(st.r), sP = Pilot.proj(W, bk.x, bk.z, st.dist || 0, 10, 14);
+              Pilot.drive(bk, W, sP, spCells * 2.1, sdt);
+              c.x = bk.x + Math.sin(bk.yaw) * sz; c.z = bk.z + Math.cos(bk.yaw) * sz; c.yaw = bk.yaw;
+            },
+          };
+          Sim.step(b, fR, bkit, Life.h || 0, Math.max(0, dt));
+          c.gu = b; c.gn = 0;
+        } else { const p = st.v.p, k = p.bk; if (k) { const o = ((ag.seed >>> 3) % 11 - 5) * 1.5; b.x = k.x + Math.cos(k.yaw) * o; b.z = k.z - Math.sin(k.yaw) * o; b.yaw = k.yaw; } else { b.x = p.x + 1.8; b.z = p.z + .8; b.yaw = 1; } }
+      }
+    } else if (c.bike) c.bike.on = 0;
     if (st.dog) {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
-      if (d) { d.on = 1; d.y = this.groundAt(d.x, d.z, gy); if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }   // along the trail of its owner, a few steps behind (79_leash.js)
+      if (d) { d.on = 1; d.y = this.groundAt(d.x, d.z, gy); if (dt < 0) d.T = null; Leash.follow(d, c, dt, !!(st.go && st.move), true); }
     } else if (c.pet) c.pet.on = 0;
     if (typeof FolkWork !== 'undefined') FolkWork.afterPlace(this.P, c, st, dt);
   },
@@ -846,10 +621,10 @@ const Folk = {
     if (P.own && !(P.pm && P.pm.get(D))) { const q = P.plg && P.plg.D === D ? P.plg : (P.plg = { D, g: this.poolG(P, D, ahead) }); for (let r; !(r = q.g.next()).done;) yield r.value; if (P.plg === q) P.plg = null; }
   },
   // ---- every frame: give bodies to those near the player (or under the big map, Sim.E), put them where they are now, drop the far ones ----
-  Rv: FOLK_R,
+  Rv: 230,
   update(dt, pl, w, on) {
     if (!on || !Town.ready()) { if (this.list.length) this.reset(); return; }
-    let p = Sim.eye(pl); const R = this.Rv = Sim.r(FOLK_R), s = Settle.at(w.T, p.x, p.z), h = Life.h;
+    let p = Sim.eye(pl); const R = this.Rv = Sim.r(this.footR()), s = Settle.at(w.T, p.x, p.z), h = Life.h;
     if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + R) { if (this.list.length || this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
     const P = this.P = Settle.soon(w, s); if (!P) return;   // (its plan is being made in steps: the people come when it is whole)
@@ -893,30 +668,5 @@ const Folk = {
   open(P, x, z) { const nv = this.nav(P), ix = Math.floor(x - P.ox) >> 1, iz = Math.floor(z - P.oz) >> 1; return ix < 0 || iz < 0 || ix >= nv.W || iz >= nv.W || nv.c[iz * nv.W + ix] > 0; },
   // giving way: the step aside is kept as an offset from the place the day gives (the day itself is a pure function of the clock)
   aside(c, dx, dz) { const x = c.px + dx, z = c.pz + dz; if (x * x + z * z < 12 && Folk.open(Folk.P, c.x + dx, c.z + dz)) { c.px = x; c.pz = z; c.x += dx; c.z += dz; } },
-  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },   // (c.fv: the driver of a machine of the fields, a resident of the village of those fields)
+  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (c.fv) return FarmFolk.tap(c); const P = this.P; if (typeof Who !== 'undefined') Who.open(P, c.ag); else toast(`👋 ${c.name} · ${this.say(P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
 };
-
-if (typeof Ent !== 'undefined') Ent.reg('folk', {
-  v: 1,
-  q: { x: 8, y: 8, z: 8, yaw: 40, stress: 10, vMeme: 1 },
-  save() {
-    const out = [];
-    if (Folk.act) {
-      for (const [key, c] of Folk.act) {
-        if (!c || !c.ag) continue;
-        out.push({
-          id: c.ag.i,
-          x: c.x, y: c.y, z: c.z,
-          yaw: _ang(c.yaw),
-          stress: Math.round((c.ag.stress || 0) * 10),
-          vMeme: c.ag.vMeme || 5,
-        });
-      }
-    }
-    return out;
-  },
-  load(rows) {
-    Folk.savedAct = new Map();
-    for (const r of rows) Folk.savedAct.set(r.id, r);
-  }
-});

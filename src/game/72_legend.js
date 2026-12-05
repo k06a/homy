@@ -122,7 +122,7 @@ const Legend = {
     for (let i = 0; i < g.n; i++) {
       const H = k => hash2(i * 16 + k, g.hs, 977), c = Fauna.make(g.it, g.X[0], 0, g.Z[0], H(2) * TAU, null, false);
       c.lg = g; c.li = i; c.ex = c.ez = c.ax = c.az = 0; c.lag = i * (a.r ? .6 + H(3) : 0); c.al = 0; c.gone = 0; c.act = 0; c.wv = 0; c.lk = 0; c.met = 0; c.dv = 0; c.sw = 0; c.in = true; c.new = 1; c.at = 0;
-      c.oa = H(4) * TAU; c.or = a.r ? a.r * (i ? .4 + .6 * H(5) : .2) : 0; c.hs = Math.floor(H(6) * 1e6); c.vis = 140 + c.rad * 45; c.mv = a.y === 'swim' ? 'swim' : c.mv;
+      c.oa = H(4) * TAU; c.or = a.r ? a.r * (i ? .4 + .6 * H(5) : .2) : 0; c.hs = Math.floor(H(6) * 1e6); c.mv = a.y === 'swim' ? 'swim' : c.mv; c.id = 'lg:' + g.id + ':' + i;
       g.mem.push(c);
     }
     this.live.set(g.id, g);
@@ -158,8 +158,8 @@ const Legend = {
   step(c, dt, p, out) {
     const g = c.lg, a = g.a, o = this._o, q = this._q, w = this.w, cam = Walk.cam;
     p = Net.nearest(c, p);
-    const dx = c.x - p.x, dz = c.z - p.z, dp = Math.hypot(dx, dz) || 1, r = Math.max(c.rad, 1);
-    const seen = !c.in && dp < c.vis && cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 1, c.z + r);   // the player has it in view
+    const dx = c.x - p.x, dz = c.z - p.z, dp = Math.hypot(dx, dz) || 1, r = Math.max(c.rad, 1), cVis = Sim.visR(Math.max(4, c.ht || 4), 2.5);
+    const seen = !c.in && dp < cVis && cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 1, c.z + r);   // the player has it in view
     if (c.gone > 0) c.gone -= dt;
     // ---- the meeting ----
     let face = false, stop = false, run = 0; const rr = a.rr || 0, near = !c.in && dp < rr;
@@ -227,19 +227,29 @@ const Legend = {
     if (c.in) {
       if (!show) return;
       const ox = c.x, oy = c.y, oz = c.z; c.x = X; c.y = y; c.z = Z;
-      if (dp < c.vis && cam.boxVisible(X - r, y - 1, Z - r, X + r, y + c.ht + 1, Z + r) && Math.hypot(X - p.x, Z - p.z) < c.vis * .8 && !(a.y === 'swim') && !this.calm) { c.x = ox; c.y = oy; c.z = oz; return; }
+      if (dp < cVis && cam.boxVisible(X - r, y - 1, Z - r, X + r, y + c.ht + 1, Z + r) && Math.hypot(X - p.x, Z - p.z) < cVis * .8 && !(a.y === 'swim') && !this.calm) { c.x = ox; c.y = oy; c.z = oz; return; }
       c.in = false; c.new = 1;
     } else if (!show && !(seen && a.y !== 'swim')) { c.in = true; return; }
-    // ---- moving there: no faster than it can run (a step aside, the end of a dive, the clock jumping after a night's sleep)
     if (c.new || Math.hypot(X - c.x, Z - c.z) > 300) { c.x = X; c.z = Z; c.y = y; c.new = 0; Aqua.at(g, tm + .3, q); if (Math.hypot(q[0] - X, q[1] - Z) > .05) c.yaw = Math.atan2(q[0] - X, q[1] - Z); }
-    const mx = X - c.x, mz = Z - c.z, md = Math.hypot(mx, mz), lim = a.v * 2.6 * dt + .05;
-    if (md > lim) { X = c.x + mx / md * lim; Z = c.z + mz / md * lim; }
-    const v = Math.min(md, lim) / Math.max(dt, 1e-3), mv = v > .25;
-    if (face) c.yaw = _turn(c.yaw, Math.atan2(p.x - c.x, p.z - c.z), dt * 3);
-    else if (mv) c.yaw = _turn(c.yaw, Math.atan2(X - c.x, Z - c.z), dt * (a.y === 'fly' ? 1.5 : 5));
-    c.x = X; c.z = Z; c.y += (y - c.y) * Math.min(1, dt * (a.y === 'fly' ? 1.5 : 10));
-    c.gait += ((mv || a.y === 'fly' ? 1 : 0) - c.gait) * Math.min(1, dt * 8);
-    c.at += dt * (stop && a.re === 'freeze' ? 0 : 1);   // frozen: not a hair moves
+    const kit = {
+      plan: m => {
+        const mx = X - m.x, mz = Z - m.z, md = Math.hypot(mx, mz), lim = a.v * 2.6 * dt + .05;
+        let nx = X, nz = Z; if (md > lim) { nx = m.x + mx / md * lim; nz = m.z + mz / md * lim; }
+        const v = Math.min(md, lim) / Math.max(dt, 1e-3), mv = v > .25;
+        if (face) m.yaw = _turn(m.yaw, Math.atan2(p.x - m.x, p.z - m.z), dt * 3);
+        else if (mv) m.yaw = _turn(m.yaw, Math.atan2(nx - m.x, nz - m.z), dt * (a.y === 'fly' ? 1.5 : 5));
+        m.x = nx; m.z = nz; m.y += (y - m.y) * Math.min(1, dt * (a.y === 'fly' ? 1.5 : 10));
+        m.gait += ((mv || a.y === 'fly' ? 1 : 0) - m.gait) * Math.min(1, dt * 8);
+      },
+      exact: (m, _t, sdt) => {
+        if (!(sdt > 0) || a.y === 'fly' || a.y === 'hover' || face) return kit.plan(m);
+        if (a.y === 'swim') Sim.swim(m, X, y, Z, a.v * 2.6, sdt, null, 5);
+        else { Sim.walk(m, X, Z, a.v * 2.6, sdt, false); m.y += (y - m.y) * Math.min(1, sdt * 10); }
+      },
+    };
+    Sim.step(c, [Sim.R, cVis], kit, tm, dt);
+    const mv = (c.gait || 0) > .2;
+    c.at += dt * (stop && a.re === 'freeze' ? 0 : 1);
     c.hop = a.y === 'hop' && mv ? Math.abs(Math.sin(c.at * 9)) * 1.4 : 0;
   },
   see(c) { Finds.see(c.it.id, c.x, c.y, c.z); },   // met: a find like any other (79_finds.js keeps the book and says so)

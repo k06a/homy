@@ -47,7 +47,7 @@ const Volc = {
     Lava.update(dt, w, this.cur);
     const v = this.cur;
     if (v) {
-      const pw = this.power(v), d = Math.hypot(v.x - p.x, v.z - p.z), R = w.rfx(), k = clamp(1.15 - d / VOLC.see, 0, 1), rn = Math.random;
+      const pw = this.power(v), d = Math.hypot(v.x - p.x, v.z - p.z), R = w.rfx(), k = clamp(1.15 - d / VOLC.see, 0, 1), rn = () => Sim.rnd(w.seed | 0, v.x ^ v.z, this._rn = (this._rn | 0) + 1, 0);
       // the crater: a fountain of lava and a column of ash while it erupts, a thin smoke when it rests
       this.acc += dt * (pw > 0 ? 55 * pw : d < 1300 ? 4 : 0);
       for (; this.acc >= 1; this.acc--) {
@@ -81,7 +81,7 @@ const Volc = {
     // lava underfoot: it throws you back up
     if (!p.fly && p.ground && (this.hot -= dt) < 0) {
       const id = w.get(Math.floor(p.x), Math.floor(p.y - .5), Math.floor(p.z));
-      if (id && w.pm[id] === MAT.lava) { p.vy = 22; p.ground = false; p.air = 1; this.hot = .3; Sfx.play('break', p); for (let i = 0; i < 8; i++) Crash.dust(p.x - .5, p.y, p.z - .5, id, (Math.random() - .5) * 8, 6 + Math.random() * 6, (Math.random() - .5) * 8, .7, .5);
+      if (id && w.pm[id] === MAT.lava) { const lr = s => Sim.rnd(w.seed | 0, 'lava', this._rn = (this._rn | 0) + 1, s); p.vy = 22; p.ground = false; p.air = 1; this.hot = .3; Sfx.play('break', p); for (let i = 0; i < 8; i++) Crash.dust(p.x - .5, p.y, p.z - .5, id, (lr(0) - .5) * 8, 6 + lr(1) * 6, (lr(2) - .5) * 8, .7, .5);
         if (!(this.warn > Life.T)) { this.warn = Life.T + .3; toast(tr('🔥 Горячо! По лаве не пройти', '🔥 Hot! Nobody walks on lava'), 2400); } }
     }
   },

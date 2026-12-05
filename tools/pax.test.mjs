@@ -91,7 +91,7 @@ try {
     for (let r = 8; r < 90; r += 3) for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null) continue;
       const c = D.own('car', null, x, y, z, a, 0); if (!c) continue;
-      if (D.worldFree(c, x, z, a, 1.4) && [10, 20, 30].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
+      if (G.Occ.free(c, x, z, a) && [10, 20, 30].every(d => G.Occ.free(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
       T.cars.splice(T.cars.indexOf(c), 1);
     }
     return null;

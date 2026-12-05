@@ -6,7 +6,6 @@
 // Only the people near the player live; the rest are frozen where they are and carry on when the player comes back.
 // Between sessions everybody is kept by Ent (see the kinds at the end of Life): the clock, and for every person the place, the plan and how far it got.
 // Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
-const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
 const LIFE_SUR = [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'),
   tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton')];
 const LIFE_GRAN = [tr('Бабушка Галя', 'Grandma Rose'), tr('Бабушка Зина', 'Grandma May'), tr('Бабушка Тоня', 'Grandma Ann')];
@@ -214,6 +213,7 @@ const Life = {
       const d = f.dog = Town.make(dit, sl, f.door.x + 4, LG, f.door.z - 6, 0);
       Object.assign(d, { fam: f, dog: true, name: R.pick(LIFE_DOGS), owner: null, leash: false, wait: 1, tx: d.x, tz: d.z, hx: d.x, hz: d.z });
     }
+    if (typeof Citizen !== 'undefined') Citizen.bindStreetFam(f, w.seed);
     return f;
   },
   // ---- the walking grid of a lot: the height of the floor under the feet in every cell (−1: no way), built a few rows per frame ----
@@ -520,6 +520,7 @@ const Life = {
   },
   step(a, dt, p) {
     if (a.re && !this.resume(a, dt)) return;
+    if (typeof Citizen !== 'undefined') Citizen.spiralStep(null, a, dt);
     a.chatT -= dt;
     if (a.pause > 0) { a.pause -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; }
     let s = a.steps[0]; if (!s) { if (Net.puppet(a)) { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; } this.plan(a); s = a.steps[0]; if (!s) return; }   // playing together: another device decides for this person (81_net.js)
@@ -572,12 +573,12 @@ const Life = {
     // stands there (a lamp, a bench, something the player has built) is walked around
     // (on a lot the grid is kept up to date with every edit, see touch; what the player has put right in the way is walked round too)
     const L = this.lotAt(a.x, a.z), nx = a.x + dx / d * k, nz = a.z + dz / d * k;
-    if (!Town.loaded(a.x, a.z) || L && !a.nv && (L.ok[this.cell(L, nx, nz)] || !L.ok[this.cell(L, a.x, a.z)]) && Nav.free(nx, nz, a.y, Nav.MAN)) { a.x = nx; a.z = nz; a.nv = null; a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); }
+    if (!Town.loaded(a.x, a.z) || L && !a.nv && (L.ok[this.cell(L, nx, nz)] || !L.ok[this.cell(L, a.x, a.z)]) && Nav.free(nx, nz, a.y, Nav.MAN)) { a.x = nx; a.z = nz; a.nv = null; a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); a.vx = dx / d * sp; a.vz = dz / d * sp; a.v = sp; }
     else {
-      const r = Nav.go(a, q[0], q[1], k, Nav.MAN);
-      if (r > 0) { a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(a.nx, a.nz), dt * 8); }
-      else if (r < 0 && (a.block = (a.block || 0) + dt) > 8 && d < 3) { s.i++; a.nv = null; return s.i < s.p.length; }   // the very point is walled off, but it is right here: near enough
-      else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }   // walled in: waits until there is a way (it is searched for again every second or so)
+      const r = Sim.walk(a, q[0], q[1], sp, dt, Nav.MAN);
+      if (r > 0) a.block = 0;
+      else if (r < 0 && (a.block = (a.block || 0) + dt) > 8 && d < 3) { s.i++; a.nv = null; return s.i < s.p.length; }
+      else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }
     }
     const g = this.floor(a); if (g != null) Nav.lift(a, g, dt);
     a.gait += (1 - a.gait) * Math.min(1, dt * 9);
@@ -594,7 +595,7 @@ const Life = {
     if (o && d.leash) { Leash.follow(d, o, dt, o.gait > .3); sp = 11; near = .8; if (d.tilt) { d.gait += (0 - d.gait) * Math.min(1, dt * 9); return; } }   // on the leash: along the owner's trail, stopping to sniff (79_leash.js)
     else if (o) { const k = 4.5, sd = 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = 1.6; }
     else if (d.wait > 0) d.wait -= dt;
-    else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Math.random() * 6; }
+    else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Sim.rnd(this.w ? this.w.seed : 1, 'dog:' + f.i, Math.floor(this.T * 60), 0) * 6; }
     const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
     if (dist > near && (o || d.wait <= 0 || dist > 3)) {
       // the dog finds its own way round fences and walls (Nav.go); where the world is not loaded in detail it simply trots
@@ -619,18 +620,24 @@ const Life = {
     const w = this.w; if (!w || !w.inf) return;
     this.clock(dt * Walk.tk);   // the pace of the clock (menu ☰ → World); the residents themselves still walk at their own pace
     this.scanT -= dt;
-    const e = Sim.eye(p), lr = Sim.r(LIFE_R);   // the families are found around the player, or around the middle of the big map (Sim.E)
+    const e = Sim.eye(p), lr = Sim.r(Sim.visR(8.5, 1.9)), lifeSimR = [Sim.R + 140, Sim.visR(8.5, 1.9)];
     if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(e.z) < 500) for (let i = Math.floor((e.x - lr) / SLOT); i <= Math.floor((e.x + lr) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
-    { let g = null, gd = lr + 40; for (const f of this.fams.values()) { const d = Math.abs(f.door.x - e.x); if (!f.ready && d < gd) { g = f; gd = d; } } if (g) this.buildGrid(g, 3); }   // the nearest family first: the people next door come to life before those two lots away
+    { let g = null, gd = lr + 40; for (const f of this.fams.values()) { const d = Math.abs(f.door.x - e.x); if (!f.ready && d < gd) { g = f; gd = d; } } if (g) this.buildGrid(g, 3); }
     const v = this.vis, bags = this.bags; v.length = 0; bags.length = 0;
     for (const f of this.fams.values()) {
       if (!f.ready) continue;
       for (const a of f.mem) {
-        if (this.live(a.x, a.z) && !a.ufo) this.step(a, dt, p); if (a.hide) continue; v.push(a);   // a.ufo: carried by a flying saucer (79_ufo.js)
-        const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the hand that leads (63_side.js)
+        a.id = a.id || ('st:' + f.i + ':' + a.n);
+        if (!a.ufo) {
+          const kit = { plan: () => {}, exact: (o, _t, sdt) => this.step(o, sdt, p) };
+          Sim.step(a, lifeSimR, kit, this.T, dt);
+        }
+        if (a.hide || a.lv === SIM.PLAN) continue;
+        v.push(a);
+        const col = a.cur === a.steps[0] && a.cur && a.cur.bag;
         if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const hs = 1.45 * Side.hand(a), cs = Math.cos(a.yaw) * hs, sn = Math.sin(a.yaw) * hs; b.x = a.x + cs; b.z = a.z - sn; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
       }
-      if (f.dog && this.live(f.dog.x, f.dog.z)) this.stepDog(f.dog, dt);
+      if (f.dog && Sim.level(f.dog.x, f.dog.z, lifeSimR, f.dog.lv || SIM.COARSE) >= SIM.EXACT) { f.dog.lv = SIM.EXACT; this.stepDog(f.dog, dt); }
       if (f.pic && this.T > f.pic.until) { this.props = this.props.filter(q => f.pic.props.indexOf(q) < 0); f.pic = null; }
     }
     this.chats();
@@ -699,12 +706,12 @@ const Feed = {
   },
   render(w, a) {
     if (!this.fbo) this.init();
-    const back = this.front ^ 1, c = this.cam, W = this.W, H = this.H, rc = Render.cur, sv = [rc[0], rc[1], rc[2], rc[3]], pt = a.inst.legs === 1 || a.inst.legs === 6 ? -.04 : -.12, cp = Math.cos(pt);
+    const back = this.front ^ 1, cam = this.cam, W = this.W, H = this.H, rc = Render.cur, sv = [rc[0], rc[1], rc[2], rc[3]], pt = a.inst.legs === 1 || a.inst.legs === 6 ? -.04 : -.12, cp = Math.cos(pt);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[back]); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true); gl.clearColor(.1, .11, .17, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    c.fov = 1.2; c.far = 320; c.eye[0] = a.x + Math.sin(a.yaw) * .6; c.eye[1] = a.y + a.jy + a.ht * .84; c.eye[2] = a.z + Math.cos(a.yaw) * .6; c.f[0] = Math.sin(a.yaw) * cp; c.f[1] = Math.sin(pt); c.f[2] = Math.cos(a.yaw) * cp; c.update(W / H);
-    rc[0] = 0; rc[1] = 0; rc[2] = W; rc[3] = H; Render.sky(c);
-    this.ro.light = w; this.ro.sh = true; this.skip = a; Walk.scene(c, this.ro, this.vis); this.skip = null; Render.blend(false);
+    cam.fov = 1.2; cam.far = 320; cam.eye[0] = a.x + Math.sin(a.yaw) * .6; cam.eye[1] = a.y + a.jy + a.ht * .84; cam.eye[2] = a.z + Math.cos(a.yaw) * .6; cam.f[0] = Math.sin(a.yaw) * cp; cam.f[1] = Math.sin(pt); cam.f[2] = Math.cos(a.yaw) * cp; cam.update(W / H);
+    rc[0] = 0; rc[1] = 0; rc[2] = W; rc[3] = H; Render.sky(cam);
+    this.ro.light = w; this.ro.sh = true; this.skip = a; Walk.scene(cam, this.ro, this.vis); this.skip = null; Render.blend(false);
     rc[0] = sv[0]; rc[1] = sv[1]; rc[2] = sv[2]; rc[3] = sv[3];
     gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); this.front = back; this.has = true;
   },

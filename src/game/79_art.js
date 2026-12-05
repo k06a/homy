@@ -102,7 +102,7 @@ const Art = {
   // a thing lying in the world: drawn like a neighbour (Town.draw); a tall thing held by its end lies on its side
   spawn(k, s, x, y, z, yaw, src) {
     const it = this.it(s); if (!it) return null; const A = it.def.meta.art, S = it.meta.size;
-    const u = Town.make(it, defSlots(it), x, y, z, yaw); u.k = k; u.s = s; u.src = src; u.art = 1; u.far = 90;
+    const u = Town.make(it, defSlots(it), x, y, z, yaw); u.k = k; u.s = s; u.src = src; u.art = 1;
     if (A.hold === 'y' && S[1] >= 10 && !A.stand && A.m !== 'chest' && A.form !== 'machine') { u.tilt = Math.PI / 2; u.y += S[2] / 8; }
     this.units.set(k, u); return u;
   },
@@ -159,7 +159,7 @@ const Art = {
     if (!this.has(s)) return null; const w = this.w, p = Walk.p; if (!w) return null;
     const x = p.x + Math.sin(p.yaw) * 3, z = p.z + Math.cos(p.yaw) * 3, y = (w.inf ? Ground.at(x, z, p.y + 2) : null) ?? Ground.drop(x, z, p.y + 2, 12);
     if (y == null) { Sfx.play('err'); toast(tr('🚫 Сюда не положить', '🚫 Cannot put it here'), 1400); return null; }
-    this.sub(s); const A = this.A(s), k = 'd' + Net.pid + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    this.sub(s); const A = this.A(s); this.dropSeq = (this.dropSeq | 0) + 1; const k = 'd' + Net.pid + '_' + ((this.w ? this.w.seed | 0 : 1) >>> 0).toString(36) + '_' + this.dropSeq.toString(36);
     const d = { k, s, x, y, z, yaw: p.yaw + Math.PI, c: A && A.m === 'chest' ? (c || []) : null };
     this.dropIn(d); Net.art(['d', k, s, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +d.yaw.toFixed(2), d.c ? d.c.join(',') : '']); Sfx.play('place', [x, y, z]); Save.touch();
     return this.units.get(k);
@@ -204,9 +204,9 @@ const Art = {
     if (v && (v.u ? Math.hypot(v.u.x - p.x, v.u.z - p.z) > 5 : Build.mode !== 'art' || this.hand !== v.s)) this.unlook();
     else if (v && !v.u && Math.hypot(p.x - v.ex, p.z - v.ez) > 1.5 && v.A.fx === 'flip') this.unlook();
     // things that work by themselves while they lie (a bubble machine)
-    for (const u of this.units.values()) { const A = u.it.def.meta.art; if (A.auto && A.m === 'bub' && Math.hypot(u.x - p.x, u.z - p.z) < 60 && Math.random() < dt * 2.5) ArtFx.blow(u.x, u.y + u.it.meta.size[1] / 4, u.z, Math.sin(u.yaw), 0, Math.cos(u.yaw), A, 1); }
+    for (const u of this.units.values()) { const A = u.it.def.meta.art; if (A.auto && A.m === 'bub' && Math.hypot(u.x - p.x, u.z - p.z) < 60 && Sim.rnd(this.w ? this.w.seed | 0 : 1, u.k, this._rn = (this._rn | 0) + 1, 1) < dt * 2.5) ArtFx.blow(u.x, u.y + u.it.meta.size[1] / 4, u.z, Math.sin(u.yaw), 0, Math.cos(u.yaw), A, 1); }
     // a trail of bubbles behind a running player with a bubble saber or crown
-    if (Build.mode === 'art') { const A = this.A(this.hand); if (A && A.run && Walk.me && Walk.me.gait > .5 && Math.random() < dt * 8) ArtFx.blow(p.x, p.y + 6, p.z, 0, .4, 0, A, 1); }
+    if (Build.mode === 'art') { const A = this.A(this.hand); if (A && A.run && Walk.me && Walk.me.gait > .5 && Sim.rnd(this.w ? this.w.seed | 0 : 1, 'run', this._rn = (this._rn | 0) + 1, 2) < dt * 8) ArtFx.blow(p.x, p.y + 6, p.z, 0, .4, 0, A, 1); }
     // what the crosshair rests on: the green button offers to take it
     const a = Build.mode === 'look' && Walk.fhit && Walk.fhit.art || null; if (a !== this.aim) { this.aim = a; Walk.refreshActs(); }
   },
@@ -287,7 +287,7 @@ const ART_USE = {
     }
     ArtFx.spray(A); Jet.press('art');
   },
-  bub(a, s, A) { const c = Walk.cam, f = c.f, o = Jet.from(); ArtFx.blow(o[0], o[1], o[2], f[0], f[1], f[2], A, 0); if (A.toot && Math.random() < .3) Sfx.play('honk', Walk.p); },
+  bub(a, s, A) { const c = Walk.cam, f = c.f, o = Jet.from(); ArtFx.blow(o[0], o[1], o[2], f[0], f[1], f[2], A, 0); if (A.toot && ArtFx.rnd(3) < .3) Sfx.play('honk', Walk.p); },
   dig(a, s, A, hit) { ArtFx.dig(A, hit); },
   chest(a, s, A, hit, fresh) { if (fresh) { const u = a.put(s, []); if (u) ArtUI.open(u); } },
   map(a, s, A, hit, fresh) { if (fresh) ArtUI.map(s); },
@@ -296,6 +296,8 @@ const ART_USE = {
 
 // ---------- the effects: jets, bubbles, holes ----------
 const ArtFx = {
+  _n: 0,
+  rnd(s) { return Sim.rnd(Art.w ? Art.w.seed | 0 : 1, 'artfx', ++this._n, s | 0); },
   ids(w, pal, glow) { const K = '_ap' + pal + (glow ? 'g' : ''); return w[K] || (w[K] = ART_PAL[pal].map(c => w.bid(glow ? MAT.glow : MAT.plain, c))); },
   // the jet of what is held: Jet carries it like the water cannon, with the numbers of the thing (79_jet.js: Jet.spec)
   spray(A) {
@@ -309,7 +311,7 @@ const ArtFx = {
     const w = Art.w; if (!w) return; const col = A.col || 'soap', glow = col === 'glow';
     const ids = this.ids(w, col, glow), n = lazy ? Math.max(1, Math.round((A.n || 3) / 3)) : A.n || 3;
     for (let i = 0; i < n; i++) {
-      const r = Math.random, sp = (A.big ? 2 : 5) * (.6 + .6 * r()), s = (A.s || .5) * (.7 + .6 * r());
+      const r = () => this.rnd(4), sp = (A.big ? 2 : 5) * (.6 + .6 * r()), s = (A.s || .5) * (.7 + .6 * r());
       if (col === 'smoke') { Smoke.puff('fume', x + (r() - .5) * .6, y + (r() - .5) * .4, z + (r() - .5) * .6, dx * sp + (r() - .5) * 2, dy * sp + 1 + r(), dz * sp + (r() - .5) * 2, s, (A.life || 6) * (.6 + .7 * r())); continue; }   // smoke is a puff of the one law (24_smoke.js), not a bubble
       Jet.bubble({ x: x + (r() - .5) * .6, y: y + (r() - .5) * .4, z: z + (r() - .5) * .6, vx: dx * sp + (r() - .5) * 2, vy: dy * sp + 1 + r() * (A.low ? .3 : 1.5), vz: dz * sp + (r() - .5) * 2, T: (A.life || 6) * (.6 + .7 * r()), s, pal: ids, bounce: !!A.bounce, frost: col === 'frost', smoke: col === 'smoke', face: !!A.face, pair: A.pair && i === 0 });
     }
@@ -330,7 +332,7 @@ const ArtFx = {
     }
     if (!cells.length) return;
     const mode = B.mode; B.mode = 'del'; try { B.setBlocks(cells); } finally { B.mode = mode; }
-    for (let i = 0; i < 6; i++) { const c = cells[i % cells.length]; Crash.dust(c[0], c[1] + .6, c[2], id0, (Math.random() - .5) * 5, 5 + Math.random() * 4, (Math.random() - .5) * 5, .6, .3 + Math.random() * .3); }
+    for (let i = 0; i < 6; i++) { const c = cells[i % cells.length]; Crash.dust(c[0], c[1] + .6, c[2], id0, (this.rnd(5) - .5) * 5, 5 + this.rnd(6) * 4, (this.rnd(7) - .5) * 5, .6, .3 + this.rnd(8) * .3); }
     Art.dugAt(hit.x + .5, hit.y - d + 1, hit.z + .5, A);
   },
   snowy(w, id) { const r = w.pr[id], g = w.pg[id], b = w.pb[id]; return r > 220 && g > 225 && b > 230; },
@@ -347,7 +349,7 @@ const ArtFx = {
     const w = Art.w, id = w.get(hit.x, hit.y, hit.z), wet = id && w.pm[id] === MAT.water || Walk.wet;
     if (!wet) { if (now() - (this.errT || 0) > 1500) { this.errT = now(); toast(tr('🥇 Промывают в реке: наведи на воду', '🥇 Pan in a river: aim at the water'), 1600); } return; }
     Splash.at(hit.x + .5, hit.y + 1, hit.z + .5, .25);
-    if (Math.random() < .12) { Art.add(Math.random() < .8 ? 'nugget' : 'coin'); Sfx.play('bell', Walk.p); toast(tr('✨ В лотке блестит золото!', '✨ Gold glitters in the pan!'), 2000); }
+    if (this.rnd(9) < .12) { Art.add(this.rnd(10) < .8 ? 'nugget' : 'coin'); Sfx.play('bell', Walk.p); toast(tr('✨ В лотке блестит золото!', '✨ Gold glitters in the pan!'), 2000); }
   },
 };
 const ART_MOLDS = { castle: ['X.X.X', 'XXXXX', 'XXXXX', 'XXXXX', 'X.X.X'], star: ['..X..', '.XXX.', 'XXXXX', '.XXX.', '.X.X.'], fish: ['.XX..', 'XXXX.', 'XXXXX', 'XXXX.', '.XX.X'], shell: ['.XXX.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'], pie: ['.XXX.', 'XXXXX', 'XXXXX', 'XXXXX', '.XXX.'] };

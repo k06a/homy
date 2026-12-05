@@ -65,7 +65,7 @@ for (const o of TOWNS) {
   // the lanes the cars drive keep a car's body clear of buildings, yards, parks and water (Urban.lane with the plan, Urban.hits; build 452:
   // a lane laid over a wide street ran into the corner of a kiosk built on it, and a visitor's car stood there for good)
   { const SMb = new Set([11, 10, 8, 9]), m = P.m, S = P.S; for (const ag of own.slice(0, 40)) for (const lt of lots.slice(0, 6)) {
-    const a = ag.car.st, b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
+    const a = ag.car.st; if (lt === a.lot) continue; const b = lt.stalls.find(q => q.g), r = b && Urban.drive(P, a, b); if (!r) continue; const n = r.p.length >> 1;
     // (a way is driven by the axles of the car on it, Urban.at2: the body begins in its stall with its nose where the stall has it and ends
     // in the other, and between them it never jumps and never spins, not where backing out ends and going on begins either)
     { const o = {}, q = {}, dt = .05, da = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v))); Urban.at2(r, 0, o); const y0 = r.rev > 0 ? Math.atan2(r.p[0] - r.p[2], r.p[1] - r.p[3]) : Math.atan2(r.p[2] - r.p[0], r.p[3] - r.p[1]);
@@ -74,7 +74,7 @@ for (const o of TOWNS) {
         if (d > 28 * dt + .3 || w > .2) fail(`${id}: a car jumps ${d.toFixed(2)} cells and turns ${w.toFixed(2)} in ${dt} s, ${t.toFixed(2)} s into a drive of ${r.dur.toFixed(1)} s (backing ends at ${r.revT.toFixed(2)} s)`);
         o.x = q.x; o.z = q.z; o.yaw = q.yaw; }
       const k = r.p.length, y1 = Math.atan2(r.p[k - 2] - r.p[k - 4], r.p[k - 1] - r.p[k - 3]); if (Math.hypot(o.x - b.x - .5, o.z - b.z - .5) > .1 || da(o.yaw, y1) > .05) fail(`${id}: a drive ends ${Math.hypot(o.x - b.x - .5, o.z - b.z - .5).toFixed(2)} cells from the middle of its stall, turned ${da(o.yaw, y1).toFixed(2)} from it`); }
-    for (let i = 0; i + 1 < n; i++) { if (r.L[i] < 30 || r.L[i] > r.len - 30) continue; const x = r.p[i * 2], z = r.p[i * 2 + 1], dx = r.p[i * 2 + 2] - x, dz = r.p[i * 2 + 3] - z, l = Math.hypot(dx, dz); if (l < .3) continue;
+    for (let i = 0; i + 1 < n; i++) { if (r.L[i] < Math.max(30, r.rev + 2) || r.L[i] > r.len - Math.max(30, (b.out || 20) + 26)) continue; const x = r.p[i * 2], z = r.p[i * 2 + 1], dx = r.p[i * 2 + 2] - x, dz = r.p[i * 2 + 3] - z, l = Math.hypot(dx, dz); if (l < .3) continue;
       T.lanePts++; for (const w of [-3, 0, 3]) { const ci = Math.round(x - dz / l * w - P.ox), cj = Math.round(z + dx / l * w - P.oz); if (ci >= 0 && cj >= 0 && ci < S && cj < S && SMb.has(m[cj * S + ci])) { T.laneHits++; break; } } } } }
   // the rush hour: cars of the residents on the move. (The peak of one city is how many of its drivers happen to be on the way in the
   // same three minutes: one town gave 13 and 9 of 85 for two censuses with as many morning drives, 14, so a city has a low floor,

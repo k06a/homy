@@ -106,7 +106,7 @@ const PAGE = () => {
         sky(); clear(); const a = T.build('car_tow', X + .5, Z + .5, 0, { solo: 1, seed: 7 }); a.y = Y; a.mode = 'drill'; a.v = 0; a.kt = null; T.place(a, 0); a.y = Y; T.cars.push(a);
         if (lift) { const b = car('car', X + .5, Y, Z - 60, 0, 4950); H.join(a, b, 'lift', false, 1); T.place(a, 0); }
         const tail = () => Math.min(...a.units.map(u => u.z - u.len / 2)), zf = Math.floor(tail() - 7), cells = []; for (let x = X - 30; x <= X + 30; x++) for (let y = Y; y < Y + 5; y++) { w.set(x, y, zf, B.stone); cells.push([x, y, zf]); }
-        const free = D.worldFree(a, a.x, a.z, a.yaw, 1.4), h0 = G.Hist.at; let vmax = 0, braked = 0;
+        const free = G.Occ.free(a, a.x, a.z, a.yaw), h0 = G.Hist.at; let vmax = 0, braked = 0;
         for (let f = 0; f < 60 * 8; f++) { const [thr, st] = G.Pilot.safe(a, -.8, 0); if (thr > -.8) braked++; D.phys(a, thr, st, 1 / 60); a.jy = 0; T.place(a, 1 / 60); vmax = Math.max(vmax, -a.v); }
         out.push({ units: a.units.length, free, gap: +(tail() - zf - 1).toFixed(2), vmax: +vmax.toFixed(1), braked, broke: cells.filter(q => !w.solid(q[0], q[1], q[2])).length, steps: G.Hist.at - h0 });
         while (G.Hist.at > h0) G.Build.undoLast();

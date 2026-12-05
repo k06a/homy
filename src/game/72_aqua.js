@@ -106,7 +106,7 @@ const Aqua = {
       const c = Fauna.make(it, g.X[0], 0, g.Z[0], H(2) * TAU, sl, false);
       c.aq = g; c.ai = i; c.ex = 0; c.ez = 0; c.al = 0; c.pit = 0; c.new = 1; c.in = true; c.oa = H(3) * TAU; c.or = (a.r || 0) * (g.kid ? i ? .55 + .45 * H(4) : 0 : .35 + .65 * H(4)); c.df = H(5); c.hs = Math.floor(H(6) * 1e6);
       c.ow = (H(7) - .5) * (a.y === 'mid' ? .5 : a.y === 'air' ? 1.6 : a.y === 'top' ? .25 : 0); c.lag = i * (a.lag || 0) * (g.kid ? 1 : .6 + .8 * H(8)); c.ap = a.act && a.act[4] < 1 ? H(9) * a.act[1] : 0;
-      c.vis = a.y === 'mid' || a.y === 'bed' ? 28 + c.rad * 40 : 70 + c.rad * 45; c.at = 0;
+      c.at = 0; c.id = 'aq:' + g.id + ':' + i;
       g.mem.push(c);
     }
     this.live.set(g.id, g); this.n[g.lv] += g.n;
@@ -163,7 +163,8 @@ const Aqua = {
   spook(g, p) { for (const c of g.mem) { const d = Math.hypot(c.x - p.x, c.z - p.z) || 1; c.al = 1; c.ex += (c.x - p.x) / d * 6; c.ez += (c.z - p.z) / d * 6; } },
   step(c, dt, p) {
     const g = c.aq, a = g.a, o = this._o, q = this._p, ly = a.y, ht = c.ht;
-    const e = this.e || p; if (Math.hypot(g.cx - e.x, g.cz - e.z) > Sim.r(c.vis) + g.R + 30) { c.in = true; c.new = 1; return; }   // out of sight: nothing to compute, its place follows from the clock
+    const e = this.e || p, cVis = Sim.visR(Math.max(1, c.rad * 2), 1.6);
+    if (Math.hypot(g.cx - e.x, g.cz - e.z) > Sim.r(cVis) + g.R + 30) { c.in = true; c.new = 1; c.lv = SIM.PLAN; return; }
     const tm = this.t + g.ph - c.lag, stop = this.at(g, tm, q);
     let x = q[0], z = q[1];
     // formation: its own place around the route
@@ -214,13 +215,25 @@ const Aqua = {
       }
       c.at = tt;
     } else c.at = tm;
-    // heading and gait follow from how it has moved
+    // heading and gait follow shared fin physics (Sim.swim) via Sim.step
     if (c.new) { c.x = X; c.z = Z; c.y = y; c.new = 0; this.at(g, tm + .3, q); if (Math.hypot(q[0] - x, q[1] - z) > .05) c.yaw = Math.atan2(q[0] - x, q[1] - z); }
-    const dx = X - c.x, dz = Z - c.z, v = Math.hypot(dx, dz) / Math.max(dt, 1e-3), mv = v > .3 && v < 80;
-    if (mv) c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * (ly === 'air' ? 12 : 6));
-    c.x = X; c.z = Z; c.y += (y - c.y) * Math.min(1, dt * 12); c.pit += (pit - c.pit) * Math.min(1, dt * 10);
-    c.gait += ((mv || ly === 'air' ? 1 : 0) - c.gait) * Math.min(1, dt * 8); c.hop = 0;
-    // hidden while a pier, a boat house or a hull stands in its water
+    const turnR = ly === 'air' ? 12 : 6;
+    const kit = {
+      plan: m => {
+        const dx = X - m.x, dz = Z - m.z, v = Math.hypot(dx, dz) / Math.max(dt, 1e-3), mv = v > .3 && v < 80;
+        if (mv) m.yaw = _turn(m.yaw, Math.atan2(dx, dz), dt * turnR);
+        m.x = X; m.z = Z; m.y += (y - m.y) * Math.min(1, dt * 12); m.v = mv ? v : 0;
+        m.gait += ((mv || ly === 'air' ? 1 : 0) - m.gait) * Math.min(1, dt * 8);
+      },
+      exact: (m, _t, sdt) => {
+        const d = Math.hypot(X - m.x, Z - m.z);
+        if (d > 25 || !(sdt > 0)) return kit.plan(m);
+        Sim.swim(m, X, y, Z, Math.max(c.sp * 2.5, d / sdt), sdt, null, turnR);
+        if (ly === 'air') m.gait += (1 - m.gait) * Math.min(1, sdt * 8);
+      },
+    };
+    Sim.step(c, [Sim.R, cVis], kit, tm, dt);
+    c.pit += (pit - c.pit) * Math.min(1, dt * 10); c.hop = 0;
     c.in = loaded && o.d > .5 && (ly === 'top' || ly === 'mid') && !Fauna.water(X, wl - .6, Z);
   },
 };

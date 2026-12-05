@@ -233,7 +233,7 @@ const Pen = {
       const d = Fauna.make(dg, dx, dy == null ? q.y : dy, dz, 0, sl, false); d.hd = st; d.dog = 1; d.nid = 0; d.fix = 1; Flock.join(d, 99, q.seed); st.dog = d;
     } }
     // the gate leaf: a catalog-like model on a hinge (drawn and tapped as a unit of the town, see Town.draw)
-    const gi = Lib.byId.pen_gate; if (gi && gi.state === 2) { st.leaf = Town.make(gi, null, 0, q.y, 0, 0); st.leaf.pen = st; st.leaf.gate = 1; st.leaf.far = 200; this.units.push(st.leaf); this.leafAt(st); }
+    const gi = Lib.byId.pen_gate; if (gi && gi.state === 2) { st.leaf = Town.make(gi, null, 0, q.y, 0, 0); st.leaf.pen = st; st.leaf.gate = 1; this.units.push(st.leaf); this.leafAt(st); }
     st.tap = (c, mode) => this.tapAnimal(c, mode);
     this.live.set(q.key, st);
   },

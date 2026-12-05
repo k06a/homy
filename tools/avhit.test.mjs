@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), S
 const src = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const bad = [], ok = (c, s) => { if (!c) bad.push(s); };
 const cut = (t, a, b) => { const i = t.indexOf(a), j = t.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in the source: ' + a); return t.slice(i, j); };
-const drive = src('78_drive.js'), rectsT = cut(drive, '  rects(u, ux, uz, yaw, o) {', '  free(c, x, z, yaw) {');
+const drive = src('78_drive.js'), rectsT = cut(drive, '  rects(u, ux, uz, yaw, o) {', '  buried(c, x, z, yaw, soft) {');
 const round = src('74_town_round.js'), hitT = cut(round, 'Town.avS = {', '// the line a car that is out of its lane still takes');
 const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST + 'const Town = {}, Drive = {\n' + rectsT + '};\n' + hitT + '\nglobalThis.X = { Town, Drive };', ctx);

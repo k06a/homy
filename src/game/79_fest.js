@@ -88,7 +88,15 @@ const Fest = {
     const fl = P.flocks && P.flocks.find(q => q.sq), lp = P.loops && P.loops.find(l => l.sq), cx = fl ? fl.x : s.x, cz = fl ? fl.z : s.z, cr = fl ? fl.r + 6 : 24;
     const X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
     // which way a pitch looks: towards the square, else where the open ground is widest
-    const face = q => { const x = X(q), z = Z(q); if (Math.hypot(x - cx, z - cz) < cr + 70) return Math.atan2(cx - x, cz - z); let b = 0, bv = -1; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, k = Math.round((x + Math.sin(a) * 8 - P.ox) / 2 - .5) + Math.round((z + Math.cos(a) * 8 - P.oz) / 2 - .5) * W; const v = k >= 0 && k < D.length ? D[k] + hash2(q, i, 3) * .3 : 0; if (v > bv) { bv = v; b = a; } } return b; };
+    const face = q => {
+      const x = X(q), z = Z(q); if (Math.hypot(x - cx, z - cz) < cr + 70) return Math.atan2(cx - x, cz - z);
+      let b = 0, bv = -1;
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU, k = Math.round((x + Math.sin(a) * 8 - P.ox) / 2 - .5) + Math.round((z + Math.cos(a) * 8 - P.oz) / 2 - .5) * W;
+        const v = k >= 0 && k < D.length ? D[k] + hash2(q, i, 3) * .3 : 0; if (v > bv) { bv = v; b = a; }
+      }
+      return b;
+    };
     const taken = [], far = (x, z, r) => taken.every(t => Math.hypot(t[0] - x, t[1] - z) > r + t[2]);
     const take = (q, r) => { taken.push([X(q), Z(q), r]); };
     const best = (score, need, n, gap) => {
@@ -124,7 +132,16 @@ const Fest = {
       const fits = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); for (let u = -6; u <= 6; u += .5) for (let w = -3.5; w <= fr; w += w < 3.5 ? .5 : 2) { if (w > 3.5 && Math.abs(u) > 5) continue; if (!on(x + sx * u + fx * w, z + sz * u + fz * w)) return false; } return true; };   // (the body every half cell: a one-cell hole between samples put a stall over the grass)
       const back = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); let n = 0; for (let u = -4; u <= 4; u += 4) if (!on(x + sx * u - fx * 5.5, z + sz * u - fz * 5.5)) n++; return n; };
       const inR = (k, x, z, du, dw) => { const [sx, sz, fx, fz] = frame(k.yaw), a = (x - k.x) * sx + (z - k.z) * sz, b = (x - k.x) * fx + (z - k.z) * fz; return Math.abs(a) < du && Math.abs(b) < dw; };
-      const clash = (x, z, yaw) => { const [sx, sz, fx, fz] = frame(yaw); for (const k of fs.fair) { if (Math.hypot(k.x - x, k.z - z) > 30) continue; for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) { const px = x + sx * u + fx * w, pz = z + sz * u + fz * w; if (inR(k, px, pz, 6.5, 4)) return true; } const [kx, kz, gx, gz] = frame(k.yaw); for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) if (inR({ x, z, yaw }, k.x + kx * u + gx * w, k.z + kz * u + gz * w, 6.5, 4)) return true; } return false; };
+      const clash = (x, z, yaw) => {
+        const [sx, sz, fx, fz] = frame(yaw);
+        for (const k of fs.fair) {
+          if (Math.hypot(k.x - x, k.z - z) > 30) continue;
+          for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) if (inR(k, x + sx * u + fx * w, z + sz * u + fz * w, 6.5, 4)) return true;
+          const [kx, kz, gx, gz] = frame(k.yaw);
+          for (let u = -6; u <= 6; u += 2) for (let w = -3.5; w <= 8; w += 2) if (inR({ x, z, yaw }, k.x + kx * u + gx * w, k.z + kz * u + gz * w, 6.5, 4)) return true;
+        }
+        return false;
+      };
       // the square and the streets round it first; a town with no room there holds its fair where there is room (a park, a wide walk)
       for (const [rr, f0] of [[cr + 70, 8], [s.R, 8], [s.R, 6]]) {
         if (fs.fair.length >= 3) break; fr = f0;
@@ -305,8 +322,10 @@ const Fest = {
       const T = .62, hy = y + 4.6 * k, hx = 1.3 * k;
       o.balls.forEach((b, i) => { const ph = Anim.t / T + i * 2 / 3, n = Math.floor(ph), u = ph - n, sd = n & 1 ? 1 : -1, l = -sd * hx + 2 * sd * hx * u; b.x = c.x + sn * 1.8 * k + cs * l; b.z = c.z + cs * 1.8 * k - sn * l; b.y = hy + 4.2 * k * 4 * u * (1 - u); });
     }
-    if (kind === 'bubble' && Walk.w && Math.random() < dt * 1.6 && Math.hypot(c.x - p.x, c.z - p.z) < 90) {   // giant bubbles drift off with the wind
-      const ids = Splash.bids(Walk.w), s0 = 1 + Math.random() * 1.6; Crash.dust(c.x + sn * 2.5 - s0 / 2, c.y + 5.5, c.z + cs * 2.5 - s0 / 2, ids[(Math.random() * 2) | 0], sn * 1.2 + (Math.random() - .5), .8 + Math.random() * .8, cs * 1.2 + (Math.random() - .5), 3 + Math.random() * 3, s0, -.6);
+    const ftk = Math.floor((Life.T || 0) * 60), frn = s => Sim.rnd(1, 'fest:' + (o.k && o.k.i || 0), ftk, s);
+    if (kind === 'bubble' && Walk.w && frn(0) < dt * 1.6 && Math.hypot(c.x - p.x, c.z - p.z) < 90) {
+      const ids = Splash.bids(Walk.w), s0 = 1 + frn(1) * 1.6;
+      Crash.dust(c.x + sn * 2.5 - s0 / 2, c.y + 5.5, c.z + cs * 2.5 - s0 / 2, ids[(frn(2) * 2) | 0], sn * 1.2 + (frn(3) - .5), .8 + frn(4) * .8, cs * 1.2 + (frn(5) - .5), 3 + frn(6) * 3, s0, -.6);
     }
     if (end && !o.ended) { o.ended = 1; o.bow = 2.2; o.clap = 3.5; }
     if (!end) o.ended = 0;
@@ -331,7 +350,11 @@ const Fest = {
     for (const o of this.k.values()) {
       if (!o.c || !(o.clap > 0)) continue;
       for (const c of Folk.act.values()) if (c.aid === 'show' && !c.away && Math.hypot(c.x - o.c.x, c.z - o.c.z) < 14) { c.inst.arms = 10; c.yaw = _turn(c.yaw, Math.atan2(o.c.x - c.x, o.c.z - c.z), dt * 6); }
-      if ((this.bubT -= dt) <= 0 && o.clap > 3.3) { this.bubT = .5; this.shout(o.c, tr('Спасибо! Спасибо!', 'Thank you! Thank you!')); Sfx.from([o.c.x, o.c.y + 4, o.c.z], 22, () => { for (let i = 0; i < 14; i++) Sfx.noise(.05, .05 + .03 * Math.random(), 2600 + 1400 * Math.random()); }); }
+      if ((this.bubT -= dt) <= 0 && o.clap > 3.3) {
+        const ck = Math.floor((Life.T || 0) * 60);
+        this.bubT = .5; this.shout(o.c, tr('Спасибо! Спасибо!', 'Thank you! Thank you!'));
+        Sfx.from([o.c.x, o.c.y + 4, o.c.z], 22, () => { for (let i = 0; i < 14; i++) Sfx.noise(.05, .05 + .03 * Sim.rnd(1, 'clap', ck, i * 2), 2600 + 1400 * Sim.rnd(1, 'clap', ck, i * 2 + 1)); });
+      }
     }
   },
   // words over a head (the speech bubbles of 79_mind.js)

@@ -73,7 +73,10 @@ const Law = {
   },
   deny() {
     const t = now(); if (t - (this.denyT || 0) < 2500) return true; this.denyT = t; Sfx.play('err');
-    toast(this.st === 1 ? tr('🚓 Пока вас ищет полиция, взлететь не получится', '🚓 You cannot take off while the police are after you') : this.st === 6 ? tr('🕊️ Условно-досрочное: ещё {0} нельзя копать, строить, взрывать, красить и ставить', '🕊️ On parole: for {0} more you may not dig, build, blast, paint or place', this.mmss(this.t)) : tr('🚔 Вы задержаны: сейчас можно только смотреть', '🚔 You are under arrest: for now you can only look'), 2600);
+    const msg = this.st === 1 ? tr('🚓 Пока вас ищет полиция, взлететь не получится', '🚓 You cannot take off while the police are after you')
+      : this.st === 6 ? tr('🕊️ Условно-досрочное: ещё {0} нельзя копать, строить, взрывать, красить и ставить', '🕊️ On parole: for {0} more you may not dig, build, blast, paint or place', this.mmss(this.t))
+      : tr('🚔 Вы задержаны: сейчас можно только смотреть', '🚔 You are under arrest: for now you can only look');
+    toast(msg, 2600);
     return true;
   },
   mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
@@ -462,7 +465,7 @@ const Law = {
   where(p) {
     const v = Walk.ride, h = Walk.w.T.at(p.x, p.z), wl = WL;
     if (v && p.y - Math.max(h, wl) > 14) return 'air';
-    if ((Walk.wet || v && v.car.kind === 'boat') && wl - h > NAVI_KEEL + 1) return 'water';
+    if ((Walk.wet || v && Veh.body(v.car) === 'hull') && wl - h > NAVI_KEEL + 1) return 'water';
     return v && Math.abs(v.car.v) > 4 ? 'drive' : 'foot';
   },
   // the manned vehicles follow the player: a car along the roads while far (a new way every 3 s), straight across the last LAW.off cells
@@ -502,8 +505,13 @@ const Law = {
   // a police helicopter over the station (or far away when there is none), in state k
   copter(k) {
     const p = Walk.p, it = Town.it('heli_police'); if (!it) return null;
-    const S = this.sta, a = S ? Math.atan2(S.x - p.x, S.z - p.z) : this.R() * TAU, x = S ? S.x : p.x + Math.sin(a) * LAW.far, z = S ? S.z : p.z + Math.cos(a) * LAW.far, A = makeInst(it, 0, 0, 0, 0), sl = A.slots.map(s => s.slice()); sl[5][0] = '#101a3a'; sl[6][0] = '#ff2a2a';
-    return Rotor.init({ it, inst: A, instA: A, instB: makeInst(it, 0, 0, 0, 0, sl), x, z, y: Ground.road(x, z) + LAW.hUp, yaw: a + Math.PI, rad: this.dim(it).rad, ht: this.dim(it).ht, ph: 0, gait: 0, tilt: 0, bank: 0, bp: 40, far: 4000, k, t: 0, v: 0, sw: [], n: 0, lx: p.x, lz: p.z });
+    const S = this.sta, a = S ? Math.atan2(S.x - p.x, S.z - p.z) : this.R() * TAU, x = S ? S.x : p.x + Math.sin(a) * LAW.far, z = S ? S.z : p.z + Math.cos(a) * LAW.far;
+    const A = makeInst(it, 0, 0, 0, 0), sl = A.slots.map(s => s.slice()); sl[5][0] = '#101a3a'; sl[6][0] = '#ff2a2a';
+    const G = this.dim(it), M = it.model.size, fl = Math.round((G.fl + EYE) * 4);
+    const veh = it.veh || { pax: 1, hip: fl, seats: [[0, Math.round(M[2] * .65)], [Math.round(G.seat * 4), Math.round(M[2] / 2 + G.sf * 4)]] };
+    const H = Rotor.init({ it, id: 'heli_police', kind: 'heli_police', mode: 'swat', inst: A, instA: A, instB: makeInst(it, 0, 0, 0, 0, sl), x, z, y: Ground.road(x, z) + LAW.hUp, yaw: a + Math.PI, rad: this.dim(it).rad, ht: this.dim(it).ht, len: M[2] / 4, wid: M[0] / 4, ph: 0, gait: 0, tilt: 0, bank: 0, bp: 40, k, t: 0, v: 0, sw: [], n: 0, lx: p.x, lz: p.z, occ: [], sto: [], crew: [], veh });
+    H.units = [H]; H.car = H;
+    return H;
   },
   // one more helicopter after a player in the air (nobody on board but the pilots): it follows them, and circles them once they are down
   chopper() {
@@ -567,8 +575,9 @@ const Law = {
       for (let i = H.sw.length - 1; i >= 0; i--) { const o = H.sw[i]; o.up = 1; o.x = H.x + o.rx; o.z = H.z + o.rz; o.inst.arms = 5; o.y += LAW.rope * dt; if (o.y > H.y + 1) H.sw.splice(i, 1); }
       if (H === this.lift) this.liftUp(H, p, dt);
       if (!H.sw.length && (!this.cops.some(o => o.swat) || H.t > 40) && (H !== this.lift || this.inH)) { this.cops = this.cops.filter(o => !o.swat); if (H === this.lift) this.toStation(H); else this.away(H); }
-    } else if (H.k === 'go' || H.k === 'land') {   // with the player on board: to the station at cruise height, then straight down onto its yard
-      this.ride(H, p); const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S) : S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);   // (the pad is looked for once the land round the station is loaded)
+    } else if (H.k === 'go' || H.k === 'land') {   // with the player seated aboard via Drive.enter / Drive.hold
+      if (Walk.ride === H) Drive.hold(H, p);
+      const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S) : S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);
       if (H.k === 'go') { if (this.fly(H, T[0], Math.max(g, Ground.road(H.x, H.z)) + LAW.hUp * 1.2, T[1], LAW.hV, dt) < 40) { H.k = 'land'; H.t = 0; } }
       else {
         const d = Math.hypot(T[0] - H.x, T[1] - H.z);
@@ -599,16 +608,14 @@ const Law = {
   // ---- taken by the helicopter (Anton): no car and no jump, the player goes up the rope, flies along and lands at the station ----
   // the place of the player on board: at the right door, on the cabin floor
   seatH(H) { const G = this.dim(H.it), cs = Math.cos(H.yaw), sn = Math.sin(H.yaw); return [H.x + cs * G.seat + sn * G.sf, H.y + G.fl, H.z - sn * G.seat + cs * G.sf]; },
-  // hovering over the player: after the handcuffs (1.8 s) up the rope with the team, into the cabin
+  // hovering over the player: led up the rope by Walk.lead, then seated in the cabin via Drive.enter (no Law.ride bypass)
   liftUp(H, p, dt) {
-    if (this.inH) return this.ride(H, p);
+    if (this.inH) { if (Walk.ride === H) Drive.hold(H, p); return; }
     const d = Math.hypot(H.x - p.x, H.z - p.z); if (!this.up) { H.to = [p.x, p.z]; if (this.t < 1.8 || d > 4 || H.y > Ground.road(H.x, H.z) + LAW.hRope + 3) return; }
     if (!this.up) { this.up = 1; if (this.by) this.by.back = 1; this.by = null; this.cuff = true; }
-    const [x, y, z] = this.seatH(H); p.x += (x - p.x) * Math.min(1, dt * 4); p.z += (z - p.z) * Math.min(1, dt * 4); p.vy = 0; p.y = Math.min(y, p.y + LAW.rope * dt);
-    if (p.y >= y - .01) { this.inH = 1; this.up = 0; Sfx.play('door', H); }
+    const [x, y, z] = this.seatH(H), go = { P: [[p.x, p.y, p.z], [x, y, z]], i: 1 };
+    if (Walk.lead(go, LAW.rope, dt)) { this.inH = 1; this.up = 0; Drive.enter({ u: H, n: 1, now: 1 }); Sfx.play('door', H); }
   },
-  // on board: the player goes where the helicopter goes (the camera too), turned the way it flies
-  ride(H, p) { const [x, y, z] = this.seatH(H); p.x = x; p.y = y; p.z = z; p.vy = 0; Walk.fvy = 0; if (p.fly) { p.fly = false; Walk.syncButtons(); } },
   // where the helicopter sets down at the station: the nearest open ground to the point in front of its door (a street, a square, a yard)
   // with room for the rotor: flat within 9 cells, nothing over it for 30 cells, at the level of the street at its door; none within 48 cells: in front of the door
   pad(S) {
@@ -632,6 +639,7 @@ const Law = {
   },
   // down at the station: a patrol car of the station will take the player home after the cell (as after a boat, ashore); no station: home
   landed(H) {
+    if (Walk.ride === H) Drive.exit(true);
     this.lift = null; this.inH = 0; const p = Walk.p, S = this.sta; this.away(H);
     if (!S) { this.st = 6; this.t = LAW.parole; this.cuff = false; p.y = Spawn.life(null, p.x, p.z, { way: 1 }) + 1; toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты', '🕊️ You are home. Parole: 3 minutes'), 3600); return this.ui(); }
     const c = this.make('car_police', S.x, S.z, Math.atan2(S.dx || 0, S.dz || 1)); if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; return this.ui(); }

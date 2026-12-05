@@ -18,8 +18,8 @@ export const WK_KEEP = new Set([
   '40_house.js', '41_villa.js', '42_plan.js', '45_furnish.js', '46_shop.js', '47_venue.js', '47_vplan.js', '48_stock.js', '49_dwell.js',
   '59_dsl.js', '60_lib.js', '62_items.js',
   '71_ent.js', '71_ground.js', '72_herd.js', '73_hnav.js', '75_seed.js',
-  '77_fall.js', '77_folk.js', '77_folk_cars.js', '77_folk_fam.js', '77_folk_ways.js', '77_folk_work.js', '77_ship.js',
-  '79_bldg.js', '79_bloom.js', '79_circus.js', '79_coaster.js', '79_farm.js', '79_farm_folk.js', '79_lava.js', '79_pen.js', '79_sport.js', '79_volc.js',
+  '77_citizen.js', '77_fall.js', '77_folk.js', '77_folk_cars.js', '77_folk_fam.js', '77_folk_ways.js', '77_folk_work.js', '77_ship.js',
+  '79_bldg.js', '79_bldg_civic.js', '79_bloom.js', '79_circus.js', '79_coaster.js', '79_farm.js', '79_farm_folk.js', '79_lava.js', '79_pen.js', '79_sport.js', '79_volc.js',
   '97_mem.js', '99_worker.js',
 ]);
 
