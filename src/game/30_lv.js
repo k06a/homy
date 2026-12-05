@@ -92,9 +92,19 @@ const Lv = {
       for (let i = Math.floor(x0 / s); i <= Math.floor(x1 / s); i++) out.push(i, j);
     return out;
   },
+  wkey(T) {
+    if (!T) return '0';
+    if (T._lvk) return T._lvk;
+    const fl = (T.street ? 1 : 0) | (T.cliff ? 2 : 0) | (T.wood ? 4 : 0) | (T.wS ? 8 : 0) | (T.wL ? 16 : 0)
+      | (T.wR ? 32 : 0) | (T.isl ? 64 : 0) | (T.noRoad ? 128 : 0) | (T.hw ? 256 : 0) | ((T.mt | 0) << 9);
+    let rh = 0;
+    if (T.rel) for (let i = 0; i < T.rel.length; i++) rh = lvHash(rh, T.rel[i].charCodeAt(0), T.rel[i].length, i, 0, 0);
+    const h = lvHash(T.s | 0, T.gw | 0, ((T.lx | 0) << 16) ^ (T.lz | 0), ((T.hb | 0) << 8) ^ (T.town | 0), fl, rh);
+    return T._lvk = (T.gw | 0) + ':' + (T.s | 0) + ':' + h.toString(36);
+  },
   key(T, id, i, j, ax) {
-    const g = (T && T.gw) | 0, s = (T && T.s) | 0;
-    return ax === undefined ? id + ':' + g + ':' + s + ':' + i + ':' + j : id + ':' + g + ':' + s + ':' + ax + ':' + i + ':' + j;
+    const wk = this.wkey(T);
+    return ax === undefined ? id + ':' + wk + ':' + i + ':' + j : id + ':' + wk + ':' + ax + ':' + i + ':' + j;
   },
 
   // Expands a target def + world box [x0, z0, x1, z1] into its DAG dependency cone ordered coarse-to-fine (M -> C)
@@ -111,7 +121,8 @@ const Lv = {
             if (seen.has(k)) continue;
             seen.set(k, { id: did, li: d.li, edge: 1, ax, i, j });
             const [cx0, cz0, cx1, cz1] = this.box(d, i, j, ax);
-            for (const r in d.reads) { const p = d.reads[r]; visit(r, cx0 - p, cz0 - p, cx1 + p, cz1 + p); }
+            const ex = ax === 0 ? 0 : 1, ez = ax === 1 ? 0 : 1;
+            for (const r in d.reads) { const p = d.reads[r]; visit(r, cx0 - Math.max(1 - ex, p), cz0 - Math.max(1 - ez, p), cx1 - ex + p, cz1 - ez + p); }
           }
         }
         return;
@@ -125,7 +136,7 @@ const Lv = {
           for (const r in d.reads) {
             if (r === did && seen.size > 4096) continue;
             const p = d.reads[r];
-            if (r !== did) visit(r, cx0 - p, cz0 - p, cx1 + p, cz1 + p);
+            if (r !== did) visit(r, cx0 - p, cz0 - p, cx1 - 1 + p, cz1 - 1 + p);
           }
         }
       }

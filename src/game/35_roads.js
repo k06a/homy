@@ -105,7 +105,10 @@ const Roads = {
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { if (!dx && !dz) continue;
       const E = dz > 0 || !dz && dx > 0 ? this.cand0(T, N, gx, gz, dx, dz) : this.cand0(T, N, gx + dx, gz + dz, -dx, -dz); if (!E) continue;
       if (E.zb) { if (E.d < bd) { bd = E.d; v = E.key; } } else if (!E.hz) { M.set(k, null); return null; } else if (this.round(E, N.hz) && E.dv < wd) { wd = E.dv; w = E.key; } }
-    if (!v) v = w; if (v) for (const r of this.spurs(T, N)) if (r.b === s) v = null;
+    if (!v) v = w;
+    if (v && s.gz >= -2 && s.gz <= 1 && Math.abs(s.gx - Math.floor(T.lx / 2 / ST_G)) <= 3) {
+      for (const r of this.spurs(T, N)) if (r.b === s) v = null;
+    }
     M.set(k, v); return v;
   },
   // the way of edge E round the rectangle r: one or two of its corners, RD_HZ_M outside, the shortest that keeps out of it (E.via, its
@@ -146,8 +149,13 @@ const Roads = {
     for (const c of this.cities(T, x0 - F, z0 - F, x1 + F, z1 + F)) if (c !== p && c !== q && Math.max(Math.hypot(c.x - p.x, c.z - p.z), Math.hypot(c.x - q.x, c.z - q.z)) < d) return V;
     // the places of the box and the roads between them, by the ends alone (Roads.base); the shortest way (Dijkstra, ≤ 64 nodes), a track
     // between two villages counted RD_VIAT times its length: the traffic keeps to the towns where it can
-    const S = [], id = new Map(), adj = [];
-    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { if (Settle.kmax(T, cx, cz) < 0) continue; const s = Settle.cell(T, cx, cz).s; if (s) { id.set(s, S.length); S.push(s); adj.push([]); } }
+    const S = [], id = new Map(), adj = [], maxD = d * RD_VIA;
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      if (Settle.kmax(T, cx, cz) < 0) continue;
+      const s = Settle.cell(T, cx, cz).s;
+      if (s && (s === p || s === q || Math.hypot(s.x - p.x, s.z - p.z) + Math.hypot(q.x - s.x, q.z - s.z) <= maxD)) { id.set(s, S.length); S.push(s); adj.push([]); }
+    }
+    if (!id.has(p) || !id.has(q)) return V;
     for (const s of S) for (let dz = 0; dz <= 3; dz++) for (let dx = dz ? -3 : 1; dx <= 3; dx++) {
       const e = this.base(T, N, s.gx, s.gz, dx, dz); if (!e || !id.has(e.b)) continue;
       const i = id.get(e.a), j = id.get(e.b); adj[i].push([j, e]); adj[j].push([i, e]);
@@ -162,8 +170,10 @@ const Roads = {
   trunk(T, N, E) {
     const F = RD_FAR + 1, x0 = Math.max(E.a.gx, E.b.gx) - F, x1 = Math.min(E.a.gx, E.b.gx) + F, z0 = Math.max(E.a.gz, E.b.gz) - F, z1 = Math.min(E.a.gz, E.b.gz) + F, C = this.cities(T, x0, z0, x1, z1); let cls = 0;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
-      const p = C[i], q = C[j];   // (cities() lists them in reading order)
+      const p = C[i], q = C[j];
       if (Math.min(E.a.gx, E.b.gx) < Math.min(p.gx, q.gx) - 1 || Math.max(E.a.gx, E.b.gx) > Math.max(p.gx, q.gx) + 1 || Math.min(E.a.gz, E.b.gz) < Math.min(p.gz, q.gz) - 1 || Math.max(E.a.gz, E.b.gz) > Math.max(p.gz, q.gz) + 1) continue;
+      const d = Math.hypot(q.x - p.x, q.z - p.z), d1 = Math.hypot(E.a.x - p.x, E.a.z - p.z) + Math.hypot(q.x - E.b.x, q.z - E.b.z), d2 = Math.hypot(E.b.x - p.x, E.b.z - p.z) + Math.hypot(q.x - E.a.x, q.z - E.a.z);
+      if (Math.min(d1, d2) + E.d > d * RD_VIA) continue;
       const V = this.via(T, N, p, q); if (V && V.keys.has(E.key) && V.cls > cls) cls = V.cls;
     }
     return cls;
@@ -361,8 +371,8 @@ const Roads = {
     for (let i = 1; i < n * .6; i++) {
       const c = at(i), x = r.px[c], z = r.pz[c]; if (Math.hypot(x - s.x, z - s.z) < R0) continue;
       const tx = r.px[c] - r.px[at(i - 1)], tz = r.pz[c] - r.pz[at(i - 1)], dx = o.x - x, dz = o.z - z, on = (tx * dx + tz * dz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(dx, dz) || 1)) >= RD_PART || B && beside(x, z);
-      if (B && on && (off(c) || T.nat(x, z) < WL + 2)) { if (k >= 0) k0 = k; k = -1; pend = true; continue; }
-      if (T.nat(x, z) < WL + 2) continue;   // (never on a bridge)
+      if (B && on && (off(c) || T.natC(x, z) < WL + 2)) { if (k >= 0) k0 = k; k = -1; pend = true; continue; }
+      if (T.natC(x, z) < WL + 2) continue;   // (never on a bridge)
       if (B && !fits(c, x, z)) { skip = true; continue; }
       if ((k >= 0 || skip || pend) && !on) { if (pend && k < 0) { if (!clear(i)) continue; k = c; } break; }   // (skip: beyond a stretch that does not fit only a place that still heads the lesser's way)
       k = c;
@@ -856,4 +866,92 @@ const Roads = {
     const L = this.cand(T, N, x0, z0, x1, z1, []); if (hy) for (const r of L) this.prof(T, N, r);
     T.q = q0; WL = w0; return L;
   },
+  // Level D ('dist', 1.28 km): H_D (10 m lattice) + district road/rail polylines, profiles, Span bridges, Xing junctions, tunnels & lava beds
+  mkDist(T, dx, dz, x0, z0, s) {
+    Lv.get(T, 'macro', Lv.idx('macro', x0), Lv.idx('macro', z0));
+    Lv.get(T, 'region', Lv.idx('region', x0), Lv.idx('region', z0));
+    const G = 50, N0 = (s / G) | 0, W = N0 + 1, hd = new Float32Array(W * W);
+    let maxM = 0, maxDs = 0;
+    T.withProbe(G, 1, () => {
+      for (let v = 0; v < W; v++) {
+        const pz = z0 + v * G;
+        for (let u = 0; u < W; u++) {
+          hd[v * W + u] = T.natC(x0 + u * G, pz);
+          if (T.m > maxM) maxM = T.m; if (T.ds > maxDs) maxDs = T.ds;
+        }
+      }
+    });
+    const epsD = Math.ceil(10 + 8 * maxDs + 65 * Math.pow(maxM, 1.2) + 24);
+    const lMeta = [], pts = [], spans = [], xings = [], tuns = [], pad = 320;
+    if (this.ok(T)) T.withProbe(0, 0, () => {
+      const N = T._rn || this.init(T), roads = this.cand(T, N, x0, z0, x0 + s, z0 + s, []);
+      if (typeof Rail !== 'undefined' && Rail.ok(T)) Rail.cand(T, x0, z0, x0 + s, z0 + s, roads);
+      const juncs = Xing.near4(T, N, x0, z0, x0 + s, z0 + s);
+      for (const j of juncs) for (const r of Xing.ramps(T, N, j)) {
+        if (r.x0 <= x0 + s && r.x1 >= x0 && r.z0 <= z0 + s && r.z1 >= z0) roads.push(r);
+      }
+      for (const r of roads) this.prof(T, N, r);
+      for (const r of roads) {
+        const kind = r.rail ? 1 : r.cls === 5 ? 2 : r.cls === 6 ? 3 : 0;
+        const pOff = (pts.length / 5) | 0; let pCnt = 0;
+        for (let i = 0; i < r.n; i++) {
+          const px = r.px[i], pz = r.pz[i];
+          if (px < x0 - pad || px > x0 + s + pad || pz < z0 - pad || pz > z0 + s + pad) continue;
+          const hy = r.hy ? r.hy[i] : 0, wd = r.wd ? r.wd[i] : r.w;
+          const fl = (r.br && r.br[i] ? 1 : 0) | ((r.tn && r.tn[i]) || (r.rtun && r.rtun[i]) ? 2 : 0);
+          pts.push(px, hy, pz, wd, fl); pCnt++;
+        }
+        if (pCnt) lMeta.push(kind, r.cls, pOff, pCnt, r.closed ? 1 : 0);
+        if (r.sp) for (const sp of r.sp) {
+          const mx = r.px[(sp.i0 + sp.i1) >> 1], mz = r.pz[(sp.i0 + sp.i1) >> 1];
+          if (mx >= x0 && mx < x0 + s && mz >= z0 && mz < z0 + s) {
+            spans.push(sp.ty | 0, r.cls, r.px[sp.i0], r.pz[sp.i0], r.px[sp.i1], r.pz[sp.i1], r.hy[sp.i0], r.hy[sp.i1]);
+          }
+        }
+        const tnA = r.tn || r.rtun;
+        if (tnA) for (let i = 0; i < r.n;) {
+          if (!tnA[i]) { i++; continue; }
+          const i0 = i; while (i + 1 < r.n && tnA[i + 1]) i++;
+          const mx = r.px[(i0 + i) >> 1], mz = r.pz[(i0 + i) >> 1];
+          if (mx >= x0 && mx < x0 + s && mz >= z0 && mz < z0 + s) {
+            tuns.push(r.cls, r.px[i0], r.pz[i0], r.px[i], r.pz[i], r.hy ? r.hy[i0] : 0, r.hy ? r.hy[i] : 0);
+          }
+          i++;
+        }
+      }
+      for (const j of juncs) {
+        if (j.x >= x0 && j.x < x0 + s && j.z >= z0 && j.z < z0 + s) {
+          xings.push(j.ty | 0, j.x, j.z, j.y || 0, j.A ? j.A.cls : 0, j.B ? j.B.cls : 0);
+        }
+      }
+    });
+    const lava = T.lavaDist ? T.lavaDist(x0, z0, x0 + s, z0 + s) : new Float32Array(0);
+    const lineMeta = new Int32Array(lMeta), ptArr = new Float32Array(pts), spArr = new Float32Array(spans);
+    const xgArr = new Float32Array(xings), tnArr = new Float32Array(tuns);
+    const meta = Float32Array.from([dx, dz, x0, z0, s, epsD, (lineMeta.length / 5) | 0, 0]);
+    return { dx, dz, x0, z0, s, epsD, meta, hd, lineMeta, pts: ptArr, spans: spArr, xings: xgArr, tuns: tnArr, lava };
+  },
+  packDist(r) { return Lv.pack(1, [r.meta, r.hd, r.lineMeta, r.pts, r.spans, r.xings, r.tuns, r.lava]); },
+  unpackDist(buf) {
+    const u = Lv.unpack(buf); if (!u || u.secs.length < 8) return null;
+    const [meta, hd, lineMeta, pts, spans, xings, tuns, lava] = u.secs;
+    return { dx: meta[0] | 0, dz: meta[1] | 0, x0: meta[2], z0: meta[3], s: meta[4], epsD: meta[5], meta, hd, lineMeta, pts, spans, xings, tuns, lava };
+  },
 };
+Object.assign(Terr.prototype, {
+  distChunk(x, z) { return Lv.get(this, 'dist', Lv.idx('dist', x), Lv.idx('dist', z)); },
+  hD(x, z) {
+    const D = this.distChunk(x, z), G = 50, W = ((D.s / G) | 0) + 1;
+    const fx = clamp((x - D.x0) / G, 0, W - 1.0001), fz = clamp((z - D.z0) / G, 0, W - 1.0001);
+    const u = fx | 0, v = fz | 0, tx = fx - u, tz = fz - v, k = v * W + u, hd = D.hd;
+    return (hd[k] * (1 - tx) + hd[k + 1] * tx) * (1 - tz) + (hd[k + W] * (1 - tx) + hd[k + W + 1] * tx) * tz;
+  },
+  epsD(x, z) { return this.distChunk(x, z).epsD; },
+});
+Lv.def('dist', {
+  lv: 'D',
+  reads: { region: 4 * LV_G, macro: 0 },
+  pack: r => Roads.packDist(r),
+  unpack: b => Roads.unpackDist(b),
+  make: (T, i, j, x0, z0, s) => Roads.mkDist(T, i, j, x0, z0, s),
+});

@@ -31,7 +31,14 @@ Object.assign(Terr.prototype, {
     if (R.includes('volcano')) this.hfm.push(this.mkVolc(Math.round(hx - ms * (390 + v(1) * 80 + D)), Math.round(this.lz + 530 + v(2) * 80 + D), 1, v(3), 1));
     if (R.includes('sink')) {
       // on dry land when there is some near: the first of a few spots whose whole knoll stands above the water
-      const r = 30 + v(4) * 12, x0 = Math.round(off(this.fx, r + 150)), z0 = Math.round(Math.min(this.fz, -230) - D), dry = (x, z) => { for (let i = 0; i < 5; i++) { const h = this.at(x + [0, 2, -2, 0, 0][i] * r, z + [0, 0, 0, 2, -2][i] * r); if (h < this.wl + 2 || this.pool || this.flat > 0) return false; } return true; };
+      const r = 30 + v(4) * 12, x0 = Math.round(off(this.fx, r + 150)), z0 = Math.round(Math.min(this.fz, -230) - D);
+      const dry = (x, z) => {
+        for (let i = 0; i < 5; i++) {
+          const px = x + [0, 2, -2, 0, 0][i] * r, pz = z + [0, 0, 0, 2, -2][i] * r, h = this.natC(px, pz);
+          if (h < this.wl + 2 || this.cl || this.flatAt(px, pz) > 0) return false;
+        }
+        return true;
+      };
       let x = x0, z = z0;
       find: for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const cx = Math.round(off(x0 + (i & 1 ? -1 : 1) * ((i + 1) >> 1) * 85, r + 150)), cz = z0 - j * 70; if (dry(cx, cz)) { x = cx; z = cz; break find; } }
       this.hfm.push({ t: 1, x, z, R: r, kind: 0, sd: (v(5) * 1e6) | 0, home: 1 });
@@ -351,6 +358,31 @@ Object.assign(Terr.prototype, {
       if (F.end === 'water') { F.dr = 8 + q.w * 1.6; F.dx = F.ex + F.ax * 4; F.dz = F.ez + F.az * 4; }
       f.lp.push(F);
     }
+  },
+  // Collects district-scoped lava bed flow samples [x, z, lv, w] for active volcanoes overlapping [x0, z0, x1, z1]
+  lavaDist(x0, z0, x1, z1) {
+    return this.withProbe(0, 1, () => {
+      const out = [], seen = new Set(), M = 600, pad = 40;
+      const checkVolc = f => {
+        if (!f || f.t !== 0 || !f.act) return;
+        const id = f.x + ':' + f.z; if (seen.has(id)) return; seen.add(id);
+        if (f.x + f.R + pad < x0 || f.x - f.R - pad > x1 || f.z + f.R + pad < z0 || f.z - f.R - pad > z1) return;
+        if (!f.lp) this.lavaPlan(f);
+        for (let k = 0; k < f.lp.length; k++) {
+          const F = f.lp[k], P = F.P, w = f.fl[k] ? f.fl[k].w : 4;
+          if (F.x1 < x0 - pad || F.x0 > x1 + pad || F.z1 < z0 - pad || F.z0 > z1 + pad) continue;
+          for (let q = 0; q < F.n; q += 2) {
+            const px = P[q * 4], pz = P[q * 4 + 1];
+            if (px >= x0 - pad && px <= x1 + pad && pz >= z0 - pad && pz <= z1 + pad) out.push(px, pz, P[q * 4 + 2], w);
+          }
+        }
+      };
+      if (this.hfm) for (const f of this.hfm) checkVolc(f);
+      for (let fz = Math.floor((z0 - M) / FORM_G); fz <= Math.floor((z1 + M) / FORM_G); fz++)
+        for (let fx = Math.floor((x0 - M) / FORM_G); fx <= Math.floor((x1 + M) / FORM_G); fx++)
+          for (const f of this.forms(fx, fz)) checkVolc(f);
+      return new Float32Array(out);
+    });
   },
   // The stream of a waterfall: the plunge pool lies at the level of the lowest ground around the foot of the fall (so the land holds it),
   // the water leaves over that lowest point of its rim and runs down the slope; where it ends on dry land it gathers in a pond.
