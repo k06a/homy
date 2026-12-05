@@ -37,7 +37,10 @@ const Walk = {
     Sit.reset(); Jam.reset(); Taxi.reset(); Under.reset(); this.tpD = 0; this.tpL = null;
     if (this.me) this.me.yaw = this.p.yaw;
     Lock.reset();
-    this.pending = saved && saved.insts ? saved.insts.slice() : null;
+    if (saved && saved.insts) {
+      const spx = this.p.x, spz = this.p.z;
+      this.pending = saved.insts.slice().sort((a, b) => ((a[1] - spx) ** 2 + (a[3] - spz) ** 2) - ((b[1] - spx) ** 2 + (b[3] - spz) ** 2));
+    } else this.pending = null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;
     Finds.reset(w); Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ice.reset(w);
     Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
@@ -116,10 +119,12 @@ const Walk = {
   where() {
     const w = this.w, p = this.p, lot = w && w.lot;
     if (!lot || !w.T || !(p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz)) return '';
+    if (w.readyAt && !w.readyAt(p.x, p.z, p.x, p.z)) return p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 ? PLACE_UI.street : PLACE_UI.meadow;
     const T = w.T; T.at(p.x, p.z);
-    const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? w.slot(si) : null;
-    return Under.hint(p) || Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z)
-      || Mill.label(T, p.x, p.z) || Odds.label(T, p.x, p.z) || (T.isleName && T.isleName(p.x, p.z))
+    const warm = this._wWarm || (!w.pid && !w._deferPool) || (!LodPool.ok && !w._deferPool);
+    const si = Math.floor(p.x / SLOT), sl = warm && p.z >= 0 && p.z < SLOT && T.built(si) ? w.slot(si) : null;
+    return Under.hint(p) || Plane.hint() || (warm && (Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z)
+      || Mill.label(T, p.x, p.z) || Odds.label(T, p.x, p.z) || (T.isleName && T.isleName(p.x, p.z))))
       || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : PLACE_UI.nb)
         : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? PLACE_UI.street
         : T.pool || T.h < WL ? PLACE_UI.water
@@ -158,9 +163,30 @@ const Walk = {
     const y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6);
     const z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    const onLot = !!(w.lot && x0 >= 0 && x1 < w.lot.sx && z0 >= 0 && z1 < w.lot.sz && !this._wWarm && w.pid && LodPool.ok);
-    const sg = w.sg; if (!w.noGen && !this.p.fly && this.p.mode !== 'fly' && !onLot) w.sg = 1;
-    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
+    const asyncGen = !!(w.inf && w.pid && typeof LodPool !== 'undefined' && LodPool.ok);
+    const onLot = !!(w.lot && x0 >= 0 && x1 < w.lot.sx && z0 >= 0 && z1 < w.lot.sz && !w.cols.has(ckey(x0 >> 4, z0 >> 4)) && !(w._pendBricks && w._pendBricks.has(ckey(x0 >> 4, z0 >> 4))));
+    const sg = w.sg; if (!asyncGen && !w.noGen && !this.p.fly && this.p.mode !== 'fly' && !onLot) w.sg = 1;
+    for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) {
+      if (asyncGen && !(w.lot && X >= 0 && X < w.lot.sx && Z >= 0 && Z < w.lot.sz)) {
+        const cx = X >> 4, cz = Z >> 4, ck = ckey(cx, cz);
+        if (!w.cols.has(ck) && !(w._pendBricks && w._pendBricks.has(ck))) {
+          if (!w._deferPool && !w.gpend.has(ck) && w.genOk(cx, cz, ck)) {
+            LodPool.gen(w, cx, cz, -20, true);
+            LodPool.flush();
+          }
+          const T = w.T;
+          let gh;
+          if (w.readyAt(X, Z, X, Z)) gh = Math.floor(T.at(X, Z));
+          else {
+            const fl = T.flatAt(X, Z);
+            gh = Math.floor(fl > .999 ? LG : fl > 0 ? T.nat(X, Z) * (1 - fl) + LG * fl : T.nat(X, Z));
+          }
+          if (y0 < gh) { w.sg = sg; return true; }
+          continue;
+        }
+      }
+      for (let Y = y0; Y <= y1; Y++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
+    }
     w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);
   },
@@ -288,7 +314,7 @@ const Walk = {
   },
   arrMs(gap) { return Math.max(ARRIVE_MS, Math.min(ARRIVE_SLOW, gap * ARRIVE_SHARE)); },
   arrOwed() {
-    const w = this.w, T = w.T, p = this.p; if (!Settle.on) return null;
+    const w = this.w, T = w.T, p = this.p; if (!Settle.on || w._snapHold) return null;
     const cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) {
       const s = Settle.owed(T, (cx + dx) * 16, (cz + dz) * 16); if (s) return s;
@@ -301,8 +327,8 @@ const Walk = {
     let lack = Settle.lack(w, p.x - 300, p.z - 300, p.x + 300, p.z + 300) ? 1 : 0;
     for (let gz = Math.floor((p.z - 300) / ST_G); gz <= Math.floor((p.z + 300) / ST_G); gz++) {
       for (let gx = Math.floor((p.x - 300) / ST_G); gx <= Math.floor((p.x + 300) / ST_G); gx++) {
-        if (Roads.ok(w.T) && Roads.lacks(w, gx, gz)) lack = 1;
-        if (Facts.get('cprep', gx, gz, w, 0) === undefined) lack = 1;
+        if (Roads.ok(w.T)) { if (Roads.lacks(w, gx, gz)) lack = 1; }
+        else if (!(w.T._cprep && w.T._cprep.has(Roads.key(gx, gz))) && Facts.get('cprep', gx, gz, w) === undefined) lack = 1;
       }
     }
     StShare.tick(w, p.x, p.z);
@@ -315,9 +341,14 @@ const Walk = {
     const par = w.inf && LodPool.use(w);
     const onHomeLot = !!(w.lot && p.x >= 2 && p.x < w.lot.sx - 2 && p.z >= 2 && p.z < w.lot.sz - 2);
 
-    // Instant arrival on the player's own home lot (or when already flying): Land.get falls back to lot.blk immediately while workers stream surrounding columns!
-    if (par && (onHomeLot || p.fly)) {
-      this.things(6);
+    // Instant arrival whenever workers are active and we are not standing inside an unplanned town (Walk.hitTest handles streaming columns non-blockingly while priority -20 workers fill 3x3 columns in < 60ms!)
+    if (par && (onHomeLot || p.fly || !this.arrOwed())) {
+      this.things(8);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const mx = cx + dx, mz = cz + dz, mk = ckey(mx, mz);
+        if (!w.cols.has(mk) && w.genOk(mx, mz, mk) && !w.gpend.has(mk)) LodPool.gen(w, mx, mz, -20 + Math.abs(dx) + Math.abs(dz), true);
+      }
+      LodPool.flush();
       if (this.pending && this.pending.some(s => Math.abs(s[1] - p.x) < 24 && Math.abs(s[3] - p.z) < 24)) return true;
       this.arr = null;
       return false;
@@ -336,19 +367,18 @@ const Walk = {
     if (!w.inf || w.noGen || timedOut) miss = null;
     else if (!miss && this.things(8) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
 
-    // Off-lot arrival: warm immediate settlement/road/cprep cells & non-lot columns on workers without resetting a.t0
+    // In-town arrival: warm immediate settlement/road cells & 3x3 columns on workers without resetting a.t0
     if (par && !timedOut) {
       let lack = Settle.lack(w, p.x - 160, p.z - 160, p.x + 160, p.z + 160) ? 1 : 0;
       for (let gz = Math.floor((p.z - 160) / ST_G); gz <= Math.floor((p.z + 160) / ST_G); gz++) {
         for (let gx = Math.floor((p.x - 160) / ST_G); gx <= Math.floor((p.x + 160) / ST_G); gx++) {
           if (Roads.ok(w.T) && Roads.lacks(w, gx, gz)) lack = 1;
-          if (Facts.get('cprep', gx, gz, w, 0) === undefined) lack = 1;
         }
       }
       StShare.tick(w, p.x, p.z);
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const mx = cx + dx, mz = cz + dz, mk = ckey(mx, mz);
-        if (!w.cols.has(mk) && w.genOk(mx, mz, mk) && !w.gpend.has(mk)) LodPool.gen(w, mx, mz, 0, true);
+        if (!w.cols.has(mk) && w.genOk(mx, mz, mk) && !w.gpend.has(mk)) LodPool.gen(w, mx, mz, -20 + Math.abs(dx) + Math.abs(dz), true);
       }
       LodPool.flush();
       if (lack) { this.things(4); return true; }
@@ -359,17 +389,16 @@ const Walk = {
       return false;
     }
     const n = a.n++;
-    if (n === 1) w.T.at(p.x, p.z);
+    if (n === 1) { if (!par || w.readyAt(p.x, p.z, p.x, p.z)) w.T.at(p.x, p.z); }
     else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); }
     else if (n === 3) {
       const s = this.arrPlan();
       if (s) {
         const sgx = s.gx, sgz = s.gz;
         if (par && !timedOut) {
-          let slack = Facts.get('rinto', sgx, sgz, w, 0) === undefined ? 1 : 0;
+          let slack = 0;
           for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
             if (Roads.ok(w.T) && Roads.lacks(w, sgx + dx, sgz + dz)) slack = 1;
-            if (Facts.get('cprep', sgx + dx, sgz + dz, w, 0) === undefined) slack = 1;
           }
           LodPool.flush();
           if (slack) { a.n = 3; return true; }
@@ -554,7 +583,7 @@ const Walk = {
     }
     Lock.tick(dt);
     Mote.begin(p.x, p.y, p.z);
-    const wReady = !w.inf || !w.pid || !LodPool.ok || this._wWarm || this.warmWorld(w, p);
+    const wReady = !w.inf || (!w.pid && !w._deferPool && !LodPool.ok) || this._wWarm || (w.pid ? this.warmWorld(w, p) : false);
     if (wReady) {
       Airway.frame(p, dt);
       Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p);
@@ -620,9 +649,37 @@ const Walk = {
     }
     return hit;
   },
+  // Aim-only discovery raycast: returns { id, x, y, z } strictly for the object/creature under the crosshair or cursor
+  aimFind(sx, sy) {
+    const c = this.cam, w = this.w; if (!c || !w) return null;
+    const d = c.ray(sx / Math.max(1, innerWidth) * 2 - 1, 1 - sy / Math.max(1, innerHeight) * 2);
+    const maxR = 220;
+    let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], maxR, 0);
+    let bestT = hit ? hit.t : maxR, out = null;
+    if (hit && hit.inst) {
+      const i = w.insts[hit.inst - 1];
+      if (i && i.it) out = { id: i.it.id, x: hit.x, y: hit.y, z: hit.z };
+    }
+    const a = Art.pickRay(c.eye, d, bestT);
+    if (a && a.art && a.art.it) { bestT = a.t; out = { id: a.art.it.id, x: a.art.x, y: a.art.y, z: a.art.z }; }
+    for (const inst of w.insts) if (inst && inst.it && inst.it.meta && inst.it.meta.walk) {
+      const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
+      let t0 = 0, t1 = bestT;
+      for (let ax = 0; ax < 3; ax++) {
+        const inv = 1 / d[ax]; let ta = (lo[ax] - c.eye[ax]) * inv, tb = (hi[ax] - c.eye[ax]) * inv;
+        if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (t0 <= t1) { bestT = t0; out = { id: inst.it.id, x: inst.x + dm[0] / 2, y: inst.y, z: inst.z + dm[2] / 2 }; }
+    }
+    const f = Fauna.pick(c.eye, d, bestT);
+    if (f && f.crt && f.crt.it) { bestT = f.t; out = { id: f.crt.it.id, x: f.crt.x, y: f.crt.y, z: f.crt.z }; }
+    const n = Town.pick(c.eye, d, bestT) || (!hit ? Town.pick(c.eye, d, 220, true) : null);
+    if (n && n.npc && n.npc.it) { out = { id: n.npc.it.id, x: n.npc.x, y: n.npc.y, z: n.npc.z }; }
+    return out;
+  },
   scene(cam, ro, vis) {
     const w = this.w, u = PM.u, fl = !Render.ug && FarLayer.begin(cam, w);
-    Finds.live = true;
     if (fl) {
       Render.main(cam, ro); Feed.bind(u); w.layer = 2; w.drawOpaque(cam);
       if (RayFar.on) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }
@@ -714,11 +771,17 @@ const Walk = {
     }
     if (w.inf) {
       const fl = Math.hypot(cam.f[0], cam.f[2]) || 1;
+      const loadBud = !w._idle && now() - (this._wWarmT || 0) < 2500 ? Math.max(Quality.loadMs(), 18) : Quality.loadMs();
       w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null;
       w.gaze(mf ? null : cam);
-      if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]);
-      else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl);
-      w.lightTick(3); Stock.tick(w, p.x, p.z, 3); Dwell.tick(w, p, 2);
+      if (mf) w.update(mf[0], mf[1], mf[2], loadBud, mf[5], mf[6]);
+      else w.update(p.x, p.y, p.z, loadBud, cam.f[0] / fl, cam.f[2] / fl);
+      w.lightTick(3);
+      Stock.tick(w, p.x, p.z, 3); Dwell.tick(w, p, 2);
+      if (w._idle && !w._snapSaved && Save.id && (!this.pending || !this.pending.length)) {
+        w._snapSaved = true;
+        Save.saveSnap(Save.id, w);
+      }
     } else if (w.remesh(7)) w.lightTick(5);
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);

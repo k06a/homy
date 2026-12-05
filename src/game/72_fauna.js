@@ -147,8 +147,9 @@ const Fauna = {
   // ---- homes: settle the residents of the lairs around the player (new ones at the door, known ones where they were frozen) ----
   door(l) { const k = FAUNA_DOOR[l.kind] || 0; return { x: l.x + .5 + [1, 0, -1, 0][l.d] * k, y: l.y, z: l.z + .5 + [0, 1, 0, -1][l.d] * k }; },
   settle(p) {
-    const R = Sim.r(Sim.visR(4, 1.2));
+    const R = Sim.r(Sim.visR(4, 1.2)), t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
     for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
+      if (now() - t0 > bud) break;
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
       const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
       if (!Etho.present(l.sp, Etho.bioAt(l.x, l.z))) continue;   // migrants are away for the winter

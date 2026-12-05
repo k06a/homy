@@ -16,7 +16,10 @@ const Game = {
     const prevT = prevLand && prevLand.seed === (UIStart.seed() | 0) ? prevLand.T : null;
     const savedT = {};
     if (prevT) {
-      for (const k of ['_lv', '_stm', '_rn', '_rl', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc']) {
+      // Never copy _rn or _rl from a hole:true preview Land (its candidate caches omit continental roads & railways!)
+      const keys = prevT.hole ? ['_lv', '_stm', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc']
+        : ['_lv', '_stm', '_rn', '_rl', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc'];
+      for (const k of keys) {
         if (prevT[k]) savedT[k] = prevT[k] instanceof Map ? new Map(prevT[k]) : prevT[k];
       }
     }
@@ -28,6 +31,18 @@ const Game = {
     Walk.starterQ = [lot.meta, PP];
     Walk.enter(land);
     LodPool.use(land);
+    if (LodPool.ok && Walk.p) {
+      const px = Walk.p.x, pz = Walk.p.z, cx0 = Math.floor(px) >> 4, cz0 = Math.floor(pz) >> 4;
+      StShare.tick(land, px, pz); FarShare.tick(land);
+      Settle.warm(land, px, pz); Roads.warm(land, px, pz);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const cx = cx0 + dx, cz = cz0 + dz, ck = ckey(cx, cz);
+        if (!land.cols.has(ck) && !land.gpend.has(ck) && land.genOk(cx, cz, ck)) {
+          LodPool.gen(land, cx, cz, -20 + Math.abs(dx) + Math.abs(dz), true);
+        }
+      }
+      LodPool.flush();
+    }
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -352,14 +367,19 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // start: if the player was in a world, return them right there (a page reload loses nothing)
-if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {
   const sp = $('#homy_sp'); if (sp) sp.remove();
+  DB.open(); // warm hsh IndexedDB connection immediately
   await Save.legacy();
-  // an invitation link: the world of somebody else is entered instead of one's own
-  if (Net.linkCode()) { Game.toStart(); Net.join(Net.linkCode()); return; }
+  if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
   const cur = store.get('cur');
-  if (cur && Save.list().some(e => e.id === cur)) { toast(tr('⏳ Загружаем мир…', '⏳ Loading the world…'), 4000); if (await Save.resume(cur)) return; }
+  if (cur && Save.list().some(e => e.id === cur)) {
+    const ok = await Save.resume(cur);
+    if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
+    if (ok) return;
+  }
+  if (!store.get('nofarc', 0)) FarCache.pre();
+  if (!LodPool.ws) LodPool.init(); // warm worker pool immediately before Start Screen renders!
   Game.toStart();
 })();
 if (!IN_WORKER) requestAnimationFrame(frame);

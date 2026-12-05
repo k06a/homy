@@ -848,14 +848,19 @@ class QMesh {
     gl.bindVertexArray(null); return v;
   }
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
-  upload(d) { this._drop(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); this._set(d, d.buf.byteLength); }
-  // The same from pieces (d without buf): a piece is fresh records (Uint8Array) or a run of the records this mesh holds already,
-  // [offset, length] in bytes, copied on the card from the old buffer. So nobody keeps in memory what the card holds.
+  upload(d) {
+    this._drop(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW);
+    this._cpu = new Uint8Array(d.buf.buffer ? new Uint8Array(d.buf.buffer, d.buf.byteOffset, d.buf.byteLength) : d.buf);
+    this._set(d, d.buf.byteLength);
+  }
   join(parts, bytes, d) {
-    const old = this.vbo, b = gl.createBuffer(); let o = 0; this._drop();
+    const old = this.vbo, oc = this._cpu, cpu = new Uint8Array(bytes), b = gl.createBuffer(); let o = 0; this._drop();
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); gl.bindBuffer(gl.COPY_READ_BUFFER, old);
-    for (const p of parts) if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); o += p.length; } else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); o += p[1]; }
-    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._set(d, bytes);
+    for (const p of parts) {
+      if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); cpu.set(p, o); o += p.length; }
+      else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
+    }
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._cpu = cpu; this._set(d, bytes);
   }
   // the records as the card holds them (tests and the verifier only: a read from the card waits for it)
   read(off, len) { const a = new Uint8Array(len); if (len) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a; }
@@ -875,7 +880,7 @@ class QMesh {
   }
   free() {
     if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
-    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
+    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = this._cpu = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
 
@@ -1032,7 +1037,9 @@ const Render = {
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    Game.draw(t, dt);
+    const fr0 = typeof Land !== 'undefined' ? Land.fr : 0;
+    if (typeof Land !== 'undefined') Land.fr = 1;
+    try { Game.draw(t, dt); } finally { if (typeof Land !== 'undefined') Land.fr = fr0; }
     const hl = Hdr.live(); if (!hl) Hdr.hide();
     Glare.run(rt, hl ? GLOW.bloomHdr : GLOW.bloom);   // what is over white spills around (20_hdr.js)
     // post-processing (outlines + dithering), also at the low resolution

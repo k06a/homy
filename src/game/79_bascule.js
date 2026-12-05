@@ -60,7 +60,20 @@ const Bascule = {
     const e = Sim.eye(p);
     // (from the first frame in a world: a span that is open when the player comes must hold the traffic before the first car of the
     // stream of its road is put there, Town.rdTraffic; found in the game: cars were put on the open leaves and drove on over the sea bed)
-    if ((this.scanT -= dt) <= 0) { this.scanT = BASCULE.scan; this.near = Seaway.spans(T, e.x, e.z, BASCULE.R); const keep = new Set(this.near); for (const X of this.m.keys()) if (!keep.has(X)) this.m.delete(X); }
+    if ((this.scanT -= dt) <= 0) {
+      const R = BASCULE.R, asyncW = !!(w.inf && w.pid && typeof LodPool !== 'undefined' && LodPool.ok);
+      if (asyncW) {
+        const out = [];
+        const rds = Roads.listAvail(w, e.x - R, e.z - R, e.x + R, e.z + R, 1).concat(Rail.ok(T) ? Rail.listAvail(w, e.x - R, e.z - R, e.x + R, e.z + R, 1) : []);
+        for (const r of rds) if (r.nv) for (const X of r.nv) if (X.form === 'open' && X.sp && Math.abs(X.x - e.x) < R && Math.abs(X.z - e.z) < R) out.push(X);
+        this.near = out;
+        this.scanT = Roads.cellsReady(w, e.x - R, e.z - R, e.x + R, e.z + R) ? BASCULE.scan : .5;
+      } else {
+        this.scanT = BASCULE.scan;
+        this.near = Seaway.spans(T, e.x, e.z, R);
+      }
+      const keep = new Set(this.near); for (const X of this.m.keys()) if (!keep.has(X)) this.m.delete(X);
+    }
     const S = Wx.clock(), chk = (this.chkT -= dt) <= 0; if (chk) this.chkT = .25; let ring = null;
     for (const X of this.near) {
       const F = this.frame(X), st = Seaway.open(X, S, 1); let G = this.m.get(X);

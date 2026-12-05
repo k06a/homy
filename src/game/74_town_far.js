@@ -45,8 +45,12 @@ const RdFar = {
   reach() { const cam = Walk.cam; return Math.min((cam && cam.far || 3000) * .96, Mem.small() ? RDFAR.small : RDFAR.big); },
   // the roads that come within R of the player, the nearest first (their heights are asked for in that order)
   scan(T, p, R) {
-    this.lt = RDFAR.scan; this.lx = p.x; this.lz = p.z; const L = this.L = [];
-    for (const r of Roads.list(T, p.x - R, p.z - R, p.x + R, p.z + R, 0)) if (!r.ring && !r.rail && RD_CLS[r.cls]) { r._fd = Math.max(0, r.x0 - p.x, p.x - r.x1, r.z0 - p.z, p.z - r.z1); L.push(r); }
+    this.lx = p.x; this.lz = p.z; const L = this.L = [];
+    const w = this.w, x0 = p.x - R, z0 = p.z - R, x1 = p.x + R, z1 = p.z + R;
+    const asyncW = !!(w && w.inf && w.pid && typeof LodPool !== 'undefined' && LodPool.ok);
+    const rds = asyncW ? Roads.listAvail(w, x0, z0, x1, z1, 0) : Roads.list(T, x0, z0, x1, z1, 0);
+    for (const r of rds) if (!r.ring && !r.rail && RD_CLS[r.cls]) { r._fd = Math.max(0, r.x0 - p.x, p.x - r.x1, r.z0 - p.z, p.z - r.z1); L.push(r); }
+    this.lt = asyncW && !Roads.cellsReady(w, p.x - ST_G, p.z - ST_G, p.x + ST_G, p.z + ST_G) ? .6 : RDFAR.scan;
     L.sort((a, b) => a._fd - b._fd);
     const t = now(); for (const [k, q] of this.pend) if (t - q.t > RDFAR.wait * 1000) this.pend.delete(k);
   },

@@ -115,10 +115,13 @@ const UIStart = {
       si.addEventListener('focus', () => si.select());
       si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
     }
-    this.regenT = now() + 16;
+    this.regenT = 0;
     this.root.classList.remove('hidden');
     this.render();
     this.mode(true);
+    if (!this.home && !this.demo.world) {
+      this.build();
+    }
   },
   // One list: "New world" first (chosen, it opens its options in place), then the saved worlds. The preview shows what is chosen:
   // the house variants of a new world, or the saved world itself, as it was left
@@ -127,7 +130,7 @@ const UIStart = {
   pick(id) {
     if (id !== 'new' && !Save.list().some(e => e.id === id)) id = 'new';
     const ch = id !== this.sel || (id !== 'new' && !this.sv); this.sel = id; this.home = id !== 'new';
-    if (ch) { this.drop(); if (this.home) this.load(id); else if (!this.regenT) this.regenT = now(); }
+    if (ch) { this.drop(); if (this.home) { this.regenT = 0; this.load(id); } else if (!this.regenT) this.regenT = now(); }
     this.refresh();
     if (ch && this.root) { const e = $(this.home ? '.wrow.on' : '.nrow', this.root); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }
   },
@@ -148,16 +151,29 @@ const UIStart = {
       yaw: Math.PI, pitch: .2, zoom: 1, auto: false, cam: new Camera(), view: d0.view, dayT: null, lifeT: null,
     };
     try {
-      const d = await DB.get(id); if (this.sv !== s || !d) return;
+      const [d, snap] = await Promise.all([DB.get(id), DB.get('vs.' + id).catch(() => null)]);
+      if (this.sv !== s || !d) return;
       const pl = store.get('pl.' + id) || null;
       const w = Save.unpack(d, true);
       if (this.sv !== s) { w.free(); return; }
       w.initOcc();
-      w.fogR = Math.min(Quality.view(), 560);
-      LodPool.use(w);
+      w.fogR = Math.min(Quality.view(), 175);
+      w.lodC = 16; // 4 inner step=2 tiles + 9 outer step=4 tiles (~13 tiles across 6 workers = ~120ms!)
 
       const sp = pl || w.meta.spawn;
       const p = { x: sp.x, y: sp.y, z: sp.z, vy: 0, yaw: sp.yaw || 0, pitch: sp.pitch != null ? sp.pitch : -.18, ground: !sp.fly, fly: !!sp.fly };
+      const nearHome = Math.hypot(p.x - w.T.lx / 2, p.z - w.T.lz / 2) < 360;
+      if (nearHome) w.T._fastHz = 1; // keep Ent.load / Folk / Town from triggering 1.2s continental road scans during Start Screen preview!
+      const snapped = snap && w.applyViewSnap && w.applyViewSnap(snap, p.x, p.y, p.z);
+      if (!snapped) {
+        if (nearHome) w.opt = Object.assign({}, w.opt, { fastHz: 1 });
+        if (!(w._pendBricks && w._pendBricks.size)) {
+          w.noX = true; w.noGen = true;
+          if (w.lot) { w.lot.markAll(); w.lot.remesh(24); }
+        }
+        LodPool.use(w);
+        w.update(p.x, p.y, p.z, 16); // dispatch worker tiles immediately without waiting for next rAF!
+      }
       s.p = p;
       s.yaw = p.yaw + Math.PI;
       s.pitch = clamp(-(p.pitch || -.18), -.55, 1.15);
@@ -280,15 +296,31 @@ const UIStart = {
     if (newLot) { this.stop(); if (d.world) d.world.free(); const b = this.make(seed, hs); d.plan = b.plan; d.world = b.world; d.cut = 0; d.lotSig = ls; }
     PP.garden = d.world.meta.garden; this.built = { lot: newLot, land: false };   // what this call rebuilt (for tests)
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
-    const lo = this.landOpt(PP, d.world), gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, lo]);
+    const lo = this.landOpt(PP, d.world);
+    const loSig = d.land && !d.land.T.walk ? Object.assign({}, lo, { bx: 0 }) : lo;
+    const gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, loSig]);
     if (d.land && gs === d.landSig) d.land.relot(d.world);
     else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; }
-    d.land.fogR = Math.min(Quality.view(), 480);
-    // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
-    { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
-      for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
-      const h = PP.hutOut ? L.T.hutBox() : null; if (h) r = Math.max(r, (Math.hypot(Math.max(cx - h[0], h[2] - cx), Math.max(cz - h[1], h[3] - cz)) + 8) / 1.88);
-      L.lodC = Math.min(r, 300) / 2; }
+    const isLiveStart = !!(this.root && String(this.draw).length > 30);
+    d.land.fogR = Math.min(Quality.view(), isLiveStart ? 200 : 260);
+    d.land._progGoal = isLiveStart ? Math.min(Quality.view(), 560) : 0;
+    // Home lot itself is rendered in exact voxels by d.world; d.land only needs exact columns for next-door neighbour lots or water hut!
+    {
+      const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2;
+      let r = 64, anyNb = false;
+      for (const i of [-1, 1]) if (L.T.built(i)) {
+        anyNb = true;
+        const q = L.slot(i);
+        r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz)));
+      }
+      const h = PP.hutOut ? L.T.hutBox() : null;
+      if (h) {
+        anyNb = true;
+        r = Math.max(r, (Math.hypot(Math.max(cx - h[0], h[2] - cx), Math.max(cz - h[1], h[3] - cz)) + 8) / 1.88);
+      }
+      const liveStart = isLiveStart && d.zoom > .65;
+      L.lodC = liveStart ? 16 : anyNb ? Math.min(r, 140) / 2 : 32;
+    }
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = this.code();
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     // the scene in words, then what else is around
@@ -303,6 +335,11 @@ const UIStart = {
       d.lookHut = 0; const W = d.world, r = d.land.T.hutRect(), o = !r && (W.meta.outs || []).find(o => o.k === 'hut'), q = r || (o && [o.x0, o.z0, o.x1, o.z1]);
       if (q) { const cx = W.sx / 2, cz = W.sz / 2, dx = (q[0] + q[2]) / 2 - cx, dz = (q[1] + q[3]) / 2 - cz, half = .5 * Math.hypot(W.sx, W.sz);
         d.auto = false; d.yaw = Math.atan2(-dx, -dz) + .35; d.pitch = .62; d.zoom = clamp(1.3 * (Math.hypot(dx, dz) + 24) / half, 1.05, 2.6); } }
+    if (d.land && this.built && this.built.land && typeof gl !== 'undefined' && gl && this.root && String(this.draw).length > 30) {
+      const ov = d.zoom > .65;
+      d.land.noX = ov; d.land.noGen = ov;
+      d.land.update(d.world.sx / 2, GY + d.land.ly, d.world.sz / 2, 12);
+    }
   },
   varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); c.classList.toggle('lo', i < v); }); },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.varUI(); this.build(); },
@@ -320,6 +357,10 @@ const UIStart = {
     if (this.home) { if (this.sv) Picker.drawLand(this.sv, 0, 10); return; }
     Anim.tick(t);
     if (this.regenT ? now() >= this.regenT : !d.world) this.build();
+    if (d.land && d.land._idle && d.land._progGoal && d.land.fogR < d.land._progGoal) {
+      d.land.fogR = Math.min(d.land._progGoal, Math.round(d.land.fogR * 1.6));
+      d.land._idle = false;
+    }
     Picker.drawCard(d, dt, 10); this.tiles(dt);
   },
   render() {

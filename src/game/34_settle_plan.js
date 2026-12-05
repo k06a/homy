@@ -554,8 +554,40 @@ yield 'urban';
     yield* A.doorsG();
     {
       const rs = [];
-      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) rs.push(Settle.doorRect(v));
-      if (rs.length) P.trees = P.trees.filter(t => !rs.some(r => t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1));
+      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v));
+      if (rs.length) P.trees = P.trees.filter(t => !rs.some(r => t.x >= r[0] - 2 && t.x <= r[2] + 2 && t.z >= r[1] - 2 && t.z <= r[3] + 2));
+      // Ancient heritage trees & green canopy pockets grown into parks, courtyards & wide street corners AFTER all door stairs (P.boxes) & doorRects (rs) exist!
+      const trnd = RNG((s.seed ^ 0x72ee55) >>> 0);
+      const citySp = s.b === 1 ? ['spruce', 'birch', 'pine'] : s.b === 2 ? ['palm', 'acacia'] : s.b === 3 ? ['jtree', 'palm', 'banyan'] : s.b === 4 ? ['maple', 'oak', 'birch', 'jmaple'] : s.b === 5 ? ['sakura', 'jmaple', 'bpine'] : s.b === 6 ? ['acacia', 'palm'] : (typeof PLZ !== 'undefined' && PLZ.TREE && PLZ.TREE[s.style]) || ['oak', 'linden', 'maple', 'apple', 'birch'];
+      const planted = P.trees.map(t => [t.x, t.z]);
+      const spaced = (wx, wz, minD) => planted.every(p => (p[0] - wx) * (p[0] - wx) + (p[1] - wz) * (p[1] - wz) > minD * minD);
+      const hitDoorOrBox = (wx, wz) => {
+        for (const r of rs) if (wx >= r[0] - 3 && wx <= r[2] + 3 && wz >= r[1] - 3 && wz <= r[3] + 3) return true;
+        for (const b of P.boxes) if (b[1] <= 14 && wx >= b[0] - 3 && wx <= b[3] + 3 && wz >= b[2] - 3 && wz <= b[5] + 3) return true;
+        return false;
+      };
+      for (let i = 0, n = Math.round(S * S / (kind === 2 ? 480 : 380)); i < n; i++) {
+        const x = trnd.int(12, S - 13), z = trnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
+        const wx = ox + x, wz = oz + z;
+        const inPark = v === PARK && trnd() < .52 && !near(x, z, ROAD, 3) && !near(x, z, BLD, 4);
+        const inYard = v === YARD && trnd() < .38 && !near(x, z, BLD, 5) && !near(x, z, ROAD, 3) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3);
+        const inPocket = (v === WALK || v === PLAZA) && s.b !== 2 && trnd() < .07 && !near(x, z, ROAD, 5) && !near(x, z, SM.LINE, 5) && !near(x, z, SM.LOT, 5) && !near(x, z, BLD, 5);
+        const inWild = v === 0 && trnd() < .42 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5);
+        if (!(inPark || inYard || inPocket || inWild) || hitDoorOrBox(wx, wz)) continue;
+        const veteran = (inPark || inYard || inPocket) && trnd() < .35 && s.b !== 2;
+        if (!spaced(wx, wz, veteran ? 15 : inPocket ? 18 : 10)) continue;
+        const spPick = citySp[trnd.int(0, citySp.length - 1)], S0 = typeof SP !== 'undefined' && SP[spPick];
+        const rawH = veteran ? trnd.int(28, 46) : inPark ? trnd.int(18, 34) : inPocket ? trnd.int(20, 32) : trnd.int(14, 28);
+        const H = S0 ? clamp(rawH, S0.H[0], Math.min(S0.H[1], 52)) : rawH;
+        const t = {
+          x: wx, z: wz, y: s.y, H, k: trnd.int(0, 4),
+          seed: (s.seed ^ Math.imul(i + 501, 83492791)) | 0, b: s.b,
+          palm: spPick === 'palm' || s.b === 2 || (s.b === 3 && !S0 && trnd() < .6) ? 1 : 0,
+        };
+        if (S0 && !t.palm) { t.sp = spPick; t.lot = 1; t.rr = Math.ceil(Sp.reach(spPick, H)); }
+        P.trees.push(t);
+        planted.push([wx, wz]);
+      }
     }
     yield 'doors';
     // --- spatial index: 32-cell buckets ---

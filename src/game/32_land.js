@@ -21,8 +21,8 @@ const _lq = new QuadBuf(), _lt = new QuadBuf();
 let _tc = null, _ti = null, _tb = null, _tw = null, _tx = null;
 const _mj = [0, 0, 0, 0];
 
-const GENW = { on: true, per: 12, urg: 4, near: 40, tap: null, here: 0, no: 0 };
-const LODW = { per: 6, fast: 3, lh: 2, due: .5, far: .5, late: 3 };
+const GENW = { on: true, per: 14, urg: 6, near: 40, tap: null, here: 0, no: 0 };
+const LODW = { per: 12, fast: 6, lh: 2, due: .5, far: .5, late: 3 };
 const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_FAST = 100, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
 const LOOK = { out: 4, turn: 1, deg: 12, eye: 24, every: .2 };
 const HERE_WAIT = { step: .05, max: 30 };
@@ -37,7 +37,7 @@ const WK_MB = 45;
 
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0, reT: 0, back: 0, upT: 0, downs: 0,
-  count(hc, mb) { return Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(mb / 3 / WK_MB)); },
+  count(hc, mb) { return Math.min(clamp(hc >> 1, 2, 6), Math.floor(mb / 3 / WK_MB)); },
   init() {
     this.ws = [];
     if (IN_WORKER || !SELF_SRC || typeof Worker === 'undefined' || store.get('nowork', 0)) return;
@@ -80,7 +80,7 @@ const LodPool = {
     Log.add('mem', 'the workers rest while the page is hidden'); return true;
   },
   forget(L) {
-    StShare.end(L); FarShare.end(L); L.pid = 0; L._bpend = null;
+    StShare.end(L); FarShare.end(L); RdShare.end(L); L.pid = 0; L._bpend = null;
     L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0;
   },
   bad(w, m) {
@@ -108,34 +108,58 @@ const LodPool = {
     if (!this.ok || !L.inf) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn;
+      const gsInit = [];
+      if (typeof GenStore !== 'undefined' && GenStore.on && GenStore.map.size) {
+        for (const [gk, rec] of GenStore.map) if (rec && rec.buf && GEN_DISK_LV[rec.lv]) {
+          gsInit.push([gk, rec.buf, rec.lv, rec.x, rec.z]);
+        }
+      }
+      const T0 = L.T;
+      const tPre = T0 ? {
+        rdk: T0.rdk, rdx0: T0.rdx0, rdx1: T0.rdx1, rdi0: T0.rdi0, rdi1: T0.rdi1,
+        rdc: T0.rdc, rz0: T0.rz0, rz1: T0.rz1, fer: T0.fer, se0: T0.se0, se1: T0.se1,
+        link: T0.link ? { x: T0.link.x, z0: T0.link.z0, z1: T0.link.z1, sg: T0.link.sg, hs: T0.link.hs, s: T0.link.s ? Object.assign({}, T0.link.s, { plan: null, fr: null }) : null } : T0.link,
+        home: T0.home,
+      } : null;
       const msg = {
-        t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), id: L.pid = ++this.nid,
-        seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz,
+        t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), gs: gsInit.length ? gsInit : null, id: L.pid = ++this.nid,
+        seed: L.seed, opt: tPre ? Object.assign({}, L.opt, { tPre }) : L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz,
         meta: {
           ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees,
           flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw },
         },
       };
       L.wpal = L.pal.length;
-      if (L.opt.hole) FarCache.end(); else FarCache.begin(msg);
+      FarCache.begin(msg);
       msg.fc = FarCache.on ? 1 : 0;
-      StShare.begin(L); FarShare.begin(L);
+      StShare.begin(L); FarShare.begin(L); RdShare.begin(L);
       try {
-        for (const w of this.ws) w.postMessage(msg);
-        if (typeof GenStore !== 'undefined' && GenStore.on && GenStore.map.size) {
-          for (const [gk, rec] of GenStore.map) if (rec && rec.buf && GEN_DISK_LV[rec.lv]) {
-            for (const w of this.ws) {
-              const cp = rec.buf.slice(0);
-              w.postMessage({ t: 'genPut', k: gk, b: cp, lv: rec.lv, x: rec.x, z: rec.z, disk: 1 }, [cp]);
-            }
+        for (const w of this.ws) {
+          if (gsInit.length) {
+            const sent = w._genSent || (w._genSent = new Set());
+            for (const g of gsInit) sent.add(g[0]);
           }
+          w.postMessage(msg);
         }
       } catch (e) { this.fail(); return false; }
     }
     return true;
   },
   land(id) { for (const L of Mem.lands()) if (L.pid === id) return L; return null; },
-  drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); this.forget(L); },
+  drop(L) {
+    if (!L.pid || !this.ok) return;
+    for (const [jid, J] of this.jobs) if (J && (J.L === L || J.pid === L.pid)) {
+      J.cut = 1;
+      if (J.w) {
+        if (J.g !== undefined) J.w.gb = Math.max(0, J.w.gb - 1);
+        else if (J.tx !== undefined) { J.w.lb = Math.max(0, J.w.lb - 1); if (J.late) J.w.ll = Math.max(0, J.w.ll - 1); }
+        J.w.busy = Math.max(0, J.w.busy - 1);
+      }
+      this.jobs.delete(jid);
+    }
+    for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid });
+    this.forget(L);
+  },
   // Spatial settlement-cell affinity worker picker: routes nearby columns/tiles of one 320m cell to the same worker
   // (eliminating W-way duplicate region/town/road planning across workers) while spilling over if queued > min + slack.
   pickGen(per, wx, wz) {
@@ -154,6 +178,7 @@ const LodPool = {
     const j = ++this.seq, k = ckey(cx, cz);
     this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: p || 0 });
     L.gpend.set(k, j); b.busy++; b.gb++;
+    if ((p || 0) > (L._maxDue || 0)) L._maxDue = p || 0;
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: p || 0, pk: 1 });
     return true;
   },
@@ -164,22 +189,25 @@ const LodPool = {
     const j = ++this.seq, k = ckey(cx, cz);
     this.jobs.set(j, { L, pid: L.pid, g: k, cx, cz, T: Farm.T, w: b, p: 30, base: 1 });
     b.busy++; b.gb++;
+    if (30 > (L._maxDue || 0)) L._maxDue = 30;
     b.postMessage({ t: 'gen', id: L.pid, j, cx, cz, T: Farm.T, K: Wx.k(), p: 30, pk: 1 });
     return true;
   },
   send(L, t, id, p) {
     if (p == null) p = L.lodDue(t[0], t[1], t[2]);
-    const late = p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per, ws = this.ws, n = ws.length;
+    if (p > (L._maxDue || 0)) L._maxDue = p;
+    const isStart = L.opt.hole || (typeof Game !== 'undefined' && Game.state === 'start');
+    const late = !isStart && p >= LODW.late, per = L.vs > LEAD.v0 ? LODW.fast : LODW.per, ws = this.ws, n = ws.length;
     let b = null, any = false;
     for (let i = 0; i < n; i++) {
       const w = ws[i];
       if (w.lb < per) { any = true; if ((!late || w.ll < LODW.lh) && (!b || w.lb < b.lb)) b = w; }
     }
     if (!b) return any ? 2 : 0;
-    if (n > 1) {
+    if (n > 1 && !isStart) {
       const sz = LODT * (2 << t[0]), rx = Math.floor((t[1] * sz + (sz >> 1)) / ST_G), rz = Math.floor((t[2] * sz + (sz >> 1)) / ST_G);
       const aff = ws[(((rx * 73856093) ^ (rz * 19349663)) >>> 0) % n];
-      if (aff.lb < per && (!late || aff.ll < LODW.lh) && aff.lb <= b.lb + 1) b = aff;
+      if (aff.lb < per && (!late || aff.ll < LODW.lh) && aff.lb === b.lb) b = aff;
     }
     const ed = L.packModTile ? L.packModTile(t[0], t[1], t[2]) : null;
     const j = ++this.seq, c = ed ? '' : FarCache.want(L, t);
@@ -191,7 +219,7 @@ const LodPool = {
   cut(j) { const J = this.jobs.get(j); if (!J || J.cut || !J.w) return false; J.cut = 1; (J.w.xq || (J.w.xq = [])).push(j); this.xn = (this.xn || 0) + 1; return true; },
   aim(j, p) { const J = this.jobs.get(j); if (!J || J.cut || !J.w) return false; if (Math.abs(p - J.p) < Math.max(.1, J.p * .25)) return false; J.p = p; (J.w.pq || (J.w.pq = [])).push(j, p); return true; },
   flush() {
-    if (!this.ok) return;
+    if (!this.ok || !this.ws) return;
     for (const w of this.ws) {
       try { if (w.xq && w.xq.length) w.postMessage({ t: 'x', j: w.xq }); if (w.pq && w.pq.length) w.postMessage({ t: 'p', a: w.pq }); } catch (e) {}
       w.xq = w.pq = null;
@@ -272,6 +300,7 @@ const LodPool = {
     if (m.x) return this.gave(w, m.x);
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
+    if (m.rd) { const J = this.jobs.get(m.j); if (J && J.L.pid) RdShare.got(J.L, m.rd, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }
     if (m.mem) {
       if (m.dbg) w.mdbg = m.dbg; w.mem = m.js + m.cpu; w.mland = m.land; w.mtop = m.top; w.mheld = m.held; w.memQ = 0;
@@ -321,17 +350,21 @@ const LodPool = {
   },
   serve1(m) {
     if (m.t === 'land') {
+      if (m.gs && typeof GenStore !== 'undefined') {
+        for (const [gk, buf, lv, gx, gz] of m.gs) if (GenStore.peek(gk) === undefined) GenStore.put(gk, buf, lv, gx, gz, true);
+      }
       if (m.fc) FarCache.wopen(); if (m.mb) Mem.budget = m.mb;
       StShare.pre = m.st || null; const pal = m.pal || [];
       const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt);
       L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null;
       L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null;
       FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null;
+      RdShare.put(L.T, m.rd); L.T._rdOut = RdShare.on ? [] : null;
       this.lands.set(m.id, L); return null;
     }
     if (m.t === 'gen') {
       const L = this.gland(m.id), t0 = now(); let col = null;
-      let why = !L ? 'land' : !L.lot.blk && L.lotCol(m.cx, m.cz) ? 'lot' : '';
+      let why = !L ? 'land' : !L.lot.blk && !(L.opt && L.opt.hole) && L.lotCol(m.cx, m.cz) ? 'lot' : '';
       if (!why) {
         try { Farm.T = m.T || 0; Wx.kw = m.K || 0; col = L.gen(m.cx, m.cz); }
         catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }
@@ -339,7 +372,7 @@ const LodPool = {
       }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null;
       if (add) L.gsent = L.pal.length;
-      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null };
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null, rd: L ? RdShare.take(L.T) : null };
       if (m.pk) {
         const zmeta = new Int32Array(LNCY), parts = [], map = Cold.map || (Cold.map = new Uint16Array(65536));
         let wlen = 0;
@@ -355,12 +388,12 @@ const LodPool = {
         if (col.top) tr.push(col.top.buffer);
         return {
           j: m.j, gen: 1, zwords, zmeta, top: col.top || null, yMin: col.yMin, yMax: col.yMax,
-          at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T),
+          at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T),
         };
       }
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
       if (col.top) tr.push(col.top.buffer);
-      return { j: m.j, gen: 1, ch: col.ch, top: col.top || null, yMin: col.yMin, yMax: col.yMax, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+      return { j: m.j, gen: 1, ch: col.ch, top: col.top || null, yMin: col.yMin, yMax: col.yMax, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
     }
     if (m.t === 'drop') { const L = this.lands.get(m.id); this.lands.delete(m.id); if (L) this.wfree(L); return null; }
     if (m.t === 'mem') {
@@ -374,6 +407,7 @@ const LodPool = {
     }
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
+    if (m.t === 'rdc') { const L = this.gland(m.id); if (L) RdShare.put(L.T, m.c); return null; }
     if (m.t === 'st') {
       const L = this.gland(m.id);
       if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} }
@@ -403,7 +437,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f, m.ed || null);
-    return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T) };
+    return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
   },
 };
 
@@ -464,71 +498,65 @@ const seaDue = X => (L, gx, gz) => {
 };
 Facts.kind('sea', (T, gx, gz) => Sea.block(T, SEA_TX, gx, gz), null, null, seaDue(SEA_TX));
 Facts.kind('sea4', (T, gx, gz) => Sea.block(T, SEA_TX2, gx, gz), null, null, seaDue(SEA_TX2));
-Facts.kind('grd', (T, gx, gz) => Settle.rec(T, gx, gz), (T, gx, gz, r, L) => Settle.put(T, gx, gz, r, L), null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
-Facts.kind('rdc', (T, gx, gz) => Roads.ok(T) ? Roads.pack(T, Roads.cell(T, T._rn || Roads.init(T), gx, gz)) : null, (T, gx, gz, r, L) => { if (r) { Facts.drop('rdc', gx, gz, L); Roads.take(T, gx, gz, r); } }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
-// Off-frame worker preparation of Port.near, Air.site/olNear, Mills, Pens, and Rare Lairs per settlement cell so main-thread tryCol never stalls
-Facts.kind('cprep', (T, gx, gz) => {
-  const ports = [];
-  if (typeof Port !== 'undefined' && Port.site) {
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      ports.push([gx + dx, gz + dz, Port.plain(Port.site(T, gx + dx, gz + dz))]);
-    }
-  }
+// Lean per-cell metadata piggybacked onto 'rdc' (1 Port.site + 1 Air.site + town road entries, zero recursive T.at calls!)
+const cprepMake = (T, gx, gz) => {
+  const port = typeof Port !== 'undefined' && Port.ok(T) ? Port.plain(Port.site(T, gx, gz)) : null;
   const rx = gx >> 2, rz = gz >> 2;
-  const air = typeof Air !== 'undefined' && Air.site ? Air.plainField(Air.site(T, rx, rz)) : null;
-  const aol = typeof Air !== 'undefined' && Air.olNear ? Air.olNear(T, rx, rz).map(A => Air.plainField(A)) : [];
-  const x0 = gx * ST_G - 96, z0 = gz * ST_G - 96, x1 = (gx + 1) * ST_G + 96, z1 = (gz + 1) * ST_G + 96;
-  const ml0 = T.mlc ? new Set(T.mlc.keys()) : new Set(), wf0 = T.wfc ? new Set(T.wfc.keys()) : new Set();
-  const pc0 = T._pc ? new Set(T._pc.keys()) : new Set(), rc0 = T.rc ? new Set(T.rc.keys()) : new Set();
-  if (T.mills) T.mills(x0, z0, x1, z1, []);
-  if (T.pens) T.pens(x0, z0, x1, z1, []);
-  if (T.rares) T.rares(x0, z0, x1, z1, []);
-  const diffMap = (M, pre) => { const o = []; if (M) for (const [k, v] of M) if (!pre.has(k)) o.push([k, v]); return o; };
-  // Also include already-cached entries touching this cell window so subsequent neighbour cells never miss
-  const ml = [], wf = [], pc = [], rc = [];
-  if (T.mlc) {
-    for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
-      const k = T.millKey(i, j); if (T.mlc.has(k)) ml.push([k, T.mlc.get(k)]);
+  const air = typeof Air !== 'undefined' && Air.ok(T) ? Air.plainField(Air.site(T, rx, rz)) : null;
+  let inc = null, ft = null;
+  if (typeof Settle !== 'undefined' && Settle.on && typeof Roads !== 'undefined' && Roads.ok(T)) {
+    const sc = Settle.cell(T, gx, gz).s;
+    if (sc) {
+      inc = Roads.into(T, sc).map(e => ({ rk: e.r.key, px: e.r.px, pz: e.r.pz, n: e.r.n, cls: e.cls, end: e.end, x: e.x, z: e.z }));
+      ft = Roads.feetInto(T, sc).map(e => ({ rk: e.r.key, px: e.r.px, pz: e.r.pz, n: e.r.n, x: e.x, z: e.z }));
     }
   }
-  for (const e of diffMap(T.wfc, wf0)) wf.push(e);
-  if (T.wfc) for (const [k, v] of T.wfc) if (!wf0.has(k) ? false : true) wf.push([k, v]);
-  if (T._pc) {
-    const G = typeof PEN_G !== 'undefined' ? PEN_G : 320;
-    for (let j = Math.floor((z0 - 160) / G); j <= Math.floor((z1 + 160) / G); j++)
-      for (let i = Math.floor((x0 - 160) / G); i <= Math.floor((x1 + 160) / G); i++) {
-        const k = (i + 32768) * 65536 + (j + 32768); if (T._pc.has(k)) pc.push([k, T._pc.get(k)]);
-      }
-  }
-  if (T.rc && typeof RARE_LAIR !== 'undefined') {
-    for (let rj = 0; rj < RARE_LAIR.length; rj++) {
-      const G2 = RARE_LAIR[rj].G;
-      for (let j = Math.floor((z0 - 32) / G2); j <= Math.floor((z1 + 32) / G2); j++)
-        for (let i = Math.floor((x0 - 32) / G2); i <= Math.floor((x1 + 32) / G2); i++) {
-          const k = (RARE_GX + rj * 900 + i + 32768) * 65536 + (j + 32768);
-          if (T.rc.has(k)) rc.push([k, T.rc.get(k)]);
-        }
-    }
-  }
-  return { ports, rx, rz, air, aol, ml, wf, pc, rc };
-}, (T, gx, gz, r) => {
+  return { port, rx, rz, air, inc, ft };
+};
+const cprepTake = (T, gx, gz, r) => {
   if (!r) return;
-  if (typeof Port !== 'undefined' && Port.take && r.ports) {
-    for (const p of r.ports) Port.take(T, p[0], p[1], p[2]);
-  }
-  if (typeof Air !== 'undefined' && Air.fromPlain) {
-    const ak = Air.key(r.rx, r.rz);
-    const M = T._air || (T._air = new Map());
+  const rk = Roads.key(gx, gz);
+  (T._cprep || (T._cprep = new Set())).add(rk);
+  if (typeof Port !== 'undefined' && Port.take) Port.take(T, gx, gz, r.port);
+  if (typeof Air !== 'undefined' && Air.fromPlain && r.rx != null) {
+    const ak = Air.key(r.rx, r.rz), M = T._air || (T._air = new Map());
     if (!M.has(ak)) M.set(ak, Air.fromPlain(r.air));
-    const AO = T._aol || (T._aol = new Map());
-    if (!AO.has(ak)) AO.set(ak, (r.aol || []).map(a => Air.fromPlain(a)).filter(Boolean));
   }
-  const putAll = (M, arr) => { if (arr) for (let i = 0; i < arr.length; i++) if (!M.has(arr[i][0])) M.set(arr[i][0], arr[i][1]); };
-  if (r.ml && r.ml.length) putAll(T.mlc || (T.mlc = new Map()), r.ml);
-  if (r.wf && r.wf.length) putAll(T.wfc || (T.wfc = new Map()), r.wf);
-  if (r.pc && r.pc.length) putAll(T._pc || (T._pc = new Map()), r.pc);
-  if (r.rc && r.rc.length) putAll(T.rc || (T.rc = new Map()), r.rc);
-}, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+  if ((r.inc || r.ft) && typeof Roads !== 'undefined' && Roads.ok(T)) {
+    const N = T._rn || Roads.init(T), S = N.sh || (N.sh = new Map());
+    if (r.inc && !N.inc.has(rk)) {
+      N.inc.set(rk, r.inc.map(e => {
+        let rd = S.get(e.rk) || N.roads.get(e.rk);
+        if (!rd) { rd = { key: e.rk, stub: 1, cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n }; S.set(e.rk, rd); }
+        else if (rd.stub && !rd.px) Object.assign(rd, { cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n });
+        return { r: rd, end: e.end, x: e.x, z: e.z, cls: e.cls };
+      }));
+    }
+    const FI = N.ftInto || (N.ftInto = new Map());
+    if (r.ft && !FI.has(rk)) {
+      FI.set(rk, r.ft.map(e => {
+        let rd = S.get(e.rk) || N.pn.get(e.rk);
+        if (!rd) rd = { key: e.rk, cls: 5, w: RD_CLS[5].w, px: e.px, pz: e.pz, n: e.n };
+        return { r: rd, x: e.x, z: e.z };
+      }));
+    }
+  }
+};
+Facts.kind('grd', (T, gx, gz) => Settle.rec(T, gx, gz), (T, gx, gz, r, L) => Settle.put(T, gx, gz, r, L), null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+Facts.kind('rdc', (T, gx, gz) => {
+  if (!Roads.ok(T)) return null;
+  const p = Roads.pack(T, Roads.cell(T, T._rn || Roads.init(T), gx, gz));
+  if (p && !(T.hole || T._fastHz)) p.prep = cprepMake(T, gx, gz);
+  return p;
+}, (T, gx, gz, r, L) => { if (r) { Facts.drop('rdc', gx, gz, L); Roads.take(T, gx, gz, r); } }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+Facts.kind('cprep', cprepMake, cprepTake, null, L => L.dueAll() + 2);
+Facts.kind('rlair', (T, jgx, gz) => {
+  const j = Math.round(jgx / 1024), gx = jgx - j * 1024, key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768);
+  const q0 = T.q; T.q = 0; const l = T.rare(j, gx, gz, key); T.q = q0; return l;
+}, (T, jgx, gz, r) => {
+  const j = Math.round(jgx / 1024), gx = jgx - j * 1024, key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768);
+  const M = T.rc || (T.rc = new Map()); if (!M.has(key)) M.set(key, r);
+});
 Facts.kind('rinto', (T, gx, gz) => {
   if (typeof Settle === 'undefined' || !Settle.on || typeof Roads === 'undefined' || !Roads.ok(T)) return null;
   const sc = Settle.cell(T, gx, gz).s;
@@ -538,25 +566,8 @@ Facts.kind('rinto', (T, gx, gz) => {
     ft: Roads.feetInto(T, sc).map(e => ({ rk: e.r.key, px: e.r.px, pz: e.r.pz, n: e.r.n, x: e.x, z: e.z })),
   };
 }, (T, gx, gz, r) => {
-  if (!r || typeof Roads === 'undefined' || !Roads.ok(T)) return;
-  const N = T._rn || Roads.init(T), rk = Roads.key(gx, gz), S = N.sh || (N.sh = new Map());
-  if (r.inc && !N.inc.has(rk)) {
-    N.inc.set(rk, r.inc.map(e => {
-      let rd = S.get(e.rk) || N.roads.get(e.rk);
-      if (!rd) { rd = { key: e.rk, cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n }; S.set(e.rk, rd); }
-      else if (rd.stub) { Object.assign(rd, { cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n }); delete rd.stub; }
-      return { r: rd, end: e.end, x: e.x, z: e.z, cls: e.cls };
-    }));
-  }
-  const FI = N.ftInto || (N.ftInto = new Map());
-  if (r.ft && !FI.has(rk)) {
-    FI.set(rk, r.ft.map(e => {
-      let rd = S.get(e.rk) || N.pn.get(e.rk);
-      if (!rd) rd = { key: e.rk, cls: 5, w: RD_CLS[5].w, px: e.px, pz: e.pz, n: e.n };
-      return { r: rd, x: e.x, z: e.z };
-    }));
-  }
-}, null, () => 0);
+  if (r && (r.inc || r.ft)) cprepTake(T, gx, gz, { inc: r.inc, ft: r.ft });
+}, null, L => L.dueAll() + .5);
 
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
@@ -689,7 +700,14 @@ class Land {
   }
   has(x, z) { if (!Land.fr || this.sg) return true; const l = this.lastCol, cx = x >> 4, cz = z >> 4; return !!l && l.cx === cx && l.cz === cz || this.cols.has(ckey(cx, cz)); }
   hasBox(x0, z0, x1, z1) { if (!Land.fr || this.sg) return true; for (let cz = z0 >> 4; cz <= z1 >> 4; cz++) for (let cx = x0 >> 4; cx <= x1 >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) return false; return true; }
-  peek(x, y, z) { return this.has(x, z) ? this.get(x, y, z) : 0; }
+  peek(x, y, z) {
+    if (this.has(x, z)) return this.get(x, y, z);
+    if (this.lot && !this.opt.hole && x >= 0 && x < this.lot.sx && z >= 0 && z < this.lot.sz) {
+      const ly = y - this.ly;
+      if (ly >= 0 && ly < this.lot.sy) { const lid = this.lot.get(x, ly, z); return lid ? this.lotMap[lid] : 0; }
+    }
+    return 0;
+  }
   firm(x, y, z) { return this.has(x, z) && this.solid(x, y, z); }
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
@@ -944,6 +962,7 @@ class Land {
   }
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
+    if (this._snapHold) { this._snapHold = null; this._snapTiles = null; }
     if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;
     const col = this.own(x >> 4, z >> 4), cy = y >> 4, o2 = (z & 15) << 4 | (x & 15);
     if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);
@@ -1472,52 +1491,6 @@ class Land {
     this.ownR0 = OWN_N; this.ownR1 = -1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0);
     return true;
   }
-  buildGroup(gk) {
-    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = [];
-    let g = this.groups.get(gk), no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1, old = 0;
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
-      const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
-      for (let cy = 0; cy < LNCY; cy++) {
-        const sv = col.sm && col.sm[cy]; if (sv) { sl.push(sv); ns += sv.length >> 6; }
-        let m = col.mesh[cy];
-        if (m && !m.vo && !(g && m.g === g)) { this.meshChunk(col, cy); m = col.mesh[cy]; if (m && !m.vo) m = null; }
-        if (!m && !sv) continue;
-        if (m) { list.push(m); no += m.no; nt += m.nt; if (!m.vo) old++; }
-        if (cy * 16 < y0) y0 = cy * 16;
-        if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
-      }
-    }
-    this.ownPut(gx, gz);
-    if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
-    let sbuf = null;
-    if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }
-    if (!g) {
-      g = {
-        mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0,
-        M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]),
-      };
-      this.groups.set(gk, g);
-    }
-    const d = { nq: no, nt, sbuf, ns };
-    if (old) {
-      const parts = []; let run = null;
-      for (let t = 0; t < 2; t++) for (const m of list) {
-        const n = (t ? m.nt : m.no) * 16; if (!n) continue;
-        if (m.vo) { parts.push(t ? m.vt : m.vo); run = null; }
-        else { const at = t ? m.ot : m.oo; if (run && run[0] + run[1] === at) run[1] += n; else parts.push(run = [at, n]); }
-      }
-      g.mesh.join(parts, (no + nt) * 16, d);
-    } else {
-      const buf = d.buf = new Uint8Array((no + nt) * 16); let o = 0;
-      for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
-      for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
-      g.mesh.upload(d);
-    }
-    let o = 0;
-    for (const m of list) { m.oo = o; o += m.no * 16; }
-    for (const m of list) { m.ot = o; o += m.nt * 16; m.vo = m.vt = null; m.g = g; }
-    g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
-  }
   covered(k, tx, tz) {
     if (this.lods[k].has(ckey(tx, tz))) return true;
     if (!k) return !!this.cols && this.fineWhole(tx, tz);
@@ -1527,7 +1500,11 @@ class Land {
   lodQ(d) { let k = 0; const top = this.lodTop(); while (k < top && this.lodR(k + 1) < d) k++; return 1 << k; }
   hzFloor(x, z, d) { const T = this.T; return T && T.cliff && Math.abs(x - T.lx / 2) < 1700 + d && z > -200 - d && z < 2700 + d ? WLB - 1 : WL0 - 1; }
   fineWhole(tx, tz) { const B = this.ownB; if (!B || !this.fineReady(tx, tz)) return false; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (B[Own.at(B, tx * 4 + i, tz * 4 + k)] < 255) return false; return true; }
-  fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
+  fineReady(tx, tz) {
+    if (this._snapTiles && this._snapTiles.has(ckey(tx, tz))) return true;
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; }
+    return true;
+  }
   drawPass(cam, pass) {
     const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse || this.noX, tk = !!cam.take;
     const cut = u.uLod != null, r1 = this.lodR(1), own = this._own || (this._own = new Map()); let cu = 1e9;

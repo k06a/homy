@@ -5,109 +5,300 @@
 const LandGen = Object.assign(Land.prototype, {
   lairDraw(l, X0, Z0, X1, Z1, put, gh, kp) {
     const B = this.B, R = l.r || 14, y = l.y, k = l.kind, sd = l.seed, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d], top = l.top;
+    const leafC = l.b === 4 ? B.aleaf[sd & 1] : l.b === 5 ? B.pleaf : l.b === 3 ? B.tleaf[0] : l.b === 1 ? B.snowleaf : B.leaf[sd & 3];
     for (let z = Math.max(Z0, l.z - R); z <= Math.min(Z1, l.z + R); z++) for (let x = Math.max(X0, l.x - R); x <= Math.min(X1, l.x + R); x++) {
       const dx = x - l.x, dz = z - l.z, u = dx * dc + dz * ds, v = dz * dc - dx * ds, av = Math.abs(v), au = Math.abs(u);
-      const d = Math.hypot(dx, dz), g = gh(x, z), n = hash2(x, z, sd);
+      const d = Math.hypot(dx, dz), g = gh(x, z), n = hash2(x, z, sd), ang = Math.atan2(v, u);
       const fill = (y0, y1, id, soft) => { for (let Y = y0; Y < y1; Y++) put(x, Y, z, id, soft); if (kp && !id) kp(x, z, y1); };
       const mound = (r, hg, id, cap) => { if (d >= r) return; const t = y + Math.round(hg * (1 - d * d / (r * r))); fill(Math.min(g, y), t, id); if (cap && t > g) put(x, t - 1, z, cap); };
-      const nest = (r, Y) => { if (d < r) put(x, Y, z, B.twig); if (d >= r - 1.2 && d < r) put(x, Y + 1, z, B.twig); else if (d < 1.2 && n < .7) put(x, Y + 1, z, B.dot); };
+      const nest = (r, Y) => {
+        if (d < r) put(x, Y, z, d < r * .6 ? B.hay : B.twig);
+        if (d >= r - 1.3 && d < r + .3) { put(x, Y + 1, z, B.twig); if (((x + z + (sd & 3)) & 1) && d >= r - .8) put(x, Y + 2, z, B.twig); }
+        else if (d < 1.5 && n < .72) put(x, Y + 1, z, B.dot);
+      };
       const reed = () => { if (g < WL - 3) return; const t = Math.max(g, WL) + 3 + (n * 1000 & 7); fill(g, t, B.reed); if ((n * 100 & 7) < 3) fill(t, t + 2, B.cat); };
+
       if (k === 'burrow') {
-        mound(5.5, 2.6, n < .4 ? B.bg[l.b] : B.dirt, B.bg[l.b]);
-        if (av <= 1 && u >= -1 && u <= 5) {
-          const fl = y - Math.floor(Math.max(0, u) * 0.5);
-          fill(fl, y + 2, 0);
-          if (u === -1 && n < .5) put(x, fl, z, B.dirt);
+        // Warrens in an overgrown mossy knoll with arched root-framed entrance, excavated soil apron, side bolt-hole, clover/mushrooms & warm hay chamber
+        const wob = 1 + .14 * Math.sin(ang * 3 + (sd & 7));
+        const rM = 7.4 * wob;
+        if (d < rM) {
+          const hg = 4.6 * (1 - (d / rM) ** 1.75);
+          const t = y + Math.round(hg);
+          fill(Math.min(g, y) - 2, t, n < .25 ? B.stone : B.dirt);
+          if (t > g) {
+            put(x, t - 1, z, l.b === 1 ? B.snow : B.bg[l.b]);
+            if (d > 1.8 && n < .14 && l.b !== 1 && l.b !== 2) { put(x, t, z, B.stem, true); put(x, t + 1, z, B.flower[(n * 43 | 0) % 6], true); }
+            else if (d < 4.5 && n > .93 && l.b !== 1) put(x, t, z, B.cap3[(n * 19 | 0) % 3], true);
+            else if (n < .28 && l.b === 0) put(x, t, z, B.tuft, true);
+          }
         }
-        if (u >= 3 && u <= 6 && av <= 2) {
-          const fl = y - 2;
-          fill(fl, fl + 2, 0);
-          put(x, fl - 1, z, n < .6 ? B.hay : B.dry);
+        // Excavated earth fan & stepping pebbles in front of main entrance (u = 4..8)
+        if (u >= 3.5 && u <= 8.5 && av <= 2.4 - (u - 3.5) * .2) {
+          put(x, Math.min(g, y) - 1, z, n < .25 ? B.stone : B.dirt);
+          if (kp) kp(x, z, y + 4);
         }
-        if (Math.hypot(u - 4, v - 3.2) < 1.3) fill(y - 1, y + 2, 0);
-      } else if (k === 'den') {
-        mound(8.2, 3.8, B.dirt, B.bg[l.b]);
-        if (av <= 3 && u >= -1 && u <= 3) put(x, y + 3, z, n < .5 ? B.bark : B.stone);
-        if (av <= 1 && u >= -2 && u <= 4) {
-          const fl = y - Math.floor(Math.max(0, u) * 0.6);
-          fill(fl, y + 3, 0);
+        // Twisted tree root arch framing the entrance mouth
+        if (u >= 2 && u <= 4 && (av === 2 || av <= 2)) {
+          const archY = y + 3 - (av === 2 ? 1 : 0);
+          if (av === 2) fill(Math.min(g, y), archY, B.bark);
+          else if (u === 3) put(x, archY, z, B.bark);
         }
-        if (u >= 3 && u <= 7 && av <= 2.5) {
-          const fl = y - 2;
+        // Sloping entrance tunnel into cozy underground sleeping chamber
+        if (av <= 1.4 && u >= -1 && u <= 5.5) {
+          const fl = y - Math.floor(clamp((4.5 - u) * .55, 0, 3));
+          const ch = av < 1 ? 3 : 2;
+          fill(fl, fl + ch, 0);
+          put(x, fl - 1, z, B.dirt);
+        }
+        // Main underground chamber (u = -4..1.5, av <= 3) with hay bedding
+        if (Math.hypot(u + 1.2, v * .85) < 3.4) {
+          const fl = y - 3;
           fill(fl, fl + 3, 0);
-          put(x, fl - 1, z, n < .7 ? B.aleaf[n * 6 | 0] : B.dry);
-          if (n > .91 && u === 5 && av === 1) put(x, fl, z, B.bone);
+          put(x, fl - 1, z, n < .72 ? B.hay : B.dry);
+        }
+        // Secondary side bolt-hole escape tunnel
+        const sb = Math.hypot(u + 1.5, v - 4.4);
+        if (sb < 1.6) { fill(y - 2, y + 2, 0); if (sb >= 1.0 && n < .6) put(x, y + 1, z, B.bark); }
+      } else if (k === 'den') {
+        // Fox / badger sett beneath the gnarled buttress roots of an ancient hollow mossy stump
+        const rM = 9.5;
+        if (d < 6.8) {
+          const t = y + Math.round(3.6 * (1 - (d / 6.8) ** 1.8));
+          fill(Math.min(g, y) - 2, t, B.dirt);
+          if (t > g) put(x, t - 1, z, l.b === 1 ? B.snow : B.bg[l.b]);
+        }
+        // Ancient hollow stump rising above the mound + 5 spreading buttress roots
+        const rootW = Math.cos(ang * 5 + (sd & 3)), rStump = 3.4 + Math.max(0, rootW) * 2.8 * Math.max(0, 1 - (d - 2) / 6);
+        if (d < rStump) {
+          const sh = d < 3.3 ? 6 + ((hash2(x + 3, z, sd) * 4) | 0) - Math.round(d * .6) : Math.max(1, Math.round(3.5 - (d - 3.3) * .8));
+          if (d >= 1.9 || d < 3.3) {
+            const yTop = y + 2 + sh;
+            if (d >= 1.8) fill(Math.min(g, y), yTop, B.bark);
+            else fill(y + 3, y + 4, B.bark); // roof of hollow
+            if (n < .38 && d >= 1.8) put(x, yTop, z, l.b === 1 ? B.snow : B.tuft, true);
+            if (d >= 2.8 && d < 3.8 && n > .88) put(x, y + 3, z, B.cap3[1]); // shelf fungus on bark
+          }
+        }
+        // Overhanging mossy stone & bark brow over the front entrance
+        if (u >= 2 && u <= 5.5 && av <= 2.6) {
+          if (av >= 1.8) fill(Math.min(g, y), y + 3, n < .6 ? B.bark : B.stone);
+          else if (u <= 4.2) put(x, y + 3, z, B.bark);
+        }
+        // Entrance burrow & cozy autumn-leaf chamber under the stump
+        if (av <= 1.6 && u >= -1 && u <= 6.5) {
+          const fl = y - Math.floor(clamp((5 - u) * .5, 0, 3));
+          fill(fl, y + (av < 1.1 ? 3 : 2), 0);
+          put(x, fl - 1, z, B.dirt);
+        }
+        if (Math.hypot(u + 1.2, v * .85) < 3.8) {
+          const fl = y - 3;
+          fill(fl, fl + 4, 0);
+          put(x, fl - 1, z, n < .7 ? B.aleaf[(n * 12 | 0) % 3] : B.hay);
+          if (n > .88 && av <= 2) put(x, fl, z, B.bone);
+        }
+        // Berry bush growing beside the stump
+        if (Math.hypot(u - 1.5, v + 5.2) < 2.3) {
+          const bt = g + Math.round(2.6 * (1 - Math.hypot(u - 1.5, v + 5.2) / 2.4));
+          for (let Y = g; Y < bt; Y++) put(x, Y, z, n < .18 ? B.flower[0] : leafC, true);
         }
       } else if (k === 'cave') {
-        mound(11.5, 11, n < .45 ? B.rock : B.stone, l.b === 1 ? B.snow : n < .25 ? B.tuft : 0);
-        const hh = 8 - (av === 4 ? 3 : av === 3 ? 1 : 0);
-        if (av <= 4 && u >= -3) fill(y, y + hh, 0); else if (av <= 4 && u === -4) fill(y, y + hh, B.hole);
+        // Rugged layered crag bear/wolf den with overhanging rock brow, flanking boulders, mossy ledges, fallen log & vaulted interior
+        const cragR = 12.6 * (1 - .12 * Math.cos(ang * 3 + (sd & 7)) - Math.max(0, u) * .025);
+        if (d < cragR && !(u > 4.5 && av < 3.6)) {
+          const q = 1 - (d / cragR) ** 1.65;
+          const terr = Math.round(13.5 * q + 1.5 * vnoise(x / 5, z / 5, sd & 0xffff));
+          const t = y + Math.max(1, terr);
+          for (let Y = Math.min(g, y) - 2; Y < t; Y++) {
+            const strat = ((Y + (n * 3 | 0)) % 4 === 0) ? B.stone : B.rock;
+            put(x, Y, z, strat);
+          }
+          if (t > g) {
+            if (l.b === 1) put(x, t, z, B.snow);
+            else if (n < .36 && l.b !== 2) { put(x, t - 1, z, B.bg[l.b]); if (n < .18) put(x, t, z, B.tuft, true); }
+          }
+        }
+        // Overhanging rock arch brow & flanking guardian boulders at the mouth (u = 3..8)
+        if (u >= 3 && u <= 7.5 && av <= 5.2) {
+          if (av >= 3.3) {
+            const bh = y + Math.round(6.5 - (u - 3) * .8 - (av - 3.3) * 1.2);
+            if (bh > g) fill(Math.min(g, y), bh, n < .5 ? B.stone : B.rock);
+          } else if (u <= 6.2) {
+            const archTop = y + Math.round(7.5 - (av * av) * .35 - (u - 3) * .35);
+            fill(archTop, archTop + 3, n < .4 ? B.stone : B.rock);
+            if (u >= 5.2 && n < .45 && l.b !== 1 && l.b !== 2) put(x, archTop - 1, z, leafC, true); // hanging ivy/fern curtain
+          }
+        }
+        // Vaulted den interior & dry pine/moss sleeping nest at the back
+        const inVault = (u >= -6.5 && u <= 7.5) && av <= 3.8 - Math.max(0, -u - 2) * .35;
+        if (inVault) {
+          const fl = y - (u < 1 ? 1 : 0);
+          const ceilH = Math.max(3, Math.round(7.2 - (av * av) * .35 - Math.max(0, -u - 2) * .5));
+          fill(fl, fl + ceilH, 0);
+          put(x, fl - 1, z, u < 0 ? (n < .65 ? B.dry : B.hay) : (n < .4 ? B.dirt : B.stone));
+          if (u >= -5 && u <= 3 && n > .92 && av <= 2.5) put(x, fl, z, B.bone);
+        }
+        // Fallen mossy trunk beside the den entrance
+        if (v >= 5.5 && v <= 6.8 && u >= -1 && u <= 6) {
+          fill(Math.min(g, y), y + 2, B.bark);
+          if (n < .3 && l.b !== 1) put(x, y + 2, z, B.tuft, true);
+        }
       } else if (k === 'hoard') {
         mound(23.5, 22, n < .45 ? B.rock : B.stone, l.b === 1 ? B.snow : n < .2 ? B.tuft : 0);
         const hh = 16 - (av >= 10 ? 6 : av === 9 ? 3 : av === 8 ? 1 : 0);
         if (av <= 10 && u >= -9) fill(y, y + hh, 0); else if (av <= 10 && u === -10) fill(y, y + hh, B.hole);
         const gd = Math.hypot(u + 4, v * .7);
-        if (gd < 6.5 && av <= 9) {
-          const t = y + Math.round(3.6 * (1 - gd * gd / 42));
-          for (let Y = y; Y < t; Y++) put(x, Y, z, n < .62 ? B.hive : n < .9 ? B.hay : B.glow);
-          if (n > .97) put(x, t, z, B.bone);
-        } else if (av <= 9 && u >= 5 && u <= 16 && n < .04) put(x, y, z, B.bone);
+        if (gd < 7.5 && av <= 9) {
+          const t = y + Math.round(4.6 * (1 - gd * gd / 56));
+          for (let Y = y; Y < t; Y++) put(x, Y, z, n < .58 ? B.hive : n < .85 ? B.hay : B.glow);
+          if (n > .92) put(x, t, z, n > .97 ? B.bio[5] : B.bone);
+        } else if (av <= 9 && u >= 4 && u <= 16 && n < .06) put(x, y, z, B.bone);
       } else if (k === 'glade') {
-        if (d >= 5.2 && d < 7 && n < .55) { put(x, g, z, B.stem, true); put(x, g + 1, z, B.flower[n < .3 ? 4 : 3], true); }
-        else if (d < 4.2) { if (kp) kp(x, z, g + 1); if (n < .08) put(x, g, z, B.flower[4], true); }
-      } else if (k === 'hive') {
-        if (d < 1.5) fill(g, y + 3, B.bark);
-        if (au <= 1 && av <= 1) {
-          for (let Y = y + 3; Y < y + 7; Y++) put(x, Y, z, Y & 1 ? B.hive : B.hive2);
-          if (!au && !av) put(x, y + 7, z, B.hive2);
-          if (u === 1 && !av) put(x, y + 4, z, B.hole);
-        }
-      } else if (k === 'hollow') {
-        if (d < 2.6) { fill(g, y + 8 + (n * 3 | 0), B.bark); if (u === 2 && !av) fill(y + 3, y + 5, B.hole); }
-        else if (d < 3.4 && n < .3) fill(g, y + 1, B.bark);
-      } else if (k === 'leafpile') {
-        if (d < 3.2) fill(Math.min(g, y), y + Math.round(2.6 * (1 - d * d / 10.2)), n < .5 ? B.aleaf[n * 6 | 0] : B.dry, true);
-      } else if (k === 'shed') {
-        if (au === 4 && av === 5) fill(g, y + 12, B.rail); else if (u === -4 && av < 5) fill(g, y + 11, B.plank);
-        if (au <= 5 && av <= 6) put(x, y + 12 + (u > 1 ? 1 : 0), z, B.roof);
-        if (u >= -3 && u <= -2 && av <= 3) fill(g, y + 2 + (n < .5 ? 1 : 0), B.hay); else if (u === 2 && av <= 2) fill(g, y + 1, B.plank);
-      } else if (k === 'coop') {
-        if (au <= 3 && av <= 3) {
-          if (au === 3 && av === 3) fill(g, y + 2, B.rail);
-          fill(y + 2, y + 7, B.plank);
-          if (u === 3 && !av) fill(y + 2, y + 4, B.hole);
-        }
-        if (au <= 4 && av <= 4) fill(y + 7, y + 8 + Math.min(3, 4 - au), B.roof);
-        if (!av && (u === 4 || u === 5)) put(x, y + 5 - u, z, B.plank);
-      } else if (k === 'snag') {
-        if (!dx && !dz) fill(g, top, B.dead); else if (!av && (u === 1 || u === 2)) put(x, y + 5, z, B.dead); else if (!au && v === -1) put(x, y + 8, z, B.dead);
-        nest(2.7, top);
-      } else if (k === 'eyrie') {
-        if (d < 4.6) fill(g, y + Math.round((top - y) * Math.min(1, (4.6 - d) / 2.4)), n < .5 ? B.rock : B.stone);
-        nest(3.7, top);
-      } else if (k === 'rocknest') { mound(4.2, 3, n < .5 ? B.rock : B.stone); nest(2.5, top); }
-      else if (k === 'reednest') { if (d >= 1.4 && d < 2.7) put(x, g, z, B.hay); else if (d < 1 && g >= WL) put(x, g, z, B.dot); else if (d >= 3.5 && d < 7.5 && n < .16) reed(); }
-      else if (k === 'reeds') { if (d < 7.5 && n < .2) reed(); }
-      else if (k === 'sandnest') { if (d >= 1.6 && d < 3) put(x, g, z, B.sand); else if (d < 1.6 && n < .6) put(x, g, z, B.dot); }
-      else if (k === 'crabs') { if (d < 6 && g >= WL) { if (n < .045) put(x, g - 1, z, B.hole); else if (n < .1) put(x, g, z, B.sand); } }
-      else if (k === 'rookery') {
-        for (let i = 0; i < 5; i++) {
-          const dd = i < 4 ? Math.hypot(dx - Math.round(Math.cos(i * 1.6 + 1) * 5), dz - Math.round(Math.sin(i * 1.6 + 1) * 5)) : d;
-          if (dd >= 1 && dd < 2.3) put(x, g, z, B.stone); else if (dd < 1) put(x, g, z, B.dot);
-        }
-      } else if (k === 'bed') { if (dx * dx + dz * dz * 1.6 < 22 && n < .55) put(x, g, z, B.dry, true); }
-      else if (k === 'oasis') {
-        const rr = 7.5 + n * 1.2; if (d >= rr) continue;
-        if (g > y) fill(y, g, 0); else if (g < y) fill(g, y, B.bg[l.b]);
-        if (d < 2.6) { put(x, y - 1, z, this.wid(false, 3)); put(x, y - 2, z, this.wid(false, 3)); if (kp) kp(x, z, y + 1); }
-        else if (d < 3.8) { put(x, y - 1, z, this.wid(false, 1)); if (kp) kp(x, z, y + 1); }
-        else if (d < 5.6 + n) {
-          put(x, y - 1, z, B.bg[0]);
-          if (n < .3) put(x, y, z, B.tuft, true); else if (n > .93) { put(x, y, z, B.reed); put(x, y + 1, z, B.reed); }
-        }
+        if (d >= 5.2 && d < 8.5 && n < .62) { put(x, g, z, B.stem, true); put(x, g + 1, z, B.flower[(n * 37 | 0) % 6], true); }
+        else if (d >= 8.5 && d < 11 && n < .18) put(x, g, z, B.bio[(n * 23 | 0) % 4], true);
+        else if (d < 4.5) { if (kp) kp(x, z, g + 1); if (n < .12) put(x, g, z, B.flower[4], true); }
+      } else {
+        this._lairTreeShore(l, x, z, y, g, u, v, au, av, d, n, ang, top, leafC, put, fill, mound, nest, reed, kp);
       }
     }
-    if (k === 'oasis') for (let i = 0; i < 2 + (sd & 1); i++) {
+    if (k === 'oasis') this._lairOasisPalms(l, X0, Z0, X1, Z1, put);
+  },
+  _lairTreeShore(l, x, z, y, g, u, v, au, av, d, n, ang, top, leafC, put, fill, mound, nest, reed, kp) {
+    const B = this.B, k = l.kind, sd = l.seed, dx = x - l.x, dz = z - l.z, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d];
+    if (k === 'hive') {
+      // Gnarled honey-tree with spreading roots, leafy bough & tiered golden wild beehive hanging over wildflowers
+      const rT = d < 2.2 ? 1 : (d < 3.4 && Math.cos(ang * 4 + (sd & 3)) > .45 ? -1 : 0);
+      if (rT === 1) fill(Math.min(g, y), y + 11, B.bark);
+      else if (rT === -1) fill(Math.min(g, y), y + 2, B.bark);
+      if (av <= .8 && u >= 1 && u <= 5) put(x, y + 9 + (u > 3 ? 1 : 0), z, B.bark);
+      const cd = Math.hypot(dx - dc * 1.5, dz - ds * 1.5);
+      if (cd < 5.6) {
+        const ch = Math.round(4.2 * Math.sqrt(Math.max(0, 1 - (cd / 5.6) ** 2)));
+        for (let Y = y + 10; Y < y + 11 + ch; Y++) put(x, Y, z, leafC, true);
+      }
+      const hd = Math.hypot(u - 3.5, v);
+      if (hd < 2.1) {
+        for (let hy = 0; hy < 5; hy++) {
+          const hr = hy === 0 || hy === 4 ? 1.2 : 2.05;
+          if (hd <= hr) put(x, y + 4 + hy, z, (hy & 1) ? B.hive : B.hive2);
+        }
+        if (Math.round(u) === 5 && av === 0) put(x, y + 5, z, B.hole);
+      }
+      if (d >= 2.4 && d < 7.5 && n < .24 && g >= WL) { put(x, g, z, B.stem, true); put(x, g + 1, z, B.flower[(n * 41 | 0) % 6], true); }
+    } else if (k === 'hollow') {
+      const butt = Math.cos(ang * 5 + (sd & 7)) > .35;
+      if (d < 2.9) {
+        const th = 13 + ((sd >> 4) & 3);
+        if (d >= 1.5) fill(Math.min(g, y), y + th, B.bark);
+        else { fill(Math.min(g, y), y + 4, B.bark); put(x, y + 3, z, B.hay); fill(y + 8, y + th, B.bark); }
+        if (u >= 1.4 && u <= 3.1 && av <= .9) fill(y + 4, y + 7, 0);
+      } else if (d < 4.4 && butt) {
+        fill(Math.min(g, y), y + Math.max(1, Math.round(4.5 - d)), B.bark);
+      }
+      if (av === 0 && (u === 3 || u === 4)) put(x, y + 3, z, B.bark);
+      if (d < 6.8) {
+        const ch = Math.round(5.2 * Math.sqrt(Math.max(0, 1 - (d / 6.8) ** 2)));
+        for (let Y = y + 12; Y < y + 13 + ch; Y++) put(x, Y, z, leafC, true);
+      }
+    } else if (k === 'leafpile') {
+      if (v >= 2.2 && v <= 3.6 && au <= 4.2) { fill(Math.min(g, y), y + 2, B.bark); if (n < .35) put(x, y + 2, z, B.tuft, true); }
+      const ld = Math.hypot(u, v + .5);
+      if (ld < 4.0) {
+        const lt = y + Math.round(3.4 * (1 - (ld / 4.0) ** 1.7));
+        fill(Math.min(g, y), lt, n < .65 ? B.aleaf[(n * 18 | 0) % 3] : B.dry, true);
+        if (u >= 2.2 && u <= 4.0 && Math.abs(v + .5) <= .8) fill(y, y + 2, 0);
+      }
+    } else if (k === 'shed') {
+      if ((au === 4 || au === 0) && av === 5) fill(Math.min(g, y), y + 12, B.bark);
+      else if (u === -4 && av <= 5) fill(Math.min(g, y), y + 11, B.plank);
+      else if (av === 5 && u >= -4 && u <= 1) fill(Math.min(g, y), y + 5, B.plank);
+      if (au <= 5 && av <= 6) {
+        const ry = y + 12 + Math.max(0, 3 - Math.floor(av * .5));
+        put(x, ry, z, B.roof);
+        if (av === 6 || au === 5) put(x, ry - 1, z, B.plank);
+      }
+      if (u >= -3 && u <= -1 && av <= 3) fill(Math.min(g, y), y + 2 + (n < .5 ? 1 : 0), B.hay);
+      else if (u >= 2 && u <= 3 && av >= 1 && av <= 3) {
+        if (av === 1 || av === 3 || u === 2 || u === 3) put(x, g, z, B.plank);
+        if (u === 2 && av === 2) put(x, g, z, B.lake[1]);
+      }
+    } else if (k === 'coop') {
+      if (au <= 3 && av <= 3) {
+        if (au === 3 && av === 3) fill(Math.min(g, y), y + 3, B.rail);
+        if (au === 3 || av === 3) fill(y + 2, y + 7, B.plank);
+        else { put(x, y + 2, z, B.hay); fill(y + 3, y + 7, 0); }
+        if (u === 3 && !av) fill(y + 3, y + 5, 0);
+      }
+      if (au <= 4 && av <= 4) fill(y + 7, y + 8 + Math.min(3, 4 - au), B.roof);
+      if (!av && (u >= 4 && u <= 6)) put(x, Math.max(g, y + 6 - u), z, B.plank);
+    } else if (k === 'snag') {
+      if (d < 1.5) fill(Math.min(g, y), top, B.dead);
+      else if (d < 2.8 && Math.cos(ang * 3) > .4) fill(Math.min(g, y), y + 2, B.dead);
+      if (!av && (u >= 1 && u <= 3)) put(x, y + 5 + (u >> 1), z, B.dead);
+      else if (!au && (v === -1 || v === -2)) put(x, y + 8, z, B.dead);
+      nest(3.0, top);
+    } else if (k === 'eyrie') {
+      const cr = 5.8 * (1 + .15 * Math.sin(ang * 4 + (sd & 3)));
+      if (d < cr) {
+        const py = y + Math.round((top - y) * Math.pow(Math.max(0, 1 - d / cr), .75));
+        fill(Math.min(g, y) - 2, py, ((py + x) & 3) ? B.rock : B.stone);
+      }
+      nest(4.1, top);
+    } else if (k === 'rocknest') { mound(4.8, 3.6, n < .5 ? B.rock : B.stone); nest(2.8, top); }
+    else if (k === 'reednest') {
+      if ((sd & 3) === 0) {
+        if (d < 4.6) {
+          const lt = Math.max(WL, y) + Math.round(4.4 * (1 - (d / 4.6) ** 1.7));
+          for (let Y = Math.min(g, WL - 2); Y < lt; Y++) put(x, Y, z, ((Y + x + z) & 1) ? B.twig : B.bark);
+          if (d < 2.2) { fill(WL, WL + 2, 0); put(x, WL - 1, z, B.hay); }
+        } else if (d >= 5 && d < 9 && n < .22) reed();
+      } else {
+        if (d >= 1.5 && d < 3.0) { put(x, Math.max(g, WL), z, B.hay); if (d >= 2.1 && n < .6) put(x, Math.max(g, WL) + 1, z, B.twig); }
+        else if (d < 1.5 && g >= WL - 1) { put(x, Math.max(g, WL), z, B.hay); if (n < .65) put(x, Math.max(g, WL) + 1, z, B.dot); }
+        else if (d >= 3.5 && d < 8.5 && n < .2) reed();
+        else if (g < WL && d >= 3 && d < 8 && n > .92) put(x, WL, z, B.lily, true);
+      }
+    }
+    else if (k === 'reeds') { if (d < 8.5 && n < .24) reed(); else if (g < WL && d < 8 && n > .9) put(x, WL, z, B.lily, true); }
+    else if (k === 'sandnest') {
+      if (d >= 1.8 && d < 3.5) put(x, g, z, B.sand);
+      else if (d < 1.8) { if (g > WL) put(x, g - 1, z, B.sand); if (n < .65) put(x, g, z, B.dot); }
+      else if (d >= 4 && d < 6.5 && av <= .8 && u > 0) put(x, g, z, B.dead);
+    }
+    else if (k === 'crabs') {
+      if (d < 6.5 && g >= WL) {
+        if (d < 2.4) fill(g, g + (d < 1.4 ? 2 : 1), B.rock);
+        else if (n < .055) { put(x, g - 1, z, B.hole); put(x, g, z, 0); }
+        else if (n > .93) put(x, g, z, B.shell, true);
+      }
+    }
+    else if (k === 'rookery') {
+      for (let i = 0; i < 5; i++) {
+        const dd = i < 4 ? Math.hypot(dx - Math.round(Math.cos(i * 1.6 + 1) * 5), dz - Math.round(Math.sin(i * 1.6 + 1) * 5)) : d;
+        if (dd >= 1.1 && dd < 2.5) { put(x, g, z, B.stone); if (n < .4) put(x, g + 1, z, B.stone); }
+        else if (dd < 1.1) put(x, g, z, B.dot);
+      }
+    } else if (k === 'bed') {
+      if (u < -1.5 && d >= 3.2 && d < 5.6 && l.b !== 1 && l.b !== 2) {
+        const bh = g + 1 + ((n * 3) | 0);
+        for (let Y = g; Y < bh; Y++) put(x, Y, z, leafC, true);
+      } else if (dx * dx + dz * dz * 1.5 < 24 && n < .68) {
+        put(x, g, z, n < .45 ? B.dry : B.hay, true);
+      }
+    } else if (k === 'oasis') {
+      const rr = 7.5 + n * 1.2; if (d >= rr) return;
+      if (g > y) fill(y, g, 0); else if (g < y) fill(g, y, B.bg[l.b]);
+      if (d < 2.6) { put(x, y - 1, z, this.wid(false, 3)); put(x, y - 2, z, this.wid(false, 3)); if (kp) kp(x, z, y + 1); }
+      else if (d < 3.8) { put(x, y - 1, z, this.wid(false, 1)); if (kp) kp(x, z, y + 1); }
+      else if (d < 5.6 + n) {
+        put(x, y - 1, z, B.bg[0]);
+        if (n < .3) put(x, y, z, B.tuft, true); else if (n > .93) { put(x, y, z, B.reed); put(x, y + 1, z, B.reed); }
+      }
+    }
+  },
+  _lairOasisPalms(l, X0, Z0, X1, Z1, put) {
+    const B = this.B, y = l.y, sd = l.seed;
+    for (let i = 0; i < 2 + (sd & 1); i++) {
       const a = (sd >>> 4 & 255) / 40.7 + i * 2.3, X0p = Math.round(l.x + Math.cos(a) * 4.6), Z0p = Math.round(l.z + Math.sin(a) * 4.6);
       const hh = 11 + (sd >>> (8 + i * 2) & 3) * 2, lean = .25;
       if (X0p < X0 - 8 || X0p > X1 + 8 || Z0p < Z0 - 8 || Z0p > Z1 + 8) continue;
@@ -213,6 +404,27 @@ const LandGen = Object.assign(Land.prototype, {
         continue;
       }
       const lf = this.gleaf(t), lf2 = this.gleaf({ b: t.b, kind: t.kind, seed: t.seed + 8 }), sd = t.seed;
+      if ((T.hole || T._fastHz) && (this._lt | 0) >= 2) {
+        const bk = this.gbark(t), tr = Math.max(1, Math.round(t.r));
+        for (let y = t.y; y < t.y + t.H * .68; y++) for (let dz = -tr; dz <= tr; dz++) for (let dx = -tr; dx <= tr; dx++) {
+          if (dx * dx + dz * dz <= tr * tr && t.x + dx >= X0 && t.x + dx <= X1 && t.z + dz >= Z0 && t.z + dz <= Z1) put(t.x + dx, y, t.z + dz, bk);
+        }
+        for (const c of T.clumps(t)) {
+          const [cx, cy, cz, rx, ry] = c;
+          if (cx + rx < X0 || cx - rx > X1 || cz + rx < Z0 || cz - rx > Z1) continue;
+          const irx2 = 1 / (rx * rx), iry2 = 1 / (ry * ry);
+          for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) {
+            const dz2 = (z - cz) * (z - cz) * irx2; if (dz2 >= 1) continue;
+            for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
+              const d2 = dz2 + (x - cx) * (x - cx) * irx2; if (d2 >= 1) continue;
+              for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(LSY - 1, Math.ceil(cy + ry)); y++) {
+                if (d2 + (y - cy) * (y - cy) * iry2 < .96) put(x, y, z, lf, true);
+              }
+            }
+          }
+        }
+        continue;
+      }
       Flora.draw(T.giant(t), X0, Z0, X1, Z1, put, this.gbark(t), (x, y, z) => hash2(x, y * 3 + z, sd) < .22 ? lf2 : lf, 2, true);
     }
     const far2 = LodMesh.on && (this._lt | 0) >= 2;
@@ -315,6 +527,10 @@ const LandGen = Object.assign(Land.prototype, {
         const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2];
         const lf2 = far2 ? null : b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
         if (pine) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, lf, lf2, true); }
+        else if ((T.hole || T._fastHz) && far2) {
+          trunk(t, H * .68, birch ? B.bark2 : B.bark, tw);
+          blob(t, t.x + .5, t.y + H * .68, t.z + .5, Math.max(4, H * (birch ? .19 : .3)), H * (birch ? .32 : .25), lf, lf2, false);
+        }
         else Flora.draw(T.tree(t, birch ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, birch ? B.bark2 : B.bark, (x, y, z) => lf2 && hash2(x, y + z * 5, t.seed) < .3 ? lf2 : lf, 1);
       }
     }
@@ -325,6 +541,10 @@ const LandGen = Object.assign(Land.prototype, {
     Farm.geo(T);
     const chArr = new Array(LNCY).fill(0);
     const col = { cx, cz, key: ckey(cx, cz), ch: chArr, occ: null, mod: 0, mesh: null, todo: 0, ready: false, fT: Farm.T };
+    if (this.opt.hole && X0 >= 1 && X0 + 16 <= this.lot.sx - 1 && Z0 >= 1 && Z0 + 16 <= this.lot.sz - 1) {
+      for (let cy = 0, topCy = this.ly >> 4; cy < topCy; cy++) chArr[cy] = B.rock;
+      return this.foldGen(col);
+    }
     let hmin = 1e9, hmax = -1e9, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     T.colBegin(X0 - 1, Z0 - 1, X0 + 16, Z0 + 16);
     try {
@@ -531,19 +751,69 @@ const LandGen = Object.assign(Land.prototype, {
         if (zn <= 0) return;
         if (hash2((x >> 1) + (Y >> 1) * 57, z >> 1, sdm + 1) < Math.min(.4, zn * 2.5 + .08) * k) wr(o, Y, gm[(hash2(x >> 6, z >> 6, sdm + 2) * 4) | 0]);
       };
-      if (c1 >= c0) for (let o = 0; o < 256; o++) {
-        const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
-        for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 3); Y++) {
-          if (at(o, Y) || (trd && trd.has(Y << 8 | o))) continue;
-          const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
-          if (dn && tr[dn] !== 2) {
-            if (r < .035) { wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]); if (r < .015 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]); }
-            else if (r < .065) { const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 3 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id); }
-            else if (r < .12) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, B.stone); }
-            else if (hot && r < .07) wr(o, Y - 1, R.lava);
-          } else if (up && tr[up] !== 2 && r > .88) {
-            const n = 1 + ((r * 1e4) % 4 | 0);
-            for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, k === n - 1 && r > .97 ? B.bio[6] : B.rock);
+      if (c1 >= c0) {
+        // Collect crystal geode chambers & skylight shafts touching this column
+        const geodes = [], skies = [];
+        for (const c of cvs) {
+          if (c.geodes) for (const g of c.geodes) if (g[0] + g[3] + 2 >= X0 && g[0] - g[3] - 2 <= X0 + 16 && g[2] + g[3] + 2 >= Z0 && g[2] - g[3] - 2 <= Z0 + 16) geodes.push(g);
+          if (c.sky && c.sky.length >= 3) {
+            const sr = c.sky[2] + 3;
+            if (c.sky[0] + sr >= X0 && c.sky[0] - sr <= X0 + 16 && c.sky[1] + sr >= Z0 && c.sky[1] - sr <= Z0 + 16) skies.push(c.sky);
+          }
+        }
+        for (let o = 0; o < 256; o++) {
+          const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
+          let inGeode = -1;
+          for (let gi = 0; gi < geodes.length; gi++) {
+            const g = geodes[gi];
+            if ((x - g[0]) * (x - g[0]) + (z - g[2]) * (z - g[2]) <= (g[3] + 1.5) * (g[3] + 1.5)) { inGeode = g[4]; break; }
+          }
+          let nearSky = false;
+          for (let si = 0; si < skies.length; si++) {
+            const sk = skies[si], sd2 = (x - sk[0]) * (x - sk[0]) + (z - sk[1]) * (z - sk[1]);
+            if (sd2 >= (sk[2] - 1.5) * (sk[2] - 1.5) && sd2 <= (sk[2] + 2.2) * (sk[2] + 2.2)) { nearSky = true; break; }
+          }
+          for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 2); Y++) {
+            if (at(o, Y) || (trd && trd.has(Y << 8 | o))) continue;
+            const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
+            if (dn && tr[dn] !== 2) {
+              if (inGeode >= 0 && r < .42) {
+                const cid = r < .12 ? B.bio[(inGeode * 2 + (r * 30 | 0)) % 8] : R.crys[inGeode % 3];
+                const len = 1 + ((r * 1e4) % 4 | 0);
+                for (let k = 0; k < len && !at(o, Y + k); k++) wr(o, Y + k, k === len - 1 && r < .22 ? B.bio[(inGeode + 3) % 8] : cid);
+              } else if (r < .04) {
+                wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]);
+                if (r < .018 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]);
+              } else if (r < .075) {
+                const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 4 | 0);
+                for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id);
+              } else if (r < .145) {
+                // Stalagmites & full floor-to-ceiling limestone columns where cave roof lies within 11 cells!
+                let ceilD = 0;
+                for (let k = 1; k <= 11 && Y + k < LSY; k++) if (at(o, Y + k)) { ceilD = k; break; }
+                if (ceilD >= 5 && r < .092) {
+                  for (let k = 0; k < ceilD; k++) wr(o, Y + k, (k === 0 || k === ceilD - 1) ? B.rock : B.stone);
+                } else {
+                  const n = 1 + ((r * 1e4) % 5 | 0);
+                  for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, k === 0 ? B.rock : B.stone);
+                }
+              } else if (!hot && r > .965) {
+                wr(o, Y, r > .985 ? B.gcap : B.cap3[(r * 900 | 0) % 3]);
+              } else if (hot && r < .08) wr(o, Y - 1, R.lava);
+            } else if (up && tr[up] !== 2) {
+              if (inGeode >= 0 && r > .62) {
+                const cid = r > .88 ? B.bio[(inGeode + 2) % 8] : R.crys[inGeode % 3];
+                const len = 1 + ((r * 1e4) % 4 | 0);
+                for (let k = 0; k < len && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, cid);
+              } else if (nearSky && !hot && r > .68) {
+                // Lush hanging skylight & grotto vines with occasional glowing biolume blossom tips
+                const vlen = 2 + ((r * 1e4) % 7 | 0);
+                for (let k = 0; k < vlen && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, k === vlen - 1 && r > .91 ? B.bio[1] : B.leaf[1]);
+              } else if (r > .85) {
+                const n = 1 + ((r * 1e4) % 5 | 0);
+                for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, k === n - 1 && r > .965 ? B.bio[6] : B.rock);
+              }
+            }
           }
         }
       }
@@ -586,7 +856,8 @@ const LandGen = Object.assign(Land.prototype, {
       }
     }
     setMode(1);
-    Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp);
+    const inHome = X0 >= -64 && X1 <= T.lx + 64 && Z0 >= -24 && Z1 <= T.lz + 64;
+    if (!inHome) { Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp); }
     {
       const mb = T.moor() && T.moor().box;
       if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) {
@@ -745,19 +1016,26 @@ const LandGen = Object.assign(Land.prototype, {
       const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };
       const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; };
       for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);
-      for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);
-      for (const r of T.mills(X0, Z0, X1, Z1, [])) MillGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);
+      if (!inHome) {
+        for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);
+        for (const r of T.mills(X0, Z0, X1, Z1, [])) MillGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);
+      }
     }
   },
   _genWild(col, X0, Z0, surf, pmax, put, setMode) {
     const T = this.T, B = this.B, X1 = X0 + 15, Z1 = Z0 + 15;
+    const inHome = X0 >= -64 && X1 <= T.lx + 64 && Z0 >= -24 && Z1 <= T.lz + 64;
     this.trees(X0, Z0, X1, Z1, put);
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; };
-    for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
-    for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);
-    for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);
+    if (!inHome) {
+      for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
+      for (const q of T.pens(X0, Z0, X1, Z1, [])) Pen.draw(this, q, X0, Z0, X1, Z1, put, gh, kp);
+      for (const o of Odds.over(T, X0, Z0, X1, Z1, [])) Odds.draw(this, o, X0, Z0, X1, Z1, put, gh, kp);
+    } else {
+      for (const l of T.lairs0(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh, kp);
+    }
     const FF = this.ffx(), FM = Farm.pal(this).set;
     for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);
     const reed = (x, z, h, r, g) => {
@@ -939,9 +1217,11 @@ const LandGen = Object.assign(Land.prototype, {
       if (r > .16) continue;
       for (let y = L - 3; y <= L - (r < .05 ? 0 : 1); y++) put(x, y, z, r < .09 ? B.stone : B.rock, true);
     }
-    Settle.draw(this, X0, Z0, put);
-    Air.draw(this, X0, Z0, put);
-    Port.draw(this, X0, Z0, put);
-    Air.ddraw(this, X0, Z0, put);
+    if (!(X0 >= -64 && X0 + 15 <= this.T.lx + 64 && Z0 >= -24 && Z0 + 15 <= this.T.lz + 64)) {
+      Settle.draw(this, X0, Z0, put);
+      Air.draw(this, X0, Z0, put);
+      Port.draw(this, X0, Z0, put);
+      Air.ddraw(this, X0, Z0, put);
+    }
   },
 });

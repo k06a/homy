@@ -3,6 +3,162 @@
 // tryCol, jmake, jaim, remesh), packed worker brick ingest (gotGen, gotBase), and streaming ring planner (extra, plan, aloft, update).
 
 const LandStream = Object.assign(Land.prototype, {
+  // Pack GPU-ready QMesh buffers (groups + far LODs + RayFar horizon tiles) into a compact binary ViewSnap for ~100ms instant save restore
+  packViewSnap() {
+    if (typeof gl === 'undefined' || !gl || this.groups.size < 4) return null;
+    const groups = [], lods = [], rays = [];
+    for (const [gk, g] of this.groups) {
+      if (!g || !g.mesh || (!g.no && !g.nt)) continue;
+      const bytes = g.mesh.bytes | 0;
+      const buf = bytes > 0 ? (g.mesh._cpu ? g.mesh._cpu.slice(0) : g.mesh.read(0, bytes)) : new Uint8Array(0);
+      const ns = g._ns | 0, nq = g._nq != null ? g._nq : Math.max(0, g.no - ns);
+      groups.push([gk, nq, g.nt | 0, ns, g.y0, g.y1, buf, g._sbuf || null]);
+    }
+    for (let k = 0; k < LODN; k++) {
+      for (const [key, l] of this.lods[k]) {
+        if (!l) continue;
+        if (l.f) {
+          if (l.buf) rays.push([k, key, l.x0, l.z0, l.x1, l.z1, l.buf.slice(0)]);
+          continue;
+        }
+        if (!l.mesh || (!l.no && !l.nt)) continue;
+        const bytes = l.mesh.bytes | 0; if (bytes <= 0) continue;
+        const ns = l._ns | 0, nq = l._nq != null ? l._nq : Math.max(0, l.no - ns);
+        const lbuf = l.mesh._cpu ? l.mesh._cpu.slice(0) : l.mesh.read(0, bytes);
+        lods.push([k, key, nq, l.no | 0, l.nt | 0, ns, l.x0, l.z0, l.x1, l.z1, l.y0, l.y1, lbuf, l._sbuf || null]);
+      }
+    }
+    return {
+      v: 1, build: BUILD.n, gen: GEN,
+      editRoot: this.editTree ? this.editTree.rootHash >>> 0 : 0,
+      px: this.px, py: this.py, pz: this.pz, lodC: this.lodC, fogR: this.fogR,
+      groups, lods, rays,
+    };
+  },
+  applyViewSnap(snap, px, py, pz) {
+    if (!snap || snap.v !== 1 || snap.gen !== GEN || snap.build !== BUILD.n) return false;
+    const curRoot = this.editTree ? this.editTree.rootHash >>> 0 : 0;
+    if ((snap.editRoot >>> 0) !== curRoot) return false;
+    if (Math.hypot((px ?? snap.px) - snap.px, (pz ?? snap.pz) - snap.pz) > 64) return false;
+    const B = this.ownB || (this.ownB = new Uint8Array(OWN_N * OWN_N));
+    const sg = this._snapGroups = new Set();
+    this._snapTiles = null;
+    for (const r of snap.groups) {
+      const [gk, nq, nt, ns, y0, y1, buf, sbuf] = r;
+      const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768;
+      const mesh = new QMesh(1);
+      mesh.upload({ buf, nq, nt, sbuf, ns });
+      const g = {
+        mesh, no: nq + ns, nt, _nq: nq, _ns: ns, _sbuf: sbuf,
+        x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0, y1,
+        M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]),
+      };
+      this.groups.set(gk, g);
+      sg.add(gk);
+      for (let kz = 0; kz < 2; kz++) for (let kx = 0; kx < 2; kx++) {
+        const cx = gx * 2 + kx, cz = gz * 2 + kz, at = Own.at(B, cx, cz);
+        if (B[at] !== 255) {
+          B[at] = 255;
+          const row = at / OWN_N | 0;
+          if (!(row >= this.ownR0)) this.ownR0 = row;
+          if (!(row <= this.ownR1)) this.ownR1 = row;
+        }
+      }
+    }
+    for (const r of snap.lods) {
+      const [k, key, nq, no, nt, ns, x0, z0, x1, z1, y0, y1, buf, sbuf] = r;
+      if (k < 0 || k >= LODN) continue;
+      const mesh = new QMesh(0);
+      mesh.upload({ buf, nq, nt, sbuf, ns });
+      this.lods[k].set(key, {
+        mesh, no, nt, _nq: nq, _ns: ns, _sbuf: sbuf, x0, z0, x1, z1, y0, y1,
+        M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, x0, 0, z0, 1]),
+      });
+    }
+    if (snap.rays && typeof RayFar !== 'undefined' && RayFar.on) {
+      const needRs = RayFar.need(this);
+      if (needRs !== RayFar.rs) { RayFar.rs = needRs; RayFar.ts = Math.log2(needRs) - 5; }
+      for (const r of snap.rays) {
+        const [k, key, x0, z0, x1, z1, buf] = r;
+        if (k < 0 || k >= LODN || !buf) continue;
+        const tx = Math.floor(key / 65536) - 32768, tz = key % 65536 - 32768;
+        this.lods[k].set(key, RayFar.put(this, k, tx, tz, { f: 1, x0, z0, x1, z1, buf }));
+      }
+    }
+    this.px = px ?? snap.px; this.py = py ?? snap.py; this.pz = pz ?? snap.pz;
+    if (snap.lodC) this.lodC = snap.lodC;
+    this._snapHold = null;
+    this._snapSaved = true;
+    return true;
+  },
+  buildGroup(gk) {
+    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = [], sl = [];
+    let g = this.groups.get(gk), no = 0, nt = 0, ns = 0, y0 = 1e9, y1 = -1, old = 0;
+    if (this._snapGroups && this._snapGroups.has(gk)) {
+      let allReady = true, anyMod = false;
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+        const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k));
+        if (!col || !col.mesh) allReady = false;
+        if (col && col.mod) anyMod = true;
+      }
+      if (!allReady && !anyMod && LodPool.ok && this.pid) return;
+      this._snapGroups.delete(gk);
+      if (!allReady) {
+        for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+          const cx = gx * 2 + i, cz = gz * 2 + k, ck = ckey(cx, cz);
+          let col = this.cols.get(ck);
+          if (!col) col = this.own(cx, cz);
+          if (!col.mesh) {
+            col.mesh = new Array(LNCY).fill(null);
+            for (let cy = 0; cy < LNCY; cy++) this.meshChunk(col, cy);
+            col.todo = 0; col.ready = true;
+          }
+        }
+      }
+    }
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+      const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
+      for (let cy = 0; cy < LNCY; cy++) {
+        const sv = col.sm && col.sm[cy]; if (sv) { sl.push(sv); ns += sv.length >> 6; }
+        let m = col.mesh[cy];
+        if (m && !m.vo && !(g && m.g === g)) { this.meshChunk(col, cy); m = col.mesh[cy]; if (m && !m.vo) m = null; }
+        if (!m && !sv) continue;
+        if (m) { list.push(m); no += m.no; nt += m.nt; if (!m.vo) old++; }
+        if (cy * 16 < y0) y0 = cy * 16;
+        if (cy * 16 + 16 > y1) y1 = cy * 16 + 16;
+      }
+    }
+    this.ownPut(gx, gz);
+    if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
+    let sbuf = null;
+    if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }
+    if (!g) {
+      g = {
+        mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0,
+        M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]),
+      };
+      this.groups.set(gk, g);
+    }
+    const d = { nq: no, nt, sbuf, ns };
+    if (old) {
+      const parts = []; let run = null;
+      for (let t = 0; t < 2; t++) for (const m of list) {
+        const n = (t ? m.nt : m.no) * 16; if (!n) continue;
+        if (m.vo) { parts.push(t ? m.vt : m.vo); run = null; }
+        else { const at = t ? m.ot : m.oo; if (run && run[0] + run[1] === at) run[1] += n; else parts.push(run = [at, n]); }
+      }
+      g.mesh.join(parts, (no + nt) * 16, d);
+    } else {
+      const buf = d.buf = new Uint8Array((no + nt) * 16); let o = 0;
+      for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
+      for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
+      g.mesh.upload(d);
+    }
+    let o = 0;
+    for (const m of list) { m.oo = o; o += m.no * 16; }
+    for (const m of list) { m.ot = o; o += m.nt * 16; m.vo = m.vt = null; m.g = g; }
+    g.no = no + ns; g.nt = nt; g._nq = no; g._ns = ns; g._sbuf = sbuf; g.y0 = y0; g.y1 = y1;
+  },
   queueColMesh(col, k) {
     const ch = Vox._ch(col);
     let n = 0;
@@ -52,6 +208,11 @@ const LandStream = Object.assign(Land.prototype, {
     };
   },
   lightTick(ms) {
+    const sgSnap = this._snapHold ? this.sg : 0;
+    if (sgSnap) this.sg = 0;
+    try { return this._lightTickBody(ms); } finally { if (sgSnap) this.sg = sgSnap; }
+  },
+  _lightTickBody(ms) {
     if (!this.lv) {
       this.lv = new LightVol(LW, LH, LW);
       if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW);
@@ -229,7 +390,7 @@ const LandStream = Object.assign(Land.prototype, {
     return Math.hypot(dx, dz) - s.R - TOWN_NEAR - TOWN_AHEAD * Math.max(0, 1 - vs / TOWN_FAST);
   },
   townAhead(px, pz) {
-    if (!Settle.on) return;
+    if (!Settle.on || this.opt.hole || (this.T && this.T._fastHz)) return;
     const r = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD, T = this.T;
     for (let gz = Math.floor((pz - r) / ST_G); gz <= Math.floor((pz + r) / ST_G); gz++) {
       for (let gx = Math.floor((px - r) / ST_G); gx <= Math.floor((px + r) / ST_G); gx++) {
@@ -239,31 +400,37 @@ const LandStream = Object.assign(Land.prototype, {
     }
   },
   readyAt(x0, z0, x1, z1) {
+    if (this._deferPool) return false;
     if (!this.inf || !this.pid || !LodPool.ok) return true;
-    let miss = Settle.lack(this, x0, z0, x1, z1);
-    if (Roads.ok(this.T)) {
-      const N = this.T._rn || Roads.init(this.T);
-      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
-        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
-          if (!N.cells.has(Roads.key(gx, gz)) && Facts.get('rdc', gx, gz, this) === undefined) miss = 1;
+    const T = this.T, M = T._stm;
+    const rdOk = Roads.ok(T), N = rdOk ? T._rn : null;
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+      for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+        const sk = (gx + 32768) * 65536 + (gz + 32768), sc = M && M.get(sk);
+        if (!sc) return false;
+        const s = sc.s;
+        if (s && !(s.vg || s.wv) && (s.kind === 0 || Weave.on(T, s))) return false;
+        const rk = Roads.key(gx, gz);
+        if (rdOk) {
+          if (!N || !N.cells.has(rk)) return false;
+        } else if (!(this.opt.hole || T._fastHz) && !(T._cprep && T._cprep.has(rk))) {
+          return false;
         }
       }
     }
-    return !miss;
+    return true;
   },
   tryCol(cx, cz, j) {
-    const t = this.jnow(); if (!this.pid || !LodPool.ok) { this.own(cx, cz); return 0; }
+    const t = this.jnow();
+    if (!this.pid || !LodPool.ok || this.T.hole || this.T._fastHz) {
+      this.own(cx, cz);
+      return 0;
+    }
     if (j.w0 === undefined) j.w0 = t; else if (t - j.w0 > HERE_WAIT.max) { this.heldOut++; this.own(cx, cz); return 0; }
     const w = this.rwant; if (w && Roads.lacks(this, w[0], w[1])) return t + HERE_WAIT.step;
     this.rwant = null;
-    const x0 = cx * 16, z0 = cz * 16; if (Settle.lack(this, x0 - 32, z0 - 32, x0 + 48, z0 + 48)) return t + HERE_WAIT.step;
-    let cpMiss = 0;
-    for (let gz = Math.floor((z0 - 32) / ST_G); gz <= Math.floor((z0 + 48) / ST_G); gz++) {
-      for (let gx = Math.floor((x0 - 32) / ST_G); gx <= Math.floor((x0 + 48) / ST_G); gx++) {
-        if (Facts.get('cprep', gx, gz, this) === undefined) cpMiss = 1;
-      }
-    }
-    if (cpMiss) return t + HERE_WAIT.step;
+    const x0 = cx * 16, z0 = cz * 16;
+    if (!this.lotCol(cx, cz) && Settle.lack(this, x0 - 32, z0 - 32, x0 + 48, z0 + 48)) return t + HERE_WAIT.step;
     Roads.hold = this.T;
     try { this.own(cx, cz); }
     catch (e) { if (e !== Roads.WAIT) throw e; this.rwant = [e.gx, e.gz]; this.heldN++; Roads.lacks(this, e.gx, e.gz); return t + HERE_WAIT.step; }
@@ -273,8 +440,22 @@ const LandStream = Object.assign(Land.prototype, {
   jmake(j, t0, ms) {
     const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
     if (Jobs.kind(key) === JOB.town) {
-      const s = j.d, left = Math.max(0, (ms - (now() - t0)) * TOWN_SHARE);
-      if (!s || s.plan || Settle.step(this, s, j.due <= this.jnow() ? Math.max(left, TOWN_RUSH) : left)) { this.tjn--; return; }
+      const s = j.d;
+      if (!s || s.plan) { this.tjn--; return; }
+      if (LodPool.ok && this.pid) {
+        const ro = s.R + 120;
+        let wait = Settle.lack(this, s.x - ro, s.z - ro, s.x + ro, s.z + ro) ? 1 : 0;
+        if (Roads.ok(this.T)) {
+          for (let gz = Math.floor((s.z - ro) / ST_G); gz <= Math.floor((s.z + ro) / ST_G); gz++) {
+            for (let gx = Math.floor((s.x - ro) / ST_G); gx <= Math.floor((s.x + ro) / ST_G); gx++) {
+              if (Roads.lacks(this, gx, gz)) wait = 1;
+            }
+          }
+        }
+        if (wait) return this.jnow() + HERE_WAIT.step;
+      }
+      const left = Math.max(0, (ms - (now() - t0)) * TOWN_SHARE);
+      if (Settle.step(this, s, j.due <= this.jnow() ? Math.max(left, TOWN_RUSH) : left)) { this.tjn--; return; }
       return Math.max(this.jnow(), j.due);
     }
     if (Jobs.kind(key) === JOB.here) {
@@ -385,7 +566,7 @@ const LandStream = Object.assign(Land.prototype, {
   },
   release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } },
   genOk(cx, cz, k) {
-    return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz)
+    return GENW.on && LodPool.ok && !!this.pid && (!this.lotCol(cx, cz) || !!this.opt.hole)
       && !this.hot(cx, cz) && !this.gbad.has(k);
   },
   hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); },
@@ -503,7 +684,7 @@ const LandStream = Object.assign(Land.prototype, {
     if (c && !core) f = this.seen(x - 8, z - 8, x + 8, z + 8) ? 1 : (x - c.eye[0]) * c.f[0] + (z - c.eye[2]) * c.f[2] > 0 ? .25 : -1;
     return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
   },
-  dueAll() { return clamp((this.lodR(0) * 1.2 + 2 * TILE) * 3.2 / LEAD.vref, LODW.late + 1, 90); },
+  dueAll() { return Math.max(clamp((Math.max(this.lodR(0), Math.min(this.farR(), 700)) * 1.2 + 2 * TILE) * 3.2 / LEAD.vref, LODW.late + 1, 90), (this._maxDue || 0) + 1); },
   dueCol(cx, cz, core) {
     const x = cx * 16 + 8, z = cz * 16 + 8, u = this.due(x, z, core);
     return core && this.vs <= LEAD.v0 ? Math.min(u, LODW.due * (.2 + .7 * Math.min(1, Math.hypot(x - this.px, z - this.pz) / 192))) : u;
@@ -522,8 +703,19 @@ const LandStream = Object.assign(Land.prototype, {
   plan(t) {
     this.qT = t; const W = [], seen = new Set(), tx = this.ft[0], tz = this.ft[1], px = this.px, pz = this.pz, q = [], c0 = tx * 4 - 5, d0 = tz * 4 - 5;
     const add = (a, b) => { const k = ckey(a, b); if (!seen.has(k)) { seen.add(k); W.push([a, b, W.length < 9]); } };
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) add(tx + a, tz + b);
-    if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
+    if (this.opt.hole) {
+      const txA = Math.floor((px - TILE / 2) / TILE), tzA = Math.floor((pz - TILE / 2) / TILE);
+      for (let b = 0; b <= 1; b++) for (let a = 0; a <= 1; a++) add(txA + a, tzA + b);
+      for (const x of this.xt) add(x[0], x[1]);
+      const pad = [[txA - 1, tzA], [txA + 2, tzA], [txA, tzA - 1], [txA + 1, tzA - 1]];
+      for (let i = 0; i < pad.length && W.length < 7; i++) add(pad[i][0], pad[i][1]);
+    } else if (this.T && this.T._fastHz) {
+      add(tx, tz);
+      if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
+    } else {
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) add(tx + a, tz + b);
+      if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
+    }
     this.want = W; this.wantK = seen;
     if (!this.noGen) for (const [a, b, core] of W) for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) {
       const k = ckey(cx, cz), c = this.cols.get(k);
@@ -627,13 +819,15 @@ const LandStream = Object.assign(Land.prototype, {
         if (full && q[2] > GENW.near) { held.push(q); continue; }
         if (LodPool.gen(this, q[0], q[1], q[3], q[2] <= GENW.near)) { if (!q[4]) this.gneed.add(k); continue; }
         full = true;
-        if (!this.opt.hole && q[2] <= GENW.near && (q[3] < LODW.late || hn < HERE_AHEAD)) {
-          hn++; GENW.here++; this.hereAsk(q[0], q[1], q[3], q[4] ? 0 : 1, q[4] ? JOB_WHO.way : JOB_WHO.plan); continue;
-        }
         held.push(q); continue;
       }
       if (q[4]) { if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 0, JOB_WHO.way); else held.push(q); } continue; }
-      if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
+      if (!has) {
+        const due = (!this._idle && (this.opt.hole || this.T._fastHz)) ? 0 : q[3];
+        if (due < LODW.late || hn++ < (this.T._fastHz ? 64 : HERE_AHEAD)) this.hereAsk(q[0], q[1], due, 1, JOB_WHO.plan);
+        else held.push(q);
+        continue;
+      }
       const col = this.cols.get(k);
       if (col.ready || col.todo) continue;
       if (gw) { col.todo = LNCY; this.gwait.add(k); this.gtest(q[0], q[1], k); }
@@ -642,7 +836,7 @@ const LandStream = Object.assign(Land.prototype, {
     if (qi) this.queue = held.length ? held.concat(Q.slice(qi)) : Q.slice(qi);
     LodPool.flush();
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
-    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); RdShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
     this.townAhead(px, pz);
     {
       const P = this.lplan;

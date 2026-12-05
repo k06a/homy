@@ -21,21 +21,67 @@ const StShare = {
   tick(L, px, pz) {
     if (!L.stK || !this.on) return;
     const own = this.take(L.T); if (own) this.got(L, own, null);
-    const gx = Math.floor(px / ST_G), gz = Math.floor(pz / ST_G), at = gx + ',' + gz;
+    const isPrev = L.opt.hole || (typeof Game !== 'undefined' && Game.state === 'start');
+    const warmR = isPrev ? 1 : Math.min(ST_WARM, Math.max(2, Math.ceil((L.farR() + 300) / ST_G)));
+    const gx = Math.floor(px / ST_G), gz = Math.floor(pz / ST_G), at = gx + ',' + gz + ':' + warmR;
     if (L.stAt === at) return; L.stAt = at;
     const want = [];
-    for (let dz = -ST_WARM; dz <= ST_WARM; dz++) for (let dx = -ST_WARM; dx <= ST_WARM; dx++) {
+    for (let dz = -warmR; dz <= warmR; dz++) for (let dx = -warmR; dx <= warmR; dx++) {
       const k = (gx + dx + 32768) * 65536 + (gz + dz + 32768);
       if (L.stK.has(k) || L.stA.has(k) || L.T._stm && L.T._stm.has(k)) continue;
-      L.stA.add(k); want.push([gx + dx, gz + dz, Math.max(Math.abs(dx), Math.abs(dz)) * 100 + Math.hypot(dx, dz)]);
+      L.stA.add(k);
+      const ring = Math.max(Math.abs(dx), Math.abs(dz));
+      want.push([gx + dx, gz + dz, ring * 100 + Math.hypot(dx, dz), ring]);
     }
     want.sort((a, b) => a[2] - b[2]);
     const W = LodPool.ws;
     for (let i = 0, n = 0; i < want.length; i += ST_JOB, n++) {
-      const w = W[n % W.length], j = ++LodPool.seq; LodPool.jobs.set(j, { L, st: 1 });
-      try { w.postMessage({ t: 'st', id: L.pid, j, cells: want.slice(i, i + ST_JOB).map(c => [c[0], c[1]]) }); } catch (e) { LodPool.jobs.delete(j); }
+      const w = W[n % W.length], j = ++LodPool.seq, slice = want.slice(i, i + ST_JOB);
+      const minRing = slice[0][3];
+      const pri = minRing <= 1 ? -5 + minRing : LODW.late + minRing * .4;
+      LodPool.jobs.set(j, { L, st: 1 });
+      try { w.postMessage({ t: 'st', id: L.pid, j, p: pri, cells: slice.map(c => [c[0], c[1]]) }); } catch (e) { LodPool.jobs.delete(j); }
     }
   },
+};
+
+// Share computed Roads.cell records across workers & main thread so 5 workers never recompute the same 1.5s road network cell!
+const RdShare = {
+  on: true,
+  all(T) {
+    if (!this.on || !T._rn || !T._rn.cells.size || typeof Roads === 'undefined') return null;
+    const out = [];
+    for (const c of T._rn.cells.values()) { try { out.push([c.gx, c.gz, Roads.pack(T, c)]); } catch (e) {} }
+    return out.length ? out : null;
+  },
+  begin(L) {
+    L.rdK = new Set();
+    if (this.on) {
+      L.T._rdOut = [];
+      if (L.T._rn) for (const c of L.T._rn.cells.values()) L.rdK.add(Roads.key(c.gx, c.gz));
+    }
+  },
+  end(L) { L.rdK = null; if (L.T) L.T._rdOut = null; },
+  take(T) { const o = T._rdOut; if (!o || !o.length) return null; T._rdOut = []; return o; },
+  put(T, list) {
+    if (!list || typeof Roads === 'undefined') return;
+    for (const [gx, gz, r] of list) {
+      const N = T._rn || Roads.init(T);
+      if (!N.cells.has(Roads.key(gx, gz))) { try { Roads.take(T, gx, gz, r); } catch (e) {} }
+    }
+  },
+  got(L, list, w) {
+    if (!L.rdK || !list) return;
+    const fresh = [];
+    for (const e of list) {
+      const k = Roads.key(e[0], e[1]);
+      if (!L.rdK.has(k)) { L.rdK.add(k); fresh.push(e); }
+    }
+    if (!fresh.length) return;
+    if (w) this.put(L.T, fresh);
+    for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'rdc', id: L.pid, c: fresh }); } catch (e) {}
+  },
+  tick(L) { if (L.rdK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
 };
 
 const FarShare = {
@@ -87,7 +133,10 @@ const FarCache = {
   begin(msg) {
     this.end();
     if (IN_WORKER || typeof indexedDB === 'undefined' || store.get('nofarc', 0)) return;
-    const s = JSON.stringify([BUILD.n, GEN, msg.seed, msg.opt, msg.sx, msg.sz, msg.meta]); let h1 = 0x811c9dc5, h2 = 0x1234567;
+    const s = msg.opt && msg.opt.hole
+      ? JSON.stringify([BUILD.n, GEN, 'pv', msg.seed, msg.opt.site, msg.opt.biome, msg.opt.town, msg.opt.road, msg.opt.relief, msg.sx, msg.sz])
+      : JSON.stringify([BUILD.n, GEN, msg.seed, msg.opt, msg.sx, msg.sz, msg.meta]);
+    let h1 = 0x811c9dc5, h2 = 0x1234567;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
     const ns = this.ns = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36), all = store.get('farc', []);
     const cur = all.find(e => e.ns === ns) || { ns, b: 0 };
@@ -357,7 +406,8 @@ const LandLod = Object.assign(Land.prototype, {
     if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d);
     const mesh = new QMesh(); mesh.upload(d);
     return {
-      mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1,
+      mesh, no: d.no, nt: d.nt, _nq: d.nq != null ? d.nq : d.no, _ns: d.ns || 0, _sbuf: d.sbuf || null,
+      x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1,
       M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]),
     };
   },
@@ -455,7 +505,7 @@ const LandLod = Object.assign(Land.prototype, {
     const FF = tg ? this._ff || (IN_WORKER ? this.ffx() : null) : null;
     const kLvl = Math.round(Math.log2(step)) - 1;
     if (edPack === undefined) edPack = this.packModTile(kLvl, tx, tz);
-    T.q = big ? step : 0;
+    T.q = (this.opt.hole || (T && T._fastHz)) ? step : big ? step : 0;
     const bore = !fld && step <= 8 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null;
     let bo = null, bmin = 1e9;
     const scoped = size <= ST_G; if (scoped) T.colBegin(X0 - step * 2, Z0 - step * 2, X0 + size + step * 2, Z0 + size + step * 2);
@@ -492,6 +542,17 @@ const LandLod = Object.assign(Land.prototype, {
         wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (frozen(T.b, T.pool) ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
       }
     } finally { if (scoped) T.colEnd(); }
+    if ((this.opt.hole || (this.T && this.T._fastHz && this.noX)) && this.lot) {
+      const lsx = this.lot.sx - 1, lsz = this.lot.sz - 1;
+      for (let k = 0; k < N; k++) {
+        const sz = Z0 + (k - 1) * step + step / 2;
+        if (sz <= 1 || sz >= lsz) continue;
+        for (let i = 0; i < N; i++) {
+          const sx = X0 + (i - 1) * step + step / 2;
+          if (sx > 1 && sx < lsx) { const q = k * N + i; hs[q] = Math.min(hs[q], this.ly); wsf[q] = 0; }
+        }
+      }
+    }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     Air.lodSurf(this, X0, Z0, step, N, sf);
     const hasEd = !!(edPack && edPack.cols && edPack.cols.length);
@@ -709,7 +770,8 @@ const LandLod = Object.assign(Land.prototype, {
       box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc));
     };
     if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) {
-      const sl = this.slot(i); if (big) { hbox(sl.box); continue; }
+      const sl = this.slot(i);
+      if (big || this.opt.hole || (T && T._fastHz)) { hbox(sl.box); continue; }
       const ax = sl.x0 - X0, dy = LG - GY + 1, stSpan = step <= 2 ? 2 : step;
       for (const q of this.slotMipSky(sl, stSpan)) {
         if (ax + q[0] < size && ax + q[0] + q[2] > 0 && q[1] - Z0 < size && q[1] + stSpan - Z0 > 0) {
@@ -917,7 +979,8 @@ const LandLod = Object.assign(Land.prototype, {
     this.lodMs += now() - t0; this.lodCnt++; return true;
   },
   lodFeed() {
-    if (this.queue.length && this.queue[0] && this.queue[0][2] < 96) return;
+    const isStart = this.opt.hole || (typeof Game !== 'undefined' && Game.state === 'start');
+    if (!isStart && this.queue.length && this.queue[0] && this.queue[0][2] < 48) return;
     const T = this.ltodo; let full = false;
     for (let i = T.length - 1; i >= 0; i--) {
       const t = T[i], id = t[0] + ckey(t[1], t[2]) * 8;
@@ -931,7 +994,8 @@ const LandLod = Object.assign(Land.prototype, {
   },
   lodPump(ms, t0) {
     const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz, t1 = now(); let n = 0, i = 0;
-    while (i < R.length && n < 16) {
+    const cap = (!this._idle || this.opt.hole || (typeof Game !== 'undefined' && Game.state === 'start')) ? 64 : 16;
+    while (i < R.length && n < cap) {
       const left = !n || now() - t0 < ms; if (!left && now() - t1 >= ms * .5) break;
       if (!left && !this.lodHole(R[i].k, R[i].tx, R[i].tz)) { i++; continue; }
       const r = i ? R.splice(i, 1)[0] : R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0, id = k + key * 8;

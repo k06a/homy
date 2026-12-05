@@ -188,9 +188,13 @@ const Pen = {
     if (!this.on() || !(Lib.done && Lib.loaded >= Lib.total)) { if (this.live.size) for (const st of [...this.live.values()]) this.sleep(st); return; }
     const e = Sim.eye(p);
     if ((this.scanT -= dt) <= 0) {
-      this.scanT = .8; const R = Sim.r(PEN.R);
-      for (const st of [...this.live.values()]) { const q = st.q; if (Math.hypot(st.P.cx - e.x, st.P.cz - e.z) > R + 120 || !Fauna.loaded(st.P.cx, st.P.cz)) this.sleep(st); }
-      for (const q of w.T.pens(e.x - R, e.z - R, e.x + R, e.z + R, [])) if (!this.live.has(q.key) && Math.hypot((q.x0 + q.x1) / 2 - e.x, (q.z0 + q.z1) / 2 - e.z) < R && this.ready(q)) this.wake(q);
+      const R = Sim.r(PEN.R), sr = w.inf && w.lodR && !Sim.E ? Math.min(R, w.lodR(0) + 48) : R;
+      for (const st of [...this.live.values()]) { if (Math.hypot(st.P.cx - e.x, st.P.cz - e.z) > R + 120 || !Fauna.loaded(st.P.cx, st.P.cz)) this.sleep(st); }
+      if (w.readyAt && !w.readyAt(e.x - sr - 160, e.z - sr - 160, e.x + sr + 160, e.z + sr + 160)) this.scanT = .25;
+      else {
+        this.scanT = .8;
+        for (const q of w.T.pens(e.x - sr, e.z - sr, e.x + sr, e.z + sr, [])) if (!this.live.has(q.key) && Math.hypot((q.x0 + q.x1) / 2 - e.x, (q.z0 + q.z1) / 2 - e.z) < R && this.ready(q)) this.wake(q);
+      }
     }
     for (const st of this.live.values()) if (Sim.live(st.P.cx, st.P.cz, 60)) this.step(st, dt, p);
     this.btnTick(dt, p);

@@ -20,12 +20,17 @@ const Night = {
   // a warm place for insects: the biome (0 meadow, 3 tropic, 4 autumn, 5 sakura, 6 savanna, 7 swamp, 8 mushroom); snow and desert have none
   warm(b) { return [1, 0, 0, 1.2, .55, 1, .5, 1.3, .8][b] || 0; },
   // the land of a cell at full detail (cached values must not depend on the level of detail being drawn)
-  probe(x, z) { const T = this.w.T, q = T.q, wl0 = WL; T.q = 0; const h = T.at(x, z), o = { h, b: T.b, f: T.f, m: T.m, wl: T.wl, rk: T.rk, flat: T.flat, pool: T.pool, rd: T.rd }; T.q = q; WL = wl0; return o; },
+  probe(x, z) {
+    if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) { this._wait = 1; return { h: Math.floor(this.w.T.natC(x, z)), b: 1, f: 0, m: 1, wl: WL, rk: 1, flat: 0, pool: 0, rd: 0 }; }
+    const T = this.w.T, q = T.q, wl0 = WL; T.q = 0; const h = T.at(x, z), o = { h, b: T.b, f: T.f, m: T.m, wl: T.wl, rk: T.rk, flat: T.flat, pool: T.pool, rd: T.rd }; T.q = q; WL = wl0; return o;
+  },
   home(x, z) { const T = this.w.T; return x > -10 && z > -10 && x < T.lx + 10 && z < T.lz + 10; },   // the player's own lot
   // ---- fireflies ----
   flyCell(gx, gz) {
     const key = ckey(gx, gz); let c = this.fc.get(key); if (c !== undefined) return c;
-    const G = NIGHT.fG, s = this.w.T.s + 5100, x = (gx + .5) * G, z = (gz + .5) * G, o = this.probe(x, z); c = null;
+    const G = NIGHT.fG, s = this.w.T.s + 5100, x = (gx + .5) * G, z = (gz + .5) * G;
+    if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) return undefined;
+    const o = this.probe(x, z); c = null;
     if (!(o.h < o.wl || o.m > .3 || o.rk || o.pool || o.rd || o.flat > .5 || this.home(x, z))) {   // over grass: not over water, rock, a road, a street or a lot
       const k = this.warm(o.b) * (.15 + sstep(.45, .78, vnoise(x / 70, z / 70, s)) + (o.h < o.wl + 4 ? .7 : 0) + (o.f > .15 && o.f < .6 ? .35 : 0) - (o.flat > 0 ? .3 : 0));
       const n = Math.min(4, Math.floor(hash2(gx, gz, s + 1) * k * 3.4));
@@ -66,6 +71,7 @@ const Night = {
   batCell(gx, gz) {
     const key = ckey(gx, gz); let c = this.bc.get(key); if (c !== undefined) return c;
     const G = NIGHT.bG, s = this.w.T.s + 5200; c = null;
+    if (this.w.readyAt && !this.w.readyAt(gx * G, gz * G, gx * G + G, gz * G + G)) return undefined;
     if (hash2(gx, gz, s) < .55) {
       let best = null;
       for (let i = 0; i < 7; i++) {   // over the water if there is any, else over a clearing at the edge of a wood
@@ -101,6 +107,7 @@ const Night = {
   owlCell(gx, gz) {
     const key = ckey(gx, gz); let c = this.oc.get(key); if (c !== undefined) return c;
     const G = NIGHT.oG, s = this.w.T.s + 5300; c = null;
+    if (this.w.readyAt && !this.w.readyAt(gx * G - 32, gz * G - 32, gx * G + G + 32, gz * G + G + 32)) return undefined;
     if (hash2(gx, gz, s) < .6) {
       const T = this.w.T, q = T.q, wl0 = WL; T.q = 0;
       const tr = T.smalls(gx * G, gz * G, gx * G + G - 1, gz * G + G - 1, []).filter(t => t.H >= 14 && !t.palm && t.x >= gx * G && t.x < gx * G + G && t.z >= gz * G && t.z < gz * G + G && !this.home(t.x, t.z));

@@ -62,14 +62,16 @@ Object.assign(Terr.prototype, {
   farmPut(gx, gz, r) { (this.wfc || (this.wfc = new Map())).set(this.millKey(gx, gz), r); },
   // a machine's own ground within r of (x, z): what is built and, for a mill, the yard its sails sweep
   millNear(x, z, r) {
-    for (const s of this.mills(x - r, z - r, x + r, z + r, [])) { const K = MILL_KIND[s.kind], q = Math.max(MillGen.yard(K), K.r0 + 4) + r; for (const m of s.ms) if (Math.hypot(m.x - x, m.z - z) < q) return true; }
+    const asyncOf = !IN_WORKER && typeof Facts !== 'undefined' && Facts.w && Facts.w.T === this && Facts.w.pid && typeof LodPool !== 'undefined' && LodPool.ok ? (k, gx, gz) => Facts.get(k, gx, gz) : null;
+    for (const s of this.mills(x - r, z - r, x + r, z + r, [], asyncOf)) { const K = MILL_KIND[s.kind], q = Math.max(MillGen.yard(K), K.r0 + 4) + r; for (const m of s.ms) if (Math.hypot(m.x - x, m.z - z) < q) return true; }
     return false;
   },
   // does the tree t { x, z, y, H, R } stand in the way of a machine: its crown in the yard of a mill, its top in the sweep of the
   // blades of a turbine, its trunk by what is built
   millYard(t) {
     const R = t.R || 0;
-    for (const s of this.mills(t.x - R, t.z - R, t.x + R, t.z + R, [])) { const K = MILL_KIND[s.kind], Y = MillGen.yard(K), sw = MillGen.sweep(K), low = MillGen.low(K);
+    const asyncOf = !IN_WORKER && typeof Facts !== 'undefined' && Facts.w && Facts.w.T === this && Facts.w.pid && typeof LodPool !== 'undefined' && LodPool.ok ? (k, gx, gz) => Facts.get(k, gx, gz) : null;
+    for (const s of this.mills(t.x - R, t.z - R, t.x + R, t.z + R, [], asyncOf)) { const K = MILL_KIND[s.kind], Y = MillGen.yard(K), sw = MillGen.sweep(K), low = MillGen.low(K);
       for (const m of s.ms) { const d = Math.hypot(m.x - t.x, m.z - t.z); if (d < (Y ? Y + 4 + R : t.y + t.H > m.y + low - 6 ? sw + 4 + R : K.r0 + 3 + R * .4)) return true; } }
     return false;
   },

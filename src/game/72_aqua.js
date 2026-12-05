@@ -29,7 +29,8 @@ const Aqua = {
   // the water at a point: o.d — depth (below 0 — dry land, -99 — not a place for wildlife), o.h — the bottom, o.wl — the water level,
   // o.w — 1 still fresh water, 2 the river, 4 the sea; o.c — 1 cold, 2 temperate, 4 warm
   probe(x, z, o) {
-    const T = this.w.T, h = T.at(x, z), wl = T.wl; o.h = h; o.wl = wl;
+    if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) { o.h = 0; o.wl = WL; o.d = -99; o.wait = 1; this._wait = 1; return o; }
+    const T = this.w.T, h = T.at(x, z), wl = T.wl; o.h = h; o.wl = wl; o.wait = 0;
     if (T.pool || T.flat > 0 || (x > -8 && z > -8 && x < T.lx + 8 && z < T.lz + 8)) { o.d = -99; return o; }
     o.d = wl - h; if (o.d > 0) { const b = T.b; o.w = T.sea ? 4 : T.wR && Math.abs(T.rv ? x - T.rx(z) : z - T.river(x)) < 26 ? 2 : 1; o.c = b === 1 ? 1 : b === 2 || b === 3 || b === 6 ? 4 : 2; }
     return o;
@@ -37,12 +38,16 @@ const Aqua = {
   fits(a, p) { return p.d >= a.d[0] && p.d <= a.d[1] && a.w.includes('frs'[p.w >> 1]) && (!a.c || a.c.includes('ctw'[p.c >> 1])); },
   cell(lv, gx, gz) {
     const M = this.cells[lv], key = ckey(gx, gz); let c = M.get(key); if (c !== undefined) return c;
+    const G = AQ_G[lv], sp = lv ? 2.2 : 1, cx = (gx + .5) * G, cz = (gz + .5) * G, he = .5 * sp * G + 64;
+    if (this.w.readyAt && !this.w.readyAt(cx - he, cz - he, cx + he, cz + he)) return undefined;
+    this._wait = 0;
     const T = this.w.T, q = T.q; T.q = 0; c = this.make(lv, gx, gz); T.q = q;   // cached: always at full detail
+    if (this._wait) return undefined;
     if (M.size > 3000) M.clear(); M.set(key, c); return c;
   },
   make(lv, gx, gz) {
     const G = AQ_G[lv], s = this.w.T.s + 4100 + lv * 500, H = k => hash2(gx, gz, s + k), sp = lv ? 2.2 : 1, pts = [], o = this._o;
-    for (let i = 0; i < AQ_N[lv]; i++) { const x = (gx + .5 + (H(10 + i) - .5) * sp) * G, z = (gz + .5 + (H(30 + i) - .5) * sp) * G; this.probe(x, z, o); if (o.d > .3) pts.push({ x, z, d: o.d, w: o.w, c: o.c }); }
+    for (let i = 0; i < AQ_N[lv]; i++) { const x = (gx + .5 + (H(10 + i) - .5) * sp) * G, z = (gz + .5 + (H(30 + i) - .5) * sp) * G; this.probe(x, z, o); if (o.wait) { this._wait = 1; return null; } if (o.d > .3) pts.push({ x, z, d: o.d, w: o.w, c: o.c }); }
     if (!pts.length) return null;
     const out = [], list = this.species()[lv];
     for (let slot = 0; slot < (lv ? 1 : 2); slot++) {
@@ -113,17 +118,23 @@ const Aqua = {
   },
   sleep(g) { if (g.mem.length) Fauna.list = Fauna.list.filter(c => c.aq !== g); this.n[g.lv] -= g.mem.length; g.mem = []; this.live.delete(g.id); },
   scan(p) {
+    const t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
+    let miss = 0;
     for (const g of [...this.live.values()]) if (Math.hypot(g.cx - p.x, g.cz - p.z) > Sim.r(AQ_R[g.lv]) + g.R + 40) this.sleep(g);
     for (let lv = 0; lv < 2; lv++) {
-      const G = AQ_G[lv], R = Sim.r(AQ_R[lv]), pad = lv ? G * .6 : 0, near = [];
-      if (this.w.readyAt && !this.w.readyAt(p.x - R - pad, p.z - R - pad, p.x + R + pad, p.z + R + pad)) continue;
+      const G = AQ_G[lv], R = Sim.r(AQ_R[lv]), pad = lv ? G * .6 : 0, near = [], M = this.cells[lv];
       for (let gz = Math.floor((p.z - R - pad) / G); gz <= Math.floor((p.z + R + pad) / G); gz++) for (let gx = Math.floor((p.x - R - pad) / G); gx <= Math.floor((p.x + R + pad) / G); gx++) {
-        const c = this.cell(lv, gx, gz); if (!c) continue;
+        const cached = M.has(ckey(gx, gz));
+        if (!cached && now() - t0 > bud) { miss = 1; continue; }
+        const c = this.cell(lv, gx, gz);
+        if (c === undefined) { miss = 1; continue; }
+        if (!c) continue;
         for (const g of c) if (!this.live.has(g.id)) { g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g); }
       }
       // the nearest first, while there is room on this scale
       near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n[lv] + g.n <= AQ_MAX[lv]) this.wake(g);
     }
+    if (miss) this.scanT = .25;
   },
   // how much the species rests at this hour: 0 … 1, half an hour to settle and to get going
   rest(a) {

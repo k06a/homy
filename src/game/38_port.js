@@ -30,7 +30,7 @@ const PORT_LINE = [['hover', 'catferry', 'paddle'], ['ferry', 'catferry', 'river
 const PORT_HOME = [['trawler', 'yacht', 'trawler', 'hover', 'yacht', 'tug'], ['trawler', 'tug', 'research', 'superyacht', 'tallship', 'barge', 'yacht', 'icebreaker'], ['tug', 'research', 'destroyer', 'icebreaker', 'superyacht', 'tallship', 'barge', 'trawler']];
 const Port = {
   on: true,
-  ok(T) { return this.on; },
+  ok(T) { return this.on && !(T && (T.hole || T._fastHz)); },
   key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
   // how far (x, z) is from the nearest shore along the field, in cells (negative on land)
   sea(T, x, z) { const e = T.seaE(x, z), g = Math.hypot(T.seaE(x + 16, z) - e, T.seaE(x, z + 16) - e) / 16; return g < 1e-12 ? (e < 0 ? 1e9 : -1e9) : -e / g; },
@@ -173,7 +173,15 @@ const Port = {
   // function of the seed on every thread, so Terr.at never has to find that port inside a frame. → the port this thread keeps for the cell
   take(T, gx, gz, p) {
     const M = T._port || (T._port = new Map()), k = this.key(gx, gz); let P = M.get(k); if (P !== undefined) return P;
-    P = p ? Object.assign({ s: null, I: null, ln: undefined }, p) : null; M.set(k, P); return P;
+    if (p) {
+      P = Object.assign({ _s: undefined, I: null, ln: undefined }, p);
+      Object.defineProperty(P, 's', {
+        get() { return this._s !== undefined ? this._s : (this._s = Settle.cell(T, gx, gz).s); },
+        set(v) { this._s = v; },
+        enumerable: true, configurable: true,
+      });
+    } else P = null;
+    M.set(k, P); return P;
   },
   // the frame of a pier: u across it (+u its right side looking out to sea), v out to sea from its root on the shore
   uv(P, x, z) { const ex = x - P.x, ez = z - P.z; return [ex * P.ux + ez * P.uz, ex * P.nx + ez * P.nz]; },

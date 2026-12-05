@@ -39,7 +39,7 @@ const RL_RD_IN = 72;   // RL_RD_IN: the last stretch of the road runs square to 
 const RL_HRC = 64, RL_HL = 56, RL_HD = 30, RL_HT = 22, RL_HA = RL_PW[1] + 1, RL_HB = RL_HA + RL_HD - 1, RL_HW = RL_HB + 7;
 const Rail = {
   on: true,
-  ok(T) { return this.on && Roads.ok(T); },
+  ok(T) { return this.on && !(T && (T.hole || T._fastHz)) && Roads.ok(T); },
   init(T) { return T._rl || (T._rl = { loops: new Map(), xs: new Map() }); },
   // ---- level 1 and 2: the loop of a region ----
   // The railways of the regions are made each alone, in no order, so none of them can ask another how it runs: that one might be asking back.
@@ -449,14 +449,74 @@ const Rail = {
     return out;
   },
   drafts(T, x0, z0, x1, z1, out) { return this.regs(T, x0, z0, x1, z1, out, this.draft); },
+  candCell(T, gx, gz) {
+    const I = this.init(T), M = I._cc || (I._cc = new Map()), k = Roads.key(gx, gz);
+    let L = M.get(k);
+    if (L) return L;
+    L = [];
+    const x0 = gx * ST_G, z0 = gz * ST_G, x1 = x0 + ST_G, z1 = z0 + ST_G;
+    this.regs(T, x0, z0, x1, z1, L, this.loop);
+    this.trCand(T, x0, z0, x1, z1, L);
+    M.set(k, L);
+    return L;
+  },
   cand(T, x0, z0, x1, z1, out) {
-    this.regs(T, x0, z0, x1, z1, out, this.loop);
-    this.trCand(T, x0, z0, x1, z1, out);   // the pieces of the trunk lines (35_track_trunk.js)
+    const g0x = Math.floor(x0 / ST_G), g1x = Math.floor(x1 / ST_G), g0z = Math.floor(z0 / ST_G), g1z = Math.floor(z1 / ST_G);
+    if (g0x === g1x && g0z === g1z) {
+      const L = this.candCell(T, g0x, g0z);
+      for (let i = 0; i < L.length; i++) {
+        const r = L[i];
+        if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+      }
+      return out;
+    }
+    const I = this.init(T), st = (I._cst = ((I._cst || 0) + 1) | 0);
+    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) {
+      const L = this.candCell(T, gx, gz);
+      for (let i = 0; i < L.length; i++) {
+        const r = L[i];
+        if (r._rcs !== st && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { r._rcs = st; out.push(r); }
+      }
+    }
+    return out;
+  },
+  listAvail(L, x0, z0, x1, z1, hy) {
+    const T = L.T; if (!this.ok(T)) return [];
+    if (!L.inf || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return this.list(T, x0, z0, x1, z1, hy);
+    if (L._deferPool) return [];
+    const N = T._rn; if (!N || !N.cells.size) return [];
+    const out = [], seen = new Set();
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+      for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+        const c = N.cells.get(Roads.key(gx, gz)); if (!c) continue;
+        for (const r of c.roads) {
+          if (!r || !r.rail || r.stub || seen.has(r.key)) continue;
+          if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+        }
+      }
+    }
+    if (hy && out.length) { const q0 = T.q, w0 = WL; T.q = 0; for (const r of out) if (!r.hy) this.prof(T, N, r); T.q = q0; WL = w0; }
     return out;
   },
   // the loops around a rectangle with their heights (the maps, the trains)
   list(T, x0, z0, x1, z1, hy) {
-    const L = this.cand(T, x0, z0, x1, z1, []); if (hy && L.length) { const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0; for (const r of L) this.prof(T, N, r); T.q = q0; WL = w0; }
+    if (!this.ok(T)) return [];
+    const N = T._rn;
+    if (N && Roads.hasCells(T, N, x0, z0, x1, z1)) {
+      const out = [], seen = new Set();
+      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+          const c = N.cells.get(Roads.key(gx, gz)); if (!c) continue;
+          for (const r of c.roads) {
+            if (!r || !r.rail || r.stub || seen.has(r.key)) continue;
+            if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+          }
+        }
+      }
+      if (hy && out.length) { const q0 = T.q, w0 = WL; T.q = 0; for (const r of out) if (!r.hy) this.prof(T, N, r); T.q = q0; WL = w0; }
+      return out;
+    }
+    const L = this.cand(T, x0, z0, x1, z1, []); if (hy && L.length) { const N0 = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0; for (const r of L) this.prof(T, N0, r); T.q = q0; WL = w0; }
     return L;
   },
 };

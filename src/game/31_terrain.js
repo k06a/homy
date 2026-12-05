@@ -187,9 +187,19 @@ class Terr {
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
     // the neighbours near home stay as a hamlet); 'track': the dirt track; 'road': an asphalt street, the seed picks its form; 'highway': a wide through road with shoulders
     // instead of sidewalks and fast, dense traffic. Nothing given: the seed decides between the track and the streets, as before.
-    this.noRoad = opt.road === 'none' ? 1 : 0; this.hw = opt.road === 'highway' ? 1 : 0; if (this.hw) this.pop *= 1.8;
-    this.formInit(opt.relief); this.fer = null; this.roadPlan(opt.road, opt.ferry); this.formHome();
-    this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
+    this.noRoad = opt.road === 'none' ? 1 : 0; this.hw = opt.road === 'highway' ? 1 : 0; this.hole = opt.hole ? 1 : 0; this._fastHz = opt.fastHz ? 1 : 0; if (this.hw) this.pop *= 1.8;
+    this.formInit(opt.relief); this.fer = null;
+    if (opt.tPre) {
+      const P0 = opt.tPre;
+      this.rdk = P0.rdk; this.rdx0 = P0.rdx0; this.rdx1 = P0.rdx1; this.rdi0 = P0.rdi0; this.rdi1 = P0.rdi1;
+      this.rdc = P0.rdc; this.rz0 = P0.rz0; this.rz1 = P0.rz1; this.fer = P0.fer;
+      this.se0 = P0.se0; this.se1 = P0.se1; this.link = P0.link;
+      this.formHome();
+      this.home = P0.home;
+    } else {
+      this.roadPlan(opt.road, opt.ferry); this.formHome();
+      this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
+    }
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     const zi = this.isl ? lz + (cliff ? 62 : 96) : 0;   // on an island: a jetty over its shore   // on a cliff: a lookout deck over the edge

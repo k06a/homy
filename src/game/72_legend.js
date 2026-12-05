@@ -47,6 +47,7 @@ const Legend = {
   // ---- the generator ----
   // a point: o.t — its tags (s snow, d desert, j jungle, w swamp, m mountain, f forest, g open land, t town, h shore; water: l lake or river, o sea), '' — nobody's land
   probe(x, z, o) {
+    if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) { o.h = 0; o.wl = WL; o.d = 0; o.t = ''; this._wait = 1; return o; }
     const T = this.w.T, h = T.at(x, z), wl = T.wl, d = wl - h; o.h = h; o.wl = wl; o.d = d; o.t = '';
     if (T.pool || (x > -16 && z > -16 && x < T.lx + 16 && z < T.lz + 16)) return o;   // never on the home lot
     if (d > .5) { o.t = T.sea ? 'o' : 'l'; return o; }
@@ -61,7 +62,11 @@ const Legend = {
   room(a, o) { return a.y === 'swim' ? o.d >= a.d * .7 : a.y === 'walk' || a.y === 'hop' ? o.d < -.3 && !!o.t : a.y === 'hover' ? o.d < 4 || !!o.t : true; },
   cell(gx, gz) {
     const key = ckey(gx, gz); let c = this.cells.get(key); if (c !== undefined) return c;
+    const G = LGD.G, cx = (gx + .5) * G, cz = (gz + .5) * G, he = .5 * G;
+    if (this.w.readyAt && !this.w.readyAt(cx - he, cz - he, cx + he, cz + he)) return undefined;
+    this._wait = 0;
     const T = this.w.T, q = T.q; T.q = 0; c = this.make(gx, gz); T.q = q;   // cached: always at full detail
+    if (this._wait) return undefined;
     if (this.cells.size > 2000) this.cells.clear(); this.cells.set(key, c); return c;
   },
   make(gx, gz) {
@@ -129,12 +134,18 @@ const Legend = {
   },
   sleep(g) { if (g.mem.length) Fauna.list = Fauna.list.filter(c => c.lg !== g); g.mem = []; this.live.delete(g.id); },
   scan(p) {
-    const G = LGD.G, R = LGD.R, near = [];
+    const G = LGD.G, R = LGD.R, near = [], t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
+    let miss = 0;
     for (const g of [...this.live.values()]) if (Math.hypot(g.cx - p.x, g.cz - p.z) > R + g.R + 120) this.sleep(g);
     for (let gz = Math.floor((p.z - R) / G); gz <= Math.floor((p.z + R) / G); gz++) for (let gx = Math.floor((p.x - R) / G); gx <= Math.floor((p.x + R) / G); gx++) {
-      const g = this.cell(gx, gz); if (!g || this.live.has(g.id)) continue; g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g);
+      if (!this.cells.has(ckey(gx, gz)) && now() - t0 > bud) { miss = 1; continue; }
+      const g = this.cell(gx, gz);
+      if (g === undefined) { miss = 1; continue; }
+      if (!g || this.live.has(g.id)) continue;
+      g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g);
     }
     near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.live.size < LGD.MAX) this.wake(g);
+    if (miss) this.scanT = .25;
   },
   update(dt, p, on) {
     if (!this.w) return;

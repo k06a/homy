@@ -86,10 +86,17 @@ const Ufo = {
   top(x, z, y0) {
     const w = this.w, T = w.T;
     if (Fauna.loaded(x, z)) { const g = Ground.at(x, z, y0, GROUND.hover); if (g != null) return g; }
+    if (w.readyAt && !w.readyAt(x, z, x, z)) return Math.max(T.natC(x, z), WL);
     return Math.max(T.at(x, z), T.wl);
   },
   // the height of a hover over (x, z): clear of the roofs and crowns of the footprint
-  hov(x, z) { const T = this.w.T, y0 = Math.max(T.at(x, z), T.wl) + 220; let m = 0; for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) m = Math.max(m, this.top(x + dx, z + dz, y0)); return m + UFO.ALT; },
+  hov(x, z) {
+    const w = this.w, T = w.T;
+    const base = w.readyAt && !w.readyAt(x, z, x, z) ? Math.max(T.natC(x, z), WL) : Math.max(T.at(x, z), T.wl);
+    const y0 = base + 220; let m = 0;
+    for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) m = Math.max(m, this.top(x + dx, z + dz, y0));
+    return m + UFO.ALT;
+  },
   // nothing over the head: the beam can reach whatever stands here
   sky(x, y, z, top) { return Ground.clear(this.w, Math.floor(x), Math.floor(z), Math.floor(y) + 2, Math.min(top, y + 120)); },
   // ---- who is around the player ----

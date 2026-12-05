@@ -126,6 +126,7 @@ const Boat = {
     const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     if (this.c && Town.cars.indexOf(this.c) < 0) this.c = null;
     if (this.c) { const c = this.c; this.pos = [c.x, c.z, c.yaw]; return; }
+    if (w.readyAt && !w.readyAt(p.x - 240, p.z - 240, p.x + 240, p.z + 240)) return;
     const P = this.pos || this.home(); if (!P || Math.hypot(p.x - P[0], p.z - P[1]) > 220 || !Fauna.loaded(P[0], P[1]) || (this.waitT = (this.waitT || 0) - dt) > 0) return;
     const u = Town.unit('rowboat', null, P[0], P[1], P[2]); if (!u) return;
     Object.assign(u, { units: [u], car: u, kind: 'boat', edge: true, vmax: 9, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', dir: 1, tilt: 0, y: this.w.T.wl - .45, seed: 2, empty: false });

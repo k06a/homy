@@ -168,6 +168,8 @@ const Farm = {
   // is the plot a field (Terr.crop at its middle, on dry land), and of what kind: 0 none
   field(gx, gz) {
     const key = ckey(gx, gz); let k = this.fields.get(key); if (k !== undefined) return k;
+    const sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57;
+    if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) return undefined;
     k = this.fieldT(this.w.T, gx, gz);
     if (this.fields.size > 20000) this.fields.clear(); this.fields.set(key, k); return k;
   },
@@ -194,7 +196,9 @@ const Farm = {
     const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
     const add = g => { g.s0 = s; s += g.L; segs.push(g); };
     for (let j = 0; j < 12; j++) {
-      const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3, px = bx * 4 + c, pz = bz * 3 + r; if (!ok(this.field(px, pz))) continue;
+      const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3, px = bx * 4 + c, pz = bz * 3 + r;
+      const fk = this.field(px, pz); if (fk === undefined) return undefined;
+      if (!ok(fk)) continue;
       const o = this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
       if (last) for (const g of this.dubins(last, A, F.RT)) add(g);
       f.push({ j, s, o });
@@ -289,10 +293,17 @@ const Farm = {
   // the machines around the player: made where the clock has them once they come within FARM.see on loaded land; one the player took
   // before a reload comes back from the save with its key (Town.revive) and is not made twice
   machines(p) {
-    const R = FARM.see, T = this.T, want = this.seen; want.clear();
+    const R = FARM.see, T = this.T, want = this.seen, t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
+    want.clear();
+    let miss = 0;
     for (let bz = Math.floor((p.z - R) / 336); bz <= Math.floor((p.z + R) / 336); bz++) for (let bx = Math.floor((p.x - R + 32) / 256); bx <= Math.floor((p.x + R + 32) / 256); bx++)
       for (let op = 0; op < 4; op++) {
-        const P = this.plan(bx, bz, op); if (!P) continue; const q = this.sOf(P, T); if (!q) continue;
+        const pk = bx + ':' + bz + ':' + op;
+        if (!this.plans.has(pk) && now() - t0 > bud) { miss = 1; continue; }
+        const P = this.plan(bx, bz, op);
+        if (P === undefined) { miss = 1; continue; }
+        if (!P) continue;
+        const q = this.sOf(P, T); if (!q) continue;
         const key = 'farm:' + bx + ':' + bz + ':' + op + ':' + q.n; want.add(key); if (this.cars.has(key)) continue;
         let c = Town.cars.find(c => c.fk === key); if (c) { c.fp = P; this.cars.set(key, c); continue; }
         const who = FarmFolk.ready(bx, bz);   // (who drives it is asked for at once, while its land may still be loading: the farmers of the village of these fields, 79_farm_folk.js)
@@ -304,6 +315,7 @@ const Farm = {
     for (const [key, c] of this.cars) {
       const i = Town.cars.indexOf(c); if (i < 0) { this.cars.delete(key); continue; }
       if (c.mode !== 'farm' || Walk.ride && Walk.ride.car === c) continue;
+      if (miss && Math.hypot(c.x - p.x, c.z - p.z) < R + 60) continue;
       const d = Math.hypot(c.x - p.x, c.z - p.z); if (want.has(key) ? d < R + 60 : d < Pilot.R) continue;
       Town.cars.splice(i, 1); this.cars.delete(key);
     }
@@ -315,10 +327,15 @@ const Farm = {
     // the columns of fields around: a changed look is made again
     if ((this.chk -= dt) <= 0) {
       this.chk = .5; const s = w.T.s, T = this.T, R = FARM.R, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
+      const t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
       for (let cz = pcz - R; cz <= pcz + R; cz++) for (let cx = pcx - R; cx <= pcx + R; cx++) {
         const key = ckey(cx, cz), col = w.cols.get(key); if (!col || !col.ready || col.mod) continue;
-        let c = this.cs.get(key); if (!c) { const m = this.mask(cx, cz); c = { m, s: m ? this.sig(cx, cz, m, s, col.fT != null ? col.fT : T) : 0 };   // as it was drawn: a column made before a jump of the clock is made again
-        if (this.cs.size > 40000) this.cs.clear(); this.cs.set(key, c); }
+        let c = this.cs.get(key);
+        if (!c) {
+          if (now() - t0 > bud || w.readyAt && !w.readyAt(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15)) continue;
+          const m = this.mask(cx, cz); c = { m, s: m ? this.sig(cx, cz, m, s, col.fT != null ? col.fT : T) : 0 };
+          if (this.cs.size > 40000) this.cs.clear(); this.cs.set(key, c);
+        }
         if (!c.m) continue; const v = this.sig(cx, cz, c.m, s, T); if (v !== c.s) { c.s = v; if (!this.qs.has(key)) { this.qs.add(key); this.q.push([cx, cz, (cx - pcx) ** 2 + (cz - pcz) ** 2]); } }
       }
       if (this.q.length > 1) this.q.sort((a, b) => a[2] - b[2]);
@@ -331,6 +348,7 @@ const Farm = {
   },
   tell(p) {
     const w = this.w, x = Math.floor(p.x), z = Math.floor(p.z), o = this.plot(x, z, {}), k = this.field(o.gx, o.gz);
+    if (k === undefined) return;
     const key = k ? o.gx + ':' + o.gz : ''; if (key === this.said) return; this.said = key; if (!k) return;
     const a = this.at(x, z, w.T.s, this.T), F = FARM, d = n => Math.max(1, Math.round(n));
     const name = [0, tr('Пшеница', 'Wheat'), tr('Рожь', 'Rye'), tr('Подсолнухи', 'Sunflowers'), tr('Лаванда', 'Lavender'), tr('Пшеница', 'Wheat'), tr('Луг на сено', 'A hay meadow')][k];

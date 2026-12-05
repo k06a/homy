@@ -173,7 +173,9 @@ Object.assign(Town, {
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;
     const rr = Sim.visR(12, 43), E = Sim.E, I = ++this.rdI, me = Walk.p, t = Wx.clock();
-    for (const r of Roads.list(T, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1)) {
+    const rds = Roads.listAvail(this.w, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1);
+    if (!rds.length && this.w.pid && typeof LodPool !== 'undefined' && LodPool.ok) { this.rdN = .3; return; }
+    for (const r of rds) {
       if (r.ring) continue;
       const C = RD_CLS[r.cls];
       for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, C.ln); lane++) {
@@ -242,7 +244,7 @@ Object.assign(Town, {
   },
   rdFind(seed, x, z, sec) {
     const T = this.w.T; if (!Roads.ok(T)) return null; const t = Wx.clock();
-    for (const r of Roads.list(T, x - 900, z - 900, x + 900, z + 900, 1)) {
+    for (const r of Roads.listAvail(this.w, x - 900, z - 900, x + 900, z + 900, 1)) {
       if (r.ring) continue;
       for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, RD_CLS[r.cls].ln); lane++) {
         const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane);
@@ -272,7 +274,7 @@ Object.assign(Town, {
   },
   rdOut(c) {
     const T = this.w.T, sd = c.x > T.rdx1 ? 1 : -1; if (c.edge || c.dir !== sd || !(sd > 0 ? T.se1 : T.se0) || !Roads.ok(T)) return false;
-    const r = Roads.list(T, c.x - 40, c.z - 40, c.x + 40, c.z + 40, 1).find(q => q.home === sd); if (!r) return false;
+    const r = Roads.listAvail(this.w, c.x - 40, c.z - 40, c.x + 40, c.z + 40, 1).find(q => q.home === sd); if (!r) return false;
     const P = this.rdPath(r, 0, 0); c.mode = 'route'; c.rdn = 1; c.route = { path: P, s: clamp(Math.abs(c.x - (sd > 0 ? T.rdx1 : T.rdx0)), 0, 40), stops: [], i: 0, wait: 0, at: 0 }; return true;
   },
   rdIn(c) {

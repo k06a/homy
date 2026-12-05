@@ -23,7 +23,10 @@ const DB = {
       t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
     });
   },
-  put(id, v) { const n = bytesOf(v); return this.tx('readwrite', s => s.put(v, id)).then(r => { this.w[id] = n; return r; }); },
+  put(id, v) {
+    const n = typeof id === 'string' && id.startsWith('vs.') ? 0 : bytesOf(v);
+    return this.tx('readwrite', s => s.put(v, id)).then(r => { if (n) this.w[id] = n; return r; });
+  },
   get(id) { return this.tx('readonly', s => s.get(id)); },
   del(id) { delete this.w[id]; return this.tx('readwrite', s => s.delete(id)); },
 };
@@ -225,6 +228,13 @@ const Save = {
     if (i >= 0) l.splice(i, 1);
     l.unshift(e); store.set('worlds', l);
   },
+  saveSnap(id, w) {
+    if (!id || !w || !w.packViewSnap) return;
+    try {
+      const snap = w.packViewSnap();
+      if (snap) DB.put('vs.' + id, snap).catch(() => {});
+    } catch (e) {}
+  },
   now() {
     if (!this.id && this.cp) return this.mirror();
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
@@ -237,6 +247,7 @@ const Save = {
       () => { this.index({ seed: w.seed >>> 0, code: data.code }, id); if (Game.state !== 'walk') UIStart.refresh(); },
       e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000)
     );
+    this.saveSnap(id, w);
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
   },
   grab() {
@@ -280,8 +291,9 @@ const Save = {
     try {
       if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
       const d = await DB.get(id); if (!d) throw new Error(tr('мир не найден', 'world not found'));
-      const ent = await DB.get(id + '.e').catch(() => null), e = this.list().find(x => x.id === id) || { name: tr('Мир', 'World') }, nid = this.nid();
-      await DB.put(nid, d); if (ent) await DB.put(nid + '.e', ent);
+      const [ent, snap] = await Promise.all([DB.get(id + '.e').catch(() => null), DB.get('vs.' + id).catch(() => null)]);
+      const e = this.list().find(x => x.id === id) || { name: tr('Мир', 'World') }, nid = this.nid();
+      await DB.put(nid, d); if (ent) await DB.put(nid + '.e', ent); if (snap) await DB.put('vs.' + nid, snap);
       const pl = store.get('pl.' + id); if (pl) store.set('pl.' + nid, pl);
       const l = this.list(), c = { id: nid, name: tr('{0} (копия)', '{0} (copy)', e.name), t: Date.now(), seed: e.seed, code: e.code, thumb: e.thumb, ...this.wt(nid) };
       for (const k in c) if (c[k] == null) delete c[k];
@@ -297,27 +309,80 @@ const Save = {
   async resume(id) {
     if (this.busy) return; this.busy = true;
     try {
-      const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
+      // Fast Path 1: Zero-copy handoff if UIStart already unpacked & rendered this exact save on the Start Screen!
+      const sv = typeof UIStart !== 'undefined' && UIStart.sv && UIStart.sv.id === id && UIStart.sv.land && !UIStart.sv.land.old ? UIStart.sv : null;
+      const [d, snap, entDb] = await Promise.all([
+        DB.get(id),
+        sv ? Promise.resolve(null) : DB.get('vs.' + id).catch(() => null),
+        store.get('ent.' + id) ? Promise.resolve(null) : DB.get(id + '.e').catch(() => null),
+      ]);
+      if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       if (this.stale(d) && !await this.ask()) return false;
-      const e = this.list().find(x => x.id === id), w = this.unpack(d, true), pl = store.get('pl.' + id);
-      let ent = store.get('ent.' + id);
-      if (!ent) { try { ent = await DB.get(id + '.e'); } catch (e) {} }
+      const e = this.list().find(x => x.id === id), pl = store.get('pl.' + id);
+      let ent = store.get('ent.' + id) || entDb;
       if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
+
+      let w, pendInsts = d.insts;
+      if (sv && sv.land && !this.stale(d)) {
+        w = sv.land;
+        sv.land = null; // detach so UIStart.hide() does NOT call w.free()!
+        pendInsts = sv.pend && sv.pend.length ? sv.pend : [];
+        if (w.T && w.T._fastHz || w.noX) {
+          if (w.T) { w.T._fastHz = 0; w.T._rn = null; }
+          w.noX = false; w.noGen = false;
+          if (w.opt && w.opt.fastHz) { w.opt = Object.assign({}, w.opt); delete w.opt.fastHz; }
+          LodPool.drop(w);
+          w.fogR = d.fog ? clamp(d.fog, FOG_MIN, FOG_MAX) : Quality.view();
+        }
+      } else {
+        w = this.unpack(d, true);
+      }
       const mine = w.old ? Ent.mine(ent) : undefined; if (w.old) ent = null;
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now();
       if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();
-      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent, ...(w.old ? { mine } : {}) });
+      Walk.enter(w, { player: pl || null, insts: pendInsts, fauna: d.fauna, ent, ...(w.old ? { mine } : {}) });
       if (pl) {
         if (pl.night && !(Walk.dayT > DAY_S)) Walk.dayT = DAY_S + .01;
         Walk._night = Walk.dayT > DAY_S; Walk.p.fly = !!pl.fly; Walk.syncButtons();
       }
+      // Fast Path 2: Hydrate GPU-ready QMesh buffers directly from ViewSnap (0 worker gen / 0 WASM remesh stall!)
+      const snapped = !!(w._snapGroups && w._snapGroups.size) || (!w.old && snap && w.applyViewSnap && w.applyViewSnap(snap, Walk.p.x, Walk.p.y, Walk.p.z));
+      // Place ALL saved furniture & build near furniture VBOs immediately so Frame #1 renders 100% complete scene
+      Walk.things(250);
+      if (typeof gl !== 'undefined' && gl && w.fdirty && w.fdirty.size) {
+        for (const k of [...w.fdirty]) {
+          w.fdirty.delete(k);
+          if (w.fgone && w.ffar(k) > 1000) w.fgone.add(k);
+          else w.buildFurn(k);
+        }
+      }
+      if (snapped || w.groups.size >= 4) {
+        Walk.arr = null;
+      }
+      // Always let Frame #1 render & present on GPU first (~40ms), THEN attach/compile background worker pool & stream walkable 3x3 columns first!
+      w._deferPool = 1;
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+        w._deferPool = 0; w.qT = 0;
+        if (Walk.w === w && LodPool.use(w) && Walk.p) {
+          const px = Walk.p.x, pz = Walk.p.z, cx0 = Math.floor(px) >> 4, cz0 = Math.floor(pz) >> 4;
+          StShare.tick(w, px, pz); FarShare.tick(w);
+          Settle.warm(w, px, pz); Roads.warm(w, px, pz);
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+            const cx = cx0 + dx, cz = cz0 + dz, ck = ckey(cx, cz);
+            if (!w.cols.has(ck) && !w.gpend.has(ck) && w.genOk(cx, cz, ck)) {
+              LodPool.gen(w, cx, cz, -20 + Math.abs(dx) + Math.abs(dz), true);
+            }
+          }
+          LodPool.flush();
+        }
+      }, 20)));
       if (w.old) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },
   forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
-  async remove(id) { this.forget(id); try { await DB.del(id); await DB.del(id + '.e'); } catch (e) {} },
+  async remove(id) { this.forget(id); try { await Promise.all([DB.del(id), DB.del(id + '.e'), DB.del('vs.' + id)]); } catch (e) {} },
   // ---- export / import ----
   enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : ArrayBuffer.isView(v) ? { $ta: v.constructor.name, b: u16b64(v) } : v); },
   dec(s) {

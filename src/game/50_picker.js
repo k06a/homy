@@ -80,7 +80,7 @@ const Picker = {
     const w = c.world, cam = c.cam;
     if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
     const t0 = now();
-    if (budget > 0 && !w.remesh(Math.min(budget, 6))) budget = 0;
+    if (w.dirty.size) w.remesh(28);
     const all = c.cut > 0 || c.zoom < .45;
     if (all) this.ensureFullFurn(w, UIStart.PP || P);
     else if (!w.meta.furn && !w.meta.furnExt && !w.dirty.size) this.furnExt(w, UIStart.PP || P);
@@ -99,7 +99,10 @@ const Picker = {
     let cl = null;
     if (L) {
       cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.far = far; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
-      L.gaze(cl); L.update(tx, ty + L.ly, tz, Math.max(2, Math.min(5, budget - (now() - t0))));
+      const ov = c.zoom > .65;
+      L.noX = ov; L.noGen = ov;
+      L.gaze(ov ? null : cl); // whole little-planet disc is in view; null avoids 200ms turntable lookMoved re-plans!
+      L.update(tx, ty + L.ly, tz, L._idle ? 4 : 22);
       const rl = .5 * Math.hypot(w.sx, w.sz) + 6, de = Math.max(0, R0 * cp - rl);
       c.lcut = [cl.eye[0], cl.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cl.eye[1] - LG - 3) / de : 0];
       Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, cut2: c.lcut2, clipY: clipY == null ? null : clipY + L.ly }, po));
@@ -201,9 +204,18 @@ const Picker = {
       Vis.set(cam, Render.rt.h / (2 * Math.tan(cam.fov / 2)), Quality.err(), 0, L);
 
       const fl = Math.hypot(fx, fz) || 1;
+      const hasSnap = !!(L._snapGroups && L._snapGroups.size);
+      const fastColdSave = !hasSnap && !(L._pendBricks && L._pendBricks.size) && !L.cols.size;
+      if (fastColdSave) { L.noX = true; L.noGen = true; }
       L.gaze(cam);
-      L.update(p.x, p.y, p.z, Math.max(3, Math.min(7, budget)), fx / fl, fz / fl);
+      if (!hasSnap || L.dirty.size || L.gdirty.size || (L._pendBricks && L._pendBricks.size)) {
+        L.update(p.x, p.y, p.z, L._idle ? 4 : 24, fx / fl, fz / fl);
+      } else L._idle = true;
       L.lightTick(2);
+      if (!fastColdSave && L._idle && !L._snapSaved && c.id && (!c.pend || !c.pend.length)) {
+        L._snapSaved = true;
+        Save.saveSnap(c.id, L);
+      }
       // Materialize only saved pending rows (pets on one frame, saved cars on the next) with dt=0, then keep 100% frozen on pause
       if (c.entLoaded && L.cols.size >= 4) {
         if (!c.hydrated) {
@@ -220,6 +232,16 @@ const Picker = {
       const vis = this.vis; vis.length = 0;
       Render.main(cam, ro);
       L.drawOpaque(cam);
+      let camLot = null;
+      if (fastColdSave && L.lot) {
+        if (L.lot.dirty.size) L.lot.remesh(20);
+        camLot = c._camLot || (c._camLot = new Camera());
+        camLot.fov = cam.fov; camLot.far = cam.far; camLot.near = cam.near;
+        camLot.eye = [cam.eye[0], cam.eye[1] - L.ly, cam.eye[2]]; camLot.f = cam.f; camLot.update(asp);
+        gl.uniformMatrix4fv(PM.u.uModel, false, c._mLot || (c._mLot = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, L.ly, 0, 1])));
+        L.lot.drawOpaque(camLot);
+        gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+      }
       L.drawFurn(cam, 0, true);
       for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) {
         const d = inst.d;
@@ -234,6 +256,11 @@ const Picker = {
       gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
       Render.blend(true);
       L.drawTransp(cam);
+      if (camLot && L.lot) {
+        gl.uniformMatrix4fv(PM.u.uModel, false, c._mLot);
+        L.lot.drawTransp(camLot);
+        gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+      }
       L.drawFurn(cam, 1, true);
       InstBatch.begin();
       if (c.entLoaded) { Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1); }

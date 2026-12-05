@@ -50,7 +50,7 @@ Object.assign(Terr.prototype, {
     return Flora.get('g' + Flora.wid(this) + ':' + t.seed + ':' + t.H + ':' + t.b + ':' + (t.kind || 0) + ':' + t.r + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, sak = t.b === 5, aut = t.b === 4, slim = t.b === 0 && t.kind;
       const env = this.clumps(t).map(c => [c[0], c[1], c[2], c[3] * (sak ? 1.25 : slim ? .95 : 1.08), c[4] * (sak ? .8 : 1.05)]);
-      return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: 720, D: 4, di: H * .2, dk: 7, r0: t.r,
+      return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: this.hole ? 220 : 720, D: 4, di: H * .2, dk: 7, r0: t.r,
         lean: .05, tropism: [0, sak ? -.08 : aut ? .05 : .12, 0], leaf: sak ? 7 : 6.2, roots: 7 + (t.seed >>> 5) % 4, rootL: H * .3, rootR: t.r * .55, ground: (x, z) => Math.floor(this.at(x, z)) });
     });
   },
@@ -59,7 +59,7 @@ Object.assign(Terr.prototype, {
     return Flora.get('t' + Flora.wid(this) + ':' + t.seed + kind + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z, () => {
       const H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5);
       const r0 = H > 26 ? 1.25 : H > 17 ? .9 : .6;
-      let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = 70 + H * 3;
+      let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = this.hole ? 32 + H : 70 + H * 3;
       if (kind === 'acacia') { const hh = 6 + (H >> 1), rx = Math.max(6, H * .42); env = [[x, y + hh + 1, z, rx, 2.6], [x + (R() - .5) * rx * .7, y + hh, z + (R() - .5) * rx * .7, rx * .6, 2.2]]; top = hh * .55; tropism = [0, -.05, 0]; leaf = 2.3; }
       else if (kind === 'jungle') { env = [[x, y + H * .82, z, Math.max(4, H * .27), Math.max(3, H * .2)]]; top = H * .6; }
       else if (kind === 'birch') { env = [[x, y + H * .64, z, Math.max(3.5, H * .19), H * .34]]; top = H * .36; tropism = [0, .25, 0]; leaf = 2.2; }
@@ -84,12 +84,20 @@ Object.assign(Terr.prototype, {
   },
   // the homes of the creatures of fairy tales: a coarse grid per kind (RARE_LAIR), keys after every key of the 64-cell grid
   rares(x0, z0, x1, z1, out) {
-    const R = 24;   // the widest of them (a hoard) reaches this far from its middle
+    const R = 24, asyncPage = !IN_WORKER && typeof Facts !== 'undefined' && Facts.kinds.rlair && Facts.w && Facts.w.T === this && Facts.w.pid && typeof LodPool !== 'undefined' && LodPool.ok;
     for (let j = 0; j < RARE_LAIR.length; j++) {
       const q = RARE_LAIR[j], G2 = q.G;
       for (let gz = Math.floor((z0 - R) / G2); gz <= Math.floor((z1 + R) / G2); gz++) for (let gx = Math.floor((x0 - R) / G2); gx <= Math.floor((x1 + R) / G2); gx++) {
-        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768), M = this.rc || (this.rc = new Map()); let l = M.get(key);   // (a cache of their own: the 64-cell homes keep theirs as it was)
-        if (l === undefined) { const q0 = this.q; this.q = 0; l = this.rare(j, gx, gz, key); this.q = q0; if (M.size > 2000) M.clear(); M.set(key, l); }   // always at full detail, whatever scale asked
+        const key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768), M = this.rc || (this.rc = new Map()); let l = M.get(key);
+        if (l === undefined) {
+          if (asyncPage) {
+            l = Facts.get('rlair', j * 1024 + gx, gz);
+            if (l === undefined) continue;
+          } else {
+            const q0 = this.q; this.q = 0; l = this.rare(j, gx, gz, key); this.q = q0;
+          }
+          if (M.size > 2000) M.clear(); M.set(key, l);
+        }
         if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
       }
     }

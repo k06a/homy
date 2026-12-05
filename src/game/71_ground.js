@@ -111,7 +111,14 @@ const Ground = {
     return -1;
   },
   // ---- where the blocks are not made yet ----
-  land(x, z) { const T = Walk.w.T, q = T.q; T.q = 0; const h = Math.ceil(Math.max(T.at(x, z), WL)); T.q = q; return h; },
+  fastRaw(w, x, z) {
+    const T = w.T;
+    if (!w.readyAt || w.readyAt(x, z, x, z)) { const q0 = T.q; T.q = 0; const h = T.at(x, z); T.q = q0; return h; }
+    const fl = T.flatAt(x, z);
+    T.rd = 0; T.rdb = 0; T.dk = null; T.rdg = 0; T.tn = 0; T.lk = 0;
+    return fl > .999 ? LG : fl > 0 ? T.nat(x, z) * (1 - fl) + LG * fl : T.nat(x, z);
+  },
+  land(x, z) { return Math.ceil(Math.max(this.fastRaw(Walk.w, x, z), WL)); },
   under(x, z, y) { if (!Town.loaded(x, z)) return this.land(x, z); const g = this.at(x, z, y, GROUND.fly); return g == null ? y - 70 : g; },
   road(x, z, y, room, by) {
     const w = Walk.w, T = w.T; let h = this.way(x, z, y, by), dk = T.deck(x, z, 0) ? LG : -1e9;
@@ -137,13 +144,15 @@ const Ground = {
     const T = T0 || Walk.w && Walk.w.T; if (!T) return false;
     const s = !T0 && typeof Settle !== 'undefined' && Settle.on && Settle.at(T, x, z), P = s && s.plan;
     if (P && P.m && Settle.way(P, s.kind === 0, Math.round(x), Math.round(z))) return true;
+    const w = Walk.w;
+    if (!T0 && w && w.readyAt && !w.readyAt(x, z, x, z)) { const v = T.road(Math.floor(x), Math.floor(z)); return v === 1 || v === 4; }
     const q = T.q; T.q = 0; T.at(x, z); T.q = q;
     if (T.rd && T.rd !== 5 || T.lk) return true;
     const v = T.road(Math.floor(x), Math.floor(z)); return v === 1 || v === 4;
   },
   // ---- the level of the way over a column, as the generator knows it before any block is made ----
   way(x, z, y, by) {
-    const T = Walk.w.T, q0 = T.q; T.q = 0; const raw = T.at(x, z); T.q = q0;
+    const w = Walk.w, T = w.T, raw = this.fastRaw(w, x, z);
     const h = Math.ceil(Math.max(raw, WL)), wet = raw < WL - .5, dk = T.dk, tn = T.tn || 0, r = by && by.r;
     if (r) {
       if (tn && Roads.same(T.tnr, r)) return tn;

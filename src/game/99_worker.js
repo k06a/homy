@@ -15,6 +15,7 @@ if (IN_WORKER) {
     if (m.t === 'x') { const g = []; for (const j of m.j) if (Q.cut(j)) g.push(j); if (g.length) postMessage({ x: g }); return; }
     if (m.t === 'p') { const t = now() / 1000, a = m.a; for (let i = 0; i < a.length; i += 2) Q.aim(a[i], t + a[i + 1]); return; }
     if (m.t !== 'gen' && m.t !== 'lod' && m.t !== 'st' && m.t !== 'rdh' && m.t !== 'ffk' && m.t !== 'fact') return one(m);
-    Q.put(m.j, m.t === 'st' ? -1e9 + ++seq : now() / 1000 + (m.p != null ? +m.p || 0 : LODW.due), m); kick();
+    const pri = m.t === 'st' ? now() / 1000 + (m.p != null ? +m.p : -5) : now() / 1000 + (m.p != null ? +m.p || 0 : LODW.due);
+    Q.put(m.j, pri, m); kick();
   };
 }

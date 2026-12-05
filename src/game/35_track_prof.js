@@ -286,18 +286,11 @@ const TrackProf = {
   // keep the railway corridor free of town buildings, shops, and parking aprons
   keep(T, m, S, ox, oz, v) {
     if (!this.ok(T)) return;
-    const G = 4 * (typeof ST_G !== 'undefined' ? ST_G : 160);
-    const r0x = Math.floor(ox / G) - 1, r1x = Math.floor((ox + S) / G) + 1;
-    const r0z = Math.floor(oz / G) - 1, r1z = Math.floor((oz + S) / G) + 1;
-    const loops = new Set();
-    for (let rz = r0z; rz <= r1z; rz++) for (let rx = r0x; rx <= r1x; rx++) {
-      const r = this.loop(T, rx, rz);
-      if (r && r.px && r.pz && !loops.has(r)) loops.add(r);
-    }
+    const kw = (typeof RL_W !== 'undefined' ? RL_W : 6) + 8;
     const x0 = ox, z0 = oz, x1 = ox + S, z1 = oz + S;
-    for (const r of loops) {
+    for (const r of this.list(T, x0 - kw, z0 - kw, x1 + kw, z1 + kw, 0)) {
+      if (!r || !r.px || !r.pz) continue;
       const px = r.px, pz = r.pz, n = r.n - 1;
-      const kw = (typeof RL_W !== 'undefined' ? RL_W : 6) + 8;
       for (let i = 0; i < n; i++) {
         const ax = px[i], az = pz[i], bx = px[i + 1], bz = pz[i + 1];
         const minX = Math.min(ax, bx) - kw, maxX = Math.max(ax, bx) + kw;

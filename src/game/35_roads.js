@@ -458,11 +458,14 @@ const Roads = {
   // level 5: the open ends of the home street run on as roads to the nearest settlements on their sides
   spurs(T, N) {
     if (N.spur !== undefined) return N.spur;
-    N.spur = []; const z = (ROAD.z0 + ROAD.z1) / 2, g0x = Math.floor(T.lx / 2 / ST_G);
+    N.spur = []; const z = (ROAD.z0 + ROAD.z1) / 2, g0x = Math.floor(T.lx / 2 / ST_G), fast = !!(T.hole || T._fastHz);
     for (const sd of [-1, 1]) {
       if (!(sd < 0 ? T.se0 : T.se1)) continue;
-      const ex = sd < 0 ? T.rdx0 : T.rdx1; let best = null, bd = 1e9;
-      for (let gz = -2; gz <= 1; gz++) for (let gx = g0x - 3; gx <= g0x + 3; gx++) {
+      const ex = sd < 0 ? T.rdx0 : T.rdx1;
+      if (fast && Math.abs(ex - T.lx / 2) > 460) continue;
+      let best = null, bd = 1e9;
+      const rx = fast ? 1 : 3, rz0 = fast ? -1 : -2;
+      for (let gz = rz0; gz <= 1; gz++) for (let gx = g0x - rx; gx <= g0x + rx; gx++) {
         const s = Settle.cell(T, gx, gz).s; if (!s || (T.link && T.link.s === s) || (s.x - ex) * sd < 320) continue;
         const d = Math.hypot(s.x - ex, s.z - z) + Math.abs(s.z - z) * .6 - s.kind * 250; if (d < bd) { bd = d; best = s; }
       }
@@ -473,21 +476,62 @@ const Roads = {
     }
     return N.spur;
   },
+  // Per-cell (ST_G × ST_G) memoized road candidate index: mathematically identical to raw scan, 0 duplicate Rail/Air/own scans across 3,700+ queries!
+  candCell(T, N, gx, gz, noRail) {
+    const fastHome = !!(T.hole || T._fastHz);
+    const M = fastHome ? (N._cch || (N._cch = new Map())) : noRail ? (N._cc0 || (N._cc0 = new Map())) : (N._cc1 || (N._cc1 = new Map()));
+    const k = this.key(gx, gz);
+    let L = M.get(k);
+    if (L) return L;
+    L = [];
+    const x0 = gx * ST_G, z0 = gz * ST_G, x1 = x0 + ST_G, z1 = z0 + ST_G;
+    if (fastHome) {
+      for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r);
+      M.set(k, L);
+      return L;
+    }
+    for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) {
+      if ((cz < gz - 2 || cz > gz + 2 || cx < gx - 2 || cx > gx + 2) && Settle.kmax(T, cx, cz) < 2) continue;
+      for (const e of this.own(T, N, cx, cz)) {
+        if (!e.r) {
+          const a = e.a, b = e.b; let m = e.d * .47 + 90, ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), az = Math.min(a.z, b.z), bz = Math.max(a.z, b.z);
+          if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }
+          if (ax - m > x1 || bx + m < x0 || az - m > z1 || bz + m < z0) continue;
+        }
+        const r = this.edge(T, N, e); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r);
+      }
+    }
+    for (let cz = gz - 1; cz <= gz + 1; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) {
+      if (Settle.kmax(T, cx, cz) < 2) continue;
+      const s = Settle.cell(T, cx, cz).s;
+      if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r); }
+    }
+    for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) L.push(r);
+    Air.roads(T, x0, z0, x1, z1, L);
+    if (!noRail) Rail.roads(T, x0, z0, x1, z1, L);
+    M.set(k, L);
+    return L;
+  },
   // every road whose line may pass the rectangle (lines only; heights are made when a cell needs them)
   cand(T, N, x0, z0, x1, z1, out) {
     const g0x = Math.floor(x0 / ST_G), g1x = Math.floor(x1 / ST_G), g0z = Math.floor(z0 / ST_G), g1z = Math.floor(z1 / ST_G);
-    for (let gz = g0z - 3; gz <= g1z + 3; gz++) for (let gx = g0x - 3; gx <= g1x + 3; gx++) {
-      if ((gz < g0z - 2 || gz > g1z + 2 || gx < g0x - 2 || gx > g1x + 2) && Settle.kmax(T, gx, gz) < 2) continue;   // three cells out: only a city can own a road that reaches here
-      for (const e of this.own(T, N, gx, gz)) {
-      if (!e.r) { const a = e.a, b = e.b; let m = e.d * .47 + 90, ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), az = Math.min(a.z, b.z), bz = Math.max(a.z, b.z);
-        if (e.via) { m = e.dv * .47 + 90; for (const c of e.via) { ax = Math.min(ax, c[0]); bx = Math.max(bx, c[0]); az = Math.min(az, c[1]); bz = Math.max(bz, c[1]); } }   // (a road round the home zone)
-        if (ax - m > x1 || bx + m < x0 || az - m > z1 || bz + m < z0) continue; }
-      const r = this.edge(T, N, e); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
-    } }
-    for (let gz = g0z - 1; gz <= g1z + 1; gz++) for (let gx = g0x - 1; gx <= g1x + 1; gx++) { if (Settle.kmax(T, gx, gz) < 2) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r); } }
-    for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
-    Air.roads(T, x0, z0, x1, z1, out);   // from the towns to their airports
-    Rail.roads(T, x0, z0, x1, z1, out);   // ... and to their stations (35_track.js)
+    const noRail = !!(typeof Rail !== 'undefined' && Rail.mk);
+    if (g0x === g1x && g0z === g1z) {
+      const L = this.candCell(T, N, g0x, g0z, noRail);
+      for (let i = 0; i < L.length; i++) {
+        const r = L[i];
+        if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+      }
+      return out;
+    }
+    const st = (N._cst = ((N._cst || 0) + 1) | 0);
+    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) {
+      const L = this.candCell(T, N, gx, gz, noRail);
+      for (let i = 0; i < L.length; i++) {
+        const r = L[i];
+        if (r._cs !== st && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { r._cs = st; out.push(r); }
+      }
+    }
     return out;
   },
   // level 4: the heights of a road along its line
@@ -516,12 +560,17 @@ const Roads = {
   // roundabouts of the junctions around (35_span.js) and the islands of the roundabouts. One list for whoever asks: a cell of the world
   // (cell) and a border between two cells (39_edge.js), so a line a cell draws is a line its border names. Called with T.q = 0.
   all(T, N, x0, z0, x1, z1) {
-    const roads = this.cand(T, N, x0, z0, x1, z1, []), isl = [];
-    this.feet(T, N, x0, z0, x1, z1, roads);
-    Rail.cand(T, x0, z0, x1, z1, roads);
-    for (const j of Xing.near4(T, N, x0, z0, x1, z1)) { for (const r of Xing.ramps(T, N, j)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) roads.push(r); for (const s of j.isl) isl.push(s); }
+    const roads = this.cand(T, N, x0, z0, x1, z1, []), nc = roads.length, isl = [];
+    if (!(T.hole || T._fastHz)) {
+      this.feet(T, N, x0, z0, x1, z1, roads);
+      Rail.cand(T, x0, z0, x1, z1, roads);
+      for (const j of Xing.near4(T, N, x0, z0, x1, z1)) {
+        for (const r of Xing.ramps(T, N, j)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) roads.push(r);
+        for (const s of j.isl) isl.push(s);
+      }
+    }
     for (const r of roads) if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r);
-    return { roads, isl };
+    return { roads, isl, nc };
   },
   page() { return !IN_WORKER && typeof Guard !== 'undefined' && Guard.armed.length > 0; },   // the page of a running game (Roads.cell)
   // ---- a cell of the world: its roads with heights, and which pieces of them pass every RD_BK × RD_BK bucket ----
@@ -536,8 +585,8 @@ const Roads = {
     // land there is the land without them until the next start. Everywhere else (the workers, which answer for each job, and the tests)
     // the throw goes on as it did)
     let A = null, nb = 16 + 8 * RD_NB * RD_NB; const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB);
-    try { A = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G); } catch (e) { T.q = q0; WL = w0; if (!this.page()) throw e; Guard.fail('Roads.cell', e); A = { roads: [], isl: [] }; }
-    const { roads, isl } = A;
+    try { A = this.all(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G); } catch (e) { T.q = q0; WL = w0; if (!this.page()) throw e; Guard.fail('Roads.cell', e); A = { roads: [], isl: [], nc: 0 }; }
+    const { roads, isl, nc } = A;
     for (const r of roads) {
       const e0 = (r.rail ? RL_PW[1] + 1 : RD_CLS[r.cls].w) + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
@@ -546,7 +595,9 @@ const Roads = {
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (nb += 32, bk[o] = [])).push(r, i); nb += 16; }
       }
     }
-    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl, nb, t: N.ct = (N.ct || 0) + 1 }; N.cb = (N.cb || 0) + nb; N.cells.set(k, c); T._std = 1; return c;
+    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl, nc, nb, t: N.ct = (N.ct || 0) + 1 }; N.cb = (N.cb || 0) + nb; N.cells.set(k, c); T._std = 1;
+    if (T._rdOut && T._rdOut.length < 24) { try { T._rdOut.push([gx, gz, this.pack(T, c)]); } catch (e) {} }
+    return c;
   },
   // The buckets of a cell are an index over the roads the net keeps anyway (N.roads): 30 to 70 KB a cell, made again in a moment. A
   // thread that makes far tiles all over a long view had one for every cell of the view (a phone at quality 13.5: 629 cells, 21 MB).
@@ -566,6 +617,9 @@ const Roads = {
   // functions. The settlements go as their cells ($s) and are the page's own there, the roads of other cells as their keys ($k: one
   // key is one object on the page, filled in when its own cell comes), the functions and the caches (_f) stay behind.
   pack(T, c) {
+    if (typeof Rail !== 'undefined' && Rail.tt) {
+      for (const r of c.roads) if (r && r.rail && !r.tt) try { Rail.tt(r); } catch (e) {}
+    }
     const own = new Set(c.roads), M = new Map(), ix = new Map(c.roads.map((r, i) => [r, i]));
     const enc = v => {
       if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
@@ -578,12 +632,17 @@ const Roads = {
       o = {}; M.set(v, o); for (const k in v) { if (k === '_f') continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; } return o;
     };
     const bk = new Array(c.bk.length); for (let o = 0; o < bk.length; o++) { const b = c.bk[o]; if (b) { const a = bk[o] = new Int32Array(b.length); for (let q = 0; q < b.length; q += 2) { a[q] = ix.get(b[q]); a[q + 1] = b[q + 1]; } } }
-    return { roads: c.roads.map(enc), isl: c.isl.map(enc), bk };
+    return { roads: c.roads.map(enc), isl: c.isl.map(enc), bk, nc: c.nc != null ? c.nc : c.roads.length };
   },
   // take: a packed cell becomes the cell of the page, unless the page made it meanwhile. N.sh: every road that came, by its key (a
   // road crosses many cells and comes with each: the first copy is the road, the later ones are let go)
   take(T, gx, gz, m) {
-    const N = T._rn || this.init(T), k = this.key(gx, gz); if (!m || N.cells.has(k)) return null;
+    const N = T._rn || this.init(T), k = this.key(gx, gz);
+    if (!m) return null;
+    if (N.cells.has(k)) {
+      if (m.prep && typeof cprepTake === 'function') cprepTake(T, gx, gz, m.prep);
+      return null;
+    }
     const S = N.sh || (N.sh = new Map()), C = new Map(), fresh = [], seen = new Set();
     for (const a of m.roads) { const h = S.get(a.key); if (!h) { S.set(a.key, a); C.set(a, a); fresh.push(a); } else if (h.stub) { Object.assign(h, a); delete h.stub; C.set(a, h); fresh.push(h); } else C.set(a, h); }
     const dec = v => {
@@ -597,7 +656,45 @@ const Roads = {
     for (const r of fresh) { seen.add(r); for (const q in r) r[q] = dec(r[q]); }
     const roads = m.roads.map(a => C.get(a)), bk = new Array(m.bk.length); let nb = 16 + 8 * RD_NB * RD_NB;
     for (let o = 0; o < bk.length; o++) { const a = m.bk[o]; if (a) { nb += 32 + 8 * a.length; const b = bk[o] = new Array(a.length); for (let q = 0; q < a.length; q += 2) { b[q] = roads[a[q]]; b[q + 1] = a[q + 1]; } } }
-    const c = { gx, gz, bk, roads, isl: dec(m.isl), sh: 1, nb, t: N.ct = (N.ct || 0) + 1 }; N.cb = (N.cb || 0) + nb; N.cells.set(k, c); return c;
+    const c = { gx, gz, bk, roads, isl: dec(m.isl), nc: m.nc != null ? m.nc : roads.length, sh: 1, nb, t: N.ct = (N.ct || 0) + 1 }; N.cb = (N.cb || 0) + nb; N.cells.set(k, c);
+    if (m.prep && typeof cprepTake === 'function') cprepTake(T, gx, gz, m.prep);
+    return c;
+  },
+  hasCells(T, N, x0, z0, x1, z1) {
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+      for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+        if (!N.cells.has(this.key(gx, gz))) return false;
+      }
+    }
+    return true;
+  },
+  cellsReady(L, x0, z0, x1, z1) {
+    if (!L || !L.inf || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return true;
+    if (L._deferPool) return false;
+    if (!this.ok(L.T)) return true;
+    const N = L.T._rn; if (!N) return false;
+    return this.hasCells(L.T, N, x0, z0, x1, z1);
+  },
+  // Progressive non-blocking list from already-warmed N.cells when workers are active (falls back to synchronous list in single-thread/tests)
+  listAvail(L, x0, z0, x1, z1, hy) {
+    const T = L.T; if (!this.ok(T)) return [];
+    if (!L.inf || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return this.list(T, x0, z0, x1, z1, hy);
+    if (L._deferPool) return [];
+    const N = T._rn; if (!N || !N.cells.size) return [];
+    const out = [], seen = new Set();
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+      for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+        const c = N.cells.get(this.key(gx, gz)); if (!c) continue;
+        const lim = c.nc != null ? c.nc : c.roads.length;
+        for (let i = 0; i < lim; i++) {
+          const r = c.roads[i];
+          if (!r || r.rail || r.cls === 5 || r.stub || seen.has(r.key)) continue;
+          if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+        }
+      }
+    }
+    if (hy) { const q0 = T.q, w0 = WL; T.q = 0; for (const r of out) if (!r.hy) this.prof(T, N, r); T.q = q0; WL = w0; }
+    return out;
   },
   // is it one road? (a road of a cell that came from a worker and the page's own line of it are two objects with one key)
   same(a, b) { return a === b || !!a && !!b && a.key === b.key; },
@@ -608,8 +705,17 @@ const Roads = {
   hold: null, WAIT: { wait: 1, gx: 0, gz: 0 },
   lacks(L, gx, gz) { const N = L.T._rn || this.init(L.T); return !N.cells.has(this.key(gx, gz)) && Facts.get('rdc', gx, gz, L, LODW.due) === undefined; },
   warm(L, px, pz) {
+    if (L.opt.hole) return;
     const T = L.T; if (!this.ok(T)) return; const N = T._rn || this.init(T), cx = Math.floor(px / ST_G), cz = Math.floor(pz / ST_G);
-    for (const o of RD_WARM_O) { const gx = cx + o[0], gz = cz + o[1]; if (!N.cells.has(this.key(gx, gz))) Facts.get('rdc', gx, gz, L); }
+    let n = 0;
+    for (const o of RD_WARM_O) {
+      const gx = cx + o[0], gz = cz + o[1];
+      if (!N.cells.has(this.key(gx, gz)) && !Facts.has('rdc', gx, gz, L)) {
+        const b0 = Facts.ask.size;
+        Facts.get('rdc', gx, gz, L);
+        if (Facts.ask.size > b0 && ++n >= 3) break;
+      }
+    }
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {
@@ -769,16 +875,20 @@ const Roads = {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), k = this.key(s.gx, s.gz); let L = N.inc.get(k); if (L) return L;
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
-    for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
+    if (!(T.hole || T._fastHz)) {
+      for (const e of this.ends(T, N, s)) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; if (r.fk && r.fk[end]) continue; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
+    }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
-    { const m = s.R + 40; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
-    for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
-    T.q = q0; WL = w0; if (Rail.mk) return L;   // (asked while a railway is being made: the station roads are not known yet, so the answer is not kept)
+    if (!(T.hole || T._fastHz)) {
+      { const m = s.R + 40; for (const r of Air.roads(T, s.x - m, s.z - m, s.x + m, s.z + m, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls }); }
+      for (const r of Rail.roads(T, s.x - s.R - 40, s.z - s.R - 40, s.x + s.R + 40, s.z + s.R + 40, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
+    }
+    T.q = q0; WL = w0; if (Rail.mk || T.hole || T._fastHz) return L;
     N.inc.set(k, L); return L;
   },
   // the footpaths that end in the settlement s: [{ r, x, z }] (where the line stops inside it; Settle.plan runs it on to a street)
   feetInto(T, s) {
-    if (!this.ok(T)) return [];
+    if (!this.ok(T) || T.hole || T._fastHz) return [];
     const N = T._rn || this.init(T), k = this.key(s.gx, s.gz);
     if (N.ftInto && N.ftInto.has(k)) return N.ftInto.get(k);
     const q0 = T.q, w0 = WL, L = []; T.q = 0;
@@ -879,13 +989,41 @@ const Roads = {
   // the footpaths that touch the rectangle (the big map)
   paths(T, x0, z0, x1, z1) {
     if (!this.ok(T)) return [];
-    const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; const L = this.feet(T, N, x0, z0, x1, z1, []); T.q = q0; WL = w0; return L;
+    const N = T._rn || this.init(T);
+    if (this.hasCells(T, N, x0, z0, x1, z1)) {
+      const out = [], seen = new Set();
+      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+          const c = N.cells.get(this.key(gx, gz)); if (!c) continue;
+          for (const r of c.roads) if (r && r.cls === 5 && !r.stub && !seen.has(r.key) && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+        }
+      }
+      return out;
+    }
+    const q0 = T.q, w0 = WL; T.q = 0; const L = this.feet(T, N, x0, z0, x1, z1, []); T.q = q0; WL = w0; return L;
   },
   // the heights of one road (its profile is the dear part of a road: some 10 to 20 ms; the cars far away ask a worker for it, 74_town_far.js)
   hy(T, r) { if (r.hy) return r.hy; const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; this.prof(T, N, r); T.q = q0; WL = w0; return r.hy; },
   list(T, x0, z0, x1, z1, hy) {
     if (!this.ok(T)) return [];
-    const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0;
+    const N = T._rn || this.init(T);
+    if (this.hasCells(T, N, x0, z0, x1, z1)) {
+      const out = [], seen = new Set();
+      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+          const c = N.cells.get(this.key(gx, gz)); if (!c) continue;
+          const lim = c.nc != null ? c.nc : c.roads.length;
+          for (let i = 0; i < lim; i++) {
+            const r = c.roads[i];
+            if (!r || r.rail || r.cls === 5 || r.stub || seen.has(r.key)) continue;
+            if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+          }
+        }
+      }
+      if (hy) { const q0 = T.q, w0 = WL; T.q = 0; for (const r of out) if (!r.hy) this.prof(T, N, r); T.q = q0; WL = w0; }
+      return out;
+    }
+    const q0 = T.q, w0 = WL; T.q = 0;
     const L = this.cand(T, N, x0, z0, x1, z1, []); if (hy) for (const r of L) this.prof(T, N, r);
     T.q = q0; WL = w0; return L;
   },

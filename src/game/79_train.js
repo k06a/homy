@@ -40,7 +40,11 @@ const Train = {
   // ---- the trains near the player ----
   update(dt, p) {
     this.xs.length = 0; if (!this.ok()) return; const T = this.w.T, S = Wx.clock();
-    if ((this.scanT -= dt) <= 0) { this.scanT = 1.5; const D = Sim.r(Sim.visR(40, 8.2)); this.L = Rail.list(T, p.x - D, p.z - D, p.x + D, p.z + D, 1); }
+    if ((this.scanT -= dt) <= 0) {
+      const D = Sim.r(Sim.visR(40, 8.2));
+      this.L = Rail.listAvail(this.w, p.x - D, p.z - D, p.x + D, p.z + D, 1);
+      this.scanT = this.w.pid && typeof LodPool !== 'undefined' && LodPool.ok && !Roads.cellsReady(this.w, p.x - ST_G, p.z - ST_G, p.x + ST_G, p.z + ST_G) ? .4 : 1.5;
+    }
     for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.tr && c.tr.r.jn && Rail.at(c.tr.r, c.tr.j, S).off && !this.hand(c, S) && c.tr.lost++ > 60) Town.cars.splice(i, 1); }
     const D = Sim.r(Sim.visR(40, 3.6)), want = new Set();
     for (const r of this.L) { const tt = Rail.tt(r); for (let j = 0; j < tt.m; j++) { const q = Rail.at(r, j, S); if (!q || q.off) continue; const sp = r.ln ? Rail.span(q) : null; for (const s of sp ? [sp[0], (sp[0] + sp[1]) / 2, sp[1]] : [q.s, q.s - RL_LEN / 2, q.s - RL_LEN]) { const a = this.pt(r, s); if (Math.hypot(a[0] - p.x, a[1] - p.z) < D) { want.add(r.key + ':' + j); break; } } } }
@@ -96,7 +100,9 @@ const Train = {
   // whoever rides it go on with the plan of the next piece, at the same place (the pieces agree on the clock a train passes a joint
   // and on its speed there). true: handed over
   hand(c, S) {
-    const tr = c.tr, r = tr.r, L = (r.n - 1) * RD_STEP, e = c.s > L / 2 ? 1 : 0, nb = Rail.trNb(this.w.T, r, e); if (!nb) return false;
+    const tr = c.tr, r = tr.r, L = (r.n - 1) * RD_STEP, e = c.s > L / 2 ? 1 : 0;
+    if (!Roads.cellsReady(this.w, r.x0 - ST_G, r.z0 - ST_G, r.x1 + ST_G, r.z1 + ST_G)) return false;
+    const nb = Rail.trNb(this.w.T, r, e); if (!nb) return false;
     if (!nb.hy) { const T = this.w.T, q0 = T.q, w0 = WL; T.q = 0; Rail.prof(T, T._rn || Roads.init(T), nb); T.q = q0; WL = w0; }
     const s = e ? c.s - L : c.s + (nb.n - 1) * RD_STEP, tt = Rail.tt(nb); let bj = -1, bd = 60;
     for (let j = 0; j < tt.m; j++) { const q = Rail.at(nb, j, S); if (q.off || q.d !== (e ? 1 : -1)) continue; const d = Math.abs(q.s - s); if (d < bd) { bd = d; bj = j; } }

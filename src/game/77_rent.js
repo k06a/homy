@@ -22,7 +22,9 @@ const Rent = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !Town.ready()) return;
     for (const [id, c] of this.live) if (Town.cars.indexOf(c) < 0) this.live.delete(id);
-    if ((this.t -= dt) > 0) return; this.t = .5;
+    if ((this.t -= dt) > 0) return;
+    if (w.readyAt && !w.readyAt(p.x - RENT_NEAR - 160, p.z - RENT_NEAR - 160, p.x + RENT_NEAR + 160, p.z + RENT_NEAR + 160)) { this.t = .25; return; }
+    this.t = .5;
     const T = w.T, near = (x, z) => Math.hypot(x - p.x, z - p.z) < RENT_NEAR;
     for (const [id, c] of this.live) {   // far away and nobody in it: away it goes, its place is kept when it is not its own
       const me = Walk.ride && Walk.ride.car === c; this.note(c);

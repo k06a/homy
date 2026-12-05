@@ -172,13 +172,17 @@ const Settle = {
     return w;
   },
   warm(L, px, pz) {
+    if (L.opt.hole) return;
     const T = L.T, M = T._stm; if (!M || !this.on) return; const cx = Math.floor(px / ST_G), cz = Math.floor(pz / ST_G), W = T._wa || (T._wa = new Map());
     const wc = T._wc || (T._wc = [1e9, 1e9]); if (cx !== wc[0] || cz !== wc[1]) { wc[0] = cx; wc[1] = cz; for (const [k, c] of W) if (Math.abs(c[0] - cx) > ST_REC || Math.abs(c[1] - cz) > ST_REC) W.delete(k); }
+    let n = 0;
     for (const o of this.wo || (this.wo = (() => { const a = []; for (let dz = -ST_REC; dz <= ST_REC; dz++) for (let dx = -ST_REC; dx <= ST_REC; dx++) a.push([dx, dz]); return a.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); })())) {
       const gx = cx + o[0], gz = cz + o[1], k = (gx + 32768) * 65536 + (gz + 32768), c = M.get(k), s = c && c.s, near = Math.abs(o[0]) <= 1 && Math.abs(o[1]) <= 1; if (!s || s.kind > 0 && !Weave.on(T, s)) continue;
       if (s.vg || s.wv) { if (near) s.wt = this.now; continue; }
       if (!near && W.has(k)) continue;
-      Facts.get('grd', gx, gz, L); if (!near && Facts.ask.has(Facts.key('grd', gx, gz, L))) W.set(k, [gx, gz]);
+      const b0 = Facts.ask.size;
+      Facts.get('grd', gx, gz, L);
+      if (Facts.ask.size > b0) { if (!near) W.set(k, [gx, gz]); if (++n >= 3) break; }
     }
   },
   forget(L) { const j = this.pj; if (j && j.L === L && !j.run) { j.s.pj = null; this.pj = null; }
@@ -442,7 +446,16 @@ const Settle = {
       if (v === WATER) { put(x, gy - 1, z, B.water); put(x, gy - 2, z, B.water); put(x, gy - 3, z, B.sand); }
       else if (v === FIELD) { if (x & 1) { const h = 2 + (hash2(x, z, 31) * 2 | 0); for (let y = 0; y < h; y++) put(x, gy + y, z, I.wheat, true); } }
       else if (v === FIELD2) { if (x % 4 === 0 && z & 1) put(x, gy, z, I.veg, true); }
-      else if (v === YARD || v === PARK) { const r = hash2(x, z, s.seed + 7); if (s.b !== 1 && s.b !== 2 && r < .012) { put(x, gy, z, B.stem, true); put(x, gy + 1, z, B.flower[(r * 5000 | 0) % 6], true); } else if (s.b === 0 && r < .05) put(x, gy, z, B.tuft, true); }
+      else if (v === YARD || v === PARK) {
+        const r = hash2(x, z, s.seed + 7), cl = vnoise(x / 9, z / 9, s.seed + 19);
+        if (s.b !== 1 && s.b !== 2) {
+          if (cl > .68 && r < .14) { put(x, gy, z, B.stem, true); put(x, gy + 1, z, B.flower[(r * 5000 | 0) % 6], true); }
+          else if (v === PARK && cl < .26 && r < .045) {
+            const lf = s.b === 4 ? B.aleaf[r * 9 | 0] : s.b === 5 ? B.pleaf : B.leaf[(r * 16 | 0) & 3];
+            put(x, gy, z, lf, true); if (r < .02) put(x, gy + 1, z, lf, true);
+          } else if (r < .065) put(x, gy, z, B.tuft, true);
+        } else if (s.b === 0 && r < .06) put(x, gy, z, B.tuft, true);
+      }
     } }
     if (P.ug) Under.draw(L, P, X0, Z0, put);
     const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
@@ -461,9 +474,110 @@ const Settle = {
     const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
     for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), true); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); }
     if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);
+    if (s.b !== 2) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) this.nature(L, P, s, b, gy, X0, Z0, X1, Z1, tq, drs);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); }
+  },
+  // Living nature woven into city facades: climbing ivy & flowering creepers (wisteria/bougainvillea/roses), wall-hugging bushes & mossy eaves
+  natPal(L, P, s) {
+    if (P._nI) return P._nI;
+    const b = s.b, st = s.style || 'euro';
+    const vine = b === 4 ? L.bid(MAT.leaves, '#a83b28') : b === 1 ? L.bid(MAT.leaves, '#385c48') : b === 3 ? L.bid(MAT.leaves, '#23682b') : L.bid(MAT.leaves, '#2e6b34');
+    const vine2 = b === 4 ? L.bid(MAT.leaves, '#d9782e') : b === 1 ? L.bid(MAT.leaves, '#567d66') : L.bid(MAT.leaves, '#488c3e');
+    const bloom = b === 5 ? L.bid(MAT.leaves, '#f29cc2')
+      : st === 'medit' || st === 'tropic' ? L.bid(MAT.leaves, '#e04882')
+      : st === 'asian' ? L.bid(MAT.leaves, '#9c6ade')
+      : st === 'adobe' ? L.bid(MAT.leaves, '#f09b2e')
+      : L.bid(MAT.leaves, '#de4d3c');
+    const bloom2 = L.bid(MAT.leaves, st === 'medit' ? '#9c6ade' : '#f5eedc');
+    return P._nI = { vine, vine2, bloom, bloom2, pot: L.bid(MAT.roof, '#b5553a'), snow: L.B ? L.B.snow : P.I.white };
+  },
+  nature(L, P, s, b, gy, X0, Z0, X1, Z1, put, drs) {
+    const stName = s.style || 'euro';
+    const lush = (s.b === 3 || s.b === 5 || s.b === 7 || s.b === 8 ? 1.25 : s.b === 1 ? .5 : 1)
+      * (stName === 'rustic' || stName === 'euro' || stName === 'medit' || stName === 'tropic' || stName === 'asian' ? 1.15 : stName === 'modern' ? .5 : .85);
+    const bHash = n => hash2((b.x0 * 31 + b.z0) | 0, n, (s.seed ^ 0x47a91) | 0);
+    if (bHash(0) > Math.min(.86, .64 * lush)) return;
+    const N = this.natPal(L, P, s), S = P.S, m = P.m, pal = L.pal;
+    const flCol = bHash(3) < .5 ? N.bloom : N.bloom2, hasBloom = s.b !== 1 && bHash(4) < .65;
+    const inDoor = (x, z) => { for (const r of drs) if (x >= r[0] - 2 && x <= r[2] + 2 && z >= r[1] - 2 && z <= r[3] + 2) return true; return false; };
+    const mask = (x, z) => { const lx = x - P.ox, lz = z - P.oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
+    const cell = (v, sd, u, d) => sd === 0 ? [v.x0 + u, v.z0 - d] : sd === 1 ? [v.x1 + d, v.z0 + u] : sd === 2 ? [v.x0 + u, v.z1 + d] : [v.x0 - d, v.z0 + u];
+    const isSolidWall = (v, sd, u, len, yy) => {
+      if (yy < 0 || yy >= v.h) return false;
+      const id = v.F ? Arch.wall(v, v.F, sd, u, len, yy) : this.wallId(v, sd, u, len, yy);
+      return !!id && id !== v.gl && id !== v.lit && !(pal[id] && pal[id][0] === MAT.glass);
+    };
+
+    for (const v of b.vols) {
+      if (v.lo || (v.F && v.F.pr) || v.y0 > 2 || v.h < 9 || v.gt) continue;
+      if (v.x1 + 2 < X0 || v.x0 - 2 > X1 || v.z1 + 2 < Z0 || v.z0 - 2 > Z1) continue;
+      const lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1;
+      for (let sd = 0; sd < 4; sd++) {
+        if (v.pw >> sd & 1) continue;
+        const len = sd & 1 ? lz : lx;
+        if (len < 8) continue;
+        // Quick column overlap check for this facade
+        const cA = cell(v, sd, 0, 1), cB = cell(v, sd, len - 1, 2);
+        if (Math.max(cA[0], cB[0]) < X0 || Math.min(cA[0], cB[0]) > X1 || Math.max(cA[1], cB[1]) < Z0 || Math.min(cA[1], cB[1]) > Z1) continue;
+
+        // 1. Climbing ivy & flowering creepers ascending corners & solid piers (soft=true so doors, gutters & balconies always take precedence)
+        const nVines = 1 + (len > 18 ? 1 : 0) + (len > 32 && lush > 1 ? 1 : 0);
+        for (let vi = 0; vi < nVines; vi++) {
+          const vh = hash2(v.seed | 0, sd * 17 + vi * 5 + 300, 911);
+          if (vh > .58 * lush) continue;
+          const corner = vi === 0 && vh < .32;
+          const a0 = clamp(corner ? (vh < .16 ? 1 : len - 2) : Math.floor((.18 + .64 * hash2(v.seed | 0, sd * 11 + vi + 330, 911)) * len), 1, len - 2);
+          const baseC = cell(v, sd, a0, 1);
+          if (inDoor(baseC[0], baseC[1])) continue;
+          const mk = mask(baseC[0], baseC[1]);
+          const onSoft = mk === SM.YARD || mk === SM.PARK || mk === 0;
+          const onWalk = mk === SM.WALK || mk === SM.PLAZA;
+          if (!onSoft && !(onWalk && corner)) continue;
+
+          const maxH = Math.min(v.h, Math.round(v.h * (.5 + .5 * hash2(v.seed | 0, sd * 13 + vi + 350, 911))));
+          let curA = a0;
+          for (let yy = 0; yy <= maxH; yy++) {
+            if (yy > 2 && yy % 3 === 0) {
+              const drift = hash2(v.seed + yy, sd * 7 + vi, 917) < .5 ? -1 : 1, na = clamp(curA + drift, 0, len - 1);
+              if (isSolidWall(v, sd, na, len, yy)) curA = na;
+            }
+            const span = (onSoft && yy < 4) ? 1 : (yy >= 11 ? 1 + (hash2(curA, yy, v.seed) < .45 ? 1 : 0) : 0);
+            for (let da = -span; da <= span; da++) {
+              const ua = curA + da; if (ua < 0 || ua >= len) continue;
+              const p1 = cell(v, sd, ua, 1);
+              if (p1[0] < X0 || p1[0] > X1 || p1[1] < Z0 || p1[1] > Z1) continue;
+              if (inDoor(p1[0], p1[1]) || !isSolidWall(v, sd, ua, len, yy)) continue;
+              if (da !== 0 && hash2(ua * 13, yy, v.seed) > .62) continue;
+              const hCell = hash2(ua + yy * 19, sd + vi, v.seed | 0);
+              put(p1[0], gy + v.y0 + yy, p1[1], hasBloom && yy >= 4 && hCell < .2 ? flCol : hCell < .52 ? N.vine : N.vine2, true);
+            }
+          }
+        }
+
+        // 2. Lush foundation shrubs & flowering hedges wrapping house walls in yards, parks & green wedges
+        for (let u = 2; u < len - 2; u += 4) {
+          const sh = hash2(v.seed + u * 7, sd + 410, 911);
+          if (sh > .36 * lush) continue;
+          const p1 = cell(v, sd, u, 1), p2 = cell(v, sd, u, 2);
+          if (inDoor(p1[0], p1[1]) || inDoor(p2[0], p2[1])) continue;
+          const mk1 = mask(p1[0], p1[1]), mk2 = mask(p2[0], p2[1]);
+          if (!(mk1 === SM.YARD || mk1 === SM.PARK || mk1 === 0)) continue;
+          const bh = 2 + ((sh * 97) % 3 | 0);
+          for (let du = -1; du <= 1; du++) {
+            const uu = clamp(u + du, 1, len - 2), q1 = cell(v, sd, uu, 1);
+            if (q1[0] < X0 || q1[0] > X1 || q1[1] < Z0 || q1[1] > Z1 || inDoor(q1[0], q1[1])) continue;
+            const topY = bh - (du !== 0 ? 1 : 0);
+            for (let yy = 0; yy <= topY; yy++) put(q1[0], gy + v.y0 + yy, q1[1], yy === topY && du === 0 && hasBloom && sh < .2 ? flCol : N.vine, true);
+            if (s.b === 1) put(q1[0], gy + v.y0 + topY + 1, q1[1], N.snow, true);
+          }
+          if ((mk2 === SM.YARD || mk2 === SM.PARK || mk2 === 0) && p2[0] >= X0 && p2[0] <= X1 && p2[1] >= Z0 && p2[1] <= Z1) {
+            for (let yy = 0; yy <= Math.max(1, bh - 2); yy++) put(p2[0], gy + v.y0 + yy, p2[1], hasBloom && sh > .22 && yy > 0 ? flCol : N.vine2, true);
+          }
+        }
+      }
+    }
   },
   // run across the square)
   drv(v, vil, ped) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || !ped && v === SM.PLAZA || vil && v === SM.PATH; },
@@ -495,7 +609,7 @@ const Settle = {
   // ---- far tiles ----
   // Land.buildLod hook: recolour the surface samples that fall on streets, squares and fields
   lodSurf(L, X0, Z0, step, N, sf) {
-    const x1 = X0 + N * step, z1 = Z0 + N * step, far = this.farOk(X0, Z0, step);
+    const x1 = X0 + N * step, z1 = Z0 + N * step, far = this.farOk(X0, Z0, step) || !!(L.opt.hole || (L.T && L.T._fastHz));
     for (const s of this.over(L.T, X0 - step, Z0 - step, x1, z1, [])) {
       if (far) { this.farSurf(this.far(L, s), X0, Z0, step, N, sf); continue; }
       const P = this.plan(L, s), S = P.S, m = P.m;
@@ -504,8 +618,9 @@ const Settle = {
   },
   // big: 0 — first-level tiles (full detail), 1 — second level (one roof box), 2 — third level (one box per volume, in the roof colour)
   lodBox(L, X0, Z0, size, big, box, qb) {
+    const fastPrev = !!(L.opt.hole || (L.T && L.T._fastHz));
     for (const s of this.over(L.T, X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
-      if (big && this.farOn) { this.farBox(this.far(L, s), s, X0, Z0, size, big, box, qb); continue; }
+      if ((big || fastPrev) && this.farOn) { this.farBox(this.far(L, s), s, X0, Z0, size, big || 1, box, qb); continue; }
       const P = this.plan(L, s), gy = s.y, st = ++this.stamp, I = P.I;
       const bx0 = Math.max(0, X0 - P.bx) >> 5, bz0 = Math.max(0, Z0 - P.bz) >> 5, bx1 = Math.max(0, X0 + size - 1 - P.bx) >> 5, bz1 = Math.max(0, Z0 + size - 1 - P.bz) >> 5;
       for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) {

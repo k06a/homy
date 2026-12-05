@@ -99,15 +99,24 @@ const Nest = {
   keep(key, id) { return Night.keep.call(this, key, id); },
   update(dt, p, on) {
     if (!this.w || !on) { this.drop(); return; }
-    const G = NEST.G, R = NEST.R, e = Sim.eye(p), t = Night.clock(), T = Life.T; this.seen.clear(); this.n = 0; this.near = null;
+    const G = NEST.G, R = NEST.R, e = Sim.eye(p), t = Night.clock(), T = Life.T, t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
+    this.seen.clear(); this.n = 0; this.near = null;
     if (this.w.readyAt && !this.w.readyAt(e.x - R, e.z - R, e.x + R, e.z + R)) return;
+    let over = false;
     for (let gz = Math.floor((e.z - R) / G); gz <= Math.floor((e.z + R) / G); gz++) for (let gx = Math.floor((e.x - R) / G); gx <= Math.floor((e.x + R) / G); gx++) {
+      const k0 = gx + ',' + gz;
+      if (over && !this.mem.has(k0)) continue;
       const c = this.cell(gx, gz); if (!c) continue; const d = Math.hypot(c.x - e.x, c.z - e.z); if (d > R) continue;
-      if (c.y == null) { if (!Fauna.loaded(c.x, c.z)) continue; const y = this.top(c.x, c.y0, c.z); if (y == null) continue; c.y = y; }
+      if (c.y == null) {
+        if (over || !Fauna.loaded(c.x, c.z)) continue;
+        const y = this.top(c.x, c.y0, c.z); if (y == null) continue; c.y = y;
+        if (now() - t0 > bud) over = true;
+      }
       const u = this.age(c, T), s = this.state(c, u); if (s.built <= 0) continue;
       this.n++; this.draw(c, s, t, p); this.parent(c, s, t, dt);
       if (Math.hypot(c.x - p.x, c.z - p.z) < 4.5 && Math.abs(c.y - p.y) < 9) { this.near = c; this.tell(c, s, u); }
+      if (!over && now() - t0 > bud) over = true;
     }
-    if (this.mem.size > this.seen.size) { for (const [k, c] of this.mem) if (!this.seen.has(k)) { this.mem.delete(k); const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1); } }
+    if (!over && this.mem.size > this.seen.size) { for (const [k, c] of this.mem) if (!this.seen.has(k)) { this.mem.delete(k); const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1); } }
   },
 };

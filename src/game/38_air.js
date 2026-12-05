@@ -56,7 +56,7 @@ const AIR_K = {
 };
 const Air = {
   on: true,
-  ok(T) { return this.on && Roads.ok(T); },
+  ok(T) { return this.on && !(T && (T.hole || T._fastHz)) && Roads.ok(T); },
   key(rx, rz) { return (rx + 32768) * 65536 + (rz + 32768); },
   // ---- level 1: the airport of a region (cached; always computed at full detail) ----
   regCand(T, rx, rz) {
@@ -136,6 +136,7 @@ const Air = {
     if (!A) return null;
     return {
       dock: A.dock ? 1 : 0, key: A.key, rx: A.rx, rz: A.rz, name: A.name,
+      sgx: A.s ? A.s.gx : A.sgx, sgz: A.s ? A.s.gz : A.sgz,
       x: A.x, z: A.z, y: A.y, nx: A.nx, nz: A.nz, dx: A.dx, dz: A.dz,
       fx: A.fx, fz: A.fz, vs: A.vs, ky: A.ky,
       x0: A.x0, z0: A.z0, x1: A.x1, z1: A.z1,
@@ -158,7 +159,8 @@ const Air = {
   // the height (y of the world) under which a thing at (x, z) reaching r cells around must stay: the lowest surface of the fields
   // around (Infinity: none)
   ceil(T, x, z, r) {
-    if (!this.ok(T)) return Infinity; let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
+    if (!this.ok(T) || x >= -80 && x <= T.lx + 80 && z >= -40 && z <= T.lz + 80) return Infinity;
+    let c = T._acl; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G);
     if (!c || c.rx !== rx || c.rz !== rz) c = T._acl = { rx, rz, N: this.olNear(T, rx, rz) };
     let y = Infinity;
     for (const A of c.N) { const b = A.ob; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || this.own(A, x, z)) continue; const ex = x - A.x, ez = z - A.z, h = A.y + this.over(ex * A.dx + ez * A.dz, ex * A.nx + ez * A.nz - (A.rv || 0), r); if (h < y) y = h; }
@@ -348,7 +350,10 @@ const Air = {
   // ---- the road to the airport, and the other roads going around it (35_roads.js) ----
   // the road from the town to the forecourt: a 1 + 1 lane road that ends at the kerb, held at the height of the field there
   road(T, A) {
-    if (A.rd) return A.rd; const s = A.s, px = A.fx + A.nx * 70, pz = A.fz + A.nz * 70;
+    if (A.rd) return A.rd;
+    const s = A.s || (A.sgx != null ? (A.s = Settle.cell(T, A.sgx, A.sgz).s) : null);
+    if (!s) return A.rd = null;
+    const px = A.fx + A.nx * 70, pz = A.fz + A.nz * 70;
     const W = Roads.clip(Roads.smooth([s.x, s.z, px, pz, A.fx + A.nx * 20, A.fz + A.nz * 20, A.fx, A.fz]), s, 0);
     const e = { x: A.fx, z: A.fz, R: 14, y: A.y, kind: 1, gx: s.gx, gz: s.gz, b: s.b, name: s.name, air: A };
     const r = A.rd = Roads.mk('a' + A.key, 2, W, s, e); r.air = A; return r;
@@ -357,7 +362,7 @@ const Air = {
   roads(T, x0, z0, x1, z1, out) {
     if (!this.ok(T)) return out;
     for (let rz = Math.floor((z0 - 1100) / AIR_G); rz <= Math.floor((z1 + 1100) / AIR_G); rz++) for (let rx = Math.floor((x0 - 1100) / AIR_G); rx <= Math.floor((x1 + 1100) / AIR_G); rx++) {
-      const A = this.site(T, rx, rz); if (!A) continue; const r = this.road(T, A); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+      const A = this.site(T, rx, rz); if (!A) continue; const r = this.road(T, A); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
     return out;
   },
