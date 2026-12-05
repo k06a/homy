@@ -3,8 +3,9 @@
 // is unpacked again by it, and one pack per build (a different one each time) also by the JS one, which must give the same
 // bytes. tools/unpack.test.mjs checks all of them with both.
 //
-// In the bundle: LANGZ = { wasm: base64, k: [bytes, base64], <lang>: [bytes, base64, related language?] }
+// In the bundle: LANGZ = { wasm: Base91, k: [bytes, Base91], <lang>: [bytes, Base91, related language?] }
 //   k       the English texts (the keys), one per line;
+//   ru      the Russian texts in the same order, one per line;
 //   <lang>  the translations in the same order, one per line (a missing one is the English text).
 // A pack is a chain of stages read by one model: k, then the related language (SIB) if there is one, then the language.
 import fs from 'node:fs';
@@ -15,11 +16,26 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'src/game/05_unpack.js'), 'utf8');
 export const WASM = fs.readFileSync(path.join(ROOT, 'wasm/homy_unpack.wasm'));
+export const B91 = "!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+export function b91enc(data) {
+  let b = 0, n = 0, out = '';
+  for (let i = 0; i < data.length; i++) {
+    b |= data[i] << n; n += 8;
+    if (n > 13) {
+      let v = b & 8191;
+      if (v > 88) { b >>= 13; n -= 13; } else { v = b & 16383; b >>= 14; n -= 14; }
+      out += B91[v % 91] + B91[(v / 91) | 0];
+    }
+  }
+  if (n) { out += B91[b % 91]; if (n > 7 || b > 90) out += B91[(b / 91) | 0]; }
+  return out;
+}
 // the JS model, run page-less: Unz reads the packs from self.HOMY_LANGZ
-export const js = new Function('atob', 'self', 'store', 'IN_WORKER', SRC + '; return { cmModel, cmPrime, cmUnpack, cmRef, Unz };');
-// which language a pack follows: the one it is closest to (a shared script, many shared words). Measured on v203:
-// −12 KB of 270 KB. A related language must not follow another one itself.
-export const SIB = { be: 'uk', pt: 'es', it: 'es', fr: 'es', mr: 'hi', pa: 'hi', ur: 'fa', ar: 'fa', ja: 'zh', fil: 'id' };
+export const js = new Function('atob', 'self', 'store', 'IN_WORKER', SRC + '; return { b91bytes, wasmBytes, cmModel, cmPrime, cmUnpack, cmRef, Unz };');
+export const b91dec = js(s => Buffer.from(s, 'base64').toString('latin1'), {}, { get: (_, d) => d }, true).b91bytes;
+// which language a pack follows: the one it is closest to (a shared script, many shared words).
+// A related language must not follow another one itself.
+export const SIB = { uk: 'ru', be: 'ru', pt: 'es', it: 'es', fr: 'es', mr: 'hi', pa: 'hi', ur: 'fa', ar: 'fa', ja: 'zh', fil: 'id' };
 
 const wasmX = () => { const x = new WebAssembly.Instance(new WebAssembly.Module(WASM), {}).exports; x.reset(); return x; };
 // pack the last of the stages (Buffers), the model having read the ones before it
@@ -58,10 +74,15 @@ export function packLangs(keys, packs, cacheDir, buildN = 0) {
   for (const k of keys) if (k.includes('\n')) throw new Error('a line break inside a text: ' + JSON.stringify(k));
   for (const l in SIB) if (SIB[SIB[l]]) throw new Error(`${l} follows ${SIB[l]}, which follows another language itself`);
   const text = { k: Buffer.from(keys.join('\n'), 'utf8') };
-  for (const l of Object.keys(packs)) text[l] = Buffer.from(keys.map(k => {
-    const t = packs[l][k] == null ? k : packs[l][k]; if (t.includes('\n')) throw new Error(`${l}: a line break inside a translation of ${JSON.stringify(k)}`); return t;
-  }).join('\n'), 'utf8');
-  const out = { wasm: WASM.toString('base64') }; let bytes = 0;
+  for (const l of Object.keys(packs)) {
+    const P = packs[l], arr = Array.isArray(P);
+    text[l] = Buffer.from(keys.map((k, i) => {
+      const t = arr ? (P[i] == null ? k : P[i]) : (P[k] == null ? k : P[k]);
+      if (t.includes('\n')) throw new Error(`${l}: a line break inside a translation of ${JSON.stringify(k)}`);
+      return t;
+    }).join('\n'), 'utf8');
+  }
+  const out = { wasm: b91enc(WASM) }; let bytes = 0;
   const hver = crypto.createHash('sha1').update(SRC).update(WASM).digest('hex');
   for (const id of Object.keys(text)) {
     const ch = id === 'k' ? ['k'] : SIB[id] && text[SIB[id]] ? ['k', SIB[id], id] : ['k', id];
@@ -69,9 +90,9 @@ export function packLangs(keys, packs, cacheDir, buildN = 0) {
     const cf = cacheDir && path.join(cacheDir, h.digest('hex') + '.lz');
     let z = cf && fs.existsSync(cf) ? fs.readFileSync(cf) : null, fresh = !z;
     if (!z) z = packChain(ch.map(c => text[c]));
-    out[id] = ch.length === 3 ? [text[id].length, z.toString('base64'), ch[1]] : [text[id].length, z.toString('base64')];
+    out[id] = ch.length === 3 ? [text[id].length, b91enc(z), ch[1]] : [text[id].length, b91enc(z)];
     bytes += z.length;
-    if (fresh && cf) out[id].cf = cf;
+    if (fresh && cf) { out[id].cf = cf; out[id].raw = z; }
   }
   // check: everything unpacks (Rust model, with and without snapshots), and one pack by the JS twin too
   const fresh = Object.keys(out).filter(id => out[id].cf);
@@ -80,7 +101,7 @@ export function packLangs(keys, packs, cacheDir, buildN = 0) {
     for (const id of Object.keys(text)) if (Buffer.compare(back[id], text[id])) throw new Error('language pack does not unpack: ' + id);
     const ids = Object.keys(text), one = ids[buildN % ids.length];
     if (Buffer.compare(unpackOne(out, one, false), text[one])) throw new Error('the JS unpacker reads the pack differently from the Rust one: ' + one);
-    for (const id of fresh) { fs.writeFileSync(out[id].cf, Buffer.from(out[id][1], 'base64')); delete out[id].cf; }
+    for (const id of fresh) { fs.writeFileSync(out[id].cf, out[id].raw); delete out[id].cf; delete out[id].raw; }
   }
   return { LANGZ: out, bytes };
 }

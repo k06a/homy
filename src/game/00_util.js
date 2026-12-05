@@ -17,7 +17,7 @@ if (IN_WORKER) {
   });
   for (const k of ['document', 'window', 'navigator', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
   if (g._wk) {
-    const ext = 'gl canvas compile Stats FS_MAIN FOG_GLSL PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
+    const ext = 'gl canvas compile Stats FS_MAIN FOG_GLSL PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Smoke SMOKE Shade SHADE Vis VIS SimState Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
       + 'Quality Mouse Walk PW Build Drop Lock Dm Nav Occ Sim Spawn Aqua Etho Fauna FAUNA_SAY Flock FLOCK_DT FLOCK_DOG _turnF Legend Nest Night Aim Kin Minimap BigMap '
       + 'Navi Pilot PILOT_TR Plan RS Vcls VCLS Veh Movers Town TOWN_EMO TOWN_COL TOWN_NAMES TOWN_VEH RdFar Save GEN VR Life Ppl Feed posed Legs Grip Side Airway Ferry '
       + 'Boat Flood Wet Hull Helm Lift Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '
@@ -407,13 +407,14 @@ const LANGS = [['en', 'English'], ['zh', '中文'], ['hi', 'हिन्दी']
   ['vi', 'Tiếng Việt'], ['ko', '한국어'], ['fa', 'فارسی'], ['it', 'Italiano'], ['sw', 'Kiswahili'], ['pa', 'ਪੰਜਾਬੀ'], ['th', 'ไทย'], ['fil', 'Filipino']];
 const LANG_RTL = { ar: 1, ur: 1, fa: 1 };
 const TS = '⁣', TA = '⁢', TE = '⁡', TR = '⁤'; // invisible: message start, argument, end, the Russian text
-const tr = (ru, en, ...a) => { let s = TS + en + TR + ru; for (const x of a) s += TA + x; return s + TE; };
+const tr = (ru, en, ...a) => { if (typeof ru === 'string' && ru[0] === TS && !a.length) return ru; let s = TS + en + TR + ru; for (const x of a) s += TA + x; return s + TE; };
+const trI = (idx, ...a) => { let s = TS + TR + TR + idx; for (const x of a) s += TA + x; return s + TE; };
 const trk = tr; // the same for texts that are not literals: their keys come from data the build knows (items, materials)
 // a count of bytes as the player reads it, one way for everything that shows one (traffic of playing together, the size of a saved world)
 function fmtBytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); }
 const sexed = (sex, s) => TS + (sex === 'f' ? '♀' : '♂') + TA + s + TE; // sets the gender for {g:…} forms inside s
 const I18N = {
-  lang: 'en', pack: null, subs: [], src: new WeakMap(), asrc: new WeakMap(), pr: null,
+  lang: 'en', pack: null, subs: [], src: new WeakMap(), asrc: new WeakMap(), pr: null, _ln: {},
   pick() {
     const s = store.get('lang'); if (LANGS.some(l => l[0] === s)) return s;
     const nav = typeof navigator !== 'undefined' ? navigator : null;
@@ -432,11 +433,31 @@ const I18N = {
     } catch (e) {}
     return forms[Math.min(k < 0 ? forms.length - 1 : k, forms.length - 1)];
   },
-  // one message: the template of the current language with the arguments put in
-  msg(en, ru, args, g) {
-    if (en === '♂' || en === '♀') return loc(args[0] || '', en === '♀' ? 'f' : 'm');
-    let t = this.lang === 'ru' ? ru : en;
-    if (this.pack && this.lang !== 'en' && this.lang !== 'ru') { const p = this.pack[en]; if (p != null) t = p; }
+  // unpacked lines of a stage ('k', 'ru', or the active language), kept lazily on demand
+  lines(id) {
+    if (this._ln[id]) return this._ln[id];
+    if (typeof Unz === 'undefined' || !Unz.chain(id)) return null;
+    try {
+      const S = Unz.session(false), b = Unz.text(id, S); if (!b) return null;
+      const td = new TextDecoder(), arr = td.decode(b).split('\n');
+      if (!this._ln.k && S.texts.k) this._ln.k = td.decode(S.texts.k).split('\n');
+      if (id === 'k' || id === 'ru' || id === this.lang) this._ln[id] = arr;
+      return arr;
+    } catch (e) { console.error(e); return null; }
+  },
+  // template of entry idx in the current language (safe fallback when packs are absent in workers)
+  byIdx(idx) {
+    const l = this.lang;
+    if (l === 'ru') { const r = this.lines('ru'); if (r && r[idx] != null) return r[idx]; }
+    const k = this.lines('k'), en = k && k[idx] != null ? k[idx] : '';
+    if (l === 'en' || l === 'ru') return en;
+    const a = this._ln[l]; if (a && a[idx] != null) return a[idx];
+    if (this.pack && this.pack[en] != null) return this.pack[en];
+    if (typeof Unz !== 'undefined' && Unz.chain(l)) { const u = this.lines(l); if (u && u[idx] != null) return u[idx]; }
+    return en;
+  },
+  // fill arguments, plurals and gender forms into a template string
+  fmt(t, args, g) {
     if (t.indexOf('{') < 0) return t;
     return t.replace(/\{(\d|g)(?:([|#:])([^{}]*))?\}/g, (m, k, op, rest) => {
       if (k === 'g') { const f = (rest || '').split('|'); return (g === 'f' ? f[1] : f[0]) || ''; }
@@ -445,6 +466,13 @@ const I18N = {
       if (op === '|') { const f = rest.split('|'); return v.slice(0, v.length + (+f[0] || 0)) + (f[1] || ''); }
       return v;
     });
+  },
+  // one message: the template of the current language with the arguments put in
+  msg(en, ru, args, g) {
+    if (en === '♂' || en === '♀') return loc(args[0] || '', en === '♀' ? 'f' : 'm');
+    let t = this.lang === 'ru' ? ru : en;
+    if (this.pack && this.lang !== 'en' && this.lang !== 'ru') { const p = this.pack[en]; if (p != null) t = p; }
+    return this.fmt(t, args, g);
   },
   // watches a part of the page: every text and tooltip that carries marked strings is shown in the current language
   node(n) {
@@ -484,20 +512,23 @@ const I18N = {
     if (l === 'en' || l === 'ru') return Promise.resolve(null);
     const c = store.get('i18n'); let have = null;
     if (c && c.l === l && c.d) { have = c.d; if (c.n === BUILD.n) return Promise.resolve(have); }
-    return new Promise(res => Unz.ready(() => setTimeout(() => { let d = have; try { d = this.unpack(l) || have; store.set('i18n', { l, n: BUILD.n, d }); } catch (e) { console.error(e); } res(d); }, 0)));
+    return new Promise(res => Unz.ready(() => setTimeout(() => { let d = have; try { d = this.unpack(l) || have; store.set('i18n', { l, n: BUILD.n, d }); } catch (e) { console.error(e); } res(d); }, 0), l));
   },
   // { English: translation } of a language; S — an unpacking session to share between several calls (Unz.session)
   unpack(l, S) {
-    if (!Unz.chain(l) || l === 'k') return null;
-    S = S || Unz.session(false);
-    const td = new TextDecoder(), keys = td.decode(Unz.text('k', S)).split('\n'), lines = td.decode(Unz.text(l, S)).split('\n'), d = {};
+    if (typeof Unz === 'undefined' || !Unz.chain(l) || l === 'k') return null;
+    const own = !S; S = S || Unz.session(false);
+    const td = new TextDecoder(), keys = this._ln.k || (this._ln.k = td.decode(Unz.text('k', S)).split('\n'));
+    const lines = td.decode(Unz.text(l, S)).split('\n'), d = {};
     if (lines.length !== keys.length) throw new Error('language pack ' + l + ': ' + lines.length + ' lines for ' + keys.length + ' texts');
+    if (own && (l === 'ru' || l === this.lang)) this._ln[l] = lines;
     keys.forEach((en, i) => { d[en] = lines[i]; });
     return d;
   },
   set(l, keep) {
     if (!LANGS.some(x => x[0] === l)) l = 'en';
     if (!keep) store.set('lang', l);
+    for (const k in this._ln) if (k !== 'k' && k !== 'ru' && k !== l) delete this._ln[k];
     const c = store.get('i18n');
     this.lang = l; this.pack = c && c.l === l ? c.d : null; this.apply();
     return this.load(l).then(d => { if (this.lang === l && d && d !== this.pack) { this.pack = d; this.apply(); } });
@@ -516,8 +547,10 @@ function loc(s, g) {
     let d = 1, j = a + 1, p = j; const parts = [];
     for (; j < n && d; j++) { const c = s[j]; if (c === TS) d++; else if (c === TE) { if (!--d) parts.push(s.slice(p, j)); } else if (c === TA && d === 1) { parts.push(s.slice(p, j)); p = j + 1; } }
     if (d) parts.push(s.slice(p));
-    const h = parts[0].split(TR);
-    o += I18N.msg(h[0], h[1] == null ? h[0] : h[1], parts.slice(1), g); i = j;
+    const p0 = parts[0];
+    if (p0[0] === TR && p0[1] === TR) o += I18N.fmt(I18N.byIdx(+p0.slice(2)), parts.slice(1), g);
+    else { const h = p0.split(TR); o += I18N.msg(h[0], h[1] == null ? h[0] : h[1], parts.slice(1), g); }
+    i = j;
   }
   return o;
 }

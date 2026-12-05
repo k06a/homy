@@ -97,7 +97,7 @@ const LavaW = {
   make() {
     if (!this.tried) {
       this.tried = true;
-      try { if (typeof FLOW_B64 === 'string' && FLOW_B64 && typeof WebAssembly !== 'undefined' && store.get('lavaw', 1)) { const s = atob(FLOW_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.mod = new WebAssembly.Module(b); } } catch (e) { this.mod = null; }
+      try { if (typeof FLOW_B64 === 'string' && FLOW_B64 && typeof WebAssembly !== 'undefined' && store.get('lavaw', 1)) this.mod = new WebAssembly.Module(wasmBytes(FLOW_B64)); } catch (e) { this.mod = null; }
     }
     if (!this.mod) return null;
     try {

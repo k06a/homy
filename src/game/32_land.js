@@ -2253,7 +2253,7 @@ class Land {
         f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
       }
     };
-    let slope = !fld && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
+    let slope = !fld && !bo && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
     if (slope && !lmg) {
       let f = 0; for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) { const q = k * N + i, h = hs[q]; f += (hs[q + 1] < h) + (hs[q - 1] < h) + (hs[q + N] < h) + (hs[q - N] < h); }
       const kk = new Int32Array(n * n); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; kk[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
@@ -2269,11 +2269,11 @@ class Land {
     if (!fld && (!slope || lmg)) {
       for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
         const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
-        const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-        let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-        d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-        d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-        d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+        const lim = quant * 5, bq = bo && bo[q], bt = bq ? bq[0] + bq[1] - 1 : -1e9;   // over a bore mouth the mountain face begins at the crown
+        let d = Math.max(hs[q + 1], bt); if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+        d = Math.max(hs[q - 1], bt); if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+        d = Math.max(hs[q + N], bt); if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+        d = Math.max(hs[q - N], bt); if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
       }
       for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
       top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
@@ -2292,19 +2292,7 @@ class Land {
         this._fill(st ? (red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id)) : id, u8, o); u8[o + 11] = 255; u8[o + 12] = 6; u8[o + 15] = 0;
       }
     }
-<<<<<<< HEAD
-    if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
-      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
-      const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-      const bq = bo && bo[q], bt = bq ? bq[0] + bq[1] - 1 : -1e9;   // over the mouth of a bore the face of the mountain begins at the crown: the mouth is open from afar too
-      let d = Math.max(hs[q + 1], bt); if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-      d = Math.max(hs[q - 1], bt); if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-      d = Math.max(hs[q + N], bt); if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-      d = Math.max(hs[q - N], bt); if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
-    }
-    // A way under the ground in the cubes of the level (Cover, 35_tunnel.js): the floor, the crown and the walls of its bore, seen from
-    // inside. A wall stands where the neighbour sample is rock (its land over the floor); towards a sample of open land (the cutting
-    // before the mouth) the bore is open; between two samples of the bore a step of the floor or of the crown is closed.
+    // A way under the ground in the cubes of the level (Cover, 35_tunnel.js): the floor, the crown and the walls of its bore, seen from inside.
     if (bo) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, o = bo[q]; if (!o) continue;
       const x = (i - 1) * step, z = (k - 1) * step, y = o[0], top = y + o[1]; if (y - 1 < bmin) bmin = y - 1;
@@ -2316,8 +2304,6 @@ class Land {
           else if (e === 2) _lq.push(x, a0, z + step, 5, step, a1 - a0, id, 255); else _lq.push(x, a0, z - 1, 4, step, a1 - a0, id, 255); }
       }
     }
-=======
->>>>>>> work/ram-gpu-perf
     // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
     // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
     if (!fld) { const sk = Math.max(2, step), inBore = q => bo && bo[q] && hs[q] + 1 - sk < bo[q][0] + bo[q][1];

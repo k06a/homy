@@ -27,7 +27,7 @@ const bump = (b, n) => {
   const text = b.page.toString('utf8'), re = /const BUILD=\{"n":\d+/;
   assert.equal(text.split('const BUILD={"n":').length, 2, 'one BUILD in the page');
   const page = Buffer.from(text.replace(re, 'const BUILD={"n":' + n)), v = JSON.parse(b.ver);
-  return { page, ver: Buffer.from(JSON.stringify({ ...v, n, h: crypto.createHash('sha256').update(page).digest('hex'), hc: crypto.createHash('sha256').update([...page.toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: page.length, notes: [[n, ['проверка'], ['test']], ...(v.notes || [])] })) };
+  return { page, ver: Buffer.from(JSON.stringify({ ...v, n, h: crypto.createHash('sha256').update(page).digest('hex'), hc: crypto.createHash('sha256').update([...page.toString('utf8').matchAll(/<script(?:\s+id="(?:homy_(?:blob|boot)|dz-langz[^"]*)"[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: page.length, notes: [[n, ['проверка'], ['test']], ...(v.notes || [])] })) };
 };
 const A = load(process.env.A || ROOT), nA = JSON.parse(A.ver).n, B = process.env.B ? load(process.env.B) : bump(A, nA + 1), nB = JSON.parse(B.ver).n;
 const C = bump(B, nB + 1), nC = nB + 1, sw = fs.readFileSync(path.join(ROOT, 'sw.js'));

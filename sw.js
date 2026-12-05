@@ -26,10 +26,10 @@ async function get(u, o, ms, read) {
   const c = new AbortController(), k = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(u, { ...o, signal: c.signal }); return { r, body: r.ok ? await read(r) : null }; } finally { clearTimeout(k); }
 }
-// The game's own code: the text of every <script> tag without attributes, in order (build/build.mjs writes its SHA-256 as hc).
+// The game's own code and compressed blocks: every unattributed <script> plus the Homy payload scripts, in order (build/build.mjs writes its SHA-256 as hc).
 // Some antivirus programs and proxies put a script tag of their own into every page they pass on; the page is then not the bytes
 // that were published (h), but the game in it is (hc), and that is what a browser would run on a plain reload anyway.
-const core = t => { let s = '', m; const re = /<script>([\s\S]*?)<\/script>/g; while ((m = re.exec(t))) s += m[1] + '\n'; return s; };
+const core = t => { let s = '', m; const re = /<script(?:\s+id="(?:homy_(?:blob|boot)|dz-langz[^"]*)"[^>]*)?>([\s\S]*?)<\/script>/g; while ((m = re.exec(t))) s += m[1] + '\n'; return s; };
 const sha = async b => hex(await crypto.subtle.digest('SHA-256', b));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // what differs in a page that did not match: its size against the published one and the scripts it loads from elsewhere

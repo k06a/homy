@@ -14,6 +14,20 @@
 // WebAssembly works). build/pack.mjs packs with the Rust one and checks the JS one gives the same bytes;
 // tools/unpack.test.mjs checks every pack with both.
 function b64bytes(s) { const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u; }
+const B91 = "!#$%&'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+let B91T = null;
+function b91bytes(s) {
+  if (!B91T) { B91T = new Int16Array(128).fill(-1); for (let i = 0; i < 91; i++) B91T[B91.charCodeAt(i)] = i; }
+  const n = s.length, u = new Uint8Array(n); let o = 0, v = -1, b = 0, k = 0;
+  for (let i = 0; i < n; i++) {
+    const c = s.charCodeAt(i), d = c < 128 ? B91T[c] : -1; if (d < 0) continue;
+    if (v < 0) v = d;
+    else { v += d * 91; b |= v << k; k += (v & 8191) > 88 ? 13 : 14; do { u[o++] = b & 255; b >>= 8; k -= 8; } while (k > 7); v = -1; }
+  }
+  if (v > -1) u[o++] = (b | (v << k)) & 255;
+  return u.slice(0, o);
+}
+function wasmBytes(s) { return s.slice(0, 7) === 'AGFzbQE' ? b64bytes(s) : b91bytes(s); }
 const CM_SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094];
 // squash: log-odds (−2047..2047) → probability (0..4095); stretch (CM.st) is its inverse
 function cmSquash(d) { if (d > 2047) return 4095; if (d < -2047) return 0; const w = d & 127; d = (d >> 7) + 16; return (CM_SQ[d] * (128 - w) + CM_SQ[d + 1] * w + 64) >> 7; }
@@ -167,28 +181,39 @@ function cmUnpack(buf, n, M) {
   return out;
 }
 
-// The packs: LANGZ = { wasm: base64 of wasm/homy_unpack.wasm, k: [bytes, base64], <lang>: [bytes, base64, related lang?] }.
-// It is defined by a small script after the game's own one, so the game starts before the packs have arrived.
+// The packs: LANGZ = { wasm: Base91 of wasm/homy_unpack.wasm, k: [bytes, Base91], <lang>: [bytes, Base91, related lang?] }.
+// Core packs (wasm, k, ru) sit in #dz-langz before boot; the other 25 languages stream at the bottom in #dz-langz-more.
 const Unz = {
   mod: null,   // the compiled WebAssembly module (false: none, use the JS model)
+  bytes(Z, s) { return Z.wasm.slice(0, 7) === 'AGFzbQE' ? b64bytes(s) : b91bytes(s); },
   z() {
-    if (typeof self !== 'undefined' && self.HOMY_LANGZ) return self.HOMY_LANGZ;
-    if (typeof document !== 'undefined') {
-      const el = document.getElementById('dz-langz');
-      if (el) { try { return self.HOMY_LANGZ = JSON.parse(el.textContent); } catch (e) {} }
+    let Z = typeof self !== 'undefined' && self.HOMY_LANGZ || null;
+    if (!IN_WORKER && typeof document !== 'undefined') {
+      if (!Z) {
+        const el = document.getElementById('dz-langz');
+        if (el) { try { Z = self.HOMY_LANGZ = JSON.parse(el.textContent); } catch (e) {} }
+      }
+      if (Z && !Z._m) {
+        const m = document.getElementById('dz-langz-more');
+        if (m) { try { Object.assign(Z, JSON.parse(m.textContent)); Object.defineProperty(Z, '_m', { value: 1 }); self.HOMY_LANGZ = Z; } catch (e) {} }
+      }
     }
-    return null;
+    return Z;
   },
-  // run fn once the packs are on the page
-  ready(fn) { if (this.z() || IN_WORKER || typeof document === 'undefined' || document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', () => fn(), { once: true }); },
+  // run fn once the requested pack (or all packs when id is omitted) is on the page
+  ready(fn, id) {
+    const Z = this.z(), ok = id ? !!(Z && Z[id]) : !!(Z && (Z._m || Object.keys(Z).length > 4));
+    if (ok || IN_WORKER || typeof document === 'undefined' || document.readyState !== 'loading') fn();
+    else document.addEventListener('DOMContentLoaded', () => fn(), { once: true });
+  },
   chain(id) { const Z = this.z(), e = Z && Z[id]; return !e ? null : id === 'k' ? ['k'] : e[2] ? ['k', e[2], id] : ['k', id]; },
   // a session unpacks one or more packs; keep = true holds two snapshots of the model (after the keys and after the
   // latest stage), so the packs that follow skip the stages they share. Drop the session when done (it holds ~11-33 MB).
   session(keep) {
-    let x = null;
-    if (this.mod !== false && typeof WebAssembly !== 'undefined' && store.get('unz', 1)) {
+    let x = null; const Z = this.z();
+    if (Z && this.mod !== false && typeof WebAssembly !== 'undefined' && store.get('unz', 1)) {
       try {
-        if (!this.mod) this.mod = new WebAssembly.Module(b64bytes(this.z().wasm));
+        if (!this.mod) this.mod = new WebAssembly.Module(this.bytes(Z, Z.wasm));
         x = new WebAssembly.Instance(this.mod, {}).exports; x.reset();
       } catch (e) { console.error(e); this.mod = false; x = null; }
     }
@@ -207,7 +232,7 @@ const Unz = {
     for (const s of S.snaps) if (s.ch.length <= ch.length && s.ch.length > (best ? best.ch.length : 0) && s.ch.every((c, j) => c === ch[j])) best = s;
     if (best) { mem().set(best.mem, x.state_ptr()); i = best.ch.length; } else x.reset();
     for (; i < ch.length; i++) {
-      const id = ch[i], e = Z[id], z = b64bytes(e[1]);
+      const id = ch[i], e = Z[id], z = this.bytes(Z, e[1]);
       for (let j = 0; j < i; j++) { const p = S.pos[ch[j]]; if (!x.set_ref(j, p[0], p[1])) throw new Error('unpack: reference too long'); }
       x.refs(i);
       if (z.length > x.in_size()) throw new Error('unpack: pack too long');
@@ -226,7 +251,7 @@ const Unz = {
     const M = cmModel(), done = [];
     for (const id of ch) {
       const e = Z[id]; M.refs(done.map(cmRef));
-      const t = cmUnpack(b64bytes(e[1]), e[0], M); cmPrime(M, []); S.texts[id] = t; done.push(t);
+      const t = cmUnpack(this.bytes(Z, e[1]), e[0], M); cmPrime(M, []); S.texts[id] = t; done.push(t);
     }
     return done[done.length - 1];
   },

@@ -40,10 +40,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=480,360'] });
 let fail = 0; const check = (ok, msg) => { if (!ok) fail++; console.log((ok ? '  ✓ ' : '  ✗ ') + msg); };
-{ // the text of the game inside the page: the scripts without attributes (the language packs come in a script of their own, as data)
-  const html = fs.readFileSync(PAGE, 'utf8'), scr = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0] || '';
+{ // the text of the game inside the page: either plain <script> or compressed #homy_blob (.cache/game.min.js)
+  const html = fs.readFileSync(PAGE, 'utf8'), minF = path.join(ROOT, '.cache/game.min.js');
+  const scr = html.includes('id="homy_blob"') && fs.existsSync(minF) ? fs.readFileSync(minF, 'utf8') : [...html.matchAll(/<script(?:\s+id="homy_blob"[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0] || '';
   const bad = scr.match(/[^\x00-\x7f]/g) || [];
-  check(scr.length > 1e6 && (process.env.MINIFY0 || !bad.length), `ascii: the game's script (${(scr.length / 1048576).toFixed(1)} M characters) is ASCII alone: ${bad.length} other characters${bad.length ? ' (' + [...new Set(bad)].slice(0, 8).join('') + ')' : ''}`); }
+  check(scr.length > 5e5 && (process.env.MINIFY0 || !bad.length), `ascii: the game's script (${(scr.length / 1048576).toFixed(1)} M characters) is ASCII alone: ${bad.length} other characters${bad.length ? ' (' + [...new Set(bad)].slice(0, 8).join('') + ')' : ''}`); }
 try {
   const page = await browser.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: 480, height: 360 });

@@ -72,7 +72,7 @@ const Fall = {
   // memory never shrinks). Off: localStorage hsh.fallw = 0 or G.Fall.wasm = false
   wasm: true, wm: undefined, wx: null, last: '',   // last: which twin solved the last region
   module() {
-    if (this.wm === undefined) { this.wm = null; try { if (typeof FALL_B64 === 'string' && FALL_B64 && typeof WebAssembly !== 'undefined' && (typeof store === 'undefined' || store.get('fallw', 1))) { const s = atob(FALL_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.wm = new WebAssembly.Module(b); } } catch (e) { this.wm = null; } }
+    if (this.wm === undefined) { this.wm = null; try { if (typeof FALL_B64 === 'string' && FALL_B64 && typeof WebAssembly !== 'undefined' && (typeof store === 'undefined' || store.get('fallw', 1))) this.wm = new WebAssembly.Module(wasmBytes(FALL_B64)); } catch (e) { this.wm = null; } }
     return this.wm;
   },
   rust(g, nx, ny, nz, hit) {

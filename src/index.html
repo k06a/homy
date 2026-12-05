@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <title>🏡 Homy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1c2c">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#1a1c2c;color:#f4f4f4;font:700 16px/1.25 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}#c,#ui,#homy_sp{position:fixed;inset:0}#c{width:100%;height:100%;display:block}#ui,#homy_sp{pointer-events:none}#ui>*{pointer-events:auto}#homy_sp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}#ui:has(#start,#hud) #homy_sp{display:none}#homy_sp b{font-size:26px;letter-spacing:.5px;text-shadow:3px 3px 0 #181425}#homy_sp i{width:28px;height:28px;border:3px solid #3a4466;border-top-color:#feae34;border-radius:50%;animation:hsp .7s linear infinite}@keyframes hsp{to{transform:rotate(360deg)}}</style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1a1c2c">
 <meta name="description" content="Voxel pixel-art house builder: generate a house, walk through it in first person, furnish it from a catalog of 1,180+ items, explore living towns, trains and planes across an endless procedural voxel world — all in one HTML file.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="🏡 Homy — voxel house builder &amp; living world">
@@ -16,17 +17,18 @@
 <meta property="og:image" content="https://k06a.github.io/homy/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://k06a.github.io/homy/preview.png">
 <link rel="icon" type="image/png" href="data:image/png;base64,/*ICON*/">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" sizes="192x192" href="apple-touch-icon.png">
-<style>/*CSS*/</style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ui"></div>
-<script>/*GAME*/</script>
-<script>/*LANGZ*/</script>
+<div id="ui"><div id="homy_sp" aria-hidden="true"><b>🏡 Homy</b><i></i></div></div>
+<script>/*BUILD*/</script>
+<style>/*CSS*/</style>
+/*GAME*/
+/*LANGZ*/
 </body>
 </html>
