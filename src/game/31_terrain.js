@@ -216,7 +216,7 @@ class Terr {
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
-    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0]; if (this.geoInit) this.geoInit();
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0]; this._cgx = this._cgz = 1e9; this._cb = null; if (this.geoInit) this.geoInit();
     // result of the last at() call
     this.rd = 0; this.rdl = 0; this.rdt = 0; this.rdb = 0; this.rdr = null; this.se0 = 0; this.se1 = 0; this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
@@ -327,7 +327,12 @@ class Terr {
   // biome at a point → this.b; plus "swampiness" and "desertness" (smooth, for the shape of the relief)
   biome(x, z) {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
-    const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
+    if (gx !== this._cgx || gz !== this._cgz) {
+      this._cgx = gx; this._cgz = gz;
+      this._ca = this.cnode(gx, gz); this._cb2 = this.cnode(gx + 1, gz);
+      this._cc = this.cnode(gx, gz + 1); this._cd = this.cnode(gx + 1, gz + 1);
+    }
+    const a = this._ca, b = this._cb2, c = this._cc, d = this._cd, o = this._c;
     for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
     const M = this.macro, j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j + (M ? this.climB(x, z) * sstep(GEO_H0, GEO_H1, Math.hypot(x - this.lx / 2, z - this.lz / 2)) : 0), w = o[1] - j, v = o[2] + j, u = o[3] - j;   // the climate belt of the region (31_terrgeo.js)
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
@@ -564,6 +569,9 @@ class Terr {
     const far = 1400, lo = Math.round(Math.min(hx - far, k ? k.x - 220 : 1e9)), hi = Math.round(Math.max(hx + far, k ? k.x + 220 : -1e9));
     if (this.rdx0 < -1e8) { this.rdx0 = lo; this.rdi0 = Math.max(this.rdi0, Math.ceil(lo / SLOT)); this.se0 = 1; }
     if (this.rdx1 > 1e8) { this.rdx1 = hi; this.rdi1 = Math.min(this.rdi1, Math.floor(hi / SLOT) - 1); this.se1 = 1; }
+    const rc = this.rdc, rd0 = rc ? Math.min(rc.z, rc.D ? rc.D[1] : rc.z) - rc.R - 64 : 0, rd1 = rc ? Math.max(rc.z, rc.D ? rc.D[1] : rc.z) + rc.R + 64 : 0;
+    this._fz0 = Math.min(ROAD.side0 - 76, ROAD.c - 38, -82, rd0);
+    this._fz1 = Math.max(this.lz + 92, ROAD.c + 38, 50, SLOT + 82, this.rdk === 'grid' ? this.gz + 102 : 0, rd1);
   }
   // is the street a dirt track at x (the 'track' kind, around home only: far away it is the usual asphalt)
   trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
@@ -627,6 +635,7 @@ class Terr {
   }
   // flatness: 1 — a level area at LG (lot, road, town)
   flatAt(x, z) {
+    if (z < this._fz0 || z > this._fz1) return 0;
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, ROAD.side0 - 4, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
     if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, ROAD.c - 14, this.rdx1, ROAD.c + 14)));   // a track is narrow: the trees stand right at it
@@ -807,14 +816,89 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     this.q = q;
   }
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
+  // Per-column / per-tile bounding-box presence scope: skips road, airport, port, waterfall, outlet, spring and settlement
+  // spatial queries inside at(x, z) when the entire box [x0, x1] x [z0, z1] has zero candidates (bit-identical output).
+  colBegin(x0, z0, x1, z1) {
+    const prev = this._cb; this._cb = null;
+    if (this.link === undefined) this.mkLink();
+    const q = this.q;
+    let rnM = 0, rn1 = undefined;
+    if (Roads.on && q <= 64) {
+      const N = this._rn || Roads.init(this), gx0 = Math.floor(x0 / ST_G), gx1 = Math.floor(x1 / ST_G), gz0 = Math.floor(z0 / ST_G), gz1 = Math.floor(z1 / ST_G);
+      let nb = 0;
+      for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
+        const c = Roads.cell(this, N, gx, gz);
+        const bx0 = Math.max(0, Math.floor((x0 - gx * ST_G) / RD_BK)), bx1 = Math.min(RD_NB - 1, Math.floor((x1 - gx * ST_G) / RD_BK));
+        const bz0 = Math.max(0, Math.floor((z0 - gz * ST_G) / RD_BK)), bz1 = Math.min(RD_NB - 1, Math.floor((z1 - gz * ST_G) / RD_BK));
+        for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { nb++; const b = c.bk[bz * RD_NB + bx]; if (b) { rnM = 2; rn1 = b; } }
+      }
+      if (rnM && nb === 1) rnM = 1;
+    }
+    let apM = 0;
+    if (q <= 400) {
+      for (let rz = Math.floor(z0 / AIR_G), rz1 = Math.floor(z1 / AIR_G); rz <= rz1 && !apM; rz++)
+        for (let rx = Math.floor(x0 / AIR_G), rx1 = Math.floor(x1 / AIR_G); rx <= rx1; rx++) {
+          const A = Air.site(this, rx, rz); if (A && x1 >= A.x0 && x0 <= A.x1 && z1 >= A.z0 && z0 <= A.z1) { apM = 1; break; }
+        }
+    }
+    let ptM = 0;
+    if (q <= 400 && !this._pf) {
+      for (let gz = Math.floor(z0 / ST_G), gz1 = Math.floor(z1 / ST_G); gz <= gz1 && !ptM; gz++)
+        for (let gx = Math.floor(x0 / ST_G), gx1 = Math.floor(x1 / ST_G); gx <= gx1; gx++)
+          for (const P of Port.near(this, gx, gz)) if (x1 >= P.x0 && x0 <= P.x1 && z1 >= P.z0 && z0 <= P.z1) { ptM = 1; break; }
+    }
+    let wfM = 0;
+    if (!(q > 16 && this.gw >= FALL_GW)) {
+      const chk = w => {
+        if (!w) return false;
+        if (w.cut) {
+          const S = this.stream(w); if (!S.up) return false; const r = w.L + 70;
+          return (x1 >= w.x - r && x0 <= w.x + r && z1 >= w.z - r && z0 <= w.z + r) || (!q && x1 >= S.x0 - 9 && x0 <= S.x1 + 9 && z1 >= S.z0 - 9 && z0 <= S.z1 + 9);
+        }
+        if (x1 > w.x - 80 && x0 < w.x + 80 && z1 > w.z - 60 && z0 < w.z + 90) { this.stream(w); return true; }
+        if (!q) { const S = this.stream(w); if (S.n && x1 >= S.x0 - 9 && x0 <= S.x1 + 9 && z1 >= S.z0 - 9 && z0 <= S.z1 + 9) return true; }
+        return false;
+      };
+      if (chk(this.home)) wfM = 1;
+      for (let gz = Math.floor(z0 / 900), gz1 = Math.floor(z1 / 900); gz <= gz1 && !wfM; gz++)
+        for (let gx = Math.floor(x0 / 900), gx1 = Math.floor(x1 / 900); gx <= gx1; gx++) if (chk(this.fall(gx, gz, false))) { wfM = 1; break; }
+    }
+    let osM = 0;
+    if (this.cliff && !this.isl && this.gw >= OUT_GW && !q) {
+      const c = this.lx / 2, R = 780;
+      if (x1 > c + 1700 - R && x0 < c + 1720 || x1 > c - 1720 && x0 < c - (1700 - R) || (x1 > c - (1080 + R) && x0 < c + 1080 + R)) osM = 1;
+    }
+    let spM = 0;
+    if (!q && this.gw >= SPRING_GW) {
+      for (let gz = Math.floor(z0 / 900), gz1 = Math.floor(z1 / 900); gz <= gz1 && !spM; gz++)
+        for (let gx = Math.floor(x0 / 900), gx1 = Math.floor(x1 / 900); gx <= gx1; gx++) {
+          const w = this.spring(gx, gz); if (!w) continue;
+          const S = this.stream(w); if (!(S.n >= 12)) continue;
+          if ((x1 >= w.x - 9 && x0 <= w.x + 9 && z1 >= w.z - 9 && z0 <= w.z + 9) || (x1 >= S.x0 - 9 && x0 <= S.x1 + 9 && z1 >= S.z0 - 9 && z0 <= S.z1 + 9)) { spM = 1; break; }
+        }
+    }
+    let stM = 0;
+    if (q <= 400) {
+      for (let gz = Math.floor(z0 / ST_G), gz1 = Math.floor(z1 / ST_G); gz <= gz1 && !stM; gz++)
+        for (let gx = Math.floor(x0 / ST_G), gx1 = Math.floor(x1 / ST_G); gx <= gx1; gx++) {
+          const s = Settle.cell(this, gx, gz).s; if (!s) continue;
+          const Ro = s.R + ST_SK; if (x1 >= s.x - Ro && x0 <= s.x + Ro && z1 >= s.z - Ro && z0 <= s.z + Ro) { stM = 1; break; }
+        }
+    }
+    const k = this.link, lg = this.gw >= RD_FIT_GW;
+    const lkM = k && x1 > k.x - 56 && x0 < k.x + 56 && z0 <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z1 >= k.z1 - (lg ? 4 : 0) ? 1 : 0;
+    this._cb = { x0, z0, x1, z1, q, rnM, rn1, apM, ptM, wfM, osM, spM, stM, lkM, prev };
+  }
+  colEnd() { if (this._cb) this._cb = this._cb.prev; }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = Roads.on && this.q <= 64 && !this._nr ? Roads.near(this, x, z) : undefined;   // the road network (35_roads.js); looked up first as well
-    const ap = this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
-    const pt = this.q <= 400 ? Port.at(this, x, z) : null;   // a sea port (38_port.js); looked up first as well
-    const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
-    const os = this.outsAt(x, z, this._os || (this._os = []));
-    const sp = this.springAt(x, z);
+    const cb0 = this._cb, cb = cb0 && !this._nr && !this._pf && cb0.q === this.q && x >= cb0.x0 && x <= cb0.x1 && z >= cb0.z0 && z <= cb0.z1 ? cb0 : null;
+    const rn = cb ? (cb.rnM === 1 ? cb.rn1 : cb.rnM ? Roads.near(this, x, z) : undefined) : Roads.on && this.q <= 64 && !this._nr ? Roads.near(this, x, z) : undefined;
+    const ap = cb ? (cb.apM ? Air.at(this, x, z) : null) : this.q <= 400 ? Air.at(this, x, z) : null;
+    const pt = cb ? (cb.ptM ? Port.at(this, x, z) : null) : this.q <= 400 ? Port.at(this, x, z) : null;
+    const wf = cb && !cb.wfM ? null : this.fallAt(x, z);
+    const os = cb && !cb.osM ? (this._os ? (this._os.length = 0, this._os) : (this._os = [])) : this.outsAt(x, z, this._os || (this._os = []));
+    const sp = cb && !cb.spM ? null : this.springAt(x, z);
     // the flags of the point are cleared after every lookup above: finding a port, an airport, a waterfall or an outlet for the first time
     // asks the world at other points, and what those leave in the flags is theirs (cleared before the lookups, the first ask of a point
     // off every way came back with the road class of the last point a search for a sea port had sampled; tools/gen/determinism.mjs)
@@ -823,7 +907,7 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.run = 0; this.rk = this.crk;   // run: the water of this point runs (Terr.bed): its level steps down along the stream
     if (fl > 0) { h = fl > .999 ? LG : h + (LG - h) * fl;   // level means level: the street (Land: flat > .999) lies at LG, not a cell lower where deep water is under the ramp
       if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
-    else if (this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
+    else if ((!cb || cb.stM) && this.q <= 400 && !this._nr && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;
       if (w && w.cut) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea; h = this.knickAt(w, x, z, h); this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
@@ -857,7 +941,7 @@ if (this._nr || (this.q > 16 && this.gw >= FALL_GW)) return null;
     // R - 12, and the skirt of a town leaves water alone: over a river the two rows between were a moat 27 deep across the avenue,
     // seed 1548020161 at 2207,-1967)
     const lg = this.gw >= RD_FIT_GW;
-    if (k && z <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z >= k.z1 - (lg ? 4 : 0) && x > k.x - 56 && x < k.x + 56) {
+    if ((!cb || cb.lkM) && k && z <= (lg && this.trk(k.x) ? ROAD.c : k.z0 + 1) && z >= k.z1 - (lg ? 4 : 0) && x > k.x - 56 && x < k.x + 56) {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
       if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5 && d > k.w && this.gw >= CUT_DRY_GW && h < wl + 1) h = wl + 1;   // (the bank of a way, as Span.lay)
         if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }

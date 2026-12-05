@@ -120,6 +120,7 @@ const Relax = {
         columnChanged = true;
         w.dirty.add(k * 32 + cy);
       }
+      if (restored && w.ltCol) w.ltCol(c, cy);
 
       if (w.asBase(c, cy)) {
         w.back(c, cy);

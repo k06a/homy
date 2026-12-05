@@ -32,6 +32,10 @@ layout(location=1) in vec4 aCol;
 layout(location=2) in vec4 aMisc;
 layout(location=3) in float aExt;      // a face of a far tile (QMesh): its height; its width is aPos.w
 layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (0 — an ordinary mesh with four vertices per face)
+layout(location=5) in vec4 aIm0;       // instanced rigid model matrix columns (InstBatch, 62_items.js); disabled = (0,0,0,1)
+layout(location=6) in vec4 aIm1;
+layout(location=7) in vec4 aIm2;
+layout(location=8) in vec4 aIm3;
 uniform mat4 uVP, uModel, uBone[7];   // uBone: the matrices of the other parts of a group drawn in one call (bone k = side byte / 8, 62_items.js partGroups)
 uniform vec4 uWind;
 uniform vec2 uWindP;${WIND_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
@@ -77,7 +81,8 @@ void main(){
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vColF = vCol; vAO = ao;
-  mat4 Mm = bn > 0 ? uBone[bn - 1] : uModel; vec4 w = Mm * vec4(lp, 1.0);
+  bool instM = aIm0.x != 0. || aIm0.y != 0. || aIm0.z != 0.;
+  mat4 Mm = instM ? mat4(aIm0, aIm1, aIm2, aIm3) : bn > 0 ? uBone[bn - 1] : uModel; vec4 w = Mm * vec4(lp, 1.0);
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(Mm) * n); vRot = rot;
@@ -756,7 +761,7 @@ const BM0 = new Float32Array(4);
 const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
 // The map of built columns (32_own.js: a far level is cut out of every column of exact voxels that is built) has its unit from the
 // start, a 1×1 nothing until a land binds its own (Land.ownBind): no sampler of the main shader is ever left on a unit of another kind.
-const OWN_N = 256, OWN_U = 14;   // the side of the map in columns (4096 cells: the exact voxels reach nowhere near that far); its texture unit
+const OWN_U = 14;   // texture unit of the built-columns map (OWN_N = 256, 10_vox.js)
 {
   gl.activeTexture(gl.TEXTURE0 + OWN_U); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -775,9 +780,22 @@ const QuadIdx = {
     gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); this.cap = c;
   },
 };
+const InstVbo = {
+  buf: null, cap: 0,
+  upload(mats, n) {
+    if (!this.buf) this.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    const bytes = n * 64;
+    if (bytes > this.cap) {
+      let c = Math.max(256 * 64, this.cap); while (c < bytes) c *= 2;
+      gl.bufferData(gl.ARRAY_BUFFER, c, gl.DYNAMIC_DRAW); this.cap = c;
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, mats, 0, n * 16);
+  },
+};
 class Mesh {
   constructor() {
-    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.nq = 0; this.bytes = 0;   // bytes — what the buffer takes on the graphics card (counted in Mem)
+    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.iv = null; this.nq = 0; this.bytes = 0;   // bytes — what the buffer takes on the graphics card (counted in Mem)
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
@@ -788,7 +806,26 @@ class Mesh {
   // bytes from off on, within what upload gave the buffer
   sub(off, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
   draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
-  free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
+  drawInst(q0, n, mats, count) {
+    if (n <= 0 || count <= 0) return;
+    if (typeof gl.drawElementsInstanced !== 'function' || typeof gl.vertexAttribDivisor !== 'function') {
+      for (let i = 0; i < count; i++) { gl.uniformMatrix4fv(PM.u.uModel, false, mats.subarray(i * 16, i * 16 + 16)); this.draw(q0, n); }
+      return;
+    }
+    InstVbo.upload(mats, count);
+    if (!this.iv) {
+      const v = this.iv = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
+      gl.bindBuffer(gl.ARRAY_BUFFER, InstVbo.buf);
+      for (let k = 0; k < 4; k++) { const loc = 5 + k; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 64, k * 16); gl.vertexAttribDivisor(loc, 1); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, QuadIdx.buf);
+    } else gl.bindVertexArray(this.iv);
+    gl.drawElementsInstanced(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24, count);
+    Stats.draws++; Stats.tris += n * 2 * count;
+  }
+  free() { if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0; }
 }
 
 // A far tile: one record of 16 bytes per face instead of four vertices of 16 (a quarter of the memory); the vertex shader
@@ -842,7 +879,7 @@ class QMesh {
 // The ground of a far tile as one sloped surface: a grid of 33×33 shared vertices (16 bytes each), two triangles a cell, one
 // index list for all tiles. Every cell has a vertex of its own as the last of both its triangles (the provoking vertex),
 // which carries the colour of the cell: the cells stay flat patches of one colour, lit by the slope of each triangle.
-const GRID_N = 32, GridIdx = (() => {
+const GridIdx = (() => {
   const n = GRID_N, V = n + 1, a = new Uint16Array(n * n * 6);
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
     const o = (k * n + i) * 6, va = k * V + i, vb = va + 1, vc = va + V, vd = vc + 1;
