@@ -3,7 +3,10 @@ const canvas = $('#c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
 // no context: an old browser, or the tab has run out of graphics memory (happens on iOS after several reloads in one tab);
 // say so and offer a reload instead of leaving an empty screen
-if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:30px;text-align:center;background:#1a1c2c;color:#f4f4f4;font:16px sans-serif"><div>' + tr('😿 Не удалось запустить графику (WebGL2)', '😿 Could not start the graphics (WebGL2)') + '</div><button onclick="location.reload()" style="font:inherit;padding:10px 18px">' + tr('🔄 Перезагрузить', '🔄 Reload') + '</button><div style="opacity:.7;font-size:13px">' + tr('Не помогло: откройте игру в новой вкладке', 'Did not help: open the game in a new tab') + '</div></div>');
+if (!gl) {
+  const s0 = 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:30px;text-align:center;background:#1a1c2c;color:#f4f4f4;font:16px sans-serif';
+  document.body.insertAdjacentHTML('beforeend', `<div style="${s0}"><div>` + tr('😿 Не удалось запустить графику (WebGL2)', '😿 Could not start the graphics (WebGL2)') + '</div><button onclick="location.reload()" style="font:inherit;padding:10px 18px">' + tr('🔄 Перезагрузить', '🔄 Reload') + '</button><div style="opacity:.7;font-size:13px">' + tr('Не помогло: откройте игру в новой вкладке', 'Did not help: open the game in a new tab') + '</div></div>');
+}
 
 // draw call and triangle counters per frame (shown in the ☰ menu: handy for measuring on a tablet)
 const Stats = { draws: 0, tris: 0, lastDraws: 0, lastTris: 0 };
@@ -915,9 +918,13 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0;
-    this.pl = new Float32Array(24);   // the frustum planes: all zero (everything visible) until the first update, so boxVisible answers on a
-  }                                  // camera that has not looked yet (a guest's first frames, build 392: the circus asked before Walk.cam had planes)
+  constructor() {
+    this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200;
+    this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1;
+    this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0;
+    this.pl = new Float32Array(24);
+    this.frustum = new Float32Array(24);
+  }
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]);
@@ -938,9 +945,31 @@ class Camera {
     this.planes();
   }
   planes() {
-    // frustum planes (for culling invisible chunks and items)
-    const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
-    for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
+    // frustum planes (for culling invisible chunks and items); frustum holds normalized planes for fast sphere tests
+    const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24)), fr = this.frustum || (this.frustum = new Float32Array(24));
+    for (let i = 0; i < 4; i++) {
+      const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2];
+      pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c;
+    }
+    for (let p = 0; p < 24; p += 4) {
+      const l = Math.hypot(pl[p], pl[p + 1], pl[p + 2]);
+      if (l > 0) { const inv = 1 / l; fr[p] = pl[p] * inv; fr[p + 1] = pl[p + 1] * inv; fr[p + 2] = pl[p + 2] * inv; fr[p + 3] = pl[p + 3] * inv; }
+      else fr[p] = fr[p + 1] = fr[p + 2] = fr[p + 3] = 0;
+    }
+  }
+  sphereVisible(cx, cy, cz, r) {
+    const fr = this.frustum, bk = this.bk;
+    if (bk > 0) {
+      const de = Math.hypot(cx - this.eye[0], cz - this.eye[2]);
+      if (Horizon.box(this, Math.max(0, de - r), de + r, cy + r)) return false;
+      const dh = Math.hypot(cx - this.bx, cz - this.bz);
+      const d0 = Math.max(0, dh - r - this.bw), d1 = Math.max(0, dh + r - this.bw);
+      const drop0 = d0 * d0 * bk, drop1 = d1 * d1 * bk;
+      cy -= (drop0 + drop1) * .5;
+      r += (drop1 - drop0) * .5;
+    }
+    for (let p = 0; p < 24; p += 4) if (fr[p] * cx + fr[p + 1] * cy + fr[p + 2] * cz + fr[p + 3] < -r) return false;
+    return true;
   }
   boxVisible(x0, y0, z0, x1, y1, z1) {
     const pl = this.pl;

@@ -1,0 +1,503 @@
+// ---------- endless world streaming: chunk mesh reference, job queue, worker brick ingest, ring planner & update ----------
+// Extends Land.prototype with fin, meshJs, quads, populate, JobQ scheduling (meshDue, meshAsk, hereAsk, need, townAsk, readyAt,
+// tryCol, jmake, jaim, remesh), packed worker brick ingest (gotGen, gotBase), and streaming ring planner (extra, plan, aloft, update).
+
+const LandStream = Object.assign(Land.prototype, {
+  fin(col) { if (col.todo > 0 && --col.todo === 0) col.ready = true; },
+  meshJs(P, ax, ay, az) {
+    const tr = this.transp;
+    _qo.n = 0; _qt.n = 0;
+    greedyQuads(P, 18, PADY, 18, 1, PADB, 1, 17, PADB + 16, 17, tr, _qo, _qt, this.soft);
+    if (!_qo.n && !_qt.n) return null;
+    for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
+    const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
+    quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0);
+    quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
+    return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
+  },
+  quads(col, cy) {
+    const m = col.mesh && col.mesh[cy];
+    return !m ? null : m.vo ? { vo: m.vo, vt: m.vt } : { vo: m.g.mesh.read(m.oo, m.no * 16), vt: m.g.mesh.read(m.ot, m.nt * 16) };
+  },
+  populate() {
+    const ft = this.ft; if (!ft) return;
+    const kept = (cx, cz) => {
+      const a = cx >> 2, b = cz >> 2;
+      return Math.abs(a - ft[0]) <= 2 && Math.abs(b - ft[1]) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b)) || this.lead.has(ckey(a, b));
+    };
+    for (const s of this.slru) {
+      if (s.pop || !s.w) continue;
+      const cx0 = s.x0 >> 4, cx1 = (s.x0 + s.sx - 1) >> 4, cz1 = (s.w.sz - 1) >> 4;
+      if (!kept(cx0, 0) || !kept(cx1, 0) || !kept(cx0, cz1) || !kept(cx1, cz1)) continue;
+      let gen = 0;
+      for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) {
+        if (!this.cols.has(ckey(cx, cz))) { this.hereAsk(cx, cz, LODW.due + gen * .05, 0, JOB_WHO.near); gen++; }
+      }
+      if (gen) return;
+      Net.mute++;
+      try {
+        for (const i of s.w.insts) {
+          if (i && !(Net.gone.size && Net.gone.has(Net.ik(i.id, i.x + s.x0, i.y + this.ly, i.z, i.r, i.h)))) {
+            this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h));
+          }
+        }
+      } finally { Net.mute--; }
+      s.pop = true; this.popped.add(s.i); if (typeof Save !== 'undefined') Save.touch();
+      return;
+    }
+  },
+  // ---- the land's own queue (29_jobs.js) ----
+  jnow() { return now() / 1000; },
+  meshDue(k, t) { const c = this.cols.get(k); return !c || !c.todo ? -1e6 : t + this.dueCol(c.cx, c.cz, this.core(c.cx, c.cz)); },
+  meshAsk(k) { const t = this.jnow(); this.jq.put(Jobs.key(JOB.mesh, 0, Math.floor(k / 65536) - 32768, k % 65536 - 32768), this.meshDue(k, t), undefined, 1, t); },
+  core(cx, cz) { const t = this.ft; return !!t && cx >= t[0] * 4 - 5 && cx <= t[0] * 4 + 8 && cz >= t[1] * 4 - 5 && cz <= t[1] * 4 + 8; },
+  hereAsk(cx, cz, p, draw, who) { const t = this.jnow(), j = this.jq.put(Jobs.key(JOB.here, 0, cx, cz), t + p, undefined, who || JOB_WHO.near, t); if (draw) j.d = 1; return j; },
+  need(cx, cz, p) {
+    const k = ckey(cx, cz); if (this.cols.has(k)) return;
+    this.mneed.add(k); if (this.gpend.has(k)) return;
+    if (this.genOk(cx, cz, k)) { LodPool.gen(this, cx, cz, p, p < LODW.due); return; }
+    this.hereAsk(cx, cz, p, 0, JOB_WHO.near);
+  },
+  townDue(s) { const dx = s.x - this.px, dz = s.z - this.pz, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - s.R - TOWN_NEAR) / d; return k ? this.due(this.px + dx * k, this.pz + dz * k, false) : 0; },
+  townAsk(s, p) { if (s.plan) return; const t = this.jnow(), key = Jobs.key(JOB.town, 0, s.gx, s.gz); if (!this.jq.has(key)) this.tjn++; this.jq.put(key, t + p, s, 1, t); },
+  townOff(s, px, pz) {
+    const vs = this.vs, k = clamp(2 - vs / TOWN_FAST, 0, 1), D = vs * TOWN_LEAD * k;
+    let dx = s.x - px, dz = s.z - pz; if (!k) return 1e9;
+    if (D > 0) { const t = clamp((dx * this.vx + dz * this.vz) / vs, 0, D); dx -= this.vx / vs * t; dz -= this.vz / vs * t; }
+    return Math.hypot(dx, dz) - s.R - TOWN_NEAR - TOWN_AHEAD * Math.max(0, 1 - vs / TOWN_FAST);
+  },
+  townAhead(px, pz) {
+    if (!Settle.on) return;
+    const r = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD, T = this.T;
+    for (let gz = Math.floor((pz - r) / ST_G); gz <= Math.floor((pz + r) / ST_G); gz++) {
+      for (let gx = Math.floor((px - r) / ST_G); gx <= Math.floor((px + r) / ST_G); gx++) {
+        const c = Settle.known(T, gx, gz), s = c && c.s;
+        if (s && !s.plan && this.townOff(s, px, pz) < 0 && !this.jq.has(Jobs.key(JOB.town, 0, s.gx, s.gz))) this.townAsk(s, this.townDue(s));
+      }
+    }
+  },
+  readyAt(x0, z0, x1, z1) {
+    if (!this.inf || !this.pid || !LodPool.ok) return true;
+    let miss = Settle.lack(this, x0, z0, x1, z1);
+    if (Roads.ok(this.T)) {
+      const N = this.T._rn || Roads.init(this.T);
+      for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
+        for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+          if (!N.cells.has(Roads.key(gx, gz)) && Facts.get('rdc', gx, gz, this) === undefined) miss = 1;
+        }
+      }
+    }
+    return !miss;
+  },
+  tryCol(cx, cz, j) {
+    const t = this.jnow(); if (!this.pid || !LodPool.ok) { this.own(cx, cz); return 0; }
+    if (j.w0 === undefined) j.w0 = t; else if (t - j.w0 > HERE_WAIT.max) { this.heldOut++; this.own(cx, cz); return 0; }
+    const w = this.rwant; if (w && Roads.lacks(this, w[0], w[1])) return t + HERE_WAIT.step;
+    this.rwant = null;
+    const x0 = cx * 16, z0 = cz * 16; if (Settle.lack(this, x0, z0, x0 + 16, z0 + 16)) return t + HERE_WAIT.step;
+    Roads.hold = this.T;
+    try { this.own(cx, cz); }
+    catch (e) { if (e !== Roads.WAIT) throw e; this.rwant = [e.gx, e.gz]; this.heldN++; Roads.lacks(this, e.gx, e.gz); return t + HERE_WAIT.step; }
+    finally { Roads.hold = null; }
+    return 0;
+  },
+  jmake(j, t0, ms) {
+    const key = j.key, cx = Jobs.x(key), cz = Jobs.z(key), k = ckey(cx, cz);
+    if (Jobs.kind(key) === JOB.town) {
+      const s = j.d, left = Math.max(0, (ms - (now() - t0)) * TOWN_SHARE);
+      if (!s || s.plan || Settle.step(this, s, j.due <= this.jnow() ? Math.max(left, TOWN_RUSH) : left)) { this.tjn--; return; }
+      return Math.max(this.jnow(), j.due);
+    }
+    if (Jobs.kind(key) === JOB.here) {
+      if (Jobs.lv(key) === 1) {
+        if (this.noGen) return this.jnow() + 1;
+        if (Land.fr && this.jn && now() - t0 > ms * .5) return this.jnow() + .5;
+        if (Settle.on) {
+          const s = Settle.owed(this.T, cx * 16, cz * 16);
+          if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; }
+        }
+        if (this._bpend === k) this._bpend = null;
+        const c = this.cols.get(k);
+        if (c && c.mod && !this.peekBase(cx, cz)) { this.putBase(cx, cz, this.gen(cx, cz)); this.jn++; }
+        return;
+      }
+      if (this.noGen && !this.cols.has(k)) return this.jnow() + 1;
+      let col = this.cols.get(k);
+      if (!col && Settle.on) {
+        const s = Settle.owed(this.T, cx * 16, cz * 16);
+        if (s) { const t = this.jnow(), p = Math.max(0, j.due - t); this.townAsk(s, p); return t + p + .001; }
+      }
+      if (!col) { const w = this.tryCol(cx, cz, j); if (w) return w; col = this.cols.get(k); this.hereN++; GENW.no++; }
+      if (j.d && !col.ready && !col.todo) {
+        col.todo = LNCY;
+        if (GENW.on && LodPool.ok && this.pid) { this.gwait.add(k); this.gtest(cx, cz, k); }
+        else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
+      }
+      this.gcheck(cx, cz); return;
+    }
+    const col = this.cols.get(k), D = this.dirty;
+    if (!col) { for (let cy = 0; cy < LNCY; cy++) D.delete(k * 32 + cy); return; }
+    let miss = 0; const t = this.jnow(), p = Math.max(0, j.due - t);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if ((dx || dz) && !this.cols.has(ckey(cx + dx, cz + dz))) { miss++; if (!this.noGen) this.need(cx + dx, cz + dz, p); }
+    }
+    if (miss && this.noGen) return t + 1;
+    if (miss) { this.meshWait++; return t + p + .001; }
+    for (let cy = 0; cy < LNCY; cy++) if (D.has(k * 32 + cy)) {
+      if (now() - t0 > ms && this.jn) return t + p;
+      D.delete(k * 32 + cy); this.meshChunk(col, cy); this.jn++;
+    }
+  },
+  jaim(kept) {
+    const Q = this.jq, t = this.jnow(); if (!Q.size) return;
+    const tr = TOWN_NEAR + TOWN_AHEAD + Math.min(this.vs, TOWN_FAST) * TOWN_LEAD + TOWN_GONE;
+    this.tjn -= Q.cutIf(j => Jobs.kind(j.key) === JOB.town && !j.d.pj && Math.hypot(this.px - j.d.x, this.pz - j.d.z) > j.d.R + tr);
+    Q.cutIf(j => Jobs.kind(j.key) === JOB.here && this.noGen && !(j.w & JOB_WHO.near)
+      || Jobs.kind(j.key) === JOB.here && !kept(Jobs.x(j.key) >> 2, Jobs.z(j.key) >> 2) && !this.gnear(Jobs.x(j.key), Jobs.z(j.key)) && !this.mneed.has(ckey(Jobs.x(j.key), Jobs.z(j.key))));
+    for (const j of Q.h.slice()) {
+      const cx = Jobs.x(j.key), cz = Jobs.z(j.key), kd = Jobs.kind(j.key);
+      if (kd === JOB.mesh) Q.aim(j.key, this.meshDue(ckey(cx, cz), t));
+      else if (kd === JOB.town) Q.aim(j.key, t + this.townDue(j.d));
+      else Q.aim(j.key, t + this.dueCol(cx, cz, this.core(cx, cz)));
+    }
+  },
+  remesh(ms) {
+    if (!this.jq.size && !this.gdirty.size) return true;
+    const t0 = now(), end = ms + JOB_OVER * ms; this.jn = 0;
+    this.jq.run(ms, j => this.jmake(j, t0, j.due <= this.jt + LODW.due ? end : ms), now, this.jt = this.jnow(), JOB_OVER * ms, LODW.due);
+    MeshW.flush();
+    for (const gk of this.gdirty) this.buildGroup(gk);
+    this.gdirty.clear();
+    return !this.dirty.size;
+  },
+  // ---- loading around the player ----
+  extra(tx, tz) {
+    const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;
+    const n = this.opt.hole ? 2 : this.noX ? 1 : 4;
+    for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
+      if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
+      const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
+      const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE));
+      const df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
+      if (this.opt.hole) {
+        const hb = this.T.hutBox();
+        if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        else if (df <= rm && dn <= r * 1.2 && z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) {
+          list.push([tx + i, tz + k, d, dn < r]);
+        }
+        continue;
+      }
+      if (df > rm || dn > r * 1.2) continue;
+      const f = (dx * fx + dz * fz) / d;
+      list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
+    }
+    list.sort((a, b) => a[2] - b[2]);
+    const keep = new Set(); for (const t of list) keep.add(ckey(t[0], t[1]));
+    if (this.xkeep) for (const k of this.xkeep) if (!keep.has(k)) { this.xdrop = true; break; }
+    this.xt = list.filter(t => t[3]); this.xkeep = keep;
+  },
+  trim() {
+    const px = this.px, pz = this.pz, far = (x0, z0, x1, z1) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    const maxFb = this.hi ? 360 : 1000;
+    for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > maxFb) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
+    for (const k of this.fgone) if (this.ffar(k) < 900) { this.fgone.delete(k); this.fdirty.add(k); }
+    if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
+  },
+  lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; },
+  have(cx, cz, p, here) {
+    const k = ckey(cx, cz); if (this.cols.has(k)) return 1;
+    this.held.add(ckey(cx >> 2, cz >> 2));
+    if (here) { this.col(cx, cz); return 3; }
+    return this.gpend.has(k) ? 2 : !this.genOk(cx, cz, k) ? -1 : LodPool.gen(this, cx, cz, p || 0) ? 2 : 0;
+  },
+  release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } },
+  genOk(cx, cz, k) {
+    const z0 = cz * 16, x0 = cx * 16;
+    return GENW.on && LodPool.ok && !!this.pid && !this.lotCol(cx, cz) && !(z0 < SLOT && z0 + 15 >= 0 && this.T.built(Math.floor(x0 / SLOT)))
+      && !this.hot(cx, cz) && !this.gbad.has(k);
+  },
+  hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); },
+  gotGen(J, m, wk) {
+    let M = this.gmaps.get(wk);
+    if (!M) { M = { map: new Uint16Array(65536), lo: 65536 }; for (let i = 0; i < this.wpal; i++) M.map[i] = i; this.gmaps.set(wk, M); }
+    if (m.add) for (let i = 0; i < m.add.length; i++) { const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]); if (id !== a && a < M.lo) M.lo = a; }
+    const k = J.g; if (this.gpend.get(k) !== m.j) return;
+    this.gpend.delete(k);
+    const need = this.gneed.delete(k);
+    if (!m.bad && this.hot(J.cx, J.cz)) m.bad = 'hot';
+    if (m.bad && m.bad.startsWith('failed: ') && !m.told) Guard.fail('worker:column', Object.assign(new Error(m.bad.split('\n')[0]), { stack: m.bad }));
+    if (m.bad) { if (m.bad !== 'hot') this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
+    let col = this.cols.get(k);
+    if (!col) {
+      if (GENW.tap) {
+        const unp = this.unpackWorkerCol(m, M, true);
+        return GENW.tap(k, unp.ch, m);
+      }
+      const t = this.ft, tk = ckey(J.cx >> 2, J.cz >> 2);
+      const farAway = !need && !this.mneed.delete(k) && !this.gnear(J.cx, J.cz)
+        && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2)
+          && !(this.xkeep && this.xkeep.has(tk)) && !this.lead.has(tk) && !this.held.has(tk) && !this.rway.has(tk));
+      if (farAway) return;
+      const asRaw = !m.directCold && (Grass.byCol.size > 0 || need || this.tick < COLD.age);
+      const unp = this.unpackWorkerCol(m, M, asRaw);
+      col = {
+        cx: J.cx, cz: J.cz, key: k, ch: unp.ch, z: unp.z, occ: null, mod: 0, mesh: null,
+        todo: 0, ready: false, t: this.tick, wt: this.tick, fT: J.T,
+        top: m.top || null, yMin: m.yMin ?? LSY, yMax: m.yMax ?? -1, sumOk: m.top ? 1 : 0, ver: new Uint32Array(LNCY),
+      };
+      if (!col.sumOk) Vox.sumCol(col);
+      const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
+      this.cols.set(k, col); this.genMs += m.ms; this.genN++;
+      if (Grass.byCol.size) Grass.got(this, col);
+    }
+    if (need && !col.ready && !col.todo) { col.todo = LNCY; this.gwait.add(k); }
+    this.gcheck(J.cx, J.cz);
+  },
+  gotBase(J, m, wk) {
+    let M = this.gmaps.get(wk);
+    if (!M) { M = { map: new Uint16Array(65536), lo: 65536 }; for (let i = 0; i < this.wpal; i++) M.map[i] = i; this.gmaps.set(wk, M); }
+    if (m.add) for (let i = 0; i < m.add.length; i++) { const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]); if (id !== a && a < M.lo) M.lo = a; }
+    const k = J.g;
+    if (this._bpend === k) this._bpend = null;
+    if (m.bad) {
+      if (m.bad !== 'hot') this.gbad.add(k);
+      if (this.jq && typeof Jobs !== 'undefined') {
+        this._bpend = k; const t = this.jnow();
+        this.jq.put(Jobs.key(JOB.here, 1, J.cx, J.cz), t + 20, undefined, JOB_WHO.held, t);
+      }
+      return;
+    }
+    const unp = this.unpackWorkerCol(m, M, true);
+    const col = { cx: J.cx, cz: J.cz, ch: unp.ch, top: m.top || null, yMin: m.yMin ?? LSY, yMax: m.yMax ?? -1, sumOk: m.top ? 1 : 0, ver: new Uint32Array(LNCY) };
+    if (!col.sumOk) Vox.sumCol(col);
+    this.putBase(J.cx, J.cz, col);
+  },
+  gcheck(cx, cz) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = ckey(cx + dx, cz + dz); if (this.gwait.has(k)) this.gtest(cx + dx, cz + dz, k); } },
+  gnear(cx, cz) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (this.gwait.has(ckey(cx + dx, cz + dz))) return true; return false; },
+  gtest(cx, cz, k) {
+    let ok = true;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const x = cx + dx, z = cz + dz, nk = ckey(x, z); if (this.cols.has(nk)) continue;
+      if (this.gpend.has(nk)) { ok = false; continue; }
+      if (this.genOk(x, z, nk)) {
+        const t = this.ft, Q = this.queue;
+        const p = t && Math.abs((cx >> 2) - t[0]) <= 1 && Math.abs((cz >> 2) - t[1]) <= 1 ? this.dueCol(cx, cz, true) : this.due(cx * 16 + 8, cz * 16 + 8, true);
+        if (!(Q.length && Q[0] && Q[0][3] < p)) LodPool.gen(this, x, z, p);
+        ok = false; continue;
+      }
+      this.hereAsk(x, z, this.dueCol(cx, cz, this.core(cx, cz)), 0, JOB_WHO.near); ok = false;
+    }
+    if (!ok) return;
+    this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
+  },
+  vel(px, pz, t) {
+    if (this.vT == null) { this.vT = t; this.vpx = px; this.vpz = pz; }
+    const dt = (t - this.vT) / 1000;
+    if (dt >= .05) {
+      let ix = (px - this.vpx) / dt, iz = (pz - this.vpz) / dt;
+      if (dt > 1 || ix * ix + iz * iz > LEAD.jump * LEAD.jump) ix = iz = 0;
+      const a = Math.min(1, dt * 4);
+      this.vx += (ix - this.vx) * a; this.vz += (iz - this.vz) * a; this.vs = Math.hypot(this.vx, this.vz);
+      this.vT = t; this.vpx = px; this.vpz = pz;
+    }
+    const wk = this.wayTiles(t) * 2 ** 40;
+    const S = this.lead; S.clear(); if (this.vs < LEAD.v0 || this.noGen || this.opt.hole) return wk;
+    const D = Math.min(LEAD.max, this.vs * LEAD.t), ux = this.vx / this.vs, uz = this.vz / this.vs; let a = 0, b = 0;
+    for (let d = 32; d <= D; d += 32) {
+      a = Math.floor((px + ux * d) / TILE); b = Math.floor((pz + uz * d) / TILE);
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) S.add(ckey(a + i, b + j));
+    }
+    return wk + (S.size ? ckey(a, b) * 64 + (S.size & 63) + 1 : 0);
+  },
+  wayTiles(t) {
+    const R = this.road, M = this.rway;
+    if (!R || !R.l || t - R.t > RIDE.old || this.noGen) { if (M.size) { M.clear(); this.wl = null; this.wayN++; } return M.size ? (this.wayN & 1023) + 1 : 0; }
+    if (R.l === this.wl && R.s >= this.ws && R.s - this.ws < RIDE.every) return (this.wayN & 1023) + 1;
+    this.wl = R.l; this.ws = R.s; this.wayN++; M.clear();
+    const l = R.l, D = Math.min(R.D, l.L - R.s);
+    for (let d = 0; d <= D + RIDE.step; d += RIDE.step) {
+      const a = Navi.at(l, Math.min(l.L, R.s + d)), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw);
+      for (const o of [-RIDE.side, 0, RIDE.side]) { const k = ckey(Math.floor((a.x + nx * o) / TILE), Math.floor((a.z + nz * o) / TILE)); if (!M.has(k)) M.set(k, d); }
+    }
+    return (this.wayN & 1023) + 1;
+  },
+  due(x, z, core) {
+    const dx = x - this.px, dz = z - this.pz, d = Math.hypot(dx, dz) || 1, s = this.vs, to = s > 1 ? Math.max(0, (dx * this.vx + dz * this.vz) / (d * s)) : 0;
+    const c = this.vcam; let f = (dx * this.fx + dz * this.fz) / d;
+    if (c && !core) f = this.seen(x - 8, z - 8, x + 8, z + 8) ? 1 : (x - c.eye[0]) * c.f[0] + (z - c.eye[2]) * c.f[2] > 0 ? .25 : -1;
+    return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
+  },
+  dueAll() { return clamp((this.lodR(0) * 1.2 + 2 * TILE) * 3.2 / LEAD.vref, LODW.late + 1, 90); },
+  dueCol(cx, cz, core) {
+    const x = cx * 16 + 8, z = cz * 16 + 8, u = this.due(x, z, core);
+    return core && this.vs <= LEAD.v0 ? Math.min(u, LODW.due * (.2 + .7 * Math.min(1, Math.hypot(x - this.px, z - this.pz) / 192))) : u;
+  },
+  genFeed() {
+    const Q = this.queue; if (!Q.length || !this.pid || !LodPool.ok || this.noGen) return;
+    let took = 0;
+    for (let i = 0; i < Q.length && i < 96; i++) {
+      const q = Q[i], k = ckey(q[0], q[1]);
+      if (!q || this.cols.has(k) || !this.genOk(q[0], q[1], k)) continue;
+      if (!this.gpend.has(k) && !LodPool.gen(this, q[0], q[1], q[3])) break;
+      if (!q[4]) this.gneed.add(k); Q[i] = null; took++;
+    }
+    if (took) this.queue = Q.filter(Boolean);
+  },
+  plan(t) {
+    this.qT = t; const W = [], seen = new Set(), tx = this.ft[0], tz = this.ft[1], px = this.px, pz = this.pz, q = [], c0 = tx * 4 - 5, d0 = tz * 4 - 5;
+    const add = (a, b) => { const k = ckey(a, b); if (!seen.has(k)) { seen.add(k); W.push([a, b, W.length < 9]); } };
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) add(tx + a, tz + b);
+    if (!this.noGen) { for (const k of this.lead) add(Math.floor(k / 65536) - 32768, k % 65536 - 32768); for (const x of this.xt) add(x[0], x[1]); }
+    this.want = W; this.wantK = seen;
+    if (!this.noGen) for (const [a, b, core] of W) for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) {
+      const k = ckey(cx, cz), c = this.cols.get(k);
+      if (c ? c.ready || c.todo : this.gneed.has(k) && this.gpend.has(k)) continue;
+      const x = cx * 16 + 8, z = cz * 16 + 8;
+      q.push([cx, cz, Math.hypot(x - px, z - pz), this.dueCol(cx, cz, core || cx >= c0 && cx <= c0 + 13 && cz >= d0 && cz <= d0 + 13)]);
+    }
+    if (!this.noGen && this.rway.size) {
+      const v = LEAD.vref + Math.max(this.vs, this.road ? this.road.v || 0 : 0);
+      for (const [k, d] of this.rway) {
+        if (seen.has(k)) continue;
+        const a = Math.floor(k / 65536) - 32768, b = k % 65536 - 32768;
+        for (let cz = b * 4; cz < b * 4 + 4; cz++) for (let cx = a * 4; cx < a * 4 + 4; cx++) {
+          const ck = ckey(cx, cz); if (this.cols.has(ck) || this.gpend.has(ck)) continue;
+          const x = cx * 16 + 8, z = cz * 16 + 8, e = Math.hypot(x - px, z - pz);
+          q.push([cx, cz, e, Math.max(d, e) / v, 1]);
+        }
+      }
+    }
+    if (this.gpend.size && LodPool.ok) {
+      const ft = this.ft, fx = this.fx || 0, fz = this.fz || 0;
+      const fast = this.hi || Math.hypot(this.vx || 0, this.vz || 0) > 15;
+      for (const [k, j] of this.gpend) {
+        const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768, a = cx >> 2, b = cz >> 2, tk = ckey(a, b);
+        if (seen.has(tk)) { LodPool.aim(j, this.dueCol(cx, cz, this.core(cx, cz))); continue; }
+        if (fast && (fx !== 0 || fz !== 0)) {
+          const x = cx * 16 + 8 - px, z = cz * 16 + 8 - pz, d = Math.hypot(x, z);
+          if (d > 48 && (x * fx + z * fz) / d < -0.15) { LodPool.cut(j); continue; }
+        }
+        if (this.mneed.has(k) || this.gnear(cx, cz) || Math.abs(a - ft[0]) <= 2 && Math.abs(b - ft[1]) <= 2
+          || this.xkeep && this.xkeep.has(tk) || this.lead.has(tk) || this.held.has(tk) || this.rway.has(tk)) continue;
+        LodPool.cut(j);
+      }
+    }
+    if (this.kq) this.jaim(this.kq);
+    q.sort((a, b) => a[3] - b[3]); this.queue = q;
+  },
+  aloft(ex, ey, ez) {
+    if (this.opt.hole || !this.inf) return this.hi = false;
+    const r = this.lodR(0), T = this.T, a = this.hiA || (this.hiA = [0, 0, -1e9, 0]);
+    if (Math.abs(ex - a[0]) > 8 || Math.abs(ez - a[1]) > 8 || Math.abs(r - a[3]) > 4) {
+      let g = Math.max(T.pool || 0, WL);
+      for (let i = 0; i < 9; i++) { const d = i ? r : 0, t = i * TAU / 8; g = Math.max(g, T.at(ex + Math.cos(t) * d, ez + Math.sin(t) * d)); }
+      a[0] = ex; a[1] = ez; a[2] = g; a[3] = r;
+    }
+    const h = ey - a[2] - AL_UP;
+    return this.hi = h > r * (this.hi ? 1 : 1.15);
+  },
+  update(px, py, pz, ms, fx, fz) {
+    this.px = px; this.py = py; this.pz = pz;
+    const par = LodPool.use(this);
+    if (!(++this.tick % COLD.every)) this.cool();
+    Sea.tick(this, px, pz, 1);
+    const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
+    if (fx != null) { this.fx = fx; this.fz = fz; }
+    const lk = this.vel(px, pz, t0);
+    if (!(this.xtick = (this.xtick + 1) % 20) || Math.hypot(px - this.xpx, pz - this.xpz) > 32) {
+      this.xpx = px; this.xpz = pz; this.extra(tx, tz); this.qT = 0;
+    }
+    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz || this.xdrop || this.ftG !== !!this.noGen || this.lk !== lk) {
+      this.xdrop = false; this.ftG = !!this.noGen; this.lk = lk; this.qT = 0;
+      this.ft = [tx, tz];
+      const kt = this.keepT;
+      const kept = (a, b) => Math.abs(a - tx) <= 2 && Math.abs(b - tz) <= 2 || !!this.xkeep && this.xkeep.has(ckey(a, b))
+        || this.lead.has(ckey(a, b)) || this.held.has(ckey(a, b)) || this.rway.has(ckey(a, b))
+        || !!kt && Math.abs(a - kt[0]) <= 2 && Math.abs(b - kt[1]) <= 2;
+      for (const [k, c] of this.cols) {
+        const a = c.cx >> 2, b = c.cz >> 2; if (kept(a, b)) continue;
+        if (c.mesh || c.todo) {
+          if (c.mesh) this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1));
+          c.mesh = null; c.ready = false; c.todo = 0; this.gwait.delete(k);
+          for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy);
+        }
+        let nb = false; const i = c.cx & 3, j = c.cz & 3;
+        for (let db = j === 0 ? -1 : 0; db <= (j === 3 ? 1 : 0) && !nb; db++) {
+          for (let da = i === 0 ? -1 : 0; da <= (i === 3 ? 1 : 0); da++) if ((da || db) && kept(a + da, b + db)) { nb = true; break; }
+        }
+        if (!nb && !c.mod) this.dropCol(k, c);
+      }
+      this.lastCol = null; this.trim(); this.kq = kept; this.mneed.clear();
+    }
+    if (!this.qT || (this.vs > 8 && t0 - this.qT > 250)) this.plan(t0);
+    const gw = GENW.on && LodPool.ok && !!this.pid;
+    if (this.gwait.size) for (const k of this.gwait) {
+      const c = this.cols.get(k);
+      if (!c || !c.todo) { this.gwait.delete(k); continue; }
+      this.gtest(c.cx, c.cz, k);
+    }
+    const Q = this.queue, held = [];
+    let qi = 0, full = false, hn = this.jq.size - this.dirty.n.size - this.tjn;
+    const busy = this.dirty.size >= 400;
+    while (qi < Q.length && now() - t0 < ms) {
+      const q = Q[qi++], k = ckey(q[0], q[1]), has = this.cols.has(k);
+      if (busy && q[3] >= LODW.late) { held.push(q); continue; }
+      if (!has && this.gpend.has(k)) { if (!q[4]) this.gneed.add(k); continue; }
+      if (!has && this.jq.has(Jobs.key(JOB.here, 0, q[0], q[1]))) continue;
+      if (!has && this.genOk(q[0], q[1], k)) {
+        if (full && q[2] > GENW.near) { held.push(q); continue; }
+        if (LodPool.gen(this, q[0], q[1], q[3], q[2] <= GENW.near)) { if (!q[4]) this.gneed.add(k); continue; }
+        full = true;
+        if (q[2] <= GENW.near && (q[3] < LODW.late || hn < HERE_AHEAD)) {
+          hn++; GENW.here++; this.hereAsk(q[0], q[1], q[3], q[4] ? 0 : 1, q[4] ? JOB_WHO.way : JOB_WHO.plan); continue;
+        }
+        held.push(q); continue;
+      }
+      if (q[4]) { if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 0, JOB_WHO.way); else held.push(q); } continue; }
+      if (!has) { if (q[3] < LODW.late || hn++ < HERE_AHEAD) this.hereAsk(q[0], q[1], q[3], 1, JOB_WHO.plan); else held.push(q); continue; }
+      const col = this.cols.get(k);
+      if (col.ready || col.todo) continue;
+      col.todo = LNCY;
+      if (gw) { this.gwait.add(k); this.gtest(q[0], q[1], k); }
+      else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
+    }
+    if (qi) this.queue = held.length ? held.concat(Q.slice(qi)) : Q.slice(qi);
+    LodPool.flush();
+    const done = this.remesh(Math.max(2, ms - (now() - t0)));
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
+    this.townAhead(px, pz);
+    {
+      const P = this.lplan;
+      if (P && (this.hzMoved(P) || this.jnow() - this.lplanT > LOOK.every && this.lookMoved(P))) { this.lplan = null; this.xtick = -1; }
+    }
+    {
+      const P = this.lplan;
+      const stale = !P || (P[5] | 0) !== (this.lodU | 0)
+        || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03)
+        || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03
+        || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40);
+      if (stale) this.lodPlan();
+    }
+    let n = 0;
+    if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;
+    else { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
+    if (this.modPump()) n++;
+    let more = false;
+    if (done && !this.queue.length && !this.noGen) {
+      for (const t of this.want) if (!this.fineReady(t[0], t[1])) { more = true; break; }
+      if (more && t0 - this.qT > 100) this.qT = 0;
+    }
+    this._idle = done && !this.queue.length && !n && !more && !this.gpend.size && !this.gwait.size;
+    if (done) this.populate();
+    return done && !this.queue.length;
+  },
+});
+
+Land.prototype.bid = World.prototype.bid;
+for (const k of ['update', 'remesh', 'lightTick']) {
+  const f = Land.prototype[k];
+  Land.prototype[k] = function () { this.sg++; try { return f.apply(this, arguments); } finally { this.sg--; } };
+}
+Land.fr = 0;
+Land.spy = null;
