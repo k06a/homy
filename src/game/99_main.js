@@ -51,7 +51,7 @@ const Game = {
         if (Walk.w !== land) return;
         Net.mute++;
         try {
-          for (const mi of extInsts) land.delInst(mi);
+          for (const mi of extInsts) land.removeInst(mi);
           land.meta.furn = false;
           furnishWorld(land, PP);
         } finally { Net.mute--; }

@@ -437,6 +437,10 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f, m.ed || null);
+    if (!((this._wtrim = (this._wtrim | 0) + 1) & 15) && L.T) {
+      if (typeof Settle !== 'undefined' && Settle.fit) Settle.fit(L.T, 5 << 20);
+      if (typeof Roads !== 'undefined' && Roads.fit) Roads.fit(L.T, 4 << 20);
+    }
     return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
   },
 };
@@ -1500,6 +1504,20 @@ class Land {
   lodQ(d) { let k = 0; const top = this.lodTop(); while (k < top && this.lodR(k + 1) < d) k++; return 1 << k; }
   hzFloor(x, z, d) { const T = this.T; return T && T.cliff && Math.abs(x - T.lx / 2) < 1700 + d && z > -200 - d && z < 2700 + d ? WLB - 1 : WL0 - 1; }
   fineWhole(tx, tz) { const B = this.ownB; if (!B || !this.fineReady(tx, tz)) return false; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (B[Own.at(B, tx * 4 + i, tz * 4 + k)] < 255) return false; return true; }
+  _grpSync() {
+    if (!this._grpDirty && this._grpList && this._grpList.length === this.groups.size) return this._grpList;
+    this._grpDirty = 0;
+    const n = this.groups.size, arr = this._grpList = new Array(n);
+    if (!this._grpBox || this._grpBox.length < n * 6) this._grpBox = new Float32Array(Math.max(256, n * 2) * 6);
+    const B = this._grpBox; let i = 0;
+    for (const g of this.groups.values()) {
+      arr[i] = g;
+      const o = i * 6;
+      B[o] = g.x0; B[o + 1] = g.y0; B[o + 2] = g.z0; B[o + 3] = g.x1; B[o + 4] = g.y1; B[o + 5] = g.z1;
+      i++;
+    }
+    return arr;
+  }
   fineReady(tx, tz) {
     if (this._snapTiles && this._snapTiles.has(ckey(tx, tz))) return true;
     for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; }
@@ -1519,14 +1537,19 @@ class Land {
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;
     if (oc && of > -9) { if (wg) Wgpu.setOwn(this, 0, oz, OWN_N * 8 - 32, OWN_N - 1); else gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1); }
-    if (!coarse && ly !== 2) for (const g of this.groups.values()) {
-      const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
-      const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
-      if (this.keepT && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1) continue;
-      if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
-      if (tk && !cam.take(n)) continue;
-      if (wg) Wgpu.setModel(g.M); else gl.uniformMatrix4fv(u.uModel, false, g.M);
-      g.mesh.draw(pass ? g.no : 0, n);
+    if (!coarse && ly !== 2) {
+      const GL = this._grpSync(), GB = this._grpBox;
+      for (let gi = 0, gn = GL.length; gi < gn; gi++) {
+        const g = GL[gi], n = pass ? g.nt : g.no; if (!n) continue;
+        const bo = gi * 6, gx0 = GB[bo], gy0 = GB[bo + 1], gz0 = GB[bo + 2], gx1 = GB[bo + 3], gy1 = GB[bo + 4], gz1 = GB[bo + 5];
+        if (!cam.boxVisible(gx0, gy0, gz0, gx1, gy1, gz1)) continue;
+        const c = this.inf ? Own.near(OE, gx0, gz0, gx1, gz1) : 1e9; if (c < 0) continue;
+        if (this.keepT && Math.hypot(Math.max(gx0 - px, 0, px - gx1), Math.max(gz0 - pz, 0, pz - gz1)) > r1) continue;
+        if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
+        if (tk && !cam.take(n)) continue;
+        if (wg) Wgpu.setModel(g.M); else gl.uniformMatrix4fv(u.uModel, false, g.M);
+        g.mesh.draw(pass ? g.no : 0, n);
+      }
     }
     if (!coarse && ly !== 2 && this._bootLot) {
       const bl = this._bootLot;
@@ -1635,6 +1658,7 @@ class Land {
     for (const b of this.fb.values()) b.mesh.free();
     for (const c of this.cols.values()) this.cfree(c);
     this.groups.clear(); this.fb.clear(); this.cols.clear();
+    this._grpList = this._grpBox = null; this._grpDirty = 1;
     if (this.ownT) { gl.deleteTexture(this.ownT); this.ownT = null; Mem.setTex('own', 0); }
     this.ownB = null;
     if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }

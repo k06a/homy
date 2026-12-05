@@ -30,6 +30,11 @@ const Wgpu = {
   curSlots: new Float32Array(64),
   curLod: [0, 1e9, 0, 0, 0], curOwn: [0, 0, 0, 0], curOwnL: null,
   curTint: [0, 0, 0, 0], curAlpha: 1, curShow: 1, curLit: 1, curCov: 0,
+  _boxM: new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+  _boxMVP: new Float32Array(16),
+  _postU: new Float32Array(8),
+  _ltScratch: null,
+  _scBG: null, _scOwnV: null, _scLtV: null, _scDev: null,
   qs: null, qResolve: null, qRead: null, qPend: false, gpuMs: -1,
   cullPipe: null, cullU: null, cullBoxes: null, cullVis: null, cullRead: null, cullCap: 0,
 
@@ -382,12 +387,14 @@ const Wgpu = {
     const L = lv.L, ny = y1 - y0;
     const cut = (a, b, o, n) => { const r = []; for (let p = a; p < b;) { const t = lmod(o + p, n), m = Math.min(b - p, n - t); r.push([p, t, m]); p += m; } return r; };
     for (const [zp, zt, zn] of cut(z0, z1, lv.oz, sz)) for (const [xp, xt, xn] of cut(x0, x1, lv.ox, sx)) {
-      const C = new Uint8Array(xn * zn * ny * 4), rs = xn * 4;
+      const need = xn * zn * ny * 4, rs = xn * 4;
+      if (!this._ltScratch || this._ltScratch.length < need) this._ltScratch = new Uint8Array(Math.max(need, 65536));
+      const C = this._ltScratch;
       for (let y = 0; y < ny; y++) for (let z = 0; z < zn; z++) {
         const i = (((y0 + y) * sz + zp + z) * sx + xp) * 4;
         C.set(L.subarray(i, i + rs), (y * zn + z) * rs);
       }
-      dev.queue.writeTexture({ texture: lv._wtex, origin: [xt, zt, y0] }, C, { bytesPerRow: rs, rowsPerImage: zn }, [xn, zn, ny]);
+      dev.queue.writeTexture({ texture: lv._wtex, origin: [xt, zt, y0] }, C, { offset: 0, bytesPerRow: rs, rowsPerImage: zn }, [xn, zn, ny]);
     }
   },
 
@@ -569,8 +576,8 @@ const Wgpu = {
   },
 
   drawBox(cam, x, y, z, w, h, d, rgba, wire) {
-    const M = new Float32Array([w,0,0,0, 0,h,0,0, 0,0,d,0, x,y,z,1]);
-    const mvp = new Float32Array(16);
+    const M = this._boxM, mvp = this._boxMVP;
+    M[0] = w; M[5] = h; M[10] = d; M[12] = x; M[13] = y; M[14] = z;
     M4.mul(mvp, cam.vp, M);
     this.drawBoxM(mvp, rgba, wire);
   },
@@ -616,15 +623,20 @@ const Wgpu = {
         scIdx = c.idx;
         const ownV = c.land ? this.syncOwnTex(c.land) : this.defOwnV;
         const ltV = c.light || this.defLightV;
-        scBG = dev.createBindGroup({
-          layout: this.scBGL,
-          entries: [
-            { binding: 0, resource: { buffer: this.scBuf, size: 320 } },
-            { binding: 1, resource: ownV },
-            { binding: 2, resource: ltV },
-            { binding: 3, resource: this.lightSmp },
-          ],
-        });
+        if (this._scBG && this._scDev === dev && this._scOwnV === ownV && this._scLtV === ltV) {
+          scBG = this._scBG;
+        } else {
+          scBG = this._scBG = dev.createBindGroup({
+            layout: this.scBGL,
+            entries: [
+              { binding: 0, resource: { buffer: this.scBuf, size: 320 } },
+              { binding: 1, resource: ownV },
+              { binding: 2, resource: ltV },
+              { binding: 3, resource: this.lightSmp },
+            ],
+          });
+          this._scDev = dev; this._scOwnV = ownV; this._scLtV = ltV;
+        }
         curPipe = null;
         continue;
       }
@@ -707,7 +719,9 @@ const Wgpu = {
     try { Game.draw(t, dt); } finally { this.rec = 0; if (typeof Land !== 'undefined') Land.fr = fr0; }
 
     this.uploadDynamic();
-    const pu = new Float32Array([w, h, Render.ortho ? 0 : Render.near, Render.ortho || Render.far, Render.outline, 48, Glow.ok ? (Glow.k || 0) * .35 : 0, this.hdr ? 1 : 0]);
+    const pu = this._postU;
+    pu[0] = w; pu[1] = h; pu[2] = Render.ortho ? 0 : Render.near; pu[3] = Render.ortho || Render.far;
+    pu[4] = Render.outline; pu[5] = 48; pu[6] = Glow.ok ? (Glow.k || 0) * .35 : 0; pu[7] = this.hdr ? 1 : 0;
     dev.queue.writeBuffer(this.postBuf, 0, pu);
     if (!this.postBG) {
       this.postBG = dev.createBindGroup({

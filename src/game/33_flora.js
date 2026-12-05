@@ -18,8 +18,9 @@ const Flora = {
     let t = this.cache.get(key);
     if (t) { this.cache.delete(key); this.cache.set(key, t); return t; }
     t = make(); this.cache.set(key, t); this.bytes += t.seg.length * 4 + t.leaf.length * 4;
-    // old trees give way to new ones by count and by size (a big tree is tens of kilobytes of branches)
-    while (this.cache.size > 600 || (this.bytes > (Mem.small() ? 2e6 : 6e6) && this.cache.size > 24)) { const k = this.cache.keys().next().value, o = this.cache.get(k); this.bytes -= o.seg.length * 4 + o.leaf.length * 4; this.cache.delete(k); }
+    // old trees give way to new ones by count and by size (tighter cap in workers)
+    const cap = IN_WORKER ? 2.5e6 : (Mem.small() ? 2e6 : 5e6);
+    while (this.cache.size > (IN_WORKER ? 260 : 500) || (this.bytes > cap && this.cache.size > 24)) { const k = this.cache.keys().next().value, o = this.cache.get(k); this.bytes -= o.seg.length * 4 + o.leaf.length * 4; this.cache.delete(k); }
     return t;
   },
   // o: { x, y, z — base (cell coords, the trunk axis goes through x, z), seed, top — height of the trunk before it starts branching,

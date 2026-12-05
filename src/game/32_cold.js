@@ -8,9 +8,10 @@
 const COLD = { age: 120, every: 10, ms: 1.5, max: 24 << 20 };
 
 // The words of a chunk (the format is described in wasm/src/store.rs); map is all zeros on the way in and out (65536 entries).
+const _coldIdx = new Uint16Array(4096);
 function coldEnc(a, map) {
   const pal = []; let raw = false;
-  const idx = new Uint16Array(4096);
+  const idx = _coldIdx;
   for (let i = 0; i < 4096; i++) {
     const v = a[i]; let k = map[v];
     if (!k) { if (pal.length === 256) { raw = true; break; } pal.push(v); k = map[v] = pal.length; }

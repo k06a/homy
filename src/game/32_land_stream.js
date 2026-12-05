@@ -54,6 +54,7 @@ const LandStream = Object.assign(Land.prototype, {
         M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]),
       };
       this.groups.set(gk, g);
+      this._grpDirty = 1;
       sg.add(gk);
       for (let kz = 0; kz < 2; kz++) for (let kx = 0; kx < 2; kx++) {
         const cx = gx * 2 + kx, cz = gz * 2 + kz, at = Own.at(B, cx, cz);
@@ -147,6 +148,7 @@ const LandStream = Object.assign(Land.prototype, {
       }
     }
     this.ownPut(gx, gz);
+    this._grpDirty = 1;
     if (!no && !nt && !ns) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
     let sbuf = null;
     if (ns) { sbuf = new Uint8Array(ns * 64); let o = 0; for (const v of sl) { sbuf.set(v, o); o += v.length; } }
