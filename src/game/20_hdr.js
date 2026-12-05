@@ -102,10 +102,12 @@ const Hdr = {
     if (IN_WORKER || this.mq) return;
     const m = /[?&]hdr=(\d)/.exec(location.search); this.want = m ? (+m[1] ? 2 : -1) : 0; this.user = store.get('hdr', 1) ? 1 : 0;
     const hw = store.get('hdrWay', 0); if (hw && hw[0] === BUILD.n && hw[1] === 'read') this.way = 'read';   // what this device chose in this build: not measured again on every visit
-    canvas.addEventListener('webglcontextlost', () => { if (this.blame()) store.set('hdrLost', BUILD.n); });
+    canvas.addEventListener('webglcontextlost', () => { if (this.blame()) store.set('hdrLost', this.lostTag()); });
     this.mq = matchMedia('(dynamic-range: high)'); const ch = () => this.check(); if (this.mq.addEventListener) this.mq.addEventListener('change', ch); this.check();
   },
-  wanted() { Glow.init(); return Glow.ok && Glow.k > 0 && (this.want > 0 || this.want === 0 && this.user && this.can() && store.get('hdrLost', 0) !== BUILD.n); },
+  lostTag() { return BUILD.n || -2; },
+  wasLost() { const v = store.get('hdrLost', 0); return v !== 0 && v === this.lostTag(); },
+  wanted() { Glow.init(); return Glow.ok && Glow.k > 0 && (this.want > 0 || this.want === 0 && this.user && this.can() && !this.wasLost()); },
   now() { return performance.now(); },
   // Is a lost picture HDR's doing? Only with the HDR canvas in use, on a page in view (a phone takes the picture of a page in the
   // background for reasons of its own), and as HDR came on: a GPU that cannot hold both canvases must not reload the page in a loop.
@@ -141,7 +143,7 @@ const Hdr = {
     if (!this.can()) return 'gpu';
     if (!Glow.ok || !(Glow.k > 0)) return 'glow';
     if (this.state === 'fail') return 'fail';
-    return this.want === 0 && store.get('hdrLost', 0) === BUILD.n ? 'lost' : '';
+    return this.want === 0 && this.wasLost() ? 'lost' : '';
   },
   // HDR cannot be shown after all: the switch must show it at once and say why (70_walk.js listens)
   fall(state, err) { this.state = state; this.err = err; this.hide(); console.warn('HDR off: ' + err); if (this.onoff) this.onoff(); },

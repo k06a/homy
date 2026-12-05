@@ -129,8 +129,8 @@ function rewriteItemSrc(src, slotIdxOf, enSet) {
   return out + src.slice(p0);
 }
 
-const buildN = +(process.env.BUILD_N || 0);
 const { NOTES } = await import('./notes.mjs');
+const buildN = process.env.BUILD_N != null ? +process.env.BUILD_N : Math.max(0, ...Object.keys(NOTES).map(Number));
 const notes = Object.keys(NOTES).map(Number).filter(n => !buildN || n <= buildN).sort((a, b) => b - a).slice(0, 6).map(n => [n, NOTES[n].ru, NOTES[n].en]);
 if (buildN && !NOTES[buildN]) console.warn(`⚠️ no release notes for version ${buildN}: add an entry to build/notes.mjs`);
 const t0 = Date.now();
