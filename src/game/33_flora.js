@@ -215,4 +215,33 @@ const Flora = {
     for (let my = y0; my <= y1; my++) if (!out(mx, my, mz) && lf(mx, my, mz) && (!keep || keep(mx, my, mz))) return my * m;
     return null;
   },
+  // Deterministic lot-level (Lv 'lot', 64 m) tree & prop placement keyed strictly from lvHash inside unreserved nature cells (priMask === 1)
+  lotNature(T, li, lj, x0, z0, s, priMask, PN) {
+    const trees = [], props = [], PS = (s / PN) | 0;
+    const priAt = (x, z) => {
+      const i = clamp(Math.floor((x - x0) / PS), 0, PN - 1), j = clamp(Math.floor((z - z0) / PS), 0, PN - 1);
+      return priMask[j * PN + i];
+    };
+    const NT = 10, TS = (s / NT) | 0;
+    for (let tj = 0; tj < NT; tj++) for (let ti = 0; ti < NT; ti++) {
+      const idx = tj * NT + ti;
+      if (lvRnd(T.s, 5, li, lj, 2, idx) > 0.42) continue;
+      const px = x0 + Math.floor((ti + 0.15 + lvRnd(T.s, 5, li, lj, 3, idx) * 0.7) * TS);
+      const pz = z0 + Math.floor((tj + 0.15 + lvRnd(T.s, 5, li, lj, 4, idx) * 0.7) * TS);
+      if (priAt(px, pz) !== 1) continue;
+      const H = 10 + (lvHash(T.s, 5, li, lj, 5, idx) % 28);
+      const sp = lvHash(T.s, 5, li, lj, 6, idx) & 7;
+      trees.push(px, pz, H, sp, lvHash(T.s, 5, li, lj, 7, idx));
+    }
+    const NP = 12, GS = s / NP;
+    for (let pj = 0; pj < NP; pj++) for (let pi = 0; pi < NP; pi++) {
+      const idx = pj * NP + pi;
+      if (lvRnd(T.s, 5, li, lj, 8, idx) > 0.35) continue;
+      const px = x0 + Math.floor((pi + 0.2 + lvRnd(T.s, 5, li, lj, 9, idx) * 0.6) * GS);
+      const pz = z0 + Math.floor((pj + 0.2 + lvRnd(T.s, 5, li, lj, 10, idx) * 0.6) * GS);
+      if (priAt(px, pz) !== 1) continue;
+      props.push(px, pz, lvHash(T.s, 5, li, lj, 11, idx) & 7, lvHash(T.s, 5, li, lj, 12, idx));
+    }
+    return { trees: new Float32Array(trees), props: new Float32Array(props) };
+  },
 };

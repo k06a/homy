@@ -66,9 +66,41 @@ const Edge = {
   },
   // the record of the border between two settlement cells
   cross(T, ax, i, j) {
+    const bx0 = i * ST_G, bz0 = j * ST_G;
+    Lv.get(T, 'dist', Lv.idx('dist', bx0), Lv.idx('dist', bz0));
+    Lv.get(T, 'region', Lv.idx('region', bx0), Lv.idx('region', bz0));
     const L = (ax ? j : i) * ST_G, u0 = (ax ? i : j) * ST_G, u1 = u0 + ST_G; let A = null;
     if (Roads.ok(T)) { const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0; A = ax ? Roads.all(T, N, u0, L - 1, u1 - 1, L) : Roads.all(T, N, L - 1, u0, L, u1 - 1); T.q = q0; WL = w0; }
     return { ax, x0: i * ST_G, z0: j * ST_G, s: ST_G, ports: A ? this.ports(A.roads, ax, L, u0, u1, 0, A.isl) : [], wet: this.wet(T, ax, L, u0, u1) };
+  },
+  pack(e) {
+    const meta = Int32Array.from([e.ax, e.x0, e.z0, e.s]);
+    const nP = e.ports.length, pMeta = new Int32Array(nP * 6), pYs = [], idLens = new Uint16Array(nP), idChars = [];
+    for (let i = 0; i < nP; i++) {
+      const p = e.ports[i], o = i * 6, kc = p.k === 'rail' ? 1 : p.k === 'foot' ? 2 : 0;
+      pMeta[o] = kc; pMeta[o + 1] = p.c; pMeta[o + 2] = p.f; pMeta[o + 3] = p.t0; pMeta[o + 4] = p.t1; pMeta[o + 5] = p.y.length;
+      for (let k = 0; k < p.y.length; k++) pYs.push(p.y[k]);
+      idLens[i] = p.id.length;
+      for (let k = 0; k < p.id.length; k++) idChars.push(p.id.charCodeAt(k) & 255);
+    }
+    const nW = e.wet.length, wet = new Float64Array(nW * 3);
+    for (let i = 0; i < nW; i++) { const w = e.wet[i]; wet[i * 3] = w.t0; wet[i * 3 + 1] = w.t1; wet[i * 3 + 2] = w.y; }
+    return Lv.pack(1, [meta, pMeta, new Float64Array(pYs), idLens, new Uint8Array(idChars), wet]);
+  },
+  unpack(buf) {
+    const u = Lv.unpack(buf); if (!u || u.secs.length < 6) return null;
+    const [meta, pMeta, pY, idLens, idBytes, wetA] = u.secs;
+    const nP = idLens.length, ports = new Array(nP);
+    let yOff = 0, cOff = 0;
+    for (let i = 0; i < nP; i++) {
+      const o = i * 6, k = pMeta[o] === 1 ? 'rail' : pMeta[o] === 2 ? 'foot' : 'road', yl = pMeta[o + 5], il = idLens[i];
+      const y = new Array(yl); for (let q = 0; q < yl; q++) y[q] = pY[yOff++];
+      let id = ''; for (let q = 0; q < il; q++) id += String.fromCharCode(idBytes[cOff++]);
+      ports[i] = { k, c: pMeta[o + 1], id, f: pMeta[o + 2], t0: pMeta[o + 3], t1: pMeta[o + 4], y };
+    }
+    const nW = (wetA.length / 3) | 0, wet = new Array(nW);
+    for (let i = 0; i < nW; i++) wet[i] = { t0: wetA[i * 3], t1: wetA[i * 3 + 1], y: wetA[i * 3 + 2] };
+    return { ax: meta[0], x0: meta[1], z0: meta[2], s: meta[3], ports, wet };
   },
   // the gates of a settlement: where a road, a railway or a footpath of the network ends at its border and its streets take over.
   // [{ k, c, id, x, z, y: the height the line arrives at, a: its heading into the settlement }]
@@ -82,4 +114,17 @@ const Edge = {
     T.q = q0; WL = w0; return G;
   },
 };
-Lv.edge('cross', { lv: 'B', make: (T, ax, i, j) => Edge.cross(T, ax, i, j) });
+Lv.edge('cross', {
+  lv: 'B',
+  reads: { dist: LV_G, region: 4 * LV_G },
+  pack: e => Edge.pack(e),
+  unpack: b => Edge.unpack(b),
+  make: (T, ax, i, j) => Edge.cross(T, ax, i, j),
+});
+Lv.def('block', {
+  lv: 'B',
+  reads: { cross: 0, dist: LV_G, region: LV_S.R },
+  pack: r => Settle.packBlock(r),
+  unpack: b => Settle.unpackBlock(b),
+  make: (T, i, j, x0, z0, s) => Settle.mkBlock(T, i, j, x0, z0, s),
+});

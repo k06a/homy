@@ -38,7 +38,7 @@ Object.assign(Air, {
   // The place of the dock of settlement s: around it, the first deep water out from it. The lane, the moorings and the boardwalk stand in
   // deep water (turned a little to follow the shore, or a little further out), and a pier joins the boardwalk to the shore.
   dplace(T, s, rx, rz) {
-    const X0 = rx * AIR_G, Z0 = rz * AIR_G, a0 = hash2(s.x, s.z, T.s + 961) * TAU, deep = (x, z) => T.nat(x, z) < WL0 - 3 && !T.pool;
+    const X0 = rx * AIR_G, Z0 = rz * AIR_G, a0 = hash2(s.x, s.z, T.s + 961) * TAU, deep = (x, z) => T.natC(x, z) < WL0 - 3 && !T.pool;
     const P = typeof Port !== 'undefined' && Port.site ? Port.site(T, s.gx, s.gz) : null, PH = P ? [P.x + P.nx * P.PL, P.z + P.nz * P.PL] : null;
     // the water samples, the corners first (most tries fail there)
     // (the boardwalk may stand in the shallows: only where the seaplanes go must be deep, the ways they taxi every 8 cells)
@@ -57,7 +57,7 @@ Object.assign(Air, {
         if (x0 < X0 || z0 < Z0 || x1 >= X0 + AIR_G || z1 >= Z0 + AIR_G) continue;   // wholly inside the region
         if (PH) { const [mx, mz] = xz(0, DOCK_SV / 2); if (Math.hypot(mx - P.x, mz - P.z) < DOCK_UL + 420 || Math.hypot(mx - PH[0], mz - PH[1]) < DOCK_UL + 420) continue; }   // the other side of the town from the harbour and its lanes
         if (!S.every(([u, v]) => { const [qx, qz] = xz(u, v); return deep(qx, qz); })) continue;   // deep water under the lane and the moorings
-        let vs = 0; for (let v = DOCK_SH + 12; v <= DOCK_SH + 420; v += 4) { const [qx, qz] = xz(0, v); if (T.nat(qx, qz) >= WL0 + .5) { vs = v; break; } }   // the shore the pier reaches
+        let vs = 0; for (let v = DOCK_SH + 12; v <= DOCK_SH + 420; v += 4) { const [qx, qz] = xz(0, v); if (T.natC(qx, qz) >= WL0 + .5) { vs = v; break; } }   // the shore the pier reaches
         if (!vs) continue;
         // not in a settlement (its own included: the dock is just off it), not in a harbour, not at an airport
         let ok = true;

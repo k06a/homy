@@ -314,4 +314,99 @@ Object.assign(Terr.prototype, {
       tr('🧊 Полярный остров', '🧊 Polar island'), tr('🏜️ Остров-пустыня', '🏜️ Desert island'), tr('🪨 Скалистый остров', '🪨 Rocky island'), tr('🏖️ Песчаный островок', '🏖️ Sandy cay'), tr('🌿 Мангровый остров', '🌿 Mangrove island'),
       tr('🌲 Лесной остров', '🌲 Forest island'), tr('🌸 Остров сакуры', '🌸 Sakura island'), tr('🍄 Грибной остров', '🍄 Mushroom island'), tr('⛰️ Столовая гора', '⛰️ Table mountain island')][I.k];
   },
+  // ---- Level M ('macro', 20.48 km): H_M (320 m grid) + eps_M, continent/island/climate fields, Strahler river summary, home footprint ----
+  mkMacro(i, j, x0, z0, s) {
+    return this.withProbe(LV_G, 1, () => {
+      const G = LV_G, N = (s / G) | 0, W = N + 1, hm = new Float32Array(W * W), cont = new Float32Array(W * W), clim = new Float32Array(W * W);
+      let maxM = 0, maxDs = 0;
+      for (let v = 0; v < W; v++) {
+        const pz = z0 + v * G;
+        for (let u = 0; u < W; u++) {
+          const px = x0 + u * G, k = v * W + u;
+          hm[k] = this.natC(px, pz);
+          cont[k] = this.gco;
+          clim[k] = this.climB(px, pz);
+          if (this.m > maxM) maxM = this.m;
+          if (this.ds > maxDs) maxDs = this.ds;
+        }
+      }
+      // Conservative error bound |Terr.natC(x, z) - H_M(x, z)| <= eps_M across all finer octaves + landforms
+      const epsM = Math.ceil(68 + this.amp * 0.55 + 14 * maxDs + 290 * Math.pow(maxM, 1.2) + 260);
+      // Islands owned by or overlapping this macro chunk
+      const isls = this.isles(x0, z0, x0 + s, z0 + s), islArr = new Float32Array(isls.length * 8);
+      for (let k = 0; k < isls.length; k++) {
+        const I = isls[k], o = k * 8;
+        islArr[o] = I.x; islArr[o + 1] = I.z; islArr[o + 2] = I.r; islArr[o + 3] = I.R;
+        islArr[o + 4] = I.H; islArr[o + 5] = I.k; islArr[o + 6] = I.b; islArr[o + 7] = I.f;
+      }
+      // River Strahler network summary segments on the 320 m grid (tributaries order 1, trunk rivers order 2..3)
+      const rivs = [], sd = this.s, cxH = this.lx / 2, czH = this.lz / 2;
+      const rf = (u, v) => fbm(u / GEO_R, v / GEO_R, sd + 160, 4) - GEO_MID;
+      const tf = (u, v) => fbm(u / GEO_R2, v / GEO_R2, sd + 166, 3) - 0.5;
+      const rGrid = new Float32Array(W * W), tGrid = new Float32Array(W * W);
+      for (let v = 0; v < W; v++) for (let u = 0; u < W; u++) {
+        const px = x0 + u * G, pz = z0 + v * G, k = v * W + u;
+        rGrid[k] = rf(px, pz); tGrid[k] = tf(px, pz);
+      }
+      for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
+        const k = v * W + u, e = cont[k];
+        if (e <= -0.004) continue;
+        const px = x0 + (u + 0.5) * G, pz = z0 + (v + 0.5) * G;
+        if (Math.hypot(px - cxH, pz - czH) < GEO_H0) continue;
+        const r00 = rGrid[k], r10 = rGrid[k + 1], r01 = rGrid[k + W], r11 = rGrid[k + W + 1];
+        const rMin = Math.min(r00, r10, r01, r11), rMax = Math.max(r00, r10, r01, r11);
+        const t00 = tGrid[k], t10 = tGrid[k + 1], t01 = tGrid[k + W], t11 = tGrid[k + W + 1];
+        const tCross = Math.min(t00, t10, t01, t11) <= 0 && Math.max(t00, t10, t01, t11) >= 0;
+        if (rMin <= 0 && rMax >= 0) {
+          const wr = (15 + 20 * vnoise(px / 3000, pz / 3000, sd + 163)) * (1 + 1.6 * sstep(0.022, -0.002, e));
+          const ord = e < 0.03 || tCross ? 3 : 2;
+          const sg = lvHash(sd, 1, i, j, u, v) & 1 ? 1 : -1;
+          const gx = (r10 - r00 + r11 - r01) * 0.5, gz = (r01 - r00 + r11 - r10) * 0.5, gl = Math.hypot(gx, gz) || 1;
+          const tx = -gz / gl * sg * (G * 0.5), tz = gx / gl * sg * (G * 0.5);
+          rivs.push(px - tx, pz - tz, px + tx, pz + tz, ord, wr);
+        } else if (tCross && r00 * this.gts > 0 && r00 * this.gts < GEO_TB) {
+          const sd0 = r00 * this.gts, w1 = 3 + 11 * sstep(GEO_TB, 0.01, sd0);
+          const gx = (t10 - t00 + t11 - t01) * 0.5, gz = (t01 - t00 + t11 - t10) * 0.5, gl = Math.hypot(gx, gz) || 1;
+          const tx = -gz / gl * (G * 0.5), tz = gx / gl * (G * 0.5);
+          rivs.push(px - tx, pz - tz, px + tx, pz + tz, 1, w1);
+        }
+      }
+      const rivArr = new Float32Array(rivs);
+      // Home scene footprint reservation (invariant to lazy street end discovery)
+      const hx0 = this.noRoad ? -600 : -1800, hx1 = this.lx + (this.noRoad ? 600 : 1800);
+      const hz0 = -500, hz1 = Math.max(this.lz + 500, SLOT + 320);
+      const hasHome = hx1 >= x0 && hx0 <= x0 + s && hz1 >= z0 && hz0 <= z0 + s ? 1 : 0;
+      const meta = Float32Array.from([i, j, x0, z0, s, epsM, hasHome, hx0, hz0, hx1, hz1, LG]);
+      return {
+        i, j, x0, z0, s, epsM,
+        home: hasHome ? { x0: hx0, z0: hz0, x1: hx1, z1: hz1, y: LG } : null,
+        meta, hm, cont, clim, isl: islArr, riv: rivArr,
+      };
+    });
+  },
+  macroChunk(x, z) { return Lv.get(this, 'macro', Lv.idx('macro', x), Lv.idx('macro', z)); },
+  hM(x, z) {
+    const M = this.macroChunk(x, z), G = LV_G, W = ((M.s / G) | 0) + 1;
+    const fx = clamp((x - M.x0) / G, 0, W - 1.0001), fz = clamp((z - M.z0) / G, 0, W - 1.0001);
+    const u = fx | 0, v = fz | 0, tx = fx - u, tz = fz - v, k = v * W + u, hm = M.hm;
+    return (hm[k] * (1 - tx) + hm[k + 1] * tx) * (1 - tz) + (hm[k + W] * (1 - tx) + hm[k + W + 1] * tx) * tz;
+  },
+  epsM(x, z) { return this.macroChunk(x, z).epsM; },
+});
+Terr.packMacro = r => Lv.pack(1, [r.meta, r.hm, r.cont, r.clim, r.isl, r.riv]);
+Terr.unpackMacro = buf => {
+  const u = Lv.unpack(buf); if (!u || u.secs.length < 6) return null;
+  const [meta, hm, cont, clim, isl, riv] = u.secs;
+  return {
+    i: meta[0] | 0, j: meta[1] | 0, x0: meta[2], z0: meta[3], s: meta[4], epsM: meta[5],
+    home: meta[6] ? { x0: meta[7], z0: meta[8], x1: meta[9], z1: meta[10], y: meta[11] } : null,
+    meta, hm, cont, clim, isl, riv,
+  };
+};
+Lv.def('macro', {
+  lv: 'M',
+  reads: { macro: LV_S.M },
+  pack: r => Terr.packMacro(r),
+  unpack: b => Terr.unpackMacro(b),
+  make: (T, i, j, x0, z0, s) => T.mkMacro(i, j, x0, z0, s),
 });

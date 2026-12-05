@@ -213,18 +213,18 @@ class Terr {
     // Two waters by the house (the sea or a lake behind the garden and a river past the side fence): the seed picks which one the hut stands on
     if (this.rv && this.wR && (!wk || hash2(this.s, 63, 977) < .5)) {   // the river: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
       const e = this.rv, ox = e < 0 ? -4 : this.lx + 4, oz = Math.round(this.lz * .55); let zw = -1;
-      for (let w = 4; w < 70; w++) if (this.at(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
+      for (let w = 4; w < 70; w++) if (this.natC(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
       if (zw >= 0) return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
     }
     if (this.rm && this.rs && hash2(this.s, 63, 977) < .5) {   // the river that runs past the side of the garden into the sea: the hut stands on it upstream of the mouth, a walkway from its near bank
       const x = Math.round(this.rm.x - this.rm.e * 46), z0 = Math.round(this.river(x)) - 60; let zw = -1;
-      for (let z = z0; z < z0 + 60; z++) if (this.at(x + 10, z) < this.wl - 1.5 && this.at(x, z) < this.wl - 1.5) { zw = z; break; }
+      for (let z = z0; z < z0 + 60; z++) if (this.natC(x + 10, z) < this.wl - 1.5 && this.natC(x, z) < this.wl - 1.5) { zw = z; break; }
       if (zw > z0 + 12) return this._hut = { x, hx: x + 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: null };
     }
     if (!wk) return null;
     const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
     if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
-    let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.at(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
+    let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.natC(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
     if (zw < 0) zw = cl ? s1 + 4 : Math.max(zs, zm);
     return this._hut = { x, hx: x + 4, hz: zw + 1, fy, s0, s1, w1: zw + 13, cliff: cl, way: 0, rot: null };
   }
@@ -475,6 +475,18 @@ class Terr {
   // (Terr.lavaPlan: a flow is hundreds of samples of the land) and only shape its own flanks, which no town or road line takes.
   // Heights (a road's profile, the columns) still read nat: the bed of a flow is there.
   natC(x, z) { const n = this._nf; this._nf = 1; const h = this.nat(x, z); this._nf = n; return h; }
+  // Runs fn() with isolated probe flags (q, _nf) and restores all mutable probe fields on exit
+  withProbe(q, nf, fn) {
+    const c = this._c, c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4];
+    const sv = [this.q, this._nf, this.wl, WL, this.m, this.f, this.b, this.sand, this.sea, this.crk, this.lf, this.lq,
+      this.vq, this.cl, this.dry, this.vo, this.snk, this.ed, this.sw, this.ds, this.gco, this.grd, this.grw, this.gtd, this._cgx, this._cgz];
+    this.q = q; this._nf = nf;
+    try { return fn(); } finally {
+      [this.q, this._nf, this.wl, WL, this.m, this.f, this.b, this.sand, this.sea, this.crk, this.lf, this.lq,
+        this.vq, this.cl, this.dry, this.vo, this.snk, this.ed, this.sw, this.ds, this.gco, this.grd, this.grw, this.gtd, this._cgx, this._cgz] = sv;
+      c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3; c[4] = c4;
+    }
+  }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
   // the rest of the world depends on the seed alone
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }

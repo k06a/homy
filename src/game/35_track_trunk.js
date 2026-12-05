@@ -53,7 +53,7 @@ Object.assign(Rail, {
       for (const dx of TR_JD) {
         const x = x0 + dx;
         if (D.some(d => { const dz = Math.abs(z - d[1]); if (dz >= d[2]) return false; const w = Math.sqrt(d[2] * d[2] - dz * dz); return x - E < d[0] + w && x + E > d[0] - w; }) || O.some(o => x + E > o[0] - 60 && x - E < o[2] + 60 && z > o[1] - 60 && z < o[3] + 60)) continue;
-        let ok = true; for (let sx = x - E; sx <= x + E && ok; sx += 100) if (T.nat(sx, z) < WL + 2) ok = false;
+        let ok = true; for (let sx = x - E; sx <= x + E && ok; sx += 100) if (T.natC(sx, z) < WL + 2) ok = false;
         if (ok) { J.x = x; J.z = z; J.live = 1; break find; }
       }
     }
@@ -64,7 +64,7 @@ Object.assign(Rail, {
   // the middle line crosses a border, not where the joint was found: asking the joints around for theirs would search all of them)
   trJy(T, J) {
     if (J.y != null) return J.y; const s = RD_CLS[7].sl * .8 * (TR_DX - 2 * TR_E) * .9, q0 = T.q, w0 = WL; let up = -1e9, dn = 1e9; T.q = 0;
-    for (let k = -TR_W; k <= TR_W; k++) { const [x, z] = this.trJ0(T, J.b, J.i + k), g = Math.max(T.nat(x, z), WL + 4); up = Math.max(up, g - s * Math.abs(k)); dn = Math.min(dn, g + s * Math.abs(k)); }
+    for (let k = -TR_W; k <= TR_W; k++) { const [x, z] = this.trJ0(T, J.b, J.i + k), g = Math.max(T.natC(x, z), WL + 4); up = Math.max(up, g - s * Math.abs(k)); dn = Math.min(dn, g + s * Math.abs(k)); }
     T.q = q0; WL = w0; return J.y = Math.round((up + dn) / 2);
   },
   // ---- the pieces ----
@@ -105,7 +105,7 @@ Object.assign(Rail, {
     const cand = C.filter(o => (v === 1 ? o.f > .3 : o.f < .7) && Math.abs(o.s.y - Jo.y) <= room(o.s.x, o.s.z)).sort((p, q) => v === 1 ? q.f - p.f : p.f - q.f).slice(0, 3), nt = cand.length;
     halts: for (const f of [.5, .4, .6, .3, .7]) for (const l of [0, 400, -400, 800, -800, 1200, -1200]) {
       const g = v === 1 ? f : 1 - f, x = Math.round(ax + (zx - ax) * g - ez * l), z = Math.round(A.z + (Z.z - A.z) * g + ex * l); let ok = true, sum = 0, n = 0, lo = 1e9, hi = -1e9;
-      for (let u = -1050; u <= 1050 && ok; u += 150) { const y = T.nat(x + ex * u, z + ez * u); sum += Math.max(y, WL + 4); n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y < WL - 3) ok = false; }   // (dry land or shallows: there the yard stands on a bank)
+      for (let u = -1050; u <= 1050 && ok; u += 150) { const y = T.natC(x + ex * u, z + ez * u); sum += Math.max(y, WL + 4); n++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y < WL - 3) ok = false; }   // (dry land or shallows: there the yard stands on a bank)
       if (!ok || hi - lo > 90) continue;   // (and no hillside)
       const gy = sum / n, rm = room(x, z), y = Math.round(clamp(gy, Jo.y - rm, Jo.y + rm)); if (rm < 0 || Math.abs(y - gy) > 30) continue;
       cand.push({ f: g, s: { stub: 1, kind: 0, R: 0, x, z, y, gx: Math.floor(x / ST_G), gz: Math.floor(z / ST_G), name: this.trHalt(T, b, i, v, C) } });
@@ -147,13 +147,17 @@ Object.assign(Rail, {
   trPiece(T, b, i) {
     const I = this.init(T), M = I.tq || (I.tq = new Map()), key = b + ':' + i; if (M.has(key)) return M.get(key);
     const A = this.trJ(T, b, i).live, Z = this.trJ(T, b, i + 1).live; let r = null;
-    if (A || Z) {
-      const P = A && Z && this.trP(T, b, i), w = A && this.trFed(T, b, i, 1), e = Z && this.trFed(T, b, i, 0);
-      r = P && w && e ? this.trVar(T, b, i, 0) : w && this.trEnd(T, b, i, 1) ? this.trVar(T, b, i, 1) : e && this.trEnd(T, b, i, 2) ? this.trVar(T, b, i, 2) : null;
+    if (A && Z) {
+      if (this.trP(T, b, i)) {
+        const w = this.trFed(T, b, i, 1), e = this.trFed(T, b, i, 0);
+        r = w && e ? this.trVar(T, b, i, 0) : w && this.trEnd(T, b, i, 1) ? this.trVar(T, b, i, 1) : e && this.trEnd(T, b, i, 2) ? this.trVar(T, b, i, 2) : null;
+      }
+    } else if (A) {
+      if (this.trEnd(T, b, i, 1) && this.trFed(T, b, i, 1)) r = this.trVar(T, b, i, 1);
+    } else if (Z) {
+      if (this.trEnd(T, b, i, 2) && this.trFed(T, b, i, 0)) r = this.trVar(T, b, i, 2);
     }
     M.set(key, r);
-    // the pieces that are known on both sides of a joint know each other (r.nb): the train that reaches over the joint stands on the
-    // real track of the next piece (Train.pt). Nothing is built for it: a piece nobody asked for yet is not there to be seen either
     if (r) for (const e of [0, 1]) if (r.jn[e]) { const o = M.get(b + ':' + (i + (e ? 1 : -1))); if (o) { (r.nb || (r.nb = [null, null]))[e] = o; (o.nb || (o.nb = [null, null]))[1 - e] = r; } }
     return r;
   },
@@ -161,8 +165,10 @@ Object.assign(Rail, {
   trNb(T, r, e) { return r.jn && r.jn[e] ? this.trPiece(T, r.trb, r.tri + (e ? 1 : -1)) : null; },
   // every piece whose line may pass the rectangle (Rail.cand)
   trCand(T, x0, z0, x1, z1, out) {
-    const band = TR_K * RL_G, m = TR_JX / 2 * RL_G + 680;
-    for (let b = Math.floor(z0 / band); b <= Math.floor(z1 / band); b++) for (let i = Math.floor((x0 - m) / RL_G) - 1; i <= Math.floor((x1 + m) / RL_G); i++) {
+    const band = TR_K * RL_G, m = TR_JX / 2 * RL_G + 740, zm = TR_ZR + TR_M;
+    for (let b = Math.floor((z0 - zm) / band); b <= Math.floor((z1 + zm) / band); b++) for (let i = Math.floor((x0 - m) / RL_G); i <= Math.floor((x1 + m) / RL_G); i++) {
+      const A0 = this.trJ0(T, b, i), Z0 = this.trJ0(T, b, i + 1);
+      if (A0[0] - 740 > x1 || Z0[0] + 740 < x0 || Math.min(A0[1], Z0[1]) - zm > z1 || Math.max(A0[1], Z0[1]) + zm < z0) continue;
       const A = this.trJ(T, b, i), Z = this.trJ(T, b, i + 1); if (!A.live && !Z.live || A.x - 100 > x1 || Z.x + 100 < x0 || Math.min(A.z, Z.z) - TR_M > z1 || Math.max(A.z, Z.z) + TR_M < z0) continue;
       const r = this.trPiece(T, b, i); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
     }
