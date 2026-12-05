@@ -522,14 +522,33 @@ const Folk = {
   place(c, st, y, dt) {
     const ag = c.ag, ride = st.bike && st.go, hip = c.inst.hip; c.hide = 0; c.gu = null; c.id = c.id || ('fk:' + ag.i);
     if (st.drv) { c.fy = y; return this.seatIn(c, st, y, dt); }
-    const fade = dt < 0 ? 0 : c._crowd ? 1.0 : Math.max(0, 1 - dt * 1.6); c._crowd = false; c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
+    const yielding = (c._yieldT || 0) > 0;
+    const fade = dt < 0 ? 0 : (c._crowd || yielding) ? 1.0 : Math.max(0, 1 - dt * 1.6);
+    c._crowd = false; c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
+    // Mark exiting walkers (first 8 cells leaving a doorway) so incoming walkers yield the threshold first
+    c._exitDoor = st.go && st.r && (st.dist != null ? st.dist < 8 : false) ? 1 : 0;
     this.dodgeVeh(c, dt);
-    const tx = st.x + c.px, tz = st.z + c.pz, spCells = (ag.sp || FOLK_SP) / (typeof HOUR_S !== 'undefined' ? HOUR_S : 77.14);
+    // Keep stationary / lingering groups (e.g. kids playing outside a doorway) fanned out clear of the doorway threshold
+    let baseX = st.x, baseZ = st.z;
+    if (!st.move && !st.pose && !ride && !c.on) {
+      const slotIdx = (ag.i | 0) % 8, ang = ((ag.seed & 255) / 256 + slotIdx / 8) * TAU;
+      const rad = 2.8 + (slotIdx & 3) * 1.1;
+      const ox = baseX + Math.cos(ang) * rad, oz = baseZ + Math.sin(ang) * rad;
+      if (this.P && this.P.nav) {
+        const W = this.P.nav.W, ix = Math.floor(ox - this.P.ox) >> 1, iz = Math.floor(oz - this.P.oz) >> 1;
+        if (ix >= 0 && iz >= 0 && ix < W && iz < W && this.P.nav.c[iz * W + ix]) { baseX = ox; baseZ = oz; }
+      } else { baseX = ox; baseZ = oz; }
+    }
+    const tx = baseX + c.px, tz = baseZ + c.pz, spCells = (ag.sp || FOLK_SP) / (typeof HOUR_S !== 'undefined' ? HOUR_S : 77.14);
     const fR = [Sim.R, this.footR()];
     if (dt < 0 || !st.move || ride) {
       c.x = tx; c.z = tz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9);
       c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
       c.lv = Sim.level(tx, tz, fR, c.lv || SIM.COARSE);
+    } else if (yielding && dt > 0) {
+      // Politely hold aside while an elder or exiting resident clears the narrow doorway
+      c.gait += (0 - c.gait) * Math.min(1, dt * 10);
+      c.v = 0;
     } else {
       const kit = {
         plan: o => { o.x = tx; o.z = tz; o.yaw = _turn(o.yaw, st.yaw, dt * 9); o.v = spCells; o.gait += (1 - o.gait) * Math.min(1, dt * 9); },

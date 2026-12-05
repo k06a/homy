@@ -155,26 +155,53 @@ const Shadow = {
     gl.disable(gl.SCISSOR_TEST);
     const cd = this.cam[1]; this.fit(cd, 3, L, c, this.R[3]); this.planes(cd); this.pass(cd, 4, 3, casters, 0);
     this.M.set(cd.vp, 48); this.P.set(cd.P, 12);
-    // --- the still world: which map needs a new picture (the light or the player has moved, or it is simply old: the world keeps loading)
-    if (!this.job) {
-      const stale = i => {
-        const s = st[i]; if (!s.ok) return 3;
-        const dot = s.L[0] * L[0] + s.L[1] * L[1] + s.L[2] * L[2]; if (dot < .9) return 3;   // the moon took over from the sun
-        return 1 - dot > [4e-6, 6e-5, 8e-4][i] || Math.hypot(s.c[0] - c[0], s.c[1] - c[1], s.c[2] - c[2]) > s.R * .09 ? 2 : t - s.t > [.4, 3, 9][i] ? 1 : 0;
-      };
-      // the near map takes every other turn: its shadows must keep up with the sun and with the drifting gaps in the crowns
-      const s = [stale(0), stale(1), stale(2)], fr = s[1] > s[2] ? 1 : s[2] > s[1] ? 2 : s[1] ? (this.lastF === 1 ? 2 : 1) : 0;
-      const i = s[0] === 3 ? 0 : fr && s[fr] === 3 ? fr : s[0] && (this.last !== 0 || !fr) ? 0 : fr ? fr : -1;
-      if (i >= 0) { this.last = i; if (i) this.lastF = i; const cam = this.cam[0]; this.job = { i, time: i ? 0 : Wind.ph[0] * .12 }; this.fit(cam, i, L, c, i === 2 ? clamp(far + 64, 700, this.R[2]) : this.R[i]); this.planes(cam); cam.from = cam.done = 0; cam.bud = s[i] === 3 ? 1e9 : this.BUD; }
-    }
-    const job = this.job;
-    if (job) {
-      const cam = this.cam[0], i = job.i; cam.di = 0; cam.spent = 0; cam.more = false;
-      this.pass(cam, this.back, i, casters, job.time); cam.from = cam.done;
-      if (!cam.more) {   // complete: it goes to the receivers, its old layer becomes the spare one
-        const s = st[i], b = s.layer; s.layer = this.back; this.back = b; this.M.set(cam.vp, i * 16); this.P.set(cam.P, i * 4);
-        s.L[0] = cam.L[0]; s.L[1] = cam.L[1]; s.L[2] = cam.L[2]; s.c[0] = cam.c[0]; s.c[1] = cam.c[1]; s.c[2] = cam.c[2]; s.R = cam.R; s.t = t; s.ok = true;
-        this.Lr[i] = s.layer; this.Nr[i] = .5 - .5 * cam.zn; this.ok = st[0].ok && st[1].ok && st[2].ok; this.job = null;
+    // --- the still world: on cold entry, draw cascades 0 & 1 (full 154m×154m house/yard/street, ~4ms) + clear cascade 2 so Frame 1 has crisp shadows in ~4ms!
+    const coldInit = !this.job && !st[0].ok && !st[1].ok && !st[2].ok;
+    if (coldInit) {
+      const cam = this.cam[0];
+      for (let i = 0; i < 2; i++) {
+        this.fit(cam, i, L, c, this.R[i]); this.planes(cam);
+        cam.di = cam.from = cam.done = cam.spent = 0; cam.bud = this.BUD * 2; cam.more = false;
+        const s = st[i], b = s.layer; s.layer = this.back; this.back = b;
+        this.pass(cam, s.layer, i, casters, i ? 0 : Wind.ph[0] * .12);
+        this.M.set(cam.vp, i * 16); this.P.set(cam.P, i * 4);
+        s.L[0] = cam.L[0]; s.L[1] = cam.L[1]; s.L[2] = cam.L[2];
+        s.c[0] = cam.c[0]; s.c[1] = cam.c[1]; s.c[2] = cam.c[2];
+        s.R = cam.R; s.t = t; s.ok = true;
+        this.Lr[i] = s.layer; this.Nr[i] = .5 - .5 * cam.zn;
+      }
+      // Initialize far cascade 2 cleared (sunlit horizon) with s.t = -99 so it streams smoothly via BUD without stalling Frame 1
+      {
+        const i = 2, s = st[2];
+        this.fit(cam, i, L, c, clamp(far + 64, 700, this.R[2])); this.planes(cam);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[s.layer]); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT);
+        this.M.set(cam.vp, i * 16); this.P.set(cam.P, i * 4);
+        s.L[0] = cam.L[0]; s.L[1] = cam.L[1]; s.L[2] = cam.L[2];
+        s.c[0] = cam.c[0]; s.c[1] = cam.c[1]; s.c[2] = cam.c[2];
+        s.R = cam.R; s.t = -99; s.ok = true;
+        this.Lr[i] = s.layer; this.Nr[i] = .5 - .5 * cam.zn;
+      }
+      this.ok = true; this.last = 1; this.lastF = 1;
+    } else {
+      if (!this.job) {
+        const stale = i => {
+          const s = st[i]; if (!s.ok) return 3;
+          const dot = s.L[0] * L[0] + s.L[1] * L[1] + s.L[2] * L[2]; if (dot < .9) return 3;
+          return 1 - dot > [4e-6, 6e-5, 8e-4][i] || Math.hypot(s.c[0] - c[0], s.c[1] - c[1], s.c[2] - c[2]) > s.R * .09 ? 2 : t - s.t > [.4, 3, 9][i] ? 1 : 0;
+        };
+        const s = [stale(0), stale(1), stale(2)], fr = s[1] > s[2] ? 1 : s[2] > s[1] ? 2 : s[1] ? (this.lastF === 1 ? 2 : 1) : 0;
+        const i = s[0] === 3 ? 0 : fr && s[fr] === 3 ? fr : s[0] && (this.last !== 0 || !fr) ? 0 : fr ? fr : -1;
+        if (i >= 0) { this.last = i; if (i) this.lastF = i; const cam = this.cam[0]; this.job = { i, time: i ? 0 : Wind.ph[0] * .12 }; this.fit(cam, i, L, c, i === 2 ? clamp(far + 64, 700, this.R[2]) : this.R[i]); this.planes(cam); cam.from = cam.done = 0; cam.bud = s[i] === 3 ? 1e9 : this.BUD; }
+      }
+      const job = this.job;
+      if (job) {
+        const cam = this.cam[0], i = job.i; cam.di = 0; cam.spent = 0; cam.more = false;
+        this.pass(cam, this.back, i, casters, job.time); cam.from = cam.done;
+        if (!cam.more) {
+          const s = st[i], b = s.layer; s.layer = this.back; this.back = b; this.M.set(cam.vp, i * 16); this.P.set(cam.P, i * 4);
+          s.L[0] = cam.L[0]; s.L[1] = cam.L[1]; s.L[2] = cam.L[2]; s.c[0] = cam.c[0]; s.c[1] = cam.c[1]; s.c[2] = cam.c[2]; s.R = cam.R; s.t = t; s.ok = true;
+          this.Lr[i] = s.layer; this.Nr[i] = .5 - .5 * cam.zn; this.ok = st[0].ok && st[1].ok && st[2].ok; this.job = null;
+        }
       }
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);

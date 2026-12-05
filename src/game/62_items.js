@@ -366,7 +366,6 @@ const InstBatch = {
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
-  if (Finds.live && !pass) Finds.body(inst);   // a body in the player's view: the book of finds looks at it (79_finds.js)
   if (InstBatch.on && InstBatch.take(inst, pass)) return;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   const cv = coverPut(inst, u);
@@ -380,7 +379,6 @@ function coverPut(inst, u) { const W = typeof Walk !== 'undefined' ? Walk : null
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false, cv = 0;
-  if (Finds.live && !pass) Finds.body(inst);
   for (const p of mdl.parts) {
     if (pass ? !(p.a && p.nt) : p.gm || !(p.a || p.g)) continue;
     if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; cv = coverPut(inst, u); }

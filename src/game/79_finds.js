@@ -20,7 +20,7 @@
 const FINDS = {
   ANG: .035,   // radians: the least a body must look across (2°)
   CONE: .8,    // the share of the half field of view a body's centre must lie in (its own half size is added)
-  HOLD: .5,    // seconds a sight must hold; a sight not confirmed within GAP starts again
+  HOLD: .5,    // seconds crosshair/cursor aim must hold on target; a sight not confirmed within GAP starts again
   GAP: 6,
   Q: 32,       // bodies looked at per frame, of them at most RAYS rays through the blocks
   RAYS: 4,
@@ -130,15 +130,37 @@ const Finds = {
     if (key && !this.has[this.by.get(key).i] && this.held(key)) this.see(key, p.x, p.y, p.z);
   },
 
-  // every frame of the walk: the eye of this frame, the bodies named since the last one, the place, the message
+  // Aim-only discovery: triggers strictly when the player's crosshair (or desktop cursor when unlocked) is aimed at the object/creature!
   tick(dt, p) {
     const w = this.w, cam = Walk.cam; if (!w || !cam || !Lib.done) return;
     this.book(); this.T += dt;
-    const E = this.E || (this.E = new Float64Array(7)); E[0] = cam.eye[0]; E[1] = cam.eye[1]; E[2] = cam.eye[2]; E[3] = cam.f[0]; E[4] = cam.f[1]; E[5] = cam.f[2]; E[6] = cam.fov / 2;
-    const L = w.insts, n = L.length; for (let i = Math.min(n, FINDS.SCAN); i > 0; i--) { const inst = L[this.si = (this.si + 1) % n]; if (inst) this.body(inst); }
-    this.rays = FINDS.RAYS; const o = this._o || (this._o = [0, 0, 0, 0]);
-    for (const inst of this.q) { const it = inst.it; if (this.has[it.fi] || !this.ball(inst, o)) continue; if (this.sight(o[0], o[1], o[2], o[3]) && this.held(it.id)) this.see(it.id, o[0], o[1], o[2]); }
-    this.q.length = 0;
+    const freePtr = typeof Mouse !== 'undefined' && Mouse.desk && !Mouse.on && Mouse.x != null;
+    const sx = freePtr ? Mouse.x : (typeof innerWidth !== 'undefined' ? innerWidth : 1000) / 2;
+    const sy = freePtr ? Mouse.y : (typeof innerHeight !== 'undefined' ? innerHeight : 700) / 2;
+    const iw = Math.max(1, typeof innerWidth !== 'undefined' ? innerWidth : 1000), ih = Math.max(1, typeof innerHeight !== 'undefined' ? innerHeight : 700);
+    const ray = typeof cam.ray === 'function' ? cam.ray(sx / iw * 2 - 1, 1 - sy / ih * 2) : cam.f;
+    const E = this.E || (this.E = new Float64Array(7));
+    E[0] = cam.eye[0]; E[1] = cam.eye[1]; E[2] = cam.eye[2]; E[3] = ray[0]; E[4] = ray[1]; E[5] = ray[2]; E[6] = .035;
+    if (!(typeof BigMap !== 'undefined' && BigMap.on) && !this.isOpen()) {
+      const hit = typeof cam.ray === 'function' && Walk.aimFind ? Walk.aimFind(sx, sy) : null;
+      if (hit && hit.id) {
+        const k = this.by.get(hit.id);
+        if (k && !this.has[k.i] && this.held(hit.id)) this.see(hit.id, hit.x, hit.y, hit.z);
+      }
+      if (this.q.length) {
+        this.rays = FINDS.RAYS; const o = this._o || (this._o = [0, 0, 0, 0]);
+        for (const inst of this.q) {
+          const it = inst.it;
+          if (this.has[it.fi] || !this.ball(inst, o)) continue;
+          const dx = o[0] - E[0], dy = o[1] - E[1], dz = o[2] - E[2], tc = dx * E[3] + dy * E[4] + dz * E[5];
+          const rAim = o[3] + .8, d = Math.hypot(dx, dy, dz);
+          if (tc > 0 && (d <= rAim || dx * dx + dy * dy + dz * dz - tc * tc <= rAim * rAim) && (d <= rAim + 1 || this.clear(E[0], E[1], E[2], dx / d, dy / d, dz / d, d - o[3] - 1)) && this.held(it.id)) {
+            this.see(it.id, o[0], o[1], o[2]);
+          }
+        }
+        this.q.length = 0;
+      }
+    } else this.q.length = 0;
     if ((this.pt -= dt) <= 0) { this.pt = FINDS.PLACE; this.named(Walk.where(), p); }
     if ((this.sayT -= dt) <= 0 && this.fresh.length) { this.sayT = FINDS.SAY; this.say(); }
     if (this.dirty && this.isOpen()) this.render();
@@ -179,7 +201,7 @@ const Finds = {
     const S = this.secs.find(s => s.k === this.at), top = this.el.scrollTop, keep = this.el.dataset.at === this.at && this.isOpen();
     let h = `<div class="hd">${S ? `<button class="btn sm" data-act="fd-up">◀</button>` : ''}<b>📖 ${S ? S.e + ' ' + S.n : tr('Находки', 'Finds')} · ${S ? S.got + '/' + S.all : this.n + '/' + this.kinds.length}</b><button class="btn sm red" data-act="fd-x">✕</button></div>`;
     const tile = s => `<button class="btn fs" data-act="fd-sec" data-k="${s.k}"><i>${s.e}</i><span>${s.n}</span><small>${s.got}/${s.all}</small><u style="width:${s.all ? Math.round(s.got / s.all * 100) : 0}%"></u></button>`;
-    if (!S) h += `<div class="fsecs">${this.secs.map(tile).join('')}</div><p class="mt">${tr('Сюда попадает всё, что ты впервые увидел в мире: подойди ближе и посмотри', 'Everything you see in the world for the first time lands here: come closer and look')}</p>`;
+    if (!S) h += `<div class="fsecs">${this.secs.map(tile).join('')}</div><p class="mt">${tr('Наведи прицел или курсор на предмет или существо, чтобы открыть находку', 'Aim the crosshair or cursor at an item or creature to discover it')}</p>`;
     else {
       const k = this.by.get(this.sel); if (k && this.has[k.i]) h += this.card(k);
       for (const sh of S.sh) if (sh.kinds.length) h += `<div class="fh">${CAT_E[sh.k] ? CAT_E[sh.k] + ' ' : ''}${sh.n || S.n} · ${sh.got}/${sh.kinds.length}</div><div class="grid3 fg">${sh.kinds.map(q => this.cell(q)).join('')}</div>`;

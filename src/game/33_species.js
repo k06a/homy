@@ -161,7 +161,8 @@ const Sp = {
       const rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y + H * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
       for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
       const r0 = Math.max(.6, H * g[5]), rt = S.rt || [H > 15 ? 3 + (t.seed >>> 7) % 3 : 0, .22, .75], D = 2 + 2 * big;
-      return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: H * g[0], env, n: Math.round(70 + H * 3 + 340 * big), D, di: Math.max(7, H * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: S.lean || .05,
+      const nk = T && T.hole ? .38 : 1;
+      return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: H * g[0], env, n: Math.round((70 + H * 3 + 340 * big) * nk), D, di: Math.max(7, H * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: S.lean || .05,
         tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) });
     });
   },
@@ -171,8 +172,8 @@ const Sp = {
     const S = SP[t.sp], g = S.g, H = t.H, C = this.he(t.sp, H, t.seed), up = H - C, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((C - 30) / 80, 0, 1);
     const rx = Math.max(3, C * g[2]), ry = Math.max(2.5, C * g[3]), cy = y + up + C * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
     for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
-    const r0 = Math.max(.6, H * g[5]), rt = S.rt || [3 + (t.seed >>> 7) % 3, .22, .75], D = 2 + 2 * big;
-    return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: up + C * g[0], env, n: Math.round(70 + C * 3 + 340 * big), D, di: Math.max(7, C * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: (S.lean || .05) * C / H,
+    const r0 = Math.max(.6, H * g[5]), rt = S.rt || [3 + (t.seed >>> 7) % 3, .22, .75], D = 2 + 2 * big, nk = T && T.hole ? .38 : 1;
+    return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top: up + C * g[0], env, n: Math.round((70 + C * 3 + 340 * big) * nk), D, di: Math.max(7, C * (.3 - .1 * big)), dk: 2.4 + 4.6 * big, r0, lean: (S.lean || .05) * C / H,
       tropism: [0, g[6], 0], leaf: 2.6 + C * .035, roots: rt[0], rootL: C * rt[1] + r0 * 2, rootR: Math.min(r0 * rt[2], S.rt ? 3 : 1.6), ground: (x, z) => Math.floor(T.at(x, z)) });
   },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
@@ -181,6 +182,30 @@ const Sp = {
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= (lmg ? 2 : 4);   // far tiles: one leaf colour per tree, so that their faces merge into 2D quads
     if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, true);
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);
+    if ((L.T.hole || L.T._fastHz) && (L._lt | 0) >= 2 && !S.dead) {
+      const g = S.g, y0 = t.y, rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y0 + H * g[1];
+      if (t.x + rx + 2 < X0 || t.x - rx - 2 > X1 || t.z + rx + 2 < Z0 || t.z - rx - 2 > Z1) return;
+      const thk = H > 26 ? 2 : 1;
+      for (let y = y0; y < cy; y++) for (let dz = 0; dz < thk; dz++) for (let dx = 0; dx < thk; dx++) {
+        if (t.x + dx >= X0 && t.x + dx <= X1 && t.z + dz >= Z0 && t.z + dz <= Z1) put(t.x + dx, y, t.z + dz, I.bark);
+      }
+      const x0e = Math.max(X0, Math.floor(t.x - rx)), x1e = Math.min(X1, Math.ceil(t.x + rx));
+      const z0e = Math.max(Z0, Math.floor(t.z - rx)), z1e = Math.min(Z1, Math.ceil(t.z + rx));
+      const y0e = Math.max(0, Math.floor(cy - ry)), y1e = Math.min(LSY - 1, Math.ceil(cy + ry));
+      const invRx2 = 1 / (rx * rx), invRy2 = 1 / (ry * ry), lf0 = I.lf[0];
+      for (let z = z0e; z <= z1e; z++) {
+        const dz2 = (z - t.z) * (z - t.z) * invRx2;
+        if (dz2 >= 1) continue;
+        for (let x = x0e; x <= x1e; x++) {
+          const d2 = dz2 + (x - t.x) * (x - t.x) * invRx2;
+          if (d2 >= 1) continue;
+          for (let y = y0e; y <= y1e; y++) {
+            if (d2 + (y - cy) * (y - cy) * invRy2 < .95) put(x, y, z, lf0, true);
+          }
+        }
+      }
+      return;
+    }
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
     // trunk and on the roots (thick in a thicket, in the swamp and in the jungle; on some trees elsewhere)

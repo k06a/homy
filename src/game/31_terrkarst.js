@@ -20,6 +20,7 @@ const KARST_G = 832, KARST_R = 300, KARST_S = 44;
 Object.assign(Terr.prototype, {
   // the system whose box touches the rectangle, pushed to out (Terr.caves)
   karsts(x0, z0, x1, z1, out) {
+    if (this.hole) return out;
     const G = KARST_G;
     for (let gz = Math.floor(z0 / G); gz <= Math.floor(z1 / G); gz++) for (let gx = Math.floor(x0 / G); gx <= Math.floor(x1 / G); gx++) {
       const c = this.karst(gx, gz); if (c && c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);

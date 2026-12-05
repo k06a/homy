@@ -190,33 +190,85 @@ const Nav = {
     if (b.hop > 0) { b.hop -= dt; b.jy = b.hop > 0 ? Math.sin((1 - b.hop / .42) * Math.PI) * .9 : 0; }
   },
 
-  // ---- bodies do not overlap ----
+  // ---- bodies do not overlap & doorway/chokepoint etiquette ----
+  // Priority at doorways & narrow passages: exiting out of a building clears first (+40), then elders ('o', +25) > adults ('a', +15) > children ('k', +5).
+  pri(o) {
+    if (!o) return 0;
+    if (typeof Walk !== 'undefined' && o === Walk.p) return 100;
+    const roleP = o.role === 'o' ? 25 : o.role === 'a' ? 15 : o.role === 'k' ? 5 : 2;
+    const exitP = o._exitDoor ? 40 : 0;
+    const tie = ((o.ag ? o.ag.i : (o.ph ? (o.ph * 97) | 0 : 0)) & 7) * .1;
+    return exitP + roleP + tie;
+  },
+  isNarrow(x, y, z) {
+    const w = this.w; if (!w) return false;
+    const X = Math.floor(x), Z = Math.floor(z), Y = Math.round(y);
+    if (!this.loaded(X, Z)) return false;
+    const wL = !Ground.clear(w, X - 2, Z, Y + 2, Y + 7) || !Ground.clear(w, X - 3, Z, Y + 2, Y + 7);
+    const wR = !Ground.clear(w, X + 2, Z, Y + 2, Y + 7) || !Ground.clear(w, X + 3, Z, Y + 2, Y + 7);
+    if (wL && wR) return true;
+    const wN = !Ground.clear(w, X, Z - 2, Y + 2, Y + 7) || !Ground.clear(w, X, Z - 3, Y + 2, Y + 7);
+    const wS = !Ground.clear(w, X, Z + 2, Y + 2, Y + 7) || !Ground.clear(w, X, Z + 3, Y + 2, Y + 7);
+    return wN && wS;
+  },
   // add(o, r, fix, mv): o — anything with x, y, z; r — its radius in cells; fix — it does not give way; mv(o, dx, dz) moves it if it may go there
   add(o, r, fix, mv) { const B = this.bodies, e = B[this.bn] || (B[this.bn] = {}); this.bn++; e.o = o; e.x = o.x; e.z = o.z; e.y = o.y; e.r = r; e.fix = fix; e.mv = mv; e.car = 0; },
   crowd(dt) {
     const B = this.bodies; B.length = this.bn; this.bn = 0; this.left = NAV_PER; this.fms = 0; if (!(dt > 0)) return; this.t += dt;
-    // how fast each one goes (all of them: one that stands now — a grazing cow, a fixed body — must not keep the speed it last walked with,
-    // the drivers would wait for it to pass forever, Pilot.life)
-    for (const e of B) { const o = e.o; if (o._lx != null) { o.vx = (e.x - o._lx) / dt; o.vz = (e.z - o._lz) / dt; if (Math.abs(o.vx) > 40 || Math.abs(o.vz) > 40) o.vx = o.vz = 0; } o._lx = e.x; o._lz = e.z; if (!e.fix) o.jam = Math.max(0, (o.jam || 0) - dt * .5); }
+    for (const e of B) {
+      const o = e.o;
+      if (o._lx != null) { o.vx = (e.x - o._lx) / dt; o.vz = (e.z - o._lz) / dt; if (Math.abs(o.vx) > 40 || Math.abs(o.vz) > 40) o.vx = o.vz = 0; }
+      o._lx = e.x; o._lz = e.z;
+      if (!e.fix) o.jam = Math.max(0, (o.jam || 0) - dt * .5);
+      if (o._yieldT > 0) o._yieldT = Math.max(0, o._yieldT - dt);
+    }
     B.sort((a, b) => a.x - b.x);
     for (let i = 0; i < B.length; i++) {
       const a = B[i];
       for (let j = i + 1; j < B.length; j++) {
-        const b = B[j], R = a.r + b.r; if (b.x - a.x > R) { if (b.x - a.x > 6) break; continue; }
+        const b = B[j], R = a.r + b.r, Rchoke = R + 2.6;
+        if (b.x - a.x > Rchoke) { if (b.x - a.x > 8) break; continue; }
         if (Math.abs(a.y - b.y) > 5 || a.o.owner === b.o || b.o.owner === a.o) continue;
+        let dx = b.x - a.x, dz = b.z - a.z; const d2 = dx * dx + dz * dz;
+        if (d2 >= Rchoke * Rchoke) continue;
+        let d = Math.sqrt(d2); if (d < .01) { dx = Math.cos(i * 2.4); dz = Math.sin(i * 2.4); d = 1; }
+        const ux = dx / d, uz = dz / d;
+
+        // Doorway & narrow-passage etiquette: lower-priority walker steps aside & yields to elders ('o') / adults ('a') / exiting walkers
+        if (!a.car && !b.car && (a.mv || b.mv) && d < Rchoke) {
+          const vDot = (a.o.vx || 0) * (b.o.vx || 0) + (a.o.vz || 0) * (b.o.vz || 0);
+          const narrow = (d < R + 1.8 || vDot < -.1) && this.isNarrow((a.x + b.x) * .5, (a.y + b.y) * .5, (a.z + b.z) * .5);
+          if (narrow) {
+            const pa = this.pri(a.o), pb = this.pri(b.o);
+            const aLow = pa < pb;
+            const low = aLow ? a : b, sgn = aLow ? -1 : 1;
+            if (low.mv && !low.fix) {
+              // Step politely to the right-hand side of the passage and yield for 0.45 s so elder / exiting walker passes cleanly
+              const sideX = -uz * sgn, sideZ = ux * sgn, backX = ux * sgn, backZ = uz * sgn;
+              const step = Math.min(1.6, 8 * dt);
+              low.mv(low.o, (sideX * .85 + backX * .45) * step, (sideZ * .85 + backZ * .45) * step);
+              low.o._yieldT = Math.max(low.o._yieldT || 0, .45);
+              low.o._crowd = true;
+            }
+            if (d >= R) continue;
+          } else if (d >= R) continue;
+        } else if (d >= R) continue;
+
         const af = a.fix && !(b.car && a.mv), bf = b.fix && !(a.car && b.mv);
         let ka = af ? 0 : bf ? 1 : .5, kb = bf ? 0 : af ? 1 : .5;
+        if (!af && !bf && !a.car && !b.car) {
+          // Elders & exiting walkers yield less (0.2) while younger/entering walkers give way (0.8)
+          const pa = this.pri(a.o), pb = this.pri(b.o);
+          if (Math.abs(pa - pb) >= 5) { ka = pa < pb ? .82 : .18; kb = 1 - ka; }
+        }
         if (af && bf) {
           if (a.mv && b.mv) { ka = kb = 0.5; }
           else if (a.mv) { ka = 1; kb = 0; }
           else if (b.mv) { kb = 1; ka = 0; }
           else continue;
-        }   // a vehicle moves over even somebody who stands (not the player)
-        let dx = b.x - a.x, dz = b.z - a.z; const d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
-        let d = Math.sqrt(d2); if (d < .01) { dx = Math.cos(i * 2.4); dz = Math.sin(i * 2.4); d = 1; }
-        const ux = dx / d, uz = dz / d, push = a.car || b.car ? R - d : Math.min(R - d, 9 * dt);
-        // keep to the right: a little of the push goes sideways, so two who meet head-on do not stand nose to nose
-        const sx = -uz * .5, sz = ux * .5;
+        }
+        const push = a.car || b.car ? R - d : Math.min(R - d, 9 * dt);
+        const sx = -uz * .6, sz = ux * .6;
         if (ka) { a.mv(a.o, -(ux + sx) * push * ka, -(uz + sz) * push * ka); a.o.jam = Math.min(3, (a.o.jam || 0) + dt * 1.5); a.o._crowd = true; b.o._crowd = true; }
         if (kb) { b.mv(b.o, (ux + sx) * push * kb, (uz + sz) * push * kb); b.o.jam = Math.min(3, (b.o.jam || 0) + dt * 1.5); }
       }

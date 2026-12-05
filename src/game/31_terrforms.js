@@ -571,48 +571,87 @@ Object.assign(Terr.prototype, {
   },
   cave(gx, gz) {
     const G = CAVE_G, s = this.s, H = k => hash2(gx, gz, s + 500 + k), out = [], hx = this.lx / 2, hz = this.lz / 2;
-    // a tunnel: from a point, a heading and a pitch, sphere by sphere; it ends where it would come out into a town, a road or the home lot
+    // Multi-chamber cave & grotto sculptor: spheres (x, y, z, r), per-sphere underground water basins (c.b), crystal geodes (c.geode), & skylight shafts (c.sky)
     const dig = (c, x, y, z, yaw, n, r0, seed, wet, depth) => {
-      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z, sk = Math.max(3, Math.floor(n * .4));
+      let pit = wet ? -.02 : -.12, r = r0; const x0 = x, z0 = z, sk = Math.max(3, Math.floor(n * .38));
       for (let i = 0; i < n; i++) {
-        const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
-        if (i > 1) { const hs = this.at(x, z);
-          if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
-        const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
-        c.n.push(x, yy, z, rr); y = yy;
-        // a skylight: the roof of a lava tube fell in, daylight comes down a shaft (the first place past the middle with a roof of rock over it)
-        if (c.hot && !depth && i >= sk && !c.sky && this.at(x, z) > yy + rr + 3) { const hs = this.at(x, z); for (let Y = yy + 4; Y < hs + 3; Y += 3.4) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, 4.3); c.sky = [x, z]; }
+        const R = k => hash2(seed + i * 7, k, s + 510);
+        const midHall = depth === 0 && (i === (n >> 1) || (n > 14 && i === Math.floor(n * .82)));
+        const grottoLagoon = wet && depth === 0 && i >= 2 && i <= Math.max(3, n - 2) && R(9) < .45;
+        const rr = midHall ? 15 + R(0) * 9 : grottoLagoon ? 13 + R(0) * 6 : r;
+        if (i > 1) {
+          const hs = this.at(x, z);
+          if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break;
+          if (y - rr < hs - 64 - 90 * R(5) && pit < 0) pit = .1;
+        }
+        const lo = WL0 + (wet ? rr * .55 - 3.5 : rr * .55 - (midHall ? 3.5 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
+        const idx = c.n.length >> 2;
+        c.n.push(x, yy, z, rr);
+        // Underground crystal pools & streams in chambers and sea/lake grottos
+        if (wet || (midHall && R(10) < .58) || (depth === 1 && i === n - 1 && R(10) < .45)) {
+          (c.b || (c.b = []))[idx] = wet ? .58 : .52;
+        }
+        y = yy;
+        // Skylight / cenote shaft: collapsed ceiling letting daylight & hanging vines stream into lava tubes, grottos & grand chambers
+        if ((c.hot || midHall || grottoLagoon) && !depth && i >= sk && !c.sky && R(11) < (c.hot ? 1 : .55)) {
+          const hs = this.at(x, z);
+          if (hs > yy + rr + 4 && hs < yy + rr + 52 && !this.flat && !this.pool) {
+            const sr = midHall ? 6.2 : 4.5;
+            for (let Y = yy + 4; Y < hs + 3; Y += 3.2) c.n.push(x + (R(7) - .5) * 2, Y, z + (R(8) - .5) * 2, sr);
+            c.sky = [x, z, sr, hs];
+          }
+        }
         if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
-        if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
-        yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);
-        const st = Math.max(4, rr * .8); x += Math.cos(yaw) * st; z += Math.sin(yaw) * st; y += pit * st;
+        // Branching side galleries & glowing crystal geode chambers
+        if (depth === 0 && i === Math.floor(n * .42) && R(1) < .72) {
+          dig(c, x, y, z, yaw + (R(2) < .5 ? 1.15 : -1.15), Math.max(4, Math.floor(n * .52)), r0 * .9, seed + 977, wet && R(12) < .4, 1);
+        }
+        if (!wet && depth === 0 && i === Math.floor(n * .72) && R(13) < .65) {
+          const ga = yaw + (R(14) < .5 ? -1.3 : 1.3), gr = 9.5 + R(15) * 4.5;
+          const gx2 = x + Math.cos(ga) * (rr + gr * .55), gz2 = z + Math.sin(ga) * (rr + gr * .55), gy2 = Math.max(8 + gr, y + 1);
+          if (Math.hypot(gx2 - x0, gz2 - z0) < CAVE_R - gr - 8 && dRect(gx2, gz2, -30, -60, this.lx + 30, this.lz + 30) > 40) {
+            const hs2 = this.at(gx2, gz2);
+            if (!this.flat && !this.pool && gy2 + gr < hs2 - 5) {
+              c.n.push((x + gx2) * .5, (y + gy2) * .5, (z + gz2) * .5, Math.max(5.5, r0 * .75));
+              c.n.push(gx2, gy2, gz2, gr);
+              (c.geodes || (c.geodes = [])).push([gx2, gy2, gz2, gr, (R(16) * 3) | 0]);
+              if (gx2 - gr < c.x0) c.x0 = gx2 - gr; if (gx2 + gr > c.x1) c.x1 = gx2 + gr;
+              if (gz2 - gr < c.z0) c.z0 = gz2 - gr; if (gz2 + gr > c.z1) c.z1 = gz2 + gr;
+            }
+          }
+        }
+        yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.38);
+        const st = Math.max(4, rr * .78); x += Math.cos(yaw) * st; z += Math.sin(yaw) * st; y += pit * st;
       }
     };
-    const mk = (x, y, z, wet, hot) => ({ n: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, wet, hot, ex: x, ey: y, ez: z, sd: (H(9) * 1e6) | 0 });
-    // 1. on a steep slope: the steepest of a few random spots of the cell; when the foot of the slope stands in water it is a grotto
-    if (H(0) < .7) {
-      let best = null, bd = 6.5;
-      for (let i = 0; i < 8; i++) {
+    const mk = (x, y, z, wet, hot) => ({ n: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, wet, hot, grotto: wet ? 1 : 0, ex: x, ey: y, ez: z, sd: (H(9) * 1e6) | 0 });
+    // 1. Hillside caves & sea/lake coastal grottos
+    if (H(0) < .82) {
+      let best = null, bd = 5.8;
+      for (let i = 0; i < 10; i++) {
         const x = Math.floor((gx + H(10 + i)) * G), z = Math.floor((gz + H(20 + i)) * G); if (Math.hypot(x - hx, z - hz) < 170) continue;
-        const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl || this.sf) continue; const hot = this.lf === 2 || this.lf === 3;   // (sf: the side of a stone standing free is no hillside)
+        const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl || this.sf) continue; const hot = this.lf === 2 || this.lf === 3;
         for (let d = 0; d < 4; d++) {
           const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d];
           const st = (this.at(x + dx * 3, z + dz * 3), this.sf) || (this.at(x + dx * 6, z + dz * 6), this.sf), h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl;
           if (this.flat > 0 || this.pool || this.lf === 4 || st || this.sf) continue;
-          if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; }
+          const wet = h2 < wl + 2 && wl > 0, score = (h - h2) + (wet ? 4 : 0);
+          if (score > bd && h - h2 > 5.5) { bd = score; best = { x, z, h, dx, dz, h2, wet, wl, hot }; }
         }
       }
       if (best) {
-        const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
-        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? 4 + Math.floor(H(3) * 11) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
+        const b = best, r = b.wet ? 10.5 + H(1) * 3.5 : 6.8 + H(1) * 3.2, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot);
+        const y = b.wet ? b.wl + r * .55 - 2.8 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
+        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .45, b.wet ? 6 + Math.floor(H(3) * 12) : 10 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
         if (c.n.length >= 12) out.push(c);
       }
     }
-    // 2. behind a waterfall: a passage into the rock from under the falling water
+    // 2. Behind a waterfall: secret grotto hall behind the curtain of water
     for (const w of [this.home, this.fall(Math.floor((gx + .5) * G / 900), Math.floor((gz + .5) * G / 900), false)]) {
-      if (!w || Math.floor(w.x / G) !== gx || Math.floor(w.z / G) !== gz || !(w === this.home ? this.hcv || hash2(w.x, w.z, s + 530) < .5 : hash2(w.x, w.z, s + 530) < .5)) continue;
-      if (w.cut && !(w.top - w.base >= 50 && this.stream(w).up)) continue;   // (a fall cut into the slope: only a tall one has rock enough between the passage and the brook above)
-      const c = mk(w.x, w.base + 3, w.z, false, false); dig(c, w.x - (w.cut ? w.ux * 2 : 0), w.base + 3, w.z + (w.cut ? -w.uz * 2 : 2), w.cut ? Math.atan2(-w.uz, -w.ux) : Math.PI / 2, 12 + Math.floor(H(5) * 14), 6, (H(6) * 1e6) | 0, false, 0);
+      if (!w || Math.floor(w.x / G) !== gx || Math.floor(w.z / G) !== gz || !(w === this.home ? this.hcv || hash2(w.x, w.z, s + 530) < .65 : hash2(w.x, w.z, s + 530) < .65)) continue;
+      if (w.cut && !(w.top - w.base >= 50 && this.stream(w).up)) continue;
+      const c = mk(w.x, w.base + 3, w.z, false, false); c.grotto = 1;
+      dig(c, w.x - (w.cut ? w.ux * 2 : 0), w.base + 3, w.z + (w.cut ? -w.uz * 2 : 2), w.cut ? Math.atan2(-w.uz, -w.ux) : Math.PI / 2, 14 + Math.floor(H(5) * 14), 7, (H(6) * 1e6) | 0, false, 0);
       if (c.n.length >= 12) out.push(c);
     }
     return out;

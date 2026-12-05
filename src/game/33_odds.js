@@ -48,12 +48,12 @@ const Odds = {
     const L = [], add = (k, w) => { if (w > 0) L.push([k, w]); };
     const mild = b === 0 || b === 4 || b === 5, wood = f > .45;
     if (sand) { add('wreck', 3); add('camp', b === 1 ? 0 : 1); }
-    else if (m > .32) { if (r > .45) return null; add('cairn', 2); add('spring', b === 1 ? 2 : 1); add('henge', .3); }   // the mountains: fewer, a cairn on a pass more often than not
+    else if (m > .32) { if (r > .45) return null; add('cairn', 2); add('spring', b === 1 ? 2 : 1); add('henge', .6); }   // the mountains: fewer, a cairn on a pass more often than not
     else {
       add('fairy', b === 8 ? 5 : mild && f > .2 ? 2.2 : 0);
       add('ants', (b === 0 || b === 4 || b === 1) && wood ? 3 : 0);
       add('cairn', b === 1 || b === 2 || b === 6 ? 1.2 : 0);
-      add('henge', (b === 0 || b === 1 || b === 4 || b === 6) && !wood ? .7 : 0);
+      add('henge', (b === 0 || b === 1 || b === 4 || b === 5 || b === 6) && !wood ? 1.2 : 0);
       add('well', (b === 0 || b === 4 || b === 6 || b === 2 || b === 5) && !wood ? 1.6 : 0);
       add('ruin', b !== 3 && b !== 7 && b !== 8 ? 1 : 0);
       add('camp', b !== 2 && b !== 7 && f > .25 ? 1.8 : 0);
@@ -180,12 +180,31 @@ const Odds = {
           if (hh > 0) {
             let top = y0 + hh; fill(Math.min(g, y0) - 1, top, P.wall[(n * 3) | 0]);
             for (let Y = y0 + 4; Y < y0 + 7 && Y < top - 1; Y++) if (av >= D - 1 && (au % 6 === 3 || au % 6 === 4) && au < W - 2) put(x, Y, z, 0);   // windows
-            if (n < .45) put(x, top, z, P.moss);
+            if (n < .52) put(x, top, z, P.moss);
+            // Climbing ivy & wild vines reclaiming the ruined cottage walls
+            if (o.b !== 1 && o.b !== 2 && n > .62) {
+              const vh = Math.min(hh, 2 + ((n * 29) % 8 | 0));
+              for (let Y = y0; Y < y0 + vh; Y++) if (hash2(x + Y * 7, z, sd + 3) < .65) put(x, Y, z, P.weed);
+            }
             keep(x, z, top + 2);
           }
         } else {
-          if (u * o.gap <= -(W - 4) && av <= 1) { fill(Math.min(g, y0), y0 + 13, P.wall[2]); keep(x, z, y0 + 15); }   // the chimney stack of the hearth
-          else if (n < .08) put(x, g, z, P.wall[((n * 40) | 0) % 3], true);                  // rubble
+          // A gnarled tree growing right out of the reclaimed ruined cottage interior!
+          const tx = Math.round(o.gap * (W - 4)), tz = Math.round(D - 4), td = Math.hypot(u - tx, v - tz);
+          if (u * o.gap <= -(W - 4) && av <= 1) { fill(Math.min(g, y0), y0 + 13, P.wall[2]); if (n < .5) put(x, y0 + 13, z, P.moss); keep(x, z, y0 + 15); }   // the chimney stack of the hearth
+          else if (o.b !== 1 && o.b !== 2 && td < 4.2) {
+            // 6-connected gnarled trunk + supporting boughs + soft leafy crown so zero solid voxels ever float!
+            if (Math.abs(u - tx) <= 1 && Math.abs(v - tz) <= 1 && Math.abs(u - tx) + Math.abs(v - tz) <= 1) {
+              fill(Math.min(g, y0), y0 + 11, P.wood);
+            } else if ((u === tx && Math.abs(v - tz) <= 2) || (v === tz && Math.abs(u - tx) <= 2)) {
+              put(x, y0 + 9, z, P.wood);
+            }
+            const ch = Math.max(1, Math.round(3.6 * Math.sqrt(Math.max(0, 1 - (td / 4.2) ** 2))));
+            for (let Y = y0 + 9; Y < y0 + 10 + ch; Y++) put(x, Y, z, P.weed, true);
+            keep(x, z, y0 + 11 + ch);
+          }
+          else if (n < .1) put(x, g, z, P.wall[((n * 40) | 0) % 3], true);                  // rubble
+          else if (n > .88 && o.b !== 1 && o.b !== 2) put(x, g, z, P.moss, true);           // mossy floor
           else if (v === 1 && au < W - 4 && u * o.gap > -2) put(x, g, z, P.beam, true);  // a fallen beam
         }
       }

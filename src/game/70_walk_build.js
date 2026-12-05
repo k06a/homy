@@ -123,6 +123,13 @@ const Build = {
   tap(hit) {
     const w = Walk.w;
     Fp.act();
+    if (hit) {
+      if (hit.art && hit.art.it) Finds.see(hit.art.it.id, hit.art.x, hit.art.y, hit.art.z);
+      else if (hit.crt && hit.crt.it) Finds.see(hit.crt.it.id, hit.crt.x, hit.crt.y, hit.crt.z);
+      else if (hit.npc && hit.npc.it) Finds.see(hit.npc.it.id, hit.npc.x, hit.npc.y, hit.npc.z);
+      else if (hit.winst && hit.winst.it) Finds.see(hit.winst.it.id, hit.winst.x, hit.winst.y, hit.winst.z);
+      else if (hit.inst && w.insts[hit.inst - 1]) { const q = w.insts[hit.inst - 1]; Finds.see(q.it.id, q.x, q.y, q.z); }
+    }
     if (hit && hit.art && this.mode === 'look') return Art.tap(hit.art);
     if (this.mode === 'art') return Art.use(hit);
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);

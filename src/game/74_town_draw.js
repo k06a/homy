@@ -290,9 +290,9 @@ Object.assign(Town, {
       for (const c of Fest.units) one(c);
       for (const c of Pen.units) if (!c.hide) one(c);
       for (const c of Ferry.walk) one(c);
-      for (const c of Ppl.show) one(c);
+      for (const c of Ppl.show) if (c.on !== 0 && !c.fheld) one(c);
       Train.each(one); Bascule.each(one);
-      for (const c of Mind.props) one(c);
+      for (const c of Mind.props) if (c.on !== 0 && !c.fheld) one(c);
     }
     const aboard = (v, c) => {
       if (pass || v.empty || !c.crew || !c.crew.length) return;
@@ -387,8 +387,14 @@ Object.assign(Town, {
   },
   pick(o, d, maxT, far) {
     let best = null, bt = maxT;
+    const props = far ? [] : [].concat(
+      typeof Fix !== 'undefined' && Fix.props || [],
+      typeof Sport !== 'undefined' && Sport.units || [],
+      typeof Mind !== 'undefined' && Mind.props ? Mind.props.filter(p => p && p.on !== 0 && !p.fheld) : [],
+      typeof Ppl !== 'undefined' && Ppl.show ? Ppl.show.filter(p => p && p.on !== 0 && !p.fheld) : []
+    );
     const list = far ? [].concat(...this.cars.filter(c => c.mode === 'lane' || c.mode === 'route').map(c => c.units))
-      : this.ppl.concat(Life.dogs, Folk.list, Fest.units, Pen.units.filter(c => !c.hide), ...this.cars.map(c => c.units));
+      : this.ppl.concat(Life.dogs, Folk.list, Fest.units, props, Pen.units.filter(c => !c.hide), ...this.cars.map(c => c.units));
     for (const c of list) {
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;

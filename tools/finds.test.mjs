@@ -82,10 +82,15 @@ const eye = (x, y, z, fx, fy, fz, fov = 1.3) => { F.E = Float64Array.from([x, y,
   F.body(ci); F.tick(.1, Walk.p); F.tick(FINDS.GAP + 1, Walk.p); F.body(ci); F.tick(.1, Walk.p);
   ok(!F.rec(cat.id), 'a look that broke off for ' + (FINDS.GAP + 1) + ' s starts again');
   for (let i = 0; i < 6; i++) { F.body(ci); F.tick(.1, Walk.p); } ok(F.rec(cat.id), 'and then holds');
-  // still furniture is named by the walk over the list of the world
-  const sofa = Lib.items.find(i => i.cat === 'sofa'); w.insts.push(null, makeInst(sofa, 26, 18, 18, 0));
-  for (let i = 0; i < 8; i++) F.tick(.1, Walk.p);
-  ok(F.rec(sofa.id), 'furniture that stands still is found by the same law');
+  // Aim-only rule: off-centre furniture is NOT auto-discovered until the crosshair/cursor aims directly at it
+  const sofa = Lib.items.find(i => i.cat === 'sofa');
+  const offSofa = makeInst(sofa, 26, 18, 8, 0);
+  w.insts.push(offSofa);
+  for (let i = 0; i < 8; i++) { F.body(offSofa); F.tick(.1, Walk.p); }
+  ok(!F.rec(sofa.id), 'off-centre furniture not under crosshair is NOT passively discovered');
+  const aimedSofa = makeInst(sofa, 26, 18, 19, 0);
+  for (let i = 0; i < 8; i++) { F.body(aimedSofa); F.tick(.1, Walk.p); }
+  ok(F.rec(sofa.id), 'furniture aimed at by crosshair IS discovered');
   // a body behind the back is drawn by nobody; even if named it is not found
   const owl = Lib.items.find(i => i.cat === 'birds'), bi = makeInst(owl, -40, 18, 20, 0);
   for (let i = 0; i < 8; i++) { F.body(bi); F.tick(.1, Walk.p); } ok(!F.rec(owl.id), 'a body out of view is not found');
@@ -112,7 +117,7 @@ const eye = (x, y, z, fx, fy, fz, fov = 1.3) => { F.E = Float64Array.from([x, y,
   const walk = fs.readFileSync(path.join(ROOT, 'src/game/70_walk.js'), 'utf8'), wh = /\n  where\(\) \{[\s\S]*?\n  \},/.exec(walk);
   ok(wh && Object.keys(PLACE_UI).every(k => wh[0].includes('PLACE_UI.' + k)), 'Walk.where names the plain places from PLACE_UI');
   ok(wh && !/\btr\(/.test(wh[0]), 'and has no name of its own the book could not list');
-  ok(/txt = this\.where\(\);/.test(walk), 'the hint line shows what Walk.where says');
+  ok(/txt = this\.where\(\)/.test(walk), 'the hint line shows what Walk.where says');
 }
 
 // ---- 5. kept with the world ----
@@ -138,12 +143,11 @@ const eye = (x, y, z, fx, fy, fz, fov = 1.3) => { F.E = Float64Array.from([x, y,
   const dir = path.join(ROOT, 'src/game'), src = Object.fromEntries(fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
   for (const f in src) if (f !== '79_finds.js') ok(!/Finds\.(got|has|look|fresh)\b/.test(src[f]), f, 'reaches into the records of the book: a find is made by Finds.see');
   const it = src['62_items.js'];
-  ok(/function drawInst\(inst, pass\) \{\n[^\n]*\n  if \(Finds\.live && !pass\) Finds\.body\(inst\);/.test(it) && /function drawInstAnim\(inst, pass\) \{\n[^\n]*\n  if \(Finds\.live && !pass\) Finds\.body\(inst\);/.test(it), 'both draw calls of item models name the body to the book');
+  ok(!/Finds\.body\(/.test(it), 'drawInst and drawInstAnim never passively discover off-aim items');
   const own = src['79_finds.js'].replace(/\/\/[^\n]*/g, '');
   ok(!/\b(fox|dragon|legend|ship|plane)\b/i.test(own.replace(/'legend'/g, '')), 'the book names no kind of thing in its code');
   ok(!/\bseen\b/.test(src['72_legend.js'].replace(/\/\/[^\n]*/g, '').replace(/const seen = [^\n]*/, '').replace(/\bseen &&|&& seen\b|!seen\b/g, '')), 'the legends keep no record of their own');
-  const sc = /\n  scene\(cam, ro, vis\) \{[\s\S]*?\n  \},/.exec(src['70_walk.js']);
-  ok(sc && /Finds\.live = true;/.test(sc[0]) && /Finds\.live = false;[^\n]*\n  \},$/.test(sc[0]) && src['70_walk.js'].split('Finds.live').length === 3, 'bodies are named only while the world is drawn (not by a thumbnail or the picker)');
+  ok(/\baimFind\(sx, sy\)/.test(src['70_walk.js']) && /\bWalk\.aimFind\b/.test(src['79_finds.js']), 'bodies are discovered strictly when aimed at by crosshair/cursor (never passively by thumbnails, picker, or peripheral view)');
 }
 
 console.log(bad ? `finds: ${bad} of ${n} checks failed` : `finds: ${n} checks passed`);

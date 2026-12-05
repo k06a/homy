@@ -95,16 +95,30 @@ Object.assign(Drive, {
       const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2;
       if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3 && !this.wet(i.x + d[0] / 2, i.y + 3, i.z + d[2] / 2)) { bd = r; best = { inst: i, n: 0 }; }
     }
+    // Also detect parked or Folk-owned bicycles/scooters in fields, parks & countryside (Mind.props / Ppl.show / Folk.list)
+    const propLists = [
+      typeof Mind !== 'undefined' && Mind.props || [],
+      typeof Ppl !== 'undefined' && Ppl.show || [],
+      typeof Folk !== 'undefined' && Folk.list ? Folk.list.map(c => c && c.bike).filter(Boolean) : [],
+    ];
+    for (const L of propLists) for (const b of L) {
+      if (!b || b.on === 0 || b.fheld || !b.it) continue;
+      const id = b.it.id;
+      if (!TOWN_VEH[id] || !DRIVE_TOP[id] || Veh.has(id, 'steed') || Veh.has(id, 'towed')) continue;
+      if (Math.abs(b.y - p.y) > 6) continue;
+      const d = Math.max(0, Math.hypot(b.x - p.x, b.z - p.z) - 1.2);
+      if (d < bd && !this.wet(b.x, b.y + 3, b.z)) { bd = d; best = { fprop: b, n: 0 }; }
+    }
     return best;
   },
   btn() {
     if (Walk.ride && Law.held()) return '';
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
-    const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    const id = n.inst ? n.inst.id : n.fprop ? n.fprop.it.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${n.n ? e + tr(' Сесть пассажиром', ' Ride as a passenger') : e + tr(' За руль', ' Drive')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
-    const fn = DRIVE_JOIN[id], txt = fn ? fn(n.n) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in');
+    const fn = DRIVE_JOIN[id], txt = fn ? fn(n.n) : n.n === 0 && (n.inst || n.fprop || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in');
     return `<button class="btn go" data-act="ride">${txt}</button>`;
   },
   up(yaw) {
@@ -148,6 +162,14 @@ Object.assign(Drive, {
   enter(n) {
     const p = Walk.p; let u = n.u, mine = 0;
     if (n.inst) { u = this.adopt(n.inst); if (!u) return; }
+    else if (n.fprop) {
+      const b = n.fprop;
+      if (b.of && b.of.gu === b) { b.of.gu = null; if (b.of.inst) b.of.inst.legs = 0; }
+      b.fheld = 1; b.on = 0;
+      const sl = b.inst && b.inst.slots ? b.inst.slots.map(s => s.slice()) : null;
+      u = this.own(b.it.id, sl, b.x, b.y, b.z, b.yaw || 0, 0);
+      if (!u) return;
+    }
     if (n.beast) { mine = Veh.dragon(n.beast.it) && !this.dr.tame; u = this.mount(n.beast); if (!u) return; mine = mine && !u.fa; }
     const c = u.car, seat = n.n;
     if (!this.cede(u, seat, 1)) return;

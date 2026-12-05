@@ -114,6 +114,7 @@ const Cars = {
 
 const POSE = ['x', 'y', 'z', 'yaw', 'tilt', 'bank', 'jy', 'v', 'vy', 'tw', 'bw'];
 const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route', 'tow'];
+const NON_SOLID_PROP = new Set(['bag', 'rug', 'prop_jball', 'prop_hat', 'accordion', 'violin', 'prop_guitar']);
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [], mkN: 0,
   reset(w) {
@@ -134,9 +135,15 @@ const Town = {
     const it = Lib.byId[id]; return it && it.state === 2 ? it : null;
   },
   make(it, slots, x, y, z, yaw) {
-    const s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots), vs = it.model.vs || .25;
+    const m = it.model, s = m.size, inst = makeInst(it, 0, 0, 0, 0, slots), vs = m.vs || .25;
     const ph = Sim.rnd(this.w ? this.w.seed | 0 : 1, (x * 16 | 0) ^ (z * 32 | 0), ++this.mkN, 7) * 9;
-    return { it, inst, x, y, z, yaw, rad: Math.max(s[0], s[2]) * vs / 2, ht: s[1] * vs, ph, gait: 0 };
+    const hc = m.hc || (m.hc = Uint8Array.from(m.hmap, v => v ? Math.max(1, Math.round(v * vs)) : 0));
+    return {
+      it, id: it.id, inst, x, y, z, yaw,
+      len: s[2] * vs, wid: s[0] * vs, cw: m.cw, cd: m.cd, hc,
+      veh: it.veh || TOWN_VEH[it.id] || {},
+      rad: Math.max(s[0], s[2]) * vs / 2, ht: s[1] * vs, ph, gait: 0,
+    };
   },
   loaded(x, z) { return Fauna.loaded(x, z); },
   recBody(c) { Shade.rec(c.inst); },
@@ -441,6 +448,12 @@ const Town = {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
       for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid * .62 + .3, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
     }
+    if (typeof Fest !== 'undefined' && Fest.units) for (const u of Fest.units) if (this.isSolidProp(u) && Math.hypot(u.x - p.x, u.z - p.z) < 90) {
+      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null);
+    }
+    if (typeof Fix !== 'undefined' && Fix.props) for (const u of Fix.props) if (this.isSolidProp(u) && Math.hypot(u.x - p.x, u.z - p.z) < 90) {
+      Nav.add(u, Math.max(u.len || 2, u.wid || 2) * .48 + .3, true, null);
+    }
   },
   still(seed, x, z, y, yaw, kerb) {
     if (this.cars.some(k => k.seed === seed)) return null;
@@ -510,9 +523,55 @@ const Town = {
   },
   nearU(u, x, z) { const r = Math.max(u.len, u.wid) / 2 + 2; return Math.abs(u.x - x) < r && Math.abs(u.z - z) < r; },
   hitU(u, x, y, z) { if (y + PH <= u.y || !this.nearU(u, x, z)) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
-  hit(x, y, z) { for (const c of this.cars) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
-  top(x, z) { let t = null; for (const c of this.cars) for (const u of c.units) { if (!this.nearU(u, x, z)) continue; const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
-  rideOf(p) { for (const c of this.cars) for (const u of c.units) { if (!this.nearU(u, p.x, p.z)) continue; const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
+  isSolidProp(u) {
+    if (!u || u.fheld || u.on === 0 || u.hide || u.dog || u.ball || u.gate) return false;
+    if (u.inst && u.inst.hip) return false;
+    const it = u.it; if (!it || !u.hc || NON_SOLID_PROP.has(it.id) || (it.meta && it.meta.walk)) return false;
+    return true;
+  },
+  eachSolid(fn) {
+    for (const c of this.cars) for (const u of c.units) if (fn(u)) return true;
+    if (typeof Fest !== 'undefined' && Fest.units) for (const u of Fest.units) if (this.isSolidProp(u) && fn(u)) return true;
+    if (typeof Sport !== 'undefined' && Sport.units) for (const u of Sport.units) if (this.isSolidProp(u) && fn(u)) return true;
+    if (typeof Fire !== 'undefined' && Fire.units) for (const u of Fire.units) if (this.isSolidProp(u) && fn(u)) return true;
+    if (typeof Fix !== 'undefined' && Fix.props) for (const u of Fix.props) if (this.isSolidProp(u) && fn(u)) return true;
+    if (typeof Art !== 'undefined' && Art.units) for (const u of Art.units.values()) if (this.isSolidProp(u) && fn(u)) return true;
+    if (typeof Mind !== 'undefined' && Mind.props) for (const u of Mind.props) if (this.isSolidProp(u) && (!u.of || u.of.gu !== u) && fn(u)) return true;
+    if (typeof Ppl !== 'undefined' && Ppl.show) for (const u of Ppl.show) if (this.isSolidProp(u) && (!u.of || u.of.gu !== u) && fn(u)) return true;
+    if (typeof Train !== 'undefined' && Train.each) { let hit = false; Train.each(u => { if (!hit && this.isSolidProp(u) && fn(u)) hit = true; }); if (hit) return true; }
+    if (typeof Bascule !== 'undefined' && Bascule.each) { let hit = false; Bascule.each(u => { if (!hit && this.isSolidProp(u) && fn(u)) hit = true; }); if (hit) return true; }
+    return false;
+  },
+  hit(x, y, z) {
+    if (this.eachSolid(u => this.hitU(u, x, y, z))) return true;
+    if (typeof Life !== 'undefined' && Life.props) {
+      for (const i of Life.props) if (i && i.it && !(i.it.meta && i.it.meta.walk)) {
+        const d = i.d || instDims(i.it, i.r || 0);
+        if (y + PH > i.y && y < i.y + d[1] && x + PW > i.x && x - PW < i.x + d[0] && z + PW > i.z && z - PW < i.z + d[2]) return true;
+      }
+    }
+    return false;
+  },
+  top(x, z) {
+    let t = null;
+    this.eachSolid(u => {
+      if (!this.nearU(u, x, z)) return false;
+      const h = this.topU(u, x, z);
+      if (h && (t == null || u.y + h > t)) t = u.y + h;
+      return false;
+    });
+    return t;
+  },
+  rideOf(p) {
+    let hit = null;
+    this.eachSolid(u => {
+      if (!this.nearU(u, p.x, p.z)) return false;
+      const h = this.topU(u, p.x, p.z);
+      if (h && Math.abs(p.y - u.y - h) < .05) { hit = u; return true; }
+      return false;
+    });
+    return hit;
+  },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }
