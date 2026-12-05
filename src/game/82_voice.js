@@ -45,7 +45,7 @@ const Voice = {
       for (let i = 0; i < VOICE_SLOTS; i++) { const t = pc.addTransceiver('audio', { direction: i ? 'sendonly' : 'sendrecv' }); this.opusOnly(t); L.tr.push(t); }
       await pc.setLocalDescription(await pc.createOffer());
       if (this.links.get(P) === L) Net.tx(P, { t: 'vo', sdp: pc.localDescription.sdp });
-    } catch (e) { console.error('voice offer', e); }
+    } catch (e) { console.error('voice offer', e); if (this.links.get(P) === L) this.unlink(L); }
   },
   // messages of the reliable channel that belong to voice (called from Net.hostMsg / guestMsg)
   async msg(P, o) {
@@ -72,7 +72,21 @@ const Voice = {
       }
     } catch (e) { console.error('voice', o && o.t, e); }
   },
-  unlink(L) { this.links.delete(L.P); for (const [k, e] of this.ears) if (e.L === L) { this.unbuild(e); if (e.el) { try { e.el.srcObject = null; } catch (er) {} } this.ears.delete(k); } },
+  unlink(L) {
+    this.links.delete(L.P);
+    if (L.P && L.P.pid != null) { this.talk.delete(L.P.pid); this.talkT.delete(L.P.pid); this.wide.delete(L.P.pid); }
+    for (const t of L.tr || []) {
+      try { if (t.sender && t.sender.replaceTrack) t.sender.replaceTrack(null).catch(() => {}); } catch (er) {}
+      try { if (t.stop) t.stop(); } catch (er) {}
+    }
+    if (L.tr) L.tr.length = 0;
+    for (const [k, e] of this.ears) if (e.L === L) {
+      this.unbuild(e);
+      if (e.el) { try { e.el.pause(); e.el.muted = true; e.el.srcObject = null; } catch (er) {} e.el = null; }
+      e.st = null; this.ears.delete(k);
+    }
+    this.syncDuck();
+  },
   // ---- what plays ----
   ear(L, i, pid) { const t = L.tr[i] && L.tr[i].receiver.track; if (!t) return; const e = { L, i, track: t, pid, ctx: null, wall: 0, wallT: 0, dead: 0, direct: false }; this.ears.set(L.P.k + ':' + i, e); this.build(e); },
   build(e) {
@@ -88,6 +102,11 @@ const Voice = {
     } catch (er) { console.error('voice ear', er); }
   },
   unbuild(e) { for (const k of ['src', 'hp', 'lp', 'g', 'pan', 'an', 'rv']) if (e[k]) { try { e[k].disconnect(); } catch (er) {} e[k] = null; } e.ctx = null; },
+  syncDuck() {
+    let heard = false;
+    if (this.spk && this.links.size) for (const e of this.ears.values()) if (e.gain > .02 && this.talk.has(e.pid)) { heard = true; break; }
+    if (typeof Sfx !== 'undefined' && Sfx.duck) Sfx.duck(heard ? VOICE_DUCK : 1);
+  },
   // all the voices together: a boost over the game's own sounds and a limiter, so that a shout does not clip
   out(c) { if (this.outC !== c) { this.outC = c; const g = this.outG = c.createGain(), l = c.createDynamicsCompressor(); g.gain.value = VOICE_GAIN; l.threshold.value = -8; l.knee.value = 6; l.ratio.value = 14; l.attack.value = .003; l.release.value = .15; g.connect(l); l.connect(c.destination); } return this.outG; },
   // does this player talk to the whole world (or only to those who stand near)
@@ -181,23 +200,58 @@ const Voice = {
   },
   // ---- ten times a second while a session is on ----
   run() {
-    if (!Net.role) { if (this.links.size || this.mic || this.want || this.talk.size) this.end(); return; }
+    if (!Net.role) {
+      if (this.links.size || this.mic || this.want || this.talk.size || this.ears.size) this.end();
+      else if (typeof Sfx !== 'undefined' && Sfx.busV != null && Sfx.busV < 1) Sfx.duck(1);
+      return;
+    }
     for (const L of [...this.links.values()]) if (Net.peers.get(L.P.k) !== L.P) this.unlink(L);
-    if (Net.role === 'host' && typeof RTCRtpReceiver !== 'undefined') for (const P of Net.peers.values()) if (P.ready && P.pid && P.open && !this.links.has(P)) this.hostLink(P);
-    if (!this.links.size) { if (this.mic && ++this.idle > 600) this.micSet(false); if (this.talk.size) { this.talk.clear(); this.paint(); } Sfx.duck(1); return; }   // alone for a minute: the microphone is let go
+    if (Net.role === 'host' && typeof RTCRtpReceiver !== 'undefined') {
+      for (const P of Net.peers.values()) if (P.ready && P.pid && P.open && !this.links.has(P)) this.hostLink(P);
+    }
+    if (!this.links.size) {
+      if (this.mic && ++this.idle > 600) this.micSet(false);
+      if (this.talk.size) { this.talk.clear(); this.paint(); }
+      Sfx.duck(1); return;   // alone for a minute: the microphone is let go
+    }
     this.idle = 0; const c = Sfx.ctx;
     for (const e of this.ears.values()) { if (c && e.ctx !== c) this.build(e); if (Game.state === 'walk') this.place(e); }
-    if (++this.n % 3) return;
+    if (++this.n % 3) { this.syncDuck(); return; }
     this.levels(); this.assign(); this.say();
     // a voice that is said to be talking and gives WebAudio nothing but zeros: this browser plays it from its element instead
-    if (c && c.state === 'running') for (const e of this.ears.values()) if (!e.direct && e.ctx && e.gain > 0 && this.talk.has(e.pid)) { if (this.peak(e.an) > .003) e.dead = -1e9; else if (++e.dead > 9) { e.direct = true; this.unbuild(e); e.ctx = c; e.el.muted = false; this.place(e); } }
+    if (c && c.state === 'running') {
+      for (const e of this.ears.values()) if (!e.direct && e.ctx && e.gain > 0 && this.talk.has(e.pid)) {
+        if (this.peak(e.an) > .003) e.dead = -1e9;
+        else if (++e.dead > 9) { e.direct = true; this.unbuild(e); e.ctx = c; e.el.muted = false; this.place(e); }
+      }
+    }
     // somebody is heard: the game's own sounds and music step back
-    let heard = false; for (const e of this.ears.values()) if (e.gain > .02 && this.talk.has(e.pid)) heard = true; Sfx.duck(heard ? VOICE_DUCK : 1);
+    this.syncDuck();
     this.paint();
   },
-  end() { Sfx.duck(1); this.mode = 0; this.wide.clear(); for (const L of [...this.links.values()]) this.unlink(L); this.talk.clear(); this.talkT.clear(); this.told = ''; this.want = false; if (this.mic) { const t = this.mic; this.mic = null; t.onended = null; t.stop(); } this.micAn = null; if (this.micSrc) { try { this.micSrc.disconnect(); } catch (e) {} this.micSrc = null; } },
+  end() {
+    this.mode = 0; this.wide.clear();
+    for (const L of [...this.links.values()]) this.unlink(L);
+    for (const e of this.ears.values()) {
+      this.unbuild(e);
+      if (e.el) { try { e.el.pause(); e.el.muted = true; e.el.srcObject = null; } catch (er) {} e.el = null; }
+      e.st = null;
+    }
+    this.ears.clear(); this.talk.clear(); this.talkT.clear(); this.told = ''; this.want = false;
+    if (this.mic) { const t = this.mic; this.mic = null; t.onended = null; t.stop(); }
+    this.micAn = this.micC = this.micT = null;
+    if (this.micSrc) { try { this.micSrc.disconnect(); } catch (e) {} this.micSrc = null; }
+    if (typeof Sfx !== 'undefined' && Sfx.duck) Sfx.duck(1);
+  },
   // ---- what the player sees: two switches above the list of players, a row in the menu of a player, marks on those who talk ----
-  bar() { if (!Net.players.size) return ''; return `<div class="nvr"><button class="btn sm nvb${this.mic ? ' on' : ' off'}${this.mic && this.mode === 2 ? ' wide' : ''}" data-act="net-vmic" title="${tr('Микрофон: выключен, слышно рядом, слышно везде', 'Microphone: off, heard nearby, heard everywhere')}">${this.mic && this.mode === 2 ? '📡' : '🎙️'}</button><button class="btn sm nvb${this.spk ? '' : ' off'}" data-act="net-vspk" title="${tr('Звук: слышите ли вы других', 'Sound: whether you hear the others')}">${this.spk ? '🔊' : '🔇'}</button></div>`; },
+  bar() {
+    if (!Net.players.size) return '';
+    const mCls = `btn sm nvb${this.mic ? ' on' : ' off'}${this.mic && this.mode === 2 ? ' wide' : ''}`;
+    const mTip = tr('Микрофон: выключен, слышно рядом, слышно везде', 'Microphone: off, heard nearby, heard everywhere');
+    const sTip = tr('Звук: слышите ли вы других', 'Sound: whether you hear the others');
+    return `<div class="nvr"><button class="${mCls}" data-act="net-vmic" title="${mTip}">${this.mic && this.mode === 2 ? '📡' : '🎙️'}</button>` +
+      `<button class="btn sm nvb${this.spk ? '' : ' off'}" data-act="net-vspk" title="${sTip}">${this.spk ? '🔊' : '🔇'}</button></div>`;
+  },
   mark(q) { return q.pl && q.u && this.muted.has(q.u) ? '🔇' : ''; },
   row(q) { return q.pl && q.u ? `<button class="btn sm${this.muted.has(q.u) ? ' on' : ''}" data-act="net-vm">${tr('🔇 Не слышать игрока', '🔇 Do not hear the player')}</button>` : ''; },
   act(a) {
@@ -208,9 +262,13 @@ const Voice = {
       else { this.micSet(false); toast(tr('🎙️ Микрофон выключен: вас не слышат', '🎙️ The microphone is off: nobody hears you'), 2500); }
       return;
     }
-    else if (a === 'net-vspk') { this.spk = !this.spk; store.set('vspk', this.spk ? 1 : 0); toast(this.spk ? tr('🔊 Вы слышите других игроков', '🔊 You hear the other players') : tr('🔇 Вы не слышите других игроков', '🔇 You do not hear the other players'), 2500); }
+    else if (a === 'net-vspk') {
+      this.spk = !this.spk; store.set('vspk', this.spk ? 1 : 0);
+      toast(this.spk ? tr('🔊 Вы слышите других игроков', '🔊 You hear the other players') : tr('🔇 Вы не слышите других игроков', '🔇 You do not hear the other players'), 2500);
+    }
     else if (a === 'net-vm') { const q = Net.cur(); if (!q || !q.u) return; if (!this.muted.delete(q.u)) this.muted.add(q.u); store.set('vmute', [...this.muted].slice(-200)); }
-    for (const e of this.ears.values()) this.place(e); this.say(); this.assign(); this.paint(true);
+    for (const e of this.ears.values()) this.place(e);
+    this.syncDuck(); this.say(); this.assign(); this.paint(true);
   },
   paint(all) {
     if (all) return Net.ui(); const box = Net.lbox, tags = Net.tagBox;
