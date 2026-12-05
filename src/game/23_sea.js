@@ -481,6 +481,7 @@ const Sea = {
   // pass 2: the sheet of waves; called first in the translucent pass of the land, with blending on
   draw(cam, w) {
     if (this.w !== w || !this.cnr || !this.nsea || !this.on) return;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawSea(this, cam, w); return; }
     const o = Render.lo || {}, u = PSEA.u, n = SEA_NR, N = n * n;
     gl.useProgram(PSEA.p); Render.uni(u, cam, o);
     gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, 0); gl.uniform3f(u.uLSize, 1, 1, 1); gl.uniform3f(u.uLOrg, 0, 0, 0); gl.uniform3fv(u.uSeaCol, this.col);

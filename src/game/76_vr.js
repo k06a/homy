@@ -84,7 +84,17 @@ const VR = {
 
   init() {
     if (window.DeviceOrientationEvent && navigator.maxTouchPoints > 0) this.kind = 'gyro';
-    try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { this.kind = 'xr'; this.label(); } }, () => {}); } catch (e) {}
+    this.xrKind = 'immersive-vr';
+    try {
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+          if (ok) { this.kind = 'xr'; this.xrKind = 'immersive-vr'; this.label(); return; }
+          return navigator.xr.isSessionSupported('immersive-ar').then(ar => {
+            if (ar) { this.kind = 'xr'; this.xrKind = 'immersive-ar'; this.label(); }
+          });
+        }, () => {});
+      }
+    } catch (e) {}
   },
   phone() { return Math.min(screen.width, screen.height) <= 500; },
   // the button lives in the top-right row of the HUD; it is created on the first frame of a walk
@@ -157,34 +167,60 @@ const VR = {
     this.have = true;
   },
 
-  // --- WebXR ---
+  // --- WebXR (WebGPU XRGPUBinding first for Quest & Vision Pro, clean zero-hack fallback to WebGL2 XRWebGLLayer) ---
   async startXR() {
     try {
-      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
-      this.session = s;
-      s.addEventListener('end', () => {
-        this.session = null; this.xf = null; this.views = null; this.have = false; this.set(''); this.report();
-        this.raf(frame);   // the headset stops sending frames: back to the page's own loop
-      });
-      await gl.makeXRCompatible();
       const cam = Walk.cam;
       this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.farR() * 1.15 + 400) : 1200;
-      // the default layer (with depth and antialiasing) is the path every headset is tested with; near and far go in metres
-      this.layer = new XRWebGLLayer(s, gl);
-      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
-      this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '', grabs: 0, hin: '' };
-      // the floor as the origin gives the player's real height; without it the head starts at the origin
+      let s = null, gpuOk = false;
+      this.xrGpu = null; this.projLayer = null; this.layer = null;
+      if (typeof Wgpu !== 'undefined' && Wgpu.xrWant() && typeof XRGPUBinding !== 'undefined') {
+        try {
+          const dev = await Wgpu.ensure(true);
+          s = await navigator.xr.requestSession(this.xrKind || 'immersive-vr', {
+            requiredFeatures: ['webgpu'],
+            optionalFeatures: ['layers', 'local-floor', 'hand-tracking'],
+          });
+          const bind = new XRGPUBinding(s, dev);
+          const fmt = bind.getPreferredColorFormat ? bind.getPreferredColorFormat() : 'bgra8unorm';
+          let proj = null;
+          try {
+            proj = bind.createProjectionLayer({ textureType: 'texture-array', colorFormat: fmt, depthStencilFormat: 'depth24plus' });
+          } catch (eArr) {
+            proj = bind.createProjectionLayer({ textureType: 'texture', colorFormat: fmt, depthStencilFormat: 'depth24plus' });
+          }
+          s.updateRenderState({ layers: [proj], depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
+          this.xrGpu = bind; this.projLayer = proj; this.xrFmt = fmt;
+          gpuOk = true;
+        } catch (eGpu) {
+          if (s) { try { await s.end(); } catch (e2) {} s = null; }
+          this.xrGpu = null; this.projLayer = null;
+        }
+      }
+      if (!gpuOk) {
+        s = await navigator.xr.requestSession(this.xrKind || 'immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
+        await gl.makeXRCompatible();
+        this.layer = new XRWebGLLayer(s, gl);
+        s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
+      }
+      this.session = s;
+      s.addEventListener('end', () => {
+        this.session = null; this.xf = null; this.views = null; this.xrGpu = null; this.projLayer = null; this.have = false; this.set(''); this.report();
+        this.raf(frame);   // the headset stops sending frames: back to the page's own loop
+      });
+      this.dbg = {
+        t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: gpuOk ? 'wgpu' : '', size: '', vp: '',
+        aa: this.layer ? this.layer.antialias : true, api: gpuOk ? 'webgpu(XRGPUBinding)' : 'webgl2(XRWebGLLayer)', src: '', grabs: 0, hin: '',
+      };
       this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.gestures().reset(); this.q = 0;
       try { this.space = await s.requestReferenceSpace('local-floor'); } catch (e) { this.floor = false; this.space = await s.requestReferenceSpace('local'); }
-      // a controller with a stick: its buttons are read every frame, see pads. Bare hands (pinches): the left hand walks, the right one turns, see handsTick.
-      // A source without a hand (a tap on a phone screen): tap — act, hold — walk
       const stick = e => this.isCtl(e.inputSource);
       const hand = e => { const h = e.inputSource && e.inputSource.handedness; return h === 'left' || h === 'right' ? h : ''; };
       this.selSeen = false; this.boxes.length = 0; this.jp.left = this.jp.right = null;
       s.addEventListener('selectstart', e => { if (stick(e)) return; if (hand(e)) { this.selSeen = true; this.grab(hand(e), e.inputSource, e.frame); } else this.press(true); });
       s.addEventListener('selectend', e => { if (stick(e)) return; if (hand(e)) this.drop(hand(e)); else this.press(false); });
       this.have = false; this.set('xr');
-      Render.present = rt => this.toLayer(rt); this.size();
+      Render.present = gpuOk ? null : rt => this.toLayer(rt); this.size();
     } catch (e) {
       if (this.session) { try { this.session.end(); } catch (e2) {} }
       toast('🥽 ' + tr('VR не запустился: ', 'VR did not start: ') + (e && e.message || e), 5000);
@@ -204,10 +240,13 @@ const VR = {
   // the low resolution picture follows the headset's framebuffer
   // (it may change size on the fly); how fine its pixels are follows the frame rate
   size() {
-    // the finest levels may ask for more pixels than a render target should have (a Vision Pro layer is 10174×4081): 12 million at most
-    const L = this.layer, t = Render.tgt, kMin = Math.ceil(Math.sqrt(L.framebufferWidth * L.framebufferHeight / 12e6));
-    const px = Math.min(Render.pixel * this.QPX[this.q], Math.min(L.framebufferWidth, L.framebufferHeight) / kMin);
-    if (!t || t.w !== L.framebufferWidth || t.h !== L.framebufferHeight || t.px !== px) Render.tgt = { w: L.framebufferWidth, h: L.framebufferHeight, px };
+    const P = this.projLayer, L = this.layer;
+    const fw = P ? (P.textureWidth || 2064) * 2 : L ? L.framebufferWidth : 0;
+    const fh = P ? (P.textureHeight || 2208) : L ? L.framebufferHeight : 0;
+    if (!fw || !fh) return;
+    const t = Render.tgt, kMin = Math.ceil(Math.sqrt(fw * fh / 12e6));
+    const px = Math.min(Render.pixel * this.QPX[this.q], Math.min(fw, fh) / kMin);
+    if (!t || t.w !== fw || t.h !== fh || t.px !== px) Render.tgt = { w: fw, h: fh, px };
   },
   QPX: [1.6, 2, 2.6, 3.3, 4.2, 6.8, 13.6],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
   xrPose() {
@@ -454,21 +493,24 @@ const VR = {
   },
   drawHands(cam, e) {
     const B = this.boxes; if (!B.length) return;
+    const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
     const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0), M = 5 * this.scale, m = this.M4a, fc = this.M4b, col = this.handCols(), u = PFLAT.u, dy = .35 + .65 * Render.day;
     const rot = (v, k, o) => { m[o] = (v[0] * c + v[2] * s) * k; m[o + 1] = v[1] * k; m[o + 2] = (-v[0] * s + v[2] * c) * k; m[o + 3] = 0; };
-    gl.useProgram(PFLAT.p); gl.disable(gl.CULL_FACE); gl.bindVertexArray(Cube.tris); gl.uniform3f(u.uOff, 0, 0, 0); gl.uniform3f(u.uSize, 1, 1, 1);
+    if (!wg) { gl.useProgram(PFLAT.p); gl.disable(gl.CULL_FACE); gl.bindVertexArray(Cube.tris); gl.uniform3f(u.uOff, 0, 0, 0); gl.uniform3f(u.uSize, 1, 1, 1); }
     for (const b of B) {
       const sx = b.s[0] * M, sy = b.s[1] * M, sz = b.s[2] * M;
       rot(b.x, sx, 0); rot(b.y, sy, 4); rot(b.z, sz, 8);
-      // the unit cube runs 0..1: move its centre to the bone's centre
       const wx = e[0] + (b.c[0] * c + b.c[2] * s) * M, wy = e[1] - EYE + (b.c[1] + this.yoff) * M, wz = e[2] + (-b.c[0] * s + b.c[2] * c) * M;
       m[12] = wx - (m[0] + m[4] + m[8]) / 2; m[13] = wy - (m[1] + m[5] + m[9]) / 2; m[14] = wz - (m[2] + m[6] + m[10]) / 2; m[15] = 1;
       M4.mul(fc.vp, cam.vp, m);
-      const k = b.col || col[b.cuff ? 1 : 0], sh = b.sh * (b.col ? 1 : dy) * (.86 + .14 * Math.abs(b.y[1]));   // boxes facing up or down catch a little more light
-      gl.uniformMatrix4fv(u.uVP, false, fc.vp); gl.uniform4f(u.uColor, k[0] * sh, k[1] * sh, k[2] * sh, 1);
-      gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+      const k = b.col || col[b.cuff ? 1 : 0], sh = b.sh * (b.col ? 1 : dy) * (.86 + .14 * Math.abs(b.y[1]));
+      if (wg) Wgpu.drawBoxM(fc.vp, [k[0] * sh, k[1] * sh, k[2] * sh, 1]);
+      else {
+        gl.uniformMatrix4fv(u.uVP, false, fc.vp); gl.uniform4f(u.uColor, k[0] * sh, k[1] * sh, k[2] * sh, 1);
+        gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+      }
     }
-    gl.enable(gl.CULL_FACE);
+    if (!wg) gl.enable(gl.CULL_FACE);
   },
   // the sign: the suggested action of two quick pinches (a vehicle within reach, the door when seated) or the latest change (tool, flying…)
   drawSign(cam, e) {
@@ -542,6 +584,10 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
     return G;
   },
   draw(cyc, scene) {
+    if (this.mode === 'xr' && this.xrGpu && this.projLayer && typeof Wgpu !== 'undefined' && Wgpu.rec) {
+      Wgpu.drawXR(this, cyc, scene);
+      return;
+    }
     const rt = Render.rt, k = rt.k, e = cyc.eye, eyes = this.eyes; let n = 0;
     if (this.mode === 'xr') {
       const vs = this.views; if (!vs) return;
@@ -632,7 +678,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
   // after leaving VR: a short technical line (it stays in the ☰ menu too), so a problem seen only inside a headset can be reported
   report() {
     const D = this.dbg; if (!D) return;
-    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'}${D.rw ? ' … ' + D.rw + '×' + D.rh : ''} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${D.q || 0}/${this.QPX.length - 1} (max ${D.qmax || 0}, ↓${D.downs || 0}) · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
+    const txt = this.last = `🥽 v${BUILD.n} · ${D.api || 'webgl2'} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'}${D.rw ? ' … ' + D.rw + '×' + D.rh : ''} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${D.q || 0}/${this.QPX.length - 1} (max ${D.qmax || 0}, ↓${D.downs || 0}) · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
     toast(txt, D.err || D.frames < 30 ? 15000 : 6000);
   },
 };

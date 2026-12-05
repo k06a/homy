@@ -627,6 +627,15 @@ const WalkHud = Object.assign(Walk, {
         if (y) this.hdrSay(y); else this.said('🌈 ', 'HDR', on);
         this.menu(1); break;
       }
+      case 'm-wgpu': {
+        if (typeof Wgpu !== 'undefined') {
+          const on = !Wgpu.lit();
+          Wgpu.set(on);
+          this.said('⚡ ', 'WebGPU', Wgpu.lit());
+          this.menu(1);
+        }
+        break;
+      }
       case 'm-sun':
         Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0;
         this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
@@ -868,7 +877,8 @@ const WalkHud = Object.assign(Walk, {
         sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi);
     } else if (T === 'd') {
       const picRow = ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)
-        + (inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : '') + ic('🌈', 'HDR', 'm-hdr', Hdr.lit());
+        + (inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : '') + ic('🌈', 'HDR', 'm-hdr', Hdr.lit())
+        + (typeof Wgpu !== 'undefined' ? ic('⚡', 'WebGPU', 'm-wgpu', Wgpu.lit()) : '');
       body = `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span>` +
         `<button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button>` +
         `<button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button>` +

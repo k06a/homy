@@ -171,8 +171,8 @@ const Hdr = {
     this.frames = 0; this.ema = 0; this.lo = 1e9;
     this.state = 'on'; this.born = performance.now();
   },
-  // this frame goes to the screen through the HDR canvas
-  live() { return this.state === 'on' && this.wanted() && !Render.present && !Render.tgt && !Optic.on && !VR.two; },
+  // this frame goes to the screen through the HDR canvas (when WebGL2 is the active renderer; native WebGPU handles HDR directly on #wgpu)
+  live() { return this.state === 'on' && this.wanted() && !(typeof Wgpu !== 'undefined' && Wgpu.active) && !Render.present && !Render.tgt && !Optic.on && !VR.two; },
   // (a picture asked for before the pause is dropped with it: the canvas comes back with a new one, never with what it showed then)
   hide() { if (this.shown) { if (this.cv) this.cv.style.display = 'none'; this.shown = false; } if (this.pend) { gl.deleteSync(this.pend.sync); this.pend = null; } this.fresh = 0; },
   // the other way from now on (a new measure of its cost), remembered for this build

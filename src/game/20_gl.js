@@ -805,12 +805,27 @@ class Mesh {
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, QuadIdx.buf); gl.bindVertexArray(null);
   }
-  upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; } }
+  upload(buf, nq) {
+    QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq;
+    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf);
+    this._wver = (this._wver | 0) + 1;
+    if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; }
+  }
   // bytes from off on, within what upload gave the buffer
-  sub(off, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
-  draw(q0, n) { if (n > 0 && q0 + n <= this.nq && this.vao) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
+  sub(off, buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf);
+    if (this._cpu) { const u = buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf; if (off + u.length <= this._cpu.length) this._cpu.set(u, off); }
+    this._wver = (this._wver | 0) + 1;
+  }
+  draw(q0, n) {
+    if (n <= 0 || q0 + n > this.nq) return;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, null, 1); return; }
+    if (this.vao) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); }
+  }
   drawInst(q0, n, mats, count) {
-    if (n <= 0 || count <= 0 || q0 + n > this.nq || !this.vao) return;
+    if (n <= 0 || count <= 0 || q0 + n > this.nq) return;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, mats, count); return; }
+    if (!this.vao) return;
     if (typeof gl.drawElementsInstanced !== 'function' || typeof gl.vertexAttribDivisor !== 'function') {
       for (let i = 0; i < count; i++) { gl.uniformMatrix4fv(PM.u.uModel, false, mats.subarray(i * 16, i * 16 + 16)); this.draw(q0, n); }
       return;
@@ -828,7 +843,11 @@ class Mesh {
     gl.drawElementsInstanced(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24, count);
     Stats.draws++; Stats.tris += n * 2 * count;
   }
-  free() { if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0; }
+  free() {
+    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
+    this._cpu = null;
+    if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0;
+  }
 }
 
 // A far tile: one record of 16 bytes per face instead of four vertices of 16 (a quarter of the memory); the vertex shader
@@ -851,6 +870,7 @@ class QMesh {
   upload(d) {
     this._drop(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW);
     this._cpu = new Uint8Array(d.buf.buffer ? new Uint8Array(d.buf.buffer, d.buf.byteOffset, d.buf.byteLength) : d.buf);
+    this._wver = (this._wver | 0) + 1;
     this._set(d, d.buf.byteLength);
   }
   join(parts, bytes, d) {
@@ -860,7 +880,7 @@ class QMesh {
       if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); cpu.set(p, o); o += p.length; }
       else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
     }
-    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._cpu = cpu; this._set(d, bytes);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._cpu = cpu; this._wver = (this._wver | 0) + 1; this._set(d, bytes);
   }
   // the records as the card holds them (tests and the verifier only: a read from the card waits for it)
   read(off, len) { const a = new Uint8Array(len); if (len) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a; }
@@ -873,12 +893,14 @@ class QMesh {
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawQMesh(this, q0); return; }
     if (q0 || !(this.nq + this.ns || this.gm)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
     if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
     if (this.sm) this.sm.draw(0, this.ns);
     if (this.gm) this.gm.draw();
   }
   free() {
+    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
     if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
     gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = this._cpu = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
@@ -897,14 +919,22 @@ const GridIdx = (() => {
 })();
 class GridMesh {
   constructor(buf) {
+    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf); this._wver = 1;
     this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GridIdx); gl.bindVertexArray(null); this.bytes = buf.byteLength; Mem.gpu += this.bytes;
   }
-  draw() { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0); }
-  free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
+  draw() {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawGrid(this); return; }
+    gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0);
+  }
+  free() {
+    if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
+    this._cpu = null;
+    if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0;
+  }
 }
 
 // unit cube (edges as lines and faces) for block highlights and ghosts
@@ -1033,6 +1063,9 @@ const Render = {
   frame(t, dt) {
     this.time = t; this.resize(); this.far = 1200; this.near = .35; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
+    if (typeof Wgpu !== 'undefined' && Wgpu.canFrame()) {
+      if (Wgpu.frame(t, dt)) return;
+    } else if (typeof Wgpu !== 'undefined') Wgpu.hide();
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1064,10 +1097,12 @@ const Render = {
     const x0 = Math.max(0, Math.floor(x * s)), x1 = Math.min(rt.w, Math.ceil((x + w) * s));
     const yb = this.vh / rt.k - (y + h) * s, y0 = Math.max(0, Math.floor(yb)), y1 = Math.min(rt.h, Math.ceil(yb + h * s));
     const r = this.cur; r[0] = x0; r[1] = y0; r[2] = Math.max(1, x1 - x0); r[3] = Math.max(1, y1 - y0);
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setView(r[0], r[1], r[2], r[3]); return r[2] / r[3]; }
     gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
     return r[2] / r[3];
   },
   sky(cam) {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawSky(cam); return; }
     if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
     if (this.ug) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under a town: the dark
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
@@ -1079,11 +1114,6 @@ const Render = {
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
-  // The curvature of the little planet. It follows the view radius R (1.6 / R: the ground has dropped by 0.58 R at the edge), and it
-  // is made stronger when that is not enough to keep the edge of the world below the horizon: a short radius on a slow device,
-  // or an eye high in the air. The edge is checked at its worst: the highest thing the world has (LSY) standing right at the edge,
-  // against the highest angle the surface reaches from the eye (the surface never lies below the water). E — the eye height,
-  // w — where the curve starts, off — how far the eye is from the centre of the globe (the start screen looks at the lot from aside).
   _pk: [0, 0, 0, 0, 0],
   planetK(R, E, w, off) {
     const c = this._pk; if (Math.abs(c[0] - R) < R * .01 && Math.abs(c[1] - E) < 1 && Math.abs(c[2] - w) < 1 && Math.abs(c[3] - off) < 1) return c[4];
@@ -1104,21 +1134,19 @@ const Render = {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uGust) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
-    // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
-    // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) {
       cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;
       cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
       gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw);
     } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
-    if (o.pc && cam.bk > 0) Horizon.setPreview(cam, o.pc, o.fogR, o.light); else Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);   // what the globe itself hides (19_horizon.js): the line of this eye, for the shader and for Camera.boxVisible
+    if (o.pc && cam.bk > 0) Horizon.setPreview(cam, o.pc, o.fogR, o.light); else Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
-    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
-    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }
+    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
-    if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }   // the light of a flamethrower (79_jet.js)
-    Beam.bind(u);   // moving lights (57_beam.js)
-    if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }   // the beam of a flying saucer (79_ufo.js)
+    if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }
+    Beam.bind(u);
+    if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
@@ -1127,76 +1155,23 @@ const Render = {
     if (o.uw) { gl.uniform4f(u.uUW, o.uw[0], o.uw[1], 0, 1); gl.uniform3f(u.uUWC, o.uw[2], o.uw[3], o.uw[4]); } else gl.uniform4f(u.uUW, 0, 0, 0, 0);
   },
   main(cam, o) {
-    o = o || {}; gl.useProgram(PM.p); const u = PM.u; this.lcam = cam; this.lo = o; this.uni(u, cam, o);
+    o = o || {}; this.lcam = cam; this.lo = o;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setScene(cam, o); return; }
+    gl.useProgram(PM.p); const u = PM.u; this.uni(u, cam, o);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
   },
-  blend(on) { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } },
+  blend(on) {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setBlend(on); return; }
+    if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
+  },
   // a box: edges (wire) or translucent faces
   box(cam, x, y, z, w, h, d, rgba, wire) {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawBox(cam, x, y, z, w, h, d, rgba, wire); return; }
     gl.useProgram(PFLAT.p); const u = PFLAT.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, x, y, z); gl.uniform3f(u.uSize, w, h, d); gl.uniform4fv(u.uColor, rgba);
     if (wire) { gl.bindVertexArray(Cube.lines); gl.drawElements(gl.LINES, 24, gl.UNSIGNED_SHORT, 0); }
     else { gl.bindVertexArray(Cube.tris); gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0); }
-  },
-};
-
-// ---------- The far layer at its own resolution ----------
-// One measure of quality for the whole picture: the smallest error the eye could see, as an angle. Up close it is the pixel:
-// exact voxels have no error of their own. Far away the cubes of the far levels already move a surface by up to half a cube,
-// which is err/2 game pixels at the inner edge of a ring and err/4 at its outer edge (a cube twice as big starts twice as far,
-// Land.lodR). A pixel misplaces an edge by half of itself, so pixels f = err/2 game pixels wide add no error bigger than the
-// smallest one any ring already has: the levels from the 0.8 m one out (and the ray horizon) are drawn into a target that
-// much coarser and laid under the sharp near world by their depth. It pays where pixels cost most: a phone at a low quality,
-// the ray. Where the cubes are as fine as the eye resolves (err = 2) the factor is 1 and the layer is not used.
-const FS_FARC = `#version 300 es
-precision highp float;
-uniform highp sampler2D uC, uD; uniform vec4 uR; uniform vec2 uS; out vec4 o;
-void main(){
-  ivec2 p = ivec2((gl_FragCoord.xy - uR.xy)*uS); vec4 c = texelFetch(uC, p, 0); if (c.a < .02) discard;
-  o = vec4(c.rgb, 1.); gl_FragDepth = min(texelFetch(uD, p, 0).r, .9999999);
-}`;
-const FarLayer = {
-  P: compile(VS_FS, FS_FARC), fbo: null, col: null, dep: null, w: 0, h: 0, f: 1, on: false, off: false, cur: [0, 0, 1, 1],
-  // the factor for this view (1 — no far layer: the cubes are as fine as the pixels, or the view is not the main flat one)
-  factor(cam, L) {
-    if (this.off || !L || !L.inf || VR.two || cam.all || Render.tgt || Render.uw || cam !== Walk.cam || Render.cur[0] || Render.cur[1]) return 1;
-    const e = Render.rt.h / (L.lodC * 2 * Math.tan(cam.fov / 2));   // pixels a cube covers at the inner edge of its ring (lodC may be capped: the real number)
-    return Math.floor(clamp(e / 2, 1, 4));   // whole numbers: a coarse pixel is exactly f×f fine ones (an uneven grid shimmers as moiré)
-  },
-  begin(cam, L) {
-    const f = this.factor(cam, L); this.f = f; if (f < 2) return this.on = false;
-    const rt = Render.rt, w = Math.ceil(rt.w / f), h = Math.ceil(rt.h / f);
-    if (w !== this.w || h !== this.h || !this.fbo) {
-      if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.col); gl.deleteTexture(this.dep); }
-      const tex = (ifmt, fmt, type) => {
-        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
-      };
-      this.col = tex(...Glow.fmt()); this.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);   // far lights keep their glow too
-      this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.col, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.dep, 0);
-      this.w = w; this.h = h; Mem.setTex('far', w * h * (Glow.ok ? 12 : 8));
-    }
-    const c = this.cur, r = Render.cur; for (let i = 0; i < 4; i++) c[i] = r[i];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); r[0] = r[1] = 0; r[2] = Math.ceil(c[2] / f); r[3] = Math.ceil(c[3] / f);
-    gl.viewport(0, 0, r[2], r[3]); gl.scissor(0, 0, r[2], r[3]);
-    gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    L.farM = 2 * f * 2 * Math.tan(cam.fov / 2) / Render.rt.h;   // two coarse pixels, as a share of the distance: how far the far layer reaches under the near one
-    return this.on = true;
-  },
-  // back to the picture, the far layer laid into it with its depth
-  end() {
-    const c = this.cur, r = Render.cur, lw = r[2], lh = r[3]; for (let i = 0; i < 4; i++) r[i] = c[i];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]);
-    gl.useProgram(this.P.p); const u = this.P.u;
-    gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.col); gl.uniform1i(u.uC, 11);
-    gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.dep); gl.uniform1i(u.uD, 12); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform4f(u.uR, r[0], r[1], r[2], r[3]); gl.uniform2f(u.uS, lw / r[2], lh / r[3]);
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
-    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); Stats.draws++;
   },
 };

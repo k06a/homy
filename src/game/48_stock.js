@@ -126,12 +126,16 @@ const Stock = {
   },
   // pass: 0 — opaque, 1 — glass (bottles, jars)
   draw(cam, pass) {
+    const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
     let any = false;
     for (const e of this.m.values()) {
       if (e.st !== 2 || !e.mesh) continue; const n = pass ? e.nt : e.no, b = e.box;
-      if (n && cam.boxVisible(b[0], b[1], b[2], b[3], b[4], b[5]) && (!cam.take || cam.take(n))) { gl.uniformMatrix4fv(PM.u.uModel, false, e.M); e.mesh.draw(pass ? e.no : 0, n); any = true; }
+      if (n && cam.boxVisible(b[0], b[1], b[2], b[3], b[4], b[5]) && (!cam.take || cam.take(n))) {
+        if (wg) Wgpu.setModel(e.M); else gl.uniformMatrix4fv(PM.u.uModel, false, e.M);
+        e.mesh.draw(pass ? e.no : 0, n); any = true;
+      }
     }
-    if (any) gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+    if (any) { if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); }
   },
   // for tests: how much is on the shelves
   stat() { let shops = 0, items = 0; for (const e of this.m.values()) if (e.st === 2 && e.mesh) { shops++; items += e.n; } return { seen: this.m.size, shops, items, quads: this.quads }; },

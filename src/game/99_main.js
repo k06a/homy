@@ -334,8 +334,17 @@ function frameBody() {
   if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
   // frame counter (shown in the ☰ menu): what matters first (the rate and its target, the CPU and the GPU time), the line is cut on a narrow menu
   if (Perf.on) Perf.fe();
-  { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = GpuT.x ? GpuT.ms : -1; }
-  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} → ${Math.round(Quality.target())}${Quality.lim ? '🔒' : ''} ${tr('к/с', 'fps')} · CPU ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')}${(g => g >= 0 ? ` · GPU ${g.toFixed(1)} ${tr('мс', 'ms')}` : '')(GpuT.take())} · Q${Quality.cur().toFixed(1)} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
+  { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = typeof Wgpu !== 'undefined' && Wgpu.active && Wgpu.gpuMs >= 0 ? Wgpu.gpuMs : GpuT.x ? GpuT.ms : -1; }
+  if (t - fpsT > 500) {
+    const e = $('#fps');
+    if (e) {
+      const wgLive = typeof Wgpu !== 'undefined' && Wgpu.active;
+      const gMs = wgLive && Wgpu.gpuMs >= 0 ? Wgpu.gpuMs : GpuT.take();
+      const apiTag = wgLive ? '⚡WebGPU · ' : '';
+      e.textContent = `${apiTag}⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} → ${Math.round(Quality.target())}${Quality.lim ? '🔒' : ''} ${tr('к/с', 'fps')} · CPU ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')}${gMs >= 0 ? ` · GPU ${gMs.toFixed(1)} ${tr('мс', 'ms')}` : ''} · Q${Quality.cur().toFixed(1)} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`;
+    }
+    fpsT = t; fpsN = 0; fpsMs = 0;
+  }
 }
 // A hidden tab (the browser minimised, another app or tab in front) gets no frames, and its timers may be held back to one a second
 // or even one a minute. A shared world must go on there all the same: the owner sends what its residents, traffic and animals do,
@@ -376,7 +385,7 @@ window.G = {
   Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_CUL,
   Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE,
   ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, FarmFolk, Neon, NEON, Edge, BUILD, Ground, GROUND, RdFar, RDFAR,
-  Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Occ, Slip, SLIP, Pen, PEN, PEN_KIND,
+  Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Wgpu, Occ, Slip, SLIP, Pen, PEN, PEN_KIND,
   Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD,
   Ball, BALL, Shape, SHC, Arm, ARM, RS, Ships, Port, SHIP, frame, Camera, Guard, GUARD, Perf, PERF_SCEN, GpuT,
   Till, TILL, TILL_K, TILL_V, Camp, CAMP, Under, UG, Hitch, HITCH, TOW, Fair, FAIR, Post, POST, Caravan, CARAVAN,

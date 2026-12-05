@@ -266,17 +266,20 @@ function partGroups(parts, u8) {
 }
 // the matrix of one part for its bone (b: the part's place in its group), when a part is drawn by itself (its glass, the first-person body)
 function boneSet(u, b, M) {
+  if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setBone(b, M); return; }
   if (!b) { gl.uniformMatrix4fv(u.uModel, false, M); return; }
   const L = u._bone || (u._bone = []); gl.uniformMatrix4fv(L[b] || (L[b] = gl.getUniformLocation(PM.p, 'uBone[' + (b - 1) + ']')), false, M);
 }
 // draw the opaque quads of a group from its part k0 on (1: without the still part, which a furniture batch draws), every part on its matrix
 function drawGroup(ps, inst, u, k0) {
-  const mdl = inst.it.model;
+  const mdl = inst.it.model, wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
   for (let k = k0; k < ps.length; k++) {
     const p = ps[k], M = !p.a ? inst.M : partState(p.a, inst) < 0 ? _M0 : _PM;
-    if (!k) gl.uniformMatrix4fv(u.uModel, false, M); else _BN.set(M, (k - 1) * 16);
+    if (!k) { if (wg) Wgpu.setModel(M); else gl.uniformMatrix4fv(u.uModel, false, M); }
+    else _BN.set(M, (k - 1) * 16);
   }
-  gl.uniformMatrix4fv(u.uBone, false, _BN, 0, (ps.length - 1) * 16); gl.uniform1f(u.uLit, 1);
+  if (wg) { Wgpu.setBones(_BN, ps.length - 1); Wgpu.setLit(1); }
+  else { gl.uniformMatrix4fv(u.uBone, false, _BN, 0, (ps.length - 1) * 16); gl.uniform1f(u.uLit, 1); }
   const l = ps[ps.length - 1]; mdl.mesh.draw(ps[k0].q0, l.q0 + l.no - ps[k0].q0);
 }
 // one part by itself: its light, or -1 when hidden
@@ -284,7 +287,8 @@ function drawPart(p, inst, u, pass) {
   const n = pass ? p.nt : p.no; if (!n) return 0;
   let lit = 1;
   if (!p.a) boneSet(u, p.b || 0, inst.M); else { lit = partState(p.a, inst); if (lit < 0) return lit; boneSet(u, p.b || 0, _PM); }
-  gl.uniform1f(u.uLit, lit); inst.it.model.mesh.draw(p.q0 + (pass ? p.no : 0), n); return lit;
+  if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setLit(lit); else gl.uniform1f(u.uLit, lit);
+  inst.it.model.mesh.draw(p.q0 + (pass ? p.no : 0), n); return lit;
 }
 // Zero-allocation instanced batch queue with sphere-frustum & Horizon occlusion culling
 const InstBatch = {
@@ -343,7 +347,8 @@ const InstBatch = {
   flush() {
     const cam = this.cam; this.on = 0; this.cam = null;
     if (!this.list.length) return;
-    const u = PM.u; gl.uniform1f(u.uLit, 1);
+    const u = PM.u, wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+    if (wg) Wgpu.setLit(1); else gl.uniform1f(u.uLit, 1);
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i], n = b.n; b.n = 0; if (!n) continue;
       if (cam && cam.sphereVisible) {
@@ -352,41 +357,50 @@ const InstBatch = {
         if (!cam.sphereVisible(bcx, bcy, bcz, br)) { this.culled += n; continue; }
       }
       if (cam && cam.take && !cam.take(b.nq * n)) continue;
-      gl.uniform3fv(u.uSlotCol, b.cols); gl.uniform1fv(u.uSlotMat, b.mats);
-      // Multi-part models have bone>0 baked into vertex side bytes; when n===1 they MUST go through drawInst (instM=true) so VS_MAIN uses aIm0..3 instead of stale uBone from Walk.me!
-      if (n === 1 && b.mdl.parts.length === 1) { gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16)); b.mdl.mesh.draw(b.q0, b.nq); }
-      else b.mdl.mesh.drawInst(b.q0, b.nq, b.mat, n);
+      if (wg) Wgpu.setSlots(b.cols, b.mats);
+      else { gl.uniform3fv(u.uSlotCol, b.cols); gl.uniform1fv(u.uSlotMat, b.mats); }
+      if (n === 1 && b.mdl.parts.length === 1) {
+        if (wg) Wgpu.setModel(b.mat.subarray(0, 16)); else gl.uniformMatrix4fv(u.uModel, false, b.mat.subarray(0, 16));
+        b.mdl.mesh.draw(b.q0, b.nq);
+      } else b.mdl.mesh.drawInst(b.q0, b.nq, b.mat, n);
       this.calls++; this.insts += n;
     }
     this.list.length = 0;
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   },
 };
 
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
-  const mdl = inst.it.model, u = PM.u;
+  const mdl = inst.it.model, u = PM.u, wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
   if (InstBatch.on && InstBatch.take(inst, pass)) return;
-  gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
+  if (wg) Wgpu.setSlots(inst.cols, inst.mats);
+  else { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); }
   const cv = coverPut(inst, u);
   for (const p of mdl.parts) { if (pass) drawPart(p, inst, u, 1); else if (p.g) drawGroup(p.g, inst, u, 0); else if (!p.gm) drawPart(p, inst, u, 0); }
-  if (cv) gl.uniform1f(u.uCov, 0);
+  if (cv) { if (wg) Wgpu.setCov(0); else gl.uniform1f(u.uCov, 0); }
 }
-// a body under a cover (a car, a person, a train in a tunnel: 35_tunnel.js Cover) is lit as what stands round it where the light volume
-// does not reach: every body that is drawn passes here, so no kind is named
-function coverPut(inst, u) { const W = typeof Walk !== 'undefined' ? Walk : null, cv = W && W.w && W.cam && inst.M ? Cover.of(inst, W.w, W.cam.eye) : 0; if (cv) gl.uniform1f(u.uCov, cv); return cv; }
+function coverPut(inst, u) {
+  const W = typeof Walk !== 'undefined' ? Walk : null, cv = W && W.w && W.cam && inst.M ? Cover.of(inst, W.w, W.cam.eye) : 0;
+  if (cv) { if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setCov(cv); else gl.uniform1f(u.uCov, cv); }
+  return cv;
+}
 
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
-  const mdl = inst.it.model, u = PM.u; let set = false, cv = 0;
+  const mdl = inst.it.model, u = PM.u, wg = typeof Wgpu !== 'undefined' && Wgpu.rec; let set = false, cv = 0;
   for (const p of mdl.parts) {
     if (pass ? !(p.a && p.nt) : p.gm || !(p.a || p.g)) continue;
-    if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; cv = coverPut(inst, u); }
+    if (!set) {
+      if (wg) Wgpu.setSlots(inst.cols, inst.mats);
+      else { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); }
+      set = true; cv = coverPut(inst, u);
+    }
     if (pass) drawPart(p, inst, u, 1);
-    else if (p.g) drawGroup(p.g, inst, u, p.a ? 0 : 1);   // a group the still part heads: its moving parts only
+    else if (p.g) drawGroup(p.g, inst, u, p.a ? 0 : 1);
     else drawPart(p, inst, u, 0);
   }
-  if (cv) gl.uniform1f(u.uCov, 0);
+  if (cv) { if (wg) Wgpu.setCov(0); else gl.uniform1f(u.uCov, 0); }
 }
 
 // --- static furniture batches: the vertices of all items of a group are baked into world coordinates with final colours → 1 draw call per group ---
@@ -432,13 +446,17 @@ World.prototype.drawFurn = function (cam, pass, all) {
   // a batch that changed beyond the distance batches are kept from (furniture put in a house passed long ago, while no frame was drawn)
   // is not built: it waits among the freed ones until the player comes near again (Land.trim)
   if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); if (this.fgone && this.ffar(k) > 1000) { const b = this.fb.get(k); if (b) { b.mesh.free(); this.fb.delete(k); } this.fgone.add(k); continue; } this.buildFurn(k); if (now() - t > 8) break; } }
+  const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
     if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel
     const n = pass ? b.nt : b.no;
-    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1) && (!cam.take || cam.take(n))) { gl.uniformMatrix4fv(PM.u.uModel, false, b.M); b.mesh.draw(pass ? b.no : 0, n); }
+    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1) && (!cam.take || cam.take(n))) {
+      if (wg) Wgpu.setModel(b.M); else gl.uniformMatrix4fv(PM.u.uModel, false, b.M);
+      b.mesh.draw(pass ? b.no : 0, n);
+    }
   }
-  gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+  if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
 };
 Land.prototype.markInst = World.prototype.markInst; Land.prototype.buildFurn = World.prototype.buildFurn; Land.prototype.drawFurn = World.prototype.drawFurn;
 

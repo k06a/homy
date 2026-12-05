@@ -699,8 +699,9 @@ const Walk = {
     Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); Vis.ghosts(cam, Town.ghost);
     InstBatch.flush();
     if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); RdFar.draw(cam); Airway.draw(cam); Jet.draw(cam);
-    if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+    if (!wg && RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }
+    if (wg) { Wgpu.setModel(M_BLOCK); Wgpu.setLit(1); } else { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1); }
     Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1);
     InstBatch.begin(cam);
@@ -708,7 +709,7 @@ const Walk = {
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     InstBatch.flush();
     Smoke.draw(cam);
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    if (wg) { Wgpu.setModel(M_BLOCK); Wgpu.setLit(1); } else { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1); }
     Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0; Finds.live = false;
   },
   casters(cam, i) {
@@ -757,8 +758,12 @@ const Walk = {
       const sc = this.shC || (this.shC = [0, 0, 0]);
       sc[0] = mf ? mf[0] : p.x; sc[1] = mf ? mf[1] : this.eyeY; sc[2] = mf ? mf[2] : p.z;
       Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i)));
-      const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo);
-      gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
+      const r = Render.cur;
+      if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setView(r[0], r[1], r[2], r[3]);
+      else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo);
+        gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
+      }
     }
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
     Vis.set(cam, Render.rt.h / (2 * Math.tan(wf / 2)), Quality.err(), dt, w); if (w.ownTick) w.ownTick();
@@ -887,12 +892,20 @@ const Walk = {
     const B = Build, u = PM.u;
     Shadow.view(cam); this.scene(cam, this.ro, this.vis);
     if (B.ghost && B.ghost.inst) {
-      const g = B.ghost; gl.depthMask(true);
-      gl.uniform1f(u.uAlpha, .55);
-      gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5);
-      gl.uniform4f(u.uGrid, 0, 0, 0, 0);
-      drawInst(g.inst, 0); drawInst(g.inst, 1);
-      gl.uniform1f(u.uAlpha, 1); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.depthMask(false);
+      const g = B.ghost, wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+      const tr = g.ok ? .3 : 1, tg = g.ok ? 1 : .15, tb = g.ok ? .4 : .15, ta = g.ok ? .18 : .5;
+      if (wg) {
+        Wgpu.setTint(tr, tg, tb, ta, .55);
+        drawInst(g.inst, 0); drawInst(g.inst, 1);
+        Wgpu.setTint(0, 0, 0, 0, 1);
+      } else {
+        gl.depthMask(true);
+        gl.uniform1f(u.uAlpha, .55);
+        gl.uniform4f(u.uTint, tr, tg, tb, ta);
+        gl.uniform4f(u.uGrid, 0, 0, 0, 0);
+        drawInst(g.inst, 0); drawInst(g.inst, 1);
+        gl.uniform1f(u.uAlpha, 1); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.depthMask(false);
+      }
     }
     gl.disable(gl.CULL_FACE);
     if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {

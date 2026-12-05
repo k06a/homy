@@ -64,7 +64,12 @@ const Vis = {
     if (cam === this.cam) c._vs = s;
     return s;
   },
-  put(s, pass) { this.cur = s; gl.uniform1f(PM.u.uShow, s < 1 && pass ? s + 2 : s); },
+  put(s, pass) {
+    this.cur = s;
+    const v = s < 1 && pass ? s + 2 : s;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setShow(v);
+    else gl.uniform1f(PM.u.uShow, v);
+  },
   // after the makers have drawn their bodies: whoever was shown a frame ago and was not asked for dissolves where it stood
   ghosts(cam, fn) {
     if (cam !== this.cam) return;

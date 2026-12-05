@@ -143,7 +143,7 @@ const Shadow = {
   // Once per frame, before the views are drawn. c — the player's eye, far — how far the world is shown,
   // casters(cam, i) draws what casts: i = 0..2 — the still world for that map, 3 — the movers
   update(t, c, far, casters) {
-    if (!this.on || Sky.classic) { this.off(); return; }
+    if (!this.on || Sky.classic || (typeof Wgpu !== 'undefined' && Wgpu.rec)) { if (!this.on || Sky.classic) this.off(); return; }
     // The size is chosen once and may only grow, and only well above the threshold: the quality number moves all the time, and a new
     // texture means every map is drawn anew while the light falls back to the plain one (the whole picture would blink at the threshold)
     const px = Quality.px(), big = !Mem.small(); if (!this.size) this.alloc(big && px >= 360 ? 2048 : 1024); else if (big && this.size < 2048 && px >= 440) this.alloc(2048);   // five layers of 2048² take 40 MB: not on a device with little memory

@@ -109,7 +109,10 @@ class LightVol {
     this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
     this.blk = null; this.L = new Uint8Array(sx * sy * sz * 4); this.H = new Int16Array(sx * sz); this.T = new Int16Array(sx * sz); this.tex = null; this.job = null;   // per column: H the roof (the topmost solid cell), T the topmost cell that dims the sky at all (the roof, or water above it)
   }
-  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.T = this.blk = null; if (this.W && this.W.thread) this.W.end(); this.W = null; this.wb = null; }
+  free() {
+    if (this._wtex) { try { this._wtex.destroy(); } catch (e) {} this._wtex = this._wview = null; }
+    if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.T = this.blk = null; if (this.W && this.W.thread) this.W.end(); this.W = null; this.wb = null;
+  }
   // the WebAssembly twin holds blk and L in its own memory (LightW); false: no WebAssembly here, the JS arrays stay
   // On an isolated page the twin runs on a thread of its own (LightT) and is not there at once: ready() says when
   useW(page) {
@@ -326,6 +329,7 @@ class LightVol {
       } catch (e) { if (this.cp || !(this.W && this.W.thread)) throw e; this.cp = 1; }
     }
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0); gl.pixelStorei(gl.UNPACK_SKIP_IMAGES, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+    if (typeof Wgpu !== 'undefined' && Wgpu.dev) Wgpu.putLight3D(this, x0, y0, z0, x1, y1, z1);
   }
 }
 // dense lot world: the light volume matches the world itself

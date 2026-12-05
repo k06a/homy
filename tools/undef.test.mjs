@@ -17,7 +17,7 @@ const KNOWN = new Set(`undefined NaN Infinity globalThis window self document na
   addEventListener removeEventListener postMessage fetch prompt confirm matchMedia getComputedStyle devicePixelRatio innerWidth innerHeight
   Worker MessageChannel Blob File URL Response AbortController WebSocket TextEncoder TextDecoder CompressionStream DecompressionStream
   MutationObserver ResizeObserver IntersectionObserver Audio OfflineAudioContext MediaStream RTCPeerConnection RTCRtpReceiver
-  XRWebGLLayer GPUTextureUsage GPUBufferUsage GPUMapMode`.split(/\s+/).filter(Boolean));
+  XRWebGLLayer XRGPUBinding GPUTextureUsage GPUBufferUsage GPUMapMode GPUShaderStage`.split(/\s+/).filter(Boolean));
 export function freeNames(code) {
   return terser.minify(code, { parse: {}, compress: false, mangle: false, format: { ast: true, code: false } }).then(r => { if (r.error) throw r.error; r.ast.figure_out_scope({}); return [...r.ast.globals.values()]; });
 }

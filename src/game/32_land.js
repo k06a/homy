@@ -1514,17 +1514,19 @@ class Land {
     const ly = this.layer | 0;
     const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
-    const oc = this._oc = cut && OE.ex && u.uOwn != null && this.ownBind();
+    const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
+    const oc = this._oc = cut && OE.ex && (wg ? !!(this.ownB && this.ownR0 <= this.ownR1) : u.uOwn != null && this.ownBind());
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;
-    if (oc && of > -9) gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1);
+    if (oc && of > -9) { if (wg) Wgpu.setOwn(this, 0, oz, OWN_N * 8 - 32, OWN_N - 1); else gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1); }
     if (!coarse && ly !== 2) for (const g of this.groups.values()) {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
       const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
       if (this.keepT && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1) continue;
-      if (cut && c !== cu) gl.uniform2f(u.uLod, 0, cu = c);
+      if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
       if (tk && !cam.take(n)) continue;
-      gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
+      if (wg) Wgpu.setModel(g.M); else gl.uniformMatrix4fv(u.uModel, false, g.M);
+      g.mesh.draw(pass ? g.no : 0, n);
     }
     if (!coarse && ly !== 2 && this._bootLot) {
       const bl = this._bootLot;
@@ -1535,14 +1537,14 @@ class Land {
         const g = bl.groups[gz * bl.ngx + gx]; if (!g) continue;
         const n = pass ? g.nt : g.no;
         if (!n || !cam.boxVisible(g.x0, g.y0 + this.ly, g.z0, g.x1, g.y1 + this.ly, g.z1)) continue;
-        gl.uniformMatrix4fv(u.uModel, false, this._bootLotM);
+        if (wg) Wgpu.setModel(this._bootLotM); else gl.uniformMatrix4fv(u.uModel, false, this._bootLotM);
         g.mesh.draw(pass ? g.no : 0, n);
       }
       if (!anyLeft) { bl.free(); this._bootLot = null; }
     }
-    if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
-    if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
-    if (Render.ug) { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
+    if (cut && cu !== 1e9) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
+    if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
+    if (Render.ug) { if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
     const ex = cam.eye[0], ez = cam.eye[2];
     const far = l => {
       const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1);
@@ -1553,11 +1555,12 @@ class Land {
     };
     if (!pass) this.hid = 0;
     if (this.lodU) {
-      if (oc) gl.uniform4f(u.uOwn, 1e9, of, OWN_N * 8 - 32, OWN_N - 1);
+      if (oc) { if (wg) Wgpu.setOwn(this, 1e9, of, OWN_N * 8 - 32, OWN_N - 1); else gl.uniform4f(u.uOwn, 1e9, of, OWN_N * 8 - 32, OWN_N - 1); }
       this.drawU(cam, pass, cut, coarse, tk, far, fine, ly);
-      if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
-      if (cut) gl.uniform2f(u.uLod, 0, 1e9);
-      gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return;
+      if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
+      if (cut) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
+      if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+      Perf.tag = 0; return;
     }
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
@@ -1568,16 +1571,23 @@ class Land {
         if (far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) || !Own.tile(OE, k, l.x0, l.z0, size, o)) continue;
         if (tk && !cam.take(n)) continue;
         if (cut) {
-          gl.uniform2f(u.uLod, o[0], o[1]);
-          gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, o[2]);
-          if (oc) gl.uniform4f(u.uOwn, o[3], of, OWN_N * 8 - 32, OWN_N - 1);
+          if (wg) {
+            Wgpu.setLod(o[0], o[1], l.x0 + half, l.z0 + half, o[2]);
+            if (oc) Wgpu.setOwn(this, o[3], of, OWN_N * 8 - 32, OWN_N - 1);
+          } else {
+            gl.uniform2f(u.uLod, o[0], o[1]);
+            gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, o[2]);
+            if (oc) gl.uniform4f(u.uOwn, o[3], of, OWN_N * 8 - 32, OWN_N - 1);
+          }
         }
-        gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+        if (wg) Wgpu.setModel(l.M); else gl.uniformMatrix4fv(u.uModel, false, l.M);
+        l.mesh.draw(pass ? l.no : 0, n);
       }
     }
-    if (oc) gl.uniform4f(u.uOwn, 0, 0, 0, 0);
-    if (cut) gl.uniform2f(u.uLod, 0, 1e9);
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0;
+    if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
+    if (cut) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
+    if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    Perf.tag = 0;
   }
   drawU(cam, pass, cut, coarse, tk, far, fine, ly) {
     const u = PM.u, K = this.lodU - 1, mK = this.lods[K], sK = LODT * (2 << K);
