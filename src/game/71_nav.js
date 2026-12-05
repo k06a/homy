@@ -155,8 +155,14 @@ const Nav = {
       if (v.i >= v.p.length) { const part = v.p.part; b.nv = v = null; if (part) return -1; }
     }
     const dx = wx - b.x, dz = wz - b.z, d = Math.hypot(dx, dz); if (d < 1e-4) return 1;
-    const s = Math.min(d, k), nx = b.x + dx / d * s, nz = b.z + dz / d * s, lead = Math.min(d, s + (o.l || .45));
-    b.nx = dx / d; b.nz = dz / d;
+    const s = Math.min(d, k), lead = Math.min(d, s + (o.l || .45));
+    let ux = dx / d, uz = dz / d;
+    if (typeof Occ !== 'undefined' && Occ.avoid && k > 0.02) {
+      const av = Occ.avoid(b, b.x, b.z, ux * 6, uz * 6, 1 / 30), sp = Math.hypot(av.vx, av.vz);
+      if (av.who && av.who.units && sp > 0.5) { ux = av.vx / sp; uz = av.vz / sp; }
+    }
+    const nx = b.x + ux * s, nz = b.z + uz * s;
+    b.nx = ux; b.nz = uz;
     // straight ahead only on foot; along a way that was searched for also over what has to be climbed or jumped
     const j = v && v.p ? 1 : 0, y = Math.floor(b.y + .01), lx = Math.floor(b.x + dx / d * lead), lz = Math.floor(b.z + dz / d * lead), fa = this.loaded(lx, lz) ? this.feet(lx, lz, y, o, j) : y;
     const cx = Math.floor(b.x), cz = Math.floor(b.z), ex = Math.floor(nx), ez = Math.floor(nz), cut = cx !== ex && cz !== ez && !this.free(nx, b.z, b.y, o, j) && !this.free(b.x, nz, b.y, o, j);   // between two blocks that meet at a corner

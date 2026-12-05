@@ -329,27 +329,36 @@ const Urban = {
   soon(P) { if (P.net) return P.net; const g = P.netg || (P.netg = this.netG(P)), t0 = now(); do { if (g.next().done) { P.netg = null; return P.net; } } while (now() - t0 < URB_SOON); return null; },
   wait(P) { return !P.net && !!(P.rd && P.rd.length) && !this.soon(P); },
   *netG(P) {
-    const m = P.m, S = P.S, sb = this.stands(P), lost = [];
-    const ok = (x, z) => {
-      const i = Math.round(x - P.ox), j = Math.round(z - P.oz);
-      return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z) ? 1 + sb[j * S + i] : 0;
-    };
-    const G = this.keep(P, P.rd, v => this.drv(v, P.sqp)); yield 'car net';
-    const gg = this.graphG(G, (ax, az, bx, bz) => {
-      const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0;
-      for (let k = 0; k <= n; k++) { const r = ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; }
-      if (st) lost.push([ax, az, bx, bz]); return !st;
-    });
-    let r; while (!(r = gg.next()).done) yield 'car net'; const { N, E } = r.value;
-    for (const q of this.bypass(P, N, lost, k => {
-      const o = []; for (const i of N[k].e) { const e = E[i]; if (!e.p || !e.p.ow || e.a === k) o.push(e.a === k ? e.b : e.a); } return o;
-    })) {
-      let pr = q.a;
-      const put = k => { const A = N[pr], B = N[k], len = Math.hypot(B.x - A.x, B.z - A.z); A.e.push(E.length); B.e.push(E.length); E.push({ a: pr, b: k, w: q.w, len, c: len * 3 }); pr = k; };
-      for (const p of q.pts) { N.push({ x: p[0], z: p[1], e: [], g: -1 }); put(N.length - 1); } put(q.b);
+    let N, E, main;
+    if (typeof HNav !== 'undefined' && HNav.blockDataG) {
+      const sbCur = this.stands ? this.stands(P) : null;
+      let hd = P._hnav && P._hnav.sb === sbCur && P._hnav.byFn === this.bypass ? P._hnav : null;
+      if (!hd) { const hg = HNav.blockDataG(P.L, P.s, P); let hr; while (!(hr = hg.next()).done) yield 'car net'; hd = hr.value; }
+      const car = hd && hd.car;
+      N = car ? car.N : []; E = car ? car.E : []; main = car ? car.main : 0;
+    } else {
+      const m = P.m, S = P.S, sb = this.stands(P), lost = [];
+      const ok = (x, z) => {
+        const i = Math.round(x - P.ox), j = Math.round(z - P.oz);
+        return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i], P.sqp) && Settle.offSq(P, x, z) ? 1 + sb[j * S + i] : 0;
+      };
+      const G = this.keep(P, P.rd, v => this.drv(v, P.sqp)); yield 'car net';
+      const gg = this.graphG(G, (ax, az, bx, bz) => {
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az)); let st = 0;
+        for (let k = 0; k <= n; k++) { const r = ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1)); if (!r) return false; if (r === 2) st = 1; }
+        if (st) lost.push([ax, az, bx, bz]); return !st;
+      });
+      let r; while (!(r = gg.next()).done) yield 'car net'; N = r.value.N; E = r.value.E;
+      for (const q of this.bypass(P, N, lost, k => {
+        const o = []; for (const i of N[k].e) { const e = E[i]; if (!e.p || !e.p.ow || e.a === k) o.push(e.a === k ? e.b : e.a); } return o;
+      })) {
+        let pr = q.a;
+        const put = k => { const A = N[pr], B = N[k], len = Math.hypot(B.x - A.x, B.z - A.z); A.e.push(E.length); B.e.push(E.length); E.push({ a: pr, b: k, w: q.w, len, c: len * 3 }); pr = k; };
+        for (const p of q.pts) { N.push({ x: p[0], z: p[1], e: [], g: -1 }); put(N.length - 1); } put(q.b);
+      }
+      main = lost.length ? this.parts(N, E) : r.value.main;
+      Street.fix(N, E, main); yield 'car net';
     }
-    const main = lost.length ? this.parts(N, E) : r.value.main;
-    Street.fix(N, E, main); yield 'car net';
     const net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0, li = 0;

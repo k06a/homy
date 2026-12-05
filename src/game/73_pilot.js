@@ -15,8 +15,7 @@
 // a straight lane), s — where the middle of the car is along it, vt — the speed the driver wants (below 0: backing up). Returns the new s when
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
-const PILOT_R = 200;   // cells from the player within which the cars are driven through the physics
-const PILOT_CRAWL = 5;   // cells/s (1 m/s): the pace at which a wall is touched without harm; faster than this no driver comes to one (Pilot.wall)
+const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
 const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffic pulls away gently; one in a hurry (a siren) presses all the way
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
@@ -42,7 +41,9 @@ const PILOT_KIND = {
   bus: { skill: .9, aggr: .25, care: .8, patience: .75, back: .3, courtesy: .85 },
 };
 const Pilot = {
-  R: PILOT_R, rays: new Map(), ctl: PILOT_CTL, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
+  _R: null, rays: new Map(), ctl: PILOT_CTL, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
+  get R() { return this._R != null ? this._R : typeof Vis !== 'undefined' && Vis.far ? Math.min(PILOT_R, Vis.far(1)) : PILOT_R; },
+  set R(v) { this._R = v; },
   // ways: L, at(s) → [x, z, yaw]; beyond the ends a way goes straight on
   arr(P) { return P.pw || (P.pw = { L: P.n - 1, at(s) { const i = clamp(s | 0, 0, P.n - 2), t = s - i, dx = P.x[i + 1] - P.x[i], dz = P.z[i + 1] - P.z[i]; return [P.x[i] + dx * t, P.z[i] + dz * t, Math.atan2(dx, dz)]; } }); },
   // the leading end of the car along a move of a manoeuvre, as a way for Pilot.life (which takes the body to lie along its way): m.R is the
@@ -138,7 +139,12 @@ const Pilot = {
     // the way was moved under the car (playing together, the owner's version of where it is): the old placing eases it over for a moment
     if (c.phy && Math.abs(s - c.ps) > 3) { this.off(c); c.pk = 1; return null; }
     c.phy = 1;
-    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3, st = this.steer(c, W, s, rev, o && o.ctl);
+    const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3;
+    let st = this.steer(c, W, s, rev, o && o.ctl);
+    if (!rev && vt > 1 && typeof Occ !== 'undefined' && Occ.avoid) {
+      const av = Occ.avoid(c, c.x, c.z, Math.sin(c.yaw) * vt, Math.cos(c.yaw) * vt, dt);
+      if (av.who && !(av.who.units)) vt = Math.min(vt, Math.hypot(av.vx, av.vz));
+    }
     let thr = this.pedals(c, vt, o && o.thr || .5);
     // the edge and the water: as far on as it takes to stop, rolling with the wheel as it is now, would a wheel be in the water or over an
     // edge (and is not now)? Then the brake, and c.edgeT counts how long it is held there (the caller looks for another way: a manoeuvre)
@@ -165,7 +171,7 @@ const Pilot = {
   plan(c, gx, gz, gyaw, o) { const G = this.planG(c, gx, gz, gyaw, o); let r; do r = G.next(); while (!r.done); return r.value; },
   *planG(c, gx, gz, gyaw, o = {}) {
     const g = Kin.geo(c), r0x = c.x + Math.sin(c.yaw) * g.ar, r0z = c.z + Math.cos(c.yaw) * g.ar, rgx = gx + Math.sin(gyaw) * g.ar, rgz = gz + Math.cos(gyaw) * g.ar;
-    const room = o.room || Plan.box(c, r0x, r0z, rgx, rgz, o), t0 = performance.now(); let n = 0;
+    const room = o.room || Plan.box(c, r0x, r0z, rgx, rgz, o), t0 = now(); let n = 0;
     let K = null;
     // no room to turn at all (a bus nose first in a blind alley a little wider than it is): back out the way it came first, as a driver does,
     // then (a short search from there) on to the goal; without that second part the way back alone, and the next plan starts where it ends.
@@ -188,12 +194,12 @@ const Pilot = {
     if (K) return this.mk(c, Plan.moves(c, K), n, o, 'shuffle', t0, room);
     return null;
   },
-  mk(c, moves, n, o, how, t0, room) { return { moves, i: 0, s: null, hold: 0, n, how, ms: performance.now() - t0, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6), room, dk: Plan.discs(c, .5, .4, PLAN_INF) }; },   // (room, dk: the blocks as the plan saw them, the body a little bigger than it is: see manIn)
+  mk(c, moves, n, o, how, t0, room) { return { moves, i: 0, s: null, hold: 0, n, how, ms: now() - t0, v: (o && o.v || 8) * (.7 + this.trait(c).back * .6), room, dk: Plan.discs(c, .5, .4, PLAN_INF) }; },   // (room, dk: the blocks as the plan saw them, the body a little bigger than it is: see manIn)
   // a manoeuvre worked out over a few frames: J.step(ms) works on it for at most ms milliseconds and returns undefined while it is not done,
   // then the manoeuvre (or null: no way)
   job(c, gx, gz, gyaw, o) {
     const G = this.planG(c, gx, gz, gyaw, o); let done = false, val;
-    return { step(ms) { if (done) return val; const t = performance.now() + ms; for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (performance.now() > t) return undefined; } } };
+    return { step(ms) { if (done) return val; const t = now() + ms; for (;;) { const r = G.next(); if (r.done) { done = true; return (val = r.value); } if (now() > t) return undefined; } } };
   },
   // one step of a manoeuvre: each move at a walking pace, braking to a stop at its end; standing, the wheels are turned for the next move
   // before the car rolls (as a driver turns the wheel at the cusp). Returns true once the last move is done
@@ -339,7 +345,7 @@ const Pilot = {
   // again in two seconds, c.uf counts the failures). Only near the player: further away nothing is there to drive on
   unbox(c, dt, G, need) {
     if (c.um) { const r = this.manIn(c, c.um, dt); if (r) return r; c.um = null; c.stuck = 0; c.rev = 0; if (r === false) { c.ub = (c.ub || 0) + 1; c.uw = 0; c.ur = c.ub < 6; } else { c.ub = 0; return null; } }   // (given up short of a touch: a new one from here at once, a few times)
-    if (c.uj) { const t0 = performance.now(), M = c.uj.step(PILOT_MS); c.ucpu = (c.ucpu || 0) + performance.now() - t0; if (M === undefined) return [this.pedals(c, 0, .5), 0]; c.uj = null; if (M) { c.um = M; c.uf = 0; c.uh = M.how; return this.unbox(c, dt, G, false) || [0, 0]; } c.uf = (c.uf || 0) + 1; c.uw = Math.min(30, 2 ** c.uf); return null; }   // (no way: again in 2, 4, 8 … s; something may move meanwhile)
+    if (c.uj) { const t0 = now(), M = c.uj.step(PILOT_MS); c.ucpu = (c.ucpu || 0) + now() - t0; if (M === undefined) return [this.pedals(c, 0, .5), 0]; c.uj = null; if (M) { c.um = M; c.uf = 0; c.uh = M.how; return this.unbox(c, dt, G, false) || [0, 0]; } c.uf = (c.uf || 0) + 1; c.uw = Math.min(30, 2 ** c.uf); return null; }   // (no way: again in 2, 4, 8 … s; something may move meanwhile)
     if (c.uw > 0) c.uw -= dt;
     if ((need || c.ur) && G && !(c.uw > 0) && this.near(c)) { const q = G(); if (q) { c.uj = this.job(c, q[0], q[1], q[2], Object.assign({ R: 30 }, c.ur && c.ub > 1 && !(this.algo && this.algo.tiers) ? { tiers: PILOT_TIERS.slice(2) } : null, this.algo)); c.ur = false; return [this.pedals(c, 0, .5), 0]; } }   // (given up more than once: the finer tiers only, whose body is drawn to the half cell)
     return null;
