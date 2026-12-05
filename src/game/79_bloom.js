@@ -12,7 +12,7 @@ const Bloom = {
   w: null, ys: new Map(), tg: new Map(), mem: new Map(), seen: new Set(), n: 0,
   reset(w) { this.w = w; this.ys = new Map(); this.tg = new Map(); this.drop(); },
   drop() { if (this.mem.size) Fauna.list = Fauna.list.filter(c => c.ext !== this); this.mem.clear(); },
-  hives(T, x, z, R) { return T.lairs(x - R, z - R, x + R, z + R, []).filter(l => l.kind === 'hive'); },
+  hives(T, x, z, R) { return T.lairs0(x - R, z - R, x + R, z + R, []).filter(l => l.kind === 'hive'); },
   // how well the plot (gx, gz) of the field grid is pollinated
   yield(T, gx, gz) {
     const key = ckey(gx, gz), c = this.ys.get(key); if (c !== undefined && this.yT === T) return c; if (this.yT !== T) { this.ys = new Map(); this.yT = T; }

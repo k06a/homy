@@ -529,6 +529,34 @@ Facts.kind('cprep', (T, gx, gz) => {
   if (r.pc && r.pc.length) putAll(T._pc || (T._pc = new Map()), r.pc);
   if (r.rc && r.rc.length) putAll(T.rc || (T.rc = new Map()), r.rc);
 }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
+Facts.kind('rinto', (T, gx, gz) => {
+  if (typeof Settle === 'undefined' || !Settle.on || typeof Roads === 'undefined' || !Roads.ok(T)) return null;
+  const sc = Settle.cell(T, gx, gz).s;
+  if (!sc) return null;
+  return {
+    inc: Roads.into(T, sc).map(e => ({ rk: e.r.key, px: e.r.px, pz: e.r.pz, n: e.r.n, cls: e.cls, end: e.end, x: e.x, z: e.z })),
+    ft: Roads.feetInto(T, sc).map(e => ({ rk: e.r.key, px: e.r.px, pz: e.r.pz, n: e.r.n, x: e.x, z: e.z })),
+  };
+}, (T, gx, gz, r) => {
+  if (!r || typeof Roads === 'undefined' || !Roads.ok(T)) return;
+  const N = T._rn || Roads.init(T), rk = Roads.key(gx, gz), S = N.sh || (N.sh = new Map());
+  if (r.inc && !N.inc.has(rk)) {
+    N.inc.set(rk, r.inc.map(e => {
+      let rd = S.get(e.rk) || N.roads.get(e.rk);
+      if (!rd) { rd = { key: e.rk, cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n }; S.set(e.rk, rd); }
+      else if (rd.stub) { Object.assign(rd, { cls: e.cls, w: RD_CLS[e.cls].w, px: e.px, pz: e.pz, n: e.n }); delete rd.stub; }
+      return { r: rd, end: e.end, x: e.x, z: e.z, cls: e.cls };
+    }));
+  }
+  const FI = N.ftInto || (N.ftInto = new Map());
+  if (r.ft && !FI.has(rk)) {
+    FI.set(rk, r.ft.map(e => {
+      let rd = S.get(e.rk) || N.pn.get(e.rk);
+      if (!rd) rd = { key: e.rk, cls: 5, w: RD_CLS[5].w, px: e.px, pz: e.pz, n: e.n };
+      return { r: rd, x: e.x, z: e.z };
+    }));
+  }
+}, null, () => 0);
 
 const LAND_BUILT = new Set(['asph', 'walk', 'line', 'curb', 'metal', 'glow', 'wall', 'roof', 'plank', 'rail']);
 const treeId = (L, id) => { if (L.nat) L.nat[id] = 2; return id; };
@@ -669,6 +697,7 @@ class Land {
     if (!c) {
       if (Land.fr && !this.sg) this.fgen++;
       c = this.gen(cx, cz); this.cols.set(k, c);
+      if (this._pendBricks && this._pendBricks.has(k)) this._applyPendBricks(c, k);
       if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } }
       if (Grass.byCol.size) Grass.got(this, c);
     }
@@ -846,6 +875,9 @@ class Land {
         fn(c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]);
       }
     }
+    if (this._pendBricks && this._pendBricks.size) {
+      for (const e of this._pendBricks.values()) for (const [cy, b] of e.list) fn(e.cx, e.cz, cy, b);
+    }
   }
   brickIn(cx, cz, cy, b) {
     const col = this.raw(this.own(cx, cz));
@@ -877,8 +909,17 @@ class Land {
   }
   get(x, y, z) {
     if (y < 0 || y >= LSY) return 0;
-    const cx = x >> 4, cz = z >> 4, l = this.lastCol, col = l && l.cx === cx && l.cz === cz ? l : this.look(cx, cz);
-    if (!col) return 0;
+    const cx = x >> 4, cz = z >> 4, l = this.lastCol;
+    const inLot = this.lot && !this.opt.hole && x >= 0 && x < this.lot.sx && z >= 0 && z < this.lot.sz;
+    const col = l && l.cx === cx && l.cz === cz ? l : inLot && Land.fr && !this.sg && !this.cols.has(ckey(cx, cz)) ? null : this.look(cx, cz);
+    if (!col) {
+      if (inLot) {
+        const ly = y - this.ly;
+        if (ly >= 0 && ly < this.lot.sy) { const lid = this.lot.get(x, ly, z); return lid ? this.lotMap[lid] : 0; }
+        return ly < 0 ? this.B.stone : 0;
+      }
+      return 0;
+    }
     const c = (col.ch || col.z)[y >> 4];
     return typeof c === 'number' ? (c >= 0 ? c : Cold.at(-c, (y & 15) << 8 | (z & 15) << 4 | (x & 15))) : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
   }

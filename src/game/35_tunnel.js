@@ -135,6 +135,7 @@ const Cover = {
   // (COVER.near: well inside the light volume) nothing is asked: the volume answers there
   of(inst, L, eye) {
     const M = inst.M, x = M[12], y = M[13], z = M[14]; if (!L || !L.inf || !L.T || Math.abs(x - eye[0]) < COVER.near && Math.abs(z - eye[2]) < COVER.near) return 0;
+    if (L.readyAt && !L.readyAt(x, z, x, z)) return 0;
     const k = (Math.floor(x / COVER.cell) * 73856093 ^ Math.floor(z / COVER.cell) * 19349663 ^ Math.floor(y / COVER.cell) * 83492791) | 0;
     if (inst._cvk !== k) { inst._cvk = k; inst._cv = this.spot(L, L.T, x, y + 2, z); }
     return inst._cv;

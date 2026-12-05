@@ -11,6 +11,27 @@ const LandStream = Object.assign(Land.prototype, {
     col.todo = n;
     for (let cy = 0; cy < LNCY; cy++) if (ch[cy] !== 0) this.dirty.add(k * 32 + cy);
   },
+  deferBrickIn(cx, cz, cy, b) {
+    const k = ckey(cx, cz), M = this._pendBricks || (this._pendBricks = new Map());
+    let e = M.get(k);
+    if (!e) { e = { cx, cz, list: [] }; M.set(k, e); this.modMark(cx, cz); }
+    e.list.push([cy, typeof b === 'number' ? b : new Uint16Array(b)]);
+    this.modEdit(cx * 16 + 8, cz * 16 + 8);
+  },
+  _applyPendBricks(col, k) {
+    const M = this._pendBricks; if (!M) return;
+    const e = M.get(k); if (!e) return;
+    M.delete(k);
+    const ch = Vox._ch(this.raw(col));
+    if (!col._base) col._base = { ch: ch.map(a => typeof a === 'number' ? a : a.slice()) };
+    for (const [cy, b] of e.list) {
+      Vox.fill(ch, cy, typeof b === 'number' ? b : new Uint16Array(b));
+      Vox.touchBrick(col, cy);
+      col.mod |= 1 << cy;
+      this.ltCol(col, cy);
+    }
+    this.markEditCol(col);
+  },
   fin(col) { if (col.todo > 0 && --col.todo === 0) col.ready = true; },
   ltSpan(lv) {
     let wyMin = LSY, wyMax = -1;
@@ -397,6 +418,7 @@ const LandStream = Object.assign(Land.prototype, {
         top: m.top || null, yMin: m.yMin ?? LSY, yMax: m.yMax ?? -1, sumOk: m.top ? 1 : 0, ver: new Uint32Array(LNCY),
       };
       if (!col.sumOk) Vox.sumCol(col);
+      if (this._pendBricks && this._pendBricks.has(k)) this._applyPendBricks(col, k);
       const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
       this.cols.set(k, col); this.genMs += m.ms; this.genN++;
       if (Grass.byCol.size) Grass.got(this, col);
@@ -544,7 +566,10 @@ const LandStream = Object.assign(Land.prototype, {
     const r = this.lodR(0), T = this.T, a = this.hiA || (this.hiA = [0, 0, -1e9, 0]);
     if (Math.abs(ex - a[0]) > 8 || Math.abs(ez - a[1]) > 8 || Math.abs(r - a[3]) > 4) {
       let g = Math.max(T.pool || 0, WL);
-      for (let i = 0; i < 9; i++) { const d = i ? r : 0, t = i * TAU / 8; g = Math.max(g, T.at(ex + Math.cos(t) * d, ez + Math.sin(t) * d)); }
+      for (let i = 0; i < 9; i++) {
+        const d = i ? r : 0, t = i * TAU / 8, qx = ex + Math.cos(t) * d, qz = ez + Math.sin(t) * d;
+        g = Math.max(g, this.readyAt(qx, qz, qx, qz) ? T.at(qx, qz) : T.natC(qx, qz));
+      }
       a[0] = ex; a[1] = ez; a[2] = g; a[3] = r;
     }
     const h = ey - a[2] - AL_UP;

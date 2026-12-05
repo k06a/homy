@@ -4,8 +4,17 @@
 Object.assign(Town, {
   net() {
     if (this._net !== undefined) return this._net;
-    const w = this.w, T = w.T; T.at(0, 0); const k = T.link; if (!k) return this._net = null;
-    const Pl = Settle.soon(w, k.s); if (!Pl) return null;
+    const w = this.w, T = w.T;
+    if (T.link === undefined) {
+      if (Land.fr && w.pid && LodPool.ok && Settle.lack(w, -64, -1800, 64, 1800)) return null;
+      T.mkLink();
+    }
+    const k = T.link; if (!k) return this._net = null;
+    if (!k.s.plan) {
+      if ((Land.fr || Walk.arr) && w.pid && LodPool.ok) { w.townAsk(k.s, 0); return null; }
+      if (!Settle.soon(w, k.s)) return null;
+    }
+    const Pl = k.s.plan;
     this._net = null; const a = Pl.ave; if (!a) return null;
     const N = { k, a, kx: k.x, sg: k.sg, hs: k.hs, term: T.rdc && T.rdc.term ? T.rdc : null, zo: TOWN_LANE[-k.sg], zi: TOWN_LANE[k.sg], far: Math.abs(T.lx / 2 - k.x) + 1200, cz: k.s.z, y: k.s.y, busT: [-1e9, -1e9], col: TOWN_BUS[((k.s.seed | 0) >>> 3) % TOWN_BUS.length] };
     const bays = a.stops.map(z => [z, a.bay, 32, 30]), P = N.bus = this.path(N, bays, bays), st = (s, name) => ({ s, name, t: 5, bus: 1 });

@@ -776,9 +776,9 @@ class Terr {
   colBegin(x0, z0, x1, z1) {
     const prev = this._cb; this._cb = null;
     if (this.link === undefined) this.mkLink();
-    const q = this.q;
+    const q = this.q, inHome = x0 >= -80 && x1 <= this.lx + 80 && z0 >= -30 && z1 <= this.lz + 80;
     let rnM = 0, rn1 = undefined;
-    if (Roads.on && q <= 64) {
+    if (Roads.on && q <= 64 && !inHome) {
       const N = this._rn || Roads.init(this), gx0 = Math.floor(x0 / ST_G), gx1 = Math.floor(x1 / ST_G), gz0 = Math.floor(z0 / ST_G), gz1 = Math.floor(z1 / ST_G);
       let nb = 0;
       for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
@@ -790,14 +790,14 @@ class Terr {
       if (rnM && nb === 1) rnM = 1;
     }
     let apM = 0;
-    if (q <= 400) {
+    if (q <= 400 && !inHome) {
       for (let rz = Math.floor(z0 / AIR_G), rz1 = Math.floor(z1 / AIR_G); rz <= rz1 && !apM; rz++)
         for (let rx = Math.floor(x0 / AIR_G), rx1 = Math.floor(x1 / AIR_G); rx <= rx1; rx++) {
           const A = Air.site(this, rx, rz); if (A && x1 >= A.x0 && x0 <= A.x1 && z1 >= A.z0 && z0 <= A.z1) { apM = 1; break; }
         }
     }
     let ptM = 0;
-    if (q <= 400 && !this._pf) {
+    if (q <= 400 && !this._pf && !inHome) {
       for (let gz = Math.floor(z0 / ST_G), gz1 = Math.floor(z1 / ST_G); gz <= gz1 && !ptM; gz++)
         for (let gx = Math.floor(x0 / ST_G), gx1 = Math.floor(x1 / ST_G); gx <= gx1; gx++)
           for (const P of Port.near(this, gx, gz)) if (x1 >= P.x0 && x0 <= P.x1 && z1 >= P.z0 && z0 <= P.z1) { ptM = 1; break; }

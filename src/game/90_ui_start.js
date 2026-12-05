@@ -115,7 +115,7 @@ const UIStart = {
       si.addEventListener('focus', () => si.select());
       si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
     }
-    this.regenT = now();
+    this.regenT = now() + 16;
     this.root.classList.remove('hidden');
     this.render();
     this.mode(true);
@@ -150,18 +150,11 @@ const UIStart = {
     try {
       const d = await DB.get(id); if (this.sv !== s || !d) return;
       const pl = store.get('pl.' + id) || null;
-      // Split far edited chunks out of synchronous Save.unpack so initial preview frame appears immediately
-      const allChunks = Array.isArray(d.chunks) ? d.chunks : [], nearChunks = [], farChunks = [];
-      const refX = pl ? pl.x : (d.lot ? d.lot.sx / 2 : 64), refZ = pl ? pl.z : (d.lot ? d.lot.sz / 2 : 64);
-      for (let i = 0; i < allChunks.length; i++) {
-        const c = allChunks[i], dx = c[0] * 16 + 8 - refX, dz = c[1] * 16 + 8 - refZ;
-        if (dx * dx + dz * dz <= 192 * 192) nearChunks.push(c); else farChunks.push(c);
-      }
-      const dFast = farChunks.length ? Object.assign({}, d, { chunks: nearChunks }) : d;
-      const w = Save.unpack(dFast);
+      const w = Save.unpack(d, true);
       if (this.sv !== s) { w.free(); return; }
       w.initOcc();
       w.fogR = Math.min(Quality.view(), 560);
+      LodPool.use(w);
 
       const sp = pl || w.meta.spawn;
       const p = { x: sp.x, y: sp.y, z: sp.z, vy: 0, yaw: sp.yaw || 0, pitch: sp.pitch != null ? sp.pitch : -.18, ground: !sp.fly, fly: !!sp.fly };
@@ -176,12 +169,7 @@ const UIStart = {
       const insts = (d.insts || []).slice();
       insts.sort((a, b) => ((a[1] - p.x) ** 2 + (a[3] - p.z) ** 2) - ((b[1] - p.x) ** 2 + (b[3] - p.z) ** 2));
       s.pend = insts;
-      s.pendChunks = farChunks;
-
-      // Seed the column right under the player's feet so indoor wall/ceiling raycast and floor mesh are ready immediately
-      const pcx = p.x >> 4, pcz = p.z >> 4;
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) w.tryCol(pcx + dx, pcz + dz);
-      w.remesh(6);
+      s.pendChunks = null;
 
       // Restore frozen living-world entities (pets, vehicles, neighbours, saved time-of-day) on pause when save is current
       if (!w.old && Game.state !== 'walk') {

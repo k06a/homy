@@ -779,12 +779,16 @@ const Roads = {
   // the footpaths that end in the settlement s: [{ r, x, z }] (where the line stops inside it; Settle.plan runs it on to a street)
   feetInto(T, s) {
     if (!this.ok(T)) return [];
-    const N = T._rn || this.init(T), q0 = T.q, w0 = WL, L = []; T.q = 0;
+    const N = T._rn || this.init(T), k = this.key(s.gx, s.gz);
+    if (N.ftInto && N.ftInto.has(k)) return N.ftInto.get(k);
+    const q0 = T.q, w0 = WL, L = []; T.q = 0;
     for (let gz = s.gz - 1; gz <= s.gz; gz++) for (let gx = s.gx - 1; gx <= s.gx + 1; gx++) for (const f of this.foot(T, N, gx, gz)) {
       if (f.a !== s && f.b !== s || f.no) continue; const r = f.r || (f.r = this.walk(T, N, f)); if (!r) { f.no = 1; continue; }
       const j = f.a === s ? 0 : r.n - 1; L.push({ r, x: r.px[j], z: r.pz[j] });
     }
-    T.q = q0; WL = w0; return L;
+    T.q = q0; WL = w0;
+    (N.ftInto || (N.ftInto = new Map())).set(k, L);
+    return L;
   },
   // the corridors of the network across a town's plan square (S × S cells from ox, oz): every cell within reach of a road, a ramp
   // or a footpath that Terr.at would flag (T.rd) is set to v where the plan left it empty, so no lot is put over a road.

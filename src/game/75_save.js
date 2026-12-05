@@ -121,6 +121,11 @@ const Save = {
   },
   // Incremental subtree chunk extraction via VoxEditTree (Step 7): unchanged 64x64 subtrees reuse cached bricks without unpacking Cold
   packChunks(w) {
+    if (w._pendBricks && w._pendBricks.size) {
+      const chunks = [];
+      w.edits((cx, cz, cy, b) => chunks.push([cx, cz, cy, b]));
+      return chunks;
+    }
     if (w.syncEditTree) w.syncEditTree();
     const et = w.editTree;
     if (!et || !w.editsInSubtree) {
@@ -164,7 +169,7 @@ const Save = {
       chunks, insts, gen: GEN,
     };
   },
-  unpack(d) {
+  unpack(d, lazy) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
@@ -190,8 +195,12 @@ const Save = {
       w.old = true;
     } else if (d.lots) w.popped = new Set(d.lots);
     if (d.dg && !old) w.dg = new Set(d.dg);
-    for (const c of rawChunks) w.brickIn(c[0], c[1], c[2], c[3]);
-    if (w.syncEditTree) w.syncEditTree();
+    if (lazy && w.deferBrickIn) {
+      for (const c of rawChunks) w.deferBrickIn(c[0], c[1], c[2], c[3]);
+    } else {
+      for (const c of rawChunks) w.brickIn(c[0], c[1], c[2], c[3]);
+      if (w.syncEditTree) w.syncEditTree();
+    }
     return w;
   },
   stale(d) { return (d.gen | 0) < GEN || Seed.old((d.gen | 0) < GEN_OPT ? null : d.opt, Seed.SAVED); },
@@ -290,7 +299,7 @@ const Save = {
     try {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       if (this.stale(d) && !await this.ask()) return false;
-      const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
+      const e = this.list().find(x => x.id === id), w = this.unpack(d, true), pl = store.get('pl.' + id);
       let ent = store.get('ent.' + id);
       if (!ent) { try { ent = await DB.get(id + '.e'); } catch (e) {} }
       if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;

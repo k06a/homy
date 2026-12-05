@@ -30,7 +30,7 @@ const Walk = {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.okP = null; this.arr = { t0: now(), n: 0 };
+    this.duck = false; this.okP = null; this.arr = { t0: now(), n: 0 }; this._wWarm = false; this._wWarmT = now();
     this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE);
     this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null;
     this.flyReset();
@@ -57,7 +57,7 @@ const Walk = {
     Mouse.unlock(); this.shut(); this.hud.classList.add('hidden');
     if (typeof Catalog !== 'undefined') Catalog.close();
     Sky.reset(); Shadow.off();
-    this.w.free(); this.w = null; Game.toStart();
+    this.w.free(); this.w = null; this.starterQ = null; Game.toStart();
   },
   shut() {
     $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; Finds.close();
@@ -158,7 +158,8 @@ const Walk = {
     const y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + (ph || this.ph()) - 1e-6);
     const z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
-    const sg = w.sg; if (!w.noGen && !this.p.fly && this.p.mode !== 'fly') w.sg = 1;
+    const onLot = !!(w.lot && x0 >= 0 && x1 < w.lot.sx && z0 >= 0 && z1 < w.lot.sz && !this._wWarm && w.pid && LodPool.ok);
+    const sg = w.sg; if (!w.noGen && !this.p.fly && this.p.mode !== 'fly' && !onLot) w.sg = 1;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) { w.sg = sg; return true; }
     w.sg = sg;
     return Town.hit(x, y, z) || Pen.hit(x, y, z);
@@ -295,8 +296,33 @@ const Walk = {
     return null;
   },
   unplanned() { const w = this.w; return !!w.inf && !w.noGen && !!this.arrOwed(); },
+  warmWorld(w, p) {
+    if (now() - (this._wWarmT || 0) > 5000) return this._wWarm = true;
+    let lack = Settle.lack(w, p.x - 300, p.z - 300, p.x + 300, p.z + 300) ? 1 : 0;
+    for (let gz = Math.floor((p.z - 300) / ST_G); gz <= Math.floor((p.z + 300) / ST_G); gz++) {
+      for (let gx = Math.floor((p.x - 300) / ST_G); gx <= Math.floor((p.x + 300) / ST_G); gx++) {
+        if (Roads.ok(w.T) && Roads.lacks(w, gx, gz)) lack = 1;
+        if (Facts.get('cprep', gx, gz, w, 0) === undefined) lack = 1;
+      }
+    }
+    StShare.tick(w, p.x, p.z);
+    LodPool.flush();
+    if (!lack) this._wWarm = true;
+    return !lack;
+  },
   arriving() {
     const a = this.arr, w = this.w, p = this.p, cx = Math.floor(p.x) >> 4, cz = Math.floor(p.z) >> 4;
+    const par = w.inf && LodPool.use(w);
+    const onHomeLot = !!(w.lot && p.x >= 2 && p.x < w.lot.sx - 2 && p.z >= 2 && p.z < w.lot.sz - 2);
+
+    // Instant arrival on the player's own home lot (or when already flying): Land.get falls back to lot.blk immediately while workers stream surrounding columns!
+    if (par && (onHomeLot || p.fly)) {
+      this.things(6);
+      if (this.pending && this.pending.some(s => Math.abs(s[1] - p.x) < 24 && Math.abs(s[3] - p.z) < 24)) return true;
+      this.arr = null;
+      return false;
+    }
+
     const next = () => {
       let m = null, md = 1e9;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.cols.has(ckey(cx + dx, cz + dz))) {
@@ -306,21 +332,62 @@ const Walk = {
       return m;
     };
     let miss = next();
-    if (!w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000) miss = null;
-    else if (!miss && this.things(12) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
-    if (!miss && (a.n > 3 || !w.inf || w.noGen || now() - a.t0 > ARRIVE_S * 1000)) { this.arr = null; return false; }
+    const timedOut = now() - a.t0 > ARRIVE_S * 1000;
+    if (!w.inf || w.noGen || timedOut) miss = null;
+    else if (!miss && this.things(8) && this.pending.some(s => Math.abs(s[1] - p.x) < 48 && Math.abs(s[3] - p.z) < 48)) return true;
+
+    // Off-lot arrival: warm immediate settlement/road/cprep cells & non-lot columns on workers without resetting a.t0
+    if (par && !timedOut) {
+      let lack = Settle.lack(w, p.x - 160, p.z - 160, p.x + 160, p.z + 160) ? 1 : 0;
+      for (let gz = Math.floor((p.z - 160) / ST_G); gz <= Math.floor((p.z + 160) / ST_G); gz++) {
+        for (let gx = Math.floor((p.x - 160) / ST_G); gx <= Math.floor((p.x + 160) / ST_G); gx++) {
+          if (Roads.ok(w.T) && Roads.lacks(w, gx, gz)) lack = 1;
+          if (Facts.get('cprep', gx, gz, w, 0) === undefined) lack = 1;
+        }
+      }
+      StShare.tick(w, p.x, p.z);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const mx = cx + dx, mz = cz + dz, mk = ckey(mx, mz);
+        if (!w.cols.has(mk) && w.genOk(mx, mz, mk) && !w.gpend.has(mk)) LodPool.gen(w, mx, mz, 0, true);
+      }
+      LodPool.flush();
+      if (lack) { this.things(4); return true; }
+    }
+
+    if (!miss && (a.n > 3 || !w.inf || w.noGen || timedOut)) {
+      this.arr = null;
+      return false;
+    }
     const n = a.n++;
     if (n === 1) w.T.at(p.x, p.z);
     else if (n === 2) try { Town.net(); } catch (e) { Guard.fail('Town.net', e); }
     else if (n === 3) {
       const s = this.arrPlan();
       if (s) {
+        const sgx = s.gx, sgz = s.gz;
+        if (par && !timedOut) {
+          let slack = Facts.get('rinto', sgx, sgz, w, 0) === undefined ? 1 : 0;
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+            if (Roads.ok(w.T) && Roads.lacks(w, sgx + dx, sgz + dz)) slack = 1;
+            if (Facts.get('cprep', sgx + dx, sgz + dz, w, 0) === undefined) slack = 1;
+          }
+          LodPool.flush();
+          if (slack) { a.n = 3; return true; }
+        }
         const t = now(), ms = this.arrMs(t - (a.tp || t)); a.tp = t; a.n = 3; a.t0 = t;
         try { Settle.step(w, s, ms); } catch (e) { Guard.fail('Settle.step', e); a.n = 4; }
       }
     } else if (n > 3 && miss) {
       const t0 = now();
-      do w.own(miss[0], miss[1]); while (now() - t0 < ARRIVE_MS && (miss = next()));
+      while (now() - t0 < ARRIVE_MS && (miss = next())) {
+        const mk = ckey(miss[0], miss[1]);
+        if (par && w.genOk(miss[0], miss[1], mk) && !timedOut) {
+          if (!w.gpend.has(mk)) LodPool.gen(w, miss[0], miss[1], 0, true);
+          break;
+        }
+        w.own(miss[0], miss[1]);
+      }
+      LodPool.flush();
     }
     this.things(4);
     return true;
@@ -351,6 +418,11 @@ const Walk = {
     }
     if (!this.arr && this.unplanned()) this.arr = { t0: now(), n: 3 };
     if (this.arr && this.arriving()) return;
+    // Materialize starter pets once home lot columns are in w.cols so Game.enter stays instant (< 150 ms)
+    if (this.starterQ && w.lot && w.cols.has(ckey(w.lot.sx >> 5, w.lot.sz >> 5)) && w.cols.has(ckey((Math.floor(w.meta.spawn.x)) >> 4, 0))) {
+      const [sm, sp] = this.starterQ; this.starterQ = null;
+      w.sg++; try { Fauna.starter(sm, sp); } finally { w.sg--; }
+    }
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1;
     if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
@@ -482,16 +554,20 @@ const Walk = {
     }
     Lock.tick(dt);
     Mote.begin(p.x, p.y, p.z);
-    Airway.frame(p, dt);
-    Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p);
-    Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p);
-    Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p);
-    Jam.tick(dt, p); Use.tick(dt); Art.tick(dt);
-    if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); }
-    Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p);
-    Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt);
-    Ice.tick(dt, p); Splash.tick(dt); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
-    Law.mind(); Nav.keep(dt);
+    const wReady = !w.inf || !w.pid || !LodPool.ok || this._wWarm || this.warmWorld(w, p);
+    if (wReady) {
+      Airway.frame(p, dt);
+      Finds.tick(dt, p); Fauna.update(dt, p); Pen.update(dt, p); Herd.update(dt, p); Leash.tick(dt, p);
+      Under.tick(dt, p); Town.update(dt, p); RdFar.frame(p, dt); Arm.tick(dt, p); Fest.tick(dt, p);
+      Sport.tick(dt, p); Ball.tick(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p);
+      if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); Quake.update(dt, p, w); }
+      Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p);
+      Ice.tick(dt, p); Grass.tick(dt, w); Till.tick(dt, w); Relax.tick(dt, p, w);
+      Law.mind(); Nav.keep(dt);
+    }
+    Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt);
+    Boom.update(dt); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt);
+    Splash.tick(dt);
     {
       const bx = w.meta.box, ly = w.meta.ly || 0;
       const ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h;
