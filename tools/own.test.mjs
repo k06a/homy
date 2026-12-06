@@ -169,12 +169,53 @@ for (const [far, ray, name] of [[0, 1, 'the ray horizon, one layer'], [1, 1, 'th
 
 // ---- 5. the game asks Own, and the shader cuts as this test does ----
 {
-  const land = src('32_land'), a = land.indexOf('  drawPass(cam, pass) {'), b = land.indexOf('\n  drawU(', a), dp = land.slice(a, b), gl = src('20_gl');
+  const land = src('32_land') + '\n' + src('32_land_stream'), a = land.indexOf('  drawPass(cam, pass) {'), b = land.indexOf('\n  drawU(', a), dp = land.slice(a, b), gl = src('20_gl');
   ok(a > 0 && /Own\.near\(OE, g\.x0, g\.z0, g\.x1, g\.z1\)/.test(dp) && /Own\.tile\(OE, k, l\.x0, l\.z0, size, o\)/.test(dp), 'Land.drawPass asks Own.near for every group and Own.tile for every far tile');
   ok(!/mask \|=|fineReady\(|lods\[\d\]\.has/.test(dp.replace(/has: \(k, tx, tz\) =>[^\n]*/, '').replace(/own\.set\(k, v = this\.fineWhole\(tx, tz\)\)/, '')), 'and decides nothing about owners by itself (no mask, no look at the levels in drawPass)');
   ok(/gl\.uniform4f\(u\.uOwn, o\[3\], of, OWN_N \* 8 - 32, OWN_N - 1\)/.test(dp) && /this\.ownPut\(gx, gz\)/.test(land), 'the columns cut goes to the shader with every far tile, and the map is written when a group is built or goes');
   ok(gl.includes('if (uLod.x != 0. || uLod.y < 1e8 || uOwn.x != 0. || uOwn.y > 0.) {') && gl.includes('if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;'), 'FS_MAIN makes the inner cut whenever one is given, hard or dithered (up to build 579: only a dithered one, or with an outer cut)');
   ok(gl.includes('uOwn.x != 0. && (uOwn.x < 0. ? dw : ld) < abs(uOwn.x))') && gl.includes('float os = texelFetch(uOwnT, ivec2(floor(oq/16.)) & int(uOwn.w), 0).r;') && gl.includes('uOwn.y < -8. ? os > 0. : os >= od) discard;'), 'FS_MAIN cuts a far level out of every built column inside the radius given');
+}
+
+// ---- 6. tunnel sight corridor (Own.gave / E.tun): exact voxels & level 0 reach far down the bore with zero overlap or gap ----
+{
+  let two = 0, none = 0, coarseInTun = 0, checked = 0; seed = 99;
+  for (let t = 0; t < 120; t++) {
+    const S = make(t & 1, 1), E = S.E;
+    const t1 = new Set(), t2 = new Set();
+    const txBase = Math.floor(S.px / 128), tzBase = Math.floor(S.pz / 128);
+    for (let step = 1; step <= 7; step++) {
+      const tx1 = txBase + step, tz1 = tzBase;
+      const bx = tx1 * 128, bz = tz1 * 128;
+      if (Math.hypot(Math.max(Math.abs(bx - S.px), Math.abs(bx + 128 - S.px)), Math.max(Math.abs(bz - S.pz), Math.abs(bz + 128 - S.pz))) > E.R(RAYK) * .85) break;
+      t1.add(tx1 + ',' + tz1);
+      for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) {
+        const tx0 = 2 * tx1 + a, tz0 = 2 * tz1 + b;
+        if (rnd() < .75) {
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) S.built.add((tx0 * 4 + i) + ',' + (tz0 * 4 + j));
+        } else {
+          S.tiles.set(key(0, tx0, tz0), 1);
+        }
+      }
+      if (step >= 3) {
+        const tx2 = tx1 >> 1, tz2 = tz1 >> 1;
+        t2.add(tx2 + ',' + tz2);
+        for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) S.tiles.set(key(1, 2 * tx2 + a, 2 * tz2 + b), 1);
+      }
+    }
+    E.tun = (k, tx, tz) => k === 1 ? t1.has(tx + ',' + tz) : k === 2 ? t2.has(tx + ',' + tz) : false;
+    columns(S, E.R(RAYK) * .8, (x, z, cx, cz, d) => {
+      const who = NEW(S, x, z), built = S.built.has(cx + ',' + cz); checked++;
+      if (who.length > 1) two++;
+      let any = built; for (let k = 0; k < LODN && !any; k++) { const sz = size(k); if (E.has(k, Math.floor(x / sz), Math.floor(z / sz)) === 1) any = true; }
+      if (any && !who.length && d <= E.R(RAYK) * .86) none++;
+      const tx1 = Math.floor(x / 128), tz1 = Math.floor(z / 128);
+      if (t1.has(tx1 + ',' + tz1) && Own.gave(E, 1, tx1, tz1) && (!t2.size || Own.gave(E, 2, tx1 >> 1, tz1 >> 1) || d < E.R(2) * .86)) {
+        if (built && who[0] !== 'exact') coarseInTun++;
+      }
+    });
+  }
+  ok(two === 0 && none === 0 && coarseInTun === 0, `tunnel sight corridor: 120 states, ${checked} columns, twice=${two}, none=${none}, built tunnel columns drawn by coarse=${coarseInTun}`);
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

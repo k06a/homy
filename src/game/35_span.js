@@ -488,10 +488,14 @@ const Span = {
     const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, iw, x, z) : r.wd[iw]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
     if (r.tn && r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5) {   // a tunnel: the mountain stays as it is, the bore is carved by Land.gen (35_tunnel.js)
-      if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
+      if (d <= Math.max(C.w + TN_M, (T.q || 0) >= 16 ? T.q * .6 : 0)) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
       return h;
     }
-    if (r.rtun && r.rtun[i] && r.rtun[i + 1]) { if (d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W + 1.5) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; } return h; }   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
+    if (r.rtun && r.rtun[i] && r.rtun[i + 1]) {   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
+      const rw = Math.max((r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W + 1.5, (T.q || 0) >= 16 ? T.q * .6 : 0);
+      if (d <= rw) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; }
+      return h;
+    }
     if (r.rail && d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W && bf < .5) { T.rrl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
@@ -505,6 +509,7 @@ const Span = {
     h += (hr - h) * w;
     // a way never stands in water: the inner half of its skirt is a bank at least a cell over the water of its place
     if (w > .5 && d > W && h < T.wl + 1) h = T.wl + 1;
+    if (w > .4) T.rdo = 1;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;

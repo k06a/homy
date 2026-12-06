@@ -280,7 +280,7 @@ const TrackProf = {
   },
   // the bore over the sample T.at was just asked for, as a far level draws it (Cover.at, 35_tunnel.js): the same box as the tunnel of draw
   bore(L, T, x, z, step) {
-    const r = T.rtr, t = T.rtt, W = r.ln ? this.lmax(r, t) + RL_W : RL_W; if (Math.abs(T.rtl) > W) return null;
+    const r = T.rtr, t = T.rtt, W = r.ln ? this.lmax(r, t) + RL_W : RL_W; if (Math.abs(T.rtl) > Math.max(W, step >= 16 ? step * .6 : 0)) return null;
     const P = this.pal(L); return [Math.floor(T.rtn), RL_BORE, P.tbal, P.tun, 0];
   },
   // keep the railway corridor free of town buildings, shops, and parking aprons

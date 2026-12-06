@@ -768,8 +768,10 @@ const Walk = {
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
     Vis.set(cam, Render.rt.h / (2 * Math.tan(wf / 2)), Quality.err(), dt, w); if (w.ownTick) w.ownTick();
     if (w.inf) {
-      const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, RayFar.on && !mf ? RayFar.cap() : 2000);
-      w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0;
+      w.ey = cam.eye[1];
+      const baseC = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, RayFar.on && !mf ? RayFar.cap() : 2000);
+      const c = !mf && w.tun && !w.tun.ug ? Math.max(baseC, Math.min(RayFar.on ? RayFar.cap() : 420, 160)) : baseC;
+      w.lodC += (c - w.lodC) * Math.min(1, dt * (w.tun ? 5 : 2)); w.mapR = mf ? mf[4] : 0;
       w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null;
       const hi = !mf && w.aloft(cam.eye[0], cam.eye[1], cam.eye[2]);
       w.noX = w.noX || hi; w.noGen = !!mf && (w.noX || BigMap.moving()) || hi;

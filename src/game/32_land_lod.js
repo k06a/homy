@@ -411,7 +411,17 @@ const LandLod = Object.assign(Land.prototype, {
       M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]),
     };
   },
+  tunYield(k, tx, tz) {
+    const T = this.tun; if (!T || T.ug) return false;
+    const key = ckey(tx, tz);
+    return k === 1 ? T.t1.has(key) : k === 2 ? T.t2.has(key) : false;
+  },
+  tunNeedLod(k, key) {
+    const T = this.tun; if (!T || T.ug) return false;
+    return k === 0 ? T.n0.has(key) : k === 1 ? T.n1.has(key) : false;
+  },
   lodDue(k, tx, tz) {
+    if (this.tunNeedLod(k, ckey(tx, tz))) return LODW.due * (.35 + k * .2);
     const size = LODT * (2 << k), out = this.vcam && !this.seen(tx * size, tz * size, tx * size + size, tz * size + size) ? LOOK.turn : 0;
     return (!this.lodHole(k, tx, tz) || !k && this.wantK && this.wantK.has(ckey(tx, tz)) ? LODW.late : LODW.due * (1 + k * LODW.far)) + out;
   },
@@ -506,7 +516,7 @@ const LandLod = Object.assign(Land.prototype, {
     const kLvl = Math.round(Math.log2(step)) - 1;
     if (edPack === undefined) edPack = this.packModTile(kLvl, tx, tz);
     T.q = (this.opt.hole || (T && T._fastHz)) ? step : big ? step : 0;
-    const bore = !fld && step <= 8 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null;
+    const bore = !fld && step <= 16 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null;
     const canBrg = !fld && step <= 32;
     let bo = null, brg = null, bmin = 1e9;
     const wk = canBrg && step <= 8 ? T.walk : null;
@@ -525,7 +535,7 @@ const LandLod = Object.assign(Land.prototype, {
         const h = !canBrg && rdv && T.rdb > h0 ? T.rdb : h0;
         const hq = Math.floor((Math.floor(h) - 1) / quant) * quant;
         if (bore) {
-          if (T.rd && !(T.rdb > rawH + 2)) rda[k * N + i] = 1;
+          if ((T.rd || T.rdo) && !(T.rdb > rawH + 2)) rda[k * N + i] = 1;
           if (T.tn || T.rtn) {
             const o = Cover.at(this, T, Math.floor(x), Math.floor(z), step <= 4 ? step : 0);
             if (o) (bo || (bo = new Array(N * N)))[k * N + i] = o;
@@ -1003,9 +1013,9 @@ const LandLod = Object.assign(Land.prototype, {
       const df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
       const late = [];
       for (const [key, l] of m) {
-        const d = dn(l.x0, l.z0);
+        const d = dn(l.x0, l.z0), tNeed = this.tunNeedLod(k, key);
         let go = !l.f !== !this.rayK(k) || (k > top ? this.lodAbove(k, l, top) : df(l.x0, l.z0) < rin * .6 && this.lodPast(k, l));
-        if (!go && k <= top && d > rout * 1.3 + size * .5 && !(go = d > (l.f ? rout * 2.6 : Math.max(rout * 2.6, R * 1.3)) + size || this.lodOver(k, l, top, owe))) {
+        if (!go && !tNeed && k <= top && d > rout * 1.3 + size * .5 && !(go = d > (l.f ? rout * 2.6 : Math.max(rout * 2.6, R * 1.3)) + size || this.lodOver(k, l, top, owe))) {
           late.push([d, key, l]);
         }
         if (go) { l.mesh.free(); m.delete(key); }
@@ -1021,12 +1031,24 @@ const LandLod = Object.assign(Land.prototype, {
       if (k > top) continue;
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
-        const tx = cx + a, tz = cz + b, x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
-        if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + ckey(tx, tz) * 8))) continue;
-        if (this.hzPast(d, df(x0, z0))) { this.hzN++; continue; }
+        const tx = cx + a, tz = cz + b, tk = ckey(tx, tz), x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
+        if (d > hi || m.has(tk) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + tk * 8))) continue;
+        const tNeed = this.tunNeedLod(k, tk);
+        if (!tNeed && this.hzPast(d, df(x0, z0))) { this.hzN++; continue; }
         const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
-        const wFactor = d < size || owe.has(k + ckey(tx, tz) * 8) ? 1 : vc ? (this.seen(x0, z0, x0 + size, z0 + size) ? 1 : LOOK.out) : ex * fx + ez * fz > 0 ? 1 : 1.8;
+        const wFactor = tNeed ? .35 : d < size || owe.has(k + tk * 8) ? 1 : vc ? (this.seen(x0, z0, x0 + size, z0 + size) ? 1 : LOOK.out) : ex * fx + ez * fz > 0 ? 1 : 1.8;
         todo.push([k, tx, tz, d / st * wFactor - k * .01]);
+      }
+      if ((k === 0 || k === 1) && this.tun && !this.tun.ug) {
+        const S = k === 0 ? this.tun.n0 : this.tun.n1;
+        for (const tk of S) {
+          if (m.has(tk) || (this.lpend.size && this.lpend.has(k + tk * 8))) continue;
+          const tx = Math.floor(tk / 65536) - 32768, tz = tk % 65536 - 32768;
+          if (!k && this.fineWhole(tx, tz)) continue;
+          const x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
+          if (d <= hi && df(x0, z0) >= lo) continue;
+          todo.push([k, tx, tz, d / st * .35 - k * .01]);
+        }
       }
     }
     todo.sort((a, b) => b[3] - a[3]); this.rinT = 0;
@@ -1045,6 +1067,7 @@ const LandLod = Object.assign(Land.prototype, {
   lodGone(k, tx, tz) {
     const top = this.lodTop(), size = LODT * (2 << k), x0 = tx * size, z0 = tz * size, far = this.farR();
     if (this.lodU) return k !== top || this.mapOut(x0, z0, x0 + size, z0 + size, size);
+    if (k <= top && this.tunNeedLod(k, ckey(tx, tz))) return false;
     return k > top || Math.hypot(Math.max(x0 - this.px, 0, this.px - x0 - size), Math.max(z0 - this.pz, 0, this.pz - z0 - size)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5;
   },
   lodAim() {
@@ -1118,7 +1141,7 @@ const LandLod = Object.assign(Land.prototype, {
       }
       const old = m.get(key);
       if (this.lodU ? (old && !d.ed) || k !== top || this.mapOut(d.x0, d.z0, d.x1, d.z1, size)
-        : (old && !d.ed) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;
+        : (old && !d.ed) || k > top || (!this.tunNeedLod(k, key) && Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5)) continue;
       if ((d.f || 0) !== this.rayK(k)) continue;
       if (this.lodLocal(k, r.tx, r.tz)) { this.lloc.push([k, r.tx, r.tz]); continue; }
       if (old) old.mesh.free();

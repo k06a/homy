@@ -43,11 +43,17 @@ const Own = {
     for (let a = k + 1; a < LODN; a++) { const cx = tx, cz = tz; tx >>= 1; tz >>= 1; if (E.has(a, tx, tz) === 1) return this.covered(E, a - 1, cx, cz) && this.place(E, a, tx, tz); }
     return true;
   },
+  // A coarse mesh tile on a tunnel sightline gives its whole square to level k - 1 once all four quarters are covered,
+  // keeping the bore and the scene framed by the exit portal in exact voxels / level 0 with no ring seam or double draw.
+  gave(E, k, tx, tz) {
+    return !!(k && E.tun && E.tun(k, tx, tz)) && this.covered(E, k - 1, 2 * tx, 2 * tz) && this.covered(E, k - 1, 2 * tx + 1, 2 * tz)
+      && this.covered(E, k - 1, 2 * tx, 2 * tz + 1) && this.covered(E, k - 1, 2 * tx + 1, 2 * tz + 1);
+  },
   // beyond the inner radius of the first coarser tile over it that draws (a mesh tile given its place: its own ring; a field: where
   // the ray horizon starts) that tile draws the place, so this one is cut there. A mesh tile that is not given its place draws
   // nothing and ends nothing: the exact voxels under it reach on to the tile that keeps the quarter.
   above(E, k, tx, tz) {
-    for (let a = k + 1; a <= E.top; a++) { tx >>= 1; tz >>= 1; const h = E.has(a, tx, tz); if (h === 2) return E.R(Math.max(a, RAYK)); if (h && this.place(E, a, tx, tz)) return E.R(a); }
+    for (let a = k + 1; a <= E.top; a++) { tx >>= 1; tz >>= 1; const h = E.has(a, tx, tz); if (h === 2) return E.R(Math.max(a, RAYK)); if (h && this.place(E, a, tx, tz) && !this.gave(E, a, tx, tz)) return E.R(a); }
     return 1e9;
   },
   at(B, cx, cz) { return (cz & OWN_N - 1) * OWN_N + (cx & OWN_N - 1); },
@@ -62,7 +68,7 @@ const Own = {
   tile(E, k, x0, z0, size, o) {
     const tx = Math.round(x0 / size), tz = Math.round(z0 / size), px = E.px, pz = E.pz, half = size / 2, rout = this.above(E, k, tx, tz);
     if (rout < 1e9 && Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)) > rout * 1.06) return false;
-    if (!k && E.fine(tx, tz) || !this.place(E, k, tx, tz)) return false;
+    if (!k && E.fine(tx, tz) || !this.place(E, k, tx, tz) || this.gave(E, k, tx, tz)) return false;
     let cin = 0, mask = 0, col = 1e9;
     if (k) {
       // in the far layer the 0.8 m level starts under the near one with no dither: the two are drawn at different resolutions,

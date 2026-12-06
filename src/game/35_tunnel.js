@@ -89,7 +89,8 @@ const Tunnel = {
   // the bore over the sample T.at was just asked for, as a far level draws it (Cover.at): [floor (the first cell of air), clear height, the
   // block of the floor, of the lining, a lamp in the crown within `step` cells along], or null. The same crown and the same surface as draw
   bore(L, T, x, z, step) {
-    const r = T.tnr, C = RD_CLS[r.cls], l = T.tnl, t = T.tnt, c0 = this.crown(C, l), c = T.tnc && c0 > T.tnc ? T.tnc : c0; if (c <= 0) return null;   // (T.tnc: the room under a deck near over the bore, as in draw)
+    const r = T.tnr, C = RD_CLS[r.cls], l0 = T.tnl, W = C.w + TN_WK, l = step >= 16 && Math.abs(l0) > W && Math.abs(l0) <= step * .6 ? Math.sign(l0) * (W - 1) : l0;
+    const t = T.tnt, c0 = this.crown(C, l), c = T.tnc && c0 > T.tnc ? T.tnc : c0; if (c <= 0) return null;   // (T.tnc: the room under a deck near over the bore, as in draw)
     const P = this.pal(L), walk = Math.abs(l) > C.w + .5, k2 = Roads.surf(r.cls, l, t, x, z), mid = C.md ? (C.md + 1 + C.w + TN_WK) / 2 : 0;
     return [Math.floor(T.tn) + (walk ? 1 : 0), c - (walk ? 1 : 0), walk ? P.walk : k2 === 0 ? P.asph : k2 === 1 ? P.line : k2 === 2 ? P.curb : P.dirt, P.lin, step && ((t + step / 2) % 16 + 16) % 16 < step && Math.abs(Math.abs(l) - mid) < Math.max(.8, step / 2) ? P.glow : 0];
   },
@@ -139,5 +140,111 @@ const Cover = {
     const k = (Math.floor(x / COVER.cell) * 73856093 ^ Math.floor(z / COVER.cell) * 19349663 ^ Math.floor(y / COVER.cell) * 83492791) | 0;
     if (inst._cvk !== k) { inst._cvk = k; inst._cv = this.spot(L, L.T, x, y + 2, z); }
     return inst._cv;
+  },
+  // Sight corridor when the eye is inside (or right at the mouth looking down) a tunnel: keeps the bore, exit portal and the
+  // bright focal patch beyond the portal in exact voxels / level-0 tiles so the portal view never morphs as the player approaches.
+  focus(L, px, py, pz, fx, fz) {
+    if (!L || !L.inf || !L.T || L.opt && L.opt.hole) return null;
+    const fl = Math.hypot(fx, fz); if (fl < 1e-4) return null;
+    const ux = fx / fl, uz = fz / fl, nx = -uz, nz = ux, T = L.T;
+    const x0 = [], x0Map = new Map(), t1 = new Set(), t2 = new Set(), n0 = new Set(), n1 = new Set();
+    const maxOwn = OWN_N * 8 - 96, r2 = L.lodR(2) * .88, rMax = Math.min(maxOwn, Math.max(1536, L.lodR(RAYK) * .9));
+    const addX = (ax, az) => {
+      if (Math.abs((ax + .5) * TILE - px) > maxOwn || Math.abs((az + .5) * TILE - pz) > maxOwn) return;
+      const dx = (ax + .5) * TILE - px, dz = (az + .5) * TILE - pz, d = Math.hypot(dx, dz);
+      if (d > 1408) return;
+      const k = ckey(ax, az), old = x0Map.get(k);
+      if (old === undefined || d < old) x0Map.set(k, d);
+    };
+    const addT1 = (tx1, tz1) => {
+      const bx = tx1 * 128, bz = tz1 * 128;
+      const dfx = Math.max(Math.abs(bx - px), Math.abs(bx + 128 - px)), dfz = Math.max(Math.abs(bz - pz), Math.abs(bz + 128 - pz));
+      if (dfx > maxOwn || dfz > maxOwn || Math.hypot(dfx, dfz) > rMax) return;
+      const k1 = ckey(tx1, tz1);
+      if (!t1.has(k1)) {
+        t1.add(k1);
+        for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) n0.add(ckey(2 * tx1 + a, 2 * tz1 + b));
+      }
+      if (Math.hypot(dfx, dfz) > r2) {
+        const tx2 = tx1 >> 1, tz2 = tz1 >> 1, bx2 = tx2 * 256, bz2 = tz2 * 256;
+        const fx2 = Math.max(Math.abs(bx2 - px), Math.abs(bx2 + 256 - px)), fz2 = Math.max(Math.abs(bz2 - pz), Math.abs(bz2 + 256 - pz));
+        if (fx2 <= maxOwn && fz2 <= maxOwn && Math.hypot(fx2, fz2) <= rMax * 1.04) {
+          const k2 = ckey(tx2, tz2);
+          if (!t2.has(k2)) {
+            t2.add(k2);
+            for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) n1.add(ckey(2 * tx2 + a, 2 * tz2 + b));
+          }
+        }
+      }
+    };
+    const markPt = (wx, wz, hw, exact) => {
+      const a0 = Math.floor((wx - hw) / TILE), a1 = Math.floor((wx + hw) / TILE);
+      const b0 = Math.floor((wz - hw) / TILE), b1 = Math.floor((wz + hw) / TILE);
+      for (let az = b0; az <= b1; az++) for (let ax = a0; ax <= a1; ax++) {
+        if (exact) addX(ax, az);
+        addT1(ax >> 1, az >> 1);
+      }
+    };
+    if (typeof Under !== 'undefined' && Under.inn) {
+      for (let s = 32; s <= 640; s += 32) {
+        const wx = px + ux * s, wz = pz + uz * s;
+        for (const o of [-32, 0, 32]) {
+          const ax = Math.floor((wx + nx * o) / TILE), az = Math.floor((wz + nz * o) / TILE);
+          addX(ax, az);
+        }
+      }
+      for (const [k, d] of x0Map) x0.push([Math.floor(k / 65536) - 32768, k % 65536 - 32768, d]);
+      return x0.length ? { ug: 1, x0, x0Set: new Set(x0Map.keys()), t1, t2, n0, n1 } : null;
+    }
+    const q0 = T.q; T.q = 0;
+    let r = null, tAt = 0, isRail = false, sHit = 0;
+    try {
+      for (const s of [0, 24, 52]) {
+        const qx = px + ux * s, qz = pz + uz * s;
+        T.at(qx, qz);
+        const b = this.at(L, T, Math.floor(qx), Math.floor(qz), 0);
+        if (!b) continue;
+        const pad = s ? 8 : 5;
+        if (py < b[0] - pad || py > b[0] + b[1] + pad) continue;
+        r = T.tn ? T.tnr : T.rtr; tAt = T.tn ? T.tnt : T.rtt; isRail = !T.tn; sHit = s;
+        break;
+      }
+    } finally { T.q = q0; }
+    if (!r || !r.px || r.n < 2) return null;
+    const segAt = st => {
+      const u = clamp(st / RD_STEP, 0, r.n - 1.0001), i = Math.floor(u), f = u - i;
+      const dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], dl = Math.hypot(dx, dz) || 1;
+      return [r.px[i] + dx * f, r.pz[i] + dz * f, dx / dl, dz / dl];
+    };
+    const p0 = segAt(tAt), dot = p0[2] * ux + p0[3] * uz;
+    if (Math.abs(dot) < (sHit ? .72 : .24)) return null;
+    const dir = dot >= 0 ? 1 : -1;
+    let tExit = tAt;
+    if (!isRail) {
+      const ti = r.tni ? r.tni[clamp(Math.round(tAt / RD_STEP), 0, r.n - 1)] : -1;
+      const run = ti >= 0 && r.tns ? r.tns[ti] : null;
+      if (!run) return null;
+      tExit = dir > 0 ? (run.i1 + .5) * RD_STEP : (run.i0 - .5) * RD_STEP;
+    } else {
+      let m = clamp(Math.round(tAt / RD_STEP), 0, r.n - 1);
+      while (m + dir >= 0 && m + dir < r.n && r.rtun && r.rtun[m + dir]) m += dir;
+      tExit = m * RD_STEP;
+    }
+    const dBore = Math.max(0, (tExit - tAt) * dir), maxBore = Math.min(dBore, 1600);
+    for (let s = 0; s <= maxBore; s += 32) {
+      const p = segAt(tAt + dir * s), d = sHit + s;
+      markPt(p[0], p[1], 26, d <= 1344);
+    }
+    if (sHit + dBore <= 1664) {
+      const pe = segAt(tExit), beyond = 416;
+      for (let s = 0; s <= beyond; s += 40) {
+        const d = sHit + dBore + s, hw = 34 + s * .08, ex = d <= 1376;
+        const pr = segAt(tExit + dir * s);
+        markPt(pr[0], pr[1], hw, ex);
+        markPt(pe[0] + ux * s, pe[1] + uz * s, hw, ex);
+      }
+    }
+    for (const [k, d] of x0Map) x0.push([Math.floor(k / 65536) - 32768, k % 65536 - 32768, d]);
+    return (x0.length || t1.size) ? { ug: 0, dExit: sHit + dBore, x0, x0Set: new Set(x0Map.keys()), t1, t2, n0, n1 } : null;
   },
 };

@@ -41,7 +41,7 @@ const SPEC = { type: 'cottage', site: ['town'], biome: 'meadow', town: 2, furnis
   ok(!!rl && rl.n * RD_STEP >= 320, 'the world has a railway tunnel of 320 cells or more: ' + (rl ? rl.n * RD_STEP : 'none'));
   const ways = [];
   if (o) { const C = RD_CLS[o.r.cls]; ways.push({ nm: 'road tunnel', r: o.r, t0: (o.t.i0 - .5) * RD_STEP, L: o.t.L, lane: C.md ? (C.md + 1 + C.w) / 2 : 0, lv: HAS ? COVER.road : 0, P: Tunnel.pal(L), out: 1 }); }
-  if (rl) ways.push({ nm: 'railway tunnel', r: rl.r, t0: rl.i0 * RD_STEP, L: (rl.n - 1) * RD_STEP, lane: 0, lv: HAS ? COVER.rail : 0, P: W.Rail.pal(L), out: 0 });
+  if (rl) ways.push({ nm: 'railway tunnel', r: rl.r, t0: rl.i0 * RD_STEP, L: (rl.n - 1) * RD_STEP, lane: 0, lv: HAS ? COVER.rail : 0, P: W.Rail.pal(L), out: 1 });
   for (const { nm, r, t0, L: len, lane, lv, P, out: mouth } of ways) {
   console.log('  ' + nm + ', ' + len + ' cells');
   const road = HAS ? Cover.byte(lv) : 235, stone = P.stone ? Object.values(P.stone) : [P.port];

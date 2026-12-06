@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  657: {
+    ru: [
+      "🚇 Дальний фокус в тоннелях: при взгляде вдоль автодорожного, железнодорожного или подземного тоннеля весь свод до выходного портала и залитый светом участок долины за ним (~270–350 м) сразу держатся в точных 20 см вокселях и квадродереве LOD0 без ложных бетонных заглушек и постоянной перестройки геометрии при приближении",
+    ],
+    en: [
+      "🚇 Far tunnel portal focus: when looking down a road, railway, or underground tunnel, the entire bore up to the exit portal and the sunlit landscape framed beyond it (~270–350 m) stay in exact 20 cm voxels and quadtree LOD0 with zero false portal walls or repeated LOD rebuilds as you approach",
+    ],
+  },
   656: {
     ru: [
       "🌉 Мосты на средних и дальних дистанциях (40 см – 6.4 м LOD) больше не превращаются в сплошную непрозрачную бетонную стену до самого дна: настил висит на опорах над открытой водой, а деревянные мосты, мостки и крытые переправы сохраняют цвет и фактуру дерева",

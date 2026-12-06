@@ -543,10 +543,22 @@ const LandStream = Object.assign(Land.prototype, {
   },
   // ---- loading around the player ----
   extra(tx, tz) {
-    const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;
-    const n = this.opt.hole ? 2 : this.noX ? 1 : 4;
+    const list = [], seenX = new Set(), px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;
+    const prevTun = !!this.tun;
+    this.tun = (!this.opt.hole && !this.noX && !this.noGen && typeof Cover !== 'undefined' && Cover.focus)
+      ? Cover.focus(this, px, this.ey != null ? this.ey : this.py + 6, pz, fx, fz) : null;
+    const tunSig = this.tun ? this.tun.n0.size * 1024 + this.tun.n1.size : -1;
+    if (!!this.tun !== prevTun || tunSig !== this._tunSig) { this._tunSig = tunSig; this.lplan = null; }
+    if (this.tun) {
+      for (const [ax, az, d] of this.tun.x0) {
+        if (Math.max(Math.abs(ax - tx), Math.abs(az - tz)) < 2) continue;
+        seenX.add(ckey(ax, az));
+        list.push([ax, az, d * .42, true]);
+      }
+    }
+    const n = this.opt.hole ? 2 : this.noX ? 1 : Math.min(16, Math.max(4, Math.ceil(r * 1.2 / TILE)));
     for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
-      if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
+      if (Math.max(Math.abs(i), Math.abs(k)) < 2 || seenX.has(ckey(tx + i, tz + k))) continue;
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
       const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE));
       const df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
@@ -702,6 +714,7 @@ const LandStream = Object.assign(Land.prototype, {
   },
   due(x, z, core) {
     const dx = x - this.px, dz = z - this.pz, d = Math.hypot(dx, dz) || 1, s = this.vs, to = s > 1 ? Math.max(0, (dx * this.vx + dz * this.vz) / (d * s)) : 0;
+    if (this.tun && this.tun.x0Set.has(ckey(Math.floor(x / TILE), Math.floor(z / TILE)))) return d * .55 / (LEAD.vref + s * to);
     const c = this.vcam; let f = (dx * this.fx + dz * this.fz) / d;
     if (c && !core) f = this.seen(x - 8, z - 8, x + 8, z + 8) ? 1 : (x - c.eye[0]) * c.f[0] + (z - c.eye[2]) * c.f[2] > 0 ? .25 : -1;
     return d * (core || f > .5 ? 1 : f > 0 ? 1.7 : 3.2) / (LEAD.vref + s * to);
@@ -797,8 +810,8 @@ const LandStream = Object.assign(Land.prototype, {
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
     const lk = this.vel(px, pz, t0);
-    if (!(this.xtick = (this.xtick + 1) % 20) || Math.hypot(px - this.xpx, pz - this.xpz) > 32) {
-      this.xpx = px; this.xpz = pz; this.extra(tx, tz); this.qT = 0;
+    if (!(this.xtick = (this.xtick + 1) % 12) || Math.hypot(px - this.xpx, pz - this.xpz) > 24 || Math.hypot(this.fx - (this._xfx || 0), this.fz - (this._xfz || 0)) > .18) {
+      this.xpx = px; this.xpz = pz; this._xfx = this.fx; this._xfz = this.fz; this.extra(tx, tz); this.qT = 0;
     }
     if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz || this.xdrop || this.ftG !== !!this.noGen || this.lk !== lk) {
       this.xdrop = false; this.ftG = !!this.noGen; this.lk = lk; this.qT = 0;

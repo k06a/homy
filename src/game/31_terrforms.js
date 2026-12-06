@@ -415,8 +415,8 @@ Object.assign(Terr.prototype, {
   wayG(x, z, h) {
     if (!Roads.ok(this)) return h;
     const q0 = this.q; this.q = 0; const bk = Roads.near(this, x, z); this.q = q0; if (!bk) return h;
-    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
-    const g = Roads.apply(this, x, z, bk, h); this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; return g;
+    this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rdo = 0; this.rrl = 99; this.rtn = 0; this.tn = 0;
+    const g = Roads.apply(this, x, z, bk, h); this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rdo = 0; this.rrl = 99; this.rtn = 0; this.tn = 0; return g;
   },
   // ---- the outlets of the waters of the top ----
   // The basin under the cliff has a dry rim where it fades back into the world (Terr.nat), so a lake or a river of the top that the

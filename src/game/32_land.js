@@ -1526,7 +1526,7 @@ class Land {
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineWhole(tx, tz)); return v; };
     if (cut) gl.uniform2f(u.uLodO, px, pz);
     const ly = this.layer | 0;
-    const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), no: () => false, o: [0, 0, 0, 0] });
+    const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), tun: (k, tx, tz) => this.tunYield(k, tx, tz), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
     const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
     const oc = this._oc = cut && OE.ex && (wg ? !!this.ownB : u.uOwn != null && this.ownBind());
@@ -1539,7 +1539,7 @@ class Land {
         const g = GL[gi], n = pass ? g.nt : g.no; if (!n) continue;
         const bo = gi * 6, gx0 = GB[bo], gy0 = GB[bo + 1], gz0 = GB[bo + 2], gx1 = GB[bo + 3], gy1 = GB[bo + 4], gz1 = GB[bo + 5];
         if (!cam.boxVisible(gx0, gy0, gz0, gx1, gy1, gz1)) continue;
-        const c = this.inf ? Own.near(OE, gx0, gz0, gx1, gz1) : 1e9; if (c < 0) continue;
+        const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
         if (this.keepT && Math.hypot(Math.max(gx0 - px, 0, px - gx1), Math.max(gz0 - pz, 0, pz - gz1)) > r1) continue;
         if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
         if (tk && !cam.take(n)) continue;
