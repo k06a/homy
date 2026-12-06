@@ -88,8 +88,8 @@ Object.assign(Air, {
   duv0(x, z, dx, dz, nx, nz, px, pz) { const ex = px - x, ez = pz - z; return [ex * dx + ez * dz, ex * nx + ez * nz]; },
   // the dock whose rectangle holds (x, z), or null
   dat(T, x, z) {
-    if (!this.dok(T)) return null; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G); let c = T._drl;
-    if (!c || c.rx !== rx || c.rz !== rz) c = T._drl = { rx, rz, D: this.dsite(T, rx, rz) };
+    if (!this.dok(T)) return null; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G), M = T._dock; let c = T._drl;
+    if (!c || c.rx !== rx || c.rz !== rz) { if (!(M && M.has(this.key(rx, rz) + DOCK_K)) && this.askRegion && this.askRegion(T, rx, rz)) return null; c = T._drl = { rx, rz, D: this.dsite(T, rx, rz) }; }
     const D = c.D; return D && x >= D.x0 && x <= D.x1 && z >= D.z0 && z <= D.z1 ? D : null;
   },
   dlabel(T, x, z) { const D = this.dat(T, x, z); if (!D) return ''; const [u, v] = this.uv(D, x, z); return Math.abs(u) <= DOCK_UL && v >= DOCK_V0 && v <= DOCK_V1 ? '🛩️ ' + tr('Гидропорт {0}', 'Seaplane dock {0}', D.name) : ''; },

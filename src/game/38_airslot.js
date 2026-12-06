@@ -33,7 +33,7 @@ Object.assign(Air, {
   // the regions from X in direction k are known up to the next airport; else one more of them is worked out (→ false)
   near(T, X, k) {
     const M = X.dock ? T._dock : T._air, S = X.dock ? this.dsite : this.site;
-    for (let j = 1; j <= AIR_HOP; j++) { const rx = X.rx + AIR_DIR[k][0] * j, rz = X.rz + AIR_DIR[k][1] * j, B = M && M.get(this.key(rx, rz) + (X.dock ? DOCK_K : 0)); if (B === undefined) { S.call(this, T, rx, rz); return false; } if (B) break; }
+    for (let j = 1; j <= AIR_HOP; j++) { const rx = X.rx + AIR_DIR[k][0] * j, rz = X.rz + AIR_DIR[k][1] * j, B = M && M.get(this.key(rx, rz) + (X.dock ? DOCK_K : 0)); if (B === undefined) { if (!this.askRegion(T, rx, rz)) S.call(this, T, rx, rz); return false; } if (B) break; }
     return true;
   },
   // the facts of the route of X in direction k are known (Air.raw); else one piece of them is worked out (→ false)
@@ -44,9 +44,23 @@ Object.assign(Air, {
   },
   // ---- the places come from a worker (Facts kind 'air', 77_plane.js): the chain of a route (the flights of up to sixty routes round
   // it, a second of work) is not made in a frame. A region's fact: the places of the routes its airport and its dock own (east and
-  // south), [out, ph, g] or null each; the page then makes only the two flights of a route it shows (Air.raw) ----
-  places(T, rx, rz) { const o = []; for (const A of [this.site(T, rx, rz), this.dok(T) ? this.dsite(T, rx, rz) : null]) for (let k = 0; k < 2; k++) { const R = A ? (this.route(T, A, k), A.rw[k]) : null; o.push(R ? [R.out, R.ph, R.g] : null); } return o; },
-  take(T, rx, rz, r) { if (r) (T._airp || (T._airp = new Map())).set(this.key(rx, rz), r); },
+  // south), [out, ph, g] or null each, and the plain descriptors of both fields; the page then makes only the two flights it shows ----
+  places(T, rx, rz) {
+    const A0 = this.site(T, rx, rz), D0 = this.dok(T) ? this.dsite(T, rx, rz) : null, o = [];
+    for (const A of [A0, D0]) for (let k = 0; k < 2; k++) { const R = A ? (this.route(T, A, k), A.rw[k]) : null; o.push(R ? [R.out, R.ph, R.g] : null); }
+    o.push(this.plainField(A0), this.plainField(D0));
+    return o;
+  },
+  take(T, rx, rz, r) {
+    if (!r) return; const k = this.key(rx, rz), M = T._air || (T._air = new Map()), DM = T._dock || (T._dock = new Map());
+    (T._airp || (T._airp = new Map())).set(k, r);
+    if (r.length > 4 && !M.has(k)) M.set(k, this.fromPlain(r[4]));
+    if (r.length > 5 && !DM.has(k + DOCK_K)) DM.set(k + DOCK_K, this.fromPlain(r[5]));
+  },
+  askRegion(T, rx, rz) {
+    if (typeof Facts === 'undefined' || !Facts.w || Facts.w.T !== T || !LodPool.use(Facts.w)) return false;
+    Facts.get('air', rx, rz); return true;
+  },
   // the place a worker gave the route of A in direction k (0, 1), or undefined
   given(T, A, k) { const r = T._airp && T._airp.get(this.key(A.rx, A.rz)); return r ? r[(A.dock ? 2 : 0) + k] || undefined : undefined; },
   // whether the places of A's routes are told: true, undefined while a worker is at it, null where nobody tells (no workers, another

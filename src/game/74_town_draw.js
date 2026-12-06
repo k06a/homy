@@ -443,7 +443,7 @@ Ent.reg('cars', {
     for (const c of Town.cars) {
       if (Veh.has(c, 'apart') || (Net.pk && Walk.ride && Walk.ride.car === c)) continue;
       out.push(Town.row(c)); idx.set(c, out.length);
-      for (const u of c.units) if (u.hk && (u.seed != null || u.own)) out.push(Hitch.row(u, idx.get(c)));
+      for (const u of c.units) if (u !== c && u.hk && u.hk.k && (u.seed != null || u.own)) out.push(Hitch.row(u, idx.get(c)));
     }
     Hitch.mark(out, idx);
     return out;
