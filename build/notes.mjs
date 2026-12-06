@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  656: {
+    ru: [
+      "🌉 Мосты на средних и дальних дистанциях (40 см – 6.4 м LOD) больше не превращаются в сплошную непрозрачную бетонную стену до самого дна: настил висит на опорах над открытой водой, а деревянные мосты, мостки и крытые переправы сохраняют цвет и фактуру дерева",
+    ],
+    en: [
+      "🌉 Bridges at medium and far LOD distances (40 cm – 6.4 m) no longer turn into solid opaque concrete dam walls down to the riverbed: decks span cleanly on piers over open water, and wooden bridges, boardwalks, and covered spans keep their timber materials",
+    ],
+  },
   655: {
     ru: [
       "🎨 Классический проверенный WebGL2-рендерер (+ HDR) снова включён по умолчанию для эталонной картинки; экспериментальный WebGPU (+ стерео WebXR) доступен по кнопке «⚡ WebGPU» в меню ☰ или через ?wgpu=1",

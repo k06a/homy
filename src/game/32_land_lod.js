@@ -507,34 +507,100 @@ const LandLod = Object.assign(Land.prototype, {
     if (edPack === undefined) edPack = this.packModTile(kLvl, tx, tz);
     T.q = (this.opt.hole || (T && T._fastHz)) ? step : big ? step : 0;
     const bore = !fld && step <= 8 && typeof Cover !== 'undefined', rda = bore ? new Uint8Array(N * N) : null;
-    let bo = null, bmin = 1e9;
+    const canBrg = !fld && step <= 32;
+    let bo = null, brg = null, bmin = 1e9;
+    const wk = canBrg && step <= 8 ? T.walk : null;
     const scoped = size <= ST_G; if (scoped) T.colBegin(X0 - step * 2, Z0 - step * 2, X0 + size + step * 2, Z0 + size + step * 2);
     try {
       for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
         const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2;
-        const ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x);
-        const h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z);
-        const rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0;
+        const trkHome = (T.gw | 0) >= 123 && T.trk(x);
+        const ib = (T.isl || T.rv) && z >= (trkHome ? ROAD.c - 15 : ROAD.side0) && z <= (trkHome ? ROAD.c + 15 : ROAD.side1) && T.brg(x);
+        const rawH = T.at(x, z);
+        const onBrgSpan = canBrg && T.rdb > rawH + 2 && T.rd && (2 * RD_CLS[T.rd].w >= step * .75 || (step <= 4 && T.rd === 5));
+        const onIbSpan = canBrg && ib && rawH < LG - 2 && !(T.flat > .999);
+        const onWkSpan = wk && rawH < LG - 2 && z >= wk.z0 && z <= wk.z1 && Math.abs(x - wk.x) <= (wk.head && z > wk.z1 - 9 ? 6 : 3) + step * .35;
+        const h0 = !canBrg && ib ? Math.max(rawH, LG) : rawH;
+        const rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0;
+        const h = !canBrg && rdv && T.rdb > h0 ? T.rdb : h0;
         const hq = Math.floor((Math.floor(h) - 1) / quant) * quant;
         if (bore) {
-          if (T.rd) rda[k * N + i] = 1;
+          if (T.rd && !(T.rdb > rawH + 2)) rda[k * N + i] = 1;
           if (T.tn || T.rtn) {
             const o = Cover.at(this, T, Math.floor(x), Math.floor(z), step <= 4 ? step : 0);
             if (o) (bo || (bo = new Array(N * N)))[k * N + i] = o;
           }
         }
+        if (onBrgSpan || onIbSpan || onWkSpan) {
+          let yTop = LG, thk = 3, topId = B.asph, sideId = B.stone, pierId = 0, railH = 0, railId = 0, covTop = 0, covId = 0;
+          if (onWkSpan) {
+            yTop = LG; thk = 2; topId = B.plank; sideId = B.rail;
+            if (Math.floor(z) % 8 < step) pierId = B.rail;
+            if (step <= 4 && Math.abs(x - wk.x) >= (wk.head && z > wk.z1 - 9 ? 5 : 2)) { railH = 3; railId = B.rail; }
+          } else if (onIbSpan) {
+            const trkB = trkHome, rs0 = T.road(Math.floor(x), Math.floor(z));
+            yTop = LG; thk = trkB ? 2 : 3;
+            topId = T.b === 1 ? B.snow : trkB ? B.plank : rs0 === 2 || rs0 === 3 ? B.walk : rs0 === 5 ? B.dirt : B.asph;
+            sideId = trkB ? B.rail : B.stone;
+            const zL = trkB ? ROAD.c - 15 : ROAD.side0, zR = trkB ? ROAD.c + 15 : ROAD.side1;
+            const onPileZ = Math.abs(z - (zL + 2.5)) < step * .6 || Math.abs(z - (zR - 2.5)) < step * .6 || Math.abs(z - ROAD.c) < step * .6;
+            if (onPileZ && (Math.floor(x) & (trkB ? 15 : 31)) < Math.max(2, step)) pierId = trkB ? B.rail : B.stone;
+            if (step <= 4 && (z < zL + step || z > zR - step)) { railH = 3; railId = trkB ? B.rail : B.metal; }
+          } else {
+            const dkList = T.dk, e = dkList && dkList[dkList.length - 1];
+            const P = Span.pal(this), cls = T.rd;
+            const r = e ? e.r : T.rdr;
+            const si = e && r && r.spi ? (r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)]) : -1;
+            const sp = si >= 0 && r.sp ? r.sp[si] : null;
+            const ty = sp ? sp.ty : 0, st = (sp && sp.st) || 'modern';
+            const wood = cls === 1 || cls === 5 || ty === BRT.COVER || ty === BRT.ROPE || ty === BRT.PONT;
+            yTop = Math.round(e ? e.y : T.rdb);
+            thk = wood ? 2 : 3;
+            topId = T.b === 1 && ty !== BRT.COVER ? B.snow : wood ? P.wood : (r && r.rail) ? Rail.pal(this).bal : P.asph;
+            sideId = wood ? P.wood2 : ty === BRT.ARCH ? (P.stone[st] || P.stone.euro) : P.conc;
+            const a = e && sp ? (e.i + e.t) * RD_STEP - (sp.i0 - .5) * RD_STEP : 0, Ls = sp ? sp.L : 0;
+            const w = cls === 5 ? (RD_CLS[5].fb || SP_FOOT) : r && r.ln ? r.w : RD_CLS[cls].w;
+            const al = e ? Math.abs(e.l) : 0;
+            if (ty === BRT.COVER) {
+              covTop = yTop + 19; covId = P.croof;
+              if (step <= 8 && al > w - step) { railH = 18; railId = P.cwall; }
+              if (a > 4 && a < Ls - 4 && (a % 32) < Math.max(2, step)) pierId = P.stone[st] || P.conc2;
+            } else if (ty === BRT.ARCH && sp) {
+              const Pa = sp.P || 32, f = (((a % Pa) + Pa) % Pa) - Pa / 2;
+              if (Math.abs(f) > Pa * .34) pierId = sideId;
+              else thk = Math.max(3, Math.round(3 + (1 - Math.sqrt(Math.max(0, 1 - Math.pow(f / (Pa * .34), 2)))) * Math.min(14, (yTop - rawH) * .45)));
+            } else if (sp && Ls > 0) {
+              const Pp = wood ? 16 : cls >= 3 ? 64 : 48;
+              if (ty === BRT.SUSP && (Math.abs(a - sp.a0) < Math.max(3, step) || Math.abs(a - sp.a1) < Math.max(3, step))) {
+                pierId = P.tower[st] || P.conc2;
+                if (al > w - step) { railH = Math.max(8, Math.round(sp.yt - yTop)); railId = pierId; }
+              } else if (ty === BRT.STAY && sp.py && sp.py.some(ap => Math.abs(a - ap) < Math.max(3, step))) {
+                pierId = P.tower[st] || P.conc2;
+                if (al > w - step) { railH = Math.max(8, Math.round(sp.yt - yTop)); railId = pierId; }
+              } else if (!sp.nav && a > 6 && a < Ls - 6 && ((a + Pp / 2) % Pp) < Math.max(wood ? 2 : 4, step)) {
+                const onCol = al < step * .7 || Math.abs(al - Math.max(2, w - 2)) < step * .7;
+                if (onCol) pierId = wood ? P.wood2 : P.conc2;
+              }
+            }
+            if (!railH && step <= 4 && al >= Math.max(0, w - step * .9)) {
+              railH = 3; railId = wood ? P.wood2 : ty === BRT.ARCH ? sideId : P.rail;
+            }
+          }
+          (brg || (brg = new Array(N * N)))[k * N + i] = [yTop, Math.max(thk, step > 2 ? step >> 1 : thk), topId, sideId, pierId, railH, railId, covTop, covId];
+        }
         let s;
-        const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
+        const onElev = onBrgSpan || onIbSpan || onWkSpan;
+        const rs = !onElev && (T.flat > .999 || (!canBrg && ib)) ? T.road(Math.floor(x), Math.floor(z)) : 0;
         if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
-        else if (T.lk) s = B.asph;
-        else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
+        else if (!onElev && T.lk) s = B.asph;
+        else if (!onElev && rdv && !(T.rdb > rawH + 2)) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
         else {
           this._nc = T.flat > 0 || T.pool;
           s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
         }
-        if ((rs || T.lk || rdv && rdv !== 7) && T.b === 1 && !T.pool) s = B.snow;
+        if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7 && !(T.rdb > rawH + 2))) && T.b === 1 && !T.pool) s = B.snow;
         if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
-        if (FF && !this._nc && !rs && !T.lk && !rdv && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
+        if (FF && !this._nc && !rs && !T.lk && (!rdv || onElev) && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
         const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;
         hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 5) : hq;
         hf[k * N + i] = (T.pool ? Math.min(h, T.pool - 4) : h) - 1;
@@ -585,12 +651,12 @@ const LandLod = Object.assign(Land.prototype, {
       const q2 = step * 2;
       for (let q = 0; q < N * N; q++) if (wsf[q] && wls[q] - hs[q] >= q2) hs[q] = Math.floor(hs[q] / q2) * q2;
     }
-    return this._lodBoxes(X0, Z0, size, step, quant, fld, n, N, hs, sf, wsf, wls, red, bo, bmin, rda, wlo, big, huge, vast, med, es, hasEd, edPack);
+    return this._lodBoxes(X0, Z0, size, step, quant, fld, n, N, hs, sf, wsf, wls, red, bo, brg, bmin, rda, wlo, big, huge, vast, med, es, hasEd, edPack);
   },
-  _lodBoxes(X0, Z0, size, step, quant, fld, n, N, hs, sf, wsf, wls, red, bo, bmin, rda, wlo, big, huge, vast, med, es, hasEd, edPack) {
+  _lodBoxes(X0, Z0, size, step, quant, fld, n, N, hs, sf, wsf, wls, red, bo, brg, bmin, rda, wlo, big, huge, vast, med, es, hasEd, edPack) {
     const T = this.T, B = this.B, lmg = LodMesh.on;
     _lq.n = 0; _lt.n = 0;
-    const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
+    const side = id => { const m = this.pm[id]; return m === MAT.grass ? B.dirt : m === MAT.tile || m === MAT.concrete ? B.stone : id; };
     const sm = []; let ymax = -1e9;
     const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
     const fc = fld && step <= 2 << RAYK + RAYC - 1;
@@ -682,9 +748,9 @@ const LandLod = Object.assign(Land.prototype, {
     }
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
-    return this._lodStamp(X0, Z0, size, step, fld, n, N, hs, sm, ymax, ft, fi, fc, fg, fcb, fct, fci, ftr, gbuf, bmin, wlo, big, huge, vast, med, es, hasEd, edPack);
+    return this._lodStamp(X0, Z0, size, step, fld, n, N, hs, wls, brg, sm, ymax, ft, fi, fc, fg, fcb, fct, fci, ftr, gbuf, bmin, wlo, big, huge, vast, med, es, hasEd, edPack);
   },
-  _lodStamp(X0, Z0, size, step, fld, n, N, hs, sm, ymax, ft, fi, fc, fg, fcb, fct, fci, ftr, gbuf, bmin, wlo, big, huge, vast, med, es, hasEd, edPack) {
+  _lodStamp(X0, Z0, size, step, fld, n, N, hs, wls, brg, sm, ymax, ft, fi, fc, fg, fcb, fct, fci, ftr, gbuf, bmin, wlo, big, huge, vast, med, es, hasEd, edPack) {
     const T = this.T, B = this.B, lmg = LodMesh.on;
     const quads = (qb, x0, y0, z0, x1, y1, z1, id) => {
       qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
@@ -760,6 +826,50 @@ const LandLod = Object.assign(Land.prototype, {
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
     Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
     MillGen.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
+    if (brg && !fld) {
+      for (let k = 1; k <= n; k++) {
+        const z = (k - 1) * step;
+        for (let i = 1; i <= n;) {
+          const q = k * N + i, b = brg[q];
+          if (!b) { i++; continue; }
+          const [yTop, thk, topId, sideId, pierId, railH, railId, covTop, covId] = b;
+          let j = i + 1;
+          while (j <= n) {
+            const b2 = brg[k * N + j];
+            if (!b2 || b2[0] !== yTop || b2[1] !== thk || b2[2] !== topId || b2[3] !== sideId) break;
+            j++;
+          }
+          const x0 = (i - 1) * step, x1 = (j - 1) * step, yBot = Math.max(1, yTop - thk);
+          if (yTop > yBot) {
+            if (yTop > ymax) ymax = yTop;
+            if (yBot < bmin) bmin = yBot;
+            // Deck top, side beams (only where exposed at ends/sides), and dark timber/stone underside
+            _lq.push(x0, yTop - 1, z, 2, step, x1 - x0, topId, 255);
+            _lq.push(x0, yBot, z, 3, step, x1 - x0, sideId, 255);
+            const nbL = brg[k * N + i - 1], nbR = brg[k * N + j];
+            if (!nbL || nbL[0] < yTop) _lq.push(x0, yBot, z, 1, yTop - yBot, step, sideId, 255);
+            if (!nbR || nbR[0] < yTop) _lq.push(x1 - 1, yBot, z, 0, yTop - yBot, step, sideId, 255);
+            for (let m = i; m < j; m++) {
+              const mq = k * N + m, mx = (m - 1) * step, mb = brg[mq];
+              const nbN = brg[mq - N], nbS = brg[mq + N];
+              if (!nbN || nbN[0] < yTop) _lq.push(mx, yBot, z, 5, step, yTop - yBot, sideId, 255);
+              if (!nbS || nbS[0] < yTop) _lq.push(mx, yBot, z + step - 1, 4, step, yTop - yBot, sideId, 255);
+              if (mb[4]) {
+                const py0 = Math.max(1, Math.min(hs[mq] + 1, wls[mq] - 4));
+                if (yBot > py0) box(_lq, mx, py0, z, mx + step, yBot, z + step, mb[4]);
+              }
+              if (mb[5] && mb[6]) {
+                box(_lq, mx, yTop, z, mx + step, yTop + mb[5], z + step, mb[6]);
+              }
+              if (mb[7] && mb[8]) {
+                box(_lq, mx, mb[7] - 2, z, mx + step, mb[7] + 1, z + step, mb[8]);
+              }
+            }
+          }
+          i = j;
+        }
+      }
+    }
     const wf = step > 16 ? null : T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf && wf.cut) {
       const fx = Math.round(wf.x + wf.ux * 2), fz = Math.round(wf.z + wf.uz * 2);

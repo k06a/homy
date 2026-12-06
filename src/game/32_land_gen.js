@@ -887,16 +887,20 @@ const LandGen = Object.assign(Land.prototype, {
     if ((T.isl || T.rv) && Z1 >= ROAD.side0 - 1 && Z0 <= ROAD.side1 + 1 && (T.brg(X0) || T.brg(X1))) {
       for (let x = X0; x <= X1; x++) {
         if (!T.brg(x)) continue;
-        for (let z = Math.max(Z0, ROAD.side0 - 1); z <= Math.min(Z1, ROAD.side1 + 1); z++) {
+        const trkB = (T.gw | 0) >= 123 && T.trk(x);
+        const bz0 = trkB ? ROAD.c - 15 : ROAD.side0 - 1, bz1 = trkB ? ROAD.c + 15 : ROAD.side1 + 1;
+        for (let z = Math.max(Z0, bz0); z <= Math.min(Z1, bz1); z++) {
           const q = (z - Z0 + 1) * 18 + x - X0 + 1; if (_fl[q]) continue;
-          const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z);
-          const pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || Math.abs(z - ROAD.c) < 1);
-          put(x, LG - 1, z, rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb);
-          put(x, LG - 2, z, B.stone); put(x, LG - 3, z, B.stone);
+          const rail = z === bz0 || z === bz1, rs = rail ? 3 : T.road(x, z);
+          const pile = trkB
+            ? (x & 15) < 2 && (z === bz0 + 2 || z === bz1 - 2 || z === ROAD.c)
+            : (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || Math.abs(z - ROAD.c) < 1);
+          put(x, LG - 1, z, trkB ? B.plank : rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb);
+          put(x, LG - 2, z, trkB ? B.rail : B.stone); if (!trkB) put(x, LG - 3, z, B.stone);
           for (let y = LG; y < LG + 12; y++) put(x, y, z, 0);
           _kp[(z - Z0) << 4 | x - X0] = LG + KEEP;
-          if (rail) { put(x, LG + 3, z, B.metal); if ((x & 3) === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.metal); }
-          if (pile) for (let y = Math.max(0, _hs[q] - 1); y < LG - 3; y++) put(x, y, z, B.stone);
+          if (rail) { const rid = trkB ? B.rail : B.metal; put(x, LG + 3, z, rid); if ((x & 3) === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, rid); }
+          if (pile) for (let y = Math.max(0, _hs[q] - 1); y < LG - (trkB ? 2 : 3); y++) put(x, y, z, trkB ? B.rail : B.stone);
         }
       }
     }
