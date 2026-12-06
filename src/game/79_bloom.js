@@ -37,7 +37,11 @@ const Bloom = {
     const F = BLOOM, dc = [1, 0, -1, 0][l.d], ds = [0, 1, 0, -1][l.d], hx = l.x + dc * 1.6 + .5, hz = l.z + ds * 1.6 + .5, hy = l.y + 4.5;
     const u = (t + i * F.P / F.bees) / F.P, r = Math.floor(u), f = u - r; key = key || 'bee:' + l.key + ':' + i;
     let tk = this.tg.get(key);
-    if (!tk || tk.r !== r) { const g = this.target(l, i, r, T), gh = Night.probe(g[0], g[1]).h; tk = { r, x: g[0], z: g[1], y: Math.max(gh, Night.probe(g[0], g[1]).wl) + (g[2] ? 3.2 : 1.6), fl: g[2] }; if (this.tg.size > 600) this.tg.clear(); this.tg.set(key, tk); }
+    if (!tk || tk.r !== r) {
+      Night._wait = 0; const g = this.target(l, i, r, T), pr = Night.probe(g[0], g[1]);
+      tk = { r, x: g[0], z: g[1], y: Math.max(pr.h, pr.wl) + (g[2] ? 3.2 : 1.6), fl: g[2] };
+      if (!Night._wait) { if (this.tg.size > 600) this.tg.clear(); this.tg.set(key, tk); }
+    }
     if (f < .3 || f > .7) { const k = f < .3 ? f / .3 : (1 - f) / .3, e = k * k * (3 - 2 * k); return [hx + (tk.x - hx) * e, hy + (tk.y - hy) * e + Math.sin(Math.PI * e) * 6, hz + (tk.z - hz) * e]; }
     const q = (f - .3) / .4, a = q * 9 + i; return [tk.x + Math.cos(a) * 1.4 + Math.sin(a * 2.3) * .6, tk.y + .4 * Math.abs(Math.sin(a * 2)), tk.z + Math.sin(a * 1.3) * 1.4];
   },
@@ -45,6 +49,7 @@ const Bloom = {
   update(dt, p, on) {
     const w = this.w; this.seen.clear(); this.n = 0;
     if (!w || !on || Life.h < 8 || Life.h > 19.5 || Wx.r > .3 || Wx.snow > .5) { this.drop(); return; }
+    if (w.readyAt && !w.readyAt(p.x - 300, p.z - 300, p.x + 300, p.z + 300)) return;
     const t = Night.clock(), T = Life.T, s = w.T.s, F = BLOOM;
     // bees: out, a while at the flowers, back
     for (const l of this.hives(w.T, p.x, p.z, F.near)) {

@@ -97,10 +97,10 @@ const Drive = {
     if (i.on) u.inst.on = u.inst.use = i.on;
     Walk.w.removeInst(i); Save.touch(); return u;
   },
-  own(id, slots, x, y, z, yaw, vo) {
+  own(id, slots, x, y, z, yaw, vo, track) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
-    return Spawn.place(u, 'must');
+    return track ? (Town.place(u, 1), Spawn.track(u)) : Spawn.place(u, 'must');
   },
   release(c) {
     const y = Spawn.life(c.it, c.x, c.z, { y: c.y, body: 0 }), b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo);

@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  658: {
+    ru: [
+      "🚐 Прицепы-кемперы, дома на колёсах и лодочные прицепы уличных машин корректно восстанавливаются после перезагрузки мира без сбоев и дублирования на сцепке",
+      "⚡ Пчёлы и расписание аэропортов с гидропортами ждут готовности фоновых потоков и больше не вызывают секундные подвисания в первые секунды после входа в мир",
+    ],
+    en: [
+      "🚐 Caravans, teardrop campers, and boat trailers towed by street traffic restore cleanly across world reloads without errors or duplicate hitches",
+      "⚡ Bees and airport/seaplane dock timetables wait for background worker regions instead of causing multi-second freezes right after entering a world",
+    ],
+  },
   657: {
     ru: [
       "🚇 Дальний фокус в тоннелях: при взгляде вдоль автодорожного, железнодорожного или подземного тоннеля весь свод до выходного портала и залитый светом участок долины за ним (~270–350 м) сразу держатся в точных 20 см вокселях и квадродереве LOD0 без ложных бетонных заглушек и постоянной перестройки геометрии при приближении",

@@ -155,7 +155,7 @@ const Town = {
     }
     return true;
   },
-  spawnCar(p, sv) {
+  spawnCar(p, sv, saved) {
     const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1;
     const x0 = p.x + (R.chance(.5) ? -1 : 1) * (Sim.visR(8, 32) + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
     let tot = 0; for (const k of TOWN_KINDS) if (!Veh.bus(k[0]) && k[0] !== 'car_bus') tot += k[1] * (1 + k[2] * rr);
@@ -167,9 +167,13 @@ const Town = {
       for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
       if (N && Math.abs(x - N.kx) < 40) return;
     }
-    const c = this.build(kind, x, z, yaw, { R, seed, farm: sv && sv.fk || null }); if (!c) return;
+    const c = this.build(kind, x, z, yaw, { R, seed, farm: sv && sv.fk || null, noHk: saved }); if (!c) return;
     c.edge = edge; c.mode = 'lane'; c.dir = dir; if (sv && sv.fk) c.fk = sv.fk;
-    if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park'; }
+    if (sv) {
+      c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane';
+      if (c.mode === 'you' || c.mode === 'route') c.mode = c.occ[0] ? 'back' : 'park';
+      if (saved && sv.tw && sv.tk < 3) { c.empty = true; c.crew.length = 0; c.occ.length = 0; this.place(c, 1); return Spawn.track(c); }
+    }
     return sv ? Spawn.place(c, 'fit') : Spawn.way(c, 'skip', { y: LG });
   },
   row(c) {
@@ -180,8 +184,9 @@ const Town = {
       own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '', fk: c.fk || '',
     };
   },
-  revive(r, p, keep) {
-    const c = r.own ? Drive.own(r.kind, r.sl ? JSON.parse(r.sl) : null, r.x, r.y, r.z, r.yaw, r.vo) : r.rs ? this.reroute(r) : this.spawnCar(p, r); if (!c) return null;
+  revive(r, p, keep, saved) {
+    const hk = !!(saved && r.tw && r.tk < 3);
+    const c = r.own ? Drive.own(r.kind, r.sl ? JSON.parse(r.sl) : null, r.x, r.y, r.z, r.yaw, r.vo, hk) : r.rs ? this.reroute(r) : this.spawnCar(p, r, saved); if (!c) return null;
     if (r.you) { const u = c.units[(r.you - 1) >> 6], n = (r.you - 1) & 63, yaw = p.yaw, pitch = p.pitch; if (u && u.veh.seats && u.veh.seats[n]) { Drive.enter({ u, n }); p.yaw = yaw; p.pitch = pitch; } }
     if (r.dn) try { Dent.set(c, JSON.parse(r.dn)); } catch (e) {}
     if (r.on && c.inst) c.inst.on = c.inst.use = 1;
@@ -211,14 +216,17 @@ const Town = {
     const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
     const grown = () => R.chance(.15) ? 'o' : 'a';
     const main = kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : TOWN_MAIN[kind] || kind;
-    const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' || main === 'golf_cart' ? null : (k => CARS_N[main] ? null : k)(R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)))); if (!c) return null;
+    const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : Veh.has(main, 'towed') || main === 'golf_cart' ? null : (k => CARS_N[main] ? null : k)(R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)))); if (!c) return null;
     c.units = [c]; c.kind = kind; c.dv = R();
     const hook = (u, front, lap) => { if (!u) return null; u.off = (front ? 1 : -1) * (c.len / 2 + u.len / 2 - lap); c.units.push(u); return u; };
     const horsebox = () => {
       const t = hook(unit('trailer_horse', R.pick(['#e9ecef', '#c9ccd2', '#f4f1ea', '#8a8f98', '#e2b84a'])), false, .5); if (!t) return;
       if (R.chance(.4)) { beast(t, 'horse', -6.5, 28, 10, R.pick(TOWN_HORSE)); beast(t, 'horse', 6.5, 28, 10, R.pick(TOWN_HORSE)); } else beast(t, 'horse', R.chance(.5) ? 5 : -5, 28, 10, R.pick(TOWN_HORSE));
     };
-    if (opt && opt.farm) { const o = Farm.driver && Farm.driver(opt.farm, R); if (o) { o.inst.legs = 1; o.inst.arms = 4; this.seat(c, o, 0); c.crew.push(o); } else sit(c, 0, 'a', 1, 4); }
+    if (!c.veh.seats) {
+      c.empty = true;
+      if (c.veh.tr) { c.inst.slots[Veh.has(c, 'slip') ? SLIP.sl + 1 : 1][0] = opt && opt.col || TOWN_COL.car[(Math.imul(seed, 2654435761) >>> 9) % TOWN_COL.car.length]; instColors(c.inst); }
+    } else if (opt && opt.farm) { const o = Farm.driver && Farm.driver(opt.farm, R); if (o) { o.inst.legs = 1; o.inst.arms = 4; this.seat(c, o, 0); c.crew.push(o); } else sit(c, 0, 'a', 1, 4); }
     else switch (kind) {
       case 'car_pickup': {
         sit(c, 0, grown(), 1, 4); if (R.chance(.5)) sit(c, 1, R.chance(.2) ? 'k' : grown(), 1, 0);
@@ -238,7 +246,7 @@ const Town = {
       case 'car_crane': sit(c, 0, 'a', 1, 4); break;
       case 'car_tow': {
         sit(c, 0, 'a', 1, 4); const q = R(), n = Math.floor(R() * CARS_N.car), rv = R() < .2, h = (R() * 4294967296) >>> 0;
-        if (!solo && q < .55) { const it = Cars.it('car', n), b = it && this.unit('car', Cars.slots(it, h), x, z, yaw, it); if (b) { b.units = [b]; b.kind = 'car'; b.seed = h; b.empty = true; Hitch.join(c, b, 'lift', rv, 1); } }
+        if (!solo && !(opt && opt.noHk) && q < .55) { const it = Cars.it('car', n), b = it && this.unit('car', Cars.slots(it, h), x, z, yaw, it); if (b) { b.units = [b]; b.kind = 'car'; b.seed = h; b.empty = true; Hitch.join(c, b, 'lift', rv, 1); } }
         break;
       }
       case 'car_police': case 'car_ambulance': case 'boat_police': case 'car_works': break;
@@ -265,9 +273,9 @@ const Town = {
         if (S > 3 && R.chance(.22)) { let n = S - 1; while (n > 1 && c.occ[n]) n--; const st = n > 1 ? c.veh.seats[n] : null; if (st) beast(c, 'pet_dog', st[0], st[1], c.veh.hip - 2, R.pick(LIFE_FUR)[0]); }
       }
     }
-    if (!solo && c.units.length === 1 && /^car(_xl|_van|_pickup|_mini)?$/.test(kind)) {
+    if (!solo && !(opt && opt.noHk) && c.units.length === 1 && /^car(_xl|_van|_pickup|_mini)?$/.test(kind)) {
       const q = R(), id = q < .032 && kind !== 'car_mini' ? 'caravan' : q < .05 ? 'camper' : q < .065 && /_xl|_pickup/.test(kind) ? 'trailer_boat' : null;
-      if (id) { const t = unit(id, null); if (t) { t.units = [t]; t.kind = t.id; t.seed = (seed ^ 0x51ed) >>> 0; t.empty = true; t.inst.slots[id === 'trailer_boat' ? SLIP.sl + 1 : 1][0] = R.pick(TOWN_COL.car); instColors(t.inst); Hitch.join(c, t, 'ball', false, 1); } }
+      if (id) { const t = this.build(id, x, z, yaw, { seed: (seed ^ 0x51ed) >>> 0, solo: true }); if (t) Hitch.join(c, t, 'ball', false, 1); }
     }
     c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }
     { const K = Vcls.get(c); c.vmax = K.top * (VCLS[K.cls].p || .85) * (.88 + c.dv * .24); }
@@ -577,7 +585,8 @@ const Town = {
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }
     const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.visR(10, 32) && e.y < LG + 260;
     if (this.pend && !(now() - (this.pendT || (this.pendT = now())) < 8000 && this.pend.some(r => r.fk && !FarmFolk.readyKey(r.fk)))) {
-      const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; this.pendT = 0; Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1))));
+      const rows = this.pend, keep = new Set(rows.map(r => r.tw).filter(Boolean)); this.pend = null; this.pendT = 0;
+      Hitch.relink(rows, rows.map((r, i) => this.revive(r, p, r.tw || keep.has(i + 1), 1)));
     }
     Occ.tick();
     this.cross.length = 0;

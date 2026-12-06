@@ -31,7 +31,7 @@ const Hitch = {
   spot(a) { const t = a.veh.wl; return t ? t.lz : -a.len / 2 - .2; },
   // b goes on the hitch of a (b is a vehicle of the street, alone; at: already up, a reload)
   join(a, b, k, rv, at) {
-    if (b.units.length > 1 || b === a || b.hk) return false;
+    if (b.units.length > 1 || b === a || b.hk || a.units.some(u => u.hk)) return false;
     const i = Town.cars.indexOf(b); if (i >= 0) Town.cars.splice(i, 1);
     this.unrope(b, true);
     const g = this.geo(b, k, rv), ho = this.spot(a);
@@ -195,7 +195,11 @@ const Hitch = {
   relink(rows, made) {
     rows.forEach((r, i) => {
       const b = made[i], a = r.tw ? made[r.tw - 1] : null; if (!b || !r.tw) return;
-      if (!a) { if (b.mode === 'tow') b.mode = 'park'; return; }
+      if (!a) {
+        if (b.mode === 'tow') b.mode = 'park';
+        if (r.tk < 3) { const k = Town.cars.indexOf(b); if (k >= 0) Town.cars.splice(k, 1); if (!Spawn.place(b, b.own ? 'must' : 'fit') && b.own) Drive.park(b); }
+        return;
+      }
       if (r.tk === 3) { const q = this.rope(a, b, r.te || 1); if (q && r.tl != null) q.len = r.tl; }
       else this.join(a, b, r.tk === 2 ? 'ball' : 'lift', r.te < 0, true);
     });

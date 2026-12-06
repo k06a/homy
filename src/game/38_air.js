@@ -109,8 +109,8 @@ const Air = {
   },
   // the airport whose rectangle (with its skirt) holds (x, z), or null
   at(T, x, z) {
-    const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G); let c = T._arl;
-    if (!c || c.rx !== rx || c.rz !== rz) c = T._arl = { rx, rz, A: this.site(T, rx, rz) };
+    if (!this.ok(T)) return null; const rx = Math.floor(x / AIR_G), rz = Math.floor(z / AIR_G), M = T._air; let c = T._arl;
+    if (!c || c.rx !== rx || c.rz !== rz) { if (!(M && M.has(this.key(rx, rz))) && this.askRegion && this.askRegion(T, rx, rz)) return null; c = T._arl = { rx, rz, A: this.site(T, rx, rz) }; }
     const A = c.A; return A && x >= A.x0 && x <= A.x1 && z >= A.z0 && z <= A.z1 ? A : null;
   },
   // the frame of an airport: world ↔ (u along the runway, v towards the town)
@@ -136,7 +136,7 @@ const Air = {
     if (!A) return null;
     return {
       dock: A.dock ? 1 : 0, key: A.key, rx: A.rx, rz: A.rz, name: A.name,
-      sgx: A.s ? A.s.gx : A.sgx, sgz: A.s ? A.s.gz : A.sgz,
+      sgx: A.s ? A.s.gx : A.sgx, sgz: A.s ? A.s.gz : A.sgz, sk: A.s ? A.s.kind : A.sk,
       x: A.x, z: A.z, y: A.y, nx: A.nx, nz: A.nz, dx: A.dx, dz: A.dz,
       fx: A.fx, fz: A.fz, vs: A.vs, ky: A.ky,
       x0: A.x0, z0: A.z0, x1: A.x1, z1: A.z1,
@@ -429,7 +429,7 @@ const Air = {
     return W[k] = { A, B, k, ab, ba, P, G: (P - fl) / 2, g: 0, ph: 0, id, ty, al: this.line(T, id), mv: [null, null], out: 0 };
   },
   // the aircraft of a route: jets between two cities (mostly), turboprops where a town is small
-  type(T, A, B, k) { const n = (A.s.kind === 2) + (B.s.kind === 2), h = hash2(A.rx * 5 + k, A.rz * 3 - k, T.s + 947); return h < [.2, .5, .85][n] ? 'jet' : 'prop'; },
+  type(T, A, B, k) { const sk = X => (X.s ? X.s.kind : X.sk) === 2, n = sk(A) + sk(B), h = hash2(A.rx * 5 + k, A.rz * 3 - k, T.s + 947); return h < [.2, .5, .85][n] ? 'jet' : 'prop'; },
   // the airline of a route: its two letters (the flight numbers) and its colours (the tail and the stripe)
   line(T, id) {
     const h = k => hash2(id, k, T.s + 4471), L = AIR_LINES[Math.floor(h(1) * AIR_LINES.length)], a = 'ABCDEFGHJKLMNOPRSTUVWXYZ';

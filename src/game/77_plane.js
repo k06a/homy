@@ -29,9 +29,14 @@ const Plane = {
   w: null, o: [0, 0, 0, 0, 0, 0, 0], live: new Map(), scanT: 0, rts: [], go: null, fl: null, pend: null, desk: 0, deskT: 0, park: new Map(), own: null, ownRow: null, hud: '', tk: null, tkRow: null, nw: null, bd: null, bdA: null, bdL: null, bdT: 0, growT: 0,
   reset(w) { this.w = w; this.live = new Map(); this.scanT = 0; this.rts = []; this.go = null; this.fl = null; this.desk = 0; this.park = new Map(); this.own = null; this.hud = ''; this.tk = null; this.tkRow = null; this.nw = null; this.hide(); },
   // a ticket after a reload: the airports by their regions (the next flight is looked up when the player is at that airport)
-  reticket(T) { const r = this.tkRow; this.tkRow = null; const S = this.siteOf(r.w), D = S(T, r.dx, r.dz), X = r.a != null ? S(T, r.a, r.b) : null; if (D) this.tk = { d: D, legs: [], k: 0, at: X }; },
+  reticket(T) {
+    const r = this.tkRow, D = this.readySite(r.w, T, r.dx, r.dz); if (D === undefined) return;
+    const X = r.a != null ? this.readySite(r.w, T, r.a, r.b) : null; if (X === undefined) return;
+    this.tkRow = null; if (D) this.tk = { d: D, legs: [], k: 0, at: X };
+  },
   // the airport (w: 0) or the seaplane dock (w: 1) of a region, and the one the player is in
   siteOf(w) { return w ? (T, rx, rz) => Air.dsite(T, rx, rz) : (T, rx, rz) => Air.site(T, rx, rz); },
+  readySite(w, T, rx, rz) { const k = Air.key(rx, rz) + (w ? DOCK_K : 0), M = w ? T._dock : T._air; if (!(M && M.has(k)) && Air.askRegion(T, rx, rz)) return undefined; return this.siteOf(w)(T, rx, rz); },
   port(T, p) { return Air.at(T, p.x, p.z) || Air.dat(T, p.x, p.z); },
   clock() { return Wx.clock(); },
   T() { return this.w && this.w.inf ? this.w.T : null; },
@@ -62,10 +67,13 @@ const Plane = {
   // the routes of the airports within a region of the player (a new region is worked out at most once a scan: it takes a few milliseconds)
   scan(T, p) {
     const rx = Math.floor(p.x / AIR_G), rz = Math.floor(p.z / AIR_G), M = T._air || (T._air = new Map()), DM = T._dock || (T._dock = new Map()), out = new Set(); let budget = 1;
+    if (typeof Facts !== 'undefined') Facts.begin();
     const add = A => { if (A) for (let k = 0; k < 4; k++) { if (!Air.known(T, A, k) && (budget-- <= 0 || !Air.step(T, A, k))) continue; const R = Air.route(T, A, k); if (R) out.add(R); } };
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      const key = Air.key(rx + dx, rz + dz); if (M.has(key) || budget-- > 0) add(Air.site(T, rx + dx, rz + dz));
-      if (Air.dok(T) && (DM.has(key + DOCK_K) || budget-- > 0)) add(Air.dsite(T, rx + dx, rz + dz));   // the seaplane dock (38_dock.js)
+      const x = rx + dx, z = rz + dz, key = Air.key(x, z), ka = M.has(key), kd = !Air.dok(T) || DM.has(key + DOCK_K);
+      if ((!ka || !kd) && Air.askRegion(T, x, z)) continue;
+      if (ka || budget-- > 0) add(Air.site(T, x, z));
+      if (Air.dok(T) && (kd || budget-- > 0)) add(Air.dsite(T, x, z));   // the seaplane dock (38_dock.js)
     }
     this.rts = [...out];
   },
@@ -324,12 +332,13 @@ const Plane = {
   },
   // after a reload: back into the seat of the same flight
   rejoin() {
-    const r = this.pend, T = this.T(), S = this.siteOf(r.w), A = S(T, r.a, r.b); if (!A) { this.pend = null; return; }
+    const r = this.pend, T = this.T(), A = this.readySite(r.w, T, r.a, r.b); if (A === undefined) return;
+    if (!A) { this.pend = null; return; }
     const R = Air.route(T, A, r.k); if (!R) { this.pend = null; return; } const c = this.live.get(R.id * 2 + r.i); if (!c) return;
     this.pend = null; if (c.occ[r.s] && c.occ[r.s] !== 'you') { const o = c.occ[r.s], i = c.crew.indexOf(o); if (i >= 0) c.crew.splice(i, 1); Town.vacate(c, o); }
     const p = Walk.p, yaw = p.yaw, pitch = p.pitch; Drive.enter({ u: c, n: r.s, now: 1 }); p.yaw = yaw; p.pitch = pitch;
-    this.fl = { c, seat: r.s, to: r.to ? S(T, r.ta, r.tb) : null, st: '' }; if (!this.fl.to) this.fl.to = c.q && c.q.to;
-    if (r.dx != null) { const D = S(T, r.dx, r.dz); if (D) this.tk = { d: D, legs: [], k: 0, at: null }; }   // flying on a ticket further on
+    this.fl = { c, seat: r.s, to: r.to ? this.readySite(r.w, T, r.ta, r.tb) || null : null, st: '' }; if (!this.fl.to) this.fl.to = c.q && c.q.to;
+    if (r.dx != null) { const D = this.readySite(r.w, T, r.dx, r.dz); if (D) this.tk = { d: D, legs: [], k: 0, at: null }; }   // flying on a ticket further on
   },
   isPlane(c) { return !!(c && Veh.body(c) === 'wing' && !Veh.has(c, 'solo')); },
   // the Walk hint while flying: where to, height and speed
