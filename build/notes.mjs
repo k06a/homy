@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  653: {
+    ru: [
+      "⚡ Мгновенный вход в новый и сохранённый мир (<80 мс): дом сразу рисуется в полной воксельной детализации и с мебелью на первом же кадре без 3–4 секунд ожидания «одного кирпича», а мир вокруг плавно достраивается в фоне без единого фриза",
+      "🚀 Нативный рендерер WebGPU (WGSL + @compute-отсечение горизонта и пирамиды видимости) и стерео WebXR через XRGPUBinding с аппаратным буфером глубины depth24plus для Meta Quest и Apple Vision Pro — с чистым переключением на WebGL2 без хаков (переключатель ⚡ WebGPU в меню)",
+      "🧠 Архитектура памяти и скорости v3: −50 % видеопамяти буферов в режиме WebGPU (ленивая синхронизация с WebGL2), упаковка холодных чанков и связывание ресурсов GPU без аллокаций, плоские SoA-массивы отсечения групп",
+      "🏛️ Новое качество и смыслы генераторов (дом 13, участок 13, мир 123): тории и кромлехи на видовых обрывах разворачиваются лицом к морю и долинам, портовые площади со старыми якорями строятся именно у большой воды, гостиные и столовые тянутся к солнечному саду, садовые постройки соединены каменными дорожками, а палитра интерьеров отвечает архитектурной традиции дома",
+    ],
+    en: [
+      "⚡ Instant entry into new and saved worlds (<80 ms): the full voxel house and exterior furnishings appear on Frame 1 with zero 3–4 s coarse-box delay, while infinite surroundings stream smoothly in the background with zero freezes",
+      "🚀 Native WebGPU renderer (WGSL + @compute frustum and curved-planet culler) and stereo WebXR via XRGPUBinding with hardware depth24plus reprojection for Meta Quest and Apple Vision Pro — with a clean zero-hack fallback to WebGL2 (⚡ WebGPU toggle in menu)",
+      "🧠 Performance & memory architecture v3: −50 % VBO VRAM in WebGPU mode via lazy WebGL2 sync, zero-allocation cold chunk packing and GPU bind-group caching, and flat SoA group frustum culling",
+      "🏛️ Next-level generator semantics (house 13, lot 13, world 123): scenic overlook shrines and stone circles orient toward sea and valley vistas, harbour squares form exclusively by navigable water, day rooms open onto the sunny back garden, stepping-stone paths link garden outbuildings, and interior colour palettes match each house's architectural tradition",
+    ],
+  },
   652: {
     ru: ["🌄 Превью мира на стартовом экране прорисовывается с максимальной воксельной детализацией и дальним горизонтом, плавно подгружаясь из фоновых потоков",
       "🗂️ Все иконки, карточка превью и локальные скриншоты документации собраны в единую структуру папки assets/ и сжаты через Zopfli"],
