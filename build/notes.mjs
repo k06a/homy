@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  654: {
+    ru: [
+      "🌞 В нативный WebGPU-рендерер (и стерео WebXR) перенесена оригинальная художественная картинка игры 1-в-1: 4-каскадные мягкие тени (включая живую пятнистую тень листвы на ветру), объёмные солнечные лучи сквозь кроны и крыши, тени облаков и все 30 матовых процедурных воксельных фактур (кирпич, доски, трава с кромкой земли, черепица, листва, блики на воде) без лишнего пластикового блеска",
+    ],
+    en: [
+      "🌞 Full 1:1 visual parity in the native WebGPU & stereo WebXR renderer: 4-cascade soft PCSS shadows (with wind-drifting dappled leaf light), 16-step volumetric sun beams through crowns and roofs, moving cloud shadows, and all 30 matte procedural voxel textures (brick, planks, grass with soil edge, shingles, leaves, water sparkles) with zero plastic glare",
+    ],
+  },
   653: {
     ru: [
       "⚡ Мгновенный вход в новый и сохранённый мир (<80 мс): дом сразу рисуется в полной воксельной детализации и с мебелью на первом же кадре без 3–4 секунд ожидания «одного кирпича», а мир вокруг плавно достраивается в фоне без единого фриза",

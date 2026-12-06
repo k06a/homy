@@ -101,6 +101,7 @@ const Shadow = {
     this.fbo = [];
     for (let i = 0; i < 5; i++) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, t, 0, i); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); this.fbo.push(f); }
     this.size = size; this.off(); Mem.setTex('shadow', size * size * 10);
+    if (typeof Wgpu !== 'undefined' && Wgpu.dev) Wgpu.shAlloc(size);
   },
   off() { this.ok = false; this.job = null; for (const s of this.st) s.ok = false; },
   // the light's own view of the square of side 2R around c: an orthographic camera looking down the light, moved in whole texels
@@ -129,6 +130,13 @@ const Shadow = {
     for (let j = 0; j < 4; j++) { const w = m[j * 4 + 3], a = m[j * 4], b = m[j * 4 + 1], d = m[j * 4 + 2]; pl[j] = w + a; pl[4 + j] = w - a; pl[8 + j] = w + b; pl[12 + j] = w - b; pl[16 + j] = d + zn * w; pl[20 + j] = w - d; }
   },
   pass(cam, layer, i, casters, time) {
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) {
+      const t0 = Stats.tris;
+      Wgpu.beginShadow(cam, layer, !cam.from, time);
+      try { casters(cam, i); } finally { Wgpu.endShadow(); }
+      this.tri[i === 3 ? 0 : 1] = Stats.tris - t0;
+      return;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[layer]); gl.viewport(0, 0, this.size, this.size); if (!cam.from) gl.clear(gl.DEPTH_BUFFER_BIT);
     // the scene code talks to "the main program": for this pass that is the depth-only one
     const mp = PM.p, mu = PM.u, t0 = Stats.tris; PM.p = PSH.p; PM.u = PSH.u;
@@ -143,17 +151,23 @@ const Shadow = {
   // Once per frame, before the views are drawn. c — the player's eye, far — how far the world is shown,
   // casters(cam, i) draws what casts: i = 0..2 — the still world for that map, 3 — the movers
   update(t, c, far, casters) {
-    if (!this.on || Sky.classic || (typeof Wgpu !== 'undefined' && Wgpu.rec)) { if (!this.on || Sky.classic) this.off(); return; }
+    if (!this.on || Sky.classic) { this.off(); return; }
+    const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
     // The size is chosen once and may only grow, and only well above the threshold: the quality number moves all the time, and a new
     // texture means every map is drawn anew while the light falls back to the plain one (the whole picture would blink at the threshold)
-    const px = Quality.px(), big = !Mem.small(); if (!this.size) this.alloc(big && px >= 360 ? 2048 : 1024); else if (big && this.size < 2048 && px >= 440) this.alloc(2048);   // five layers of 2048² take 40 MB: not on a device with little memory
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.def); gl.activeTexture(gl.TEXTURE0);   // no program may read the maps while they are drawn
-    const L = Sky.L, st = this.st;
-    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.enable(gl.CULL_FACE);
-    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
+    const px = Quality.px(), big = !Mem.small();
+    if (!this.size) this.alloc(big && px >= 360 ? 2048 : 1024);
+    else if (big && this.size < 2048 && px >= 440) this.alloc(2048);   // five layers of 2048² take 40 MB: not on a device with little memory
+    else if (wg && Wgpu.dev && Wgpu.shSize !== this.size) Wgpu.shAlloc(this.size);
+    if (!wg) {
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.def); gl.activeTexture(gl.TEXTURE0);   // no program may read the maps while they are drawn
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.enable(gl.CULL_FACE);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
+      gl.disable(gl.SCISSOR_TEST);
+    }
     // --- the movers: every frame
-    gl.disable(gl.SCISSOR_TEST);
-    const cd = this.cam[1]; this.fit(cd, 3, L, c, this.R[3]); this.planes(cd); this.pass(cd, 4, 3, casters, 0);
+    const cd = this.cam[1]; this.fit(cd, 3, Sky.L, c, this.R[3]); this.planes(cd); this.pass(cd, 4, 3, casters, 0);
+    const L = Sky.L, st = this.st;
     this.M.set(cd.vp, 48); this.P.set(cd.P, 12);
     // --- the still world: on cold entry, draw cascades 0 & 1 (full 154m×154m house/yard/street, ~4ms) + clear cascade 2 so Frame 1 has crisp shadows in ~4ms!
     const coldInit = !this.job && !st[0].ok && !st[1].ok && !st[2].ok;
@@ -174,7 +188,8 @@ const Shadow = {
       {
         const i = 2, s = st[2];
         this.fit(cam, i, L, c, clamp(far + 64, 700, this.R[2])); this.planes(cam);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[s.layer]); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT);
+        if (wg) Wgpu.clearShadowLayer(s.layer);
+        else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[s.layer]); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT); }
         this.M.set(cam.vp, i * 16); this.P.set(cam.P, i * 4);
         s.L[0] = cam.L[0]; s.L[1] = cam.L[1]; s.L[2] = cam.L[2];
         s.c[0] = cam.c[0]; s.c[1] = cam.c[1]; s.c[2] = cam.c[2];
@@ -204,7 +219,7 @@ const Shadow = {
         }
       }
     }
-    gl.disable(gl.POLYGON_OFFSET_FILL);
+    if (!wg) gl.disable(gl.POLYGON_OFFSET_FILL);
   },
   // the maps for a program that receives shadows (the main one, the post pass)
   bind(u, on) {

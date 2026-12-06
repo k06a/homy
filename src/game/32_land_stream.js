@@ -63,6 +63,7 @@ const LandStream = Object.assign(Land.prototype, {
           const row = at / OWN_N | 0;
           if (!(row >= this.ownR0)) this.ownR0 = row;
           if (!(row <= this.ownR1)) this.ownR1 = row;
+          this._ownVer = (this._ownVer | 0) + 1;
         }
       }
     }
@@ -107,6 +108,7 @@ const LandStream = Object.assign(Land.prototype, {
         const row = at / OWN_N | 0;
         if (!(row >= this.ownR0)) this.ownR0 = row;
         if (!(row <= this.ownR1)) this.ownR1 = row;
+        this._ownVer = (this._ownVer | 0) + 1;
       }
     }
   },
@@ -329,7 +331,7 @@ const LandStream = Object.assign(Land.prototype, {
       const cx = gx * 2 + i, cz = gz * 2 + k, col = this.cols.get(ckey(cx, cz)), at = Own.at(B, cx, cz);
       let v = col && col.mesh && col.ready ? 255 : 0;
       if (v && B[at] < 255) { if (B[at]) continue; if (Vis.live) { v = 1; col._ot = -1; (this.ownL || (this.ownL = [])).push(col); } }
-      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; this._ownVer = (this._ownVer | 0) + 1; }
     }
   },
   ownTick() {
@@ -339,7 +341,7 @@ const LandStream = Object.assign(Land.prototype, {
       if (on && col._ot < 0) col._ot = Vis.t;
       const v = on ? Own.share((Vis.t - col._ot) / VIS.born) : B[at];
       if (!on || v >= 255) L.splice(i, 1);
-      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; }
+      if (B[at] !== v) { B[at] = v; const r = at / OWN_N | 0; if (!(r >= this.ownR0)) this.ownR0 = r; if (!(r <= this.ownR1)) this.ownR1 = r; this._ownVer = (this._ownVer | 0) + 1; }
     }
   },
   meshJs(P, ax, ay, az) {

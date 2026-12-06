@@ -1529,7 +1529,7 @@ class Land {
     const OE = this._ownE || (this._ownE = { has: (k, tx, tz) => { const l = this.lods[k].get(ckey(tx, tz)); return l ? l.f ? 2 : 1 : 0; }, R: k => this.lodR(k), no: () => false, o: [0, 0, 0, 0] });
     OE.fine = coarse ? OE.no : fine; OE.px = px; OE.pz = pz; OE.top = this.lodTop(); OE.far = ly === 2; OE.farM = this.farM || 0; OE.ex = !coarse && this.inf;
     const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
-    const oc = this._oc = cut && OE.ex && (wg ? !!(this.ownB && this.ownR0 <= this.ownR1) : u.uOwn != null && this.ownBind());
+    const oc = this._oc = cut && OE.ex && (wg ? !!this.ownB : u.uOwn != null && this.ownBind());
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;
     if (oc && of > -9) { if (wg) Wgpu.setOwn(this, 0, oz, OWN_N * 8 - 32, OWN_N - 1); else gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1); }

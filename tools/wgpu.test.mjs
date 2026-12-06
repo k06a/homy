@@ -1,4 +1,4 @@
-// Native WebGPU renderer, @compute culler, WebXR XRGPUBinding stereo pass & zero-hack WebGL2 fallback: node tools/test.mjs wgpu
+// Native WebGPU renderer: 4-cascade shadows, volumetric sun beams, matte procedural voxels, @compute culler, XRGPUBinding & WebGL2 fallback: node tools/test.mjs wgpu
 import './chrome.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -48,14 +48,63 @@ try {
   assert.ok(startRes.tris > 5000, 'Start Screen rendered >5k triangles via WebGPU: ' + startRes.tris);
   console.log('ok 1 Start Screen WebGPU rendered ' + startRes.tris + ' triangles with 0 validation errors');
 
-  await page.evaluate(() => G.Game.play());
-  await sleep(1800);
+  await page.evaluate(() => {
+    const code = G.Seed.enc(Object.assign({ type: 'cottage', site: ['town', 'river'], biome: 'meadow', extras: ['furnish'] }, G.GENV), 4242);
+    G.UIStart.typed(code);
+    G.Game.play();
+  });
+  await sleep(3000);
 
   const walkRes = await page.evaluate(async () => {
     const dev = G.Wgpu.dev;
+    G.Wx.mode = 1; G.Wx.dirty = true;
+    for (let i = 0; i < 6; i++) G.Wx.tick(0.1, G.Walk.p, G.Walk.w, false);
+    G.Walk.dayT = 140; G.Sky.t = 140; G.Sky.tick(0.016, 140);
+    G.Walk.p.fly = true; G.Walk.p.vx = G.Walk.p.vy = G.Walk.p.vz = 0;
+    G.Walk.p.x = -12; G.Walk.p.z = 55; G.Walk.p.y = 75; G.Walk.eyeY = 82;
+    G.Walk.p.yaw = 1.45; G.Walk.p.pitch = -0.18;
+
     dev.pushErrorScope('validation');
-    G.Render.frame(performance.now() / 1000, 1 / 60);
+    G.Shadow.on = true; G.Shadow.off();
+    for (let i = 0; i < 10; i++) G.Render.frame(10 + i * 0.05, 0.016);
     const valWalk = await dev.popErrorScope();
+
+    const grab = async () => {
+      const w = G.Render.rt.w, h = G.Render.rt.h, bpr = (w * 4 + 255) & ~255;
+      const outTex = dev.createTexture({ size: [w, h], format: G.Wgpu.fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+      const rdBuf = dev.createBuffer({ size: bpr * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const pipes = G.Wgpu.initPipes(dev, 'rgba16float');
+      const enc = dev.createCommandEncoder();
+      const ppass = enc.beginRenderPass({ colorAttachments: [{ view: outTex.createView(), clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+      ppass.setPipeline(pipes.pPost); ppass.setBindGroup(0, G.Wgpu.postBG); ppass.draw(3, 1, 0, 0); ppass.end();
+      enc.copyTextureToBuffer({ texture: outTex }, { buffer: rdBuf, bytesPerRow: bpr }, [w, h]);
+      dev.queue.submit([enc.finish()]);
+      await rdBuf.mapAsync(GPUMapMode.READ);
+      const u8 = new Uint8Array(rdBuf.getMappedRange()).slice();
+      rdBuf.unmap(); rdBuf.destroy(); outTex.destroy();
+      return { u8, w, h, bpr };
+    };
+
+    const withSh = await grab();
+    G.Wgpu.postData[15] = 0; dev.queue.writeBuffer(G.Wgpu.postBuf, 0, G.Wgpu.postData);
+    const noRay = await grab();
+    G.Shadow.on = false; G.Shadow.off();
+    for (let i = 0; i < 4; i++) G.Render.frame(11 + i * 0.05, 0.016);
+    const noSh = await grab();
+    G.Shadow.on = true; G.Shadow.off();
+    for (let i = 0; i < 6; i++) G.Render.frame(12 + i * 0.05, 0.016);
+
+    let shDarkPx = 0, rayLitPx = 0, overWhitePx = 0;
+    const { w, h, bpr } = withSh;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = y * bpr + x * 4;
+      const lw = withSh.u8[o] + withSh.u8[o + 1] + withSh.u8[o + 2];
+      const ln = noSh.u8[o] + noSh.u8[o + 1] + noSh.u8[o + 2];
+      const lr = noRay.u8[o] + noRay.u8[o + 1] + noRay.u8[o + 2];
+      if (ln - lw > 25) shDarkPx++;
+      if (lw - lr > 6) rayLitPx++;
+      if (withSh.u8[o] === 255 && withSh.u8[o + 1] === 255 && withSh.u8[o + 2] === 255) overWhitePx++;
+    }
 
     // Test @compute frustum + curved-planet culler
     const boxes = new Float32Array(2048 * 8);
@@ -81,7 +130,7 @@ try {
       xrGpu: { getViewSubImage: (_l, v) => ({ colorTexture: xrCol, depthStencilTexture: xrDep, imageIndex: v.idx, viewport: { x: 0, y: 0, width: 512, height: 512 } }) },
       dbg: { frames: 0, eyes: 0, size: '' },
     });
-    G.Wgpu.rec = 1;
+    G.Wgpu.beginRec(512, 512);
     try { G.Wgpu.drawXR(fakeVr, G.Walk.cam, c => G.Walk.eye(c, performance.now() / 1000, null)); }
     finally { G.Wgpu.rec = 0; }
     xrCol.destroy(); xrDep.destroy();
@@ -99,6 +148,9 @@ try {
       valWalk: valWalk ? valWalk.message : null,
       valXr: valXr ? valXr.message : null,
       xrEyes: fakeVr.dbg.eyes,
+      shDarkPx,
+      rayLitPx,
+      overWhitePx,
       cull,
       glFallback,
       wgpuRestored,
@@ -110,12 +162,14 @@ try {
   assert.equal(walkRes.valWalk, null, '0 WebGPU validation errors in Walk mode');
   assert.equal(walkRes.valXr, null, '0 WebGPU validation errors in XRGPUBinding stereo pass');
   assert.equal(walkRes.xrEyes, 2, 'XRGPUBinding rendered both stereo eyes');
+  assert.ok(walkRes.shDarkPx > 5000, '4-cascade shadows cast real dynamic shade across scene: ' + walkRes.shDarkPx + ' px');
+  assert.ok(walkRes.rayLitPx > 3000, '16-step volumetric sun beams light air shafts: ' + walkRes.rayLitPx + ' px');
+  assert.equal(walkRes.overWhitePx, 0, '0 shiny blown-out matte pixels');
   assert.ok(walkRes.cull.visible > 0 && walkRes.cull.visible < 2048, '@compute culler culled frustum+horizon');
   assert.ok(walkRes.glFallback && walkRes.wgpuRestored, 'live WebGPU <-> WebGL2 fallback switch works cleanly');
   assert.deepEqual(walkRes.guardErrs, [], '0 Guard errors');
   assert.deepEqual(errs, [], '0 page errors');
-  console.log(`ok 2 Walk WebGPU (${walkRes.tris} tris, GPU ${walkRes.gpuMs} ms) + @compute cull (${walkRes.cull.visible}/2048) + XRGPUBinding stereo + WebGL2 fallback ok`);
-  await page.screenshot({ path: '/tmp/homy_wgpu_walk.png' });
+  console.log(`ok 2 Walk WebGPU (${walkRes.tris} tris, GPU ${walkRes.gpuMs} ms) + shadows (${walkRes.shDarkPx} px) + sunbeams (${walkRes.rayLitPx} px) + 0 glare + XRGPUBinding + WebGL2 fallback ok`);
   console.log('\n✅ wgpu.test ok');
 } finally {
   await browser.close();

@@ -145,7 +145,10 @@ const Wx = {
     }
     if (J.j > J.j1) {   // done: the new level takes over
       const m = L.map; L.map = b; L.back = m; L.ox = J.ox; L.oz = J.oz; L.age = 0; this.job = null; if (fine) { this.map = b; this.ox = J.ox; this.oz = J.oz; }
-      if (!IN_WORKER) { this.mkTex(); gl.activeTexture(gl.TEXTURE0 + WX_U); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, J.l, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0); }
+      if (!IN_WORKER) {
+        this.mkTex(); gl.activeTexture(gl.TEXTURE0 + WX_U); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, J.l, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0);
+        if (typeof Wgpu !== 'undefined' && Wgpu.dev) Wgpu.putWxLayer(J.l, b);
+      }
     }
   },
   mkTex() {
