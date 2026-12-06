@@ -480,19 +480,25 @@ const Thumb = {
     cam.eye = [s[0] / 8 + dx * d, s[1] / 8 + dy * d, s[2] / 8 + dz * d]; cam.f = [-dx, -dy, -dz]; cam.update(asp);
   },
   render(it, slots, px) {
-    this.target(px);
-    gl.viewport(0, 0, px, px); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
-    gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    this.aim(this.cam, it, .7, .42, 1);
-    Anim.tick(now() / 1000);
-    Render.main(this.cam, { fog: 0 });
-    const inst = makeInst(it, 0, 0, 0, 0, slots);
-    drawInst(inst, 0); drawInst(inst, 1);
-    const n = px * px * 4, buf = new Uint8Array(n); gl.readPixels(0, 0, px, px, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    const ctx = this.cv.getContext('2d'), img = ctx.createImageData(px, px);
-    for (let y = 0; y < px; y++) img.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4);
-    ctx.putImageData(img, 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return this.cv.toDataURL();
+    const wrec = typeof Wgpu !== 'undefined' ? Wgpu.rec : 0, wact = typeof Wgpu !== 'undefined' ? Wgpu.active : false;
+    if (wrec) Wgpu.rec = 0; if (wact) Wgpu.active = false;
+    try {
+      this.target(px);
+      gl.viewport(0, 0, px, px); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      this.aim(this.cam, it, .7, .42, 1);
+      Anim.tick(now() / 1000);
+      Render.main(this.cam, { fog: 0 });
+      const inst = makeInst(it, 0, 0, 0, 0, slots);
+      drawInst(inst, 0); drawInst(inst, 1);
+      const n = px * px * 4, buf = new Uint8Array(n); gl.readPixels(0, 0, px, px, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      const ctx = this.cv.getContext('2d'), img = ctx.createImageData(px, px);
+      for (let y = 0; y < px; y++) img.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4);
+      ctx.putImageData(img, 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return this.cv.toDataURL();
+    } finally {
+      if (wrec) Wgpu.rec = wrec; if (wact) Wgpu.active = wact;
+    }
   },
 };
 

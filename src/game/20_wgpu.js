@@ -10,7 +10,7 @@ const WGPU_MAX_M = 12288;
 const WGPU_MAX_F = 1024;
 
 const Wgpu = {
-  state: 'off', user: 1, want: 0, rec: 0, active: false, err: '',
+  state: 'off', user: 0, want: 0, rec: 0, active: false, err: '',
   ad: null, dev: null, cv: null, ctx: null, shown: false, fmt: 'bgra8unorm', hdr: false,
   pipes: null, fmtPipes: new Map(),
   colTex: null, colView: null, depTex: null, depView: null, rw: 0, rh: 0,
@@ -50,21 +50,20 @@ const Wgpu = {
     const m = /[?&]wgpu=(\d)/.exec(location.search);
     const glOnly = /[?&]gl=1/.test(location.search);
     this.want = glOnly ? -1 : m ? (+m[1] ? 2 : -1) : 0;
-    const autoDef = typeof navigator !== 'undefined' && navigator.webdriver ? 0 : 1;
-    this.user = store.get('wgpu', autoDef) ? 1 : 0;
+    this.user = store.get('wgpuExp', 0) ? 1 : 0;
     if (this.wanted() && typeof navigator !== 'undefined' && navigator.gpu) {
       this.ensure(!!(navigator.xr)).catch(e => { this.state = 'fail'; this.err = String(e && e.message || e); });
     }
   },
   wanted() { return this.want > 0 || (this.want === 0 && !!this.user && typeof navigator !== 'undefined' && !!navigator.gpu); },
-  xrWant() { this.init(); return this.want >= 0 && !!this.user && typeof navigator !== 'undefined' && !!navigator.gpu; },
+  xrWant() { this.init(); return this.wanted(); },
   lit() { this.init(); return this.wanted() && this.state !== 'fail'; },
   set(on) {
     this.init();
     this.user = on ? 1 : 0;
     if (!on && this.want > 0) this.want = 0;
     if (on && this.want < 0) this.want = 0;
-    store.set('wgpu', this.user);
+    store.set('wgpuExp', this.user);
     if (on) {
       if (this.state === 'fail') { this.state = 'off'; this.err = ''; }
       this.ensure(false).catch(e => {
@@ -81,6 +80,7 @@ const Wgpu = {
     if (VR.mode === 'xr' && VR.xrGpu && VR.projLayer && this.state === 'on') return true;
     if (this.state !== 'on' || !this.wanted()) return false;
     if (VR.two || Render.present || Render.tgt || Optic.on || Save.wantThumb || BigMap.on) return false;
+    if (typeof Catalog !== 'undefined' && Catalog.det && Catalog.isOpen()) return false;
     return true;
   },
   hide() {

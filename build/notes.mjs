@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  655: {
+    ru: [
+      "🎨 Классический проверенный WebGL2-рендерер (+ HDR) снова включён по умолчанию для эталонной картинки; экспериментальный WebGPU (+ стерео WebXR) доступен по кнопке «⚡ WebGPU» в меню ☰ или через ?wgpu=1",
+      "🛠️ В режиме WebGPU исправлено 12 Гц полноэкранное мерцание на улице из-за закадрового рендера телеэкрана жителя (Feed)",
+    ],
+    en: [
+      "🎨 The proven WebGL2 (+ HDR) renderer is enabled by default again for reference visual quality; the experimental WebGPU (+ stereo WebXR) renderer remains available opt-in via '⚡ WebGPU' in the ☰ menu or ?wgpu=1",
+      "🛠️ Fixed the 12 Hz fullscreen street flicker in WebGPU mode caused by the off-screen resident TV pass (Feed)",
+    ],
+  },
   654: {
     ru: [
       "🌞 В нативный WebGPU-рендерер (и стерео WebXR) перенесена оригинальная художественная картинка игры 1-в-1: 4-каскадные мягкие тени (включая живую пятнистую тень листвы на ветру), объёмные солнечные лучи сквозь кроны и крыши, тени облаков и все 30 матовых процедурных воксельных фактур (кирпич, доски, трава с кромкой земли, черепица, листва, блики на воде) без лишнего пластикового блеска",

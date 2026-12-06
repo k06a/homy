@@ -696,6 +696,7 @@ const Feed = {
     gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   },
   frame(dt, w, p, cam) {
+    if (typeof Wgpu !== 'undefined' && (Wgpu.rec || Wgpu.active)) { this.on = false; return; }
     this.scrT -= dt;
     if (this.scrT <= 0) { this.scrT = .5; this.scr.length = 0; for (const i of w.insts) if (i && Math.abs(i.x - p.x) < 90 && Math.abs(i.z - p.z) < 90 && Math.abs(i.y - p.y) < 40 && i.mats.indexOf(MAT.screen) >= 0) this.scr.push(i); }
     const a = w.inf ? Life.camAgent(p) : null; this.on = !!a; this.who = a; this.t -= dt;
