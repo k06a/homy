@@ -8,6 +8,9 @@
 //    (the event of a blast lives 14 s; after it the animals go back to their ways and the pets to the player);
 // 2. nobody stands inside a block or hangs in the air a few seconds after the blast, and every animal is on its feet (builds up to 465
 //    drew an animal that fell into a crater turned on its back for good: the ledge it may scramble up was written into its pitch).
+// 3. a walker that runs when the ground is taken from under its feet comes down, as one that stands does. (Builds up to 619: it ran
+//    in place in the air. Nav.go stepped it to the rim from the height it had, Nav.keep put it back to its last good place, and the
+//    law of falling was asked only for one that did not move. After a blast it was a cat at the rim of the crater, in 1 run of 13.)
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -91,6 +94,26 @@ try {
   }
   const res = await ev(`T0.map(([k, c, d0]) => { const d = Math.hypot(c.x - ${X}, c.z - ${Z}); return [k + ':' + (c.it ? c.it.id : c.fam ? "resident" : "townsman"), +d0.toFixed(0), +Math.max(d, T0.find(e => e[1] === c)[3] || 0).toFixed(0), !!(c.hide || c.in || G.Life.inHouse && c.fam && G.Life.inHouse(c.fam, c.x, c.z)), inside(c), air(c), c.y < T0.find(e => e[1] === c)[4] - 2 ? 'at the bottom of the crater' : '']; })`);
   for (const r of res) console.log('  ' + r.join(' '));
+  // the ground taken from under a runner: a pet on level ground by the player, at the edge of its cell, running on; the cells under
+  // it go (one more than its step down, then three more), and a second and a half later it is at the bottom, not in the air
+  const pit = await ev(`(() => { const W = G.Walk, w = W.w, p = W.p, F = G.Fauna, out = [];
+    const c = F.list.find(c => c.own && !c.in && !c.lw && !c.hd && c.mv === 'walk' && c.no); if (!c) return null;
+    const eth = c.eth; c.eth = null;   // (its ways aside: it runs straight on, whatever happens)
+    for (const n of [c.no.dn + 1, c.no.dn + 4]) {
+      let at = null;
+      for (let x = Math.floor(p.x) + 3 + out.length * 12; x < p.x + 40 && !at; x++) for (let z = Math.floor(p.z) - 8; z <= p.z + 8 && !at; z++) {
+        const y = gy(x, z); let flat = gy(x + 1, z) === y && gy(x + 2, z) === y && gy(x - 1, z) === y && F.loaded(x, z) && F.loaded(x + 2, z) && G.Sim.live(x, z);
+        for (let k = 1; k <= n + 1 && flat; k++) flat = w.solid(x, y - k, z); if (flat) at = [x, y, z]; }
+      if (!at) return { n, none: 1 };
+      const [x, y, z] = at;
+      Object.assign(c, { x: x + .95, y, z: z + .5, yaw: Math.PI / 2, go: false, wait: 9, nv: null, em: null, j: null, hp: null, cl: 0, ldg: 0, ld: 0, vy: 0, stuck: 0 });
+      for (let i = 0; i < 3; i++) W.update(1 / 30);
+      for (let k = 1; k <= n; k++) w.set(x, y - k, z, 0);
+      for (let i = 0; i < 45; i++) { Object.assign(c, { go: true, tx: x + 20.5, tz: z + .5, run: 2, wait: 0 }); W.update(1 / 30); }
+      out.push({ n, id: c.it.id, dx: +(c.x - x).toFixed(2), dy: +(c.y - y).toFixed(2), air: air(c) });
+    }
+    c.eth = eth; c.go = false; c.wait = 1; return out; })()`);
+  console.log('  a runner with the ground taken from under it: ' + JSON.stringify(pit));
   if (process.env.DEBUG) console.log(JSON.stringify(await ev(`T0.filter(([k, c]) => Math.hypot(c.x - ${X}, c.z - ${Z}) < ${must} - 2).map(([k, c]) => [k, c.em, c.go, !!c.j, c.cl, c.frozen, !!c.eth, c.run, Math.round(c.tx), Math.round(c.tz), +c.y.toFixed(1), c.pit, c.wait, c.stuck, c.perch, c.hd, c.lw ? 1 : 0, c.nv ? 1 : 0, Math.round(c.x), Math.round(c.z)])`)));
   // (one the crater swallowed, the ground gone from under it, is on its feet at the bottom, check 3, and climbs out in its own time:
   // the walls of a crater this deep take longer than the alarm lasts; it is printed, not failed)
@@ -102,6 +125,9 @@ try {
   pass(`${res.length - stay.length} of ${res.length} inhabitants of the danger zone left it or are on their way out`);
   assert.deepEqual(bad, { inside: 0, air: 0, back: 0 }, 'nobody inside a block, in the air or on its back after the blast');
   pass('nobody stood inside a block, hung in the air or was drawn on its back after the blast');
+  assert.ok(Array.isArray(pit) && pit.length === 2, 'a pet and level ground to try it on: ' + JSON.stringify(pit));
+  for (const r of pit) assert.ok(!r.air && r.dy <= -r.n + .05, 'a runner over a pit ' + r.n + ' cells deep comes down to its bottom: ' + JSON.stringify(r));
+  pass('a runner that loses the ground under its feet falls to the bottom of the pit (' + pit.map(r => r.n + ' cells: ' + r.dy).join(', ') + ')');
   assert.deepEqual(errs, [], 'no page errors');
   console.log(`\n✅ ${ok} checks passed`);
 } finally { await browser.close(); }
