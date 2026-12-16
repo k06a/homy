@@ -472,7 +472,7 @@ const Roads = {
       if (!best) continue;
       const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null);
       const W = this.clip(this.smooth(V), best, 1); W[0] = ex; W[1] = z;
-      const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; N.roads.set(r.key, r); N.spur.push(r);
+      const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; this.nodes(r); N.roads.set(r.key, r); N.spur.push(r);
     }
     return N.spur;
   },
@@ -943,7 +943,7 @@ const Roads = {
     const kx = k && k.x > T.rdx0 + 20 && k.x < T.rdx1 - 20 ? k.x : null, cls = T.trk(T.lx / 2) ? 1 : T.hw ? 3 : 2;
     if (kx != null) { mk('hsa', [T.rdx0, z, kx, z], 'h-1', 'hk', cls); mk('hsb', [kx, z, T.rdx1, z], 'hk', 'h1', cls); mk('hl', this.clip([kx, z, kx, k.z1 + 16, k.s.x, k.s.z], k.s, 1), 'hk', 's' + this.key(k.s.gx, k.s.gz), 2); }   // ends at the edge of the town: its streets go on (73_navi.js)
     else mk('hs', [T.rdx0, z, T.rdx1, z], 'h-1', 'h1', cls);
-    for (const r of this.spurs(T, N)) { r.na = 'h' + r.home; r.nb = 's' + this.key(r.b.gx, r.b.gz); }
+    this.spurs(T, N);
     return L;
   },
   arcs(T, id, foot) {
@@ -959,13 +959,21 @@ const Roads = {
       if (s && foot) for (const r of N.pn.values()) if (r.na === id) out.push({ to: r.nb, len: r.len * W[4], r, rev: 0 }); }
     T.q = q0; WL = w0; return out;
   },
+  // What a road is in the graph is part of the road: its two nodes (na, nb) follow from what it is made of, by this one rule, and a road
+  // made with no settlement at its first end is named where it is made (spurs, local). A copy of a road (a cell from a worker, take)
+  // then carries the same nodes or gets them here by the same rule; nobody writes them onto "the" object of a road from outside: there
+  // may be two objects of one key (same). False: the road is no arc of the graph (a ramp of a junction, a plan of a footpath).
+  nodes(r) {
+    if (r.na) return true;
+    if (r.home) r.na = 'h' + r.home; else if (r.a && r.a.gx !== undefined) r.na = 's' + this.key(r.a.gx, r.a.gz); else return false;
+    r.nb = r.b ? 's' + this.key(r.b.gx, r.b.gz) : 'p' + r.key; return true;
+  },
   // the point of a road nearest to (x, z) within reach: { r, i (the point number, fractional), x, z, d } or null. The roads get their graph ends (na, nb).
   snap(T, x, z, reach, foot) {
     if (!this.ok(T)) return null; const N = T._rn || this.init(T); let best = null, bd = reach;
     const L = this.list(T, x - reach, z - reach, x + reach, z + reach, 0).concat(this.local(T, N)); if (foot) for (const r of this.paths(T, x - reach, z - reach, x + reach, z + reach)) L.push(r);
     for (const r of L) {
-      if (r.ring || r.cls === 5 && !r.a) continue;
-      if (!r.na) { r.na = 's' + this.key(r.a.gx, r.a.gz); r.nb = r.b ? 's' + this.key(r.b.gx, r.b.gz) : 'p' + r.key; }
+      if (r.ring || !this.nodes(r)) continue;
       if (x < r.x0 - bd || x > r.x1 + bd || z < r.z0 - bd || z > r.z1 + bd) continue;
       for (let i = 0; i + 1 < r.n; i++) { const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; best = { r, i: i + t, x: ax + dx * t, z: az + dz * t, d }; } }
     }

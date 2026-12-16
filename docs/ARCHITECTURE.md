@@ -2906,7 +2906,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   worker serves the one reader it was sent for:** the cell is what `Terr.at` lays the land by; the lines the navigator and the
   traffic ask for are still the page's own, so a road may be two objects on the page, and whoever compares the land's road with
   a vehicle's compares keys (`Roads.same`), never objects. One key is one object among the copies (`N.sh`: a road crosses many
-  cells and comes with each). A cell that did not come is made by the read and counted (`Roads.late`). Guard:
+  cells and comes with each). **What a road is travels with the road:** once every cell of a box is on the page `Roads.list`
+  answers from the cells, so the navigator and the traffic do meet the copies. Whatever a reader needs of a road beyond its line
+  (its two nodes in the graph of the navigator, `na` and `nb`) is therefore set where the road is made or follows from the road
+  by one rule (`Roads.nodes`), never written from outside onto the one object the page happened to hold: a road with no
+  settlement at its first end (the roads that run on from the home street) had its nodes written so, the copy of a worker had
+  none, and a point set on the big map by the end of the home street threw in `Roads.snap` (the way of the player and of a taxi).
+  Guard: `tools/rdends.test.mjs` (the world of that report; on every world such roads name their nodes on the page and on taken
+  cells, and `Roads.snap` answers the same on both, for a car and for a walker). A cell that did not come is made by the read and
+  counted (`Roads.late`). Guard:
   `tools/rdcell.test.mjs` (285,000 points of the land and 14 columns on roads, bridges and railways read from cells that came are
   the worker's; the page makes no line and no profile for them). **A column the page makes waits for the cell it reads:** which
   cells a column will read is not known before it is made (its own, and far ones: the lair of a rare beast, a road from the next
