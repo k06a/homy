@@ -18,7 +18,7 @@
 //                              (0: nobody), a trunk keeps d cells off, c = 1: the ground takes the cover and the trees of its land
 //   Meet.forms()               the forms of a tree of the land on the ground of a place, richest first
 //   Meet.fitH(sp, H, he, room) the tallest tree of the species, up to H, whose crown keeps within room cells
-//   Meet.grow(L, P, s, VD)     the last step of a plan: the trees and the undergrowth the land has for the levelled ground of the
+//   Meet.grow(L, P, s, VD)     steps of a plan (a generator: a step per tree asked, the plan is made in slices of a frame): the trees and the undergrowth the land has for the levelled ground of the
 //                              place (Terr.small / Terr.under with town) join the plan wherever a form of theirs leaves every need
 //                              of the place whole: P.trees (wild: 1), P.und, P.meet = { tree, shaped, moved, bush, unmet, under }
 // The land's ground cover on that ground: Settle.keep marks the cells that take it (Land.gen, the wild loop).
@@ -59,7 +59,7 @@ const Meet = {
     for (let h = H - 1; h >= MEET.minH; h--) if (Sp.reach(sp, h) <= room) return h;
     return 0;
   },
-  grow(L, P, s, VD) {
+  *grow(L, P, s, VD) {
     const T = L.T, S = P.S, m = P.m, ox = P.ox, oz = P.oz, N = this.tab(s.kind === 0), BLD = SM.BLD, out = P.meet = { tree: 0, shaped: 0, moved: 0, bush: 0, unmet: 0, under: 0 };
     P.und = []; if (!VD || !T.smallAt) return;   // (a place made by hand with no land under it, tools/city.mjs: nothing to bring in)
     // the room of a cell: how far its nearest wall is (chamfer 5-7, in fifths of a cell)
@@ -91,12 +91,12 @@ const Meet = {
       return true;
     };
     const lev = (x, z) => { const d = Vill.d(VD, x, z); return d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d); };
-    const q0 = T.q, w0 = WL; T.q = 0;
-    try {
+    const at0 = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; const h = Math.floor(T.at(x, z)); T.q = q0; WL = w0; return h; };   // (the land at full detail, the asker's scale given back: the plan is kept)
+    {
       for (let gz = Math.floor(oz / 30); gz <= Math.floor((oz + S - 1) / 30); gz++) for (let gx = Math.floor(ox / 30); gx <= Math.floor((ox + S - 1) / 30); gx++) {
         const c = T.smallAt(gx, gz), lx = c[0] - ox, lz = c[1] - oz;
         if (lx < 5 || lz < 5 || lx >= S - 5 || lz >= S - 5 || !N[m[lz * S + lx]][2] || lev(c[0], c[1]) <= .5) continue;   // (ground that is built or paved is no meeting; ground left as the land is has the land's own tree)
-        const t = T.small(gx, gz, 1); if (!t || !(t.sp || t.palm)) continue;
+        const t = T.small(gx, gz, 1); yield 'meet'; if (!t || !(t.sp || t.palm)) continue;   // (a step of the plan per tree asked: the land's answer is the cost)
         // the forms of the tree, richest first: as the land grows it, a few steps aside, then with its crown brought within its room,
         // and last a bush of the land in its place (a.f: 0, 1, 2)
         const he = t.sp && t.st ? Sp.he(t.sp, t.H, t.seed) : 0, R0 = t.sp ? Sp.reach(t.sp, t.H, he) : 9, A = this.forms();
@@ -107,7 +107,7 @@ const Meet = {
           return !!t.sp && (a.H = this.fitH(t.sp, t.H, he, room)) >= Math.max(MEET.minH, SP[t.sp].H[0] >> 1);
         });
         if (!r) { out.unmet++; continue; }
-        const a = A[r[0]], x = c[0] + a.x, z = c[1] + a.z, y = a.x || a.z ? Math.floor(T.at(x, z)) : t.y;
+        const a = A[r[0]], x = c[0] + a.x, z = c[1] + a.z, y = a.x || a.z ? at0(x, z) : t.y;
         if (a.f === 2) { P.und.push({ x, z, y, b: t.b, th: t.th || 0, seed: t.seed, v: hash2(gx, gz, T.s + 119), a: 0, R: 6, kind: 'bush' }); mark(x - 2, z - 2, x + 2, z + 2, 1); out.bush++; continue; }
         const o = Object.assign({}, t, { x, z, y, wild: 1, lot: 1 });
         if (a.x || a.z) out.moved++;
@@ -115,14 +115,15 @@ const Meet = {
         o.rr = o.R = t.sp ? Math.ceil(Sp.reach(t.sp, o.H, o.st ? he : 0)) : 9;
         P.trees.push(o); trunk(x, z); out.tree++;
       }
+      let nu = 0;
       // the undergrowth: bushes, ferns, tussocks and young trees of the land; a fallen trunk and a stump are of the untended wood
       for (let gz = Math.floor(oz / 10); gz <= Math.floor((oz + S - 1) / 10); gz++) for (let gx = Math.floor(ox / 10); gx <= Math.floor((ox + S - 1) / 10); gx++) {
         const c = T.underAt(gx, gz); if (!c) continue; const lx = c[0] - ox, lz = c[1] - oz;
         if (!stem(lx, lz, 2, 0) || Vill.d(VD, c[0], c[1]) > 0) continue;
-        const p = T.under(gx, gz, 1); if (!p || p.kind === 'log' || p.kind === 'stump') continue;
+        const p = T.under(gx, gz, 1); if (!(++nu & 15)) yield 'meet'; if (!p || p.kind === 'log' || p.kind === 'stump') continue;
         if (p.kind === 'sap' && (K[lz * S + lx] || p.R > D[lz * S + lx] / 5)) continue;
         P.und.push(p); out.under++; if (p.kind === 'sap') trunk(c[0], c[1]);
       }
-    } finally { T.q = q0; WL = w0; }
+    }
   },
 };

@@ -590,7 +590,7 @@ yield 'urban';
       }
     }
     // the land's own trees and undergrowth on the levelled ground of the place, by needs and forms (33_meet.js)
-    if (Meet.on(L.T)) { Meet.grow(L, P, s, VD); yield 'meet'; }
+    if (Meet.on(L.T)) { yield* Meet.grow(L, P, s, VD); yield 'meet'; }
     yield 'doors';
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1, und) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [], u: [] }); (und ? a.u : o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
