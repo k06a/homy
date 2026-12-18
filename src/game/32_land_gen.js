@@ -615,7 +615,7 @@ const LandGen = Object.assign(Land.prototype, {
         }
       }
     }
-    _sc.fill(0); _ss.fill(0); _cl.fill(LSY);
+    _sc.fill(0); _ss.fill(0); _cl.fill(LSY); _sf.fill(0);
     for (let o = 0; o < 256; o++) {
       const q = ((o >> 4) + 1) * 18 + (o & 15) + 1; if (!_rc[o]) continue;
       let lo = _hf[q], hi = lo;
@@ -857,7 +857,7 @@ const LandGen = Object.assign(Land.prototype, {
     }
     setMode(1);
     const inHome = X0 >= -64 && X1 <= T.lx + 64 && Z0 >= -24 && Z1 <= T.lz + 64;
-    if (!inHome) { Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp); }
+    if (!inHome) { Settle.keep(this, X0, Z0, _kp, KEEP, _sf); Air.keep(this, X0, Z0, _kp, _cl); Port.keep(this, X0, Z0, _kp); }
     {
       const mb = T.moor() && T.moor().box;
       if (mb && X1 >= mb[0] && X0 <= mb[2] && Z1 >= mb[1] && Z0 <= mb[3]) {
@@ -1050,7 +1050,7 @@ const LandGen = Object.assign(Land.prototype, {
     const BIO = B.bio, sdg = this.seed + 777, GF = this.gfx(), sdb = this.seed + 787;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
-      if (_fl[q] || _kp[k * 16 + i]) continue;
+      if ((_fl[q] && !_sf[k * 16 + i]) || _kp[k * 16 + i]) continue;   // (levelled ground takes no cover of the land but that of a place: 33_meet.js)
       WL = _wl[q];
       if (h < WL + 2) {
         if (_pl[q]) continue;

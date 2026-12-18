@@ -26,7 +26,7 @@ export function load(extra = [], more = {}, expose = '') {
     '79_bldg': ['79_bldg_civic'],
     '81_net': ['81_net_sync'],
   };
-  const base = ['00_util', '08_mats', '09_rphys', '19_neon', '30_genstore', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '34_epoch', '34_settle', '34_settle_plan', '34_vill', '34_weave', '36_arch', '36_cult', '36_detail', '37_estate', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', '73_hnav', '79_bldg', '79_bldg_civic', '79_coaster'];
+  const base = ['00_util', '08_mats', '09_rphys', '19_neon', '30_genstore', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '33_meet', '34_epoch', '34_settle', '34_settle_plan', '34_vill', '34_weave', '36_arch', '36_cult', '36_detail', '37_estate', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', '73_hnav', '79_bldg', '79_bldg_civic', '79_coaster'];
   const all = [...base];
   for (const f of extra) { all.push(f); if (sibs[f]) all.push(...sibs[f]); }
   for (const f of [...all]) if (sibs[f]) all.push(...sibs[f]);
