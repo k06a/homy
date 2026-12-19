@@ -20,13 +20,13 @@ Object.assign(Terr.prototype, {
   },
   giant1(gx, gz) {
     const G = 56, s = this.s, r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
-    const h = this.at(x, z), b = this.b;
+    const h = this.at(x, z), b = this.b, f0 = this.f, m0 = this.m, own = Meet.on(this);   // (the point's own wood and moisture: the checks below ask other points)
     if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16) || !this.clear(x, z, 18)) return null;   // (its roots reach 16 cells)
     if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
-    if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
+    if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > (own ? f0 : this.f) * .92)) return null;
     if (this.cavOpen(x, z, h, 8)) return null;   // (the trunk is up to 7.5 cells; asked last: it asks other points)
     // in a wood the giants are its few veterans that stand over the roof: three cells in ten, none in a gap; the stand is the wood
-    if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, this.f, this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
+    if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, own ? f0 : this.f, own ? m0 : this.m); if (Wood.w > 0 && (c <= .5 || hash2(gx, gz, s + 107) >= .3)) return null; }
     const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
     if (Math.floor(h) + H * 1.05 > Air.ceil(this, x, z, H * .45)) return null;
     return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
@@ -238,19 +238,24 @@ Object.assign(Terr.prototype, {
   //     water, the mountain species higher up, the dark one in a thicket; palms, cacti and mushrooms stay as they were (no sp);
   //   how tall — the age of the stand (a slow noise), older in a thicket, plus the tree's own luck; one in eight is a youngster;
   //     under the crown of a giant and beside the lot a tree stays low.
-  small(gx, gz) {
-    const key = (gx + 32768) * 65536 + (gz + 32768); let t = this.smc.get(key); if (t !== undefined) return t;
+  // where the tree of a cell of the lattice would stand (before the land is asked: Meet.grow sorts the cells of a plan by it)
+  smallAt(gx, gz) { const s = this.s; return [Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * 30), Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * 30)]; },
+  // town: the tree the land has for the levelled ground of a place (33_meet.js): the same lattice, species and sizes as beside the
+  // place, an open-grown one here and there (MEET.dens); null wherever the land is not levelled, there the tree is the land's own
+  small(gx, gz, town) {
+    const key = (gx + 32768) * 65536 + (gz + 32768); let t = town ? undefined : this.smc.get(key); if (t !== undefined) return t;
     const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
     const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
     const fld = this.onField(x, z, 5);
     const pn = this.penNear(x, z, 20);   // no tree in a pen, on the pasture of a fold or on the way between them, nor a crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
-    if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
+    if (!(fld || pn || (town ? !(this.flat > 0) || this.lk : this.flat > 0) || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
       const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       // a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
       const wc = BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
       if (wc >= 0) { th = ww * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); dens = Math.max(ww > 0 ? wc : WOOD.lone, ed * .6); }
+      if (town) dens = Math.min(dens, MEET.dens);
       if (r <= dens && (wc < 0 || Wood.keep(this, gx, gz))) {
         const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
         let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17, st = 0, air = Infinity;
@@ -276,7 +281,7 @@ Object.assign(Terr.prototype, {
         if (t && this.millYard && this.millYard(t)) t = null;   // nor in the yard of a windmill, nor a top in the sweep of a turbine (35_mill.js)
       }
     }
-    this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
+    this.q = q0; WL = w0; if (town) return t; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
   },
   // The undergrowth: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
   // young trees of the stand, stumps and fallen trunks, all of it denser in a thicket; in open land a few bushes and tussocks.
@@ -286,15 +291,17 @@ Object.assign(Terr.prototype, {
     }
     return out;
   },
-  under(gx, gz) {
-    const key = (gx + 32768) * 65536 + (gz + 32768); let p = this.uc.get(key); if (p !== undefined) return p;
+  underAt(gx, gz) { const s = this.s; return hash2(gx, gz, s + 500) < .66 ? [Math.floor((gx + .1 + hash2(gx, gz, s + 501) * .8) * 10), Math.floor((gz + .1 + hash2(gx, gz, s + 502) * .8) * 10)] : null; },
+  // town: the undergrowth the land has for the levelled ground of a place, as Terr.small(gx, gz, 1)
+  under(gx, gz, town) {
+    const key = (gx + 32768) * 65536 + (gz + 32768); let p = town ? undefined : this.uc.get(key); if (p !== undefined) return p;
     const s = this.s, U = k => hash2(gx, gz, s + 500 + k), r = U(0); p = null;
     const x = Math.floor((gx + .1 + U(1) * .8) * 10), z = Math.floor((gz + .1 + U(2) * .8) * 10);
     if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.penNear(x, z, 6) || this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
       const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
-      if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
+      if (BS && !(pn || (town ? !(this.flat > .999) || this.lk : this.flat > 0) || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         // (Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
         // young trees, ferns and bushes, thick; 2 under the closed roof — ferns and a stump now and then: the floor stays clear to walk
@@ -318,7 +325,7 @@ Object.assign(Terr.prototype, {
       }
       this.q = q0; WL = w0;
     }
-    if (this.uc.size > 60000) this.uc.clear(); this.uc.set(key, p); return p;
+    if (town) return p; if (this.uc.size > 60000) this.uc.clear(); this.uc.set(key, p); return p;
   },
   // Crops: farmland comes in districts on open level land of the mild biomes, cut into plots laid like
   // bricks with a balk between them. 0 — no field, 1 wheat, 2 green rye, 3 sunflowers, 4 lavender, 5 a ploughed field, 6 a hay meadow

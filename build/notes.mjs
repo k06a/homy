@@ -3,14 +3,26 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  660: {
+  661: {
     ru: [
       "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
-      "🎓 Автошкола для ИИ: числа вождения (темп в поворотах, торможение, запас до людей и машин) выведены обучением на полигоне с пешеходами и встречным движением и проверены на трассах, которых обучение не видело",
+      "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен",
     ],
     en: [
       "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
-      "🎓 A driving school for the AI: the numbers of driving (pace in bends, braking, room kept from people and vehicles) are bred on a proving ground with people and oncoming traffic, and examined on tracks the training never saw",
+      "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game",
+    ],
+  },
+  660: {
+    ru: [
+      "🌿 Природа входит в города: на городской земле между домами и во дворах растут трава, цветы, папоротники, кусты и деревья той самой земли, на которой стоит город (в лесу лесные, в степи степные)",
+      "🌳 Дерево у дома не исчезает, а находит форму: отступает на пару шагов, подбирает крону под место до стены или остаётся кустом; двери, дороги и тротуары остаются свободными",
+      "🚶 Над тротуаром кроны теперь свободны от высоты пешехода, а не автобуса: улицы зеленее",
+    ],
+    en: [
+      "🌿 Nature comes into towns: the ground between houses and the yards grow the grass, flowers, ferns, bushes and trees of the very land the town stands in (woodland ones in a wood, steppe ones in a steppe)",
+      "🌳 A tree by a house does not vanish, it finds a form: it steps aside, fits its crown to the room it has to the wall, or stays as a bush; doors, roads and footways stay clear",
+      "🚶 Over a footway crowns are free from a walker's height up, not a bus's: greener streets",
     ],
   },
   659: {

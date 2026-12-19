@@ -730,6 +730,7 @@ const HNav = {
     const block = (x, z) => { x -= P.ox; z -= P.oz; if (x >= 0 && z >= 0 && x < S && z < S) ob[(z >> 1) * W + (x >> 1)] = 1; };
     for (const b of P.boxes) if (b[4] >= 1 && b[1] <= 7 && b[3] - b[0] < 40 && b[5] - b[2] < 40) for (let z = b[2]; z <= b[5]; z++) for (let x = b[0]; x <= b[3]; x++) block(x, z);
     for (const t of P.trees) block(t.x, t.z);
+    for (const u of P.und || []) if (u.kind === 'bush' || u.kind === 'sap') block(u.x, u.z);   // a bush of the land on the ground of the place (33_meet.js)
     yield 'ways';
     const inb = new Uint8Array(S * S);
     for (const b of P.bld) for (const v of b.vols) {
