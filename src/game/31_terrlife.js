@@ -240,6 +240,16 @@ Object.assign(Terr.prototype, {
   //     under the crown of a giant and beside the lot a tree stays low.
   // where the tree of a cell of the lattice would stand (before the land is asked: Meet.grow sorts the cells of a plan by it)
   smallAt(gx, gz) { const s = this.s; return [Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * 30), Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * 30)]; },
+  // does the land take the trunk of a tree of the open land at (x, z), as small() asks of its own point: its ground, or -1. R: the reach
+  // of the tree (no crown over a field), st: a tree of a stand. A tree a meeting moves aside on its patch asks (Meet.road)
+  takes(x, z, R, st) {
+    if (this.onField(x, z, Math.max(5, R)) || this.penNear(x, z, 20)) return -1;
+    const q0 = this.q, w0 = WL; this.q = 0; const h = this.at(x, z), b = this.b;
+    let bad = this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.ed > 0 || dRect(x, z, 0, 0, this.lx, this.lz) < 70;
+    bad = bad || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2);
+    if (!bad && b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) if (Math.hypot(g.x - x, g.z - z) < g.r + 5 + (st ? WOOD.D : 0)) { bad = true; break; }
+    this.q = q0; WL = w0; return bad ? -1 : Math.floor(h);
+  },
   // town: the tree the land has for the levelled ground of a place (33_meet.js): the same lattice, species and sizes as beside the
   // place, an open-grown one here and there (MEET.dens); null wherever the land is not levelled, there the tree is the land's own
   small(gx, gz, town) {
@@ -279,6 +289,7 @@ Object.assign(Terr.prototype, {
         if (t && st && sp) t.st = 1;
         if (t && sp && R > 5 && this.onField(x, z, R)) t = null;   // (nor a crown over a field: the header of a combine turning on the headland would run into it)
         if (t && this.millYard && this.millYard(t)) t = null;   // nor in the yard of a windmill, nor a top in the sweep of a turbine (35_mill.js)
+        if (t && !town && Meet.five(this)) t = Meet.road(this, t);   // the tree and the way its crown would hang over (33_meet.js)
       }
     }
     this.q = q0; WL = w0; if (town) return t; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
