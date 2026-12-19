@@ -4,7 +4,7 @@
 // room than the lower bounds here leave (cells stopped short of a person or a vehicle, the share of the brakes counted on).
 export const GENES = {
   pace: { ba: [.6, 1.4], ag: [.2, .6], bb: [.3, .9], lk: [.7, 1], lb: [.1, .6], pg: [2, 10], wr: [.15, .6], wb: [.3, .8], wm: [2, 8], wg: [1.5, 4], eb: [.25, .8],
-    lf: [.3, .7], la: [8, 24], lt: [.4, 1.5], lg: [2, 5], lw: [.6, 1.6], cl: [1.5, 5], ch: [.4, 1.5], cf: [.3, .7], cg: [2.5, 6], ca: [8, 24], cw: [.2, 1.5], ct: [.3, 1.5], cm: [1, 4] },
+    lf: [.3, .7], la: [8, 24], lt: [.4, 1.5], lg: [2, 5], lw: [.6, 1.6], cl: [1.5, 5], ch: [.4, 1.5], cf: [.3, .7], cg: [2.5, 6], ca: [8, 24], cw: [.2, 1.5], ct: [.3, 1.5], cm: [1, 4], cs: [.8, 1] },
   ctl: { pp: [.6, 1.5], a: [0, 6], b: [.1, .6], lo: [2, 10], w: [0, 1], ff: [0, 1], fj: [4, 16], st: [0, .8], k: [.5, 6], ks: [.2, 4] },
 };
 // The separable CMA evolution strategy (Ros & Hansen 2008, "A simple modification in CMA-ES achieving linear time and space complexity";

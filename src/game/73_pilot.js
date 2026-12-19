@@ -33,8 +33,10 @@ const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15
 //   cl — cells looked past the stopping distance for a thing standing on the way (Pilot.clear)
 //   ch, cf, cg, ca, cw, ct — the other vehicles (Pilot.cars): seconds of headway behind one going the same way, share of the brakes, cells
 //     stopped short of one, cells looked past the stop, cells kept beside one, seconds kept between two over one place; cm — cells more kept
-//     beside the place one on the move will be over than beside one that is there now (so one that stopped to wait is not in the way)
-const PILOT_PACE = { ba: 1, ag: .4, bb: .6, lk: .95, lb: .25, pg: 5, wr: .3, wb: .6, wm: 4, wg: 2, eb: .45, lf: .55, la: 14, lt: .6, lg: 2.5, lw: .8, cl: 2, ch: .6, cf: .55, cg: 3, ca: 14, cw: .3, ct: .5, cm: 2 };
+//     beside the place one on the move will be over than beside one that is there now (so one that stopped to wait is not in the way);
+//     cs — the share of the two half widths kept free of one that stands (one parked at the kerb is passed close, the corridor of
+//     Town.ahead: asking for more, the driver stood behind it for ever while nobody above it saw a thing to go round)
+const PILOT_PACE = { ba: 1, ag: .4, bb: .6, lk: .95, lb: .25, pg: 5, wr: .3, wb: .6, wm: 4, wg: 2, eb: .45, lf: .55, la: 14, lt: .6, lg: 2.5, lw: .8, cl: 2, ch: .6, cf: .55, cg: 3, ca: 14, cw: .3, ct: .5, cm: 2, cs: .85 };
 // the tiers of a manoeuvre (see plan): arc — cells a move of the search, lock — share of full lock, margin — room kept (cells: 1.45 a whole
 // cell, .85 / .5 none past the body), sp — outline points every sp cells, cell / nh — the grid of poses, max — poses looked at
 // shuffle: the K-turn (Plan.shuffle) and a short search on from its end (PILOT_LINK)
@@ -432,7 +434,7 @@ const Pilot = {
     const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)); let lim = 1e9;
     for (const q of near) {
       // the places its body is over from now on: [x, z, from, till, cells its front has to go to it] every body's half width of its way, as far as it gets while I pass
-      const qv = q.v || 0, av = Math.abs(qv), mv = av >= .3, sg = qv < 0 ? -1 : 1, ql = (q.len || 10) / 2, qr = (q.wid || 6) / 2, R2 = (hw + qr) * (hw + qr), R2m = (hw + qr + N.cm) * (hw + qr + N.cm);
+      const qv = q.v || 0, av = Math.abs(qv), mv = av >= .3, sg = qv < 0 ? -1 : 1, ql = (q.len || 10) / 2, qr = (q.wid || 6) / 2, rs = mv ? hw + qr : (hw - N.cw + qr) * N.cs, R2 = rs * rs, R2m = (hw + qr + N.cm) * (hw + qr + N.cm);
       const qw = q.lw && q.phy ? q.lw : null, sy = Math.sin(q.yaw || 0), cy = Math.cos(q.yaw || 0), QK = Vcls.get(q), qa = Math.max(1, QK.acc);   // (it comes over a place at the soonest pulling away as hard as it can, and has left at the latest at the pace it has now)
       const qe = Math.max(0, ql - qr), end = qe + (mv ? Math.min(av * TH, 260) : 0), st = Math.max(2, qr, (end + qe) / 95); let n = 0;   // (discs of its half width: the first and the last a half width inside its ends)
       for (let o = -qe; n < 96; o += st) { const g = Math.min(o, end), a = qw ? qw.at(q.ls + sg * g) : null; B[n * 5] = a ? a[0] : q.x + sy * sg * g; B[n * 5 + 1] = a ? a[1] : q.z + cy * sg * g; B[n * 5 + 2] = mv && g > qe ? (-av + Math.sqrt(av * av + 2 * qa * (g - qe))) / qa : 0; B[n * 5 + 3] = mv ? (g + qe) / av : 1e9; B[n * 5 + 4] = g - qe; n++; if (o >= end) break; }
