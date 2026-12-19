@@ -24,7 +24,8 @@
 // gw 124: a meeting is settled by needs and forms (33_meet.js): the land's trees, undergrowth and ground cover on the levelled ground of a place, a footway clear to a walker's height; a giant reads the wood and moisture of its own point
 // gw 125: a meeting is a search by interests (Meet.seek): a tree of the land comes into a place whole (aside on its patch, its crown lifted over a way), a younger tree is a truce, an open meeting is named by the interests left short
 // gw 126: the trees a place plants are proposals settled by the search of 33_meet.js (no point refused for what stands near it, a tree in a pit of a paved way)
-const GENV = { gh: 13, gl: 13, gw: 126 };
+// gw 127: the pattern kin of 33_meet.js (a tree of another species of the same land where a wall leaves this one's crown no room)
+const GENV = { gh: 13, gl: 13, gw: 127 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

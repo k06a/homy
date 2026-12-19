@@ -32,6 +32,8 @@ const MEET2_GW = 125;
 // since MEET3_GW the trees a place plants itself (its yards, parks, pockets of its paved ways) are proposals settled by the same search,
 // before the land's own: no point refused for a house, a way or a door near it, a tree in a pit of a paved way
 const MEET3_GW = 126;
+// since MEET4_GW the pattern kin: where no variant of a tree leaves the place whole, a tree of another species of the same land is weighed
+const MEET4_GW = 127;
 const Meet = {
   on(T) { return (T.gw | 0) >= MEET_GW; },
   settle(A, B, ok) {
@@ -135,6 +137,7 @@ const Meet = {
   // ---------- interests and the search of the third variant (MEET2_GW) ----------
   two(T) { return (T.gw | 0) >= MEET2_GW; },
   three(T) { return (T.gw | 0) >= MEET3_GW; },
+  four(T) { return (T.gw | 0) >= MEET4_GW; },
   // leximin: the better of two outcomes is the one whose least satisfied interest is better off, then the next least (> 0: a is)
   cmp(a, b) {
     const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);
@@ -222,8 +225,8 @@ const Meet = {
     // one tree and the place: the search, and what comes of it (1 the tree comes in, 2 a bush in its stead, 0 the meeting stays open).
     // O: the record it is counted in; a tree the place plants itself (O is not the land's record) may stand in a pit of a paved way (t.pit)
     const PIT = []; PIT[SM.WALK] = PIT[SM.PLAZA] = 1;
-    const fit = (t, c, lx, lz, pv, hv, O) => {
-      const own = O !== out, pit = own && t.pit;
+    const weigh = (t, c, lx, lz, own, O) => {
+      const pit = own && t.pit;
       const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0, y = t.y;
       const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.lift, LSY - 28 - y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
       const g = Sx ? Sx.g : null, crOf = C => !sp ? 7 : Sx.dead ? 2 : form === 'b' ? C * g[2] * (g[4] ? 1.12 : 1) : form === 'c' ? C * g[1] * .7 : 2 + C * .08;
@@ -247,6 +250,19 @@ const Meet = {
       if (place && upMax > up0 && v[2] > up0) {   // (a lifted crown stays under the air the planes need)
         const Cc = C0 - v[3], air = land ? Air.ceil(T, x, z, Math.ceil(crOf(Cc))) : LSY; if (y + Cc + v[2] > air) { v[2] = Math.max(up0, Math.floor(air - y - Cc)); place = I[5](v) >= 1; }
       }
+      return { t, r, v, x, z, place, C0, up0 };
+    };
+    // kin: a tree of another species of the same land (of the place's own list for a tree it plants) whose whole crown has room where
+    // this one's has none, the widest of them first (since MEET4_GW): the land keeps its cover and no crown is cut
+    const KIN = this.four(T), kinOf = (t, own) => {
+      const A = own ? t.kin : SP_BIOME[t.b] && SP_BIOME[t.b].t, out = []; if (!A) return out;
+      for (const k of A) if (k !== t.sp && SP[k] && SP[k].f !== 'g' && !out.some(o => o.sp === k)) { const H = clamp(t.H, SP[k].H[0], SP[k].H[1]); out.push(Object.assign({}, t, { sp: k, H, palm: 0 })); }
+      return out.sort((a, b) => Sp.reach(b.sp, b.H) - Sp.reach(a.sp, a.H) || (a.sp < b.sp ? -1 : 1));
+    };
+    const fit = (t0, c, lx, lz, pv, hv, O) => {
+      const own = O !== out; let q = weigh(t0, c, lx, lz, own, O);
+      if (KIN && !q.place && t0.sp && !t0.st) for (const k of kinOf(t0, own)) { const q2 = weigh(k, c, lx, lz, own, O); if (q2.place && q2.r.whole) { q = q2; k.kd = 1; O.kin = (O.kin || 0) + 1; break; } }
+      const { t, r, v, x, z, place, C0, up0 } = q, sp = t.sp, y = t.y;
       if (!place) {
         // no variant of the tree leaves the place whole: a bush of the land in its stead, a step aside at most; else the meeting stays open, by the interests left short
         if (own) { const sig = NAME.filter((_, i) => r.s[i] < 1).join('+') || 'air'; O.open[sig] = (O.open[sig] || 0) + 1; O.unmet++; return 0; }
@@ -255,6 +271,7 @@ const Meet = {
         const sig = NAME.filter((_, i) => r.s[i] < 1).join('+') || 'air'; O.open[sig] = (O.open[sig] || 0) + 1; O.unmet++; if (pv) O.hard++; return 0;
       }
       const Cc = C0 - v[3], H = Cc + v[2], o = Object.assign({}, t, own ? { x, z, H, own: 1 } : { x, z, y: v[0] || v[1] ? at0(x, z) : y, wild: 1, lot: 1, H });
+      if (o.kin) delete o.kin;
       if (v[2] > 0) { o.st = 1; if (v[2] !== up0 || v[3]) o.he = Cc; } else o.st = 0;
       o.rr = o.R = sp ? Math.ceil(Sp.reach(sp, H, v[2] ? Cc : 0)) : 9;
       if (r.whole) O.whole++; else O.truce++;

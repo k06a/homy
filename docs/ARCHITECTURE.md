@@ -3827,6 +3827,12 @@ the same 24 places: 3715 planted trees, 3639 whole, 2045 aside, 169 with a lifte
 under it is called: a house on a lot of yard ground took a planted tree inside it while only the mask was read
 (`tools/gen.test.mjs town`, things outside the buildings).
 
+**The pattern kin** (`MEET4_GW`, world version 127), written for the open meetings `crown+walls`: where no variant of a tree
+leaves the place whole, a tree of another species of the same land (of the place's own list for a tree it plants) is weighed, the
+widest first, and comes in when everything is whole (`kd: 1`). The land's interest is its cover by its own flora, not this
+species at this point; no crown is cut. In the 24 places: planted trees 3715 → 4046 (359 as a kin), open proposals 1243 → 912;
+trees of the land 559 → 589 (34 as a kin). This is how the library grows: an open signature, a pattern, a number.
+
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
 of naming; the cap; 300 drawn meetings never end worse than they start), `world` (every tree leaves ground, ways, walls and
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
