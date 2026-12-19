@@ -3817,6 +3817,16 @@ wood grow: `t.he`, the crown's own height, `Sp.skelW`), *slim* (a younger tree: 
 own point is soft ground 3.9 % stay open. A tree whose own point is paved is a meeting too now (322 of them, 115 settled), where
 the version before did not ask.
 
+**The trees a place plants** (`MEET3_GW`, world version 126). A place used to plant by drawing points and refusing a point with a
+house within 5 cells, a way within 3, a field, a door, another tree; later steps deleted trees that stood in what they made. Now a
+drawn point is a proposal (the species of the place's tradition, its height, how far it wants the next trunk: `t.ap`), and the
+proposals are settled by the same search when the plan is whole, before the land's own trees: `Meet.grow2(…, own)`. One more
+pattern: a tree of a pocket of a paved way stands in a *pit* (`t.pit`: the paving of a footway or a square takes a trunk). In
+the same 24 places: 3715 planted trees, 3639 whole, 2045 aside, 169 with a lifted crown; 1243 proposals stay open, most by
+`crown+walls`. The record is `P.meet.own`. A wall is where a building stands (the footprints of `P.bld`), whatever the ground
+under it is called: a house on a lot of yard ground took a planted tree inside it while only the mask was read
+(`tools/gen.test.mjs town`, things outside the buildings).
+
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
 of naming; the cap; 300 drawn meetings never end worse than they start), `world` (every tree leaves ground, ways, walls and
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),

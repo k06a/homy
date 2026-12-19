@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  662: {
+    ru: [
+      "🌳 Города сажают свои деревья по-новому: точка посадки теперь предложение, а место и форму дерева игра подбирает так, чтобы были целы и двери, и дороги, и стены, и само дерево. Деревьев в городах стало заметно больше",
+      "🧱 Дерево на мощёном тротуаре или площади растёт в лунке, а крона над проходом поднята",
+    ],
+    en: [
+      "🌳 Towns plant their trees in a new way: a planting point is a proposal, and the game finds the spot and the form under which doors, ways, walls and the tree itself are all whole. Towns have noticeably more trees",
+      "🧱 A tree on a paved footway or a square grows in a pit, its crown lifted over the passers-by",
+    ],
+  },
   661: {
     ru: [
       "🤝 Генераторы мира теперь описаны интересами, а не занятыми клетками: на встрече двух генераторов игра ищет вариант, при котором никто ничего не теряет, а не выбирает из готового списка",
