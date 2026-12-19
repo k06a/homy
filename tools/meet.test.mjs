@@ -98,7 +98,7 @@ function worlds() {
     }
     // the cover of the land on levelled ground of kind 0 of the first town: plant cells right over the ground, now and before the law
     const s0 = places(K).find(s => s.kind);
-    if (s0) for (const gw of [GW, GW - 1]) {
+    if (s0) for (const gw of [GW, W.MEET_GW - 1]) {   // (the version before the law, whatever the versions since)
       const K2 = gw === GW ? K : world(W, seed, { spec: { site, gw } }), s = gw === GW ? s0 : places(K2).find(q => q.gx === s0.gx && q.gz === s0.gz); if (!s) continue;
       const P = W.Settle.plan(K2.L, s), T2 = K2.T; let n = 0, f = 0; T2.q = 0;
       for (let z = s.z - 120; z <= s.z + 120 && f < 1500; z += 3) for (let x = s.x - 120; x <= s.x + 120; x += 3) { const lx = x - P.ox, lz = z - P.oz; if (lx < 0 || lz < 0 || lx >= P.S || lz >= P.S || P.m[lz * P.S + lx]) continue;

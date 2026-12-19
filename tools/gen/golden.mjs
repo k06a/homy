@@ -107,6 +107,11 @@ export const WORLDS = [
   // gw 124: a meeting is settled by needs and forms (the land's plants on the levelled ground of a place), a giant reads its own point
   { seed: 20261218, type: 'cottage', site: ['town', 'forest'], biome: 'meadow', gh: 13, gl: 13, gw: 124 },
   { seed: 20261219, type: 'any', site: ['town', 'river'], biome: 'autumn', relief: ['canyon'], gh: 13, gl: 13, gw: 124 },
+  // gw 125: three times the flora (33_species.js FLORA_GW): more species of trees, the rosette form, bushes of more forms, climbers
+  { seed: 20261219, type: 'any', site: ['forest', 'river'], biome: 'meadow', gh: 13, gl: 13, gw: 125 },
+  { seed: 20261220, type: 'any', site: ['forest'], biome: 'tropic', gh: 13, gl: 13, gw: 125 },
+  { seed: 20261221, type: 'japan', site: ['forest', 'lake'], biome: 'sakura', gh: 13, gl: 13, gw: 125 },
+  { seed: 20261222, type: 'any', site: ['forest', 'lake'], biome: 'autumn', gh: 13, gl: 13, gw: 125 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
