@@ -40,9 +40,10 @@ Published from `main` by GitHub Pages.
 9. **Words**: code comments, docs and GitHub in English, replies to Anton in Russian. Never quote Anton's words on GitHub
    (PRs, commits, releases, docs, test comments): say the rule in your own words. No model names in the repository.
 10. **Few settings**: prefer always-on with automatic adaptation over an option. Controls stand out by brightness, not by hue.
-11. **A meeting, not a zone.** Where two makers of the world meet, each states its needs and has forms; `Meet.settle`
-    (`src/game/33_meet.js`) takes the pair that leaves both whole. No "keep N cells off", no filter that deletes what is in the way
-    ("A meeting is settled by needs and forms").
+11. **A meeting, not a zone.** A maker of the world is described by interests the code measures and by patterns it can move by
+    (`tools/meet.cast.mjs`); where two meet, `Meet.seek` (`src/game/33_meet.js`) searches their joint variants until every
+    interest is whole. No "keep N cells off", no filter that deletes what is in the way, no list to pick from; a meeting left
+    open is counted by the interests left short ("A meeting is a search by interests").
 
 ## Running things
 

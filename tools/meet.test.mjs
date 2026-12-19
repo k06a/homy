@@ -1,5 +1,5 @@
 // A meeting of two makers is settled by needs and forms (src/game/33_meet.js): node tools/meet.test.mjs
-//   PART=law|world|order (default all) · SEEDS=n worlds (default 6) · V=1 lists every place
+//   PART=law|world|cast|order (default all) · SEEDS=n worlds (default 6) · V=1 lists every place
 // The rule (docs/ARCHITECTURE.md, World generator: "A meeting is settled by needs and forms"): where the land meets a place neither
 // wins by the order of drawing or by a zone of its own. Each states its needs, each has forms, the meeting takes the pair of forms
 // that leaves every need whole and asks the least of the side that gives most.
@@ -16,7 +16,7 @@ import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), G = { Sp: W.Sp || W.G.Sp, SP: W.SP || W.G.SP }, Meet = W.Meet, MEET = W.MEET, SM = W.SM || W.G.SM, PART = process.env.PART || '', V = process.env.V;
-const UNMET = .05;
+const UNMET = .05, TRUCE = .1;
 let bad = 0; const fail = m => { bad++; if (bad <= 40) console.log('✗ ' + m); }, pass = m => console.log('✓ ' + m);
 function law() {
   let r = 12345; const rnd = () => (r = (Math.imul(r, 1103515245) + 12345) >>> 0) / 4294967296;
@@ -60,13 +60,13 @@ function places(K) {
 }
 function worlds() {
   const N = +process.env.SEEDS || 6, SITES = [['town'], ['town', 'river'], ['forest'], ['town', 'sea'], ['lake', 'forest'], ['town', 'mount']], KIND = ['village', 'town', 'city'];
-  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, shaped: 0, moved: 0, bush: 0, unmet: 0, under: 0 }; let np = 0, cov = 0, cov0 = 0, flat = 0;
+  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, whole: 0, truce: 0, shaped: 0, moved: 0, lifted: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0 }, open = {}; let np = 0, cov = 0, cov0 = 0, flat = 0, low = 0;
   for (const [seed, site] of list) {
     const K = world(W, seed, { spec: { site, gw: GW } }), T = K.T, L = K.L;
     for (const s of places(K)) {
       const P = W.Settle.plan(L, s), S = P.S, m = P.m, ox = P.ox, oz = P.oz, id = `seed ${seed} ${JSON.stringify(site)} ${KIND[s.kind]} ${s.name}`, vil = s.kind === 0; np++;
       if (!P.meet) { fail(`${id}: the plan has no record of its meeting with the land`); continue; }
-      for (const k in sum) sum[k] += P.meet[k];
+      for (const k in sum) sum[k] += P.meet[k] || 0; for (const k in P.meet.open || {}) open[k] = (open[k] || 0) + P.meet.open[k];
       if (V) console.log(`  ${id} at ${s.x},${s.z}: ${JSON.stringify(P.meet)}, ${P.trees.length} trees`);
       const at = (x, z) => { const lx = x - ox, lz = z - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
       const doors = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) doors.push(W.Settle.doorRect(v));
@@ -81,7 +81,12 @@ function worlds() {
         for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const q = at(t.x + dx, t.z + dz); if (q < 0) continue; const d = Math.hypot(dx, dz), n = Meet.need(q, vil);
           if (n[1] && d < n[1] && Math.abs(dx) <= 4 && Math.abs(dz) <= 4) fail(`${w} stands ${d.toFixed(1)} cells from ground of kind ${q} that keeps a trunk ${n[1]} off`);
           if (q === SM.BLD && d < room) room = d; }
-        if (t.sp && G.Sp.reach(t.sp, t.H, t.st ? G.Sp.he(t.sp, t.H, t.seed) : 0) > room * 1.2 + 2) fail(`${w} (${t.H} cells high) reaches ${G.Sp.reach(t.sp, t.H).toFixed(0)} cells with a wall ${room.toFixed(1)} away`);
+        const he = t.st ? t.he || G.Sp.he(t.sp, t.H, t.seed) : 0;
+        if (t.sp && G.Sp.reach(t.sp, t.H, he) > room * 1.2 + 2) fail(`${w} (${t.H} cells high) reaches ${G.Sp.reach(t.sp, t.H).toFixed(0)} cells with a wall ${room.toFixed(1)} away`);
+        // the headroom of every way under the crown: the crown begins over it (the crown is lifted, not cut by the way)
+        if (t.sp) { const C = he || t.H, r = Math.ceil(G.Sp.cr(t)), b = t.H - C + Meet.base(t.sp, C); let short = 0;
+          for (let dz = -r; dz <= r; dz += 2) for (let dx = -r; dx <= r; dx += 2) if (dx * dx + dz * dz <= r * r) { const q = at(t.x + dx, t.z + dz); if (q >= 0 && Meet.need(q, vil)[0] > b + .01) short = Math.max(short, Meet.need(q, vil)[0]); }
+          if (short) { low++; fail(`${w}: its crown begins ${b.toFixed(1)} cells up over a way that needs ${short} clear`); } }
         if (t.H < MEET.minH) fail(`${w} is ${t.H} cells high: less than the least tree`);
         for (const o of P.trees) if (o !== t && Math.abs(o.x - t.x) <= 2 && Math.abs(o.z - t.z) <= 2) fail(`${w} stands in the trunk of the tree at ${o.x},${o.z}`);
       }
@@ -98,7 +103,7 @@ function worlds() {
     }
     // the cover of the land on levelled ground of kind 0 of the first town: plant cells right over the ground, now and before the law
     const s0 = places(K).find(s => s.kind);
-    if (s0) for (const gw of [GW, GW - 1]) {
+    if (s0) for (const gw of [GW, W.MEET_GW - 1]) {
       const K2 = gw === GW ? K : world(W, seed, { spec: { site, gw } }), s = gw === GW ? s0 : places(K2).find(q => q.gx === s0.gx && q.gz === s0.gz); if (!s) continue;
       const P = W.Settle.plan(K2.L, s), T2 = K2.T; let n = 0, f = 0; T2.q = 0;
       for (let z = s.z - 120; z <= s.z + 120 && f < 1500; z += 3) for (let x = s.x - 120; x <= s.x + 120; x += 3) { const lx = x - P.ox, lz = z - P.oz; if (lx < 0 || lz < 0 || lx >= P.S || lz >= P.S || P.m[lz * P.S + lx]) continue;
@@ -108,15 +113,63 @@ function worlds() {
     }
     forget(K);
   }
-  const met = sum.tree + sum.bush + sum.unmet;
-  console.log(`  ${np} places of ${list.length} worlds: ${sum.tree} trees of the land (${sum.moved} a step aside, ${sum.shaped} with the crown within its room), ${sum.bush} as a bush, ${sum.unmet} with no form (${(sum.unmet / Math.max(1, met) * 100).toFixed(1)} %), ${sum.under} of the undergrowth; plant cells on ${flat} levelled cells of open ground: ${cov} (before the law ${cov0})`);
+  const met = sum.tree + sum.bush + sum.unmet, soft = met - sum.paved, softOpen = sum.unmet - sum.hard;
+  console.log(`  ${np} places of ${list.length} worlds: ${sum.tree} trees of the land (${sum.whole} whole, ${sum.truce} a truce; ${sum.moved} aside on their patch, ${sum.lifted} with a lifted crown, ${sum.shaped} younger), ${sum.bush} as a bush, ${sum.unmet} open (${softOpen} of ${soft} whose own point is soft ground: ${(softOpen / Math.max(1, soft) * 100).toFixed(1)} %; ${sum.hard} of ${sum.paved} whose point is paved), ${sum.weighed} variants weighed, ${sum.under} of the undergrowth; plant cells on ${flat} levelled cells of open ground: ${cov} (before the law ${cov0})`);
   if (np < 6) fail(`only ${np} places in these worlds: the test has lost its places`);
   if (sum.tree < np) fail(`${sum.tree} trees of the land on the ground of ${np} places: the land does not come in`);
   if (sum.under < 3 * np) fail(`${sum.under} of the undergrowth on the ground of ${np} places: the land does not come in`);
-  if (sum.unmet > UNMET * met) fail(`${sum.unmet} of ${met} trees of the land found no form: over ${UNMET * 100} %`);
+  console.log('  open meetings by the interests left short: ' + (Object.entries(open).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'));
+  if (softOpen > UNMET * soft) fail(`${softOpen} of ${soft} trees of the land whose own point is soft ground stay open: over ${UNMET * 100} %`);
+  if (sum.truce > TRUCE * sum.tree) fail(`${sum.truce} of ${sum.tree} trees came in by a truce (a younger tree): over ${TRUCE * 100} %, the patterns do not integrate`);
+  if (sum.whole + sum.truce !== sum.tree) fail(`${sum.tree} trees, ${sum.whole} whole and ${sum.truce} a truce: the record does not add up`);
   if (flat >= 200 && cov * 50 < flat) fail(`${cov} plant cells on ${flat} levelled cells of open ground: the cover of the land does not come in`);
   if (cov <= cov0) fail(`the levelled open ground holds ${cov} plant cells, ${cov0} before the law: nothing came`);
   if (!bad) pass(`world: every tree and bush of the land leaves the needs of its place whole in ${np} places`);
+}
+// The search by interests. Two sides want one cell each for a different thing; a list of forms gives the cell to one of them.
+// With a second variable (the height at which one of them takes its room) both are whole: the third variant is found, not listed.
+function seek() {
+  const whole = r => r.s.every(x => x >= 1);
+  // a walker needs 14 clear over x in 0..10, a crown is 6 wide and wants to hang over x = 5 with its tree within 2 of x = 5
+  const walker = v => { const over = Math.abs(v[0] - 5) < 8; return over ? Math.min(1, v[1] / 14) : 1; }, tree = v => Math.abs(v[0] - 5) <= 2 ? 1 : 1 - (Math.abs(v[0] - 5) - 2) / 10;
+  const aside = { p: 'aside', i: 0, d: [8, 4, 2, 1], lo: -40, hi: 40 }, lift = { p: 'lift', i: 1, d: [8, 4, 2, 1], lo: 0, hi: 30 };
+  const one = Meet.seek([5, 0], [walker, tree], [aside], 200), two = Meet.seek([5, 0], [walker, tree], [aside, lift], 200);
+  if (whole(one)) fail('seek: with the stem\'s place as the only variable a walker and a tree over one way cannot both be whole, the search says they are');
+  if (!whole(two) || two.v[0] !== 5 || two.v[1] < 14) fail(`seek: with the crown's height as a second variable both are whole where the tree stands; found ${JSON.stringify(two)}`);
+  if (Math.min(...one.s) <= 0) fail(`seek: with no integration the search still leaves the worse off as well as it can; found ${JSON.stringify(one.s)}`);
+  // leximin, the order of the interests and of the same moves do not matter, the cap holds, the start is kept when it is whole
+  if (!(Meet.cmp([.5, 1], [.4, 1]) > 0 && Meet.cmp([1, .5], [.5, .9]) > 0 && Meet.cmp([.5, .9], [.9, .5]) === 0)) fail('seek: leximin compares the least satisfied first, then the next, whoever they are');
+  const rev = Meet.seek([5, 0], [tree, walker], [aside, lift], 200); if (JSON.stringify(rev.v) !== JSON.stringify(two.v)) fail('seek: the order in which the interests are named changes the variant');
+  const still = Meet.seek([30, 0], [walker, tree], [aside, lift], 200); if (still.n !== 1 && whole(Meet.seek([30, 0], [walker], [aside, lift], 200)) && Meet.seek([30, 0], [walker], [aside, lift], 200).n !== 1) fail('seek: a start that is whole is weighed once and kept');
+  if (Meet.seek([5, 0], [walker, tree], [aside, lift], 7).n > 7) fail('seek: the cap of variants weighed does not hold');
+  const R = W.RNG ? W.RNG(99) : null; let n = 0, w = 0;
+  for (let k = 0; k < 300; k++) { const a = (k * 37) % 21 - 10, b = (k * 53) % 17 + 3, c = (k * 11) % 9 + 1;
+    const I = [v => 1 - Math.abs(v[0] - a) / 30, v => Math.min(1, Math.abs(v[0] + v[1] - a) / c + v[1] / b)], r = Meet.seek([a, 0], I, [aside, lift], 120), r2 = Meet.seek([a, 0], I, [aside, lift], 120);
+    n++; if (whole(r)) w++; if (JSON.stringify(r) !== JSON.stringify(r2)) { fail('seek: the same meeting searched twice gives two variants'); break; }
+    const s0 = I.map(f => Math.max(0, Math.min(1, f([a, 0])))); if (Meet.cmp(r.s, s0) < 0) { fail('seek: the search left the interests worse off than its start'); break; } }
+  if (!bad) pass(`seek: a third variant is found where a list has none; ${w} of ${n} drawn meetings end whole, none worse than its start, the same twice`);
+}
+// The cast: every maker of the world is described by interests the code measures, and every meeting says how it is settled.
+async function cast() {
+  const { MAKERS, MEETINGS } = await import('./meet.cast.mjs'), fs = await import('node:fs');
+  const K = world(W, 4711, { spec: { site: ['town'] } }), T = K.T, has = f => { const [m, k] = f.split('.'); const o = m === 'Terr' ? T : W[m] || (W.G && W.G[m]); return !!o && typeof o[k] === 'function'; };
+  const ENGINE = ['32_cold', '32_land', '32_land_gen', '32_land_lod', '32_land_stream', '32_lodmesh', '32_own', '32_vox', '33_ray', '33_meet', '35_light'];   // (they carry and draw what the makers made)
+  const named = new Set(ENGINE); let nw = 0;
+  for (const [who, m] of Object.entries(MAKERS)) {
+    for (const f of m.files) named.add(f);
+    for (const [k, f] of Object.entries(m.wants)) { nw++; if (!has(f)) fail(`cast: ${who} wants "${k}" measured by ${f}, which the game does not have`); }
+    if (!Object.keys(m.moves).length) fail(`cast: ${who} has no move it can make: a maker that cannot move can only win or lose`);
+  }
+  for (const f of fs.readdirSync(new URL('../src/game/', import.meta.url))) { const m = /^(3[1-9]_\w+)\.js$/.exec(f); if (m && !named.has(m[1])) fail(`cast: ${m[1]}.js makes a part of the world and no maker of tools/meet.cast.mjs names it`); }
+  const seen = new Set();
+  for (const [a, b, how, by] of MEETINGS) {
+    if (!MAKERS[a] || !MAKERS[b]) fail(`cast: the meeting ${a} × ${b} names a maker the cast does not have`);
+    if (!['ban', 'order', 'forms', 'seek'].includes(how)) fail(`cast: ${a} × ${b} is settled by "${how}"`);
+    if (!has(by)) fail(`cast: ${a} × ${b} is settled by ${by}, which the game does not have`);
+    const k = [a, b].sort().join('×'); if (seen.has(k)) fail(`cast: ${a} × ${b} is told twice`); seen.add(k);
+  }
+  const n = h => MEETINGS.filter(m => m[2] === h).length; forget(K);
+  if (!bad) pass(`cast: ${Object.keys(MAKERS).length} makers by ${nw} interests the game measures; ${MEETINGS.length} meetings: ${n('seek')} searched, ${n('forms')} by forms, ${n('order')} by order, ${n('ban')} by a ban`);
 }
 // A giant stands by its own point. Its checks ask other points (the caves, the ways), which leaves the point state of the land on
 // another place; what it reads after them must be what it kept from its own point, or the giant depends on what was asked before
@@ -132,7 +185,8 @@ async function order() {
   if (a !== b) fail(`order: the giants of one ground differ by what was asked before them: ${a.split(' ').length} after the caves, ${b.split(' ').length} after a far tile`);
   else pass(`order: ${a ? a.split(' ').length : 0} giants of one ground, the same after the caves and after a far tile`);
 }
-if (!PART || PART === 'law') law();
+if (!PART || PART === 'law') { law(); seek(); }
 if (!PART || PART === 'world') worlds();
+if (!PART || PART === 'cast') await cast();
 if (!PART || PART === 'order') await order();
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

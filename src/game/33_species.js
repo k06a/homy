@@ -141,7 +141,7 @@ const Sp = {
     return 1 + ((hash2(t.x >> 7, t.z >> 7, T.s + 793) * 5) | 0);
   },
   // radius of the crown (for the woods seen from afar) and how far from the trunk the tree may reach (crown, roots)
-  cr(t) { const S = SP[t.sp], g = S.g, H = t.st ? this.he(t.sp, t.H, t.seed) : t.H; return S.dead ? 0 : S.f === 'b' ? H * g[2] * (g[4] ? 1.12 : 1) : S.f === 'c' ? H * g[1] * .7 : 2 + t.H * .08; },
+  cr(t) { const S = SP[t.sp], g = S.g, H = t.st ? t.he || this.he(t.sp, t.H, t.seed) : t.H; return S.dead ? 0 : S.f === 'b' ? H * g[2] * (g[4] ? 1.12 : 1) : S.f === 'c' ? H * g[1] * .7 : 2 + t.H * .08; },
   // he: (a tree of a stand, Wood) the height its crown is made by, see Sp.he
   reach(sp, H, he) {
     const S = SP[sp], g = S.g, C = he || H;
@@ -155,7 +155,7 @@ const Sp = {
   },
   // the skeleton of a branching tree (memoised)
   skel(T, t) {
-    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : '') + (t.st ? 'w' : ''), () => {
+    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : '') + (t.he ? 'h' + t.he : '') + (t.st ? 'w' : ''), () => {
       if (t.st) return this.skelW(T, t);
       const S = SP[t.sp], g = S.g, H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((H - 30) / 80, 0, 1);
       const rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y + H * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
@@ -169,7 +169,7 @@ const Sp = {
   // the skeleton of a tree of a closed stand: the measures of the crown come from he (Sp.he), lifted H - he; the trunk is as thick as
   // a tree of H is, its roots short and low (a walker steps over them)
   skelW(T, t) {
-    const S = SP[t.sp], g = S.g, H = t.H, C = this.he(t.sp, H, t.seed), up = H - C, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((C - 30) / 80, 0, 1);
+    const S = SP[t.sp], g = S.g, H = t.H, C = t.he || this.he(t.sp, H, t.seed), up = H - C, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((C - 30) / 80, 0, 1);
     const rx = Math.max(3, C * g[2]), ry = Math.max(2.5, C * g[3]), cy = y + up + C * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
     for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
     const r0 = Math.max(.6, H * g[5]), rt = S.rt || [3 + (t.seed >>> 7) % 3, .22, .75], D = 2 + 2 * big, nk = T && T.hole ? .38 : 1;
@@ -263,8 +263,8 @@ const Sp = {
   // tie: a green leader runs on from the top of the trunk to the tip, so the top tier does not hang above a gap
   conic(t, S, I, X0, Z0, X1, Z1, put, tie) {
     // (a tree of a closed stand, t.st: bare to nearly half its height, no wider than the roof of the wood leaves it, Sp.he)
-    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, (t.st ? this.he(t.sp, H, t.seed) : H) * g[1]), rt = Math.max(.55, H * g[4]), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
-    const y0 = Math.max(2, Math.round(H * (t.st ? .45 : g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0))));
+    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, (t.st ? t.he || this.he(t.sp, H, t.seed) : H) * g[1]), rt = Math.max(.55, H * g[4]), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
+    const y0 = t.he ? Math.max(2, Math.round(H - t.he + t.he * g[0])) : Math.max(2, Math.round(H * (t.st ? .45 : g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0))));
     const x0 = Math.max(X0, Math.floor(cx - R0 - 1)), x1 = Math.min(X1, Math.ceil(cx + R0)), z0 = Math.max(Z0, Math.floor(cz - R0 - 1)), z1 = Math.min(Z1, Math.ceil(cz + R0)); if (x0 > x1 || z0 > z1) return;
     const sd = t.seed, snow = t.b === 1, gap = S.gap || 0, span = H + 1 - y0, ns = H > 40 ? 9 : 7, th = t.th || 0, ms = t.lot ? 0 : H * (th > 0 ? .12 + th * .2 : 0);
     const far = this.far, mb = H >= 56 ? 1 : 0;   // a tall conifer is made of 2-cell blocks (like the crowns of big broadleaf trees): four times fewer faces
