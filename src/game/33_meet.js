@@ -25,7 +25,10 @@
 const MEET_GW = 124;
 // way: clear over a carriageway (KEEP of 32_land.js, what every way kept before the law) · walk: clear over a footway · dens: the most the lattice of trees keeps on the ground of a place (an open-grown tree here and there,
 // a place is no closed wood) · apart: between two trunks · minH: the least tree · door: round a way out of a door and a low thing
-const MEET = { way: 34, walk: 14, dens: .3, apart: 10, minH: 6, door: 3, step: [0, 2, 4, 6, 8, 12], bush: 3 };
+const MEET = { way: 34, walk: 14, dens: .3, apart: 10, minH: 6, door: 3, step: [0, 2, 4, 6, 8, 12], bush: 3, patch: 12, lift: 30, cap: 120 };
+// since MEET2_GW a meeting is a search over the joint variants of the two sides by their interests (Meet.seek, Meet.grow2); patch: how far
+// a stem may stand from the point of its lattice cell and be on its own patch · lift: the most a crown is carried up · cap: variants weighed per meeting
+const MEET2_GW = 125;
 const Meet = {
   on(T) { return (T.gw | 0) >= MEET_GW; },
   settle(A, B, ok) {
@@ -124,6 +127,140 @@ const Meet = {
         if (p.kind === 'sap' && (K[lz * S + lx] || p.R > D[lz * S + lx] / 5)) continue;
         P.und.push(p); out.under++; if (p.kind === 'sap') trunk(c[0], c[1]);
       }
+    }
+  },
+  // ---------- interests and the search of the third variant (MEET2_GW) ----------
+  two(T) { return (T.gw | 0) >= MEET2_GW; },
+  // leximin: the better of two outcomes is the one whose least satisfied interest is better off, then the next least (> 0: a is)
+  cmp(a, b) {
+    const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);
+    for (let i = 0; i < x.length; i++) { const d = x[i] - y[i]; if (d > 1e-9 || d < -1e-9) return d; }
+    return 0;
+  },
+  // the search: from the variant each side would have alone, the moves of the patterns are tried by steps, coarse to fine (a compass
+  // search); a step is taken when it leaves the interests better off by leximin, and the search ends when every interest is whole.
+  // I: [v → 0..1], M: [{ p: pattern, i: variable, d: steps coarse to fine, lo, hi }] → { v, s: satisfactions, whole, n: variants weighed }
+  seek(v0, I, M, cap) {
+    const n = I.length, ev = v => { const s = new Array(n); for (let i = 0; i < n; i++) { const x = I[i](v); s[i] = x < 0 ? 0 : x > 1 ? 1 : x; } return s; };
+    const whole = s => { for (let i = 0; i < n; i++) if (s[i] < 1) return false; return true; };
+    let v = v0.slice(), s = ev(v), k = 1, L = 0; for (const m of M) if (m.d.length > L) L = m.d.length;
+    for (let lv = 0; lv < L && !whole(s) && k < cap;) {
+      let bv = null, bs = s;
+      for (const m of M) {
+        const d = m.d[lv]; if (!d) continue;
+        for (let sg = 1; sg >= -1 && k < cap; sg -= 2) {
+          const x = Math.min(m.hi, Math.max(m.lo, v[m.i] + sg * d)); if (x === v[m.i]) continue;
+          const c = v.slice(); c[m.i] = x; const cs = ev(c); k++; if (this.cmp(cs, bs) > 0) { bv = c; bs = cs; }
+        }
+      }
+      if (bv) { v = bv; s = bs; } else lv++;   // (no step of this size helps: the finer one)
+    }
+    return { v, s, whole: whole(s), n: k };
+  },
+  // how far every cell of a plan is from the nearest cell that is(i) (chamfer 5-7, in fifths of a cell; 0 on such a cell)
+  field(S, is) {
+    const D = new Uint16Array(S * S).fill(60000), lo = (a, b) => a < b ? a : b;
+    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+      const i = z * S + x; if (is(i)) { D[i] = 0; continue; }
+      let d = D[i]; if (x) d = lo(d, D[i - 1] + 5);
+      if (z) { d = lo(d, D[i - S] + 5); if (x) d = lo(d, D[i - S - 1] + 7); if (x < S - 1) d = lo(d, D[i - S + 1] + 7); }
+      D[i] = d;
+    }
+    for (let z = S - 1; z >= 0; z--) for (let x = S - 1; x >= 0; x--) {
+      const i = z * S + x; let d = D[i]; if (!d) continue; if (x < S - 1) d = lo(d, D[i + 1] + 5);
+      if (z < S - 1) { d = lo(d, D[i + S] + 5); if (x < S - 1) d = lo(d, D[i + S + 1] + 7); if (x) d = lo(d, D[i + S - 1] + 7); }
+      D[i] = d;
+    }
+    return D;
+  },
+  // the height at which the crown of a species begins on a tree whose crown is made by the height C (the clear stem under it)
+  base(sp, C) { const g = SP[sp].g, f = SP[sp].f; return f === 'b' ? C * Math.min(g[0], g[1] - g[3]) : f === 'c' ? C * g[0] : f === 'r' ? C * (1 - g[1] * Math.max(0, g[4] - .8 * g[3])) : 0; },   // (a rosette: its stem less the bow of the lowest frond)
+  // The land's tree and the place it would stand in, by interests (the plan's step since MEET2_GW; Meet.grow before it).
+  // The tree: soil (its own patch of the lattice: anywhere within MEET.patch is as much its place) and its crown (the crown its
+  // species grows in the open at its height). The place: ground (a stem on ground that takes one, off the way out of a door),
+  // ways (a trunk off every way by what the way needs), walls (the tree's reach off the nearest wall), head (the headroom of every
+  // way under the crown), light (a trunk's room among the trunks). The patterns: aside (the stem moves on its patch), lift (the
+  // crown is carried up on a clear stem, as the trees of a street and of a closed wood grow), slim (a younger tree: the one move
+  // that costs an interest, the crown; taken only when it leaves the worst off better, counted as a truce, not as an integration).
+  *grow2(L, P, s, VD) {
+    const T = L.T, S = P.S, m = P.m, ox = P.ox, oz = P.oz, N = this.tab(s.kind === 0), M = MEET, n = S * S;
+    const out = P.meet = { tree: 0, whole: 0, truce: 0, moved: 0, lifted: 0, shaped: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0, open: {} };   // (paved: meetings of a tree whose own point is paved or built · hard: those of them left open)
+    P.und = []; if (!VD || !T.smallAt) return;
+    const K = new Uint8Array(n);
+    const mark = (x0, z0, x1, z1, v) => {
+      for (let z = Math.max(0, z0 - oz); z <= Math.min(S - 1, z1 - oz); z++) for (let x = Math.max(0, x0 - ox); x <= Math.min(S - 1, x1 - ox); x++) if (K[z * S + x] !== 1) K[z * S + x] = v;
+    };
+    for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) { const r = Settle.doorRect(v); mark(r[0] - M.door, r[1] - M.door, r[2] + M.door, r[3] + M.door, 1); }
+    for (const b of P.boxes) if (b[1] <= 14) mark(b[0] - M.door, b[2] - M.door, b[3] + M.door, b[5] + M.door, 1);
+    const D = this.field(S, i => m[i] === SM.BLD); yield 'meet';
+    const F = this.field(S, i => N[m[i]][2] && !K[i]); yield 'meet';
+    // the trunks that stand, by cells of 16 (plan cells)
+    const TG = new Map(), tput = (x, z) => { const k = (x >> 4) * 4096 + (z >> 4); let a = TG.get(k); if (!a) TG.set(k, a = []); a.push(x, z); };
+    const tnear = (x, z) => {
+      let d2 = 1e9; for (let gz = (z >> 4) - 1; gz <= (z >> 4) + 1; gz++) for (let gx = (x >> 4) - 1; gx <= (x >> 4) + 1; gx++) {
+        const a = TG.get(gx * 4096 + gz); if (a) for (let i = 0; i < a.length; i += 2) { const e = (a[i] - x) * (a[i] - x) + (a[i + 1] - z) * (a[i + 1] - z); if (e < d2) d2 = e; }
+      }
+      return Math.sqrt(d2);
+    };
+    const trunk = (x, z) => { tput(x - ox, z - oz); mark(x - M.apart, z - M.apart, x + M.apart, z + M.apart, 2); mark(x - 2, z - 2, x + 2, z + 2, 1); };
+    for (const t of P.trees) trunk(Math.round(t.x), Math.round(t.z));
+    const stem = (lx, lz, r) => {   // a low stem (a bush, a fern): on ground that takes it, a step off every neighbour that needs one
+      if (lx < 5 || lz < 5 || lx >= S - 5 || lz >= S - 5) return false; const i = lz * S + lx; if (!N[m[i]][2] || K[i] === 1) return false;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (N[m[i + dz * S + dx]][1] && dx * dx + dz * dz < 4) return false;
+      return true;
+    };
+    const lev = (x, z) => { const d = Vill.d(VD, x, z); return d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d); };
+    const at0 = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; const h = Math.floor(T.at(x, z)); T.q = q0; WL = w0; return h; };
+    const NAME = ['soil', 'crown', 'ground', 'ways', 'walls', 'head', 'light'], STEP = [8, 4, 2, 1], B = 20;
+    for (let gz = Math.floor(oz / 30); gz <= Math.floor((oz + S - 1) / 30); gz++) for (let gx = Math.floor(ox / 30); gx <= Math.floor((ox + S - 1) / 30); gx++) {
+      const c = T.smallAt(gx, gz), lx = c[0] - ox, lz = c[1] - oz;
+      if (lx < B || lz < B || lx >= S - B || lz >= S - B || lev(c[0], c[1]) <= .5) continue;
+      if (!N[m[lz * S + lx]][2] && F[lz * S + lx] > M.patch * 5) continue;   // (ground that is built or paved further than its patch reaches is no meeting)
+      const t = T.small(gx, gz, 1); yield 'meet'; if (!t || !(t.sp || t.palm)) continue;
+      const pv = !N[m[lz * S + lx]][2]; if (pv) out.paved++;
+      const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0, y = t.y;
+      const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.lift, LSY - 28 - y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
+      const g = Sx ? Sx.g : null, crOf = C => !sp ? 7 : Sx.dead ? 2 : Sp.crown(sp, C);
+      const I = [
+        v => { const d = Math.hypot(v[0], v[1]); return d <= M.patch ? 1 : 1 - (d - M.patch) / 8; },
+        v => v[3] ? 1 - v[3] / C0 : 1,
+        v => { const f = F[(lz + v[1]) * S + lx + v[0]]; return f ? .9 - f / 100 : 1; },
+        v => { const x = lx + v[0], z = lz + v[1], i = z * S + x; let q = 1; for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) { const d = N[m[i + dz * S + dx]][1]; if (d) { const e = Math.sqrt(dx * dx + dz * dz) / d; if (e < q) q = e; } } return q; },
+        v => { const Cc = C0 - v[3], R = sp ? Sp.reach(sp, Cc + v[2], v[2] ? Cc : 0) : 9; return D[(lz + v[1]) * S + lx + v[0]] / 5 / R; },
+        v => {
+          const x = lx + v[0], z = lz + v[1], Cc = C0 - v[3], r = Math.ceil(crOf(Cc)), b = v[2] + (sp ? this.base(sp, Cc) : Cc * .7); let q = 1;
+          for (let dz = -r; dz <= r; dz += 2) for (let dx = -r; dx <= r; dx += 2) if (dx * dx + dz * dz <= r * r) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= S || Z >= S) continue; const h = N[m[Z * S + X]][0]; if (h) { const e = b / h; if (e < q) q = e; } }
+          return q;
+        },
+        v => tnear(lx + v[0], lz + v[1]) / M.apart,
+      ];
+      const lim = M.patch + 6, MV = [{ p: 'aside', i: 0, d: STEP, lo: Math.max(-lim, B - lx), hi: Math.min(lim, S - B - 1 - lx) }, { p: 'aside', i: 1, d: STEP, lo: Math.max(-lim, B - lz), hi: Math.min(lim, S - B - 1 - lz) },
+        { p: 'lift', i: 2, d: STEP, lo: up0, hi: upMax }, { p: 'slim', i: 3, d: STEP, lo: 0, hi: shMax }];
+      const r = this.seek([0, 0, up0, 0], I, MV, M.cap), v = r.v, x = c[0] + v[0], z = c[1] + v[1]; out.weighed += r.n;
+      let place = true; for (let i = 2; i < 7; i++) if (r.s[i] < 1) place = false;   // (every interest of the place is whole: the tree comes in)
+      if (place && upMax > up0 && v[2] > up0) {   // (a lifted crown stays under the air the planes need)
+        const Cc = C0 - v[3], air = Air.ceil(T, x, z, Math.ceil(crOf(Cc))); if (y + Cc + v[2] > air) { v[2] = Math.max(up0, Math.floor(air - y - Cc)); place = I[5](v) >= 1; }
+      }
+      if (!place) {
+        // no variant of the tree leaves the place whole: a bush of the land in its stead, a step aside at most; else the meeting stays open, by the interests left short
+        let bx = 0, bz = 0, ok = stem(lx, lz, 2); for (let k = 0; !ok && k < 8; k++) { bx = [M.bush, -M.bush, 0, 0, 2, -2, 2, -2][k]; bz = [0, 0, M.bush, -M.bush, 2, 2, -2, -2][k]; ok = stem(lx + bx, lz + bz, 2); }
+        if (ok) { const X = c[0] + bx, Z = c[1] + bz; P.und.push({ x: X, z: Z, y: bx || bz ? at0(X, Z) : y, b: t.b, th: t.th || 0, seed: t.seed, v: hash2(gx, gz, T.s + 119), a: 0, R: 6, kind: 'bush' }); mark(X - 2, Z - 2, X + 2, Z + 2, 1); out.bush++; continue; }
+        const sig = NAME.filter((_, i) => r.s[i] < 1).join('+') || 'air'; out.open[sig] = (out.open[sig] || 0) + 1; out.unmet++; if (pv) out.hard++; continue;
+      }
+      const Cc = C0 - v[3], H = Cc + v[2], o = Object.assign({}, t, { x, z, y: v[0] || v[1] ? at0(x, z) : y, wild: 1, lot: 1, H });
+      if (v[2] > 0) { o.st = 1; if (v[2] !== up0 || v[3]) o.he = Cc; } else o.st = 0;
+      o.rr = o.R = sp ? Math.ceil(Sp.reach(sp, H, v[2] ? Cc : 0)) : 9;
+      if (r.whole) out.whole++; else out.truce++;
+      if (v[0] || v[1]) out.moved++; if (v[2] > up0) out.lifted++; if (v[3]) out.shaped++;
+      P.trees.push(o); trunk(x, z); out.tree++;
+    }
+    let nu = 0;
+    for (let gz = Math.floor(oz / 10); gz <= Math.floor((oz + S - 1) / 10); gz++) for (let gx = Math.floor(ox / 10); gx <= Math.floor((ox + S - 1) / 10); gx++) {
+      const c = T.underAt(gx, gz); if (!c) continue; const lx = c[0] - ox, lz = c[1] - oz;
+      if (!stem(lx, lz, 2) || Vill.d(VD, c[0], c[1]) > 0) continue;
+      const p = T.under(gx, gz, 1); if (!(++nu & 15)) yield 'meet'; if (!p || p.kind === 'log' || p.kind === 'stump') continue;
+      if (p.kind === 'sap' && (K[lz * S + lx] || p.R > D[lz * S + lx] / 5)) continue;
+      P.und.push(p); out.under++; if (p.kind === 'sap') trunk(c[0], c[1]);
     }
   },
 };

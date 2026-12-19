@@ -32,7 +32,7 @@ export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, treeId: (L, id) => id });
   const code = ['00_util', '08_mats', '31_terrain', '31_terrlife', '33_flora', '33_species', '33_meet'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, SP_BIOME2, BUSH, BUSH2, VINE, VINE_BIOME, Vine, FLORA_GW, Sp, Flora, MAT, hash2 };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, SP_BIOME2, BUSH, BUSH2, VINE, VINE_BIOME, Vine, FLORA_GW, Sp, Meet, Flora, MAT, hash2 };', ctx);
   return ctx.X;
 }
 // a stand-in for Land: block ids are [material, colour] pairs, the ground is flat at y = GY

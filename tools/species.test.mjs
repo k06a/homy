@@ -61,6 +61,13 @@ if (on('trees') || on('rosette')) {
         if (A.M.size !== B.M.size || [...A.M.keys()].some(k => !B.M.has(k))) fail(`${sp} H ${H}: column by column ${A.M.size} blocks, in one piece ${B.M.size}`);
         const foot = [...A.M.keys()].filter(k => +k.split(',')[1] === GY), got = reach(A.M, foot);
         if (!foot.length || got.size !== A.M.size) fail(`${sp} H ${H}: ${A.M.size - got.size} of ${A.M.size} blocks do not hang together with the trunk`);
+        // lifted over a way (the meeting of a tree and a place): the same fronds on a longer stem, none lower than the law tells (Meet.base)
+        const UP = 20, t2 = tree(sp, H + UP, b, { seed: t.seed, st: 1, he: H }), R2 = Math.ceil(X.Sp.reach(sp, H + UP, H)), L3 = fakeLand(), C = grow((x0, z0, x1, z1, put) => X.Sp.draw(L3, t2, x0, z0, x1, z1, put), R2, true);
+        const rt = Math.max(.5, (H + UP) * S.g[0]) + 1.5, lo = GY + UP + X.Meet.base(sp, H) - 1, wide = M => Math.max(...[...M.keys()].map(k => { const p = k.split(','); return Math.hypot(+p[0], +p[2]); }));
+        let low = 1e9; for (const k of C.M.keys()) { const p = k.split(',').map(Number); if (Math.hypot(p[0], p[2]) > rt && p[1] < low) low = p[1]; }
+        if (C.far || R2 > R) fail(`${sp} H ${H} lifted ${UP}: ${C.far} blocks beyond its reach ${R2} (unlifted ${R})`);
+        if (low < lo) fail(`${sp} H ${H} lifted ${UP}: a frond comes down to ${low - GY} cells, the law tells its crown begins at ${(lo + 1 - GY).toFixed(1)}`);
+        if (Math.abs(wide(C.M) - wide(A.M)) > 1.5 || Math.abs(X.Sp.cr(t2) - X.Sp.cr(t)) > .01) fail(`${sp} H ${H} lifted ${UP}: its crown is ${wide(C.M).toFixed(1)} wide, unlifted ${wide(A.M).toFixed(1)}`);
       } else if (A.M.size !== B.M.size) fail(`${sp} H ${H}: column by column ${A.M.size} blocks, in one piece ${B.M.size}`);
     }
   }

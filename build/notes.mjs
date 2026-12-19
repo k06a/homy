@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  661: {
+  662: {
     ru: [
       "🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
       "🌴 Новая форма растений: розетка на стволе. Древовидные папоротники, бананы, саговники и юкки с цветоносом",
@@ -15,6 +15,18 @@ export const NOTES = {
       "🌴 A new plant form, a rosette on a stem: tree ferns, banana plants, cycads and yuccas with a flower spike",
       "🌿 78 kinds of bushes instead of 20: lilac, elder, hydrangea, rhododendron, juniper, bramble, dog rose, agave, aloe, camellia, hibiscus",
       "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu",
+    ],
+  },
+  661: {
+    ru: [
+      "🤝 Генераторы мира теперь описаны интересами, а не занятыми клетками: на встрече двух генераторов игра ищет вариант, при котором никто ничего не теряет, а не выбирает из готового списка",
+      "🌳 Дерево над дорожкой больше не обрезается: его крона поднимается на чистом стволе над головами прохожих, как у уличных деревьев; дерево может встать в любом месте своего пятачка земли",
+      "📋 Встречи, для которых решения ещё нет, игра считает и называет по тому, чего не хватило: это список будущих приёмов",
+    ],
+    en: [
+      "🤝 The makers of the world are now described by what they care about, not by the cells they take: where two meet, the game searches for a variant under which nobody loses anything instead of picking from a list",
+      "🌳 A tree over a path is no longer cut: its crown is carried up on a clear stem over the walkers, as street trees grow; a tree may stand anywhere on its own patch of soil",
+      "📋 Meetings with no solution yet are counted and named by what was left short: the order book of patterns to come",
     ],
   },
   660: {
