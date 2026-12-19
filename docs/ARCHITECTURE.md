@@ -3814,6 +3814,46 @@ of six worlds: every tree and bush of the land stands on ground that takes it, o
 way out of a door, its crown within its room, apart from other trunks; the land does come in; the share with no form stays under
 `UNMET`; a plan made twice is the same; a world of the version before has none of it).
 
+### A meeting is a search by interests
+
+**Rule.** A maker of the world is described by its **interests**, never by the cells it takes: what it cares about, each as a
+measure from 0 to 1 that the code computes (soil on its own patch, the crown its species grows, headroom over a way, a trunk off a
+wall, a climb its class drives). It also has **patterns**: named moves it can make (aside, lift, slim, bend, terrace, pier). Where
+two makers meet, `Meet.seek` (`src/game/33_meet.js`) starts from the variant each would have alone and tries the moves of both by
+steps, coarse to fine (a compass search, Hooke and Jeeves 1961); a step is taken when it leaves the interests better off by
+leximin (the least satisfied first, then the next: the egalitarian solution of bargaining theory), and the search ends when every
+interest is whole. That end is an **integration**: a variant neither side had on a list, under which nobody gave anything. A
+variant under which a side still gives something is a **truce** and is counted as one; a meeting with no variant the place can
+live with stays **open** and is counted by the interests left short (`P.meet.open`, such as `crown+walls`). The open meetings are
+the order book of new patterns: a pattern is invented outside the game (by a person or a model), written as one more move, and
+every world gains it; no intelligence runs at a meeting, only the search (Alexander's pattern language as the library, the search
+as the hand that applies it).
+
+**Why.** A list of forms (`Meet.settle`, version 124) can only pick what somebody listed: of 675 trees of the land that came into
+24 places, 173 came with their crown cut to the room there was (a compromise the list called a form), and a crown over a way was
+simply cut by the way's headroom. Anton asked whether integration is possible without an intelligence at every meeting; it is,
+when the sides state interests instead of positions and the meeting is searched.
+
+**The cast.** `tools/meet.cast.mjs` describes every maker (the land, trees, the woods, a place, roads, spans, junctions, railways,
+ports, the seaway, airports, the works) by interests, each naming the function of the game that measures it, by the patterns it
+has, and every meeting of two makers by how it is settled today: `seek`, `forms` (a rule picks from listed kinds), `order` (the
+earlier maker stands, the later goes round) or `ban` (a zone). `node tools/meet.cast.mjs` prints the table: the bans and orders
+are the work that is left, with the third variants worth a pattern beside each. A new file that makes a part of the world is
+named by a maker of the cast, or the test fails.
+
+**Under the search now** (`MEET2_GW`, world version 125): the land's tree and a place (`Meet.grow2`). The tree: soil, crown. The
+place: ground, ways, walls, head, light. Patterns: *aside* (anywhere on its patch of the lattice is as much the tree's place),
+*lift* (the crown carried up on a clear stem over the headroom of the way under it, as street trees and the trees of a closed
+wood grow: `t.he`, the crown's own height, `Sp.skelW`), *slim* (a younger tree: the one move that costs an interest). In the same
+24 places: 572 trees, 547 whole, 25 a truce (8 younger), 43 with a lifted crown, no crown cut by a way; of the meetings whose
+own point is soft ground 3.9 % stay open. A tree whose own point is paved is a meeting too now (322 of them, 115 settled), where
+the version before did not ask.
+
+**Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
+of naming; the cap; 300 drawn meetings never end worse than they start), `world` (every tree leaves ground, ways, walls and
+headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
+`cast` (every interest and every meeting names a function the game has; every maker file is in the cast).
+
 ### Every door and every yard has its way
 
 Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
