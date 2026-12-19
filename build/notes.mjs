@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  660: {
+    ru: [
+      "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
+      "🎓 Автошкола для ИИ: числа вождения (темп в поворотах, торможение, запас до людей и машин) выведены обучением на полигоне с пешеходами и встречным движением и проверены на трассах, которых обучение не видело",
+    ],
+    en: [
+      "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
+      "🎓 A driving school for the AI: the numbers of driving (pace in bends, braking, room kept from people and vehicles) are bred on a proving ground with people and oncoming traffic, and examined on tracks the training never saw",
+    ],
+  },
   659: {
     ru: ["🗺️ Точка на большой карте у конца домашней улицы больше не вызывает ошибку: маршрут и такси строятся и там, где дорожную сеть подготовил фоновый поток"],
     en: ["🗺️ Setting a point on the big map near the end of the home street no longer throws an error: the route and the taxi are planned there too, where a background thread prepared the road network"],
