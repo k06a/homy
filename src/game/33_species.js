@@ -106,7 +106,7 @@ const SP_BIOME = {
 };
 // The flora of worlds since FLORA_GW: three times the species. t — the trees that can rule a stand (the roof of a wood), s — the
 // small trees that mix in (more of them in open land and at the edge, never a stand of their own), w, a, d — lists now
-const FLORA_GW = 127;
+const FLORA_GW = 128;
 const SP_BIOME2 = {
   0: { t: ['oak', 'beech', 'birch', 'pine', 'maple', 'spruce', 'linden', 'aspen', 'ash', 'elm', 'hornbeam', 'chestnut', 'walnut'], s: ['rowan', 'hawthorn', 'cherry', 'pear', 'plum', 'apple', 'yew', 'juniper', 'poplar'],
     w: ['willow', 'alder', 'willow', 'poplar'], a: ['spruce', 'fir', 'stonepine', 'cedar'], d: ['spruce', 'hemlock', 'sequoia'] },

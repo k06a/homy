@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  663: {
+  664: {
     ru: [
       "🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
       "🌴 Новая форма растений: розетка на стволе. Древовидные папоротники, бананы, саговники и юкки с цветоносом",
@@ -15,6 +15,14 @@ export const NOTES = {
       "🌴 A new plant form, a rosette on a stem: tree ferns, banana plants, cycads and yuccas with a flower spike",
       "🌿 78 kinds of bushes instead of 20: lilac, elder, hydrangea, rhododendron, juniper, bramble, dog rose, agave, aloe, camellia, hibiscus",
       "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu",
+    ],
+  },
+  663: {
+    ru: [
+      "🌲 Там, где стена слишком близко для кроны одного дерева, теперь растёт его родич: другой вид той же земли, чья крона помещается целиком. Деревьев в городах ещё прибавилось, и ни одна крона не обрезана",
+    ],
+    en: [
+      "🌲 Where a wall is too near for the crown of one tree, its kin grows instead: another species of the same land whose whole crown has room. Towns gained more trees again, and no crown is cut",
     ],
   },
   662: {
