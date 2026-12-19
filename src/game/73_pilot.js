@@ -21,6 +21,22 @@ const PILOT_TR = { thr: .5 }, PILOT_GO = { thr: 1 };   // a driver of the traffi
 const PILOT_BEND = [6, 14, 26, 44, 70, 110, 170, 260, 400];   // how far ahead the bends are looked at (Pilot.bend): the first four always, the rest within the stopping distance
 // the weights of the wheel (see steer): the winner of the cone course
 const PILOT_CTL = { pp: 1.37, a: 2.49, b: .257, lo: 4.94, w: .293, ff: 0, fj: 15.3, fo: 0, st: 0, k: 3.64, ks: .815, hr: 1.16, m1: .11, m2: .67, mla: 1 };   // the winner of the race of 2026-12-02 (pursuit, 458.1 over 4 starts × 8 generations)
+// the numbers of the pace and the caution of a driver, bred in the arena with the weights of the wheel (tools/arena.mjs train; the genes and
+// their bounds: tools/arena.genes.mjs). One set for every driver of every kind of vehicle: the traits (below) move a driver about it.
+//   ba, ag — the sideways pull taken in a bend: the caller's A × ba × (.8 + aggr · ag); bb — the share of the brakes braked with for a bend
+//   lk — the share of the lock a bend may need at speed; lb — the share of the brakes for it (Pilot.lock)
+//   pg — the pedals: 1 / seconds to reach the speed asked for
+//   wr, wb, wm, wg — a wall ahead (Pilot.wall): seconds of reaction, share of the brakes, cells looked past the stop, cells kept before it
+//   eb — the share of the brakes down to the end of the way
+//   lf, la, lt, lg, lw — people and animals (Pilot.life): share of the brakes, cells looked past the stop, seconds kept after the tail is
+//     past, cells stopped short of one, cells kept beside one
+//   cl — cells looked past the stopping distance for a thing standing on the way (Pilot.clear)
+//   ch, cf, cg, ca, cw, ct — the other vehicles (Pilot.cars): seconds of headway behind one going the same way, share of the brakes, cells
+//     stopped short of one, cells looked past the stop, cells kept beside one, seconds kept between two over one place; cm — cells more kept
+//     beside the place one on the move will be over than beside one that is there now (so one that stopped to wait is not in the way);
+//     cs — the share of the two half widths kept free of one that stands (one parked at the kerb is passed close, the corridor of
+//     Town.ahead: asking for more, the driver stood behind it for ever while nobody above it saw a thing to go round)
+const PILOT_PACE = { ba: 1, ag: .4, bb: .6, lk: .95, lb: .25, pg: 5, wr: .3, wb: .6, wm: 4, wg: 2, eb: .45, lf: .55, la: 14, lt: .6, lg: 2.5, lw: .8, cl: 2, ch: .6, cf: .55, cg: 3, ca: 14, cw: .3, ct: .5, cm: 2, cs: .85 };
 // the tiers of a manoeuvre (see plan): arc — cells a move of the search, lock — share of full lock, margin — room kept (cells: 1.45 a whole
 // cell, .85 / .5 none past the body), sp — outline points every sp cells, cell / nh — the grid of poses, max — poses looked at
 // shuffle: the K-turn (Plan.shuffle) and a short search on from its end (PILOT_LINK)
@@ -41,7 +57,7 @@ const PILOT_KIND = {
   bus: { skill: .9, aggr: .25, care: .8, patience: .75, back: .3, courtesy: .85 },
 };
 const Pilot = {
-  _R: null, rays: new Map(), ctl: PILOT_CTL, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
+  _R: null, rays: new Map(), ctl: PILOT_CTL, pace: PILOT_PACE, algo: null,   // algo: other tiers for the manoeuvres of unbox (the benchmark, tools/escape.mjs)
   get R() { return this._R != null ? this._R : typeof Vis !== 'undefined' && Vis.far ? Math.min(PILOT_R, Vis.far(1)) : PILOT_R; },
   set R(v) { this._R = v; },
   // ways: L, at(s) → [x, z, yaw]; beyond the ends a way goes straight on
@@ -112,7 +128,7 @@ const Pilot = {
   },
   // the pedals for the speed vt: the acceleration it takes to get there in about a fifth of a second, as far as the class allows
   pedals(c, vt, hard) {
-    const K = Vcls.get(c), v = c.v, f = 1 - .5 * Math.min(1, Math.abs(v) / K.top) ** 2, a = (vt - v) * 5;
+    const K = Vcls.get(c), v = c.v, f = 1 - .5 * Math.min(1, Math.abs(v) / K.top) ** 2, a = (vt - v) * this.pace.pg;
     if (Math.abs(vt - v) < .08 && Math.abs(vt) < .3) return 0;   // standing: nothing pressed
     let thr;
     if (a >= 0) thr = v < -.05 ? Math.min(1, a / K.brk) : Math.min(hard, a / (K.acc * f));
@@ -145,6 +161,11 @@ const Pilot = {
       const av = Occ.avoid(c, c.x, c.z, Math.sin(c.yaw) * vt, Math.cos(c.yaw) * vt, dt);
       if (av.who && !(av.who.units)) vt = Math.min(vt, Math.hypot(av.vx, av.vz));
     }
+    // the other vehicles: never faster than it still stops short of one in its way, there now or by the time it gets there (cars, below)
+    if (!rev && !(o && (o.ctl || o.cars === false))) { const u = this.cars(c, W, s); if (vt > 0) vt = Math.min(vt, u); } else c.cwt = null;
+    // people and animals: the same for whoever called (life, below). A caller that has looked this step itself (with its own skip: a taxi
+    // and its fare) is not asked twice: life leaves a mark (c.lk1) that this step takes off
+    if (c.lk1) c.lk1 = 0; else if (Math.abs(vt) > .3 && !(o && o.life === false)) { const lv = this.life(c, W, s, rev); c.lk1 = 0; if (lv < Math.abs(vt)) vt = rev ? -lv : lv; }
     let thr = this.pedals(c, vt, o && o.thr || .5);
     // the edge and the water: as far on as it takes to stop, rolling with the wheel as it is now, would a wheel be in the water or over an
     // edge (and is not now)? Then the brake, and c.edgeT counts how long it is held there (the caller looks for another way: a manoeuvre)
@@ -155,7 +176,7 @@ const Pilot = {
     // that moment was the wall. At a crawl it is as before: squeezing through, pulling up a cell from a wall, the physics slides it.)
     // (a driver moving its line sideways, o.ctl: the line it has now is not the line it will have further on, and rolled forward on it
     // the car ran into the side of the lane it was coming back to; that move is judged by who planned it, Town.pass / Town.round)
-    const room = sg && !(o && o.ctl) ? this.wall(c, W, s, sg, null, vt) - 2 : 1e9;
+    const room = sg && !(o && o.ctl) ? this.wall(c, W, s, sg, null, vt) - this.pace.wg : 1e9;
     if (room < 1e8) {
       const v = Math.abs(c.v), r = Math.max(.3, room), k2 = PILOT_CRAWL * PILOT_CRAWL, need = (v * v - k2) / (2 * r), B = Vcls.get(c).brk;
       if (need > B * .15) thr = -sg * Math.min(1, need / B * 1.3); else if (v >= PILOT_CRAWL && thr * sg > 0 && v * v > k2 + B * .2 * r) thr = 0;
@@ -215,8 +236,8 @@ const Pilot = {
     const rem = m.dir > 0 ? L - M.s : M.s;
     if (M.hold > 0) M.hold -= dt;
     let vt = M.hold > 0 || rem < .3 ? 0 : m.dir * Math.min(M.v, Math.sqrt(2 * K.brk * .3 * Math.max(0, rem - .2)) + .6);
-    // somebody steps into the move: wait for them (the move goes on where it was)
-    if (vt && m.R) { const lv = this.life(c, m.R, M.s - Kin.geo(c).ar, m.dir < 0, M.skip, true); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }
+    // somebody steps into the move, or a vehicle on the move will be in its way: wait for them (the move goes on where it was)
+    if (vt && m.R) { const lv = Math.min(this.life(c, m.R, M.s - Kin.geo(c).ar, m.dir < 0, M.skip, true), m.dir > 0 ? this.cars(c, m.R, M.s - Kin.geo(c).ar, true) : 1e9); if (lv < Math.abs(vt)) vt = m.dir * (lv < .5 ? 0 : lv); }
     if (m.R && dt && this.near(c)) {
       c.phy = 1; const g = Kin.geo(c);
       Drive.phys(c, this.pedals(c, vt, .5), this.track(c, m, M.s), dt); c.jy = 0; Town.place(c, dt);
@@ -288,7 +309,7 @@ const Pilot = {
   wall(c, W, s, sg, ctl, vt) {
     if ((c.wfn = (c.wfn || 0) + 1) & 3 && c.wfs === sg) return (c.wf -= Math.abs(c.v) / 60);
     c.wfs = sg; if (Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl || this.into(c, c.x, c.z, c.yaw, c.y, 0)) return (c.wf = 1e9);   // (already in one: the physics has it, a brake would hold it there for good)
-    const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), D = v0 * .3 + v0 * v0 / (2 * K.brk * .6) + 4, q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
+    const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), N = this.pace, D = v0 * N.wr + v0 * v0 / (2 * K.brk * N.wb) + N.wm, q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
     q.x = c.x; q.z = c.z; q.yaw = c.yaw; q.v = v * sg; q.wa = c.wa || 0;
     let y = c.y, sq = s;
     const end = (rev ? s : W.L - s) + .5;
@@ -372,13 +393,13 @@ const Pilot = {
   go(c, G, dt) {
     if (G.M) { if (this.man(c, G.M, dt)) { G.M = null; G.s = this.proj(G.W, c.x, c.z, G.s + G.j, G.j + 4, 8); c.ps = G.s; G.wait = 0; } return false; }
     const K = Vcls.get(c), T = this.trait(c), rest = G.W.L - G.s, free = this.clear(c, G.W, G.s);
-    let vt = rest < .3 ? 0 : Math.min(G.v, this.bend(c, G.W, G.s, 34), Math.sqrt(2 * K.brk * .45 * Math.max(0, rest)) + .3);
+    let vt = rest < .3 ? 0 : Math.min(G.v, this.bend(c, G.W, G.s, 34), Math.sqrt(2 * K.brk * this.pace.eb * Math.max(0, rest)) + .3);
     const lv = free ? this.life(c, G.W, G.s) : 0, q = c.wq, still = lv < .5 && this.stays(c, q, dt);   // (one that stands on the way: round it after a while)
     vt = Math.min(vt, lv);
     const ns = this.drive(c, G.W, G.s, vt, dt, G.o || PILOT_TR);
     if (ns != null) G.s = ns; else { this.speed(c, vt, dt, G.o); G.s += c.v * dt; }
-    const stall = vt > 1 && Math.abs(c.v) < .4;   // pressing on and not moving: against something
-    G.wait = (!free || stall || still) && Math.abs(c.v) < .6 && rest > 1 ? (G.wait || 0) + dt : 0;
+    const yld = c.cwt && Math.abs(c.cwt.v || 0) > .3, stall = vt > 1 && Math.abs(c.v) < .4 && !yld;   // pressing on and not moving: against something (not: waiting for a vehicle on the move to pass)
+    G.wait = (!free || stall || still) && !yld && Math.abs(c.v) < .6 && rest > 1 ? (G.wait || 0) + dt : 0;
     if (G.wait > 1.5 + T.patience * 5 && (G.retry = (G.retry || 0) - dt) <= 0) {
       G.retry = 2;
       const room = Plan.around(c, G.W, G.s, 90), dk = Plan.discs(c), g = Kin.geo(c);
@@ -391,22 +412,61 @@ const Pilot = {
     }
     return rest < 2 && Math.abs(c.v) < .3;
   },
+  // The other vehicles (every kind: whatever is in Town.cars), with how they move. A driver looks along its own way as far as it takes to
+  // stop and asks of every place on it: will the body of another be there while mine passes? Mine: from the moment my front can get there
+  // at the soonest (pulling away as hard as the car can) to the moment my tail has left at the pace I have now. The other's: it is rolled
+  // on along ITS way (the one its driver follows, c.lw / c.ls; one with no way: straight on as it goes) at the speed it has, and every
+  // place of that way has the time its body comes over it and the time it has left. The two times overlap (ct seconds to spare): a conflict.
+  //  - one going my way (a leader) is followed at the safe speed of Krauss (1998; the car-following model of SUMO): the speed from which I
+  //    still stop behind it if it brakes as hard as it can, v = −b·τ + √(b²·τ² + v_l² + 2·b·gap), τ the headway ch;
+  //  - one that stands in my way, or comes the other way in it, I stop short of (cg cells);
+  //  - one whose way crosses mine: the one on the right goes first (the rule of the road: SUMO's right-before-left junction), so of the
+  //    two one goes and one waits, and which is which does not change while they brake (a rule by who is there first does: each slows
+  //    for the other, then both go). One from my left is waited for all the same when it is in the place already, or comes too fast to
+  //    stop short of it. The one that waits takes a gap as the gap-acceptance models do: it goes when it is through before the other comes.
+  // Returns the speed that still stops in time (1e9: nobody); c.cwt — who it waits for. No look when nobody is near: one pass over Town.cars.
+  // (mov: only those on the move: the plan of a manoeuvre already keeps clear of whoever stands)
+  cars(c, W, s, mov) {
+    const N = this.pace, K = Vcls.get(c), brk = K.brk * N.cf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.cw, look = v * N.ch + v * v / (2 * brk) + N.ca;
+    c.cwt = null; const near = this._nearC || (this._nearC = []); near.length = 0;
+    for (const q of Town.cars) { if (q === c || !q || q.hid || q.alt > 0 || Math.abs((q.y || 0) - c.y) > 6 || mov && Math.abs(q.v || 0) < .3 || Occ.linked(c, q)) continue; const dx = q.x - c.x, dz = q.z - c.z, R = look + hl + (q.len || 10) + Math.abs(q.v || 0) * 4 + 8; if (dx * dx + dz * dz < R * R) near.push(q); }
+    if (!near.length) return 1e9;
+    const vs = Math.max(v, 3), TH = (look + c.len) / vs + N.ct, B = this._cs || (this._cs = new Float64Array(5 * 96)); let lim = 1e9;
+    for (const q of near) {
+      // the places its body is over from now on: [x, z, from, till, cells its front has to go to it] every body's half width of its way, as far as it gets while I pass
+      const qv = q.v || 0, av = Math.abs(qv), mv = av >= .3, sg = qv < 0 ? -1 : 1, ql = (q.len || 10) / 2, qr = (q.wid || 6) / 2, rs = mv ? hw + qr : (hw - N.cw + qr) * N.cs, R2 = rs * rs, R2m = (hw + qr + N.cm) * (hw + qr + N.cm);
+      const qw = q.lw && q.phy ? q.lw : null, sy = Math.sin(q.yaw || 0), cy = Math.cos(q.yaw || 0), QK = Vcls.get(q), qa = Math.max(1, QK.acc);   // (it comes over a place at the soonest pulling away as hard as it can, and has left at the latest at the pace it has now)
+      const qe = Math.max(0, ql - qr), end = qe + (mv ? Math.min(av * TH, 260) : 0), st = Math.max(2, qr, (end + qe) / 95); let n = 0;   // (discs of its half width: the first and the last a half width inside its ends)
+      for (let o = -qe; n < 96; o += st) { const g = Math.min(o, end), a = qw ? qw.at(q.ls + sg * g) : null; B[n * 5] = a ? a[0] : q.x + sy * sg * g; B[n * 5 + 1] = a ? a[1] : q.z + cy * sg * g; B[n * 5 + 2] = mv && g > qe ? (-av + Math.sqrt(av * av + 2 * qa * (g - qe))) / qa : 0; B[n * 5 + 3] = mv ? (g + qe) / av : 1e9; B[n * 5 + 4] = g - qe; n++; if (o >= end) break; }
+      const stop = av * av / (QK.brk * 1.6) + av * .3 + 1;   // cells from a place within which it can no longer stop short of it
+      for (let e = 0; e <= look; e += 2) {
+        const a = W.at(s + hl + e), ta = (-v + Math.sqrt(v * v + 2 * K.acc * e)) / K.acc - N.ct, tb = (e + c.len) / vs + N.ct;
+        let now = false, t1 = 1e9, d1 = 0; for (let k = 0; k < n; k++) { const ex = B[k * 5] - a[0], ez = B[k * 5 + 1] - a[1], d2 = ex * ex + ez * ez; if (d2 >= R2m) continue; const ti = B[k * 5 + 2]; if (ti <= 0) { if (d2 >= R2) continue; now = true; break; } if (ti <= tb && B[k * 5 + 3] >= ta && ti < t1) { t1 = ti; d1 = B[k * 5 + 4]; } }
+        if (!now && t1 > 1e8) continue;
+        const hd = sy * Math.sin(a[2]) + cy * Math.cos(a[2]), hr = sy * Math.cos(a[2]) - cy * Math.sin(a[2]); let u;
+        if (hd > .5 && qv >= 0) { if (!now) continue; const g = Math.max(0, e - N.cg), bt = brk * N.ch; u = Math.max(0, -bt + Math.sqrt(bt * bt + qv * qv + 2 * brk * g)); }   // a leader: where it is now
+        else { if (!now && hr > .2 && d1 > stop) continue; u = Math.sqrt(2 * brk * Math.max(0, e - N.cg)); }   // (from my left and not there yet: it is the one to wait)
+        if (u < lim) { lim = u; c.cwt = q; } break;
+      }
+    }
+    return lim;
+  },
   // people and animals near the way (Nav.bodies, with how they move): the driver lets them go and passes only behind one that crosses,
   // never in front of it. Whoever is in the corridor of the car, or will be before its tail is past that point (and a moment more, the
   // more courteous the driver the longer), makes it stop short of them; one walking away from the way frees it as soon as it is out.
   // Returns the speed that still stops in time (1e9: nobody), c.wq — who it waits for (not c.lq: the taxi keeps its pose of the frame there, 79_taxi.js); skip: one not to wait for (the fare of a taxi)
   // (mov: only those on the move: the plan of a manoeuvre already keeps clear of whoever stands)
   life(c, W, s, rev, skip, mov) {
-    const K = Vcls.get(c), T = this.trait(c), brk = K.brk * .55, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + .8 + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + 14;
-    c.wq = null; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
+    const K = Vcls.get(c), T = this.trait(c), N = this.pace, brk = K.brk * N.lf, v = Math.abs(c.v), hl = c.len / 2, hw = (c.wid || 6) / 2 + N.lw + T.courtesy, sg = rev ? -1 : 1, look = v * v / (2 * brk) + N.la;
+    c.wq = null; c.lk1 = 1; let lim = 1e9; const near = this._near || (this._near = []); near.length = 0;
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === skip || Math.abs(q.y - c.y) > 6 || mov && Math.hypot(q.vx || 0, q.vz || 0) < .3) continue; const dx = q.x - c.x, dz = q.z - c.z; if (dx * dx + dz * dz < (look + hl + 16) ** 2) near.push(q); }
     if (!near.length) { c.hb = 0; return lim; }
-    const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + .6 + T.courtesy;
+    const vs = Math.max(v, 3), t2 = (c.len + 3) / vs + N.lt + T.courtesy;
     for (let e = 0; e <= look; e += 2) {
       const a = W.at(s + sg * (hl + e)), t1 = e / vs + t2;
       for (const q of near) {
         const vx = q.vx || 0, vz = q.vz || 0, ax = q.x - a[0], az = q.z - a[1], L2 = vx * vx + vz * vz, t = L2 > .01 ? clamp(-(ax * vx + az * vz) / L2, 0, t1) : 0, ex = ax + vx * t, ez = az + vz * t;
-        if (ex * ex + ez * ez < hw * hw) { const u = Math.sqrt(2 * brk * Math.max(0, e - 2.5)); if (u < lim) { lim = u; c.wq = q; } }
+        if (ex * ex + ez * ez < hw * hw) { const u = Math.sqrt(2 * brk * Math.max(0, e - N.lg)); if (u < lim) { lim = u; c.wq = q; } }
       }
       if (lim < 1e8) break;
     }
@@ -432,9 +492,9 @@ const Pilot = {
   // the speed a bend ahead allows (A: how hard the tyres may be pushed sideways, cells/s²), braking for it in time with the brakes of the class;
   // never faster than the wheels can still turn for it (lock)
   bend(c, W, s, A) {
-    const K = Vcls.get(c), T = Kin.tip(c), y0 = W.at(s)[2], a = Math.min(A || 30, T ? T.A * .7 : 1e9) * (.8 + this.trait(c).aggr * .4); let v = 1e9;   // (a bold driver takes the bend harder; nobody takes it near tipping over: Kin.tip)
-    const far = (c.v || 0) ** 2 / (2 * K.brk * .6) + 10;   // a fast one (a police car on a chase) looks as far as it takes to brake down: the bends further on too
-    for (const j of PILOT_BEND) { if (j > 44 && j > far) break; const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * .6 * j)); }
+    const K = Vcls.get(c), T = Kin.tip(c), y0 = W.at(s)[2], N = this.pace, a = Math.min((A || 30) * N.ba, T ? T.A * .7 : 1e9) * (.8 + this.trait(c).aggr * N.ag); let v = 1e9;   // (a bold driver takes the bend harder; nobody takes it near tipping over: Kin.tip)
+    const far = (c.v || 0) ** 2 / (2 * K.brk * N.bb) + 10;   // a fast one (a police car on a chase) looks as far as it takes to brake down: the bends further on too
+    for (const j of PILOT_BEND) { if (j > 44 && j > far) break; const dy = Math.abs(_wrap(W.at(s + j)[2] - y0)); if (dy < .02) continue; v = Math.min(v, Math.sqrt(a * j / dy + K.brk * N.bb * j)); }
     return Math.min(v, this.lock(c, W, s));
   },
   // The wheels turn less at speed (Kin.drive: full lock / (1 + (v - 12) / 22) past 12 cells/s), so a bend tighter than that lock allows is
@@ -442,13 +502,13 @@ const Pilot = {
   // for it in time. How tight a bend is, is the way's own business; how fast this car may take it, the car's: a bus in a turning place it
   // can just keep to drives it at a crawl, not at the 30 cells/s the street allows a car there (it ran wide over the quay)
   lock(c, W, s) {
-    const K = Vcls.get(c), g = Kin.geo(c); let v = 1e9, j0 = 0, y0 = W.at(s)[2];
+    const K = Vcls.get(c), g = Kin.geo(c), N = this.pace; let v = 1e9, j0 = 0, y0 = W.at(s)[2];
     // (bend by bend: over the whole look an S would cancel out; in steps short enough that the tightest part of a bend is seen from as
     // far as it takes to brake for it: averaged over a long step far ahead it looked gentle, and a car changing lanes at 30 cells/s
     // braked only when it was in it, ran its nose wide and clipped a cone)
     for (let j = 3; j <= 45; j += 3) {
       const y1 = W.at(s + j)[2], dy = Math.abs(_wrap(y1 - y0)) / (j - j0); y0 = y1;
-      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * .95 ? 4 : 12 + 22 * (K.sa * .95 / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * .25 * j0)); }   // (braking gently for it: the pedals follow a falling speed a little late, Pilot.pedals)
+      if (dy > .002) { const d = Math.atan(g.wb * dy), vs = d > K.sa * N.lk ? 4 : 12 + 22 * (K.sa * N.lk / d - 1); v = Math.min(v, Math.sqrt(vs * vs + K.brk * N.lb * j0)); }   // (braking gently for it: the pedals follow a falling speed a little late, Pilot.pedals)
       j0 = j;
     }
     return v;
@@ -467,7 +527,7 @@ const Pilot = {
     return t >= 0 ? t : Math.round(c.y);
   },
   clear(c, W, s, rev) {
-    const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + 2 + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
+    const K = Vcls.get(c), w = Walk.w, look = c.v * c.v / (2 * K.brk) + this.pace.cl + this.trait(c).care * 2, hl = c.len / 2, hw = (c.wid || 6) / 2 + .4, sg = rev ? -1 : 1;
     if (W.rough && w) return this.rough(c, W, s, sg, look, hl, hw);
     let y0 = null; const fw = rev ? s : W.L - s;   // (as far as the way goes: the car never stands beyond its end, whatever is there)
     if (w) for (let e = 0; e <= Math.min(look, fw); e += 1) {

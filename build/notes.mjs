@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  662: {
+    ru: [
+      "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
+      "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен",
+    ],
+    en: [
+      "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
+      "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game",
+    ],
+  },
   661: {
     ru: [
       "🤝 Генераторы мира теперь описаны интересами, а не занятыми клетками: на встрече двух генераторов игра ищет вариант, при котором никто ничего не теряет, а не выбирает из готового списка",
