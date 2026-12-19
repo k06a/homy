@@ -1,5 +1,5 @@
 // Trees without a browser: the species generator (src/game/33_species.js) in a Node vm, drawn as an oblique picture (PPM).
-//   node tools/flora.mjs <out.ppm> <species:height[:biome[:thicket]]> ...     — the trees side by side on flat ground
+//   node tools/flora.mjs <out.ppm> <species:height[:biome[:thicket[:climber]]]> ...   — the trees side by side on flat ground
 //   node tools/flora.mjs test                                                  — every species at its sizes: grows, stays in its reach
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,19 +32,19 @@ export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0,
     addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout, treeId: (L, id) => id });
   const code = ['00_util', '08_mats', '31_terrain', '31_terrlife', '33_flora', '33_species'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, Sp, Flora, MAT, hash2 };', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { SP, SP_BIOME, SP_BIOME2, BUSH, BUSH2, VINE, VINE_BIOME, Vine, FLORA_GW, Sp, Flora, MAT, hash2 };', ctx);
   return ctx.X;
 }
 // a stand-in for Land: block ids are [material, colour] pairs, the ground is flat at y = GY
 export const GY = 8;
 export function fakeLand() {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
-  let G = null; return { pal, bid, T: { at: () => GY, glow: () => 0 }, sleaf: () => 1, gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(28, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(28, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(24, '#bead' + i)) }) };   // (sleaf, gfx: what the generators ask of a land besides bid, 32_land.js; 28 MAT.gmoss, 24 MAT.biolum)
+  let G = null; return { pal, bid, T: { at: () => GY, glow: () => 0, gw: GW }, sleaf: () => 1, gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(28, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(28, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(24, '#bead' + i)) }) };   // (sleaf, gfx: what the generators ask of a land besides bid, 32_land.js; 28 MAT.gmoss, 24 MAT.biolum)
 }
 // the trees into a dense box of voxels
 export function build(X, L, list, gap = 6) {
   const trees = []; let x = 0, hmax = 0, rmax = 0;
-  for (const s of list) { const [sp, H, b, th] = s.split(':'), R = Math.ceil(X.Sp.reach(sp, +H)); x += R + gap; trees.push({ x, z: 0, y: GY, H: +H, sp, seed: (trees.length * 7919 + 13) | 0, b: +(b || 0), th: +(th || 0), R, k: 0 }); x += R; hmax = Math.max(hmax, +H); rmax = Math.max(rmax, R); }
+  for (const s of list) { const [sp, H, b, th, vn] = s.split(':'), R = Math.ceil(X.Sp.reach(sp, +H)); x += R + gap; trees.push({ x, z: 0, y: GY, H: +H, sp, seed: (trees.length * 7919 + 13) | 0, b: +(b || 0), th: +(th || 0), R, k: 0, vn: vn || undefined }); x += R; hmax = Math.max(hmax, +H); rmax = Math.max(rmax, R); }
   const SX = x + gap, SZ = rmax * 2 + 4, SY = GY + Math.ceil(hmax * 1.25) + 6, oz = rmax + 2, vox = new Uint16Array(SX * SY * SZ), out = { n: 0, far: 0 };
   for (let z = 0; z < SZ; z++) for (let xx = 0; xx < SX; xx++) for (let y = 0; y < GY; y++) vox[(y * SZ + z) * SX + xx] = L.bid(4, (xx >> 3 ^ z >> 3) & 1 ? '#62b046' : '#5ca842');
   for (const t of trees) {

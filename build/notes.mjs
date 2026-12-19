@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  660: {
+    ru: [
+      "🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
+      "🌴 Новая форма растений: розетка на стволе. Древовидные папоротники, бананы, саговники и юкки с цветоносом",
+      "🌿 Кустов стало 78 видов вместо 20: сирень, бузина, гортензия, рододендрон, можжевельник, ежевика, шиповник, агава, алоэ, камелия, гибискус",
+      "🍇 Вьющиеся растения на деревьях: плющ, девичий виноград (краснеет в осенних краях), хмель, клематис, глициния с кистями цветов, лианы, бугенвиллея, кудзу",
+    ],
+    en: [
+      "🌳 New worlds grow three times as many tree species: beech, chestnut, ash, poplar, rowan, cherry, cedar, yew, sequoia, mango, jacaranda, flame tree, magnolia, gum tree, olive, mangrove and more, 66 in all",
+      "🌴 A new plant form, a rosette on a stem: tree ferns, banana plants, cycads and yuccas with a flower spike",
+      "🌿 78 kinds of bushes instead of 20: lilac, elder, hydrangea, rhododendron, juniper, bramble, dog rose, agave, aloe, camellia, hibiscus",
+      "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu",
+    ],
+  },
   659: {
     ru: ["🗺️ Точка на большой карте у конца домашней улицы больше не вызывает ошибку: маршрут и такси строятся и там, где дорожную сеть подготовил фоновый поток"],
     en: ["🗺️ Setting a point on the big map near the end of the home street no longer throws an error: the route and the taxi are planned there too, where a background thread prepared the road network"],

@@ -246,7 +246,7 @@ Object.assign(Terr.prototype, {
     const pn = this.penNear(x, z, 20);   // no tree in a pen, on the pasture of a fold or on the way between them, nor a crown over the fence (79_pen.js)
     const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
     if (!(fld || pn || this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3) || !this.clear(x, z, 4) || this.cavOpen(x, z, h, 2))) {
-      const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
+      const g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f); let th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
       let dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
       // a wood is a stand: every cell of it holds a tree but the thinned ones, a gap none, open land one here and there (Wood)
       const wc = BS && !sand && (b === 0 || WOOD_LO[b]) ? Wood.stand(this, x, z, b, f, m) : -1, ww = wc < 0 ? 0 : Wood.w;
@@ -257,8 +257,10 @@ Object.assign(Terr.prototype, {
         if (BS && !palm && !sand && !(b === 3 && k < 1)) {
           const L = BS.t, n = L.length, r2 = U(116);
           sp = BS.w && h < wl + 4 && r2 < .7 ? BS.w : BS.a && m > .3 && r2 < .75 ? BS.a : BS.d && th > .5 && r2 < .6 ? BS.d : r2 < (wc > .5 ? .82 : .62) ? L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n] : L[Math.floor(U(117) * n)];
+          // (FLORA_GW) the lists of the water, the heights and the thicket hold several species; of the trees that mix into a stand some are the small ones (s): two in five under a roof, two in three in open land
+          if (g2) { const pk = A => A[Math.floor(U(117) * A.length)]; sp = Array.isArray(sp) ? pk(sp) : r2 >= (wc > .5 ? .82 : .62) && BS.s && U(120) < (wc > .5 ? .4 : .65) ? pk(BS.s) : sp; }
           const S = SP[sp]; let cap = LSY - y - 28, a = clamp(vnoise(x / 260, z / 260, s + 133) * 1.7 - .35 + th * .35 + (U(114) - .5) * .6, 0, 1);
-          st = wc > .5 && S.f !== 'g' && !S.dead && U(118) >= .04 ? 1 : 0;   // a tree of the stand (one in 25 is a young one under the roof)
+          st = wc > .5 && S.f !== 'g' && !S.dead && U(118) >= .04 && !(g2 && (S.f === 'r' || S.H[1] < 60)) ? 1 : 0;   // (a small tree never carries the roof)   // a tree of the stand (one in 25 is a young one under the roof)
           if (st) a = clamp(.5 + .5 * vnoise(x / 260, z / 260, s + 133) + (U(114) - .5) * .24, 0, 1);
           else if (wc >= 0 ? ww < .5 : wood < .5) a = a * .55 + .15;   // open land: a middling tree with room around it
           if (!st && U(118) < .13) a *= .15;
@@ -293,7 +295,7 @@ Object.assign(Terr.prototype, {
     if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
       const q0 = this.q, w0 = WL; this.q = 0;
       const pn = this.penNear(x, z, 6) || this.millNear && this.millNear(x, z, 3);   // the inside of a pen and the pasture of a fold stay clear (79_pen.js)
-      const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
+      const h = this.at(x, z), b = this.b, f = this.f, m = this.m, g2 = this.gw >= FLORA_GW, BS = (g2 ? SP_BIOME2 : SP_BIOME)[b];
       if (BS && !(pn || this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f) || !this.clear(x, z, 3) || this.onField(x, z, 4) || this.cavOpen(x, z, h, 1))) {
         const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134))  > .2 ? 1 : .4 : sstep(.3, .5, f); let th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
         // (Wood) zone: 0 open land — a bush or a tussock here and there, 1 a gap or the edge of a wood — fallen trunks,
@@ -301,7 +303,7 @@ Object.assign(Terr.prototype, {
         let zone = -1;
         if (b === 0 || WOOD_LO[b]) { const c = Wood.stand(this, x, z, b, f, m), w = Wood.w; zone = w <= 0 ? 0 : c > .5 ? 2 : 1; th = w * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131)); }
         if (r < (zone < 0 ? wood > .3 ? .2 * wood + th * .46 : .045 : zone === 2 ? .1 + th * .08 : zone ? .42 : .045)) {
-          const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };
+          const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' }; if (g2) o.g2 = 1;
           if (zone < 0 ? wood <= .3 : !zone) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
           else if (zone === 2) { if (v < .05) { o.kind = 'stump'; o.R = 4; } else { o.kind = 'fern'; o.R = 8; } }
           else if (v < .07 + th * .07) {

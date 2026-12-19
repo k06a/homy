@@ -104,6 +104,11 @@ export const WORLDS = [
   // gh 13, gl 13, gw 123: semantic vista landmarks, geographic harbour/alpine town squares, solar garden room orientation, connected garden paths & tradition-matched interiors
   { seed: 20261206, type: 'japan', site: ['town', 'sea', 'cliff'], biome: 'sakura', outs: ['gazebo', 'bath'], extras: ['furnish'], gh: 13, gl: 13, gw: 123 },
   { seed: 20261207, type: 'chalet', site: ['town', 'mount', 'lake'], biome: 'snow', outs: ['shed', 'green'], extras: ['furnish', 'garage'], gh: 13, gl: 13, gw: 123 },
+  // gw 124: three times the flora (33_species.js FLORA_GW): more species of trees, the rosette form, bushes of more forms, climbers
+  { seed: 20261219, type: 'any', site: ['forest', 'river'], biome: 'meadow', gh: 13, gl: 13, gw: 124 },
+  { seed: 20261220, type: 'any', site: ['forest'], biome: 'tropic', gh: 13, gl: 13, gw: 124 },
+  { seed: 20261221, type: 'japan', site: ['forest', 'lake'], biome: 'sakura', gh: 13, gl: 13, gw: 124 },
+  { seed: 20261222, type: 'any', site: ['forest', 'lake'], biome: 'autumn', gh: 13, gl: 13, gw: 124 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
