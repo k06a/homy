@@ -16,7 +16,7 @@
 // the rider is drawn on the way there, while waiting and driving away.
 const TAXI = { rr: 5, far2: [1.5, 2, 3, 5, 1e9], avg: 58, push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24, pass: 60, walk: 16, tail: 24, bend: 1.9 };
 // the side shifts tried to go round something in the lane, smallest first: lanes are about 4 m (20 cells), so up to a whole lane over
-const TAXI_DRV = { thr: .7 };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
+const TAXI_DRV = { thr: .7 }, TAXI_OWN = { thr: .7, cars: false };   // how the taxi driver works the pedals (Pilot.pedals): a little brisker than the traffic
 const TAXI_OFF = [4, -4, 7, -7, 10, -10, 14, -14, 20, -20];   // (cells to the left: round a thing through the other lane first, the kerb side second: one side of the road, 74_town_round.js)
 const Taxi = {
   moodKind(c) {
@@ -240,7 +240,10 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
     // driven as any car of the game: the pedals and the wheel through the one physics (Pilot.drive, Drive.phys) along the way, shifted by c.lo.
     // Walls, kerbs, the water and other cars are what the physics says they are; what it touches it shoves as the player's car does
     const N = Pilot.navi(l), lo = c.lo, W = Math.abs(lo) > .01 ? { L: N.L, at: t => { const q = N.at(t); return [q[0] + Math.cos(q[2]) * lo, q[1] - Math.sin(q[2]) * lo, q[2]]; } } : N;
-    const ns = dt && !c.hid ? Pilot.drive(c, W, L.s, tv, dt, TAXI_DRV) : null; if (ns == null) c.hit = 0;
+    // Going round something on a shifted line, or nudging aside one that does not give way, the taxi has judged the vehicles itself (Town.ahead
+    // above): the driver is told so, as the traffic tells it on a line shifted by Town.round. On its own way the driver looks itself (Pilot.cars)
+    const own = sh || Math.abs(lo) > .01 || c.pt > 3;
+    const ns = dt && !c.hid ? Pilot.drive(c, W, L.s, tv, dt, own ? TAXI_OWN : TAXI_DRV) : null; if (ns == null) c.hit = 0;
     if (ns != null) L.s = clamp(ns, 0, l.L);
     else {   // far from the player (nothing to drive on there) or not shown yet: along the way, as everything far goes
       c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);

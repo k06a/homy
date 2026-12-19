@@ -1,0 +1,68 @@
+// How a driver sees the other vehicles (Pilot.cars, 73_pilot.js) as a unit test in a Node vm, without a page or a world:
+// node tools/pilotcars.test.mjs. Rule of docs/ARCHITECTURE.md "A driver sees the people and the vehicles, whoever called it".
+//  - nobody near, one beside the way, one coming the other way in the next lane: free;
+//  - a leader, driven on by what the driver sees: never run into, whatever its pace and the gap, when it brakes as hard as it can;
+//  - one coming the other way in my lane: a speed that stops short;
+//  - two whose ways cross, both driven on by what they see, over a sweep of kinds, paces and distances: they never touch, and both are
+//    through in a minute (never the two waiting for each other for good);
+//  - one from the left that is in the place already, or too fast to stop short of it, is waited for all the same;
+//  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
+const src = fs.readFileSync(new URL('../src/game/73_pilot.js', import.meta.url), 'utf8');
+const ctx = vm.createContext({ console, performance });
+vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v, now = () => 0, PLAN_INF = 1;
+const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null };
+` + src + '\n;globalThis.T = { Pilot, Town, PACE: PILOT_PACE };', ctx);
+const { Pilot, Town, PACE } = ctx.T, H = Math.PI / 2;
+let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 30) console.log('FAIL', m); } };
+const KIND = { car: [23.5, 11.5, 26, 21, 44], bus: [59, 14.5, 9, 14, 30], tractor: [20, 11, 12, 16, 20] };   // length, width, acc, brk, top
+const way = (x, z, yaw, L = 400) => ({ L, at(s) { return [x + Math.sin(yaw) * s, z + Math.cos(yaw) * s, yaw]; } });
+const car = (W, s, v, k = 'car') => { const K = KIND[k], a = W.at(s); return { x: a[0], z: a[1], y: 0, yaw: a[2], v, len: K[0], wid: K[1], vc: { acc: K[2], brk: K[3], top: K[4] }, lw: W, ls: s, phy: 1, W }; };
+const look = (c, others) => { Town.cars = [c, ...others]; return Pilot.cars(c, c.W, c.ls); };
+const N = way(0, 0, 0);   // my way: north along x = 0
+// ---- nobody, beside, the next lane ----
+{ const me = car(N, 100, 30); ok(look(me, []) > 1e8, 'nobody near');
+  ok(look(me, [car(way(20, 0, 0), 130, 0)]) > 1e8, 'one standing beside the way');
+  ok(look(me, [car(way(22, 400, Math.PI), 200, 30)]) > 1e8, 'one coming the other way in the next lane');
+  // one parked at the kerb with its side a little in my lane is passed close, as a driver of the street does (the corridor of Town.ahead:
+  // AHEAD.lat of the two half widths): a stricter driver stood behind it for ever, for nobody above it saw anything to go round
+  ok(look(me, [car(way(10.5, 0, 0), 150, 0)]) > 1e8, 'one parked at the kerb, brushing room');
+  ok(look(me, [car(way(8, 0, 0), 150, 0)]) < 30, 'one standing well into my lane');
+  ok(look(me, [car(way(10.5, 0, 0), 150, 4)]) < 1e8, 'one rolling that close beside is not passed'); }
+// two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
+const drive = (A, B, T, vmA, vmB, step) => {
+  let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; };
+  for (let t = 0; t < T; t += dt) { if (step) step(t); mv(A, vmA, B); mv(B, vmB, A);
+    const sa = Math.sin(A.yaw), ca = Math.cos(A.yaw), dx = B.x - A.x, dz = B.z - A.z, al = Math.abs(dx * sa + dz * ca), lt = Math.abs(dx * ca - dz * sa), par = Math.abs(Math.sin(A.yaw - B.yaw)) < .1;
+    const ga = al - A.len / 2 - (par ? B.len : B.wid) / 2, gl = lt - A.wid / 2 - (par ? B.wid : B.len) / 2, g = Math.max(ga, gl); gap = Math.min(gap, g); if (g < 0) touched = true; }
+  return [touched, gap];
+};
+// ---- a leader: seen within the look, never run into, whatever it does (it brakes as hard as it can after three seconds) ----
+for (const k of ['car', 'bus', 'tractor']) for (const vl of [0, 6, 14, 30]) for (const gap of [8, 20, 50, 120]) for (const v of [10, 30]) {
+  const me = car(N, 100, Math.min(v, KIND[k][4]), k), ld = car(N, 100 + me.len / 2 + gap + KIND.car[0] / 2, vl); let vm = vl;
+  if (gap < (me.v * me.v - vl * vl) / (2 * me.vc.brk * PACE.cf) + me.v + PACE.cg + 2) continue;   // (set down too fast and too near to stop short at all)
+  if (gap <= 30) ok(look(me, [ld]) < 1e8, `a leader ${gap} ahead at ${vl} is not seen (${k} at ${v})`);
+  const [hit, g] = drive(me, ld, 14, KIND[k][4], 0, t => { if (t > 3) vm = 0; ld.v = Math.max(vm, ld.v - ld.vc.brk / 30); ld.ls += ld.v / 30; const a = N.at(ld.ls); ld.x = a[0]; ld.z = a[1]; });
+  ok(!hit, `ran into a leader: ${k} at ${v}, the leader ${gap} ahead at ${vl} (least gap ${g.toFixed(1)})`);
+}
+// ---- in my lane: standing, coming at me ----
+{ const me = car(N, 100, 20), u = look(me, [car(way(0, 400, Math.PI), 240, 20)]); ok(u < 1e8, 'one coming the other way in my lane is not seen'); }
+// ---- two whose ways cross at (0, 200), one from the left or the right, over a sweep of kinds, paces and distances: nobody touches, and
+// both are through in a minute (no two waiting for each other for good) ----
+let met = 0;
+for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for (const v of [8, 16, 28]) for (const vo of [8, 16, 28]) for (const d of [60, 90, 130]) for (const dq of [60, 90, 130]) for (const right of [0, 1]) {
+  const vA = Math.min(v, KIND[k][4]), vB = Math.min(vo, KIND[ko][4]), me = car(N, 200 - d, vA, k), oth = car(right ? way(200, 200, -H) : way(-200, 200, H), 200 - dq, vB, ko);
+  const room = (c, D) => D - c.len / 2 - 24 >= c.v * c.v / (2 * c.vc.brk * PACE.cf) + c.v; if (!room(me, d) || !room(oth, dq)) continue;   // (set down too fast and too near to stop short at all: nobody's rule)
+  const [hit, g] = drive(me, oth, 60, vA, vB); met++;
+  ok(!hit, `met at the crossing: ${k} ${v} from ${d}, ${ko} ${vo} from ${dq}, from the ${right ? 'right' : 'left'} (least gap ${g.toFixed(1)})`);
+  ok(me.ls > 200 + me.len && oth.ls > 200 + oth.len, `not through in a minute: ${k} ${v} from ${d} (at ${(me.ls - 200).toFixed(0)}), ${ko} ${vo} from ${dq} (at ${(oth.ls - 200).toFixed(0)}), from the ${right ? 'right' : 'left'}`);
+}
+// ---- from the left, but in the place already; from the left, too fast to stop ----
+{ const me = car(N, 150, 20), inPlace = car(way(-200, 200, H), 200, 4, 'bus'); ok(look(me, [inPlace]) < 1e8, 'one from the left that is in the place already is not waited for');
+  const fast = car(way(-200, 200, H), 180, 40); ok(look(car(N, 172, 12), [fast]) < 1e8, 'one from the left too fast to stop is not waited for'); }
+// ---- gaps: through before I can be there; coming only after I have left ----
+{ ok(look(car(N, 60, 6), [car(way(200, 200, -H), 185, 30)]) > 1e8, 'one that is through long before me is waited for');
+  ok(look(car(N, 170, 30), [car(way(200, 200, -H), 20, 6)]) > 1e8, 'one that comes long after me is waited for'); }
+console.log(bad ? `FAIL (${bad} of ${n})` : `ok: pilotcars, ${n} checks, ${met} crossings`); process.exit(bad ? 1 : 0);
