@@ -109,6 +109,8 @@ export const WORLDS = [
   { seed: 20261219, type: 'any', site: ['town', 'river'], biome: 'autumn', relief: ['canyon'], gh: 13, gl: 13, gw: 124 },
   // gw 125: a meeting is a search by interests (Meet.seek): lifted crowns, trees aside on their patch
   { seed: 20261220, type: 'cottage', site: ['town', 'forest'], biome: 'meadow', gh: 13, gl: 13, gw: 125 },
+  // gw 126: the trees a place plants are proposals settled by the search
+  { seed: 20261221, type: 'cottage', site: ['town'], biome: 'meadow', gh: 13, gl: 13, gw: 126 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

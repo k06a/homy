@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  662: {
+  663: {
     ru: [
       "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
       "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен",
@@ -11,6 +11,16 @@ export const NOTES = {
     en: [
       "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
       "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game",
+    ],
+  },
+  662: {
+    ru: [
+      "🌳 Города сажают свои деревья по-новому: точка посадки теперь предложение, а место и форму дерева игра подбирает так, чтобы были целы и двери, и дороги, и стены, и само дерево. Деревьев в городах стало заметно больше",
+      "🧱 Дерево на мощёном тротуаре или площади растёт в лунке, а крона над проходом поднята",
+    ],
+    en: [
+      "🌳 Towns plant their trees in a new way: a planting point is a proposal, and the game finds the spot and the form under which doors, ways, walls and the tree itself are all whole. Towns have noticeably more trees",
+      "🧱 A tree on a paved footway or a square grows in a pit, its crown lifted over the passers-by",
     ],
   },
   661: {

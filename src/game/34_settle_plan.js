@@ -498,11 +498,14 @@ yield 'footpaths';
     Plaza.square(PX, plaza, kind);
     yield 'square';
     // --- trees: in parks, gardens and leftover corners ---
+    const prop = Meet.three(L.T) ? [] : null;
     const near = (x, z, v, r) => m[z * S + x - r] === v || m[z * S + x + r] === v || m[(z - r) * S + x] === v || m[(z + r) * S + x] === v;
     for (let i = 0, n = Math.round(S * S / (kind === 2 ? 900 : 650)); i < n; i++) {
       const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
-      if (v === PARK ? false : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
-        P.trees.push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
+      // (since MEET3_GW a tree the place plants is a proposal: where it stands and in what form is searched with everything that
+      // stands there when the plan is whole, Meet.grow2; before it, a point near a house, a way or a field was refused here)
+      if (prop ? (v === YARD ? rnd() < .25 : v === 0 ? rnd() < .4 : false) : v === PARK ? false : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
+        (prop || P.trees).push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
     }
     yield 'trees';
     // --- zebra crossings: where a street with sidewalks runs into another one, a few steps before the junction; one more in the middle of a long block ---
@@ -569,13 +572,13 @@ yield 'urban';
       for (let i = 0, n = Math.round(S * S / (kind === 2 ? 480 : 380)); i < n; i++) {
         const x = trnd.int(12, S - 13), z = trnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
         const wx = ox + x, wz = oz + z;
-        const inPark = v === PARK && trnd() < .52 && !near(x, z, ROAD, 3) && !near(x, z, BLD, 4);
-        const inYard = v === YARD && trnd() < .38 && !near(x, z, BLD, 5) && !near(x, z, ROAD, 3) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3);
-        const inPocket = (v === WALK || v === PLAZA) && s.b !== 2 && trnd() < .07 && !near(x, z, ROAD, 5) && !near(x, z, SM.LINE, 5) && !near(x, z, SM.LOT, 5) && !near(x, z, BLD, 5);
-        const inWild = v === 0 && trnd() < .42 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5);
-        if (!(inPark || inYard || inPocket || inWild) || hitDoorOrBox(wx, wz)) continue;
+        const inPark = v === PARK && trnd() < .52 && (prop || !near(x, z, ROAD, 3) && !near(x, z, BLD, 4));
+        const inYard = v === YARD && trnd() < .38 && (prop || !near(x, z, BLD, 5) && !near(x, z, ROAD, 3) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3));
+        const inPocket = (v === WALK || v === PLAZA) && s.b !== 2 && trnd() < .07 && (prop || !near(x, z, ROAD, 5) && !near(x, z, SM.LINE, 5) && !near(x, z, SM.LOT, 5) && !near(x, z, BLD, 5));
+        const inWild = v === 0 && trnd() < .42 && (prop || !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5));
+        if (!(inPark || inYard || inPocket || inWild) || !prop && hitDoorOrBox(wx, wz)) continue;
         const veteran = (inPark || inYard || inPocket) && trnd() < .35 && s.b !== 2;
-        if (!spaced(wx, wz, veteran ? 15 : inPocket ? 18 : 10)) continue;
+        if (!prop && !spaced(wx, wz, veteran ? 15 : inPocket ? 18 : 10)) continue;
         const spPick = citySp[trnd.int(0, citySp.length - 1)], S0 = typeof SP !== 'undefined' && SP[spPick];
         const rawH = veteran ? trnd.int(28, 46) : inPark ? trnd.int(18, 34) : inPocket ? trnd.int(20, 32) : trnd.int(14, 28);
         const H = S0 ? clamp(rawH, S0.H[0], Math.min(S0.H[1], 52)) : rawH;
@@ -585,12 +588,13 @@ yield 'urban';
           palm: spPick === 'palm' || s.b === 2 || (s.b === 3 && !S0 && trnd() < .6) ? 1 : 0,
         };
         if (S0 && !t.palm) { t.sp = spPick; t.lot = 1; t.rr = Math.ceil(Sp.reach(spPick, H)); }
+        if (prop) { t.ap = veteran ? 15 : inPocket ? 18 : 10; if (inPocket) t.pit = 1; prop.push(t); continue; }
         P.trees.push(t);
         planted.push([wx, wz]);
       }
     }
     // the land's own trees and undergrowth on the levelled ground of the place, by needs and forms (33_meet.js)
-    if (Meet.on(L.T)) { yield* (Meet.two(L.T) ? Meet.grow2(L, P, s, VD) : Meet.grow(L, P, s, VD)); yield 'meet'; }
+    if (Meet.on(L.T)) { yield* (Meet.two(L.T) ? Meet.grow2(L, P, s, VD, prop) : Meet.grow(L, P, s, VD)); yield 'meet'; }
     yield 'doors';
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1, und) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [], u: [] }); (und ? a.u : o.vols ? a.b : o.H ? a.t : a.x).push(o); } };

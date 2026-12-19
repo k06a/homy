@@ -60,7 +60,7 @@ function places(K) {
 }
 function worlds() {
   const N = +process.env.SEEDS || 6, SITES = [['town'], ['town', 'river'], ['forest'], ['town', 'sea'], ['lake', 'forest'], ['town', 'mount']], KIND = ['village', 'town', 'city'];
-  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, whole: 0, truce: 0, shaped: 0, moved: 0, lifted: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0 }, open = {}; let np = 0, cov = 0, cov0 = 0, flat = 0, low = 0;
+  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, whole: 0, truce: 0, shaped: 0, moved: 0, lifted: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0 }, open = {}; let np = 0, cov = 0, cov0 = 0, flat = 0, low = 0; const own = { tree: 0, whole: 0, truce: 0, moved: 0, lifted: 0, shaped: 0, unmet: 0 }, openOwn = {};
   for (const [seed, site] of list) {
     const K = world(W, seed, { spec: { site, gw: GW } }), T = K.T, L = K.L;
     for (const s of places(K)) {
@@ -73,13 +73,16 @@ function worlds() {
       const inDoor = (x, z, p) => doors.some(r => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p);
       const wild = P.trees.filter(t => t.wild);
       if (wild.length !== P.meet.tree) fail(`${id}: ${wild.length} trees of the land in the plan, its record tells ${P.meet.tree}`);
-      for (const t of wild) {
-        const w = `${id}: the ${t.sp || 'palm'} of the land at ${t.x},${t.z}`, v = at(t.x, t.z);
-        if (v < 0 || !Meet.need(v, vil)[2]) { fail(`${w} stands on ground that does not take it (kind ${v})`); continue; }
+      const O = P.meet.own; if (!O) fail(`${id}: the plan has no record of the meetings of the trees it plants`); else { for (const k in own) own[k] += O[k] || 0; for (const k in O.open) openOwn[k] = (openOwn[k] || 0) + O.open[k];
+        const n = P.trees.filter(t => t.own).length; if (n !== O.tree || O.whole + O.truce !== O.tree) fail(`${id}: ${n} planted trees in the plan, its record tells ${O.tree} (${O.whole} whole, ${O.truce} a truce)`); }
+      for (const t of P.trees) if (t.wild || t.own) {
+        const pit = t.own && t.pit, isPit = q => pit && (q === SM.WALK || q === SM.PLAZA);
+        const w = `${id}: the ${t.sp || 'palm'} of the ${t.own ? 'place' : 'land'} at ${t.x},${t.z}`, v = at(t.x, t.z);
+        if (v < 0 || !Meet.need(v, vil)[2] && !isPit(v)) { fail(`${w} stands on ground that does not take it (kind ${v})`); continue; }
         if (inDoor(t.x, t.z, 2)) fail(`${w} stands in the way out of a door`);
         const R = Math.min(60, Math.ceil(t.rr)); let room = 1e9;
         for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const q = at(t.x + dx, t.z + dz); if (q < 0) continue; const d = Math.hypot(dx, dz), n = Meet.need(q, vil);
-          if (n[1] && d < n[1] && Math.abs(dx) <= 4 && Math.abs(dz) <= 4) fail(`${w} stands ${d.toFixed(1)} cells from ground of kind ${q} that keeps a trunk ${n[1]} off`);
+          if (n[1] && !isPit(q) && d < n[1] && Math.abs(dx) <= 4 && Math.abs(dz) <= 4) fail(`${w} stands ${d.toFixed(1)} cells from ground of kind ${q} that keeps a trunk ${n[1]} off`);
           if (q === SM.BLD && d < room) room = d; }
         const he = t.st ? t.he || G.Sp.he(t.sp, t.H, t.seed) : 0;
         if (t.sp && G.Sp.reach(t.sp, t.H, he) > room * 1.2 + 2) fail(`${w} (${t.H} cells high) reaches ${G.Sp.reach(t.sp, t.H).toFixed(0)} cells with a wall ${room.toFixed(1)} away`);
@@ -119,6 +122,9 @@ function worlds() {
   if (sum.tree < np) fail(`${sum.tree} trees of the land on the ground of ${np} places: the land does not come in`);
   if (sum.under < 3 * np) fail(`${sum.under} of the undergrowth on the ground of ${np} places: the land does not come in`);
   console.log('  open meetings by the interests left short: ' + (Object.entries(open).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'));
+  console.log(`  the trees the places plant: ${own.tree} (${own.whole} whole, ${own.truce} a truce; ${own.moved} aside, ${own.lifted} with a lifted crown, ${own.shaped} younger), ${own.unmet} proposals left open: ` + Object.entries(openOwn).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', '));
+  if (own.tree < 10 * np) fail(`${own.tree} trees planted by ${np} places: the places do not plant`);
+  if (own.truce > TRUCE * own.tree) fail(`${own.truce} of ${own.tree} planted trees came in by a truce: over ${TRUCE * 100} %`);
   if (softOpen > UNMET * soft) fail(`${softOpen} of ${soft} trees of the land whose own point is soft ground stay open: over ${UNMET * 100} %`);
   if (sum.truce > TRUCE * sum.tree) fail(`${sum.truce} of ${sum.tree} trees came in by a truce (a younger tree): over ${TRUCE * 100} %, the patterns do not integrate`);
   if (sum.whole + sum.truce !== sum.tree) fail(`${sum.tree} trees, ${sum.whole} whole and ${sum.truce} a truce: the record does not add up`);
