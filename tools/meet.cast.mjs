@@ -46,7 +46,7 @@ export const MAKERS = {
 };
 // who meets whom: [a, b, how it is settled now, by what, the third variants worth a pattern]
 export const MEETINGS = [
-  ['trees', 'place', 'seek', 'Meet.grow2', 'open: a wall too near for any crown (a columnar form, a tree in a court)'],
+  ['trees', 'place', 'seek', 'Meet.grow2', 'the land\'s trees and the trees a place plants; open: a wall too near for any crown (a columnar form, a tree in a court). Left by bans: the trees of squares (Plaza), estate rows, deletions by later steps of the plan'],
   ['trees', 'road', 'ban', 'Terr.clear', 'an avenue: the crown lifted over the verge; the line bent round a giant (Roads.cost reads the giants)'],
   ['trees', 'rail', 'ban', 'Terr.clear', 'a cutting keeps its wood up to the fence; a lifted crown outside the gauge'],
   ['trees', 'works', 'ban', 'Terr.onField', 'a hedge on the field edge, a tree in the corner a plough leaves; shade trees in a pen'],
