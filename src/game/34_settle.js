@@ -420,13 +420,16 @@ const Settle = {
     }
   },
   // Land.gen hook: streets, squares and car parks keep wild plants out (roots and low limbs of a giant tree that stands outside the town)
-  keep(L, X0, Z0, kp, clr) {
+  // (33_meet.js: a way is kept clear as high as who passes on it needs, a footway to MEET.walk; sf marks the ground of the place
+  // that takes the cover of its land, levelled or not)
+  keep(L, X0, Z0, kp, clr, sf) {
     const T = L.T, s = this.at(T, X0, Z0);
     if (!s || s.x + s.R < X0 || s.x - s.R > X0 + 15 || s.z + s.R < Z0 || s.z - s.R > Z0 + 15) return;
-    const P = this.plan(L, s), m = P.m, S = P.S, { ROAD, WALK, PLAZA, LINE, PATH, LOT } = SM;
+    const P = this.plan(L, s), m = P.m, S = P.S, { ROAD, WALK, PLAZA, LINE, PATH, LOT } = SM, N = sf && Meet.on(T) ? Meet.tab(s.kind === 0) : null;
     for (let k = 0; k < 16; k++) { const lz = Z0 + k - P.oz; if (lz < 0 || lz >= S) continue; for (let i = 0; i < 16; i++) {
       const lx = X0 + i - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
-      if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
+      if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + (N ? N[v][0] : clr);
+      else if (N && N[v][2]) sf[k << 4 | i] = 1;
     } }
     if (typeof Circus !== 'undefined') Circus.keep(P, s, X0, Z0, kp);
     if (typeof Sport !== 'undefined') Sport.keep(P, s, X0, Z0, kp);
@@ -473,6 +476,7 @@ const Settle = {
     const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
     const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
     for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), true); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); }
+    if (g.u) for (const u of g.u) Sp.under(L, u, X0, Z0, X1, Z1, tq, () => u.y);   // the undergrowth of the land on the ground of the place (33_meet.js)
     if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);
     if (s.b !== 2) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) this.nature(L, P, s, b, gy, X0, Z0, X1, Z1, tq, drs);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);

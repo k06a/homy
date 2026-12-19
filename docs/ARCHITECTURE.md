@@ -3172,7 +3172,11 @@ Design and migration: `docs/WORLDGEN.md`.
   plan, a network, a plot, a site) sets `T.q = 0` while it works and gives the asker's scale back, as it gives back the fields of the
   sample it was asked for; only what is thrown away with the tile may be made at the tile's scale. `Terr.tillable` kept one answer for
   a plot of the fields and sampled the land at the asker's scale: a plot was a field when a tile of 1.6 m asked it first and a meadow
-  when a tile of 0.8 m did, and the two tiles over it depended on their order. Tests: `tools/gen.test.mjs determinism` and `tools/ringorder.test.mjs`.
+  when a tile of 0.8 m did, and the two tiles over it depended on their order. A function that asks other points keeps what it
+  read of its own point before it asks: `Terr.giant1` read the wood and the moisture of the land after its checks of the ways and
+  the caves, which leave the point state on another place, differently when their answers are already kept (seed 20261129, a canyon:
+  7 giants over a far tile made first, 6 after the caves were asked); since `MEET_GW` it reads its own. Tests:
+  `tools/gen.test.mjs determinism`, `tools/ringorder.test.mjs`, `PART=order node tools/meet.test.mjs`.
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.
@@ -3737,6 +3741,47 @@ Design and migration: `docs/WORLDGEN.md`.
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
 
+### A meeting is settled by needs and forms
+
+**Rule.** Where the things of two makers of the world meet (the land and a place, a tree and a wall, a crown and a way, a road and
+a slope) the meeting is not decided by who draws last, nor by a zone one of them keeps for itself, nor by cutting both down to half.
+Each maker says what it **needs** there, as narrowly as its use is: who passes and how high, the light of a wall, the way out of a
+door, firm ground, soil. Each has **forms** it can take, the richest first. `Meet.settle` (`src/game/33_meet.js`) takes the pair of
+forms that leaves every need of both whole and asks the least of the side that gives most (the least `max(i, j)` of the two ranks,
+then the least sum): no side gives up a form the other could have spared it, and the answer is the same whichever side is named
+first. A meeting no pair of forms settles is counted (`P.meet.unmet`) and held under a ceiling by a test; nothing is dropped
+without a word. This is the integration of M. P. Follett ("Constructive Conflict", 1925), as against domination and compromise:
+look behind the demands for the needs and find what serves both.
+
+**Why.** Each maker was right alone and blunt at its border. Levelled ground forbade every tree, bush and blade of the land's own
+generator, so a town was a desert of nature that planted its own trees from a list of species of its own; a tree that met a door
+or a wall was deleted by a filter; every way kept the air over it clear to the height of a bus, a footway too. In six worlds the
+levelled open ground of the towns held no plant cell of the land at all.
+
+**What is under the law now** (`MEET_GW`, world version 124):
+- *The land comes into a place.* The trees and the undergrowth the land has for the levelled ground of a place are the land's own
+  lattice, species and sizes (`Terr.small` / `Terr.under` with `town`: the same function that grows the wood beside the place, an
+  open-grown tree here and there, `MEET.dens`). The last step of a plan (`Meet.grow`) lets each in by its forms: as the land grows
+  it; a few steps aside; with its crown brought within its room to the nearest wall (`Meet.fitH`); as a bush. A fallen trunk and a
+  stump are of the untended wood and stay outside. They join `P.trees` (`wild: 1`) and `P.und`, so everything that reads the trees
+  of a plan (the walkers' maps, the far tiles, the shows that look for open ground) knows them with no path of its own.
+- *The ground cover of the land grows on the ground of a place* that takes it (`Meet.need(v)[2]`: open ground, yards, parks):
+  `Settle.keep` marks those cells and the wild loop of `Land.gen` runs on them, levelled or not.
+- *A way is kept clear as high as who passes on it needs*: a footway and a path of a town to `MEET.walk`, a carriageway as before
+  (`Meet.need(v)[0]`), so the crowns of the land's trees close over a footway.
+
+**Applies to** every new meeting of two makers, and to the old ones as they are touched: state the need in the table (or as a
+record both read, see the borders above), give the thing its forms, and let `Meet.settle` choose. A check of the kind "nothing of
+theirs within N cells of mine" or a filter that deletes what is in the way is the old way. Still to be brought under the law: the
+trees a place plants itself (their own filters), street trees in pits of a wide footway, the fence of a yard round an old tree.
+
+**Tests.** `tools/meet.test.mjs`: `law` (a thousand drawn meetings: the pair taken leaves the needs whole, asks the least of the
+side that gives most, is the same from either side, none where none exists; the case where each side's first form fits only the
+other's last takes the middle pair; the table knows every kind of ground; a tree is cut exactly to its room), `world` (the places
+of six worlds: every tree and bush of the land stands on ground that takes it, off every way by what the way needs, out of every
+way out of a door, its crown within its room, apart from other trunks; the land does come in; the share with no form stays under
+`UNMET`; a plan made twice is the same; a world of the version before has none of it).
+
 ### Every door and every yard has its way
 
 Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
@@ -4038,7 +4083,7 @@ Realistic Trees" (1995).
 Enforced by `tools/species.test.mjs` (the tables: every name of a biome is a row, every row grows somewhere, the rows of the older
 worlds keep their hash; every species at three sizes grows inside its reach; a rosette and every row of `BUSH2` is one piece on
 the ground; every climber on every form of host: each cell is held by the host, none beyond its reach, none in a world before
-the version or on a tree of a lot, the share of hosts is the table's) and the golden worlds of gw 124 (`tools/gen/golden.mjs`).
+the version or on a tree of a lot, the share of hosts is the table's) and the golden worlds of gw 125 (`tools/gen/golden.mjs`).
 
 ## Robustness
 

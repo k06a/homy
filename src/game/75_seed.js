@@ -21,8 +21,9 @@
 // The numbers above the floor:
 // gw 122: Worldgen DAG v2 floor
 // gh 13, gl 13, gw 123: semantic vista landmarks, geographic harbour/alpine town squares, solar garden room orientation, connected garden paths & tradition-matched interiors
-// gw 124: three times the flora (33_species.js FLORA_GW): 42 more tree species, the rosette form, bushes of four more forms, climbers on trees
-const GENV = { gh: 13, gl: 13, gw: 124 };
+// gw 124: a meeting is settled by needs and forms (33_meet.js): the land's trees, undergrowth and ground cover on the levelled ground of a place, a footway clear to a walker's height; a giant reads the wood and moisture of its own point
+// gw 125: three times the flora (33_species.js FLORA_GW): 42 more tree species, the rosette form, bushes of four more forms, climbers on trees
+const GENV = { gh: 13, gl: 13, gw: 125 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

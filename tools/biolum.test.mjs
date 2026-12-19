@@ -12,7 +12,7 @@
 //  6) a world of the generator before it has none of this
 import { game, land, vox } from './gen/lib.mjs';
 const W = await game(), fails = [], bad = (...m) => { fails.push(m.join(' ')); console.log('✗', ...m); }, ok = (c, ...m) => { if (c) console.log('✓', ...m); else bad(...m); };
-const { MAT, GLOW, Sp, SP, Sea } = W, seeds = (process.env.SEEDS || '20261129,777777,4242').split(',').map(Number);
+const { MAT, GLOW, Sp, SP, Sea, Vine } = W, seeds = (process.env.SEEDS || '20261129,777777,4242').split(',').map(Number);
 const mk = (seed, o, gw = W.GENV.gw) => land(W, { seed, type: 'cottage', floors: 1, town: 0, trees: 1, gh: W.GENV.gh, gl: W.GENV.gl, gw, ...o }).L;
 const matOf = (L, id) => id ? L.pm[id] : -1;
 
@@ -58,10 +58,11 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
   let trees = 0, glow = 0, beads = 0, loose = 0, low = 0, tm = 0, south = 0, north = 0, cols = new Set();
   for (const seed of seeds.slice(0, 2)) {
     const L = mk(seed, { biome: 'tropic', site: ['forest'] }), T = L.T, G = L.gfx(), bd = new Set(G.bead);
-    const wood = id => !!id;   // a cell of the tree: wood, the climber that winds up the trunk, the moss
+    let cl = new Set(); const wood = id => !!id && !cl.has(id);   // a cell of the tree: wood, the band a kapok carries in its bark, the moss; not a climber (Vine): it lies beside the wood, on any side
     const ts = T.smalls(-260, -260, 260, 260, []).filter(t => t.sp && SP[t.sp].f === 'b' && !SP[t.sp].dead && !t.lot); trees += ts.length;
     const gl = ts.filter(t => Sp.glows(L, t)), tall = T.smalls(-600, -600, 600, 600, []).filter(t => t.sp && SP[t.sp].f === 'b' && !SP[t.sp].dead && !t.lot && Sp.glows(L, t)).sort((a, b) => b.H - a.H || a.x - b.x || a.z - b.z).slice(0, 7);   // the first ones and the tallest (thick trunks of several limbs, buttresses)
     for (const t of tall.concat(gl.filter(t => !tall.includes(t)).slice(0, 7))) {
+      { const v = Vine.of(T, t), VI = v ? Vine.ids(L, v, t.b) : null; cl = new Set(VI ? VI.lf.concat(VI.fl || []) : []); }
       glow++; const I = Sp.ids(L, t), gmo = new Set(I.gmo), R = Math.ceil(Sp.reach(t.sp, t.H)), H = t.H; cols.add(Sp.glows(L, t));
       for (let z = t.z - R; z <= t.z + R; z++) for (let x = t.x - R; x <= t.x + R; x++) {
         const g = Math.floor(T.at(x, z));

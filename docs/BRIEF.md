@@ -40,6 +40,9 @@ Published from `main` by GitHub Pages.
 9. **Words**: code comments, docs and GitHub in English, replies to Anton in Russian. Never quote Anton's words on GitHub
    (PRs, commits, releases, docs, test comments): say the rule in your own words. No model names in the repository.
 10. **Few settings**: prefer always-on with automatic adaptation over an option. Controls stand out by brightness, not by hue.
+11. **A meeting, not a zone.** Where two makers of the world meet, each states its needs and has forms; `Meet.settle`
+    (`src/game/33_meet.js`) takes the pair that leaves both whole. No "keep N cells off", no filter that deletes what is in the way
+    ("A meeting is settled by needs and forms").
 
 ## Running things
 

@@ -106,7 +106,7 @@ const SP_BIOME = {
 };
 // The flora of worlds since FLORA_GW: three times the species. t — the trees that can rule a stand (the roof of a wood), s — the
 // small trees that mix in (more of them in open land and at the edge, never a stand of their own), w, a, d — lists now
-const FLORA_GW = 124;
+const FLORA_GW = 125;
 const SP_BIOME2 = {
   0: { t: ['oak', 'beech', 'birch', 'pine', 'maple', 'spruce', 'linden', 'aspen', 'ash', 'elm', 'hornbeam', 'chestnut', 'walnut'], s: ['rowan', 'hawthorn', 'cherry', 'pear', 'plum', 'apple', 'yew', 'juniper', 'poplar'],
     w: ['willow', 'alder', 'willow', 'poplar'], a: ['spruce', 'fir', 'stonepine', 'cedar'], d: ['spruce', 'hemlock', 'sequoia'] },
@@ -462,7 +462,7 @@ const VINE = {
   clematis: { h: 't', lf: ['#3f8a3a', '#4f9a3c'], fl: ['#8a6ae0', .22], up: .5 },
   wisteria: { h: 't', lf: ['#5aa844', '#6ab850'], fl: ['#b89af0', .1], up: .8, hang: [.5, 3, 7, 1] },
   jasmine: { h: 't', lf: ['#3a8a3e', '#4a9a48'], fl: ['#ffffff', .2], up: .5 },
-  liana: { h: 't', lf: ['#2e6e34', '#3a7e3e'], up: .9, hang: [.3, 8, 30, 0] },
+  liana: { h: 't', lf: ['#2c6c36', '#3a7e3e'], up: .9, hang: [.3, 8, 30, 0] },
   passion: { h: 't', lf: ['#2f8a3a', '#48a040'], fl: ['#ff5aa0', .12], up: .7 },
   glory: { h: 't', lf: ['#4a9a48', '#5aaa52'], fl: ['#4a8af0', .2], up: .5 },
   grape: { h: 't', lf: ['#4a9440', '#5aa448'], al: ['#d9a23a', '#c8502c'], fl: ['#5a3a7a', .06], up: .6, hang: [.45, 4, 12, 0] },
