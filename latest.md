@@ -1,16 +1,16 @@
-Build 659 (55f5b54), 2026-12-19T06:37:21.157Z
+Build 663 (c050009), 2026-12-20T06:45:21.691Z
 
-Build 659: 3 run(s)
+Build 663: 3 run(s)
 
 | scenario | CPU mean | p95 | max | slow/min | spikes/min | miss | sync gens | read gens | draws | mem MB | top systems (ms/frame) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| idle | 9.51 | 18.4 | 87.9 | 29.9 | 74.8 | 0% | 0.00 | 0.00 | 383 | 109 | Land.drawPass 1.29, Air.step 0.78, Town.update 0.66, Town.draw 0.54 |
-| night | 8.40 | 14.6 | 42.2 | 0.00 | 5.99 | 0% | 0.00 | 0.00 | 383 | 109 | Land.drawPass 1.48, Town.update 0.67, Town.draw 0.67, Own.place 0.54 |
-| drive | 55.5 | 114 | 489 | 319 | 20.0 | 84% | 0.00 | 0.00 | 138 | 99.7 | Land.lightTick 15.8⚠️, Mill.update 3.88, Nest.update 3.53, Land.meshChunk 3.52⚠️ |
-| flight | 37.3 | 86.8 | 721 | 149 | 54.6 | 0% | 0.00 | 0.00 | 62.0 | 116 | Plane.update 6.01, Land.lodData 4.89, Nest.update 3.75, Settle.step 2.65 |
-| tunnel | 45.2 | 91.3 | 154 | 314 | 4.99 | 0% | 0.00 | 0.00 | 521 | 156 | Town.update 13.7⚠️, Town.draw 3.88⚠️, Land.lightTick 3.42⚠️, Land.meshChunk 3.04⚠️ |
-| taxi | 19.2 | 41.7 | 171 | 51.9 | 47.9 | 0% | 0.00 | 0.00 | 413 | 148 | Town.update 3.62⚠️, Land.drawPass 2.04, Land.lodData 1.73, Land.lightTick 0.80 |
-| cold | 19.8 | 40.6 | 134 | 58.3 | 51.6 | 31% | 0.00 | 0.00 | 182 | 135 | Navi.step 3.14, Land.meshChunk 2.10⚠️, Land.lightTick 1.45⚠️, Land.drawPass 1.28 |
-| map | 15.4 | 38.2 | 573 | 15.0 | 30.0 | 0% | 0.00 | 0.00 | 89.0 | 125 | BigMap.sample 4.13, BigMap.place 1.30, Land.drawFurn 0.89, Rail.roads 0.75 |
+| idle | 9.15 | 18.4 | 216 | 30.0 | 89.9 | 0% | 0.00 | 0.00 | 385 | 108 | Land.drawPass 1.29, Mill.update 0.65, Air.step 0.64, Town.update 0.57 |
+| night | 7.62 | 13.0 | 41.1 | 0.00 | 24.0 | 0% | 0.00 | 0.00 | 388 | 108 | Land.drawPass 1.40, Town.draw 0.58, Town.update 0.57, Own.place 0.50 |
+| drive | 49.3 | 102 | 472 | 339 | 30.0 | 86% | 0.00 | 0.00 | 138 | 99.2 | Land.lightTick 14.1⚠️, Mill.update 3.21, Nest.update 2.72, Settle.step 2.56 |
+| flight | 34.0 | 77.2 | 623 | 135 | 49.9 | 0% | 0.00 | 0.00 | 66.0 | 120 | Plane.update 5.31, Land.lodData 4.93, Nest.update 3.37, Settle.step 3.28 |
+| tunnel | 41.3 | 74.2 | 111 | 265 | 0.00 | 0% | 0.00 | 0.00 | 428 | 157 | Town.update 8.67⚠️, Settle.step 3.15, Land.lightTick 3.01⚠️, Town.draw 2.54⚠️ |
+| taxi | 19.6 | 41.4 | 158 | 43.9 | 55.9 | 0% | 0.00 | 0.00 | 414 | 154 | Town.update 3.59⚠️, Land.drawPass 1.97, Land.lodData 1.62, Land.lightTick 0.81 |
+| cold | 18.0 | 40.6 | 117 | 52.9 | 65.8 | 32% | 0.00 | 0.00 | 184 | 140 | Navi.step 2.77, Land.meshChunk 2.18⚠️, Land.lightTick 1.22⚠️, Land.update 1.20⚠️ |
+| map | 20.0 | 38.8 | 579 | 29.9 | 30.0 | 0% | 0.00 | 0.00 | 115 | 131 | BigMap.sample 5.02, BigMap.place 1.34, Land.drawFurn 1.24, Rail.roads 1.05 |
 
-Over budget (ms/frame, budget): drive Land.lightTick 15.85 > 1 · tunnel Town.update 13.73 > 1 · tunnel Town.draw 3.88 > 1 · taxi Town.update 3.62 > 1 · drive Land.meshChunk 3.52 > 1 · tunnel Land.lightTick 3.42 > 1 · tunnel Land.meshChunk 3.04 > 1 · drive Land.update 2.76 > 1
+Over budget (ms/frame, budget): drive Land.lightTick 14.08 > 1 · tunnel Town.update 8.67 > 1 · taxi Town.update 3.59 > 1 · tunnel Land.lightTick 3.01 > 1 · tunnel Town.draw 2.54 > 1 · drive Land.update 2.51 > 1 · drive Land.meshChunk 2.44 > 1 · tunnel Land.meshChunk 2.44 > 1
