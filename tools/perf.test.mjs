@@ -195,4 +195,32 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   n = 0; let e2 = null; try { await again(async () => { n++; throw new Error('Failed to launch the browser process: no such file'); }); } catch (e) { e2 = e; }
   ok(e2 && n === 1, `a failure that is not a timeout is not tried again (${n} tries)`);
 }
+// ---- a run that starts by itself (?perf=…, ?lbench) begins when the game has started, not after a number of seconds: a saved world that
+// is still being opened is neither the start screen nor a world yet, and a run that took it for the start screen broke on the first step ----
+{
+  const G = W.Game, U = W.UIStart, L = W.Lib, K = W.Walk, keep = { sleep: P.sleep, setSeed: U.setSeed, play: G.play, demo: U.demo, state: G.state, up: G.up, done: L.done, loaded: L.loaded, total: L.total, w: K.w, boot: P.BOOT };
+  const seeds = []; let plays = 0;
+  P.sleep = ms => new Promise(r => setTimeout(r, Math.min(ms, 2))); U.setSeed = v => { if (!U.demo) throw new TypeError('no preview'); seeds.push(v); }; G.play = () => { plays++; K.w = {}; };
+  const go = async o => { try { await P.start(o); return null; } catch (e) { return e; } };
+  try {
+    // the saved world of the last visit comes up half a second after the run was asked for (a phone needs longer than a computer)
+    U.demo = null; G.state = 'start'; G.up = false; K.w = null; setTimeout(() => { G.state = 'walk'; G.up = true; K.w = {}; }, 500);
+    let e = await go();
+    ok(!e && !seeds.length && !plays && G.state === 'walk', 'a saved world being opened: the run waits for it and goes on in it' + (e ? ` (${e.message})` : seeds.length ? ' (another world was asked of a start screen that is not there)' : ''));
+    // no saved world: the start screen comes up, the run makes the world of the scenarios from it
+    U.demo = null; G.state = 'start'; G.up = false; K.w = null; L.done = true; L.loaded = L.total = 1;
+    setTimeout(() => { U.demo = { seed: 1 }; G.up = true; }, 300);
+    e = await go({ seed: 777 });
+    ok(!e && seeds.join() === '777' && plays === 1, `the start screen: the world of the scenarios is made once the screen is there (${e ? e.message : 'seed ' + seeds.join() + ', entered ' + plays})`);
+    // the game never starts (a question on the screen waits for the player): the run says so in words, it does not break inside the start screen
+    U.demo = null; G.state = 'start'; G.up = false; K.w = null; seeds.length = 0; P.BOOT = 300;
+    e = await go();
+    ok(e && /has not started/.test(e.message) && !seeds.length, `a game that does not start: the run ends with a line that says it (${e ? e.message : 'no error'})`);
+  } finally { L.loaded = keep.loaded; L.total = keep.total; P.sleep = keep.sleep; U.setSeed = keep.setSeed; G.play = keep.play; U.demo = keep.demo; G.state = keep.state; G.up = keep.up; L.done = keep.done; K.w = keep.w; P.BOOT = keep.boot; }
+  // no run of the page is started by a clock: the lines that read the address start their run at once, and the run waits for the game
+  const fs = await import('node:fs'), bad = [];
+  for (const f of fs.readdirSync(new URL('../src/game/', import.meta.url))) fs.readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8').split('\n').forEach((l, i) => { if (/location\.search/.test(l) && /\.run\(/.test(l) && /}?,\s*[1-9]\d*\)\s*;?\s*$/.test(l)) bad.push(`${f}:${i + 1}`); });
+  const m = /\n}, (\d+)\);[^\n]*\s*$/.exec(fs.readFileSync(new URL('../src/game/98_perf.js', import.meta.url), 'utf8')); if (!m || +m[1] > 0) bad.push('98_perf.js: ' + (m ? m[1] + ' ms' : 'the line that starts the run was not found'));
+  ok(!bad.length, 'a run asked for in the address starts with the game, not after a number of seconds' + (bad.length ? ': ' + bad.join(', ') : ''));
+}
 console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

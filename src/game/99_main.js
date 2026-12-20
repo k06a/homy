@@ -1,6 +1,7 @@
 // ---------- main loop and states ----------
 const Game = {
   state: 'start',
+  up: false,   // the start has ended: the player is in the world of the last visit or the start screen is shown. Whatever starts by itself waits for it
   // "Create": enter the house shown on the start screen
   play() {
     const d = UIStart.demo; if (!d) return;
@@ -416,20 +417,22 @@ if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER) (async () => {
-  const sp = $('#homy_sp'); if (sp) sp.remove();
-  DB.open(); // warm hsh IndexedDB connection immediately
-  await Save.legacy();
-  if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
-  const cur = store.get('cur');
-  if (cur && Save.list().some(e => e.id === cur)) {
-    const ok = await Save.resume(cur);
-    if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
-    if (ok) return;
-  }
-  Game.toStart();
-  requestAnimationFrame(() => setTimeout(() => {
-    if (!store.get('nofarc', 0)) FarCache.pre();
-    if (!LodPool.ws) LodPool.init();
-  }, 16));
+  try {
+    const sp = $('#homy_sp'); if (sp) sp.remove();
+    DB.open(); // warm hsh IndexedDB connection immediately
+    await Save.legacy();
+    if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
+    const cur = store.get('cur');
+    if (cur && Save.list().some(e => e.id === cur)) {
+      const ok = await Save.resume(cur);
+      if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
+      if (ok) return;
+    }
+    Game.toStart();
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!store.get('nofarc', 0)) FarCache.pre();
+      if (!LodPool.ws) LodPool.init();
+    }, 16));
+  } finally { Game.up = true; }
 })();
 if (!IN_WORKER) requestAnimationFrame(frame);
