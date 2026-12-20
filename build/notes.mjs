@@ -3,12 +3,34 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  679: {
+  681: {
     ru: [
       "🧾 Отчёт о падении теперь говорит, как начался визит: открыта страница заново или перезагружена, какая она по счёту в этой вкладке и через сколько секунд после прошлого визита и его конца. Это нужно, чтобы понять вылеты на телефоне в первые секунды после старта",
     ],
     en: [
       "🧾 A crash report now says how its visit began: opened anew or reloaded, which page of its tab it is, and how many seconds after the visit before it and its end. This is to understand the visits a phone ends in the first seconds after the start",
+    ],
+  },
+  680: {
+    ru: [
+      "🏛️ Дома теперь планируются не одним способом: у усадьбы, фермерского и мансардного дома бывает центральный холл от входной двери до лестницы и по комнате в каждом углу, а фасад на улицу зеркален относительно двери",
+      "🛋️ Одноэтажный дом с залой: за прихожей гостиная на всю глубину до сада, с одной стороны кухня и столовая, с другой спальни вокруг своего маленького холла с ванной",
+      "🚪 Узкий глубокий дом с боковым холлом, как голландские и викторианские: комнаты идут в ряд от улицы к саду, кухня и гостиная открыты друг в друга, наверху спальни вдоль коридора",
+      "🏘️ Соседи в новых мирах строят такие же дома; дома старых миров остаются прежними",
+    ],
+    en: [
+      "🏛️ Houses are no longer laid out in one way: a manor, a farmhouse or a mansard house may have a centre hall from the front door to the stairs with a room in each corner, and a street face mirrored about the door",
+      "🛋️ A one-storey house with a sala: past the entry the living room runs through to the garden, the kitchen and dining room on one side, the bedrooms on the other round a small lobby of their own with the bathroom",
+      "🚪 A narrow deep house with a side hall, like Dutch and Victorian ones: the rooms stand in a row from the street to the garden, the kitchen and living room open into each other, bedrooms along the corridor upstairs",
+      "🏘️ Neighbours in new worlds build such houses too; the houses of old worlds stay as they were",
+    ],
+  },
+  679: {
+    ru: [
+      "☁️ Ближние облака сложены из мелких кубиков: вместо плит по 13 метров над улицей теперь округлые кучевые облака с кубиком около 3 метров, со скруглённым краем и выпуклым низом. Вдали облака те же",
+    ],
+    en: [
+      "☁️ Near clouds are built of small cubes: instead of slabs 13 metres wide over the street there are rounded cumulus clouds of cubes about 3 metres, with a rounded rim and a curved underside. Far clouds are the same",
     ],
   },
   678: {

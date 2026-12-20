@@ -1189,7 +1189,7 @@ class Land {
         area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4,
         pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2,
         roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any',
-        biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0),
+        biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= PARTI_GW ? PARTI_GH : GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0),
       };
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) {

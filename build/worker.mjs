@@ -15,7 +15,7 @@ export const WK_KEEP = new Set([
   '35_track.js', '35_track_net.js', '35_track_prof.js', '35_track_route.js', '35_track_trunk.js', '35_tunnel.js', '35_under.js', '35_xing.js',
   '36_arch.js', '36_cult.js', '36_detail.js', '37_estate.js', '37_garage.js', '37_urban.js',
   '38_air.js', '38_airslot.js', '38_dock.js', '38_plaza.js', '38_port.js', '38_seaway.js', '39_edge.js',
-  '40_house.js', '40_house_build.js', '41_villa.js', '42_plan.js', '45_furnish.js', '46_shop.js', '47_venue.js', '47_vplan.js', '48_stock.js', '49_dwell.js',
+  '40_house.js', '40_house_build.js', '41_villa.js', '42_plan.js', '43_parti.js', '45_furnish.js', '46_shop.js', '47_venue.js', '47_vplan.js', '48_stock.js', '49_dwell.js',
   '59_dsl.js', '60_lib.js', '62_items.js',
   '71_ent.js', '71_ground.js', '72_herd.js', '73_hnav.js', '75_seed.js',
   '77_citizen.js', '77_fall.js', '77_folk.js', '77_folk_cars.js', '77_folk_fam.js', '77_folk_ways.js', '77_folk_work.js', '77_mill.js', '77_ship.js',

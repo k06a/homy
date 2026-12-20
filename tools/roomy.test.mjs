@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [GH, GL] = /GENV = \{ gh: (\d+), gl: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8')).slice(1).map(Number);
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout , treeId: (L, id) => id});
-const code = ['00_util', '08_mats', '09_core', '10_vox', '30_genstore', '30_lv', '30_world', '31_terrain', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '33_meet', '36_detail', '40_house', '40_house_build', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+const code = ['00_util', '08_mats', '09_core', '10_vox', '30_genstore', '30_lv', '30_world', '31_terrain', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '33_meet', '36_detail', '40_house', '40_house_build', '41_villa', '43_parti', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
 vm.runInContext(VM_FAST + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES };', ctx);
 const { genPlan, buildHouse, HTYPES } = ctx.T;
 const TYPES = Object.keys(HTYPES).filter(k => !HTYPES[k].vil), AREAS = [0, 60, 120, 160, 240, 320, 480], OUTS = ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass'];
@@ -36,9 +36,9 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
     for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) if (rs[a].x0 < rs[b].x1 && rs[b].x0 < rs[a].x1 && rs[a].z0 < rs[b].z1 && rs[b].z0 < rs[a].z1) say(`${id}: rooms overlap: ${rs[a].type} and ${rs[b].type} on storey ${f}`);
     for (const d of fl.doors) if (d.h < 13 && (d.w < 5 || d.h < 12)) say(`${id}: storey ${f}: a narrow door ${JSON.stringify(d)}`);
     for (const r of rs) if (r.type === 'corr' && Math.min(r.x1 - r.x0, r.z1 - r.z0) - 1 < 8) say(`${id}: storey ${f}: a narrow hallway`);
-    // every room can be reached from the hallway: through a door on a wall both rooms share, or by the hallway itself (the rooms along it)
+    // every room can be reached from the hallway (or the hall): through a door on a wall both rooms share, or by the hallway itself (the rooms along it)
     const touch = (r, d) => d.ax === 'x' ? (d.z === r.z0 || d.z === r.z1) && d.x + d.w - 1 > r.x0 && d.x < r.x1 : (d.x === r.x0 || d.x === r.x1) && d.z + d.w - 1 > r.z0 && d.z < r.z1;
-    const seen = new Set([rs.findIndex(r => r.type === 'corr')]);
+    const seen = new Set([Math.max(rs.findIndex(r => r.type === 'corr'), rs.findIndex(r => r.type === 'hall'))]);   // (a house laid out by a parti has no hallway on the ground floor: its hall is the hub)
     for (let more = true; more;) { more = false; for (const d of fl.doors) { const t = rs.map((r, k) => touch(r, d) ? k : -1).filter(k => k >= 0); if (t.some(k => seen.has(k)) && t.some(k => !seen.has(k))) { t.forEach(k => seen.add(k)); more = true; } } }
     if (seen.size < rs.length) say(`${id}: storey ${f}: no way to ${rs.filter((r, k) => !seen.has(k)).map(r => r.type)}`);
     if (floors === 2 && i < 12) { for (const r of rs) { const a = r.x1 - r.x0 - 1, b = r.z1 - r.z0 - 1; if (r.type === 'corr') stat.push(['hallway', Math.min(a, b)]); else if (r.type === 'hall') stat.push(['entrance hall', Math.min(a, b)]); else if (r.type !== 'stairs') { stat.push(['room side', Math.min(a, b)]); stat.push(['room area m²', a * b * .04]); } }
@@ -56,6 +56,6 @@ for (const [k, A] of Object.entries(byArea)) { const m = a => a.reduce((s, v) =>
 // THE PROMISE OF GENV: the houses and lots of the current numbers stay the same blocks until the floor (75_seed.js GFLOOR) passes them (see
 // tools/villa.test.mjs for the villas). A change of this hash means a saved world would be rebuilt: give the change a new generator version
 // (GENV.gh, gl) and write the new hash with GOLD=1.
-const GOLD = 'b2ca78cf5f72dc5be3d0ac98c0c7d6b7cb24291e605eb1dd2858b67f1a59f2dd', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
+const GOLD = 'c431d0026ed4d8d399008865eeb4e164d37d49dc2ce6c1b2e0c1f8ad8efbd9a0', got = gold.digest('hex'); if (process.env.GOLD) { console.log(got); process.exit(0); } assert.strictEqual(got, GOLD, 'the houses of the current numbers have changed');
 console.log(`${bad} problems`);
 assert(bad === 0, 'roomy houses are broken');
