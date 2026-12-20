@@ -1,19 +1,25 @@
-// Build 669: what a phone holds, and what its budget sees (tools/slim.test.mjs). The phone of the reports: 440×796 points at three
-// device pixels a point, an iPhone's user agent, no navigator.deviceMemory. The line at the top is written by the picture's own steps
-// from the game's numbers at that moment (Mem, Quality, the canvas).
-import { game, TOWN, LOAD } from './lib.mjs';
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1';
-const PRE = `Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => undefined });`;
-// fair weather, noon, a look over the street from 12 cells up; the quality held against the frame rate of a software renderer
-const Q = `(()=>{ const W = G.Walk, p = W.p; G.Quality.lock = 4; G.Wx.mode = 1; G.Wx.dirty = true; W.night = false; if (!p.fly) W.act('fly'); p.y += 12; p.vy = 0; p.yaw += 2.4; p.pitch = -.3; return 1 })()`;
-const LABEL = `(()=>{ const M = G.Mem, rt = G.Render.rt, c = document.getElementById('c'), mb = v => Math.round((v || 0) / 1048576); let e = document.getElementById('memlab'); if (!e) { e = document.createElement('div'); e.id = 'memlab'; e.style.cssText = 'position:fixed;left:8px;right:8px;top:236px;z-index:99;background:rgba(0,0,0,.72);color:#fff;font:600 13px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;text-align:center'; document.body.appendChild(e); }
-  e.textContent = 'picture ' + rt.w + '×' + rt.h + ' · canvas ' + c.width + '×' + c.height + ' (the screen: ' + Math.round(innerWidth * devicePixelRatio) + '×' + Math.round(innerHeight * devicePixelRatio) + ') · targets and canvas ' + mb(M.texs.rt) + ' MB · window of light ' + G.Walk.w.lv.sx + '×' + G.Walk.w.lv.sy + '×' + G.Walk.w.lv.sz + ', ' + mb(M.texs.lv) + ' MB · game ' + Math.round(M.mb()) + ' of ' + Math.round(M.budget) + ' MB · with JavaScript and the worker ' + Math.round(M.whole()) + ' of ' + Math.round(M.budget * G.MEM_ALL); return 1 })()`.replace(/\n/g, ' ');
+// Build 669: the clouds are bodies of voxels (19_wx.js WXC, wxCast): seen from the street, from between them and from above, at
+// noon and under a low sun, and a storm deck from over it.
+import { game, TOWN, view, LOAD } from './lib.mjs';
+const at = (dx, dz, dy, yaw, pitch) => `(G) => { const s = G.Walk.w.meta.spawn; return [s.x + ${dx}, s.z + ${dz}, s.y + ${dy}, ${yaw}, ${pitch}]; }`;
+// the same stand with the yaw counted from the sun (0: towards it)
+const sun = (dy, off, pitch) => `(G) => { const s = G.Walk.w.meta.spawn, S = G.Sky.sun; return [s.x, s.z - 20, s.y + ${dy}, Math.atan2(S[0], S[2]) + ${off}, ${pitch}]; }`;
+// the nearest place at dy over the home that is in the open air with a cloud within 1500 cells ahead: between the clouds
+const between = dy => `(G) => { const s = G.Walk.w.meta.spawn, X = G.Wx, y = s.y + ${dy};
+  for (let r = 0; r < 4000; r += 100) for (let a = 0; a < 6.28; a += .4) { const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
+    for (let yaw = 0; yaw < 6.28; yaw += .5) { const t = X.cast(x, y, z, Math.sin(yaw), 0, Math.cos(yaw), 1500); if (t > 500 && X.cast(x, y, z, Math.sin(yaw + .6), 0, Math.cos(yaw + .6), 300) < 0 && X.cast(x, y, z, Math.sin(yaw - .6), 0, Math.cos(yaw - .6), 300) < 0) return [x, z, y, yaw, -.05]; } }
+  return [s.x, s.z, y, 0, 0]; }`.replace(/\n/g, ' ');
+const mode = m => `G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(${m}); 1`;
+const day = t => `G.Walk.dayT = ${t}; G.Sky.t = null; 1`;
 export default {
-  scenes: [
-    { id: 'phone', w: 440, h: 796, dpr: 3, ua: UA, pre: PRE, start: [...game(TOWN, 20261129), Q], shots: [
-      { name: 'phone-picture', note: 2, title: 'A phone of 1320×2388 pixels: the canvas has the size of the picture and the browser stretches it; the window of light is the small one. The same picture as before, 35 MB less', steps: ['wait:20000', LOAD, 'wait:30000', LOAD, 'wait:10000', LABEL, 'wait:500'] },
-      { name: 'phone-whole', note: 1, title: 'The same phone with the sharpest picture chosen and the quality one step under the screen\'s own pixels: the step would add 64 MB, the count is weighed with it first, and the quality stays', steps: [`(()=>{ const Q = G.Quality, M = G.Mem, R = G.Render; Q.bias = -2; Q.lock = null; Q.q = 3.3; R.pixel = Q.px(); const g = Q.grow(3.8), f = Q.fits(3.8), e = document.getElementById('memlab'); G.frame(performance.now()); e.textContent = 'quality 3.3, picture ' + R.plan(1320, 2388, Q.px(3.3)).slice(1).join('×') + ' · the next step (3.8): ' + R.plan(1320, 2388, Q.px(3.8)).slice(1).join('×') + ', ' + Math.round(g / 1048576) + ' MB more · the count now ×' + M.over().toFixed(2) + ' of its bound, with the step ×' + M.over(g).toFixed(2) + ' · ' + (f ? 'it fits (under ×' + Q.QFIT + '): taken' : 'it does not fit (×' + Q.QFIT + ' is the line): not taken'); Q.lock = 3.3; return 1 })()`, 'wait:1500'] },
-      { name: 'report-world', note: 3, title: 'The head of the report of this visit as the log gives it (☰ → Screen and sound → 🧾): the line "world:" under the last state is the code of the world played in', steps: [`(()=>{ const e = document.getElementById('memlab'); e.style.textAlign = 'left'; e.style.whiteSpace = 'pre-wrap'; e.style.wordBreak = 'break-all'; e.style.font = '600 11px/1.4 ui-monospace,monospace'; G.Log.ctx = G.Log.snap(); e.textContent = G.Log.text(G.Log.rec()).split('\\n').slice(0, 4).join('\\n'); return 1 })()`, 'wait:800'] },
-    ] },
+  start: ['size:900,560', ...game({ ...TOWN, site: ['town'] }, 20261129), LOAD, 'wait:8000'],
+  shots: [
+    { name: 'clouds-street', title: 'Clouds from the street: bodies of voxels with a base, sides and sunlit tops', note: 1, steps: [mode(2), day(400), ...view(at(0, -20, 6, 3.14, .45), 2, 10000)] },
+    { name: 'clouds-between', title: 'Between the clouds: fly up to one and around it', note: 2, steps: [mode(2), day(400), ...view(between(820), 0, 10000)] },
+    { name: 'clouds-above', title: 'Above the clouds: the land shows through the gaps', note: 2, steps: [mode(2), day(400), ...view(at(0, -20, 1500, 3.14, -.35), 0, 10000)] },
+    { name: 'clouds-sunset', title: 'A low sun lights the sides and the bases warm, the shade turns violet', note: 3, steps: [mode(2), day(1040), ...view(sun(6, .7, .35), 2, 10000)] },
+    { name: 'clouds-sunset-above', title: 'Sunset over the clouds', note: 3, steps: [mode(2), day(1040), ...view(sun(1100, 2.3, -.15), 0, 10000)] },
+    { name: 'clouds-world', title: 'The weather of the world itself: heaps of cumulus over the town', note: 1, steps: [mode(0), day(400), ...view(at(0, -20, 6, 1.2, .3), 2, 10000)] },
+    { name: 'clouds-storm-above', title: 'Over a thunderstorm: the top of the deck', note: 2, steps: [mode(4), day(400), ...view(at(0, -20, 1700, 3.14, -.3), 0, 10000)] },
   ],
 };

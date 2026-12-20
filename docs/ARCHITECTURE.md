@@ -493,6 +493,30 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   no dense cloud missing; a chosen weather is all over; the levels cover the view; no frame builds more than the old map did; a
   flight at 250 m/s never outruns the map; the sources: every shader with the light of the sky asks `wxMap` and `wxLit`, the ray
   included, none reads the eye's gloom).
+- **A cloud is a body of the world, not a picture on the dome** (`WXC` and `WX_CLOUD_GLSL` in `src/game/19_wx.js`, `Wx.cast`
+  in `src/game/25_wx.js`, the clouds of `FS_SKY`). Whatever stands in the sky has a place in the world, a shape made of the same
+  cubes as everything else, faces lit by the sun of the hour, and a depth: the eye can stand under it, beside it, in it and over
+  it, and the land hides it or is hidden by it. Nothing of it follows the eye. *The body follows the map*: a column of voxels
+  stands over a texel exactly where the map has a cloud there (the A channel: how many voxels; a puff is about as tall as it is
+  wide, a dome with turrets from the noise of the puffs; the base is one level, `WXC.H`, thin rims a voxel higher), so the shadow
+  on the land, the rain and the body are one cloud, and a far level holds the same bodies (as much of the sky, as tall). *One
+  walk of the ray*: the sky finds the first voxel by a grid traversal over the texels of the clipmap (Amanatides and Woo 1987,
+  without a state: the texel under the ray tells its borders, so the ray changes level on its way; two hint bits of A let it
+  cross clear blocks of 4 and 16 texels in one step), and `Wx.cast` is the same walk for the game code (`Wx.hides`); the little
+  planet bends the layer as it bends the land. *Flat faces, real light*: a face is lit as a whole from its middle: the sun on
+  it less what the cloud between it and the sun takes (Beer's law over a few steps towards the sun), the sky less the deeper in
+  the body and in a nook between turrets (the height gradient of Schneider's cloudscapes), the base darker under a thick cloud,
+  a thin rim brighter against the sun, warm sides and bases under a low sun, the air between taking a far cloud into the sky.
+  *A depth*: the sky pass writes the depth of the voxel, so whatever is drawn with the world is in front of a cloud or behind it
+  without asking. *The weather is under the cloud*: the rain falls out of the base, so no drop falls over it, and an eye that
+  has climbed through the base has no rain, no veil and no grey dome of its own. (The report: the clouds were asked to be beautiful. Measured on the old ones: stacked planes that kept 34 m
+  or more over the eye whatever its height, so nobody could come near one or see one from above; one shade per plane, no side
+  faces, no shadow of one cloud on another.) Test: `tools/cloud.test.mjs` (a column stands exactly where the map has a cloud;
+  the hints are true; 2800 rays from under, inside and over the layer, on three levels, flat and bent, against a walk in small
+  steps, and the face named is the face crossed; a clear sky costs a level ray under 56 steps through five levels, a deck one;
+  `Wx.hides` is the same ray; levels 1 and 2 cover the sky and stand as level 0 does; over a storm deck the eye has no rain;
+  the sources: the sky draws by `wxCast`
+  from the numbers of `WXC`, writes its depth, stacks no planes over the eye).
 
 ### Smoke is not matter
 

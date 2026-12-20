@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  669: {
+  670: {
     ru: [
       "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
       "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
@@ -13,6 +13,18 @@ export const NOTES = {
       "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
       "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
       "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
+    ],
+  },
+  669: {
+    ru: [
+      "☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
+      "🕊️ К облаку можно подлететь, облететь его, войти в туман внутри и подняться над облаками: земля видна в просветах, а горы и самолёты заходят за облака и выходят из-за них",
+      "🌇 Облака освещает солнце этого часа: светлые верхушки, тень одного облака на другом, тёмное основание у толстых туч, а на закате тёплые бока и фиолетовая тень",
+    ],
+    en: [
+      "☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
+      "🕊️ Fly up to a cloud, around it, into the mist inside and above the clouds: the land shows through the gaps, and hills and planes pass behind the clouds and come out again",
+      "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade",
     ],
   },
   668: {

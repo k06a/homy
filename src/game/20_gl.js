@@ -578,6 +578,7 @@ uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
 // (the eye's own view of the sky, never the light of a surface); uFl: xy — where a bolt has struck (from the eye), z — its flash
 ${WX_GLSL}
 uniform vec4 uWxH, uFl;
+${WX_CLOUD_GLSL}
 // a rainbow (25_wx.js, Wx.bow): xyz — the point opposite the sun, w — how strong it may be (the sun shines on the eye, low enough)
 uniform vec4 uBow;
 ${GLOW_GLSL}
@@ -590,7 +591,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return m
 ${FOG_GLSL}
 void main(){
   vec2 p = (gl_FragCoord.xy - uRect.xy)/uRect.zw*2. - 1.;
-  vec3 d = normalize(uF + p.x*uR + p.y*uU);
+  vec3 d = normalize(uF + p.x*uR + p.y*uU); float dep = 1.;   // dep: the depth of the pixel (a voxel of a cloud; the sky itself is behind everything)
   vec3 hor = vec3(.78,.9,1.), top = vec3(.3,.58,.96);
   // sunrise and sunset: the horizon glows orange on the side of the sun and fades to violet opposite it, the zenith deepens
   float sd = dot(d, uSun), sa = .5 + .5*dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4));
@@ -648,32 +649,34 @@ void main(){
     if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : emit(mc, LUM_MOON), nt);
   }
   if (uWxO.w > 0.) {
-    // The clouds are slabs of voxels: the map says how dense the cloud is over a point, and the denser it is the more slabs stand on
-    // one another there. The ray climbs through the planes between the slabs: at each it either meets the underside of the next slab
-    // or finds itself inside the slab below (it came in through its side). Whatever is under a cloud sees its dark base, whatever
-    // looks from afar sees the lit towers.
-    if (d.y > .015) {
-      vec2 dh = d.xz/d.y; vec3 sunc = mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk);
-      for (int j = 0; j < 12; j++) {   // eight slabs by the density of the cloud, four more on top of a thundercloud: an anvil seen from far away
-        vec2 q = dh*(uWxH.x + float(j)*uWxH.y); if (dot(q, q) > uWxH.z*uWxH.z) break;
-        vec2 vi; vec4 s = wxSky(q, vi); float lo = j < 8 ? .1 + .125*float(j) : 2., lp = j < 9 ? .1 + .125*float(j - 1) : 2.;
-        if (j > 7) { lo = s.r > .8 && s.b > float(j - 7)*.22 ? 0. : 2.; if (j > 8) lp = s.r > .8 && s.b > float(j - 8)*.22 ? 0. : 2.; }
-        if (s.r > (j > 0 ? lp : lo)) {
-          bool under = s.r > lo && j < 11; float dark = max(s.b, .45*s.g), hg = float(j)/11.;
-          float sh = under ? mix(.97, .56, smoothstep(.3, .95, s.r))*(1. - .6*dark) : mix(.84, 1.06, min(1., hg*1.5))*(1. - .6*dark*(1. - .75*hg));
-          sh += (h2(vi + float(j)*7.) - .5)*.045;   // every voxel a shade of its own
-          vec3 cc = mix(sunc, vec3(.82,.87,1.), .55*dark)*sh;
-          cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
-          c = mix(c, cc, .96*smoothstep(.015, .06, d.y)); break;
-        }
-      }
+    // The clouds are bodies of voxels (19_wx.js): the ray meets the first voxel and its face is lit as a whole, flat, like every block here.
+    // The light is the sun on the face (wrapped: a cloud scatters), less what the cloud between the face and the sun takes (Beer's law,
+    // wxSun), and the light of the sky, less the deeper in the body the voxel lies (the height gradient of Schneider's cloudscapes);
+    // the base is the darker the thicker the cloud above it, a thin rim glows against the sun (forward scattering), and the air
+    // between takes a far cloud into the colour of the sky. The depth of the voxel is written: the land hides a cloud and a cloud the land.
+    float T, near = 1e9; vec3 nr, vox, cell; vec4 s; vec2 col;   // near: how far the cloud of this pixel is over the ground (the rain behind it is behind it)
+    // (on the way up to the big map the weather fades, uWxO.w: the clouds go by a dither, not at once)
+    if (uWxC.y > 0. && (uWxO.w >= 1. || (float(((int(gl_FragCoord.x) & 3)*5 + (int(gl_FragCoord.y) & 3)*7) & 15) + .5)/16. < uWxO.w) && wxCast(d, T, nr, s, vox, col, cell)) {
+      vec3 L = uSun.y > -.05 ? uSun : uMoon; vec2 q = d.xz*T;
+      float nt = (col.y - col.x)/${WXC.DH}., dark = max(s.b, .45*s.g), g = clamp((vox.z + .5)/10., 0., 1.), lit = wxSun(cell, vox, nr, L);
+      float dr = lit*(.3 + .7*max(dot(nr, L), 0.)), thick = smoothstep(1., 12., nt);
+      float am = nr.y > .5 ? .76*mix(.88, 1., g)*(1. - .07*wxNook(cell, col.y)) : nr.y < -.5 ? mix(.9, .5, thick) : .76*mix(.8, 1., g);
+      vec3 sc = mix(vec3(1.,.97,.92), mix(vec3(1.,.74,.6), vec3(1.,.55,.28), sa), uDusk), ac = mix(vec3(.82,.87,.97), vec3(.46,.42,.62), uDusk);
+      // a thin cloud lets the sun through its base, and a low sun lights the bases from under the layer
+      vec3 cc = ac*am + sc*(dr*(.4 + .3*uDusk) + (nr.y < -.5 ? .16*exp(-.4*nt) + .4*uDusk*(1. - .6*thick) : 0.));
+      cc *= (1. - .5*dark*(1. - .6*g))*(1. + (h2(vox.xy + vox.z*7.) - .5)*.05);   // rain clouds are grey from the base up, and every voxel has a shade of its own
+      cc += sc*pow(max(sd, 0.), 10.)*(1. - smoothstep(1., 6., nt))*.35;
+      cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
+      if (T <= 0.) { T = ${WXC.fog}.; c = mix(c, cc, .97); }   // the eye is inside a cloud: a wall of mist a few steps away
+      else c = mix(cc, c, .9*(1. - exp(-T/(uWxH.z*.45))));
+      dep = clamp(.5 + .5*(uWxZ.y/max(T*dot(d, uWxF), .01) - uWxZ.x), 0., 1.); near = T*length(d.xz);
     }
     // rain seen from afar: a grey veil that hangs from the base of the cloud to the ground
-    float dv = max(d.y, .03), tm = min(uWxH.x*length(d.xz)/dv, uWxH.z), ra = 0.; vec2 dn = normalize(d.xz + 1e-5);
+    float dv = max(d.y, .03), tm = min(min(uWxH.x*length(d.xz)/dv, uWxH.z), near), ra = 0.; vec2 dn = normalize(d.xz + 1e-5);
     { vec2 vi; for (int i = 0; i < 6; i++) ra += wxSky(dn*tm*(float(i) + .5)/6., vi).g; }
     if (ra > 0.) {
       const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
-      float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);
+      float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y)*smoothstep(-40., 40., uWxC.x);   // the veil hangs under the clouds: an eye over their base looks through none
       c = mix(c, mix(vec3(.06,.07,.12), vec3(.36,.42,.52), uDay), .9*clamp(floor(veil*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
     }
     // A rainbow: sunlight turned back by the drops of a rain that falls in front of the eye while the sun shines on it from behind.
@@ -690,7 +693,7 @@ void main(){
     }
     c += vec3(.5,.55,.7)*uFl.z*.12;
   }
-  o = vec4(c, 1.);
+  o = vec4(c, 1.); gl_FragDepth = dep;
 }`;
 
 const FS_POST = `#version 300 es
@@ -1165,7 +1168,8 @@ const Render = {
     gl.uniform1f(u.uPx, 2 * t / Math.max(1, r[3])); gl.uniform1f(u.uZ, Art.zoom); Planets.tick(); gl.uniform4fv(u.uPl, Planets.u); gl.uniform4fv(u.uPc, Planets.c);
     gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl); Glow.uni(u, this.day);
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
-    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    // the sky writes its depth (the voxels of the clouds; 1 elsewhere), so whatever is drawn after it is in front of a cloud or behind it
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LEQUAL);
   },
   _pk: [0, 0, 0, 0, 0],
   planetK(R, E, w, off) {
