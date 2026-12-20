@@ -1,4 +1,4 @@
-// Build 672: what a phone holds, and what its budget sees (tools/slim.test.mjs). The phone of the reports: 440×796 points at three
+// Build 673: what a phone holds, and what its budget sees (tools/slim.test.mjs). The phone of the reports: 440×796 points at three
 // device pixels a point, an iPhone's user agent, no navigator.deviceMemory. The line at the top is written by the picture's own steps
 // from the game's numbers at that moment (Mem, Quality, the canvas).
 import { game, TOWN, LOAD } from './lib.mjs';

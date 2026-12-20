@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  672: {
+  673: {
     ru: [
       "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
       "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
@@ -13,6 +13,14 @@ export const NOTES = {
       "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
       "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
       "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
+    ],
+  },
+  672: {
+    ru: [
+      "🚲 Исправлена ошибка рядом с жителем на велосипеде: игра сообщала о сбое, а кнопка «прокатиться» рядом с его велосипедом не появлялась",
+    ],
+    en: [
+      "🚲 Fixed an error beside a resident on a bicycle: the game reported a failure and the button to ride never showed beside that bicycle",
     ],
   },
   671: {
