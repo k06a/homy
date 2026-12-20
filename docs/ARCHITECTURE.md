@@ -1449,10 +1449,17 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   sees the place free, and they meet in it (measured: a car and a bus did exactly that). The one that waits takes a gap as the
   gap-acceptance models do, and keeps `cm` cells more room beside the place one on the move will be over than beside one that stands,
   so a vehicle that stopped to wait is not itself in the way. A caller that moves its line sideways on purpose (`o.ctl`: passing,
-  going round) judges that move itself, as with the wall. Built on: Krauss 1998 and the right-before-left junction of SUMO (Lopez et
+  going round) judges that move itself, as with the wall. So does a caller that already spaces the vehicles by rules of its own
+  and says so (`cars: false`): the street traffic of `Town` (`TOWN_TR`: its cars are spaced and sent round each other by
+  `Town.round`; two sets of rules holding one car do not agree on who waits, so until that one is folded into `Pilot.cars` the
+  traffic keeps to its own), and the taxi on a shifted line or nudging aside one that does not give way (`TAXI_OWN`). Nobody else
+  may: the list of those two is checked. One that stands is judged by the corridor of `Town.ahead`
+  (`cs` of the two half widths): asking for more room than the caller above does, the driver stood for ever behind a car parked
+  at the kerb that nothing saw as a thing to go round. Built on: Krauss 1998 and the right-before-left junction of SUMO (Lopez et
   al. 2018), arrival-time windows of its junction model, gap acceptance (Intend-Wait-Cross, Rasouli & Kotseruba 2022).
   Tests: `tools/arena.test.mjs` (stands `walkers`, `leader`, `cross`, `oncoming`: nobody run over and no vehicle run into by `bare`,
-  which is `Pilot.drive` alone, nor by `pilot`).
+  which is `Pilot.drive` alone, nor by `pilot`), `tools/pilotcars.test.mjs` (closed loop of two drivers; one parked at the kerb;
+  who may say `cars: false`).
 - **The numbers of a driver are bred on stands it has not seen, one set for every kind.** The pace and the caution of a driver
   (`PILOT_PACE`: bends, the lock, the pedals, walls, people, other vehicles) and the weights of its wheel (`PILOT_CTL`) are genes with
   bounds (`tools/arena.genes.mjs`), not numbers put in by hand where they are used. `node tools/arena.mjs train` breeds them with the

@@ -47,6 +47,9 @@ const PILOT_TIERS = [
   { k: 'inch', arc: .75, lock: 1, margin: .5, sp: .5, cell: .5, nh: 144, max: 12000 },
 ];
 const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
+// The street traffic of Town: as PILOT_TR, and it has judged the other vehicles itself (Town.round spaces its cars and sends them round each
+// other; two sets of rules holding one car do not agree on who waits, so until Town.round is folded into Pilot.cars the traffic keeps to its own)
+const TOWN_TR = { thr: PILOT_TR.thr, cars: false };
 const PILOT_TRAIT = { skill: 1, aggr: .5, care: .5, patience: .5, back: .5, courtesy: .5 };
 // the drivers by trade: a taxi driver backs up and squeezes through like nobody else; the police press on and wait for nobody; a bus driver
 // is calm and gives way; a fire engine is in a hurry but careful (a resident's own car takes the character of its owner, see trait)

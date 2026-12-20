@@ -31,6 +31,10 @@ const N = way(0, 0, 0);   // my way: north along x = 0
   ok(look(me, [car(way(10.5, 0, 0), 150, 0)]) > 1e8, 'one parked at the kerb, brushing room');
   ok(look(me, [car(way(8, 0, 0), 150, 0)]) < 30, 'one standing well into my lane');
   ok(look(me, [car(way(10.5, 0, 0), 150, 4)]) < 1e8, 'one rolling that close beside is not passed'); }
+// ---- who may tell the driver not to look at the vehicles: the two callers that keep a schedule of their own, nobody else ----
+{ const dir = new URL("../src/game/", import.meta.url), own = [];
+  for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), "utf8").split("\n").forEach(l => { if (/^\s*\/\//.test(l)) return; for (const m of l.matchAll(/(\w+) = \{[^{}]*\bcars: false[^{}]*\}/g)) own.push(f + " " + m[1]); });
+  ok(own.sort().join(", ") === "73_pilot.js TOWN_TR, 79_taxi.js TAXI_OWN", "only the street traffic and the taxi judge the vehicles themselves: " + own.join(", ")); }
 // two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
 const drive = (A, B, T, vmA, vmB, step) => {
   let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; };
