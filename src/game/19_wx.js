@@ -23,7 +23,7 @@ const WX_N = 256, WX_LV = 5, WX_U = 15;
 // one level, H cells over the zero of the world (the condensation level; the land ends at 384), thin rims hang one voxel higher.
 //   H base, DH height of a voxel, NT the tallest column, min: the least density (of 255) that is a cloud, rim: columns this short hang a voxel up,
 //   fog: how far the eye sees inside a cloud (cells), sun: the steps towards the sun that shade a face (cells), k: how fast the cloud above dims it
-const WXC = { H: 624, DH: 40, NT: 24, min: 26, rim: 2, fog: 40, sun: [60, 150, 330, 700], k: .42 };
+const WXC = { H: 624, DH: 40, NT: 24, min: 26, rim: 2, fog: 40, sun: [60, 150, 330, 700], k: .42, sub: [4, 2, 1] };   // sub: the voxels of a level are that many times finer than its texels (and as many times lower): the near clouds are of small cubes
 const WXL = { c0: .1, c1: .55, sun: .88, sky: .2, th: .22, csky: .3, cth: .2, g0: .2, g1: .75, gc: .4, gr: .2, gs: .4, gloom: .25, wet: .16 };
 const WX_GLSL = (() => { const f = v => v.toFixed(3), L = WXL; return `
 uniform mediump sampler2DArray uWx; uniform vec4 uWxO; uniform vec3 uWxL[${WX_LV}]; uniform vec2 uWxE;
@@ -64,55 +64,82 @@ float wxRoot(float Y, float t0, float dy, float h){
   if (tb < 1e8) { float A = k*h*h, B = dy - 2.*k*h*uWxC.w, D = B*B - 4.*A*(k*uWxC.w*uWxC.w - Y);
     if (D >= 0.) { float q = sqrt(D), a = (-B - q)/(2.*A), b = (-B + q)/(2.*A), m = max(t0, tb); if (a > m) return a; if (b > m) return b; } }
   return 1e9; }
-// The texel of the finest level over p (cells from the eye): s the map there, cell: xy its corner, z its side (a clear block of
-// 4 or 16 texels answers as one cell), id: which texel, col: the bottom and the top of its column over the base (cells; equal: no cloud)
-bool wxCell(vec2 p, out vec4 s, out vec3 cell, out vec2 id, out vec2 col){
+// The texel of the finest level over p (cells from the eye) as a column: its bottom and its top over the base (cells; equal: no
+// cloud). The light asks this way (how deep a point lies, what stands around): one read, near enough for a shade
+bool wxTex(vec2 p, out vec2 col){
   int n = int(uWxO.x);
   for (int l = 0; l < ${WX_LV}; l++) { if (l >= n) break;
     float S = 1./(uWxL[l].z*${WX_N}.); vec2 fi = floor((p - uWxL[l].xy)/S);
     if (fi.x >= 0. && fi.y >= 0. && fi.x < ${WX_N}. && fi.y < ${WX_N}.) {   // (asked in floats: a point far outside a level is past a 16 bit int)
-      ivec2 i = ivec2(fi); s = texelFetch(uWx, ivec3(i, l), 0); int a = int(s.a*255. + .5), m = (a & 128) != 0 ? 1 : (a & 64) != 0 ? 4 : 16;
-      float nt = floor(float(a & 63)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)) + .5), nb = nt > 0. && nt < ${f(C.rim + .5)} ? 1. : 0.;   // the clouds thin out towards the end of the map
-      cell = vec3(uWxL[l].xy + vec2((i/m)*m)*S, S*float(m)); id = mod(fi + uWxI[l], 1024.) + float(l)*1031.; col = vec2(nb, nb + nt)*${f(C.DH)}; return true; } }
+      float nt = floor(mod(floor(texelFetch(uWx, ivec3(ivec2(fi), l), 0).a*255. + .5), 64.)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)) + .5), nb = nt > 0. && nt < ${f(C.rim + .5)} ? 1. : 0.;
+      col = vec2(nb, nb + nt)*${f(C.DH)}; return true; } }
+  col = vec2(0.); return false; }
+// The cell of the ray over p (cells from the eye). The body of a cloud is a field of heights between the middles of the texels: the
+// cell between four of them is cut into small columns (WXC.sub a side on its level), each as tall as the four heights blended at its
+// middle, in steps as fine as it is narrow. cell: its two corners, n: into how many small columns a side it is cut (0: nothing
+// stands in it: a block clear with its ring, or four empty texels), hh: the four heights (voxels), sm: the map at the four,
+// il: xy which cell of its level, z the level. The twin of Wx.col (25_wx.js).
+bool wxCell(vec2 p, out vec4 cell, out float n, out vec4 hh, out mat4 sm, out vec3 il){
+  int nl = int(uWxO.x); n = 0.; hh = vec4(0.); sm = mat4(0.); il = vec3(0.);
+  for (int l = 0; l < ${WX_LV}; l++) { if (l >= nl) break;
+    float S = 1./(uWxL[l].z*${WX_N}.); vec2 fp = (p - uWxL[l].xy)/S - .5, fi = floor(fp), org = uWxL[l].xy + .5*S;
+    if (fi.x >= 0. && fi.y >= 0. && fi.x < ${WX_N - 1}. && fi.y < ${WX_N - 1}.) {   // (asked in floats: a point far outside a level is past a 16 bit int)
+      ivec2 i = ivec2(fi); vec4 s = texelFetch(uWx, ivec3(i, l), 0); int a = int(s.a*255. + .5), m = (a & 128) != 0 ? 1 : (a & 64) != 0 ? 4 : 16;
+      if (m > 1) { vec2 b = vec2((i/m)*m); cell = vec4(org + max(b - 1., 0.)*S, org + min(b + float(m), ${WX_N - 1}.)*S); return true; }   // (clear with its ring; no farther than the level reaches: past it the next level answers)
+      sm = mat4(s, texelFetch(uWx, ivec3(i + ivec2(1, 0), l), 0), texelFetch(uWx, ivec3(i + ivec2(0, 1), l), 0), texelFetch(uWx, ivec3(i + 1, l), 0));
+      hh = mod(floor(vec4(sm[0].a, sm[1].a, sm[2].a, sm[3].a)*255. + .5), 64.); il = vec3(mod(fi + uWxI[l], 1024.), float(l));
+      cell = vec4(org + fi*S, org + fi*S + S); if (hh.x + hh.y + hh.z + hh.w > .5) n = l == 0 ? ${f(C.sub[0])} : l == 1 ? ${f(C.sub[1])} : ${f(C.sub[2])}; return true; } }
   return false; }
-// The first voxel of a cloud along d from the eye. T: how far (0: the eye is inside a cloud), nr: the face, s: the map of its column,
-// vox: xy its texel, z its voxel from the base, col: the column, cell: its texel
-bool wxCast(vec3 d, out float T, out vec3 nr, out vec4 s, out vec3 vox, out vec2 col, out vec3 cell){
+// The first voxel of a cloud along d from the eye. T: how far (0: the eye is inside a cloud), nr: the face, s: the map blended at its
+// small column, vox: xy which small column, z its voxel from the base, col: the column, cell: xy its corner, z its side, w how many
+// times it is finer than a voxel of WXC. Two grids, one inside the other: the cells between the texels (clear blocks in one step),
+// and the small columns of a cell that holds a cloud, walked with no more reads of the map.
+bool wxCast(vec3 d, out float T, out vec3 nr, out vec4 s, out vec3 vox, out vec2 col, out vec4 cell){
   int steps = int(uWxC.y), ent = 3;   // ent: the ray came into the cell across x (0), across z (1), through the top or the base of the layer (2), or it starts here (3)
-  T = 0.; nr = vec3(0., 1., 0.); vox = vec3(0.); col = vec2(0.); s = vec4(0.); cell = vec3(0.);
-  float h = length(d.xz), B = uWxC.x, top = B + ${f((C.NT + 1) * C.DH)}, t = 0.; vec2 id;
+  T = 0.; nr = vec3(0., 1., 0.); vox = vec3(0.); col = vec2(0.); s = vec4(0.); cell = vec4(0.);
+  float h = length(d.xz), B = uWxC.x, top = B + ${f((C.NT + 1) * C.DH)}, t = 0., n; vec4 dc, hh; mat4 sm; vec3 il;
+  vec2 pu = vec2(0.);   // the push across the side the ray has just crossed: the next cell is asked for a little way inside it (a point on the side itself falls to either cell by the rounding, and a ray along an axis would stand still)
   // an eye under or over the layer: straight to where the ray meets it, or nowhere (most of the pixels of the land end here, with no texel read)
   if (B > 0. || top < 0.) { t = min(wxRoot(B, 0., d.y, h), wxRoot(top, 0., d.y, h)); if (t > 1e8) return false; ent = 2; }
-  for (int i = 0; i < 96; i++) { if (i >= steps) break;
-    if (!wxCell(d.xz*(t + max(.03, t*2e-5)), s, cell, id, col)) break;
-    vec2 e = vec2(d.x > 0. ? cell.x + cell.z : cell.x, d.z > 0. ? cell.y + cell.z : cell.y);
+  for (int i = 0; i < 128; i++) { if (i >= steps) break;
+    if (!wxCell(d.xz*t + pu, dc, n, hh, sm, il)) break;
+    vec2 e = vec2(d.x > 0. ? dc.z : dc.x, d.z > 0. ? dc.w : dc.y);
     float tx = abs(d.x) > 1e-7 ? e.x/d.x : 1e9, tz = abs(d.z) > 1e-7 ? e.y/d.z : 1e9, te = max(min(tx, tz), t), ya = wxY(t, d.y, h), yb = wxY(te, d.y, h);
     if (max(ya, yb) < B || min(ya, yb) > top) {   // under or over the layer all the way through the cell: on to where the ray meets the layer
       float r = min(wxRoot(B, t, d.y, h), wxRoot(top, t, d.y, h)); if (r > 1e8) break;
-      if (r > te) { t = r; ent = 2; continue; } }
-    float c0 = B + col.x, c1 = B + col.y;
-    if (col.y > col.x) {
-      if (ya > c0 && ya < c1) {   // it comes in through a side (or it began inside)
-        T = ent == 3 ? 0. : t; nr = ent == 0 ? vec3(-sign(d.x), 0., 0.) : ent == 1 ? vec3(0., 0., -sign(d.z)) : vec3(0., ya - c0 < c1 - ya ? -1. : 1., 0.);
-        vox = vec3(id, floor((ya - B)/${f(C.DH)})); return true; }
-      if (ya >= c1 && yb < c1) { T = t + (ya - c1)/(ya - yb)*(te - t); nr = vec3(0., 1., 0.); vox = vec3(id, col.y/${f(C.DH)} - 1.); return true; }
-      if (ya <= c0 && yb > c0) { T = t + (c0 - ya)/(yb - ya)*(te - t); nr = vec3(0., -1., 0.); vox = vec3(id, col.x/${f(C.DH)}); return true; }
-    }
-    ent = tx < tz ? 0 : 1; t = te; }
+      if (r > te) { t = r; ent = 2; pu = vec2(0.); continue; } }
+    float hm = max(max(hh.x, hh.y), max(hh.z, hh.w)), rb = clamp((${f(C.rim + .5)} - hm)/2., 0., 1.);
+    if (n > 0. && !(min(ya, yb) > B + (hm + rb + 1./n)*${f(C.DH)} || max(ya, yb) < B + (rb - 1./n)*${f(C.DH)})) {   // (no small column of the cell is lower or taller than that)
+      float ss = (dc.z - dc.x)/n, ts = t; int es = ent; vec2 qu = pu;
+      for (int k = 0; k < 8; k++) {
+        vec2 sv = clamp(floor((d.xz*ts + qu - dc.xy)/ss), 0., n - 1.), c = dc.xy + sv*ss, uv = (sv + .5)/n, x = vec2(d.x > 0. ? c.x + ss : c.x, d.z > 0. ? c.y + ss : c.y);
+        float sx = abs(d.x) > 1e-7 ? x.x/d.x : 1e9, sz = abs(d.z) > 1e-7 ? x.y/d.z : 1e9, tes = max(min(sx, sz), ts);
+        float nt = floor(mix(mix(hh.x, hh.y, uv.x), mix(hh.z, hh.w, uv.x), uv.y)*(1. - smoothstep(.7, 1., length(c + .5*ss)/uWxH.z))*n + .5)/n;   // the clouds thin out towards the end of the map
+        if (nt >= .5) {
+          float nb = floor(clamp((${f(C.rim + .5)} - nt)/2., 0., 1.)*n + .5)/n, c0 = B + nb*${f(C.DH)}, c1 = c0 + nt*${f(C.DH)}, y0 = wxY(ts, d.y, h), y1 = wxY(tes, d.y, h); bool hit = true;
+          if (y0 > c0 && y0 < c1) {   // it comes in through a side (or it began inside)
+            T = es == 3 ? 0. : ts; nr = es == 0 ? vec3(-sign(d.x), 0., 0.) : es == 1 ? vec3(0., 0., -sign(d.z)) : vec3(0., y0 - c0 < c1 - y0 ? -1. : 1., 0.); vox.z = floor((y0 - B)/${f(C.DH)}*n)/n; }
+          else if (y0 >= c1 && y1 < c1) { T = ts + (y0 - c1)/(y0 - y1)*(tes - ts); nr = vec3(0., 1., 0.); vox.z = nb + nt - 1./n; }
+          else if (y0 <= c0 && y1 > c0) { T = ts + (c0 - y0)/(y1 - y0)*(tes - ts); nr = vec3(0., -1., 0.); vox.z = nb; }
+          else hit = false;
+          if (hit) { cell = vec4(c, ss, n); col = vec2(nb, nb + nt)*${f(C.DH)}; s = mix(mix(sm[0], sm[1], uv.x), mix(sm[2], sm[3], uv.x), uv.y); vox.xy = il.xy*n + sv + il.z*4127.; return true; } }
+        if (tes >= te - max(.01, te*1e-6)) break;
+        es = sx < sz ? 0 : 1; ts = tes; qu = max(.05, ts*1e-5)*(es == 0 ? vec2(sign(d.x), 0.) : vec2(0., sign(d.z))); } }
+    ent = tx < tz ? 0 : 1; t = te; pu = max(.05, t*1e-5)*(ent == 0 ? vec2(sign(d.x), 0.) : vec2(0., sign(d.z))); }
   return false; }
 // how deep under the top of its cloud a point lies, in voxels (q: xz cells from the eye, y cells over the base; 0: in the open)
-float wxIn(vec3 q){ vec4 s; vec3 cell; vec2 id, col; if (!wxCell(q.xz, s, cell, id, col) || q.y <= col.x || q.y >= col.y) return 0.; return (col.y - q.y)/${f(C.DH)}; }
-// how much the four columns around stand over the top of this one, in voxels (0 to 8): a nook between turrets gets less of the sky
-float wxNook(vec3 cell, float top){
-  vec2 c = cell.xy + .5*cell.z; vec4 s; vec3 ce; vec2 id, col; float n = 0.;
-  if (wxCell(c + vec2(cell.z, 0.), s, ce, id, col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
-  if (wxCell(c - vec2(cell.z, 0.), s, ce, id, col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
-  if (wxCell(c + vec2(0., cell.z), s, ce, id, col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
-  if (wxCell(c - vec2(0., cell.z), s, ce, id, col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
+float wxIn(vec3 q){ vec2 col; if (!wxTex(q.xz, col) || q.y <= col.x || q.y >= col.y) return 0.; return (col.y - q.y)/${f(C.DH)}; }
+// how much the columns around stand over the top of this one, in voxels (0 to 8): a nook between turrets gets less of the sky
+float wxNook(vec4 cell, float top){
+  vec2 c = cell.xy + .5*cell.z, col; float st = .75*cell.z*cell.w, n = 0.;
+  if (wxTex(c + vec2(st, 0.), col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
+  if (wxTex(c - vec2(st, 0.), col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
+  if (wxTex(c + vec2(0., st), col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
+  if (wxTex(c - vec2(0., st), col)) n += clamp((col.y - top)/${f(C.DH)}, 0., 2.);
   return n; }
 // what of the light of the sun reaches the middle of the face nr of a voxel: the cloud between it and the sun dims it (Beer's law)
-float wxSun(vec3 cell, vec3 vox, vec3 nr, vec3 L){
-  vec3 P = vec3(cell.x + .5*cell.z, (vox.z + .5)*${f(C.DH)}, cell.y + .5*cell.z) + nr*vec3(.5*cell.z + 2., ${f(C.DH / 2 + 2)}, .5*cell.z + 2.); float od = 0.;
+float wxSun(vec4 cell, vec3 vox, vec3 nr, vec3 L){
+  vec3 P = vec3(cell.x + .5*cell.z, (vox.z + .5/cell.w)*${f(C.DH)}, cell.y + .5*cell.z) + nr*vec3(.5*cell.z + 2., ${f(C.DH / 2)}/cell.w + 2., .5*cell.z + 2.); float od = 0.;
   ${C.sun.map(v => `od += min(wxIn(P + L*${f(v)}), 3.);`).join(' ')}
   return exp(-${C.k.toFixed(2)}*od); }
 `; })();

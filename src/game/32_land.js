@@ -3,7 +3,14 @@
 // FarCache, and class Land core state, VoxTree accessors (Step 3 column summaries, Step 6 mip packing, Step 7 VoxEditTree),
 // neighbour slot worlds, palette helpers, and draw passes.
 // Column generation lives in 32_land_gen.js, far-LOD meshing in 32_land_lod.js, and streaming/light in 32_land_stream.js.
-const TILE = 64, FOG_MIN = 500, FOG_MAX = 5000, LW = 160, LH = 128;
+const TILE = 64, FOG_MIN = 500, FOG_MAX = 5000;
+// The window of light around the player (LightVol, 35_light.js), cells: w across and h tall with dn of them under the feet; it follows
+// the player once they are st cells from where it stood (16 more at speed, when it also leads by 16) or dy cells up or down, on a grid
+// of 16. Ten bytes a cell (the texture, its source, the blocks): 31 MB at any quality. A device of a small budget takes a window of
+// half the cells and moves it twice as often, so its edge is never nearer to the player than in the large one (w / 2 - st - 16 cells:
+// LIGHT_REACH, as far as the light of the sky spreads sideways; Land.lvo, Land.lvm, tools/slim.test.mjs).
+const LV = { big: { w: 160, h: 128, dn: 44, st: 32, dy: 32 }, small: { w: 128, h: 96, dn: 36, st: 16, dy: 16 } };
+const LVS = Mem.small() ? LV.small : LV.big, LW = LVS.w, LH = LVS.h;
 const HZ_UP = 16;
 const LODN = 8, LODT = 32, LODKEEP = 2;
 const MODQ = { calm: 1500, max: 4000 };
@@ -255,6 +262,13 @@ const LodPool = {
     const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; }
     b.busy++; return j;
   },
+  // a model too big for a frame, drawn and meshed by the least busy worker (Bake, 62_items.js)
+  bake(k, key) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0;
+    let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'bake', j, k, key }); } catch (e) { return 0; }
+    b.busy++; return j;
+  },
   fact(L, kind, gx, gz, due) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0;
     const b = this.ws[this.ws.length - 1], j = ++this.seq;
@@ -315,6 +329,7 @@ const LodPool = {
     }
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
+    if (m.bake) { w.busy--; Bake.got(m); return; }
     if (m.fact) { w.busy--; Facts.took(m); return; }
     if (m.rdh) { w.busy--; RdFar.got(m); return; }
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
@@ -423,6 +438,7 @@ const LodPool = {
     }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'bake') { try { return Bake.serve(m); } catch (e) { return { j: m.j, bake: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fact') {
       const a = { j: m.j, fact: 1, k: m.k, id: m.id, gx: m.gx, gz: m.gz, r: null };
@@ -1173,7 +1189,7 @@ class Land {
         area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4,
         pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2,
         roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any',
-        biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0),
+        biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: (this.T.gw | 0) >= PARTI_GW ? PARTI_GH : GFLOOR.gh, gl: GFLOOR.gl, found: Haunt.ep(0, this.T.gw | 0),
       };
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) {

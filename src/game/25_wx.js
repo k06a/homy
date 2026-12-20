@@ -49,7 +49,7 @@ const Wx = {
   mode: 0, on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
   map: null, ox: 0, oz: 0, lv: [], nl: 0, job: null, tex: null, nz: null, nzm: .5, dirty: false, _lu: new Float32Array(WX_LV * 3),
   c: 0, r: 0, s: 0, bow: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
-  pk: [0, 0], _h: { nx: 0, ny: 0, nz: 0, nb: 0, nt: 0, slab: 0, l: 0, i: 0, steps: 0 }, _cl: { l: 0, i: 0, sz: 0, x0: 0, z0: 0, nb: 0, nt: 0 },
+  pk: [0, 0], _h: { nx: 0, ny: 0, nz: 0, nb: 0, nt: 0, slab: 0, l: 0, i: 0, steps: 0, reads: 0 }, _cl: { l: 0, ix: 0, iz: 0, n: 0, x0: 0, z0: 0, x1: 0, z1: 0, nb: 0, nt: 0, h: [0, 0, 0, 0] },
   // a new world: its climate (how damp it is on the whole) and the way its clouds travel come from the seed and the nature around the house
   reset(w) {
     const s = this.seed = (w.seed | 0) ^ 0x5f3759df, b = w.T ? w.T.hb : 0, v = 9 + 8 * Wind.k;
@@ -98,6 +98,12 @@ const Wx = {
   // made anew). levels(view): how many of them a view of that many cells needs, so that the last one covers it whole.
   span(l) { return (WX.N * (.5 - 1 / 14) * WX.S - 1024 - WX.S) * (1 << l); },
   levels(view) { let n = 1; while (n < WX.L && this.span(n - 1) < view) n++; return n; },
+  skyR() { return this.span(WX.L - 1) / 1.15; },   // the view the whole map of the clouds is made for: the curve of the sky on the little planet
+  // the curve of the sky for a land bent by k from the flat radius w on, seen from the height E: o[0] its k, o[1] its flat radius
+  curve(k, w, E, o = [0, 0]) {
+    const R = Math.max(w / .4, this.skyR()), ws = Math.max(w, R * .4);
+    o[0] = Math.min(k, Render.planetK(R, E, ws, 0, this._sk || (this._sk = [0, 0, 0, 0, 0]))); o[1] = ws; return o;
+  },
   reach() { return WX.N * WX.S / 2 * (1 << Math.max(0, this.nl - 1)); },   // the half side of the last level alive
   // how much of the sky light and of the sun a cloud of that weather leaves: the twin of wxLit (19_wx.js), from the same numbers
   light(r, g, b) { const L = WXL, c = sstep(L.c0, L.c1, r), gl = 1 - L.gloom * (L.gc * sstep(L.g0, L.g1, r) + L.gr * g + L.gs * b), o = this._li || (this._li = [0, 0, 0]); o[0] = (1 - L.sky * c - L.th * b) * gl; o[1] = 1 - L.sun * c; o[2] = (1 - L.csky * c - L.cth * b) * gl; return o; },
@@ -167,15 +173,15 @@ const Wx = {
   // the middle, more where the noise swells it): a dome with steep sides, as a heap of cumulus has.
   tall(r, st) { return clamp(r * 1.1 / WXC.DH, 2, 16) * (1 + .5 * st); },
   stand(hs, v) { return v <= 0 ? 1 : Math.min(WXC.NT, Math.max(1, Math.ceil(hs * Math.pow(v, .8)))); },
-  // the hints of a finished level for the ray (19_wx.js): bit 7 of A where the 4 x 4 block of the texel holds a cloud, bit 6 where its 16 x 16 block does
+  // the hints of a finished level for the ray (19_wx.js): bit 7 of A where the 4 x 4 block of the texel, widened by a texel on every
+  // side, holds a cloud, bit 6 where its 16 x 16 block does (widened: the body between four texels is made of all four, so a block is
+  // clear for the ray only with its ring, and two clear blocks side by side leave no seam between them to be read)
   hint(b) {
     const N = WX.N, set = (X, Z, n, bit) => { for (let z = Z; z < Z + n; z++) for (let o = (z * N + X) * 4 + 3, e = o + n * 4; o < e; o += 4) b[o] |= bit; };
+    const any = (X, Z, n) => { for (let z = Math.max(0, Z - 1), z1 = Math.min(N, Z + n + 1); z < z1; z++) for (let x = Math.max(0, X - 1), x1 = Math.min(N, X + n + 1), o = (z * N + x) * 4 + 3; x < x1; x++, o += 4) if (b[o] & 63) return true; return false; };
     for (let o = 3; o < b.length; o += 4) b[o] &= 63;
-    for (let Z = 0; Z < N; Z += 16) for (let X = 0; X < N; X += 16) { let big = 0;
-      for (let z4 = Z; z4 < Z + 16; z4 += 4) for (let x4 = X; x4 < X + 16; x4 += 4) { let any = 0;
-        for (let z = z4; z < z4 + 4 && !any; z++) for (let o = (z * N + x4) * 4 + 3, e = o + 16; o < e; o += 4) if (b[o] & 63) { any = 1; break; }
-        if (any) { big = 1; set(x4, z4, 4, 128); } }
-      if (big) set(X, Z, 16, 64); }
+    for (let Z = 0; Z < N; Z += 16) for (let X = 0; X < N; X += 16) { if (!any(X, Z, 16)) continue; set(X, Z, 16, 64);
+      for (let z4 = Z; z4 < Z + 16; z4 += 4) for (let x4 = X; x4 < X + 16; x4 += 4) if (any(x4, z4, 4)) set(x4, z4, 4, 128); }
   },
   mkTex() {
     if (this.tex) return; const N = WX.N, t = this.tex = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY;
@@ -195,18 +201,33 @@ const Wx = {
     for (let l = 0, N = WX.N; l < this.nl; l++) { const L = this.lv[l], ix = Math.floor((x - this.dx - L.ox) / L.S), iz = Math.floor((z - this.dz - L.oz) / L.S); if (ix >= 0 && iz >= 0 && ix < N && iz < N) return L.map[(iz * N + ix) * 4 + k] / 255; }
     return 0;
   },
-  // The column of voxels over a point of the world, as the ray sees it (the twin of wxCell, 19_wx.js): the texel of the finest level
-  // that holds the point → o { l level, x0, z0 corner of the cell, sz its side (a clear block answers as one cell), nb, nt: the column
-  // stands from nb to nb + nt voxels over the base, i: the texel in the map }. d: how far the point is from the eye (the clouds thin out
-  // towards the end of the map). false: no level holds the point.
-  col(x, z, d, o) {
+  // The body of a cloud is a field of heights between the middles of the texels: the cell between four of them is cut into WXC.sub
+  // small columns a side, each as tall as the four heights blended at its middle, in steps as fine as it is narrow (stand2). So a
+  // cloud of the near level is of cubes four times smaller than its texels, with a rounded rim, and it is the same cloud as its map.
+  // col: the cell of the ray over a point (the twin of wxCell, 19_wx.js) → o { l level, x0, z0, x1, z1 its corners, n: into how
+  // many small columns a side it is cut (0: nothing stands in it: a block clear with its ring, or four empty texels), h: the four
+  // heights, ix, iz: the first of the four texels }. false: no level holds the point.
+  col(x, z, o) {
     for (let l = 0, N = WX.N; l < this.nl; l++) {
-      const L = this.lv[l], S = L.S, cx = L.ox + this.dx, cz = L.oz + this.dz, ix = Math.floor((x - cx) / S), iz = Math.floor((z - cz) / S);
-      if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue;
-      const i = (iz * N + ix) * 4, a = L.map[i + 3], m = a & 128 ? 1 : a & 64 ? 4 : 16, nt = Math.floor((a & 63) * (1 - sstep(.7, 1, d / this.reach())) + .5);
-      o.l = l; o.i = i; o.sz = S * m; o.x0 = cx + Math.floor(ix / m) * m * S; o.z0 = cz + Math.floor(iz / m) * m * S; o.nt = nt; o.nb = nt > 0 && nt <= WXC.rim ? 1 : 0; return true;
+      const L = this.lv[l], S = L.S, cx = L.ox + this.dx, cz = L.oz + this.dz, fx = (x - cx) / S - .5, fz = (z - cz) / S - .5, ix = Math.floor(fx), iz = Math.floor(fz);
+      if (ix < 0 || iz < 0 || ix > N - 2 || iz > N - 2) continue;
+      const M = L.map, i = (iz * N + ix) * 4 + 3, a = M[i], m = a & 128 ? 1 : a & 64 ? 4 : 16, h = o.h; this._h.reads++;
+      o.l = l; o.n = 0;
+      o.ix = ix; o.iz = iz;
+      if (m > 1) { const bx = Math.floor(ix / m) * m, bz = Math.floor(iz / m) * m;   // (clear with its ring; no farther than the level reaches: past it the next level answers)
+        o.x0 = cx + Math.max(bx - .5, .5) * S; o.z0 = cz + Math.max(bz - .5, .5) * S; o.x1 = cx + Math.min(bx + m + .5, N - .5) * S; o.z1 = cz + Math.min(bz + m + .5, N - .5) * S; return true; }
+      h[0] = a & 63; h[1] = M[i + 4] & 63; h[2] = M[i + N * 4] & 63; h[3] = M[i + N * 4 + 4] & 63; this._h.reads += 3;
+      o.x0 = cx + (ix + .5) * S; o.z0 = cz + (iz + .5) * S; o.x1 = o.x0 + S; o.z1 = o.z0 + S; if (h[0] | h[1] | h[2] | h[3]) o.n = WXC.sub[Math.min(l, WXC.sub.length - 1)]; return true;
     }
     return false;
+  },
+  // the small column of a blended height hs (voxels) d from the eye (the clouds thin out towards the end of the map): nt voxels from
+  // nb over the base, in steps of 1/n. Under half a voxel there is none; a thin one floats up to a voxel over the base (the rim of a
+  // cloud is rounded from under too)
+  stand2(hs, d, n, o) {
+    const nt = Math.floor(hs * (1 - sstep(.7, 1, d / this.reach())) * n + .5) / n;
+    if (nt < .5) { o.nt = o.nb = 0; return; }
+    o.nt = nt; o.nb = Math.floor(clamp((WXC.rim + .5 - nt) / 2, 0, 1) * n + .5) / n;
   },
   // The height of a straight line of sight over the eye in the unbent world, t cells along it (dy: its climb a cell, h: its run a cell):
   // the little planet draws far things lower (pk: its k and its flat radius), so the line climbs through the world as a parabola.
@@ -220,30 +241,44 @@ const Wx = {
     return 1e9;
   },
   // The first voxel of a cloud along a ray from the eye (d: a unit vector), no farther than tmax: the twin of wxCast (19_wx.js), which
-  // draws the clouds, step for step (Amanatides and Woo 1987 over the texels of the clipmap; clear blocks are crossed in one step by
-  // their hints). → the distance (0: the eye is inside a cloud), or -1; this._h says the face (nx, ny, nz), the column (nb, nt, l, i),
-  // the voxel from the base (slab) and the steps taken.
-  cast(ex, ey, ez, dx, dy, dz, tmax = 1e9, steps = 96) {
-    const H = this._h, o = this._cl, DH = WXC.DH, h = Math.hypot(dx, dz), B = WXC.H - ey, top = B + (WXC.NT + 1) * DH; let t = 0, ent = 3; H.steps = 0;
+  // draws the clouds, step for step. Two grids, one inside the other (Amanatides and Woo 1987; the hierarchy after Museth 2014): the
+  // cells between the texels of the clipmap, where clear blocks are crossed in one step by their hints, and inside a cell that holds a
+  // cloud its small columns, walked with no more reads of the map (and not at all when the ray passes over or under all four heights).
+  // → the distance (0: the eye is inside a cloud), or -1; this._h says the face (nx, ny, nz), the column (nb, nt, l, i), the voxel
+  // from the base (slab), the steps taken and the texels read.
+  cast(ex, ey, ez, dx, dy, dz, tmax = 1e9, steps = 128) {
+    const H = this._h, o = this._cl, DH = WXC.DH, R = WXC.rim + .5, h = Math.hypot(dx, dz), B = WXC.H - ey, top = B + (WXC.NT + 1) * DH; let t = 0, ent = 3; H.steps = H.reads = 0;
+    // (px, pz): the push across the side the ray has just crossed: the next cell is asked for a little way inside it (a point on the side
+    // itself falls to either cell by the rounding, and a ray along an axis would stand still)
+    let px = 0, pz = 0;
     if (!this.on || !this.map) return -1;
     if (B > 0 || top < 0) { t = Math.min(this.rayRoot(B, 0, dy, h), this.rayRoot(top, 0, dy, h)); if (t > 1e8) return -1; ent = 2; }   // an eye under or over the layer: straight to where the ray meets it
     for (let i = 0; i < steps && t <= tmax; i++) {
-      const tp = t + Math.max(.03, t * 2e-5); H.steps++;
-      if (!this.col(ex + dx * tp, ez + dz * tp, h * tp, o)) break;
-      const tx = Math.abs(dx) > 1e-7 ? ((dx > 0 ? o.x0 + o.sz : o.x0) - ex) / dx : 1e9, tz = Math.abs(dz) > 1e-7 ? ((dz > 0 ? o.z0 + o.sz : o.z0) - ez) / dz : 1e9;
+      H.steps++; if (!this.col(ex + dx * t + px, ez + dz * t + pz, o)) break;
+      const tx = Math.abs(dx) > 1e-7 ? ((dx > 0 ? o.x1 : o.x0) - ex) / dx : 1e9, tz = Math.abs(dz) > 1e-7 ? ((dz > 0 ? o.z1 : o.z0) - ez) / dz : 1e9;
       const te = Math.max(Math.min(tx, tz), t), ya = this.rayY(t, dy, h), yb = this.rayY(te, dy, h);
       if (Math.max(ya, yb) < B || Math.min(ya, yb) > top) {   // under or over the layer all the way through the cell: on to where the ray meets the layer
         const r = Math.min(this.rayRoot(B, t, dy, h), this.rayRoot(top, t, dy, h)); if (r > 1e8) break;
-        if (r > te) { t = r; ent = 2; continue; } }
-      const c0 = B + o.nb * DH, c1 = c0 + o.nt * DH;
-      if (o.nt > 0) {
-        let T = -1;
-        if (ya > c0 && ya < c1) { T = ent === 3 ? 0 : t; H.nx = ent === 0 ? -Math.sign(dx) : 0; H.nz = ent === 1 ? -Math.sign(dz) : 0; H.ny = ent < 2 ? 0 : ya - c0 < c1 - ya ? -1 : 1; H.slab = Math.floor((ya - B) / DH); }
-        else if (ya >= c1 && yb < c1) { T = t + (ya - c1) / (ya - yb) * (te - t); H.nx = H.nz = 0; H.ny = 1; H.slab = o.nb + o.nt - 1; }
-        else if (ya <= c0 && yb > c0) { T = t + (c0 - ya) / (yb - ya) * (te - t); H.nx = H.nz = 0; H.ny = -1; H.slab = o.nb; }
-        if (T >= 0) { H.nb = o.nb; H.nt = o.nt; H.l = o.l; H.i = o.i; return T <= tmax ? T : -1; }
+        if (r > te) { t = r; ent = 2; px = pz = 0; continue; } }
+      const n = o.n, g = o.h, hm = n ? Math.max(g[0], g[1], g[2], g[3]) : 0, rb = clamp((R - hm) / 2, 0, 1);
+      if (n && !(Math.min(ya, yb) > B + (hm + rb + 1 / n) * DH || Math.max(ya, yb) < B + (rb - 1 / n) * DH)) {   // (no small column of the cell is lower or taller than that)
+        const ss = (o.x1 - o.x0) / n; let ts = t, es = ent, qx = px, qz = pz;
+        for (let k = 0; k < 8; k++) {
+          const su = clamp(Math.floor((ex + dx * ts + qx - o.x0) / ss), 0, n - 1), sv = clamp(Math.floor((ez + dz * ts + qz - o.z0) / ss), 0, n - 1), x0 = o.x0 + su * ss, z0 = o.z0 + sv * ss, u = (su + .5) / n, v = (sv + .5) / n;
+          const sx = Math.abs(dx) > 1e-7 ? ((dx > 0 ? x0 + ss : x0) - ex) / dx : 1e9, sz = Math.abs(dz) > 1e-7 ? ((dz > 0 ? z0 + ss : z0) - ez) / dz : 1e9, tes = Math.max(Math.min(sx, sz), ts);
+          this.stand2((g[0] * (1 - u) + g[1] * u) * (1 - v) + (g[2] * (1 - u) + g[3] * u) * v, Math.hypot(x0 + ss / 2 - ex, z0 + ss / 2 - ez), n, o);
+          if (o.nt > 0) {
+            const c0 = B + o.nb * DH, c1 = c0 + o.nt * DH, y0 = this.rayY(ts, dy, h), y1 = this.rayY(tes, dy, h); let T = -1;
+            if (y0 > c0 && y0 < c1) { T = es === 3 ? 0 : ts; H.nx = es === 0 ? -Math.sign(dx) : 0; H.nz = es === 1 ? -Math.sign(dz) : 0; H.ny = es < 2 ? 0 : y0 - c0 < c1 - y0 ? -1 : 1; H.slab = Math.floor((y0 - B) / DH * n) / n; }
+            else if (y0 >= c1 && y1 < c1) { T = ts + (y0 - c1) / (y0 - y1) * (tes - ts); H.nx = H.nz = 0; H.ny = 1; H.slab = o.nb + o.nt - 1 / n; }
+            else if (y0 <= c0 && y1 > c0) { T = ts + (c0 - y0) / (y1 - y0) * (tes - ts); H.nx = H.nz = 0; H.ny = -1; H.slab = o.nb; }
+            if (T >= 0) { H.nb = o.nb; H.nt = o.nt; H.l = o.l; H.i = ((v < .5 ? o.iz : o.iz + 1) * WX.N + (u < .5 ? o.ix : o.ix + 1)) * 4; return T <= tmax ? T : -1; }
+          }
+          if (tes >= te - Math.max(.01, te * 1e-6)) break;
+          es = sx < sz ? 0 : 1; ts = tes; const dl = Math.max(.05, ts * 1e-5); qx = es ? 0 : Math.sign(dx) * dl; qz = es ? Math.sign(dz) * dl : 0;
+        }
       }
-      ent = tx < tz ? 0 : 1; t = te;
+      ent = tx < tz ? 0 : 1; t = te; const dl = Math.max(.05, t * 1e-5); px = ent ? 0 : Math.sign(dx) * dl; pz = ent ? Math.sign(dz) * dl : 0;
     }
     return -1;
   },
@@ -262,7 +297,7 @@ const Wx = {
     // The levels the view needs (a little ahead of it: the view grows smoothly, a level is there before the land it covers shows).
     // After a jump of the clock all of them are made at once; otherwise one job at a time, a portion a frame: the level that is the
     // most overdue (its age against its period WX.P, or the eye this far from its middle) goes next.
-    const want = this.levels((w.fogR || 0) * 1.15), lv = this.lv;
+    const want = this.levels((this.bent ? Math.max(w.fogR || 0, this.skyR()) : w.fogR || 0) * 1.15), lv = this.lv;   // (a sky with a curve of its own is seen as far as its map goes)
     for (let l = want; l < lv.length; l++) if (lv[l] && lv[l].map && !(this.job && this.job.l === l)) { lv[l].back = lv[l].map; lv[l].map = null; }   // a level the view no longer needs: made anew before it is shown again
     if (!this.map || jump || this.dirty) { this.dirty = false; for (let l = 0; l < want; l++) { this.begin(l, qx, qz); while (this.job) this.step(1e9); } }
     else {
@@ -355,8 +390,14 @@ const Wx = {
     gl.uniform4f(u.uWxH, Math.max(WX.H - cam.eye[1], 170), WX.DH, this.reach(), this.gloom);
     // the clouds as bodies (19_wx.js): where their base is from the eye, how many steps a ray may take (more on a faster device; none from
     // straight above without perspective: the map shows the land), the bend of the little planet around the eye, the depth of the camera
-    const pk = this.pk, bent = cam.bk > 0 && Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz) < 8; pk[0] = bent ? cam.bk : 0; pk[1] = bent ? cam.bw : 0;
-    gl.uniform4f(u.uWxC, WX.H - cam.eye[1], cam.ortho ? 0 : clamp(Math.round(56 + 3 * Quality.cur()), 56, 96), pk[0], pk[1]);
+    const pk = this.pk, bent = cam.bk > 0 && Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz) < 8;
+    // THE SKY HAS A CURVE OF ITS OWN. The land is bent so that its far edge sets behind the horizon, and that edge follows the view; the
+    // clouds are not what the view ends at. Bent with the land of a short view they came down to the horizon a kilometre away and stood
+    // there as a white wall over the far land. Their curve is that of the widest view the map of the clouds has (Wx.skyR), never
+    // tighter, so the sky is the same at every quality; a view wider than that bends them as it bends its land.
+    this.bent = bent;
+    if (bent) this.curve(cam.bk, cam.bw, cam.eye[1], pk); else pk[0] = pk[1] = 0;
+    gl.uniform4f(u.uWxC, WX.H - cam.eye[1], cam.ortho ? 0 : clamp(Math.round(64 + 5 * Quality.cur()), 64, 128), pk[0], pk[1]);
     gl.uniform3fv(u.uWxF, cam.f); gl.uniform2f(u.uWxZ, cam.p[10], cam.p[14]);
     { const a = this._li2 || (this._li2 = new Float32Array(WX.L * 2)); for (let l = 0; l < this.nl; l++) { const L = this.lv[l]; a[l * 2] = ((L.ox / L.S) % 1024 + 1024) % 1024; a[l * 2 + 1] = ((L.oz / L.S) % 1024 + 1024) % 1024; } gl.uniform2fv(u.uWxI, a); }
     gl.uniform4f(u.uFl, this.flx - cam.eye[0], this.flz - cam.eye[2], this.fl, WX.N);

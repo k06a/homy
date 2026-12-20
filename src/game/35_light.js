@@ -70,7 +70,8 @@ const LightT = {
     return did ? new Uint8Array(out) : null;
   },
   SRC: 'let x;const P=()=>[x.blk_ptr(),x.l_ptr(),x.tr_ptr(),x.sf_ptr(),x.glow_ptr()];' +
-    'onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else if(d.sh){x.shift(d.sh[0],d.sh[1]);postMessage({ok:1,p:P()});}else{const p=x.seeds(d.S.length/3),B=d.B;new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);if(B)x.begin_box(B[0],B[1],B[2],B[3],B[4],B[5]);else x.begin();while(!x.tick(65536));' +
+    'onmessage=e=>{const d=e.data;try{if(d.mod){x=new WebAssembly.Instance(d.mod,{}).exports;x.size(d.sx,d.sy,d.sz);postMessage({mem:x.memory,p:P()});}else if(d.sh){x.shift(d.sh[0],d.sh[1]);postMessage({ok:1,p:P()});}else{' +
+    'const p=x.seeds(d.S.length/3),B=d.B,V=d.V;if(V)for(let i=0;i<V.length;i+=4)x.blank(V[i],V[i+1],V[i+2],V[i+3]);new Int32Array(x.memory.buffer,p,d.S.length).set(d.S);if(B)x.begin_box(B[0],B[1],B[2],B[3],B[4],B[5]);else x.begin();while(!x.tick(65536));x.sky(d.F?0:1);' +
     'postMessage({fin:1,p:P(),D:B?Array.from(new Int32Array(x.memory.buffer,x.dirty_ptr(),6)):null});}}catch(err){postMessage({err:String(err)});}};',
   // the bytes of the module the build carries (null: a game loaded without it, as the node tests load it)
   bin() {
@@ -92,7 +93,7 @@ const LightT = {
       const x = {
         thread: w, memory: null, p: null, run: 0, fin: 0, bad: 0,
         blk_ptr() { return this.p[0]; }, l_ptr() { return this.p[1]; }, tr_ptr() { return this.p[2]; }, sf_ptr() { return this.p[3]; }, glow_ptr() { return this.p[4]; },
-        go(S, B) { this.run = 1; this.fin = 0; w.postMessage({ S: Int32Array.from(S), B: B || null }); },
+        go(S, B, V, F) { this.run = 1; this.fin = 0; w.postMessage({ S: Int32Array.from(S), B: B || null, V: V && V.length ? Int32Array.from(V) : null, F: F ? 1 : 0 }); },   // V: the rectangles of columns not there yet (blank), F: the texture is whole, so only the box that changed is shown as sky
         shift(dx, dz) { this.run = 1; w.postMessage({ sh: [dx, dz] }); },
         end() { w.onmessage = w.onerror = null; w.terminate(); },
       };
@@ -127,7 +128,7 @@ class LightVol {
   ready() {
     const x = this.W; if (!x || !x.thread) return 1;
     if (x.bad) {
-      x.end(); this.W = null; this.wb = null; this.job = null; const n = this.sx * this.sy * this.sz;
+      x.end(); this.W = null; this.wb = null; this.job = null; this.vd = null; const n = this.sx * this.sy * this.sz;
       if (!this.useW(1)) { this.blk = new Uint16Array(n); this.L = new Uint8Array(n * 4); }
       return 2;
     }
@@ -152,7 +153,17 @@ class LightVol {
   // The columns of a rectangle are not there yet (the endless world makes none just for the light). They stand as a wall from top to
   // bottom that gives no light, and are shown as open sky (done): whatever comes in their place can then only add light around it, so
   // a column that arrives costs its own footprint and no reach (begin), where "air until it comes" made the light around it darker.
-  blank(x0, z0, x1, z1) { const blk = this.view() || this.blk, sx = this.sx, sxz = sx * this.sz; for (let y = 0; y < this.sy; y++) for (let z = z0; z < z1; z++) blk.fill(LIGHT_VOID, y * sxz + z * sx + x0, y * sxz + z * sx + x1); }
+  // (The kernel does it where it lives: on its thread the rectangles go with the job, LightT.go; a frame fills nothing.)
+  blank(x0, z0, x1, z1) {
+    const W = this.W;
+    if (W) {
+      if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 > this.sx) x1 = this.sx; if (z1 > this.sz) z1 = this.sz; if (x0 >= x1 || z0 >= z1) return;
+      if (W.thread) (this.vd || (this.vd = [])).push(x0, z0, x1, z1); else W.blank(x0, z0, x1, z1);
+      return;
+    }
+    LightVol.pg += (x1 - x0) * (z1 - z0) * this.sy;
+    const blk = this.view() || this.blk, sx = this.sx, sxz = sx * this.sz; for (let y = 0; y < this.sy; y++) for (let z = z0; z < z1; z++) blk.fill(LIGHT_VOID, y * sxz + z * sx + x0, y * sxz + z * sx + x1);
+  }
   // the WebAssembly job: the tables of the palette and the lamps of the items go in, the spreading runs there
   beginW(w, B) {
     const x = this.W, ox = this.ox, oy = this.oy, oz = this.oz, n = w.pal.length;
@@ -165,7 +176,7 @@ class LightVol {
         const c = sc[s]; S.push(Math.floor(A[0] * c[0] + A[4] * c[1] + A[8] * c[2] + A[12]) - ox, Math.floor(A[1] * c[0] + A[5] * c[1] + A[9] * c[2] + A[13]) - oy, Math.floor(A[2] * c[0] + A[6] * c[1] + A[10] * c[2] + A[14]) - oz);
       }
     }
-    this.job = { w: true }; if (x.thread) return x.go(S, B);
+    this.job = { w: true }; if (x.thread) { const V = this.vd; this.vd = null; return x.go(S, B, V, B && this.full); }
     const p = x.seeds(S.length / 3); new Int32Array(x.memory.buffer, p, S.length).set(S);
     if (B) x.begin_box(B[0], B[1], B[2], B[3], B[4], B[5]); else x.begin();
   }
@@ -309,8 +320,13 @@ class LightVol {
     return true;
   }
   // the columns of a box that are not there yet are shown as open sky (blank; ring leaves them out, so what is shown gives no light)
-  sky(P) { const sx = this.sx, sxz = sx * this.sz, L = this.L, blk = this.blk, top = (this.sy - 1) * sxz;
-    for (let z = P[2]; z < P[5]; z++) for (let x = P[0]; x < P[3]; x++) if (blk[top + z * sx + x] === LIGHT_VOID) for (let y = P[1]; y < P[4]; y++) { const i = (y * sxz + z * sx + x) * 4; L[i] = 255; L[i + 1] = 0; L[i + 2] = 0; L[i + 3] = 255; } }
+  // (the kernel on its thread has done it before it said it was through; the kernel of the page does it in its own memory)
+  sky(P) {
+    const W = this.W; if (W) { if (!W.thread) W.sky(P[3] - P[0] === this.sx && P[4] - P[1] === this.sy && P[5] - P[2] === this.sz ? 1 : 0); return; }
+    LightVol.pg += (P[3] - P[0]) * (P[5] - P[2]);
+    const sx = this.sx, sxz = sx * this.sz, L = this.L, blk = this.blk, top = (this.sy - 1) * sxz;
+    for (let z = P[2]; z < P[5]; z++) for (let x = P[0]; x < P[3]; x++) if (blk[top + z * sx + x] === LIGHT_VOID) for (let y = P[1]; y < P[4]; y++) { const i = (y * sxz + z * sx + x) * 4; L[i] = 255; L[i + 1] = 0; L[i + 2] = 0; L[i + 3] = 255; }
+  }
   // A box of the light into the texture. The texture goes round in x and z: the cell of the world at (X, Z) lies at (X mod sx, Z mod sz)
   // whatever the origin of the window, so a window that moved keeps what it had and takes only its new cells (toroidal addressing,
   // as the clipmaps of terrain do). The box is cut where it passes the end of the texture; the rows are read from L in place.
@@ -332,6 +348,7 @@ class LightVol {
     if (typeof Wgpu !== 'undefined' && Wgpu.dev) Wgpu.putLight3D(this, x0, y0, z0, x1, y1, z1);
   }
 }
+LightVol.pg = 0;   // cells the page itself went over for columns that are not there (0 with a kernel: tools/thread.test.mjs)
 // dense lot world: the light volume matches the world itself
 World.prototype.lightTick = function (ms) {
   if (!this.lv) { this.lv = new LightVol(this.sx, this.sy, this.sz); this.lv.blk = this.blk; }

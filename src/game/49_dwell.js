@@ -64,7 +64,7 @@ const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
 // type 1). Here: the shaft W x D cells outside (a car of 5 x 6 cells, 1.0 x 1.2 m, behind walls of one cell) beside the foot of the
 // stairs, its door dw cells wide and dh high towards the front, so the floor before the stairs is the lobby of the lift on every storey.
 // rise: the cells the top floor may lie over the ground floor without one. The car is a body of the game (77_hoist.js).
-const HOIST_GW = 131, HOIST = { W: 7, D: 8, rise: 60, dw: 3, dh: 10 };
+const HOIST_GW = 132, HOIST = { W: 7, D: 8, rise: 60, dw: 3, dh: 10 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {
   u: new Map(),     // café → { P, sh, gy, q: [parasols] | null }

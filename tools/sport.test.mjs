@@ -36,7 +36,7 @@ ok(ids.every(k => !SPORT[k].b || X.BALL[SPORT[k].b]), 'each ball is a kind of 78
 const TOWNS = [];
 CULT.forEach((cu, i) => { const kind = 1 + (i & 1), lay = X.ST_LAYOUTS[kind]; TOWNS.push({ style: cu.f, cu: cu.id, kind, layout: lay[(i >> 1) % lay.length], seed: 17 + i * 31 }); });
 const part = process.env.SPORT, pick0 = part ? TOWNS.filter((t, i) => i % 4 === 'abcd'.indexOf(part)) : TOWNS, pick1 = process.env.ONLY ? pick0.filter(t => process.env.ONLY.split(',').includes(t.cu)) : pick0, pick = process.env.N ? pick1.slice(0, +process.env.N) : pick1;
-const mk = (Y, o, gw) => { const L = fakeLand(Y, null); if (gw) L.opt.gw = gw; const s = town(Y, L, o), P = Y.Settle.plan(L, s); P.s = s; s.plan = P; const A = Y.Folk.pop(P, s); Y.Folk.nav(P); return { L, s, P, A }; };
+const mk = (Y, o, gw) => { const L = fakeLand(Y, null); if (gw) L.opt.gw = gw; const s = town(Y, L, o), P = Y.Settle.plan(L, s); const A = Y.Folk.pop(P, s); Y.Folk.nav(P); return { L, s, P, A }; };
 const sig = v => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 100) : k === 'P' || k === 'eq' ? undefined : x);
 const FREE = [0, SM.PARK, 13];
 const kinds = {}, played = {}, T = { towns: 0, sess: 0, games: 0, inv: 0, came: 0, short: 0, gone: 0, out: 0, jump: 0, worst: 0, at: '', onG: 0, offG: 0, goals: 0, fb: 0, rally: 0, rallies: 0, touch: [], two: 0 };

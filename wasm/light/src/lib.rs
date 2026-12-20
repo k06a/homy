@@ -42,6 +42,20 @@ impl Vol {
         fn mv<T: Copy>(a: &mut [T], d: isize, k: usize) { let n = a.len(); let m = d.unsigned_abs() * k; if m >= n { return; } if d > 0 { a.copy_within(m..n, 0); } else { a.copy_within(0..n - m, m); } }
         mv(&mut self.l, d, 4); mv(&mut self.blk, d, 1); mv(&mut self.h, d, 1); mv(&mut self.t, d, 1);
     }
+    // The columns of a rectangle are not there yet (LightVol.blank in 35_light.js): a wall from top to bottom that gives no light
+    pub fn blank(&mut self, x0: usize, z0: usize, x1: usize, z1: usize) {
+        let (sx, sy, sz) = (self.sx, self.sy, self.sz); let (x1, z1) = (x1.min(sx), z1.min(sz)); if x0 >= x1 { return; }
+        for y in 0..sy { for z in z0..z1 { let r = (y * sz + z) * sx; self.blk[r + x0..r + x1].fill(65535); } }
+    }
+    // the columns of a box that are not there yet are shown as open sky (LightVol.sky); full: the whole volume, else the box of
+    // what changed
+    pub fn sky(&mut self, full: bool) {
+        let (sx, sy, sz) = (self.sx, self.sy, self.sz); let sxz = sx * sz; if sy == 0 { return; } let top = (sy - 1) * sxz;
+        let c = |v: i32, m: usize| (v.max(0) as usize).min(m);
+        let (x0, y0, z0, x1, y1, z1) = if full || !self.boxed { (0, 0, 0, sx, sy, sz) } else { let d = self.dt; (c(d[0], sx), c(d[1], sy), c(d[2], sz), c(d[3], sx), c(d[4], sy), c(d[5], sz)) };
+        for z in z0..z1 { for x in x0..x1 { if self.blk[top + z * sx + x] != 65535 { continue; }
+            for y in y0..y1 { let i = (y * sxz + z * sx + x) * 4; self.l[i] = 255; self.l[i + 1] = 0; self.l[i + 2] = 0; self.l[i + 3] = 255; } } }
+    }
     pub fn begin(&mut self) { self.boxed = false; self.begin_in(); }
     // only the box [x0, x1) × [y0, y1) × [z0, z1) is made again (see LightVol.begin in 35_light.js)
     pub fn begin_box(&mut self, x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32) { self.boxed = true; self.bx = [x0, y0, z0, x1, y1, z1]; self.dt = self.bx; self.begin_in(); }
@@ -204,6 +218,8 @@ mod exports {
     #[no_mangle] pub extern "C" fn begin() { v().begin() }
     #[no_mangle] pub extern "C" fn begin_box(x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32) { v().begin_box(x0, y0, z0, x1, y1, z1) }
     #[no_mangle] pub extern "C" fn shift(dx: i32, dz: i32) { v().shift(dx, dz) }
+    #[no_mangle] pub extern "C" fn blank(x0: i32, z0: i32, x1: i32, z1: i32) { v().blank(x0.max(0) as usize, z0.max(0) as usize, x1.max(0) as usize, z1.max(0) as usize) }
+    #[no_mangle] pub extern "C" fn sky(full: i32) { v().sky(full != 0) }
     #[no_mangle] pub extern "C" fn dirty_ptr() -> *const i32 { v().dt.as_ptr() }
     #[no_mangle] pub extern "C" fn tick(n: i32) -> i32 { v().tick(n as usize) as i32 }
 }

@@ -161,14 +161,22 @@ const Log = {
     if (v && typeof v === 'object') { try { return JSON.stringify(v).slice(0, 400); } catch (e) { return String(v); } }
     return String(v);
   },
-  rec() { return { n: BUILD.n, t0: this.t0, end: this.end, ctx: this.ctx, dev: this.dev, lines: this.lines }; },
+  // wd: the code of the world last played in (the place of a report can be visited again only in its world)
+  wd: '', world() { try { const w = Walk.w; if (w && w.code) this.wd = Save.code(w) || w.code; } catch (e) {} return this.wd; },
+  // how: the way this visit began (a visit that ends seconds after it began is judged by what was in the tab before it): the kind of
+  // navigation, which page of this tab it is, and how long after the last record of the visit before it, with that visit's end
+  how: '', born(prev, now, nav, nth) {
+    const e = prev && prev.ts ? ` · ${Math.max(0, Math.round((now - prev.ts) / 1000))} s after v${prev.n} (${prev.end === 'bye' ? 'closed normally' : prev.end === 'lost' ? 'graphics context lost' : 'no goodbye'})` : prev ? '' : ' · first visit';
+    return `${nav || '?'} · page ${nth} of this tab${e}`;
+  },
+  rec() { return { n: BUILD.n, t0: this.t0, ts: Date.now(), end: this.end, ctx: this.ctx, dev: this.dev, wd: this.world(), how: this.how, lines: this.lines }; },
   save() { if (IN_WORKER) return; this.dirty = false; if (!store.set('log', this.rec())) { this.lines.splice(0, this.lines.length >> 1); store.set('log', this.rec()); } },
   // the state right now, one line (each part guarded: the modules may not exist yet, or be half way)
   snap() {
     const p = [], q = f => { try { const v = f(); if (v) p.push(v); } catch (e) {} };
     q(() => Game.state); q(() => Walk.p && Game.state === 'walk' && `@${Walk.p.x | 0},${Walk.p.y | 0},${Walk.p.z | 0}`);
     q(() => BigMap.on && 'bigmap z' + (+BigMap.z).toFixed(2)); q(() => Walk.ride && 'ride'); q(() => VR.two && 'vr'); q(() => Net.role && 'net ' + Net.role);
-    q(() => `Q${Quality.cur().toFixed(1)}`); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
+    q(() => `Q${Quality.cur().toFixed(1)}` + (Quality.bias ? ` bias ${Quality.bias}` : '')); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
     q(() => performance.memory && `heap ${Math.round(performance.memory.usedJSHeapSize / 1048576)}/${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB`);
     q(() => Render.rt && `${Render.rt.w}×${Render.rt.h}`); q(() => document.hidden && 'hidden');
     return new Date().toTimeString().slice(0, 8) + ' ' + p.join(' · ');
@@ -191,6 +199,9 @@ const Log = {
     // was reported, or that a later build no longer has, is not told again with every report (the freeze of build 481 headed the
     // reports of 484 and 485)
     if (this.crash && !this.fresh && prev && prev.n > this.crash.n && prev.end === 'bye') { this.crash = null; store.del('logc'); }
+    let nav = '', nth = 1; try { const e = performance.getEntriesByType('navigation')[0]; nav = e && e.type || ''; } catch (e) {}
+    try { nth = (+sessionStorage.getItem('hsh.nth') || 0) + 1; sessionStorage.setItem('hsh.nth', String(nth)); } catch (e) {}
+    this.how = this.born(prev, Date.now(), nav, nth);
     this.dev = this.device(); this.ctx = this.snap(); this.save();
     const C = console;
     for (const k of ['error', 'warn', 'log', 'info']) { const f = C[k]; if (typeof f === 'function') C[k] = function () { try { Log.add(k === 'error' ? 'cerr' : k, [...arguments].map(v => Log.str(v)).join(' ')); } catch (e) {} return f.apply(this, arguments); }; }
@@ -209,7 +220,7 @@ const Log = {
     if (!r) return '';
     const d = t => { const x = new Date(t); return x.toLocaleDateString() + ' ' + x.toTimeString().slice(0, 8); };
     const why = r.why === 'freeze' ? 'froze for good (watchdog)' + (r.frz ? ': ' + r.frz.c : '') : r.why === 'gl' ? 'graphics context lost' : r.why === 'gone' ? 'ended without a goodbye (killed or crashed)' : r.end === 'bye' ? 'closed normally' : 'running';
-    return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?'), '']
+    return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?')].concat(r.wd ? ['world: ' + r.wd] : [], r.how ? ['start: ' + r.how] : [], [''])
       .concat((r.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`)).join('\n');
   },
   // handed over: no later report tells it again; the card that shows it keeps it until this visit ends
@@ -242,6 +253,7 @@ const MEM_BASE = { page: 20, worker: 17 };   // MB a thread holds besides the pa
 // there, the worker was gone, every column was made on the page, and the page died as before. A rung under the bottom takes the picture
 // and gives nothing.
 const MEM_FLOOR = 165, MEM_STEP = .65, MEM_GOOD = 600, MEM_WAITS = 6;
+const MEM_ALL = 1.2;   // the whole count of a device (the picture and the land, JavaScript, the workers) may be this many budgets (Mem.over)
 const Mem = {
   gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
   died: false, budget: 1024, phone: false,
@@ -311,7 +323,13 @@ const Mem = {
   // down, and the reach is what fills a worker. A worker inside its share weighs nothing here, as before.
   wover: 0,
   share() { return Math.min(WK_CAP.max, WK_CAP.part * this.budget) * 1048576; },
-  over() { return (this.mb() + this.wover / 1048576) / this.budget; },
+  // THE BUDGET SEES THE WHOLE COUNT. budget bounds what the quality gives back (mb: the picture, the reach of the land). The system
+  // ends a page for everything it holds, and the rest (js: what JavaScript keeps on the page, wk: the worker threads) moved between
+  // 30 and 130 MB in one visit of a phone while mb stood inside its budget: both visits ended seconds after the sum of all three had
+  // passed 335 MB, with mb at 246 and 248 of 260. So the whole count has a bound of its own, MEM_ALL budgets, and over() is the
+  // fuller of the two. more: bytes a step about to be taken would add (Quality.fits), so a step is weighed before it is taken.
+  whole() { return this.mb() + (this.js + this.wk) / 1048576; },
+  over(more = 0) { const m = more / 1048576; return Math.max((this.mb() + m + this.wover / 1048576) / this.budget, (this.whole() + m) / (this.budget * MEM_ALL)); },
   small() { return this.budget < 400; },
   // ---- what JavaScript itself holds: the part of the page's memory the sum above leaves out ----
   // mb() is what the quality can give back (the picture, the reach of the land). The plans of the towns, the caches of the terrain and

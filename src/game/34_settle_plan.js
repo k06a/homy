@@ -100,7 +100,7 @@ const SettlePlan = {
     };
     const ug = kind > 0 && typeof Under !== 'undefined' ? Math.max(1, (L.opt || 0).gw | 0) : 0;
     const P = s.plan = {
-      m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16),
+      s, m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16),
       wallR: s.wall && !WVON ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L,
       shops: [], parking: [], grow: [], parks: [], homes: [], seats: [], play: [], sw: 0, ug,
     };

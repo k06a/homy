@@ -13,6 +13,10 @@
 //     instead of Walk.lead;
 //  6. the officers who take the arrested player are put into their seats (Law.board seats nobody and does not send the car off: they get in
 //     by their doors, Law.backTick, and the car leaves when they are in; in the built game: LAW=d node tools/law.test.mjs).
+//  7. what is within reach (a record of Drive.find) is read by its kind anywhere but in Drive.what: the find knows four kinds (a vehicle,
+//     an animal, a model put down, a thing of a resident) and a reader that lists them itself forgets one (build 671: the label of the
+//     button in Drive.tick and the hint of the headset did not know the bicycle of a resident and threw beside it); or Drive.what has
+//     no id for a kind the find makes.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -107,5 +111,27 @@ for (const f of files) { const t = src(f); if (f !== '70_walk.js' && /\bgo = \{[
   if (!/Drive\.enter\(/.test(b)) say('Law.board does not take the player in by Drive.enter (the door of the back seat)');
   if (!/Drive\.board\(/.test(k) || !/Drive\.through\(/.test(k)) say('Law.backTick does not take the officers in by Drive.board / Drive.through');
 }
+// 7. one reader of the kind of a find
+{
+  const bt = src('78_drive_board.js'), find = member('78_drive_board.js', 'find') || '', what = member('78_drive_board.js', 'what');
+  const kinds = [...new Set([...find.matchAll(/best = \{ (\w+)[,:]/g)].map(m => m[1]))];
+  if (kinds.length < 4) say(`Drive.find makes ${kinds.length} kinds of a find (${kinds}): the test no longer reads it`);
+  if (!what) say('78_drive_board.js has no member what(n)');
+  else {
+    const W = vm.runInContext(`({ ${what} })`, ctx);
+    for (const k of kinds) {
+      const o = { id: 'thing_' + k }, n = { n: 0, [k]: k === 'beast' || k === 'fprop' ? { it: o, x: 0, y: 0, z: 0 } : k === 'u' ? Object.assign(o, { car: o }) : o };
+      let id; try { id = W.what(n); } catch (e) { id = 'threw ' + e.message; }
+      if (id !== o.id) say(`Drive.what of a find of the kind { ${k} } is ${JSON.stringify(id)}, not the id of the thing`);
+    }
+    if (W.what({ n: 0 }) !== '') say('Drive.what of a record of no kind is not an empty id');
+  }
+  // a reader of the kind: a chain of `n.<kind> ? …` that ends in an id, or the id of the unit of a find read with no question
+  for (const f of files) {
+    let t = src(f); if (f === '78_drive_board.js' && what) t = t.replace(what, '');
+    for (const m of t.matchAll(/\bn\.(?:inst|beast|fprop) \? n\.\w+(?:\.it)?\.id\b|\bnear\.u\.id\b/g)) say(`${f} reads the kind of a find itself (${m[0]} …): Drive.what(n) is the one reader`);
+  }
+  for (const [f, n] of [['78_drive_board.js', 'tick'], ['78_drive_board.js', 'btn'], ['76_vr.js', 'ctxEmo']]) if (!/\b(?:this|Drive)\.what\(/.test(member(f, n) || '')) say(`${f} ${n}() does not name what is within reach by Drive.what`);
+}
 if (bad.length) { console.error(bad.map(s => '✗ ' + s).join('\n')); process.exit(1); }
-console.log('board ok: 4 headings × 4 seats in and out by their doors, the taxi seat on the player\'s side, the led walk on two ways, the arrest by the doors');
+console.log('board ok: 4 headings × 4 seats in and out by their doors, the taxi seat on the player\'s side, the led walk on two ways, the arrest by the doors, one reader of the kind of a find');

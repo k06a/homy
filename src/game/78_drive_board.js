@@ -112,11 +112,14 @@ Object.assign(Drive, {
     }
     return best;
   },
+  // the catalog id of what Drive.find gave, whatever kind it is: a vehicle of the traffic or of a player { u }, an animal to ride { beast },
+  // a model put down { inst }, a thing of a resident, such as the bicycle one rides { fprop }. The one reader of the kind of a find (board.test 7).
+  what(n) { const o = n.u || n.inst || (n.beast || n.fprop || 0).it; return o ? o.id : ''; },
   btn() {
     if (Walk.ride && Law.held()) return '';
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
-    const id = n.inst ? n.inst.id : n.fprop ? n.fprop.it.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    const id = this.what(n), e = TOWN_EMO[id] || '🚗';
     if (n.pl) return `<button class="btn go" data-act="ride">${n.n ? e + tr(' Сесть пассажиром', ' Ride as a passenger') : e + tr(' За руль', ' Drive')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
     const fn = DRIVE_JOIN[id], txt = fn ? fn(n.n) : n.n === 0 && (n.inst || n.fprop || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in');
@@ -292,7 +295,7 @@ Object.assign(Drive, {
   },
   pilot(c, dt) {
     if (c.route) return this.pilotRoute(c, dt);
-    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], y0 = c.dir * Math.PI / 2;
+    const lz = Town.lz(c), y0 = c.dir * Math.PI / 2;
     if (!c.um && Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.ray(lz, c.dir), c.x * c.dir), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(y0 - c.yaw)) > 1.75 && !(c.uf > 0));
     if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
@@ -426,7 +429,7 @@ Object.assign(Drive, {
     } else if (u) this.hold(u, p);
     if ((this.nearT -= dt) <= 0) {
       const wf = Walk.ride && this.wheelFree(); if (!Walk.ride) this.wf = 0; else if (wf && !this.wf) { this.wf = 1; toast(tr('🔑 Руль свободен: кнопка {0} пересаживает за руль', '🔑 The wheel is free: the {0} button moves you over to it', TOWN_EMO[Walk.ride.id] || '🚗'), 3600); }
-      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' + (wf ? 'w' : '') : n ? (n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id) + n.n : '';
+      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' + (wf ? 'w' : '') : n ? this.what(n) + n.n : '';
       if (lab !== this.label) { this.label = lab; Walk.refreshActs(); }
     }
   },
