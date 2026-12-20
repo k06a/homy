@@ -3,12 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  668: {
+  669: {
     ru: [
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
     ],
     en: [
       "🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it",
+    ],
+  },
+  668: {
+    ru: [
+      "✈️ В полёте дальняя земля появляется заметно быстрее: город, который видно только издалека, больше не планируется целиком (деревья и подлесок в нём сажаются, когда к нему подходят), а место каждой мельницы и ветропарка игра ищет один раз, а не в каждом потоке",
+    ],
+    en: [
+      "✈️ In flight the far land comes in noticeably sooner: a town that is only seen from afar is no longer planned whole (its trees and undergrowth are planted when somebody comes close), and the place of every windmill and wind farm is searched for once, not in every thread",
     ],
   },
   667: {
