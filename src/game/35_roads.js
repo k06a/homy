@@ -38,6 +38,7 @@ const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66
 const RD_FK_CUT = 16, RD_FK_RUN = .8, XP_FAR = 16;
 const RD_HZ_M = 160;
 const RD_CG = [0, 40, 40, 96, 96], RD_CL_TOL = 2, RD_CL_C = .15, RD_CL_F = .4, RD_CL_LO = 40, RD_CL_HI = 60, RD_CL_MAX = 25e5, RD_CL_SL = .85, RD_CL_RB = 100;
+const RD_STAY = ['_f', 'tp'];   // what a thread keeps on a road for its own work: never part of a packed cell (Roads.pack)
 const Roads = {
   ok(T) { return this.on && Settle.on; },
   init(T) {
@@ -616,6 +617,10 @@ const Roads = {
   // pack: the cell as plain data. A road is a graph: its ends are settlements, its junctions name the roads they join, a cache holds
   // functions. The settlements go as their cells ($s) and are the page's own there, the roads of other cells as their keys ($k: one
   // key is one object on the page, filled in when its own cell comes), the functions and the caches (_f) stay behind.
+  // WHAT A THREAD KEEPS ON A ROAD TO WORK WITH IT STAYS WITH THAT THREAD (RD_STAY: the lane paths of the traffic with the set of the cars
+  // made on each, Town.rdPath). A pack says what a road is, the same whatever its thread has done with it since. And nothing goes as
+  // an empty shell of itself: a Set or a Map copied key by key is `{}`, so one is left out (a page that let a cell go and asked a
+  // worker for it got back the copy it had shared, lane paths and all, with `made: {}`: the traffic threw on it. rdcache.test)
   pack(T, c) {
     if (typeof Rail !== 'undefined' && Rail.tt) {
       for (const r of c.roads) if (r && r.rail && !r.tt) try { Rail.tt(r); } catch (e) {}
@@ -624,12 +629,13 @@ const Roads = {
     const enc = v => {
       if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
       if (ArrayBuffer.isView(v)) return v;
+      { const g = Object.prototype.toString.call(v); if (g === '[object Set]' || g === '[object Map]') return undefined; }
       let o = M.get(v); if (o) return o;
       if (typeof v.key === 'string' && v.px && !own.has(v)) o = { $k: v.key };
       else if (v.gx !== undefined && v.kind !== undefined && Settle.cell(T, v.gx, v.gz).s === v) o = { $s: [v.gx, v.gz] };
       if (o) { M.set(v, o); return o; }
       if (Array.isArray(v)) { o = []; M.set(v, o); for (let i = 0; i < v.length; i++) o.push(enc(v[i])); return o; }
-      o = {}; M.set(v, o); for (const k in v) { if (k === '_f') continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; } return o;
+      o = {}; M.set(v, o); for (const k in v) { if (RD_STAY.includes(k)) continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; } return o;
     };
     const bk = new Array(c.bk.length); for (let o = 0; o < bk.length; o++) { const b = c.bk[o]; if (b) { const a = bk[o] = new Int32Array(b.length); for (let q = 0; q < b.length; q += 2) { a[q] = ix.get(b[q]); a[q + 1] = b[q + 1]; } } }
     return { roads: c.roads.map(enc), isl: c.isl.map(enc), bk, nc: c.nc != null ? c.nc : c.roads.length };
