@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  674: {
+    ru: [
+      "☁️ Ближние облака сложены из мелких кубиков: вместо плит по 13 метров над улицей теперь округлые кучевые облака с кубиком около 3 метров, со скруглённым краем и выпуклым низом. Вдали облака те же",
+    ],
+    en: [
+      "☁️ Near clouds are built of small cubes: instead of slabs 13 metres wide over the street there are rounded cumulus clouds of cubes about 3 metres, with a rounded rim and a curved underside. Far clouds are the same",
+    ],
+  },
   673: {
     ru: [
       "☁️ Облако закрывает солнце, луну и звёзды: раньше диск солнца просвечивал сквозь тучу, особенно на телефоне, а теперь он светит только в просветах между облаками",

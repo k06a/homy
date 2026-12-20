@@ -658,7 +658,7 @@ void main(){
     // wxSun), and the light of the sky, less the deeper in the body the voxel lies (the height gradient of Schneider's cloudscapes);
     // the base is the darker the thicker the cloud above it, a thin rim glows against the sun (forward scattering), and the air
     // between takes a far cloud into the colour of the sky. The depth of the voxel is written: the land hides a cloud and a cloud the land.
-    float T, near = 1e9; vec3 nr, vox, cell; vec4 s; vec2 col;   // near: how far the cloud of this pixel is over the ground (the rain behind it is behind it)
+    float T, near = 1e9; vec3 nr, vox; vec4 s, cell; vec2 col;   // near: how far the cloud of this pixel is over the ground (the rain behind it is behind it)
     // (on the way up to the big map the weather fades, uWxO.w: the clouds go by a dither, not at once)
     if (uWxC.y > 0. && (uWxO.w >= 1. || (float(((int(gl_FragCoord.x) & 3)*5 + (int(gl_FragCoord.y) & 3)*7) & 15) + .5)/16. < uWxO.w) && wxCast(d, T, nr, s, vox, col, cell)) {
       vec3 L = uSun.y > -.05 ? uSun : uMoon; vec2 q = d.xz*T;

@@ -528,7 +528,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   steps, and the face named is the face crossed; a clear sky costs a level ray under 56 steps through five levels, a deck one;
   `Wx.hides` is the same ray; levels 1 and 2 cover the sky and stand as level 0 does; over a storm deck the eye has no rain;
   the sources: the sky draws by `wxCast`
-  from the numbers of `WXC`, writes its depth, stacks no planes over the eye).
+  from the numbers of `WXC`, writes its depth, stacks no planes over the eye). *A cloud is of cubes of the scale of the world near the eye*: the map of the weather is coarse (a texel of the near level is 12.8 m), and a body cut by its texels alone stands over a street as slabs. The body is a field of heights between the middles of the texels: the cell between four of them is cut into small columns (`WXC.sub` a side: 4 on the near level, 2 on the next, 1 beyond), each as tall as the four heights blended at its middle, in steps as fine as it is narrow, so the rim of a cloud is rounded from the side and from under. The ray walks two grids, one inside the other (`wxCast`, `Wx.cast`): the cells between the texels, with the hints for the clear blocks (a block is clear with its ring of a texel), and the small columns of a cell with no more reads of the map. Finer detail is made by the ray, never by a finer map: the map is what the rain, the shade on the land and the far levels read. `tools/cloud.test.mjs` holds the ray against a walk in small steps through the same field, and the cost of a ray from the street.
 
 ### Smoke is not matter
 
