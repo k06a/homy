@@ -113,6 +113,11 @@ export const WORLDS = [
   { seed: 20261221, type: 'cottage', site: ['town'], biome: 'meadow', gh: 13, gl: 13, gw: 126 },
   // gw 127: the pattern kin
   { seed: 20261222, type: 'cottage', site: ['town'], biome: 'autumn', gh: 13, gl: 13, gw: 127 },
+  // gw 128: three times the flora (33_species.js FLORA_GW): more species of trees, the rosette form, bushes of more forms, climbers
+  { seed: 20261219, type: 'any', site: ['forest', 'river'], biome: 'meadow', gh: 13, gl: 13, gw: 128 },
+  { seed: 20261220, type: 'any', site: ['forest'], biome: 'tropic', gh: 13, gl: 13, gw: 128 },
+  { seed: 20261221, type: 'japan', site: ['forest', 'lake'], biome: 'sakura', gh: 13, gl: 13, gw: 128 },
+  { seed: 20261222, type: 'any', site: ['forest', 'lake'], biome: 'autumn', gh: 13, gl: 13, gw: 128 },
   // gw 129: a tree of the open land and the way beside it
   { seed: 20261224, type: 'cottage', site: ['town', 'forest'], biome: 'meadow', gh: 13, gl: 13, gw: 129 },
 ];

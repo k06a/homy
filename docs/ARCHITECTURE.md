@@ -4162,6 +4162,41 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   starts in the streets stands on it; cells are cut out of a wall only for the door of a large balcony; every box inside the
   bounds of its building), with `tools/roomy.test.mjs` and `tools/villa.test.mjs` holding the houses of gh 11 to their hashes.
 
+### A kind of plant is a row, and a climber has a support
+
+More kinds of plants never mean more code paths. A species of tree is a row of `SP`, a bush a row of `BUSH2`, a climber a row of
+`VINE` (`src/game/33_species.js`); the code knows forms and habits, not species: the forms of trees `b` (a branching crown grown by
+space colonization), `c` (a conifer in tiers), `g` (a grove of culms), `r` (a rosette on a stem); the forms of bushes 0..6 (dome,
+spray, mat, column, vase, rosette of blades, arching canes); the habits of climbers `c` (a root climber clings to the bark in
+patches) and `t` (a twiner winds round the support), either with shoots that hang from the crown. A new species is a new row and
+its name in the list of a biome (`SP_BIOME2`: `t` the trees that can rule a stand, `s` the small ones that only mix in and never
+carry the roof of a wood, `w`, `a`, `d` at the water, in the heights and in a thicket). A new shape of plant is a new form that
+every row may use, never a branch for one species.
+
+- **A row of an older world stays.** The rows a world before `FLORA_GW` was made by (`SP` as far as `cypress`, `SP_BIOME`, `BUSH`)
+  are never edited: the test pins their hash. What new worlds get is added beside them behind the version.
+- **A climber has a support.** A climber has no trunk: it is a pure function of its host tree (`Vine.of`), drawn on the host
+  (`Vine.wrap`) and nowhere else. Every cell of it lies beside a cell of the support, one step from wood towards the axis of the
+  limb; a shoot that hangs starts right under a leaf of the crown. No cell of a climber hangs in the air, and none lies outside
+  the reach of the host (`Sp.reach`), so a column never has to ask a tree it does not already ask. What has no upright wood (a
+  grove, a rosette) and the trees of a lot carry none.
+- **Every plant is one piece that stands on the ground**, and what it draws does not depend on the columns it is asked by.
+- **A new form answers every reader of a tree.** Whoever reads a tree (the far woods, the meeting of a tree and a place) asks
+  the form through one function per measure: the radius of a crown made by a height is `Sp.crown`, the height its crown begins
+  at is `Meet.base`, its reach is `Sp.reach`. A form that is added answers all three, so a rosette is lifted over a way as any
+  crown is (`t.he`: the fronds of a plant of that height on a longer stem), and no reader keeps a formula of its own.
+
+Sources: the habits are the classes of Darwin, "On the Movements and Habits of Climbing Plants" (1875); following the surface of
+the support with adhesion and gravity for the free ends is the model of T. Luft's ivy generator (2006) and of Hädrich, Benes,
+Deussen, Pirk, "Interactive Modeling and Authoring of Climbing Plants" (2017), here in closed form over the skeleton, so it is the
+same on every device; a species as a row of measures of one generator is the idea of Weber and Penn, "Creation and Rendering of
+Realistic Trees" (1995).
+
+Enforced by `tools/species.test.mjs` (the tables: every name of a biome is a row, every row grows somewhere, the rows of the older
+worlds keep their hash; every species at three sizes grows inside its reach; a rosette and every row of `BUSH2` is one piece on
+the ground; a rosette lifted on its stem keeps its fronds over the height the meeting counts on; every climber on every form of host: each cell is held by the host, none beyond its reach, none in a world before
+the version or on a tree of a lot, the share of hosts is the table's) and the golden worlds of gw 128 (`tools/gen/golden.mjs`).
+
 ## Robustness
 
 - **A name on a module means one thing.** Two changes written apart, one adding a method `Mem.top(n)` and one a number `Mem.top`, merge

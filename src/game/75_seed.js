@@ -25,6 +25,7 @@
 // gw 125: a meeting is a search by interests (Meet.seek): a tree of the land comes into a place whole (aside on its patch, its crown lifted over a way), a younger tree is a truce, an open meeting is named by the interests left short
 // gw 126: the trees a place plants are proposals settled by the search of 33_meet.js (no point refused for what stands near it, a tree in a pit of a paved way)
 // gw 127: the pattern kin of 33_meet.js (a tree of another species of the same land where a wall leaves this one's crown no room)
+// gw 128: three times the flora (33_species.js FLORA_GW): 42 more tree species, the rosette form, bushes of four more forms, climbers on trees
 // gw 129: a tree of the open land and the way its crown would hang over meet by the search of 33_meet.js (Meet.road: aside, a crown lifted over the way, kin)
 const GENV = { gh: 13, gl: 13, gw: 129 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)

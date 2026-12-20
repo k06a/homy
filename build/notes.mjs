@@ -11,6 +11,20 @@ export const NOTES = {
       "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
     ],
   },
+  665: {
+    ru: [
+      "🌳 В новых мирах втрое больше видов деревьев: бук, каштан, ясень, тополь, рябина, вишня, кедр, тис, секвойя, манго, жакаранда, огненное дерево, магнолия, эвкалипт, олива, мангры и другие, всего 66",
+      "🌴 Новая форма растений: розетка на стволе. Древовидные папоротники, бананы, саговники и юкки с цветоносом",
+      "🌿 Кустов стало 78 видов вместо 20: сирень, бузина, гортензия, рододендрон, можжевельник, ежевика, шиповник, агава, алоэ, камелия, гибискус",
+      "🍇 Вьющиеся растения на деревьях: плющ, девичий виноград (краснеет в осенних краях), хмель, клематис, глициния с кистями цветов, лианы, бугенвиллея, кудзу",
+    ],
+    en: [
+      "🌳 New worlds grow three times as many tree species: beech, chestnut, ash, poplar, rowan, cherry, cedar, yew, sequoia, mango, jacaranda, flame tree, magnolia, gum tree, olive, mangrove and more, 66 in all",
+      "🌴 A new plant form, a rosette on a stem: tree ferns, banana plants, cycads and yuccas with a flower spike",
+      "🌿 78 kinds of bushes instead of 20: lilac, elder, hydrangea, rhododendron, juniper, bramble, dog rose, agave, aloe, camellia, hibiscus",
+      "🍇 Climbing plants on trees: ivy, Virginia creeper (red in autumn lands), hops, clematis, wisteria with hanging racemes, lianas, bougainvillea, kudzu",
+    ],
+  },
   664: {
     ru: [
       "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",

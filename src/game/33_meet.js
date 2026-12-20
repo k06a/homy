@@ -227,7 +227,7 @@ const Meet = {
     return D;
   },
   // the height at which the crown of a species begins on a tree whose crown is made by the height C (the clear stem under it)
-  base(sp, C) { const g = SP[sp].g, f = SP[sp].f; return f === 'b' ? C * Math.min(g[0], g[1] - g[3]) : f === 'c' ? C * g[0] : 0; },
+  base(sp, C) { const g = SP[sp].g, f = SP[sp].f; return f === 'b' ? C * Math.min(g[0], g[1] - g[3]) : f === 'c' ? C * g[0] : f === 'r' ? C * (1 - g[1] * Math.max(0, g[4] - .8 * g[3])) : 0; },   // (a rosette: its stem less the bow of the lowest frond)
   // The land's tree and the place it would stand in, by interests (the plan's step since MEET2_GW; Meet.grow before it).
   // The tree: soil (its own patch of the lattice: anywhere within MEET.patch is as much its place) and its crown (the crown its
   // species grows in the open at its height). The place: ground (a stem on ground that takes one, off the way out of a door),
@@ -275,7 +275,7 @@ const Meet = {
       const pit = own && t.pit;
       const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0, y = t.y;
       const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.lift, LSY - 28 - y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
-      const g = Sx ? Sx.g : null, crOf = C => !sp ? 7 : Sx.dead ? 2 : form === 'b' ? C * g[2] * (g[4] ? 1.12 : 1) : form === 'c' ? C * g[1] * .7 : 2 + C * .08;
+      const g = Sx ? Sx.g : null, crOf = C => !sp ? 7 : Sx.dead ? 2 : Sp.crown(sp, C);
       const I = [
         v => { const d = Math.hypot(v[0], v[1]); return d <= M.patch ? 1 : 1 - (d - M.patch) / 8; },
         v => v[3] ? 1 - v[3] / C0 : 1,
