@@ -69,7 +69,7 @@ try {
       // the window as the land gives it, with glass, water, lamps and glowing plants sprinkled in for the second case
       w.box = function (blk, ...a) { const r = box.call(this, blk, ...a); if (kind === 'sprinkled') { let t = 777; const q = () => (t = (t * 1103515245 + 12345) >>> 0) / 4294967296; for (let k = 0; k < 4000; k++) { const i = Math.floor(q() * n), r = q(); const id = r < .3 ? ids.g : r < .6 ? ids.wt : r < .8 ? ids.l : ids.b; if (id) blk[i] = id; } } return r; };
       // (the lamps of the things that move are where they were when the thread was started: the page's kernel gets the same ones)
-      const T = lv.W, go = T.go; let S = null; T.go = function (q) { S = Int32Array.from(q); return go.call(this, q); };
+      const T = lv.W, go = T.go; let S = null; T.go = function (q, ...a) { S = Int32Array.from(q); return go.call(this, q, ...a); };
       w.ltDirty = true; w.ltT = -1e9; if (!await wait() || !S) return { err: 'the thread did not finish: ' + kind + (G.LightT.err ? ' (' + G.LightT.err + ')' : '') };
       T.go = go; const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer;
       // the kernel of the page over the same blocks, tables and lamps
@@ -88,7 +88,7 @@ try {
   const part = await b.page.evaluate(async () => {
     const w = G.Walk.w, lv = w.lv, n = lv.sx * lv.sy * lv.sz, out = [], T = lv.W, go = T.go, sh = T.shift; let S = null, boxes = 0, moves = 0;
     const wait = async () => { for (const t0 = performance.now(); performance.now() - t0 < 120000;) { w.ltT = -1e9; if (w.lightTick(1) && !lv.job && !lv.slab && !w.ltDirty && !w.ltBox && !w.ltIn) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
-    T.go = function (q, B) { S = Int32Array.from(q); if (B) boxes++; return go.call(this, q, B); }; T.shift = function (dx, dz) { moves++; return sh.call(this, dx, dz); };
+    T.go = function (q, B, ...a) { S = Int32Array.from(q); if (B) boxes++; return go.call(this, q, B, ...a); }; T.shift = function (dx, dz) { moves++; return sh.call(this, dx, dz); };
     const whole = () => {   // the kernel of the page over the same blocks, tables and lamps, the whole window
       const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer, x = G.LightW.get(); x.size(lv.sx, lv.sy, lv.sz); const v = new G.LightVol(lv.sx, lv.sy, lv.sz); v.W = x; v.wb = null; v.view().set(blk);
       for (const k of ['tr_ptr', 'sf_ptr', 'glow_ptr']) new Uint8Array(x.memory.buffer, x[k](), 65536).set(new Uint8Array(M, T[k](), 65536));
@@ -107,6 +107,41 @@ try {
   for (const r of part.out) { assert.ok(!r.err, r.kind + ': ' + r.err); assert.equal(r.d, 0, `${r.kind} on the thread: ${r.d} cells differ from a whole solve`); assert.ok(r.boxes >= 1, r.kind + ': lit as a box'); assert.equal(r.bad, 0); }
   assert.equal(part.moves, 2, 'the volume was moved on its thread twice');
   pass('a move and an edit on the thread: the volume moves there, a box is lit, the bytes are those of a whole solve (' + part.out.map(r => `${r.kind} ${r.boxes} box`).join(', ') + ')');
+
+  // ----- 3c. columns that are not there: the thread makes them walls and shows them as sky, the page fills nothing -----
+  const gone = await b.page.evaluate(async () => {
+    const w = G.Walk.w, lv = w.lv, T = lv.W, go = T.go, n = lv.sx * lv.sy * lv.sz, sxz = lv.sx * lv.sz, top = (lv.sy - 1) * sxz, VOID = 65535; let S = null, V = 0, boxes = 0, o0 = [lv.ox, lv.oy, lv.oz];
+    const wait = async () => { for (const t0 = performance.now(); performance.now() - t0 < 120000;) { w.ltT = -1e9; w.ltG = -1e9; if (w.lightTick(1) && !lv.job && !lv.slab && !w.ltDirty && !w.ltBox && !w.ltIn) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
+    T.go = function (q, B, v, ...a) { S = Int32Array.from(q); if (v) V += v.length / 4; if (B) boxes++; return go.call(this, q, B, v, ...a); };
+    for (let i = 0, k = 0, o = ''; i < 200 && k < 6; i++) { await wait(); const q = [lv.ox, lv.oy, lv.oz, lv.gone.size].join(); k = q === o ? k + 1 : 0; o = q; await new Promise(r => setTimeout(r, 250)); }   // (the window has come to rest and the land around it is made)
+    S = null; V = 0; boxes = 0; const cx = (lv.ox + lv.sx / 2) >> 4, cz = (lv.oz + lv.sz / 2) >> 4, key = (x, z) => (x + 32768) * 65536 + (z + 32768), C = [[cx, cz], [cx + 1, cz], [cx - 2, cz + 2], [cx + 2, cz - 2], [cx - 1, cz - 1], [cx, cz + 2]].filter(c => w.cols.has(key(c[0], c[1]))), miss = new Set(C.map(c => key(c[0], c[1])));
+    const has0 = w.cols.has, box = w.box; w.cols.has = function (k) { return !miss.has(k) && has0.call(this, k); }; w.box = function (...a) { const r = box.apply(this, a); return r || miss.size > 0; };   // (the land says a column is missing: Land.box)
+    const voidAt = (X, Z) => { let c = 0; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (lv.blk[top + (Z * 16 - lv.oz + z) * lv.sx + X * 16 - lv.ox + x] === VOID) c++; return c; };
+    // every column of the window is a wall from side to side exactly when the land has said it is missing (the world goes on loading under the test)
+    const odd = () => { let c = 0; for (let Z = lv.oz >> 4; Z < (lv.oz + lv.sz) >> 4; Z++) for (let X = lv.ox >> 4; X < (lv.ox + lv.sx) >> 4; X++) if (voidAt(X, Z) !== (lv.gone.has(key(X, Z)) ? 256 : 0)) c++; return c; };
+    const voids = () => C.reduce((a, c) => a + voidAt(c[0], c[1]), 0);
+    const sky = () => { let bad = 0; const L = lv.L; for (let i = 0; i < sxz; i++) if (lv.blk[top + i] === VOID) for (let y = 0; y < lv.sy; y++) { const j = (y * sxz + i) * 4; if (L[j] !== 255 || L[j + 1] || L[j + 2] || L[j + 3] !== 255) bad++; } return bad; };
+    const whole = M0 => {   // (M0: away from the faces of the window, as in 3b)
+      const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer, x = G.LightW.get(); x.size(lv.sx, lv.sy, lv.sz); const v = new G.LightVol(lv.sx, lv.sy, lv.sz); v.W = x; v.wb = null; v.view().set(blk);
+      for (const k of ['tr_ptr', 'sf_ptr', 'glow_ptr']) new Uint8Array(x.memory.buffer, x[k](), 65536).set(new Uint8Array(M, T[k](), 65536));
+      new Int32Array(x.memory.buffer, x.seeds(S.length / 3), S.length).set(S); x.begin(); while (!x.tick(65536)); v.wb = null; v.view(); v.sky([0, 0, 0, lv.sx, lv.sy, lv.sz]);
+      const R = v.L; let d = 0; for (let y = 0; y < lv.sy; y++) for (let z = M0; z < lv.sz - M0; z++) for (let x = M0, i = ((y * lv.sz + z) * lv.sx + M0) * 4; x < lv.sx - M0; x++, i += 4) if (L[i] !== R[i] || L[i + 1] !== R[i + 1] || L[i + 2] !== R[i + 2] || L[i + 3] !== R[i + 3]) d++; return d; };
+    const pg0 = G.LightVol.pg, out = {};
+    w.ltDirty = true; if (!await wait() || !S) { w.cols.has = has0; w.box = box; T.go = go; return { err: 'the thread did not finish with columns missing' }; }
+    out.n = C.length; out.rects = V; out.voids = voids(); out.odd = odd(); out.sky = sky(); out.d = whole(32); out.gone = lv.gone.size;
+    // they come: the rectangle around them is lit as a box, on the thread
+    miss.clear(); const b0 = boxes, inw = c => c[0] * 16 >= lv.ox && c[0] * 16 + 16 <= lv.ox + lv.sx && c[1] * 16 >= lv.oz && c[1] * 16 + 16 <= lv.oz + lv.sz, back = () => C.filter(c => inw(c) && has0.call(w.cols, key(c[0], c[1])) && !lv.gone.has(key(c[0], c[1])));   /* (the window follows the player, who may be on the move) */ S = null; w.ltIn = true; let fin = await wait();
+    for (let i = 0; i < 40 && fin && back().length < C.filter(inw).length; i++) { await new Promise(r => setTimeout(r, 200)); fin = await wait(); }   // (the land may drop one of them and make it again meanwhile)
+    if (!fin || !S) { w.cols.has = has0; w.box = box; T.go = go; return { err: 'the thread did not finish as the columns came: ' + JSON.stringify({ S: !!S, job: !!lv.job, slab: !!lv.slab, dirty: w.ltDirty, box: !!w.ltBox, in: w.ltIn, gone: lv.gone.size, mine: C.map(c => lv.gone.has(key(c[0], c[1]))), run: T.run, bad: T.bad, out }) }; }
+    out.came = back().length; out.left = back().reduce((a, c) => a + voidAt(c[0], c[1]), 0); out.odd2 = odd(); out.dbg = { o0, o: [lv.ox, lv.oy, lv.oz], c: [cx, cz], mine: C.map(c => [lv.gone.has(key(c[0], c[1])), has0.call(w.cols, key(c[0], c[1])), !!w.cols.get(key(c[0], c[1]))]), gone: lv.gone.size, noGen: !!w.noGen, vd: lv.vd && lv.vd.length }; out.boxes = boxes - b0; out.d2 = whole(32); out.pg = G.LightVol.pg - pg0; out.bad = T.bad;
+    w.cols.has = has0; w.box = box; T.go = go; return out;
+  });
+  assert.ok(!gone.err, gone.err);
+  assert.ok(gone.rects >= gone.n, 'the missing columns went to the thread with the job: ' + gone.rects);   // (every job names the ones in its box again) assert.ok(gone.n >= 3, 'columns to take away'); assert.equal(gone.voids, gone.n * 256, 'the thread made them walls'); assert.ok(gone.gone >= gone.n); assert.equal(gone.odd, 0, `${gone.odd} columns are walls without being missing, or missing without being walls`);
+  assert.equal(gone.sky, 0, `${gone.sky} cells of a missing column are not shown as open sky`); assert.equal(gone.d, 0, `with columns missing the thread and the page differ in ${gone.d} bytes`);
+  assert.ok(gone.came >= 1, 'columns came back: ' + JSON.stringify(gone.dbg)); assert.equal(gone.left, 0, 'the columns that came are walls no more: ' + JSON.stringify(gone.dbg)); assert.equal(gone.odd2, 0, `after they came ${gone.odd2} columns are walls without being missing, or missing without being walls`); assert.ok(gone.boxes >= 1, 'they were lit as a box'); assert.equal(gone.d2, 0, `after they came: ${gone.d2} bytes differ from a whole solve`);
+  assert.equal(gone.pg, 0, `the page went over ${gone.pg} cells for the missing columns`); assert.equal(gone.bad, 0);
+  pass('columns that are not there: the thread makes them walls and shows them as open sky, the page fills no cell; when they come the light is that of a whole solve');
 
   // ----- 4. no time of a frame -----
   const cost = await b.page.evaluate(async () => {
