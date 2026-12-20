@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  666: {
+  668: {
     ru: [
       "☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
       "🕊️ К облаку можно подлететь, облететь его, войти в туман внутри и подняться над облаками: земля видна в просветах, а горы и самолёты заходят за облака и выходят из-за них",
@@ -13,6 +13,22 @@ export const NOTES = {
       "☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
       "🕊️ Fly up to a cloud, around it, into the mist inside and above the clouds: the land shows through the gaps, and hills and planes pass behind the clouds and come out again",
       "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade",
+    ],
+  },
+  667: {
+    ru: [
+      "🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель",
+    ],
+    en: [
+      "🏘️ Houses now settle things with their neighbours. Where two houses touch they share a blind wall and their windows look where there is light. A blind wall with nobody before it got its windows. A lot slides along its street so that two houses have a yard or a shared wall between them, not a crack",
+    ],
+  },
+  666: {
+    ru: [
+      "🛣️ Деревья у дорог, троп и рельсов больше не стоят с половиной кроны. Дерево теперь договаривается с дорогой: отступает на шаг, поднимает крону над полотном, как в аллее, или уступает место родичу своей земли",
+    ],
+    en: [
+      "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
     ],
   },
   665: {

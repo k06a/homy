@@ -1,5 +1,5 @@
 // A meeting of two makers is settled by needs and forms (src/game/33_meet.js): node tools/meet.test.mjs
-//   PART=law|world|cast|order (default all) · SEEDS=n worlds (default 6) · V=1 lists every place
+//   PART=law|world|cast|ways|houses|order (default all) · SEEDS=n worlds (default 6) · V=1 lists every place
 // The rule (docs/ARCHITECTURE.md, World generator: "A meeting is settled by needs and forms"): where the land meets a place neither
 // wins by the order of drawing or by a zone of its own. Each states its needs, each has forms, the meeting takes the pair of forms
 // that leaves every need whole and asks the least of the side that gives most.
@@ -180,6 +180,92 @@ async function cast() {
 // A giant stands by its own point. Its checks ask other points (the caves, the ways), which leaves the point state of the land on
 // another place; what it reads after them must be what it kept from its own point, or the giant depends on what was asked before
 // it (found with a far tile of a canyon world: 7 giants when the tile was made first, 6 when the caves were asked first).
+// ways — the trees of the open land along the ways of the worlds (Meet.road, MEET5_GW): every trunk stands off the verge; a crown that
+//          hangs over a way is whole (carried over the air the way keeps, Roads.over) but for a small share left open (CUT, a ceiling
+//          that only falls); the ways took no tree away; the trees are the same asked in another order; the version before has none of it
+const CUT = +process.env.CUT || .1;
+function ways() {
+  const N = +process.env.SEEDS || 4, SITES = [['town'], ['forest'], ['town', 'river'], ['lake', 'forest']], R = +process.env.R || 50;
+  const scan = (T, rev) => {
+    const out = []; T.q = 0;
+    for (let a = 0; a < (2 * R) * (2 * R); a++) {
+      const i = rev ? (2 * R) * (2 * R) - 1 - a : a, t = T.small(i % (2 * R) - R, (i / (2 * R) | 0) - R); if (!t) continue;
+      const sp = t.sp, C = sp && t.st ? t.he || G.Sp.he(sp, t.H, t.seed) : t.H, r = sp ? G.Sp.cr(t) + 1 : 8, lv = W.Roads.over(T, t.x, t.z, r);
+      out.push({ t, lv, gap: W.Roads.gap, r, base: t.y + (t.H - C) + (sp ? Meet.base(sp, C) : C * .7) });
+    }
+    return out;
+  };
+  const sum = { n: 0, over: 0, cut: 0, aside: 0, lift: 0, slim: 0, kin: 0 }, old = { n: 0, over: 0, cut: 0, rd: 0 };
+  for (const [i, seed] of seeds(N, 9127).entries()) {
+    const site = SITES[i % SITES.length], id = `seed ${seed} ${JSON.stringify(site)}`;
+    const K = world(W, seed, { spec: { site, gw: GW } }), T = K.T, A = scan(T);
+    for (const o of A) {
+      const t = o.t; sum.n++; if (t.rd & 1) sum.aside++; if (t.rd & 2) sum.lift++; if (t.rd & 4) sum.slim++; if (t.rd & 8) sum.kin++;
+      if (!T.clear(t.x, t.z, 4)) fail(`${id}: the trunk of the tree at ${t.x},${t.z} stands on the verge of a way`);
+      if (t.sp && t.H < 6) fail(`${id}: the tree at ${t.x},${t.z} is no tree (H ${t.H})`);
+      if (o.lv >= 0) { sum.over++; if (o.base < o.lv) { sum.cut++; if (V) console.log(`  open: ${id} ${t.sp || 'kind ' + t.k} at ${t.x},${t.z} H ${t.H} base ${o.base} < ${o.lv}, gap ${o.gap.toFixed(1)} r ${o.r.toFixed(1)}`); } }
+      else if (t.rd & 2 && !(t.rd & 1) && o.gap >= o.r + 8) fail(`${id}: the crown of the tree at ${t.x},${t.z} is lifted though no way is under it`);
+    }
+    const K1 = world(W, seed, { spec: { site, gw: GW } }), B = scan(K1.T, 1).reverse(); forget(K1);
+    const key = L => L.map(o => [o.t.x, o.t.z, o.t.y, o.t.H, o.t.sp, o.t.he | 0, o.t.rd | 0].join()).join(';');
+    if (key(A) !== key(B)) fail(`${id}: the trees of the land differ by the order they are asked in`);
+    const K0 = world(W, seed, { spec: { site, gw: W.MEET5_GW - 1 } }), O = scan(K0.T); forget(K0); forget(K);
+    for (const o of O) { old.n++; if (o.t.rd) old.rd++; if (o.lv >= 0) { old.over++; if (o.base < o.lv) old.cut++; } }
+    if (A.length < O.length) fail(`${id}: the ways took trees away: ${O.length} before the law, ${A.length} with it`);
+  }
+  if (old.rd) fail(`ways: ${old.rd} trees of the version before the law are settled by it`);
+  if (!sum.lift || !sum.aside) fail(`ways: no crown lifted over a way (${sum.lift}) or no tree stepped aside (${sum.aside}): the search is not at work`);
+  if (sum.over && sum.cut > sum.over * CUT) fail(`ways: ${sum.cut} of ${sum.over} crowns over a way are cut by it (over ${CUT * 100} %)`);
+  if (old.over && sum.cut >= old.cut) fail(`ways: as many crowns cut as before the law (${sum.cut}, ${old.cut} before)`);
+  pass(`ways: ${sum.n} trees of ${N} worlds (${old.n} before the law); before: ${old.cut} of ${old.over} crowns over a way cut by it; now: ${sum.aside} stepped aside, ${sum.lift} lifted over the way, ${sum.kin} kin, ${sum.slim} younger; ${sum.over} crowns over a way, ${sum.cut} cut`);
+}
+// houses — the walls of the buildings of the places of SEEDS worlds (Meet.walls and the lot's search in Settle.plan, MEET6_GW), measured
+//          from the buildings themselves: no wall keeps its windows against a neighbour it touches; no blind wall looks at open air;
+//          the walls short of light (a neighbour nearer than MEET.light) are a small share (SHORT, a ceiling that only falls) and
+//          fewer than half of what the version before had; the place did not pay with its homes; the record tells the same
+const SHORT = +process.env.SHORT || .05;
+function houses() {
+  const N = +process.env.SEEDS || 6, SITES = [['town'], ['town', 'river'], ['forest'], ['town', 'sea'], ['lake', 'forest'], ['town', 'mount']], FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0], LT = MEET.light;
+  const measure = (K, sum) => {
+    for (const s of places(K)) {
+      const P = W.Settle.plan(K.L, s), S = P.S, ox = P.ox, oz = P.oz, ID = new Int32Array(S * S), TOP = new Int16Array(S * S), id = `seed ${K.seed} ${s.name}`; sum.homes += P.homes.length; sum.np++;
+      P.bld.forEach((o, bi) => { for (const v of o.vols) { const top = (v.y0 | 0) + v.h; for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) for (let x = Math.max(0, v.x0 - ox); x <= Math.min(S - 1, v.x1 - ox); x++) { const i = z * S + x; if (top > TOP[i]) { TOP[i] = top; ID[i] = bi + 1; } } } });
+      const rec = P.meet && P.meet.walls; if (sum.law && !rec) fail(`${id}: the plan has no record of the meeting of its walls`);
+      if (rec) { if (rec.wall !== rec.whole + rec.short) fail(`${id}: the record of the walls does not add up: ${JSON.stringify(rec)}`); sum.rec += rec.short; sum.party += rec.party; sum.opened += rec.opened; }
+      P.bld.forEach((o, bi) => {
+        if (o.out) return;
+        for (const v of o.vols) {
+          if (!v.gl || v.lo || v.gt || v.F && v.F.pr || v.h < 9) continue; const y = (v.y0 | 0) + 3;
+          for (let sd = 0; sd < 4; sd++) {
+            const hz = !(sd & 1), a0 = hz ? v.x0 : v.z0, a1 = hz ? v.x1 : v.z1; if (a1 - a0 < 5 || sd === v.door) continue;
+            let ns = 0, own = 0, oth = 0, clear = 0;
+            for (let u = a0 + 1; u < a1; u += 2) {
+              ns++; let hit = 0;
+              for (let d = 1; d <= LT && !hit; d++) { const x = (hz ? u : sd === 1 ? v.x1 : v.x0) + FX[sd] * d - ox, z = (hz ? sd === 2 ? v.z1 : v.z0 : u) + FZ[sd] * d - oz; if (x < 0 || z < 0 || x >= S || z >= S) break; const i = z * S + x; if (ID[i] && TOP[i] > y) { hit = 1; if (d === 1) { if (ID[i] === bi + 1) own++; else oth++; } } }
+              if (!hit) clear++;
+            }
+            if (own * 2 >= ns) continue; const blind = v.pw >> sd & 1, at = `the wall ${sd} of the building at ${v.x0},${v.z0}`; sum.wall++;
+            if (oth * 2 >= ns) { if (!blind) { sum.glassOn++; if (sum.law) fail(`${id}: ${at} keeps its windows against the neighbour it touches`); } }
+            else if (clear === ns) { if (blind) { sum.blindAir++; if (sum.law) fail(`${id}: ${at} is blind though open air stands before it`); } }
+            else sum.short++;
+          }
+        }
+      });
+    }
+  };
+  const mk = law => ({ law, np: 0, homes: 0, wall: 0, short: 0, glassOn: 0, blindAir: 0, rec: 0, party: 0, opened: 0 }), now = mk(1), old = mk(0);
+  for (const [i, seed] of seeds(N, 4711).entries()) {
+    const site = SITES[i % SITES.length];
+    const K = world(W, seed, { spec: { site, gw: GW } }); K.seed = seed; measure(K, now); forget(K);
+    const K0 = world(W, seed, { spec: { site, gw: W.MEET6_GW - 1 } }); K0.seed = seed; measure(K0, old); forget(K0);
+  }
+  if (now.rec !== now.short) fail(`houses: the plans count ${now.rec} walls short of light, the buildings show ${now.short}`);
+  if (now.short > now.wall * SHORT) fail(`houses: ${now.short} of ${now.wall} walls are short of light (over ${SHORT * 100} %)`);
+  if (now.short * 2 > old.short) fail(`houses: ${now.short} walls short of light, ${old.short} before the law: not half as few`);
+  if (now.homes < old.homes * .98) fail(`houses: the places paid with their homes: ${old.homes} before the law, ${now.homes} with it`);
+  if (!now.party && !now.opened) fail('houses: no wall was shared and none opened: the law is not at work');
+  pass(`houses: ${now.np} places, ${now.wall} walls; before the law: ${old.glassOn} kept windows against a neighbour, ${old.blindAir} blind before open air, ${old.short} short of light, ${old.homes} homes; now: ${now.party} walls shared, ${now.opened} opened, ${now.short} short of light, ${now.homes} homes`);
+}
 async function order() {
   const { game: game2 } = await import('./gen/load.mjs'), { house, land } = await import('./gen/lib.mjs');
   const spec = { seed: 20261129, site: ['town'], relief: ['canyon'] }, st = 16, sz = 32 * st, X0 = -4 * sz, Z0 = -14 * sz;
@@ -194,5 +280,7 @@ async function order() {
 if (!PART || PART === 'law') { law(); seek(); }
 if (!PART || PART === 'world') worlds();
 if (!PART || PART === 'cast') await cast();
+if (!PART || PART === 'ways') ways();
+if (!PART || PART === 'houses') houses();
 if (!PART || PART === 'order') await order();
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

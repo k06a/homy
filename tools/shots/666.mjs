@@ -1,25 +1,14 @@
-// Build 666: the clouds are bodies of voxels (19_wx.js WXC, wxCast): seen from the street, from between them and from above, at
-// noon and under a low sun, and a storm deck from over it.
-import { game, TOWN, view, LOAD } from './lib.mjs';
-const at = (dx, dz, dy, yaw, pitch) => `(G) => { const s = G.Walk.w.meta.spawn; return [s.x + ${dx}, s.z + ${dz}, s.y + ${dy}, ${yaw}, ${pitch}]; }`;
-// the same stand with the yaw counted from the sun (0: towards it)
-const sun = (dy, off, pitch) => `(G) => { const s = G.Walk.w.meta.spawn, S = G.Sky.sun; return [s.x, s.z - 20, s.y + ${dy}, Math.atan2(S[0], S[2]) + ${off}, ${pitch}]; }`;
-// the nearest place at dy over the home that is in the open air with a cloud within 1500 cells ahead: between the clouds
-const between = dy => `(G) => { const s = G.Walk.w.meta.spawn, X = G.Wx, y = s.y + ${dy};
-  for (let r = 0; r < 4000; r += 100) for (let a = 0; a < 6.28; a += .4) { const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
-    for (let yaw = 0; yaw < 6.28; yaw += .5) { const t = X.cast(x, y, z, Math.sin(yaw), 0, Math.cos(yaw), 1500); if (t > 500 && X.cast(x, y, z, Math.sin(yaw + .6), 0, Math.cos(yaw + .6), 300) < 0 && X.cast(x, y, z, Math.sin(yaw - .6), 0, Math.cos(yaw - .6), 300) < 0) return [x, z, y, yaw, -.05]; } }
-  return [s.x, s.z, y, 0, 0]; }`.replace(/\n/g, ' ');
-const mode = m => `G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(${m}); 1`;
-const day = t => `G.Walk.dayT = ${t}; G.Sky.t = null; 1`;
-export default {
-  start: ['size:900,560', ...game({ ...TOWN, site: ['town'] }, 20261129), LOAD, 'wait:8000'],
-  shots: [
-    { name: 'clouds-street', title: 'Clouds from the street: bodies of voxels with a base, sides and sunlit tops', note: 1, steps: [mode(2), day(400), ...view(at(0, -20, 6, 3.14, .45), 2, 10000)] },
-    { name: 'clouds-between', title: 'Between the clouds: fly up to one and around it', note: 2, steps: [mode(2), day(400), ...view(between(820), 0, 10000)] },
-    { name: 'clouds-above', title: 'Above the clouds: the land shows through the gaps', note: 2, steps: [mode(2), day(400), ...view(at(0, -20, 1500, 3.14, -.35), 0, 10000)] },
-    { name: 'clouds-sunset', title: 'A low sun lights the sides and the bases warm, the shade turns violet', note: 3, steps: [mode(2), day(1040), ...view(sun(6, .7, .35), 2, 10000)] },
-    { name: 'clouds-sunset-above', title: 'Sunset over the clouds', note: 3, steps: [mode(2), day(1040), ...view(sun(1100, 2.3, -.15), 0, 10000)] },
-    { name: 'clouds-world', title: 'The weather of the world itself: heaps of cumulus over the town', note: 1, steps: [mode(0), day(400), ...view(at(0, -20, 6, 1.2, .3), 2, 10000)] },
-    { name: 'clouds-storm-above', title: 'Over a thunderstorm: the top of the deck', note: 2, steps: [mode(4), day(400), ...view(at(0, -20, 1700, 3.14, -.3), 0, 10000)] },
-  ],
-};
+// Build 666: a tree of the open land and the way beside it (Meet.road of 33_meet.js, MEET5_GW). A tree whose crown would hang over a
+// road carries it over the way on a clear stem; the same world as builds 660 to 663.
+import { READY, TOWN, view } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const start = ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(TOWN)}); G.UIStart.setSeed(20261202); 1`, 'wait:25000', READY,
+  `G.Game.play(); 1`, 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  // the tree of the land nearest to the home whose crown is lifted over a way (t.rd & 2): window.LT
+  `(()=>{ const T=G.Walk.w.T; let b=null, bd=1e9; for(let gz=-70;gz<=70;gz++)for(let gx=-70;gx<=70;gx++){ const t=T.small(gx,gz); if(t&&(t.rd&2)){ const d=Math.hypot(t.x,t.z); if(d<bd){bd=d;b=t;} } } window.LT=b; return b?[b.x,b.z,b.y,b.H,b.he||0,b.sp,b.rd].join(','):'none' })()`];
+const at = (a, d, up, pitch) => view(`G=>{const t=window.LT; return [t.x+Math.sin(${a})*${d}, t.z+Math.cos(${a})*${d}, t.y+${up}, ${a}+Math.PI, ${pitch}]}`, 0, 45000);
+export default { scenes: [
+  { id: 'way', start, shots: [
+    { name: 'crown-over-the-path', note: 1, title: 'A tree by a path of the land: its crown is carried over the way on a clear stem, whole', steps: at(3.9, 60, 16, .1) },
+  ] },
+] };
