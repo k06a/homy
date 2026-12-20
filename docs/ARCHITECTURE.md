@@ -365,6 +365,14 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
   when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
+- **A record of several kinds has one reader of its kind.** What is within reach to get into (`Drive.find`) is a vehicle of the
+  traffic or of a player (`{ u }`), an animal to ride (`{ beast }`), a model put down (`{ inst }`) or a thing of a resident, such as the
+  bicycle one rides (`{ fprop }`). Whoever needs to name it asks `Drive.what(n)` for its catalog id; nobody walks the kinds with a chain of its own.
+  Until build 670 three places listed the kinds themselves, and two of them (the label of the button in `Drive.tick` and the hint of
+  the headset) were not told when the fourth kind came: beside a resident on a bicycle they read the unit of a record that has
+  none, `Drive.tick` threw five times a second and the button to ride never showed. A new kind of a record is added in its maker
+  and its one reader; `tools/board.test.mjs` (7) reads the kinds out of `Drive.find`, asks `Drive.what` for each and fails on a
+  second reader in any file.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
   inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity, heights that come down at a rate of their own, ways asked of a column with nothing known about who asks). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
