@@ -70,7 +70,16 @@ try {
       w.box = function (blk, ...a) { const r = box.call(this, blk, ...a); if (kind === 'sprinkled') { let t = 777; const q = () => (t = (t * 1103515245 + 12345) >>> 0) / 4294967296; for (let k = 0; k < 4000; k++) { const i = Math.floor(q() * n), r = q(); const id = r < .3 ? ids.g : r < .6 ? ids.wt : r < .8 ? ids.l : ids.b; if (id) blk[i] = id; } } return r; };
       // (the lamps of the things that move are where they were when the thread was started: the page's kernel gets the same ones)
       const T = lv.W, go = T.go; let S = null; T.go = function (q, ...a) { S = Int32Array.from(q); return go.call(this, q, ...a); };
-      w.ltDirty = true; w.ltT = -1e9; if (!await wait() || !S) return { err: 'the thread did not finish: ' + kind + (G.LightT.err ? ' (' + G.LightT.err + ')' : '') };
+      // (the window follows the player and the land goes on loading under the test: a job of a part that comes after the whole one leaves
+      // the light of what has left the window at its faces, which a whole solve does not know. The whole job is asked again until it
+      // was the last one and the window stood still through it.)
+      for (let i = 0, o = ''; i < 20; i++) {
+        o = [lv.ox, lv.oy, lv.oz].join(); S = null; let jobs = 0; const g = T.go; T.go = function (...a) { jobs++; return g.apply(this, a); };
+        w.ltDirty = true; w.ltT = -1e9; const fin = await wait(); T.go = g;
+        if (!fin || !S) return { err: 'the thread did not finish: ' + kind + (G.LightT.err ? ' (' + G.LightT.err + ')' : '') };
+        if (jobs === 1 && o === [lv.ox, lv.oy, lv.oz].join()) break;
+        await new Promise(r => setTimeout(r, 500));
+      }
       T.go = go; const L = lv.L.slice(), blk = lv.blk.slice(), M = T.memory.buffer;
       // the kernel of the page over the same blocks, tables and lamps
       const x = G.LightW.get(); x.size(lv.sx, lv.sy, lv.sz); const v = new G.LightVol(lv.sx, lv.sy, lv.sz); v.W = x; v.wb = null; v.view().set(blk);
