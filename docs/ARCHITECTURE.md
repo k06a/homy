@@ -507,6 +507,10 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   it less what the cloud between it and the sun takes (Beer's law over a few steps towards the sun), the sky less the deeper in
   the body and in a nook between turrets (the height gradient of Schneider's cloudscapes), the base darker under a thick cloud,
   a thin rim brighter against the sun, warm sides and bases under a low sun, the air between taking a far cloud into the sky.
+  *A cloud hides what is behind it*: its pixel is made of its own colour and of the air (the sky before the glow and the disc of
+  the sun, the moon, the stars and the planets are put on it), never of the finished sky, so nothing that shines behind a cloud
+  shows through it. (The report: on a phone the disc of the sun stood in front of a deck. The far haze mixed the finished sky
+  into the cloud, the disc is many times brighter than white, and a short view made the haze strong 300 m away.)
   *A depth*: the sky pass writes the depth of the voxel, so whatever is drawn with the world is in front of a cloud or behind it
   without asking. *The weather is under the cloud*: the rain falls out of the base, so no drop falls over it, and an eye that
   has climbed through the base has no rain, no veil and no grey dome of its own. (The report: the clouds were asked to be beautiful. Measured on the old ones: stacked planes that kept 34 m

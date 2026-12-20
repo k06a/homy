@@ -605,9 +605,12 @@ void main(){
     if (n > .6) c = mix(c, mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk), .9*smoothstep(.02, .2, d.y));   // clouds take the colour of the low sun
   }
   // the glow around the sun: a tight bright halo and a wide soft one (wider and warmer when the sun is low)
+  vec3 air = c;   // the air itself, before the lights of the sky are put on it: what a far cloud fades into
   float up = smoothstep(-.06, .02, d.y), sg = max(sd, 0.);
   c += uSunC*uDay*up*(.5*pow(sg, 700.) + .2*pow(sg, 90.) + (.05 + .22*uDusk)*pow(sg, 9.));
+  air += uSunC*uDay*up*(.05 + .22*uDusk)*pow(sg, 9.);   // the wide glow is the lit air in front of a cloud too; the tight halo and the disc are behind it
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
+  air = mix(nc + air*.06, air, uDay);
   if (d.y > .02) {
     // stars stay points at any magnification: each lies somewhere in its cell and lights only the pixels within reach of it; the more the
     // view is magnified, the more of the faint ones show (a second, denser layer)
@@ -637,6 +640,7 @@ void main(){
     float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
     c = mix(c, fogC(uFogC, fN), uFogA*step(.5, fa));   // the same opaque billows over the horizon
+    air = mix(air, fogC(uFogC, fN), uFogA*step(.5, fa));   // a far cloud fades into the billows, never through them
   }
   if (sd > .99875 && d.y > -.03) c = mix(c, emit(uSunC*1.12, LUM_SUN), uDay);   // the disc of the sun (about 3° across)
   float md = dot(d, uMoon);
@@ -667,8 +671,8 @@ void main(){
       cc *= (1. - .5*dark*(1. - .6*g))*(1. + (h2(vox.xy + vox.z*7.) - .5)*.05);   // rain clouds are grey from the base up, and every voxel has a shade of its own
       cc += sc*pow(max(sd, 0.), 10.)*(1. - smoothstep(1., 6., nt))*.35;
       cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
-      if (T <= 0.) { T = ${WXC.fog}.; c = mix(c, cc, .97); }   // the eye is inside a cloud: a wall of mist a few steps away
-      else c = mix(cc, c, .9*(1. - exp(-T/(uWxH.z*.45))));
+      if (T <= 0.) { T = ${WXC.fog}.; c = mix(air, cc, .97); }   // the eye is inside a cloud: a wall of mist a few steps away
+      else c = mix(cc, air, .9*max(1. - exp(-T/max(uWxH.z*.45, 9000.)), smoothstep(.55, 1., T/uWxH.z)));   // (into the air, never into what shines behind the cloud: the sun, the moon and the stars are hidden by it)
       dep = clamp(.5 + .5*(uWxZ.y/max(T*dot(d, uWxF), .01) - uWxZ.x), 0., 1.); near = T*length(d.xz);
     }
     // rain seen from afar: a grey veil that hangs from the base of the cloud to the ground
