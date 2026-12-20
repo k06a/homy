@@ -101,3 +101,17 @@ item('lift_chair', { name: 'Кресло подъёмника', en: 'Chairlift c
   m.box(11, 17, 0, 2, 16, 2, 1); m.box(11, 8, 0, 2, 9, 1, 1);                                  // the hanger up from the back to the cable
   m.box(9, 32, 0, 6, 2, 3, 2);                                                                 // the grip on the cable
 });
+// the car of a lift in a tall building (src/game/77_hoist.js): 1.0 x 1.2 m inside, open towards the landing, a window in its back wall
+item('lift_cab', { name: 'Кабина лифта', en: 'Lift car', cat: 'town', emoji: '🛗', size: [20, 44, 24], slots: [['Стены', '#d9d6cf', 'metal'], ['Пол', '#6a5a4a', 'plain'], ['Окно', '#bfe3f2', 'glass'], ['Свет', '#fff2c8', 'glow']] }, m => {
+  m.box(0, 0, 0, 20, 1, 24, 1);                                                                // the floor
+  m.box(0, 42, 0, 20, 2, 24, 0); m.box(6, 41, 8, 8, 1, 8, 3);                                  // the roof and its lamp
+  for (const x of [0, 19]) m.box(x, 1, 0, 1, 41, 24, 0);                                       // the side walls
+  m.box(1, 1, 0, 18, 13, 1, 0); m.box(1, 14, 0, 18, 22, 1, 2); m.box(1, 36, 0, 18, 6, 1, 0);   // the back wall with its window
+  m.box(1, 13, 1, 18, 1, 1, 0);                                                                // the handrail under the window
+  m.box(0, 40, 23, 20, 2, 1, 0);                                                               // the header over the way out
+});
+// the door of a landing of that lift: two leaves that meet in the middle; it is shut whenever the car is not behind it
+item('lift_door', { name: 'Дверь лифта', en: 'Lift door', cat: 'town', emoji: '🛗', size: [12, 40, 4], slots: [['Створки', '#b9bcc2', 'metal'], ['Рама', '#5a5e66', 'metal']] }, m => {
+  m.box(0, 0, 1, 6, 40, 2, 0); m.box(6, 0, 1, 6, 40, 2, 0, 3);                                 // the two leaves
+  m.box(5, 0, 0, 2, 40, 1, 1);                                                                 // the seam where they meet
+});

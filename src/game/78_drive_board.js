@@ -10,6 +10,7 @@ const DRIVE_JOIN = {
   plane: () => tr('✈️ За штурвал', '✈️ Take the controls'),
   rowboat: n => n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars'),
   kayak: () => tr('🛶 Сесть в каяк', '🛶 Get in the kayak'),
+  lift_cab: () => tr('🛗 Войти в лифт', '🛗 Step into the lift'),
   skateboard: () => tr('🛹 Встать на скейт', '🛹 Get on the skateboard'),
   longboard: () => tr('🛹 Встать на лонгборд', '🛹 Get on the longboard'),
   roller_skates: () => tr('🛼 Надеть ролики', '🛼 Put on the roller skates'),
@@ -190,7 +191,7 @@ Object.assign(Drive, {
     } else if (Veh.plane(c) && seat === 0 && c.mode !== 'air') {
       c.mode = 'you'; c.empty = false;
       toast(tr('✈️ Джойстик вперёд — полная тяга, назад — сбросить тягу и тормозить, в стороны — руль. На скорости 🔼 поднимает нос, а в небе самолёт летит туда, куда ты смотришь', '✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look'), 6000);
-    } else if (c.mode === 'lift') toast(tr('🚠 Кресло подхватило тебя, рама опустилась. Наверху оно само высадит на площадку', '🚠 The chair scooped you up and the bar came down. At the top it sets you down on the platform by itself'), 3600);
+    } else if (c.mode === 'lift') toast(Lift.hail(c), 3600);
     else if (c.mode === 'coast') toast(tr('🎢 Рама опустилась, держись крепче! Поезд сам поедет на подъём', '🎢 The lap bar is down, hold on tight! The train sets off up the lift by itself'), 3600);
     else if (seat === 0 && u === c && Veh.body(u) === 'hull' && Veh.has(u, 'solo') && u.veh.seats.length === 1) {
       c.mode = 'you';
@@ -218,14 +219,15 @@ Object.assign(Drive, {
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && Veh.plane(c) && Plane.exit()) return;
     if (Veh.plane(c) && c.air) { this.halt = 0; this.in = [0, 0]; return this.leave(u, seat, null); }
-    if (!force && c.mode === 'lift' && !Lift.open(Walk.ride)) { Sfx.play('err'); return toast(tr('🚠 Сиди! Кресло само высадит тебя на верхней станции', '🚠 Stay seated! The chair sets you down at the top station by itself'), 2400); }
+    if (!force && c.mode === 'lift' && !Lift.open(Walk.ride)) { Sfx.play('err'); return toast(Lift.stay(c), 2400); }
     if (!force && c.mode === 'coast' && !Coaster.open(c)) { Sfx.play('err'); return toast(tr('🎢 Держись! Выйти можно на станции, когда поднимется рама', '🎢 Hold on! You can get off at the station once the lap bar goes up'), 2400); }
     if (!force && c.mode === 'rail' && !Train.open(c)) { Sfx.play('err'); return toast(tr('🚃 Двери откроются на станции', '🚃 The doors open at the next station'), 2200); }
     if (!force && (c.mode === 'you' || c.mode === 'taxi') && !Veh.dragon(c) && Math.abs(c.v) > 1.5) { this.halt = 1; return; }
     this.halt = 0;
     if (c.own && c.units.length < 2 && !force && !Net.heir(c) && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, Train.side(c, c.tr.r.st[c.tr.k])) : b < 0 ? -1 : 1; let done = false;
-    for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
+    if (c.mode === 'lift') done = Lift.out(c) || false;   // (a car in a shaft has one way out: its door)
+    if (!done) for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Ground.at(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z) && !Occ.onCar(x, y, z)) { done = [x, y, z]; break; }
     }

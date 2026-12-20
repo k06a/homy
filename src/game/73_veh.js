@@ -43,7 +43,7 @@ const VEH = {};
   put('hull', 'dry', 'boat_police');
   put('hull', 'dry roam apart', 'ship');
   put('hull', 'dry solo', 'rowboat', 'kayak');
-  put('rail', 'dry roam apart', 'train', 'coaster', 'lift', 'mill');   // (a chair lift runs on its cable as a train on its rails)
+  put('rail', 'dry roam apart', 'train', 'coaster', 'lift', 'mill', 'lift_cab');   // (a chair lift runs on its cable as a train on its rails)
   put('rotor', 'dry fly', 'heli_police');
   put('saucer', 'fly roam apart', 'ufo');
   if (typeof CAR !== 'undefined') for (const id in CAR.cat) if (!VEH[id]) VEH[id] = { body: 'wheels', m: 0 };   // every car of the generator (71_cars.mjs) is a car
@@ -96,6 +96,7 @@ const MOVERS = [
   { id: 'planes', what: 'airliners of the timetable', body: 'wing', phys: 'flight', agent: 'pilot', task: 'the air timetable', src: ['77_plane.js'], mode: 'air', note: 'Sim.step: Air.pose in PLAN/COARSE, Plane.pilot + flight dynamics in EXACT' },
   { id: 'hooked', what: 'a vehicle hanging on the hook of a truck crane', body: '*', phys: 'hitch', agent: 'none', src: ['79_arm.js'], mode: 'hook', note: 'cargo on the crane boom and rope (79_arm.js)' },
   { id: 'lift', what: 'chair lifts of the ski slopes', body: 'rail', phys: 'rail', agent: 'pilot', task: 'up the slope and round', src: ['77_lift.js'], mode: 'lift', note: 'Sim.step + RailPhys.follow driven by the bull-wheel pilot' },
+  { id: 'hoist', what: 'the cars of the lifts in tall buildings', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the calls of the floors, collective control', src: ['77_hoist.js'], mode: 'lift', note: 'Sim.step + RailPhys.drive/step under the controller Hoist.ctl; the counterweight is the grade it feels' },
   { id: 'mill', what: 'windmills, wind pumps and wind turbines', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the rotor on the wind run of the clock, the head into the wind', src: ['77_mill.js', '09_rphys.js'], mode: 'mill', note: 'RailPhys.follow; the miller is its agent' },
   { id: 'coaster', what: 'roller coaster trains of the funfairs', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the lap: tyres, chain and brakes', src: ['79_coaster.js', '09_rphys.js'], mode: 'coast', note: 'RailPhys.follow along the coaster track' },
   { id: 'trains', what: 'trains on the railway loops', body: 'rail', phys: 'rail', agent: 'pilot', task: 'the timetable', src: ['79_train.js'], mode: 'rail', note: 'Train.drive keeps the timetable with throttle and brake (RailPhys.follow)' },

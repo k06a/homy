@@ -56,7 +56,7 @@ const Lift = {
       for (let k = 0; k < SKI_RACK.length; k++) { const id = r.key * 8 + k; if (!this.live.has(id)) this.ski(id, r, k); }
     }
     for (const [k, q] of this.Q) if (!want.has(k) && !(mine && mine.lk === k)) this.Q.delete(k);
-    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.mode === 'lift' && !this.Q.has(c.lk)) Town.cars.splice(i, 1); }
+    for (let i = Town.cars.length - 1; i >= 0; i--) { const c = Town.cars[i]; if (c.mode === 'lift' && !c.hoist && !this.Q.has(c.lk)) Town.cars.splice(i, 1); }
     for (const [k, q] of this.Q) if (!Town.cars.some(c => c.mode === 'lift' && c.lk === k)) this.make(q);
     for (const [id, c] of this.live) {
       if (c === mine) continue; const r = this.Q.get(c.lk), d = Math.hypot(c.x - p.x, c.z - p.z);
@@ -73,6 +73,7 @@ const Lift = {
   },
   // the chairs where the clock says; bull-wheel pilot drives RailPhys.follow in EXACT, analytical clock in PLAN/COARSE
   step(c, dt, p) {
+    if (c.hoist) return Hoist.step(c, dt, p);   // (the car of a lift in a building: 77_hoist.js)
     const { r, L } = c.q, S = Wx.clock(), me = Walk.ride && Walk.ride.car === c ? Walk.ride : null, st = c.cab, n = c.units.length;
     const sl = me && me.lq < L.Lc ? this.load(r, L, n) : 0;
     const kit = {
@@ -93,7 +94,11 @@ const Lift = {
     toast(tr('🎿 Верхняя станция! Лыжи и сноуборды лежат на снегу в конце площадки: подойди и вставай на них. Вниз по склону — джойстиком', '🎿 The top station! Skis and snowboards lie on the snow at the end of the platform: walk up and step on. Down the slope with the joystick'), 4200);
   },
   // can one get on this chair now: at the bottom, round the bull wheel and the first cells of the way up
-  open(u) { const q = u.car.q; if (!q || u.lq == null) return false; const { L } = q, R = LIFT.r, P = L.P; return u.lq > P - Math.PI * R * .9 || u.lq < 2 * R + 3; },
+  open(u) { if (u.car.hoist) return Hoist.open(u); const q = u.car.q; if (!q || u.lq == null) return false; const { L } = q, R = LIFT.r, P = L.P; return u.lq > P - Math.PI * R * .9 || u.lq < 2 * R + 3; },
+  // what a rider hears: getting on, and asking for the way out where there is none
+  hail(c) { return c.hoist ? Hoist.hail() : tr('🚠 Кресло подхватило тебя, рама опустилась. Наверху оно само высадит на площадку', '🚠 The chair scooped you up and the bar came down. At the top it sets you down on the platform by itself'); },
+  out(c) { return c.hoist ? Hoist.out(c) : null; },   // where a rider leaves to, when the car has but one way out
+  stay(c) { return c.hoist ? Hoist.stay(c) : tr('🚠 Сиди! Кресло само высадит тебя на верхней станции', '🚠 Stay seated! The chair sets you down at the top station by itself'); },
   // ---- the skis at the top: lying on the platform by its rail ----
   rack(r, k) { const [, w, v] = SKI_RACK[k], uu = r.D - w; return [r.x + r.dx * uu - r.dz * v, r.z + r.dz * uu + r.dx * v, Math.atan2(-r.dx, -r.dz)]; },
   ski(id, r, k) {
