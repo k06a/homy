@@ -1,6 +1,7 @@
 // ---------- main loop and states ----------
 const Game = {
   state: 'start',
+  up: false,   // the start has ended: the player is in the world of the last visit or the start screen is shown. Whatever starts by itself waits for it
   // "Create": enter the house shown on the start screen
   play() {
     const d = UIStart.demo; if (!d) return;
@@ -380,10 +381,10 @@ function bench(n) {
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
 window.G = {
-  Epoch, FolkWork, Citizen, SettlePlan, TrackProf, LotGen, GenStore, VoxEditTree, HNav, HNAV_MODE, HNAV_TIER, HNAV_FLAG, SimState, SIM_KIND,
+  Bake, Epoch, FolkWork, Citizen, SettlePlan, TrackProf, LotGen, GenStore, VoxEditTree, HNav, HNAV_MODE, HNAV_TIER, HNAV_FLAG, SimState, SIM_KIND,
   BALC, Smoke, SMOKE, Cover, COVER, Vis, VIS, Own, MILL, MILL_KIND, MILL_TW, MILL_POST, MILL_BODY, MILL_YAW, MillGen, Mill,
   Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_CUL,
-  Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE,
+  Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE, MEM_ALL, LV, LVS,
   ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, Vine, FarmFolk, Neon, NEON, Edge, BUILD, Ground, GROUND, RdFar, RDFAR,
   Vill, Estate, EST_TY, Rotor, ROTOR, GENV, GFLOOR, Glow, GLOW, Glare, Hdr, Wgpu, Occ, Slip, SLIP, Pen, PEN, PEN_KIND,
   Herd, HERD, Flock, FLOCK_SP, Hull, HULL, Helm, HELM, Hover, HOVER, UFO_BODY, Weave, Sport, SPORT, SPORT_MD,
@@ -402,7 +403,7 @@ window.G = {
   Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG,
   Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L,
   Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, trI, bench,
-  dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, yardFree, yardWay, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT },
+  dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, GridMesh, Mesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, yardFree, yardWay, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT },
 };
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
@@ -416,20 +417,22 @@ if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER) (async () => {
-  const sp = $('#homy_sp'); if (sp) sp.remove();
-  DB.open(); // warm hsh IndexedDB connection immediately
-  await Save.legacy();
-  if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
-  const cur = store.get('cur');
-  if (cur && Save.list().some(e => e.id === cur)) {
-    const ok = await Save.resume(cur);
-    if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
-    if (ok) return;
-  }
-  Game.toStart();
-  requestAnimationFrame(() => setTimeout(() => {
-    if (!store.get('nofarc', 0)) FarCache.pre();
-    if (!LodPool.ws) LodPool.init();
-  }, 16));
+  try {
+    const sp = $('#homy_sp'); if (sp) sp.remove();
+    DB.open(); // warm hsh IndexedDB connection immediately
+    await Save.legacy();
+    if (Net.linkCode()) { if (!store.get('nofarc', 0)) FarCache.pre(); Game.toStart(); Net.join(Net.linkCode()); return; }
+    const cur = store.get('cur');
+    if (cur && Save.list().some(e => e.id === cur)) {
+      const ok = await Save.resume(cur);
+      if (!store.get('nofarc', 0)) setTimeout(() => FarCache.pre(), 30);
+      if (ok) return;
+    }
+    Game.toStart();
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!store.get('nofarc', 0)) FarCache.pre();
+      if (!LodPool.ws) LodPool.init();
+    }, 16));
+  } finally { Game.up = true; }
 })();
 if (!IN_WORKER) requestAnimationFrame(frame);

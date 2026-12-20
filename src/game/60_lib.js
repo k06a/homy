@@ -4,6 +4,34 @@
 // the player, a thumbnail of the catalog. Drawing takes a millisecond or two, and a drawn model takes memory, so nothing
 // is drawn in advance (all the models together are over a hundred megabytes) and models nobody has used for a while are
 // freed again when together they take more than their share of the memory budget (Lib.trim).
+// A BIG MODEL IS MADE BY A WORKER (docs/ARCHITECTURE.md). Drawing and meshing a model takes a millisecond or two for a chair and
+// a second for an airliner; a second is a frozen picture. A model too big for a frame is asked of a worker of the pool
+// (LodPool.bake), which draws it from its description (bakeItem), meshes it (decodeItem) and moves the buffers here; the page
+// only makes the ItemModel of them. Whoever puts such a thing into the world on its own clock asks first and comes again
+// (Lib.warm, Mill.it); who must have it this instant (a tap of the player) still makes it here.
+// kinds: kind → key → { def — the description bakeItem draws, x — what else the asker wants back as it is } (null: not known here)
+const Bake = {
+  kinds: {}, jobs: new Map(), wait: 20000,   // ms an asker waits for a worker (one that was renewed or died never answers): then the model is made here
+  late(t) { return now() - t > this.wait; },
+  // page: ask a worker; done(r) gets what make returns, or null when no worker made it (the asker makes it here). 0: no worker to ask
+  ask(k, key, done) { const j = typeof LodPool !== 'undefined' ? LodPool.bake(k, key) : 0; if (j) this.jobs.set(j, { k, key, done }); return j; },
+  got(m) {
+    const J = this.jobs.get(m.j); if (!J) return; this.jobs.delete(m.j);
+    if (m.err) Log.add('worker', 'bake ' + J.k + ' ' + J.key + ': ' + m.err);
+    J.done(m.err || !m.r ? null : m.r);
+  },
+  // draw and mesh (in a worker, or here): { meta, x, o — the fields of the ItemModel, buf, nq }
+  make(k, key) {
+    const d = this.kinds[k] && this.kinds[k](key); if (!d) return null;
+    const b = bakeItem(d.def), t = {}; decodeItem(t, b.meta, b.chunks, 1); const M = t.model, o = {};
+    for (const f in M) if (!BAKE_OWN[f]) o[f] = M[f];
+    M.free(); return { meta: b.meta, x: d.x || null, o, buf: M.buf, nq: M.nq };
+  },
+  // the answer of a worker: the buffers are moved, not copied
+  serve(m) { const r = this.make(m.k, m.key); if (!r) return { j: m.j, bake: 1, r: null }; const tr = [r.buf, r.o.mask.buffer, r.o.hmap.buffer]; if (r.o.body !== r.o.mask) tr.push(r.o.body.buffer); return { j: m.j, bake: 1, r, tr }; },
+  model(id, r) { const o = r.o; o.id = id; o.i16 = new Int16Array(r.buf); o.u8 = new Uint8Array(r.buf); return new ItemModel(r.buf, r.nq, o); },
+};
+const BAKE_OWN = { buf: 1, nq: 1, i16: 1, u8: 1, _mesh: 1, t: 1, bytes: 1, bsC: 1, bsR: 1, id: 1 };   // what an ItemModel makes of the rest itself
 // the label of an item: its name and, for a variant, a second word (TAGS)
 const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
 // `meta` and `model` of an item are made on first use. Code may keep an item for as long as it likes, but must reach the
@@ -33,6 +61,19 @@ const Lib = {
       const b = bakeItem(it.def), m = it.meta; m.parts = b.meta.parts; if (it.cut) cutChunks(m.parts, b.chunks, m.size, it.cut);
       decodeItem(it, m, b.chunks, true); this.live.push(it); this.bakes++;
     } catch (e) { it.state = 3; console.error('item', it.id, e); }
+  },
+  // A BIG MODEL IS MADE BY A WORKER (Bake, 62_items.js). true: the model of `it` can be had now without a long frame (it is drawn, or it
+  // is small, or no worker can make it); false while a worker draws it (asked here, once). A variant (another size, cubes taken) and
+  // an item that draws itself are made here as before.
+  warm(it) {
+    if (!it || it._model || it.state !== 2 || it.redo || it.cut || it.base || !it.def || it.wk === 2) return true;
+    const S = it.meta.size; if (S[0] * S[1] * S[2] <= DSL_BIG) return true;
+    if (it.wk === 1 && Bake.late(it.wkT)) it.wk = 2;
+    if (!it.wk) it.wkT = now(), it.wk = Bake.ask('lib', it.id, r => {
+      if (it.wk !== 1) return; it.wk = r ? 0 : 2; if (!r || it._model || it.state !== 2) return;
+      it.meta.parts = r.meta.parts; it.model = Bake.model(it.id, r); this.live.push(it); this.bakes++;
+    }) ? 1 : 2;
+    return it.wk === 2;
   },
   // An item of another size (meta.rs; sz = [w, h, d] in voxels): a variant of it with the same drawing code, kept per size. A variant
   // is an item like any other (its model is drawn on first use and freed when unused) plus base — the catalog item, sz — its size,
@@ -77,3 +118,10 @@ const Lib = {
   frac() { return 1; },
 };
 for (const it of Lib.items) Lib.byId[it.id] = it;
+
+// the description of a catalog item by its id: a worker has those of the files with a big model (ITEM_WK, build/build.mjs)
+Bake.kinds.lib = id => {
+  let d = null; for (const F of ITEM_WK) if (F) for (const e of F) if (e.id === id) d = e;
+  if (!d && Lib.byId[id]) d = Lib.byId[id].def;
+  return d ? { def: d } : null;
+};

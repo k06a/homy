@@ -18,7 +18,7 @@ export const WK_KEEP = new Set([
   '40_house.js', '40_house_build.js', '41_villa.js', '42_plan.js', '43_parti.js', '45_furnish.js', '46_shop.js', '47_venue.js', '47_vplan.js', '48_stock.js', '49_dwell.js',
   '59_dsl.js', '60_lib.js', '62_items.js',
   '71_ent.js', '71_ground.js', '72_herd.js', '73_hnav.js', '75_seed.js',
-  '77_citizen.js', '77_fall.js', '77_folk.js', '77_folk_cars.js', '77_folk_fam.js', '77_folk_ways.js', '77_folk_work.js', '77_ship.js',
+  '77_citizen.js', '77_fall.js', '77_folk.js', '77_folk_cars.js', '77_folk_fam.js', '77_folk_ways.js', '77_folk_work.js', '77_mill.js', '77_ship.js',
   '79_bldg.js', '79_bldg_civic.js', '79_bloom.js', '79_circus.js', '79_coaster.js', '79_farm.js', '79_farm_folk.js', '79_lava.js', '79_pen.js', '79_sport.js', '79_volc.js',
   '97_mem.js', '99_worker.js',
 ]);
@@ -33,7 +33,7 @@ export const WK_EXT = [
   'Aim', 'Kin', 'Minimap', 'BigMap', 'Navi', 'Pilot', 'PILOT_TR', 'Plan', 'RS', 'Vcls', 'VCLS', 'Veh', 'Movers',
   'Town', 'TOWN_EMO', 'TOWN_COL', 'TOWN_NAMES', 'TOWN_VEH', 'RdFar', 'Save', 'GEN', 'VR',
   'Life', 'Ppl', 'Feed', 'posed', 'Legs', 'Grip', 'Side',
-  'Airway', 'Ferry', 'Boat', 'Flood', 'Wet', 'Hull', 'Helm', 'Lift', 'Mill', 'Plane', 'Rent',
+  'Airway', 'Ferry', 'Boat', 'Flood', 'Wet', 'Hull', 'Helm', 'Lift', 'Plane', 'Rent',
   'Ball', 'BALL', 'Bear', 'Crash', 'Dent', 'Drive', 'Glide', 'Kick', 'Hitch', 'Hover', 'Jam', 'Radio', 'Horn', 'Roll', 'Rotor', 'Sit', 'Susp', 'Use',
   'Arm', 'Art', 'Bascule', 'Shut', 'Boom', 'BoomCore', 'Camp', 'Caravan', 'Evt', 'Fair', 'Fest', 'Finds', 'Fire', 'Fix', 'Fp',
   'Grass', 'GRASS', 'Ice', 'IceVan', 'Jet', 'Lamps', 'Law', 'LAW', 'Leash', 'Me', 'Mind', 'PlazaLife', 'Post', 'Quake', 'Relax', 'Slip', 'Taxi', 'Till', 'Train', 'Ufo', 'Who',

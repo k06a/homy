@@ -1,16 +1,15 @@
-// v671: houses laid out by a parti (GENV gh 14, src/game/43_parti.js): the centre hall with a room in each corner, the sala of a
-// one-storey house with its night lobby, the side hall with the rooms in a row; each seen whole on the start screen, then storey by storey
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-const base = { type: 'manor', floors: 2, beds: 4, baths: 2, area: 3, extras: ['furnish'], lot: 3, water: [], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
-const house = (P, seed) => [`(()=>{ Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); G.UIStart.build(); return 1 })()`, 'wait:30000'];
-const cut = (c, yaw, pitch, zoom) => [`(()=>{ const d=G.UIStart.demo; d.cut=${c}; d.auto=false; d.yaw=${yaw}; d.pitch=${pitch}; d.zoom=${zoom}; G.UIStart.cutUI(); return 1 })()`, 'wait:12000'];
-const scene = (id, note, what, P, seed, up) => ({ id, w: 1280, h: 800, dpr: 1, start: ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); 1`, 'wait:20000', HIDE], shots: [
-  { name: `${id}-whole`, note, title: `${what}: the house from the street`, steps: [...house(P, seed), ...cut(0, 3.75, .35, 1.1)] },
-  { name: `${id}-ground`, note, title: `${what}: the ground floor`, steps: cut(P.floors, 3.6, 1.15, .85) },
-  ...(P.floors > 1 ? [{ name: `${id}-upper`, note, title: `${what}: ${up}`, steps: cut(1, 3.6, 1.15, .85) }] : []),
-] });
-export default { scenes: [
-  scene('hall', 1, 'A manor with a centre hall (seed 1)', base, 1, 'the bedrooms in the corners upstairs, a bathroom and a dressing room between them'),
-  scene('sala', 2, 'A one-storey Mediterranean house with a sala (seed 1)', { ...base, type: 'medit', floors: 1, beds: 2, baths: 1 }, 1),
-  scene('side', 3, 'A Dutch house with a side hall (seed 1)', { ...base, type: 'dutch' }, 1, 'the bedrooms in a row along the corridor upstairs'),
-] };
+// Build 671: on a touch screen a hand with a mark acts where the mark is (Walk.tapHit). The wide pickaxe on a phone on its side: its
+// box at the crosshair and a finger (the ring) that comes down away from it, then the land after the tap.
+import { game, TOWN, LOAD } from './lib.mjs';
+const FX = 600, FY = 130;
+const SET = `(()=>{ const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.night = false; G.Law.harm = () => false; G.Fix.on = 0; if (W.tp) W.act('tp');
+  Object.assign(p, { x: s.x + .5, z: s.z - 30.5, yaw: 3.14, pitch: -.6 }); W.setMode('del'); G.Build.setDig(3);
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:${FX - 22}px;top:${FY - 22}px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);background:rgba(255,255,255,.25);pointer-events:none;z-index:99';
+  document.body.appendChild(d); return 1; })()`.replace(/\n/g, ' ');
+export default {
+  start: ['size:852,393', ...game({ ...TOWN, site: ['town'] }, 20261129), SET, LOAD, 'wait:6000'],
+  shots: [
+    { name: 'pickaxe-mark', title: 'The mark of the wide pickaxe at the crosshair; the finger comes down away from it (the ring)', note: 1, steps: ['wait:3000'] },
+    { name: 'pickaxe-tap', title: 'After the tap: the pickaxe took the box its mark showed, the land under the finger is whole', note: 1, steps: [`G.Build.tap(G.Walk.tapHit(${FX}, ${FY})); 1`, 'wait:6000'] },
+  ],
+};

@@ -230,10 +230,14 @@ const Perf = {
   // the land around has been made (or ms passed)
   async settle(ms) { const w = Walk.w; await this.until(() => w._idle, ms || 30000); await this.sleep(500); },
   ground(x, z) { const T = Walk.w.T; return Math.max(T.at(x, z), Math.max(T.pool || 0, WL)); },
-  // into the world of the scenarios, from the start screen (o.seed: another world)
+  // into the world of the scenarios, from the start screen (o.seed: another world). A run begins when the game has started (Game.up), never
+  // after a number of seconds: while a saved world is being opened there is neither a world nor a start screen, and how long that takes is
+  // the device's own. A world that was open is the world of the run (the report says so: its numbers are of that place)
+  BOOT: 180000,
   async start(o) {
-    if (Game.state === 'walk') return;
-    if (!UIStart.demo) await this.until(() => !!UIStart.demo, 60000);
+    if (!await this.until(() => Game.up, this.BOOT)) throw new Error(`the game has not started in ${Math.round(this.BOOT / 1000)} s (does a question on the screen wait for an answer?)`);
+    if (Game.state === 'walk') { if (this.page) this.say('the run goes on in the world that was open, not in the scenarios\' own: its numbers are of this place'); return; }
+    if (!UIStart.demo) throw new Error('the game has started without a world and without a start screen');
     Object.assign(P, PERF_HOME); UIStart.setSeed(o && o.seed || PERF_SEED); this.say('loading the library…');
     await this.until(() => Lib.done && Lib.loaded >= Lib.total, 240000); await this.sleep(2000); Game.play(); await this.until(() => !!Walk.w, 60000); await this.sleep(3000);
   },
@@ -364,5 +368,5 @@ const PERF_SCEN = {
 if (!IN_WORKER && /[?&]perf\b/.test(location.search)) setTimeout(() => {
   const m = /[?&]perf=([\w,]+)/.exec(location.search); Perf.page = 1;
   if (!m) { const go = () => { if (Game.state === 'walk') { Perf.live = 1; Perf.begin('live'); } else setTimeout(go, 1000); }; go(); return; }
-  Perf.run(m[1].split(',')).then(r => { Perf.last = r; Perf.say('done · 📋 copies the whole report'); }).catch(e => Perf.say('error: ' + (e.stack || e)));
-}, 3000);
+  Perf.run(m[1].split(',')).then(r => { Perf.last = r; Perf.say('done · 📋 copies the whole report'); }).catch(e => Perf.say('error: ' + (e && e.message || e) + '\n' + (e && e.stack || '')));   // (the words first: a stack of Safari does not carry them)
+}, 0);   // (0: after the whole script, Game is declared below; the run itself waits for the game, see Perf.start)

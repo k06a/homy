@@ -365,6 +365,14 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   its "in a pit" mark in `c.pit`, and the drawing reads `c.pit` as the pitch of the body. A module that needs a mark on somebody
   else's object gives it a name of its own (`c.ldg`: the ledge it may take on its way out), writes it alone (`Nav.pit`) and ends it
   when its reason ends; a short name that another module may already read is a second meaning waiting to be drawn.
+- **A record of several kinds has one reader of its kind.** What is within reach to get into (`Drive.find`) is a vehicle of the
+  traffic or of a player (`{ u }`), an animal to ride (`{ beast }`), a model put down (`{ inst }`) or a thing of a resident, such as the
+  bicycle one rides (`{ fprop }`). Whoever needs to name it asks `Drive.what(n)` for its catalog id; nobody walks the kinds with a chain of its own.
+  Until build 671 three places listed the kinds themselves, and two of them (the label of the button in `Drive.tick` and the hint of
+  the headset) were not told when the fourth kind came: beside a resident on a bicycle they read the unit of a record that has
+  none, `Drive.tick` threw five times a second and the button to ride never showed. A new kind of a record is added in its maker
+  and its one reader; `tools/board.test.mjs` (7) reads the kinds out of `Drive.find`, asks `Drive.what` for each and fails on a
+  second reader in any file.
 - **The inventory is a test.** `tools/split.test.mjs` lists every second way still in the code by concept (`--list` prints it) and counts
   inline ones (loops that walk down a column of blocks, loops that look for solid cells in the way of a body, places that integrate gravity, heights that come down at a rate of their own, ways asked of a column with nothing known about who asks). Their numbers live in
   `tools/rules/ratchet.json` (`split.*`) and may only go down: fold a second way into the shared one, delete its entry, lower the number.
@@ -507,6 +515,10 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   it less what the cloud between it and the sun takes (Beer's law over a few steps towards the sun), the sky less the deeper in
   the body and in a nook between turrets (the height gradient of Schneider's cloudscapes), the base darker under a thick cloud,
   a thin rim brighter against the sun, warm sides and bases under a low sun, the air between taking a far cloud into the sky.
+  *A cloud hides what is behind it*: its pixel is made of its own colour and of the air (the sky before the glow and the disc of
+  the sun, the moon, the stars and the planets are put on it), never of the finished sky, so nothing that shines behind a cloud
+  shows through it. (The report: on a phone the disc of the sun stood in front of a deck. The far haze mixed the finished sky
+  into the cloud, the disc is many times brighter than white, and a short view made the haze strong 300 m away.)
   *A depth*: the sky pass writes the depth of the voxel, so whatever is drawn with the world is in front of a cloud or behind it
   without asking. *The weather is under the cloud*: the rain falls out of the base, so no drop falls over it, and an eye that
   has climbed through the base has no rain, no veil and no grey dome of its own. (The report: the clouds were asked to be beautiful. Measured on the old ones: stacked planes that kept 34 m
@@ -516,7 +528,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   steps, and the face named is the face crossed; a clear sky costs a level ray under 56 steps through five levels, a deck one;
   `Wx.hides` is the same ray; levels 1 and 2 cover the sky and stand as level 0 does; over a storm deck the eye has no rain;
   the sources: the sky draws by `wxCast`
-  from the numbers of `WXC`, writes its depth, stacks no planes over the eye).
+  from the numbers of `WXC`, writes its depth, stacks no planes over the eye). *A cloud is of cubes of the scale of the world near the eye*: the map of the weather is coarse (a texel of the near level is 12.8 m), and a body cut by its texels alone stands over a street as slabs. The body is a field of heights between the middles of the texels: the cell between four of them is cut into small columns (`WXC.sub` a side: 4 on the near level, 2 on the next, 1 beyond), each as tall as the four heights blended at its middle, in steps as fine as it is narrow, so the rim of a cloud is rounded from the side and from under. The ray walks two grids, one inside the other (`wxCast`, `Wx.cast`): the cells between the texels, with the hints for the clear blocks (a block is clear with its ring of a texel), and the small columns of a cell with no more reads of the map. Finer detail is made by the ray, never by a finer map: the map is what the rain, the shade on the land and the far levels read. `tools/cloud.test.mjs` holds the ray against a walk in small steps through the same field, and the cost of a ray from the street.
 
 ### Smoke is not matter
 
@@ -708,6 +720,16 @@ sign on the big map).
   Ctrl + a game key is held back with `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes
   while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
   real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
+
+- **The act lands where its mark is.** A hand that shows what it is about to do (the block to be put, the box of the pickaxe, the cube
+  of the brush, the cell and the ball of a blast, the aim of a jet) draws that mark from one pick of the world, at the crosshair, and
+  its act takes the same pick, whatever device asked for it: a mouse button, the green button, a controller, a finger on the screen. A
+  tap on a touch screen used to act under the finger while the mark stayed at the crosshair, so the blocks went where nothing was shown.
+  Where the tap is what sets the mark there is nothing to disagree with, and the place under the finger is taken: free hands choose a
+  thing, a thing being placed is pinned. Every tap of the screen goes through `Walk.tapHit` (`src/game/70_walk.js`), which decides it
+  in one line; a new hand with a mark needs no word there, a new hand whose tap sets its mark is named there. Test:
+  `tools/tapaim.test.mjs` (touches away from the crosshair: the pickaxe of one block and the wide one, the block in the hand, the brush
+  and a blast act on the marked cell and leave the cell under the finger as it was; each hand asked for its pick).
 
 ### Playing together
 
@@ -1524,6 +1546,20 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
   residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
   of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **One lane, the middle.** A road without marked lanes (a dirt track: `RD_CLS` with `ln` 0, the home street where `Terr.trk`
+  makes it two ruts with grass between) has one lane, and its lane is its middle. Whoever drives it, of whatever kind, keeps to the
+  middle and moves over to its side only while somebody comes the other way, then comes back. The offset of a line from the centre
+  comes from the road (its class, its lanes), never from a fixed keep-right number: the navigator gave every point on a road half the
+  width of the road as its lane (`Navi.rln`), on a track too, so the taxi and everybody else on a way of the navigator drove a track
+  as if it had two lanes (40 261 of 40 384 points of car ways on tracks carried a shift of 7.5 cells), and the stream of the home
+  street followed the lanes of the asphalt street (`TOWN_LANE`) over its track, 10 cells either side of the middle and beside the
+  ruts, a cyclist 20 cells out in the grass. Now `Navi.rln` is 0 where the class has no lanes (as `Town.rdPath` always was), and
+  the line of the street is `Town.lz(c)`: the lane on asphalt, on the track the middle and `c.lzo` of the way to the side, which
+  `Town.oneLane` moves as the car rolls (1 while one comes at it within reach ahead: both see each other at the same distance, so
+  both move over; 0 after). A cyclist keeps to the worn strip. Inside a settlement the streets of its plan have their own lanes.
+  Tests: `tools/navi.test.mjs` ("one lane": no point of a car's way on a road without lanes carries a shift),
+  `tools/onelane.test.mjs` (the home street as a track: a car either way, a bus and a cyclist alone; a car and a car, a bus and a
+  car, a tractor and a van meeting: aside in time, no touch, back in the middle).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
   where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
@@ -2747,6 +2783,31 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **A mesh is held once: its bytes live in the buffer of the card and nowhere on the page.** The profile of build 665 found every
+  mesh held twice since the second renderer came: the buffer of the card and a typed array of the same bytes on the mesh object
+  (`_cpu`), kept so that either renderer could be given the bytes at any time: tens of megabytes of a phone's budget, and one more
+  copy made at every upload. What the card holds is not kept on the page as well; whoever needs the bytes later takes them from
+  the card. `Mesh`, `QMesh` and `GridMesh` (`20_gl.js`) upload to the first renderer always and keep nothing; a tile is joined
+  by a copy on the card (`copyBufferSubData`); `read(off, len)` gives the bytes back from the card (`getBufferSubData`, it waits
+  for the card: the saved view at a leave, the verifier, tests). The second renderer is given the bytes as they pass through
+  upload (`Wgpu.took`), joins on its own card (`Wgpu.joined`, `copyBufferToBuffer`), and reads a mesh from the first card once
+  only when the mesh was made before it came (`Wgpu.vbo`). A new kind of mesh, or a new reader of mesh bytes, follows the same
+  three doors and adds no field that holds the bytes. A lost card gives zeros, so nothing is saved from it (`packViewSnap`).
+  Test: `tools/meshonce.test.mjs` (the three kinds give back what they were given; no mesh of a walked world holds a typed
+  array; both cards hold the same bytes after upload, patch and join with no read in between).
+- **A big model is made by a worker; the page only takes its buffers.** The profile of the flight (build 665) found the picture
+  frozen for a second each time an airport came into sight: the first airliner was drawn (`bakeItem`) and meshed (`decodeItem`)
+  inside a frame, 0.9 s, and each part of a windmill likewise. Ships had their own way round this; now it is one law. `Bake`
+  (`60_lib.js`) asks a worker of the pool (`LodPool.bake`) for a model by kind and key; the worker draws and meshes it and moves
+  the buffers back; the page makes the `ItemModel` of them. A kind is registered by the module that owns the description
+  (`Bake.kinds.lib` for the catalog, `Bake.kinds.mill` for the parts of mills). Whoever puts a big thing into the world on its
+  own clock asks first and comes again: `Lib.warm(it)` is true when the model can be had without a long frame (it is there, or
+  it is small: `Model.big`, more than 250³ voxels, is the line) and false while a worker is at it; `Mill.ask(key)` the same for
+  a part. Who must have the model this instant (a tap of the player, a vehicle from the net) still makes it on the page, and so
+  does everyone when there is no worker. The build keeps the item files that describe a big model in the bundle of the workers
+  (`build/build.mjs`, by the size of the model, not by a list of names). A new big thing follows the same door: a kind, an ask,
+  a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
+  millisecond to ask and a few to take; a part of a mill comes by itself; with no worker the page makes it at once).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was
@@ -3831,6 +3892,33 @@ Design and migration: `docs/WORLDGEN.md`.
     (poolwatch.test, part 8, both sides). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
     garbage, a system ends the hidden pages that hold the most, and the workers are the part that is had again for nothing, started
     by the first land that needs them when the page is shown.
+  - *The budget sees the whole count.* Two visits of one phone (builds 664 and 665, the sharpest picture chosen) ended without a
+    goodbye with the page's own sum at 246 and 248 of its 260 MB: inside the budget, so nothing was ever taken down. The budget
+    counted what the quality gives back (the picture, the reach of the land); JavaScript on the page and the worker held 30 to 130
+    MB beside it in the same visit, and by the sum of all three both visits ended at the highest sum they had reached (337 and 357
+    MB; every moment lived through was under 340). The whole count has a bound of its own, `MEM_ALL` budgets, and `Mem.over()` is
+    the fuller of the two: the picture alone against its budget, or everything counted against the bound of the whole (part
+    `whole` of `tools/slim.test.mjs`: the two states the phone ended in read over, the states it lived in do not).
+  - *A step is weighed before it is taken.* The pixels of the picture move in whole steps of the screen (k screen pixels a game
+    pixel), so one step of the quality can ask for every texture of the picture's size at once: on a screen of 1320×2388 the step
+    to its own pixels is 47 MB, and the rule "no step up above 85% of the budget" looked at what was held, not at what the step
+    would add; taken at 84%, it stood at 97%, and both visits ended seconds after it. A step up asks first
+    (`Quality.fits` → `Render.cost`: the targets and the canvas exactly, the passes of the picture's size by their pixels,
+    `Mem.over(more)`): one that would not leave the count under `Quality.QFIT` is not taken, and the smaller step is tried in its
+    place (part `step`: the same step refused with 60 MB of room and taken with 140). Whatever grows in steps is asked what the
+    step costs before it is taken; a rule that reads only what is held is always one step late.
+  - *A buffer is as large as what it shows.* Of the textures of a phone 56 MB were two buffers of the size of the largest case,
+    held at any quality. The canvas had the screen's pixels while the picture had a quarter or a twenty-fifth of them, and the last
+    blit did the stretching: the canvas now holds the game's pixels and the browser stretches it (`image-rendering: pixelated`,
+    held by the lower left corner, a whole number of screen pixels a game pixel; 25 MB → 6 at two screen pixels a game pixel, 1 at
+    five). Only a pass that draws finer than a game pixel takes the screen's own pixels and gives them back (`Render.fine()`:
+    the lenses of a phone viewer, an instrument looked through). The window of light was 160×128×160 cells on every device, ten
+    bytes a cell: a device of a small budget takes 128×96×128 (`LV.small`, 31 MB → 15) and moves it twice as often, so its edge
+    is never nearer to the player than in the large one, on foot or in flight (`Land.lvo`, `Land.lvm`: 32 cells, as far as the
+    light of the sky spreads; parts `canvas` and `light`).
+  - *A report of a visit names its world.* Neither report could be visited again: the place was in it, the world was not. The
+    log keeps the code of the world last played in and the player's choice between sharpness and distance (`Log.world`, the
+    `world:` line of a report; `tools/log.test.mjs`).
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
@@ -4351,6 +4439,15 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **What starts by itself waits for the game, not for a clock.** The start of the page ends in one of two states: the player is in
+  the world of the last visit, or the start screen is shown; `Game.up` says that it has ended. How long that takes is the device's own
+  (a saved world is opened in a fraction of a second on a computer and in several seconds on a phone), so nothing that begins on its own
+  (a run asked for in the address: `?perf=…`, `?lbench`) is set off after a number of seconds: such a run took a world still being opened
+  for the start screen and broke in `UIStart.setSeed`, on a preview that was never made. Every run of the page enters a world by the one
+  door `Perf.start`: it waits for `Game.up`, goes on in the world that was open (the report says so) or makes the scenarios' world from
+  the start screen, and a game that does not start ends the run with words, not with a stack. A report of an error leads with its
+  words: a stack of Safari does not carry them. Test: `tools/perf.test.mjs` (a world that comes up late, the start screen that comes up
+  late, a game that never starts, no run in `src/game` started by a timer).
 - **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
   `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
   and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
@@ -4537,6 +4634,20 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
   no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
+- **A record is whole when its maker hands it over: no reader fills it in for the others.** A report from a phone (build 674) showed
+  the frame of the sports grounds stopped by an error on arriving in a town: `Sport.grounds` read the height of the town from
+  `P.s`, the settlement of the plan, and there was none. The plan had no such field of its own. The census of the residents wrote it
+  into the plan in passing (`Folk.popG`), and thirty readers in twenty files read it; as long as the census was made in the frame
+  that first saw the town every reader came after it. Once the census came in steps (the rule above), a system of the frame could
+  ask the plan first. The readers that guarded themselves were no better off: `Sport.day` kept an empty timetable for the day and
+  `Sport.site` found no meadows, quietly. Making work lazy or stepped changes who comes first, so the order of the askers must
+  never be what a record rests on. The rule: (1) a field that readers of a record use is written by the maker of the record, before
+  anybody can get the record (`Settle.planInit` puts `s` into the plan it starts; the half-made plan the steps hide has it too);
+  (2) what is made later than the record is reached through the call that makes it (`Folk.pop(P, s)`, `Sport.grounds(P)`,
+  `Urban.net(P)`), never by reading the field and hoping somebody has been there; (3) nobody else writes the maker's fields.
+  Test: `tools/planown.test.mjs` (the plan names its settlement at every stop of its steps and before any census; the frame of
+  the grounds, `Sport.tick`, runs on a plan nobody has counted the residents of and finds the grounds it finds after the census;
+  no file but `34_settle_plan.js` assigns the settlement of a plan).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
