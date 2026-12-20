@@ -45,7 +45,7 @@ const Quality = {
   bias: clamp(+store.get('qbias', 0) || 0, -2, 2),
   err() { return this.fine; },
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2 + this.bias * 1.5)); },
-  px() { const q = this.cur(), b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
+  px(q = this.cur()) { const b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return b * (this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3)); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
     return this.vr ? b : Math.min(this.min, this.lim || b, b); },
@@ -77,6 +77,13 @@ const Quality = {
     Log.add('fps', `ceiling ${fps.toFixed(0)} fps: two steps down bought nothing, Q back to ${this.qd.toFixed(1)}`);
     this.set(this.qd); return true;
   },
+  // A STEP IS WEIGHED BEFORE IT IS TAKEN. The pixels move in whole steps of the screen (k screen pixels a game pixel), so one step of
+  // the quality may ask for every texture of the picture's size at once: on a phone of 1320×2388 the step to its own pixels is 47 MB,
+  // and "no step up above 85% of the budget" let it be taken at 84%. fits(q): with the picture of quality q (Render.cost) the count
+  // would still stand under QFIT of the budget; a step up that does not fit is not taken, and a smaller one is tried in its place.
+  QFIT: .85,
+  grow(q) { return this.vr ? 0 : Math.max(0, Render.cost(this.px(q)) - Render.cost(Render.pixel)); },
+  fits(q) { return Mem.over(this.grow(q)) < this.QFIT; },
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -112,10 +119,10 @@ const Quality = {
     // up are twice as big: the search for the level of the device is quick, the fine tuning afterwards is gentle.
     const T = this.target(), idle = w._idle;
     if (this.sb > 1) { this.sb = fps < T * .85 ? Math.max(1, this.sb - .25) : fps >= T * .93 && idle && t - this.sT > 1000 ? Math.min(2, this.sb + .25) : this.sb; return; }   // looking further: the rate answers to the distance, not to the quality
-    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < .85 && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
+    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < this.QFIT && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
     if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
     if (this.bad >= (idle ? 2 : 3) && this.q > 0) { if (!this.deaf) this.qd = this.q; this.dn = { q: this.q, f: fps, n: 0 }; this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
-    else if (this.good >= 4 && mo < .85) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
+    else if (this.good >= 4 && mo < this.QFIT) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99); if (this.q + s <= m && this.fits(this.q + s)) this.set(this.q + s); else if (this.q + .25 <= m && this.fits(this.q + .25)) this.set(this.q + .25); }
   },
 };

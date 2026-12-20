@@ -3,7 +3,14 @@
 // FarCache, and class Land core state, VoxTree accessors (Step 3 column summaries, Step 6 mip packing, Step 7 VoxEditTree),
 // neighbour slot worlds, palette helpers, and draw passes.
 // Column generation lives in 32_land_gen.js, far-LOD meshing in 32_land_lod.js, and streaming/light in 32_land_stream.js.
-const TILE = 64, FOG_MIN = 500, FOG_MAX = 5000, LW = 160, LH = 128;
+const TILE = 64, FOG_MIN = 500, FOG_MAX = 5000;
+// The window of light around the player (LightVol, 35_light.js), cells: w across and h tall with dn of them under the feet; it follows
+// the player once they are st cells from where it stood (16 more at speed, when it also leads by 16) or dy cells up or down, on a grid
+// of 16. Ten bytes a cell (the texture, its source, the blocks): 31 MB at any quality. A device of a small budget takes a window of
+// half the cells and moves it twice as often, so its edge is never nearer to the player than in the large one (w / 2 - st - 16 cells:
+// LIGHT_REACH, as far as the light of the sky spreads sideways; Land.lvo, Land.lvm, tools/slim.test.mjs).
+const LV = { big: { w: 160, h: 128, dn: 44, st: 32, dy: 32 }, small: { w: 128, h: 96, dn: 36, st: 16, dy: 16 } };
+const LVS = Mem.small() ? LV.small : LV.big, LW = LVS.w, LH = LVS.h;
 const HZ_UP = 16;
 const LODN = 8, LODT = 32, LODKEEP = 2;
 const MODQ = { calm: 1500, max: 4000 };

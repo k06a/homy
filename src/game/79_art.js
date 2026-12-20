@@ -396,7 +396,7 @@ const Optic = {
   // the finished picture of this frame (rt.out) → the screen through the instrument; false when nothing is looked through
   draw(rt) {
     if (!this.on || VR.two) return false;
-    const P = this.P || (this.P = compile(VS_FS, FS_OPT)), A = this.A, u = P.u, W = rt.w * rt.k, H = rt.h * rt.k;
+    const P = this.P || (this.P = compile(VS_FS, FS_OPT)), A = this.A, u = P.u, W = rt.w * rt.ck, H = rt.h * rt.ck;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.out); gl.uniform1i(u.uTex, 0);
     gl.uniform2f(u.uRes, W, H); gl.uniform4f(u.uO, ART_FR[A.f || 'c'] || 0, ART_FX[A.fx] || 0, A.n || 6, Render.time || 0); gl.uniform1f(u.uGrid, A.grid ? 1 : 0); gl.uniform1f(u.uNight, 1 - (Render.day || 0));

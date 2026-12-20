@@ -1045,19 +1045,19 @@ const SKYFOG = [.78, .9, 1];
 const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
 
 const Render = {
-  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
+  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1, ck: 1, big: false },
   far: 1200, near: .35, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
-    // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
-    // without a shader: one game "pixel" = k×k screen pixels.
+    // one game "pixel" = k×k screen pixels; the canvas holds the game's pixels and the browser stretches it (20_gl_pic.js)
     Hdr.init();
-    const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
-    const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
-    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
-    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * (Glow.fmt()[0] === gl.RGBA16F ? 20 : 16) + cw * ch * 8);   // the colour targets (the picture, the finished one, its HDR codes) and the depth, plus the canvas itself with its copy for the compositor
-    if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
+    const tg = this.tgt, S = this.scr(), cw = S[0], ch = S[1], dpr = S[2], p = this.plan(cw, ch, tg && tg.px || this.pixel), k = p[0], rt = this.rt, w = p[1], h = p[2], big = this.fine();
+    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch && rt.big === big) return;
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; rt.big = big; rt.ck = big ? k : 1;
+    if (!(tg && tg.w)) Mem.setTex('rt', this.weigh(w, h, cw, ch, Glow.fmt()[0] === gl.RGBA16F ? 20 : 16, big));
+    // held by its lower left corner, as the blit was: the odd pixels past the screen fall off the top and the right
+    if (!(tg && tg.w)) { canvas.width = big ? cw : w; canvas.height = big ? ch : h; const s = canvas.style, css = k / dpr; s.top = big ? '' : 'auto'; s.width = big ? '' : w * css + 'px'; s.height = big ? '' : h * css + 'px'; }
     if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteFramebuffer(rt.fbo3); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); gl.deleteTexture(rt.hdr); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
@@ -1102,7 +1102,7 @@ const Render = {
     if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.ck, rt.h * rt.ck, gl.COLOR_BUFFER_BIT, gl.NEAREST);   // ck: 1 while the browser does the stretching (resize)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   // output area in CSS pixels → rectangle at the low resolution; returns the aspect ratio
