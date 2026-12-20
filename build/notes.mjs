@@ -9,6 +9,14 @@ export const NOTES = {
     ],
     en: [
       "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
+  664: {
+    ru: [
+      "🚦 Каждый водитель теперь сам смотрит на людей и на чужой транспорт и считает, кто где окажется: держит дистанцию за тихоходом, пропускает помеху справа на перекрёстке, ждёт пешеходов. Правило одно для такси, автобусов, тракторов, пожарных и всех остальных",
+      "🎓 Автошкола для ИИ: полигон с пешеходами, тихоходами, перекрёстками и встречным движением, где числа вождения выводятся обучением и сдают экзамен на трассах, которых обучение не видело; в игру попадают только числа, сдавшие экзамен",
+    ],
+    en: [
+      "🚦 Every driver now watches people and other vehicles itself and works out who will be where: it keeps its distance behind a slow one, gives way to the one on the right at a junction, waits for people on foot. One rule for taxis, buses, tractors, fire engines and everybody else",
+      "🎓 A driving school for the AI: a proving ground with people on foot, slow vehicles, junctions and oncoming traffic, where the numbers of driving are bred and then examined on tracks the training never saw; only numbers that pass the exam enter the game",
     ],
   },
   663: {

@@ -1431,10 +1431,49 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
   `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
   the driver of the game on the same stands by `node tools/arena.mjs board` before any of it moves into `Pilot`: hairpins, a narrow
-  street, fast bends, a hill with a corner at its foot, humps and a ramp, a half-shut street, a house in the way. The score counts what
-  a passenger and a town count: finished, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
+  street, fast bends, a hill with a corner at its foot, humps and a ramp, a half-shut street, a house in the way, people crossing and
+  walking in the lane, a slow leader, two crossing at a junction, others coming the other way through bends. The score counts what
+  a passenger and a town count: finished, people run over, vehicles run into, walls touched, time, time off the way, time in the air, jolts. Turning round and parking have
   their own courses (`tools/escape.mjs`, `tools/cones.mjs`). The numbers of the driver of the game are a ratchet
   (`tools/arena.limits.json`): a change to `Pilot` may lower them, never raise them. Test: `tools/arena.test.mjs`.
+- **A driver sees the people and the vehicles, whoever called it.** The look at who is on the way is in the one step every caller goes
+  through, `Pilot.drive`, like the wall: people and animals by `Pilot.life` (a caller that looked itself this step, with a skip of its
+  own, is not asked twice), every other vehicle of `Town.cars` by `Pilot.cars`. Before, each caller had eyes of its own or none
+  (`Pilot.go` saw people, a line follower saw cars through `Town.ahead`, a way handed straight to `Pilot.drive` saw neither), so what
+  a driver noticed depended on who had asked it to drive. `Pilot.cars` plans with the motion of the others: each is rolled on along its
+  own way (the one its driver follows, `c.lw`) and every place of that way has the time its body comes over it (at the soonest, pulling
+  away as hard as it can) and the time it has left (at the latest, at the pace it has); a place of my way is in conflict when those
+  times overlap the time my own body is over it. A leader is followed at the safe speed of Krauss; one standing or coming the other
+  way in my lane is stopped short of; of two whose ways cross the one on the right goes first. That last rule is fixed by where the
+  two are, never by who is there first: a rule by arrival times changes while the two brake for each other, each slows, each then
+  sees the place free, and they meet in it (measured: a car and a bus did exactly that). The one that waits takes a gap as the
+  gap-acceptance models do, and keeps `cm` cells more room beside the place one on the move will be over than beside one that stands,
+  so a vehicle that stopped to wait is not itself in the way. A caller that moves its line sideways on purpose (`o.ctl`: passing,
+  going round) judges that move itself, as with the wall. So does a caller that already spaces the vehicles by rules of its own
+  and says so (`cars: false`): the street traffic of `Town` (`TOWN_TR`: its cars are spaced and sent round each other by
+  `Town.round`; two sets of rules holding one car do not agree on who waits, so until that one is folded into `Pilot.cars` the
+  traffic keeps to its own), and the taxi on a shifted line or nudging aside one that does not give way (`TAXI_OWN`). Nobody else
+  may: the list of those two is checked. One that stands is judged by the corridor of `Town.ahead`
+  (`cs` of the two half widths): asking for more room than the caller above does, the driver stood for ever behind a car parked
+  at the kerb that nothing saw as a thing to go round. Built on: Krauss 1998 and the right-before-left junction of SUMO (Lopez et
+  al. 2018), arrival-time windows of its junction model, gap acceptance (Intend-Wait-Cross, Rasouli & Kotseruba 2022).
+  Tests: `tools/arena.test.mjs` (stands `walkers`, `leader`, `cross`, `oncoming`: nobody run over and no vehicle run into by `bare`,
+  which is `Pilot.drive` alone, nor by `pilot`), `tools/pilotcars.test.mjs` (closed loop of two drivers; one parked at the kerb;
+  who may say `cars: false`).
+- **The numbers of a driver are bred on stands it has not seen, one set for every kind.** The pace and the caution of a driver
+  (`PILOT_PACE`: bends, the lock, the pedals, walls, people, other vehicles) and the weights of its wheel (`PILOT_CTL`) are genes with
+  bounds (`tools/arena.genes.mjs`), not numbers put in by hand where they are used. `node tools/arena.mjs train` breeds them with the
+  separable CMA evolution strategy (Ros & Hansen 2008) from the numbers the game has: every set of a generation drives every stand
+  with two kinds of vehicle of that generation (car, tractor, van, fire engine in turn; a bus joins the examination) on variants of the stands drawn for it
+  (radii, places, paces, the timing of who crosses: `ARENA.stands(c, vr)`), the same variants for the whole generation and new ones
+  for the next, so a set that fits one radius or one timing does not last. The result is examined against the numbers of the game on
+  variants no generation saw, by every kind, and replaces them only if its total is lower and it is worse in no harm (people run
+  over, vehicles run into, kerbs hit, stands not finished). Three things follow. A bound is a law: no training buys pace with less
+  room than the lower bounds leave. There is one set: a kind differs by its class (`Vcls`) and a driver by its traits
+  (`Pilot.trait`), never by numbers bred for it alone. And a number of the driver that is not a gene is a defect of the table: a new
+  one goes into `PILOT_PACE` with a bound. Tests: `tools/arena.genes.test.mjs` (the strategy finds the bottom of a bowl with axes a
+  thousand times apart and one on a bound, the same seed the same answer; every number of `PILOT_PACE` has a gene and lies in its
+  bounds), `tools/arena.test.mjs` (the ratchet of the trained driver).
 - **A driver's thinking is counted, not timed, and makes no litter.** A manoeuvre search (`Plan.gen`: hybrid A\* with the
   Reeds–Shepp words, 73_plan.js, 73_rs.js) took a third of the frame of a town with a taxi and made half of its garbage. Two causes,
   now rules. A search that runs in slices keeps its loop in a function of its own and the generator only hands out the slices: a
