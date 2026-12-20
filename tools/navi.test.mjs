@@ -9,7 +9,7 @@ import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 import { GW as GENV_GW } from './genv.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '73_hnav', ...(NAVI ? [] : ['73_navi']), '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },   // (the fields and the pens: the trees of the terrain keep off them, T.smalls, which a way off the roads asks)
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '39_edge', '73_hnav', ...(NAVI ? [] : ['73_navi']), '79_farm', '79_pen'], { BigMap: {}, Minimap: {}, StShare: {}, KEEP: 34, now: () => performance.now(), Volc: { reach: () => 1 }, Ent: { reg() {} }, Town: { loaded: () => false } },   // (the fields and the pens: the trees of the terrain keep off them, T.smalls, which a way off the roads asks)
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.ROAD = ROAD; X.HNav = HNav;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
@@ -56,6 +56,15 @@ function check(w, R, car) {
   }
   return { n, bad, ped, badT, pedT, worst, wp };
 }
+// One lane, the middle: a road without marked lanes (RD_CLS ln 0: a dirt track) is driven along its middle; a way of the navigator must
+// not carry a shift to the side there (the third number of a point, the lane a car keeps to: Navi.rln), or every car that follows a
+// way of the navigator, the taxi first, drives a track as if it had two lanes. → [points on such a road, shifted ones, the first]
+function oneLane(w, R) {
+  const T = w.T; let n = 0, side = 0, at = null;
+  for (const p of R.pts) { if (Settle.over(T, p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3, []).some(s => Math.hypot(p[0] - s.x, p[1] - s.z) <= s.R + 3)) continue; T.at(p[0], p[1]);   // (inside a settlement the streets of its plan are driven: their own lanes)
+    const C = T.rd && Math.abs(T.rdl) < 3 ? X.RD_CLS[T.rd] : null; if (!C || C.ln || C.foot || C.rail) continue; n++; if (Math.abs(p[2] || 0) > .5) { side++; if (!at) at = [Math.round(p[0]), Math.round(p[1]), p[2]]; } }
+  return { n, side, at };
+}
 // places to go: points of streets in the settlements around, points of roads, points in the open country
 function places(w, seed) {
   const T = w.T, G = X.ST_G, out = [], r = X.RNG(seed);
@@ -84,6 +93,7 @@ function draw(w, R, file) {
 }
 
 const cmd = process.argv[2];
+let one = 0, oneS = 0, oneF = 0;
 let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, peds = 0, pedR = 0, tr = 0, tn = 0, tp = 0, hn = 0;
 const RD_CLS_FOOT = c => X.RD_CLS[c] && X.RD_CLS[c].foot;
 const fail = m => { fails++; console.log('FAIL', m); };
@@ -132,6 +142,7 @@ for (const [seed, site] of cases) {
     for (const car of [false, true]) {
       const t0 = performance.now(), R = route(w, a, b, car); ms += performance.now() - t0; N++;
       const R2 = route(w, a, b, car); if (JSON.stringify(R.pts) !== JSON.stringify(R2.pts)) fail(`seed ${seed}: ${Q[i].what} → ${Q[j].what} differs the second time`);
+      if (car) { const o = oneLane(w, R); one += o.n; if (o.side) { oneS += o.side; if (oneF++ < 3) fail(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${o.side} of ${o.n} points on a road of one lane are shifted to a side (first at ${o.at})`); } }
       const c = check(w, R, car); samples += c.n; offs += c.bad; const share = c.n ? c.bad / c.n : 0; worstShare = Math.max(worstShare, share);
       offT += c.badT; const bo = c.bad - c.badT, po = c.ped - c.pedT;   // outside the grown towns: strict
       if (car) { cars += c.n; peds += c.ped; if (c.ped) pedR++; if (c.ped > NAVI_PED) (po > NAVI_PED ? fail : townFail)(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${c.ped} of ${c.n} samples on footpaths, paths of parks or sidewalks (${po} outside the grown towns, first at ${c.wp}), ${Math.round(R.len)} long`); }
@@ -141,6 +152,7 @@ for (const [seed, site] of cases) {
     }
   }
 }
+console.log(`one lane: ${one} points of car ways on roads without marked lanes, ${oneS} shifted to a side`); if (!one) fail('no way of a car over a road of one lane was looked at');
 console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; ${hn} car routes from the home lot along the roads; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
 console.log(`crossings of a town on the street mask (over ${MASK_FAR} cells): ${maskFar}` + (maskAt ? ', first ' + maskAt : ''));
 if (process.env.MASKV) console.log('  by town: ' + [...maskBy].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));

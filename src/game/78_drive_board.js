@@ -293,7 +293,7 @@ Object.assign(Drive, {
   },
   pilot(c, dt) {
     if (c.route) return this.pilotRoute(c, dt);
-    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], y0 = c.dir * Math.PI / 2;
+    const lz = Town.lz(c), y0 = c.dir * Math.PI / 2;
     if (!c.um && Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.uf = 0; c.v = Math.max(0, c.v); return [0, 0]; }
     const u = Pilot.unbox(c, dt, () => Pilot.goal(c, Pilot.ray(lz, c.dir), c.x * c.dir), c.stuck > 1 || c.rev > 0 || Math.abs(_wrap(y0 - c.yaw)) > 1.75 && !(c.uf > 0));
     if (u) { c.lost = 0; c.stuck = 0; c.rev = 0; return u; }
