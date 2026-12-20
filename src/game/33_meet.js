@@ -25,7 +25,7 @@
 const MEET_GW = 124;
 // way: clear over a carriageway (KEEP of 32_land.js, what every way kept before the law) · walk: clear over a footway · dens: the most the lattice of trees keeps on the ground of a place (an open-grown tree here and there,
 // a place is no closed wood) · apart: between two trunks · minH: the least tree · door: round a way out of a door and a low thing
-const MEET = { way: 34, walk: 14, dens: .3, apart: 10, minH: 6, door: 3, step: [0, 2, 4, 6, 8, 12], bush: 3, patch: 12, lift: 30, cap: 120 };
+const MEET = { way: 34, walk: 14, dens: .3, apart: 10, minH: 6, door: 3, step: [0, 2, 4, 6, 8, 12], bush: 3, patch: 12, lift: 30, over: 40, light: 10, cap: 120 };
 // since MEET2_GW a meeting is a search over the joint variants of the two sides by their interests (Meet.seek, Meet.grow2); patch: how far
 // a stem may stand from the point of its lattice cell and be on its own patch · lift: the most a crown is carried up · cap: variants weighed per meeting
 const MEET2_GW = 125;
@@ -34,6 +34,12 @@ const MEET2_GW = 125;
 const MEET3_GW = 126;
 // since MEET4_GW the pattern kin: where no variant of a tree leaves the place whole, a tree of another species of the same land is weighed
 const MEET4_GW = 127;
+// since MEET5_GW a tree of the open land and the way beside it meet by the same search (Meet.road): before it the way cut the crown off at
+// its edge (Land.gen keeps the air of a way clear, _kp) and the tree stood there with half a crown
+const MEET5_GW = 129;
+// since MEET6_GW the houses of a place meet each other: a wall and what stands before it (Meet.walls), a lot and its neighbours along
+// the street (Settle.plan, place1: joined or a yard apart, never a crack between two windows)
+const MEET6_GW = 130;
 const Meet = {
   on(T) { return (T.gw | 0) >= MEET_GW; },
   settle(A, B, ok) {
@@ -138,6 +144,85 @@ const Meet = {
   two(T) { return (T.gw | 0) >= MEET2_GW; },
   three(T) { return (T.gw | 0) >= MEET3_GW; },
   four(T) { return (T.gw | 0) >= MEET4_GW; },
+  five(T) { return (T.gw | 0) >= MEET5_GW; },
+  six(T) { return (T.gw | 0) >= MEET6_GW; },
+  // The walls of the buildings of a place and what stands before them, by interests (the plan's step 'meet' since MEET6_GW). Before
+  // it a wall was decided by its own house alone: the end of a row was blind whether a neighbour stood there or not, and a house
+  // kept its windows against a wall that came later. A wall with windows wants light (MEET.light cells of air before it); two
+  // houses want each other's warmth where they touch. The patterns: party (two buildings that touch share the wall: blind on both
+  // sides, the windows are on the sides that have air), open (a blind wall with air before it has its windows). A wall with a
+  // neighbour nearer than the light it wants is short: an open meeting, counted (the lot's search in Settle.plan makes them few).
+  // P.meet.walls: { wall, whole, party, opened, short, ex }
+  walls(P) {
+    const S = P.S, ox = P.ox, oz = P.oz, n = S * S, ID = new Uint16Array(n), TOP = new Int16Array(n), LT = MEET.light, FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
+    const O = (P.meet || (P.meet = {})).walls = { wall: 0, whole: 0, party: 0, opened: 0, short: 0, ex: [] };   // (ex: a few of the walls that changed, [pattern, x, z, side])
+    P.bld.forEach((o, bi) => { for (const v of o.vols) { const top = (v.y0 | 0) + v.h; for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) for (let x = Math.max(0, v.x0 - ox); x <= Math.min(S - 1, v.x1 - ox); x++) { const i = z * S + x; if (top > TOP[i]) { TOP[i] = top; ID[i] = bi + 1; } } } });
+    P.bld.forEach((o, bi) => {
+      if (o.out) return;
+      for (const v of o.vols) {
+        if (!v.gl || v.lo || v.gt || v.F && v.F.pr || v.h < 9) continue; const y = (v.y0 | 0) + 3;
+        for (let sd = 0; sd < 4; sd++) {
+          const hz = !(sd & 1), a0 = hz ? v.x0 : v.z0, a1 = hz ? v.x1 : v.z1; if (a1 - a0 < 5 || sd === v.door) continue;
+          let ns = 0, own = 0, oth = 0, clear = 0;
+          for (let u = a0 + 1; u < a1; u += 2) {
+            ns++; let hit = 0;
+            for (let d = 1; d <= LT && !hit; d++) {
+              const x = (hz ? u : sd === 1 ? v.x1 : v.x0) + FX[sd] * d - ox, z = (hz ? sd === 2 ? v.z1 : v.z0 : u) + FZ[sd] * d - oz; if (x < 0 || z < 0 || x >= S || z >= S) break;
+              const i = z * S + x; if (ID[i] && TOP[i] > y) { hit = 1; if (d === 1) { if (ID[i] === bi + 1) own++; else oth++; } }
+            }
+            if (!hit) clear++;
+          }
+          if (own * 2 >= ns) continue;   // (a unit of its own building: the type's own business)
+          const bit = 1 << sd, blind = v.pw & bit; O.wall++;
+          if (oth * 2 >= ns) { if (!blind) { v.pw |= bit; O.party++; if (O.ex.length < 6) O.ex.push(['party', (v.x0 + v.x1) >> 1, (v.z0 + v.z1) >> 1, sd]); } O.whole++; }
+          else if (clear === ns) { if (blind) { v.pw &= ~bit; O.opened++; if (O.ex.length < 6) O.ex.push(['open', (v.x0 + v.x1) >> 1, (v.z0 + v.z1) >> 1, sd]); } O.whole++; }
+          else O.short++;
+        }
+      }
+    });
+  },
+  // The land's tree and the way its crown would hang over (a road, a footpath, a railway), by interests (Terr.small since MEET5_GW).
+  // The way: head (the air over it clear as high as those who go along it need: Roads.over) and its verge (a trunk off it: Terr.takes).
+  // The tree: soil (anywhere on its own patch of the lattice the land takes a tree) and its crown. The patterns: aside (the stem moves on
+  // its patch, off the way), lift (the crown is carried over the way on a clear stem: an avenue, the closed roof of a wood over its
+  // road), slim (a younger tree: a truce), kin (another species of the same land, the widest that stands whole first).
+  // → the tree as it stands (t itself where no way is under its crown, or where no variant leaves the way whole: there the way keeps
+  // its air and the crown is cut, an open meeting the test counts)
+  road(T, t) {
+    const sp0 = t.sp, r0 = sp0 ? Sp.cr(t) + 1 : 8; if (Roads.over(T, t.x, t.z, r0) < 0) return t;
+    const M = MEET, G = 30, gx = Math.floor(t.x / G) * G, gz = Math.floor(t.z / G) * G, STEP = [8, 4, 2, 1];
+    const weigh = t => {
+      const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? t.he || Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0;
+      const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.over, LSY - 28 - t.y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
+      const crOf = C => !sp ? 7 : Sx.dead ? 2 : Sp.crown(sp, C);
+      const Y = new Map(), yAt = v => { if (!v[0] && !v[1]) return t.y; const k = v[0] * 64 + v[1]; let y = Y.get(k); if (y === undefined) Y.set(k, y = T.takes(t.x + v[0], t.z + v[1], sp ? Sp.reach(sp, t.H, t.st ? C0 : 0) : 9, t.st)); return y; };
+      const I = [
+        v => yAt(v) < 0 ? 0 : 1,
+        v => v[3] ? 1 - v[3] / C0 : 1,
+        v => {
+          const y = yAt(v); if (y < 0) return 0; const C = C0 - v[3], r = crOf(C) + 1, lv = Roads.over(T, t.x + v[0], t.z + v[1], r); if (lv < 0) return 1;
+          return Math.max(Roads.gap / r, 1 - (lv - (y + v[2] + (sp ? this.base(sp, C) : C * .7))) / KEEP);
+        },
+      ];
+      const MV = [{ p: 'aside', i: 0, d: STEP, lo: gx + 3 - t.x, hi: gx + G - 4 - t.x }, { p: 'aside', i: 1, d: STEP, lo: gz + 3 - t.z, hi: gz + G - 4 - t.z },
+        { p: 'lift', i: 2, d: STEP, lo: up0, hi: upMax }, { p: 'slim', i: 3, d: STEP, lo: 0, hi: shMax }];
+      const r = this.seek([0, 0, up0, 0], I, MV, M.cap), v = r.v; let ok = r.s[0] >= 1 && r.s[2] >= 1;
+      const x = t.x + v[0], z = t.z + v[1], y = ok ? yAt(v) : t.y, C = C0 - v[3];
+      if (ok && v[2] > up0) { const air = Air.ceil(T, x, z, Math.ceil(crOf(C))); if (y + C + v[2] > air) { v[2] = Math.max(up0, Math.floor(air - y - C)); ok = I[2](v) >= 1; } }   // (a lifted crown stays under the air the planes need)
+      return { t, r, v, x, z, y, ok, C, up0 };
+    };
+    let q = weigh(t);
+    if (!q.ok && sp0 && !t.st && SP_BIOME[t.b]) {
+      const A = []; for (const k of SP_BIOME[t.b].t) if (k !== sp0 && SP[k] && SP[k].f !== 'g' && !A.some(o => o.sp === k)) A.push(Object.assign({}, t, { sp: k, H: clamp(t.H, SP[k].H[0], SP[k].H[1]), palm: 0 }));
+      A.sort((a, b) => Sp.reach(b.sp, b.H) - Sp.reach(a.sp, a.H) || (a.sp < b.sp ? -1 : 1));
+      for (const k of A) { const q2 = weigh(k); if (q2.ok && q2.r.whole) { q = q2; k.kd = 1; break; } }
+    }
+    if (!q.ok) return t;
+    const v = q.v, o = Object.assign({}, q.t, { x: q.x, z: q.z, y: q.y, H: q.C + v[2] });
+    if (o.sp) { if (v[2] > 0) { o.st = 1; if (v[2] !== q.up0 || v[3] || o.he) o.he = q.C; } else if (o.st) delete o.st; o.R = Math.ceil(Sp.reach(o.sp, o.H, v[2] ? q.C : 0)); }
+    o.rd = (v[0] || v[1] ? 1 : 0) | (v[2] > q.up0 ? 2 : 0) | (v[3] ? 4 : 0) | (o.kd ? 8 : 0);   // (how the meeting was settled: aside 1, lift 2, slim 4, kin 8)
+    return T.millYard && T.millYard(o) ? t : o;
+  },
   // leximin: the better of two outcomes is the one whose least satisfied interest is better off, then the next least (> 0: a is)
   cmp(a, b) {
     const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);

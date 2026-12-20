@@ -21,6 +21,9 @@ export const MAKERS = {
   place: { files: ['34_settle', '34_settle_plan', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',
     wants: { 'ground level enough to build on': 'Settle.geoSite', 'a door its way out': 'Settle.doorRect', 'headroom over every way': 'Meet.need', 'a trunk off the ways and walls': 'Meet.need', 'a gate where a road comes in': 'Edge.gates' },
     moves: { terrace: 'the ground of a place in levels along the slope', 'lot to its street': 'a lot turns with its street', yard: 'a yard is laid round what stands there', pit: 'a paved way leaves a pit of soil' } },
+  house: { files: [], is: 'a building of a place on its lot (its files are the place\'s: the lot of Settle.plan, the walls of 36_arch)',
+    wants: { 'light before its windows': 'Meet.walls', 'a wall shared where a neighbour touches': 'Meet.walls', 'its door on its street': 'Settle.doorRect', 'a lot as wide as its type': 'Arch.next' },
+    moves: { aside: 'the lot slides along its street', join: 'the lot takes the crack to its neighbour for a room', party: 'two walls that touch are one, blind on both sides', open: 'a blind wall with air before it has windows', slim: 'a narrower house (a truce)' } },
   road: { files: ['35_roads', '39_edge'], is: 'the road network between the places',
     wants: { 'a climb its class drives': 'Roads.climb', 'bends its class takes': 'Roads.bend', 'cheap ground under the line': 'Roads.cost', 'its corridor clear': 'Roads.on' },
     moves: { bend: 'the line bends at its midpoints', verge: 'the corridor narrows to the carriageway where nothing is driven', 'cut and fill': 'the profile cuts a bump and fills a dip' } },
@@ -47,8 +50,8 @@ export const MAKERS = {
 // who meets whom: [a, b, how it is settled now, by what, the third variants worth a pattern]
 export const MEETINGS = [
   ['trees', 'place', 'seek', 'Meet.grow2', 'the land\'s trees and the trees a place plants; open: a wall too near for any crown (a columnar form, a tree in a court). Left by bans: the trees of squares (Plaza), estate rows, deletions by later steps of the plan'],
-  ['trees', 'road', 'ban', 'Terr.clear', 'an avenue: the crown lifted over the verge; the line bent round a giant (Roads.cost reads the giants)'],
-  ['trees', 'rail', 'ban', 'Terr.clear', 'a cutting keeps its wood up to the fence; a lifted crown outside the gauge'],
+  ['trees', 'road', 'seek', 'Meet.road', 'the tree steps aside on its patch, carries its crown over the way or gives its place to a kin (an avenue). Left by a ban: the trunk off the verge (Terr.clear); left to the road: the line bent round a giant (Roads.cost reads the giants)'],
+  ['trees', 'rail', 'seek', 'Meet.road', 'the same search as beside a road (Roads.over knows the bed of a railway); open: a cutting that keeps its wood up to the fence'],
   ['trees', 'works', 'ban', 'Terr.onField', 'a hedge on the field edge, a tree in the corner a plough leaves; shade trees in a pen'],
   ['trees', 'air', 'forms', 'Air.ceil', 'already a form of the tree (kept under the surface); the low species of the land first'],
   ['trees', 'port', 'ban', 'Terr.clear', 'a row behind the quay'],
@@ -65,6 +68,7 @@ export const MEETINGS = [
   ['place', 'port', 'order', 'Port.site', 'the quay as a street of the town'],
   ['place', 'air', 'order', 'Air.site', 'kept apart on purpose (noise): the road between them is the meeting'],
   ['place', 'works', 'order', 'MillGen.site', 'a mill at the edge of its village, the field ways as its streets'],
+  ['house', 'house', 'seek', 'Meet.walls', 'neighbours along a street: joined wall to wall or a yard of light apart, the wall decided by what stands before it. Open: walls short of light at the backs and corners of lots (back yards as one green, a court), a window into a window, the sun side'],
   ['place', 'place', 'order', 'Settle.earlier', 'two places grown together share a street (a town over a cell border)'],
   ['road', 'road', 'forms', 'Xing.pair', 'the kinds are scored already (Xplan): the nearest thing to a search in the code'],
   ['road', 'rail', 'forms', 'Rail.passes', 'a level crossing or a bridge by classes'],

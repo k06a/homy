@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  666: {
+  668: {
     ru: [
       "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
       "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
@@ -13,6 +13,22 @@ export const NOTES = {
       "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
       "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
       "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
+    ],
+  },
+  667: {
+    ru: [
+      "🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель",
+    ],
+    en: [
+      "🏘️ Houses now settle things with their neighbours. Where two houses touch they share a blind wall and their windows look where there is light. A blind wall with nobody before it got its windows. A lot slides along its street so that two houses have a yard or a shared wall between them, not a crack",
+    ],
+  },
+  666: {
+    ru: [
+      "🛣️ Деревья у дорог, троп и рельсов больше не стоят с половиной кроны. Дерево теперь договаривается с дорогой: отступает на шаг, поднимает крону над полотном, как в аллее, или уступает место родичу своей земли",
+    ],
+    en: [
+      "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
     ],
   },
   665: {

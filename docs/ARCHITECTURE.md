@@ -3899,6 +3899,35 @@ widest first, and comes in when everything is whole (`kd: 1`). The land's intere
 species at this point; no crown is cut. In the 24 places: planted trees 3715 → 4046 (359 as a kin), open proposals 1243 → 912;
 trees of the land 559 → 589 (34 as a kin). This is how the library grows: an open signature, a pattern, a number.
 
+**A tree of the open land and the way beside it** (`MEET5_GW`, world version 129, `Meet.road`, asked by `Terr.small`). Before it the way won twice: a
+ban kept every trunk off its verge (`Terr.clear`), and the air it keeps (`_kp` of `Land.gen`) cut off whatever part of a crown
+hung over it, so a tree beside a road stood with half a crown. The interests: the way wants its air clear as high as those who go
+along it need (`Roads.over`: the surface and `KEEP`, a walker's headroom over a footpath, the bed of a railway as a road; a way in a
+tunnel keeps none) and its verge free of trunks; the tree wants soil on its own patch of the lattice (`Terr.takes`: every
+condition `small()` asks of its own point) and its whole crown. The patterns: aside (within its cell of the lattice, so the
+spacing of the trunks holds), lift (the crown carried over the way on a clear stem, up to `MEET.over`: an avenue, the closed roof
+of a wood over its road), slim, kin. `t.rd` tells how it was settled (aside 1, lift 2, slim 4, kin 8). Where no variant leaves the
+way whole the tree stays as it was and the way cuts its crown: an open meeting, counted by `tools/meet.test.mjs` (`PART=ways`,
+ceiling `CUT`), never a tree taken away. Six worlds, 7331 trees: 26 of 117 crowns over a way were cut by it; now 18 trees stepped
+aside, 9 carry the crown over the way, none is cut.
+The trees are the same asked in any order.
+
+**The houses of a place meet each other** (`MEET6_GW`, world version 130). Before it a wall was decided by its own house alone
+and a lot by the order of placing: the end of a row was blind whether a neighbour stood there or not, a house kept its windows
+against a wall that came later, and two lots stood as near as their yard rings let them, with a crack between two walls with
+windows. The interests of a house towards its neighbour: light before its windows (`MEET.light` cells of air), a wall shared
+where they touch, its door on its street, a lot as wide as its type. Two steps, both by the law:
+- the lot (`place1` of `Settle.plan`): `Meet.seek` over the slide along the street and the width on each side. Each side wall is
+  whole when it is joined to the neighbour or a yard of light apart. Patterns: aside, join (the lot takes the crack for a room),
+  slim (a narrower house, at most a fifth: a truce);
+- the walls (`Meet.walls`, the plan's step 'walls', when every building stands, so no order decides): two buildings that touch
+  share the wall (party: blind on both sides), a blind wall with air before it has its windows (open). A wall with a neighbour
+  nearer than its light is short: an open meeting in `P.meet.walls` (`{ wall, whole, party, opened, short }`).
+In the 24 places (`tools/meet.test.mjs`, `PART=houses`, measured from the buildings, ceiling `SHORT`): 23 walls kept windows
+against a neighbour they touch and 50 were blind before open air, now none; walls short of light 310 → 110 of 2446; homes 411 →
+405 (lots moved, the greedy order after them changed). Open: the backs and corners of lots (back yards as one green, a court),
+a window into a window, the sun side.
+
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
 of naming; the cap; 300 drawn meetings never end worse than they start), `world` (every tree leaves ground, ways, walls and
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
