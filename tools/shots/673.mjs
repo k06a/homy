@@ -1,4 +1,4 @@
-// Build 672: a cloud hides the sun behind it (20_gl.js FS_SKY: the far haze of a cloud takes the air, not the finished sky with
+// Build 673: a cloud hides the sun behind it (20_gl.js FS_SKY: the far haze of a cloud takes the air, not the finished sky with
 // its disc). The camera looks at the sun through a rain deck, and at the sun between heaps of cumulus.
 import { game, view, LOAD } from './lib.mjs';
 const sun = `(G) => { const s = G.Walk.w.meta.spawn, S = G.Sky.sun; return [s.x, s.z - 20, s.y + 6, Math.atan2(S[0], S[2]), Math.asin(S[1]) - .15]; }`;
