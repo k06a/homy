@@ -3,12 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  667: {
+  668: {
     ru: [
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
     ],
     en: [
       "🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it",
+    ],
+  },
+  667: {
+    ru: [
+      "🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель",
+    ],
+    en: [
+      "🏘️ Houses now settle things with their neighbours. Where two houses touch they share a blind wall and their windows look where there is light. A blind wall with nobody before it got its windows. A lot slides along its street so that two houses have a yard or a shared wall between them, not a crack",
     ],
   },
   666: {

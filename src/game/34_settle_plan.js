@@ -325,6 +325,7 @@ yield 'footpaths';
     };
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
     let satT = satS;
+    const WALLS = Meet.six(L.T);
     const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satT) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satT) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satT) : cnt(x0 - b, z0, x0 - a, z1, satT);
     const place1 = (px, pz, w, d, sb, g, fr) => {
       let dir = -1, bv = 0;
@@ -333,10 +334,32 @@ yield 'footpaths';
       const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
       if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
-      const fits = (x0, z0) => { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
+      const fits = (x0, z0, sx1 = sx, sz1 = sz) => { const x1 = x0 + sx1 - 1, z1 = z0 + sz1 - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
       if (!fits(x0, z0)) return null;
       const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }
+      if (WALLS) {
+        // the lot and its neighbours along the street (33_meet.js, since MEET6_GW): the side walls of both want to be whole, joined to
+        // the neighbour or a yard of light apart; a crack between two walls serves neither. The patterns: aside (the lot slides
+        // along its street), join (the lot takes the crack for a room and stands wall to wall), slim (a narrower house: a truce)
+        const ux = dir & 1 ? 0 : 1, uz = dir & 1 ? 1 : 0, LT = MEET.light, len = ux ? sx : sz, dep = ux ? sz : sx;
+        const air = (a, c0, sg) => {   // the cells of air from the side wall at a (along the street) to the nearest building, up to LT
+          let g = LT;
+          for (let f = 1; f < 4; f++) for (let d = 1; d <= g; d++) {
+            const x = ux ? a + sg * d : c0 + (dep * f >> 2), z = ux ? c0 + (dep * f >> 2) : a + sg * d;
+            if (x < 0 || z < 0 || x >= S || z >= S) break; if (m[z * S + x] === BLD) { g = d - 1; break; }
+          }
+          return g === 0 || g >= LT ? 1 : g / LT;
+        };
+        const a0 = ux ? x0 : z0, c0 = ux ? z0 : x0, F = new Map();
+        const ok = v => { const k = v[0] * 4096 + v[1] * 64 + v[2]; let r = F.get(k); if (r === undefined) { const a = a0 + v[0] - v[1], l = len + v[1] + v[2]; F.set(k, r = fits(ux ? a : c0, ux ? c0 : a, ux ? l : sx, ux ? sz : l) ? 1 : 0); } return r; };
+        const lo = -Math.max(0, Math.min(LT - 1, len - Math.max(20, Math.round(len * .8))));   // (a narrower house: a truce, at most a fifth of it)
+        const q = Meet.seek([0, 0, 0], [ok, v => ok(v) && air(a0 + v[0] - v[1], c0, -1), v => ok(v) && air(a0 + v[0] + len - 1 + v[2], c0, 1), v => Math.min(1, (len + v[1] + v[2]) / len)],
+          [{ p: 'aside', i: 0, d: [8, 4, 2, 1], lo: -8, hi: 8 }, { p: 'join', i: 1, d: [0, 4, 2, 1], lo, hi: LT - 1 }, { p: 'join', i: 2, d: [0, 4, 2, 1], lo, hi: LT - 1 }], 80);
+        if (q.s[0] >= 1 && (q.v[0] || q.v[1] || q.v[2])) {
+          const a = a0 + q.v[0] - q.v[1], l = len + q.v[1] + q.v[2]; if (ux) { x0 = a; return { x0, z0, x1: x0 + l - 1, z1: z0 + sz - 1, dir }; } z0 = a; return { x0, z0, x1: x0 + sx - 1, z1: z0 + l - 1, dir };
+        }
+      }
       return { x0, z0, x1: x0 + sx - 1, z1: z0 + sz - 1, dir };
     };
     const place = (px, pz, w, d, sb, g, fr) => {
@@ -595,6 +618,7 @@ yield 'urban';
     }
     // the land's own trees and undergrowth on the levelled ground of the place, by needs and forms (33_meet.js)
     if (Meet.on(L.T)) { yield* (Meet.two(L.T) ? Meet.grow2(L, P, s, VD, prop) : Meet.grow(L, P, s, VD)); yield 'meet'; }
+    if (Meet.six(L.T)) { Meet.walls(P); yield 'walls'; }   // the walls of the houses and what stands before them
     yield 'doors';
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1, und) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [], u: [] }); (und ? a.u : o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
