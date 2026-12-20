@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  673: {
+  674: {
     ru: [
       "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
       "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
@@ -13,6 +13,14 @@ export const NOTES = {
       "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
       "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
       "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
+    ],
+  },
+  673: {
+    ru: [
+      "☁️ Облако закрывает солнце, луну и звёзды: раньше диск солнца просвечивал сквозь тучу, особенно на телефоне, а теперь он светит только в просветах между облаками",
+    ],
+    en: [
+      "☁️ A cloud hides the sun, the moon and the stars: the disc of the sun used to show through a cloud, most of all on a phone, and now it shines only in the gaps between the clouds",
     ],
   },
   672: {
