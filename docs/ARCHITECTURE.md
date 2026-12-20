@@ -2952,7 +2952,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   settlement at its first end (the roads that run on from the home street) had its nodes written so, the copy of a worker had
   none, and a point set on the big map by the end of the home street threw in `Roads.snap` (the way of the player and of a taxi).
   Guard: `tools/rdends.test.mjs` (the world of that report; on every world such roads name their nodes on the page and on taken
-  cells, and `Roads.snap` answers the same on both, for a car and for a walker). A cell that did not come is made by the read and
+  cells, and `Roads.snap` answers the same on both, for a car and for a walker). **And what a thread keeps on a road to work with
+  it stays with that thread:** the other half of the same rule. The page hangs its working state on the roads it drives along (the
+  lane paths of the traffic, `r.tp`, and on each the set of the stream cars made, the tables of the paces, the far cars); a pack
+  says what a road is, the same whatever its thread has done with it since, so those names are listed (`RD_STAY`) and left
+  behind, and nothing is carried as an empty shell of itself (a Set or a Map copied key by key is `{}`: `Roads.pack` leaves one
+  out). The pack used to copy all of it. A page under a tight memory budget lets cells go (`Roads.fit`) and asks a worker for them
+  again; the worker answered with the copy the page had shared, and the road came back with lane paths whose set of made cars was
+  an empty object: the traffic of the roads threw at its first loop over it, again at every turn, and rested, on a phone riding
+  out of a town. A new thing kept on a road by one thread gets its name into `RD_STAY` in the same change. Guard:
+  `tools/rdcache.test.mjs` (the world of that report and others: no lane path in a pack, no Set or Map as `{}`, the pack of a
+  cell names the same things before and after the traffic used its roads, and after the round page → worker → page the traffic
+  runs and every lane has a real set). A cell that did not come is made by the read and
   counted (`Roads.late`). Guard:
   `tools/rdcell.test.mjs` (285,000 points of the land and 14 columns on roads, bridges and railways read from cells that came are
   the worker's; the page makes no line and no profile for them). **A column the page makes waits for the cell it reads:** which
