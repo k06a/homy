@@ -55,8 +55,8 @@ try {
     check(await get(at) === 0 && await get(fa) === 0, 'the place of the new block ' + at + ' and the place over the finger ' + fa + ' are empty');
     await tap(f);
     check(await get(at) !== 0, 'the block is put where its mark was'); check(await get(fa) === 0, 'no block is put under the finger'); }
-  // 4. the brush paints the cube it marks
-  await hand(`G.Walk.setMode('paint')`);
+  // 4. the brush paints the cube it marks (another colour is taken into the hand: the marked cube is the block put a step ago)
+  await hand(`G.Build.blk = { m: G.Build.blk.m, c: '#3060e0' }; G.Walk.setMode('paint')`);
   { const f = await far(), a0 = await get(f.mark), b0 = await get(f.finger), id = await ev(`G.Walk.w.bid(G.Build.blk.m, G.Build.blk.c)`);
     check(a0 !== id, 'the marked block is not of the colour in the hand yet'); await tap(f);
     check(await get(f.mark) === id, 'the brush paints the block its mark was on'); check(await get(f.finger) === b0, 'the block under the finger keeps its colour'); }
