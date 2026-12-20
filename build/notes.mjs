@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  668: {
+    ru: [
+      "✈️ В полёте дальняя земля появляется заметно быстрее: город, который видно только издалека, больше не планируется целиком (деревья и подлесок в нём сажаются, когда к нему подходят), а место каждой мельницы и ветропарка игра ищет один раз, а не в каждом потоке",
+    ],
+    en: [
+      "✈️ In flight the far land comes in noticeably sooner: a town that is only seen from afar is no longer planned whole (its trees and undergrowth are planted when somebody comes close), and the place of every windmill and wind farm is searched for once, not in every thread",
+    ],
+  },
   667: {
     ru: [
       "🏘️ Дома в поселениях теперь договариваются с соседями. Где два дома касаются, у них общая глухая стена, а окна выходят туда, где есть свет. Глухая стена, перед которой никого нет, получила окна. Участок сдвигается вдоль улицы так, чтобы между домами был либо двор, либо общая стена, а не щель",
