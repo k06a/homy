@@ -1,4 +1,4 @@
-// Build 671: one lane, the middle. The home street as a dirt track (two ruts with grass between): a car alone keeps to the middle of it,
+// Build 678: one lane, the middle. The home street as a dirt track (two ruts with grass between): a car alone keeps to the middle of it,
 // and two that meet move over to the sides and pass (Town.lz, Town.oneLane; the ways of the navigator: Navi.rln).
 import { game, TOWN, view, LOAD } from './lib.mjs';
 // the camera over the middle of the track, `back` cells behind where the cars were held (window.OLX), looking along the street
