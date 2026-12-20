@@ -122,6 +122,9 @@ export const WORLDS = [
   { seed: 20261224, type: 'cottage', site: ['town', 'forest'], biome: 'meadow', gh: 13, gl: 13, gw: 129 },
   // gw 130: the houses of a place meet each other (a wall and what stands before it, a lot and its neighbours)
   { seed: 20261225, type: 'cottage', site: ['town'], biome: 'meadow', gh: 13, gl: 13, gw: 130 },
+  // gh 14, gw 131: houses laid out by a parti (43_parti.js): the home and the neighbours of its street
+  { seed: 20261226, type: 'manor', site: ['town'], biome: 'meadow', nb: 'street', gh: 14, gl: 13, gw: 131 },
+  { seed: 20261227, type: 'dutch', site: ['town', 'river'], biome: 'autumn', nb: 'dense', floors: 3, gh: 14, gl: 13, gw: 131 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
