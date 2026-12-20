@@ -3,12 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  669: {
+  670: {
     ru: [
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
     ],
     en: [
       "🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it",
+    ],
+  },
+  669: {
+    ru: [
+      "☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
+      "🕊️ К облаку можно подлететь, облететь его, войти в туман внутри и подняться над облаками: земля видна в просветах, а горы и самолёты заходят за облака и выходят из-за них",
+      "🌇 Облака освещает солнце этого часа: светлые верхушки, тень одного облака на другом, тёмное основание у толстых туч, а на закате тёплые бока и фиолетовая тень",
+    ],
+    en: [
+      "☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
+      "🕊️ Fly up to a cloud, around it, into the mist inside and above the clouds: the land shows through the gaps, and hills and planes pass behind the clouds and come out again",
+      "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade",
     ],
   },
   668: {
