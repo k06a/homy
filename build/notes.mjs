@@ -9,6 +9,8 @@ export const NOTES = {
     ],
     en: [
       "⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger",
+    ],
+  },
   670: {
     ru: [
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
