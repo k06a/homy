@@ -2723,6 +2723,18 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **A mesh is held once: its bytes live in the buffer of the card and nowhere on the page.** The profile of build 665 found every
+  mesh held twice since the second renderer came: the buffer of the card and a typed array of the same bytes on the mesh object
+  (`_cpu`), kept so that either renderer could be given the bytes at any time: tens of megabytes of a phone's budget, and one more
+  copy made at every upload. What the card holds is not kept on the page as well; whoever needs the bytes later takes them from
+  the card. `Mesh`, `QMesh` and `GridMesh` (`20_gl.js`) upload to the first renderer always and keep nothing; a tile is joined
+  by a copy on the card (`copyBufferSubData`); `read(off, len)` gives the bytes back from the card (`getBufferSubData`, it waits
+  for the card: the saved view at a leave, the verifier, tests). The second renderer is given the bytes as they pass through
+  upload (`Wgpu.took`), joins on its own card (`Wgpu.joined`, `copyBufferToBuffer`), and reads a mesh from the first card once
+  only when the mesh was made before it came (`Wgpu.vbo`). A new kind of mesh, or a new reader of mesh bytes, follows the same
+  three doors and adds no field that holds the bytes. A lost card gives zeros, so nothing is saved from it (`packViewSnap`).
+  Test: `tools/meshonce.test.mjs` (the three kinds give back what they were given; no mesh of a walked world holds a typed
+  array; both cards hold the same bytes after upload, patch and join with no read in between).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was

@@ -5,12 +5,12 @@
 const LandStream = Object.assign(Land.prototype, {
   // Pack GPU-ready QMesh buffers (groups + far LODs + RayFar horizon tiles) into a compact binary ViewSnap for ~100ms instant save restore
   packViewSnap() {
-    if (typeof gl === 'undefined' || !gl || this.groups.size < 4) return null;
+    if (typeof gl === 'undefined' || !gl || this.groups.size < 4 || gl.isContextLost()) return null;   // (a lost card gives no bytes back: the snap of the last save stays)
     const groups = [], lods = [], rays = [];
     for (const [gk, g] of this.groups) {
       if (!g || !g.mesh || (!g.no && !g.nt)) continue;
       const bytes = g.mesh.bytes | 0;
-      const buf = bytes > 0 ? (g.mesh._cpu ? g.mesh._cpu.slice(0) : g.mesh.read(0, bytes)) : new Uint8Array(0);
+      const buf = bytes > 0 ? g.mesh.read(0, bytes) : new Uint8Array(0);
       const ns = g._ns | 0, nq = g._nq != null ? g._nq : Math.max(0, g.no - ns);
       groups.push([gk, nq, g.nt | 0, ns, g.y0, g.y1, buf, g._sbuf || null]);
     }
@@ -24,7 +24,7 @@ const LandStream = Object.assign(Land.prototype, {
         if (!l.mesh || (!l.no && !l.nt)) continue;
         const bytes = l.mesh.bytes | 0; if (bytes <= 0) continue;
         const ns = l._ns | 0, nq = l._nq != null ? l._nq : Math.max(0, l.no - ns);
-        const lbuf = l.mesh._cpu ? l.mesh._cpu.slice(0) : l.mesh.read(0, bytes);
+        const lbuf = l.mesh.read(0, bytes);
         lods.push([k, key, nq, l.no | 0, l.nt | 0, ns, l.x0, l.z0, l.x1, l.z1, l.y0, l.y1, lbuf, l._sbuf || null]);
       }
     }

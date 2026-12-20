@@ -402,7 +402,7 @@ window.G = {
   Sim, Nav, Flora, Lv, lvHash, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG,
   Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Babble, BAB_L,
   Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, trI, bench,
-  dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, yardFree, yardWay, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT },
+  dbg: { maskCells, bytesOf, greedyQuads, quadsToVerts, QuadBuf, packQuads, QMesh, GridMesh, Mesh, compile, VS_MAIN, FS_MAIN, gl, PADB, fbm, vnoise, genPlan, buildHouse, furnishWorld, yardFree, yardWay, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT },
 };
 Guard.arm(window.G);   // every tick / update / frame of the modules runs isolated from here on (01_guard.js)
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume

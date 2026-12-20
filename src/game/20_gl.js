@@ -796,6 +796,9 @@ const InstVbo = {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, mats, 0, n * 16);
   },
 };
+// The bytes of a mesh live in one place: the buffer of the card. The page keeps no copy of them (a second renderer is given them
+// as they pass through upload, or reads them back from the card once: Wgpu.took, Wgpu.vbo). RULE "A mesh is held once".
+const cardBytes = (vbo, off, len) => { const a = new Uint8Array(len); if (len && vbo) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a; };
 class Mesh {
   constructor() {
     this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.iv = null; this.nq = 0; this.bytes = 0;   // bytes — what the buffer takes on the graphics card (counted in Mem)
@@ -807,33 +810,25 @@ class Mesh {
   }
   upload(buf, nq) {
     this.nq = nq;
-    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf);
-    this._wver = (this._wver | 0) + 1;
     if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; }
-    if (typeof Wgpu !== 'undefined' && Wgpu.active) { this._glDirty = 1; return; }
-    this._glDirty = 0; QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
-  }
-  _syncGl() {
-    if (!this._glDirty || !this._cpu) return;
-    this._glDirty = 0; QuadIdx.ensure(this.nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, this._cpu, gl.STATIC_DRAW);
+    QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf); this._wver = (this._wver | 0) + 1;
   }
   // bytes from off on, within what upload gave the buffer
   sub(off, buf) {
-    if (this._cpu) { const u = buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf; if (off + u.length <= this._cpu.length) this._cpu.set(u, off); }
-    this._wver = (this._wver | 0) + 1;
-    if (typeof Wgpu !== 'undefined' && Wgpu.active) { this._glDirty = 1; return; }
-    if (this._glDirty) this._syncGl(); else { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf, off); this._wver = (this._wver | 0) + 1;
   }
+  // the bytes as the card holds them (tests, and a second renderer that was not there at upload: a read from the card waits for it)
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   draw(q0, n) {
     if (n <= 0 || q0 + n > this.nq) return;
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, null, 1); return; }
-    if (this._glDirty) this._syncGl();
     if (this.vao) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); }
   }
   drawInst(q0, n, mats, count) {
     if (n <= 0 || count <= 0 || q0 + n > this.nq) return;
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, mats, count); return; }
-    if (this._glDirty) this._syncGl();
     if (!this.vao) return;
     if (typeof gl.drawElementsInstanced !== 'function' || typeof gl.vertexAttribDivisor !== 'function') {
       for (let i = 0; i < count; i++) { gl.uniformMatrix4fv(PM.u.uModel, false, mats.subarray(i * 16, i * 16 + 16)); this.draw(q0, n); }
@@ -854,7 +849,6 @@ class Mesh {
   }
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
-    this._cpu = null;
     if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
@@ -878,57 +872,35 @@ class QMesh {
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
   upload(d) {
     this._drop();
-    this._cpu = new Uint8Array(d.buf.buffer ? new Uint8Array(d.buf.buffer, d.buf.byteOffset, d.buf.byteLength) : d.buf);
-    this._wver = (this._wver | 0) + 1;
-    const deferGl = typeof Wgpu !== 'undefined' && Wgpu.active;
-    if (!deferGl) { this._glDirty = 0; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); }
-    else this._glDirty = 1;
-    this._set(d, d.buf.byteLength, deferGl);
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, d.buf); this._wver = (this._wver | 0) + 1;
+    this._set(d, d.buf.byteLength);
   }
+  // parts: new records (typed arrays) and ranges [off, len] of the records the buffer holds now, which are copied on the card
   join(parts, bytes, d) {
-    const oc = this._cpu, cpu = new Uint8Array(bytes); let o = 0; this._drop();
-    const deferGl = typeof Wgpu !== 'undefined' && Wgpu.active;
-    if (deferGl) {
-      for (const p of parts) {
-        if (p.buffer) { cpu.set(p, o); o += p.length; }
-        else { if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
-      }
-      this._cpu = cpu; this._glDirty = 1; this._wver = (this._wver | 0) + 1; this._set(d, bytes, true);
-      return;
-    }
-    if (this._glDirty && oc) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, oc, gl.STATIC_DRAW); this._glDirty = 0; }
+    let o = 0; this._drop();
     const old = this.vbo, b = gl.createBuffer();
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); gl.bindBuffer(gl.COPY_READ_BUFFER, old);
     for (const p of parts) {
-      if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); cpu.set(p, o); o += p.length; }
-      else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
+      if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); o += p.length; }
+      else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); o += p[1]; }
     }
-    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._cpu = cpu; this._wver = (this._wver | 0) + 1; this._set(d, bytes, false);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b;
+    if (typeof Wgpu !== 'undefined') Wgpu.joined(this, parts, bytes); this._wver = (this._wver | 0) + 1; this._set(d, bytes);
   }
-  _syncGl() {
-    if (!this._glDirty || !this._cpu) return;
-    this._glDirty = 0;
-    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, this._cpu, gl.STATIC_DRAW);
-    if (this.nq && !this.vo) this.vo = this._vao(0);
-    if (this.nt && !this.vt) this.vt = this._vao(this.nq * 16);
-  }
-  // the records as the card holds them (tests and the verifier only: a read from the card waits for it)
-  read(off, len) {
-    if (this._cpu && off === 0 && len <= this._cpu.length) return this._cpu.slice(0, len);
-    if (this._glDirty) this._syncGl();
-    const a = new Uint8Array(len); if (len) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a;
-  }
+  // the records as the card holds them (tests, the verifier, the saved view, and a second renderer that was not there at upload:
+  // a read from the card waits for it)
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; }
-  _set(d, bytes, deferGl) {
+  _set(d, bytes) {
     Mem.gpu += bytes - this.bytes; this.bytes = bytes; this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
-    if (!deferGl) { if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16); }
+    if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
     if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
     if (d.gbuf) this.gm = new GridMesh(d.gbuf);
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawQMesh(this, q0); return; }
-    if (this._glDirty) this._syncGl();
     if (q0 || !(this.nq + this.ns || this.gm)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
     if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
     if (this.sm) this.sm.draw(0, this.ns);
@@ -937,7 +909,7 @@ class QMesh {
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
     if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
-    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = this._cpu = null; Mem.gpu -= this.bytes; this.bytes = 0;
+    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
 
@@ -954,20 +926,20 @@ const GridIdx = (() => {
 })();
 class GridMesh {
   constructor(buf) {
-    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf); this._wver = 1;
     this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GridIdx); gl.bindVertexArray(null); this.bytes = buf.byteLength; Mem.gpu += this.bytes;
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf); this._wver = 1;
   }
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   draw() {
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawGrid(this); return; }
     gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0);
   }
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
-    this._cpu = null;
     if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
