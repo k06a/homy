@@ -98,6 +98,12 @@ const Wx = {
   // made anew). levels(view): how many of them a view of that many cells needs, so that the last one covers it whole.
   span(l) { return (WX.N * (.5 - 1 / 14) * WX.S - 1024 - WX.S) * (1 << l); },
   levels(view) { let n = 1; while (n < WX.L && this.span(n - 1) < view) n++; return n; },
+  skyR() { return this.span(WX.L - 1) / 1.15; },   // the view the whole map of the clouds is made for: the curve of the sky on the little planet
+  // the curve of the sky for a land bent by k from the flat radius w on, seen from the height E: o[0] its k, o[1] its flat radius
+  curve(k, w, E, o = [0, 0]) {
+    const R = Math.max(w / .4, this.skyR()), ws = Math.max(w, R * .4);
+    o[0] = Math.min(k, Render.planetK(R, E, ws, 0, this._sk || (this._sk = [0, 0, 0, 0, 0]))); o[1] = ws; return o;
+  },
   reach() { return WX.N * WX.S / 2 * (1 << Math.max(0, this.nl - 1)); },   // the half side of the last level alive
   // how much of the sky light and of the sun a cloud of that weather leaves: the twin of wxLit (19_wx.js), from the same numbers
   light(r, g, b) { const L = WXL, c = sstep(L.c0, L.c1, r), gl = 1 - L.gloom * (L.gc * sstep(L.g0, L.g1, r) + L.gr * g + L.gs * b), o = this._li || (this._li = [0, 0, 0]); o[0] = (1 - L.sky * c - L.th * b) * gl; o[1] = 1 - L.sun * c; o[2] = (1 - L.csky * c - L.cth * b) * gl; return o; },
@@ -291,7 +297,7 @@ const Wx = {
     // The levels the view needs (a little ahead of it: the view grows smoothly, a level is there before the land it covers shows).
     // After a jump of the clock all of them are made at once; otherwise one job at a time, a portion a frame: the level that is the
     // most overdue (its age against its period WX.P, or the eye this far from its middle) goes next.
-    const want = this.levels((w.fogR || 0) * 1.15), lv = this.lv;
+    const want = this.levels((this.bent ? Math.max(w.fogR || 0, this.skyR()) : w.fogR || 0) * 1.15), lv = this.lv;   // (a sky with a curve of its own is seen as far as its map goes)
     for (let l = want; l < lv.length; l++) if (lv[l] && lv[l].map && !(this.job && this.job.l === l)) { lv[l].back = lv[l].map; lv[l].map = null; }   // a level the view no longer needs: made anew before it is shown again
     if (!this.map || jump || this.dirty) { this.dirty = false; for (let l = 0; l < want; l++) { this.begin(l, qx, qz); while (this.job) this.step(1e9); } }
     else {
@@ -384,7 +390,13 @@ const Wx = {
     gl.uniform4f(u.uWxH, Math.max(WX.H - cam.eye[1], 170), WX.DH, this.reach(), this.gloom);
     // the clouds as bodies (19_wx.js): where their base is from the eye, how many steps a ray may take (more on a faster device; none from
     // straight above without perspective: the map shows the land), the bend of the little planet around the eye, the depth of the camera
-    const pk = this.pk, bent = cam.bk > 0 && Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz) < 8; pk[0] = bent ? cam.bk : 0; pk[1] = bent ? cam.bw : 0;
+    const pk = this.pk, bent = cam.bk > 0 && Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz) < 8;
+    // THE SKY HAS A CURVE OF ITS OWN. The land is bent so that its far edge sets behind the horizon, and that edge follows the view; the
+    // clouds are not what the view ends at. Bent with the land of a short view they came down to the horizon a kilometre away and stood
+    // there as a white wall over the far land. Their curve is that of the widest view the map of the clouds has (Wx.skyR), never
+    // tighter, so the sky is the same at every quality; a view wider than that bends them as it bends its land.
+    this.bent = bent;
+    if (bent) this.curve(cam.bk, cam.bw, cam.eye[1], pk); else pk[0] = pk[1] = 0;
     gl.uniform4f(u.uWxC, WX.H - cam.eye[1], cam.ortho ? 0 : clamp(Math.round(64 + 5 * Quality.cur()), 64, 128), pk[0], pk[1]);
     gl.uniform3fv(u.uWxF, cam.f); gl.uniform2f(u.uWxZ, cam.p[10], cam.p[14]);
     { const a = this._li2 || (this._li2 = new Float32Array(WX.L * 2)); for (let l = 0; l < this.nl; l++) { const L = this.lv[l]; a[l * 2] = ((L.ox / L.S) % 1024 + 1024) % 1024; a[l * 2 + 1] = ((L.oz / L.S) % 1024 + 1024) % 1024; } gl.uniform2fv(u.uWxI, a); }

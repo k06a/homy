@@ -530,6 +530,18 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the sources: the sky draws by `wxCast`
   from the numbers of `WXC`, writes its depth, stacks no planes over the eye). *A cloud is of cubes of the scale of the world near the eye*: the map of the weather is coarse (a texel of the near level is 12.8 m), and a body cut by its texels alone stands over a street as slabs. The body is a field of heights between the middles of the texels: the cell between four of them is cut into small columns (`WXC.sub` a side: 4 on the near level, 2 on the next, 1 beyond), each as tall as the four heights blended at its middle, in steps as fine as it is narrow, so the rim of a cloud is rounded from the side and from under. The ray walks two grids, one inside the other (`wxCast`, `Wx.cast`): the cells between the texels, with the hints for the clear blocks (a block is clear with its ring of a texel), and the small columns of a cell with no more reads of the map. Finer detail is made by the ray, never by a finer map: the map is what the rain, the shade on the land and the far levels read. `tools/cloud.test.mjs` holds the ray against a walk in small steps through the same field, and the cost of a ray from the street.
 
+- **The sky does not shrink with the view** (`Wx.curve`, `Wx.skyR` in `src/game/25_wx.js`). A device that hides the end of what
+  is loaded belongs to what ends there and to nothing else. On the little planet the land is bent so that its far edge sets behind
+  the horizon, and that edge follows the view (`Render.planetK`); the clouds do not end where the land does, so they are not bent
+  by the land's curve. They have the curve of the widest view their map is made for, never a tighter one, and the map is made as
+  far as that curve shows it (every level, whatever the view): the sky is the same at every quality and on every device, and a
+  view wider than the map bends the clouds as it bends its land. A new layer of the sky (or anything else that is not bounded by
+  the loaded land) takes its curve here, never from the camera. (A report: a white wall on the horizon and a white haze over the
+  far land. Measured: the base of the clouds, 544 over the eye, came down to the level of the eye at 0.7 to 1.1 of the view at
+  every quality, at 980 for a view of 1000, and stood there as a wall of cloud sides in front of the far land; in the flat world
+  the same clouds were a deck high in the sky.) Test: `tools/skycurve.test.mjs` (the defect in numbers; with the sky's curve the
+  base stays up as far as with the widest view; one curve for every shorter view; never bent more than the land; every level of
+  the map alive; the sources), `tools/cloud.test.mjs` (the ray and its twin on the bent layer).
 ### Smoke is not matter
 
 Two things fly through the air of the world, and they are never drawn alike. **Matter** on its way to the ground (the rubble of a

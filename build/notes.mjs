@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  683: {
+    ru: [
+      "☁️ Ушла белая стена на горизонте: на маленькой планете облака загибались вместе с землей и уже в километре опускались к горизонту, закрывая даль белым. Теперь у неба своя кривая, и облака стоят высоко при любом качестве картинки",
+    ],
+    en: [
+      "☁️ The white wall on the horizon is gone: on the little planet the clouds were bent with the land and came down to the horizon a kilometre away, hiding the distance in white. The sky has a curve of its own now, and the clouds stay high at every quality",
+    ],
+  },
   682: {
     ru: [
       "💡 На слабых устройствах быстрая езда стала плавнее: свет для еще не построенных участков мира теперь считает фоновый поток, а не кадр",

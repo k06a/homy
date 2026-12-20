@@ -1130,8 +1130,8 @@ const Render = {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LEQUAL);
   },
   _pk: [0, 0, 0, 0, 0],
-  planetK(R, E, w, off) {
-    const c = this._pk; if (Math.abs(c[0] - R) < R * .01 && Math.abs(c[1] - E) < 1 && Math.abs(c[2] - w) < 1 && Math.abs(c[3] - off) < 1) return c[4];
+  planetK(R, E, w, off, c = this._pk) {   // (c: the last answer of a caller with a curve of its own, the sky)
+    if (Math.abs(c[0] - R) < R * .01 && Math.abs(c[1] - E) < 1 && Math.abs(c[2] - w) < 1 && Math.abs(c[3] - off) < 1) return c[4];
     const g = WL0 - 1, e = Math.max(E, g + 1), top = LSY + 4, far = R + off, n = 48;
     let k = 1.6 / R;
     for (let i = 0; i < 30; i++) {
