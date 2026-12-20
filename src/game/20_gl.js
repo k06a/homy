@@ -1066,19 +1066,37 @@ const SKYFOG = [.78, .9, 1];
 const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
 
 const Render = {
-  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
+  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1, ck: 1, big: false },
   far: 1200, near: .35, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
+  // does a pass of this frame draw finer than a game pixel (then the canvas is as large as the screen, see resize)
+  fine() { return !!this.present || !!(Optic.on && !VR.two); },
+  // The picture of a screen of cw×ch device pixels at a pixel size px: [k screen pixels a game pixel, its width, its height].
+  plan(cw, ch, px) { const k = Math.max(1, Math.round(Math.min(cw, ch) / px)); return [k, Math.ceil(cw / k), Math.ceil(ch / k)]; },
+  // What it weighs, bytes: the colour targets (the picture, the finished one, its HDR codes) and the depth, plus the canvas itself with
+  // its copy for the compositor (b: bytes a pixel of the targets; big: the canvas has the screen's pixels).
+  weigh(w, h, cw, ch, b, big) { return w * h * b + (big ? cw * ch : w * h) * 8; },
+  scr() { const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3); return [tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), tg && tg.h || Math.max(2, Math.round(innerHeight * dpr)), dpr]; },
+  // Every texture that has the picture's size, were the picture drawn at the pixel size px, bytes (Quality.fits asks before a step):
+  // the targets and the canvas exactly, the rest (the far pass, the bloom, the HDR twin) by the number of pixels.
+  cost(px) {
+    const rt = this.rt, S = this.scr(), p = this.plan(S[0], S[1], px), T = Mem.texs, at = rt.w * rt.h || 1;
+    return this.weigh(p[1], p[2], S[0], S[1], Glow.fmt()[0] === gl.RGBA16F ? 20 : 16, rt.big) + ((T.far || 0) + (T.bloom || 0) + (T.hdr || 0)) * p[1] * p[2] / at;
+  },
   resize() {
-    // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
-    // without a shader: one game "pixel" = k×k screen pixels.
+    // The scene and the post-processing run at a low resolution (~100k pixels), one game "pixel" = k×k screen pixels.
+    // The canvas holds the game's pixels, not the screen's: the browser stretches it k times without smoothing (image-rendering:
+    // pixelated, style.css), the very picture a blit to a canvas of the screen's size made, and the canvas with its copy for the
+    // compositor weighs k×k times less (a phone at 3 device pixels a point and k = 2: 25 MB → 6). Only a pass that draws finer
+    // than a game pixel takes the screen's own (big: the lenses of a phone viewer, an instrument looked through, 79_art.js).
     Hdr.init();
-    const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
-    const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
-    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
-    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * (Glow.fmt()[0] === gl.RGBA16F ? 20 : 16) + cw * ch * 8);   // the colour targets (the picture, the finished one, its HDR codes) and the depth, plus the canvas itself with its copy for the compositor
-    if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
+    const tg = this.tgt, S = this.scr(), cw = S[0], ch = S[1], dpr = S[2], p = this.plan(cw, ch, tg && tg.px || this.pixel), k = p[0], rt = this.rt, w = p[1], h = p[2], big = this.fine();
+    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch && rt.big === big) return;
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; rt.big = big; rt.ck = big ? k : 1;
+    if (!(tg && tg.w)) Mem.setTex('rt', this.weigh(w, h, cw, ch, Glow.fmt()[0] === gl.RGBA16F ? 20 : 16, big));
+    // held by its lower left corner, as the blit was: the odd pixels past the screen fall off the top and the right
+    if (!(tg && tg.w)) { canvas.width = big ? cw : w; canvas.height = big ? ch : h; const s = canvas.style, css = k / dpr; s.top = big ? '' : 'auto'; s.width = big ? '' : w * css + 'px'; s.height = big ? '' : h * css + 'px'; }
     if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteFramebuffer(rt.fbo3); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); gl.deleteTexture(rt.hdr); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
@@ -1123,7 +1141,7 @@ const Render = {
     if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.ck, rt.h * rt.ck, gl.COLOR_BUFFER_BIT, gl.NEAREST);   // ck: 1 while the browser does the stretching (resize)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   // output area in CSS pixels → rectangle at the low resolution; returns the aspect ratio

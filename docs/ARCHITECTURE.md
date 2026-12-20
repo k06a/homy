@@ -3776,6 +3776,33 @@ Design and migration: `docs/WORLDGEN.md`.
     (poolwatch.test, part 8, both sides). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
     garbage, a system ends the hidden pages that hold the most, and the workers are the part that is had again for nothing, started
     by the first land that needs them when the page is shown.
+  - *The budget sees the whole count.* Two visits of one phone (builds 664 and 665, the sharpest picture chosen) ended without a
+    goodbye with the page's own sum at 246 and 248 of its 260 MB: inside the budget, so nothing was ever taken down. The budget
+    counted what the quality gives back (the picture, the reach of the land); JavaScript on the page and the worker held 30 to 130
+    MB beside it in the same visit, and by the sum of all three both visits ended at the highest sum they had reached (337 and 357
+    MB; every moment lived through was under 340). The whole count has a bound of its own, `MEM_ALL` budgets, and `Mem.over()` is
+    the fuller of the two: the picture alone against its budget, or everything counted against the bound of the whole (part
+    `whole` of `tools/slim.test.mjs`: the two states the phone ended in read over, the states it lived in do not).
+  - *A step is weighed before it is taken.* The pixels of the picture move in whole steps of the screen (k screen pixels a game
+    pixel), so one step of the quality can ask for every texture of the picture's size at once: on a screen of 1320×2388 the step
+    to its own pixels is 47 MB, and the rule "no step up above 85% of the budget" looked at what was held, not at what the step
+    would add; taken at 84%, it stood at 97%, and both visits ended seconds after it. A step up asks first
+    (`Quality.fits` → `Render.cost`: the targets and the canvas exactly, the passes of the picture's size by their pixels,
+    `Mem.over(more)`): one that would not leave the count under `Quality.QFIT` is not taken, and the smaller step is tried in its
+    place (part `step`: the same step refused with 60 MB of room and taken with 140). Whatever grows in steps is asked what the
+    step costs before it is taken; a rule that reads only what is held is always one step late.
+  - *A buffer is as large as what it shows.* Of the textures of a phone 56 MB were two buffers of the size of the largest case,
+    held at any quality. The canvas had the screen's pixels while the picture had a quarter or a twenty-fifth of them, and the last
+    blit did the stretching: the canvas now holds the game's pixels and the browser stretches it (`image-rendering: pixelated`,
+    held by the lower left corner, a whole number of screen pixels a game pixel; 25 MB → 6 at two screen pixels a game pixel, 1 at
+    five). Only a pass that draws finer than a game pixel takes the screen's own pixels and gives them back (`Render.fine()`:
+    the lenses of a phone viewer, an instrument looked through). The window of light was 160×128×160 cells on every device, ten
+    bytes a cell: a device of a small budget takes 128×96×128 (`LV.small`, 31 MB → 15) and moves it twice as often, so its edge
+    is never nearer to the player than in the large one, on foot or in flight (`Land.lvo`, `Land.lvm`: 32 cells, as far as the
+    light of the sky spreads; parts `canvas` and `light`).
+  - *A report of a visit names its world.* Neither report could be visited again: the place was in it, the world was not. The
+    log keeps the code of the world last played in and the player's choice between sharpness and distance (`Log.world`, the
+    `world:` line of a report; `tools/log.test.mjs`).
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
