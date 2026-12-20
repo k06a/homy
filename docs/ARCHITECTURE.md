@@ -3910,6 +3910,22 @@ ceiling `CUT`), never a tree taken away. Six worlds, 7331 trees: 26 of 117 crown
 aside, 9 carry the crown over the way, none is cut.
 The trees are the same asked in any order.
 
+**The houses of a place meet each other** (`MEET6_GW`, world version 130). Before it a wall was decided by its own house alone
+and a lot by the order of placing: the end of a row was blind whether a neighbour stood there or not, a house kept its windows
+against a wall that came later, and two lots stood as near as their yard rings let them, with a crack between two walls with
+windows. The interests of a house towards its neighbour: light before its windows (`MEET.light` cells of air), a wall shared
+where they touch, its door on its street, a lot as wide as its type. Two steps, both by the law:
+- the lot (`place1` of `Settle.plan`): `Meet.seek` over the slide along the street and the width on each side. Each side wall is
+  whole when it is joined to the neighbour or a yard of light apart. Patterns: aside, join (the lot takes the crack for a room),
+  slim (a narrower house, at most a fifth: a truce);
+- the walls (`Meet.walls`, the plan's step 'walls', when every building stands, so no order decides): two buildings that touch
+  share the wall (party: blind on both sides), a blind wall with air before it has its windows (open). A wall with a neighbour
+  nearer than its light is short: an open meeting in `P.meet.walls` (`{ wall, whole, party, opened, short }`).
+In the 24 places (`tools/meet.test.mjs`, `PART=houses`, measured from the buildings, ceiling `SHORT`): 23 walls kept windows
+against a neighbour they touch and 50 were blind before open air, now none; walls short of light 310 → 110 of 2446; homes 411 →
+405 (lots moved, the greedy order after them changed). Open: the backs and corners of lots (back yards as one green, a court),
+a window into a window, the sun side.
+
 **Tests.** `node tools/test.mjs meet`: `seek` (a third variant is found where the stem's place alone has none; leximin; the order
 of naming; the cap; 300 drawn meetings never end worse than they start), `world` (every tree leaves ground, ways, walls and
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
