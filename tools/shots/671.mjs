@@ -1,19 +1,15 @@
-// Build 671: what a phone holds, and what its budget sees (tools/slim.test.mjs). The phone of the reports: 440×796 points at three
-// device pixels a point, an iPhone's user agent, no navigator.deviceMemory. The line at the top is written by the picture's own steps
-// from the game's numbers at that moment (Mem, Quality, the canvas).
+// Build 671: on a touch screen a hand with a mark acts where the mark is (Walk.tapHit). The wide pickaxe on a phone on its side: its
+// box at the crosshair and a finger (the ring) that comes down away from it, then the land after the tap.
 import { game, TOWN, LOAD } from './lib.mjs';
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1';
-const PRE = `Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => undefined });`;
-// fair weather, noon, a look over the street from 12 cells up; the quality held against the frame rate of a software renderer
-const Q = `(()=>{ const W = G.Walk, p = W.p; G.Quality.lock = 4; G.Wx.mode = 1; G.Wx.dirty = true; W.night = false; if (!p.fly) W.act('fly'); p.y += 12; p.vy = 0; p.yaw += 2.4; p.pitch = -.3; return 1 })()`;
-const LABEL = `(()=>{ const M = G.Mem, rt = G.Render.rt, c = document.getElementById('c'), mb = v => Math.round((v || 0) / 1048576); let e = document.getElementById('memlab'); if (!e) { e = document.createElement('div'); e.id = 'memlab'; e.style.cssText = 'position:fixed;left:8px;right:8px;top:236px;z-index:99;background:rgba(0,0,0,.72);color:#fff;font:600 13px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;text-align:center'; document.body.appendChild(e); }
-  e.textContent = 'picture ' + rt.w + '×' + rt.h + ' · canvas ' + c.width + '×' + c.height + ' (the screen: ' + Math.round(innerWidth * devicePixelRatio) + '×' + Math.round(innerHeight * devicePixelRatio) + ') · targets and canvas ' + mb(M.texs.rt) + ' MB · window of light ' + G.Walk.w.lv.sx + '×' + G.Walk.w.lv.sy + '×' + G.Walk.w.lv.sz + ', ' + mb(M.texs.lv) + ' MB · game ' + Math.round(M.mb()) + ' of ' + Math.round(M.budget) + ' MB · with JavaScript and the worker ' + Math.round(M.whole()) + ' of ' + Math.round(M.budget * G.MEM_ALL); return 1 })()`.replace(/\n/g, ' ');
+const FX = 600, FY = 130;
+const SET = `(()=>{ const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.night = false; G.Law.harm = () => false; G.Fix.on = 0; if (W.tp) W.act('tp');
+  Object.assign(p, { x: s.x + .5, z: s.z - 30.5, yaw: 3.14, pitch: -.6 }); W.setMode('del'); G.Build.setDig(3);
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:${FX - 22}px;top:${FY - 22}px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);background:rgba(255,255,255,.25);pointer-events:none;z-index:99';
+  document.body.appendChild(d); return 1; })()`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'phone', w: 440, h: 796, dpr: 3, ua: UA, pre: PRE, start: [...game(TOWN, 20261129), Q], shots: [
-      { name: 'phone-picture', note: 2, title: 'A phone of 1320×2388 pixels: the canvas has the size of the picture and the browser stretches it; the window of light is the small one. The same picture as before, 35 MB less', steps: ['wait:20000', LOAD, 'wait:30000', LOAD, 'wait:10000', LABEL, 'wait:500'] },
-      { name: 'phone-whole', note: 1, title: 'The same phone with the sharpest picture chosen and the quality one step under the screen\'s own pixels: the step would add 64 MB, the count is weighed with it first, and the quality stays', steps: [`(()=>{ const Q = G.Quality, M = G.Mem, R = G.Render; Q.bias = -2; Q.lock = null; Q.q = 3.3; R.pixel = Q.px(); const g = Q.grow(3.8), f = Q.fits(3.8), e = document.getElementById('memlab'); G.frame(performance.now()); e.textContent = 'quality 3.3, picture ' + R.plan(1320, 2388, Q.px(3.3)).slice(1).join('×') + ' · the next step (3.8): ' + R.plan(1320, 2388, Q.px(3.8)).slice(1).join('×') + ', ' + Math.round(g / 1048576) + ' MB more · the count now ×' + M.over().toFixed(2) + ' of its bound, with the step ×' + M.over(g).toFixed(2) + ' · ' + (f ? 'it fits (under ×' + Q.QFIT + '): taken' : 'it does not fit (×' + Q.QFIT + ' is the line): not taken'); Q.lock = 3.3; return 1 })()`, 'wait:1500'] },
-      { name: 'report-world', note: 3, title: 'The head of the report of this visit as the log gives it (☰ → Screen and sound → 🧾): the line "world:" under the last state is the code of the world played in', steps: [`(()=>{ const e = document.getElementById('memlab'); e.style.textAlign = 'left'; e.style.whiteSpace = 'pre-wrap'; e.style.wordBreak = 'break-all'; e.style.font = '600 11px/1.4 ui-monospace,monospace'; G.Log.ctx = G.Log.snap(); e.textContent = G.Log.text(G.Log.rec()).split('\\n').slice(0, 4).join('\\n'); return 1 })()`, 'wait:800'] },
-    ] },
+  start: ['size:852,393', ...game({ ...TOWN, site: ['town'] }, 20261129), SET, LOAD, 'wait:6000'],
+  shots: [
+    { name: 'pickaxe-mark', title: 'The mark of the wide pickaxe at the crosshair; the finger comes down away from it (the ring)', note: 1, steps: ['wait:3000'] },
+    { name: 'pickaxe-tap', title: 'After the tap: the pickaxe took the box its mark showed, the land under the finger is whole', note: 1, steps: [`G.Build.tap(G.Walk.tapHit(${FX}, ${FY})); 1`, 'wait:6000'] },
   ],
 };
