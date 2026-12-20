@@ -125,6 +125,8 @@ export const WORLDS = [
   // gh 14, gw 131: houses laid out by a parti (43_parti.js): the home and the neighbours of its street
   { seed: 20261226, type: 'manor', site: ['town'], biome: 'meadow', nb: 'street', gh: 14, gl: 13, gw: 131 },
   { seed: 20261227, type: 'dutch', site: ['town', 'river'], biome: 'autumn', nb: 'dense', floors: 3, gh: 14, gl: 13, gw: 131 },
+  // gw 132: a lift in every building whose top floor lies more than 12 m over the ground, towers as wide as stairs and lift want (49_dwell.js HOIST_GW)
+  { seed: 20261228, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 132 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

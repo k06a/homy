@@ -121,7 +121,7 @@ const Hoist = {
         if (i === open) { if (there) w.removeInst(d); continue; }
         if (there) continue;
         const x = h.door[0] - (along ? 0 : 1), z = h.door[1] - (along ? 1 : 0), r = along ? 1 : 0;
-        if (!d) { d = makeInst(it, x, h.y[i], z, r); d.tmp = c.key + ':' + i; d.inside = true; doors.set(i, d); }
+        if (!d) { d = makeInst(it, x, h.y[i], z, r); d.tmp = c.key + ':' + i; d.inside = true; d.hold = 1; doors.set(i, d); }
         if (w.canPlace(it, x, h.y[i], z, r, 0)) w.addInst(d);
       }
     });
