@@ -4574,6 +4574,20 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
   no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
+- **A record is whole when its maker hands it over: no reader fills it in for the others.** A report from a phone (build 674) showed
+  the frame of the sports grounds stopped by an error on arriving in a town: `Sport.grounds` read the height of the town from
+  `P.s`, the settlement of the plan, and there was none. The plan had no such field of its own. The census of the residents wrote it
+  into the plan in passing (`Folk.popG`), and thirty readers in twenty files read it; as long as the census was made in the frame
+  that first saw the town every reader came after it. Once the census came in steps (the rule above), a system of the frame could
+  ask the plan first. The readers that guarded themselves were no better off: `Sport.day` kept an empty timetable for the day and
+  `Sport.site` found no meadows, quietly. Making work lazy or stepped changes who comes first, so the order of the askers must
+  never be what a record rests on. The rule: (1) a field that readers of a record use is written by the maker of the record, before
+  anybody can get the record (`Settle.planInit` puts `s` into the plan it starts; the half-made plan the steps hide has it too);
+  (2) what is made later than the record is reached through the call that makes it (`Folk.pop(P, s)`, `Sport.grounds(P)`,
+  `Urban.net(P)`), never by reading the field and hoping somebody has been there; (3) nobody else writes the maker's fields.
+  Test: `tools/planown.test.mjs` (the plan names its settlement at every stop of its steps and before any census; the frame of
+  the grounds, `Sport.tick`, runs on a plan nobody has counted the residents of and finds the grounds it finds after the census;
+  no file but `34_settle_plan.js` assigns the settlement of a plan).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
