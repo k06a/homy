@@ -28,10 +28,7 @@ const LBench = {
   async run(o) {
     o = o || {}; const N = o.n || 20, me = this; me.log = [];
     me.say('light bench · ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 100));
-    if (Game.state !== 'walk') {
-      Object.assign(P, { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 });
-      UIStart.setSeed(20261129); me.say('loading the library…'); await me.until(() => Lib.done && Lib.loaded >= Lib.total, 180000); Game.play(); await me.until(() => !!Walk.w, 60000); await me.sleep(3000);
-    }
+    me.say('waiting for the game and its library…'); await Perf.start({ seed: 20261129 });   // one way into a world for every run of the page (Perf.start)
     Quality.lock = o.q != null ? o.q : Quality.cur(); me.tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     const W = Walk, p = W.p, sp = W.w.meta.spawn;
     W.dayT = 1080 + 36; Life.h = 22; Sky.t = null; Sky.tick(0, W.dayT); Town.carT = 0; Town.routeT = 0; Town.rdN = 0;
@@ -65,5 +62,5 @@ const LBench = {
     window.LBENCH = res; me.say('done · window.LBENCH'); return res;
   },
 };
-if (!IN_WORKER && /[?&]lbench/.test(location.search)) setTimeout(() => LBench.run().catch(e => LBench.say('error: ' + (e.stack || e))), 4000);
+if (!IN_WORKER && /[?&]lbench/.test(location.search)) setTimeout(() => LBench.run().catch(e => LBench.say('error: ' + (e && e.message || e) + '\n' + (e && e.stack || ''))), 0);
 if (!IN_WORKER) window.LBench = LBench;

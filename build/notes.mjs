@@ -3,12 +3,50 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  674: {
+  678: {
     ru: [
       "☁️ Ближние облака сложены из мелких кубиков: вместо плит по 13 метров над улицей теперь округлые кучевые облака с кубиком около 3 метров, со скруглённым краем и выпуклым низом. Вдали облака те же",
     ],
     en: [
       "☁️ Near clouds are built of small cubes: instead of slabs 13 metres wide over the street there are rounded cumulus clouds of cubes about 3 metres, with a rounded rim and a curved underside. Far clouds are the same",
+    ],
+  },
+  677: {
+    ru: [
+      "⚽ Исправлена ошибка на спортивных площадках: при входе в город игра могла сообщить о сбое, и свободные мячи на площадках не появлялись, пока жители города ещё не были сосчитаны",
+    ],
+    en: [
+      "⚽ Fixed an error on sports grounds: on entering a town the game could report a failure, and no free balls lay on the grounds while the residents of the town were not yet counted",
+    ],
+  },
+  676: {
+    ru: [
+      "⏱️ Замер по ссылке (?perf=…) больше не обрывается ошибкой, если при открытии страницы игра возвращает вас в сохраненный мир: замер ждет, пока игра запустится, и идет в открытом мире. Раньше на телефоне он начинался раньше, чем мир успевал открыться",
+    ],
+    en: [
+      "⏱️ A measuring run opened by a link (?perf=…) no longer ends with an error when the page takes you back into your saved world: the run waits for the game to start and goes on in the world that is open. On a phone it used to begin before the world had opened",
+    ],
+  },
+  675: {
+    ru: [
+      "✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
+      "🧠 Игра занимает меньше памяти: каждая сетка мира и моделей раньше лежала дважды, на видеокарте и еще раз в памяти страницы. Теперь только на видеокарте; на телефоне это десятки мегабайт",
+    ],
+    en: [
+      "✈️ The picture no longer freezes for a second when an airliner or a windmill first comes into sight: a background thread draws their models now, not the frame",
+      "🧠 The game takes less memory: every mesh of the world and of the models used to be held twice, on the graphics card and once more in the page's memory. Now only the card holds it; on a phone that is tens of megabytes",
+    ],
+  },
+  674: {
+    ru: [
+      "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
+      "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
+      "🧾 В отчёте о падении теперь есть код мира: место из отчёта можно открыть снова",
+    ],
+    en: [
+      "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
+      "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
+      "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
     ],
   },
   673: {

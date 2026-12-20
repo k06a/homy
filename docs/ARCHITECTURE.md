@@ -2769,6 +2769,31 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   with a stored number: `node tools/perf.mjs base.html head.html` runs both by turns and a change counts only past the spread of the
   turns and an absolute floor (`tools/perf.lib.mjs` `METRICS`). Every PR gets that comparison against main (`.github/workflows/perf.yml`,
   the perf ratchet); a gating regression fails the check. Test: `tools/perf.test.mjs` (noise, floors, gates).
+- **A mesh is held once: its bytes live in the buffer of the card and nowhere on the page.** The profile of build 665 found every
+  mesh held twice since the second renderer came: the buffer of the card and a typed array of the same bytes on the mesh object
+  (`_cpu`), kept so that either renderer could be given the bytes at any time: tens of megabytes of a phone's budget, and one more
+  copy made at every upload. What the card holds is not kept on the page as well; whoever needs the bytes later takes them from
+  the card. `Mesh`, `QMesh` and `GridMesh` (`20_gl.js`) upload to the first renderer always and keep nothing; a tile is joined
+  by a copy on the card (`copyBufferSubData`); `read(off, len)` gives the bytes back from the card (`getBufferSubData`, it waits
+  for the card: the saved view at a leave, the verifier, tests). The second renderer is given the bytes as they pass through
+  upload (`Wgpu.took`), joins on its own card (`Wgpu.joined`, `copyBufferToBuffer`), and reads a mesh from the first card once
+  only when the mesh was made before it came (`Wgpu.vbo`). A new kind of mesh, or a new reader of mesh bytes, follows the same
+  three doors and adds no field that holds the bytes. A lost card gives zeros, so nothing is saved from it (`packViewSnap`).
+  Test: `tools/meshonce.test.mjs` (the three kinds give back what they were given; no mesh of a walked world holds a typed
+  array; both cards hold the same bytes after upload, patch and join with no read in between).
+- **A big model is made by a worker; the page only takes its buffers.** The profile of the flight (build 665) found the picture
+  frozen for a second each time an airport came into sight: the first airliner was drawn (`bakeItem`) and meshed (`decodeItem`)
+  inside a frame, 0.9 s, and each part of a windmill likewise. Ships had their own way round this; now it is one law. `Bake`
+  (`60_lib.js`) asks a worker of the pool (`LodPool.bake`) for a model by kind and key; the worker draws and meshes it and moves
+  the buffers back; the page makes the `ItemModel` of them. A kind is registered by the module that owns the description
+  (`Bake.kinds.lib` for the catalog, `Bake.kinds.mill` for the parts of mills). Whoever puts a big thing into the world on its
+  own clock asks first and comes again: `Lib.warm(it)` is true when the model can be had without a long frame (it is there, or
+  it is small: `Model.big`, more than 250³ voxels, is the line) and false while a worker is at it; `Mill.ask(key)` the same for
+  a part. Who must have the model this instant (a tap of the player, a vehicle from the net) still makes it on the page, and so
+  does everyone when there is no worker. The build keeps the item files that describe a big model in the bundle of the workers
+  (`build/build.mjs`, by the size of the model, not by a list of names). A new big thing follows the same door: a kind, an ask,
+  a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
+  millisecond to ask and a few to take; a part of a mill comes by itself; with no worker the page makes it at once).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was
@@ -3853,6 +3878,33 @@ Design and migration: `docs/WORLDGEN.md`.
     (poolwatch.test, part 8, both sides). And the workers rest with a hidden page whose world stands still (`LodPool.nap`): a suspended page collects no
     garbage, a system ends the hidden pages that hold the most, and the workers are the part that is had again for nothing, started
     by the first land that needs them when the page is shown.
+  - *The budget sees the whole count.* Two visits of one phone (builds 664 and 665, the sharpest picture chosen) ended without a
+    goodbye with the page's own sum at 246 and 248 of its 260 MB: inside the budget, so nothing was ever taken down. The budget
+    counted what the quality gives back (the picture, the reach of the land); JavaScript on the page and the worker held 30 to 130
+    MB beside it in the same visit, and by the sum of all three both visits ended at the highest sum they had reached (337 and 357
+    MB; every moment lived through was under 340). The whole count has a bound of its own, `MEM_ALL` budgets, and `Mem.over()` is
+    the fuller of the two: the picture alone against its budget, or everything counted against the bound of the whole (part
+    `whole` of `tools/slim.test.mjs`: the two states the phone ended in read over, the states it lived in do not).
+  - *A step is weighed before it is taken.* The pixels of the picture move in whole steps of the screen (k screen pixels a game
+    pixel), so one step of the quality can ask for every texture of the picture's size at once: on a screen of 1320×2388 the step
+    to its own pixels is 47 MB, and the rule "no step up above 85% of the budget" looked at what was held, not at what the step
+    would add; taken at 84%, it stood at 97%, and both visits ended seconds after it. A step up asks first
+    (`Quality.fits` → `Render.cost`: the targets and the canvas exactly, the passes of the picture's size by their pixels,
+    `Mem.over(more)`): one that would not leave the count under `Quality.QFIT` is not taken, and the smaller step is tried in its
+    place (part `step`: the same step refused with 60 MB of room and taken with 140). Whatever grows in steps is asked what the
+    step costs before it is taken; a rule that reads only what is held is always one step late.
+  - *A buffer is as large as what it shows.* Of the textures of a phone 56 MB were two buffers of the size of the largest case,
+    held at any quality. The canvas had the screen's pixels while the picture had a quarter or a twenty-fifth of them, and the last
+    blit did the stretching: the canvas now holds the game's pixels and the browser stretches it (`image-rendering: pixelated`,
+    held by the lower left corner, a whole number of screen pixels a game pixel; 25 MB → 6 at two screen pixels a game pixel, 1 at
+    five). Only a pass that draws finer than a game pixel takes the screen's own pixels and gives them back (`Render.fine()`:
+    the lenses of a phone viewer, an instrument looked through). The window of light was 160×128×160 cells on every device, ten
+    bytes a cell: a device of a small budget takes 128×96×128 (`LV.small`, 31 MB → 15) and moves it twice as often, so its edge
+    is never nearer to the player than in the large one, on foot or in flight (`Land.lvo`, `Land.lvm`: 32 cells, as far as the
+    light of the sky spreads; parts `canvas` and `light`).
+  - *A report of a visit names its world.* Neither report could be visited again: the place was in it, the world was not. The
+    log keeps the code of the world last played in and the player's choice between sharpness and distance (`Log.world`, the
+    `world:` line of a report; `tools/log.test.mjs`).
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).
@@ -4336,6 +4388,15 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **What starts by itself waits for the game, not for a clock.** The start of the page ends in one of two states: the player is in
+  the world of the last visit, or the start screen is shown; `Game.up` says that it has ended. How long that takes is the device's own
+  (a saved world is opened in a fraction of a second on a computer and in several seconds on a phone), so nothing that begins on its own
+  (a run asked for in the address: `?perf=…`, `?lbench`) is set off after a number of seconds: such a run took a world still being opened
+  for the start screen and broke in `UIStart.setSeed`, on a preview that was never made. Every run of the page enters a world by the one
+  door `Perf.start`: it waits for `Game.up`, goes on in the world that was open (the report says so) or makes the scenarios' world from
+  the start screen, and a game that does not start ends the run with words, not with a stack. A report of an error leads with its
+  words: a stack of Safari does not carry them. Test: `tools/perf.test.mjs` (a world that comes up late, the start screen that comes up
+  late, a game that never starts, no run in `src/game` started by a timer).
 - **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
   `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
   and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
@@ -4522,6 +4583,20 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
   no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
+- **A record is whole when its maker hands it over: no reader fills it in for the others.** A report from a phone (build 674) showed
+  the frame of the sports grounds stopped by an error on arriving in a town: `Sport.grounds` read the height of the town from
+  `P.s`, the settlement of the plan, and there was none. The plan had no such field of its own. The census of the residents wrote it
+  into the plan in passing (`Folk.popG`), and thirty readers in twenty files read it; as long as the census was made in the frame
+  that first saw the town every reader came after it. Once the census came in steps (the rule above), a system of the frame could
+  ask the plan first. The readers that guarded themselves were no better off: `Sport.day` kept an empty timetable for the day and
+  `Sport.site` found no meadows, quietly. Making work lazy or stepped changes who comes first, so the order of the askers must
+  never be what a record rests on. The rule: (1) a field that readers of a record use is written by the maker of the record, before
+  anybody can get the record (`Settle.planInit` puts `s` into the plan it starts; the half-made plan the steps hide has it too);
+  (2) what is made later than the record is reached through the call that makes it (`Folk.pop(P, s)`, `Sport.grounds(P)`,
+  `Urban.net(P)`), never by reading the field and hoping somebody has been there; (3) nobody else writes the maker's fields.
+  Test: `tools/planown.test.mjs` (the plan names its settlement at every stop of its steps and before any census; the frame of
+  the grounds, `Sport.tick`, runs on a plan nobody has counted the residents of and finds the grounds it finds after the census;
+  no file but `34_settle_plan.js` assigns the settlement of a plan).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known

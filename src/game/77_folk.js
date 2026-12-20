@@ -225,7 +225,7 @@ const Folk = {
   *popG(P, s) {
     const DW = this.dwells(P), homes = [];
     DW.forEach((d, i) => { for (let k = 0; k < d.n; k++) homes.push({ x: d.x, z: d.z, zn: d.hm ? d.hm.zn : d.b.shop.zn, d, fl: d.n > 1 ? k + 1 : 0, di: i }); });   // a flat: the way in of its building, and its number
-    const R = RNG((s.seed ^ 0x51f01c) >>> 0), order = R.shuffle(homes.map((h, i) => i)), A = [], HH = [], cap = FOLK_CAP[s.kind], urb = !!P.zones; P.s = s;   // urb: a planned town (37_urban.js)
+    const R = RNG((s.seed ^ 0x51f01c) >>> 0), order = R.shuffle(homes.map((h, i) => i)), A = [], HH = [], cap = FOLK_CAP[s.kind], urb = !!P.zones;   // urb: a planned town (37_urban.js)
     for (let n = 0; n < order.length && A.length < cap; n++) {
       const home = homes[order[n]], hs = (s.seed ^ Math.imul(home.di * 256 + home.fl + 1, 0x9e3779b1)) >>> 0, K = this.kin(hs);
       const hh = { i: HH.length, no: home.di + 1, fl: home.fl, home, seed: hs, sur: K.sur, mem: [], dog: K.dog, sp: 1e9 };
