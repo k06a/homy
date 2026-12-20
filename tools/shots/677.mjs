@@ -1,4 +1,4 @@
-// Build 676: the frame of the sports grounds runs on a town nobody has counted the residents of yet (tools/planown.test.mjs). The
+// Build 677: the frame of the sports grounds runs on a town nobody has counted the residents of yet (tools/planown.test.mjs). The
 // world of the report; the player comes to the nearest town with a ground on a lot of its own before its census is made, and the
 // free ball of the ground lies there. The line at the top is written from the game's numbers at that moment.
 import { byCode, LOAD } from './lib.mjs';
