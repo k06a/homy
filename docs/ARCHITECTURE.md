@@ -709,6 +709,16 @@ sign on the big map).
   while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
   real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
 
+- **The act lands where its mark is.** A hand that shows what it is about to do (the block to be put, the box of the pickaxe, the cube
+  of the brush, the cell and the ball of a blast, the aim of a jet) draws that mark from one pick of the world, at the crosshair, and
+  its act takes the same pick, whatever device asked for it: a mouse button, the green button, a controller, a finger on the screen. A
+  tap on a touch screen used to act under the finger while the mark stayed at the crosshair, so the blocks went where nothing was shown.
+  Where the tap is what sets the mark there is nothing to disagree with, and the place under the finger is taken: free hands choose a
+  thing, a thing being placed is pinned. Every tap of the screen goes through `Walk.tapHit` (`src/game/70_walk.js`), which decides it
+  in one line; a new hand with a mark needs no word there, a new hand whose tap sets its mark is named there. Test:
+  `tools/tapaim.test.mjs` (touches away from the crosshair: the pickaxe of one block and the wide one, the block in the hand, the brush
+  and a blast act on the marked cell and leave the cell under the finger as it was; each hand asked for its pick).
+
 ### Playing together
 
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
