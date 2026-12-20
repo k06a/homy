@@ -28,7 +28,8 @@
 // gw 128: three times the flora (33_species.js FLORA_GW): 42 more tree species, the rosette form, bushes of four more forms, climbers on trees
 // gw 129: a tree of the open land and the way its crown would hang over meet by the search of 33_meet.js (Meet.road: aside, a crown lifted over the way, kin)
 // gw 130: the houses of a place meet each other by 33_meet.js (Meet.walls: a wall shared where two touch, windows where a blind wall has air; a lot slides along its street to a joined wall or a yard of light)
-const GENV = { gh: 13, gl: 13, gw: 130 };
+// gh 14, gw 131: houses laid out by a parti (43_parti.js): the three bays of a centre hall or a sala, the side hall with its row of rooms; the neighbours of a world follow
+const GENV = { gh: 14, gl: 13, gw: 131 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

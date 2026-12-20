@@ -4188,6 +4188,43 @@ critic `homes` carries the same measure into worlds nobody has seen (`home.stair
 
 Open: `built.cut`: a handful of buildings at the very edge of a settlement's ground are planned and not drawn (about 2 in 1000).
 
+### A house is laid out by a parti
+
+Anton (2026-12-20) asked for more ways of laying a house out, and interesting ones: every house that was not a villa was the same
+idea, two strips of rooms along a hallway, whatever its type and its face.
+
+**The rule.** The way a house is laid out is a parti: a generator of its own that makes the same carpet of rooms every other one
+makes (`W` × `D`, rooms between wall lines, doors, windows, the stairs at the garden wall), so the builder, the furniture, the
+people and the plan critic read it with no line of their own for it. A house type never gets a layout by a branch: it names the
+partis it may be laid out by with weights (the trait `pl` of `HTYPES`), and the seed throws the dice (`Parti.pick`). A parti that
+cannot hold what was asked for (more bedrooms than its storey has rooms, an area out of its reach), or whose every try breaks a
+rule of the critic, gives way to the ordinary plan: a new way of laying out may add houses, never a worse house. On from house
+version `PARTI_GH` (the home) and world version `PARTI_GW` (the neighbours); a house of an older version is never laid out by one.
+
+Built on what houses were: the three bays mirrored about the axis of the door are the grid of the Palladian grammar (Stiny and
+Mitchell 1978) and of the centre-hall and four-square houses after it; the hall along a side wall with the rooms in a row is the
+side-hall town house and its enfilade; the bedrooms round a lobby of their own are the night wing of a split-bedroom plan. Laying
+rooms on wall lines shared by the storeys is the rectangular dissection of the same authors, and it is why a bathroom stands
+over a wet room without a rule of its own.
+
+1. **One engine.** `src/game/43_parti.js`: a bay is a row of cells along the depth of the house, a cell is a room or a service
+   slot of one or two small rooms; a room opens into the middle bay (a hall, a corridor, the living room), a small room into the
+   hub or into the room it belongs to. A parti only says where its bays stand and what the cells hold. `Parti.door` cuts a door
+   through the wall two rooms share, `Parti.wins` glazes what looks outside. A new parti is a few lines of bays, not a new builder.
+2. **The partis.** `tri`: with storeys a hall from the front door to the stairs and a room in each corner, on one storey a sala
+   through to the garden between a day wing and a night wing. `side`: a hall along a side wall, the rooms in a row, the day rooms
+   one space; on one storey the hall ends in a living room across the house.
+3. **A mirrored face is mirrored to the cell.** Where a parti is symmetric (`plan.sym`), the two rooms across the axis share one
+   window form and the windows right of the axis are the images of those left of it.
+4. **The critic decides.** A try with an error of `Grade.plan` is dropped; of the rest the best grade nearest the area asked wins.
+
+Tests: `tools/parti.test.mjs` (the dice follow the weights; the spread over storeys and the doors as written down; 380 plans of
+every type that opts in, one to three storeys: a carpet without holes or overlaps, no error of the critic, the stairwell holds its
+stairs, the face mirrored, every room of the row on the hall; built houses walked from the front door into every room of every
+storey; what a parti cannot hold and every house of the version before is an ordinary house), `tools/plan.test.mjs` (all types at
+the current version keep the hard rules), `tools/roomy.test.mjs` and `tools/villa.test.mjs` (the golden hashes of the houses).
+Measured: mean grade of the plans by a parti 99.9 (the ordinary plans of the same types 99.1), none with an error.
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by

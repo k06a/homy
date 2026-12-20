@@ -87,22 +87,22 @@ const winSpec = (K, t) => { const v = WINS[K.win].v; return t === 'living' || t 
 // shut / flow — shutters and flower boxes, chim — chimney material, par — parapet of a flat roof, tw — corner towers ([x, z] in 0 | 1), edge — wall length they take,
 // eng — a gallery on posts around the house, ver — a veranda along the front ('post' | 'arch'), cols — a portico, balc — a balcony, dorm — dormers,
 // stepg — stepped gables, gglass — glazed gables, vigas, dome, onion, turf — chance of a grass roof, gate, lamp, pad — clear ground around, th — interior themes,
-// big / small — trees of the garden when the biome does not insist, fence — fence colour.
+// big / small — trees of the garden when the biome does not insist, fence — fence colour, pl — weights of the partis the seed lays the house out by (43_parti.js).
 const NORTH_T = [['pine', 'pine', 'birch', 'oak', 'maple'], ['pine', 'birch', 'birch', 'apple', 'apple', 'oak']], SOUTH_T = [['oak', 'oak', 'pine', 'willow'], ['palm', 'oak', 'apple', 'apple', 'pine']];
 const EAST_T = [['sakura', 'sakura', 'maple', 'pine', 'willow'], ['sakura', 'maple', 'pine']], TROPIC_T = [['oak', 'willow', 'oak'], ['palm', 'palm', 'palm', 'oak']];
 const HT = (g, e, n, cul, styles, roofs, o) => Object.assign({ g, e, n, cul, styles, roofs, win: 'std', ov: 2, sl: .5 }, o);
 const HTYPES = {
-  cottage: HT('west', '🏡', tr('Коттедж', 'Cottage'), 'west', ['brick', 'wood', 'brick', 'wood'], ['gable', 'hip', 'gable', 'hip'], { w2: .4, shut: 1, flow: 1, chim: 'brick' }),
-  tudor: HT('west', '🌹', tr('Фахверк', 'Half-timbered house'), 'west', ['timber'], ['gable'], { sl: .8, win: 'case', fr: 'half', gx: 1, xg: [2, 7], flow: 1, chim: 'brick', th: [1, 4, 0] }),
-  french: HT('west', '⚜️', tr('Мансардный дом', 'Mansard house'), 'west', ['stucco', 'modern', 'stucco'], ['mansard'], { ov: 1, win: 'tall', dorm: 1, quoin: 1, bal: 1, chim: 'brick', rc: ['#4a5560', '#3d4650', '#5a5f68', '#39424d'], th: [4, 5, 1] }),
-  dutch: HT('west', '🌷', tr('Голландский дом', 'Dutch gable house'), 'west', ['brick'], ['gable'], { sl: .9, cap: 22, gz: 1, dk: 1.3, wg: 'none', win: 'tall', stepg: 1, shut: '#2f5a3a', flow: 1, chim: 'brick', th: [4, 0, 1] }),
+  cottage: HT('west', '🏡', tr('Коттедж', 'Cottage'), 'west', ['brick', 'wood', 'brick', 'wood'], ['gable', 'hip', 'gable', 'hip'], { w2: .4, shut: 1, flow: 1, chim: 'brick', pl: { tri: 1, side: 1 } }),
+  tudor: HT('west', '🌹', tr('Фахверк', 'Half-timbered house'), 'west', ['timber'], ['gable'], { sl: .8, win: 'case', fr: 'half', gx: 1, xg: [2, 7], flow: 1, chim: 'brick', th: [1, 4, 0], pl: { side: 1.5 } }),
+  french: HT('west', '⚜️', tr('Мансардный дом', 'Mansard house'), 'west', ['stucco', 'modern', 'stucco'], ['mansard'], { ov: 1, win: 'tall', dorm: 1, quoin: 1, bal: 1, chim: 'brick', rc: ['#4a5560', '#3d4650', '#5a5f68', '#39424d'], th: [4, 5, 1], pl: { tri: 2 } }),
+  dutch: HT('west', '🌷', tr('Голландский дом', 'Dutch gable house'), 'west', ['brick'], ['gable'], { sl: .9, cap: 22, gz: 1, dk: 1.3, wg: 'none', win: 'tall', stepg: 1, shut: '#2f5a3a', flow: 1, chim: 'brick', th: [4, 0, 1], pl: { side: 4 } }),
   castle: HT('west', '🏰', tr('Замок', 'Castle'), 'castle', ['stone'], ['flat'], { win: 'slit', par: 'batt', tw: [[0, 0], [1, 0], [0, 1], [1, 1]], edge: 9, portal: 1, pad: 7, fence: [MAT.stone, '#8a8680'], th: [1, 4] }),
-  manor: HT('west', '🏛️', tr('Усадьба', 'Manor'), 'west', ['stucco', 'modern', 'stucco'], ['hip'], { sl: .4, win: 'tall', cols: 1, wg: 'none', dk: .8, xg: [1, 5], chim: 'brick', rc: ['#5b6a5a', '#4a5560', '#7c3d33', '#575e68'], th: [4, 5, 1] }),
+  manor: HT('west', '🏛️', tr('Усадьба', 'Manor'), 'west', ['stucco', 'modern', 'stucco'], ['hip'], { sl: .4, win: 'tall', cols: 1, wg: 'none', dk: .8, xg: [1, 5], chim: 'brick', rc: ['#5b6a5a', '#4a5560', '#7c3d33', '#575e68'], th: [4, 5, 1], pl: { tri: 5, strip: 1 } }),
   chalet: HT('north', '🏔️', tr('Шале', 'Chalet'), 'alpine', ['log'], ['gable'], { ov: 5, sl: .45, gz: 1, base: 1, balc: 1, shut: '#3f6b4a', flow: 2, chim: 'rough', big: NORTH_T[0], th: [1, 0, 2] }),
-  nordic: HT('north', '🦌', tr('Скандинавский дом', 'Nordic house'), 'nordic', ['falu'], ['gable'], { sl: .7, cb: 1, gx: 1, wg: 'none', dk: .72, turf: .35, chim: 'brick', big: NORTH_T[0], small: NORTH_T[1], th: [2, 0] }),
+  nordic: HT('north', '🦌', tr('Скандинавский дом', 'Nordic house'), 'nordic', ['falu'], ['gable'], { sl: .7, cb: 1, gx: 1, wg: 'none', dk: .72, turf: .35, chim: 'brick', big: NORTH_T[0], small: NORTH_T[1], th: [2, 0], pl: { tri: 1 } }),
   izba: HT('north', '🪵', tr('Изба', 'Izba'), 'slavic', ['log'], ['gable'], { ov: 3, sl: .8, cap: 20, gz: 1, dk: 1.15, wg: 'none', win: 'small', nal: 1, barge: 1, okh: 1, kryl: 1, chim: 'white', big: NORTH_T[0], small: NORTH_T[1], th: [1, 5, 2] }),
   terem: HT('north', '🪆', tr('Терем', 'Terem'), 'slavic', ['log'], ['hip'], { ov: 3, sl: 1.1, win: 'small', cap: 28, nal: 1, onion: 1, kryl: 1, xg: [2, 6], rc: ['#3f6a52', '#8a2f2a', '#2f5f8a', '#5a3a2c'], big: NORTH_T[0], small: NORTH_T[1], th: [1, 4] }),
-  medit: HT('south', '🫒', tr('Средиземноморский дом', 'Mediterranean house'), 'medit', ['stucco'], ['hip', 'gable', 'hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', belv: 1, big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0] }),
+  medit: HT('south', '🫒', tr('Средиземноморский дом', 'Mediterranean house'), 'medit', ['stucco'], ['hip', 'gable', 'hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', belv: 1, big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0], pl: { tri: 2 } }),
   greek: HT('south', '🏺', tr('Кикладский дом', 'Cycladic house'), 'medit', ['white'], ['flat'], { win: 'small', par: 'plain', wg: 'low', shut: '#2f6fb0', dome: 1, stair: 1, pad: 6, big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#f4f1ea'], th: [0, 2] }),
   riad: HT('south', '🕌', tr('Риад', 'Riad'), 'arab', ['stucco', 'clay', 'stucco'], ['flat'], { win: 'arch', par: 'merlon', wg: 'court', penth: 'tower', tiles: 1, lamp: '#ffb84a', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 4] }),
   adobe: HT('south', '🌵', tr('Пуэбло', 'Adobe house'), 'adobe', ['clay'], ['flat'], { win: 'small', par: 'adobe', wg: 'low', penth: 'room', vigas: 1, ver: 'post', big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#cfa878'], th: [1, 0] }),
@@ -111,9 +111,9 @@ const HTYPES = {
   tropic: HT('asia', '🌴', tr('Бунгало', 'Bungalow'), 'tropic', ['bamboo'], ['hip'], { ov: 5, sl: .9, cap: 26, wg: 'none', eng: 1, band: 1, fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5] }),
   gadang: HT('asia', '🐃', tr('Румах-гаданг', 'Rumah gadang'), 'tropic', ['carved'], ['saddle'], { ov: 3, sl: .8, fr: 'post', fc: '#e8c860', big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#7a3a2a'], th: [1, 5] }),
   villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, ov: 3, th: [3, 2, 0], vil: { pt: { bar: 3, ell: 3, court: 2, aitch: 2, atrium: 1.5, cross: 4 }, cant: .6, pil: .6, bold: 1 } }),
-  barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, cap: 20, dk: .88, wg: 'none', win: 'wide', gglass: 1, mull: 1, th: [3, 2] }),
-  farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, gz: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5] }),
-  victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, gx: 1, xg: [1, 9], tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1] }),
+  barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, cap: 20, dk: .88, wg: 'none', win: 'wide', gglass: 1, mull: 1, th: [3, 2], pl: { side: 1 } }),
+  farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, gz: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5], pl: { tri: 2, side: .5 } }),
+  victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, gx: 1, xg: [1, 9], tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1], pl: { side: 2, tri: 1 } }),
   // villas: the plan is composed of bars around outdoor rooms (41_villa.js); vil — the partis the seed picks from, the glazing, the loggia
   patio: HT('south', '⛲', tr('Вилла с патио', 'Patio villa'), 'medit', ['stucco'], ['hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0], vil: { pt: { court: 4, atrium: 4, ell: 2, aitch: 1 }, gl: 'arch', log: 'arch', cant: 0 } }),
   pavilion: HT('asia', '🏝️', tr('Тропическая вилла', 'Tropical villa'), 'tropic', ['bamboo'], ['hip'], { ov: 4, sl: .8, cap: 13, wg: 'none', fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5], vil: { pt: { court: 4, ell: 3, aitch: 2, bar: 2 }, gl: 'open', log: 'post', cant: .3 } }),
@@ -505,6 +505,7 @@ function genPlan(P, seed, kind, hint) {
     return b;
   };
   let best = T.vil && !P.cabin ? villaPlan(P, seed, kind, type) : null;   // a villa has a generator of its own; when its rooms do not fit, the house is an ordinary block
+  if (!best && (P.gh | 0) >= PARTI_GH && T.pl && !P.cabin) best = Parti.plan(P, seed, kind, type);   // a house laid out by a parti (43_parti.js); when it does not fit, the ordinary strips
   // P.area — the target floor area in m²: rooms grow or shrink first, then a big house gets extra rooms
   if (!best && P.area && !P.cabin) {
     let am = 1, extra = 0, err = 1e9;
