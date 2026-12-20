@@ -36,7 +36,7 @@ const POOLW = { t0: 1, max: 30, calm: 60 };
 const WK_MB = 45;
 
 const LodPool = {
-  ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0, reT: 0, back: 0, upT: 0, downs: 0,
+  ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0, reT: 0, back: 0, upT: 0, downs: 0, made: 0,
   count(hc, mb) { return Math.min(clamp(hc >> 1, 2, 6), Math.floor(mb / 3 / WK_MB)); },
   init() {
     this.ws = [];
@@ -80,7 +80,7 @@ const LodPool = {
     Log.add('mem', 'the workers rest while the page is hidden'); return true;
   },
   forget(L) {
-    StShare.end(L); FarShare.end(L); RdShare.end(L); L.pid = 0; L._bpend = null;
+    StShare.end(L); FarShare.end(L); RdShare.end(L); MemoShare.end(L); L.pid = 0; L._bpend = null;
     L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0;
   },
   bad(w, m) {
@@ -122,7 +122,7 @@ const LodPool = {
         home: T0.home,
       } : null;
       const msg = {
-        t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), gs: gsInit.length ? gsInit : null, id: L.pid = ++this.nid,
+        t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), mm: MemoShare.all(L.T), gs: gsInit.length ? gsInit : null, id: L.pid = ++this.nid,
         seed: L.seed, opt: tPre ? Object.assign({}, L.opt, { tPre }) : L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz,
         meta: {
           ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees,
@@ -132,7 +132,7 @@ const LodPool = {
       L.wpal = L.pal.length;
       FarCache.begin(msg);
       msg.fc = FarCache.on ? 1 : 0;
-      StShare.begin(L); FarShare.begin(L); RdShare.begin(L);
+      StShare.begin(L); FarShare.begin(L); RdShare.begin(L); MemoShare.begin(L);
       try {
         for (const w of this.ws) {
           if (gsInit.length) {
@@ -171,6 +171,9 @@ const LodPool = {
     const aff = ws[(((rx * 73856093) ^ (rz * 19349663)) >>> 0) % n];
     return aff.gb === min.gb ? aff : min;
   },
+  // the town plans a worker finished since its last answer (Settle.step notes them): the page counts them (`made`, and per town in a
+  // perf report: `plans.made` over `plans.towns` says how many times a town was planned among the workers)
+  plOut(T) { const o = T._plOut; if (!o || !o.length) return null; T._plOut = []; return o; },
   gen(L, cx, cz, p, urgent) {
     const per = GENW.per + (urgent ? GENW.urg : 0);
     const b = this.pickGen(per, cx * 16 + 8, cz * 16 + 8);
@@ -308,6 +311,8 @@ const LodPool = {
     if (m.st) { const J = this.jobs.get(m.j); if (J && J.L.pid) StShare.got(J.L, m.st, w); }
     if (m.fr) { const J = this.jobs.get(m.j); if (J && J.L.pid) FarShare.got(J.L, m.fr, w); }
     if (m.rd) { const J = this.jobs.get(m.j); if (J && J.L.pid) RdShare.got(J.L, m.rd, w); }
+    if (m.pl) this.made += m.pl.length;
+    if (m.mm) { const J = this.jobs.get(m.j); if (J && J.L.pid) MemoShare.got(J.L, m.mm, w); }
     if (m.stj) { this.jobs.delete(m.j); return; }
     if (m.mem) {
       if (m.dbg) w.mdbg = m.dbg; w.mem = m.js + m.cpu; w.mland = m.land; w.mtop = m.top; w.mheld = m.held; w.memQ = 0;
@@ -368,6 +373,8 @@ const LodPool = {
       L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null;
       FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null;
       RdShare.put(L.T, m.rd); L.T._rdOut = RdShare.on ? [] : null;
+      L.T._plOut = [];
+      MemoShare.put(L.T, m.mm); L.T._mmOut = MemoShare.on ? [] : null;
       this.lands.set(m.id, L); return null;
     }
     if (m.t === 'gen') {
@@ -380,7 +387,7 @@ const LodPool = {
       }
       const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null;
       if (add) L.gsent = L.pal.length;
-      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null, rd: L ? RdShare.take(L.T) : null };
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add, st: L ? StShare.take(L.T) : null, fr: L ? FarShare.take(L.T) : null, rd: L ? RdShare.take(L.T) : null, pl: L ? this.plOut(L.T) : null, mm: L ? MemoShare.take(L.T) : null };
       if (m.pk) {
         const zmeta = new Int32Array(LNCY), parts = [], map = Cold.map || (Cold.map = new Uint16Array(65536));
         let wlen = 0;
@@ -396,12 +403,12 @@ const LodPool = {
         if (col.top) tr.push(col.top.buffer);
         return {
           j: m.j, gen: 1, zwords, zmeta, top: col.top || null, yMin: col.yMin, yMax: col.yMax,
-          at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T),
+          at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T), pl: this.plOut(L.T), mm: MemoShare.take(L.T),
         };
       }
       const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
       if (col.top) tr.push(col.top.buffer);
-      return { j: m.j, gen: 1, ch: col.ch, top: col.top || null, yMin: col.yMin, yMax: col.yMax, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
+      return { j: m.j, gen: 1, ch: col.ch, top: col.top || null, yMin: col.yMin, yMax: col.yMax, at, add, ms: now() - t0, tr, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T), pl: this.plOut(L.T), mm: MemoShare.take(L.T) };
     }
     if (m.t === 'drop') { const L = this.lands.get(m.id); this.lands.delete(m.id); if (L) this.wfree(L); return null; }
     if (m.t === 'mem') {
@@ -416,6 +423,7 @@ const LodPool = {
     if (m.t === 'stc') { const L = this.gland(m.id); if (L) StShare.put(L.T, m.c); return null; }
     if (m.t === 'frc') { const L = this.gland(m.id); if (L) FarShare.put(L.T, m.c); return null; }
     if (m.t === 'rdc') { const L = this.gland(m.id); if (L) RdShare.put(L.T, m.c); return null; }
+    if (m.t === 'mmc') { const L = this.gland(m.id); if (L) MemoShare.put(L.T, m.c); return null; }
     if (m.t === 'st') {
       const L = this.gland(m.id);
       if (L) for (const c of m.cells) { try { Settle.cell(L.T, c[0], c[1]); } catch (e) {} }
@@ -446,7 +454,7 @@ const LodPool = {
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id); if (!L) return { j: m.j, gone: 1 };
     const st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f, m.ed || null);
-    return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T) };
+    return { j: m.j, d, c: m.c && !m.ed ? FarCache.wput(d, m.c) : 0, ms: now() - t0, st: StShare.take(L.T), fr: FarShare.take(L.T), rd: RdShare.take(L.T), pl: this.plOut(L.T), mm: MemoShare.take(L.T) };
   },
 };
 

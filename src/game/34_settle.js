@@ -138,7 +138,7 @@ const Settle = {
     this.now = now; const M = T && T._stm; if (!M) return 0; let n = 0, cut = 0;
     for (const c of M.values()) if (c.s && (c.s.wv || c.s.vg)) n++;
     if (n <= ST_KEEP.n) return 0;
-    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { this.shed(T, s); cut++; } }
+    for (const c of M.values()) { const s = c.s; if (!s || !(s.wv || s.vg) || s.plan || s.pj) continue; if (s.wt === undefined) s.wt = now; else if (now - s.wt > ST_KEEP.age) { this.shed(T, s); cut++; } }
     return cut;
   },
   // a ground record was made (Vill.make, Weave.make): its weight is taken once and kept in the sum of its terrain (T._gb)
@@ -147,7 +147,7 @@ const Settle = {
   // thread: a record is read all through the making of a column or a tile. → how many went
   fit(T, cap) {
     if (!T || !T._stm || (T._gb || 0) <= cap) return 0; const A = []; let cut = 0;
-    for (const c of T._stm.values()) { const s = c.s; if (s && (s.wv || s.vg) && !s.plan) A.push(s); }
+    for (const c of T._stm.values()) { const s = c.s; if (s && (s.wv || s.vg) && !s.plan && !s.pj) A.push(s); }   // (s.pj: a plan under way or parked at 'built' was begun on that record)
     A.sort((a, b) => (a.wt || 0) - (b.wt || 0));
     for (const s of A) { if (T._gb <= cap * ST_KEEP.low) break; this.shed(T, s); cut++; }
     return cut;
@@ -186,6 +186,7 @@ const Settle = {
     }
   },
   forget(L) { const j = this.pj; if (j && j.L === L && !j.run) { j.s.pj = null; this.pj = null; }
+    if (this.pk) this.pk = this.pk.filter(o => { if (o.L !== L) return true; o.pk = 0; if (o.s.pj === o && !o.run) o.s.pj = null; return false; });
     this.lru = this.lru.filter(s => { if (!s.plan || s.plan.L !== L) return true; s.plan = null; return false; }); },
   at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },
   // settlements whose levelled disc touches the rectangle
@@ -647,7 +648,7 @@ const Settle = {
     if (s.fr && s.fr.pal === L.pal) return s.fr;
     const T = L.T, k = this.fkey(s), got = T._fr && T._fr.get(k);
     let r = got;
-    if (!r) { r = this.farRec(L, s, this.plan(L, s)); (T._fr || (T._fr = new Map())).set(k, r); if (T._frOut) T._frOut.push([k, r]); }
+    if (!r) { r = this.farRec(L, s, this.planFar(L, s)); (T._fr || (T._fr = new Map())).set(k, r); if (T._frOut) T._frOut.push([k, r]); }
     // kept for the last towns seen (a record of a city is a few hundred KB): an older one is made or asked for again
     const keep = this.farKeep(); this.frl.push(s); while (this.frl.length > keep) this.frl.shift().fr = null;
     if (T._fr.size > 2 * keep) for (const q of T._fr.keys()) { if (T._fr.size <= 2 * keep) break; if (q !== k) T._fr.delete(q); }
@@ -663,7 +664,10 @@ const Settle = {
     const lf = Array.from(P.lf, key), bi = new Map(), B = [], V = [];
     const vol = v => ({ lo: v.lo ? 1 : 0, y0: v.y0, h: v.h, x0: v.x0, z0: v.z0, x1: v.x1, z1: v.z1, fh: v.fh, band: v.band ? 1 : 0, gl: v.gl ? 1 : 0, acc: v.acc, ws: v.ws, wh: v.wh, wl: key(v.wl), rt: v.rt, gx: v.gx, k: v.k, cap: v.cap, o: v.o, rid: key(v.rid) });
     const grid = [];
-    for (const [g, c] of P.grid) { const l = [g]; for (const b of c.b) { let i = bi.get(b); if (i === undefined) { i = B.length; bi.set(b, i); B.push([b.x0, b.z0, b.x1, b.z1, V.length, b.vols.length]); for (const v of b.vols) V.push(vol(v)); } l.push(i); } if (l.length > 1) grid.push(l); }
+    // (the buckets of the buildings as the index of the whole plan holds them, planFinishG, in its order: a plan that stopped at
+    // 'built' has no index yet, and the record of a town is the same whichever plan it was made from)
+    const G = new Map(); for (const b of P.bld) { const m = b.shop ? 10 : 0; for (let bz = Math.max(0, b.z0 - m - P.bz) >> 5; bz <= Math.max(0, b.z1 + m - P.bz) >> 5; bz++) for (let bx = Math.max(0, b.x0 - m - P.bx) >> 5; bx <= Math.max(0, b.x1 + m - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = G.get(k); if (!a) G.set(k, a = []); a.push(b); } }
+    for (const [g, c] of G) { const l = [g]; for (const b of c) { let i = bi.get(b); if (i === undefined) { i = B.length; bi.set(b, i); B.push([b.x0, b.z0, b.x1, b.z1, V.length, b.vols.length]); for (const v of b.vols) V.push(vol(v)); } l.push(i); } if (l.length > 1) grid.push(l); }
     // the wall of the second far level (the third draws none): the points that do not stand on a street
     const w1 = []; if (P.wallR) { const R = P.wallR, stp = 16, n = Math.ceil(TAU * R / stp); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R), v = P.m[(z - P.oz) * S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; w1.push(x, z); } }
     return { y: s.y, ox4, oz4, W4, H4, m4, lf, bx: P.bx, bz: P.bz, grid, B, V, w1, wc: key(P.I.wallC), gl: key(P.I.lodGlass), pal };

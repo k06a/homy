@@ -871,7 +871,7 @@ const LandStream = Object.assign(Land.prototype, {
     if (qi) this.queue = held.length ? held.concat(Q.slice(qi)) : Q.slice(qi);
     LodPool.flush();
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
-    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); RdShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
+    if (par) { StShare.tick(this, px, pz); FarShare.tick(this); RdShare.tick(this); MemoShare.tick(this); Settle.warm(this, px, pz); Roads.warm(this, px, pz); }
     this.townAhead(px, pz);
     {
       const P = this.lplan;
