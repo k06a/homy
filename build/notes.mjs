@@ -5,10 +5,17 @@
 export const NOTES = {
   666: {
     ru: [
+<<<<<<< HEAD
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",
     ],
     en: [
       "🚗 Fixed an error that stopped the traffic on roads between towns on a phone short of memory: a piece of the road net that came back from a background thread brought broken working data of the stream of cars with it",
+=======
+      "🛣️ Деревья у дорог, троп и рельсов больше не стоят с половиной кроны. Дерево теперь договаривается с дорогой: отступает на шаг, поднимает крону над полотном, как в аллее, или уступает место родичу своей земли",
+    ],
+    en: [
+      "🛣️ Trees by roads, paths and rails no longer stand with half a crown. A tree now settles it with the way: it steps aside, carries its crown over the way as in an avenue, or gives its place to a kin of its land",
+>>>>>>> 05977fe3cc45ffb270b22a756883eb799d232a74
     ],
   },
   665: {

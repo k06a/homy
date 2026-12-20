@@ -47,8 +47,8 @@ export const MAKERS = {
 // who meets whom: [a, b, how it is settled now, by what, the third variants worth a pattern]
 export const MEETINGS = [
   ['trees', 'place', 'seek', 'Meet.grow2', 'the land\'s trees and the trees a place plants; open: a wall too near for any crown (a columnar form, a tree in a court). Left by bans: the trees of squares (Plaza), estate rows, deletions by later steps of the plan'],
-  ['trees', 'road', 'ban', 'Terr.clear', 'an avenue: the crown lifted over the verge; the line bent round a giant (Roads.cost reads the giants)'],
-  ['trees', 'rail', 'ban', 'Terr.clear', 'a cutting keeps its wood up to the fence; a lifted crown outside the gauge'],
+  ['trees', 'road', 'seek', 'Meet.road', 'the tree steps aside on its patch, carries its crown over the way or gives its place to a kin (an avenue). Left by a ban: the trunk off the verge (Terr.clear); left to the road: the line bent round a giant (Roads.cost reads the giants)'],
+  ['trees', 'rail', 'seek', 'Meet.road', 'the same search as beside a road (Roads.over knows the bed of a railway); open: a cutting that keeps its wood up to the fence'],
   ['trees', 'works', 'ban', 'Terr.onField', 'a hedge on the field edge, a tree in the corner a plough leaves; shade trees in a pen'],
   ['trees', 'air', 'forms', 'Air.ceil', 'already a form of the tree (kept under the surface); the low species of the land first'],
   ['trees', 'port', 'ban', 'Terr.clear', 'a row behind the quay'],

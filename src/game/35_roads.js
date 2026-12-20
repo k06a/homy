@@ -741,6 +741,25 @@ const Roads = {
     }
     return false;
   },
+  // the ways a crown of reach R round (x, z) would hang over (carriageways, footpaths, railway beds): the level below which they keep the
+  // air for those who go along them (the surface and KEEP, a walker's 14 cells over a footpath: what Land.gen keeps clear in _kp), or -1:
+  // none. this.gap: the cells from (x, z) to the nearest of their edges. Asked by a tree that meets a way (33_meet.js, Meet.road); the
+  // buckets of the point's own cell of the net are read, so no cell is made for the question
+  gap: Infinity,
+  over(T, x, z, R) {
+    this.gap = Infinity; if (!this.ok(T)) return -1; const q0 = T.q, w0 = WL; T.q = 0;
+    const X0 = Math.floor(x / ST_G) * ST_G, Z0 = Math.floor(z / ST_G) * ST_G; let lv = -1, b0 = null;
+    for (let c = 0; c < 9; c++) {
+      const bk = this.near(T, clamp(x + (c % 3 - 1) * R, X0, X0 + ST_G - 1), clamp(z + ((c / 3 | 0) - 1) * R, Z0, Z0 + ST_G - 1)); if (!bk || bk === b0) continue; if (!b0) b0 = bk;
+      for (let q = 0; q < bk.length; q += 2) {
+        const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        const g = Math.hypot(x - ax - dx * t, z - az - dz * t) - (r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : RD_CLS[r.cls].w); if (g < this.gap) this.gap = g; if (g >= R) continue;
+        if (!r.hy) this.prof(T, T._rn, r); if (Span.bore(r, i + t)) continue;   // (a way in a tunnel keeps no air over the hill)
+        const y = Math.max(r.hy[i], r.hy[i + 1]) + (r.cls === 5 ? MEET.walk : KEEP) + 1; if (y > lv) lv = y;
+      }
+    }
+    T.q = q0; WL = w0; return lv;
+  },
   // is (x, z) where the earthwork of a way takes the land for its own (the way and the inner half of its skirt, where Span.lay leaves no
   // pool), with m cells to spare? Not under a deck: there the land stays as it is. The stream of a waterfall asks (Terr.stream)
   reach(T, x, z, m) {
