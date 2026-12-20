@@ -60,7 +60,7 @@ function places(K) {
 }
 function worlds() {
   const N = +process.env.SEEDS || 6, SITES = [['town'], ['town', 'river'], ['forest'], ['town', 'sea'], ['lake', 'forest'], ['town', 'mount']], KIND = ['village', 'town', 'city'];
-  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, whole: 0, truce: 0, shaped: 0, moved: 0, lifted: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0 }, open = {}; let np = 0, cov = 0, cov0 = 0, flat = 0, low = 0; const own = { tree: 0, whole: 0, truce: 0, moved: 0, lifted: 0, shaped: 0, unmet: 0 }, openOwn = {};
+  const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), sum = { tree: 0, whole: 0, truce: 0, shaped: 0, moved: 0, lifted: 0, kin: 0, bush: 0, unmet: 0, paved: 0, hard: 0, under: 0, weighed: 0 }, open = {}; let np = 0, cov = 0, cov0 = 0, flat = 0, low = 0; const own = { tree: 0, whole: 0, truce: 0, moved: 0, lifted: 0, shaped: 0, unmet: 0, kin: 0 }, openOwn = {};
   for (const [seed, site] of list) {
     const K = world(W, seed, { spec: { site, gw: GW } }), T = K.T, L = K.L;
     for (const s of places(K)) {
@@ -117,12 +117,12 @@ function worlds() {
     forget(K);
   }
   const met = sum.tree + sum.bush + sum.unmet, soft = met - sum.paved, softOpen = sum.unmet - sum.hard;
-  console.log(`  ${np} places of ${list.length} worlds: ${sum.tree} trees of the land (${sum.whole} whole, ${sum.truce} a truce; ${sum.moved} aside on their patch, ${sum.lifted} with a lifted crown, ${sum.shaped} younger), ${sum.bush} as a bush, ${sum.unmet} open (${softOpen} of ${soft} whose own point is soft ground: ${(softOpen / Math.max(1, soft) * 100).toFixed(1)} %; ${sum.hard} of ${sum.paved} whose point is paved), ${sum.weighed} variants weighed, ${sum.under} of the undergrowth; plant cells on ${flat} levelled cells of open ground: ${cov} (before the law ${cov0})`);
+  console.log(`  ${np} places of ${list.length} worlds: ${sum.tree} trees of the land (${sum.whole} whole, ${sum.truce} a truce; ${sum.moved} aside on their patch, ${sum.lifted} with a lifted crown, ${sum.kin} as a kin, ${sum.shaped} younger), ${sum.bush} as a bush, ${sum.unmet} open (${softOpen} of ${soft} whose own point is soft ground: ${(softOpen / Math.max(1, soft) * 100).toFixed(1)} %; ${sum.hard} of ${sum.paved} whose point is paved), ${sum.weighed} variants weighed, ${sum.under} of the undergrowth; plant cells on ${flat} levelled cells of open ground: ${cov} (before the law ${cov0})`);
   if (np < 6) fail(`only ${np} places in these worlds: the test has lost its places`);
   if (sum.tree < np) fail(`${sum.tree} trees of the land on the ground of ${np} places: the land does not come in`);
   if (sum.under < 3 * np) fail(`${sum.under} of the undergrowth on the ground of ${np} places: the land does not come in`);
   console.log('  open meetings by the interests left short: ' + (Object.entries(open).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'));
-  console.log(`  the trees the places plant: ${own.tree} (${own.whole} whole, ${own.truce} a truce; ${own.moved} aside, ${own.lifted} with a lifted crown, ${own.shaped} younger), ${own.unmet} proposals left open: ` + Object.entries(openOwn).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', '));
+  console.log(`  the trees the places plant: ${own.tree} (${own.whole} whole, ${own.truce} a truce; ${own.moved} aside, ${own.lifted} with a lifted crown, ${own.kin} as a kin, ${own.shaped} younger), ${own.unmet} proposals left open: ` + Object.entries(openOwn).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', '));
   if (own.tree < 10 * np) fail(`${own.tree} trees planted by ${np} places: the places do not plant`);
   if (own.truce > TRUCE * own.tree) fail(`${own.truce} of ${own.tree} planted trees came in by a truce: over ${TRUCE * 100} %`);
   if (softOpen > UNMET * soft) fail(`${softOpen} of ${soft} trees of the land whose own point is soft ground stay open: over ${UNMET * 100} %`);

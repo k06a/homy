@@ -15,7 +15,7 @@ export const MAKERS = {
     moves: { terrace: 'a slope is stepped instead of levelled', culvert: 'water passes under what crosses it', 'cut and fill': 'earth moved along a line balances' } },
   trees: { files: ['31_terrlife', '33_species', '33_flora'], is: 'the trees, the giants, the undergrowth and the ground cover of the land',
     wants: { 'soil on its own patch': 'Terr.smallAt', 'the crown its species grows': 'Sp.reach', 'light among the trunks': 'Wood.keep', 'a giant its roots': 'Terr.giant1' },
-    moves: { aside: 'the stem stands anywhere on its patch', lift: 'the crown is carried up on a clear stem', slim: 'a younger tree (costs the crown: a truce)', bush: 'a low plant of the same land in its stead' } },
+    moves: { aside: 'the stem stands anywhere on its patch', kin: 'a tree of another species of the same land whose whole crown has room', lift: 'the crown is carried up on a clear stem', slim: 'a younger tree (costs the crown: a truce)', bush: 'a low plant of the same land in its stead' } },
   wood: { files: ['33_species'], is: 'the woods as stands with gaps and trails',
     wants: { 'a closed roof': 'Wood.stand', 'a way between the trunks': 'Wood.on' }, moves: { gap: 'a clearing where the stand is thin anyway', trail: 'a path bends between trunks' } },
   place: { files: ['34_settle', '34_settle_plan', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',

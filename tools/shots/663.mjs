@@ -1,16 +1,14 @@
-// build 663: every driver sees the other vehicles and plans with their motion (Pilot.cars, 73_pilot.js): three stands of the arena
-// (tools/arena.mjs) stopped part way, each driven by Pilot.drive alone (driver `bare`: what a taxi gets), the others by the same driver.
-import { game, TOWN, LOAD } from './lib.mjs';
-import { lib } from '../arena.lib.mjs';
-const LIB = `(${lib.toString()})(); window.SEE = (back, up, side) => { const c = ARENA.it, p = G.Walk.p, s = Math.sin(c.yaw), k = Math.cos(c.yaw); p.fly = true; p.x = c.x - s * back + k * side; p.z = c.z - k * back - s * side; p.y = c.y + up; p.vy = 0; p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -Math.atan2(up - 2, Math.hypot(c.x - p.x, c.z - p.z)); G.Walk.night = false; G.Walk.dayT = 600; return 1; }; 1`;
-const day = '(()=>{ G.Walk.dayT = 600; G.Fp.on = false; return 1 })()';
-const st = (stand, kind, title, stop, back, up, side) => ({ name: 'drivers-' + stand, title, steps: [`(()=>{ const r = ARENA.run('${stand}', 'bare', { stop: ${stop}, kind: '${kind}' }); SEE(${back}, ${up}, ${side}); return r.stand + ' ' + r.t.toFixed(1) + ' s, run into ' + r.bump })()`, LOAD, 'wait:15000'] });
-const arena = {
-  id: 'drivers', start: [...game(TOWN, 20261129), day, 'wait:20000', LIB],
-  shots: [
-    st('cross', 'car', 'A junction: the bus comes from the left and waits short of the crossing, the car on its right goes first', 5.2, -50, 70, 30),
-    st('leader', 'car_van', 'A slow tractor ahead through an S: followed at a safe distance, not run into', 9, 60, 45, -30),
-    st('oncoming', 'car', 'Two lanes through bends with a fire engine coming the other way: each keeps to its lane', 5.5, 50, 55, 0),
-  ],
-};
-export default { scenes: [arena] };
+// Build 663: the pattern kin of 33_meet.js (MEET4_GW). Where a wall leaves the crown of a tree no room, a tree of another species of the same land
+// stands there with its whole crown; the same city as builds 660 to 662.
+import { READY, TOWN, view } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const start = ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(TOWN)}); G.UIStart.setSeed(20261202); 1`, 'wait:25000', READY,
+  `G.Game.play(); 1`, 'until:!!G.Walk.w', 'wait:12000', HIDE,
+  // a planted tree that came in as a kin (in a pit of a paved way first, then the tallest), in the biggest place round the home: window.LT; the place: window.SS
+  `(()=>{ const w=G.Walk.w, T=w.T; let b=null, bk=-1, S0=null; for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){ const s=G.Settle.at(T,i*1600+800,j*1600+800); if(!s) continue; if(!S0||s.ord>S0.ord) S0=s; const P=G.Settle.plan(w,s); for(const t of P.trees) if(t.kd&&t.own&&(s.kind>bk||s.kind===bk&&((t.pit|0)>(b.pit|0)||(t.pit|0)===(b.pit|0)&&t.H>b.H))) { b=t; bk=s.kind; } } window.LT=b; window.SS=S0; return b?[b.x,b.z,b.y,b.H,b.he||0,b.sp,bk].join(','):'none' })()`];
+const at = (a, d, up, pitch) => view(`G=>{const t=window.LT; return [t.x+Math.sin(${a})*${d}, t.z+Math.cos(${a})*${d}, t.y+${up}, ${a}+Math.PI, ${pitch}]}`, 0, 45000);
+export default { scenes: [
+  { id: 'kin', start, shots: [
+    { name: 'kin-by-the-wall', note: 1, title: 'A tree a town planted between two houses: a species of the same land whose whole crown has room there', steps: at(.8, 45, 14, .15) },
+  ] },
+] };
