@@ -3227,6 +3227,16 @@ reach (iPhone Safari, multiplayer through MQTT and WebRTC, voice), so:
   `LightVol.ready()` before it touches it. A thread that fails, a browser that refuses, a page that is not isolated: the kernel
   of the page takes the volume over and the light is made again. `tools/thread.test.mjs` holds all of it, and that the thread
   gives the bytes the page's kernel gives.
+- **What a kernel can make from its own memory, the kernel makes; the page hands over only what the page alone knows.** The page
+  knows which columns of the window the land has not made yet; turning that into cells is the kernel's work. The rectangles of the
+  missing columns go to the thread with the job (`LightT.go`), the kernel stands them as walls before it spreads (`blank`) and shows
+  them as open sky before it says it is through (`sky`), so a frame fills no cell of the volume: it copies the blocks of the columns
+  that are there and gives the changed box to the texture. With the kernel on the page the same two functions run in its memory;
+  the JS fallback keeps its loops, and `LightVol.pg` counts the cells the page went over (0 with a kernel). Measured on a ride
+  (cloud, 4 cores, the page isolated, 60 to 84% of the wanted columns missing): the light cost a frame 14.8 ms, of which the two
+  loops over missing columns were about half, and 7.2 ms after. Test: `tools/thread.test.mjs` (columns taken away and given back:
+  walls exactly where the land says a column is missing, open sky in them, the bytes of the page's kernel, no cell filled by the
+  page), `tools/lightbox.test.mjs` (the kernel and the JS give the same bytes with columns missing).
 - **What the test shows** (`tools/coi.test.mjs`, headless Chrome against a server that sends no such headers): the first visit is
   plain and the game runs; every later visit is isolated, from the kept copy and with the server gone; the game and its world
   workers run there; a worker writes into a shared WASM memory and the page reads it; `?coi=0` is plain.

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  678: {
+    ru: [
+      "💡 Быстрая езда стала плавнее: свет для еще не построенных участков мира теперь считает фоновый поток, а не кадр. В поездке свет отнимал у кадра вдвое больше времени",
+    ],
+    en: [
+      "💡 A fast ride is smoother: the light of the parts of the world that are not built yet is made by a background thread now, not by the frame. On a ride the light took twice as much of a frame before",
+    ],
+  },
   677: {
     ru: [
       "⚽ Исправлена ошибка на спортивных площадках: при входе в город игра могла сообщить о сбое, и свободные мячи на площадках не появлялись, пока жители города ещё не были сосчитаны",
