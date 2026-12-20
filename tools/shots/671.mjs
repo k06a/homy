@@ -1,14 +1,15 @@
-// Build 671: a cloud hides the sun behind it (20_gl.js FS_SKY: the far haze of a cloud takes the air, not the finished sky with
-// its disc). The camera looks at the sun through a rain deck, and at the sun between heaps of cumulus.
-import { game, view, LOAD } from './lib.mjs';
-const sun = `(G) => { const s = G.Walk.w.meta.spawn, S = G.Sky.sun; return [s.x, s.z - 20, s.y + 6, Math.atan2(S[0], S[2]), Math.asin(S[1]) - .15]; }`;
-const mode = m => `G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(${m}); 1`;
-const day = t => `G.Walk.dayT = ${t}; G.Sky.t = null; 1`;
+// Build 671: on a touch screen a hand with a mark acts where the mark is (Walk.tapHit). The wide pickaxe on a phone on its side: its
+// box at the crosshair and a finger (the ring) that comes down away from it, then the land after the tap.
+import { game, TOWN, LOAD } from './lib.mjs';
+const FX = 600, FY = 130;
+const SET = `(()=>{ const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.night = false; G.Law.harm = () => false; G.Fix.on = 0; if (W.tp) W.act('tp');
+  Object.assign(p, { x: s.x + .5, z: s.z - 30.5, yaw: 3.14, pitch: -.6 }); W.setMode('del'); G.Build.setDig(3);
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:${FX - 22}px;top:${FY - 22}px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);background:rgba(255,255,255,.25);pointer-events:none;z-index:99';
+  document.body.appendChild(d); return 1; })()`.replace(/\n/g, ' ');
 export default {
-  start: ['size:900,560', ...game({ site: ['meadow'], biome: 'meadow' }, 20261129), LOAD, 'wait:8000'],
+  start: ['size:852,393', ...game({ ...TOWN, site: ['town'] }, 20261129), SET, LOAD, 'wait:6000'],
   shots: [
-    { name: 'sun-behind-deck', title: 'The sun behind a rain deck: no disc on the cloud', note: 1, steps: [mode(3), day(250), ...view(sun, 0, 8000)] },
-    { name: 'sun-between-heaps', title: 'The sun among heaps of cumulus: it shines only in the gaps', note: 1, steps: [mode(2), day(250), ...view(sun, 0, 8000)] },
-    { name: 'sun-low-behind-heaps', title: 'A low sun behind the clouds: they stand dark against its glow, far ones melt into it', note: 1, steps: [mode(2), day(1040), ...view(sun, 0, 8000)] },
+    { name: 'pickaxe-mark', title: 'The mark of the wide pickaxe at the crosshair; the finger comes down away from it (the ring)', note: 1, steps: ['wait:3000'] },
+    { name: 'pickaxe-tap', title: 'After the tap: the pickaxe took the box its mark showed, the land under the finger is whole', note: 1, steps: [`G.Build.tap(G.Walk.tapHit(${FX}, ${FY})); 1`, 'wait:6000'] },
   ],
 };

@@ -649,6 +649,11 @@ const Walk = {
     }
     return hit;
   },
+  // What a tap on the screen at sx, sy acts on ("The act lands where its mark is" in docs/ARCHITECTURE.md). A hand that draws the mark of
+  // what it will do at the crosshair (a block to put, the box of the pickaxe, the cube of the brush, the ball of a blast, the aim of a
+  // jet) acts at the crosshair, wherever the finger came down: the mark and the act are one pick. Where the tap is what sets the mark
+  // (free hands choose a thing, a thing being placed is pinned), it is the place under the finger.
+  tapHit(sx, sy) { const m = Build.mode, own = m === 'look' || m === 'place'; return this.pick(own ? sx : innerWidth / 2, own ? sy : innerHeight / 2, true); },
   // Aim-only discovery raycast: returns { id, x, y, z } strictly for the object/creature under the crosshair or cursor
   aimFind(sx, sy) {
     const c = this.cam, w = this.w; if (!c || !w) return null;
