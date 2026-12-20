@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  684: {
+    ru: [
+      "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
+    ],
+    en: [
+      "🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
+    ],
+  },
   683: {
     ru: [
       "☁️ Ушла белая стена на горизонте: на маленькой планете облака загибались вместе с землей и уже в километре опускались к горизонту, закрывая даль белым. Теперь у неба своя кривая, и облака стоят высоко при любом качестве картинки",

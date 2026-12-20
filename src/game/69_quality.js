@@ -81,6 +81,17 @@ const Quality = {
   // the quality may ask for every texture of the picture's size at once: on a phone of 1320×2388 the step to its own pixels is 47 MB,
   // and "no step up above 85% of the budget" let it be taken at 84%. fits(q): with the picture of quality q (Render.cost) the count
   // would still stand under QFIT of the budget; a step up that does not fit is not taken, and a smaller one is tried in its place.
+  // THE DISTANCE IS A SECOND THING THE FRAME BUYS, AND IT IS NOT PAID IN MEMORY. The quality q makes the near rings finer, and those are
+  // what the memory of a device holds (measured: the meshes of a view of 1 km at q 1.5 take 22 MB, of 2.9 km at q 4.5 74 MB, and of
+  // 2.9 km or 8 km at q 1.5 22 to 23 MB: the far rings and the ray of the horizon weigh next to nothing). Tied to q alone, the view of
+  // a device with little memory stopped where its memory did, with most of its frame unused. So the view is that of q times a reach,
+  // rb: the frames that are to spare go into the reach first (up to RB0), then into the quality as far as the memory lets it, then
+  // into the reach again, as far as the world is ever shown. When the rate falls the reach gives back first (and stays under what
+  // failed for a while, as the quality does), and so it does when the memory is over. Unlike the far look of a still camera (sb),
+  // the reach stays while the player moves.
+  rb: Mem.died ? 1 : clamp(+store.get('qr', 1) || 1, 1, 100), rcap: 1e9, rcapT: 0, RB0: 4, RBS: Math.pow(2, .25), VMAX: 60000,
+  reach(r) { this.rb = Math.max(1, r); this.skip = true; this.good = this.bad = 0; store.set('qr', +this.rb.toFixed(2)); },
+  far() { return Math.min(this.VMAX, this.view() * this.rb); },   // how far the world is shown at this quality and reach (the far look and the ray horizon come on top)
   QFIT: .85,
   grow(q) { return this.vr ? 0 : Math.max(0, Render.cost(this.px(q)) - Render.cost(Render.pixel)); },
   fits(q) { return Mem.over(this.grow(q)) < this.QFIT; },
@@ -94,7 +105,7 @@ const Quality = {
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
     if (w) this.still(t);
-    if (w) { const v = Math.min(60000, this.view() * this.sb * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
+    if (w) { const v = Math.min(this.VMAX, this.far() * this.sb * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
     this.n++;
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
@@ -106,6 +117,7 @@ const Quality = {
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
+    if (mo > 1 && this.rb > 1 && t > this.mT) { this.mT = t + 3000; this.reach(this.rb / 2); return; }   // then the reach
     if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
@@ -119,10 +131,14 @@ const Quality = {
     // up are twice as big: the search for the level of the device is quick, the fine tuning afterwards is gentle.
     const T = this.target(), idle = w._idle;
     if (this.sb > 1) { this.sb = fps < T * .85 ? Math.max(1, this.sb - .25) : fps >= T * .93 && idle && t - this.sT > 1000 ? Math.min(2, this.sb + .25) : this.sb; return; }   // looking further: the rate answers to the distance, not to the quality
-    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < this.QFIT && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
+    if (this.rcap < 1e9 && t > this.rcapT) this.rcap = 1e9;   // time to try the reach again
+    const rn = Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS), more = rn > this.rb * 1.01 && (!this.lim || this.limQ() === 99);   // the next step of the reach, and whether there is one
+    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < this.QFIT && !more && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99)) { this.sb = 1.25; return; }   // only once the quality and the reach have nowhere to grow
     if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
-    if (this.bad >= (idle ? 2 : 3) && this.q > 0) { if (!this.deaf) this.qd = this.q; this.dn = { q: this.q, f: fps, n: 0 }; this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
-    else if (this.good >= 4 && mo < this.QFIT) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99); if (this.q + s <= m && this.fits(this.q + s)) this.set(this.q + s); else if (this.q + .25 <= m && this.fits(this.q + .25)) this.set(this.q + .25); }
+    if (this.bad >= (idle ? 2 : 3) && this.rb > 1) { this.rcap = this.rb / this.RBS; this.rcapT = t + this.wait; this.reach(this.rb / (this.RBS * this.RBS)); }   // the distance gives back first
+    else if (this.bad >= (idle ? 2 : 3) && this.q > 0) { if (!this.deaf) this.qd = this.q; this.dn = { q: this.q, f: fps, n: 0 }; this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
+    else if (this.good >= 4 && mo < this.QFIT) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99);
+      if (more && this.rb < this.RB0) this.reach(rn); else if (this.q + s <= m && this.fits(this.q + s)) this.set(this.q + s); else if (this.q + .25 <= m && this.fits(this.q + .25)) this.set(this.q + .25); else if (more) this.reach(rn); }
   },
 };

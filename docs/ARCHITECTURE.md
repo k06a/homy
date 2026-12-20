@@ -425,6 +425,20 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `emit()`. The player has one knob for all of it, ✨ Glow (`Glow.k`, 0 = nothing over white, no bloom, no HDR; up to ×2), and one
   switch, 🌈 HDR (`Hdr.user`), which on a screen without HDR only says so (Anton asked for an HDR setting, 2026-12-02): settings of light
   scale the one scale, never a kind of light. Test: `tools/glow.test.mjs` (`PART=set`: Glow 0 leaves no pixel over white).
+- **The distance is a second thing the frame buys, and it is not paid in memory** (`Quality.rb`, `Quality.far`, `src/game/69_quality.js`).
+  Two things that cost different resources are never tied to one number. The quality makes the near rings finer, and those are what
+  the memory of a device holds; the distance adds far rings and the ray of the horizon, which weigh next to nothing. Measured (the
+  meshes of a view from 120 m up): 1 km at quality 1.5 takes 22 MB, 2.9 km at quality 4.5 takes 74 MB, 2.9 km and 8 km at quality
+  1.5 take 22 to 23 MB. With the view a function of the quality alone, a device with little memory saw as far as its memory let
+  it and left most of its frame unused. So the view is that of the quality times a reach: the frames to spare go into the reach
+  first (to `RB0`), then into the quality as far as the memory lets it, then into the reach again, up to the farthest the world is
+  ever shown; when the rate falls the reach gives back before the quality does and stays under what failed for a while, and when
+  the memory is over it is halved before the quality is lowered. It stays while the player moves (the far look of a still camera,
+  `sb`, comes on top and only once neither has anywhere to grow). The player's ⚖️ slider still moves the same budget between
+  sharpness and distance. A new thing the frame can buy gets a number of its own the same way when it is paid in another resource
+  than the ones there are. Test: `tools/fps.test.mjs` (a memory that holds the quality at 2: the view goes to the limit while the
+  player moves; a reach that costs frames past ×8 settles under it and the quality is never lowered for it; from a low start the
+  distance first; over the memory the reach is halved first; a frame too heavy: the reach goes, then the quality finds its level).
 - **What the player switched on stays on, and a switch shows what the screen shows.** The game never takes a setting back for speed:
   there is no governor that switches a feature off. A feature that costs too much on a device gets a cheaper way of doing the same
   thing, chosen by what each way costs there, never by the device's name (the hand-over to the HDR canvas is `copy` or `read`,
