@@ -3929,6 +3929,10 @@ Design and migration: `docs/WORLDGEN.md`.
   - *A report of a visit names its world.* Neither report could be visited again: the place was in it, the world was not. The
     log keeps the code of the world last played in and the player's choice between sharpness and distance (`Log.world`, the
     `world:` line of a report; `tools/log.test.mjs`).
+  - *A report of a visit says how the visit began.* Later reports ended six to forty seconds after their start with the count far
+    under the budget: what such a visit holds is not what ended it, and what was in the tab before it was nowhere in the report.
+    The log keeps the kind of navigation that began the visit, which page of its tab it is, and how long after the last record
+    of the visit before it and how that one ended (`Log.born`, `Log.how`, the `start:` line; `tools/log.test.mjs`, 3b and 4).
   The hunt itself: `tools/leak.soak.mjs` (rounds of play measured through CDP; `PHONE=1`, per-worker rows, `WHO=1` for the holders at
   the end), `tools/heapdom.mjs` (what a module retains alone, in a page or a worker) and `tools/heapbig.mjs` (every buffer by its
   nearest holder, `ALL=1` for every byte: what is shared and so retained by nobody alone).

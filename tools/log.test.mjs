@@ -68,6 +68,13 @@ try {
   assert.ok(/crashed/.test(c.head), 'the head says the game crashed: ' + c.head);
   assert.ok(c.log.includes('boom-test') && c.log.includes('ended without a goodbye') && !c.log.includes('=== NOW ==='), 'the card shows the log of the crashed visit');
   assert.equal(await page.evaluate(() => G.Log.crash.why), 'gone');
+  // 3b. a report says how its visit began: the first page of its tab here, and the visit after it began after one with no goodbye
+  assert.match(c.log, /\nstart: navigate · page 1 of this tab · first visit\n/, 'the report of the crashed visit says how it began: ' + c.log.slice(0, 400));
+  const how = await page.evaluate(() => [G.Log.how, G.Log.born({ n: 7, ts: 1000, end: 'bye' }, 4400, 'reload', 3), G.Log.born({ n: 7, end: '' }, 5000, '', 2), G.Log.text({ n: 1, t0: 0, lines: [] }).includes('start:')]);
+  assert.match(how[0], /^navigate · page 1 of this tab · \d+ s after v\d+ \(no goodbye\)$/, 'the visit after a crash: ' + how[0]);
+  assert.equal(how[1], 'reload · page 3 of this tab · 3 s after v7 (closed normally)');
+  assert.equal(how[2], '? · page 2 of this tab', 'a record of an older build has no time: nothing is said of it');
+  assert.equal(how[3], false, 'a log without it has no such line');
   await shot(page, 'crash-card');
   await page.click('#news [data-act="later"]');
   pass('after a crash the next start opens the card with the log of that visit');
@@ -75,6 +82,7 @@ try {
   // ----- 4. a normal reload: the crash was not handed over yet, it is kept -----
   await page.reload(); await until(page, 'window.G && G.Log', 'reloaded'); await sleep(4000);
   assert.equal(await card(page), null, 'no crash card after a normal reload');
+  assert.match(await page.evaluate(() => G.Log.how), /^reload · page 2 of this tab · \d+ s after v\d+ \(closed normally\)$/, 'a reload is the second page of its tab, after a visit that closed normally');
   assert.equal(await page.evaluate(() => G.Log.crash && G.Log.crash.why), 'gone', 'the crash log is kept for ☰ → 🧾');
   assert.ok((await page.evaluate(() => G.Log.all())).startsWith('=== CRASH ==='), 'the log tells the crash that nobody took yet');
   pass('a normal reload shows no card and keeps the crash log');

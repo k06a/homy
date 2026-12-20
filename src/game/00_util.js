@@ -163,7 +163,13 @@ const Log = {
   },
   // wd: the code of the world last played in (the place of a report can be visited again only in its world)
   wd: '', world() { try { const w = Walk.w; if (w && w.code) this.wd = Save.code(w) || w.code; } catch (e) {} return this.wd; },
-  rec() { return { n: BUILD.n, t0: this.t0, end: this.end, ctx: this.ctx, dev: this.dev, wd: this.world(), lines: this.lines }; },
+  // how: the way this visit began (a visit that ends seconds after it began is judged by what was in the tab before it): the kind of
+  // navigation, which page of this tab it is, and how long after the last record of the visit before it, with that visit's end
+  how: '', born(prev, now, nav, nth) {
+    const e = prev && prev.ts ? ` · ${Math.max(0, Math.round((now - prev.ts) / 1000))} s after v${prev.n} (${prev.end === 'bye' ? 'closed normally' : prev.end === 'lost' ? 'graphics context lost' : 'no goodbye'})` : prev ? '' : ' · first visit';
+    return `${nav || '?'} · page ${nth} of this tab${e}`;
+  },
+  rec() { return { n: BUILD.n, t0: this.t0, ts: Date.now(), end: this.end, ctx: this.ctx, dev: this.dev, wd: this.world(), how: this.how, lines: this.lines }; },
   save() { if (IN_WORKER) return; this.dirty = false; if (!store.set('log', this.rec())) { this.lines.splice(0, this.lines.length >> 1); store.set('log', this.rec()); } },
   // the state right now, one line (each part guarded: the modules may not exist yet, or be half way)
   snap() {
@@ -193,6 +199,9 @@ const Log = {
     // was reported, or that a later build no longer has, is not told again with every report (the freeze of build 481 headed the
     // reports of 484 and 485)
     if (this.crash && !this.fresh && prev && prev.n > this.crash.n && prev.end === 'bye') { this.crash = null; store.del('logc'); }
+    let nav = '', nth = 1; try { const e = performance.getEntriesByType('navigation')[0]; nav = e && e.type || ''; } catch (e) {}
+    try { nth = (+sessionStorage.getItem('hsh.nth') || 0) + 1; sessionStorage.setItem('hsh.nth', String(nth)); } catch (e) {}
+    this.how = this.born(prev, Date.now(), nav, nth);
     this.dev = this.device(); this.ctx = this.snap(); this.save();
     const C = console;
     for (const k of ['error', 'warn', 'log', 'info']) { const f = C[k]; if (typeof f === 'function') C[k] = function () { try { Log.add(k === 'error' ? 'cerr' : k, [...arguments].map(v => Log.str(v)).join(' ')); } catch (e) {} return f.apply(this, arguments); }; }
@@ -211,7 +220,7 @@ const Log = {
     if (!r) return '';
     const d = t => { const x = new Date(t); return x.toLocaleDateString() + ' ' + x.toTimeString().slice(0, 8); };
     const why = r.why === 'freeze' ? 'froze for good (watchdog)' + (r.frz ? ': ' + r.frz.c : '') : r.why === 'gl' ? 'graphics context lost' : r.why === 'gone' ? 'ended without a goodbye (killed or crashed)' : r.end === 'bye' ? 'closed normally' : 'running';
-    return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?')].concat(r.wd ? ['world: ' + r.wd] : [], [''])
+    return [`Homy v${r.n} · ${d(r.t0)} · ${why}`, r.dev || '', 'last: ' + (r.ctx || '?')].concat(r.wd ? ['world: ' + r.wd] : [], r.how ? ['start: ' + r.how] : [], [''])
       .concat((r.lines || []).map(l => `+${(l[0] / 1000).toFixed(1)}s [${l[1]}]${l[3] > 1 ? ' ×' + l[3] : ''} ${l[2]}`)).join('\n');
   },
   // handed over: no later report tells it again; the card that shows it keeps it until this visit ends

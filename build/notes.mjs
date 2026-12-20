@@ -5,10 +5,10 @@
 export const NOTES = {
   681: {
     ru: [
-      "💡 На слабых устройствах быстрая езда стала плавнее: свет для еще не построенных участков мира теперь считает фоновый поток, а не кадр",
+      "🧾 Отчёт о падении теперь говорит, как начался визит: открыта страница заново или перезагружена, какая она по счёту в этой вкладке и через сколько секунд после прошлого визита и его конца. Это нужно, чтобы понять вылеты на телефоне в первые секунды после старта",
     ],
     en: [
-      "💡 On slow devices a fast ride is smoother: the light of the parts of the world that are not built yet is made by a background thread now, not by the frame",
+      "🧾 A crash report now says how its visit began: opened anew or reloaded, which page of its tab it is, and how many seconds after the visit before it and its end. This is to understand the visits a phone ends in the first seconds after the start",
     ],
   },
   680: {
