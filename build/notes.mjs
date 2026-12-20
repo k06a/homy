@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  671: {
+  672: {
     ru: [
       "✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
       "🧠 Игра занимает меньше памяти: каждая сетка мира и моделей раньше лежала дважды, на видеокарте и еще раз в памяти страницы. Теперь только на видеокарте; на телефоне это десятки мегабайт",
@@ -11,6 +11,14 @@ export const NOTES = {
     en: [
       "✈️ The picture no longer freezes for a second when an airliner or a windmill first comes into sight: a background thread draws their models now, not the frame",
       "🧠 The game takes less memory: every mesh of the world and of the models used to be held twice, on the graphics card and once more in the page's memory. Now only the card holds it; on a phone that is tens of megabytes",
+    ],
+  },
+  671: {
+    ru: [
+      "⛏️ На сенсорном экране кирка, блок, кисть и динамит действуют там, где показана метка у прицела, куда бы ни пришёлся палец. Раньше метка была в одном месте, а копалось под пальцем",
+    ],
+    en: [
+      "⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger",
     ],
   },
   670: {
