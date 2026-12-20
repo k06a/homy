@@ -14,7 +14,7 @@
 //   Lightning: every cell of a second grid may be struck once in a slot of three seconds, the chance is the thunder of the map there.
 // The player may fix the weather in the ☰ menu (Wx.mode): then the humidity is the same everywhere. The choice belongs to the world
 // (saved with its clock, 76_life.js), and in a shared world only its owner makes it: guests get it with the owner's clock (81_net.js).
-const WX = { S: 64, N: WX_N, L: WX_LV, P: [2, 6, 12, 20, 30], lap: .85, G: 704, H: 624, DH: 40, slot: 3, cell: 640, M: [0, 0, .4, .68, .84], drops: 3200 };
+const WX = { S: 64, N: WX_N, L: WX_LV, P: [2, 6, 12, 20, 30], lap: .85, G: 704, H: WXC.H, DH: WXC.DH, slot: 3, cell: 640, M: [0, 0, .4, .68, .84], drops: 3200 };
 const WX_UI = [['🔄', tr('авто: как в мире', 'auto: as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
 const VS_RAIN = `#version 300 es
 precision highp float;
@@ -35,7 +35,8 @@ void main(){
   if (uLMix > .5) { ivec3 lc = ivec3(floor(p - uLOrg)), ls = ivec3(uLSize); if (all(greaterThanEqual(lc, ivec3(0))) && all(lessThan(lc, ls))) open = texelFetch(uLight, ivec3((lc.x + int(uLWrap.x)) % ls.x, (lc.z + int(uLWrap.y)) % ls.z, lc.y), 0).a; }   // the very cell, not a blend with the open air next to a wall
   vA = 1. - smoothstep(.75, 1., max(abs(q.x), max(abs(q.y), abs(q.z)))/(B*.5));
   // hidden: no rain here, under a roof, or so close to the eye that it would cross the whole picture
-  if (h1(i + 5.5) > r*1.15 || open < .99 || dot(q, q) < 4.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  // (nor over the base of the clouds: the rain falls out of them)
+  if (h1(i + 5.5) > r*1.15 || open < .99 || dot(q, q) < 4. || p.y > ${WXC.H}.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   gl_Position = uVP*vec4(p - uTail*e, 1.);
 }`;
 const FS_RAIN = `#version 300 es
@@ -48,6 +49,7 @@ const Wx = {
   mode: 0, on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
   map: null, ox: 0, oz: 0, lv: [], nl: 0, job: null, tex: null, nz: null, nzm: .5, dirty: false, _lu: new Float32Array(WX_LV * 3),
   c: 0, r: 0, s: 0, bow: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  pk: [0, 0], _h: { nx: 0, ny: 0, nz: 0, nb: 0, nt: 0, slab: 0, l: 0, i: 0, steps: 0 }, _cl: { l: 0, i: 0, sz: 0, x0: 0, z0: 0, nb: 0, nt: 0 },
   // a new world: its climate (how damp it is on the whole) and the way its clouds travel come from the seed and the nature around the house
   reset(w) {
     const s = this.seed = (w.seed | 0) ^ 0x5f3759df, b = w.T ? w.T.hb : 0, v = 9 + 8 * Wind.k;
@@ -102,7 +104,10 @@ const Wx = {
   begin(l, qx, qz) {
     const S = WX.S << l, N = WX.N, G = WX.G, ox = (Math.floor(qx / S) - N / 2) * S, oz = (Math.floor(qz / S) - N / 2) * S;
     const L = this.lv[l] || (this.lv[l] = { S, map: null, back: null, ox: 0, oz: 0, age: 0 }); if (!L.back) L.back = new Uint8Array(N * N * 4);
-    const fl = this.mode >= 3 ? 204 : 0; if (fl) { const b = L.back, st = this.mode === 4 ? 255 : 0; for (let i = 0; i < b.length; i += 4) { b[i] = fl; b[i + 1] = 235; b[i + 2] = st; } } else L.back.fill(0);   // rain or a storm chosen in the menu: a deck all over
+    // rain or a storm chosen in the menu: a deck all over, three to five voxels thick (the noise of the puffs makes its top uneven)
+    const fl = this.mode >= 3 ? 204 : 0;
+    if (fl) { const b = L.back, st = this.mode === 4 ? 255 : 0, nz = this.nz, ax = ox / S, az = oz / S; for (let i = 0; i < b.length; i += 4) { b[i] = fl; b[i + 1] = 235; b[i + 2] = st; b[i + 3] = 3 + (nz[(((az + (i >> 10)) & 63) << 6) | ((ax + (i >> 2 & 255)) & 63)] * 3 | 0); } }
+    else L.back.fill(0);
     // n: the clouds of one frame. A cloud costs about 0.2 µs to ask and 13 µs for the texels of its puffs on level 0, a quarter of that
     // a level up: every level takes the frame what the single map took (70 clouds of level 0)
     this.job = { l, ox, oz, i0: Math.floor(ox / G) - 1, i1: Math.floor((ox + N * S) / G) + 1, j: Math.floor(oz / G) - 1, j1: Math.floor((oz + N * S) / G) + 1, n: Math.round(924 / (.2 + 13 / (1 << 2 * l))) }; this.job.i = this.job.i0;
@@ -120,15 +125,17 @@ const Wx = {
       if (c) {
         const den = .6 + .55 * c.a, mass = den < 1 ? den * den / 2 : den - .5, kr = c.rain * ramp(den, .45) / mass, ks = c.st * ramp(den, .4) / mass;
         for (let k = 0; k < 9; k += 3) {
-          const px = c.p[k], pz = c.p[k + 1], r2 = c.p[k + 2] * c.p[k + 2] + e2, r = fine ? c.p[k + 2] : Math.sqrt(r2), ir = 1 / r2, A = fine ? 0 : den * nf * WX.lap * c.p[k + 2] * c.p[k + 2] * ir;
+          const hs = this.tall(c.p[k + 2], c.st), cut = WXC.min / 255 / den;   // the body: how many voxels the puff stands at its middle, and where its rim is
+          const px = c.p[k], pz = c.p[k + 1], r2 = c.p[k + 2] * c.p[k + 2] + e2, i0 = 1 / (c.p[k + 2] * c.p[k + 2]), r = fine ? c.p[k + 2] : Math.sqrt(r2), ir = 1 / r2, A = fine ? 0 : den * nf * WX.lap * c.p[k + 2] * c.p[k + 2] * ir;
           const x0 = Math.max(0, Math.floor((px - r - J.ox) / S)), x1 = Math.min(N - 1, Math.floor((px + r - J.ox) / S)), z0 = Math.max(0, Math.floor((pz - r - J.oz) / S)), z1 = Math.min(N - 1, Math.floor((pz + r - J.oz) / S));
           for (let tz = z0; tz <= z1; tz++) {
             const az = J.oz / S + tz, dz = (tz + .5) * S + J.oz - pz;
             for (let tx = x0; tx <= x1; tx++) {
               const dx = (tx + .5) * S + J.ox - px, v = 1 - (dx * dx + dz * dz) * ir; if (v <= 0) continue; const o = (tz * N + tx) * 4;
               if (fine) {
-                const D = Math.min(1, v * den * (.62 + .76 * nz[((az & 63) << 6) | ((J.ox / S + tx) & 63)])), d8 = D * 255 | 0;
+                const vn = v * (.62 + .76 * nz[((az & 63) << 6) | ((J.ox / S + tx) & 63)]), D = Math.min(1, vn * den), d8 = D * 255 | 0;
                 if (d8 > b[o]) b[o] = d8;
+                if (d8 >= WXC.min) { const nt = this.stand(hs * (.7 + .6 * nz[(((az * 3 + 17) & 63) << 6) | ((J.ox / S + tx) * 3 + 5 & 63)]), vn - cut); if (nt > b[o + 3]) b[o + 3] = nt; }   // the same noise, finer: turrets
                 if (c.rain > 0) { const g = clamp((D - .45) / .3, 0, 1) * c.rain * 255 | 0; if (g > b[o + 1]) b[o + 1] = g; }
                 if (c.st > 0) { const g = clamp((D - .4) / .3, 0, 1) * c.st * 255 | 0; if (g > b[o + 2]) b[o + 2] = g; }
               } else {
@@ -136,6 +143,10 @@ const Wx = {
                 b[o] = 255.5 - (255 - b[o]) * (1 - D);
                 if (kr > 0) b[o + 1] = 255.5 - (255 - b[o + 1]) * (1 - Math.min(1, D * kr));
                 if (ks > 0) b[o + 2] = 255.5 - (255 - b[o + 2]) * (1 - Math.min(1, D * ks));
+                // the body on a far level: the puff itself, not spread over the texel (the mean of a cover is wider than the cloud), with
+                // the mean of its noise: as much of the sky and as tall as on level 0 (tools/cloud.test.mjs measures both)
+                const v0 = (1 - (dx * dx + dz * dz) * i0) * nf;
+                if (v0 * den * 255 >= WXC.min) { const nt = this.stand(hs, v0 - cut); if (nt > b[o + 3]) b[o + 3] = nt; }
               }
             }
           }
@@ -144,12 +155,27 @@ const Wx = {
       if (++J.i > J.i1) { J.i = J.i0; J.j++; }
     }
     if (J.j > J.j1) {   // done: the new level takes over
-      const m = L.map; L.map = b; L.back = m; L.ox = J.ox; L.oz = J.oz; L.age = 0; this.job = null; if (fine) { this.map = b; this.ox = J.ox; this.oz = J.oz; }
+      this.hint(b); const m = L.map; L.map = b; L.back = m; L.ox = J.ox; L.oz = J.oz; L.age = 0; this.job = null; if (fine) { this.map = b; this.ox = J.ox; this.oz = J.oz; }
       if (!IN_WORKER) {
         this.mkTex(); gl.activeTexture(gl.TEXTURE0 + WX_U); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, J.l, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0);
         if (typeof Wgpu !== 'undefined' && Wgpu.dev) Wgpu.putWxLayer(J.l, b);
       }
     }
+  },
+  // The body of a cloud (19_wx.js WXC). tall: how many voxels a puff of radius r stands at its middle: a cloud is about as tall as it
+  // is wide, a thundercloud towers. stand: the voxels of a column where the puff is v thick over its rim (0 at the rim, about 1 in
+  // the middle, more where the noise swells it): a dome with steep sides, as a heap of cumulus has.
+  tall(r, st) { return clamp(r * 1.1 / WXC.DH, 2, 16) * (1 + .5 * st); },
+  stand(hs, v) { return v <= 0 ? 1 : Math.min(WXC.NT, Math.max(1, Math.ceil(hs * Math.pow(v, .8)))); },
+  // the hints of a finished level for the ray (19_wx.js): bit 7 of A where the 4 x 4 block of the texel holds a cloud, bit 6 where its 16 x 16 block does
+  hint(b) {
+    const N = WX.N, set = (X, Z, n, bit) => { for (let z = Z; z < Z + n; z++) for (let o = (z * N + X) * 4 + 3, e = o + n * 4; o < e; o += 4) b[o] |= bit; };
+    for (let o = 3; o < b.length; o += 4) b[o] &= 63;
+    for (let Z = 0; Z < N; Z += 16) for (let X = 0; X < N; X += 16) { let big = 0;
+      for (let z4 = Z; z4 < Z + 16; z4 += 4) for (let x4 = X; x4 < X + 16; x4 += 4) { let any = 0;
+        for (let z = z4; z < z4 + 4 && !any; z++) for (let o = (z * N + x4) * 4 + 3, e = o + 16; o < e; o += 4) if (b[o] & 63) { any = 1; break; }
+        if (any) { big = 1; set(x4, z4, 4, 128); } }
+      if (big) set(X, Z, 16, 64); }
   },
   mkTex() {
     if (this.tex) return; const N = WX.N, t = this.tex = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY;
@@ -169,21 +195,64 @@ const Wx = {
     for (let l = 0, N = WX.N; l < this.nl; l++) { const L = this.lv[l], ix = Math.floor((x - this.dx - L.ox) / L.S), iz = Math.floor((z - this.dz - L.oz) / L.S); if (ix >= 0 && iz >= 0 && ix < N && iz < N) return L.map[(iz * N + ix) * 4 + k] / 255; }
     return 0;
   },
-  // Whether the clouds stand between the eye (ex, ey, ez) and a point (x, y, z) that is drawn with the world: the sky draws them
-  // behind everything, so a thing high above them (an airliner on its airway, 77_airway.js) asks this first. The same slabs as the
-  // sky shader (Render, the clouds of FS_SKY): the ray climbs through the planes between them and stops at the first it meets.
-  hides(ex, ey, ez, x, y, z) {
-    if (!this.on || !this.map) return false; const dy = y - ey, hd = Math.hypot(x - ex, z - ez); if (dy <= 0 || dy < .015 * Math.hypot(hd, dy)) return false;
-    const base = Math.max(WX.H - ey, 170), hx = (x - ex) / dy, hz = (z - ez) / dy, R = this.reach();
-    if (dy > base && this.gloom > .5) return true;   // under a heavy grey sky (the sky shader greys the whole dome by gloom) nothing above the clouds shows
-    for (let j = 0; j < 12; j++) {
-      const hh = base + j * WX.DH, qx = hx * hh, qz = hz * hh; if (hh >= dy || qx * qx + qz * qz > R * R) return false;
-      const r = this.at(ex + qx, ez + qz, 0), b = j > 7 ? this.at(ex + qx, ez + qz, 2) : 0;
-      let lo = j < 8 ? .1 + .125 * j : 2, lp = j < 9 ? .1 + .125 * (j - 1) : 2;
-      if (j > 7) { lo = r > .8 && b > (j - 7) * .22 ? 0 : 2; if (j > 8) lp = r > .8 && b > (j - 8) * .22 ? 0 : 2; }
-      if (r > (j > 0 ? lp : lo)) return true;
+  // The column of voxels over a point of the world, as the ray sees it (the twin of wxCell, 19_wx.js): the texel of the finest level
+  // that holds the point → o { l level, x0, z0 corner of the cell, sz its side (a clear block answers as one cell), nb, nt: the column
+  // stands from nb to nb + nt voxels over the base, i: the texel in the map }. d: how far the point is from the eye (the clouds thin out
+  // towards the end of the map). false: no level holds the point.
+  col(x, z, d, o) {
+    for (let l = 0, N = WX.N; l < this.nl; l++) {
+      const L = this.lv[l], S = L.S, cx = L.ox + this.dx, cz = L.oz + this.dz, ix = Math.floor((x - cx) / S), iz = Math.floor((z - cz) / S);
+      if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue;
+      const i = (iz * N + ix) * 4, a = L.map[i + 3], m = a & 128 ? 1 : a & 64 ? 4 : 16, nt = Math.floor((a & 63) * (1 - sstep(.7, 1, d / this.reach())) + .5);
+      o.l = l; o.i = i; o.sz = S * m; o.x0 = cx + Math.floor(ix / m) * m * S; o.z0 = cz + Math.floor(iz / m) * m * S; o.nt = nt; o.nb = nt > 0 && nt <= WXC.rim ? 1 : 0; return true;
     }
     return false;
+  },
+  // The height of a straight line of sight over the eye in the unbent world, t cells along it (dy: its climb a cell, h: its run a cell):
+  // the little planet draws far things lower (pk: its k and its flat radius), so the line climbs through the world as a parabola.
+  rayY(t, dy, h) { const e = Math.max(0, h * t - this.pk[1]); return dy * t + this.pk[0] * e * e; },
+  // the first t after t0 at which that line is Y over the eye (1e9: never)
+  rayRoot(Y, t0, dy, h) {
+    const k = this.pk[0], w = this.pk[1], tb = k > 0 && h > 1e-6 ? w / h : 1e9;
+    if (t0 < tb && Math.abs(dy) > 1e-7) { const t = Y / dy; if (t > t0 && t <= tb) return t; }
+    if (tb < 1e8) { const A = k * h * h, B = dy - 2 * k * h * w, D = B * B - 4 * A * (k * w * w - Y);
+      if (D >= 0) { const q = Math.sqrt(D), a = (-B - q) / (2 * A), b = (-B + q) / (2 * A), m = Math.max(t0, tb); if (a > m) return a; if (b > m) return b; } }
+    return 1e9;
+  },
+  // The first voxel of a cloud along a ray from the eye (d: a unit vector), no farther than tmax: the twin of wxCast (19_wx.js), which
+  // draws the clouds, step for step (Amanatides and Woo 1987 over the texels of the clipmap; clear blocks are crossed in one step by
+  // their hints). → the distance (0: the eye is inside a cloud), or -1; this._h says the face (nx, ny, nz), the column (nb, nt, l, i),
+  // the voxel from the base (slab) and the steps taken.
+  cast(ex, ey, ez, dx, dy, dz, tmax = 1e9, steps = 96) {
+    const H = this._h, o = this._cl, DH = WXC.DH, h = Math.hypot(dx, dz), B = WXC.H - ey, top = B + (WXC.NT + 1) * DH; let t = 0, ent = 3; H.steps = 0;
+    if (!this.on || !this.map) return -1;
+    if (B > 0 || top < 0) { t = Math.min(this.rayRoot(B, 0, dy, h), this.rayRoot(top, 0, dy, h)); if (t > 1e8) return -1; ent = 2; }   // an eye under or over the layer: straight to where the ray meets it
+    for (let i = 0; i < steps && t <= tmax; i++) {
+      const tp = t + Math.max(.03, t * 2e-5); H.steps++;
+      if (!this.col(ex + dx * tp, ez + dz * tp, h * tp, o)) break;
+      const tx = Math.abs(dx) > 1e-7 ? ((dx > 0 ? o.x0 + o.sz : o.x0) - ex) / dx : 1e9, tz = Math.abs(dz) > 1e-7 ? ((dz > 0 ? o.z0 + o.sz : o.z0) - ez) / dz : 1e9;
+      const te = Math.max(Math.min(tx, tz), t), ya = this.rayY(t, dy, h), yb = this.rayY(te, dy, h);
+      if (Math.max(ya, yb) < B || Math.min(ya, yb) > top) {   // under or over the layer all the way through the cell: on to where the ray meets the layer
+        const r = Math.min(this.rayRoot(B, t, dy, h), this.rayRoot(top, t, dy, h)); if (r > 1e8) break;
+        if (r > te) { t = r; ent = 2; continue; } }
+      const c0 = B + o.nb * DH, c1 = c0 + o.nt * DH;
+      if (o.nt > 0) {
+        let T = -1;
+        if (ya > c0 && ya < c1) { T = ent === 3 ? 0 : t; H.nx = ent === 0 ? -Math.sign(dx) : 0; H.nz = ent === 1 ? -Math.sign(dz) : 0; H.ny = ent < 2 ? 0 : ya - c0 < c1 - ya ? -1 : 1; H.slab = Math.floor((ya - B) / DH); }
+        else if (ya >= c1 && yb < c1) { T = t + (ya - c1) / (ya - yb) * (te - t); H.nx = H.nz = 0; H.ny = 1; H.slab = o.nb + o.nt - 1; }
+        else if (ya <= c0 && yb > c0) { T = t + (c0 - ya) / (yb - ya) * (te - t); H.nx = H.nz = 0; H.ny = -1; H.slab = o.nb; }
+        if (T >= 0) { H.nb = o.nb; H.nt = o.nt; H.l = o.l; H.i = o.i; return T <= tmax ? T : -1; }
+      }
+      ent = tx < tz ? 0 : 1; t = te;
+    }
+    return -1;
+  },
+  // Whether a cloud stands between the eye (ex, ey, ez) and a point (x, y, z) as it is seen (a far point is drawn lower on the little
+  // planet: 77_airway.js asks with the height it draws at). The depth of the clouds hides what is drawn with the land by itself; this
+  // is for whatever is drawn without it.
+  hides(ex, ey, ez, x, y, z) {
+    const D = Math.hypot(x - ex, y - ey, z - ez); if (!(D > 1e-6)) return false;
+    return this.cast(ex, ey, ez, (x - ex) / D, (y - ey) / D, (z - ez) / D, D) >= 0;
   },
   // ---- every frame of the walk ----
   tick(dt, p, w, indoor) {
@@ -205,7 +274,8 @@ const Wx = {
     }
     { let n = 0; while (n < want && lv[n] && lv[n].map) n++; this.nl = n; }
     // the weather over the player's head, eased: sounds, the tone of the sky and of the fog, the wind
-    const k = Math.min(1, dt * 1.5), c = this.at(p.x, p.z, 0), r = this.at(p.x, p.z, 1), s = this.at(p.x, p.z, 2);
+    // (an eye that has climbed through the base of the clouds is over the weather: no rain on it, no grey dome, the sun is out)
+    const k = Math.min(1, dt * 1.5), up = 1 - sstep(WX.H - 40, WX.H + 40, p.y), c = this.at(p.x, p.z, 0) * up, r = this.at(p.x, p.z, 1) * up, s = this.at(p.x, p.z, 2) * up;
     this.c += (c - this.c) * k; this.r += (r - this.r) * k; this.s += (s - this.s) * k;
     this.gloom = .4 * sstep(.2, .75, this.c) + .2 * this.r + .4 * this.s;
     if ((this.scanT -= dt) <= 0) { this.scanT = 2; w.T.biome(p.x, p.z); this.cold = w.T.b === 1 ? 1 : 0; this.folk(); }
@@ -281,8 +351,14 @@ const Wx = {
     if (!this.tex) this.mkTex();
     gl.uniform1i(u.uWx, WX_U); const on = this.live && this.map;
     if (!on) { gl.uniform4f(u.uWxO, 0, 0, 0, 0); return; }
-    gl.uniform4f(u.uWxO, this.nl, 0, 0, 1); gl.uniform3fv(u.uWxL, this.corners(cam));
+    gl.uniform4f(u.uWxO, this.nl, 0, 0, Math.min(1, this.live)); gl.uniform3fv(u.uWxL, this.corners(cam));
     gl.uniform4f(u.uWxH, Math.max(WX.H - cam.eye[1], 170), WX.DH, this.reach(), this.gloom);
+    // the clouds as bodies (19_wx.js): where their base is from the eye, how many steps a ray may take (more on a faster device; none from
+    // straight above without perspective: the map shows the land), the bend of the little planet around the eye, the depth of the camera
+    const pk = this.pk, bent = cam.bk > 0 && Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz) < 8; pk[0] = bent ? cam.bk : 0; pk[1] = bent ? cam.bw : 0;
+    gl.uniform4f(u.uWxC, WX.H - cam.eye[1], cam.ortho ? 0 : clamp(Math.round(56 + 3 * Quality.cur()), 56, 96), pk[0], pk[1]);
+    gl.uniform3fv(u.uWxF, cam.f); gl.uniform2f(u.uWxZ, cam.p[10], cam.p[14]);
+    { const a = this._li2 || (this._li2 = new Float32Array(WX.L * 2)); for (let l = 0; l < this.nl; l++) { const L = this.lv[l]; a[l * 2] = ((L.ox / L.S) % 1024 + 1024) % 1024; a[l * 2 + 1] = ((L.oz / L.S) % 1024 + 1024) % 1024; } gl.uniform2fv(u.uWxI, a); }
     gl.uniform4f(u.uFl, this.flx - cam.eye[0], this.flz - cam.eye[2], this.fl, WX.N);
     const S = Sky.sun; gl.uniform4f(u.uBow, -S[0], -S[1], -S[2], Render.uw ? 0 : this.bow);
   },
