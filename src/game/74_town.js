@@ -54,6 +54,11 @@ const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5;
 const TOWN_LANE = ROAD.ln;
+// One lane, the middle. Where the home street is a dirt track (Terr.trk: two ruts with grass between, no marked lanes) a driver keeps to its
+// middle and moves over to its side only while one comes the other way (or stands ahead facing it), then comes back: meet — cells ahead from
+// which one coming is given room, plus mt seconds of the speed the two close at; rate — the share of the way to the side a second, at the
+// least, and per cell rolled (a steer, not a slide); pedal — cells from the middle a cyclist rides (the worn strip is 10 either side)
+const TOWN_ONE = { meet: 110, mt: 4, rate: .12, roll: 1 / 70, pedal: 7.5, wide: 16 };
 const TOWN_EDGE = ROAD.ed;
 const TOWN_COL = {
   car: ['#d8443c', '#3a5fa8', '#f4f1ea', '#2a2a30', '#3e8948', '#feae34', '#8a8f98', '#68386c', '#2ce8f5'],
@@ -328,7 +333,7 @@ const Town = {
     }
     const rc = this.w.T.rdc; if (rc && c.dir === rc.side && (c.x - rc.x) * rc.side > -10) { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return; }
     const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
-    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], B = Pilot.ray(lz, c.dir); this.round(c, B, c.x * c.dir, dt);
+    this.oneLane(c, dt); const lz = this.lz(c), B = Pilot.ray(lz, c.dir); this.round(c, B, c.x * c.dir, dt);
     const sh = c.loS != null, W = sh ? this.avWay(c, B) : B;
     let gap = 1e9, why = null, gk = null, gd = 0; const rg = this.roundGap(c);
     const obst = (r, b, w, k) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; gk = k || null; gd = r; } };

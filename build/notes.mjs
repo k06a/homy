@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  671: {
+    ru: [
+      "🛤️ Просёлок теперь одна полоса: такси и все остальные едут по его середине, по колеям, а в сторону уходят только чтобы разъехаться со встречным, и потом возвращаются. Раньше навигатор вёл машину по краю, будто полос две",
+      "🚲 На домашней улице-просёлке поток тоже держит середину, а велосипедист едет по накатанной полосе, а не по траве сбоку",
+    ],
+    en: [
+      "🛤️ A dirt track is one lane now: the taxi and everybody else drive along its middle, in the ruts, and move over only to let one coming the other way by, then come back. Before, the navigator led a car along the edge as if there were two lanes",
+      "🚲 Where the home street is a dirt track the traffic keeps to the middle too, and a cyclist rides the worn strip, not the grass beside it",
+    ],
+  },
   670: {
     ru: [
       "🚗 Исправлена ошибка, из-за которой на телефоне при нехватке памяти движение на дорогах между городами останавливалось с сообщением об ошибке: участок дорог, вернувшийся из фонового потока, приносил с собой испорченные рабочие данные потока машин",

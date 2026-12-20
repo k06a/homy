@@ -1524,6 +1524,20 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
   residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
   of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **One lane, the middle.** A road without marked lanes (a dirt track: `RD_CLS` with `ln` 0, the home street where `Terr.trk`
+  makes it two ruts with grass between) has one lane, and its lane is its middle. Whoever drives it, of whatever kind, keeps to the
+  middle and moves over to its side only while somebody comes the other way, then comes back. The offset of a line from the centre
+  comes from the road (its class, its lanes), never from a fixed keep-right number: the navigator gave every point on a road half the
+  width of the road as its lane (`Navi.rln`), on a track too, so the taxi and everybody else on a way of the navigator drove a track
+  as if it had two lanes (40 261 of 40 384 points of car ways on tracks carried a shift of 7.5 cells), and the stream of the home
+  street followed the lanes of the asphalt street (`TOWN_LANE`) over its track, 10 cells either side of the middle and beside the
+  ruts, a cyclist 20 cells out in the grass. Now `Navi.rln` is 0 where the class has no lanes (as `Town.rdPath` always was), and
+  the line of the street is `Town.lz(c)`: the lane on asphalt, on the track the middle and `c.lzo` of the way to the side, which
+  `Town.oneLane` moves as the car rolls (1 while one comes at it within reach ahead: both see each other at the same distance, so
+  both move over; 0 after). A cyclist keeps to the worn strip. Inside a settlement the streets of its plan have their own lanes.
+  Tests: `tools/navi.test.mjs` ("one lane": no point of a car's way on a road without lanes carries a shift),
+  `tools/onelane.test.mjs` (the home street as a track: a car either way, a bus and a cyclist alone; a car and a car, a bus and a
+  car, a tractor and a van meeting: aside in time, no touch, back in the middle).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
   where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a
