@@ -153,9 +153,9 @@ const Meet = {
     const sp0 = t.sp, r0 = sp0 ? Sp.cr(t) + 1 : 8; if (Roads.over(T, t.x, t.z, r0) < 0) return t;
     const M = MEET, G = 30, gx = Math.floor(t.x / G) * G, gz = Math.floor(t.z / G) * G, STEP = [8, 4, 2, 1];
     const weigh = t => {
-      const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? t.he || Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0, g = Sx ? Sx.g : null;
+      const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? t.he || Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0;
       const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.over, LSY - 28 - t.y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
-      const crOf = C => !sp ? 7 : Sx.dead ? 2 : form === 'b' ? C * g[2] * (g[4] ? 1.12 : 1) : form === 'c' ? C * g[1] * .7 : 2 + C * .08;
+      const crOf = C => !sp ? 7 : Sx.dead ? 2 : Sp.crown(sp, C);
       const Y = new Map(), yAt = v => { if (!v[0] && !v[1]) return t.y; const k = v[0] * 64 + v[1]; let y = Y.get(k); if (y === undefined) Y.set(k, y = T.takes(t.x + v[0], t.z + v[1], sp ? Sp.reach(sp, t.H, t.st ? C0 : 0) : 9, t.st)); return y; };
       const I = [
         v => yAt(v) < 0 ? 0 : 1,

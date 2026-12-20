@@ -9,9 +9,6 @@ const start = ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en
 const at = (a, d, up, pitch) => view(`G=>{const t=window.LT; return [t.x+Math.sin(${a})*${d}, t.z+Math.cos(${a})*${d}, t.y+${up}, ${a}+Math.PI, ${pitch}]}`, 0, 45000);
 export default { scenes: [
   { id: 'way', start, shots: [
-    { name: 'way-a', note: 1, title: 'x', steps: at(.8, 60, 16, .1) },
-    { name: 'way-b', note: 1, title: 'x', steps: at(2.4, 60, 16, .1) },
-    { name: 'way-c', note: 1, title: 'x', steps: at(3.9, 60, 16, .1) },
-    { name: 'way-d', note: 1, title: 'x', steps: at(5.5, 60, 16, .1) },
+    { name: 'crown-over-the-path', note: 1, title: 'A tree by a path of the land: its crown is carried over the way on a clear stem, whole', steps: at(3.9, 60, 16, .1) },
   ] },
 ] };
