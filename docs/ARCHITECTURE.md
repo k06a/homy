@@ -4388,6 +4388,15 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **What starts by itself waits for the game, not for a clock.** The start of the page ends in one of two states: the player is in
+  the world of the last visit, or the start screen is shown; `Game.up` says that it has ended. How long that takes is the device's own
+  (a saved world is opened in a fraction of a second on a computer and in several seconds on a phone), so nothing that begins on its own
+  (a run asked for in the address: `?perf=…`, `?lbench`) is set off after a number of seconds: such a run took a world still being opened
+  for the start screen and broke in `UIStart.setSeed`, on a preview that was never made. Every run of the page enters a world by the one
+  door `Perf.start`: it waits for `Game.up`, goes on in the world that was open (the report says so) or makes the scenarios' world from
+  the start screen, and a game that does not start ends the run with words, not with a stack. A report of an error leads with its
+  words: a stack of Safari does not carry them. Test: `tools/perf.test.mjs` (a world that comes up late, the start screen that comes up
+  late, a game that never starts, no run in `src/game` started by a timer).
 - **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
   `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
   and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed

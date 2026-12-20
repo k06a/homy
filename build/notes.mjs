@@ -11,6 +11,14 @@ export const NOTES = {
       "⚽ Fixed an error on sports grounds: on entering a town the game could report a failure, and no free balls lay on the grounds while the residents of the town were not yet counted",
     ],
   },
+  676: {
+    ru: [
+      "⏱️ Замер по ссылке (?perf=…) больше не обрывается ошибкой, если при открытии страницы игра возвращает вас в сохраненный мир: замер ждет, пока игра запустится, и идет в открытом мире. Раньше на телефоне он начинался раньше, чем мир успевал открыться",
+    ],
+    en: [
+      "⏱️ A measuring run opened by a link (?perf=…) no longer ends with an error when the page takes you back into your saved world: the run waits for the game to start and goes on in the world that is open. On a phone it used to begin before the world had opened",
+    ],
+  },
   675: {
     ru: [
       "✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
