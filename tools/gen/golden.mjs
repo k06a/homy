@@ -113,6 +113,8 @@ export const WORLDS = [
   { seed: 20261221, type: 'cottage', site: ['town'], biome: 'meadow', gh: 13, gl: 13, gw: 126 },
   // gw 127: the pattern kin
   { seed: 20261222, type: 'cottage', site: ['town'], biome: 'autumn', gh: 13, gl: 13, gw: 127 },
+  // gw 129: a tree of the open land and the way beside it
+  { seed: 20261224, type: 'cottage', site: ['town', 'forest'], biome: 'meadow', gh: 13, gl: 13, gw: 129 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
