@@ -12,6 +12,9 @@
 //           comes whole and the same, and the one that waited is whole then too (one plan is under way at a time)
 //   short   the longest step, with the roads and the grown plan of the settlement there: at most LONG ms of the reference machine
 //           (tools/cost.mjs: the least of three runs, each in units of the gauge run beside it). A ratchet: it goes down, never up.
+//   far     for its far look alone (Settle.far) the plan stops at the stage 'built' and waits there: the record made from it is the record
+//           of the whole plan, value for value; the waiting plan is hidden and is not the plan under way (another settlement is planned
+//           meanwhile, the same); brought to its end from there it is the plan made at once
 //   queue   on the page the steps are a job of the land's queue (Land.townAsk, JOB.town): a player who comes to a town at the speed of a
 //           car finds the job asked ahead; a system of the frame that asks for the plan (Settle.soon) gets nothing until it is whole,
 //           then the same plan; no plan is brought to its end inside a frame (Settle.late stays 0)
@@ -67,6 +70,7 @@ const step = (L, s) => S.step ? S.step(L, s, 0) : (S.plan(L, s), true);
 // what the page does between two steps: it reads the land in and round the settlement, its label, the settlements of the place
 const reads = (K, s, i) => { const T = K.T, a = i * 2.399963, r = s.R * ((i * 7) % 10) / 9, x = Math.round(s.x + Math.cos(a) * r), z = Math.round(s.z + Math.sin(a) * r); T.q = 0; T.at(x, z); S.label(T, x, z); S.at(T, x, z); S.over(T, x - 40, z - 40, x + 40, z + 40, []); T.q = i % 3 ? 4 : 0; };   // (and leaves the scale of the terrain as a far tile would: the plan keeps its own)
 
+let nFar = 0, farMs = 0, restMs = 0;
 let nS = 0, nSteps = 0, worst = { ms: 0 }, whole = 0; const byStage = new Map();
 for (const [seed, site] of list) {
   let A, B; try { A = world(W, seed, { spec: { site, gw } }); B = world(W, seed, { spec: { site, gw } }); } catch (e) { fail(`seed ${seed} ${JSON.stringify(site)}: the world threw ${e.message}`); continue; }
@@ -122,9 +126,28 @@ for (const [seed, site] of list) {
         else if (dig(s.plan) !== ref[i].d) fail(`${who(i)}: brought to its end by the plan of ${o.name} it is another plan (middle)`);
       }
     } catch (e) { fail(`${who(i)}: asked for in the middle it threw: ${e.stack}`); }
+    // the far look of the town alone (Settle.far): the plan stops at 'built' and waits there
+    if (S.planFar) try {
+      const fresh = () => { drop(B, LB); B.T._fr = null; for (const q of LB) delete q.fr; };
+      fresh(); const rw = S.farRec(L, s, S.plan(L, s)), whole = dig(rw);
+      fresh(); const t0 = performance.now(); S.far(L, s); const tf = performance.now() - t0, at = s.pj && s.pj.at; nFar++; farMs += tf;
+      if (dig(B.T._fr.get(S.fkey(s))) !== whole) fail(`${who(i)}: the far record of a plan that stopped at 'built' is another record than that of the whole plan: ${diff(parts(B.T._fr.get(S.fkey(s))), parts(rw))} (far)`);
+      if (at !== 'built') fail(`${who(i)}: for its far look the plan went on to ${at || 'its end'} (far)`);
+      if (s.plan || S.ready(s)) fail(`${who(i)}: the plan that waits at 'built' is in s.plan (far)`);
+      if (S.pj) fail(`${who(i)}: a plan that waits at 'built' is still the plan under way: no other could be made in steps (far)`);
+      S.far(L, s); if (!s.pj || s.pj.at !== 'built') fail(`${who(i)}: asked for its far look again the plan moved on (far)`);
+      const j = (i + 1) % LB.length, o = LB[j];
+      if (o !== s) { const d2 = dig(S.plan(L, o)); if (d2 !== ref[j].d) fail(`${who(j)}: made at once while ${s.name} waits at 'built' it is another plan (far)`); if (!s.pj || s.plan) fail(`${who(i)}: the plan of ${o.name} did not leave this one waiting (far)`); }
+      delete s.fr;   // (the record as this land uses it, kept on the settlement: no part of the plan)
+      const t1 = performance.now(), d = dig(S.plan(L, s)); restMs += performance.now() - t1;
+      if (d !== ref[i].d) fail(`${who(i)}: brought to its end from 'built' it is another plan than made at once: ${diff(parts(s.plan), ref[i].p)} (far)`);
+      if (s.pj || S.pj || S.pk.length) fail(`${who(i)}: whole, and still waiting (far)`);
+      fresh();
+    } catch (e) { fail(`${who(i)}: its far look threw: ${e.stack}`); }
   }
   drop(A, LA); drop(B, LB);
 }
+if (nFar) console.log(`  far: ${nFar} settlements, the plan as far as the far look reads it ${farMs.toFixed(0)} ms, the rest of it ${restMs.toFixed(0)} ms (${(restMs / (farMs + restMs) * 100).toFixed(0)}% of a plan is left undone for a town seen from afar)`);
 // ---- the page: which plans a moving player has asked for ahead (the rule alone: the speed is set, the queue is read, nothing is made) ----
 if (S.step && S.soon) ahead: {
   const [seed, site] = list[0], K = world(W, seed, { spec: { site, gw } }), L = K.L, T = K.T, G = W.ST_G; T.q = 0; T.at(0, 0);

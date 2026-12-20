@@ -60,7 +60,7 @@ const Perf = {
     if (typeof LodPool !== 'undefined') {
       const L = LodPool, t0 = new Map();
       for (const k of ['gen', 'send']) { const f = L[k]; if (typeof f !== 'function' || f.__perf2) continue; const g = function (...a) { const r = f.apply(this, a); if (r && P.on) t0.set(L.seq, [now(), k]); return r; }; g.__perf2 = f; g.__perf = f.__perf; L[k] = g; }
-      const d0 = L.done; L.done = function (w, m) { const s = m && t0.get(m.j); if (s) { t0.delete(m.j); if (P.cur) P.cur.pool[s[1]].push(now() - s[0]); } return d0.call(this, w, m); }; L.done.__perf = d0.__perf || d0;
+      const d0 = L.done; L.done = function (w, m) { const s = m && t0.get(m.j); if (s) { t0.delete(m.j); if (P.cur) P.cur.pool[s[1]].push(now() - s[0]); } if (m && m.pl && P.cur) for (const k of m.pl) P.cur.pl.set(k, (P.cur.pl.get(k) || 0) + 1); return d0.call(this, w, m); }; L.done.__perf = d0.__perf || d0;
     }
     this.N = this.lab.length; this.row = new Float64Array(this.N); this.ish = this.ix.has('Walk.casters') ? this.ix.get('Walk.casters') : -1;
     this.dn = new Float64Array(2 * this.N + 2); this.dt = new Float64Array(2 * this.N + 2);
@@ -94,7 +94,7 @@ const Perf = {
   begin(name) {
     this.hook(); this.on = true; this.stack.length = 0; this.ls.length = 0; this.sh = 0; this.tag = 0; this.dn.fill(0); this.dt.fill(0); this.gn.fill(0); this.gt.fill(0); this.row.fill(0);
     this.fg0 = typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0;
-    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, lt: 0, med: [], rd: { n: 0, by: {} } };
+    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, pl: new Map(), lt: 0, med: [], rd: { n: 0, by: {} } };
     return this.cur;
   },
   // the start and the end of frame() (99_main.js)
@@ -132,6 +132,7 @@ const Perf = {
       draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
       gens: c.gens.reduce((a, b) => a + b, 0), reads: Math.max(0, (typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0) - (this.fg0 || 0)), blind: c.rd.n, blindBy: Object.entries(c.rd.by).sort((a, b) => b[1] - a[1]).slice(0, 8), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
       by: this.drawn(n), land: this.levels(n), mem: this.mem(),
+      plans: { towns: c.pl.size, made: [...c.pl.values()].reduce((a, b) => a + b, 0) },   // town plans the workers made: `made` over `towns` is how many times a town was planned (LodPool.plOut)
       over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
     };
   },
@@ -277,6 +278,7 @@ const Perf = {
   poolLine(r) {
     const w = Walk.w, P = LodPool, g = r.pool.gen, s = r.pool.send; if (!w) return '';
     return `workers ${P.ok ? P.ws.length : 0} · columns wait ${w.gneed ? w.gneed.size : 0} out ${w.gpend.size} ${g.n ? g.p50 + '/' + g.p95 + ' ms' : ''} · far tiles todo ${w.ltodo.length} out ${w.lpend.size} ${s.n ? s.p50 + '/' + s.p95 + ' ms' : ''} · made ${w.genN} cols ${(w.genMs / 1000).toFixed(1)} s, ${P.cnt} tiles ${(P.ms / 1000).toFixed(1)} s` +
+      (r.plans && r.plans.made ? ` · town plans ${r.plans.made} of ${r.plans.towns} towns` : '') +
       (w.jq ? `\nqueue ${w.jq.size} jobs (${w.dirty.n.size} columns to mesh) · made ${w.jq.st.run}, late ${w.jq.st.late} · cancelled ${w.jq.st.cut} here, ${P.cutN || 0} at the workers · ${w.hereN} columns made here` : '');
   },
   // live: the last second, per system

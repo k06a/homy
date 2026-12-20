@@ -3262,6 +3262,26 @@ Design and migration: `docs/WORLDGEN.md`.
   (`FarShare`, `src/game/32_land.js`). Before, every worker whose tiles touched a town planned the whole town (a city 0.6 s each).
   Tests: `tools/farrec.test.mjs` (the tiles from a record are the tiles from the plan, byte for byte; a record from another copy makes
   the same tiles with no plan), `tools/farshare.bench.mjs` (town plans and the slowest worker over Anton's two scenes).
+- **A maker works as far as its asker reads, and no further.** The record of a town for its far look needs the streets, the grounds
+  and the volumes; the plants of the town, the land's own trees among them (`Meet`) and the index are a third to a half of a plan
+  and none of them is in that picture. So the plan made for a far tile stops at the stage `built` of `Settle.planG` (from there on
+  nothing `Settle.farRec` reads changes) and waits there, parked: hidden as any half-made plan, not the plan under way, so another
+  is made meanwhile; whoever needs the whole plan goes on from that stage (`Settle.planFar`, `Settle.step(L, s, ms, 'built')`).
+  A stage that would change what the record reads belongs before `built`: the test compares the two records value for value.
+  The same holds for every maker with stages: name the stage each kind of asker needs, stop there, keep the rest for the one who
+  asks for it. Measured (2026-12-20, a flight at 100 m/s, four workers): half of the workers' time was whole plans of towns that were
+  only seen from afar, 11 in 12 s; now 1–2. Test: `tools/townplan.test.mjs`, part `far` (the record of a stopped plan is the record
+  of the whole one; the stopped plan is hidden and leaves the turn to another; brought to its end it is the plan made at once).
+- **A fact of the seed that is dear is worked out once among the threads.** Every thread has its own copy of the generator and its
+  own memos, so a search made by one is made again by every other that meets the same place: four workers sited 15 windmills 51
+  times in a flight of 12 s (`Terr.millSpot` at a hundred points of a place, each with its ways, giant trees and pens). A memo
+  whose values are plain data registers a kind with `MemoShare` (`src/game/32_land_lod.js`): the thread that works a value out
+  notes it, a worker's notes travel with its next answer, the page keeps them (its own generator and its `Facts` never ask again)
+  and passes them to the other workers and, with the land, to a worker that starts later. Kinds now: `mill`, `wfarm`. Before adding
+  a way to share, count: `plans` of a perf report (`LodPool.plOut`) counts the town plans the workers made over the towns they were
+  for, and it showed that plans were not made twice (11 for 9 towns) where the profile alone suggested four copies; a rule of the
+  scheduler written on that guess changed nothing and was not kept. Test: `tools/memoshare.test.mjs` (workers that got the sites of
+  another work none out, their tiles are the same bytes; the page and a worker started later likewise).
 - **Plots come from the plans people really build, at their real sizes.** Anton (2026-12-02) asked how townhouse communities and
   dacha partnerships with fenced plots are really built, and for a wide variety of such settlements.
   Most housing outside old cores is not a street of single houses but an estate laid out at once by a developer or a cooperative:
