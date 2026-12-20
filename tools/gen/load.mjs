@@ -30,7 +30,7 @@ export async function source() {
     .filter(k => itemMods[k] !== undefined && typeof itemMods[k] === 'object')
     .map(k => `${k}=${JSON.stringify(itemMods[k])};`).join('');
   const itemsPre = `${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${wkData}\n${shipBlocks.join('')}`;
-  const items = `ITEM_EN=${JSON.stringify(ITEM_EN)};\nSLOT_EN=${JSON.stringify(SLOT_EN)};\nITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${blocks.join('')}`;
+  const items = `ITEM_EN=${JSON.stringify(ITEM_EN)};\nSLOT_EN=${JSON.stringify(SLOT_EN)};\nITEM_DEFS=[];\nconst ITEM_WK=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${blocks.join('')}`;
   const dir = path.join(ROOT, 'src/game'), b64 = f => { f = path.join(ROOT, 'wasm', f); return JSON.stringify(fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : ''); };
   let body = '', inSkip = false;
   const setSkip = want => { if (want === inSkip) return; body += want ? WK_OPEN : WK_CLOSE; inSkip = want; };

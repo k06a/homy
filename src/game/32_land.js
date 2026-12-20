@@ -252,6 +252,13 @@ const LodPool = {
     const j = ++this.seq; try { b.postMessage({ t: 'ship', j, id, n }); } catch (e) { return 0; }
     b.busy++; return j;
   },
+  // a model too big for a frame, drawn and meshed by the least busy worker (Bake, 62_items.js)
+  bake(k, key) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0;
+    let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'bake', j, k, key }); } catch (e) { return 0; }
+    b.busy++; return j;
+  },
   fact(L, kind, gx, gz, due) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0;
     const b = this.ws[this.ws.length - 1], j = ++this.seq;
@@ -310,6 +317,7 @@ const LodPool = {
     }
     if (m.lava) { Lava.got(m); return; }
     if (m.ship) { w.busy--; Ships.got(m); return; }
+    if (m.bake) { w.busy--; Bake.got(m); return; }
     if (m.fact) { w.busy--; Facts.took(m); return; }
     if (m.rdh) { w.busy--; RdFar.got(m); return; }
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
@@ -415,6 +423,7 @@ const LodPool = {
     }
     if (m.t === 'lava' && m.free) { Lava.wk = null; LavaW.free(); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
+    if (m.t === 'bake') { try { return Bake.serve(m); } catch (e) { return { j: m.j, bake: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'ship') { try { return Ships.serve(m); } catch (e) { return { j: m.j, ship: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fact') {
       const a = { j: m.j, fact: 1, k: m.k, id: m.id, gx: m.gx, gz: m.gz, r: null };

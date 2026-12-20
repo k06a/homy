@@ -2735,6 +2735,19 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   three doors and adds no field that holds the bytes. A lost card gives zeros, so nothing is saved from it (`packViewSnap`).
   Test: `tools/meshonce.test.mjs` (the three kinds give back what they were given; no mesh of a walked world holds a typed
   array; both cards hold the same bytes after upload, patch and join with no read in between).
+- **A big model is made by a worker; the page only takes its buffers.** The profile of the flight (build 665) found the picture
+  frozen for a second each time an airport came into sight: the first airliner was drawn (`bakeItem`) and meshed (`decodeItem`)
+  inside a frame, 0.9 s, and each part of a windmill likewise. Ships had their own way round this; now it is one law. `Bake`
+  (`60_lib.js`) asks a worker of the pool (`LodPool.bake`) for a model by kind and key; the worker draws and meshes it and moves
+  the buffers back; the page makes the `ItemModel` of them. A kind is registered by the module that owns the description
+  (`Bake.kinds.lib` for the catalog, `Bake.kinds.mill` for the parts of mills). Whoever puts a big thing into the world on its
+  own clock asks first and comes again: `Lib.warm(it)` is true when the model can be had without a long frame (it is there, or
+  it is small: `Model.big`, more than 250³ voxels, is the line) and false while a worker is at it; `Mill.ask(key)` the same for
+  a part. Who must have the model this instant (a tap of the player, a vehicle from the net) still makes it on the page, and so
+  does everyone when there is no worker. The build keeps the item files that describe a big model in the bundle of the workers
+  (`build/build.mjs`, by the size of the model, not by a list of names). A new big thing follows the same door: a kind, an ask,
+  a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
+  millisecond to ask and a few to take; a part of a mill comes by itself; with no worker the page makes it at once).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was

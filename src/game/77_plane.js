@@ -84,7 +84,8 @@ const Plane = {
   // the type of a plane (PLANE_TY) by its model
   ty(c) { return PLANE_OF[c.it.id] || PLANE_TY.jet; },
   make(R, i, o) {
-    const K = PLANE_TY[R.ty] || PLANE_TY.jet, u = Town.unit(K.id, this.livery(R, K.id), o[0], o[2], o[3]); if (!u) return null;
+    const K = PLANE_TY[R.ty] || PLANE_TY.jet; if (!Lib.warm(Town.it(K.id))) return null;   // (a worker draws the model: the plane comes when it is there)
+    const u = Town.unit(K.id, this.livery(R, K.id), o[0], o[2], o[3]); if (!u) return null;
     Object.assign(u, { units: [u], car: u, kind: 'plane', edge: true, vmax: 300, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'air', dir: 1, tilt: 0, bank: 0, bp: K.P.c, y: o[1], seed: R.id * 2 + i, empty: false, R, i, far: PLANE_VIS + 400, sndT: 0, pr: 0, prw: 0 });
     this.crew(u, RNG((R.id * 2 + i) * 7919 + 17));
     Spawn.track(u); this.step(u, 0); return u;
@@ -353,11 +354,12 @@ const Plane = {
   parked(T, p) {
     const rx = Math.floor(p.x / AIR_G), rz = Math.floor(p.z / AIR_G), M = T._air;
     for (const [k, c] of this.park) if (Town.cars.indexOf(c) < 0 || !c.loose && Math.hypot(c.x - p.x, c.z - p.z) > 1000 && Walk.ride !== c) { const i = Town.cars.indexOf(c); if (i >= 0 && !c.loose) Town.cars.splice(i, 1); this.park.delete(k); }
-    if (this.ownRow && Town.ready()) { const r = this.ownRow; this.ownRow = null; const c = this.mine(r.x, r.y, r.z, r.yaw, null); if (c) { c.loose = 1; this.own = c; if (r.you) { const yaw = p.yaw, pitch = p.pitch; Drive.enter({ u: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } } }
+    if (this.ownRow && Town.ready() && Lib.warm(Town.it('plane'))) { const r = this.ownRow; this.ownRow = null; const c = this.mine(r.x, r.y, r.z, r.yaw, null); if (c) { c.loose = 1; this.own = c; if (r.you) { const yaw = p.yaw, pitch = p.pitch; Drive.enter({ u: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } } }
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const key = Air.key(rx + dx, rz + dz); if (!M || !M.has(key)) continue; const A = M.get(key); if (!A || this.park.has(key)) continue;
       const [x, z] = Air.xz(A, AIR_PU, AIR_PV); if (Math.hypot(x - p.x, z - p.z) > 800) continue;
       if (this.own && Town.cars.indexOf(this.own) >= 0 && Math.hypot(this.own.x - x, this.own.z - z) < 60) continue;   // the player's own plane stands there
+      if (!Lib.warm(Town.it('plane'))) continue;
       const c = this.mine(x, A.y, z, Air.yaw(A, 0, -1), A); if (c) this.park.set(key, c);
     }
   },
