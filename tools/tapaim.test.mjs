@@ -5,7 +5,8 @@
 // - the pickaxe (one block and a wide box), the block in the hand and the brush act on the very cell their mark is drawn at, and the
 //   cell under the finger stays as it was;
 // - a blast is set at the cell its mark shows;
-// - free hands take the thing under the finger, and a thing being placed is pinned under the finger: there the tap sets the mark.
+// - asked hand by hand, the tap of a hand with a mark is the pick of the crosshair; free hands and a thing being placed (where the
+//   tap is what sets the mark) take the place under the finger.
 import './chrome.mjs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -57,8 +58,8 @@ try {
   // 4. the brush paints the cube it marks
   await hand(`G.Walk.setMode('paint')`);
   { const f = await far(), a0 = await get(f.mark), b0 = await get(f.finger), id = await ev(`G.Walk.w.bid(G.Build.blk.m, G.Build.blk.c)`);
-    await tap(f);
-    const a1 = await get(f.mark); check(a1 === id && (a0 !== id || a1 === id), 'the brush paints the block its mark was on'); check(await get(f.finger) === b0, 'the block under the finger keeps its colour'); }
+    check(a0 !== id, 'the marked block is not of the colour in the hand yet'); await tap(f);
+    check(await get(f.mark) === id, 'the brush paints the block its mark was on'); check(await get(f.finger) === b0, 'the block under the finger keeps its colour'); }
   // 5. a blast is set at the cell of its mark
   await hand(`G.Walk.setMode('boom'); G.Boom.last = 0`);
   { const f = await far(), want = await ev(`G.Boom.cell(G.Build.hit)`), k = await ev('G.Boom.list.length');
