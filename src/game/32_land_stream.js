@@ -5,12 +5,12 @@
 const LandStream = Object.assign(Land.prototype, {
   // Pack GPU-ready QMesh buffers (groups + far LODs + RayFar horizon tiles) into a compact binary ViewSnap for ~100ms instant save restore
   packViewSnap() {
-    if (typeof gl === 'undefined' || !gl || this.groups.size < 4) return null;
+    if (typeof gl === 'undefined' || !gl || this.groups.size < 4 || gl.isContextLost()) return null;   // (a lost card gives no bytes back: the snap of the last save stays)
     const groups = [], lods = [], rays = [];
     for (const [gk, g] of this.groups) {
       if (!g || !g.mesh || (!g.no && !g.nt)) continue;
       const bytes = g.mesh.bytes | 0;
-      const buf = bytes > 0 ? (g.mesh._cpu ? g.mesh._cpu.slice(0) : g.mesh.read(0, bytes)) : new Uint8Array(0);
+      const buf = bytes > 0 ? g.mesh.read(0, bytes) : new Uint8Array(0);
       const ns = g._ns | 0, nq = g._nq != null ? g._nq : Math.max(0, g.no - ns);
       groups.push([gk, nq, g.nt | 0, ns, g.y0, g.y1, buf, g._sbuf || null]);
     }
@@ -24,7 +24,7 @@ const LandStream = Object.assign(Land.prototype, {
         if (!l.mesh || (!l.no && !l.nt)) continue;
         const bytes = l.mesh.bytes | 0; if (bytes <= 0) continue;
         const ns = l._ns | 0, nq = l._nq != null ? l._nq : Math.max(0, l.no - ns);
-        const lbuf = l.mesh._cpu ? l.mesh._cpu.slice(0) : l.mesh.read(0, bytes);
+        const lbuf = l.mesh.read(0, bytes);
         lods.push([k, key, nq, l.no | 0, l.nt | 0, ns, l.x0, l.z0, l.x1, l.z1, l.y0, l.y1, lbuf, l._sbuf || null]);
       }
     }
@@ -258,12 +258,9 @@ const LandStream = Object.assign(Land.prototype, {
       this.ltSpan(lv); take(B[0], B[1], B[2], B[3], B[4], B[5]); lv.begin(this, B);
     }
     if (!lv.job) {
-      const fast = this.vs > 75, st = fast ? 48 : 32;
-      const leadX = fast ? (this.vx / (this.vs || 1)) * 16 : 0, leadZ = fast ? (this.vz / (this.vs || 1)) * 16 : 0;
-      const ox = ((Math.floor(this.px + leadX) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz + leadZ) - LW / 2) >> 4) << 4;
-      const oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
+      const o = Land.lvo(LVS, this.px, this.py, this.pz, this.vx, this.vz, this.vs), ox = o[0], oy = o[1], oz = o[2];
       const dx = ox - lv.ox, dy = oy - lv.oy, dz = oz - lv.oz;
-      const moved = !lv.tex || Math.abs(dx) >= st || Math.abs(dz) >= st || Math.abs(dy) >= 32;
+      const moved = !lv.tex || Land.lvm(LVS, o, lv);
       if (!moved && lv.gone.size && !this.ltDirty && now() - this.ltG > 150) {
         this.ltG = now();
         for (const k of lv.gone) if (this.cols.has(k)) { this.ltIn = true; break; }
@@ -272,7 +269,7 @@ const LandStream = Object.assign(Land.prototype, {
       if (moved && this.noGen && lv.tex) return true;
       const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;
       this.ltT = t;
-      if (!lv.tex || this.ltDirty || Math.abs(dy) >= 32 || Math.abs(dx) > LW / 2 || Math.abs(dz) > LW / 2) {
+      if (!lv.tex || this.ltDirty || Math.abs(dy) >= LVS.dy || Math.abs(dx) > LW / 2 || Math.abs(dz) > LW / 2) {
         if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
         this.ltDirty = false; this.ltBox = null; lv.slab = null; lv.gone.clear();
         this.ltSpan(lv);
@@ -905,5 +902,8 @@ for (const k of ['update', 'remesh', 'lightTick']) {
   const f = Land.prototype[k];
   Land.prototype[k] = function () { this.sg++; try { return f.apply(this, arguments); } finally { this.sg--; } };
 }
+// where the window of light S stands for a player at (px, py, pz) moving at (vx, vz) of speed vs, and whether a window at lv has to follow
+Land.lvo = (S, px, py, pz, vx = 0, vz = 0, vs = 0) => { const fast = vs > 75, lx = fast ? vx / vs * 16 : 0, lz = fast ? vz / vs * 16 : 0, g = v => (Math.floor(v) >> 4) << 4; return [g(px + lx - S.w / 2), clamp(g(py - S.dn), 0, LSY - S.h), g(pz + lz - S.w / 2), fast ? S.st + 16 : S.st]; };
+Land.lvm = (S, o, lv) => Math.abs(o[0] - lv.ox) >= o[3] || Math.abs(o[2] - lv.oz) >= o[3] || Math.abs(o[1] - lv.oy) >= S.dy;
 Land.fr = 0;
 Land.spy = null;

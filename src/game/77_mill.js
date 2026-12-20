@@ -84,9 +84,9 @@ const Mill = {
     Facts.begin(); const far = Math.max(1400, w.farR ? w.farR() : 1400);
     look('mill', ST_G, 2600 + MILL.rv, far); look('wfarm', MILL_FG, Math.min(MILL_KIND.turbine.far, far) + MILL.rf, far);
     for (const [id, c] of this.Q) if (!want.has(id) || Town.cars.indexOf(c) < 0) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); this.Q.delete(id); }
-    // a machine appears when its models are drawn; one model a scan is drawn (a new one takes its milliseconds of a frame)
+    // a machine appears when its models are there: a worker draws them (ask), or, with no worker, one model a scan is drawn here
     let drawn = 0; for (const [id, q] of want) if (!this.Q.has(id)) {
-      const L = this.looks(q.r); let ready = true; for (const key of [L.rotor, L.head, L.tower]) if (key && !this.M.has(key)) { ready = false; if (!drawn++) this.it(key); }
+      const L = this.looks(q.r); let ready = true; for (const key of [L.rotor, L.head, L.tower]) if (key && !this.M.has(key)) { ready = false; if (!this.ask(key) && !drawn++) this.it(key); }
       if (ready) this.Q.set(id, this.make(q));
     }
   },
@@ -135,14 +135,25 @@ const Mill = {
     const k = r.kind, v = (r.seed >>> 3) & 3, jib = k === 'medit' && (r.cu === 'cycladic' || r.cu === 'lusitan' || r.cu === 'adriatic' || !r.cu && (r.seed & 4));
     return { rotor: (jib ? 'jib' : 'rot') + ' ' + k + ' ' + v, head: 'head ' + k + ' ' + v, tower: k === 'turbine' ? 'tow ' + k : '', k, v, jib };
   },
-  it(key, L) {
-    let it = this.M.get(key); if (it) return it;
-    const [part, kind, v] = key.split(' '), mk = MILL_DRAW[part](kind, v | 0), b = bakeItem({ id: 'mill_' + part, meta: { name: MILL_KIND[kind].n, cat: 'town', emoji: MILL_KIND[kind].e, size: mk.size, slots: mk.slots }, fn: mk.draw }), t = {};
-    decodeItem(t, b.meta, b.chunks, 1);
-    it = { i: -1, id: 'mill', vn: 0, name: MILL_KIND[kind].n, cat: 'town', top: 'town', cul: '', emoji: MILL_KIND[kind].e, def: null, state: 2, meta: b.meta, model: t.model, thumb: null, veh: {}, key, _lp: null };
-    itemLabel(it, b.meta); it.model.vs = mk.vs; it.model.ho = mk.ho || 0; it.model.hy = mk.hy || 0; it.model.own();
+  // A BIG MODEL IS MADE BY A WORKER (Bake, 62_items.js): the model of a part is asked of a worker and comes into M by itself; true
+  // while one is at it (false: none can, the part is drawn here, one a scan as before)
+  ask(key) {
+    const A = this.A || (this.A = new Map()); let a = A.get(key);
+    if (a === undefined) { a = Bake.ask('mill', key, r => { A.set(key, 0); if (r && !this.M.has(key)) this.fill(key, r); }) ? now() : 0; A.set(key, a); }
+    else if (a && Bake.late(a)) A.set(key, a = 0);   // (the worker never answered)
+    return a > 0;
+  },
+  // what a worker (or the page) draws of a part: its description and what the unit reads off the model beside it
+  def(key) {
+    const [part, kind, v] = key.split(' '), mk = MILL_DRAW[part](kind, v | 0);
+    return { def: { id: 'mill_' + part, meta: { name: MILL_KIND[kind].n, cat: 'town', emoji: MILL_KIND[kind].e, size: mk.size, slots: mk.slots }, fn: mk.draw }, x: { vs: mk.vs, ho: mk.ho || 0, hy: mk.hy || 0 } };
+  },
+  fill(key, r) {
+    const kind = key.split(' ')[1], it = { i: -1, id: 'mill', vn: 0, name: MILL_KIND[kind].n, cat: 'town', top: 'town', cul: '', emoji: MILL_KIND[kind].e, def: null, state: 2, meta: r.meta, model: Bake.model('mill', r), thumb: null, veh: {}, key, _lp: null };
+    itemLabel(it, r.meta); Object.assign(it.model, r.x); it.model.own();
     this.M.set(key, it); return it;
   },
+  it(key, L) { return this.M.get(key) || this.fill(key, Bake.make('mill', key)); },
 };
 // The drawings. Each is a function of the voxel (i, j, k) of its grid → [slot, shade] or nothing (Model.fn): x to the right seen from
 // the front, y up, z towards the wind. vs: cells a voxel. A rotor has its axle through the middle of its x-y face.
@@ -278,3 +289,5 @@ const MILL_DRAW = {
     return { size: [N, H, N], slots: MILL_SL.steel, vs, draw };
   },
 };
+
+Bake.kinds.mill = key => Mill.def(key);

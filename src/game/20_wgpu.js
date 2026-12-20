@@ -436,20 +436,44 @@ const Wgpu = {
     return { n, visible: vis, ms: +(performance.now() - t0).toFixed(3) };
   },
 
-  vbo(m) {
-    if (!m || !m._cpu || !m._cpu.byteLength) return null;
+  // The bytes of a mesh are held by the card alone (RULE "A mesh is held once"): this renderer's buffer is filled from the
+  // bytes as they pass through upload (took), by a copy on the card when a tile is joined (joined), and from the card of the
+  // first renderer once for a mesh that was made while this one was not there (vbo).
+  _fit(m, n) {
     if (m._wb && m._wbDev !== this.dev) { m._wb = null; m._wbSz = 0; }
-    if (!m._wb || m._wbVer !== m._wver || m._wbSz < m._cpu.byteLength) {
-      if (m._wb && m._wbSz < m._cpu.byteLength) { try { m._wb.destroy(); } catch (e) {} m._wb = null; }
-      const sz = (m._cpu.byteLength + 3) & ~3;
-      if (!m._wb) { m._wb = this.dev.createBuffer({ size: Math.max(16, sz), usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }); m._wbSz = Math.max(16, sz); m._wbDev = this.dev; }
-      this.dev.queue.writeBuffer(m._wb, 0, m._cpu, 0, m._cpu.byteLength & ~3);
-      if (m._cpu.byteLength & 3) {
-        const tail = new Uint8Array(4); tail.set(m._cpu.subarray(m._cpu.byteLength & ~3));
-        this.dev.queue.writeBuffer(m._wb, m._cpu.byteLength & ~3, tail);
-      }
-      m._wbVer = m._wver;
+    if (m._wb && m._wbSz < n) { try { m._wb.destroy(); } catch (e) {} m._wb = null; }
+    if (!m._wb) { m._wbSz = Math.max(16, (n + 3) & ~3); m._wb = this.dev.createBuffer({ size: m._wbSz, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC }); m._wbDev = this.dev; }
+    return m._wb;
+  },
+  _write(b, off, u) {
+    const n = u.byteLength & ~3;
+    if (n) this.dev.queue.writeBuffer(b, off, u, 0, n);
+    if (u.byteLength & 3) { const tail = new Uint8Array(4); tail.set(u.subarray(n)); this.dev.queue.writeBuffer(b, off + n, tail); }
+  },
+  // called before the mesh's version steps: m._wbVer === m._wver says the buffer here holds what the mesh held until now
+  took(m, buf, off) {
+    if (!this.dev || !this.wanted()) return;
+    const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    if (off == null) { this._write(this._fit(m, u.byteLength), 0, u); m._wbVer = (m._wver | 0) + 1; }
+    else if (m._wb && m._wbDev === this.dev && m._wbVer === m._wver && !(off & 3) && off + ((u.byteLength + 3) & ~3) <= m._wbSz) { this._write(m._wb, off, u); m._wbVer = m._wver + 1; }
+  },
+  joined(m, parts, bytes) {
+    if (!this.dev || !this.wanted() || !m._wb || m._wbDev !== this.dev || m._wbVer !== m._wver) return;
+    for (const p of parts) if (!p.buffer && ((p[0] | p[1]) & 3 || p[0] + p[1] > m._wbSz) || p.buffer && p.byteLength & 3) return;   // read back from the card instead
+    const old = m._wb, sz = Math.max(16, (bytes + 3) & ~3), b = this.dev.createBuffer({ size: sz, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    let o = 0, enc = null;
+    for (const p of parts) {
+      if (p.buffer) { this._write(b, o, new Uint8Array(p.buffer, p.byteOffset, p.byteLength)); o += p.byteLength; }
+      else { if (p[1]) (enc || (enc = this.dev.createCommandEncoder())).copyBufferToBuffer(old, p[0], b, o, p[1]); o += p[1]; }
     }
+    if (enc) this.dev.queue.submit([enc.finish()]);
+    try { old.destroy(); } catch (e) {}
+    m._wb = b; m._wbSz = sz; m._wbVer = m._wver + 1;
+  },
+  vbo(m) {
+    const n = m ? m.bytes | 0 : 0; if (!n || !m.vbo) return null;
+    if (m._wb && m._wbDev !== this.dev) { m._wb = null; m._wbSz = 0; }
+    if (!m._wb || m._wbVer !== m._wver || m._wbSz < n) { this._write(this._fit(m, n), 0, m.read(0, n)); m._wbVer = m._wver; }
     return m._wb;
   },
 

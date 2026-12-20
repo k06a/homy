@@ -605,9 +605,12 @@ void main(){
     if (n > .6) c = mix(c, mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk), .9*smoothstep(.02, .2, d.y));   // clouds take the colour of the low sun
   }
   // the glow around the sun: a tight bright halo and a wide soft one (wider and warmer when the sun is low)
+  vec3 air = c;   // the air itself, before the lights of the sky are put on it: what a far cloud fades into
   float up = smoothstep(-.06, .02, d.y), sg = max(sd, 0.);
   c += uSunC*uDay*up*(.5*pow(sg, 700.) + .2*pow(sg, 90.) + (.05 + .22*uDusk)*pow(sg, 9.));
+  air += uSunC*uDay*up*(.05 + .22*uDusk)*pow(sg, 9.);   // the wide glow is the lit air in front of a cloud too; the tight halo and the disc are behind it
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
+  air = mix(nc + air*.06, air, uDay);
   if (d.y > .02) {
     // stars stay points at any magnification: each lies somewhere in its cell and lights only the pixels within reach of it; the more the
     // view is magnified, the more of the faint ones show (a second, denser layer)
@@ -637,6 +640,7 @@ void main(){
     float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
     c = mix(c, fogC(uFogC, fN), uFogA*step(.5, fa));   // the same opaque billows over the horizon
+    air = mix(air, fogC(uFogC, fN), uFogA*step(.5, fa));   // a far cloud fades into the billows, never through them
   }
   if (sd > .99875 && d.y > -.03) c = mix(c, emit(uSunC*1.12, LUM_SUN), uDay);   // the disc of the sun (about 3° across)
   float md = dot(d, uMoon);
@@ -667,8 +671,8 @@ void main(){
       cc *= (1. - .5*dark*(1. - .6*g))*(1. + (h2(vox.xy + vox.z*7.) - .5)*.05);   // rain clouds are grey from the base up, and every voxel has a shade of its own
       cc += sc*pow(max(sd, 0.), 10.)*(1. - smoothstep(1., 6., nt))*.35;
       cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
-      if (T <= 0.) { T = ${WXC.fog}.; c = mix(c, cc, .97); }   // the eye is inside a cloud: a wall of mist a few steps away
-      else c = mix(cc, c, .9*(1. - exp(-T/(uWxH.z*.45))));
+      if (T <= 0.) { T = ${WXC.fog}.; c = mix(air, cc, .97); }   // the eye is inside a cloud: a wall of mist a few steps away
+      else c = mix(cc, air, .9*max(1. - exp(-T/max(uWxH.z*.45, 9000.)), smoothstep(.55, 1., T/uWxH.z)));   // (into the air, never into what shines behind the cloud: the sun, the moon and the stars are hidden by it)
       dep = clamp(.5 + .5*(uWxZ.y/max(T*dot(d, uWxF), .01) - uWxZ.x), 0., 1.); near = T*length(d.xz);
     }
     // rain seen from afar: a grey veil that hangs from the base of the cloud to the ground
@@ -799,6 +803,9 @@ const InstVbo = {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, mats, 0, n * 16);
   },
 };
+// The bytes of a mesh live in one place: the buffer of the card. The page keeps no copy of them (a second renderer is given them
+// as they pass through upload, or reads them back from the card once: Wgpu.took, Wgpu.vbo). RULE "A mesh is held once".
+const cardBytes = (vbo, off, len) => { const a = new Uint8Array(len); if (len && vbo) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a; };
 class Mesh {
   constructor() {
     this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.iv = null; this.nq = 0; this.bytes = 0;   // bytes — what the buffer takes on the graphics card (counted in Mem)
@@ -810,33 +817,25 @@ class Mesh {
   }
   upload(buf, nq) {
     this.nq = nq;
-    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf);
-    this._wver = (this._wver | 0) + 1;
     if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; }
-    if (typeof Wgpu !== 'undefined' && Wgpu.active) { this._glDirty = 1; return; }
-    this._glDirty = 0; QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
-  }
-  _syncGl() {
-    if (!this._glDirty || !this._cpu) return;
-    this._glDirty = 0; QuadIdx.ensure(this.nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, this._cpu, gl.STATIC_DRAW);
+    QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf); this._wver = (this._wver | 0) + 1;
   }
   // bytes from off on, within what upload gave the buffer
   sub(off, buf) {
-    if (this._cpu) { const u = buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf; if (off + u.length <= this._cpu.length) this._cpu.set(u, off); }
-    this._wver = (this._wver | 0) + 1;
-    if (typeof Wgpu !== 'undefined' && Wgpu.active) { this._glDirty = 1; return; }
-    if (this._glDirty) this._syncGl(); else { gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, off, buf);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf, off); this._wver = (this._wver | 0) + 1;
   }
+  // the bytes as the card holds them (tests, and a second renderer that was not there at upload: a read from the card waits for it)
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   draw(q0, n) {
     if (n <= 0 || q0 + n > this.nq) return;
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, null, 1); return; }
-    if (this._glDirty) this._syncGl();
     if (this.vao) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); }
   }
   drawInst(q0, n, mats, count) {
     if (n <= 0 || count <= 0 || q0 + n > this.nq) return;
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawMesh(this, q0, n, mats, count); return; }
-    if (this._glDirty) this._syncGl();
     if (!this.vao) return;
     if (typeof gl.drawElementsInstanced !== 'function' || typeof gl.vertexAttribDivisor !== 'function') {
       for (let i = 0; i < count; i++) { gl.uniformMatrix4fv(PM.u.uModel, false, mats.subarray(i * 16, i * 16 + 16)); this.draw(q0, n); }
@@ -857,7 +856,6 @@ class Mesh {
   }
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
-    this._cpu = null;
     if (!this.vao) return; if (this.iv) gl.deleteVertexArray(this.iv); gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = this.iv = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
@@ -881,57 +879,35 @@ class QMesh {
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
   upload(d) {
     this._drop();
-    this._cpu = new Uint8Array(d.buf.buffer ? new Uint8Array(d.buf.buffer, d.buf.byteOffset, d.buf.byteLength) : d.buf);
-    this._wver = (this._wver | 0) + 1;
-    const deferGl = typeof Wgpu !== 'undefined' && Wgpu.active;
-    if (!deferGl) { this._glDirty = 0; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); }
-    else this._glDirty = 1;
-    this._set(d, d.buf.byteLength, deferGl);
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW);
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, d.buf); this._wver = (this._wver | 0) + 1;
+    this._set(d, d.buf.byteLength);
   }
+  // parts: new records (typed arrays) and ranges [off, len] of the records the buffer holds now, which are copied on the card
   join(parts, bytes, d) {
-    const oc = this._cpu, cpu = new Uint8Array(bytes); let o = 0; this._drop();
-    const deferGl = typeof Wgpu !== 'undefined' && Wgpu.active;
-    if (deferGl) {
-      for (const p of parts) {
-        if (p.buffer) { cpu.set(p, o); o += p.length; }
-        else { if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
-      }
-      this._cpu = cpu; this._glDirty = 1; this._wver = (this._wver | 0) + 1; this._set(d, bytes, true);
-      return;
-    }
-    if (this._glDirty && oc) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, oc, gl.STATIC_DRAW); this._glDirty = 0; }
+    let o = 0; this._drop();
     const old = this.vbo, b = gl.createBuffer();
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); gl.bindBuffer(gl.COPY_READ_BUFFER, old);
     for (const p of parts) {
-      if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); cpu.set(p, o); o += p.length; }
-      else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); if (oc && p[0] + p[1] <= oc.length) cpu.set(oc.subarray(p[0], p[0] + p[1]), o); o += p[1]; }
+      if (p.buffer) { gl.bufferSubData(gl.ARRAY_BUFFER, o, p); o += p.length; }
+      else { gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, p[0], o, p[1]); o += p[1]; }
     }
-    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b; this._cpu = cpu; this._wver = (this._wver | 0) + 1; this._set(d, bytes, false);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); this.vbo = b;
+    if (typeof Wgpu !== 'undefined') Wgpu.joined(this, parts, bytes); this._wver = (this._wver | 0) + 1; this._set(d, bytes);
   }
-  _syncGl() {
-    if (!this._glDirty || !this._cpu) return;
-    this._glDirty = 0;
-    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, this._cpu, gl.STATIC_DRAW);
-    if (this.nq && !this.vo) this.vo = this._vao(0);
-    if (this.nt && !this.vt) this.vt = this._vao(this.nq * 16);
-  }
-  // the records as the card holds them (tests and the verifier only: a read from the card waits for it)
-  read(off, len) {
-    if (this._cpu && off === 0 && len <= this._cpu.length) return this._cpu.slice(0, len);
-    if (this._glDirty) this._syncGl();
-    const a = new Uint8Array(len); if (len) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.getBufferSubData(gl.ARRAY_BUFFER, off, a); } return a;
-  }
+  // the records as the card holds them (tests, the verifier, the saved view, and a second renderer that was not there at upload:
+  // a read from the card waits for it)
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; }
-  _set(d, bytes, deferGl) {
+  _set(d, bytes) {
     Mem.gpu += bytes - this.bytes; this.bytes = bytes; this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
-    if (!deferGl) { if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16); }
+    if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
     if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
     if (d.gbuf) this.gm = new GridMesh(d.gbuf);
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawQMesh(this, q0); return; }
-    if (this._glDirty) this._syncGl();
     if (q0 || !(this.nq + this.ns || this.gm)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
     if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
     if (this.sm) this.sm.draw(0, this.ns);
@@ -940,7 +916,7 @@ class QMesh {
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
     if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
-    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = this._cpu = null; Mem.gpu -= this.bytes; this.bytes = 0;
+    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
 
@@ -957,20 +933,20 @@ const GridIdx = (() => {
 })();
 class GridMesh {
   constructor(buf) {
-    this._cpu = new Uint8Array(buf.buffer ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : buf); this._wver = 1;
     this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GridIdx); gl.bindVertexArray(null); this.bytes = buf.byteLength; Mem.gpu += this.bytes;
+    if (typeof Wgpu !== 'undefined') Wgpu.took(this, buf); this._wver = 1;
   }
+  read(off, len) { return cardBytes(this.vbo, off, len); }
   draw() {
     if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.drawGrid(this); return; }
     gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0);
   }
   free() {
     if (this._wb) { try { this._wb.destroy(); } catch (e) {} this._wb = null; }
-    this._cpu = null;
     if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
 }
@@ -1069,19 +1045,19 @@ const SKYFOG = [.78, .9, 1];
 const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
 
 const Render = {
-  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
+  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1, ck: 1, big: false },
   far: 1200, near: .35, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
-    // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
-    // without a shader: one game "pixel" = k×k screen pixels.
+    // one game "pixel" = k×k screen pixels; the canvas holds the game's pixels and the browser stretches it (20_gl_pic.js)
     Hdr.init();
-    const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
-    const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
-    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
-    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * (Glow.fmt()[0] === gl.RGBA16F ? 20 : 16) + cw * ch * 8);   // the colour targets (the picture, the finished one, its HDR codes) and the depth, plus the canvas itself with its copy for the compositor
-    if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
+    const tg = this.tgt, S = this.scr(), cw = S[0], ch = S[1], dpr = S[2], p = this.plan(cw, ch, tg && tg.px || this.pixel), k = p[0], rt = this.rt, w = p[1], h = p[2], big = this.fine();
+    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch && rt.big === big) return;
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; rt.big = big; rt.ck = big ? k : 1;
+    if (!(tg && tg.w)) Mem.setTex('rt', this.weigh(w, h, cw, ch, Glow.fmt()[0] === gl.RGBA16F ? 20 : 16, big));
+    // held by its lower left corner, as the blit was: the odd pixels past the screen fall off the top and the right
+    if (!(tg && tg.w)) { canvas.width = big ? cw : w; canvas.height = big ? ch : h; const s = canvas.style, css = k / dpr; s.top = big ? '' : 'auto'; s.width = big ? '' : w * css + 'px'; s.height = big ? '' : h * css + 'px'; }
     if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteFramebuffer(rt.fbo3); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); gl.deleteTexture(rt.hdr); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
@@ -1126,7 +1102,7 @@ const Render = {
     if (Optic.draw(rt)) return;   // looking through a spyglass, a kaleidoscope, night vision (79_art.js): its own pass to the screen
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.ck, rt.h * rt.ck, gl.COLOR_BUFFER_BIT, gl.NEAREST);   // ck: 1 while the browser does the stretching (resize)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   // output area in CSS pixels → rectangle at the low resolution; returns the aspect ratio

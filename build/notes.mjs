@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  671: {
+  678: {
     ru: [
       "🛤️ Просёлок теперь одна полоса: такси и все остальные едут по его середине, по колеям, а в сторону уходят только чтобы разъехаться со встречным, и потом возвращаются. Раньше навигатор вёл машину по краю, будто полос две",
       "🚲 На домашней улице-просёлке поток тоже держит середину, а велосипедист едет по накатанной полосе, а не по траве сбоку",
@@ -11,6 +11,68 @@ export const NOTES = {
     en: [
       "🛤️ A dirt track is one lane now: the taxi and everybody else drive along its middle, in the ruts, and move over only to let one coming the other way by, then come back. Before, the navigator led a car along the edge as if there were two lanes",
       "🚲 Where the home street is a dirt track the traffic keeps to the middle too, and a cyclist rides the worn strip, not the grass beside it",
+    ],
+  },
+  677: {
+    ru: [
+      "⚽ Исправлена ошибка на спортивных площадках: при входе в город игра могла сообщить о сбое, и свободные мячи на площадках не появлялись, пока жители города ещё не были сосчитаны",
+    ],
+    en: [
+      "⚽ Fixed an error on sports grounds: on entering a town the game could report a failure, and no free balls lay on the grounds while the residents of the town were not yet counted",
+    ],
+  },
+  676: {
+    ru: [
+      "⏱️ Замер по ссылке (?perf=…) больше не обрывается ошибкой, если при открытии страницы игра возвращает вас в сохраненный мир: замер ждет, пока игра запустится, и идет в открытом мире. Раньше на телефоне он начинался раньше, чем мир успевал открыться",
+    ],
+    en: [
+      "⏱️ A measuring run opened by a link (?perf=…) no longer ends with an error when the page takes you back into your saved world: the run waits for the game to start and goes on in the world that is open. On a phone it used to begin before the world had opened",
+    ],
+  },
+  675: {
+    ru: [
+      "✈️ Картинка больше не замирает на секунду, когда в поле зрения впервые появляется самолет или ветряная мельница: их модели теперь рисует фоновый поток, а не кадр",
+      "🧠 Игра занимает меньше памяти: каждая сетка мира и моделей раньше лежала дважды, на видеокарте и еще раз в памяти страницы. Теперь только на видеокарте; на телефоне это десятки мегабайт",
+    ],
+    en: [
+      "✈️ The picture no longer freezes for a second when an airliner or a windmill first comes into sight: a background thread draws their models now, not the frame",
+      "🧠 The game takes less memory: every mesh of the world and of the models used to be held twice, on the graphics card and once more in the page's memory. Now only the card holds it; on a phone that is tens of megabytes",
+    ],
+  },
+  674: {
+    ru: [
+      "📱 На телефоне игра больше не поднимает картинку до родных пикселей экрана, если на это не хватает памяти: шаг качества сначала взвешивается, и бюджет памяти теперь видит всё, что держит игра, вместе с JavaScript и фоновым потоком. Так заканчивались визиты на айфоне через полминуты после старта",
+      "🪶 Картинка та же, памяти меньше: холст держит пиксели игры, а не экрана, и окно света на телефоне вдвое легче (минус 35 МБ)",
+      "🧾 В отчёте о падении теперь есть код мира: место из отчёта можно открыть снова",
+    ],
+    en: [
+      "📱 On a phone the game no longer raises the picture to the screen's own pixels when there is no memory for it: a step of the quality is weighed first, and the memory budget now sees everything the game holds, JavaScript and the background thread included. This is how visits on an iPhone ended half a minute after the start",
+      "🪶 The same picture in less memory: the canvas holds the game's pixels instead of the screen's, and the window of light is half as heavy on a phone (35 MB less)",
+      "🧾 A crash report now carries the code of its world, so the place of a report can be opened again",
+    ],
+  },
+  673: {
+    ru: [
+      "☁️ Облако закрывает солнце, луну и звёзды: раньше диск солнца просвечивал сквозь тучу, особенно на телефоне, а теперь он светит только в просветах между облаками",
+    ],
+    en: [
+      "☁️ A cloud hides the sun, the moon and the stars: the disc of the sun used to show through a cloud, most of all on a phone, and now it shines only in the gaps between the clouds",
+    ],
+  },
+  672: {
+    ru: [
+      "🚲 Исправлена ошибка рядом с жителем на велосипеде: игра сообщала о сбое, а кнопка «прокатиться» рядом с его велосипедом не появлялась",
+    ],
+    en: [
+      "🚲 Fixed an error beside a resident on a bicycle: the game reported a failure and the button to ride never showed beside that bicycle",
+    ],
+  },
+  671: {
+    ru: [
+      "⛏️ На сенсорном экране кирка, блок, кисть и динамит действуют там, где показана метка у прицела, куда бы ни пришёлся палец. Раньше метка была в одном месте, а копалось под пальцем",
+    ],
+    en: [
+      "⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger",
     ],
   },
   670: {
