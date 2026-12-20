@@ -4388,6 +4388,15 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **What starts by itself waits for the game, not for a clock.** The start of the page ends in one of two states: the player is in
+  the world of the last visit, or the start screen is shown; `Game.up` says that it has ended. How long that takes is the device's own
+  (a saved world is opened in a fraction of a second on a computer and in several seconds on a phone), so nothing that begins on its own
+  (a run asked for in the address: `?perf=…`, `?lbench`) is set off after a number of seconds: such a run took a world still being opened
+  for the start screen and broke in `UIStart.setSeed`, on a preview that was never made. Every run of the page enters a world by the one
+  door `Perf.start`: it waits for `Game.up`, goes on in the world that was open (the report says so) or makes the scenarios' world from
+  the start screen, and a game that does not start ends the run with words, not with a stack. A report of an error leads with its
+  words: a stack of Safari does not carry them. Test: `tools/perf.test.mjs` (a world that comes up late, the start screen that comes up
+  late, a game that never starts, no run in `src/game` started by a timer).
 - **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
   `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
   and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
@@ -4574,6 +4583,20 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   somebody asking in the middle of every part (the car net too) and with tomorrow made ahead: the same people, cars, stalls and days; midnight makes
   no driver's day anew), `tools/townstart.test.mjs` (a game saved in a city and resumed: the plan is made in steps in the wait, no
   `Town.update` over 120 ms where the first took 186 to 240, the people whole within a second).
+- **A record is whole when its maker hands it over: no reader fills it in for the others.** A report from a phone (build 674) showed
+  the frame of the sports grounds stopped by an error on arriving in a town: `Sport.grounds` read the height of the town from
+  `P.s`, the settlement of the plan, and there was none. The plan had no such field of its own. The census of the residents wrote it
+  into the plan in passing (`Folk.popG`), and thirty readers in twenty files read it; as long as the census was made in the frame
+  that first saw the town every reader came after it. Once the census came in steps (the rule above), a system of the frame could
+  ask the plan first. The readers that guarded themselves were no better off: `Sport.day` kept an empty timetable for the day and
+  `Sport.site` found no meadows, quietly. Making work lazy or stepped changes who comes first, so the order of the askers must
+  never be what a record rests on. The rule: (1) a field that readers of a record use is written by the maker of the record, before
+  anybody can get the record (`Settle.planInit` puts `s` into the plan it starts; the half-made plan the steps hide has it too);
+  (2) what is made later than the record is reached through the call that makes it (`Folk.pop(P, s)`, `Sport.grounds(P)`,
+  `Urban.net(P)`), never by reading the field and hoping somebody has been there; (3) nobody else writes the maker's fields.
+  Test: `tools/planown.test.mjs` (the plan names its settlement at every stop of its steps and before any census; the frame of
+  the grounds, `Sport.tick`, runs on a plan nobody has counted the residents of and finds the grounds it finds after the census;
+  no file but `34_settle_plan.js` assigns the settlement of a plan).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
