@@ -10,7 +10,7 @@
 //   6. a far level holds the same clouds as the near one (as much of the sky, as tall);
 //   6b. an eye over the base of the clouds has no rain and no grey dome, and no drop falls there;
 //   7. the sources: the sky draws by wxCast with the numbers of WXC, writes the depth of the voxel, and the pass keeps its depth; the veil
-//      of a rain ends at the cloud in front of it; a voxel keeps its shade when its level is made anew.
+//      of a rain ends at the cloud in front of it; a voxel keeps its shade when its level is made anew; a cloud hides the sun behind it.
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -121,6 +121,12 @@ const rays = (name, seed, s, mode, bend) => {
   ok(/depthFunc\(gl\.ALWAYS\); gl\.depthMask\(true\);[^\n]*drawArrays[^\n]*depthFunc\(gl\.LEQUAL\)/.test(sk), 'the pass of the sky does not keep its depth');
   ok(/tm = min\(min\([^;]*\), near\)/.test(fs) && /near = T\*length\(d\.xz\)/.test(fs), 'the veil of a rain behind a cloud is drawn over the cloud');
   ok(/id = mod\(fi \+ uWxI\[l\], 1024\.\)/.test(wx) && /uniform2fv\(u\.uWxI/.test(read('25_wx.js')), 'a voxel is named by its place in the level, not in the frame of the clouds: its shade changes when the level is made anew');
+  // a cloud hides what shines behind it: its pixel is made of its own colour and of the air (taken before the glow and the disc of the
+  // sun, the stars, the planets and the moon are put on the sky), never of the finished sky behind it
+  { const cl = fs.slice(fs.indexOf('wxCast(d, T, nr, s, vox, col, cell)'), fs.indexOf('// rain seen from afar')), iAir = fs.indexOf('vec3 air = c;'), iGlow = fs.indexOf('c += uSunC*uDay*up'), iDisc = fs.indexOf('LUM_SUN');
+    ok(iAir > 0 && iAir < iGlow && iGlow < iDisc, 'the air a far cloud fades into is taken after the sun is put on the sky');
+    { const al = fs.split('\n').filter(l => /^\s*air (\+)?= /.test(l) || /^\s*air = mix/.test(l)).join('\n'); ok(al.length > 0 && !/pow\(sg, (700|90)\.\)|LUM_SUN|uMoon|\bnc \+=/.test(al) && /air = mix\(air, fogC/.test(fs), 'the air of a far cloud carries the tight halo of the sun, or misses the fog of war'); }
+    ok(/c = mix\(cc, air,/.test(cl) && /c = mix\(air, cc,/.test(cl) && !/mix\(cc, c,|mix\(c, cc,/.test(cl), 'the sky behind a cloud (the sun, the moon, the stars) shows through it'); }
   for (const k of ['DH', 'NT', 'rim', 'k', 'sun']) ok(new RegExp('C\\.' + k + '\\b').test(wx.slice(wx.indexOf('const WX_CLOUD_GLSL'))), 'the shader does not take WXC.' + k + ' from the table');
   ok(!/Math\.max\(WX\.H - e/.test(read('25_wx.js').slice(read('25_wx.js').indexOf('  cast('), read('25_wx.js').indexOf('  // ---- every frame'))), 'the ray keeps the clouds over the eye'); }
 console.log('clouds: ok, ' + checks + ' checks');

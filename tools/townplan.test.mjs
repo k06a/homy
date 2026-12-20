@@ -143,6 +143,12 @@ for (const [seed, site] of list) {
       if (d !== ref[i].d) fail(`${who(i)}: brought to its end from 'built' it is another plan than made at once: ${diff(parts(s.plan), ref[i].p)} (far)`);
       if (s.pj || S.pj || S.pk.length) fail(`${who(i)}: whole, and still waiting (far)`);
       fresh();
+      // a waiting plan that had to give its room to another (Settle.park, one plan on a small device) is let go: made again it is the same
+      { const keep = S.PARK; S.PARK = 0;
+        try { S.far(L, s); if (s.pj || S.pk.length) fail(`${who(i)}: no room to wait, and the plan stopped at 'built' is still kept (room)`);
+          delete s.fr; B.T._fr = null; S.far(L, s); if (dig(B.T._fr.get(S.fkey(s))) !== whole) fail(`${who(i)}: let go at 'built' and made again its far record is another: ${diff(parts(B.T._fr.get(S.fkey(s))), parts(rw))} (room)`);
+          delete s.fr; const d3 = dig(S.plan(L, s)); if (d3 !== ref[i].d) fail(`${who(i)}: let go at 'built' and made again it is another plan than made at once: ${diff(parts(s.plan), ref[i].p)} (room)`);
+        } finally { S.PARK = keep; } fresh(); }
     } catch (e) { fail(`${who(i)}: its far look threw: ${e.stack}`); }
   }
   drop(A, LA); drop(B, LB);
