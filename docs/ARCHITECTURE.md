@@ -528,7 +528,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   steps, and the face named is the face crossed; a clear sky costs a level ray under 56 steps through five levels, a deck one;
   `Wx.hides` is the same ray; levels 1 and 2 cover the sky and stand as level 0 does; over a storm deck the eye has no rain;
   the sources: the sky draws by `wxCast`
-  from the numbers of `WXC`, writes its depth, stacks no planes over the eye).
+  from the numbers of `WXC`, writes its depth, stacks no planes over the eye). *A cloud is of cubes of the scale of the world near the eye*: the map of the weather is coarse (a texel of the near level is 12.8 m), and a body cut by its texels alone stands over a street as slabs. The body is a field of heights between the middles of the texels: the cell between four of them is cut into small columns (`WXC.sub` a side: 4 on the near level, 2 on the next, 1 beyond), each as tall as the four heights blended at its middle, in steps as fine as it is narrow, so the rim of a cloud is rounded from the side and from under. The ray walks two grids, one inside the other (`wxCast`, `Wx.cast`): the cells between the texels, with the hints for the clear blocks (a block is clear with its ring of a texel), and the small columns of a cell with no more reads of the map. Finer detail is made by the ray, never by a finer map: the map is what the rain, the shade on the land and the far levels read. `tools/cloud.test.mjs` holds the ray against a walk in small steps through the same field, and the cost of a ray from the street.
 
 ### Smoke is not matter
 
@@ -1546,6 +1546,20 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   the centre line. No kind of vehicle has its own idea of a side: the stream of the street, buses, trips, the traffic of the roads,
   residents, the taxi, the post, the police. Test: `tools/keepright.test.mjs` measures moving vehicles against the land at seven places
   of each world (which side of the carriageway under them they are on) and the ways the navigator lays there and back.
+- **One lane, the middle.** A road without marked lanes (a dirt track: `RD_CLS` with `ln` 0, the home street where `Terr.trk`
+  makes it two ruts with grass between) has one lane, and its lane is its middle. Whoever drives it, of whatever kind, keeps to the
+  middle and moves over to its side only while somebody comes the other way, then comes back. The offset of a line from the centre
+  comes from the road (its class, its lanes), never from a fixed keep-right number: the navigator gave every point on a road half the
+  width of the road as its lane (`Navi.rln`), on a track too, so the taxi and everybody else on a way of the navigator drove a track
+  as if it had two lanes (40 261 of 40 384 points of car ways on tracks carried a shift of 7.5 cells), and the stream of the home
+  street followed the lanes of the asphalt street (`TOWN_LANE`) over its track, 10 cells either side of the middle and beside the
+  ruts, a cyclist 20 cells out in the grass. Now `Navi.rln` is 0 where the class has no lanes (as `Town.rdPath` always was), and
+  the line of the street is `Town.lz(c)`: the lane on asphalt, on the track the middle and `c.lzo` of the way to the side, which
+  `Town.oneLane` moves as the car rolls (1 while one comes at it within reach ahead: both see each other at the same distance, so
+  both move over; 0 after). A cyclist keeps to the worn strip. Inside a settlement the streets of its plan have their own lanes.
+  Tests: `tools/navi.test.mjs` ("one lane": no point of a car's way on a road without lanes carries a shift),
+  `tools/onelane.test.mjs` (the home street as a track: a car either way, a bus and a cyclist alone; a car and a car, a bus and a
+  car, a tractor and a van meeting: aside in time, no touch, back in the middle).
 - **A way keeps right on a road however it was found.** A way has legs along the network, whose points carry the lane of their road,
   and stretches off the roads found by one search over the land, whose points carry none. That search takes the paved cells of a road
   where they go its way, on whichever side of the road they lie: the last stretch of a way to a place on open land ran on along a

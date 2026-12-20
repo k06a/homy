@@ -336,7 +336,8 @@ const Navi = {
     return true;
   },
   // the lane of a road for a point of a way on its axis: the kerb lane, as Town.rdPath drives it
-  rln(r) { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5; },
+  // (a road without marked lanes, a dirt track, has one lane: its middle, as the traffic drives it, Town.rdPath)
+  rln(r) { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.ln ? C.w * .5 : 0; },
   // A stretch off the roads that runs along a road hands that run back to the road. The search over the land (off*) takes the paved cells
   // of a road where they go its way, on whichever side of it they lie, and its points carry no lane: the last stretch of a way to a place
   // on open land ran on along a two-way road for 76 cells, drifting over the oncoming lane to the far edge, before it left

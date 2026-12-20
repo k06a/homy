@@ -106,7 +106,7 @@ Town.avHit = function (c, W, s, k) {
 // off all of it (it stops short of the stretch, not nose to nose in the middle of it). Points [x, z] every 4 cells; null: it is in its lane
 Town.avClaim = function (k) {
   if (k.loS == null) return null;
-  const R = k.mode === 'route' ? k.route : null, B = R ? (R.path.one ? null : Pilot.arr(R.path)) : k.mode === 'lane' ? Pilot.ray((k.edge ? TOWN_EDGE : TOWN_LANE)[k.dir], k.dir) : null; if (!B) return null;
+  const R = k.mode === 'route' ? k.route : null, B = R ? (R.path.one ? null : Pilot.arr(R.path)) : k.mode === 'lane' ? Pilot.ray(Town.lz(k), k.dir) : null; if (!B) return null;
   const s = R ? R.s : k.x * k.dir, G = k.avo, e = Math.min(B.L, G && !G.back ? G.s1 + this.loLen(k, G.o, true) + 4 : k.loS + (k.loL || 0) + 4), W = this.avWay(k, B), P = [];
   for (let a = s + k.len / 2; a < e; a += 4) P.push(W.at(a));
   return P;
@@ -189,4 +189,19 @@ Town.round = function (c, B, s, dt, off) {
   if (re || Math.abs(tgt - (c.lo || 0)) > .05) { c.loE = re ? c.loA : this.loOf(c, s); c.loS = s; c.lo = tgt; c.loL = tgt && G ? Math.max(c.len * .8, Math.min(G.L, this.loLen(c, tgt - c.loE))) : this.loLen(c, tgt - c.loE, true); }
   // on the turn over, no faster than a gentle sway takes it (as Town.pass)
   const kq = 6 * Math.abs((c.lo || 0) - (c.loE || 0)) / ((c.loL || 1) * (c.loL || 1)); if (kq > 1e-4 && s < c.loS + c.loL) { const vm = Math.max(5, Math.sqrt(ROUND.lat / kq)); c.pvm = c.pvm ? Math.min(c.pvm, vm) : vm; }
+};
+
+// ---------- one lane, the middle ----------
+// The line a car of the street follows (z; the street runs along x). On asphalt: its lane, or the edge for a cyclist. Where the street is a
+// dirt track there are no lanes: the middle (ROAD.c), and c.lzo of the way to the side the lane would be on (0 the middle … 1 the side).
+Town.lz = function (c) { const z = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir]; return c.lzo == null ? z : c.edge ? ROAD.c + Math.sign(z - ROAD.c) * TOWN_ONE.pedal : ROAD.c + (z - ROAD.c) * c.lzo; };
+// c.lzo of the frame: on the track 1 while somebody comes the other way within reach ahead (both see each other at the same distance, so
+// both move over), 0 otherwise; off the track the lane again. It moves as the car rolls, so the line never jumps under it.
+Town.oneLane = function (c, dt) {
+  const T = this.w && this.w.T, O = TOWN_ONE, on = !!(T && T.trk && T.trk(c.x)); if (!on && c.lzo == null) return;
+  let want = on ? 0 : 1; const v = Math.abs(c.v || 0);
+  if (on && !c.edge) for (const q of this.cars) { if (q === c || !q || q.hid || q.alt > 0 || Math.abs(q.z - ROAD.c) > O.wide) continue; const d = (q.x - c.x) * c.dir;
+    if (d > -(q.len || 10) && d < O.meet + (v + Math.abs(q.v || 0)) * O.mt && Math.sin(q.yaw || 0) * c.dir < .3) { want = 1; break; } }   // (facing me, or across the track)
+  const o = c.lzo == null ? (on ? (Math.abs(c.z - ROAD.c) < 3 ? 0 : 1) : 1) : c.lzo, r = dt * Math.max(O.rate, v * O.roll);
+  c.lzo = o + clamp(want - o, -r, r); if (!on && c.lzo >= 1) c.lzo = null;
 };
