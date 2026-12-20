@@ -29,22 +29,43 @@ const SettlePlan = {
   // a walk into a town keeps at 0 (tools/townwalk.test.mjs).
   soon(L, s) { if (s.plan) return s.plan; if (!this.fr() || !L.townAsk || s.pj && s.pj.run) return this.plan(L, s); L.townAsk(s, 0); return null; },
   fr() { return typeof Land !== 'undefined' && Land.fr; },
-  // make the plan for ms milliseconds, at least one stage → true when it is whole
-  step(L, s, ms) {
+  // make the plan for ms milliseconds, at least one stage → true when it is whole. upto 'built': no further than the far look of the
+  // town reads it (planFar); a plan that stopped there is parked: it is not the plan under way, another may be made meanwhile
+  step(L, s, ms, upto) {
     if (s.plan) return true;
     const U = this.pj;
-    if (ms === Infinity && this.fr() && !(U && U.run)) { this.late++; if (this.spy) this.spy(s); }
+    if (U && U.run) { ms = Infinity; upto = null; }
+    else if (upto && s.pj && s.pj.far) return false;
+    if (ms === Infinity && !upto && this.fr() && !(U && U.run)) { this.late++; if (this.spy) this.spy(s); }
     if (U && U.run) ms = Infinity;
     else if (U && U.s !== s) { if (ms !== Infinity) return this.step(U.L, U.s, ms), false; this.step(U.L, U.s, Infinity); }
-    const j = s.pj || (s.pj = { s, L, g: this.planG(L, s), P: null, run: 0, n: 0, at: '' });
+    const j = s.pj || (s.pj = { s, L, g: this.planG(L, s), P: null, run: 0, n: 0, at: '', far: 0, pk: 0 });
+    if (j.pk) this.unpark(j);
     if (!this.pj) this.pj = j;
     const t0 = now(), T = L.T, q0 = T.q, cut = j.n > 0; let r, ok = false;
     s.plan = j.P; j.run++; if (cut) T.q = j.q;
-    try { do { r = j.g.next(); j.n++; j.at = r.value; } while (!r.done && now() - t0 < ms); ok = true; }
+    try { do { r = j.g.next(); j.n++; j.at = r.value; if (r.value === 'built') j.far = 1; } while (!r.done && now() - t0 < ms && !(upto && j.far)); ok = true; }
     finally { j.run--; if (!ok || r.done) { s.pj = null; if (this.pj === j) this.pj = null; } }
-    if (r.done) { if (cut) T.q = q0; return true; }
-    j.P = s.plan; s.plan = null; j.q = T.q; T.q = q0; return false;
+    if (r.done) { if (cut) T.q = q0; if (T._plOut) T._plOut.push(this.fkey(s)); return true; }   // (a worker tells the page which plans it finished: LodPool.plOut)
+    j.P = s.plan; s.plan = null; j.q = T.q; T.q = q0;
+    if (upto && j.far && this.pj === j && !j.run) { this.pj = null; this.park(j); }
+    return false;
   },
+  // ---- the plan as far as the far look of a town reads it ----
+  // A far tile draws a town from its streets, grounds and volumes (Settle.farRec); the plants of the town, its doors and the insides
+  // behind them are half of the work of a plan and none of them is in that picture. So the far look takes the plan as it stands at
+  // the stage 'built' (planFinishG: from there on nothing farRec reads changes) and leaves the rest undone: the generator is kept
+  // (s.pj, parked) and whoever needs the whole plan (Settle.plan, Settle.step) goes on from there. A few parked plans are kept, the
+  // oldest is let go (its record is made; the plan is made from the start if somebody comes close).
+  pk: [], PARK: 4,
+  planFar(L, s) {
+    if (L && !L._standin && L.T) L.T._L = L;
+    if (s.plan && s.plan.L && s.plan.L._standin && L && !L._standin) s.plan = null;
+    if (!s.plan) this.step(L, s, Infinity, 'built');
+    return s.plan || (s.pj && s.pj.far ? s.pj.P : this.plan(L, s));
+  },
+  park(j) { j.pk = 1; this.pk.push(j); const n = typeof Mem !== 'undefined' && Mem.small() ? 1 : this.PARK; while (this.pk.length > n) { const o = this.pk.shift(); o.pk = 0; if (o.s.pj === o && !o.run) o.s.pj = null; } },
+  unpark(j) { j.pk = 0; const i = this.pk.indexOf(j); if (i >= 0) this.pk.splice(i, 1); },
   *planG(L, s) {
     const cx = this.planInit(L, s);
     yield 'grown';
@@ -578,6 +599,9 @@ yield 'urban';
     if (VD) for (let z = 0; z < S; z++) { eRow(z); if ((z & 127) === 127) yield 'edge'; }
     yield 'edge';
     yield* A.doorsG();
+    // from here on nothing changes that the far look of the town reads (Settle.farRec: the mask, the volumes, the wall): what is left
+    // are the town's plants, the land's own (Meet) and the index. A plan made for a far tile alone stops here (Settle.planFar)
+    yield 'built';
     {
       const rs = [];
       for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v));

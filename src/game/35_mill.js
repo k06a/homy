@@ -53,7 +53,12 @@ Object.assign(Terr.prototype, {
   millKey(gx, gz) { return (gx + 32768) * 65536 + gz + 32768; },
   millMemo(C, gx, gz, mk) {
     const key = this.millKey(gx, gz); let r = C.get(key);
-    if (r === undefined) { if (this._msi) throw new Error('a mill is asked for while a mill is being sited: something millSpot asks depends on the mills'); const q = this.q, w0 = WL; this.q = 0; this._msi = 1; try { r = mk.call(this, gx, gz, key); } finally { this.q = q; WL = w0; this._msi = 0; } if (C.size > 4000) C.clear(); C.set(key, r); }
+    if (r === undefined) {
+      if (this._msi) throw new Error('a mill is asked for while a mill is being sited: something millSpot asks depends on the mills');
+      const q = this.q, w0 = WL; this.q = 0; this._msi = 1; try { r = mk.call(this, gx, gz, key); } finally { this.q = q; WL = w0; this._msi = 0; }
+      if (C.size > 4000) C.clear(); C.set(key, r);
+      if (typeof MemoShare !== 'undefined') MemoShare.note(this, mk === this.mill ? 'mill' : 'wfarm', key, r);   // (worked out once among the threads)
+    }
     return r;
   },
   millOf(gx, gz) { return this.millMemo(this.mlc || (this.mlc = new Map()), gx, gz, this.mill); },
@@ -168,6 +173,11 @@ Object.assign(Terr.prototype, {
     return ms.length < 2 ? null : MillGen.site('turbine', key, ms, (gx * 2654435761) ^ (gz * 40503) ^ this.s, '');
   },
 });
+// a site is worked out once among the threads (MemoShare, 32_land_lod.js): siting a mill is a search over the whole land of a place
+if (typeof MemoShare !== 'undefined') {   // (tools load this file without the game)
+  MemoShare.kind('mill', (T, mk) => T.mlc || (mk ? T.mlc = new Map() : null));
+  MemoShare.kind('wfarm', (T, mk) => T.wfc || (mk ? T.wfc = new Map() : null));
+}
 // the site of a cell is a fact of the seed (Facts, 32_land.js): the page's own generator learns a worker's answer too
 Facts.kind('mill', (T, gx, gz) => T.millOf(gx, gz), (T, gx, gz, r) => T.millPut(gx, gz, r), (T, gx, gz) => T.mlc ? T.mlc.get(T.millKey(gx, gz)) : undefined);
 Facts.kind('wfarm', (T, gx, gz) => T.farmOf(gx, gz), (T, gx, gz, r) => T.farmPut(gx, gz, r), (T, gx, gz) => T.wfc ? T.wfc.get(T.millKey(gx, gz)) : undefined);

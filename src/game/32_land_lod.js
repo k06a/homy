@@ -1,4 +1,4 @@
-// ---------- endless world far-LOD tiles: StShare, FarShare, FarCache, unified worker mip edit overlay & meshing ----------
+// ---------- endless world far-LOD tiles: StShare, FarShare, MemoShare, FarCache, unified worker mip edit overlay & meshing ----------
 // Holds StShare, FarShare, FarCache, and extends Land.prototype with lodTrees, mipLay (unified worker/main-thread brick mip edit
 // stamping at step = 2, 4, 8, 16), lodData (_lodBoxes with Runs.mip lot pyramids), and far-LOD ring scheduling.
 
@@ -104,6 +104,30 @@ const FarShare = {
     for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'frc', id: L.pid, c: fresh }); } catch (e) {}
   },
   tick(L) { if (L.frK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
+};
+
+// What the seed says of a cell, worked out once among the threads (the sites of windmills and wind farms: 35_mill.js). A memo of
+// the generator that is dear and plain data registers a kind: MemoShare.kind(name, T => the map of T). The thread that works a
+// value out notes it (MemoShare.note); a worker's notes go to the page with its next answer, the page keeps them (its own generator
+// and its Facts never ask for them again) and passes them to the other workers, who then never work them out. Without it every
+// worker sited every mill itself: 51 sitings of 15 mills in a flight of 12 s (tools/memoshare.test.mjs).
+const MemoShare = {
+  on: true, kinds: new Map(), made: 0,
+  kind(name, of) { this.kinds.set(name, of); },
+  note(T, name, key, r) { this.made++; if (T._mmOut) T._mmOut.push([name, key, r]); },
+  all(T) { if (!this.on) return null; const out = []; for (const [n, of] of this.kinds) { const M = of(T, 0); if (M) for (const [k, r] of M) out.push([n, k, r]); } return out.length ? out : null; },
+  begin(L) { L.mmK = new Set(); if (this.on) { L.T._mmOut = []; const a = this.all(L.T); if (a) for (const e of a) L.mmK.add(e[0] + e[1]); } },
+  end(L) { L.mmK = null; L.T._mmOut = null; },
+  take(T) { const o = T._mmOut; if (!o || !o.length) return null; T._mmOut = []; return o; },
+  put(T, list) { if (!list) return; for (const [n, k, r] of list) { const of = this.kinds.get(n), M = of && of(T, 1); if (M && !M.has(k)) M.set(k, r); } },
+  got(L, list, w) {
+    if (!L.mmK) return; const fresh = [];
+    for (const e of list) { const k = e[0] + e[1]; if (!L.mmK.has(k)) { L.mmK.add(k); fresh.push(e); } }
+    if (!fresh.length) return;
+    if (w) this.put(L.T, fresh);
+    for (const o of LodPool.ws) if (o !== w) try { o.postMessage({ t: 'mmc', id: L.pid, c: fresh }); } catch (e) {}
+  },
+  tick(L) { if (L.mmK && this.on) { const own = this.take(L.T); if (own) this.got(L, own, null); } },
 };
 
 const FarCache = {

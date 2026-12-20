@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  668: {
+  669: {
     ru: [
       "☁️ Облака стали настоящими воксельными телами: у каждого плоское основание, стены из кубиков и кучевые башенки сверху. Чем больше облако, тем оно выше, а грозовое поднимается башней",
       "🕊️ К облаку можно подлететь, облететь его, войти в туман внутри и подняться над облаками: земля видна в просветах, а горы и самолёты заходят за облака и выходят из-за них",
@@ -13,6 +13,14 @@ export const NOTES = {
       "☁️ Clouds are now real bodies of voxels: each has a flat base, walls of cubes and cumulus turrets on top. The bigger a cloud, the taller it stands, and a thundercloud rises as a tower",
       "🕊️ Fly up to a cloud, around it, into the mist inside and above the clouds: the land shows through the gaps, and hills and planes pass behind the clouds and come out again",
       "🌇 The sun of the hour lights the clouds: bright tops, the shadow of one cloud on another, a dark base under thick clouds, and at sunset warm sides and violet shade",
+    ],
+  },
+  668: {
+    ru: [
+      "✈️ В полёте дальняя земля появляется заметно быстрее: город, который видно только издалека, больше не планируется целиком (деревья и подлесок в нём сажаются, когда к нему подходят), а место каждой мельницы и ветропарка игра ищет один раз, а не в каждом потоке",
+    ],
+    en: [
+      "✈️ In flight the far land comes in noticeably sooner: a town that is only seen from afar is no longer planned whole (its trees and undergrowth are planted when somebody comes close), and the place of every windmill and wind farm is searched for once, not in every thread",
     ],
   },
   667: {

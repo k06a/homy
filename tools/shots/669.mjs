@@ -1,4 +1,4 @@
-// Build 668: the clouds are bodies of voxels (19_wx.js WXC, wxCast): seen from the street, from between them and from above, at
+// Build 669: the clouds are bodies of voxels (19_wx.js WXC, wxCast): seen from the street, from between them and from above, at
 // noon and under a low sun, and a storm deck from over it.
 import { game, TOWN, view, LOAD } from './lib.mjs';
 const at = (dx, dz, dy, yaw, pitch) => `(G) => { const s = G.Walk.w.meta.spawn; return [s.x + ${dx}, s.z + ${dz}, s.y + ${dy}, ${yaw}, ${pitch}]; }`;
