@@ -368,7 +368,7 @@ General rules that come out of Anton's remarks and measurements. Each names the 
 - **A record of several kinds has one reader of its kind.** What is within reach to get into (`Drive.find`) is a vehicle of the
   traffic or of a player (`{ u }`), an animal to ride (`{ beast }`), a model put down (`{ inst }`) or a thing of a resident, such as the
   bicycle one rides (`{ fprop }`). Whoever needs to name it asks `Drive.what(n)` for its catalog id; nobody walks the kinds with a chain of its own.
-  Until build 670 three places listed the kinds themselves, and two of them (the label of the button in `Drive.tick` and the hint of
+  Until build 671 three places listed the kinds themselves, and two of them (the label of the button in `Drive.tick` and the hint of
   the headset) were not told when the fourth kind came: beside a resident on a bicycle they read the unit of a record that has
   none, `Drive.tick` threw five times a second and the button to ride never showed. A new kind of a record is added in its maker
   and its one reader; `tools/board.test.mjs` (7) reads the kinds out of `Drive.find`, asks `Drive.what` for each and fails on a
@@ -716,6 +716,16 @@ sign on the big map).
   Ctrl + a game key is held back with `preventDefault`, and Ctrl+W (which no page can stop outside a Mac) asks before the tab closes
   while Ctrl is held. The help line in ☰ ❓ and the one-time hint name the keys. Test: `tools/keys.test.mjs` (the table in Node, then
   real key events in the page: a crouch that stops at the edge of a platform, a run with Shift and with W twice, Shift in flight).
+
+- **The act lands where its mark is.** A hand that shows what it is about to do (the block to be put, the box of the pickaxe, the cube
+  of the brush, the cell and the ball of a blast, the aim of a jet) draws that mark from one pick of the world, at the crosshair, and
+  its act takes the same pick, whatever device asked for it: a mouse button, the green button, a controller, a finger on the screen. A
+  tap on a touch screen used to act under the finger while the mark stayed at the crosshair, so the blocks went where nothing was shown.
+  Where the tap is what sets the mark there is nothing to disagree with, and the place under the finger is taken: free hands choose a
+  thing, a thing being placed is pinned. Every tap of the screen goes through `Walk.tapHit` (`src/game/70_walk.js`), which decides it
+  in one line; a new hand with a mark needs no word there, a new hand whose tap sets its mark is named there. Test:
+  `tools/tapaim.test.mjs` (touches away from the crosshair: the pickaxe of one block and the wide one, the block in the hand, the brush
+  and a blast act on the marked cell and leave the cell under the finger as it was; each hand asked for its pick).
 
 ### Playing together
 

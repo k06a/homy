@@ -14,7 +14,7 @@
 //  6. the officers who take the arrested player are put into their seats (Law.board seats nobody and does not send the car off: they get in
 //     by their doors, Law.backTick, and the car leaves when they are in; in the built game: LAW=d node tools/law.test.mjs).
 //  7. what is within reach (a record of Drive.find) is read by its kind anywhere but in Drive.what: the find knows four kinds (a vehicle,
-//     an animal, a model put down, a thing of a resident) and a reader that lists them itself forgets one (build 670: the label of the
+//     an animal, a model put down, a thing of a resident) and a reader that lists them itself forgets one (build 671: the label of the
 //     button in Drive.tick and the hint of the headset did not know the bicycle of a resident and threw beside it); or Drive.what has
 //     no id for a kind the find makes.
 import fs from 'node:fs';

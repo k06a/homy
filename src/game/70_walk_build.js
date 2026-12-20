@@ -502,7 +502,7 @@ const WalkHud = Object.assign(Walk, {
       if (p.joy) { this.joyId = null; this.stick(0, 0); jb.classList.add('hidden'); }
       if (p.pinch) this.setZoom(this.zm, true);
       if (p.lock) { if (e.type === 'pointerup' && !Mouse.on) Mouse.lock(); return; }
-      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true));
+      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.tapHit(e.clientX, e.clientY));
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { e.preventDefault(); if (Mouse.on) return Mouse.wheel(e); this.setZoom(this.zm + Math.sign(e.deltaY) * .06, true); }, { passive: false });

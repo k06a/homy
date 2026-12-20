@@ -3,12 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  671: {
+  672: {
     ru: [
       "🚲 Исправлена ошибка рядом с жителем на велосипеде: игра сообщала о сбое, а кнопка «прокатиться» рядом с его велосипедом не появлялась",
     ],
     en: [
       "🚲 Fixed an error beside a resident on a bicycle: the game reported a failure and the button to ride never showed beside that bicycle",
+    ],
+  },
+  671: {
+    ru: [
+      "⛏️ На сенсорном экране кирка, блок, кисть и динамит действуют там, где показана метка у прицела, куда бы ни пришёлся палец. Раньше метка была в одном месте, а копалось под пальцем",
+    ],
+    en: [
+      "⛏️ On a touch screen the pickaxe, the block, the brush and dynamite now act where their mark is shown at the crosshair, wherever the finger lands. The mark used to be in one place while the digging went under the finger",
     ],
   },
   670: {
