@@ -1,4 +1,4 @@
-// Build 685: fire escapes on walk-up flats (36_detail.js Detail.escape, ESCAPE_GW). The scenes are the steps of
+// Build 686: fire escapes on walk-up flats (36_detail.js Detail.escape, ESCAPE_GW). The scenes are the steps of
 // tools/fireclimb.test.mjs: the nearest house whose escape stands on the ground, seen from the yard, from the foot of the bottom
 // flight and from the top deck after the climb. The columns of the land are made by the page (hsh.nowork), as in that test.
 import { READY, TOWN, LOAD } from './lib.mjs';

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  685: {
+  686: {
     ru: [
       "🪜 На домах в три-шесть этажей без лифта появились пожарные лестницы: железные палубы на каждом этаже, марши между ними и дверь из комнаты. По ним можно ходить: со двора до самого верха и внутрь. Над тротуаром лестница висит, а её выдвижная лесенка поднята над головами (в новых мирах)",
     ],
