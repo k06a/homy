@@ -901,6 +901,14 @@ sign on the big map).
   (with the generator, with another player's, before and after an undo) sets the marks aside first: `Grass.heal()` runs every record
   out at once, as the world clock would. A test that counts blocks does so before it counts (boom, lotw, net).
   Test: `tools/trample.test.mjs` PART=canon (marks of every kind, `heal`, then every column equals a fresh generation).
+- **A mark keeps the form of its ground.** A print changes the colour of a ground block and what grows on it, never its form. The
+  surface of a road that climbs is cut into shaped blocks (10_shape.js); whatever swaps a block for a twin of itself (trodden, and
+  any later state of the same block: wet, burnt, frozen) derives the twin from the block the shape is cut from (`Shape.base`) and
+  cuts it to the same shape (`Shape.id`), and asks every rule about the block (does it take a print, for how long) of that base, so
+  a slope answers as the whole block does. A twin made from the material and the colour alone is a whole cube: on the slope of a
+  dirt road it stood up under the feet of whoever walked there and blocked the way until it grew back.
+  Test: `tools/trodshape.test.mjs` (the twins of every soft ground cut to shapes; on generated worlds every shaped cell of the
+  dirt roads stepped on keeps its walkable top, and the column is what it was after the marks ran out).
 - **One contact path for everything that touches the ground.** Wheels (`Grass.roll`) and feet (`Grass.feet`) go through the same
   `mark → show → regrowth`; the list of who walks (`Grass.each`: the player, townsfolk, workers, police, pets, wild animals) is one
   list for the picture (bending) and for the trails. A walker tramples when it is heavy enough (`GRASS.heavy`, its height), not by
