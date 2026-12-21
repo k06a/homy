@@ -96,6 +96,16 @@ async function run(name, ms, sec, o = {}) {
   M.over = () => 1.3; ok(Q.pick(1) === 1 && Q.k() === 1 && Q.size().join('×') === '1320×2388', `the choice is taken as it is, no weighing of the memory refuses it: ${Q.size().join('×')} with the budget at ×1.3`);
   Object.assign(C, { innerWidth: was.w, innerHeight: was.h }); win.devicePixelRatio = C.devicePixelRatio = was.d; M.over = was.over; R.cost = was.cost; Q.pk = was.pk; Q.lock = was.lock; Q.vr = was.vr;
 }
+// one control over the trade: the row of the slider shows the size on its left and the measured rate on its right, and no slider of a rate to hold stands beside it
+{
+  const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/game/70_walk_build.js', import.meta.url), 'utf8'), q = fs.readFileSync(new URL('../src/game/69_quality.js', import.meta.url), 'utf8');
+  const row = src;
+  const a = row.indexOf('data-rv="res"'), b = row.indexOf('data-rng="res"'), c = row.indexOf('data-rv="resf"');
+  ok(a > 0 && a < b && b < c, 'the row of the slider: the size of the picture, the slider, the frames a second');
+  ok(!/data-rng="fps"|'fps', 0, Quality\.stops/.test(src) && !/Hold FPS/.test(src), 'the menu has no slider of a rate to hold');
+  ok(!/store\.get\('fps'/.test(q), 'a rate stored by an older build no longer acts');
+  const W = await game(); ok(W.Quality.HOLD === 30 && typeof W.Quality.seen === 'number', `the controller's floor is ${W.Quality.HOLD} frames a second, the measured rate is kept for the row (Quality.seen)`);
+}
 // the memory is over with the distance already given back: the pixels stay the player's all the same
 {
   const r = await run('resmem', () => 1000 / 60, 8, { q0: 0, rb0: 1, pre: (Q, W) => { W.Mem.over = () => 1.1; Q.pk = 1; W.ctx.innerWidth = 440; W.ctx.innerHeight = 796; (W.ctx.window || W.ctx).devicePixelRatio = W.ctx.devicePixelRatio = 3; } });

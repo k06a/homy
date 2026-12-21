@@ -21,8 +21,8 @@ const Quality = {
   // q stops growing only where both have nothing more to give (native pixels, the far limit). The quality moves the pixels and the
   // distance only: the far cubes are measured in those pixels, so with fewer pixels they grow with them and stay just as invisible.
   QMAX: 16,
-  STOPS: [30, 40, 50, 60],   // the frame rate to hold on a flat screen; a headset always holds its own rate
-  min: [30, 40, 50, 60].includes(+store.get('fps', 30)) ? +store.get('fps', 30) : 30, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
+  HOLD: 30,   // the frame rate the controller holds with the distance on a flat screen (a floor, not a wish: the frames above it are the player's to buy with the pixels); a headset always holds its own rate
+  min: 30, seen: 0, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
   mcap: 99, mT: 0,
@@ -74,7 +74,6 @@ const Quality = {
   limQ() { return Math.max(this.qd, this.ms + Math.max(0, this.gpu) < .6 * 1000 / this.min ? 99 : 0); },
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate
   loadMs() { return clamp(330 / this.target(), 2.5, 8); },
-  stops() { return this.STOPS; },
   // has the camera stood still? (sT: when it last moved; a move ends the far look at once)
   still(t) {
     const c = Walk.cam, e = this.se, m = Math.abs(c.eye[0] - e[0]) + Math.abs(c.eye[1] - e[1]) + Math.abs(c.eye[2] - e[2]) > .05 || Math.abs(c.f[0] - e[3]) + Math.abs(c.f[1] - e[4]) + Math.abs(c.f[2] - e[5]) > .002;

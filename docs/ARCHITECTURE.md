@@ -450,7 +450,10 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   heavy shortens the view and never touches the player's pixels. The choice is exact: the picture
   is the size the slider shows, and no weighing of memory refuses a step or coarsens it afterwards (a first version did both
   and marked it with a lock; a slider that sometimes does not obey is not a setting). A budget over its line is paid with the
-  distance like a heavy frame is. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
+  distance like a heavy frame is. The row of the slider names its two ends by
+  what they are now: the size of the picture on its left, the measured frames a second on its right. There is no second slider
+  for a rate to hold: two controls over one trade contradict each other, so the controller keeps a floor (`Quality.HOLD`) with
+  the distance and every frame above it is bought with pixels. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
   `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it
   stands), so the next report of a picture that looks wrong names its cause. The general rule: **what the game cannot measure
   as better or worse is not for it to decide; it gets a setting, the setting is obeyed exactly, and the automation works inside it.** Tests:
@@ -728,7 +731,7 @@ sign on the big map).
 - **Every control of ☰ has one home, and the tabs go from the world outwards.** Anton asked on 2026-12-02 to drop the photo entry, to
   gather the version and crash reports under a System section and to sort the buttons by meaning. Tiles on top are actions done now
   (📍 to the gate, 🧍 character, 📖 the book of finds, ❓ help); the tabs are owners: 🌍 World (this world: time, creatures, weather, seed, copy), 👥 Together
-  (the people in it), 🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, Hold FPS, Distance), ⚙️ System (the
+  (the people in it), 🎮 Controls (my hands), 🖥️ Screen and sound (this device's picture and sound, the size of the picture against its frames), ⚙️ System (the
   game itself: version and updates, ✨ what is new, 💥 crashes with the ⚠️ error report and the 🧾 log, 🌐 language, 📱 the device line).
   A new control goes to the tab of its owner and to no other; nothing in ☰ only hides the interface (that is a key, H). The tabs show
   their icons alone (Anton found the icons clear without names, the same day): the name is the tooltip and the `aria-label`, so a new

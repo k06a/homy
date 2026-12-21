@@ -334,7 +334,7 @@ function frameBody() {
   if (Perf.on) Perf.fe();
   { const d = now() - t; fpsN++; fpsMs += d; Quality.ms += (d - Quality.ms) * .05; Quality.gpu = typeof Wgpu !== 'undefined' && Wgpu.active && Wgpu.gpuMs >= 0 ? Wgpu.gpuMs : GpuT.x ? GpuT.ms : -1; }
   if (t - fpsT > 500) {
-    const e = $('#fps');
+    const e = $('#fps'), rf = $('[data-rv=resf]'); Quality.seen = Math.round(fpsN * 1000 / (t - fpsT)); if (rf) rf.textContent = Walk.rngLabel('resf');   // the measured rate beside the slider of the picture
     if (e) {
       const wgLive = typeof Wgpu !== 'undefined' && Wgpu.active;
       const gMs = wgLive && Wgpu.gpuMs >= 0 ? Wgpu.gpuMs : GpuT.take();

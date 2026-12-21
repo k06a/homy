@@ -749,7 +749,7 @@ const WalkHud = Object.assign(Walk, {
   },
   rngLabel(k) {
     switch (k) {
-      case 'fps': return Quality.min + '';
+      case 'resf': return Quality.seen + ' ' + tr('к/с', 'fps');
       case 'res': return Quality.size().join('×');
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
@@ -760,7 +760,6 @@ const WalkHud = Object.assign(Walk, {
   },
   rng(k, v, fin) {
     switch (k) {
-      case 'fps': Quality.min = Quality.stops()[v] || 30; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fps', Quality.min); break;
       case 'res': Quality.pick(+v + 1); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
@@ -885,8 +884,10 @@ const WalkHud = Object.assign(Walk, {
         `<button class="btn sm${Babble.on ? ' on' : ''}" data-act="m-vox" title="${tr('Голоса жителей', 'Voices of the residents')}">🗣️</button></div>` +
         `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${picRow}</div>` +
         sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
-        sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-        sl('🔍', tr('Разрешение ↔ FPS', 'Resolution ↔ FPS'), 'res', 0, Quality.kmax() - 1, 1, Quality.k() - 1) +
+        // the size of the picture on the left, the frames it leaves on the right: the two ends of the one choice
+        `<div class="mrow"><i>🔍</i><b data-rv="res">${this.rngLabel('res')}</b>` +
+        `<input type="range" class="mrng mrt" style="--tk:${ticks(Quality.kmax())}" data-rng="res" min="0" max="${Quality.kmax() - 1}" step="1" value="${Quality.k() - 1}">` +
+        `<b data-rv="resf">${this.rngLabel('resf')}</b></div>` +
         `<div class="mrow"><span></span><small id="fps"></small></div>`;
     } else if (T === 's') {
       const errCnt = [...Guard.errs.values()].reduce((n, E) => n + E.n, 0);
