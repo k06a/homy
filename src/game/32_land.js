@@ -575,6 +575,7 @@ Facts.kind('rdc', (T, gx, gz) => {
   return p;
 }, (T, gx, gz, r, L) => { if (r) { Facts.drop('rdc', gx, gz, L); Roads.take(T, gx, gz, r); } }, null, (L, gx, gz) => Facts.by(L, gx, gz) <= 1 ? LODW.due : L.dueAll());
 Facts.kind('cprep', cprepMake, cprepTake, null, L => L.dueAll() + 2);
+Facts.kind('nest', (T, gx, gz) => T.nest(gx, gz));
 Facts.kind('rlair', (T, jgx, gz) => {
   const j = Math.round(jgx / 1024), gx = jgx - j * 1024, key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768);
   const q0 = T.q; T.q = 0; const l = T.rare(j, gx, gz, key); T.q = q0; return l;

@@ -4,7 +4,31 @@
 //   lairs / rares — burrows, dens, caves, nests and fairy-tale lairs (RARE_LAIR), kept off roads, fields, pens and windmills;
 //   props — boulders, driftwood, berry patches, lanterns and surf rocks across column borders;
 //   crop / tillable / onField — farmland districts and plot slope/water checks independent of caller scale.
+const NEST_G = 44;   // m: the cell of the nests (72_nest.js)
 Object.assign(Terr.prototype, {
+  // THE NEST OF A CELL (72_nest.js) is a fact of the seed, worked out by a worker (Facts kind 'nest', 32_land.js): the question asks
+  // the generator for the trees of the cell, and a tree asks what an airfield lets grow under its approach (Air.ceil): the fields
+  // of 25 regions, each found with the roads and railways of its land. On a page that was up to seconds in one frame.
+  // → { k: 'song' | 'duck', x, z, y0, ground } or null: a songbird's nest on a tree of the cell, else a duck's in the grass at still water
+  nest(gx, gz) {
+    const G = NEST_G, s = this.s + 5400, H = k => hash2(gx, gz, s + k), X0 = gx * G, Z0 = gz * G; let c = null;
+    if (!(H(0) < .7)) return null;
+    const q = this.q, wl0 = WL, home = (x, z) => x > -10 && z > -10 && x < this.lx + 10 && z < this.lz + 10; this.q = 0;
+    const tr = this.smalls(X0, Z0, X0 + G - 1, Z0 + G - 1, []).filter(t => t.H >= 9 && t.H <= 40 && !t.palm && t.x >= X0 && t.x < X0 + G && t.z >= Z0 && t.z < Z0 + G && !home(t.x, t.z));
+    if (tr.length) { const t = tr[Math.floor(H(1) * tr.length)]; c = { k: 'song', x: t.x + .5, z: t.z + .5, y0: t.y + t.H, ground: 0 }; }
+    else if (H(2) < .75) for (let i = 0; i < 4 && !c; i++) {   // no tree: a duck's nest in the grass right at still water, found by walking a line to the shore
+      let x = (gx + .1 + .8 * H(10 + i)) * G, z = (gz + .1 + .8 * H(30 + i)) * G, prev = null, px = 0, pz = 0, po = null; const a = H(50 + i) * TAU, dx = Math.cos(a) * 2, dz = Math.sin(a) * 2;
+      for (let j = 0; j < 16 && !c; j++, x += dx, z += dz) {
+        const X = Math.floor(x), Z = Math.floor(z), h = this.at(X, Z), o = { h, wl: this.wl, rk: this.rk, pool: this.pool, b: this.b, flat: this.flat }, wet = o.h < o.wl - .5;
+        if (prev !== null && prev !== wet) {
+          const [lx, lz, l] = wet ? [px, pz, po] : [X, Z, o];
+          if (lx >= X0 && lx < X0 + G && lz >= Z0 && lz < Z0 + G && l.h >= l.wl && l.h < l.wl + 2 && !l.rk && !l.pool && l.b !== 1 && l.b !== 2 && !home(lx, lz) && l.flat <= 0) c = { k: 'duck', x: lx + .5, z: lz + .5, y0: l.h, ground: 1 };
+        }
+        prev = wet; px = X; pz = Z; po = o;
+      }
+    }
+    this.q = q; WL = wl0; return c;
+  },
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
     const G = 56, R = 110;

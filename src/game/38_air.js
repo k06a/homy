@@ -17,6 +17,7 @@
 // Terr.at levels the land (pad), Land.gen paints and builds the voxels (keep, draw), the far tiles take boxes (lodSurf, lodBox).
 // A field stands at the height of its town.
 const AIR_DY = 14;
+const AIR_REACH = 64;   // m: how far beyond its box a reader of the generator looks for trees (Land.readyAt → Air.olTold)
 const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64, AIR_OFF = 16;
 const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, AIR_GATE = 120;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), how long before it leaves a plane boards (s)
 const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // the runway: half its width and length; the taxiway (v); the terminal: its front wall (v), half its length (u)
@@ -146,6 +147,20 @@ const Air = {
   fromPlain(p) {
     return p ? Object.assign({ s: null, rd: null, I: null, cb: null, lb: null, rt: [] }, p) : null;
   },
+  // NO LAND IS MADE IN A FRAME: on the page of a streamed world the fields round a region are told by a worker (Facts 'aol': the list
+  // olNear makes, as plain descriptors). Finding them is finding the field and the dock of 25 regions, each with the roads and the
+  // railways of its land: up to seconds. olTold(): are the fields that may reach into the box known here? Land.readyAt asks it, so
+  // whoever reads the generator on the page (the trees a nest or a lair looks for ask ceil) waits and comes again.
+  olTold(T, x0, z0, x1, z1) {
+    if (!this.ok(T)) return true; const M = T._aol; let all = true;
+    for (let rz = Math.floor(z0 / AIR_G); rz <= Math.floor(z1 / AIR_G); rz++) for (let rx = Math.floor(x0 / AIR_G); rx <= Math.floor(x1 / AIR_G); rx++) {
+      if (M && M.has(this.key(rx, rz))) continue;
+      if (Facts.get('aol', rx, rz) === undefined || !(T._aol && T._aol.has(this.key(rx, rz)))) all = false;
+    }
+    return all;
+  },
+  olPlain(T, rx, rz) { return this.ok(T) ? this.olNear(T, rx, rz).map(A => this.plainField(A)) : []; },
+  olTake(T, rx, rz, r) { const M = T._aol || (T._aol = new Map()), k = this.key(rx, rz); if (!M.has(k)) M.set(k, (r || []).map(p => this.fromPlain(p))); },
   olNear(T, rx, rz) {
     const M = T._aol || (T._aol = new Map()), k = this.key(rx, rz); let N = M.get(k); if (N) return N; N = [];
     const X0 = rx * AIR_G, Z0 = rz * AIR_G, q0 = T.q, w0 = WL;

@@ -3065,7 +3065,19 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   chairs of a lift). One mechanism carries every such fact: `Facts` (32_land.js). A kind is registered once with its `make(T, gx, gz)`
   (the same function on both threads: `Ships.spec` for 'port', `Terr.liftOf` for 'lift'), `Facts.get(kind, gx, gz)` answers the
   fact, null for nothing there, or undefined while it is not known: it is asked of a worker (`LodPool.fact`, a few of a kind at a
-  time), and until the answer comes there is nothing there rather than a frame that waits. **In the worker a fact waits for the
+  time), and until the answer comes there is nothing there rather than a frame that waits. **A read that looks far through a
+  near one is still a far read:** a tree of the generator asks what an airfield lets grow under its approach (`Air.ceil`), and
+  that asks for the fields and the docks of 25 regions (`Air.olNear`), each found with the roads and the railways of its land.
+  A report from a phone (build 688, a flight) had one frame of 122 ms with `Nest.update` and `Rail.roads` in it; in that world on
+  the cloud machine the nests, and after them the lairs of the animals, spent up to 1.4 s of one frame there, and the sight
+  corridor of a tunnel made the road cell of the eye's place on the page at the start of the world (4.5 s). Three parts of one
+  answer: the nest of a cell is a fact (`Terr.nest`, kind 'nest': `Nest.cell` gives undefined while it is on its way); the fields
+  round a region are a fact (kind 'aol', `Air.olPlain` / `Air.olTake`) and `Land.readyAt`, the one question every reader of the
+  generator on the page asks before it reads, counts them (`Air.olTold`), so the lairs, the water life and whoever comes next wait
+  the same way; and a reader of every frame (`Cover.focus`) asks `readyAt` too and keeps the answer of the frame before. Guard:
+  `tools/nestfact.test.mjs` (the nest of a cell is the same on two terrains; `Nest.cell` and `Cover.focus` read nothing of the
+  generator while the answer is on its way; `Air.olTold` finds no field itself and `Air.ceil` is the same from the told fields;
+  the file of the nests reads no trees). **In the worker a fact waits for the
   land:** it is due after every column and far tile asked at the same moment (`Land.dueAll`), because the eyes wait for those and
   nobody waits to see a fact. Due in 2 s, the facts went ahead of every column more than 25 cells behind the player, and a device
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's

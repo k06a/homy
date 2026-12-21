@@ -423,6 +423,7 @@ const LandStream = Object.assign(Land.prototype, {
     if (!this.inf || !this.pid || !LodPool.ok) return true;
     const T = this.T, M = T._stm;
     const rdOk = Roads.ok(T), N = rdOk ? T._rn : null;
+    if (typeof Air !== 'undefined' && this === Facts.w && !Air.olTold(T, x0 - AIR_REACH, z0 - AIR_REACH, x1 + AIR_REACH, z1 + AIR_REACH)) return false;   // (the fields whose approaches bound what grows here: Air.ceil)
     for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
       for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
         const sk = (gx + 32768) * 65536 + (gz + 32768), sc = M && M.get(sk);

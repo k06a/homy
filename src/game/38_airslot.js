@@ -158,4 +158,5 @@ Object.assign(Air, {
   },
 });
 // the places of the routes of an airport region in the timetable, worked out by a worker (Air.places)
+if (typeof Facts !== 'undefined') Facts.kind('aol', (T, rx, rz) => Air.olPlain(T, rx, rz), (T, rx, rz, r) => Air.olTake(T, rx, rz, r));
 if (typeof Facts !== 'undefined') Facts.kind('air', (T, rx, rz) => Air.places(T, rx, rz), (T, rx, rz, r) => Air.take(T, rx, rz, r));

@@ -196,6 +196,9 @@ const Cover = {
       for (const [k, d] of x0Map) x0.push([Math.floor(k / 65536) - 32768, k % 65536 - 32768, d]);
       return x0.length ? { ug: 1, x0, x0Set: new Set(x0Map.keys()), t1, t2, n0, n1 } : null;
     }
+    // NO LAND IS MADE IN A FRAME: whether the eye is in a tunnel is read off the road net of the place; while the net of that cell
+    // is on its way from a worker the answer of the frame before stands (at the start of a world the read made the cell here: seconds)
+    if (L.readyAt && !L.readyAt(px - 56, pz - 56, px + 56, pz + 56)) return L.tun || null;
     const q0 = T.q; T.q = 0;
     let r = null, tAt = 0, isRail = false, sHit = 0;
     try {

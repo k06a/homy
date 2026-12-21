@@ -6,7 +6,7 @@
 // another at hours known in advance (the last minutes before, an egg rocks), the chicks grow and beg whenever a parent comes back
 // with food, then they leave one by one (songbirds fly off, ducklings walk down to the water) and the nest stands empty for a while.
 // Songbird nests sit in the crowns of trees, duck nests in the grass at the edge of still water.
-const NEST = { G: 44, R: 80, C: 6, build: .7, lay: .7, sit: 1.25, hatch: 3.8, step: .045, fledge: 5.35, gone: 5.7, trip: 70 };
+const NEST = { G: NEST_G, R: 80, C: 6, build: .7, lay: .7, sit: 1.25, hatch: 3.8, step: .045, fledge: 5.35, gone: 5.7, trip: 70 };
 const NEST_KIND = {
   song: { bird: 'sparrow', egg: [150, 205, 225], egg2: [100, 150, 175], chick: [205, 190, 150], gape: [250, 190, 40], twig: [110, 84, 56], n: [3, 5], R: .62 },
   duck: { bird: 'duck', egg: [228, 220, 190], egg2: [200, 190, 160], chick: [236, 206, 80], gape: [230, 140, 40], twig: [150, 130, 80], n: [5, 8], R: .9 },
@@ -15,27 +15,14 @@ const Nest = {
   w: null, cells: new Map(), mem: new Map(), seen: new Set(), said: new Map(), near: null, n: 0,
   reset(w) { this.w = w; this.cells = new Map(); this.said = new Map(); this.drop(); },
   drop() { if (this.mem.size) Fauna.list = Fauna.list.filter(c => c.ext !== this); this.mem.clear(); },
+  // NO LAND IS MADE IN A FRAME: where the nest of a cell is (Terr.nest, 31_terrlife.js) is a fact of the seed that a worker works out
+  // (Facts 'nest'); the page adds what follows from the cell's own numbers. → the nest, null where there is none, undefined while the
+  // answer is on its way (the scan comes again). A world that is not streamed has its land whole: it is asked at once.
   cell(gx, gz) {
     const key = ckey(gx, gz); let c = this.cells.get(key); if (c !== undefined) return c;
-    const G = NEST.G, T = this.w.T, s = T.s + 5400, H = k => hash2(gx, gz, s + k); c = null;
-    if (H(0) < .7) {
-      const q = T.q, wl0 = WL; T.q = 0;
-      const tr = T.smalls(gx * G, gz * G, gx * G + G - 1, gz * G + G - 1, []).filter(t => t.H >= 9 && t.H <= 40 && !t.palm && t.x >= gx * G && t.x < gx * G + G && t.z >= gz * G && t.z < gz * G + G && !Night.home(t.x, t.z));
-      if (tr.length) { const t = tr[Math.floor(H(1) * tr.length)]; c = { k: 'song', x: t.x + .5, z: t.z + .5, y0: t.y + t.H, ground: 0 }; }
-      else if (H(2) < .75) for (let i = 0; i < 4 && !c; i++) {   // no tree: a duck's nest in the grass right at still water, found by walking a line to the shore
-        let x = (gx + .1 + .8 * H(10 + i)) * G, z = (gz + .1 + .8 * H(30 + i)) * G, prev = null, px = 0, pz = 0, po = null; const a = H(50 + i) * TAU, dx = Math.cos(a) * 2, dz = Math.sin(a) * 2;
-        for (let j = 0; j < 16 && !c; j++, x += dx, z += dz) {
-          const X = Math.floor(x), Z = Math.floor(z), o = Night.probe(X, Z), wet = o.h < o.wl - .5;
-          if (prev !== null && prev !== wet) {
-            const [lx, lz, l] = wet ? [px, pz, po] : [X, Z, o];
-            if (lx >= gx * G && lx < gx * G + G && lz >= gz * G && lz < gz * G + G && l.h >= l.wl && l.h < l.wl + 2 && !l.rk && !l.pool && l.b !== 1 && l.b !== 2 && !Night.home(lx, lz) && l.flat <= 0) c = { k: 'duck', x: lx + .5, z: lz + .5, y0: l.h, ground: 1 };
-          }
-          prev = wet; px = X; pz = Z; po = o;
-        }
-      }
-      T.q = q; WL = wl0;
-      if (c) { const K = NEST_KIND[c.k]; c.n = K.n[0] + Math.floor(H(3) * (K.n[1] - K.n[0] + 1)); c.off = H(4) * NEST.C; c.hs = Math.floor(H(5) * 1e6); c.id = 'nest:' + gx + ':' + gz; c.y = null; c.a = H(6) * TAU; }
-    }
+    const L = this.w, T = L.T, r = L.inf ? Facts.get('nest', gx, gz) : T.nest(gx, gz); if (r === undefined) return undefined;
+    c = null;
+    if (r) { const s = T.s + 5400, H = k => hash2(gx, gz, s + k), K = NEST_KIND[r.k]; c = Object.assign({}, r); c.n = K.n[0] + Math.floor(H(3) * (K.n[1] - K.n[0] + 1)); c.off = H(4) * NEST.C; c.hs = Math.floor(H(5) * 1e6); c.id = 'nest:' + gx + ':' + gz; c.y = null; c.a = H(6) * TAU; }
     if (this.cells.size > 4000) this.cells.clear(); this.cells.set(key, c); return c;
   },
   // the day of the nest's year at world time T (hours): 0 … NEST.C
@@ -101,6 +88,7 @@ const Nest = {
     if (!this.w || !on) { this.drop(); return; }
     const G = NEST.G, R = NEST.R, e = Sim.eye(p), t = Night.clock(), T = Life.T, t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
     this.seen.clear(); this.n = 0; this.near = null;
+    Facts.begin();   // (where no worker works, the page works out one cell a scan)
     if (this.w.readyAt && !this.w.readyAt(e.x - R, e.z - R, e.x + R, e.z + R)) return;
     let over = false;
     for (let gz = Math.floor((e.z - R) / G); gz <= Math.floor((e.z + R) / G); gz++) for (let gx = Math.floor((e.x - R) / G); gx <= Math.floor((e.x + R) / G); gx++) {
