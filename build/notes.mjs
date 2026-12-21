@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  689: {
+    ru: [
+      "⏱️ Замер по адресу ?perf больше не молчит: с первой секунды пишет, чего ждёт, а если страница перезапустилась посреди замера, говорит, на чём он оборвался, и не начинает его по кругу",
+    ],
+    en: [
+      "⏱️ A measurement asked for by ?perf is no longer silent: from the first second it says what it waits for, and if the page restarted in its middle it says where it broke off and does not begin it in a circle",
+    ],
+  },
   688: {
     ru: [
       "🚆 Поезд, стая зверей или редкое существо больше не подвешивают картинку, когда появляются: их модели и облик каждого пассажира теперь рисует фоновый поток, а в мир они входят готовыми",

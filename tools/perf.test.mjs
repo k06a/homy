@@ -205,7 +205,9 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   try {
     // the saved world of the last visit comes up half a second after the run was asked for (a phone needs longer than a computer)
     U.demo = null; G.state = 'start'; G.up = false; K.w = null; setTimeout(() => { G.state = 'walk'; G.up = true; K.w = {}; }, 500);
-    let e = await go();
+    P.log.length = 0; const pr = go(); await new Promise(r => setTimeout(r, 20)); const said = P.log.slice();
+    let e = await pr;
+    ok(said.some(t => /waiting for the game to start/.test(t)), 'a run is never silent: while the game starts, the screen says what the run waits for' + (said.length ? '' : ' (nothing was said)'));
     ok(!e && !seeds.length && !plays && G.state === 'walk', 'a saved world being opened: the run waits for it and goes on in it' + (e ? ` (${e.message})` : seeds.length ? ' (another world was asked of a start screen that is not there)' : ''));
     // no saved world: the start screen comes up, the run makes the world of the scenarios from it
     U.demo = null; G.state = 'start'; G.up = false; K.w = null; L.done = true; L.loaded = L.total = 1;
@@ -217,6 +219,21 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
     e = await go();
     ok(e && /has not started/.test(e.message) && !seeds.length, `a game that does not start: the run ends with a line that says it (${e ? e.message : 'no error'})`);
   } finally { L.loaded = keep.loaded; L.total = keep.total; P.sleep = keep.sleep; U.setSeed = keep.setSeed; G.play = keep.play; U.demo = keep.demo; G.state = keep.state; G.up = keep.up; L.done = keep.done; K.w = keep.w; P.BOOT = keep.boot; }
+  // a run that broke off (the browser killed the page and loaded it again: the same address, the same run, the same death, and nothing
+  // on the screen): the next start says where it broke off, and after PERF_AGAIN such starts the run is not begun again
+  { const km = P.mark, kd = P.marked, r0 = P.run0; let box = null; P.mark = o => { box = o ? JSON.stringify(o) : null; }; P.marked = () => box && JSON.parse(box);
+    try {
+      const load = names => { P.run0 = null; P.log.length = 0; return P.resume(names); };   // (a page loaded anew)
+      let go1 = load(['drive', 'flight']); P.say('drive: setting up…');
+      ok(go1 && P.marked().n === 1 && P.marked().at === 'drive: setting up…' && !P.log.some(t => /loaded again/.test(t)), 'a run keeps for its tab what it is at: ' + box);
+      go1 = load(['drive', 'flight']);
+      ok(go1 && P.log.some(t => /loaded again in the middle of this run \(1 time\).*"drive: setting up…"/.test(t)), 'the page came anew in the middle of a run: the run says where it broke off and is begun once more (' + P.log.join(' | ') + ')');
+      ok(load(['idle']) && P.marked().n === 1 && !P.log.length, 'another run asked for is a new run');
+      for (let i = 1; i < W.PERF_AGAIN; i++) load(['idle']);
+      const go3 = load(['idle']);
+      ok(!go3 && box === null && P.log.some(t => /not begun again/.test(t)), `after ${W.PERF_AGAIN} starts that broke off the run is not begun again and the screen says so (` + P.log.join(' | ') + ')');
+      ok(load(['idle']), 'and the address opened once more tries again');
+    } finally { P.mark = km; P.marked = kd; P.run0 = r0; P.log.length = 0; } }
   // no run of the page is started by a clock: the lines that read the address start their run at once, and the run waits for the game
   const fs = await import('node:fs'), bad = [];
   for (const f of fs.readdirSync(new URL('../src/game/', import.meta.url))) fs.readFileSync(new URL('../src/game/' + f, import.meta.url), 'utf8').split('\n').forEach((l, i) => { if (/location\.search/.test(l) && /\.run\(/.test(l) && /}?,\s*[1-9]\d*\)\s*;?\s*$/.test(l)) bad.push(`${f}:${i + 1}`); });

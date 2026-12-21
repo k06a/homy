@@ -4582,6 +4582,14 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   the start screen, and a game that does not start ends the run with words, not with a stack. A report of an error leads with its
   words: a stack of Safari does not carry them. Test: `tools/perf.test.mjs` (a world that comes up late, the start screen that comes up
   late, a game that never starts, no run in `src/game` started by a timer).
+- **A run is never silent.** A run that starts by itself shows nothing of its own until its first line, and a screen that shows
+  nothing cannot be told from a run that was never asked for: the wait for the game alone may last three minutes. So from its first
+  second the run says what it waits for (`Perf.start`: "waiting for the game to start…"). And a run that breaks off with the page (the
+  browser takes a page for its memory and loads the address again: the same run, the same end, for ever, with nothing on the screen)
+  is remembered by the tab (`Perf.mark`: the names asked for, the last line said, how many times the page came anew): the next start
+  says where the run broke off and that the last visit ended without a goodbye (`Mem.died`), and after `PERF_AGAIN` such starts the
+  run is not begun again, so the words stay on the screen to be copied. A run that ended, in a report or in an error, leaves no mark.
+  Test: `tools/perf.test.mjs` (the line while the game starts; the mark, the second start, the start that is not made, another run).
 - **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
   `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
   and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed

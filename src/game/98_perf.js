@@ -235,6 +235,8 @@ const Perf = {
   // the device's own. A world that was open is the world of the run (the report says so: its numbers are of that place)
   BOOT: 180000,
   async start(o) {
+    // A RUN IS NEVER SILENT (docs/ARCHITECTURE.md): what it waits for is on the screen from its first second
+    if (!Game.up) this.say('waiting for the game to start…');
     if (!await this.until(() => Game.up, this.BOOT)) throw new Error(`the game has not started in ${Math.round(this.BOOT / 1000)} s (does a question on the screen wait for an answer?)`);
     if (Game.state === 'walk') { if (this.page) this.say('the run goes on in the world that was open, not in the scenarios\' own: its numbers are of this place'); return; }
     if (!UIStart.demo) throw new Error('the game has started without a world and without a start screen');
@@ -272,8 +274,22 @@ const Perf = {
   // what 📋 copies: the lines on the screen and the numbers; while a run goes on it says so (the numbers come with its end)
   busy: '',
   copyText() { return this.log.join('\n') + '\n' + (this.busy ? `(still running: ${this.busy}. This report is not whole yet, copy it again after the line "done")` : JSON.stringify(this.last || null)); },
+  // A run that broke off says so at the next start: the page keeps, for this tab, what the run was at (its names, its last line, how
+  // many times the page came again). A page the browser killed and loaded again would begin the run anew and die at the same place
+  // for ever, showing nothing: after PERF_AGAIN such starts the run is not begun and the screen says where it broke off.
+  mark(o) { try { if (o) sessionStorage.setItem('hsh.perf', JSON.stringify(o)); else sessionStorage.removeItem('hsh.perf'); } catch (e) {} },
+  marked() { try { return JSON.parse(sessionStorage.getItem('hsh.perf') || 'null'); } catch (e) { return null; } },
+  // names — what the address asks for; gives false when the run is not to be begun again
+  resume(names) {
+    const key = names.join(','), m = this.marked(), n = m && m.key === key ? m.n : 0; this.run0 = null;
+    if (n) this.say(`the page was loaded again in the middle of this run (${n} time${n > 1 ? 's' : ''}): it broke off at "${m.at || 'the start'}"` + (Mem.died ? ' · the last visit ended without a goodbye: most likely the browser took the page for its memory' : ''));
+    if (n >= PERF_AGAIN) { this.mark(null); this.say('the run is not begun again: 📋 copies these lines; open the address once more to try again'); return false; }
+    this.run0 = { key, n: n + 1, at: n ? m.at : '' };
+    this.mark(this.run0); return true;
+  },
   say(t) {
-    this.log.push(t); console.log('[perf] ' + t); if (IN_WORKER || !this.page) return;
+    this.log.push(t); console.log('[perf] ' + t); if (this.run0) { this.run0.at = t.slice(0, 120); this.mark(this.run0); }
+    if (IN_WORKER || !this.page) return;
     if (!this.out) { this.out = document.createElement('div'); this.out.style.cssText = 'position:fixed;left:0;top:0;right:0;max-height:70vh;overflow:auto;z-index:99999;background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap;pointer-events:auto;-webkit-user-select:text;user-select:text'; document.body.appendChild(this.out); }
     this.out.innerHTML = '<button id="perfcp" style="float:right">📋</button>' + esc(this.log.join('\n')); $('#perfcp', this.out).onclick = () => { try { navigator.clipboard.writeText(this.copyText()); } catch (e) {} };
   },
@@ -294,6 +310,7 @@ const Perf = {
   },
 };
 // the world the scenarios run in: a town house (a town, roads, a tunnel within reach, see tools/shots/333.mjs)
+const PERF_AGAIN = 2;   // a run asked for in the address is begun again this many times after the page came anew in its middle
 const PERF_SEED = 20261139, PERF_HOME = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
 // Each scenario: setup(home) → state (or { skip }), step(state, s) every frame (s: seconds since the start), sec to measure.
 // The movement follows the real clock: a slow device sees the same path in fewer frames, as a player would.
@@ -368,5 +385,6 @@ const PERF_SCEN = {
 if (!IN_WORKER && /[?&]perf\b/.test(location.search)) setTimeout(() => {
   const m = /[?&]perf=([\w,]+)/.exec(location.search); Perf.page = 1;
   if (!m) { const go = () => { if (Game.state === 'walk') { Perf.live = 1; Perf.begin('live'); } else setTimeout(go, 1000); }; go(); return; }
-  Perf.run(m[1].split(',')).then(r => { Perf.last = r; Perf.say('done · 📋 copies the whole report'); }).catch(e => Perf.say('error: ' + (e && e.message || e) + '\n' + (e && e.stack || '')));   // (the words first: a stack of Safari does not carry them)
+  const names = m[1].split(','), end = () => { Perf.run0 = null; Perf.mark(null); }; if (!Perf.resume(names)) return;
+  Perf.run(names).then(r => { Perf.last = r; end(); Perf.say('done · 📋 copies the whole report'); }).catch(e => { end(); Perf.say('error: ' + (e && e.message || e) + '\n' + (e && e.stack || '')); });   // (the words first: a stack of Safari does not carry them)
 }, 0);   // (0: after the whole script, Game is declared below; the run itself waits for the game, see Perf.start)
