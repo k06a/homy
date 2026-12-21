@@ -439,21 +439,24 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   than the ones there are. Test: `tools/fps.test.mjs` (a memory that holds the quality at 2: the view goes to the limit while the
   player moves; a reach that costs frames past ×8 settles under it and the quality is never lowered for it; from a low start the
   distance first; over the memory the reach is halved first; a frame too heavy: the reach goes, then the quality finds its level).
-- **The pixels are the player's, the distance is the controller's** (`Quality.pick`, `Quality.k`, the slider 🔍 Resolution ↔ FPS of
+- **The pixels are the player's, the distance is whole** (`Quality.pick`, `Quality.k`, the slider 🔍 Resolution ↔ FPS of
   the ☰ menu). One number moved both the pixels and the view, and the controller's judgement of the pixels failed twice on fast
   devices: a browser that held 30 frames (above), and a phone that drew 60 frames a second in 2 ms of work each and was kept at
   264×478 of its 1320×2388 with two thirds of its memory free. How sharp a picture is against how many frames it leaves is a
   taste, and a taste is a setting, not something to guess: the picture is drawn at `k` screen pixels a game pixel (whole steps,
   `Render.plan`), the slider chooses `k` from 1 (the screen's own pixels) to the step that leaves `RES_MIN` pixels across, and
   every step towards FPS draws fewer pixels. Untouched it stands where a game pixel is about `RES_CSS` pixels of the page
-  (`kd`). The controller holds the frame rate with the distance alone (`q`: the view, `rb`: the reach): a frame that is too
-  heavy shortens the view and never touches the player's pixels. The choice is exact: the picture
+  (`kd`). Distance, pixels and frames are a triangle, and it has one handle. On a flat
+  screen the distance is not a lever of the frame rate: the world is shown as far as it is ever shown (`q` and `rb` rise to their
+  ends, `Quality.tick`), a heavy frame shortens nothing, and what a frame costs is chosen with the pixels alone. That is honest
+  only because everything that depends on distance is measured in game pixels (the law of sight and of detail): a coarser
+  picture needs coarser far things, so the one slider moves the detail too. Measured before it was decided: the whole distance
+  against a view of 1700 cells costs a flight 11 ms of a frame's work on a machine 6 to 14 times slower than a phone. The choice is exact: the picture
   is the size the slider shows, and no weighing of memory refuses a step or coarsens it afterwards (a first version did both
-  and marked it with a lock; a slider that sometimes does not obey is not a setting). A budget over its line is paid with the
-  distance like a heavy frame is. The row of the slider names its two ends by
+  and marked it with a lock; a slider that sometimes does not obey is not a setting). Memory is the only thing that holds the distance lower (`mcap`, `rcap`: what it refused is not asked for
+  again in that visit, so the view does not breathe). The row of the slider names its two ends by
   what they are now: the size of the picture on its left, the measured frames a second on its right. There is no second slider
-  for a rate to hold: two controls over one trade contradict each other, so the controller keeps a floor (`Quality.HOLD`) with
-  the distance and every frame above it is bought with pixels. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
+  for a rate to hold: two controls over one trade contradict each other, so there is one. A headset keeps the old law, its rate is not a taste: there the quality still gives way to the frame. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
   `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it
   stands), so the next report of a picture that looks wrong names its cause. The general rule: **what the game cannot measure
   as better or worse is not for it to decide; it gets a setting, the setting is obeyed exactly, and the automation works inside it.** Tests:

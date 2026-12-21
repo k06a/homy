@@ -1,4 +1,4 @@
-// Build 703: the first far levels of a building carry its windows (Settle.lodWin, tools/farwin.test.mjs). The tallest building of
+// Build 704: the first far levels of a building carry its windows (Settle.lodWin, tools/farwin.test.mjs). The tallest building of
 // the town seen from the street 42 m away, beyond the reach of the exact voxels: its lit windows show on the far cubes.
 import { game, TOWN, LOAD, NODRAW, DRAW } from './lib.mjs';
 const FIND = `(()=>{ const W=G.Walk,w=W.w,p=W.p,T=w.T; let best=null;

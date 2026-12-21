@@ -21,7 +21,7 @@ const Quality = {
   // q stops growing only where both have nothing more to give (native pixels, the far limit). The quality moves the pixels and the
   // distance only: the far cubes are measured in those pixels, so with fewer pixels they grow with them and stay just as invisible.
   QMAX: 16,
-  HOLD: 30,   // the frame rate the controller holds with the distance on a flat screen (a floor, not a wish: the frames above it are the player's to buy with the pixels); a headset always holds its own rate
+  HOLD: 30,   // the rate the frame counter of the menu names as enough; nothing is given up for it on a flat screen (tick)
   min: 30, seen: 0, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
@@ -123,11 +123,21 @@ const Quality = {
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
-    if (mo > 1 && this.rb > 1 && t > this.mT) { this.mT = t + 3000; this.reach(this.rb / 2); return; }   // then the reach
+    if (mo > 1 && this.rb > 1 && t > this.mT) { this.mT = t + 3000; this.rcap = this.rb / 2; this.rcapT = Infinity; this.reach(this.rb / 2); return; }   // then the reach
     if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
+    // THE DISTANCE IS NOT A LEVER OF THE FRAME RATE. On a flat screen the world is shown as far as it is ever shown: the quality and
+    // the reach rise to their ends a step a second and only the memory holds them lower (mcap, rcap). What a frame costs is the
+    // player's to choose with the pixels (pick), and everything that depends on distance is measured in those pixels, so the one
+    // slider moves the detail too. Measured: the whole distance against a view of 1700 cells costs a flight 11 ms of a frame's work
+    // on a machine 6 to 14 times slower than a phone. A headset keeps the law below: its rate is not a taste.
+    if (!vr) {
+      const m = Math.min(this.mcap, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX), rn = Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS);
+      if (mo < this.QFIT) { if (this.q < m) this.set(Math.min(m, this.q + 1)); else if (rn > this.rb * 1.01) this.reach(rn); }
+      return;
+    }
     if (this.lim && fps > this.lim * 1.15) { Log.add('fps', `ceiling ${this.lim.toFixed(0)} gone: ${fps.toFixed(0)} fps`); this.lim = 0; }
     if (this.dn && this.deafCheck(fps)) return;
     if (vr && this.w === 3 && this.q < this.keep - .75) { this.set(this.keep - .75); return; }   // the rate of the headset is known: back near the quality it held last time
