@@ -31,6 +31,29 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     ok(r.dark < .01 && Math.abs(r.cpu.mean - 10) < .01, `the clocks add up to the frame (frame ${r.cpu.mean} ms of 10, dark ${r.dark} ms)`);
   } finally { performance.now = real; }
 }
+// ---- NOTHING IS BUILT ON THE MAIN THREAD: the makers are found by their names; a build is charged with its own time (what a maker it
+// called was charged with is not counted twice, what was too short to be one stays with the caller); a frame and the time beside the
+// frames are told apart; where no worker lives the page is the builder and nothing is written down ----
+{
+  const real = performance.now; let T = 5000; performance.now = () => T;
+  const pool = W.LodPool.ok, fr = W.Land.fr;
+  try {
+    const o = { make() { T += 3; o.cell(); o.plan(); }, cell() { T += 2; }, plan() { T += .2; }, look() { T += 9; } };
+    W.G.FakeMk = o; P.hooked = false; P.hook(); delete W.G.FakeMk;
+    ok(P.mdN > 100, `the makers are found, not listed: ${P.mdN} members are watched`);
+    ok(['Settle.step', 'Land.gen', 'Land.remesh', 'Land.lodData'].every(l => { const [m, k] = l.split('.'); return (m === 'Land' ? W.Land.prototype : W.G[m])[k].__made; }), 'the per-frame entries that build in steps are watched too');
+    P.md.clear(); W.LodPool.ok = true; W.Land.fr = 1; P.begin('made'); P.fb(performance.now()); o.make(); o.look(); P.fe();
+    W.Land.fr = 0; o.cell(); const r = P.end();
+    const L = Object.fromEntries(r.made.list.map(e => [e[0], e]));
+    ok(L['FakeMk.make'] && Math.abs(L['FakeMk.make'][2] - 3.2) < .01, `a maker is charged with its own time and with what was too short to be a build (${L['FakeMk.make'] && L['FakeMk.make'][2]} ms of 3.2)`);
+    ok(L['FakeMk.cell'] && L['FakeMk.cell'][1] === 2 && Math.abs(L['FakeMk.cell'][2] - 2) < .01 && Math.abs(L['FakeMk.cell'][3] - 2) < .01, 'the maker it called has its own line: 2 ms in the frame, 2 ms beside the frames');
+    ok(!L['FakeMk.plan'] && !L['FakeMk.look'], 'a short call is no build, a member that makes nothing by its name is not watched');
+    ok(Math.abs(r.made.ms - 5.2) < .01 && Math.abs(r.made.off - 2) < .01 && r.made.n === 3, `the report adds them up (${r.made.ms} ms in frames, ${r.made.off} beside, ${r.made.n} builds)`);
+    ok(/BUILDS ON THE PAGE 3/.test(P.line(Object.assign({ over: [], blindBy: [] }, r))), 'the line of the run names the builds');
+    P.md.clear(); W.LodPool.ok = false; o.make();
+    ok(P.md.size === 0, 'where no worker lives the page is the only builder: nothing is written down');
+  } finally { performance.now = real; W.LodPool.ok = pool; W.Land.fr = fr; }
+}
 // ---- whose the draw calls are: the innermost system with a clock, the shadow pass apart; a system's draws can be left out; and what
 // the drawing of each system costs, found by leaving it out (Perf.gpu), on a made-up card whose costs are known ----
 {

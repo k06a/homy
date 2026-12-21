@@ -14,6 +14,14 @@
 // take at 60 fps; over-budget systems lead the report.
 const PERF_HOOK = /^(tick|update|draw|draw3d|frame|step|work|hear|mind|keep|scene|casters|pick|third|eye|focus|begin|end|sky|main|bind|flyTick|meTick|trim|sample|compose|roads|plans|drawRoads|place|marks|over|under|roof)$/;
 const PERF_LAND = ['update', 'gen', 'meshChunk', 'remesh', 'buildGroup', 'lodPlan', 'lodPlanU', 'lodPump', 'lodOne', 'lodTile', 'lodFeed', 'lodData', 'lightTick', 'populate', 'trim', 'extra', 'modPump', 'gotGen', 'drawPass', 'drawU', 'drawFurn', 'drawTransp', 'raycast', 'cool'];
+// NOTHING IS BUILT ON THE MAIN THREAD (docs/ARCHITECTURE.md): the makers are found, not listed, as the systems are. A member whose name
+// says that it makes (PERF_MADE) on any module of G and on the prototypes of the generator and of the land, and the members of the
+// generator that make under a noun (PERF_TERR), are watched; a call that takes MADE_MS or more of its own (what the makers it
+// called were charged with is not counted twice; a cached answer never takes that long) is a build on the page. PERF_BUILT: the per-frame entries that are builds in steps.
+const PERF_MADE = /^_?(make|mk|build|bake|plan|grow|gen|mesh|lay|site|dsite|geoSite|cell|block|graph|pop|nav|raw|warm|body)([A-Z0-9_]\w*)?$/;
+const PERF_TERR = ['spring', 'stream', 'cave', 'karst', 'nest', 'lair', 'rare', 'mill', 'lift', 'pen', 'form', 'fall', 'fallOn', 'waters', 'road', 'roadPlan', 'topo', 'pre'];
+const PERF_BUILT = ['Settle.step', 'Land.lodData', 'Land.lodOne', 'Land.lodTile', 'Land.populate', 'Land.buildGroup', 'Land.remesh', 'Land.meshChunk', 'Land.gen'];
+const MADE_MS = 1, MADE_ST = 3;
 const PERF_READ = /^(col|get|solid|occAt|peek|firm|rooted|read|spy|<anonymous>)$/;   // the frames of a read of a block itself (Perf.read)
 // the mean ms a system may take per frame at 60 fps (16.7 ms: about 10 for the CPU, the rest for the browser and the GPU's own queue)
 const PERF_BUDGET = { 'Land.gen': 0, 'Land.lightTick': 1, 'Land.update': 1, 'Land.lodPump': 1, 'Land.meshChunk': 1, 'Walk.update': 1.5, 'Walk.scene': 2.5, 'Walk.casters': .8, 'Shadow.update': .5, 'Town.update': 1, 'Town.draw': 1, 'BigMap.tick': 1, 'gl.upload': .8, '(dark)': .5, '(frame)': 10 };
@@ -43,6 +51,26 @@ const Perf = {
     if (typeof Land !== 'undefined') for (const k of PERF_LAND) { if (typeof Land.prototype[k] === 'function') wrap(Land.prototype, k, 'Land.' + k); else this.miss.push('Land.' + k); }
     if (typeof Render !== 'undefined') wrap(Render, 'frame', 'Render.frame');
     if (typeof LodPool !== 'undefined') wrap(LodPool, 'done', 'LodPool.done');
+    // the makers (after the clocks: a per-frame entry that is a build in steps keeps its clock under the watch)
+    const made = (o, k, lab) => {
+      const f = o[k]; if (typeof f !== 'function' || /^class /.test(Function.prototype.toString.call(f))) return; if (f.__made) { this.mdN++; return; }
+      const g = function (...a) {
+        if (!P.mdOn) return f.apply(this, a);
+        const st = P.bs, t0 = now(); st.push(0);
+        try { return f.apply(this, a); } finally { const d = now() - t0, inner = st.pop(), own = d - inner, got = own >= MADE_MS; if (got) P.built(lab, own); if (st.length) st[st.length - 1] += got ? d : inner; }
+      };
+      g.__made = 1; if (f.__perf) g.__perf = f.__perf; try { o[k] = g; this.mdN++; } catch (e) {}
+    };
+    this.mdN = 0;
+    const each = (name, o) => { for (const k of Object.keys(o)) if (PERF_MADE.test(k) || PERF_BUILT.includes(name + '.' + k)) made(o, k, name + '.' + k); };
+    seen.clear();
+    for (const [name, o] of Object.entries(G)) {
+      if (!o || typeof o !== 'object' || seen.has(o) || name === 'dbg' || name === 'Perf') continue; seen.add(o); each(name, o);
+      const pr = Object.getPrototypeOf(o); if (pr && pr !== Object.prototype && !seen.has(pr)) { seen.add(pr); each(name, pr); }
+    }
+    if (typeof Land !== 'undefined') each('Land', Land.prototype);
+    if (typeof Terr !== 'undefined') { each('Terr', Terr.prototype); for (const k of PERF_TERR) { if (typeof Terr.prototype[k] === 'function') made(Terr.prototype, k, 'Terr.' + k); else this.miss.push('Terr.' + k); } }
+    this.mdOn = true;
     // the GL uploads: their own label, and the bytes
     if (typeof gl !== 'undefined' && gl && gl.bufferData) {
       const ui = this.lab.length; this.lab.push('gl.upload'); this.ix.set('gl.upload', ui);
@@ -69,6 +97,21 @@ const Perf = {
   // 32_land.js); each such column is written down with who read, the methods on the stack under the read, nearest first. That is where a
   // system feels for land that is not there yet: no cost, but worth knowing (it may keep what it read). rd: all since watch(), cur.rd:
   // those of the scenario measured now. A column made inside a frame outside every own scope is the fault (Land.fgen: 'read gens').
+  // A build on the page: `lab` took d ms of its own. It is written down with the system whose clock was running (who),
+  // whether a frame was being made (in a frame it is a freeze, outside one it still holds the thread the frame needs), and, for the
+  // first few of a label, the stack. md: all since the clocks were put on (the start of the world is in it), cur.md: of the scenario.
+  md: new Map(), bs: [], mdOn: false,
+  built(lab, d) {
+    if (typeof LodPool !== 'undefined' && !LodPool.ok) return;   // (no worker lives: the page is the only one who can build)
+    const ls = this.ls, who = ls.length ? this.lab[ls[ls.length - 1]] : '(no clock)', fr = typeof Land !== 'undefined' && Land.fr ? 1 : 0;
+    for (const M of [this.md, this.cur && this.cur.md]) if (M) {
+      let e = M.get(lab); if (!e) M.set(lab, e = { n: 0, ms: 0, max: 0, off: 0, by: {}, st: [] });
+      e.n++; e.max = Math.max(e.max, d); if (fr) e.ms += d; else e.off += d; e.by[who] = (e.by[who] || 0) + d;
+      if (M === this.md && e.st.length < MADE_ST && d >= 4 * MADE_MS) e.st.push((new Error().stack || '').split('\n').slice(3, 12).map(l => l.replace(/^\s*at /, '').replace(/ \(.*$/, '')).join(' < '));
+    }
+  },
+  // the builds of a store as a list, the heaviest first: [label, calls, ms in frames, ms outside frames, longest, who (the heaviest)]
+  madeList(M) { const r1 = v => +v.toFixed(1); return [...M].map(([k, e]) => [k, e.n, r1(e.ms), r1(e.off), r1(e.max), (Object.entries(e.by).sort((a, b) => b[1] - a[1])[0] || [''])[0]]).sort((a, b) => b[2] + b[3] - a[2] - a[3]); },
   rd: { n: 0, by: {} },
   watch() { this.hook(); this.rd = { n: 0, by: {}, st: [] }; return this.rd; },
   read(L, cx, cz) {
@@ -94,7 +137,7 @@ const Perf = {
   begin(name) {
     this.hook(); this.on = true; this.stack.length = 0; this.ls.length = 0; this.sh = 0; this.tag = 0; this.dn.fill(0); this.dt.fill(0); this.gn.fill(0); this.gt.fill(0); this.row.fill(0);
     this.fg0 = typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0;
-    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, pl: new Map(), lt: 0, med: [], rd: { n: 0, by: {} } };
+    this.cur = { name, t0: now(), rows: [], cpu: [], gap: [], draws: [], tris: [], up: [], gens: [], miss: 0, spikes: [], pool: { gen: [], send: [] }, pl: new Map(), lt: 0, med: [], rd: { n: 0, by: {} }, md: new Map() };
     return this.cur;
   },
   // the start and the end of frame() (99_main.js)
@@ -132,6 +175,7 @@ const Perf = {
       draws: Math.round(mean(c.draws)), tris: Math.round(mean(c.tris)), upMB: r2(c.up.reduce((a, b) => a + b, 0) / 1048576 / Math.max(.001, wall / 1000)),
       gens: c.gens.reduce((a, b) => a + b, 0), reads: Math.max(0, (typeof Walk !== 'undefined' && Walk.w && Walk.w.fgen || 0) - (this.fg0 || 0)), blind: c.rd.n, blindBy: Object.entries(c.rd.by).sort((a, b) => b[1] - a[1]).slice(0, 8), miss: r2(c.miss / Math.max(1, n)), slow: c.cpu.filter(x => x > 50).length, spikes: c.spikes.length, spikeList: c.spikes.slice(0, 12), dark: r2(dark),
       by: this.drawn(n), land: this.levels(n), mem: this.mem(),
+      made: (L => ({ ms: r2(L.reduce((a, e) => a + e[2], 0)), off: r2(L.reduce((a, e) => a + e[3], 0)), n: L.reduce((a, e) => a + e[1], 0), list: L.slice(0, 16) }))(this.madeList(c.md)),   // builds on the page (Perf.built)
       plans: { towns: c.pl.size, made: [...c.pl.values()].reduce((a, b) => a + b, 0) },   // town plans the workers made: `made` over `towns` is how many times a town was planned (LodPool.plOut)
       over, sys, pool, q: typeof Quality !== 'undefined' ? r2(Quality.cur()) : 0, px: typeof Render !== 'undefined' ? [Render.rt.w, Render.rt.h] : [0, 0],
     };
@@ -268,7 +312,7 @@ const Perf = {
     this.put(home.x, home.y, home.z, home.yaw, 0); W.night = false; this.say(this.memLine(this.mem()));
     return out;
   },
-  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens}${r.reads ? ` · READ GENS ${r.reads}` : ''}${r.blind ? ` · blind reads ${r.blind} (${r.blindBy.slice(0, 3).map(e => e[0] + ' ×' + e[1]).join(', ')})` : ''} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
+  line(r) { return r.skip ? `${r.name}: skipped` : `${r.name.padEnd(7)} ${String(r.fps).padStart(6)} fps · CPU p50 ${r.cpu.p50} p95 ${r.cpu.p95} max ${r.cpu.max} ms · ${r.spikes} spikes · miss ${(r.miss * 100).toFixed(0)}% · sync gens ${r.gens}${r.reads ? ` · READ GENS ${r.reads}` : ''}${r.blind ? ` · blind reads ${r.blind} (${r.blindBy.slice(0, 3).map(e => e[0] + ' ×' + e[1]).join(', ')})` : ''} · ${r.made && r.made.n ? `BUILDS ON THE PAGE ${r.made.n}: ${r.made.ms} ms in frames, ${r.made.off} ms beside (${r.made.list.slice(0, 4).map(e => e[0] + ' ' + (e[2] + e[3]).toFixed(0)).join(', ')})` : 'no builds on the page'} · up ${r.upMB} MB/s · ${r.draws} draws · over: ${r.over.slice(0, 3).map(o => o[0] + ' ' + o[1]).join(', ') || 'none'}`; },
   // ---- on a device: ?perf (live) or ?perf=a,b (scenarios) ----
   out: null, log: [],
   // what 📋 copies: the lines on the screen and the numbers; while a run goes on it says so (the numbers come with its end)

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  694: {
+    ru: [
+      "🧵 Отчёт ?perf теперь называет всё, что игра строит в основном потоке вместо фоновых (где стоят посёлки, железные дороги, планы городов, дальние плитки, модели): это список, который будет только сокращаться, пока не опустеет",
+    ],
+    en: [
+      "🧵 The ?perf report now names everything the game builds on the main thread instead of the background ones (where the settlements stand, the railways, the plans of towns, the far tiles, the models): a list that only shrinks from now on, until it is empty",
+    ],
+  },
   693: {
     ru: [
       "🏙️ Подлёт и подъезд к городу идут ровнее: план города строится более мелкими шагами, самый длинный стал почти втрое короче и реже задерживает кадр",      "🦊 Звери, пчёлы и находки в лесу больше не подвешивают картинку в полёте: где норы, ульи и старые колодцы, теперь считает фоновый поток",      "🎪 Въезд в город и посёлок без рывка: праздник, спорт и цирк ждут, пока жители соберутся по шагам, а не достраивают их пути в одном кадре",

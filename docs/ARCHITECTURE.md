@@ -2843,6 +2843,28 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   does everyone when there is no worker. The build keeps every file of descriptions in the bundle of the workers
   (`build/build.mjs`). A new thing follows the same door: a kind, an ask, a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
   millisecond to ask and a few to take; a part of a mill comes by itself; with no worker the page makes it at once).
+- **Nothing is built on the main thread.** The page draws, simulates and asks; whatever is made from the seed or from a
+  description (the land and its far tiles, the plan of a town, a railway, an airport, the people of a town, a model, a mesh)
+  is made by a worker and comes to the page as data. The law is about the kind of work, not about one maker: moving the
+  builds out one after another as each shows up in a profile (the trains, the cars, the waters, the homes of the animals:
+  builds 688 to 693) never ends, because every new system brings its own. So the makers are **found, not listed**, as the
+  systems of the profiler are: a member whose name says that it makes (`PERF_MADE`: make, build, bake, plan, grow, gen, mesh,
+  lay, site, cell, block, graph, …) on every module and on the prototypes of the generator and of the land, the makers of the
+  generator named by a noun (`PERF_TERR`), and the per-frame entries that are builds in steps (`PERF_BUILT`: a build cut into
+  steps still holds the thread the frame needs). `Perf.hook` watches them, `Perf.built` charges each with its own time (a call of
+  `MADE_MS` or more; what a maker it called was charged with is not counted twice), tells a frame from the time beside the
+  frames, and names the system whose clock was running and the stack of the first few. Nothing is written down where no worker
+  lives: there the page is the only builder. Every `?perf` report carries the list (`made`, and its line says BUILDS ON THE
+  PAGE). Measured when the law was written (build 693, the cloud machine, a new world, a drive and a flight of 20 s): 16 s of
+  builds on the main thread, 6 s of them inside frames: where the settlements stand 3.3 s, the railways 3.9 s, the far tiles
+  2.1 s, the plans of towns in steps 0.6 s, the airports 0.4 s. That is a debt with names:
+  `tools/pagebuild.known.json` lists the modules whose makers the page still runs, `tools/pagebuild.test.mjs` fails when a module outside the
+  list builds on the page, and the list only shrinks (a module is cut from it when its work has gone to a worker). The way of
+  a new builder is the one that exists: a fact of the seed (`Facts`), a model (`Bake`), a plan or a column of the pool
+  (`LodPool`), and a reader that waits (`…Told`, `Bake.soft`, `Folk.whole`). The pattern is the one of a platform that
+  forbids slow work on its interface thread by detecting it per thread with a penalty that begins as a log and ends as a
+  refusal (Android StrictMode; the off-main-thread architecture of web.dev): the watch is the log, the refusal comes next.
+  Guards: `tools/perf.test.mjs` (the watch and its sums on a made-up clock), `tools/pagebuild.test.mjs`.
 - **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
   (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the
   frame (316 ms) and so was the look of every passenger (107 ms); a group of rare animals cost 86 ms the same way. None of them
