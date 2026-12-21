@@ -453,8 +453,18 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   picture needs coarser far things, so the one slider moves the detail too. Measured before it was decided: the whole distance
   against a view of 1700 cells costs a flight 11 ms of a frame's work on a machine 6 to 14 times slower than a phone. The choice is exact: the picture
   is the size the slider shows, and no weighing of memory refuses a step or coarsens it afterwards (a first version did both
-  and marked it with a lock; a slider that sometimes does not obey is not a setting). Memory is the only thing that holds the distance lower (`mcap`, `rcap`: what it refused is not asked for
-  again in that visit, so the view does not breathe). The row of the slider names its two ends by
+  and marked it with a lock; a slider that sometimes does not obey is not a setting). The whole distance has a third price besides frames and
+  memory, the making of the land: one worker thread cannot make the far and the ground under a flying player at once (build
+  703 showed the whole distance on a phone, and 0 of the 81 columns round the player stood for 45 s of a flight; with the
+  reach at 1, 81 of 81). So **the far is asked for only when the near is at rest, and only where someone can make both**: the
+  distance grows while the land is at rest (`w._idle`), and on a device with one worker (`Mem.small`) the reach stays at 1
+  until near work outranks far work in the worker's queue by construction. The distance is cheap in memory (far land is coarse land: the whole way from 5700 to 60000 cells added 11 MB on a
+  phone's budget), so it rises until the count stands at `QRISE` of the budget, not at the 85% drawn for steps of the picture: that
+  line held a phone at the bottom of its ladder at 1700 cells with the count at 92%. Memory is the only thing that holds the distance lower (`mcap`, `rcap`: what it refused is not asked for
+  again in that visit, so the view does not breathe). The guard pulls that lever only as far as it moves the count: a step down is judged
+  when the world has taken it (the view has come in, the land is at rest), and a step that gave back less than `MGAIN` of the
+  budget is undone, with the guard standing back for a while. What a phone holds whatever the distance can fill its bound by
+  itself, and a guard that kept cutting took the view from 60000 cells to 10000 for 4 MB of 200. The row of the slider names its two ends by
   what they are now: the size of the picture on its left, the measured frames a second on its right. There is no second slider
   for a rate to hold: two controls over one trade contradict each other, so there is one. A headset keeps the old law, its rate is not a taste: there the quality still gives way to the frame. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
   `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it
