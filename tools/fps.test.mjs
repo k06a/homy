@@ -10,8 +10,8 @@ let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if 
 async function run(name, ms, sec, o = {}) {
   const W = await game(), Q = W.Quality;
   W.ctx.document = { hidden: false };
-  W.Game.state = 'walk'; W.Walk.w = { inf: true, _idle: true, fogR: 600, mem: () => 0 }; W.Walk.cam = { eye: [0, 0, 0], f: [0, 0, 1] };
-  Q.lock = null; Q.ms = o.work != null ? o.work : 4.3; Q.min = o.hold || 60; Q.q = o.q0 != null ? o.q0 : 5; Q.keep = Q.q; Q.vr = !!o.vr; W.VR.mode = o.vr ? 'xr' : ''; Q.mcap = 99; Q.rcap = 1e9; Q.cap = 99; Q.downs = 0; Q.lim = 0; Q.best = 0;
+  W.Game.state = 'walk'; W.Walk.w = { inf: true, _idle: o.busy ? false : true, fogR: 600, mem: () => 0 }; W.Walk.cam = { eye: [0, 0, 0], f: [0, 0, 1] };
+  Q.lock = null; Q.ms = o.work != null ? o.work : 4.3; Q.min = o.hold || 60; Q.q = o.q0 != null ? o.q0 : 5; Q.keep = Q.q; Q.vr = !!o.vr; W.VR.mode = o.vr ? 'xr' : ''; Q.mcap = 99; Q.rcap = 1e9; Q.mS = null; Q.mDeaf = 0; Q.mdw = 120000; Q.mP = 0; Q.cap = 99; Q.downs = 0; Q.lim = 0; Q.best = 0;
   Q.rb = o.rb0 || 1; if (o.mcap != null) Q.mcap = o.mcap; if (o.pre) o.pre(Q, W);
   let t = 1000; const qs = [];
   for (let f = 0; t < 1000 + sec * 1000; f++) { const d = ms(Q.cur(), t, Q); t += d; if (o.move) W.Walk.cam.eye[0] += .2; if (o.each) o.each(Q, t); Q.tick(t, d / 1000); if (f % 30 === 0) qs.push([+(t / 1000).toFixed(1), +Q.cur().toFixed(2), Q.fps | 0]); }
@@ -45,9 +45,35 @@ async function run(name, ms, sec, o = {}) {
   const r = await run('reachmem', () => 1000 / 60, 2.5, { q0: 3, rb0: 8, pre: (Q, W) => { W.Mem.over = () => 1.1; } });
   ok(r.Q.rb <= 4.01 && Math.abs(r.end - 3) < .01, `over the memory the reach is halved first (×${r.Q.rb.toFixed(2)}), the quality stays (Q ${r.end.toFixed(2)})`);
 }
+// a phone at the bottom of its ladder with the count at 92% of the budget: the distance still goes to its end (it is cheap in memory); at 97% it waits
+{
+  const a = await run('rise92', () => 1000 / 60, 90, { q0: 0, pre: (Q, W) => { W.Mem.over = () => .92; } }), b = await run('rise97', () => 1000 / 60, 30, { q0: 3, pre: (Q, W) => { W.Mem.over = () => .97; } });
+  ok(a.Q.far() >= a.Q.VMAX * .99, `with the count at 92% the view grows to its end from Q0 (${Math.round(a.Q.far())} cells)`);
+  ok(Math.abs(b.end - 3) < .01 && b.Q.rb === 1, `at 97% nothing more is asked for (Q ${b.end.toFixed(1)}, reach ×${b.Q.rb.toFixed(2)})`);
+}
+// an overrun of a few per cent that one step down cures, on a world that gives the memory back only once the view has come in:
+// one step is taken, not four
+{
+  let W0; const r = await run('lag', () => 1000 / 60, 60, { q0: 4, mcap: 4, rb0: 25, pre: (Q, W) => { W0 = W; W.Walk.w.fogR = 60000; W.Mem.over = () => W.Walk.w.fogR > 35000 ? 1.01 : .9; } });
+  ok(Math.abs(r.Q.rb - 12.5) < .01, `the reach is halved once and the count is read again when the view has come in (×${r.Q.rb.toFixed(2)} of 25, view ${Math.round(W0.Walk.w.fogR)})`);
+}
+// a count that is over whatever the distance (what the phone holds anyway fills its bound): the step that gave nothing back is undone
+{
+  const r = await run('deaf', () => 1000 / 60, 100, { q0: 4, mcap: 4, rb0: 25, pre: (Q, W) => { W.Walk.w.fogR = 60000; W.Mem.over = () => 1.02 - (60000 - W.Walk.w.fogR) * 1e-7; } });
+  ok(r.Q.far() >= r.Q.VMAX * .99 && Math.abs(r.end - 4) < .01, `an overrun the distance does not cure leaves the distance whole (${Math.round(r.Q.far())} cells, Q ${r.end.toFixed(1)}) and the guard waits (${Math.round(r.Q.mdw / 1000)} s next)`);
+}
+// one worker thread (a small device): the far would take the worker from the land under the player, so the reach stays at 1 and one
+// kept by an earlier visit is given back; and anywhere, nothing farther is asked for while the land is not at rest
+{
+  const small = (Q, W) => { W.Mem.small = () => true; }, big = (Q, W) => { W.Mem.small = () => false; };
+  const a = await run('one', () => 1000 / 60, 30, { q0: 4, rb0: 25, pre: small }), b = await run('busy', () => 1000 / 60, 30, { q0: 5, busy: 1, pre: big }), c = await run('rest', () => 1000 / 60, 30, { q0: 5, pre: big });
+  ok(a.Q.rb === 1 && a.end <= 4, `with one worker thread the reach kept from before is given back (×${a.Q.rb}) and the quality stays within 4 (Q ${a.end.toFixed(1)})`);
+  ok(b.end === 5 && b.Q.rb === 1, `while the land is being made nothing farther is asked for (Q ${b.end.toFixed(1)}, ×${b.Q.rb})`);
+  ok(c.end > 5, `at rest it is (Q ${c.end.toFixed(1)})`);
+}
 // the reach the memory took is not asked for again: the view does not breathe between "over" and "room"
 {
-  let over = 1.1; const r = await run('reachkeep', () => 1000 / 60, 40, { q0: 3, mcap: 3, rb0: 8, pre: (Q, W) => { W.Mem.over = () => over; }, each: (Q, t) => { if (t > 6000) over = .5; } });
+  const r = await run('reachkeep', () => 1000 / 60, 40, { q0: 3, mcap: 3, rb0: 8, pre: (Q, W) => { W.Mem.over = () => Q.rb > 4 ? 1.1 : .5; } });
   ok(r.Q.rb < 8 && r.Q.rb <= r.Q.rcap * 1.01, `with room again the reach stays under what the memory refused (×${r.Q.rb.toFixed(2)}, refused above ×${r.Q.rcap.toFixed(2)})`);
 }
 // THE PIXELS ARE THE PLAYER'S, THE DISTANCE IS THE CONTROLLER'S (the slider Resolution ↔ FPS). A phone of 440×796 page pixels, three

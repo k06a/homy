@@ -3,12 +3,28 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  705: {
+  707: {
     ru: [
       "🛋️ Мебель, двери и товары в магазинах теперь проявляются вместе со стенами своего дома, тем же плавным растворением, а не выскакивают целиком, пока стены ещё прорисовываются",
     ],
     en: [
       "🛋️ Furniture, doors and shop goods now come into view together with the walls of their house, in the same smooth dissolve, instead of popping in whole while the walls are still arriving",
+    ],
+  },
+  706: {
+    ru: [
+      "🚶 Больше нет ошибки, которая в чужом городе останавливала картинку: люди, приехавшие туда на машине и вышедшие пройтись, искали землю по улице у твоего дома. Теперь они идут по земле того города, куда приехали, а не висят над ней и не тонут в ней",
+    ],
+    en: [
+      "🚶 Gone is the error that froze the picture in another town: people who drove there and got out for a walk looked for the ground by the street of your home. Now they walk on the ground of the town they came to, instead of hanging over it or sinking into it",
+    ],
+  },
+  705: {
+    ru: [
+      "🕳️ На телефонах больше нет дыр в земле, сквозь которые падали машины: игра снова сначала строит землю рядом с тобой и только потом смотрит вдаль",
+    ],
+    en: [
+      "🕳️ No more holes in the ground on phones, with cars falling through them: the game again makes the land near you first and only then looks far",
     ],
   },
   704: {

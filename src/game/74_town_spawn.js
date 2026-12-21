@@ -58,11 +58,16 @@ Object.assign(Town, {
     const mk = (x, z, yaw, g) => ({ g, st: [0, 1, 2].map(q => { const sl = defSlots(it); for (let i = 0; i < 3; i++) sl[i][0] = cols[i][i === q ? 0 : 1]; return this.make(it, sl, x, LG, z, yaw); }) });
     const o = N.k.w + 2.5; return N.lamps = [mk(N.kx - o, -3.5, -Math.PI / 2, 0), mk(N.kx + o, ROAD.side0 + 2.5, Math.PI / 2, 0), mk(N.kx - o, ROAD.fw, Math.PI, 1)];
   },
+  // the ground of (x, z): on a path of a road, the way of that road; off a path, the ground next under the height `y` the asker
+  // knows (where it stood a moment ago, where its car stands); only an asker that names no height is taken to be on the home
+  // street. The home street is not the world: a town a road leads to has a ground of its own, and a world may have no home street.
   hAt(x, z, P, y) {
     if (P && P.rd) return Ground.road(x, z, y, 0, { r: P.rd.town ? P.via : P.rd });
-    const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
-    if (this.loaded(x, z)) { const g = Ground.at(x, z, a); if (g != null) return g; }
-    return a;
+    const N = this._net; let a = y;
+    if (a == null) a = z > ROAD.side0 - .5 || !N ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
+    if (y == null) { const g = this.loaded(x, z) ? Ground.at(x, z, a) : null; return g != null ? g : a; }
+    let g = Ground.at(x, z, a); if (g == null) g = Ground.at(x, z, a = Ground.land(x, z));   // (a rise of more than a step since the height was known, or no blocks there yet: from the land)
+    return g != null ? g : a;
   },
   entries(P, p, r) { const out = []; let was = true; for (let i = 0; i < P.n; i += 6) { const inn = Math.hypot(P.x[i] - p.x, P.z[i] - p.z) < r; if (inn && !was) out.push(i); was = inn; } return out; },
   addRoute(kind, P, s, stops, opt) {
@@ -525,6 +530,7 @@ Object.assign(Town, {
     const g = v.goal || this.errand(v), W = st.t, w = R.wait, SP = 6.5, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); let k = 0;
     for (const o of c.crew) {
       if (!o.inst.hip) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); continue; }
+      const y0 = R.visit ? (o.l0 == null ? c.y : o.y) : null;   // a visitor walks the ground of the town it came to: from its car, then from its last step (the home street has its own rule, hAt)
       if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; }
       const lag = k * .9, far = Math.min(g.len, Math.max(0, (W - 4 - lag) / 2) * SP), dOut = (w - lag) * SP, dBack = (W - 3 - w) * SP, back = dBack < dOut, d = Math.max(0, Math.min(dOut, far, dBack)), carry = back && g.bag && !k; k++;
       if (g.sh && d >= g.len - .05) continue;
@@ -534,7 +540,7 @@ Object.assign(Town, {
       let yaw = Math.atan2((B[0] - A[0]) * (back ? -1 : 1), (B[1] - A[1]) * (back ? -1 : 1)), move = d > .05 && d < far - .05 || d > .05 && back;
       if (carry && dBack <= 0) { x = c.x - sn * (c.len / 2 + 1.3); z = c.z - cs * (c.len / 2 + 1.3); yaw = c.yaw; move = 0; }
       else if (d < .05) yaw = Math.atan2(c.x - x, c.z - z);
-      o.x = x; o.z = z; o.y = this.hAt(x, z); o.yaw = yaw; o.gait = move ? 1 : 0; o.inst.legs = 0; o.inst.arms = carry ? (dBack <= 0 ? 4 : 7) : 0; Nav.mind(o, Nav.MAN, 1); one(o);
+      o.x = x; o.z = z; o.y = this.hAt(x, z, null, y0); o.yaw = yaw; o.gait = move ? 1 : 0; o.inst.legs = 0; o.inst.arms = carry ? (dBack <= 0 ? 4 : 7) : 0; Nav.mind(o, Nav.MAN, 1); one(o);
       if (carry) {
         const b = v.bagO || (v.bagO = Folk.prop('bag', o, g.bag));
         if (b) {

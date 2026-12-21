@@ -1,4 +1,4 @@
-// Build 705: what a house holds is drawn by the dither of its shell (Land.inOn, Land.inOff; tools/reach.test.mjs part 6).
+// Build 707: what a house holds is drawn by the dither of its shell (Land.inOn, Land.inOff; tools/reach.test.mjs part 6).
 // The eye stands in a furnished flat over a lamp while every built column is held half dissolved in (the share of the map of built
 // columns set to a half by hand: in the game it passes in under half a second). Before, the walls were half there and the lamp whole.
 import { game, TOWN, LOAD, NODRAW, DRAW } from './lib.mjs';

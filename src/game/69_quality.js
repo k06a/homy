@@ -101,6 +101,10 @@ const Quality = {
   reach(r) { this.rb = Math.max(1, r); this.skip = true; this.good = this.bad = 0; store.set('qr', +this.rb.toFixed(2)); },
   far() { return Math.min(this.VMAX, this.view() * this.rb); },   // how far the world is shown at this quality and reach (the far look and the ray horizon come on top)
   QFIT: .85,
+  // The distance is cheap in memory (far land is coarse land): on a phone at the bottom of its ladder the whole way from 5700 cells to
+  // 60000 added 11 MB, 6% of its budget. The line of 85% was drawn for steps of the picture (47 MB at once), which are not the
+  // controller's any more, and it held that phone at 1700 cells with the count at 92%. A flat screen rises up to QRISE.
+  QRISE: .96, MWAIT: 27000, MGAIN: .015, mDeaf: 0, mdw: 120000, mS: null,
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -111,7 +115,7 @@ const Quality = {
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
     if (w) this.still(t);
-    if (w) { const v = Math.min(this.VMAX, this.far() * this.sb * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
+    if (w) { const v = this.vT = Math.min(this.VMAX, this.far() * this.sb * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
     this.n++;
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
@@ -122,9 +126,26 @@ const Quality = {
     // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
+    // A STEP DOWN IS JUDGED WHEN THE WORLD HAS TAKEN IT. The view moves to a shorter distance over seconds and the far tiles are dropped
+    // after that, so the count answers late: a guard that looked again every three seconds halved the reach four times for an
+    // overrun of 1% (60000 cells to 3750). The next step waits until the view stands at its new distance with the land at rest
+    // (at most MWAIT, should the land never rest).
+    const took = Math.abs(w.fogR - this.vT) <= .05 * this.vT && w._idle, mgo = t > this.mT && (!this.mP || took || t > this.mT + this.MWAIT);   // mP: a step down is on its way
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
-    if (mo > 1 && this.rb > 1 && t > this.mT) { this.mT = t + 3000; this.rcap = this.rb / 2; this.rcapT = Infinity; this.reach(this.rb / 2); return; }   // then the reach
-    if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
+    // A LEVER THAT DOES NOT MOVE THE COUNT IS LET GO. What a phone holds whatever the distance (the code in two threads, the tables of
+    // the world, the textures of the picture) can fill its bound by itself: there the view cut from 60000 cells to 10000 gave back
+    // 4 MB of 200, and the old guard went on to zero for nothing. A step the world has taken and that gave back less than MGAIN of
+    // the budget is undone, and the guard leaves the distance alone for a while (mdw, doubling): that overrun is not the distance's.
+    if (this.mS && mgo) { const S = this.mS; this.mS = null;
+      if (S.o - mo < this.MGAIN) {
+        this.rcap = S.rcap; this.mcap = S.mcap; this.reach(S.rb); if (this.lock == null) this.set(S.q);
+        this.mP = 0; this.mDeaf = t + this.mdw; this.mdw = Math.min(this.mdw * 2, 960000);
+        Log.add('mem', `over budget ×${mo.toFixed(2)}, and the shorter view gave back ${((S.o - mo) * 100).toFixed(1)}% of it: the distance is given back, the guard waits`); return; } }
+    const mlow = mgo && t >= this.mDeaf, keep = { o: mo, rb: this.rb, q: this.q, rcap: this.rcap, mcap: this.mcap };
+    const eff = Math.max(1, Math.min(this.rb, this.vT / (this.view() * this.sb * (RayFar.on ? RAYFAR : 1))));   // eff: the reach that is really shown (the view has an end, VMAX)
+    if (mo > 1 && this.rb > 1 && mlow) { this.mS = keep; this.mT = t + 3000; this.mP = 1; this.rcap = eff / 2; this.rcapT = Infinity; this.reach(eff / 2); return; }   // then the reach
+    if (mo > 1 && mlow && this.cur() > 0) { this.mS = keep; this.mT = t + 3000; this.mP = 1; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
+    if (mo <= 1) this.mP = 0;
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
@@ -133,9 +154,15 @@ const Quality = {
     // player's to choose with the pixels (pick), and everything that depends on distance is measured in those pixels, so the one
     // slider moves the detail too. Measured: the whole distance against a view of 1700 cells costs a flight 11 ms of a frame's work
     // on a machine 6 to 14 times slower than a phone. A headset keeps the law below: its rate is not a taste.
+    const idle0 = w._idle;
     if (!vr) {
-      const m = Math.min(this.mcap, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX), rn = Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS);
-      if (mo < this.QFIT) { if (this.q < m) this.set(Math.min(m, this.q + 1)); else if (rn > this.rb * 1.01) this.reach(rn); }
+      // THE FAR IS ASKED FOR ONLY WHEN THE NEAR IS AT REST, AND ONLY WHERE SOMEONE CAN MAKE BOTH. The whole distance on a device with
+      // one worker thread (Mem.small) left the land under a flying player unmade: 0 of the 81 columns round them for 45 s of a flight
+      // at 40 m/s, against 81 of 81 with the reach at 1 (holes in the ground, cars falling through). There the reach stays at 1 and a
+      // reach kept by an earlier visit is given back at once; anywhere else the distance grows only while the land is at rest.
+      const one = Mem.small(), m = Math.min(this.mcap, Mem.died ? 1 : one ? 4 : this.QMAX), rn = one ? 1 : Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS);
+      if (one && this.rb > 1) { this.reach(1); return; }
+      if (mo < this.QRISE && idle0) { if (this.q < m) this.set(Math.min(m, this.q + 1)); else if (rn > this.rb * 1.01) this.reach(rn); }
       return;
     }
     if (this.lim && fps > this.lim * 1.15) { Log.add('fps', `ceiling ${this.lim.toFixed(0)} gone: ${fps.toFixed(0)} fps`); this.lim = 0; }
