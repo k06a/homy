@@ -9,6 +9,14 @@ export const NOTES = {
     ],
     en: [
       "🪜 Houses of three to six storeys without a lift carry fire escapes: iron decks at every storey, flights between them and a door from a room. They are real stairs: walk from the yard to the top and in. Over a pavement the escape hangs, its drop ladder raised over the heads below (in new worlds)",
+  685: {
+    ru: [
+      "🏙️ Город снова один и тот же внутри и снаружи: в части миров дома в блоках мира строились по одному плану, а мебель, лифты и жители ставились по другому, поэтому мебель верхних этажей висела в воздухе, а башен не было. Города у дома, железная дорога к ним и дорога от дома в город теперь совпадают везде",
+      "🗺️ Игра больше не забирает у картинки стартового экрана города, мельницы и аэропорты, сделанные наспех без дорог: после входа в игру мир тот же, что и после перезагрузки страницы",
+    ],
+    en: [
+      "🏙️ A town is one and the same inside and outside again: in some worlds the houses in the blocks of the world followed one plan while the furniture, the lifts and the residents followed another, so upper-storey furniture hung in the air and towers were missing. The towns near home, the railway to them and the road from home to town now agree everywhere",
+      "🗺️ The game no longer takes over towns, mills and airports made in haste without roads for the picture of the start screen: the world you enter is the world you get after reloading the page",
     ],
   },
   684: {

@@ -17,14 +17,11 @@ const Game = {
     // Carry ALL pre-computed Lv/Settle/Road/Rail/Air/Port/Mill/Pen/Rare caches from preview Land BEFORE UIStart.hide() calls Land.free()
     const prevOk = prevLand && prevLand.seed === (UIStart.seed() | 0);
     const prevT = prevOk ? prevLand.T : null;
-    const savedT = {}, savedLods = [];
+    const savedLods = [];
+    let savedT = null;
     if (prevT) {
-      // Never copy _rn or _rl from a hole:true preview Land (its candidate caches omit continental roads & railways!)
-      const keys = prevT.hole ? ['_lv', '_stm', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc']
-        : ['_lv', '_stm', '_rn', '_rl', '_fr', '_port', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc'];
-      for (const k of keys) {
-        if (prevT[k]) savedT[k] = prevT[k] instanceof Map ? new Map(prevT[k]) : prevT[k];
-      }
+      // (what a preview terrain leaves is only what is the same in every mode: Terr.left)
+      savedT = prevT.left();
       if (prevLand.lods) {
         for (let k = 0; k < prevLand.lods.length; k++) {
           if (prevLand.lods[k] && prevLand.lods[k].size) {
@@ -36,7 +33,7 @@ const Game = {
     }
     card.world = null; UIStart.hide();
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
-    for (const k in savedT) land.T[k] = savedT[k];
+    land.T.adopt(savedT);
     for (let k = 0; k < savedLods.length; k++) if (savedLods[k] && land.lods[k]) {
       for (const [lk, lv] of savedLods[k]) if (!lv.f) land.lods[k].set(lk, lv);
     }

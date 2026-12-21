@@ -36,6 +36,9 @@ Published from `main` by GitHub Pages.
    with a key, never `Math.random()` or the wall clock ("One simulation level", "Chance and time in a rule have a key").
    Whatever draws a body asks `Vis.see` (`src/game/71_vis.js`): how far by its size, and it comes and goes by a dissolve, never
    in one frame ("One law of sight").
+   A generator answers by the seed and the place only: not by the thread, the order of asking, a preview mode or what is known
+   there. A thread spared a piece of making takes all that making left (`Terr.pre`); what a preview made is not carried into the
+   game (`Terr.left`) ("What a maker is spared it is handed whole").
 8. **Nothing in a frame makes land**, and work that can leave the frame leaves it ("Threads for the kernels", `docs/PERF.md`).
 9. **Words**: code comments, docs and GitHub in English, replies to Anton in Russian. Never quote Anton's words on GitHub
    (PRs, commits, releases, docs, test comments): say the rule in your own words. No model names in the repository.

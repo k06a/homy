@@ -328,9 +328,8 @@ const Save = {
         sv.land = null; // detach so UIStart.hide() does NOT call w.free()!
         pendInsts = sv.pend && sv.pend.length ? sv.pend : [];
         if (w.T && w.T._fastHz || w.noX) {
-          if (w.T) { w.T._fastHz = 0; w.T._rn = null; }
+          w.real();
           w.noX = false; w.noGen = false;
-          if (w.opt && w.opt.fastHz) { w.opt = Object.assign({}, w.opt); delete w.opt.fastHz; }
           LodPool.drop(w);
           w.fogR = d.fog ? clamp(d.fog, FOG_MIN, FOG_MAX) : Quality.view();
         }

@@ -133,6 +133,9 @@ const Settle = {
   },
   // anywhere is the cell itself. Only its own fields: what the game hangs on it later (the plan of the town, which holds its Land) stays here.
   copy(c) { return { gx: c.gx, gz: c.gz, s: c.s ? structuredClone(Object.assign({}, c.s, { plan: null, fr: null })) : null }; },
+  // the cells of a map as they were sited, with nothing made of them: no ground record, no plan, no far record (Terr.left: what a
+  // preview made of a settlement is not what the world makes of it)
+  sited(M) { const o = new Map(); for (const [k, c] of M) o.set(k, { gx: c.gx, gz: c.gz, s: c.s ? Object.assign({}, c.s, { plan: null, fr: null, pj: null, wv: null, vg: null, wb: 0, wt: undefined, pu: undefined }) : null, o: c.o }); return o; },
   // columns and meshes, so they go too; the list is global, and without this every exit kept a whole old world alive
   trim(T, now) {
     this.now = now; const M = T && T._stm; if (!M) return 0; let n = 0, cut = 0;

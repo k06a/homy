@@ -4741,6 +4741,33 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   Test: `tools/planown.test.mjs` (the plan names its settlement at every stop of its steps and before any census; the frame of
   the grounds, `Sport.tick`, runs on a plan nobody has counted the residents of and finds the grounds it finds after the census;
   no file but `34_settle_plan.js` assigns the settlement of a plan).
+- **What a maker is spared it is handed whole, and a preview is not the world: the answer of a generator never rests on which
+  thread asked, when, or in what mode.** A town had towers on the page (their furniture, their lifts, their residents) and other,
+  lower houses in the blocks of the world, so upper storeys of furniture hung in the air. The plan of a settlement is made by every
+  thread for itself, and two threads made two plans. Followed back, the plans differed by a road into the town, the road by a
+  railway, the railway by the towns of its region, and those by the land they were sited on. The page's terrain works its road to
+  town out while it is being made (`Terr.roadPlan`, `Terr.mkLink`) and sites the settlements it asks about on the land as it is
+  then, before the landforms round the home are placed (`Terr.formHome`). A worker's terrain is spared that work and takes the
+  result (`opt.tPre`), and the result did not come whole: the settlements of the making stayed behind, so the worker sited the same
+  cells later, on the finished land, and got other towns; the road to town came without its width and heights, so no block of the
+  worker's land held it; the town at its end came as a copy that was no settlement of the worker's land. Beside it lay the same
+  fault in another dress: a terrain in a preview mode (`hole`: the picture of the start screen, `_fastHz`: a saved game shown before
+  it is entered) leaves the roads between the settlements out to be quick, and the game took its caches over (or put the flag down
+  on the same terrain): streets of towns grown with no road coming in, mills and wind farms sited as if no road were there, no
+  airport. The rule: (1) a generator's answer is a function of the seed and the place; a thread, an order of asking, a mode, what
+  happens to be known there are no inputs; (2) a thread that is spared a piece of making takes everything that making left, as one
+  record its maker builds (`Terr.pre`: the registers of the street, the whole road to town, the settlements sited on the way; the
+  town of the road goes as the place of its cell and is tied to the settlement of the taker, `Terr.tie`), never a list of fields
+  picked by the sender; (3) sharing between threads (`StShare`, `RdShare`, `MemoShare`, `Facts`) spares work and is no source of the
+  world: a thread told nothing makes the same thing; (4) what a quick mode made is never kept as the thing: the terrain that follows
+  a preview takes only what is the same in every mode (`Terr.left`, `Terr.adopt`, `TERR_SAME`; the settlements as sited, with
+  nothing made of them, `Settle.sited`), and a land that goes on from its preview into the game gets a terrain made anew
+  (`Land.real`); a cache that is to be carried joins `TERR_SAME` only with a line in the test. No generator version: the worlds
+  are what the page, a device without workers and the tests always made; the workers come back to them.
+  Test: `tools/handover.test.mjs` (the page's land, the message of the pool through `structuredClone`, the land a worker makes of
+  it with nothing shared: the road to town whole, the same settlements, ground, roads into the towns, railways and stations; the
+  plans of the two towns of the reports, towers and all; after a preview and after `Land.real` the same ground records, roads,
+  mills, wind farms and airports as a terrain that never was a preview).
 - **Work never skips land that is not loaded: it asks for the land ahead, holds it, and makes what is still missing itself.** The
   first job left out every column the world had not made yet (the gravity picture, the landing of a thrown block), so the same blast
   gave another world depending on what happened to be loaded and on how the frames fell. What a piece of work will touch is known
