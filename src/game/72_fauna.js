@@ -153,6 +153,7 @@ const Fauna = {
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
       const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
       if (!Etho.present(l.sp, Etho.bioAt(l.x, l.z))) continue;   // migrants are away for the winter
+      if (!Lib.warm(it)) continue;   // (a worker draws the model: the scan comes again)
       let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: this.stash.get(l.key) || [] }; this.stash.delete(l.key); this.homes.set(l.key, h); }   // stash: where the residents were in the last session
       const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
       for (let i = 0; i < l.n; i++) {
@@ -339,7 +340,7 @@ const Fauna = {
     const surf = it.meta.animal.surf; if (surf && (Walk.night || this.w.T.site !== 'sea')) return;
     let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : /^(walk|hop)$/.test(it.meta.animal.move) ? FAUNA_KIND : 5)) return;
     const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
-    if (!Etho.present(it.id, this.w.T.b)) return;
+    if (!Etho.present(it.id, this.w.T.b) || !Lib.warm(it)) return;
     const mv = it.meta.animal.move, n = 1 + Math.floor(this.rnd('sp:n', 0) * (FAUNA_GROUP[it.id] || 1)); let g0 = null;
     for (let i = 0; i < n && this.n < FAUNA_MAX; i++) {
       const sx = x + (i ? (this.rnd('sp:g', i * 3) - .5) * 12 : 0), sz = z + (i ? (this.rnd('sp:g', i * 3 + 1) - .5) * 12 : 0); if (!this.loaded(sx, sz)) continue;

@@ -1,7 +1,8 @@
 // A big model is made by a worker: node tools/test.mjs bakeout
 // The profile of the flight (build 665) found the picture frozen for a second each time an airport came into sight: the first
 // airliner was drawn and meshed inside a frame (0.9 s), and the parts of a windmill likewise (0.5 s a part on a slow machine).
-// RULE ("A big model is made by a worker", docs/ARCHITECTURE.md): a model too big for a frame is drawn and meshed by a worker of
+// RULE ("A big model is made by a worker", docs/ARCHITECTURE.md; since "No model is drawn in a frame that can wait for it" every model
+// can be asked of a worker, tools/bakewait.test.mjs): a model too big for a frame is drawn and meshed by a worker of
 // the pool and the page only takes its buffers; who puts such a thing into the world on its own clock asks first and comes again.
 // Here, in the built game:
 // 1. the model a worker makes is the model the page makes, byte for byte (every big model of the catalog, parts of mills);

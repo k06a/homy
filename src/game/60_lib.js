@@ -13,6 +13,18 @@
 const Bake = {
   kinds: {}, jobs: new Map(), wait: 20000,   // ms an asker waits for a worker (one that was renewed or died never answers): then the model is made here
   late(t) { return now() - t > this.wait; },
+  // A MAKER THAT COMES AGAIN (docs/ARCHITECTURE.md, "No model is drawn in a frame that can wait for it"): while fn runs, a model
+  // that is not there and that a worker can draw is asked of the worker (by whoever owns the kind: Ppl.it) and another of its kind
+  // stands in, so one pass asks for all of them at once; what fn made of stand-ins is dropped (null) and the maker comes again.
+  // fn puts nothing into the world: only what it returns exists. who — the name of the thing being made: a pass that lacked something
+  // is not made again while the workers are still drawing (a pass is work too: a train with its people takes some milliseconds).
+  on: 0, miss: 0, held: new Map(), again: 1000,
+  soft(fn, who) {
+    const h = who == null ? undefined : this.held.get(who); if (h !== undefined && this.jobs.size && now() - h < this.again) return null;
+    const m = this.miss; this.on++; let r; try { r = fn(); } finally { this.on--; }
+    if (who != null) { if (this.miss > m) this.held.set(who, now()); else this.held.delete(who); }
+    return this.miss > m ? null : r;
+  },
   // page: ask a worker; done(r) gets what make returns, or null when no worker made it (the asker makes it here). 0: no worker to ask
   ask(k, key, done) { const j = typeof LodPool !== 'undefined' ? LodPool.bake(k, key) : 0; if (j) this.jobs.set(j, { k, key, done }); return j; },
   got(m) {
@@ -31,6 +43,8 @@ const Bake = {
   serve(m) { const r = this.make(m.k, m.key); if (!r) return { j: m.j, bake: 1, r: null }; const tr = [r.buf, r.o.mask.buffer, r.o.hmap.buffer]; if (r.o.body !== r.o.mask) tr.push(r.o.body.buffer); return { j: m.j, bake: 1, r, tr }; },
   model(id, r) { const o = r.o; o.id = id; o.i16 = new Int16Array(r.buf); o.u8 = new Uint8Array(r.buf); return new ItemModel(r.buf, r.nq, o); },
 };
+// the look of a person (q: Ppl.look): one description for the page and for a worker (PPL, pplDraw: build/items/96_town.mjs)
+Bake.kinds.ppl = q => { const mk = PPL.make(q); return { def: { id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) }, x: { hip: mk.hip } }; };
 const BAKE_OWN = { buf: 1, nq: 1, i16: 1, u8: 1, _mesh: 1, t: 1, bytes: 1, bsC: 1, bsR: 1, id: 1 };   // what an ItemModel makes of the rest itself
 // the label of an item: its name and, for a variant, a second word (TAGS)
 const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
@@ -62,12 +76,11 @@ const Lib = {
       decodeItem(it, m, b.chunks, true); this.live.push(it); this.bakes++;
     } catch (e) { it.state = 3; console.error('item', it.id, e); }
   },
-  // A BIG MODEL IS MADE BY A WORKER (Bake, 62_items.js). true: the model of `it` can be had now without a long frame (it is drawn, or it
-  // is small, or no worker can make it); false while a worker draws it (asked here, once). A variant (another size, cubes taken) and
-  // an item that draws itself are made here as before.
+  // NO MODEL IS DRAWN IN A FRAME THAT CAN WAIT FOR IT (Bake). true: the model of `it` can be had now (it is drawn, or no worker can
+  // make it); false while a worker draws it (asked here, once). A variant (another size, cubes taken) and an item that draws itself
+  // are made here as before. No size is asked: what a drawing costs does not follow from the box of the model.
   warm(it) {
     if (!it || it._model || it.state !== 2 || it.redo || it.cut || it.base || !it.def || it.wk === 2) return true;
-    const S = it.meta.size; if (S[0] * S[1] * S[2] <= DSL_BIG) return true;
     if (it.wk === 1 && Bake.late(it.wkT)) it.wk = 2;
     if (!it.wk) it.wkT = now(), it.wk = Bake.ask('lib', it.id, r => {
       if (it.wk !== 1) return; it.wk = r ? 0 : 2; if (!r || it._model || it.state !== 2) return;
@@ -119,7 +132,7 @@ const Lib = {
 };
 for (const it of Lib.items) Lib.byId[it.id] = it;
 
-// the description of a catalog item by its id: a worker has those of the files with a big model (ITEM_WK, build/build.mjs)
+// the description of a catalog item by its id: a worker has them as the notes of the files (ITEM_WK, build/build.mjs)
 Bake.kinds.lib = id => {
   let d = null; for (const F of ITEM_WK) if (F) for (const e of F) if (e.id === id) d = e;
   if (!d && Lib.byId[id]) d = Lib.byId[id].def;

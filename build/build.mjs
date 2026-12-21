@@ -141,15 +141,11 @@ const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
 const itemDir = path.join(ROOT, 'build/items');
 const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
 const itemMods = {};
-// A BIG MODEL IS MADE BY A WORKER (docs/ARCHITECTURE.md): the files that describe a model too big for a frame (Model.big, 59_dsl.js:
-// more than 250³ voxels) stay in the bundle of the workers, so a worker can draw and mesh it (Bake, 62_items.js)
-const itemBigFiles = new Set(), DSL_BIG = 250 ** 3;
-for (const f of itemFiles) {
-  const n0 = dsl.allDefs().length; Object.assign(itemMods, await import(pathToFileURL(path.join(itemDir, f))));
-  if (dsl.allDefs().slice(n0).some(d => { const S = dsl.dslSize(d.meta); return S[0] * S[1] * S[2] > DSL_BIG; })) itemBigFiles.add(f);
-}
+// NO MODEL IS DRAWN IN A FRAME THAT CAN WAIT FOR IT (docs/ARCHITECTURE.md): every file of descriptions stays in the bundle of the
+// workers, so a worker can draw and mesh any model of the catalog (Bake, 60_lib.js). What a drawing costs does not follow from the box
+// of the model (a crane truck of one million cells costs as much as a hall of fifteen), so no size picks the files.
+for (const f of itemFiles) Object.assign(itemMods, await import(pathToFileURL(path.join(itemDir, f))));
 const resources = dsl.finalize();
-if (process.env.BUILD_V) console.log('item files kept for the workers (a big model): ' + [...itemBigFiles].join(', '));
 
 // ---------- languages ----------
 const lang = await import('./lang.mjs');
@@ -177,10 +173,10 @@ function itemsJs() {
     let src = fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; });
     if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
     src = rewriteItemSrc(src, slotIdxOf, enSet);
-    // a file with a big model runs once, where the workers run too: there `item` only notes what it is given (ITEM_WK), and the page
-    // hands the notes on to the catalog at the file's own place, so the order of the catalog is the order of the files as before
-    if (itemBigFiles.has(f)) { const k = bigBlocks.length; bigBlocks.push(`// ${f}\n{\nITEM_WF=${k};\n${src}}\n`); blocks.push(`// ${f} (above)\nfor(const d of ITEM_WK[${k}])item(d.id,d.meta,d.fn);\n`); }
-    else (f === '72_ships.mjs' ? shipBlocks : blocks).push(`// ${f}\n{\n${src}}\n`);
+    // a file of descriptions runs once, where the workers run too: there `item` only notes what it is given (ITEM_WK), and the page
+    // hands the notes on to the catalog at the file's own place, so the order of the catalog is the order of the files
+    if (f === '72_ships.mjs') shipBlocks.push(`// ${f}\n{\n${src}}\n`);
+    else { const k = bigBlocks.length; bigBlocks.push(`// ${f}\n{\nITEM_WF=${k};\n${src}}\n`); blocks.push(`// ${f} (above)\nfor(const d of ITEM_WK[${k}]||[])item(d.id,d.meta,d.fn);\n`); }
   }
   const wkData = ['AIRC', 'PLANE', 'TRAIN', 'BUS', 'TRUCK', 'TRACTOR_TOOL', 'FOODS', 'CAR', 'PPL']
     .filter(k => itemMods[k] !== undefined && typeof itemMods[k] === 'object')

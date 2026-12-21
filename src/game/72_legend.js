@@ -144,7 +144,7 @@ const Legend = {
       if (!g || this.live.has(g.id)) continue;
       g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g);
     }
-    near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.live.size < LGD.MAX) this.wake(g);
+    near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.live.size < LGD.MAX && Lib.warm(g.it)) this.wake(g);   // (a worker draws the model: the scan comes again)
     if (miss) this.scanT = .25;
   },
   update(dt, p, on) {

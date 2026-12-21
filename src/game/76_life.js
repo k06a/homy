@@ -151,19 +151,39 @@ const Ppl = {
   },
   // draws the model of a look into a catalog-like item (it: an item to redraw, as the character editor does)
   bake(q, it) {
-    const mk = PPL.make(q); it = it || { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null };
+    it = it || { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null };
     if (it._model || !('_model' in it) && it.model) (it._model || it.model).free();
-    const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) });
-    decodeItem(it, b.meta, b.chunks); it.hip = mk.hip; it.model.own();   // a person is never placed as furniture: no copy of the vertices is kept
+    const d = Bake.kinds.ppl(q), b = bakeItem(d.def);
+    decodeItem(it, b.meta, b.chunks); it.hip = d.x.hip; it.model.own();   // a person is never placed as furniture: no copy of the vertices is kept
     return it;
   },
   // The model of a look is drawn when a person first wears it and, like a model of the catalog, may be freed when nobody
   // has been seen in it for a while (Lib.trim); it is drawn again the next time it is needed (`redo`, see ItemProto).
+  // NO MODEL IS DRAWN IN A FRAME THAT CAN WAIT FOR IT: for a maker that comes again (Bake.soft) a look that is not there is asked of a
+  // worker and any look that is there stands in (the very first is drawn here: there is nothing to stand in).
   it(k, n) {
-    const key = k * 1000 + n; let it = this.m.get(key); if (it) return it;
-    it = Object.assign(Object.create(ItemProto), { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, _meta: null, _model: null, thumb: null });
-    it.redo = () => { this.bake(this.look(k, n), it); Lib.live.push(it); }; it.redo();
-    this.m.set(key, it); return it;
+    const key = k * 1000 + n; let it = this.m.get(key);
+    if (it && (it._model || !Bake.on)) return it;
+    if (Bake.on && this.ask(key, k, n)) { Bake.miss++; for (const s of this.m.values()) if (s._model) return s; }
+    if (!it) { it = this.blank(k, n); it.redo(); this.m.set(key, it); }
+    return it;
+  },
+  blank(k, n) {
+    const it = Object.assign(Object.create(ItemProto), { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, _meta: null, _model: null, thumb: null });
+    it.redo = () => { this.bake(this.look(k, n), it); Lib.live.push(it); }; return it;
+  },
+  // a worker is asked for the look (once; true while one is at it): its model comes into the item by itself
+  A: new Map(),
+  ask(key, k, n) {
+    const A = this.A; let a = A.get(key);
+    if (a === undefined) { a = Bake.ask('ppl', this.look(k, n), r => { if (!r) return A.set(key, 0); A.delete(key); this.fill(key, k, n, r); }) ? now() : 0; if (!a) return false; A.set(key, a); }
+    else if (a && Bake.late(a)) A.set(key, a = 0);   // (the worker never answered: the look is drawn here)
+    return a > 0;
+  },
+  fill(key, k, n, r) {
+    let it = this.m.get(key); if (it && it._model) return;
+    if (!it) { it = this.blank(k, n); this.m.set(key, it); }
+    it.meta = r.meta; it.model = Bake.model('npc', r); it.hip = r.x.hip; it.model.own(); Lib.live.push(it);
   },
 };
 const Life = {

@@ -132,7 +132,7 @@ const Aqua = {
         for (const g of c) if (!this.live.has(g.id)) { g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g); }
       }
       // the nearest first, while there is room on this scale
-      near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n[lv] + g.n <= AQ_MAX[lv]) this.wake(g);
+      near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n[lv] + g.n <= AQ_MAX[lv] && Lib.warm(g.it) & (!g.kid || Lib.warm(g.kid))) this.wake(g);   // (a worker draws the models: the scan comes again)
     }
     if (miss) this.scanT = .25;
   },

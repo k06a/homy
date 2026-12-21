@@ -2838,13 +2838,29 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`60_lib.js`) asks a worker of the pool (`LodPool.bake`) for a model by kind and key; the worker draws and meshes it and moves
   the buffers back; the page makes the `ItemModel` of them. A kind is registered by the module that owns the description
   (`Bake.kinds.lib` for the catalog, `Bake.kinds.mill` for the parts of mills). Whoever puts a big thing into the world on its
-  own clock asks first and comes again: `Lib.warm(it)` is true when the model can be had without a long frame (it is there, or
-  it is small: `Model.big`, more than 250³ voxels, is the line) and false while a worker is at it; `Mill.ask(key)` the same for
-  a part. Who must have the model this instant (a tap of the player, a vehicle from the net) still makes it on the page, and so
-  does everyone when there is no worker. The build keeps the item files that describe a big model in the bundle of the workers
-  (`build/build.mjs`, by the size of the model, not by a list of names). A new big thing follows the same door: a kind, an ask,
-  a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
+  own clock asks first and comes again: `Lib.warm(it)` is true when the model can be had now (it is there, or no worker can
+  make it) and false while a worker is at it; `Mill.ask(key)` the same for a part. Who must have the model this instant (a tap of the player, a vehicle from the net) still makes it on the page, and so
+  does everyone when there is no worker. The build keeps every file of descriptions in the bundle of the workers
+  (`build/build.mjs`). A new thing follows the same door: a kind, an ask, a wait. Test: `tools/bakeout.test.mjs` (a worker's model is the page's byte for byte; the first airliner costs the page a
   millisecond to ask and a few to take; a part of a mill comes by itself; with no worker the page makes it at once).
+- **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
+  (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the
+  frame (316 ms) and so was the look of every passenger (107 ms); a group of rare animals cost 86 ms the same way. None of them
+  was "big": the line of the rule above was the box of the model (250³ cells), and measured over the whole catalog the cost of a
+  drawing does not follow from the box (a crane truck of one million cells costs as much as a hall of fifteen, a cradle of ten
+  thousand as much as a car). So there is no line: a worker can draw every model of the catalog and every look of a person
+  (`Bake.kinds.lib`, `Bake.kinds.ppl`: one description for the page and for the worker), and `Lib.warm(it)` asks for any model
+  that is not there. Who makes a thing on its own clock and comes again never draws: a catalog model is asked first
+  (`Lib.warm`: the train, the lairs and visitors of `Fauna`, `Herd`, `Aqua`, `Legend`), and a thing whose parts are known only
+  by making it (who sits in a train follows from its random stream) is made in a pass of `Bake.soft(fn, who)`: a look that is
+  not there is asked of a worker and another look stands in, so one pass asks for all of them; what the pass made of stand-ins
+  is dropped and the pass is not made again while the workers still draw. The pass puts nothing into the world: the maker does
+  that with what `soft` gives back. The known way of engines: load off the main thread, put the thing in when it is ready
+  (Unity's note on asynchronous loading, https://support.unity.com/hc/en-us/articles/207349003). Still drawn in a frame, by the
+  same measure: the variants of cars (`Cars.it`) and the crews of road traffic, whose seed is not kept between two tries. Test:
+  `tools/bakewait.test.mjs` (a worker draws all 1187 models and looks of people byte for byte as the page does; a train of 8 cars
+  and 69 people comes with no piece of work over the bound, nobody aboard wears a stand-in; one pass asks for every look and
+  leaves nothing in the world; with no worker the train is made at once).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was

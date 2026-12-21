@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  688: {
+    ru: [
+      "🚆 Поезд, стая зверей или редкое существо больше не подвешивают картинку, когда появляются: их модели и облик каждого пассажира теперь рисует фоновый поток, а в мир они входят готовыми",
+    ],
+    en: [
+      "🚆 A train, a herd or a rare creature no longer freezes the picture when it appears: their models and the look of every passenger are drawn by a background thread now, and they enter the world ready",
+    ],
+  },
   687: {
     ru: [
       "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",

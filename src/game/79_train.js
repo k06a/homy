@@ -56,7 +56,14 @@ const Train = {
     for (let i = this.walk.length - 1; i >= 0; i--) if (this.stroll(this.walk[i], dt)) this.walk.splice(i, 1);
   },
   // a train with its crew: the driver in the cab, the passengers in the seats; who they are follows from the loop, the train and its round
+  // NO MODEL IS DRAWN IN A FRAME THAT CAN WAIT FOR IT: the train comes when a worker has drawn its cars and the looks of its people
+  // (the update asks again; who they are follows from the train and its round, so every pass asks for the same)
   make(r, j, S) {
+    if (!Lib.warm(Town.it('train_loco')) | !Lib.warm(Town.it('train_car'))) return null;
+    const c = Bake.soft(() => this.body(r, j, S), 'train ' + r.key + ':' + j); if (!c) return null;
+    Spawn.track(c); this.step(c, 0, Walk.p); return c;
+  },
+  body(r, j, S) {
     const lap = Rail.lt(r, j, S)[3], seed = (Math.imul(r.rx * 73856093 ^ r.rz * 19349663, 1) ^ j * 83492791 ^ lap * 2654435761) >>> 0, R = RNG(seed);
     const look = TRAIN_LOOK[Math.floor((r.lk != null ? r.lk : hash2(r.rx, r.rz, 516)) * TRAIN_LOOK.length)];
     const unit = (id, col) => { const it = Town.it(id); if (!it) return null; const sl = defSlots(it); sl[0][0] = col; return Town.unit(id, sl, r.px[0], r.pz[0], 0, it); };
@@ -66,7 +73,7 @@ const Train = {
     Town.sit(c, 0, R.chance(.8) ? 'a' : 'o', 1, 4, null, R);
     for (const u of c.units) if (u.coach) this.fill(u, R.int(4, 20), R);
     Object.assign(c, { kind: 'train', mode: 'rail', tk: r.key + ':' + j, tr: { r, j, k: -2, xk: new Set(), lost: 0 }, dir: 0, head: 0, tail: 0, v: 0, dist: 0, stopT: 0, honkT: 0, seed, vmax: RL_V, empty: false, y: 0 });
-    Spawn.track(c); this.step(c, 0, Walk.p); return c;
+    return c;
   },
   // n more passengers take free seats, then standing places
   fill(u, n, R) {

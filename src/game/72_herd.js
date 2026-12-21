@@ -102,7 +102,7 @@ const Herd = {
       this.at(g, Life.T, o); g.dp = Math.hypot(o[0] - e.x, o[1] - e.z); if (g.dp < R && this.ready(o[0], o[1], Flock.sp(g.sp).r * (.6 + Math.sqrt(g.n) * 1.1) + 2)) near.push(g);
     }
     this.left = left; if (left) this.scanT = Math.min(this.scanT, .1);   // cells still on their way: the next look comes soon
-    near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n + g.n <= HERD.MAX) this.wake(g);
+    near.sort((a, b) => a.dp - b.dp); for (const g of near) if (this.n + g.n <= HERD.MAX && Lib.warm(g.it)) this.wake(g);   // (a worker draws the model: the scan comes again)
   },
   // are the cells of herds round the player all known (the last scan made the last of them)?
   whole() { return this.left === 0; },
