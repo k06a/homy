@@ -1,4 +1,4 @@
-// Build 696: a footprint keeps the form of its ground (Grass.trod, tools/trodshape.test.mjs). The player walks up a dirt road where it
+// Build 697: a footprint keeps the form of its ground (Grass.trod, tools/trodshape.test.mjs). The player walks up a dirt road where it
 // climbs (its surface is earth and grass cut to slopes, 10_shape.js): the grass under the feet darkens and the slope stays smooth, where
 // whole cubes stood up before.
 import { game, TOWN, LOAD } from './lib.mjs';

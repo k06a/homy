@@ -5,6 +5,7 @@
   "Aqua",
   "BigMap",
   "CAR",
+  "Core",
   "Dwell",
   "Estate",
   "Farm",
@@ -30,6 +31,9 @@
   "Span",
   "Terr",
   "Town",
+  "Train",
+  "Under",
+  "Urban",
   "Vill",
   "Walk",
   "Weave"

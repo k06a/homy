@@ -104,6 +104,7 @@ const LodPool = {
     }
     if (q === 'st') { this.jobs.delete(m.j); return; }
     if (q === 'fall') { if (Crash.jobs.delete(m.j)) w.busy--; return; }
+    if (q === 'plan') { w.busy = Math.max(0, w.busy - 1); Settle.pgot({ j: m.j, err: m.err }); return; }
     if (q === 'ship' || q === 'fact' || q === 'rdh' || q === 'ffk') w.busy = Math.max(0, w.busy - 1);
   },
   // what a worker is told of a land to make it too (use → serve1 't: land'): the seed and the options, what the making of the
@@ -273,6 +274,14 @@ const LodPool = {
     const j = ++this.seq; try { b.postMessage({ t: 'bake', j, k, key }); } catch (e) { return 0; }
     b.busy++; return j;
   },
+  // the plan of a town for the page, made by the least busy worker (Settle.ask → serve1 't: plan' → Settle.pgot): the page's palette
+  // goes with the job, the plan comes back in the page's ids
+  plan(L, s) {
+    if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0;
+    let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    const j = ++this.seq; try { b.postMessage({ t: 'plan', id: L.pid, j, gx: s.gx, gz: s.gz, pal: L.pal.slice(1), p: 0 }); } catch (e) { return 0; }
+    b.busy++; return j;
+  },
   fact(L, kind, gx, gz, due) {
     if (!this.ok || !this.ws || !this.ws.length || !L.pid) return 0;
     const b = this.ws[this.ws.length - 1], j = ++this.seq;
@@ -335,6 +344,7 @@ const LodPool = {
     if (m.ship) { w.busy--; Ships.got(m); return; }
     if (m.bake) { w.busy--; Bake.got(m); return; }
     if (m.fact) { w.busy--; Facts.took(m); return; }
+    if (m.plan) { w.busy--; Settle.pgot(m); return; }
     if (m.rdh) { w.busy--; RdFar.got(m); return; }
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
@@ -450,6 +460,10 @@ const LodPool = {
       const a = { j: m.j, fact: 1, k: m.k, id: m.id, gx: m.gx, gz: m.gz, r: null };
       try { const L = this.gland(m.id); if (L) a.r = Facts.kinds[m.k].make(L.T, m.gx, m.gz); else a.gone = 1; } catch (e) { a.err = String(e && e.stack || e); }
       return a;
+    }
+    if (m.t === 'plan') {
+      const L = this.gland(m.id); if (!L) return { j: m.j, plan: 1, P: null };
+      return Settle.wplan(L, m);   // (a failure goes back as an error of the job 'plan': LodPool.bad hands the town to the page's steps)
     }
     if (m.t === 'ffk') {
       let v = null; const L = this.gland(m.id);

@@ -3,12 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  696: {
+  697: {
     ru: [
       "🥾 На подъёмах просёлочных дорог под ногами больше не вырастают комки земли и травы: след на склоне дороги теперь только темнеет, а сам склон остаётся ровным, и по нему можно бежать без запинок",
     ],
     en: [
       "🥾 No more lumps of earth and grass rising under your feet where a dirt road climbs: a footprint on the slope of a road only darkens it now, the slope stays smooth and you can run along it without stumbling",
+    ],
+  },
+  696: {
+    ru: [
+      "🏙️ Въезд и подлёт к городу больше не подтормаживают из-за его плана: план города целиком строит фоновый поток и отдаёт игре готовым (раньше игра строила его сама, по кусочку в каждом кадре)",
+    ],
+    en: [
+      "🏙️ Driving and flying up to a town no longer stutters because of its plan: the whole plan of a town is made by a background thread and handed to the game ready (the game used to make it itself, a piece in every frame)",
     ],
   },
   695: {

@@ -60,8 +60,13 @@ const Urban = {
     if (city) { roles[(w0 + (n >> 1)) % n] = 'work'; roles[(w0 + 1 + R.int(0, 1)) % n] = 'fun'; }
     for (let i = 0; i < n; i++) { const a = a0 + (i + R.range(-.18, .18)) / n * TAU, r = Re * R.range(.58, .68); mk(roles[i], c + Math.cos(a) * r, c + Math.sin(a) * r, a); }
     P.zones = Z; P.urb = { rc, c, R, old };
-    P.zoneAt = (lx, lz) => { if (Math.hypot(lx - c, lz - c) < rc) return Z[0]; let b = Z[1], bd = 1e18; for (let i = 1; i < Z.length; i++) { const q = Z[i], d = (q.lx - lx) * (q.lx - lx) + (q.lz - lz) * (q.lz - lz); if (d < bd) { bd = d; b = q; } } return b; };
+    P.zoneAt = this.zoneFn(P);
     return P.urb;
+  },
+  // the district of a cell of the plan, from what the plan holds (P.zones, P.urb): a plan that came from a worker gets its own (Settle.pgot)
+  zoneFn(P) {
+    const Z = P.zones, c = P.urb.c, rc = P.urb.rc;
+    return (lx, lz) => { if (Math.hypot(lx - c, lz - c) < rc) return Z[0]; let b = Z[1], bd = 1e18; for (let i = 1; i < Z.length; i++) { const q = Z[i], d = (q.lx - lx) * (q.lx - lx) + (q.lz - lz) * (q.lz - lz); if (d < bd) { bd = d; b = q; } } return b; };
   },
   // the district of a point of the world (null outside a planned town)
   at(P, x, z) { return P.zoneAt ? P.zoneAt(x - P.ox, z - P.oz) : null; },

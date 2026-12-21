@@ -2882,6 +2882,24 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   it now: the pets of a new world are put down when every column of the lot and of the ring round it has come (`Land.lotIn`),
   where the first of their reads made a column in the frame (1 s on the cloud machine). Guards: `tools/lotwork.test.mjs` (block
   for block the page's own column), `tools/facts.test.mjs` (no freeze of the walk at the start).
+  **The plan of a town comes from a worker whole.** It was the largest build left in a frame (a phone that drove into a town,
+  build 694: 0.8 s of 12 in `Settle.step`, one step of 362 ms), and it stayed on the page because the page needs the plan as an
+  object and a plan holds block ids, the places of colours in the palette of the land that planned, which differ between the
+  page and every worker. So the worker plans in the page's ids: `Settle.step` of the page only asks (`Settle.ask`,
+  `LodPool.plan`: the page's palette goes with the job), the worker makes the plan on a land that answers in those ids
+  (`Settle.pageLand`, `Settle.wplan`) with its own plan of that town set aside and put back, and the page takes it
+  (`Settle.pgot`). A colour the page has not met gets the next free id in the order the plan meets it; the page gives the same
+  colours their ids in that order and checks each: if its palette grew meanwhile the plan is let go and asked again, and since
+  every colour has its id by then, the second answer always fits (optimistic control: work without a lock, validate at the
+  end, do it again on a conflict; Kung and Robinson 1981). What planning marks in the tables of the land (which ids are trees,
+  which are made ground) is noted in order and done again on the page; what cannot cross (the land, the settlement, the
+  function of the districts, lazy caches) is taken off and put back (`Urban.zoneFn`). The page still makes a plan itself only
+  where nobody can wait (`Settle.plan`), where no worker lives, or after a worker failed or did not answer in `PLAN_WAIT`. An
+  answer of a worker that cannot cross the thread border comes back as an error of its job, so no asker waits for ever
+  (99_worker.js). Guards: `tools/planwork.test.mjs` (a page and a worker with palettes grown apart: the plan that came is, value
+  for value and column for column, the plan the page makes; the worker's own plans are untouched; the palette that grew; the
+  worker that failed), `tools/townwalk.test.mjs` (in the page: the plan of a city is whole long before the player is at its
+  edge and no call of the page for it is longer than a wait).
   Guards: `tools/perf.test.mjs` (the watch and its sums on a made-up clock), `tools/pagebuild.test.mjs`.
 - **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
   (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the
