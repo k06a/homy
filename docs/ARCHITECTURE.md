@@ -3077,7 +3077,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   the same way; and a reader of every frame (`Cover.focus`) asks `readyAt` too and keeps the answer of the frame before. Guard:
   `tools/nestfact.test.mjs` (the nest of a cell is the same on two terrains; `Nest.cell` and `Cover.focus` read nothing of the
   generator while the answer is on its way; `Air.olTold` finds no field itself and `Air.ceil` is the same from the told fields;
-  the file of the nests reads no trees). **In the worker a fact waits for the
+  the file of the nests reads no trees). The same law one step further: the land of a point asks for the spring and the
+  waterfall of its 900 × 900 square (`Terr.springAt`, `Terr.fallAt`), and finding them asks every candidate spot and every step of
+  the brook where water stops (`Terr.wstop`), which grows the settlements of the square for the question. `readyAt` knew the cells
+  of the point, not the square: a town drawn in a frame of a flight spent 0.8 s there (cloud machine), and a new game began with
+  2.8 s in the first column the page made under the player (the freeze `tools/facts.test.mjs` caught for weeks without a name).
+  The waters of a square with their traced streams are a fact (`Terr.waters`, kind 'water', put by `Terr.watersTake`);
+  `Land.readyAt` and the column the page makes itself (`Land.tryCol`) ask `Terr.watersTold` first. Guard:
+  `tools/waterfact.test.mjs`. **In the worker a fact waits for the
   land:** it is due after every column and far tile asked at the same moment (`Land.dueAll`), because the eyes wait for those and
   nobody waits to see a fact. Due in 2 s, the facts went ahead of every column more than 25 cells behind the player, and a device
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's

@@ -424,6 +424,7 @@ const LandStream = Object.assign(Land.prototype, {
     const T = this.T, M = T._stm;
     const rdOk = Roads.ok(T), N = rdOk ? T._rn : null;
     if (typeof Air !== 'undefined' && this === Facts.w && !Air.olTold(T, x0 - AIR_REACH, z0 - AIR_REACH, x1 + AIR_REACH, z1 + AIR_REACH)) return false;   // (the fields whose approaches bound what grows here: Air.ceil)
+    if (this === Facts.w && !T.watersTold(x0, z0, x1, z1)) return false;   // (the brook of a square stops at the settlements and the ways of the whole square: Terr.waters)
     for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
       for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
         const sk = (gx + 32768) * 65536 + (gz + 32768), sc = M && M.get(sk);
@@ -451,6 +452,7 @@ const LandStream = Object.assign(Land.prototype, {
     this.rwant = null;
     const x0 = cx * 16, z0 = cz * 16;
     if (!this.lotCol(cx, cz) && Settle.lack(this, x0 - 32, z0 - 32, x0 + 48, z0 + 48)) return t + HERE_WAIT.step;
+    if (this === Facts.w && !this.T.watersTold(x0 - 32, z0 - 32, x0 + 48, z0 + 48)) return t + HERE_WAIT.step;   // (a column made here reads the land round it: the brook of its square is found by a worker, Terr.waters)
     Roads.hold = this.T;
     try { this.own(cx, cz); }
     catch (e) { if (e !== Roads.WAIT) throw e; this.rwant = [e.gx, e.gz]; this.heldN++; Roads.lacks(this, e.gx, e.gz); return t + HERE_WAIT.step; }

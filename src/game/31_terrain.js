@@ -752,6 +752,28 @@ class Terr {
     const S = this.stream(w); if (!(S.n >= 12)) return null;   // a spring whose water has nowhere to run does not come out
     return Math.hypot(x - w.x, z - w.z) < 9 || S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9 ? w : null;
   }
+  // NO LAND IS MADE IN A FRAME: the running waters of a 900 × 900 square (its waterfall, its spring, each with its traced stream) are
+  // a fact of the seed. Finding them asks every spot and every step of a brook where water stops (wstop), which asks the settlements
+  // around (Settle.pad: a town not grown yet is grown for the question) and the ways: up to seconds, and far outside the point that
+  // was asked. waters(): what a worker works out (Facts 'water'); watersTake(): the same put here; watersTold(): are the squares
+  // that touch the box known here? Land.readyAt asks it, so whoever reads the generator on the page waits and comes again.
+  waters(gx, gz) {
+    const f = this.fall(gx, gz, false) || null, s = this.spring(gx, gz) || null; if (f) this.stream(f); if (s) this.stream(s);
+    return { f, s };
+  }
+  watersHas(gx, gz) { const F = this.falls, f = F.get(gx + ',' + gz), s = F.get('s' + gx + ',' + gz); return f !== undefined && s !== undefined && (!f || !!f.st) && (!s || !!s.st); }
+  watersTake(gx, gz, r) {
+    if (!r || this.watersHas(gx, gz)) return; const F = this.falls;
+    F.set(gx + ',' + gz, r.f || null); F.set('s' + gx + ',' + gz, r.s || null);
+  }
+  watersTold(x0, z0, x1, z1) {
+    let all = true;
+    for (let gz = Math.floor(z0 / 900); gz <= Math.floor(z1 / 900); gz++) for (let gx = Math.floor(x0 / 900); gx <= Math.floor(x1 / 900); gx++) {
+      if (this.watersHas(gx, gz)) continue;
+      const r = Facts.get('water', gx, gz); if (r === undefined) all = false; else this.watersTake(gx, gz, r);   // (the list of the falls is emptied when it grows long: what was told is put again)
+    }
+    return all;
+  }
   // Melt water: where a mountain stands in the permanent snow (the line Land.surf whitens the heights from), the
   // ice feeds a stream at the lower edge of that snow, the snout: a source by the law of the springs (the same basin, the same traced
   // brook, the same places it keeps off), only it draws no lot, since the ice does not run out: every square whose land reaches the
