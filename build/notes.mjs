@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  702: {
+    ru: [
+      "🔭 Мир теперь всегда виден на полную дальность: игра больше не укорачивает обзор ради частоты кадров. Сколько кадров в секунду получится, решает один ползунок размера картинки в ☰, и только нехватка памяти может придержать дальность",
+    ],
+    en: [
+      "🔭 The world is now always shown to its full distance: the game no longer shortens the view for the sake of the frame rate. How many frames a second you get is decided by the one picture size slider in ☰, and only a lack of memory can hold the distance back",
+    ],
+  },
   701: {
     ru: [
       "🔍 Ползунок картинки стал понятнее: слева написан её размер, справа сколько кадров в секунду получается прямо сейчас. Отдельный ползунок «Держать FPS» убран: частоту теперь выбираешь одним движением, меняя размер картинки",
