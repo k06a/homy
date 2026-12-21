@@ -7,8 +7,8 @@
 //    and biophilic pocket parks on outer contour slopes;
 //  - Waddell 2002 (UrbanSim) & Vanegas et al. 2009: 2D land value and Clark height gradient from civic, station, harbour and gate peaks;
 //  - Hillier & Hanson 1984 (Space Syntax) & Boeing 2019 ("Urban spatial order"): axial street integration drives avenue mixed-use fronts.
-// Pure function of the settlement plan P and seed: typed arrays on an 8-cell grid, step-budgeted with `yield 'epoch'` inside Settle.planG.
-const EPOCH_G = 8;
+// Pure function of the settlement plan P and seed: typed arrays on an 8-cell grid, step-budgeted with yields ('epoch …') inside Settle.planG.
+const EPOCH_G = 8, EPOCH_WORK = 40000;   // EPOCH_WORK: the visits of a walk between two steps of the plan (about 2 ms)
 
 const Epoch = {
   // active for towns and cities (kind >= 1)
@@ -17,7 +17,9 @@ const Epoch = {
   },
 
   // Space Syntax axial integration of the street segments of plan P: connected broad avenues score highest in [0, 1]
-  syntax(segs, P) {
+  // (in steps: the reach of every line is a walk over all the lines, a city has a thousand of them)
+  syntax(segs, P) { return runG(this.syntaxG(segs, P)); },
+  *syntaxG(segs, P) {
     const byId = new Map(), lines = [];
     for (let i = 0; i < segs.length; i++) {
       const g = segs[i], pid = g[7] && g[7].id ? g[7].id : -(i + 1);
@@ -54,8 +56,10 @@ const Epoch = {
       }
     }
     const dep = new Int16Array(n), q = new Int32Array(n);
-    let hi = 1e-6;
+    let hi = 1e-6, work = 0;
+    yield 'epoch net';
     for (let s0 = 0; s0 < n; s0++) {
+      if ((work += n) > EPOCH_WORK) { work = 0; yield 'epoch reach'; }
       dep.fill(-1); dep[s0] = 0; q[0] = s0; let qh = 0, qt = 1, sum = 0, cnt = 0;
       while (qh < qt) {
         const u = q[qh++], du = dep[u] + 1;
@@ -130,7 +134,8 @@ const Epoch = {
   },
 
   // Dijkstra travel cost over M x M coarse grid: integrated streets carry fast transit, steep slopes slow early epochs
-  travel(starts, M, costFn) {
+  travel(starts, M, costFn) { return runG(this.travelG(starts, M, costFn)); },
+  *travelG(starts, M, costFn) {
     const dist = new Float64Array(M * M).fill(1e9), hk = [], hv = [];
     const push = (k, v) => {
       let i = hk.length; hk.push(k); hv.push(v);
@@ -152,7 +157,9 @@ const Epoch = {
     };
     for (const [c, d0] of starts) if (c >= 0 && c < M * M && d0 < dist[c]) { dist[c] = d0; push(d0, c); }
     const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [-1, 1, 1.4142], [1, -1, 1.4142], [-1, -1, 1.4142]];
+    let work = 0;
     while (hk.length) {
+      if (++work > EPOCH_WORK >> 4) { work = 0; yield 'epoch walk'; }
       const d = hk[0], c = pop(); if (d > dist[c]) continue;
       const ci = c % M, cj = (c / M) | 0;
       for (let q = 0; q < 8; q++) {
@@ -167,8 +174,8 @@ const Epoch = {
   // computes P.ep in short steps: Space Syntax, biophilic amenities, 2D land value, 4D epoch rings and city peak redevelopment
   *valueG(P, s, o) {
     const G = EPOCH_G, S = P.S, M = Math.ceil(S / G), NN = M * M, m = P.m, c = o ? o.c : S >> 1, Re = o ? o.Re : (S >> 1) - 10;
-    const segs = o && o.segs ? o.segs : P.sg || [], syn = this.syntax(segs, P);
-    yield 'epoch';
+    const segs = o && o.segs ? o.segs : P.sg || [], syn = yield* this.syntaxG(segs, P);
+    yield 'epoch lines';
     const stMask = new Uint8Array(NN), integG = new Float32Array(NN), watSrc = new Uint8Array(NN), pkSrc = new Uint8Array(NN);
     for (let li = 0; li < syn.lines.length; li++) {
       const ln = syn.lines[li], iv = syn.integ[li];
@@ -183,7 +190,7 @@ const Epoch = {
     const T = P.L && P.L.T, natC = T && typeof T.natC === 'function' ? T.natC.bind(T) : null, wl = typeof WL !== 'undefined' ? WL : 0;
     const H = new Float32Array(NN), slp = new Float32Array(NN);
     for (let j = 0; j < M; j++) {
-      if ((j & 31) === 31) yield 'epoch';
+      if ((j & 7) === 7) yield 'epoch land';
       for (let i = 0; i < M; i++) {
         const k = j * M + i, lx = Math.min(S - 1, i * G + (G >> 1)), lz = Math.min(S - 1, j * G + (G >> 1)), mv = m[lz * S + lx];
         if (mv === SM.WATER) watSrc[k] = 1;
@@ -199,48 +206,54 @@ const Epoch = {
       const a = H[j * M + Math.max(0, i - 1)], b = H[j * M + Math.min(M - 1, i + 1)], u = H[Math.max(0, j - 1) * M + i], d = H[Math.min(M - 1, j + 1) * M + i];
       slp[j * M + i] = Math.hypot(b - a, d - u) / (2 * G);
     }
+    yield 'epoch slope';
     // propagate nearest-street integration along chamfer steps so parcels beside integrated avenues inherit accessibility
     const dSt = new Float32Array(NN).fill(1e6), nearI = new Float32Array(NN);
     for (let k = 0; k < NN; k++) if (stMask[k]) { dSt[k] = 0; nearI[k] = integG[k]; }
-    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+    const FW = [-1, 0, G, 0, -1, G, -1, -1, G * 1.4142, 1, -1, G * 1.4142], BW = [1, 0, G, 0, 1, G, 1, 1, G * 1.4142, -1, 1, G * 1.4142];   // (the steps of the two passes, in one list each: a list made at every cell was 30 ms of a city)
+    for (let j = 0; j < M; j++) { if ((j & 63) === 63) yield 'epoch streets'; for (let i = 0; i < M; i++) {
       const k = j * M + i;
-      for (const [di, dj, stp] of [[-1, 0, G], [0, -1, G], [-1, -1, G * 1.4142], [1, -1, G * 1.4142]]) {
-        const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= M) continue;
+      for (let q = 0; q < 12; q += 3) {
+        const di = FW[q], dj = FW[q + 1], stp = FW[q + 2], ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= M) continue;
         const nk = nj * M + ni; if (dSt[nk] + stp < dSt[k]) { dSt[k] = dSt[nk] + stp; nearI[k] = nearI[nk]; }
       }
-    }
-    for (let j = M - 1; j >= 0; j--) for (let i = M - 1; i >= 0; i--) {
+    } }
+    yield 'epoch streets';
+    for (let j = M - 1; j >= 0; j--) { if ((j & 63) === 63) yield 'epoch streets'; for (let i = M - 1; i >= 0; i--) {
       const k = j * M + i;
-      for (const [di, dj, stp] of [[1, 0, G], [0, 1, G], [1, 1, G * 1.4142], [-1, 1, G * 1.4142]]) {
-        const ni = i + di, nj = j + dj; if (ni < 0 || nj >= M || ni >= M) continue;
+      for (let q = 0; q < 12; q += 3) {
+        const di = BW[q], dj = BW[q + 1], stp = BW[q + 2], ni = i + di, nj = j + dj; if (ni < 0 || nj >= M || ni >= M) continue;
         const nk = nj * M + ni; if (dSt[nk] + stp < dSt[k]) { dSt[k] = dSt[nk] + stp; nearI[k] = nearI[nk]; }
       }
-    }
+    } }
+    yield 'epoch streets';
     const hasW = watSrc.some(v => v > 0), hasP = pkSrc.some(v => v > 0);
-    const dW = hasW ? this.chamfer(watSrc, M, G) : null, dP = hasP ? this.chamfer(pkSrc, M, G) : null;
-    yield 'epoch';
+    const dW = hasW ? this.chamfer(watSrc, M, G) : null; if (dW) yield 'epoch water';
+    const dP = hasP ? this.chamfer(pkSrc, M, G) : null;
+    yield 'epoch parks';
 
     const peaks = this.peaks(P, s, o), inv = new Float32Array(NN).fill(1), invH = new Float32Array(NN).fill(1);
     const tau = Re * .46 + 40, tauH = Re * .24 + 24;
     const tv = (a, b, l) => watSrc[b] && !stMask[b] ? 1e5 : l * (stMask[b] === 2 ? .42 : stMask[b] ? .62 : 1) * (1 + slp[b] * 2.5);
     for (let pi = 0; pi < peaks.length; pi++) {
       const p = peaks[pi], pc = clamp(p.z / G | 0, 0, M - 1) * M + clamp(p.x / G | 0, 0, M - 1);
-      const dist = this.travel([[pc, 0]], M, tv);
+      const dist = yield* this.travelG([[pc, 0]], M, tv);
+      yield 'epoch walked';
       for (let k = 0; k < NN; k++) {
         const dh = Math.hypot((k % M + .5) * G - p.x, ((k / M | 0) + .5) * G - p.z);
         inv[k] *= 1 - p.w * .88 * Math.exp(-dist[k] / tau);
         invH[k] *= 1 - p.w * .9 * Math.exp(-(dist[k] * .55 + dh * .45) / tauH);
       }
-      yield 'epoch';
+      yield 'epoch peak';
     }
     // 4D growth distance from Founding Core: roads and gentle shore pull early epochs; steep contour slopes wait for later epochs
     const coreP = peaks[0], cc = clamp(coreP.z / G | 0, 0, M - 1) * M + clamp(coreP.x / G | 0, 0, M - 1), slK = s.kind === 2 ? 4.5 : .9;
-    const gDist = this.travel([[cc, 0]], M, (a, b, l) => {
+    const gDist = yield* this.travelG([[cc, 0]], M, (a, b, l) => {
       if (watSrc[b] && !stMask[b]) return 1e5;
       const amenity = dW ? 1 - .18 * Math.exp(-dW[b] / 140) : 1;
       return l * (stMask[b] === 2 ? .68 : stMask[b] ? .82 : 1.12) * (1 + slp[b] * slK) * amenity;
     });
-    yield 'epoch';
+    yield 'epoch growth';
 
     const eMax = s.kind === 2 ? 4 : 2, V = new Float32Array(NN), Vh = new Float32Array(NN), E = new Uint8Array(NN), red = new Uint8Array(NN);
     const r0 = Re * .24, r1 = Re * .63, r2 = Re * .53, r3 = Re * .66, coreKeep = Re * .22;

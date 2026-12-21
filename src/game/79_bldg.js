@@ -148,9 +148,9 @@ const Bldg = {
       const scan = RL ? () => { const q = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) if (!m[z * S + x]) q.push([R(), x, z]); return q.sort((a, b) => a[0] - b[0]); } : null;
       let grid = null;
       for (let i = 0; i < (RL ? 240 + 1e5 : 240) && n > 0; i++) {
-        let px, pz; if ((i & 15) === 15) yield 'buildings';
+        let px, pz; if ((i & 3) === 3) yield 'buildings';
         // in a quarter of the right role, but away from its heart (its homes and shops gather there)
-        if (i >= 240) { if (!grid) grid = scan(); const g = grid[i - 240]; if (!g) break; px = g[1]; pz = g[2]; }
+        if (i >= 240) { if (!grid) { grid = scan(); yield 'buildings'; } const g = grid[i - 240]; if (!g) break; px = g[1]; pz = g[2]; }
         else if (zs && zs.length && i < 160) { const q = zs[R.int(0, zs.length - 1)], a = R() * TAU, rr = q.role === 'core' ? R() * P.urb.rc : R.range(80, Re * .4); px = Math.round(q.lx + Math.cos(a) * rr); pz = Math.round(q.lz + Math.sin(a) * rr); }
         else { const a = R() * TAU, rr = R.range(B.t[0], B.t[1]) * Rb; px = Math.round(c + Math.cos(a) * rr); pz = Math.round(c + Math.sin(a) * rr); }
         if (px < 8 || pz < 8 || px >= S - 8 || pz >= S - 8 || m[pz * S + px]) continue;

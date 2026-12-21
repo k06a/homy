@@ -489,7 +489,11 @@ yield 'footpaths';
     yield 'rings';
     // the landmark first: the nearest free place to the main square
     if (st.lm && !s.ham) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
-    for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
+    yield 'landmark';
+    for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) {
+      cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
+      yield 'landmark';
+    }
     yield 'landmark';
     {
       const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {
@@ -787,11 +791,11 @@ yield 'urban';
         const hang = new Uint8Array(S * S);
         for (const q of P.boxes) if (q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) hang.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
         const SS = S * S, WA = SM.WATER; let qn = 0;
-        for (let q = 0; q < SS; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q[qn++] = q; } }
+        for (let q = 0; q < SS; q++) { if ((q & 262143) === 262143) yield 'doors'; const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q[qn++] = q; } }
         yield 'doors';
         let fd = 0; const go = n => { if (!reach[n] && !occ[n] && !wall[n] && m[n] !== WA) { reach[n] = 1; Q[qn++] = n; if (far) far[n] = fd; } };
         const flood = (h, h1) => { for (; h < h1 && h < qn; h++) { const q = Q[h], x = q % S; if (far) fd = Math.min(65535, far[q] + 1); if (x > 0) go(q - 1); if (x < S - 1) go(q + 1); if (q >= S) go(q - S); if (q + S < SS) go(q + S); } return h; };
-        for (let h = 0; h < qn;) { h = flood(h, h + 131072); if (h < qn) yield 'doors'; }
+        for (let h = 0; h < qn;) { h = flood(h, h + 32768); if (h < qn) yield 'doors'; }
         const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
         const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER || hang && hang[q]) return false; } const q = at(v, d, mid, 2); return reach[q] === 1 || FACED && q >= 0 && occ[q] === i + 1; };
         const way = v => v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE;
@@ -807,7 +811,7 @@ yield 'urban';
         };
         const see = w => w / 100000 | 0;
         yield 'doors';
-        for (let i = 0; i < bs.length; i++) { const b = bs[i]; if ((i & 63) === 63) yield 'doors'; for (const v of b.vols) {
+        for (let i = 0; i < bs.length; i++) { const b = bs[i]; if ((i & 1) === 1) yield 'doors'; for (const v of b.vols) {
           v.ent = 1;
           if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || b.out) continue;
           let d = null; const d0 = v.door;

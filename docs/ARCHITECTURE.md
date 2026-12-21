@@ -3231,7 +3231,14 @@ player had left. Each of those was a list of its own with its own order and no w
 - **A job longer than a frame is made in steps, and nobody sees it half made.** The plan of a settlement took the page 0.1 to 0.8 s
   in one piece, in the frame of whoever asked first on the way into a town. It is a job `town` of the land's queue now, written as
   one generator (`Settle.planG`) that gives the frame back between its stages and, inside the long ones, every few rows, buildings
-  or lots: the longest step of 20 settlements is 13 to 31 ms from run to run, where the largest plan took 350 to 548 ms in one piece, and the same code run to
+  or lots: the longest step of 20 settlements was 13 to 31 ms from run to run, where the largest plan took 350 to 548 ms in one
+  piece. **A step is a share of a frame, not a frame:** a phone that spends 2.4 ms on a frame of a flight showed `Settle.step`
+  at 16 to 30 ms (build 688), every one a frame late. So the bound of a step is a ratchet that only goes down: the stages over
+  it are cut where their work is (the reach of the street lines and the walks over the value grid of a city, `Epoch.syntaxG` /
+  `travelG`; the two distance fields of the meeting of trees and walls, `Meet.fieldG`; the flood and the dwellings behind the
+  doors; the tries for a ground of a public building), and a list made anew at every cell of a pass is no list (30 ms of one
+  step were its garbage). The longest step is 11 to 13 ms now; what is left is one piece of one thing (the graph of the car net
+  of a city, one building, one dwelling laid out). The same code run to
   its end at once is the plan a worker,
   a test or a far tile makes, so stepped and whole are the same bytes by construction (`Settle.step`, `runG`). Three things
   hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so
@@ -3292,7 +3299,7 @@ on a land: nearest first, no column made by the mesher, an edit before every loa
 jump), `tools/gen.test.mjs workers` (the order of a worker's queue). The scenarios report what was cancelled and what was made late
 (`?perf`, the queue line). `tools/townplan.test.mjs`: 20 settlements of 3 worlds planned whole, planned step by step with reads
 of the land between the steps (which leave the registers disturbed), and asked for whole in the middle of the steps give one digest; between steps no reader sees
-a plan; no step is longer than 40 ms on the gauge; a walk into a town on a land asks for its plan before the edge of the town and no
+a plan; no step is longer than 20 ms on the gauge (40 until the stages named above were cut); a walk into a town on a land asks for its plan before the edge of the town and no
 system of the frame makes one. `tools/townwalk.test.mjs` asks the page itself, every system running: a new game beside a
 settlement, a flight to a city at the speed of a car with a tenth of a second of the way every frame (the fewest frames the plan
 gets) through a village on the way, and a jump into a settlement nobody planned: no plan is brought to its end inside a frame, and

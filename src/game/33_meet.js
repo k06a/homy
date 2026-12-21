@@ -250,19 +250,21 @@ const Meet = {
     return { v, s, whole: whole(s), n: k };
   },
   // how far every cell of a plan is from the nearest cell that is(i) (chamfer 5-7, in fifths of a cell; 0 on such a cell)
-  field(S, is) {
+  field(S, is) { return runG(this.fieldG(S, is)); },
+  // (in steps of the plan: two passes over every cell of a city are 10 ms each)
+  *fieldG(S, is) {
     const D = new Uint16Array(S * S).fill(60000), lo = (a, b) => a < b ? a : b;
-    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+    for (let z = 0; z < S; z++) { if ((z & 255) === 255) yield 'meet'; for (let x = 0; x < S; x++) {
       const i = z * S + x; if (is(i)) { D[i] = 0; continue; }
       let d = D[i]; if (x) d = lo(d, D[i - 1] + 5);
       if (z) { d = lo(d, D[i - S] + 5); if (x) d = lo(d, D[i - S - 1] + 7); if (x < S - 1) d = lo(d, D[i - S + 1] + 7); }
       D[i] = d;
-    }
-    for (let z = S - 1; z >= 0; z--) for (let x = S - 1; x >= 0; x--) {
+    } }
+    for (let z = S - 1; z >= 0; z--) { if ((z & 255) === 255) yield 'meet'; for (let x = S - 1; x >= 0; x--) {
       const i = z * S + x; let d = D[i]; if (!d) continue; if (x < S - 1) d = lo(d, D[i + 1] + 5);
       if (z < S - 1) { d = lo(d, D[i + S] + 5); if (x < S - 1) d = lo(d, D[i + S + 1] + 7); if (x) d = lo(d, D[i + S - 1] + 7); }
       D[i] = d;
-    }
+    } }
     return D;
   },
   // the height at which the crown of a species begins on a tree whose crown is made by the height C (the clear stem under it)
@@ -283,12 +285,15 @@ const Meet = {
       for (let z = Math.max(0, z0 - oz); z <= Math.min(S - 1, z1 - oz); z++) for (let x = Math.max(0, x0 - ox); x <= Math.min(S - 1, x1 - ox); x++) if (K[z * S + x] !== 1) K[z * S + x] = v;
     };
     for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) { const r = Settle.doorRect(v); mark(r[0] - M.door, r[1] - M.door, r[2] + M.door, r[3] + M.door, 1); }
+    yield 'meet';
     for (const b of P.boxes) if (b[1] <= 14) mark(b[0] - M.door, b[2] - M.door, b[3] + M.door, b[5] + M.door, 1);
+    yield 'meet';
     // (since MEET3_GW a wall is where a building stands, whatever the ground under it is called: a house on a lot of yard ground)
     const IN = this.three(T) ? new Uint8Array(n) : null;
     if (IN) for (const o of P.bld) for (const v of o.vols) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) for (let x = Math.max(0, v.x0 - ox); x <= Math.min(S - 1, v.x1 - ox); x++) IN[z * S + x] = 1;
-    const D = this.field(S, IN ? i => m[i] === SM.BLD || IN[i] === 1 : i => m[i] === SM.BLD); yield 'meet';
-    const F = this.field(S, IN ? i => N[m[i]][2] && !K[i] && !IN[i] : i => N[m[i]][2] && !K[i]); yield 'meet';
+    yield 'meet';
+    const D = yield* this.fieldG(S, IN ? i => m[i] === SM.BLD || IN[i] === 1 : i => m[i] === SM.BLD); yield 'meet';
+    const F = yield* this.fieldG(S, IN ? i => N[m[i]][2] && !K[i] && !IN[i] : i => N[m[i]][2] && !K[i]); yield 'meet';
     // the trunks that stand, by cells of 16 (plan cells)
     const TG = new Map(), tput = (x, z) => { const k = (x >> 4) * 4096 + (z >> 4); let a = TG.get(k); if (!a) TG.set(k, a = []); a.push(x, z); };
     const tnear = (x, z) => {

@@ -30,7 +30,7 @@ import { seeds, fnv } from './gen/lib.mjs';
 import { gaugeWork, COST_REF } from './cost.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), S = W.Settle, gw = +(process.env.GW || GW), N = +process.env.SEEDS || 3, V = process.env.V, KIND = ['village', 'town', 'city'];
-const LONG = 40;   // ms: the longest step allowed (never raise it: split the stage that grew). 205 in one piece of "civic" when the stages were first cut; what is left is one graph of the car net of a city (Urban.graph, 28 ms)
+const LONG = 20;   // ms: the longest step allowed (never raise it: split the stage that grew). 205 in one piece of "civic" when the stages were first cut, 40 until the land value, the distance fields of the meeting, the doors and the grounds were cut finer (32 → 13 measured); what is left is one graph of the car net of a city (Urban.graph, 13 ms), one building, one dwelling laid out
 const SITES = [['town'], ['town', 'river'], ['town', 'sea'], ['river'], ['town', 'mount']];
 const list = process.env.SEED ? [[+process.env.SEED, (process.env.SITE || 'town').split('+')]] : seeds(N, 91).map((s, i) => [s, SITES[i % SITES.length]]);
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
