@@ -98,6 +98,8 @@ function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filt
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
+// what one terrain may leave to the next of the same world (Terr.left): SAME after a preview, MADE (with SAME) after a real one
+const TERR_SAME = ['_lv', '_port'], TERR_MADE = ['_lv', '_port', '_rn', '_rl', '_fr', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc'];
 class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
@@ -189,16 +191,25 @@ class Terr {
     // instead of sidewalks and fast, dense traffic. Nothing given: the seed decides between the track and the streets, as before.
     this.noRoad = opt.road === 'none' ? 1 : 0; this.hw = opt.road === 'highway' ? 1 : 0; this.hole = opt.hole ? 1 : 0; this._fastHz = opt.fastHz ? 1 : 0; if (this.hw) this.pop *= 1.8;
     this.formInit(opt.relief); this.fer = null;
+    // WHAT A MAKER IS SPARED IT IS HANDED WHOLE. The making of a terrain works the home street and the road to town out
+    // (roadPlan, mkLink), and on its way it sites the settlements it asks about on the land as it is then: the street not decided,
+    // the landforms round the home (formHome) not there yet. No later moment gives that land again, so those settlements are part
+    // of what the making leaves, with the registers of the street and the whole road to town. Another thread is spared the work
+    // (opt.tPre = pre() of the terrain that did it) and takes all of it: a part left out is made again there, on another land,
+    // and is another thing (the towns round the home were: another railway, other streets, other houses. handover.test)
     if (opt.tPre) {
-      const P0 = opt.tPre;
+      const P0 = opt.tPre, k = P0.link;
       this.rdk = P0.rdk; this.rdx0 = P0.rdx0; this.rdx1 = P0.rdx1; this.rdi0 = P0.rdi0; this.rdi1 = P0.rdi1;
       this.rdc = P0.rdc; this.rz0 = P0.rz0; this.rz1 = P0.rz1; this.fer = P0.fer;
-      this.se0 = P0.se0; this.se1 = P0.se1; this.link = P0.link;
+      this.se0 = P0.se0; this.se1 = P0.se1;
+      this._st0 = P0.st || []; this._stm = new Map(this._st0.map(e => [e[0], Settle.copy(e[1])]));
+      this.link = k ? Object.assign({}, k, { s: null }) : k; this.tie(k && k.s);
       this.formHome();
       this.home = P0.home;
     } else {
       this.roadPlan(opt.road, opt.ferry); this.formHome();
       this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
+      this._st0 = this._stm ? [...this._stm].map(([k, c]) => [k, c.o]) : [];
     }
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
@@ -515,6 +526,35 @@ class Terr {
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
   // is there a building on this street slot? The home neighbourhood follows the "Neighbours" option,
   // further away towns come and go along the street depending on the seed only
+  // what the making of this terrain worked out, for a thread that is spared it (the constructor, opt.tPre): plain data, whole.
+  // The town of the road to town goes as the place of its cell: it is one of the settlements sent along (st)
+  pre() {
+    const k = this.link;
+    return {
+      rdk: this.rdk, rdx0: this.rdx0, rdx1: this.rdx1, rdi0: this.rdi0, rdi1: this.rdi1,
+      rdc: this.rdc, rz0: this.rz0, rz1: this.rz1, fer: this.fer, se0: this.se0, se1: this.se1,
+      link: k ? Object.assign({}, k, { s: k.s ? [k.s.gx, k.s.gz] : null }) : k,
+      st: this._st0, home: this.home,
+    };
+  }
+  // the town of the road to town is the settlement of its cell in this terrain (at: [gx, gz], or the one it has now): one object,
+  // so whoever asks "is this the town of the road" by the object is answered the same wherever the cells came from
+  tie(at) {
+    const k = this.link; if (!k) return; const g = at || (k.s ? [k.s.gx, k.s.gz] : null); if (!g) return;
+    const s = Settle.cell(this, g[0], g[1]).s; if (s) k.s = s;
+  }
+  // WHAT A PREVIEW MADE IS NOT THE WORLD. A terrain in a preview mode (hole: the picture of the start screen, _fastHz: a saved game
+  // shown before it is entered) leaves the roads between the settlements out to be quick, so whatever looks at the roads comes out
+  // otherwise there: the streets of a town, its plan and its far record, where a mill and a wind farm stand, whether there is an
+  // airport. left() is what a terrain leaves to the terrain that follows it in the same world, adopt() takes it: after a preview
+  // only what is the same in every mode (TERR_SAME, and the settlements as they were sited, with nothing made of them); after a
+  // terrain of the game itself everything it has (TERR_MADE). A cache that joins either list is asked by handover.test.
+  left() {
+    const real = !(this.hole || this._fastHz), o = { real, st: this._stm ? (real ? new Map(this._stm) : Settle.sited(this._stm)) : null, keep: {} };
+    for (const k of real ? TERR_MADE : TERR_SAME) if (this[k]) o.keep[k] = this[k] instanceof Map ? new Map(this[k]) : this[k];
+    return o;
+  }
+  adopt(o) { if (!o) return; for (const k in o.keep) this[k] = o.keep[k]; if (o.st) this._stm = o.st; this.tie(); }
   // The road to town (mkLink) needs the street from the far side of the home up to its junction, so a dead end or a ring lies just
   // beyond that junction, and only when the junction is close to home; without a road to town the street ends a lot or two from the home.
   roadPlan(force, ferry) {

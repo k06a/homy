@@ -15,7 +15,12 @@
 //   2. the settlements round the home are the same, whichever thread sites them and in whatever order it comes to them;
 //   3. the ground is the same along the road to town and round the home;
 //   4. the roads that end in a town are the same, the railways of the regions round the home have the same stations;
-//   5. the plans of the towns of the reports are the same: the same houses of the same height in the same places.
+//   5. the plans of the towns of the reports are the same: the same houses of the same height in the same places;
+//   6. a preview is not the world. The picture of the start screen and a saved game shown before it is entered are made by a terrain
+//      that leaves the roads between the settlements out (hole, _fastHz), and the game took over what it had made: the streets of
+//      the towns grown with no road coming in, mills and wind farms sited as if no road were there, no airport. The terrain of the
+//      game that follows a preview (Terr.left, Terr.adopt: a new game; Land.real: a saved game entered) answers as a terrain that
+//      never was one: the ground record of every town, the roads into it, the mills, the wind farms, the airports.
 import { game, land } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), V = !!process.env.V, G = W.ST_G;
@@ -25,9 +30,9 @@ const W = await game(), gw = +(process.env.GW || GW), V = !!process.env.V, G = W
 const TOWN = { site: 'town', biome: 'meadow', town: 2, relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], furnish: false, gw };
 const LIST = [
   { seed: 20261133, spec: TOWN, at: [-2316, -4190] },
-  { seed: 20261140, spec: TOWN, at: [-967, 808] },
-  { seed: 987654321, spec: { site: ['town', 'river'], town: 2, furnish: false, gw } },
-  { seed: 7, spec: { site: ['island', 'sea'], town: 2, furnish: false, gw } },
+  { seed: 20261140, spec: TOWN, at: [-967, 808], pre: 0 },
+  { seed: 987654321, spec: { site: ['town', 'river'], town: 2, furnish: false, gw }, pre: 0 },
+  { seed: 7, spec: { site: ['island', 'sea'], town: 2, relief: ['canyon', 'volcano'], furnish: false, gw }, pre: 0 },
 ].filter(o => !process.env.SEEDS || process.env.SEEDS.split(',').map(Number).includes(o.seed));
 const fails = [], ok = (c, m, d) => { if (c) console.log('✓ ' + m); else { fails.push(m); console.log('✗ ' + m + (d ? '\n    ' + d : '')); } };
 const ssig = s => !s ? '-' : [s.name, s.kind, s.x, s.z, s.y, s.R, s.style, s.cu || '', s.layout, s.seed].join('/');
@@ -37,6 +42,19 @@ const psig = P => {
   const B = P.bld.map(b => [b.x0, b.z0, b.x1, b.z1].join(',') + ':' + b.vols.map(v => [v.x0, v.z0, v.x1, v.z1, v.y0, v.h, v.k, v.seed].join(',')).join('+')).sort();
   return { mask: h, n: B.length, top: Math.max(0, ...P.bld.map(b => Math.max(...b.vols.map(v => v.y0 + v.h)))), B };
 };
+// a record as one number: its numbers and arrays in order, a settlement by its name (one object in one terrain, another in the next)
+const dsig = v => { let h = 2166136261 >>> 0, n = 0; const f = x => { h = Math.imul(h ^ (x * 1000 | 0), 16777619) >>> 0; n++; };
+  JSON.stringify(v, (k, x) => { if (x && typeof x === 'object' && x.gx !== undefined && x.name) return x.name; if (ArrayBuffer.isView(x)) { for (let i = 0; i < x.length; i++) f(x[i]); return 0; } if (typeof x === 'number') f(x); return Object.prototype.toString.call(x) === '[object Map]' ? [...x] : x; });
+  return h.toString(16) + '/' + n; };
+// what a terrain says of the land round the home, asked in the order of the list (asking is what fills its caches)
+const ASK = {
+  'ground records of the towns': (T, g0) => { const a = []; for (let gz = g0 - 2; gz <= g0 + 1; gz++) for (let gx = g0 - 2; gx <= g0 + 2; gx++) { const s = W.Settle.cell(T, gx, gz).s; if (s) a.push(s.name + ':' + dsig(W.Settle.rec(T, gx, gz))); } return a; },
+  'roads into the towns': (T, g0) => { const a = []; for (let gz = g0 - 2; gz <= g0 + 1; gz++) for (let gx = g0 - 2; gx <= g0 + 2; gx++) { const s = W.Settle.cell(T, gx, gz).s; if (s && s.kind) a.push(s.name + ':' + W.Roads.into(T, s).map(e => e.r.key).sort().join('+')); } return a; },
+  'mills': (T, g0) => { const a = []; for (let gz = g0 - 3; gz <= g0 + 2; gz++) for (let gx = g0 - 3; gx <= g0 + 2; gx++) a.push(gx + ',' + gz + ':' + dsig(T.millOf(gx, gz) || 0)); return a; },
+  'wind farms': (T, g0) => { const a = []; for (let gz = g0 - 3; gz <= g0 + 2; gz++) for (let gx = g0 - 3; gx <= g0 + 2; gx++) a.push(gx + ',' + gz + ':' + dsig(T.farmOf(gx, gz) || 0)); return a; },
+  'airports': (T, g0) => { const a = []; for (let rz = -2; rz <= 1; rz++) for (let rx = -2; rx <= 1; rx++) { const A = W.Air.ok(T) ? W.Air.site(T, rx, rz) : null; a.push(rx + ',' + rz + ':' + (A ? dsig(W.Air.plainField(A)) : '-')); } return a; },
+};
+const askAll = (T, g0) => { const o = {}; for (const k in ASK) { T.q = 0; o[k] = ASK[k](T, g0); } return o; };
 for (const o of LIST) {
   const who = `seed ${o.seed} ${JSON.stringify(o.spec.site)}`;
   // the page's land, and the worker's made of the message the pool sends
@@ -95,6 +113,18 @@ for (const o of LIST) {
     const a = psig(W.Settle.plan(A, s)), b = t ? psig(W.Settle.plan(B, t)) : { B: [] };
     const only = a.B.filter(x => !b.B.includes(x)).length;
     ok(a.mask === b.mask && a.B.join(';') === b.B.join(';'), `${who}: ${s.name} is one plan on both sides (${a.n} buildings, the tallest ${a.top})`, `${only} of the page's ${a.n} buildings are not in the worker's ${b.n}; the tallest ${a.top} | ${b.top}`);
+  }
+  // ---- 6. after a preview ----
+  if (o.pre !== 0) {
+    const want = askAll(new W.Terr(o.seed, A.lot.sx, A.lot.sz, A.opt), g0);
+    const cmp = (T, how) => { const got = askAll(T, g0); for (const k in want) { const d = want[k].filter((v, i) => v !== got[k][i]); ok(!d.length, `${who}: ${how}: the same ${k} (${want[k].length})`, `${d.length} differ: ${d.slice(0, V ? 99 : 2).join(' ')}`); } };
+    // a new game: the picture of the start screen was made by a terrain with a hole for the lot, the game's terrain takes what it left
+    { const P = new W.Terr(o.seed, A.lot.sx, A.lot.sz, Object.assign({}, A.opt, { hole: 1 })); askAll(P, g0);
+      const T = new W.Terr(o.seed, A.lot.sx, A.lot.sz, A.opt); T.adopt(P.left()); cmp(T, 'a game begun after the picture of the start screen');
+      ok(!T.link || W.Settle.cell(T, T.link.s.gx, T.link.s.gz).s === T.link.s, `${who}: the road to town ends in a settlement of the terrain that took the preview's over`); }
+    // a saved game: its own land was shown on the start screen in the quick mode, then entered
+    { const L = land(W, Object.assign({ seed: o.seed }, o.spec)).L; L.T._fastHz = 1; L.opt = Object.assign({}, L.opt, { fastHz: 1 }); askAll(L.T, g0);
+      L.real(); ok(!L.T._fastHz && !L.opt.fastHz, `${who}: a saved game entered is no preview any more`); cmp(L.T, 'a saved game entered after its preview'); }
   }
 }
 if (fails.length) { console.log(`\nhandover: ${fails.length} failed`); process.exit(1); }

@@ -110,12 +110,7 @@ const LodPool = {
   // page's terrain worked out (Terr.pre), what the page has made of the world so far
   hello(L, gs) {
     const m = L.meta, sp = m.spawn, T0 = L.T;
-    const tPre = T0 ? {
-      rdk: T0.rdk, rdx0: T0.rdx0, rdx1: T0.rdx1, rdi0: T0.rdi0, rdi1: T0.rdi1,
-      rdc: T0.rdc, rz0: T0.rz0, rz1: T0.rz1, fer: T0.fer, se0: T0.se0, se1: T0.se1,
-      link: T0.link ? { x: T0.link.x, z0: T0.link.z0, z1: T0.link.z1, sg: T0.link.sg, hs: T0.link.hs, s: T0.link.s ? Object.assign({}, T0.link.s, { plan: null, fr: null }) : null } : T0.link,
-      home: T0.home,
-    } : null;
+    const tPre = T0 ? T0.pre() : null;
     return {
       t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), mm: MemoShare.all(L.T), gs: gs && gs.length ? gs : null, id: L.pid = ++this.nid,
       seed: L.seed, opt: tPre ? Object.assign({}, L.opt, { tPre }) : L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz,
@@ -382,6 +377,7 @@ const LodPool = {
       StShare.pre = m.st || null; const pal = m.pal || [];
       const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt);
       L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null;
+      if (m.st) StShare.put(L.T, m.st);   // (the terrain came with the settlements of its making, so the page's other ones are added to them)
       L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null;
       FarShare.put(L.T, m.fr); L.T._frOut = FarShare.on ? [] : null;
       RdShare.put(L.T, m.rd); L.T._rdOut = RdShare.on ? [] : null;
@@ -1670,6 +1666,15 @@ class Land {
     if (uw) gl.disable(gl.CULL_FACE);
     this.drawPass(cam, 1);
     if (uw && Render.lo.clipY == null) gl.enable(gl.CULL_FACE);
+  }
+  // the preview of this land is over and the game goes on in it (a saved game shown on the start screen and then entered): its
+  // terrain is made anew for the game, handed the making of the old one (Terr.pre) and what that one may leave (Terr.left). A
+  // flag put down on the same terrain would keep everything the preview made with it as if the world had made it
+  real() {
+    const T0 = this.T; if (!T0 || !T0._fastHz) return;
+    const opt = Object.assign({}, this.opt); delete opt.fastHz; this.opt = opt; Settle.forget(this);
+    const T = new Terr(this.seed, this.lot.sx, this.lot.sz, Object.assign({}, opt, { tPre: T0.pre() }));
+    T.adopt(T0.left()); this.T = T;
   }
   free() {
     LodPool.drop(this);
