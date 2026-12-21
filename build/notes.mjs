@@ -3,12 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  685: {
+  686: {
     ru: [
       "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
     ],
     en: [
       "🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
+    ],
+  },
+  685: {
+    ru: [
+      "🏙️ Город снова один и тот же внутри и снаружи: в части миров дома в блоках мира строились по одному плану, а мебель, лифты и жители ставились по другому, поэтому мебель верхних этажей висела в воздухе, а башен не было. Города у дома, железная дорога к ним и дорога от дома в город теперь совпадают везде",
+      "🗺️ Игра больше не забирает у картинки стартового экрана города, мельницы и аэропорты, сделанные наспех без дорог: после входа в игру мир тот же, что и после перезагрузки страницы",
+    ],
+    en: [
+      "🏙️ A town is one and the same inside and outside again: in some worlds the houses in the blocks of the world followed one plan while the furniture, the lifts and the residents followed another, so upper-storey furniture hung in the air and towers were missing. The towns near home, the railway to them and the road from home to town now agree everywhere",
+      "🗺️ The game no longer takes over towns, mills and airports made in haste without roads for the picture of the start screen: the world you enter is the world you get after reloading the page",
     ],
   },
   684: {
