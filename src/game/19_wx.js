@@ -17,6 +17,10 @@
 //   wxWet, wxHaze  wet ground in the rain; the grey of the rain between the eye and a thing fd cells away.
 // The numbers of the light live in WXL once: the GLSL is written from them and Wx.light (25_wx.js) is their twin for the game code.
 const WX_N = 256, WX_LV = 5, WX_U = 15;
+// The end of the view: the share of the view's length where the land of a flat world begins to go over into the colour of the sky,
+// and where it is that colour whole. One pair for the meshes (20_gl.js, 20_wgpu_vox.js) and for the far ray (33_ray.js), and it stands
+// here because the far ray is a file of the workers: what such a file reads while it loads is declared in a file of the workers.
+const FADE0 = .82, FADE1 = .98;
 // The clouds as bodies (the sky draws them, Wx.cast is the twin for the game code). A cloud is columns of voxels over the texels of the
 // map: the A channel of a texel holds how many voxels stand there (low 6 bits; a voxel is DH cells tall), and two hints for the ray,
 // bit 7: there is a cloud in the 4 x 4 block of texels this one lies in, bit 6: in its 16 x 16 block. The base of every cloud is

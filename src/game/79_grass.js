@@ -76,14 +76,18 @@ const Grass = {
   // the trodden colour of a ground block: darker and a little straw-yellow
   trod(L, g) {
     let t = this.tint.get(g); if (t) return t;
+    // a print changes the colour of its ground, never its form: the twin of a shaped block (the slope of a road, 10_shape.js) is the
+    // twin of the block it is cut from, cut to the same shape (a whole cube there stood up under the feet as a lump in the road)
+    const sc = L.shp ? L.shp[g] : 0; if (sc) { t = Shape.id(L, this.trod(L, Shape.base(L, g)), sc); this.tint.set(g, t); this.tint.set(-t, g); return t; }
     const f = v => Math.max(0, Math.min(255, Math.round(v))), h = v => f(v).toString(16).padStart(2, '0'), R = L.pr[g], G = L.pg[g], B = L.pb[g], m = L.pm[g];
     // grass: darker and a little straw-yellow; snow pressed into ice-grey ruts; sand and earth darker and wetter
     const k = g === L.B.snow ? [.78, .84, .93, 0] : m === MAT.sand ? [.78, .72, .62, 0] : m === MAT.dirt ? [.74, .68, .62, 0] : [.82, .74, .62, 1];
     t = L.bid(m, '#' + h(R * k[0] + 18 * k[3]) + h(G * k[1] + 8 * k[3]) + h(B * k[2])); this.tint.set(g, t); this.tint.set(-t, g); return t;
   },
   // how many steps of GRASS.grow the print of a tyre stays on bare ground of this block (0: it takes none: a road, stone, a floor)
-  // (the plain earth of dirt roads and tracks, B.dirt, takes none: their traffic would keep remeshing them; mud and other soft earth do)
-  sv(L, g) { return g === L.B.snow ? GRASS.snow : L.pm[g] === MAT.sand ? GRASS.sand : L.pm[g] === MAT.dirt && g !== L.B.dirt ? GRASS.dirt : 0; },
+  // (the plain earth of dirt roads and tracks, B.dirt, takes none: their traffic would keep remeshing them; mud and other soft earth do;
+  // a block cut to a slope answers as the block it is cut from)
+  sv(L, g) { g = Shape.base(L, g); return g === L.B.snow ? GRASS.snow : L.pm[g] === MAT.sand ? GRASS.sand : L.pm[g] === MAT.dirt && g !== L.B.dirt ? GRASS.dirt : 0; },
   // ---- a record against its column: the first time it finds the ground and the plants over it, then it shows its age there ----
   show(r, T) {
     const L = this.L; if (!L) return false; const c = L.cols.get(r.ck); if (!c) { r.ap = 0; if (!r.keep) this.drop(r); return false; }   // rolled here where the land is not loaded: nobody sees it
