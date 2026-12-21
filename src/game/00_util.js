@@ -176,7 +176,7 @@ const Log = {
     const p = [], q = f => { try { const v = f(); if (v) p.push(v); } catch (e) {} };
     q(() => Game.state); q(() => Walk.p && Game.state === 'walk' && `@${Walk.p.x | 0},${Walk.p.y | 0},${Walk.p.z | 0}`);
     q(() => BigMap.on && 'bigmap z' + (+BigMap.z).toFixed(2)); q(() => Walk.ride && 'ride'); q(() => VR.two && 'vr'); q(() => Net.role && 'net ' + Net.role);
-    q(() => `Q${Quality.cur().toFixed(1)}` + (Quality.bias ? ` bias ${Quality.bias}` : '')); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
+    q(() => `Q${Quality.cur().toFixed(1)}` + (Quality.pk ? ` res 1/${Quality.pk}` : '') + (Quality.mk ? ` mem 1/${Quality.mk}` : '')); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
     q(() => performance.memory && `heap ${Math.round(performance.memory.usedJSHeapSize / 1048576)}/${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB`);
     q(() => Render.rt && `${Render.rt.w}×${Render.rt.h}`); q(() => document.hidden && 'hidden');
     return new Date().toTimeString().slice(0, 8) + ' ' + p.join(' · ');

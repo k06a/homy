@@ -750,7 +750,7 @@ const WalkHud = Object.assign(Walk, {
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min + '';
-      case 'bias': return Quality.bias < -.1 ? '🔍' : Quality.bias > .1 ? '🏔️' : '';
+      case 'res': return Quality.size().join('×') + (Quality.mk > (Quality.pk || Quality.kd()) ? ' 🔒' : '');
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
       case 'tk': return '×' + this.tk;
@@ -761,7 +761,7 @@ const WalkHud = Object.assign(Walk, {
   rng(k, v, fin) {
     switch (k) {
       case 'fps': Quality.min = Quality.stops()[v] || 30; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fps', Quality.min); break;
-      case 'bias': Quality.bias = clamp(+v || 0, -2, 2); Quality.skip = true; if (fin) store.set('qbias', Quality.bias); break;
+      case 'res': { const k = Quality.pick(+v + 1); if (fin && k !== +v + 1) { const r = $('[data-rng=res]', this.hud); if (r) r.value = k - 1; toast('🔍 ' + tr('на более чёткую картинку не хватает памяти', 'not enough memory for a sharper picture'), 4000); } break; }
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
       case 'glow': Glow.setK(GLOW.ks[v] ?? 1); if (fin) Hdr.check(); break;
@@ -886,7 +886,7 @@ const WalkHud = Object.assign(Walk, {
         `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${picRow}</div>` +
         sl('✨', tr('Свечение', 'Glow'), 'glow', 0, GLOW.ks.length - 1, 1, Math.max(0, GLOW.ks.indexOf(Glow.k))) +
         sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-        sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
+        sl('🔍', tr('Разрешение ↔ FPS', 'Resolution ↔ FPS'), 'res', 0, Quality.kmax() - 1, 1, Quality.k() - 1) +
         `<div class="mrow"><span></span><small id="fps"></small></div>`;
     } else if (T === 's') {
       const errCnt = [...Guard.errs.values()].reduce((n, E) => n + E.n, 0);

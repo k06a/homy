@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  697: {
+    ru: [
+      "🔍 Новый ползунок «Разрешение ↔ FPS» в ☰: чёткость картинки теперь выбираешь ты, от родных пикселей экрана до самой крупной сетки, и каждый шаг в сторону FPS рисует меньше пикселей. Игра больше не занижает разрешение сама: ради частоты кадров она меняет только дальность",
+      "🏘️ Вход в город идёт ровнее: перепись жителей, сеть для машин и канализацию под улицами фоновый поток теперь строит вместе с планом города",
+    ],
+    en: [
+      "🔍 A new slider, Resolution ↔ FPS, in ☰: how sharp the picture is, is yours to choose now, from the screen's own pixels to the coarsest grid, and every step towards FPS draws fewer pixels. The game no longer lowers the resolution by itself: for the frame rate it changes the distance only",
+      "🏘️ Coming into a town is smoother: the census of its people, the net for its cars and the sewers under its streets are now made by a background thread together with the plan of the town",
+    ],
+  },
   696: {
     ru: [
       "🏙️ Въезд и подлёт к городу больше не подтормаживают из-за его плана: план города целиком строит фоновый поток и отдаёт игре готовым (раньше игра строила его сама, по кусочку в каждом кадре)",

@@ -434,11 +434,29 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   first (to `RB0`), then into the quality as far as the memory lets it, then into the reach again, up to the farthest the world is
   ever shown; when the rate falls the reach gives back before the quality does and stays under what failed for a while, and when
   the memory is over it is halved before the quality is lowered. It stays while the player moves (the far look of a still camera,
-  `sb`, comes on top and only once neither has anywhere to grow). The player's ⚖️ slider still moves the same budget between
-  sharpness and distance. A new thing the frame can buy gets a number of its own the same way when it is paid in another resource
+  `sb`, comes on top and only once neither has anywhere to grow). (The ⚖️ slider that moved the same budget between sharpness and
+  distance is gone: see the next rule.) A new thing the frame can buy gets a number of its own the same way when it is paid in another resource
   than the ones there are. Test: `tools/fps.test.mjs` (a memory that holds the quality at 2: the view goes to the limit while the
   player moves; a reach that costs frames past ×8 settles under it and the quality is never lowered for it; from a low start the
   distance first; over the memory the reach is halved first; a frame too heavy: the reach goes, then the quality finds its level).
+- **The pixels are the player's, the distance is the controller's** (`Quality.pick`, `Quality.k`, the slider 🔍 Resolution ↔ FPS of
+  the ☰ menu). One number moved both the pixels and the view, and the controller's judgement of the pixels failed twice on fast
+  devices: a browser that held 30 frames (above), and a phone that drew 60 frames a second in 2 ms of work each and was kept at
+  264×478 of its 1320×2388 with two thirds of its memory free. How sharp a picture is against how many frames it leaves is a
+  taste, and a taste is a setting, not something to guess: the picture is drawn at `k` screen pixels a game pixel (whole steps,
+  `Render.plan`), the slider chooses `k` from 1 (the screen's own pixels) to the step that leaves `RES_MIN` pixels across, and
+  every step towards FPS draws fewer pixels. Untouched it stands where a game pixel is about `RES_CSS` pixels of the page
+  (`kd`). The controller holds the frame rate with the distance alone (`q`: the view, `rb`: the reach): a frame that is too
+  heavy shortens the view and never touches the player's pixels. Memory still comes first, because a page the browser kills
+  has no picture at all: a sharper picture that does not fit under `QFIT` is not chosen (the slider goes back and says why),
+  and over the budget, with the distance already given back, the picture goes a step coarser whatever the slider says (`mk`,
+  shown as 🔒 beside the size). A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
+  `?perf` report carries the state of the controller (`ctl`: which cap, ceiling or memory floor holds the picture where it
+  stands), so the next report of a picture that looks wrong names its cause. The general rule: **what the game cannot measure
+  as better or worse is not for it to decide; it gets a setting, and the automation works inside it.** Tests:
+  `tools/fps.test.mjs` (the steps of the slider on a phone and a monitor, every step fewer pixels, the same pixels at every
+  quality, the choice against the memory, the floor of the memory, a heavy frame that costs distance only),
+  `tools/slim.test.mjs` part `step` (in the page: a step of the slider is weighed before it is taken).
 - **What the player switched on stays on, and a switch shows what the screen shows.** The game never takes a setting back for speed:
   there is no governor that switches a feature off. A feature that costs too much on a device gets a cheaper way of doing the same
   thing, chosen by what each way costs there, never by the device's name (the hand-over to the HDR canvas is `copy` or `read`,
@@ -4085,7 +4103,7 @@ Design and migration: `docs/WORLDGEN.md`.
     is never nearer to the player than in the large one, on foot or in flight (`Land.lvo`, `Land.lvm`: 32 cells, as far as the
     light of the sky spreads; parts `canvas` and `light`).
   - *A report of a visit names its world.* Neither report could be visited again: the place was in it, the world was not. The
-    log keeps the code of the world last played in and the player's choice between sharpness and distance (`Log.world`, the
+    log keeps the code of the world last played in and the player's choice on the slider Resolution ↔ FPS (`Log.world`, the
     `world:` line of a report; `tools/log.test.mjs`).
   - *A report of a visit says how the visit began.* Later reports ended six to forty seconds after their start with the count far
     under the budget: what such a visit holds is not what ended it, and what was in the tab before it was nowhere in the report.

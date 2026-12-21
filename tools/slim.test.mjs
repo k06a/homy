@@ -96,32 +96,30 @@ try {
   }
 
   if (on('step')) {
-    console.log('step: a step of the quality is weighed before it is taken');
+    console.log('step: a step of the picture is weighed before it is taken');
     // the picture of this screen by pixel size, as a rule on numbers
     const P = await ev(`(() => { const R = G.Render, a = R.plan(1320, 2388, 600), b = R.plan(1320, 2388, 900); return { a, b, wa: R.weigh(a[1], a[2], 1320, 2388, 20, false), wb: R.weigh(b[1], b[2], 1320, 2388, 20, false), big: R.weigh(a[1], a[2], 1320, 2388, 20, true) }; })()`);
     ok(P.a[0] === 2 && P.a[1] === 660 && P.a[2] === 1194 && P.b[0] === 1 && P.b[1] === 1320, `the pixels move in whole steps of the screen: ${P.a[1]}×${P.a[2]} at two screen pixels a game pixel, then ${P.b[1]}×${P.b[2]}`);
     ok(P.wb - P.wa > 60 * MB && P.wa < 24 * MB && P.big - P.wa > 18 * MB, `that one step is ${((P.wb - P.wa) / MB).toFixed(0)} MB (${(P.wa / MB).toFixed(0)} → ${(P.wb / MB).toFixed(0)}; a canvas of the screen's size made the smaller picture ${(P.big / MB).toFixed(0)})`);
-    // the controller: the sharpest picture chosen, the quality one step under the screen's own pixels, good frames, everything else free
-    const run = `(pad) => { ${HOLD} const R = G.Render, w = G.Walk.w, kq = { lock: Q.lock, q: Q.q, bias: Q.bias, mt: Q.memTest, best: Q.best };
-      Q.bias = -2; Q.lock = null; Q.q = 3.3; R.pixel = Q.px(); R.resize(); const k0 = R.rt.k, g = Q.grow(3.8);
+    // the slider (Quality.pick): the picture at two screen pixels a game pixel, the player asks for the screen's own pixels, everything else free
+    const run = `(pad) => { ${HOLD} const R = G.Render, w = G.Walk.w, kq = { lock: Q.lock, pk: Q.pk, mk: Q.mk };
+      Q.lock = null; Q.mk = 0; Q.d1 = 1; Q.pk = 2; R.pixel = Q.px(); R.resize(); const k0 = R.rt.k, g = Q.growK(1);
       M.world = w.mem(); M.js = 45 * MB; M.wk = 40 * MB; M.wover = 0; const free = 312 - M.whole(); M.setTex('pad', Math.max(0, free - pad) * MB);   // pad: MB left under the bound of the whole
-      const before = M.over(), fits = Q.fits(3.8), fits2 = Q.fits(3.55);
-      const rb0 = Q.rb; Q.rb = Q.RB0;   // (the reach has had its first share of the frames to spare: the step under test is the quality's)
-      Q.skip = false; Q.good = 4; Q.bad = 0; Q.cap = Q.mcap = 99; Q.lim = 0; Q.sb = 1; Q.dn = null; Q.downs = 0; Q.sT = performance.now() + 1e6; Q.vr = false; const t = performance.now() + 5000; Q.t = t - 1000; Q.n = 59; Q.tick(t, 1 / 60);
-      const q = Q.q, px = Q.px(q); M.setTex('pad', 0); Q.rb = rb0; Object.assign(Q, { lock: kq.lock, q: kq.q, bias: kq.bias, best: kq.best }); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, fits, fits2, q, k1: R.plan(1320, 2388, px)[0], fps: Q.fps }; }`;
+      const before = M.over(), fits = Q.fits(1), k = Q.pick(1), size = Q.size().join('×');
+      M.setTex('pad', 0); Object.assign(Q, kq); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, fits, k, size }; }`;
     const tight = await ev(`(${run})(${60})`), loose = await ev(`(${run})(${140})`);
-    ok(tight.k0 === 2 && tight.g > 60, `one step of the quality from here is the screen's own pixels: ${tight.g.toFixed(0)} MB of textures`);
-    ok(tight.before < .85 && !tight.fits && !tight.fits2, `at ×${tight.before.toFixed(2)} of the budget (under the old line of ×0.85) the step does not fit`);
-    ok(tight.q === 3.3 && tight.k1 === 2, `and is not taken: the quality stays at ${tight.q} after good frames (${tight.fps.toFixed(0)} a second)`);
-    ok(loose.fits && loose.q > 3.3 && loose.k1 === 1, `with room for it (×${loose.before.toFixed(2)}) the same step is taken: quality ${loose.q}, the screen's own pixels`);
+    ok(tight.k0 === 2 && tight.g > 60, `one step of the slider from here is the screen's own pixels: ${tight.g.toFixed(0)} MB of textures`);
+    ok(tight.before < .85 && !tight.fits, `at ×${tight.before.toFixed(2)} of the budget (under the old line of ×0.85) the step does not fit`);
+    ok(tight.k === 2, `and is not taken: the picture stays at ${tight.size} whatever the slider asks`);
+    ok(loose.fits && loose.k === 1, `with room for it (×${loose.before.toFixed(2)}) the same step is taken: ${loose.size}, the screen's own pixels`);
   }
   if (on('report')) {
     console.log('report: a report of a visit names its world');
-    const r = await ev(`(() => { const L = G.Log, w = G.Walk.w, Q = G.Quality, b = Q.bias, rec = L.rec(), t = L.text(rec); Q.bias = -2; const s2 = L.snap(); Q.bias = 0; const s0 = L.snap(); Q.bias = b;
-      return { wd: rec.wd, code: w.code, dec: !!G.Seed.dec(rec.wd).ok, line: t.split('\\n').indexOf('world: ' + rec.wd), none: L.text({ n: 1, t0: 0, ctx: 'x', dev: 'd', lines: [] }).includes('world:'), s2: / · Q[\\d.]+ bias -2 · /.test(s2), s0: !/bias/.test(s0) }; })()`);
+    const r = await ev(`(() => { const L = G.Log, w = G.Walk.w, Q = G.Quality, b = Q.pk, rec = L.rec(), t = L.text(rec); Q.pk = 2; const s2 = L.snap(); Q.pk = 0; const s0 = L.snap(); Q.pk = b;
+      return { wd: rec.wd, code: w.code, dec: !!G.Seed.dec(rec.wd).ok, line: t.split('\\n').indexOf('world: ' + rec.wd), none: L.text({ n: 1, t0: 0, ctx: 'x', dev: 'd', lines: [] }).includes('world:'), s2: / · Q[\\d.]+ res 1\\/2 · /.test(s2), s0: !/ res /.test(s0) }; })()`);
     ok(r.wd && r.dec && r.wd.length >= 10, `the log keeps the code of the world played in (${String(r.wd).slice(0, 16)}…), a seed the start screen reads`);
     ok(r.line === 3 && !r.none, 'the report shows it in a line of its own under the last state, and a log without a world has no such line');
-    ok(r.s2 && r.s0, 'the state names the choice between sharpness and distance when one was made');
+    ok(r.s2 && r.s0, 'the state names the choice of the slider Resolution ↔ FPS when one was made');
   }
   ok(errs.length === 0, 'no errors on the page' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(bad ? `slim.test: ${bad} of ${n} checks FAILED` : `slim.test: ${n} checks passed`);

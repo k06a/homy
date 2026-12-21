@@ -37,16 +37,31 @@ const Quality = {
   fine: 3,
   lodK: 1,   // tests: rings this many times further out (a finer reference picture to compare with)
   acuity(pa) { this.fine = Math.min(3, 2 * Math.max(1, 2.909e-4 / pa)); },   // pa: the angle of one game pixel as the eye sees it, radians
-  // The player's one choice besides the frame rate: where the same budget goes (☰ → ⚖️). bias < 0 spends it on sharpness
-  // (more pixels, a shorter view), bias > 0 on distance (a far horizon in bigger pixels). Far cubes are measured in pixels,
-  // so they follow by themselves and stay as small for the eye as the picture allows. Half the pixels halve both the filling
-  // and every ring of far tiles, and a view twice as long is only one more ring: a step of bias is a square root of two
-  // in pixels across and a power and a half in distance. The frame rate controller then finds the quality number.
-  bias: clamp(+store.get('qbias', 0) || 0, -2, 2),
+  // THE PIXELS ARE THE PLAYER'S, THE DISTANCE IS THE CONTROLLER'S. The controller used to move both with the one number q, and its
+  // judgement of the pixels failed twice on fast devices (a browser that held 30 frames; a phone that drew 60 frames a second in
+  // 2 ms of work each and was kept at 264×478). How sharp the picture is against how many frames it leaves is a taste, and a taste
+  // is a setting: one slider (☰ → 🔍, Resolution ↔ FPS). The picture is drawn at k screen pixels a game pixel (whole steps: a game
+  // pixel that covered a fraction of a screen pixel would shimmer), the slider chooses k from 1 (the screen's own pixels) to
+  // the k that leaves RES_MIN pixels across the short side, and every step towards FPS draws fewer pixels. Untouched it stands where
+  // a game pixel is about RES_CSS pixels of the page (kd). The controller holds the frame rate with the distance alone (q: view,
+  // rb: reach). The memory still comes first: a picture that does not fit is not chosen (pick), and over the budget, with the
+  // distance already given back, the picture goes a step coarser whatever the slider says (mk: the menu shows 🔒).
+  // A headset keeps its own law (its pixels follow q), and so do automated pictures (a fixed small size).
+  RES_MIN: 180, RES_CSS: 1.25, bias: 0,
+  pk: Math.max(0, +store.get('qk', 0) | 0), mk: 0,
+  short() { const S = Render.scr(); return Math.min(S[0], S[1]); },
+  kmax() { return Math.max(1, Math.floor(this.short() / this.RES_MIN)); },
+  kd() { return Math.max(1, Math.round(Math.min(window.devicePixelRatio || 1, 3) / this.RES_CSS)); },
+  k() { if (Mem.died && !this.d1) { this.d1 = 1; this.mk = (this.pk || this.kd()) + 1; } return clamp(Math.max(this.pk || this.kd(), this.mk), 1, this.kmax()); },   // (a page that died starts a step coarser)
+  size(k = this.k()) { const S = Render.scr(), p = Render.plan(S[0], S[1], Math.min(S[0], S[1]) / k); return [p[1], p[2]]; },
+  growK(k) { return Math.max(0, Render.cost(this.short() / k) - Render.cost(Render.pixel)); },
+  fits(k) { return Mem.over(this.growK(k)) < this.QFIT; },
+  // the player's choice → the k taken: a finer picture only as far as the memory holds it
+  pick(k) { k = clamp(Math.round(k), 1, this.kmax()); const k0 = this.k(); while (k < k0 && !this.fits(k)) k++; this.pk = k; if (k >= this.mk) this.mk = 0; this.skip = true; this.good = this.bad = 0; store.set('qk', k); return k; },
   err() { return this.fine; },
-  view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2 + this.bias * 1.5)); },
-  px(q = this.cur()) { const b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
-    return b * (this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3)); },
+  view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
+  px(q = this.cur()) { if (this.lock != null && navigator.webdriver) return 180 * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
+    return this.vr ? 180 * Math.pow(2, q / 2) : this.short() / this.k(); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
     return this.vr ? b : Math.min(this.min, this.lim || b, b); },
   // A ceiling the quality does not move: the browser or the system holds the frames at some rate whatever the frame costs (Safari's Low
@@ -79,8 +94,8 @@ const Quality = {
   },
   // A STEP IS WEIGHED BEFORE IT IS TAKEN. The pixels move in whole steps of the screen (k screen pixels a game pixel), so one step of
   // the quality may ask for every texture of the picture's size at once: on a phone of 1320×2388 the step to its own pixels is 47 MB,
-  // and "no step up above 85% of the budget" let it be taken at 84%. fits(q): with the picture of quality q (Render.cost) the count
-  // would still stand under QFIT of the budget; a step up that does not fit is not taken, and a smaller one is tried in its place.
+  // and "no step up above 85% of the budget" let it be taken at 84%. fits(k): with the picture at k screen pixels a game pixel
+  // (Render.cost) the count would still stand under QFIT of the budget; a finer picture that does not fit is not chosen (pick).
   // THE DISTANCE IS A SECOND THING THE FRAME BUYS, AND IT IS NOT PAID IN MEMORY. The quality q makes the near rings finer, and those are
   // what the memory of a device holds (measured: the meshes of a view of 1 km at q 1.5 take 22 MB, of 2.9 km at q 4.5 74 MB, and of
   // 2.9 km or 8 km at q 1.5 22 to 23 MB: the far rings and the ray of the horizon weigh next to nothing). Tied to q alone, the view of
@@ -93,8 +108,6 @@ const Quality = {
   reach(r) { this.rb = Math.max(1, r); this.skip = true; this.good = this.bad = 0; store.set('qr', +this.rb.toFixed(2)); },
   far() { return Math.min(this.VMAX, this.view() * this.rb); },   // how far the world is shown at this quality and reach (the far look and the ray horizon come on top)
   QFIT: .85,
-  grow(q) { return this.vr ? 0 : Math.max(0, Render.cost(this.px(q)) - Render.cost(Render.pixel)); },
-  fits(q) { return Mem.over(this.grow(q)) < this.QFIT; },
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -119,6 +132,7 @@ const Quality = {
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
     if (mo > 1 && this.rb > 1 && t > this.mT) { this.mT = t + 3000; this.reach(this.rb / 2); return; }   // then the reach
     if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
+    if (mo > 1 && t > this.mT && !vr && this.lock == null && this.k() < this.kmax()) { this.mT = t + 3000; this.mk = this.k() + 1; this.skip = true; Log.add('mem', `over budget ×${mo.toFixed(2)} with the distance given back: the picture a step coarser (${this.size().join('×')})`); return; }
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
@@ -139,6 +153,6 @@ const Quality = {
     if (this.bad >= (idle ? 2 : 3) && this.rb > 1) { this.rcap = this.rb / this.RBS; this.rcapT = t + this.wait; this.reach(this.rb / (this.RBS * this.RBS)); }   // the distance gives back first
     else if (this.bad >= (idle ? 2 : 3) && this.q > 0) { if (!this.deaf) this.qd = this.q; this.dn = { q: this.q, f: fps, n: 0 }; this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
     else if (this.good >= 4 && mo < this.QFIT) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99);
-      if (more && this.rb < this.RB0) this.reach(rn); else if (this.q + s <= m && this.fits(this.q + s)) this.set(this.q + s); else if (this.q + .25 <= m && this.fits(this.q + .25)) this.set(this.q + .25); else if (more) this.reach(rn); }
+      if (more && this.rb < this.RB0) this.reach(rn); else if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); else if (more) this.reach(rn); }
   },
 };
