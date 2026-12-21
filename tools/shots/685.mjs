@@ -1,4 +1,4 @@
-// Build 684: a town is one plan on the page and in the blocks of the world (tools/handover.test.mjs). The world of the report: a new
+// Build 685: a town is one plan on the page and in the blocks of the world (tools/handover.test.mjs). The world of the report: a new
 // game in a town, seed 20261133, the town of Upper Hampton 4 km from home. Its tallest house, a tower on a podium, stood in the plan
 // of the page (furniture, lifts, residents) while the blocks of the world held another, low house there. The line at the top is
 // written from the game's numbers at that moment: the height of the house in the plan and the top block of the world on its place.
