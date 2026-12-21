@@ -67,7 +67,7 @@ export const SLOT_EN = {
   'Полотно': 'Door panel', 'Портал': 'Surround', 'Поручень': 'Handrail', 'Поручни': 'Handrails', 'Посуда': 'Dishes', 'Провод': 'Cable', 'Проигрыватель': 'Player', 'Проступи': 'Treads',
   'Профиль': 'Profile', 'Птичка': 'Bird', 'Пуговица': 'Button', 'Радиатор': 'Radiator', 'Раковина': 'Basin', 'Рама': 'Frame', 'Рамки': 'Frames', 'Растения': 'Plants', 'Рейки': 'Slats',
   'Рельсы': 'Rails', 'Решётка': 'Grate', 'Ручка': 'Handle', 'Ручки': 'Handles', 'Рыбка': 'Fish', 'Рыбки': 'Fishes', 'Рычаг': 'Lever', 'Салон': 'Interior', 'Сапоги': 'Boots',
-  'Саундбар': 'Soundbar', 'Свет': 'Light', 'Свеча': 'Candle', 'Свечи': 'Candles', 'Седло': 'Saddle', 'Секундная': 'Second hand', 'Серединки': 'Centers', 'Сиденье': 'Seat', 'Сиденья': 'Seats',
+  'Саундбар': 'Soundbar', 'Свет': 'Light', 'Створки': 'Door panels', 'Свеча': 'Candle', 'Свечи': 'Candles', 'Седло': 'Saddle', 'Секундная': 'Second hand', 'Серединки': 'Centers', 'Сиденье': 'Seat', 'Сиденья': 'Seats',
   'Синие': 'Blue', 'Скат': 'Chute', 'Солнце': 'Sun', 'Ставни': 'Shutters', 'Ствол': 'Trunk', 'Стебли': 'Stems', 'Стекло': 'Glass', 'Стены': 'Walls', 'Стойка': 'Stand', 'Стойки': 'Posts',
   'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Тент': 'Awning', 'Стулья': 'Chairs', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Синий маячок': 'Blue beacon', 'Прожектор': 'Searchlight', 'Красный маячок': 'Red beacon', 'Лестница': 'Ladder', 'Стрела': 'Boom', 'Страницы': 'Pages', 'Стрелки': 'Hands',
   'Ступени': 'Steps', 'Стёкла': 'Glass', 'Сумка': 'Bag', 'Суша': 'Land', 'Табличка': 'Plate', 'Ткань': 'Fabric', 'Топка': 'Firebox', 'Тосты': 'Toast', 'Тумба': 'Cabinet', 'Угли': 'Coals',

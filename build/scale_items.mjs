@@ -67,6 +67,8 @@ camp_set 2.0-3.0
 kayak 3.0-5.0
 coaster_car 1.8-2.6
 lift_chair 1.5-2.5
+lift_cab 2.0-2.3
+lift_door 2.0-2.1
 fest_crate 0.4-0.6
 circus_tent 15-40
 circus_wagon 4-6

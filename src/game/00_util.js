@@ -20,7 +20,7 @@ if (IN_WORKER) {
     const ext = 'gl canvas compile Stats FS_MAIN FOG_GLSL PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Smoke SMOKE Shade SHADE Vis VIS SimState Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
       + 'Quality Mouse Walk PW Build Drop Lock Dm Nav Occ Sim Spawn Aqua Etho Fauna FAUNA_SAY Flock FLOCK_DT FLOCK_DOG _turnF Legend Nest Night Aim Kin Minimap BigMap '
       + 'Navi Pilot PILOT_TR Plan RS Vcls VCLS Veh Movers Town TOWN_EMO TOWN_COL TOWN_NAMES TOWN_VEH RdFar Save GEN VR Life Ppl Feed posed Legs Grip Side Airway Ferry '
-      + 'Boat Flood Wet Hull Helm Lift Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '
+      + 'Boat Flood Wet Hull Helm Lift Hoist HOIST HOIST_RUN HOIST_PH Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '
       + 'Boom BoomCore Camp Caravan Evt Fair Fest Finds Fire Fix Fp Grass GRASS Ice IceVan Jet Lamps Law LAW Leash Me Mind PlazaLife Post Quake Relax Slip Taxi Till Train '
       + 'Ufo Who Catalog Favs Net Voice Pal UIStart P Perf Game News setLang OWN_U CRASH_DUST DRIVE_STEP LIFE_DOGS FEST_AT _turn LIFE_FUR SIM BALL_G '
       + 'FarLayer LIGHT_REACH PH EYE Cars ROUND SKY CRASH SUSP YARD WATER NB multi timed frame bench lastT Bg';

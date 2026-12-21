@@ -376,8 +376,10 @@ const Epoch = {
     else { const d = H.front(pod.G, dir, H.flen(pod.G, dir) >> 1, 1); P.homes.push(bd.hm = { x: d[0] + .5, z: d[1] + .5, b: bd }); }
 
     const lim = Math.min(f.len - 2 * pad - minW - 4, f.dep - pad - minD - 4);
-    const ins1 = lim >= 8 ? 4 : 2, rem = F - podN;
-    const has2 = rem >= 6 && lim >= (ins1 + 2) * 2;
+    // (HOIST_GW: the shaft of a tower keeps the width of its stairs and of the lift beside them, 49_dwell.js: it steps back less, or not at all)
+    const HO = ((P.L && P.L.T || 0).gw | 0) >= HOIST_GW, wid = f.len - 2 * pad, SW = minW - 4 + HOIST.W;
+    const ins1 = HO ? (lim >= 8 && wid - 8 >= SW ? 4 : wid - 4 >= SW ? 2 : 0) : lim >= 8 ? 4 : 2, rem = F - podN;
+    const has2 = rem >= 6 && lim >= (ins1 + 2) * 2 && (!HO || wid - 2 * (ins1 + 2) >= SW);
     const n1 = has2 ? Math.max(3, rem - rnd.int(2, 4)) : rem, n2 = rem - n1;
     const r1 = f.rc(pad + ins1, ins1, f.len - 1 - pad - ins1, f.dep - 1 - pad - ins1);
     const vs = [], m1 = K.mass(r1, dir, { up: 1, y0: podN * fh, n: n1, fa: faKey, roof: 'flat', par: 2, wl, w2, ac, gl });
