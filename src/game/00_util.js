@@ -176,7 +176,7 @@ const Log = {
     const p = [], q = f => { try { const v = f(); if (v) p.push(v); } catch (e) {} };
     q(() => Game.state); q(() => Walk.p && Game.state === 'walk' && `@${Walk.p.x | 0},${Walk.p.y | 0},${Walk.p.z | 0}`);
     q(() => BigMap.on && 'bigmap z' + (+BigMap.z).toFixed(2)); q(() => Walk.ride && 'ride'); q(() => VR.two && 'vr'); q(() => Net.role && 'net ' + Net.role);
-    q(() => `Q${Quality.cur().toFixed(1)}` + (Quality.pk ? ` res 1/${Quality.pk}` : '') + (Quality.mk ? ` mem 1/${Quality.mk}` : '')); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
+    q(() => `Q${Quality.cur().toFixed(1)}` + (Quality.pk ? ` res 1/${Quality.pk}` : '')); q(() => `${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB (gpu ${Math.round(Mem.gpu / 1048576)} cpu ${Math.round(Mem.cpu / 1048576)} tex ${Math.round(Mem.tex / 1048576)} world ${Math.round(Mem.world / 1048576)})`);
     q(() => performance.memory && `heap ${Math.round(performance.memory.usedJSHeapSize / 1048576)}/${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB`);
     q(() => Render.rt && `${Render.rt.w}×${Render.rt.h}`); q(() => document.hidden && 'hidden');
     return new Date().toTimeString().slice(0, 8) + ' ' + p.join(' · ');
@@ -327,7 +327,7 @@ const Mem = {
   // ends a page for everything it holds, and the rest (js: what JavaScript keeps on the page, wk: the worker threads) moved between
   // 30 and 130 MB in one visit of a phone while mb stood inside its budget: both visits ended seconds after the sum of all three had
   // passed 335 MB, with mb at 246 and 248 of 260. So the whole count has a bound of its own, MEM_ALL budgets, and over() is the
-  // fuller of the two. more: bytes a step about to be taken would add (Quality.fits), so a step is weighed before it is taken.
+  // fuller of the two. more: bytes a step about to be taken would add.
   whole() { return this.mb() + (this.js + this.wk) / 1048576; },
   over(more = 0) { const m = more / 1048576; return Math.max((this.mb() + m + this.wover / 1048576) / this.budget, (this.whole() + m) / (this.budget * MEM_ALL)); },
   small() { return this.budget < 400; },

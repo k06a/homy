@@ -117,7 +117,7 @@ const Perf = {
   // why the picture is what it is: the state of the frame rate controller, for a report (which number holds the quality where it stands)
   ctl() {
     const Q = Quality, r2 = v => +(+v || 0).toFixed(2), f = v => v >= 99 ? null : r2(v);
-    return { q: r2(Q.q), lock: Q.lock, hold: Q.min, target: r2(Q.target()), best: r2(Q.best), fps: r2(Q.fps), k: Q.k(), pk: Q.pk, mk: Q.mk, rb: r2(Q.rb), sb: Q.sb, cap: f(Q.cap), mcap: f(Q.mcap), rcap: Q.rcap >= 1e9 ? null : r2(Q.rcap), lim: r2(Q.lim), downs: Q.downs, wait: Math.round(Q.wait / 1000), mem: r2(Mem.over()), died: Mem.died ? 1 : 0, small: Mem.small() ? 1 : 0 };
+    return { q: r2(Q.q), lock: Q.lock, hold: Q.min, target: r2(Q.target()), best: r2(Q.best), fps: r2(Q.fps), k: Q.k(), pk: Q.pk, rb: r2(Q.rb), sb: Q.sb, cap: f(Q.cap), mcap: f(Q.mcap), rcap: Q.rcap >= 1e9 ? null : r2(Q.rcap), lim: r2(Q.lim), downs: Q.downs, wait: Math.round(Q.wait / 1000), mem: r2(Mem.over()), died: Mem.died ? 1 : 0, small: Mem.small() ? 1 : 0 };
   },
   madeList(M) { const r1 = v => +v.toFixed(1); return [...M].map(([k, e]) => [k, e.n, r1(e.ms), r1(e.off), r1(e.max), (Object.entries(e.by).sort((a, b) => b[1] - a[1])[0] || [''])[0]]).sort((a, b) => b[2] + b[3] - a[2] - a[3]); },
   rd: { n: 0, by: {} },

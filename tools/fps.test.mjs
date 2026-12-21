@@ -78,8 +78,8 @@ async function run(name, ms, sec, o = {}) {
 // THE PIXELS ARE THE PLAYER'S, THE DISTANCE IS THE CONTROLLER'S (the slider Resolution ↔ FPS). A phone of 440×796 page pixels, three
 // screen pixels to each (1320×2388): the report of 2026-12-21 had it at 264×478 with 60 frames a second of 2 ms of work each.
 {
-  const W = await game(), Q = W.Quality, R = W.Render, M = W.Mem, C = W.ctx, was = { w: C.innerWidth, h: C.innerHeight, d: C.devicePixelRatio, over: M.over, cost: R.cost, pk: Q.pk, mk: Q.mk, lock: Q.lock, vr: Q.vr };
-  const win = C.window || C; C.innerWidth = 440; C.innerHeight = 796; win.devicePixelRatio = C.devicePixelRatio = 3; Q.lock = null; Q.vr = false; Q.pk = 0; Q.mk = 0; Q.d1 = 1; M.over = () => .3; W.Store && 0;
+  const W = await game(), Q = W.Quality, R = W.Render, M = W.Mem, C = W.ctx, was = { w: C.innerWidth, h: C.innerHeight, d: C.devicePixelRatio, over: M.over, cost: R.cost, pk: Q.pk, lock: Q.lock, vr: Q.vr };
+  const win = C.window || C; C.innerWidth = 440; C.innerHeight = 796; win.devicePixelRatio = C.devicePixelRatio = 3; Q.lock = null; Q.vr = false; Q.pk = 0; M.over = () => .3; W.Store && 0;
   const S = R.scr();
   ok(S[0] === 1320 && S[1] === 2388, `(test) the screen of the phone: ${S[0]}×${S[1]}`);
   ok(Q.kd() === 2 && Q.size().join('×') === '660×1194', `untouched, the slider stands at two screen pixels a game pixel on this phone: ${Q.size().join('×')} (a game pixel about ${Q.RES_CSS} pixels of the page)`);
@@ -93,23 +93,20 @@ async function run(name, ms, sec, o = {}) {
   R.cost = px => 3e6 * Math.pow(1320 / px, -2) * 10;   // (a picture of the screen's own pixels: 30 MB)
   ok(Q.pick(4) === 4 && Q.k() === 4 && Q.size().join('×') === '330×597', `the player's choice is taken: ${Q.size().join('×')}`);
   ok(R.plan(S[0], S[1], Q.px())[0] === 4, 'and it is the picture the renderer plans');
-  M.over = more => .5 + more / (60 * 1048576); R.pixel = Q.px();
-  const k1 = Q.pick(1);
-  ok(k1 > 1 && k1 < 4 && Q.fits(k1) && !Q.fits(k1 - 1), `a sharper picture is chosen only as far as the memory holds it: asked for the screen's own pixels, got ${Q.size().join('×')}`);
-  M.over = () => .3; ok(Q.pick(1) === 1 && Q.size().join('×') === '1320×2388', 'with room for it the screen\'s own pixels are taken');
-  Object.assign(C, { innerWidth: was.w, innerHeight: was.h }); win.devicePixelRatio = C.devicePixelRatio = was.d; M.over = was.over; R.cost = was.cost; Q.pk = was.pk; Q.mk = was.mk; Q.lock = was.lock; Q.vr = was.vr;
+  M.over = () => 1.3; ok(Q.pick(1) === 1 && Q.k() === 1 && Q.size().join('×') === '1320×2388', `the choice is taken as it is, no weighing of the memory refuses it: ${Q.size().join('×')} with the budget at ×1.3`);
+  Object.assign(C, { innerWidth: was.w, innerHeight: was.h }); win.devicePixelRatio = C.devicePixelRatio = was.d; M.over = was.over; R.cost = was.cost; Q.pk = was.pk; Q.lock = was.lock; Q.vr = was.vr;
 }
-// the memory is over with the distance already given back: the picture goes a step coarser whatever the slider says, and says so
+// the memory is over with the distance already given back: the pixels stay the player's all the same
 {
-  const r = await run('resmem', () => 1000 / 60, 8, { q0: 0, rb0: 1, pre: (Q, W) => { W.Mem.over = () => 1.1; Q.pk = 1; Q.mk = 0; Q.d1 = 1; W.ctx.innerWidth = 440; W.ctx.innerHeight = 796; (W.ctx.window || W.ctx).devicePixelRatio = W.ctx.devicePixelRatio = 3; } });
-  ok(r.Q.pk === 1 && r.Q.mk >= 2 && r.Q.k() === r.Q.mk, `over the budget at Q0 the picture is made coarser step by step (1/${r.Q.k()} after 8 s), the player's choice is kept (1/${r.Q.pk})`);
-  r.Q.mk = 0; r.Q.pk = 0;
+  const r = await run('resmem', () => 1000 / 60, 8, { q0: 0, rb0: 1, pre: (Q, W) => { W.Mem.over = () => 1.1; Q.pk = 1; W.ctx.innerWidth = 440; W.ctx.innerHeight = 796; (W.ctx.window || W.ctx).devicePixelRatio = W.ctx.devicePixelRatio = 3; } });
+  ok(r.Q.pk === 1 && r.Q.k() === 1 && r.Q.size().join('×') === '1320×2388', `over the budget at Q0 for 8 s the picture is still the one chosen (${r.Q.size().join('×')})`);
+  r.Q.pk = 0;
 }
 // a frame too heavy for the rate: the controller gives the distance back and leaves the player's pixels alone
 {
   const heavy = (q, t, Q) => Math.max(1000 / 60, 12 * Math.pow(2, q / 4));
-  const r = await run('resfps', heavy, 90, { q0: 5, pre: (Q, W) => { W.Mem.over = () => .3; Q.pk = 2; Q.mk = 0; Q.d1 = 1; W.ctx.innerWidth = 440; W.ctx.innerHeight = 796; (W.ctx.window || W.ctx).devicePixelRatio = W.ctx.devicePixelRatio = 3; } });
-  ok(r.end < 5 && r.Q.k() === 2 && r.Q.mk === 0, `a frame too heavy at Q5: the distance went down (Q ${r.end.toFixed(2)}), the pixels stayed the player's (1/${r.Q.k()})`);
+  const r = await run('resfps', heavy, 90, { q0: 5, pre: (Q, W) => { W.Mem.over = () => .3; Q.pk = 2; W.ctx.innerWidth = 440; W.ctx.innerHeight = 796; (W.ctx.window || W.ctx).devicePixelRatio = W.ctx.devicePixelRatio = 3; } });
+  ok(r.end < 5 && r.Q.k() === 2, `a frame too heavy at Q5: the distance went down (Q ${r.end.toFixed(2)}), the pixels stayed the player's (1/${r.Q.k()})`);
   r.Q.pk = 0;
 }
 console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

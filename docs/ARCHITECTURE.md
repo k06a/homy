@@ -447,13 +447,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   `Render.plan`), the slider chooses `k` from 1 (the screen's own pixels) to the step that leaves `RES_MIN` pixels across, and
   every step towards FPS draws fewer pixels. Untouched it stands where a game pixel is about `RES_CSS` pixels of the page
   (`kd`). The controller holds the frame rate with the distance alone (`q`: the view, `rb`: the reach): a frame that is too
-  heavy shortens the view and never touches the player's pixels. Memory still comes first, because a page the browser kills
-  has no picture at all: a sharper picture that does not fit under `QFIT` is not chosen (the slider goes back and says why),
-  and over the budget, with the distance already given back, the picture goes a step coarser whatever the slider says (`mk`,
-  shown as 🔒 beside the size). A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
-  `?perf` report carries the state of the controller (`ctl`: which cap, ceiling or memory floor holds the picture where it
+  heavy shortens the view and never touches the player's pixels. The choice is exact: the picture
+  is the size the slider shows, and no weighing of memory refuses a step or coarsens it afterwards (a first version did both
+  and marked it with a lock; a slider that sometimes does not obey is not a setting). A budget over its line is paid with the
+  distance like a heavy frame is. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
+  `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it
   stands), so the next report of a picture that looks wrong names its cause. The general rule: **what the game cannot measure
-  as better or worse is not for it to decide; it gets a setting, and the automation works inside it.** Tests:
+  as better or worse is not for it to decide; it gets a setting, the setting is obeyed exactly, and the automation works inside it.** Tests:
   `tools/fps.test.mjs` (the steps of the slider on a phone and a monitor, every step fewer pixels, the same pixels at every
   quality, the choice against the memory, the floor of the memory, a heavy frame that costs distance only),
   `tools/slim.test.mjs` part `step` (in the page: a step of the slider is weighed before it is taken).

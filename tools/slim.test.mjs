@@ -101,17 +101,15 @@ try {
     const P = await ev(`(() => { const R = G.Render, a = R.plan(1320, 2388, 600), b = R.plan(1320, 2388, 900); return { a, b, wa: R.weigh(a[1], a[2], 1320, 2388, 20, false), wb: R.weigh(b[1], b[2], 1320, 2388, 20, false), big: R.weigh(a[1], a[2], 1320, 2388, 20, true) }; })()`);
     ok(P.a[0] === 2 && P.a[1] === 660 && P.a[2] === 1194 && P.b[0] === 1 && P.b[1] === 1320, `the pixels move in whole steps of the screen: ${P.a[1]}×${P.a[2]} at two screen pixels a game pixel, then ${P.b[1]}×${P.b[2]}`);
     ok(P.wb - P.wa > 60 * MB && P.wa < 24 * MB && P.big - P.wa > 18 * MB, `that one step is ${((P.wb - P.wa) / MB).toFixed(0)} MB (${(P.wa / MB).toFixed(0)} → ${(P.wb / MB).toFixed(0)}; a canvas of the screen's size made the smaller picture ${(P.big / MB).toFixed(0)})`);
-    // the slider (Quality.pick): the picture at two screen pixels a game pixel, the player asks for the screen's own pixels, everything else free
-    const run = `(pad) => { ${HOLD} const R = G.Render, w = G.Walk.w, kq = { lock: Q.lock, pk: Q.pk, mk: Q.mk };
-      Q.lock = null; Q.mk = 0; Q.d1 = 1; Q.pk = 2; R.pixel = Q.px(); R.resize(); const k0 = R.rt.k, g = Q.growK(1);
+    // the slider (Quality.pick): the picture at two screen pixels a game pixel, the player asks for the screen's own pixels with the memory tight
+    const run = `(pad) => { ${HOLD} const R = G.Render, w = G.Walk.w, kq = { lock: Q.lock, pk: Q.pk };
+      Q.lock = null; Q.pk = 2; R.pixel = Q.px(); R.resize(); const k0 = R.rt.k, g = R.cost(Q.short()) - R.cost(R.pixel);
       M.world = w.mem(); M.js = 45 * MB; M.wk = 40 * MB; M.wover = 0; const free = 312 - M.whole(); M.setTex('pad', Math.max(0, free - pad) * MB);   // pad: MB left under the bound of the whole
-      const before = M.over(), fits = Q.fits(1), k = Q.pick(1), size = Q.size().join('×');
-      M.setTex('pad', 0); Object.assign(Q, kq); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, fits, k, size }; }`;
-    const tight = await ev(`(${run})(${60})`), loose = await ev(`(${run})(${140})`);
+      const before = M.over(), k = Q.pick(1), size = Q.size().join('×');
+      M.setTex('pad', 0); Object.assign(Q, kq); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, k, size }; }`;
+    const tight = await ev(`(${run})(${60})`);
     ok(tight.k0 === 2 && tight.g > 60, `one step of the slider from here is the screen's own pixels: ${tight.g.toFixed(0)} MB of textures`);
-    ok(tight.before < .85 && !tight.fits, `at ×${tight.before.toFixed(2)} of the budget (under the old line of ×0.85) the step does not fit`);
-    ok(tight.k === 2, `and is not taken: the picture stays at ${tight.size} whatever the slider asks`);
-    ok(loose.fits && loose.k === 1, `with room for it (×${loose.before.toFixed(2)}) the same step is taken: ${loose.size}, the screen's own pixels`);
+    ok(tight.k === 1 && tight.size === '1320×2388', `the player's step is taken as asked with the budget at ×${tight.before.toFixed(2)}: ${tight.size} (no weighing of the memory stands between the slider and the picture)`);
   }
   if (on('report')) {
     console.log('report: a report of a visit names its world');

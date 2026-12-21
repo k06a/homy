@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  700: {
+    ru: [
+      "🔍 Ползунок «Разрешение ↔ FPS» теперь слушается всегда: картинка ровно того размера, который выбран, игра больше не отказывает в шаге и не огрубляет её из-за памяти",
+    ],
+    en: [
+      "🔍 The Resolution ↔ FPS slider is always obeyed now: the picture is exactly the size chosen, the game no longer refuses a step or coarsens it for the sake of memory",
+    ],
+  },
   699: {
     ru: [
       "🔍 Новый ползунок «Разрешение ↔ FPS» в ☰: чёткость картинки теперь выбираешь ты, от родных пикселей экрана до самой крупной сетки, и каждый шаг в сторону FPS рисует меньше пикселей. Игра больше не занижает разрешение сама: ради частоты кадров она меняет только дальность",

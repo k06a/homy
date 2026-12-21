@@ -750,7 +750,7 @@ const WalkHud = Object.assign(Walk, {
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min + '';
-      case 'res': return Quality.size().join('×') + (Quality.mk > (Quality.pk || Quality.kd()) ? ' 🔒' : '');
+      case 'res': return Quality.size().join('×');
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
       case 'tk': return '×' + this.tk;
@@ -761,7 +761,7 @@ const WalkHud = Object.assign(Walk, {
   rng(k, v, fin) {
     switch (k) {
       case 'fps': Quality.min = Quality.stops()[v] || 30; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fps', Quality.min); break;
-      case 'res': { const k = Quality.pick(+v + 1); if (fin && k !== +v + 1) { const r = $('[data-rng=res]', this.hud); if (r) r.value = k - 1; toast('🔍 ' + tr('на более чёткую картинку не хватает памяти', 'not enough memory for a sharper picture'), 4000); } break; }
+      case 'res': Quality.pick(+v + 1); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
       case 'glow': Glow.setK(GLOW.ks[v] ?? 1); if (fin) Hdr.check(); break;
