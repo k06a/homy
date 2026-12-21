@@ -3083,7 +3083,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   worker serves the one reader it was sent for:** the cell is what `Terr.at` lays the land by; the lines the navigator and the
   traffic ask for are still the page's own, so a road may be two objects on the page, and whoever compares the land's road with
   a vehicle's compares keys (`Roads.same`), never objects. One key is one object among the copies (`N.sh`: a road crosses many
-  cells and comes with each). **What a road is travels with the road:** once every cell of a box is on the page `Roads.list`
+  cells and comes with each). **A road known only by its name is not a road yet:** a record that names a road of a cell which has
+  not come holds a stand-in for it (`{ key, stub }`), filled in place when that cell comes. The lists leave stand-ins out
+  (`Roads.listAvail`, `Rail.listAvail`); whoever reaches a road through another record (the two ways of a crossing, `j.A` and `j.B`)
+  asks `Roads.whole` first and comes again: the barriers of a level crossing read the width of the road's class from a stand-in
+  (the railway had come, the road had not), threw in every frame, and the guard rested all the trains for seconds at a time.
+  Guard: `tools/gatestub.test.mjs` (no barriers and no throw for a stand-in, barriers when the road has come, no way of a crossing
+  read above the net without the question). **What a road is travels with the road:** once every cell of a box is on the page `Roads.list`
   answers from the cells, so the navigator and the traffic do meet the copies. Whatever a reader needs of a road beyond its line
   (its two nodes in the graph of the navigator, `na` and `nb`) is therefore set where the road is made or follows from the road
   by one rule (`Roads.nodes`), never written from outside onto the one object the page happened to hold: a road with no

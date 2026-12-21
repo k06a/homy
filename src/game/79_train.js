@@ -338,7 +338,8 @@ const Train = {
   gy(x, z, y) { if (!Town.loaded(x, z)) return null; const g = Ground.at(x, z, y); return g == null ? null : g; },
   mkGate(r, j) {
     const it = Town.it('rail_gate'); if (!it) return null;
-    const rA = !!j.A.rail, O = rA ? j.B : j.A, tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];
+    const rA = !!j.A.rail, O = rA ? j.B : j.A; if (!Roads.whole(O)) return null;   // (the road of the crossing has not come from the workers yet: gate() asks again)
+    const tO = rA ? j.tb : j.ta, tR = rA ? j.ta : j.tb, sn = Math.max(.42, j.sn), w = RD_CLS[O.cls].w, a = (RL_W + 3) / sn, g = [];
     for (const sg of [1, -1]) {
       const tx = tO[0] * sg, tz = tO[1] * sg, nx = -tz, nz = tx, x = j.x - tx * a + nx * (w + 1.5), z = j.z - tz * a + nz * (w + 1.5), yaw = Math.atan2(-nx, -nz);
       const st = [0, 1, 2].map(q => { const sl = defSlots(it); sl[2][0] = q === 1 ? '#ff3a2a' : '#4a1512'; sl[3][0] = q === 2 ? '#ff3a2a' : '#4a1512'; const o = Town.make(it, sl, x, 0, z, yaw); o.rad = 10; return o; });

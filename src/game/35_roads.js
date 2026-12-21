@@ -682,6 +682,10 @@ const Roads = {
     return this.hasCells(L.T, N, x0, z0, x1, z1);
   },
   // Progressive non-blocking list from already-warmed N.cells when workers are active (falls back to synchronous list in single-thread/tests)
+  // A ROAD KNOWN ONLY BY ITS NAME IS NOT A ROAD YET (docs/ARCHITECTURE.md): take() puts a stand-in { key, stub } where a record names a
+  // road whose own cell has not come from the workers. The lists leave stand-ins out; who reaches a road through another record
+  // (the two ways of a crossing) asks here first and comes again.
+  whole(r) { return !!r && !r.stub; },
   listAvail(L, x0, z0, x1, z1, hy) {
     const T = L.T; if (!this.ok(T)) return [];
     if (!L.inf || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return this.list(T, x0, z0, x1, z1, hy);
