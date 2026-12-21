@@ -106,8 +106,9 @@ try {
       Q.bias = -2; Q.lock = null; Q.q = 3.3; R.pixel = Q.px(); R.resize(); const k0 = R.rt.k, g = Q.grow(3.8);
       M.world = w.mem(); M.js = 45 * MB; M.wk = 40 * MB; M.wover = 0; const free = 312 - M.whole(); M.setTex('pad', Math.max(0, free - pad) * MB);   // pad: MB left under the bound of the whole
       const before = M.over(), fits = Q.fits(3.8), fits2 = Q.fits(3.55);
+      const rb0 = Q.rb; Q.rb = Q.RB0;   // (the reach has had its first share of the frames to spare: the step under test is the quality's)
       Q.skip = false; Q.good = 4; Q.bad = 0; Q.cap = Q.mcap = 99; Q.lim = 0; Q.sb = 1; Q.dn = null; Q.downs = 0; Q.sT = performance.now() + 1e6; Q.vr = false; const t = performance.now() + 5000; Q.t = t - 1000; Q.n = 59; Q.tick(t, 1 / 60);
-      const q = Q.q, px = Q.px(q); M.setTex('pad', 0); Object.assign(Q, { lock: kq.lock, q: kq.q, bias: kq.bias, best: kq.best }); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, fits, fits2, q, k1: R.plan(1320, 2388, px)[0], fps: Q.fps }; }`;
+      const q = Q.q, px = Q.px(q); M.setTex('pad', 0); Q.rb = rb0; Object.assign(Q, { lock: kq.lock, q: kq.q, bias: kq.bias, best: kq.best }); R.pixel = Q.px(); back(); return { k0, g: g / MB, before, fits, fits2, q, k1: R.plan(1320, 2388, px)[0], fps: Q.fps }; }`;
     const tight = await ev(`(${run})(${60})`), loose = await ev(`(${run})(${140})`);
     ok(tight.k0 === 2 && tight.g > 60, `one step of the quality from here is the screen's own pixels: ${tight.g.toFixed(0)} MB of textures`);
     ok(tight.before < .85 && !tight.fits && !tight.fits2, `at ×${tight.before.toFixed(2)} of the budget (under the old line of ×0.85) the step does not fit`);
