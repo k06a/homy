@@ -152,8 +152,9 @@ void main(){
 }`;
 
 // THE WORLD HAS NO FOG OF WAR (docs/ARCHITECTURE.md): nothing stands at the edge of the view. Where the land of a flat world ends
-// it goes over into the colour of the sky at the horizon, as far land does in air (FADE0..FADE1 of the view; uFogCol is that colour).
-const FADE0 = .82, FADE1 = .98, _hz = [0, 0, 0];
+// it goes over into the colour of the sky at the horizon, as far land does in air (FADE0..FADE1 of the view, declared in 19_wx.js
+// for every way of drawing; uFogCol is that colour).
+const _hz = [0, 0, 0];
 const skyHz = dy => { _hz[0] = .07 + (SKYFOG[0] - .07) * dy; _hz[1] = .09 + (SKYFOG[1] - .09) * dy; _hz[2] = .2 + (SKYFOG[2] - .2) * dy; return _hz; };   // the colour of the sky at the horizon by the light of the day
 // the sun as the eye sees it: a disc SUN_DISC degrees across (the tangent of half of it: the radius of the disc a cell away)
 const SUN_DISC = .53, SUN_TAN = Math.tan(SUN_DISC / 2 * Math.PI / 180);

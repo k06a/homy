@@ -498,7 +498,7 @@ const NetSync = Object.assign(Net, {
   rosterIn(l) {
     this.roster.clear();
     if (Array.isArray(l)) for (const r of l.slice(0, 40)) if (r && r.u) {
-      this.roster.set(String(r.u), { u: String(r.u), z: NET_ZOO.includes(r.z) ? r.z : '', n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: r.id | 0 });
+      this.roster.set(String(r.u), { u: String(r.u), z: Net.zIn(r.z), n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: r.id | 0 });
     }
   },
   people() {

@@ -779,6 +779,13 @@ sign on the big map).
   its clock. A new world-wide setting goes the same way: a field of the world, sent with the clock, guarded by `Net.admin()`.
   Test: `tools/wxnet.test.mjs` (two devices see the same sky in every weather; a guest's choice, 🌙 and pace change nothing;
   the creatures follow the owner), and the browser part of `tools/net.test.mjs`.
+- **What another device sent is not HTML.** A string of another device comes in by one door that knows what it may be, whoever sent
+  it, the owner of the world included: the animal of a player is one of `NET_ZOO` or nothing (`Net.zIn`, `src/game/81_net.js`), a name
+  is cut to 24 characters where it comes in and escaped where it is printed (`Net.label`). The animal was checked wherever a guest or a
+  friend sent it and taken as it came from the owner (the welcome, the change of a guest's own animal), and the menu prints it into the
+  page: a changed copy of the game that owned a world could put its own markup into the page of every guest. A new field of a message
+  that is ever shown gets its door in the same commit. Test: `tools/netsafe.test.mjs` (the door, a guest under a hostile owner, the
+  label, and no line that stores an animal of a message past the door).
 - **Only causes travel; whatever follows from them by rule is worked out on every device.** Anton, 2026-12-02: the builders work
   deterministically, so their work need not be synced between the players (he saw the traffic grow during repairs). A player's edit, a
   crash, a decision that needs a search on one device (a way along the roads) are causes: they travel once, stamped with the world tick
@@ -5480,6 +5487,15 @@ Test: `tools/relax.test.mjs`.
   UI, WebAudio `15_sfx`–`17_babble`, all 1,185 catalog item definitions, `80_catalog`–`90_ui_start`) are wrapped in Terser-safe
   sentinels and stripped by `wkSrc(SELF_SRC)` before spawning `LodPool` workers (`3,697.5 KB → 1,698.9 KB` minified, `−54.0%` per
   worker, `0` extra bytes in `index.html`).
+- **The worker's part stands on its own.** What a file of the workers (`WK_KEEP`, `build/worker.mjs`) reads while it loads is declared
+  in a file of the workers. The build's own check loads the worker's part without a page, but it loads the minified code, and a
+  minifier folds a constant into the places that read it: a constant of the page read by the shader text of the far ray passed the
+  check, and every build made with `MINIFY=0` (the profiling builds) had no workers at all. A value shared by a file of the page and a
+  file of the workers is declared in the earliest file of the workers that fits it (the fade at the end of the view: `FADE0`, `FADE1`
+  in `src/game/19_wx.js`). Test: `tools/wkplain.test.mjs` (the worker's part of the unminified game loads without a page). Still
+  owed: names of the page read inside functions of the workers' files are found only when their line runs
+  (`/mnt/project-files/audit-695/worker-free-names.txt` listed 108 of them at build 695); a check of the kind of `tools/undef.test.mjs`
+  for the worker's part needs each of them behind `IN_WORKER` or `typeof` first.
 - **Hierarchical Far-LOD 2D Greedy Meshing (`src/game/32_lodmesh.js: LodMesh`):** Far-tile meshes (`k = 0..2`) merge coplanar faces
   by lossless 40-bit appearance key `(r, g, b, mat, wind)` and 3D morphological canopy closing, cutting distant GPU triangles and
   VBO memory by **48.6%** while keeping worker and main-thread buffers byte-identical.
