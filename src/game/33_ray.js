@@ -21,7 +21,6 @@ uniform vec4 uRect, uPl; uniform vec3 uF, uR, uU, uEye, uSun, uAmb, uSunC, uFogC
 uniform vec4 uHz; uniform float uTime, uFogR, uLodC, uFar, uShOn, uIn; uniform int uTop, uHi, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
 out vec4 o;
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-${typeof FOG_GLSL === 'undefined' ? '' : FOG_GLSL}
 ${typeof WX_GLSL === 'undefined' ? '' : WX_GLSL}
 uniform float uDay;
 // the little planet: beyond uPl.w the picture bends down, so against the real heights the ray bends up
@@ -126,10 +125,7 @@ void main(){
   if (uShOn < -.5) lit = uAmb*(wl.z*(.72 + .32*ndl));
   c *= .94*max(lit, vec3(1.,.86,.62)*.28*ind);
   c = wxHaze(c, wx, length(vd), 1., uDay);
-  float fN = fogN(normalize(vd), uTime);
-  float fw2 = step(uFogR*.6, length(vd)*(1. + .45*(fN - .5)));   // opaque billows, as in FS_MAIN
-  if (fw2 > 0. && fw2 < 1.) fw2 = clamp(floor(fw2*6. + (FOGB[(lp.x & 3) + (lp.y & 3)*4] + .5)/16.)/6., 0., 1.);
-  o = vec4(mix(c, fogC(uFogCol, fN), fw2), 1.);
+  o = vec4(mix(c, uFogCol, uFogR < 1e8 ? smoothstep(uFogR*${FADE0}, uFogR*${FADE1}, length(vd)) : 0.), 1.);   // the end of the view, as in FS_MAIN
 }`;
 const RayFar = {
   on: !IN_WORKER, P: null, tex: null, mx: null, rs: 512, ts: 4, skip: 1, bench: 0, own: null, zero: null, land: null, dirt: [.4, .3, .2], bark: [.3, .2, .1], ms: 0, n: 0,
@@ -220,7 +216,7 @@ const RayFar = {
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
     gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uPl, L.px, L.pz, cam.bk || 0, cam.bw || 0); Horizon.uni(u, cam);
     gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform1f(u.uDay, dy); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Sky.classic ? -1 : 0);
-    { const fc = dy * Wx.fog(); gl.uniform3f(u.uFogCol, fc, fc, fc); } gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.planet ? 1e9 : ro.fogR);
+    gl.uniform3fv(u.uFogCol, skyHz(dy * Wx.fog())); gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.planet ? 1e9 : ro.fogR);
     gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uIn, L.rayIn()); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top); { let hi = LODN - 1; while (hi > top && !L.lods[hi].size) hi--; gl.uniform1i(u.uHi, hi); }
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uClip, 9); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.uniform1i(u.uMax, 10); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uMsk, this.rs - 1); gl.uniform1i(u.uSh, this.ts + 5); gl.uniform1i(u.uSkip, this.skip);
     gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);

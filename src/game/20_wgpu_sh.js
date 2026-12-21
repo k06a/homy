@@ -46,7 +46,7 @@ struct SkyU {
   r: vec4f,       // right*sx xyz, day w
   u: vec4f,       // up*sy xyz, dusk w
   sun: vec4f,     // sun xyz, time w
-  moon: vec4f,    // moon xyz, fogA w
+  moon: vec4f,    // moon xyz, w free
   sunC: vec4f,    // disc rgb, mode w (0=sky, 1=uw, 2=ug)
   fogC: vec4f,    // fog/uw rgb, clX w
   extra: vec4f,   // clY, glowX, gloom, tgtH
@@ -119,10 +119,6 @@ fn emitSky(c: vec3f, L: f32) -> vec3f {
     }
   }
   c = mix(nc + c * 0.06, c, day);
-  if (su.moon.w > 0.0) {
-    let fN = fogN(d, t); let fa = 1.0 - smoothstep(0.0, 0.14 + 0.4 * fN, d.y);
-    c = mix(c, fogC(su.fogC.rgb, fN), su.moon.w * step(0.5, fa));
-  }
   if (sd > 0.99875 && d.y > -0.03) { c = mix(c, emitSky(su.sunC.rgb * 1.12, 16.0), day); }
   let moonDir = normalize(su.moon.xyz);
   let md = dot(d, moonDir);

@@ -6,9 +6,11 @@ export const NOTES = {
   687: {
     ru: [
       "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
+      "🌫️ Тумана войны больше нет: в плоском мире даль не закрывает стена белых клубов на 60% обзора. Земля у самого края обзора просто уходит в цвет неба у горизонта, а все, что ближе, видно как есть",
     ],
     en: [
       "🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
+      "🌫️ The fog of war is gone: in a flat world a wall of white billows no longer hides the distance at 60% of the view. The land at the very end of the view goes over into the colour of the sky at the horizon, and all that is nearer is seen as it is",
     ],
   },
   686: {

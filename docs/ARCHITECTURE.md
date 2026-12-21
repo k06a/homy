@@ -544,6 +544,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the sources: the sky draws by `wxCast`
   from the numbers of `WXC`, writes its depth, stacks no planes over the eye). *A cloud is of cubes of the scale of the world near the eye*: the map of the weather is coarse (a texel of the near level is 12.8 m), and a body cut by its texels alone stands over a street as slabs. The body is a field of heights between the middles of the texels: the cell between four of them is cut into small columns (`WXC.sub` a side: 4 on the near level, 2 on the next, 1 beyond), each as tall as the four heights blended at its middle, in steps as fine as it is narrow, so the rim of a cloud is rounded from the side and from under. The ray walks two grids, one inside the other (`wxCast`, `Wx.cast`): the cells between the texels, with the hints for the clear blocks (a block is clear with its ring of a texel), and the small columns of a cell with no more reads of the map. Finer detail is made by the ray, never by a finer map: the map is what the rain, the shade on the land and the far levels read. `tools/cloud.test.mjs` holds the ray against a walk in small steps through the same field, and the cost of a ray from the street.
 
+- **The world has no fog of war: nothing stands at the edge of the view** (`FADE0`, `FADE1`, `skyHz` in `src/game/20_gl.js`).
+  A flat world ended in a bank of opaque white clouds at 60% of the view, and the same billows rose over the horizon in the
+  sky: a fifth of the picture round the horizon was that cloud, and the far shore behind it was hidden though it was drawn and
+  paid for. A wall that hides what the frame has made is the opposite of seeing far, so it is gone from every pass that draws
+  land (the first renderer, the second, the ray pass of the far land) and from the sky, with the switch that turned it on
+  (`Render.fogA`). What remains is what air does: in the last part of the view (82% to 98% of it) the land of a flat world goes
+  over into the colour of the sky at the horizon, so the land does not end in a cut line; nothing nearer is tinted. The little
+  planet needs nothing at all: its land goes under its own horizon. Whoever wants to hide the edge of what is loaded moves the
+  edge (the reach of the view, `Quality.far`) and does not paint over it. Test: `tools/nofog.test.mjs` (no source draws the
+  billows or switches a bank on; every shader the page compiles that knows the end of the view fades only its last part; a flat
+  world from the air has 0.1% of cloud-white round the horizon, where the fog of war was 21%).
 - **The sky does not shrink with the view** (`Wx.curve`, `Wx.skyR` in `src/game/25_wx.js`). A device that hides the end of what
   is loaded belongs to what ends there and to nothing else. On the little planet the land is bent so that its far edge sets behind
   the horizon, and that edge follows the view (`Render.planetK`); the clouds do not end where the land does, so they are not bent

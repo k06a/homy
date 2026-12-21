@@ -148,7 +148,7 @@ const rays = (name, seed, s, mode, bend) => {
   // sun, the stars, the planets and the moon are put on the sky), never of the finished sky behind it
   { const cl = fs.slice(fs.indexOf('wxCast(d, T, nr, s, vox, col, cell)'), fs.indexOf('// rain seen from afar')), iAir = fs.indexOf('vec3 air = c;'), iGlow = fs.indexOf('c += uSunC*uDay*up'), iDisc = fs.indexOf('LUM_SUN');
     ok(iAir > 0 && iAir < iGlow && iGlow < iDisc, 'the air a far cloud fades into is taken after the sun is put on the sky');
-    { const al = fs.split('\n').filter(l => /^\s*air (\+)?= /.test(l) || /^\s*air = mix/.test(l)).join('\n'); ok(al.length > 0 && !/pow\(sg, (700|90)\.\)|LUM_SUN|uMoon|\bnc \+=/.test(al) && /air = mix\(air, fogC/.test(fs), 'the air of a far cloud carries the tight halo of the sun, or misses the fog of war'); }
+    { const al = fs.split('\n').filter(l => /^\s*air (\+)?= /.test(l) || /^\s*air = mix/.test(l)).join('\n'); ok(al.length > 0 && !/pow\(sg, (700|90)\.\)|LUM_SUN|uMoon|\bnc \+=/.test(al) && !/fogC\(/.test(fs), 'the air of a far cloud carries the tight halo of the sun, or a bank of fog stands in the sky (tools/nofog.test.mjs)'); }
     ok(/c = mix\(cc, air,/.test(cl) && /c = mix\(air, cc,/.test(cl) && !/mix\(cc, c,|mix\(c, cc,/.test(cl), 'the sky behind a cloud (the sun, the moon, the stars) shows through it'); }
   for (const k of ['DH', 'NT', 'rim', 'k', 'sun']) ok(new RegExp('C\\.' + k + '\\b').test(wx.slice(wx.indexOf('const WX_CLOUD_GLSL'))), 'the shader does not take WXC.' + k + ' from the table');
   ok(!/Math\.max\(WX\.H - e/.test(read('25_wx.js').slice(read('25_wx.js').indexOf('  cast('), read('25_wx.js').indexOf('  // ---- every frame'))), 'the ray keeps the clouds over the eye'); }

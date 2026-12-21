@@ -754,7 +754,7 @@ const Walk = {
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200;
-    Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;
+    Render.far = cam.far; Render.fogD = w.inf && !this.planet ? w.farR() * FADE0 / .45 : 0;   // (no outlines where the land of a flat world goes over into the sky)
     const fk = BigMap.flyTick(), wf = cam.fov; cam.near = .35; cam.all = fk >= 0;
     if (fk >= 0 && BigMap.flyCam(cam, fk, w) > 8) this.body = true;
     cam.update(asp);

@@ -17,7 +17,7 @@ if (IN_WORKER) {
   });
   for (const k of ['document', 'window', 'navigator', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
   if (g._wk) {
-    const ext = 'gl canvas compile Stats FS_MAIN FOG_GLSL PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Smoke SMOKE Shade SHADE Vis VIS SimState Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
+    const ext = 'gl canvas compile Stats FS_MAIN PM M_BLOCK Mesh QMesh Camera Render Horizon Sky Shadow Splash Smoke SMOKE Shade SHADE Vis VIS SimState Sfx SFX_FURN Music Babble LightVol LIGHT_GAP '
       + 'Quality Mouse Walk PW Build Drop Lock Dm Nav Occ Sim Spawn Aqua Etho Fauna FAUNA_SAY Flock FLOCK_DT FLOCK_DOG _turnF Legend Nest Night Aim Kin Minimap BigMap '
       + 'Navi Pilot PILOT_TR Plan RS Vcls VCLS Veh Movers Town TOWN_EMO TOWN_COL TOWN_NAMES TOWN_VEH RdFar Save GEN VR Life Ppl Feed posed Legs Grip Side Airway Ferry '
       + 'Boat Flood Wet Hull Helm Lift Hoist HOIST HOIST_RUN HOIST_PH Mill Plane Rent Ball BALL Bear Crash Dent Drive Glide Kick Hitch Hover Jam Radio Horn Roll Rotor Sit Susp Use Arm Art Bascule Shut '

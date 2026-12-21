@@ -168,10 +168,10 @@ const BigMap = Object.assign(Object.create(Minimap), {
     cam.fov = 2 * Math.atan(t0 * Math.pow(t1 / t0, k)); cam.roll *= 1 - o; cam.near = Math.max(.35, D * .02); cam.far += D; Render.far = cam.far; Render.near = cam.near;
     this.flA = Math.max(0, e[1] - gy); this.flR = D * Math.tan(cam.fov / 2) / Hh; return D;   // flR: the ground a pixel covers against the map's (1 at the end)
   },
-  // the fog of war and the curve of the little planet move out with the height: from above the map shows the land as it is
+  // the end of the view and the curve of the little planet move out with the height: from above the map shows the land as it is
   // the weather fades on the way up (the map shows the land under the clouds); its strength in the shader (Wx.bind)
   flyWx() { return 1 - bmSm((this.flk - .3) / .6); },
-  flyFog(ro) { const a = this.flA || 0; ro.fogR += a * 3; if (Render.fogD) Render.fogD = ro.fogR; Render.fogA *= 1 - bmSm(this.flk / .5); },
+  flyFog(ro) { const a = this.flA || 0; ro.fogR += a * 3; if (Render.fogD) Render.fogD = ro.fogR * FADE0 / .45; },
   // 🗺 the map ↔ 🎮 play on it. Only this device: the world and the other players never know (see the top of the file).
   // keep: the player moved the map away (a drag, a zoom far out): it stays where it is, at its scale. Back to play the camera lands
   // on the player smoothly (land, see cam())
@@ -553,7 +553,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
       const q = o.occ = this.occ || (this.occ = new Float32Array(4)), k = o.occK = this.occK || (this.occK = new Float32Array(3)); q[0] = p.x; q[1] = y; q[2] = p.z; q[3] = R; k[0] = .3; k[1] = .2; k[2] = 1 / g;
       const P = Render.occP = this.occP || (this.occP = new Float32Array(4)); P[0] = (p.x - x0) / g + r[0]; P[1] = (zb - p.z) / g + r[1]; P[2] = Math.max(R, cr) / g; P[3] = LSY + 8 - y;   // the same circle for the outlines (FS_POST)
     }
-    Render.ortho = c.ortho; Render.fogD = 0; Render.fogA = 0; Render.uw = null; Wx.live = 0;
+    Render.ortho = c.ortho; Render.fogD = 0; Render.uw = null; Wx.live = 0;
     Walk.scene(c, o, vis); Render.blend(false);
   },
   // 🔍 the places around: home, the marks, the other players, the villages and towns (nearest first). The settlements are found ring by

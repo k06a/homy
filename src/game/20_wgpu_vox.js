@@ -340,8 +340,7 @@ fn shadeVox(
   }
 
   let fd = distance(wpos, sc.eye.xyz);
-  let fN = select(0.5, fogNW(normalize(wpos - sc.eye.xyz), uTime), sc.fogC.w < 1e8);
-  let fw2 = step(sc.fogC.w * 0.6, distance(wpos, sc.fogO.xyz) * (1.0 + 0.45 * (fN - 0.5)));
+  let fw2 = select(0.0, smoothstep(sc.fogC.w * ${FADE0}, sc.fogC.w * ${FADE1}, distance(wpos, sc.fogO.xyz)), sc.fogC.w < 1e8);   // the end of the view of a flat world, as in FS_MAIN
   if (sc.lWrap.w > 0.5) {
     let dw = sc.lWrap.z - wpos.y;
     if (dw > 0.0) {
@@ -358,7 +357,7 @@ fn shadeVox(
     if (!cov) {
       c = mix(c, mix(vec3f(0.08, 0.09, 0.14), vec3f(0.52, 0.57, 0.65), uDay), 0.8 * (0.5 * wx.g + 0.5 * sc.wxO.y) * (1.0 - exp(-fd * 0.0035)) * (0.25 + 0.75 * wo));
     }
-    let fcol = select(sc.fogC.rgb, fogCW(sc.fogC.rgb, fN), sc.fogC.w < 1e8);
+    let fcol = sc.fogC.rgb;
     let fk = max(select(1.0 - exp(-fd * sc.fogO.w), 0.0, cov), fw2);
     c = mix(c, fcol, clamp(fk, 0.0, 1.0));
   }

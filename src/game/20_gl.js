@@ -151,16 +151,10 @@ void main(){
   gl_Position = uVP * w;
 }`;
 
-// The fog of war is a bank of clouds: blocky value noise on the view direction, two octaves drifting against each other.
-// It depends on the direction only, so the ground fog and the sky fog match and both eyes of a VR view see the same puffs.
-const FOG_GLSL = `
-float fgh(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
-float fgn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
-  return mix(mix(mix(fgh(i), fgh(i + vec3(1,0,0)), f.x), mix(fgh(i + vec3(0,1,0)), fgh(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(fgh(i + vec3(0,0,1)), fgh(i + vec3(1,0,1)), f.x), mix(fgh(i + vec3(0,1,1)), fgh(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fogN(vec3 d, float t){ vec3 q = floor(d*70.)/70.; return fgn(q*4.5 + vec3(t*.05, -t*.03, t*.04))*.62 + fgn(q*11. - vec3(t*.08, t*.03, -t*.06))*.38; }
-vec3 fogC(vec3 base, float n){ return mix(base, mix(vec3(.06,.07,.14), vec3(.76,.84,.94), base.r), floor(smoothstep(.36, .6, 1. - n)*3. + .5)/3.); }
-`;
+// THE WORLD HAS NO FOG OF WAR (docs/ARCHITECTURE.md): nothing stands at the edge of the view. Where the land of a flat world ends
+// it goes over into the colour of the sky at the horizon, as far land does in air (FADE0..FADE1 of the view; uFogCol is that colour).
+const FADE0 = .82, FADE1 = .98, _hz = [0, 0, 0];
+const skyHz = dy => { _hz[0] = .07 + (SKYFOG[0] - .07) * dy; _hz[1] = .09 + (SKYFOG[1] - .09) * dy; _hz[2] = .2 + (SKYFOG[2] - .2) * dy; return _hz; };   // the colour of the sky at the horizon by the light of the day
 // the sun as the eye sees it: a disc SUN_DISC degrees across (the tangent of half of it: the radius of the disc a cell away)
 const SUN_DISC = .53, SUN_TAN = Math.tan(SUN_DISC / 2 * Math.PI / 180);
 const FS_MAIN = `#version 300 es
@@ -198,7 +192,6 @@ ${WX_GLSL}
 ${GLOW_GLSL}
 ${NEON_GLSL}
 out vec4 o;
-${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 float shTap(vec2 uv, float l, float z){ return step(z, texture(uShT, vec3(uv, l)).r); }
@@ -539,11 +532,9 @@ void main(){
     c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
   float fd = distance(vWorld, uEye);
-  // regular haze + the pixel "fog of war" at the edge of the view (a flat world): opaque billows, not a tint. A pixel is either
-  // clear or wholly cloud; where the cloud starts follows a slow noise, so puffs reach in and out, and the cloud is shaded in a
-  // few flat tones by the same noise. What stands behind a puff is hidden, not washed out
-  float fN = uFogR < 1e8 ? fogN(normalize(vWorld - uEye), uTime) : .5;
-  float fw2 = step(uFogR*.6, distance(vWorld, uFogO)*(1. + .45*(fN - .5)));   // measured from the player; on the start screen from the lot
+  // regular haze, and the end of the view of a flat world: the land goes over into the sky's own colour at the horizon (no cloud
+  // stands there and nothing is hidden before the last part of the view). Measured from the player; on the start screen from the lot
+  float fw2 = uFogR < 1e8 ? smoothstep(uFogR*${FADE0}, uFogR*${FADE1}, distance(vWorld, uFogO)) : 0.;
   if (uUW.w > 0.) {   // the eye is under water: the water itself is seen, and the light in it
     float dw = uUW.x - vWorld.y;
     if (gl_FrontFacing && dw > 0.) {
@@ -558,7 +549,7 @@ void main(){
     c = mix(uUWC, c, exp(-fd*uUW.y));
   } else {
   if (!cov) c = wxHaze(c, wx, fd, wo, uDay);   // the haze of rain between the eye and whatever stands in it
-  c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
+  c = mix(c, uFogCol, max(cov ? 0. : 1. - exp(-fd*uFogK), fw2));   // (the haze is the light of the sky scattered on the way: under a cover there is none, a tunnel is seen to its end)
   }
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, uShow < 1. ? .5 : mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2 : al*uAlpha);   // .5: the mark of a body that dissolves (FS_POST draws no outlines through its dither); nothing else writes that alpha
@@ -569,7 +560,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform float uTime, uDay, uDusk, uFogA; uniform vec2 uCl;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC; uniform float uTime, uDay, uDusk; uniform vec2 uCl;
 // the night sky through a spyglass or a telescope (79_art.js): uPx — the angle of one pixel (radians), uZ — the magnification;
 // uPl[i] — the direction of a planet (w: its kind), uPc[i] — its colour (w: 0 — none)
 uniform float uPx, uZ; uniform vec4 uPl[5], uPc[5];
@@ -588,7 +579,6 @@ vec3 bowC(float i){ return i < .5 ? vec3(.55,.32,.85) : i < 1.5 ? vec3(.25,.45,1
 vec4 wxSky(vec2 p, out vec2 id){ return wxAt(p, id)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }   // the clouds thin out towards the end of the map
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
-${FOG_GLSL}
 void main(){
   vec2 p = (gl_FragCoord.xy - uRect.xy)/uRect.zw*2. - 1.;
   vec3 d = normalize(uF + p.x*uR + p.y*uU); float dep = 1.;   // dep: the depth of the pixel (a voxel of a cloud; the sky itself is behind everything)
@@ -636,12 +626,6 @@ void main(){
     nc = col*(.18 + .9*max(dot(n, L), 0.));
   }
   c = mix(nc + c*.06, c, uDay);
-  if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
-    float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
-    const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-    c = mix(c, fogC(uFogC, fN), uFogA*step(.5, fa));   // the same opaque billows over the horizon
-    air = mix(air, fogC(uFogC, fN), uFogA*step(.5, fa));   // a far cloud fades into the billows, never through them
-  }
   if (sd > .99875 && d.y > -.03) c = mix(c, emit(uSunC*1.12, LUM_SUN), uDay);   // the disc of the sun (about 3° across)
   float md = dot(d, uMoon);
   if (uMoon.y > -.05 && d.y > -.03) {   // the moon: a disc with a bitten-off edge (the dark part hides the stars too) and a faint halo
@@ -733,7 +717,7 @@ void main(){
     m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(1,0), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(1,0), ivec2(0), hi), 0).a - .5)));
     m = min(m, min(abs(texelFetch(uTex, clamp(p + ivec2(0,1), ivec2(0), hi), 0).a - .5), abs(texelFetch(uTex, clamp(p - ivec2(0,1), ivec2(0), hi), 0).a - .5)));
     e *= clamp(m/.24, 0., 1.); }   // (.5: none; a place of the land half way through its dissolve writes .5 too and fades to .74 at either end, so its outlines go and come back by degrees; a blend over an opaque pixel leaves .75 or more)
-  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
+  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the land goes over into the sky (uFogD*.45: where that begins), nor far under water
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
     int v = uRay.a > 1.5 && float(p.x) >= uVw[1].x && float(p.x) < uVw[1].x + uVw[1].z && float(p.y) >= uVw[1].y ? 1 : 0;
@@ -1046,7 +1030,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1, ck: 1, big: false },
-  far: 1200, near: .35, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  far: 1200, near: .35, ortho: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
@@ -1075,7 +1059,7 @@ const Render = {
     rt.fbo3 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo3); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.hdr, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.near = .35; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
+    this.time = t; this.resize(); this.far = 1200; this.near = .35; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     if (typeof Wgpu !== 'undefined' && Wgpu.canFrame()) {
       if (Wgpu.frame(t, dt)) return;
@@ -1125,7 +1109,7 @@ const Render = {
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
     gl.uniform1f(u.uPx, 2 * t / Math.max(1, r[3])); gl.uniform1f(u.uZ, Art.zoom); Planets.tick(); gl.uniform4fv(u.uPl, Planets.u); gl.uniform4fv(u.uPc, Planets.c);
     gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl); Glow.uni(u, this.day);
-    { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
+    Wx.sky(u, cam);
     // the sky writes its depth (the voxels of the clouds; 1 elsewhere), so whatever is drawn after it is in front of a cloud or behind it
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LEQUAL);
   },
@@ -1148,7 +1132,7 @@ const Render = {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uGust) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
-    const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
+    const dy = this.day; gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
     if (o.planet && o.fogR) {
       cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;
       cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
@@ -1156,9 +1140,10 @@ const Render = {
     } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
     if (o.pc && cam.bk > 0) Horizon.setPreview(cam, o.pc, o.fogR, o.light); else Horizon.set(cam, !o.pc, o.light); Horizon.uni(u, cam);
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
-    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }
-    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }
-    else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    gl.uniform3fv(u.uFogCol, skyHz(dy * Wx.fog()));   // (the weather over the eye dims it as it dims the sky)
+    if (o.planet && o.fogR) { gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // (a little planet: the land goes under its own horizon)
+    else if (o.fogR) { gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }
+    else { gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }
     Beam.bind(u);
     if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }

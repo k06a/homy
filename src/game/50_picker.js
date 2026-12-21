@@ -92,7 +92,7 @@ const Picker = {
     const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
     const tx = w.sx / 2, ty = GY + c.plan.F * fhOf(c.plan) * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
+    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogD = 0;
     cam.update(asp); Render.sky(cam);
     // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
     const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
@@ -190,7 +190,7 @@ const Picker = {
     cam.f = [fx, fy, fz];
 
     const far = Math.max(1200, L.fogR * 2 + dist);
-    cam.far = far; Render.far = far; Render.fogA = 0; Render.fogD = 0;
+    cam.far = far; Render.far = far; Render.fogD = 0;
     cam.update(asp);
 
     // Paused time-of-day sky & sun for this save

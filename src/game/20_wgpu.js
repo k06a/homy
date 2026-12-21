@@ -598,7 +598,7 @@ const Wgpu = {
     d[o + 8] = cam.r[0] * sx; d[o + 9] = cam.r[1] * sx; d[o + 10] = cam.r[2] * sx; d[o + 11] = dy;
     d[o + 12] = cam.u[0] * sy; d[o + 14 - 1] = cam.u[1] * sy; d[o + 14] = cam.u[2] * sy; d[o + 15] = Sky.dusk || 0;
     d[o + 16] = Sky.sun[0]; d[o + 17] = Sky.sun[1]; d[o + 18] = Sky.sun[2]; d[o + 19] = Render.time;
-    d[o + 20] = Sky.moon[0]; d[o + 21] = Sky.moon[1]; d[o + 22] = Sky.moon[2]; d[o + 23] = Render.fogA || 0;
+    d[o + 20] = Sky.moon[0]; d[o + 21] = Sky.moon[1]; d[o + 22] = Sky.moon[2]; d[o + 23] = 0;
     const mode = Render.ug ? 2 : Render.uw ? 1 : 0;
     d[o + 24] = Sky.disc[0]; d[o + 25] = Sky.disc[1]; d[o + 26] = Sky.disc[2]; d[o + 27] = mode;
     if (Render.uw) { d[o + 28] = Render.uw[2]; d[o + 29] = Render.uw[3]; d[o + 30] = Render.uw[4]; }
@@ -611,7 +611,7 @@ const Wgpu = {
   setScene(cam, o) {
     if (this.scN >= WGPU_MAX_SCENES) return;
     const idx = this.scN++, b = idx * 256, d = this.scData;
-    const dy = Render.day, fc = dy * Wx.fog();
+    const dy = Render.day;
     if (o.planet && o.fogR) {
       cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;
       cam.bk = Render.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
@@ -626,12 +626,10 @@ const Wgpu = {
     d[b + 24] = amb[0]; d[b + 25] = amb[1]; d[b + 26] = amb[2]; d[b + 27] = Sky.classic ? -1 : shOk ? 1 : 0;
     d[b + 28] = Sky.dc[0]; d[b + 29] = Sky.dc[1]; d[b + 30] = Sky.dc[2]; d[b + 31] = o.clipY == null ? 1e9 : o.clipY;
     d[b + 32] = cam.bk ? cam.bx : 0; d[b + 33] = cam.bk ? cam.bz : 0; d[b + 34] = cam.bk || 0; d[b + 35] = cam.bk ? cam.bw : 0;
-    if (o.planet && o.fogR) { d[b + 36] = fc; d[b + 37] = fc; d[b + 38] = fc; d[b + 39] = 1e9; d[b + 43] = 0; }
-    else if (o.fogR) { d[b + 36] = fc; d[b + 37] = fc; d[b + 38] = fc; d[b + 39] = o.fogR; d[b + 43] = 0; }
-    else {
-      d[b + 36] = .07 + (SKYFOG[0] - .07) * dy; d[b + 37] = .09 + (SKYFOG[1] - .09) * dy; d[b + 38] = .2 + (SKYFOG[2] - .2) * dy;
-      d[b + 39] = 1e9; d[b + 43] = o.fog == null ? .0012 : o.fog;
-    }
+    { const hz = skyHz(dy * Wx.fog()); d[b + 36] = hz[0]; d[b + 37] = hz[1]; d[b + 38] = hz[2]; }   // the colour of the sky at the horizon (THE WORLD HAS NO FOG OF WAR, 20_gl.js)
+    if (o.planet && o.fogR) { d[b + 39] = 1e9; d[b + 43] = 0; }
+    else if (o.fogR) { d[b + 39] = o.fogR; d[b + 43] = 0; }
+    else { d[b + 39] = 1e9; d[b + 43] = o.fog == null ? .0012 : o.fog; }
     if (o.pc) { d[b + 40] = o.pc[0]; d[b + 41] = LG; d[b + 42] = o.pc[1]; }
     else { d[b + 40] = cam.eye[0]; d[b + 41] = cam.eye[1]; d[b + 42] = cam.eye[2]; }
     d.set(Wind.u, b + 44);
