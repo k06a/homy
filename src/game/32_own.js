@@ -30,6 +30,11 @@
 //   Own.share(a)                     the byte of that map for a column whole for the share a of VIS.born: the share of it the exact
 //                                    voxels show (they dissolve in over the far level: docs/ARCHITECTURE.md "One law of sight")
 //   Own.at(B, cx, cz)                the place of column (cx, cz) in the map of built columns B (OWN_N × OWN_N bytes)
+//   Own.d3(dn, ey, top)              the distance from the eye to the matter of a place (docs/ARCHITECTURE.md "One law of sight":
+//                                    the reach of a level is measured to what stands there, in three dimensions)
+//   Own.clear(dn, top, r)            the height of the eye from which that place is farther than r
+//   Own.things(inn, shown, d, far)   is a batch of things drawn: the contents of a house with the exact voxels of its place (the shell
+//                                    and what it holds change level together), a thing in the open as far as its size shows
 // (OWN_N, the side of that map in columns, and OWN_U, its texture unit, stand in 20_gl.js: the unit is set up when the shader is made)
 const Own = {
   covered(E, k, tx, tz) {
@@ -56,6 +61,13 @@ const Own = {
     for (let a = k + 1; a <= E.top; a++) { tx >>= 1; tz >>= 1; const h = E.has(a, tx, tz); if (h === 2) return E.R(Math.max(a, RAYK)); if (h && this.place(E, a, tx, tz) && !this.gave(E, a, tx, tz)) return E.R(a); }
     return 1e9;
   },
+  // how far a place is from the eye: dn cells on the plan to its nearest point, and the height of the eye over the TOP of what stands
+  // there (an eye level with a wall, or under a roof, is as far as on the plan). The ground is not the measure: a tower is matter too
+  d3(dn, ey, top) { const v = ey - top; return v > 0 ? Math.hypot(dn, v) : dn; },
+  clear(dn, top, r) { return dn < r ? top + Math.sqrt(r * r - dn * dn) : -1e9; },   // the height of the eye from which nothing of that place is within r
+  // a batch of things made near the player: what stands inside a house is a part of that house and is drawn where the exact voxels of
+  // its place are (shown), never over a far stand-in of the shell; a thing in the open goes by its own size, d cells away (Vis.far)
+  things(inn, shown, d, far) { return inn ? shown : d < far; },
   at(B, cx, cz) { return (cz & OWN_N - 1) * OWN_N + (cx & OWN_N - 1); },
   // the byte of the map for a column that has been whole for the share a of the time a thing takes to come (VIS.born): 1 (owned, nothing of it shown yet) .. 255
   share(a) { return a >= 1 ? 255 : Math.max(1, Math.floor(a * 255)); },

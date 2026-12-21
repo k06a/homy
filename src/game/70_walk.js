@@ -698,8 +698,10 @@ const Walk = {
     w.drawFurn(cam, 0, true);
     Stock.draw(cam, 0);
     vis.length = 0;
+    const shell = w.inf && !cam.all && !cam.ortho;   // (the contents of a house are drawn with its shell: Own.things)
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) {
       const d = inst.d;
+      if (shell && inst.inside && !Own.things(1, w.shown(inst.fk, cam), 0, 0)) continue;
       if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
     }
     InstBatch.begin(cam);

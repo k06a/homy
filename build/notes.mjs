@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  702: {
+    ru: [
+      "🏙️ Высокие дома больше не превращаются в гладкие коробки, когда паришь рядом с верхними этажами: детали мира теперь зависят от расстояния до самого дома, а не от высоты над землёй. А мебель, двери и товары в магазинах рисуются только вместе со стенами своего дома",
+    ],
+    en: [
+      "🏙️ Tall buildings no longer turn into plain boxes while you hover beside their upper storeys: the detail of the world now follows the distance to the building itself, not the height over the ground. And furniture, doors and shop goods are drawn only together with the walls of their house",
+    ],
+  },
   701: {
     ru: [
       "🔍 Ползунок картинки стал понятнее: слева написан её размер, справа сколько кадров в секунду получается прямо сейчас. Отдельный ползунок «Держать FPS» убран: частоту теперь выбираешь одним движением, меняя размер картинки",

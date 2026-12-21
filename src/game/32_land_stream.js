@@ -557,6 +557,7 @@ const LandStream = Object.assign(Land.prototype, {
       }
     }
     const n = this.opt.hole ? 2 : this.noX ? 1 : Math.min(16, Math.max(4, Math.ceil(r * 1.2 / TILE)));
+    const ey = this.ey != null && !this.mapR && !this.keepT ? this.ey : -1e9;   // (the map looks straight down from any height, a preview has no eye: the round of the plan)
     for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) < 2 || seenX.has(ckey(tx + i, tz + k))) continue;
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
@@ -570,9 +571,10 @@ const LandStream = Object.assign(Land.prototype, {
         }
         continue;
       }
-      if (df > rm || dn > r * 1.2) continue;
+      const dm = ey > -1e8 ? Own.d3(dn, ey, this.matTop(tx + i, tz + k)) : dn;   // to the matter of the tile, not to its place on the plan
+      if (df > rm || dm > r * 1.2) continue;
       const f = (dx * fx + dz * fz) / d;
-      list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
+      list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dm < r]);
     }
     list.sort((a, b) => a[2] - b[2]);
     const keep = new Set(); for (const t of list) keep.add(ckey(t[0], t[1]));
@@ -789,19 +791,30 @@ const LandStream = Object.assign(Land.prototype, {
     if (this.kq) this.jaim(this.kq);
     q.sort((a, b) => a[3] - b[3]); this.queue = q;
   },
+  // the top of whatever stands in a tile of exact voxels, by the finest thing known of it: its built columns, else the finest far tile
+  // over it (its box holds the houses and the crowns), else the ground with the margin of what may stand on it
+  matTop(tx, tz) {
+    let t = -1, n = 0;
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (c && c.sumOk && c.yMax >= 0) { n++; if (c.yMax + 1 > t) t = c.yMax + 1; } }
+    if (n === 16) return t;
+    for (let k = 0; k < LODN; k++) { const l = this.lods[k].get(ckey(tx >> k, tz >> k)); if (l && l.y1 != null) return Math.max(t, l.y1); }
+    const T = this.T, x = tx * TILE + TILE / 2, z = tz * TILE + TILE / 2;
+    return Math.max(t, Math.max(T.pool || 0, WL, this.readyAt(x, z, x, z) ? T.at(x, z) : T.natC(x, z)) + AL_UP);
+  },
+  // no matter of the land is within the reach of the exact voxels (Own.d3): the eye is over everything that stands round it. Measured
+  // to the tops of what stands, never to the ground: beside the upper storeys of a tower the eye is as near to a wall as in a street
   aloft(ex, ey, ez) {
     if (this.opt.hole || !this.inf) return this.hi = false;
-    const r = this.lodR(0), T = this.T, a = this.hiA || (this.hiA = [0, 0, -1e9, 0]);
-    if (Math.abs(ex - a[0]) > 8 || Math.abs(ez - a[1]) > 8 || Math.abs(r - a[3]) > 4) {
-      let g = Math.max(T.pool || 0, WL);
-      for (let i = 0; i < 9; i++) {
-        const d = i ? r : 0, t = i * TAU / 8, qx = ex + Math.cos(t) * d, qz = ez + Math.sin(t) * d;
-        g = Math.max(g, this.readyAt(qx, qz, qx, qz) ? T.at(qx, qz) : T.natC(qx, qz));
+    const r = this.lodR(0), a = this.hiA || (this.hiA = [1e9, 1e9, -1e9, 0, 0]);
+    if (Math.abs(ex - a[0]) > 16 || Math.abs(ez - a[1]) > 16 || Math.abs(r - a[3]) > 4 || this.tick - a[4] > 15 || this.tick < a[4]) {
+      const tx = Math.floor(ex / TILE), tz = Math.floor(ez / TILE), n = Math.ceil(r / TILE); let H = -1e9;
+      for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
+        const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dn = Math.hypot(Math.max(x0 - ex, 0, ex - x0 - TILE), Math.max(z0 - ez, 0, ez - z0 - TILE));
+        if (dn < r) H = Math.max(H, Own.clear(dn, this.matTop(tx + i, tz + k), r));
       }
-      a[0] = ex; a[1] = ez; a[2] = g; a[3] = r;
+      a[0] = ex; a[1] = ez; a[2] = H; a[3] = r; a[4] = this.tick;
     }
-    const h = ey - a[2] - AL_UP;
-    return this.hi = h > r * (this.hi ? 1 : 1.15);
+    return this.hi = ey > a[2] + (this.hi ? 0 : r * .15);
   },
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;

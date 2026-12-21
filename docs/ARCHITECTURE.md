@@ -2092,6 +2092,23 @@ loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`
   a cap: the draw loops still hand it the limit they had, so this rule costs no draw). A new maker asks `Vis`;
   an old one moves under it together with its budget, and the count goes down.
 
+- **The distance is measured to the matter, in three dimensions.** A level of the land is a distance from the eye, and the eye
+  flies. The exact voxels used to be switched off for the whole land once the eye stood higher over the *ground* than their
+  radius (a saving for a flight over open country), so an eye hovering a few metres from the upper storeys of a tower lost every
+  window of it: the tower became the bare box of the 0.4 m level while it filled the screen. The measure is the distance to
+  what stands in a place, not to the place on the plan and not to the ground under it: `Own.d3(dn, ey, top)`, with the top of a
+  tile taken from the finest thing known of it (`Land.matTop`: its built columns, else the box of the finest far tile over it,
+  which holds the houses and the crowns). `Land.aloft` is true only when nothing that stands round the eye is within the reach
+  (`Own.clear`), and `Land.extra` asks for a tile as exact voxels by the same distance: the tower beside the eye, not the ground
+  fifty metres below it. No level may be dropped by a height over the ground, a number of metres, or a kind of place.
+- **What a house holds goes with its shell.** The furniture of a house, the moving things in it and the goods of a shop are a
+  part of the building, not bodies of their own: they had a distance of their own (160 m on the plan), so they were drawn while
+  their house was a far stand-in, or no shell at all, and were seen where no wall was. They are drawn where the exact voxels of
+  their place are drawn in that pass of that camera, and nowhere else (`Land.fkey` keeps them in batches of their own,
+  `Land.drawPass` marks the groups it draws, `Land.shown`, `Own.things`). A thing that stands in the open is shown as far as
+  its size shows (`Vis.far` of the largest thing of the batch, the distance in three dimensions). `tools/reach.test.mjs` holds
+  both halves without a browser.
+
 Built on: screen-space error as the one measure of a level of detail (Lindstrom et al. 1996 and the hierarchical LOD of 3D Tiles),
 the screen-size thresholds and dithered LOD transitions of Unreal Engine and the cross-fade of Unity's LOD Group (a transition is
 a dither over a short time, not a swap), Cesium's dithered opacity masking for tiles, and the significance manager of Unreal
