@@ -103,3 +103,18 @@ class JobQ {
     if (last !== j) { h[i] = last; last.i = i; this.up(i); this.down(last.i); }
   }
 }
+// ---------- Shares: the near work of a thread is never left behind its far work ----------
+// One queue due-first is fair between jobs and blind to what they are for: with the whole distance shown, the far tiles of a flight
+// are all "holes" due within a second or two, each takes the thread for a long piece, and the columns under the player wait behind
+// them (0 of 81 stood for 45 s of a flight on a one-worker phone: holes in the ground). So a thread keeps two queues, each due-first
+// inside (EDF), and divides its TIME between them by shares, as weighted fair queueing divides a link: the far work may take at most
+// `far` of the time while near work waits. After a far job of d ms the near queue is owed d·(1 − far)/far ms before the next far
+// job (kept up to `max`, so a burst of far work done while nothing near waited is paid back when the near work comes). With no near
+// work waiting the far work has the whole thread: nothing idles. Non-preemptive, like the jobs.
+// Prior art: Demers, Keshav & Shenker 1989 (fair queueing), Parekh & Gallager 1993 (weighted shares give each class its part of
+// the capacity whatever the others do), Stoica & Abdel-Wahab 1995 (EEVDF: shares first, deadlines among the eligible).
+class Shares {
+  constructor(far = .25, max = 1500) { this.far = far; this.max = max; this.owe = 0; }
+  pick(near, far) { return far && (!near || this.owe <= 0) ? 1 : near ? 0 : -1; }   // → 1: a far job next, 0: a near one, -1: nothing waits
+  done(far, ms) { this.owe = far ? Math.min(this.max, this.owe + ms * (1 - this.far) / this.far) : Math.max(0, this.owe - ms); }
+}

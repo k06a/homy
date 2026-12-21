@@ -123,6 +123,18 @@ const landMsg = id => structuredClone({ t: 'land', id, seed: L0.seed, opt: L0.op
     for (const w of P.ws) w.sent.length = 0;
     Lp.lodDue = () => W.LODW.late; ok(P.send(Lp, [1, 5, 5], 777) === 1, 'a late far tile went out'); const jt = Lp.lpend.get(777), wt = P.jobs.get(jt).w;
     P.cut(jt); P.flush(); P.done(wt, { x: [jt] }); ok(!Lp.lpend.has(777) && wt.lb === 0 && wt.ll === 0, 'a cancelled far tile leaves the land\'s list and frees both of its hands');
+    // a land is dropped with jobs on their way (the preview of the start screen, at every start): their hands are free at once, and
+    // the answers that still come free nothing a second time
+    const Ld = { pid: 9, T: {}, gmaps: new Map(), lready: [], gwait: new Set(), lbad: new Set(), lloc: [], gpend: new Map(), gneed: new Set(), lpend: new Map(), rayK: () => 0, genFeed() {}, lodFeed() {}, lodDue: () => 0 };
+    for (const w of P.ws) { w.busy = w.gb = w.lb = w.ll = 0; }
+    const gs = []; for (let i = 0; i < 4; i++) { P.gen(Ld, 500 + i, 0, 3); gs.push(Ld.gpend.get(ckey(500 + i, 0))); }
+    const ts = []; for (let i = 0; i < 3; i++) { P.send(Ld, [1, 40 + i, 5], 900 + i); ts.push(Ld.lpend.get(900 + i)); }
+    const held = gs.concat(ts).map(j => [j, P.jobs.get(j).w]);
+    ok(P.ws.reduce((n, w) => n + w.gb + w.lb, 0) === 7, 'four columns and three far tiles of a land are on their way');
+    P.drop(Ld);
+    ok(P.ws.every(w => w.busy === 0 && w.gb === 0 && w.lb === 0), 'the land is dropped: every hand is free');
+    for (const [j, w] of held) P.done(w, gs.includes(j) ? { j, gen: 1, at: 0, add: null } : { j, k: 1, tx: 0, tz: 0, d: null });
+    ok(P.ws.every(w => w.busy === 0 && w.gb === 0 && w.lb === 0 && w.ll === 0), () => `the answers that still come free no hand a second time (${P.ws.map(w => [w.busy, w.gb, w.lb, w.ll].join('/')).join(' ')})`);
   } finally { for (const [j, J] of [...P.jobs]) if (J.L === Lp) P.jobs.delete(j); P.ws = keep.ws; P.ok = keep.ok; }
 }
 

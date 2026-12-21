@@ -62,12 +62,12 @@ async function run(name, ms, sec, o = {}) {
   const r = await run('deaf', () => 1000 / 60, 100, { q0: 4, mcap: 4, rb0: 25, pre: (Q, W) => { W.Walk.w.fogR = 60000; W.Mem.over = () => 1.02 - (60000 - W.Walk.w.fogR) * 1e-7; } });
   ok(r.Q.far() >= r.Q.VMAX * .99 && Math.abs(r.end - 4) < .01, `an overrun the distance does not cure leaves the distance whole (${Math.round(r.Q.far())} cells, Q ${r.end.toFixed(1)}) and the guard waits (${Math.round(r.Q.mdw / 1000)} s next)`);
 }
-// one worker thread (a small device): the far would take the worker from the land under the player, so the reach stays at 1 and one
-// kept by an earlier visit is given back; and anywhere, nothing farther is asked for while the land is not at rest
+// nothing farther is asked for while the land is being made; at rest it is, on a small device as on any other (the worker's queue
+// keeps the near work first: tools/shares.test.mjs)
 {
   const small = (Q, W) => { W.Mem.small = () => true; }, big = (Q, W) => { W.Mem.small = () => false; };
-  const a = await run('one', () => 1000 / 60, 30, { q0: 4, rb0: 25, pre: small }), b = await run('busy', () => 1000 / 60, 30, { q0: 5, busy: 1, pre: big }), c = await run('rest', () => 1000 / 60, 30, { q0: 5, pre: big });
-  ok(a.Q.rb === 1 && a.end <= 4, `with one worker thread the reach kept from before is given back (×${a.Q.rb}) and the quality stays within 4 (Q ${a.end.toFixed(1)})`);
+  const a = await run('one', () => 1000 / 60, 60, { q0: 4, pre: small }), b = await run('busy', () => 1000 / 60, 30, { q0: 5, busy: 1, pre: big }), c = await run('rest', () => 1000 / 60, 30, { q0: 5, pre: big });
+  ok(a.end <= 4 && a.Q.far() >= a.Q.VMAX * .99, `a small device at rest: the quality stays within 4 (Q ${a.end.toFixed(1)}) and the reach carries the view to its end (${Math.round(a.Q.far())} cells)`);
   ok(b.end === 5 && b.Q.rb === 1, `while the land is being made nothing farther is asked for (Q ${b.end.toFixed(1)}, ×${b.Q.rb})`);
   ok(c.end > 5, `at rest it is (Q ${c.end.toFixed(1)})`);
 }

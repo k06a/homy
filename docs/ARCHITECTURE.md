@@ -466,9 +466,16 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   and marked it with a lock; a slider that sometimes does not obey is not a setting). The whole distance has a third price besides frames and
   memory, the making of the land: one worker thread cannot make the far and the ground under a flying player at once (build
   703 showed the whole distance on a phone, and 0 of the 81 columns round the player stood for 45 s of a flight; with the
-  reach at 1, 81 of 81). So **the far is asked for only when the near is at rest, and only where someone can make both**: the
-  distance grows while the land is at rest (`w._idle`), and on a device with one worker (`Mem.small`) the reach stays at 1
-  until near work outranks far work in the worker's queue by construction. The distance is cheap in memory (far land is coarse land: the whole way from 5700 to 60000 cells added 11 MB on a
+  reach at 1, 81 of 81). So **the near work of a thread is never left behind its far work**: a worker keeps two queues, each due first, and divides
+  its time between them by shares (`Shares`, `LODW.share`: far tiles take at most a quarter while a column, a plan or a fact
+  waits, the whole thread when nothing near does; weighted fair queueing with deadlines inside a class). One queue due first
+  had given the far tiles nearly the whole worker, because with the whole distance every far tile of a flight is a hole due
+  in a second. Measured in that flight: 6 to 17 columns a second before, 60 to 130 after, 81 of 81. And the distance grows only
+  while the land is at rest (`w._idle`). **A hand is freed where its job leaves the list, and nowhere else** (`LodPool.done`): an answer to a job of a land already
+  dropped (the preview of the start screen, at every start) freed its hand a second time, the counts stood at −10 far hands
+  for the whole visit and that many far tiles more than a worker's hands went out (`tools/jobs.test.mjs`, part 4;
+  `tools/poolwatch.test.mjs`). A change of distance is flown in a one-worker page before it ships. Tests:
+  `tools/shares.test.mjs`. The distance is cheap in memory (far land is coarse land: the whole way from 5700 to 60000 cells added 11 MB on a
   phone's budget), so it rises until the count stands at `QRISE` of the budget, not at the 85% drawn for steps of the picture: that
   line held a phone at the bottom of its ladder at 1700 cells with the count at 92%. Memory is the only thing that holds the distance lower (`mcap`, `rcap`: what it refused is not asked for
   again in that visit, so the view does not breathe). The guard pulls that lever only as far as it moves the count: a step down is judged

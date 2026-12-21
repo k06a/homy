@@ -156,12 +156,11 @@ const Quality = {
     // on a machine 6 to 14 times slower than a phone. A headset keeps the law below: its rate is not a taste.
     const idle0 = w._idle;
     if (!vr) {
-      // THE FAR IS ASKED FOR ONLY WHEN THE NEAR IS AT REST, AND ONLY WHERE SOMEONE CAN MAKE BOTH. The whole distance on a device with
-      // one worker thread (Mem.small) left the land under a flying player unmade: 0 of the 81 columns round them for 45 s of a flight
-      // at 40 m/s, against 81 of 81 with the reach at 1 (holes in the ground, cars falling through). There the reach stays at 1 and a
-      // reach kept by an earlier visit is given back at once; anywhere else the distance grows only while the land is at rest.
-      const one = Mem.small(), m = Math.min(this.mcap, Mem.died ? 1 : one ? 4 : this.QMAX), rn = one ? 1 : Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS);
-      if (one && this.rb > 1) { this.reach(1); return; }
+      // THE FAR IS ASKED FOR ONLY WHEN THE NEAR IS AT REST. The whole distance on a device with one worker thread left the land under
+      // a flying player unmade (0 of the 81 columns round them for 45 s; holes in the ground, cars falling through): the far tiles
+      // took the worker. The cure is in the worker's queue (Shares, 29_jobs.js: far work has a quarter of its time while near work
+      // waits; 81 of 81 in the same flight), so no device is held short here; the distance still grows only while the land is at rest.
+      const one = Mem.small(), m = Math.min(this.mcap, Mem.died ? 1 : one ? 4 : this.QMAX), rn = Math.min(this.rcap, this.VMAX / this.view(), this.rb * this.RBS);
       if (mo < this.QRISE && idle0) { if (this.q < m) this.set(Math.min(m, this.q + 1)); else if (rn > this.rb * 1.01) this.reach(rn); }
       return;
     }

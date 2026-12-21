@@ -29,7 +29,7 @@ let _tc = null, _ti = null, _tb = null, _tw = null, _tx = null;
 const _mj = [0, 0, 0, 0];
 
 const GENW = { on: true, per: 14, urg: 6, near: 40, tap: null, here: 0, no: 0 };
-const LODW = { per: 12, fast: 6, lh: 2, due: .5, far: .5, late: 3 };
+const LODW = { per: 12, fast: 6, lh: 2, due: .5, far: .5, late: 3, share: .25, owe: 1500 };   // share, owe: the part of a worker's time the far tiles may take while near work waits (Shares)
 const TOWN_NEAR = 300, TOWN_AHEAD = 600, TOWN_LEAD = 8, TOWN_FAST = 100, TOWN_SHARE = .5, TOWN_GONE = 800, TOWN_RUSH = 6;
 const LOOK = { out: 4, turn: 1, deg: 12, eye: 24, every: .2 };
 const HERE_WAIT = { step: .05, max: 30 };
@@ -349,17 +349,20 @@ const LodPool = {
     if (m.ffk) { w.busy--; FarmFolk.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { this.bad(w, m); return; }
+    // A HAND IS FREED WHERE ITS JOB LEAVES THE LIST, AND NOWHERE ELSE. An answer to a job the list no longer holds (its land was
+    // dropped: the preview of the start screen at every start; the hand was freed there) freed a hand again, the counts went
+    // under zero for the whole visit (-10 far hands on a phone), and that many far tiles more than a worker's hands went out.
     if (m.gen) {
-      w.busy--; w.gb--;
       const J = this.jobs.get(m.j);
       if (J) {
+        w.busy--; w.gb--;
         this.jobs.delete(m.j);
         if (J.pid === J.L.pid) { if (J.base) J.L.gotBase(J, m, w); else J.L.gotGen(J, m, w); }
         J.L.genFeed();
       }
       return;
     }
-    w.busy--; w.lb--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j); if (j.late) w.ll--;
+    const j = this.jobs.get(m.j); if (!j) return; w.busy--; w.lb--; this.jobs.delete(m.j); if (j.late) w.ll--;
     if (m.gone || j.L.lpend.get(j.id) !== m.j) return;
     if (m.c) FarCache.note(j.c, m.d);
     j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d, j: m.j });
