@@ -127,6 +127,8 @@ export const WORLDS = [
   { seed: 20261227, type: 'dutch', site: ['town', 'river'], biome: 'autumn', nb: 'dense', floors: 3, gh: 14, gl: 13, gw: 131 },
   // gw 132: a lift in every building whose top floor lies more than 12 m over the ground, towers as wide as stairs and lift want (49_dwell.js HOIST_GW)
   { seed: 20261228, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 132 },
+  // gw 133: a fire escape on the back or the side wall of walk-up flats (36_detail.js ESCAPE_GW)
+  { seed: 20261229, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 133 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

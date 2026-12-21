@@ -382,7 +382,7 @@ function bench(n) {
 }
 window.G = {
   Bake, Epoch, FolkWork, Citizen, SettlePlan, TrackProf, LotGen, GenStore, VoxEditTree, HNav, HNAV_MODE, HNAV_TIER, HNAV_FLAG, SimState, SIM_KIND,
-  BALC, Smoke, SMOKE, Cover, COVER, Vis, VIS, Own, MILL, MILL_KIND, MILL_TW, MILL_POST, MILL_BODY, MILL_YAW, MillGen, Mill,
+  BALC, ESCAPE, ESCAPE_GW, Smoke, SMOKE, Cover, COVER, Vis, VIS, Own, MILL, MILL_KIND, MILL_TW, MILL_POST, MILL_BODY, MILL_YAW, MillGen, Mill,
   Horizon, scrollsAt, Seaway, SEAWAY, Bascule, Shut, Runs, LightT, Bear, BEAR, Detail, DETAIL_ST, DETAIL_CUL,
   Finds, FINDS, FINDS_PLACES, PLACE_UI, Side, POOLW, Jobs, JobQ, JOB, JOB_WHO, Spawn, Vox, WK_CAP, ST_KEEP, MEM_BASE, MEM_ALL, LV, LVS,
   ART_NO, Drop, DROP, GRAV, MODQ, Facts, SP, Sp, Vine, FarmFolk, Neon, NEON, Edge, BUILD, Ground, GROUND, RdFar, RDFAR,

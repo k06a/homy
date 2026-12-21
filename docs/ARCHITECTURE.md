@@ -4275,6 +4275,39 @@ is whole; 2: 45 runs keep speed, acceleration and levelling, full and empty; 3: 
 ever, the door never opens on the move, the car goes home), `tools/hoistride.test.mjs` (a real game: called from the lobby, boarded,
 up, stopped level, out into the lobby of that floor).
 
+### A walk-up of flats carries a fire escape
+
+The second half of the same request: stairs worth looking at and worth climbing. The rule: a stair outside a house is architecture
+by a code, the same law for every house whichever generator made it, and a thing one walks on, never a picture of one.
+
+**The law** (`ESCAPE_GW`, world version 133, `Detail.escape` in `36_detail.js`). The measures are those of the codes for exterior
+fire escape stairs (the New York City code: a stair at least 22 in wide, a riser of 8 in at most to a tread of 8 in at least,
+guards of 36 in; the New Jersey bulletin on fire escapes FTO-3: 45 degrees at most; the Chicago building code: 24 in), in cells of 20 cm (`ESCAPE`): a lane of three cells, a riser of one cell to a tread of one, a
+landing as long as the flight is wide, a guard `BALC.rail` high like every guard. At the floor of every upper storey of a house of
+three to six storeys without a lift lies a deck two lanes deep. The lane along the wall is the way; the outer lane holds the
+flights, one per storey, all parallel and rising the same way, so the flight above is the roof of the one below and the way to the
+foot of the next flight is back along the wall. A door is cut from a room of the storey (where a window was, when there is one),
+by the same answer of the plan of the inside that gives a balcony its door (`Dwell.lay`), and the furniture keeps the way in free.
+A house with no room to open a door from gets none.
+
+**The place.** The back wall first, then a side wall; never the front, never a party wall. The air of a deck is the air of a
+balcony: never over a carriageway, a tram line or a car park, never round the trunk of a tree. Where the whole footprint is yard
+with nothing on it the bottom flight stands on the ground; else the escape hangs, its lowest deck whole, with a drop ladder raised
+`ESCAPE.clear` over the pavement, and the way onto it is through the house. The yard between houses is shared by a rule, not by
+who asked first: a cell belongs to the building whose walls are nearest (the earlier in the plan on a tie), out of the reach of the
+balconies of every other, so two escapes never meet and none is made twice. An escape may reach out of the bounds of its building
+by `Detail.pad`, and the columns that far draw the finish of that building. Its air is its own: a bough and what stands out of the
+wall give way. Whether a house carries one is the dice of its tradition (`DETAIL_ST.esc`: the brick blocks most of all, an adobe
+town never); the dice never move where or how.
+
+Open: residents do not use it (the town navigation has no edge for it), and the ladder of a hanging escape does not come down.
+
+Tests: `tools/fireescape.test.mjs` (worlds before the gate keep their buildings; in the towns drawn block by block every deck, tread
+and guard is there with head room, the footprint is on ground it may be over and shared with no other escape, every door is open,
+and the walker who starts in the streets stands on every flight and every deck, on a hanging one through the house; the same
+escape with the dice forced), `tools/fireclimb.test.mjs` (a real game: the player on foot from the yard up every flight to the
+top deck and through its door into the room), `tools/detail.test.mjs` 3 (the reach of a finish).
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by

@@ -384,11 +384,11 @@ const Dwell = {
     { const rm = d.rooms.find(q => q.i === i), w0 = rm && rm.bd ? rm.bd[1] : 1; for (const c of rm && rm.cuts || d.cuts) keep(c - 4, w0, c + 4, w0 + 7, Y); }
     if (st) { const kr = (u0, w0, u1, w1) => { const r = st.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
       kr(st.u0 - st.ft, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
-    // (the way in from the door of a large balcony stays free too: Detail.balcs)
+    // (the way in from the door of a large balcony and from the door to a fire escape stays free too: Detail.balcs, Detail.escape)
     const bal = [];
     if (e.s && typeof Detail !== 'undefined') {
       const base = d.base, bs = e.bs || (e.bs = e.P.bld.filter(o => o === e.b || (o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0)));
-      for (const o of bs) { Detail.plan(e.P, e.s, o); for (const q of (o.bal || 0).large || []) if (gy + q.y === Y) bal.push(q); }
+      for (const o of bs) { Detail.plan(e.P, e.s, o); for (const q of (o.bal || 0).large || []) if (gy + q.y === Y) bal.push(q); for (const q of (o.esc || 0).doors || []) if (gy + q.y === Y) bal.push(q); }
       for (const q of bal) { const ix = q.sd === 1 ? -1 : q.sd === 3 ? 1 : 0, iz = q.sd === 0 ? 1 : q.sd === 2 ? -1 : 0, h = q.dw >> 1;
         for (const c of q.door) for (let t = 1; t <= 5; t++) for (let a = -h; a <= h; a++) { const x = c[0] + ix * t + (ix ? 0 : a), z = c[1] + iz * t + (iz ? 0 : a); occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } }
     }

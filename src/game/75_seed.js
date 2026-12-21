@@ -30,7 +30,8 @@
 // gw 130: the houses of a place meet each other by 33_meet.js (Meet.walls: a wall shared where two touch, windows where a blind wall has air; a lot slides along its street to a joined wall or a yard of light)
 // gh 14, gw 131: houses laid out by a parti (43_parti.js): the three bays of a centre hall or a sala, the side hall with its row of rooms; the neighbours of a world follow
 // gw 132: a lift in every building whose top floor lies more than 12 m over the ground (49_dwell.js HOIST_GW): its shaft beside the foot of the stairs, a tower as wide as its stairs and its lift want
-const GENV = { gh: 14, gl: 13, gw: 132 };
+// gw 133: a fire escape on the back or the side wall of walk-up flats (36_detail.js ESCAPE_GW): decks at every upper storey, a flight per storey down to the yard, a door from a room
+const GENV = { gh: 14, gl: 13, gw: 133 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

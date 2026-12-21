@@ -3,7 +3,8 @@
 // The whole world generator in a Node vm (tools/doors.test.mjs load), towns of 6 seeds round their homes:
 //   1. a world before DETAIL_GW has no finish (and its plans are the ones of that version);
 //   2. the finish is a pure function of the plan: made twice, the same boxes;
-//   3. every box lies inside the bounds of its building (so every column that draws the building draws it whole);
+//   3. every box lies inside the bounds of its building, a fire escape at most Detail.pad out of them (so every column that draws
+//      the building draws it whole);
 //   4. a downpipe stands on the ground or on a roof of its own building, never in the air, and never on a carriageway or a car park;
 //   5. nothing of a finish stands inside the walls or rooms of another mass, and nothing stands in a doorway or in the two cells before it;
 //   6. the rules are met: in a style with gutters every eaves that is no party wall has one; a chimney ends over its ridge under pots;
@@ -57,7 +58,10 @@ towns(GW, (L, s, P) => {
     }
     for (let i = 0; i < q.length; i += 7) {
       const [x0, y0, z0, x1, y1, z1, id] = q.subarray(i, i + 7);
-      if (x0 < b.x0 || z0 < b.z0 || x1 > b.x1 || z1 > b.z1) { out++; note('out', `${s.name} ${s.style}: box ${[x0, y0, z0, x1, y1, z1]} outside ${[b.x0, b.z0, b.x1, b.z1]}`); }
+      // (a fire escape stands in the yard, at most Detail.pad out of the bounds: the columns that far draw the building's finish)
+      const e = b.esc, pad = D.pad(P), ec = e ? [[-1, 1], [e.L, e.W]].map(([a, d]) => [e.o[0] + e.u[0] * a + e.n[0] * d, e.o[1] + e.u[1] * a + e.n[1] * d]) : null;
+      const esc = ec && x0 >= Math.min(ec[0][0], ec[1][0]) && x1 <= Math.max(ec[0][0], ec[1][0]) && z0 >= Math.min(ec[0][1], ec[1][1]) && z1 <= Math.max(ec[0][1], ec[1][1]) ? pad : 0;
+      if (x0 < b.x0 - esc || z0 < b.z0 - esc || x1 > b.x1 + esc || z1 > b.z1 + esc) { out++; note('out', `${s.name} ${s.style}: box ${[x0, y0, z0, x1, y1, z1]} outside ${[b.x0, b.z0, b.x1, b.z1]}`); }
       if (!id) { land++; continue; }
       const vert = x0 === x1 && z0 === z1 && y1 - y0 >= 5 && id === I.pipe;
       if (vert) { pipes++; if (y0 !== 0 && !b.vols.some(w => !w.lo && w.rt === 'flat' && x0 >= w.x0 && x0 <= w.x1 && z0 >= w.z0 && z0 <= w.z1 && w.y0 + w.h === y0)) { hang++; note('hang', `${s.name}: a pipe at ${x0},${z0} from ${y0}`); }

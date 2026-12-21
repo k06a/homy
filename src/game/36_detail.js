@@ -19,16 +19,17 @@
 // per style: gut — 1 gutters and pipes, 2 canales, 3 rain chains;  flat — a flat roof drains down its back wall;  ridge — a ridge course;
 // sky — chance of roof windows;  ru — chance per 2 m × 2 m of flat roof of a thing on it;  can — chance of a canopy over a door;  lamp — of a lamp by it
 const DETAIL_ST = {
-  euro: { gut: 1, flat: 1, ridge: 1, sky: .3, ru: .1, can: .4, lamp: .5, bal: [.16, .5, 1] },
-  medit: { gut: 1, flat: 1, ridge: 1, sky: 0, ru: .16, can: .3, lamp: .5, bal: [.22, .6, 1] },
-  nordic: { gut: 1, flat: 1, ridge: 0, sky: .35, ru: .08, can: .5, lamp: .6, bal: [.16, .6, 4] },
-  asian: { gut: 3, flat: 1, ridge: 1, sky: 0, ru: .1, can: .25, lamp: .5, bal: [.14, .6, 4] },
-  adobe: { gut: 2, flat: 0, ridge: 0, sky: 0, ru: .05, can: .15, lamp: .35, bal: [.12, .5, 2] },
-  modern: { gut: 1, flat: 1, ridge: 0, sky: .3, ru: .22, can: .5, lamp: .4, bal: [.22, .7, 3] },
-  brick: { gut: 1, flat: 1, ridge: 1, sky: .25, ru: .2, can: .35, lamp: .5, bal: [.16, .5, 1] },
-  rustic: { gut: 1, flat: 1, ridge: 1, sky: .1, ru: .05, can: .4, lamp: .4, bal: [.14, .6, 4] },
-  tropic: { gut: 0, flat: 0, ridge: 1, sky: 0, ru: .08, can: .3, lamp: .4, bal: [.2, .7, 4] },
+  euro: { gut: 1, flat: 1, ridge: 1, sky: .3, ru: .1, can: .4, lamp: .5, bal: [.16, .5, 1], esc: .4 },
+  medit: { gut: 1, flat: 1, ridge: 1, sky: 0, ru: .16, can: .3, lamp: .5, bal: [.22, .6, 1], esc: .3 },
+  nordic: { gut: 1, flat: 1, ridge: 0, sky: .35, ru: .08, can: .5, lamp: .6, bal: [.16, .6, 4], esc: .4 },
+  asian: { gut: 3, flat: 1, ridge: 1, sky: 0, ru: .1, can: .25, lamp: .5, bal: [.14, .6, 4], esc: .35 },
+  adobe: { gut: 2, flat: 0, ridge: 0, sky: 0, ru: .05, can: .15, lamp: .35, bal: [.12, .5, 2], esc: 0 },
+  modern: { gut: 1, flat: 1, ridge: 0, sky: .3, ru: .22, can: .5, lamp: .4, bal: [.22, .7, 3], esc: .4 },
+  brick: { gut: 1, flat: 1, ridge: 1, sky: .25, ru: .2, can: .35, lamp: .5, bal: [.16, .5, 1], esc: .8 },
+  rustic: { gut: 1, flat: 1, ridge: 1, sky: .1, ru: .05, can: .4, lamp: .4, bal: [.14, .6, 4], esc: .2 },
+  tropic: { gut: 0, flat: 0, ridge: 1, sky: 0, ru: .08, can: .3, lamp: .4, bal: [.2, .7, 4], esc: .3 },
 };
+// esc — the chance that a walk-up of flats carries a fire escape (the brick blocks of the industrial towns most of all)
 // bal — balconies: [the chance that a window of an upper storey has one, the share of the large real ones among them, the rail: 1 iron,
 // 2 solid, 3 glass, 4 wood]
 // the row of DETAIL_ST a house tradition (the `cul` of a house type, 40_house.js HTYPES) builds by
@@ -38,9 +39,19 @@ const DETAIL_CUL = { west: 'euro', castle: 'adobe', alpine: 'nordic', nordic: 'n
 // 1.2 m SP 54); deep … min — the depth of a deck (1.6 … 1.2 m; 1.5 m is the usable depth of the housing design guides); door, dw — the
 // height and the width of its door; wide — the width of a deck of one door (2.2 m, and 1.6 m more than its door at least), narrow — the least a short wall may cut it to
 const BALC = { rail: 6, deep: 8, min: 6, door: 10, dw: 4, wide: 11, narrow: 9 };
+// ONE law of fire escapes (Detail.escape, ESCAPE_GW): the iron stairs on the back or the side wall of a house of flats one climbs on
+// foot. The measures are those of the codes for exterior fire escape stairs, in cells of 20 cm: lane — the clear width of a flight
+// and of the way along the wall (3 cells; 22 in the New York City code, 24 in Chicago's), a riser of one cell to a tread of one cell
+// (8 in to 8 in, the 45 degrees the codes allow at most), land — a landing at each end of a flight as long as the flight is wide,
+// lo … hi — the storeys of the houses that carry one (a walk-up: a higher house has a lift and stairs in a shaft, 49_dwell.js),
+// fh — the least height of a storey that leaves head room under the flight above, clear — the foot of a raised drop ladder over the
+// pavement (2.4 m). The guard is BALC.rail high like every guard.
+const ESCAPE_GW = 133, ESCAPE = { lane: 3, land: 3, lo: 3, hi: 6, fh: 13, dw: 3, clear: 12 };
 const DETAIL_PIPE = 60;   // cells of eaves one downpipe drains (12 m)
 const Detail = {
   on() { return true; },
+  // how far out of the bounds of its building a finish may reach (a fire escape in the yard behind it): the columns that far draw it
+  pad(P) { return ((P.L && P.L.T || 0).gw | 0) >= ESCAPE_GW ? 2 * ESCAPE.lane + 2 : 0; },
   ids(P) { const L = P.L, I = P.I; return P.dI || (P.dI = { gut: I.dark, pipe: I.dark, wood: I.dark2, stone: I.stone, glass: I.glass, lit: I.lit, white: I.white, pot: L.bid(MAT.roof, '#b5553a'), zinc: L.bid(MAT.metal, '#8d9399') }); },
   // the cell u along side `side` of volume v (0: z0, 1: x1, 2: z1, 3: x0), d cells out of the wall
   cell(v, side, u, d) { return side === 0 ? [v.x0 + u, v.z0 - d] : side === 1 ? [v.x1 + d, v.z0 + u] : side === 2 ? [v.x0 + u, v.z1 + d] : [v.x0 - d, v.z0 + u]; },
@@ -150,6 +161,12 @@ const Detail = {
     let sg = null; const signs = () => { if (sg) return sg; sg = []; if (typeof Venue === 'undefined') return sg;
       for (const o of P.bld) if (o.shop && o.x0 - 12 <= b.x1 && o.x1 + 12 >= b.x0 && o.z0 - 12 <= b.z1 && o.z1 + 12 >= b.z0) { const q = Venue.signBox(o.shop); if (q) sg.push(q); } return sg; };
     const bucket = (x, z) => P.grid.get((Math.max(0, z - P.bz) >> 5) * 1024 + (Math.max(0, x - P.bx) >> 5));
+    const over = (x, z, e) => { if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return false; const lx = x - P.ox, lz = z - P.oz, mk = lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; if (mk < 0 || mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT) return false;
+          const g = bucket(x, z); if (g) { for (const t of g.t) if (Math.abs(Math.floor(t.x) - x) <= 1 && Math.abs(Math.floor(t.z) - z) <= 1) return false; for (const q of g.x) if (x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && q[4] >= e.y - 1) return false; } return true; };
+    const room = (e, a, y) => { const c1 = e.C(a, -1), c2 = e.C(a, -3);
+        for (const d of lay()) { const rm = d.rooms.find(q => q.y === y); if (!rm) continue; const sr = d.st ? d.st.rect(d.st.u0 - d.st.ft, d.st.wr - 2, d.st.uE + (d.st.ins ? 2 : 0), d.st.e + (d.st.ins ? 2 : 0)) : null;
+          for (const q of rm.rs) { const ps = q.L ? q.L.map(p => d.rect(...p)) : [q.r]; if (ps.some(p => ins(p, c1[0], c1[1]) && ins(p, c2[0], c2[1])) && !(sr && (ins(sr, c1[0], c1[1]) || ins(sr, c2[0], c2[1])))) return 1; } }
+        return 0; };
     for (const v of b.vols) {
       const F = v.F; if (!F || !F.bl || !F.bk || F.pr || v.lo || v.gt || !v.gl || !v.slab) continue;
       const r = this.roof(v), fh = v.fh, f0 = v.f0 | 0, nf = Math.round(v.h / fh), nfa = v.nf || nf + f0, ap = v.ap == null ? 15 : v.ap, st = this.site(P, b, v, R, box), top = r.rt === 'flat' ? 1e9 : r.Y - r.drop - 1;
@@ -165,15 +182,11 @@ const Detail = {
       if (!faces.length) continue;
       const site = { box: bx,
         air: (x, y, z, e) => y < top && st.air(x, y, z) && !inDeck(x, y, z) && !signs().some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1 && y >= q[1] - 1 && y <= q[4] + 1) && !this.hit(P, x + e.nx * (B.deep + 1), z + e.nz * (B.deep + 1), y, y, v),
-        over: (x, z, e) => { if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return false; const lx = x - P.ox, lz = z - P.oz, mk = lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; if (mk < 0 || mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT) return false;
-          const g = bucket(x, z); if (g) { for (const t of g.t) if (Math.abs(Math.floor(t.x) - x) <= 1 && Math.abs(Math.floor(t.z) - z) <= 1) return false; for (const q of g.x) if (x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && q[4] >= e.y - 1) return false; } return true; },
-        room: (e, a, y) => { const c1 = e.C(a, -1), c2 = e.C(a, -3);
-          for (const d of lay()) { const rm = d.rooms.find(q => q.y === y); if (!rm) continue; const sr = d.st ? d.st.rect(d.st.u0 - d.st.ft, d.st.wr - 2, d.st.uE + (d.st.ins ? 2 : 0), d.st.e + (d.st.ins ? 2 : 0)) : null;
-            for (const q of rm.rs) { const ps = q.L ? q.L.map(p => d.rect(...p)) : [q.r]; if (ps.some(p => ins(p, c1[0], c1[1]) && ins(p, c2[0], c2[1])) && !(sr && (ins(sr, c1[0], c1[1]) || ins(sr, c2[0], c2[1])))) return 1; } }
-          return 0; } };
+        over, room };
       const o = this.balcony({ site, faces, R, seed: v.seed, I: { deck: v.bs || v.w2, rail: F.bk === 4 ? v.w2 : D.gut, glass: v.gl, wall: F.bc === 2 ? v.ac : v.wl } });
       fin.small += o.small; for (const q of o.large) { q.sd = faces[q.n].sd; fin.large.push(q); }
     }
+    this.escape(P, s, b, R, D, { box: bx, decks, signs, lay, bucket, room });
     return decks;
   },
   // ---- THE ONE LAW OF BALCONIES, for every house whichever generator made it ----
@@ -232,6 +245,81 @@ const Detail = {
         fin.small++; }
     });
     return fin;
+  },
+  // ---- THE ONE LAW OF FIRE ESCAPES, for every house of flats one climbs on foot (ESCAPE_GW) ----
+  // The iron stairs outside the back wall (else a side wall, never the front and never a party wall) of a walk-up of ESCAPE.lo …
+  // ESCAPE.hi storeys, by the dice of its tradition (DETAIL_ST esc). At the floor of every upper storey lies a deck two lanes deep:
+  // the lane along the wall is the way, with a door cut from a room of that storey (a window becomes the door where there is one);
+  // the outer lane holds the flights, one per storey, all parallel and rising the same way from landing A to landing B, so the
+  // flight above is the roof of the flight below and the way back to the foot of the next flight is the lane along the wall. The
+  // bottom flight stands on the ground where the whole footprint is yard with nothing on it; else the escape hangs over the pavement as
+  // a balcony may, its lowest deck whole, with a drop ladder raised under its end. A guard BALC.rail high runs round every deck and up both sides of every
+  // flight. It stands only where its whole footprint is yard with nothing on it and air up to the top deck; it may reach
+  // out of the bounds of its building (Detail.pad) into the yard that is nearer to its walls than to any other building's; a house
+  // with no room to open a door from gets none. K: the answers of Detail.balcs (box, decks, signs, lay, bucket, room). → b.esc { sd, o: [x, z] (the cell of the wall at a = 0), u, n (the unit steps along the wall and out of it), y0, fh,
+  // nf (storeys), L (cells along the wall), W (cells out), gr (1: its bottom flight stands on the ground), doors: [{ y, sd, dw, dh, door: [[x, z]] }] }, or null
+  escape(P, s, b, R, D, K) {
+    const E = ESCAPE, B = BALC, S = P.S, m = P.m, W = 2 * E.lane + 2, I = D.gut; b.esc = null;
+    if (((P.L && P.L.T || 0).gw | 0) < ESCAPE_GW || !R.esc) return;
+    const yard = (x, z) => { const lx = x - P.ox, lz = z - P.oz, mk = lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; return mk === SM.YARD || mk === SM.PARK || mk === 0; };
+    const no = w => { if (this.why) this.why[w] = (this.why[w] | 0) + 1; };   // (a test counts why a house got none)
+    for (const v of b.vols) {
+      if (v.lo || v.gt || v.rt === 'dome' || (v.F && v.F.pr) || v.y0 > 3 || (v.f0 | 0) || !v.slab || !v.gl) continue;
+      const fh = v.fh, nf = Math.round(v.h / fh); if (nf < E.lo || nf > E.hi) continue; if (fh < E.fh) { no('low'); continue; } if (hash2(v.seed | 0, 1, 921) >= R.esc) { no('dice'); continue; }
+      if (K.lay().some(d => d.st && d.st.lf)) { no('lift'); continue; }
+      const r = this.roof(v), Y1 = v.y0 + (nf - 1) * fh + B.door, L = fh + 2 * E.land - 1, back = ((v.door >= 0 ? v.door : 0) + 2) & 3;
+      if (r.rt !== 'flat' && Y1 >= r.Y - r.drop - 1) { no('eaves'); continue; }
+      const st = this.site(P, b, v, R, K.box), sg = K.signs(); let why = 'wall';
+      // Where it may be. The air of a deck is the air of a balcony: never over a carriageway, a line or a car park, never round
+      // the trunk of a tree nor over a thing as high as the deck, nearer to the walls of this building than to those of any other (so
+      // the yard between two houses is shared by a rule and two escapes never meet) and out of the reach of the balconies of every
+      // other. The bottom flight needs more: yard under its whole footprint with nothing on it.
+      const oth = P.bld.filter(o => o !== b && o.x0 - 3 * W <= b.x1 && o.x1 + 3 * W >= b.x0 && o.z0 - 3 * W <= b.z1 && o.z1 + 3 * W >= b.z0), me = P.bld.indexOf(b), Yd = v.y0 + fh - 1;
+      const far = (o, x, z) => { let d = 1e9; for (const w of o.vols) d = Math.min(d, Math.max(w.x0 - x, x - w.x1, w.z0 - z, z - w.z1, 0)); return d; };
+      const col = (x, z) => {   // 0: no place, 1: a deck may hang over this cell, 2: a flight may stand on it too
+        const lx = x - P.ox, lz = z - P.oz, mk = lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; if (mk < 0 || mk === SM.ROAD || mk === SM.LINE || mk === SM.LOT || mk === SM.WATER) return 0;
+        let lv = mk === SM.YARD || mk === SM.PARK || mk === 0 ? 2 : 1; const d = far(b, x, z);
+        for (const o of oth) { const e = far(o, x, z); if (e <= B.deep || e < d || (e === d && P.bld.indexOf(o) < me)) return 0; }
+        const g = K.bucket(x, z); if (g) { for (const t of g.t) if (Math.abs(Math.floor(t.x) - x) <= 1 && Math.abs(Math.floor(t.z) - z) <= 1) return 0; for (const q of g.x) if (x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]) { if (q[4] >= Yd - 1) return 0; lv = 1; } }
+        if (K.decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]) || sg.some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1) || this.hit(P, x, z, Yd, Y1, v)) return 0;
+        if (lv > 1 && this.hit(P, x, z, v.y0, Yd, v)) lv = 1;
+        for (let y = Y1; y >= v.y0 && (lv > 1 || y >= Yd); y--) if (this.near(P, x, y, z, v)) { if (y >= Yd) return 0; lv = 1; }
+        return lv; };
+      for (const sd of [back, (back + 1) & 3, (back + 3) & 3]) {
+        const len = sd & 1 ? r.lz : r.lx; if (v.pw >> sd & 1 || len < L + 2) continue;
+        const ok = new Uint8Array(len); for (let a = 0; a < len; a++) { let f = 2; for (let d = 1; d <= W && f; d++) { const c = this.cell(v, sd, a, d); f = Math.min(f, col(c[0], c[1])); } ok[a] = f; }
+        // the places along the wall: those with a flight to the ground first
+        let at = [], gr = 0; for (const lv of [2, 1]) { for (let a = 0, n = 0; a < len; a++) { n = ok[a] >= lv ? n + 1 : 0; if (n >= L + 2) at.push(a - L); } if (at.length) { gr = lv - 1; break; } }
+        if (!at.length) { why = 'place'; continue; }
+        const a0 = at[hash2(v.seed | 0, 2, 921) * at.length | 0], mir = hash2(v.seed | 0, 3, 921) < .5, sa = a => a0 + (mir ? L - 1 - a : a), C = (a, d) => this.cell(v, sd, sa(a), d);
+        // the doors: on every deck the place along the lane with a room behind it that takes the most glass
+        const doors = [];
+        for (let f = 1; f < nf; f++) { const Y = v.y0 + f * fh, e = { C, sd, y: Y }; let best = -1, ba = -1;
+          for (let a = 0; a + E.dw <= L; a++) { let n = 0, rm = 1; for (let i = 0; i < E.dw && rm; i++) { if (!K.room(e, a + i, Y)) rm = 0; else if (!st.wall(e, sa(a + i), Y + 5)) n++; } if (rm && n > best) { best = n; ba = a; } }
+          if (ba >= 0) doors.push({ y: Y, sd, dw: E.dw, dh: B.door, a: ba, door: [C(ba + (E.dw >> 1), 0)] }); }
+        if (!doors.length) { why = 'room'; continue; }
+        const put = (a, d, a1, d1, y, y1, id) => { const p = C(a, d), q = C(a1, d1); K.box(p[0], y, p[1], q[0], y1, q[1], id); };
+        const guard = (a, d, y, post) => { put(a, d, a, d, y + B.rail - 1, y + B.rail - 1, I); if (post) put(a, d, a, d, y, y + B.rail - 2, I); };
+        const A1 = E.land - 1, B0 = fh + E.land - 1, g = E.lane + 1;
+        put(-1, 1, L, W, gr ? v.y0 : Yd, Y1, 0);   // (its air is its own: a bough of a tree and what stands out of the wall give way)
+        for (let f = 0; f < nf; f++) { const Y = v.y0 + f * fh, last = f === nf - 1;
+          if (f) {
+            put(-1, 1, L, g, Y - 1, Y - 1, I); put(B0, g + 1, L, W, Y - 1, Y - 1, I); if (!last) put(-1, g + 1, f === 1 && !gr ? B0 : A1, W, Y - 1, Y - 1, I);
+            for (let d = 1; d <= W; d++) { guard(L, d, Y, d === 1 || d === W || !(d & 1)); if (d <= g || !last) guard(-1, d, Y, d === 1 || d === (last ? g : W) || !(d & 1)); }
+            for (let a = B0; a < L; a++) guard(a, W, Y, !((a - B0) & 1)); if (!last) for (let a = 0; a <= A1; a++) guard(a, W, Y, !(a & 1));
+            for (let a = last ? 0 : A1 + 1; a < B0; a++) guard(a, g, Y, a % 3 === 0);
+          }
+          if (!last && (f || gr)) for (let i = f ? 1 : 1 - v.y0; i < fh; i++) { const y = Y - 1 + i, a = A1 + i; put(a, g, a, W, y, y, I); guard(a, g, y + 1, i % 3 === 1); guard(a, W, y + 1, i % 3 === 1); }
+        }
+        // (no ground of its own under it: the lowest deck is whole, and the drop ladder hangs raised from its end, clear of the heads below)
+        if (!gr) { for (let a = A1 + 1; a < B0; a++) guard(a, W, v.y0 + fh, !(a & 1)); for (let y = v.y0 + E.clear; y < Yd; y++) { put(L, g + 1, L, g + 1, y, y, I); put(L, W - 1, L, W - 1, y, y, I); if (!(y & 1)) put(L, g + 2, L, W - 2, y, y, I); } }
+        for (const q of doors) for (let i = 0; i < E.dw; i++) { const c = C(q.a + i, 0); K.box(c[0], q.y, c[1], c[0], q.y + B.door - 1, c[1], 0); }
+        const o = C(0, 0), u = C(1, 0), n = C(0, 1);
+        b.esc = { sd, o, u: [u[0] - o[0], u[1] - o[1]], n: [n[0] - o[0], n[1] - o[1]], y0: v.y0, fh, nf, L, W, gr, doors };
+        return;
+      }
+      no(why);
+    }
   },
   // ---- THE ONE LAW OF RAIN, for every house whichever generator made it ----
   // A house hands in its eaves and answers three questions about its blocks; the law never learns what kind of house it is.

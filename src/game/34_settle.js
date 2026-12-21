@@ -478,7 +478,7 @@ const Settle = {
     const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
     for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), true); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); }
     if (g.u) for (const u of g.u) Sp.under(L, u, X0, Z0, X1, Z1, tq, () => u.y);   // the undergrowth of the land on the ground of the place (33_meet.js)
-    if (typeof Detail !== 'undefined' && Detail.on(T)) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put);
+    if (typeof Detail !== 'undefined' && Detail.on(T)) { const e = Detail.pad(P); for (const b of g.b) if (b.x1 + e >= X0 && b.x0 - e <= X1 && b.z1 + e >= Z0 && b.z0 - e <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put); }
     if (s.b !== 2) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) this.nature(L, P, s, b, gy, X0, Z0, X1, Z1, tq, drs);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put);

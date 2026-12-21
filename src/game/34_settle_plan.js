@@ -646,7 +646,8 @@ yield 'urban';
     yield 'doors';
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1, und) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [], u: [] }); (und ? a.u : o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
-    for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }
+    const fe = typeof Detail !== 'undefined' ? Detail.pad(P) : 0;   // (the finish of a building may reach out of its bounds: a fire escape)
+    for (const b of P.bld) { const m = Math.max(b.shop ? 10 : 0, fe); add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
     for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
     for (const u of P.und || []) add(u, u.x - u.R, u.z - u.R, u.x + u.R, u.z + u.R, 1);
