@@ -26,7 +26,8 @@
 //           radius that grew with the speed, the flight of the performance check had the page make the plans of 38 places where
 //           the build before made three: Settle.step took 17 ms of every frame, pull request #674.)
 import { game, world } from './critics/lib.mjs';
-import { seeds, fnv } from './gen/lib.mjs';
+import { seeds } from './gen/lib.mjs';
+import { dig } from './plandig.mjs';
 import { gaugeWork, COST_REF } from './cost.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), S = W.Settle, gw = +(process.env.GW || GW), N = +process.env.SEEDS || 3, V = process.env.V, KIND = ['village', 'town', 'city'];
@@ -35,24 +36,6 @@ const SITES = [['town'], ['town', 'river'], ['town', 'sea'], ['river'], ['town',
 const list = process.env.SEED ? [[+process.env.SEED, (process.env.SITE || 'town').split('+')]] : seeds(N, 91).map((s, i) => [s, SITES[i % SITES.length]]);
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
 
-// ---- the digest of a plan: everything it holds but the land it belongs to, in the order it was put there ----
-const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer), tag = v => Object.prototype.toString.call(v).slice(8, -1);
-function dig(v0) {
-  const f = fnv(), seen = new Map();
-  const str = s => { f(s.length); for (let i = 0; i < s.length; i++) f(s.charCodeAt(i)); }, num = v => { if (Number.isInteger(v) && v > -2147483648 && v < 2147483648) f(v); else { F64[0] = v; f(U32[0]); f(U32[1]); } };
-  const go = v => {
-    if (v == null) return f(v === null ? 1 : 2);
-    const t = typeof v; if (t === 'number') return num(v); if (t === 'string') return str(v); if (t === 'boolean') return f(v ? 3 : 4); if (t === 'function') return f(5);
-    if (seen.has(v)) { f(6); return f(seen.get(v)); } seen.set(v, seen.size);
-    if (ArrayBuffer.isView(v)) { f(v.length); for (let i = 0; i < v.length; i++) num(v[i]); return; }
-    const g = tag(v);
-    if (g === 'Array') { f(v.length); for (let i = 0; i < v.length; i++) go(v[i]); return; }
-    if (g === 'Map') { f(v.size); for (const [k, o] of v) { go(k); go(o); } return; }
-    if (g === 'Set') { f(v.size); for (const o of v) go(o); return; }
-    f(7); for (const k of Object.keys(v)) { if (k === 'L') continue; str(k); go(v[k]); }
-  };
-  go(v0); return f.hex();
-}
 // which parts of two plans differ (a plan is a record of lists and tables)
 const parts = P => { const o = {}; for (const k of Object.keys(P)) if (k !== 'L') o[k] = dig(P[k]); return o; };
 const diff = (a, b) => { const out = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) out.push(k); return out.join(' ') || 'the order of its parts'; };

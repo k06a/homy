@@ -62,7 +62,8 @@ for (const o of TOWNS) {
 // ---- 3. one writer ----
 {
   const dir = path.join(ROOT, 'src/game'), bad = [];
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== '34_settle_plan.js'))
+  // (but the maker, and the hand-over of a whole plan between threads: it takes the settlement off and puts the page's one back)
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== '34_settle_plan.js' && f !== '34_settle_work.js'))
     fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((ln, i) => { if (/\b(P|plan|s\.plan|P2|pl)\.s = /.test(ln)) bad.push(`${f}:${i + 1}`); });
   ok(!bad.length, 'nobody but the maker of the plan writes the settlement of a plan' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(/\bP = s\.plan = \{\s*s, /.test(fs.readFileSync(path.join(dir, '34_settle_plan.js'), 'utf8')), 'the maker of the plan writes it');

@@ -34,6 +34,7 @@ const SettlePlan = {
   step(L, s, ms, upto) {
     if (s.plan) return true;
     const U = this.pj;
+    if (ms !== Infinity && !upto && !(U && U.run) && this.ask(L, s)) return false;   // (who can come again waits for a worker's plan)
     if (U && U.run) { ms = Infinity; upto = null; }
     else if (upto && s.pj && s.pj.far) return false;
     if (ms === Infinity && !upto && this.fr() && !(U && U.run)) { this.late++; if (this.spy) this.spy(s); }
@@ -50,6 +51,21 @@ const SettlePlan = {
     j.P = s.plan; s.plan = null; j.q = T.q; T.q = q0;
     if (upto && j.far && this.pj === j && !j.run) { this.pj = null; this.park(j); }
     return false;
+  },
+  wq: new Map(), PLAN_TRY: 3, PLAN_WAIT: 30000,
+  // page: is a worker making the plan of s for the land L (asked now if not; 34_settle_work.js) → false: the page makes it
+  ask(L, s) {
+    if (IN_WORKER || L._standin || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return false;
+    let q = s.pq;
+    if (q && q.L !== L) q = s.pq = null;
+    if (q && q.bad) return false;
+    if (q && q.j && q.pid === L.pid && now() - q.t < this.PLAN_WAIT) return true;
+    if (q && q.j) { this.wq.delete(q.j); if (q.pid === L.pid) { q.bad = 1; return false; } }   // (no answer in time: the page's steps)
+    const n = q ? q.n + 1 : 1;
+    if (n > this.PLAN_TRY) { q.bad = 1; return false; }
+    const j = LodPool.plan(L, s); if (!j) return false;
+    q = s.pq = { j, s, L, pid: L.pid, n, t: now(), bad: 0 }; this.wq.set(j, q); this.asked = (this.asked | 0) + 1;
+    return true;
   },
   // ---- the plan as far as the far look of a town reads it ----
   // A far tile draws a town from its streets, grounds and volumes (Settle.farRec); the plants of the town, its doors and the insides
@@ -655,9 +671,11 @@ yield 'urban';
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
     for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
     for (const u of P.und || []) add(u, u.x - u.R, u.z - u.R, u.x + u.R, u.z + u.R, 1);
-    this.lru.push(s); const keep = typeof Mem !== 'undefined' && Mem.small() ? 8 : 14; while (this.lru.length > keep) this.lru.shift().plan = null;
+    this.kept(s);
     return P;
   },
+  // a whole plan joins the few that are kept, the oldest is let go
+  kept(s) { this.lru.push(s); const keep = typeof Mem !== 'undefined' && Mem.small() ? 8 : 14; while (this.lru.length > keep) this.lru.shift().plan = null; },
 
   // ---- the architect: turns lots into volumes and boxes ----
   arch(P, s, st, I, rnd) {
