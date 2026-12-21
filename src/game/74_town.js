@@ -88,21 +88,31 @@ const carPick = R => { let t = 0; for (const k of CARS_PICK) t += k[1]; let x = 
 const CARS_COL = { rim: ['#c9ccd2', '#e9ecef', '#c9ccd2', '#8a8f98', '#2a2a30', '#d9b24a'], seat: ['#34343c', '#34343c', '#f4efe2', '#8a5a36', '#c9a273', '#7a2a2a', '#4a4e58', '#2a3a5a'], dash: ['#22242a', '#22242a', '#3a2a22', '#4a4e58'], two: ['#f4f1ea', '#1b1b1f', '#c9ccd2', '#f4f1ea', '#2a2a30', '#feae34'] };
 const Cars = {
   m: new Map(),
+  // NO MODEL IS DRAWN IN A FRAME THAT CAN WAIT FOR IT: for a maker that comes again (Bake.soft) a car that is not there is asked of a
+  // worker and the pass ends (its seats follow from its model: no other car can stand in); it comes into m by itself.
   it(k, n) {
     const key = k + '~' + n; let it = this.m.get(key);
     if (it) { this.m.delete(key); this.m.set(key, it); return it; }
+    if (Bake.on && this.ask(key, k, n)) Bake.lack();
     if (this.m.size >= CARS_KEEP) this.gc();
-    const mk = CAR.make(CAR.look(k, n)), em = TOWN_EMO[k] || '🚗', b = bakeItem({ id: k, meta: { name: 'Автомобиль', cat: 'cars', emoji: em, size: mk.size, slots: mk.slots }, fn: mk.draw });
-    it = { i: -1, id: k, vn: n, name: '', cat: 'cars', top: 'street', cul: '', emoji: em, def: null, state: 2, meta: null, model: null, thumb: null, veh: mk.veh };
-    decodeItem(it, b.meta, b.chunks); it.model.own();
+    const d = Bake.kinds.car(key), b = bakeItem(d.def);
+    it = this.blank(k, n); decodeItem(it, b.meta, b.chunks); it.model.own();
     this.m.set(key, it); return it;
+  },
+  blank(k, n) { return { i: -1, id: k, vn: n, name: '', cat: 'cars', top: 'street', cul: '', emoji: TOWN_EMO[k] || '🚗', def: null, state: 2, meta: null, model: null, thumb: null, veh: CAR.make(CAR.look(k, n)).veh, nw: 0 }; },
+  A: new Map(),
+  ask(key, k, n) {
+    const A = this.A; let a = A.get(key);
+    if (a === undefined) { a = Bake.ask('car', key, r => { if (!r) return A.set(key, 0); A.delete(key); if (this.m.has(key)) return; const it = this.blank(k, n); it.meta = r.meta; it.model = Bake.model(k, r); it.model.own(); it.nw = now(); this.m.set(key, it); }) ? now() : 0; if (!a) return false; A.set(key, a); }
+    else if (a && Bake.late(a)) A.set(key, a = 0);   // (the worker never answered: the car is drawn here)
+    return a > 0;
   },
   gc() {
     const used = new Set(), use = u => used.add(u.it.dbase || u.it); for (const c of Town.cars) for (const u of c.units) use(u);
     for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) use(u);
     if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) use(u);
     if (typeof Vis !== 'undefined') Vis.held(c => { if (c.units) for (const u of c.units) use(u); else if (c.inst) use(c.inst); });
-    for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
+    for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it) && !(now() - it.nw < 5000)) { it.model.free(); this.m.delete(key); } }   // (a car a worker has just drawn waits for the maker that asked for it)
   },
   paint(id, n, h) { const q = n != null ? CAR.look(id, n) : null, K = q ? CAR.kit(q) : null, g = Math.imul(h ^ 0x5bd1e995, 0x27d4eb2d) >>> 0, P = CAR.pal[K && K.col] || CAR.pal.all; return P[(g >>> 4) % P.length]; },
   slots(it, h, col) {
@@ -124,7 +134,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [], mkN: 0,
   reset(w) {
     this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map();
-    this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this.mkN = 0;
+    this.carT = .5; this.carS = null; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this.mkN = 0;
     this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY);
     Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset(); RdFar.reset(w);
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);
@@ -140,6 +150,7 @@ const Town = {
     const it = Lib.byId[id]; return it && it.state === 2 ? it : null;
   },
   make(it, slots, x, y, z, yaw) {
+    if (Bake.on && it.def && !it._model && !Lib.warm(it)) Bake.lack();   // (a maker that comes again: a worker draws the model, the pass ends)
     const m = it.model, s = m.size, inst = makeInst(it, 0, 0, 0, 0, slots), vs = m.vs || .25;
     const ph = Sim.rnd(this.w ? this.w.seed | 0 : 1, (x * 16 | 0) ^ (z * 32 | 0), ++this.mkN, 7) * 9;
     const hc = m.hc || (m.hc = Uint8Array.from(m.hmap, v => v ? Math.max(1, Math.round(v * vs)) : 0));
@@ -161,7 +172,7 @@ const Town = {
     return true;
   },
   spawnCar(p, sv, saved) {
-    const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1;
+    const seed = sv ? sv.seed : this.carS != null ? this.carS : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1; if (!sv) this.carS = null;
     const x0 = p.x + (R.chance(.5) ? -1 : 1) * (Sim.visR(8, 32) + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
     let tot = 0; for (const k of TOWN_KINDS) if (!Veh.bus(k[0]) && k[0] !== 'car_bus') tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { if (k[0] === 'car_bus') continue; t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
@@ -172,7 +183,9 @@ const Town = {
       for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
       if (N && Math.abs(x - N.kx) < 40) return;
     }
-    const c = this.build(kind, x, z, yaw, { R, seed, farm: sv && sv.fk || null, noHk: saved }); if (!c) return;
+    // (traffic that comes by itself waits for its models: the same car is tried again soon; a saved car is made at once)
+    const c = sv ? this.build(kind, x, z, yaw, { R, seed, farm: sv.fk || null, noHk: saved }) : Bake.soft(() => this.build(kind, x, z, yaw, { R, seed }), 'lane ' + seed);
+    if (!c) { if (!sv && Bake.lacked) { this.carS = seed; this.carT = .3; } return; }
     c.edge = edge; c.mode = 'lane'; c.dir = dir; if (sv && sv.fk) c.fk = sv.fk;
     if (sv) {
       c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane';
@@ -210,7 +223,10 @@ const Town = {
     }
   },
   room(u, x, z) { let b = -1, bd = 1e9; (u.veh.stand || []).forEach((q, k) => { if (!u.sto[k]) { const d = Math.hypot(q[0] / 4 - x, (q[1] - u.it.model.size[2] / 2) / 4 - z); if (d < bd) { bd = d; b = k; } } }); return b; },
+  // opt.soft (with opt.seed, without opt.R): the caller comes again with the same seed, so nothing of the car is drawn in a frame: a pass
+  // asks the workers for what is not there and gives null (Bake.soft)
   build(kind, x, z, yaw, opt) {
+    if (opt && opt.soft) return Bake.soft(() => this.build(kind, x, z, yaw, Object.assign({}, opt, { soft: 0 })), 'car ' + opt.seed);
     const seed = opt && opt.seed != null ? opt.seed : Net.salt((this.R() * 4294967296) >>> 0), R = opt && opt.R || RNG(seed), skin = R.pick(TOWN_COL.skin), solo = opt && opt.solo;
     const unit = (id, col) => {
       const vn = CARS_N[id], it = vn ? Cars.it(id, (Math.imul(seed, 2654435761) >>> 9) % vn) : this.it(id); if (!it) return null;

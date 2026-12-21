@@ -9,7 +9,10 @@
 // 2. a train comes into the world with no long piece of work on the page (the code before the rule took 0.4 s in one frame), a worker
 //    drew its cars and its people, and nobody aboard wears a stand-in;
 // 3. a maker that comes again asks for all the looks in one pass, and what it made of stand-ins is not in the world;
-// 4. with no worker the train is made on the page at once, as before.
+// 4. with no worker the train is made on the page at once, as before;
+// 5. a car of the road traffic (a body put together from parts, one of some dozens of its kind: 9-60 ms each on the page, and the
+//    flight over a motorway met 430 ms of them in one frame) is drawn by a worker as the page draws it, and the maker that comes
+//    again gets nothing until the body and the looks of its crew are there; who cannot come again gets the car at once.
 import './chrome.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -103,6 +106,34 @@ try {
   });
   assert.ok(solo.made && solo.crew >= 1 && solo.model, 'with no worker the train is made on the page at once: ' + JSON.stringify(solo));
   console.log('ok 4 with no worker the train is made on the page');
+  // 5. a car of the traffic
+  const car = await page.evaluate(async () => {
+    const T = G.Town, C = G.Cars, B = G.Bake, p = G.Walk.p, o = { n: 0, long: 0, tried: 0 }, opt = s => ({ solo: true, seed: s, soft: 1 }); let seed = 0, c = null, key = null;
+    for (let s = 7001; s < 7200 && !key; s++) { const m0 = new Set(C.A.keys()); o.tried++; const [ms, x] = timed(() => T.build('car', p.x + 30, p.z, 0, opt(s))); o.long = Math.max(o.long, ms);
+      if (!x && B.lacked) for (const k of C.A.keys()) if (!m0.has(k)) { key = k; seed = s; } }
+    if (!key) return o;
+    o.key = key; o.cars0 = T.cars.length; const t0 = performance.now();
+    for (;;) { const [ms, x] = timed(() => T.build('car', p.x + 30, p.z, 0, opt(seed))); o.long = Math.max(o.long, ms); o.n++; if (x) { c = x; break; } if (performance.now() - t0 > 60000) { o.late = 1; break; } await new Promise(f => setTimeout(f, 30)); }
+    o.wait = Math.round(performance.now() - t0); if (!c) return o;
+    const it = C.m.get(key); o.same = c.units[0].it === it || c.units[0].it.dbase === it; o.crew = c.units[0].crew.length; o.standin = c.units[0].crew.filter(q => !q.it._model || G.Ppl.m.get(q.lk[0] * 1000 + q.lk[1]) !== q.it).length; o.in = T.cars.length - o.cars0;
+    // the worker's body and the page's: the same bytes
+    const a = await new Promise(f => { if (!B.ask('car', key, f)) f(null); }), b = B.make('car', key);
+    o.eq = !!a && !!b && a.nq === b.nq && same(new Uint8Array(a.buf), new Uint8Array(b.buf)) && same(a.o.mask, b.o.mask) && same(a.o.hmap, b.o.hmap) && JSON.stringify(a.meta.size) === JSON.stringify(b.meta.size);
+    o.seats = JSON.stringify(it.veh.seats) === JSON.stringify(C.blank(it.id, it.vn).veh.seats) && it.veh.seats.length > 0;
+    // a fresh body waits for its maker: the sweep of bodies nobody uses leaves it
+    it.nw = performance.now(); C.gc(); o.kept = C.m.get(key) === it;
+    // who cannot come again (a saved car, a tap) gets the car at once, drawn here
+    let s2 = 0; for (let s = 9001; s < 9200 && !s2; s++) { const n0 = C.m.size, a0 = C.A.size, x = T.build('car', p.x + 30, p.z, 0, { solo: true, seed: s }); if (!x) { o.hard = 'no car for seed ' + s; break; } if (C.m.size > n0 || C.A.size === a0) { s2 = s; o.hard = C.A.size === a0 ? 'at once' : 'asked a worker'; } }
+    return o;
+  });
+  assert.ok(car.key, 'a car whose body is not there is asked of a worker and the pass gives nothing: ' + JSON.stringify(car));
+  assert.ok(!car.late && car.n > 1 && car.same && car.in === 0, 'the maker that comes again gets the car when a worker has drawn its body, and nothing of the passes is in the world: ' + JSON.stringify(car));
+  assert.ok(car.long <= LONG, `no pass is a long piece of work on the page: the longest took ${car.long.toFixed(0)} ms (over ${LONG} ms is long)`);
+  assert.ok(car.crew >= 1 && car.standin === 0, 'its crew is aboard and nobody wears a stand-in: ' + JSON.stringify(car));
+  assert.ok(car.eq && car.seats, 'a worker draws the body as the page does, byte for byte, and its seats are the seats of that body: ' + JSON.stringify(car));
+  assert.ok(car.kept, 'a body a worker has just drawn is not swept away before its maker comes for it');
+  assert.equal(car.hard, 'at once', 'who cannot come again gets the car at once');
+  console.log(`ok 5 a car of the traffic (${car.key}) with ${car.crew} aboard: there after ${car.wait} ms and ${car.n} passes, the longest ${car.long.toFixed(1)} ms on the page`);
   assert.deepEqual(errs, [], 'no page errors: ' + errs.join(' | '));
   console.log('✓ bakewait: no model is drawn in a frame that can wait for it');
 } finally { await browser.close(); }

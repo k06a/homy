@@ -2856,11 +2856,21 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   not there is asked of a worker and another look stands in, so one pass asks for all of them; what the pass made of stand-ins
   is dropped and the pass is not made again while the workers still draw. The pass puts nothing into the world: the maker does
   that with what `soft` gives back. The known way of engines: load off the main thread, put the thing in when it is ready
-  (Unity's note on asynchronous loading, https://support.unity.com/hc/en-us/articles/207349003). Still drawn in a frame, by the
-  same measure: the variants of cars (`Cars.it`) and the crews of road traffic, whose seed is not kept between two tries. Test:
+  (Unity's note on asynchronous loading, https://support.unity.com/hc/en-us/articles/207349003). **A thing nothing can stand in
+  for ends the pass:** the seats of a car follow from its body, so no other body stands in for one that is not there. The body
+  of a car put together from parts is a kind of its own (`Bake.kinds.car`, key `kind~number`); `Cars.it` asks a worker for it and
+  ends the pass (`Bake.lack`), and so does `Town.make` for a catalog model. **A maker that comes again keeps its seed:** a second
+  try with another seed asks for other bodies and other looks and never ends. The traffic of the roads has a seed for every
+  car of its timetable (`Town.rdMake`: `Town.build(..., { seed, soft: 1 })`); the traffic that comes by itself keeps the seed of
+  the car it lacked (`Town.carS`, `Bake.lacked`) and tries it again in a third of a second. Who cannot come again (a saved car,
+  a tap of the player) gets the car at once, drawn here. A body a worker has just drawn is not swept away with the bodies nobody
+  uses before its maker has come for it (`Cars.gc`). The flight over a motorway (build 688) met 430 ms of car bodies in one
+  frame; with the rule the longest `Town.update` of that flight is 33 ms. Still drawn in a frame, by the same measure: parked
+  cars (a lot is filled once, when it comes into sight), the crew of an airliner, the furniture of a house. Test:
   `tools/bakewait.test.mjs` (a worker draws all 1187 models and looks of people byte for byte as the page does; a train of 8 cars
   and 69 people comes with no piece of work over the bound, nobody aboard wears a stand-in; one pass asks for every look and
-  leaves nothing in the world; with no worker the train is made at once).
+  leaves nothing in the world; with no worker the train is made at once; a car of the traffic comes when a worker has drawn
+  its body, the same bytes as the page's, with its crew and no long pass, and who cannot come again gets it at once).
 - **The exact voxels are read as regions, in one place: `Land.box` (`32_vox.js`).** Anton (2026-12-03) asked for the world to be
   kept as a hierarchical tree that pieces are easy to take out of. It is a shallow tree already (a hash of columns, 24 bricks of 16³
   cells in each, a brick of one block kept as a number), but whoever needed a region walked the bricks by hand: the light window was

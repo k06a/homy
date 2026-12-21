@@ -228,7 +228,7 @@ Object.assign(Town, {
     return lo >= m ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[lo + 1] - T[lo]) || 1);
   },
   rdMake(P, Q, j, s) {
-    const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed }); if (!c) return null;
+    const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed, soft: 1 }); if (!c) return null;   // (the scan comes again: nothing of the car is drawn in a frame)
     c.dv = J.dv; c.vmax = Math.min(J.top, Vcls.get(c).top); c.v = Math.min(c.v, c.vmax); c.rdn = 1; c.rk = P; c.rj = j;
     for (const u of c.units) { u.far = 1e6; u.whole = 1; }
     return c;

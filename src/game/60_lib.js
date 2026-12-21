@@ -18,12 +18,14 @@ const Bake = {
   // stands in, so one pass asks for all of them at once; what fn made of stand-ins is dropped (null) and the maker comes again.
   // fn puts nothing into the world: only what it returns exists. who — the name of the thing being made: a pass that lacked something
   // is not made again while the workers are still drawing (a pass is work too: a train with its people takes some milliseconds).
-  on: 0, miss: 0, held: new Map(), again: 1000,
+  // Where nothing can stand in (a vehicle: its seats follow from its model) the pass ends there: Bake.lack().
+  on: 0, miss: 0, lacked: false, held: new Map(), again: 1000, NOT: { lack: 1 },
+  lack() { this.miss++; throw this.NOT; },
   soft(fn, who) {
-    const h = who == null ? undefined : this.held.get(who); if (h !== undefined && this.jobs.size && now() - h < this.again) return null;
-    const m = this.miss; this.on++; let r; try { r = fn(); } finally { this.on--; }
-    if (who != null) { if (this.miss > m) this.held.set(who, now()); else this.held.delete(who); }
-    return this.miss > m ? null : r;
+    const h = who == null ? undefined : this.held.get(who); this.lacked = true; if (h !== undefined && this.jobs.size && now() - h < this.again) return null;
+    const m = this.miss; this.on++; let r; try { r = fn(); } catch (e) { if (e !== this.NOT) throw e; } finally { this.on--; }
+    this.lacked = this.miss > m; if (who != null) { if (this.lacked) this.held.set(who, now()); else this.held.delete(who); }
+    return this.lacked ? null : r;   // (lacked: the pass, or the one it waits for, asked a worker for something)
   },
   // page: ask a worker; done(r) gets what make returns, or null when no worker made it (the asker makes it here). 0: no worker to ask
   ask(k, key, done) { const j = typeof LodPool !== 'undefined' ? LodPool.bake(k, key) : 0; if (j) this.jobs.set(j, { k, key, done }); return j; },
@@ -45,6 +47,8 @@ const Bake = {
 };
 // the look of a person (q: Ppl.look): one description for the page and for a worker (PPL, pplDraw: build/items/96_town.mjs)
 Bake.kinds.ppl = q => { const mk = PPL.make(q); return { def: { id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) }, x: { hip: mk.hip } }; };
+// a car put together from parts (key: kind~number, Cars.it): CAR of build/items/71_cars.mjs
+Bake.kinds.car = key => { const j = key.lastIndexOf('~'), k = key.slice(0, j), mk = CAR.make(CAR.look(k, +key.slice(j + 1))); return { def: { id: k, meta: { name: 'Автомобиль', cat: 'cars', emoji: typeof TOWN_EMO !== 'undefined' && TOWN_EMO[k] || '🚗', size: mk.size, slots: mk.slots }, fn: mk.draw } }; };
 const BAKE_OWN = { buf: 1, nq: 1, i16: 1, u8: 1, _mesh: 1, t: 1, bytes: 1, bsC: 1, bsR: 1, id: 1 };   // what an ItemModel makes of the rest itself
 // the label of an item: its name and, for a variant, a second word (TAGS)
 const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
