@@ -14,7 +14,7 @@ const SettleWork = {
   //     asked again: every colour has its id then, so the second answer always fits.
   //   · What the making marks in the land's tables (which ids are trees, which are made ground: treeId, madeId) is noted in the
   //     order it happened and done again on the page's land.
-  //   · What cannot cross (the land, the settlement, the function of the districts, the frames of the dwellings, lazy caches) is taken off and put back.
+  //   · What cannot cross (the land, the settlement, the function of the districts, lazy caches) is taken off and put back.
   // The worker's own plan of that town, whole or half made, is set aside for the job and put back after it. The page still makes a
   // plan itself where nobody can wait (Settle.plan) or no worker lives; a worker that fails hands the town back to the page's steps.
   // (Web Workers: structured clone of typed arrays and Maps, web.dev "Use web workers to run JavaScript off the browser's main thread".)
@@ -33,8 +33,6 @@ const SettleWork = {
     const o = m.ops; for (let i = 0; i < o.length; i += 2) { if (o[i + 1]) L.nat[o[i]] = o[i + 1]; else madeId(L, o[i]); }
     const P = m.P; P.L = L; P.s = s;
     if (P.zones && P.urb) P.zoneAt = Urban.zoneFn(P);
-    if (typeof Dwell !== 'undefined') for (const b of P.bld) Dwell.wake(b.dw);
-    if (P._hnav) P._hnav.byFn = Urban.bypass;
     if (P.sqp && s.wv && s.wv.sq) P.sqp = s.wv.sq;
     s.plan = P; s.pq = null; this.came = (this.came | 0) + 1; this.kept(s);
   },
@@ -62,18 +60,7 @@ const SettleWork = {
     if (U && U.s === s) this.pj = null;
     s.plan = null; s.pj = null;
     let P = null;
-    try {
-      P = this.plan(V, s);
-      // what the page works out of a plan at its first look goes with it, so the page does not build that either: the net of the
-      // cars, the sewers under the streets, the census and the net of the walkers (made while the plan is the settlement's own, as
-      // on the page: Under.own asks). They hold the buildings of the plan, so they cross in the same message; the few functions in
-      // them are worked out again from what they keep (Dwell.wake, Settle.pgot)
-      if (P && typeof Folk !== 'undefined' && typeof Under !== 'undefined') {
-        Urban.net(P); Under.lay(P); Folk.pop(P, s); Folk.nav(P);
-        for (const b of P.bld) Dwell.sleep(b.dw);
-        if (P._hnav) delete P._hnav.byFn;
-      }
-    }
+    try { P = this.plan(V, s); }
     finally {
       const i = this.lru.lastIndexOf(s); if (i >= 0) this.lru.splice(i, 1);
       if (s.pj && this.pj === s.pj) this.pj = null;

@@ -82,26 +82,6 @@ const Dwell = {
     const s = this.stairs(fh), R = DW_ST.RM; if (sh) return len - 2 >= s.run + DW_ST.W && dep - 2 >= s.across + 3 + DW_ST.SH ? 1 : 0;
     return len - 2 >= s.run + DW_ST.W && dep - 2 >= s.across + 1 + R ? 1 : len - 2 >= s.across + DW_ST.WAY && dep - 2 >= s.run + DW_ST.W + 1 + R ? 2 : 0;
   },
-  // ---- the frame of a plan ----
-  // local frame of the base volume: u along the front, w into the building (as in Venue.inner); mirrored (mr) when the stairs are on
-  // the left (by the seed; or on the side where they reach more storeys). A frame is worked out of four values a plan keeps (base,
-  // dir, len, mr), so a plan that crossed between threads gets its functions back (sleep, wake: Settle.wplan, Settle.pgot).
-  frame(base, dir, len, mr) {
-    const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
-    const inv = (x, z) => { const u = dir & 1 ? z - base.z0 : x - base.x0, w = dir === 0 ? z - base.z0 : dir === 1 ? base.x1 - x : dir === 2 ? base.z1 - z : x - base.x0; return [mr ? len - 1 - u : u, w]; };   // a cell of the world in the frame
-    return { mr, pt, inv, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
-  },
-  // the frame f turned a quarter (stairs along a side wall: u runs into the house, w across it towards the side wall)
-  side(f, len) {
-    const pt = (u, w) => f.pt(len - 1 - w, u);
-    return { pt, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
-  },
-  // a plan d without its functions (what crosses a thread border), and with them again
-  sleep(d) { if (!d) return; delete d.pt; delete d.rect; if (d.st) { delete d.st.pt; delete d.st.rect; } },
-  wake(d) {
-    if (!d || d.pt) return; const f = this.frame(d.base, d.dir, d.len, d.mr), g = d.st && d.st.side ? this.side(f, d.len) : f;
-    d.pt = f.pt; d.rect = f.rect; if (d.st) { d.st.pt = g.pt; d.st.rect = g.rect; }
-  },
   // ---- the plan ----
   lay(P, b) {
     if (b.dw !== undefined) return b.dw;
@@ -118,7 +98,13 @@ const Dwell = {
     const a = 1, bb = len - 2, e = dep - 2, mid = len >> 1, sd = base.seed | 0, dwh = (base.dw | 0) + 1, cands = [];
     // the u of the front door in a frame (mirrored or not) and whether stairs leave its way in free
     const dmid = mr => mr ? len - 1 - mid : mid, near = (mr, u0, u1) => { const m = dmid(mr); return m + dwh >= u0 && m - dwh <= u1; };
-    const frame = mr => this.frame(base, dir, len, mr);
+    // local frame of the base: u along the front, w into the building (as in Venue.inner); mirrored when the stairs are on the left
+    // (by the seed; or on the side where they reach more storeys)
+    const frame = mr => {
+      const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
+      const inv = (x, z) => { const u = dir & 1 ? z - base.z0 : x - base.x0, w = dir === 0 ? z - base.z0 : dir === 1 ? base.x1 - x : dir === 2 ? base.z1 - z : x - base.x0; return [mr ? len - 1 - u : u, w]; };   // a cell of the world in the frame
+      return { mr, pt, inv, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
+    };
     const inside = (v, r) => r[0] > v.x0 && r[1] > v.z0 && r[2] < v.x1 && r[3] < v.z1;
     // the stairs: two flights with a landing at the side wall, the first one along the back wall. A tower that steps back as it rises
     // gets them further in (ins cells from the back and the side), where they reach the most storeys
@@ -149,7 +135,7 @@ const Dwell = {
       // a quarter (u runs into the house, w across it towards the side wall), flights 2 or 3 cells wide, a way past them at least 2 wide
       const e2 = len - 2, bb2 = dep - 2, S2 = RM ? SW : e2 - 2 * 3 - 2 >= 3 ? 3 : 2, u0 = bb2 - n1 * TR - LD, wr = e2 - 2 * S2 - 2;
       if (u0 - FT >= a + 4 && wr >= (RM ? DW_ST.WAY : 3)) for (const mr of [m0, !m0]) {
-        const f = frame(mr), r2 = this.side(f, len), pr = r2.pt;
+        const f = frame(mr), pr = (u, w) => f.pt(len - 1 - w, u), r2 = { pt: pr, rect: (u0, w0, u1, w1) => { const p = pr(u0, w0), q = pr(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
         const l2 = chain(r2.rect(u0 - FT, wr - 1, bb2, e2));
         if (u0 <= DW_FREE && near(mr, 1, len - wr)) continue;   // the top of the second flight not right in front of the door
         if (l2.length >= 2) cands.push({ st: { h1, n1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1, t: TR, ft: FT }, fr: f });
