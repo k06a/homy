@@ -433,13 +433,14 @@ World.prototype.buildFurn = function (key) {
     if (inst.x < x0) x0 = inst.x; if (inst.y - 1 < y0) y0 = inst.y - 1; if (inst.z < z0) z0 = inst.z;
     if (inst.x + d[0] > x1) x1 = inst.x + d[0]; if (inst.y + d[1] > y1) y1 = inst.y + d[1]; if (inst.z + d[2] > z1) z1 = inst.z + d[2];
   }
-  let b = this.fb.get(key);
+  let b = this.fb.get(key), sz = .5; for (const inst of list) sz = Math.max(sz, inst.d[0], inst.d[1], inst.d[2]);
   if (!list.length) { if (b) { b.mesh.free(); this.fb.delete(key); } return; }
   const buf = new ArrayBuffer((no + nt) * 64), d16 = new Int16Array(buf), d8 = new Uint8Array(buf); let qo = 0, qt = no;
   const og = this.forg ? this.forg(key) : [0, 0];   // origin of the batch (in the endless world, the corner of the group)
   for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo, og[0], og[1]); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt, og[0], og[1]); qt += st.nt; }
   if (!b) { b = { mesh: new Mesh(), inside: this.inf ? 0 : key & 1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, og[0], 0, og[1], 1]) }; this.fb.set(key, b); }
   b.mesh.upload(buf, no + nt); b.no = no; b.nt = nt; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1;
+  b.key = key; b.in = !!this.inf && key % 1 !== 0; b.s = sz;   // (in: the contents of a house, Land.fkey; s: the largest thing of the batch, cells)
 };
 // draw the furniture batches (pass: 0 — opaque, 1 — glass/water); all=false — without the furniture inside the house (the overview on the house picker)
 World.prototype.drawFurn = function (cam, pass, all) {
@@ -449,7 +450,10 @@ World.prototype.drawFurn = function (cam, pass, all) {
   const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
-    if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel
+    if (this.inf && !cam.all && !cam.ortho) {   // one law for every thing (docs/ARCHITECTURE.md "One law of sight"): the contents of a house with its shell, a thing in the open by its size
+      const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dy = Math.max(b.y0 - e[1], 0, e[1] - b.y1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1);
+      if (!Own.things(b.in, b.in && this.shown(b.key, cam), Math.hypot(dx, dy, dz), Vis.far(b.s))) continue;
+    }
     const n = pass ? b.nt : b.no;
     if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1) && (!cam.take || cam.take(n))) {
       if (wg) Wgpu.setModel(b.M); else gl.uniformMatrix4fv(PM.u.uModel, false, b.M);
