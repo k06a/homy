@@ -2865,6 +2865,12 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   (`LodPool`), and a reader that waits (`…Told`, `Bake.soft`, `Folk.whole`). The pattern is the one of a platform that
   forbids slow work on its interface thread by detecting it per thread with a penalty that begins as a log and ends as a
   refusal (Android StrictMode; the off-main-thread architecture of web.dev): the watch is the log, the refusal comes next.
+  **The home lot is a column like any other:** the page made every column of the lot itself, because the workers were never
+  told the blocks of the house (231 columns and 5.5 s of the main thread in the first minute of a world on the cloud machine,
+  and through them the trees, the caves and the fields round an airport were worked out on the page). The lot goes to the
+  workers with the land (`LodPool.hello`: its blocks as runs, a few percent of their size, and its palette; `Land.wlot`), a
+  worker spreads them out while it makes columns of the lot and gives them back after `LOT_IDLE`, and `Land.genOk` asks a
+  worker for a column of the lot as for any other. Guard: `tools/lotwork.test.mjs` (block for block the page's own column).
   Guards: `tools/perf.test.mjs` (the watch and its sums on a made-up clock), `tools/pagebuild.test.mjs`.
 - **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
   (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the

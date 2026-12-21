@@ -600,7 +600,7 @@ const LandStream = Object.assign(Land.prototype, {
   },
   release() { if (this.held.size) { this.held.clear(); this.xdrop = true; } },
   genOk(cx, cz, k) {
-    return GENW.on && LodPool.ok && !!this.pid && (!this.lotCol(cx, cz) || !!this.opt.hole)
+    return GENW.on && LodPool.ok && !!this.pid && (!!this.lotOut || !this.lotCol(cx, cz) || !!this.opt.hole)
       && !this.hot(cx, cz) && !this.gbad.has(k);
   },
   hot(cx, cz) { const x0 = cx * 16 - 16, z0 = cz * 16 - 16; return Lava.over(Lava.pic, x0, z0, x0 + 48, z0 + 48) || Fire.over(x0, z0, x0 + 48, z0 + 48); },
@@ -910,3 +910,14 @@ Land.lvo = (S, px, py, pz, vx = 0, vz = 0, vs = 0) => { const fast = vs > 75, lx
 Land.lvm = (S, o, lv) => Math.abs(o[0] - lv.ox) >= o[3] || Math.abs(o[2] - lv.oz) >= o[3] || Math.abs(o[1] - lv.oy) >= S.dy;
 Land.fr = 0;
 Land.spy = null;
+// The home lot in a worker (LodPool.hello → serve1 't: land'): its blocks come as runs and are spread out when the first column of
+// the lot is asked of this worker, and given back LOT_IDLE ms after the last one (a worker that makes no column of the lot holds
+// the runs only).
+const LOT_IDLE = 20000;
+Land.wlot = m => ({ pal: m.lp || [null], sx: m.sx, sy: m.sy || 0, sz: m.sz, meta: m.meta, blk: null, rle: m.lr || null, t: 0,
+  get(x, y, z) { return this.blk ? this.blk[(y * this.sz + z) * this.sx + x] : 0; } });
+Land.wlotUse = (L, lot) => {
+  const l = L.lot, t = now();
+  if (lot) { if (!l.blk) { const a = l.blk = new Uint16Array(l.sx * l.sy * l.sz), u = l.rle; let o = 0; for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; } } l.t = t; }
+  else if (l.blk && t - l.t > LOT_IDLE) l.blk = null;
+};

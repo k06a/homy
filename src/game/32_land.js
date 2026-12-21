@@ -111,8 +111,12 @@ const LodPool = {
   hello(L, gs) {
     const m = L.meta, sp = m.spawn, T0 = L.T;
     const tPre = T0 ? T0.pre() : null;
+    // NOTHING IS BUILT ON THE MAIN THREAD: the home lot goes to the workers too (its blocks as runs, a hundredth of their size, and
+    // its palette), so the columns of the lot are made there like every other column (Land.genOk). A lot that is a hole has no blocks.
+    const lr = L.lot.blk && !L.opt.hole && typeof rle16 === 'function' ? L.lotRle || (L.lotRle = rle16(L.lot.blk)) : null;
+    L.lotOut = !!lr;
     return {
-      t: 'land', mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), mm: MemoShare.all(L.T), gs: gs && gs.length ? gs : null, id: L.pid = ++this.nid,
+      t: 'land', lr, lp: lr ? L.lot.pal : null, sy: L.lot.sy, mb: Mem.budget, st: StShare.all(L.T), fr: FarShare.all(L.T), rd: RdShare.all(L.T), mm: MemoShare.all(L.T), gs: gs && gs.length ? gs : null, id: L.pid = ++this.nid,
       seed: L.seed, opt: tPre ? Object.assign({}, L.opt, { tPre }) : L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz,
       meta: {
         ox: m.ox, oz: m.oz, nf: m.nf, fh: m.fh, box: m.box, trees: m.trees,
@@ -375,7 +379,7 @@ const LodPool = {
       }
       if (m.fc) FarCache.wopen(); if (m.mb) Mem.budget = m.mb;
       StShare.pre = m.st || null; const pal = m.pal || [];
-      const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, pal, m.opt);
+      const L = new Land(m.seed, Land.wlot(m), pal, m.opt);
       L.meta.outs = m.meta.outs; L.gsent = pal.length + 1; StShare.pre = null;
       if (m.st) StShare.put(L.T, m.st);   // (the terrain came with the settlements of its making, so the page's other ones are added to them)
       L.T._stOut = StShare.on ? StShare.since(L.T, m.st) : null;
@@ -387,7 +391,8 @@ const LodPool = {
     }
     if (m.t === 'gen') {
       const L = this.gland(m.id), t0 = now(); let col = null;
-      let why = !L ? 'land' : !L.lot.blk && !(L.opt && L.opt.hole) && L.lotCol(m.cx, m.cz) ? 'lot' : '';
+      let why = !L ? 'land' : !L.lot.blk && !L.lot.rle && !(L.opt && L.opt.hole) && L.lotCol(m.cx, m.cz) ? 'lot' : '';
+      if (L && L.lot.rle) Land.wlotUse(L, L.lotCol(m.cx, m.cz));
       if (!why) {
         try { Farm.T = m.T || 0; Wx.kw = m.K || 0; col = L.gen(m.cx, m.cz); }
         catch (e) { col = null; why = 'failed: ' + String(e && e.stack || e); }
