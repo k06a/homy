@@ -3,12 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  686: {
+  687: {
     ru: [
       "🔭 Видно гораздо дальше: дальность больше не привязана к резкости. Резкость ближнего мира по-прежнему ограничена памятью устройства, а свободное время кадра теперь уходит в дальность, и на ходу тоже",
     ],
     en: [
       "🔭 The view goes much farther: the distance is no longer tied to the sharpness. The sharpness of the near world is still bound by the memory of the device, and the frames to spare now go into the distance, on the move too",
+    ],
+  },
+  686: {
+    ru: [
+      "🪜 На домах в три-шесть этажей без лифта появились пожарные лестницы: железные палубы на каждом этаже, марши между ними и дверь из комнаты. По ним можно ходить: со двора до самого верха и внутрь. Над тротуаром лестница висит, а её выдвижная лесенка поднята над головами (в новых мирах)",
+    ],
+    en: [
+      "🪜 Houses of three to six storeys without a lift carry fire escapes: iron decks at every storey, flights between them and a door from a room. They are real stairs: walk from the yard to the top and in. Over a pavement the escape hangs, its drop ladder raised over the heads below (in new worlds)",
     ],
   },
   685: {
