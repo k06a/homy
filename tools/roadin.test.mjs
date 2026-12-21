@@ -63,8 +63,24 @@ const ride = await page.evaluate(() => {
   }
   const q = c.route && c.route.visit, at = q ? Math.hypot(c.x - q.x - .5, c.z - q.z - .5) : -1, g = c.goal;
   const other = q ? T.cars.filter(k => k !== c && k.units.some(u => Math.hypot(u.x - q.x - .5, u.z - q.z - .5) < 6)).length : 0;   // (a car of the lot fill put into its stall: build 452)
+  // its people on foot, a step at a time out to their goal: each stands on the ground of this town, whatever the home street is (and
+  // where the world has none: `_net` null, the frame of a report of build 704 threw there every frame)
+  // (the floor at the very level of the feet: Ground.at looks 3 cells up from the height it is given)
+  const walk = { thrown: '', off: 0, worst: 0, n: 0 };
+  if (g && c.route && c.route.at) {
+    const R = c.route, w0 = R.wait, net = T._net, u0 = c.units[0];
+    for (const N of [net, null]) {
+      T._net = N; for (const o of u0.crew) if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; }
+      for (let d = 0; d <= g.len + 2; d += .5) {
+        R.wait = d / 6.5;
+        try { T.afoot(c, u0, o => { if (!o.inst.hip || o.l0 == null) return; walk.n++; const gy = G.Ground.at(o.x, o.z, o.y - 2.99), e = gy == null ? 99 : Math.abs(gy - o.y); if (e > .01) { walk.off++; } if (e > walk.worst) walk.worst = e; }); }
+        catch (e) { walk.thrown = (N ? 'with' : 'without') + ' a home street: ' + e.message; break; }
+      }
+    }
+    T._net = net; R.wait = w0;
+  }
   D.exit(true); let gone2 = -1; for (let k = 0; k < 90; k++) { W.update(1 / 30); if (gone2 < 0 && !T.cars.includes(c)) gone2 = k; }
-  return { why: T.roadNo, gone, vis, park, frozen, at, other, kerb: !!(q && q.kerb), walk: g ? Math.round(g.len) : -1, door: !!(g && g.sh), gone2 };
+  return { why: T.roadNo, gone, vis, park, frozen, at, other, kerb: !!(q && q.kerb), walk: g ? Math.round(g.len) : -1, door: !!(g && g.sh), gone2, onfoot: walk };
 });
 console.log('1. ride:', JSON.stringify(ride));
 if (ride.err) fails.push('1: ' + ride.err);
@@ -76,6 +92,9 @@ else {
   if (ride.other) fails.push(`1: ${ride.other} other cars in the stall it drove to`);
   if (ride.frozen) fails.push(`1: ${ride.frozen} frames standing at the end of the road "at speed"`);
   if (ride.walk < 0) fails.push('1: its people have nowhere to walk to');
+  if (ride.onfoot.thrown) fails.push('1: its people on foot threw ' + ride.onfoot.thrown);
+  else if (!ride.onfoot.n) fails.push('1: nobody of the car was seen on foot');
+  else if (ride.onfoot.off) fails.push(`1: its people on foot were off the ground at ${ride.onfoot.off} of ${ride.onfoot.n} steps (worst ${ride.onfoot.worst.toFixed(1)} cells)`);
   if (ride.gone2 >= 0) fails.push(`1: the car left the world ${ride.gone2} frames after the player got off`);
 }
 

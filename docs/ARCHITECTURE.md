@@ -292,6 +292,16 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   under a slab with no room. A new body that stands on something adds a row to `GROUND` at most. `tools/ground.test.mjs` checks the
   meaning on columns built by hand and asks the finders that were folded in, kept in the test as they were written, the same questions on
   60 000 random columns: a refactor of the ground may not change an answer by accident.
+- **Who asks for the ground says where it is; no place is the default.** A height is found from what the asker knows of its own
+  place: the height it stood at a moment ago, the ground under the car it got out of, the road of the path it follows. A finder that
+  falls back on one place of the world (the home street, the home town, the level of the lot) is right there and wrong everywhere
+  else, and it throws in a world that has no such place: the people of a car that drove on into another town walked at the level of
+  the home street, and where the world had no street to the home the frame threw for as long as they were in sight. So
+  `Town.hAt(x, z, P, y)` answers by the path `P` or by the height `y` given, and takes the home street only for an asker of the home
+  street, which gives neither; `Town.afoot` hands every visitor the ground under its car and then its own last step. The same holds
+  for whatever a module keeps about "the" town, "the" street or "the" road: it is the nearest one, asked for, or it is not used.
+  `tools/roadin.test.mjs` part 1 walks the people of a visiting car out to their goal with a home street and without one: no throw,
+  and at every step a floor at the very level of their feet.
 - **On foot there is one step: `Nav.feet`, with the body as data.** Where the feet of a walker land in a column is asked of
   `Nav.feet(X, Z, y, o)` and of nothing else: the search for a way, the walking grid of a home lot, animals, herds, pets on the leash
   and the birds of a square. The body is a row of numbers (`up` and `dn`, the step it takes up and down; `hh`, its height; `wade`, the
