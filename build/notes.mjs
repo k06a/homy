@@ -9,6 +9,8 @@ export const NOTES = {
     ],
     en: [
       "🪜 Houses of three to six storeys without a lift carry fire escapes: iron decks at every storey, flights between them and a door from a room. They are real stairs: walk from the yard to the top and in. Over a pavement the escape hangs, its drop ladder raised over the heads below (in new worlds)",
+    ],
+  },
   685: {
     ru: [
       "🏙️ Город снова один и тот же внутри и снаружи: в части миров дома в блоках мира строились по одному плану, а мебель, лифты и жители ставились по другому, поэтому мебель верхних этажей висела в воздухе, а башен не было. Города у дома, железная дорога к ним и дорога от дома в город теперь совпадают везде",
