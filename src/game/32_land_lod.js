@@ -855,7 +855,7 @@ const LandLod = Object.assign(Land.prototype, {
       if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark);
       box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t));
     }
-    Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
+    Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq, fld ? 0 : step);
     Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);
     Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);

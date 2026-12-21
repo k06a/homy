@@ -625,7 +625,7 @@ const Settle = {
     }
   },
   // big: 0 — first-level tiles (full detail), 1 — second level (one roof box), 2 — third level (one box per volume, in the roof colour)
-  lodBox(L, X0, Z0, size, big, box, qb) {
+  lodBox(L, X0, Z0, size, big, box, qb, step) {
     const fastPrev = !!(L.opt.hole || (L.T && L.T._fastHz));
     for (const s of this.over(L.T, X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       if ((big || fastPrev) && this.farOn) { this.farBox(this.far(L, s), s, X0, Z0, size, big || 1, box, qb); continue; }
@@ -633,7 +633,7 @@ const Settle = {
       const bx0 = Math.max(0, X0 - P.bx) >> 5, bz0 = Math.max(0, Z0 - P.bz) >> 5, bx1 = Math.max(0, X0 + size - 1 - P.bx) >> 5, bz1 = Math.max(0, Z0 + size - 1 - P.bz) >> 5;
       for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) {
         const g = P.grid.get(bz * 1024 + bx); if (!g) continue;
-        for (const b of g.b) { if (b._t === st) continue; b._t = st; if (b.x1 < X0 || b.x0 >= X0 + size || b.z1 < Z0 || b.z0 >= Z0 + size) continue; for (const v of b.vols) this.lodVol(v, gy, X0, Z0, big, box, qb, I); }
+        for (const b of g.b) { if (b._t === st) continue; b._t = st; if (b.x1 < X0 || b.x0 >= X0 + size || b.z1 < Z0 || b.z0 >= Z0 + size) continue; for (const v of b.vols) { this.lodVol(v, gy, X0, Z0, big, box, qb, I); if (!big && step) this.lodWin(v, gy, X0, Z0, size, step, box, qb, I); } }
         if (!big) {
           for (const b of g.x) if (b[7] && b[7] !== st + 1) { b[7] = st + 1; box(qb, b[0] - X0, gy + b[1], b[2] - Z0, b[3] + 1 - X0, gy + b[4] + 1, b[5] + 1 - Z0, b[6]); }
           for (const t of g.t) { if (t._t === st) continue; t._t = st; const x = t.x - X0, z = t.z - Z0; if (x < 0 || z < 0 || x >= size || z >= size) continue; const r = Math.max(3, t.H * .26); box(qb, x - 1, gy, z - 1, x + 1, gy + t.H * .5, z + 1, L.B.bark); box(qb, x - r, gy + t.H * .4, z - r, x + r, gy + t.H, z + r, L.sleaf(t)); }
@@ -693,6 +693,45 @@ const Settle = {
       for (const i of g) { if (F.seen[i] === st) continue; F.seen[i] = st; const b = B[i]; if (b[2] < X0 || b[0] >= X0 + size || b[3] < Z0 || b[1] >= Z0 + size) continue; for (let n = b[4]; n < b[4] + b[5]; n++) this.lodVol(V[n], gy, X0, Z0, big, box, qb, F.I); }
     }
     if (big < 2) { const w = r.w1, h = 16 / 2 + 1; for (let i = 0; i < w.length; i += 2) { const x = w[i], z = w[i + 1]; if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, F.wc); } }
+  },
+  // The windows of a building on the first far levels (cubes of `step` cells: 0.4 and 0.8 m). A far level owes the look of what it
+  // stands for as long as a feature is larger than its cube (docs/ARCHITECTURE.md "One law of sight"): a wall with windows is not a
+  // bare box. The windows are READ from the function that writes the exact wall (Arch.wall / wallId), one row of a storey: no second
+  // rule of where a window is. A run of glass is a pane one cell in front of the wall; glass apart by less than a cube is one pane
+  // (the pier between is smaller than the cube), a pane smaller than half a cube is not shown; a lit window is a lit pane.
+  lodWin(v, gy, X0, Z0, size, step, box, qb, I) {
+    if (v.lo || !v.gl) return;
+    const F = v.F; if (F && F.pr) return;
+    const fh = v.fh, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, yb = gy + v.y0, n = Math.floor(v.h / fh), f0 = v.f0 | 0, nfa = v.nf || Math.round(v.h / fh) + f0;
+    const slab = !!v.band, join = step > 2 ? step : 2, min = step / 2;
+    for (let side = 0; side < 4; side++) {
+      const ax = !(side & 1), len = ax ? lx : lz, w = side === 0 ? v.z0 - 1 : side === 1 ? v.x1 + 1 : side === 2 ? v.z1 + 1 : v.x0 - 1;   // the line of cells in front of this wall
+      if (ax ? w < Z0 || w >= Z0 + size : w < X0 || w >= X0 + size) continue;
+      const o = ax ? v.x0 : v.z0, O = ax ? X0 : Z0, u0 = Math.max(0, O - o), u1 = Math.min(len - 1, O + size - 1 - o); if (u1 < u0) continue;
+      for (let f = 0; f < n; f++) {
+        let ws, wh;
+        if (F) { Arch.bay(v, F, len, 0, f + f0, nfa); ws = Arch.ws; wh = Arch.wh; }
+        else if (v.acc === 3) { ws = 1; wh = fh - 4; }
+        else if (v.gf && !f) { ws = 2; wh = v.gs || 8; }
+        else { ws = v.ws; wh = v.wh; }
+        if (!(wh >= min) || ws + wh > fh) continue;
+        const yy = f * fh + ws, y0 = yb + yy, y1 = y0 + wh;
+        let a = -1, e = -1, lit = 0, gls = 0;
+        const pane = () => {
+          if (a >= 0 && e - a + 1 >= min && (!slab || lit)) {
+            const id = lit * 2 > gls ? v.lit : I.lodGlass, p = o + a - O, q = o + e + 1 - O;
+            if (ax) box(qb, p, y0, w - Z0, q, y1, w + 1 - Z0, id); else box(qb, w - X0, y0, p, w + 1 - X0, y1, q, id);
+          }
+          a = -1; lit = 0; gls = 0;
+        };
+        for (let u = u0; u <= u1; u++) {
+          const id = F ? Arch.wall(v, F, side, u, len, yy) : this.wallId(v, side, u, len, yy), l = id === v.lit; if (!l && id !== v.gl) continue;
+          if (a >= 0 && (slab ? u - e > 1 || l !== lit > 0 : u - e > join)) pane();   // (a wall all of glass is a slab of glass already: only its lit windows are panes)
+          if (a < 0) a = u; e = u; gls++; if (l) lit++;
+        }
+        pane();
+      }
+    }
   },
   lodVol(v, gy, X0, Z0, big, box, qb, I) {
     if (v.lo && !big) return;

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  703: {
+    ru: [
+      "🪟 Дома вдали больше не гладкие коробки: окна и свет в комнатах видны и там, где дом уже нарисован крупными кубами, так что на границе детализации он не «гаснет», а огни города видны издалека",
+    ],
+    en: [
+      "🪟 Houses in the distance are no longer plain boxes: their windows and the light in their rooms show where a house is already drawn in coarse cubes too, so it no longer goes blank at the limit of detail, and the lights of a town are seen from afar",
+    ],
+  },
   702: {
     ru: [
       "🏙️ Высокие дома больше не превращаются в гладкие коробки, когда паришь рядом с верхними этажами: детали мира теперь зависят от расстояния до самого дома, а не от высоты над землёй. А мебель, двери и товары в магазинах рисуются только вместе со стенами своего дома",

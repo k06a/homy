@@ -2109,6 +2109,15 @@ loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`
   its size shows (`Vis.far` of the largest thing of the batch, the distance in three dimensions). `tools/reach.test.mjs` holds
   both halves without a browser.
 
+- **A level keeps a feature as long as the feature is larger than its cube.** The first far levels (cubes of 0.4 and 0.8 m)
+  stood a building as bare boxes in the colour of its wall, so at the limit of the exact voxels every window and every lit room
+  of a house went out at once, tens of pixels large. A window is two to five cells wide: larger than those cubes, so those levels
+  owe it. `Settle.lodWin` reads the windows of a wall from the very function that writes the exact wall (`Arch.wall`,
+  `Settle.wallId`), one row of a storey, so there is no second rule of where a window is: a run of glass is a pane in front of
+  the wall, glass apart by less than a cube is one pane, a pane under half a cube is not shown, a lit window is a lit pane (the
+  lights of a town are seen from where its houses are far cubes). `tools/farwin.test.mjs` holds it against the exact wall for
+  plain houses and for facades of the architect's grammar.
+
 Built on: screen-space error as the one measure of a level of detail (Lindstrom et al. 1996 and the hierarchical LOD of 3D Tiles),
 the screen-size thresholds and dithered LOD transitions of Unreal Engine and the cross-fade of Unity's LOD Group (a transition is
 a dither over a short time, not a swap), Cesium's dithered opacity masking for tiles, and the significance manager of Unreal
