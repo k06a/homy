@@ -1,12 +1,18 @@
-// Build 684: the distance is a second thing the frame buys (Quality.rb, tools/fps.test.mjs). A phone's picture at quality 1.5: the view
-// that quality alone gives (1 km), and the same quality with a reach of ×8, which costs the memory next to nothing.
-import { game, TOWN, LOAD } from './lib.mjs';
-const UP = `(()=>{const W=G.Walk,p=W.p; G.Quality.lock=1.5; G.Quality.rb=1; W.night=false; W.dayT=400; p.fly=true; p.y+=120; p.vy=0; p.pitch=-.12; return 1})()`;
-export default {
-  scenes: [
-    { id: 'reach', w: 440, h: 796, dpr: 1, start: [...game(TOWN, 20261129)], shots: [
-      { name: 'reach-1', note: 1, title: 'Quality 1.5 with no reach: the view ends a kilometre away', steps: [UP, 'wait:4000', LOAD, 'wait:2500', LOAD, 'wait:1500'] },
-      { name: 'reach-8', note: 1, title: 'The same quality with a reach of ×8: the far shore, the town, the mountains', steps: ['G.Quality.rb=8; 1', 'wait:6000', LOAD, 'wait:3000', LOAD, 'wait:3000', LOAD, 'wait:2000'] },
-    ] },
-  ],
-};
+// Build 684: lifts in tall town buildings (49_dwell.js HOIST_GW, 77_hoist.js). The scenes are the steps of tools/hoistride.test.mjs:
+// the nearest building with a lift, the car called to the ground lobby, the ride, the lobby four floors up. The columns of the land
+// are made by the page (GENW off), as in that test.
+import { READY, TOWN, LOAD, view } from './lib.mjs';
+import { FIND, CALL, BOARD, UP, OUT } from '../hoistride.test.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const start = ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(TOWN)}); G.UIStart.setSeed(20261133); 1`, 'wait:25000', READY,
+  `G.Game.play(); 1`, 'until:!!G.Walk.w', 'wait:12000', HIDE, 'G.GENW.on = false; 1', FIND, LOAD, 'wait:15000', LOAD];
+// the tower from the street: 90 cells before its front, looking up at it
+const tower = view(`G=>{const b=window.HB.b, s=window.HB.s; return [(b.x0+b.x1)/2+70, b.z1+90, s.y+60, Math.atan2(-70,-90), .3]}`, 0, 45000);
+export default { scenes: [
+  { id: 'lift', start, shots: [
+    { name: 'lift-lobby', note: 1, title: 'The lift has come to the call: its door stands open in the ground lobby', steps: [CALL, 'wait:4000'] },
+    { name: 'lift-car', note: 1, title: 'In the car: the stick forward is up, back is down', steps: [BOARD, 'wait:4000'] },
+    { name: 'lift-floor', note: 1, title: 'Four floors up: the car stopped level, the way out is its door', steps: [UP, OUT, LOAD, 'wait:4000'] },
+    { name: 'lift-tower', note: 2, title: 'A building this tall has a lift beside its stairs', steps: tower },
+  ] },
+] };

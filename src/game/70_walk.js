@@ -647,6 +647,7 @@ const Walk = {
       const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f;
       const n = Town.pick(c.eye, d, hit ? hit.t : reach) || (hit ? null : Town.pick(c.eye, d, 160, true)); if (n) hit = n;
     }
+    if (hit && hit.inst && w.insts[hit.inst - 1] && w.insts[hit.inst - 1].hold) return null;   // (a part of a machine, as the landing door of a lift, is not a thing to take)
     return hit;
   },
   // What a tap on the screen at sx, sy acts on ("The act lands where its mark is" in docs/ARCHITECTURE.md). A hand that draws the mark of

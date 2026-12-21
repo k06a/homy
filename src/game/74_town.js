@@ -129,7 +129,7 @@ const Town = {
     Drive.reset(); Hitch.reset(); Slip.reset(); Occ.reset(); RdFar.reset(w);
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Till.reset(); Volc.reset(w); Smoke.reset();
-    Ferry.reset(w); Train.reset(w); Bascule.reset(w); Coaster.reset(w); Facts.reset(w); Lift.reset(w); Mill.reset(w); Plane.reset(w);
+    Ferry.reset(w); Train.reset(w); Bascule.reset(w); Coaster.reset(w); Facts.reset(w); Lift.reset(w); Hoist.reset(w); Mill.reset(w); Plane.reset(w);
     Ships.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Arm.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset();
     Sport.reset(); Ball.reset(); Art.reset(w); Pen.reset(w); Herd.reset(w);
   },
@@ -614,7 +614,7 @@ const Town = {
     const N = this.net(); if (N) this.sigT += dt;
     Ferry.update(dt, p);
     Shut.L.length = 0;
-    Train.update(dt, p); Coaster.update(dt, p); Lift.update(dt, p); Mill.update(dt, p); Plane.update(dt, p); Ships.update(dt, p); Bascule.update(dt, p);
+    Train.update(dt, p); Coaster.update(dt, p); Lift.update(dt, p); Hoist.update(dt, p); Mill.update(dt, p); Plane.update(dt, p); Ships.update(dt, p); Bascule.update(dt, p);
     w.veh = 1;
     try {
       for (let i = this.cars.length - 1; i >= 0; i--) {

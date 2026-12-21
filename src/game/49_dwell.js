@@ -59,6 +59,12 @@ const dwFitL = (t, rs) => {
 // A building holds upper storeys only where such stairs fit beside a room (Dwell.fits): the generators of buildings ask before they
 // build (36_arch.js), so a house is as large as what is inside it needs; a storey whose own room is under 2.4 m is not planned.
 const DW_ST = { W: 5, T: 2, RM: 12, WAY: 5, SH: 22 };
+// A lift (HOIST_GW). The codes ask for one where the floor of the top storey lies more than 12 m over the ground floor (SNiP 31-01-2003
+// 4.8; about the sixth storey), and the least car a person in a wheelchair fits is 1.0 x 1.25 m with a door 0.8 m wide (EN 81-70,
+// type 1). Here: the shaft W x D cells outside (a car of 5 x 6 cells, 1.0 x 1.2 m, behind walls of one cell) beside the foot of the
+// stairs, its door dw cells wide and dh high towards the front, so the floor before the stairs is the lobby of the lift on every storey.
+// rise: the cells the top floor may lie over the ground floor without one. The car is a body of the game (77_hoist.js).
+const HOIST_GW = 132, HOIST = { W: 7, D: 8, rise: 60, dw: 3, dh: 10 };
 const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
 const Dwell = {
   u: new Map(),     // café → { P, sh, gy, q: [parasols] | null }
@@ -102,6 +108,7 @@ const Dwell = {
     const inside = (v, r) => r[0] > v.x0 && r[1] > v.z0 && r[2] < v.x1 && r[3] < v.z1;
     // the stairs: two flights with a landing at the side wall, the first one along the back wall. A tower that steps back as it rises
     // gets them further in (ins cells from the back and the side), where they reach the most storeys
+    const HO = ((P.L && P.L.T || 0).gw | 0) >= HOIST_GW;
     const RM = this.roomy(P.L), TR = RM ? DW_ST.T : 1, FT = RM ? DW_ST.W : 3, LD = RM ? DW_ST.W - 1 : 3;   // TR: cells of a tread; LD: the landing is LD + 1 cells long
     const h1 = (fh - 2) >> 1, n1 = RM ? fh - 2 - h1 : h1, SW = RM ? DW_ST.W : e >= 2 * DW.SW + 3 + 8 ? DW.SW : 3, chain = blk => {
       const lv = [];
@@ -114,10 +121,13 @@ const Dwell = {
       const f = frame(mr);
       for (let ins = 0; ins <= 12; ins += 2) {
         const u0 = bb - ins - n1 * TR - LD, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - FT < a || wr < 6) break;
-        const l2 = chain(f.rect(u0 - FT, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
+        let l2 = chain(f.rect(u0 - FT, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0))), ft = FT, lf = 0;
+        // a building whose top floor lies higher than one climbs on foot has a lift: its shaft stands on the floor before the stairs,
+        // which is that much longer (the stairs with their lift reach every storey the stairs alone would)
+        if (HO && (l2.length - 1) * fh > HOIST.rise && u0 - FT - HOIST.W >= a) { const l3 = chain(f.rect(u0 - FT - HOIST.W, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0))); if (l3.length === l2.length) { l2 = l3; ft = FT + HOIST.W; lf = 1; } }
         const ok = wr >= DW_FREE || !near(mr, u0, uE + (ins ? 1 : 0));   // the string of the second flight (wr + 1) not right in front of the door
-        if (ok && l2.length >= 2) cands.push({ st: { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft: FT }, fr: f });
-        if (ok && (!st || l2.length > st.n)) { st = { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft: FT }; fr = f; }
+        if (ok && l2.length >= 2) cands.push({ st: { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft, lf }, fr: f });
+        if (ok && (!st || l2.length > st.n)) { st = { h1, n1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2, t: TR, ft, lf }; fr = f; }
       }
     }
     if (!(st && st.n >= 2) && chain(fr.rect(a, 1, bb, e)).length >= 2) {
@@ -141,7 +151,7 @@ const Dwell = {
       let best, bc = Infinity;
       // (a plan may come out lower than its stairs reach, see finish: of the plans the tallest, then the best graded)
       let bn = 0;
-      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) : Infinity, dn = d ? d.n : 0; if (!best || dn > bn || dn === bn && k < bc) { best = d; bc = k; bn = dn; } }
+      for (const c of cands) if (c.st.n === top) { const d = this.finish(P, b, base, c.st, c.fr, c.st.lv.slice(), V), k = d ? Grade.dwell(d).g.cost - 1000 * beds(d) - (c.st.lf ? 1e6 : 0) : Infinity, dn = d ? d.n : 0; if (!best || dn > bn || dn === bn && k < bc) { best = d; bc = k; bn = dn; } }
       return b.dw = best;
     }
     return b.dw = this.finish(P, b, base, st, fr, lv, V);
@@ -264,7 +274,7 @@ const Dwell = {
         // the shop keeps for the residents runs along the side wall, and a partition one to three cells from it left that way a slot)
         const ft = st.ft, end = ft > 3 && u0 - ft - 2 < 4, ul = end ? 1 : Math.max(1, u0 - ft - 2); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (!end && u0 - ft - 2 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
         if (ins) { F(i, ue, 0, wr - 2, ue, fh - 2, we, d.part); F(i, ul, 0, we, ue, fh - 2, we, d.part); }
-        if (!end && u0 - ft - 2 >= 3) F(i, u0 - ft - 2, 0, Math.max(wr - 1, se - 3), u0 - ft - 2, 10, se, 0); else F(i, end ? 1 : u0 - ft - 1, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
+        if (!end && u0 - ft - 2 >= 3) F(i, u0 - ft - 2, 0, st.lf ? wr - 1 : Math.max(wr - 1, se - 3), u0 - ft - 2, 10, st.lf ? wr + 3 : se, 0); else F(i, end ? 1 : u0 - ft - 1, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
       }
       if (i > lo) {
         // the hole in this floor over the stairs below, and a railing around it (on the open sides of a stairwell inside a tower too)
@@ -277,6 +287,13 @@ const Dwell = {
         if (ins) for (let w = wh; w <= se + 1; w++) rl(uE + 1, w);
         if (i === d.n - 1) for (let w = wv; w <= se + (ins ? 1 : 0); w++) rl(u0 - 1, w);
         if (i === d.n - 1) F(i, u0, 0, wv, uL - 1, 3, wv, d.part);   // on the top storey the wall between the flights ends as a parapet
+      }
+      if (st.lf && i >= sb) {
+        // the shaft of the lift at the far end of the floor before the stairs: walls of one cell, open from the floor of the lowest
+        // stop to the ceiling of the top one, a doorway to the lobby on every storey (its landing door is a thing of 77_hoist.js)
+        const H = HOIST, a0 = u0 - st.ft, a1 = a0 + H.W - 1, b1 = se, b0 = se - H.D + 1, dm = a0 + (H.W >> 1), dh = H.dw >> 1;
+        F(i, a0, 0, b0, a1, fh - 2, b0, d.part); F(i, a0, 0, b0, a0, fh - 2, b1, d.part); F(i, a1, 0, b0, a1, fh - 2, b1, d.part); if (ins) F(i, a0, 0, b1 + 1, a1, fh - 2, b1 + 1, d.part);
+        F(i, a0 + 1, i > sb ? -1 : 0, b0 + 1, a1 - 1, fh - 2, b1, 0); F(i, dm - dh, 0, b0, dm + dh, H.dh - 1, b0, 0);
       }
       if (i < d.n - 1) {
         // up: the first flight along the back wall, the landing at the side wall, the second flight back, a wall between them
@@ -296,6 +313,16 @@ const Dwell = {
         }
       }
     }
+  },
+  // the lift of a planned building standing with its ground at gy, or null: { x, z: the middle of the car, yaw: the way out of its
+  // door, y: [the floor of every stop], door: [x, z] the middle cell of the doorway, out: [x, z] the lobby cell before it, ax, az: the
+  // step out of the door }. A pure function of the plan (the car of 77_hoist.js and the tests read it)
+  hoist(d, gy) {
+    const st = d && d.st; if (!st || !st.lf) return null;
+    const H = HOIST, fp = st.pt || d.pt, a0 = st.u0 - st.ft, b0 = st.e - H.D + 1, dm = a0 + (H.W >> 1), sb = d.sb == null ? d.s0 : d.sb;
+    const p = fp(a0 + 1, b0 + 1), q = fp(a0 + H.W - 2, st.e), dr = fp(dm, b0), out = fp(dm, b0 - 1), ax = out[0] - dr[0], az = out[1] - dr[1], y = [];
+    for (let i = sb; i < d.n; i++) y.push(gy + d.base.y0 + i * d.fh);
+    return { x: (p[0] + q[0] + 1) / 2, z: (p[1] + q[1] + 1) / 2, yaw: Math.atan2(ax, az), y, door: dr, out, ax, az, sb, fh: d.fh };
   },
   // ---- the furniture ----
   // a café terrace: its parasols are items (they fold and open), put up near the player like the furniture

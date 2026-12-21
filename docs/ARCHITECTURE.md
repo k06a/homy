@@ -4255,6 +4255,40 @@ storey; what a parti cannot hold and every house of the version before is an ord
 the current version keep the hard rules), `tools/roomy.test.mjs` and `tools/villa.test.mjs` (the golden hashes of the houses).
 Measured: mean grade of the plans by a parti 99.9 (the ordinary plans of the same types 99.1), none with an error.
 
+### A building higher than one climbs on foot has a lift
+
+A request for stairs and lifts worth using became two rules: a height that people do not climb on foot is served by a lift, and a
+lift is a vehicle like any other, never a moving prop.
+
+**The shaft** (`HOIST_GW`, world version 132, `49_dwell.js`). Building codes ask for a lift where the floor of the top storey lies
+more than about 12 m over the ground floor (SNiP 31-01-2003, 4.8: 11.2 m; much the same in other codes). `Dwell.lay` gives every
+such building a shaft beside the foot of its stairs (`st.lf`, `HOIST`: 1.4 x 1.6 m outside for a car of 1.0 x 1.25 m, a doorway of
+0.6 m by 2 m, EN 81-70 type 1 scaled to the cell), open from the lowest stop to the top one, with a doorway and a lobby on every
+storey: the stairs and the lift share one landing. The inside sizes the outside here too: a generator that plans a building taller
+than the rise on foot asks for a lot that holds the stairs and the lift (`Arch.next`), and a volume too narrow for both stays as
+low as one climbs (`walk` in `Arch.kit`, the step-back of `Epoch.tower`). `Dwell.hoist(d, gy)` is the one place that says where
+the car runs: a pure function of the plan, read by the game and by the tests.
+
+**The car** (`77_hoist.js`). It is a vehicle of the street (`Town.cars`, mode `lift`, seats to stand on, the usual button to get
+in and out) and a body of the one rail physics (`09_rphys.js`). A traction lift hangs against a counterweight of the car and 45 %
+of its rated load, so the machine feels a grade that changes sign with the load and the way (`Hoist.grade`); it holds 1.6 m/s and
+1 m/s² (CIBSE Guide D comfort values) by the distance law `v = min(v_rated, sqrt(2 a d))` and stops within a few millimetres of the
+floor (EN 81-20 asks ±10 mm). Nobody moves it any other way: there is no path it is slid along.
+
+**The controller** is its agent (`Hoist.ctl`): collective control, the algorithm of lifts since the 1920s (answer every call ahead
+in the direction of travel, then turn; the SCAN order of a disk arm). A person in a lobby is a hall call. The rider drives it like
+an attendant with a car switch: the stick forward is up, back is down, holding it rides past the floors, letting go stops at the
+next one. The door opens only level with a floor, the way out is the door (`Lift.out`), and every doorway the car is not standing
+behind is shut by a landing door, so nobody steps into an empty shaft.
+
+Open: residents do not call the lift yet (they have no plan for the storeys above their own), and the state of a car is not
+shared between the players of one world.
+
+Tests: `tools/hoist.test.mjs` (1: in six worlds every building with a top floor over 12 m has a lift and the shaft the game draws
+is whole; 2: 45 runs keep speed, acceleration and levelling, full and empty; 3: the order of collective control, nobody waits for
+ever, the door never opens on the move, the car goes home), `tools/hoistride.test.mjs` (a real game: called from the lobby, boarded,
+up, stopped level, out into the lobby of that floor).
+
 ### Critics of the worlds
 
 Asked for on 2026-12-03, after worlds whose towns looked right on the map and could not be reached by taxi: the generators are tested by
