@@ -146,8 +146,8 @@ const Fauna = {
   },
   // ---- homes: settle the residents of the lairs around the player (new ones at the door, known ones where they were frozen) ----
   door(l) { const k = FAUNA_DOOR[l.kind] || 0; return { x: l.x + .5 + [1, 0, -1, 0][l.d] * k, y: l.y, z: l.z + .5 + [0, 1, 0, -1][l.d] * k }; },
-  settle(p) {
-    const R = Sim.r(Sim.visR(4, 1.2)), t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
+  settle(p, R = Sim.r(Sim.visR(4, 1.2))) {
+    const t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
     for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
       if (now() - t0 > bud) break;
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
@@ -375,7 +375,8 @@ const Fauna = {
     Farm.update(dt, p, ready && w.inf);    // the farming year: fields made again as they change, the combine and the tractors (79_farm.js)
     if (!wild && this.homes.size) this.homes.clear();
     const e = Sim.eye(p);   // where the animals are made and dropped: the player, or the middle of the big map (Sim.E)
-    this.hT -= dt; if (this.hT <= 0 && ready && wild && (!w.readyAt || w.readyAt(e.x - 280, e.z - 280, e.x + 280, e.z + 280))) { this.hT = Sim.E ? .4 : 1; this.settle(e); }
+    const hr = Sim.r(Sim.visR(4, 1.2));   // (the homes are listed this far: a worker tells them, Terr.lairsTold)
+    this.hT -= dt; if (this.hT <= 0 && ready && wild && (!w.readyAt || w.readyAt(e.x - 280, e.z - 280, e.x + 280, e.z + 280)) && w.T.lairsTold(e.x - hr, e.z - hr, e.x + hr, e.z + hr)) { this.hT = Sim.E ? .4 : 1; this.settle(e, hr); }
     const homeFar = Sim.r(Sim.visR(6, 1.9)), ambFar = Sim.r(Sim.visR(4, 1.1)), fauSimR = [Sim.R, Sim.visR(6, 1.9)];
     for (let i = this.list.length - 1; i >= 0; i--) {
       const c = this.list[i]; if (c.aq || c.lg || c.ufo || c.ext || c.hd) continue;

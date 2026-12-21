@@ -577,6 +577,8 @@ Facts.kind('rdc', (T, gx, gz) => {
 Facts.kind('cprep', cprepMake, cprepTake, null, L => L.dueAll() + 2);
 Facts.kind('nest', (T, gx, gz) => T.nest(gx, gz));
 Facts.kind('water', (T, gx, gz) => T.waters(gx, gz), (T, gx, gz, r) => T.watersTake(gx, gz, r));
+Facts.kind('lairs', (T, bx, bz) => T.lairBlock(bx, bz), (T, bx, bz, r) => T.lairTake(bx, bz, r));
+Facts.kind('odds', (T, bx, bz) => Odds.block(T, bx, bz), (T, bx, bz, r) => Odds.take(T, bx, bz, r));
 Facts.kind('rlair', (T, jgx, gz) => {
   const j = Math.round(jgx / 1024), gx = jgx - j * 1024, key = (RARE_GX + j * 900 + gx + 32768) * 65536 + (gz + 32768);
   const q0 = T.q; T.q = 0; const l = T.rare(j, gx, gz, key); T.q = q0; return l;

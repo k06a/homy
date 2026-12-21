@@ -5,10 +5,10 @@
 export const NOTES = {
   693: {
     ru: [
-      "🏙️ Подлёт и подъезд к городу идут ровнее: план города строится более мелкими шагами, самый длинный стал почти втрое короче и реже задерживает кадр",
+      "🏙️ Подлёт и подъезд к городу идут ровнее: план города строится более мелкими шагами, самый длинный стал почти втрое короче и реже задерживает кадр",      "🦊 Звери, пчёлы и находки в лесу больше не подвешивают картинку в полёте: где норы, ульи и старые колодцы, теперь считает фоновый поток",
     ],
     en: [
-      "🏙️ Flying and driving up to a city is smoother: the plan of a city is made in finer steps, the longest is almost three times shorter and holds a frame back less often",
+      "🏙️ Flying and driving up to a city is smoother: the plan of a city is made in finer steps, the longest is almost three times shorter and holds a frame back less often",      "🦊 Animals, bees and the odd finds of the woods no longer freeze the picture in flight: where the dens, the hives and the old wells are is worked out by a background thread now",
     ],
   },
   692: {

@@ -4,6 +4,7 @@
 //   lairs / rares — burrows, dens, caves, nests and fairy-tale lairs (RARE_LAIR), kept off roads, fields, pens and windmills;
 //   props — boulders, driftwood, berry patches, lanterns and surf rocks across column borders;
 //   crop / tillable / onField — farmland districts and plot slope/water checks independent of caller scale.
+const LAIR_B = 4;   // the cells of the homes a side of a block a worker tells at once (Terr.lairBlock: 256 m)
 const NEST_G = 44;   // m: the cell of the nests (72_nest.js)
 Object.assign(Terr.prototype, {
   // THE NEST OF A CELL (72_nest.js) is a fact of the seed, worked out by a worker (Facts kind 'nest', 32_land.js): the question asks
@@ -96,6 +97,35 @@ Object.assign(Terr.prototype, {
   // homes of wild animals: burrows, dens, caves, nests, hives, sheds... A 64×64 grid, at most one per cell, the kind depends on the habitat.
   // { key, x, z, y, kind, sp — species id, n — residents, d — entrance direction 0..3 (+x, +z, −x, −z), top — height of a nest, wx, wz — water for swimmers, seed }
   lairs(x0, z0, x1, z1, out) { return this.rares(x0, z0, x1, z1, this.lairs0(x0, z0, x1, z1, out)); },
+  // NO LAND IS MADE IN A FRAME: the homes of a block of LAIR_B × LAIR_B cells are a fact of the seed. A home asks for the trees of
+  // its cell, a tree asks which caves open under it, and a cave or a karst system asks the land at its own place: measured, up to
+  // 790 m outside the box of whoever listed the homes, where a settlement not grown yet is grown for the question. No box a reader
+  // asks Land.readyAt for bounds that. lairBlock(): what a worker works out (Facts 'lairs'), one entry a cell; lairTake(): the same
+  // put here (a home already known stays the object its readers hold); lairsTold(): are the blocks of the box known here? Who lists
+  // the homes in a frame (Fauna.update, Bloom.update) asks it first and comes again. page: for a test, the page of a streamed world.
+  lairBlock(bx, bz) {
+    const o = [];
+    for (let dz = 0; dz < LAIR_B; dz++) for (let dx = 0; dx < LAIR_B; dx++) {
+      const gx = bx * LAIR_B + dx, gz = bz * LAIR_B + dz, key = (gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
+      if (l === undefined) { l = this.lair(gx, gz, key); this.lc.set(key, l); }
+      o.push(l || null);
+    }
+    return o;
+  },
+  lairHas(bx, bz) { for (let dz = 0; dz < LAIR_B; dz++) for (let dx = 0; dx < LAIR_B; dx++) if (!this.lc.has((bx * LAIR_B + dx + 32768) * 65536 + (bz * LAIR_B + dz + 32768))) return false; return true; },
+  lairTake(bx, bz, r) {
+    if (!r) return;
+    for (let dz = 0; dz < LAIR_B; dz++) for (let dx = 0; dx < LAIR_B; dx++) { const key = (bx * LAIR_B + dx + 32768) * 65536 + (bz * LAIR_B + dz + 32768); if (!this.lc.has(key)) this.lc.set(key, r[dz * LAIR_B + dx] || null); }
+  },
+  lairsTold(x0, z0, x1, z1, page) {
+    if (!page && !(!IN_WORKER && typeof Facts !== 'undefined' && Facts.w && Facts.w.T === this && Facts.w.pid && typeof LodPool !== 'undefined' && LodPool.ok)) return true;
+    const G = 64 * LAIR_B, R = 14; let all = true;
+    for (let bz = Math.floor((z0 - R) / G); bz <= Math.floor((z1 + R) / G); bz++) for (let bx = Math.floor((x0 - R) / G); bx <= Math.floor((x1 + R) / G); bx++) {
+      if (this.lairHas(bx, bz)) continue;
+      const r = Facts.get('lairs', bx, bz); if (r === undefined) all = false; else this.lairTake(bx, bz, r);   // (the list is emptied when it grows long: what was told is put again)
+    }
+    return all;
+  },
   // the ordinary homes only (the odds of the land keep off them; the rare homes in turn keep off the odds, see rare)
   lairs0(x0, z0, x1, z1, out) {
     const G = 64, R = 14, s = this.s;

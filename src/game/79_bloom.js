@@ -50,6 +50,7 @@ const Bloom = {
     const w = this.w; this.seen.clear(); this.n = 0;
     if (!w || !on || Life.h < 8 || Life.h > 19.5 || Wx.r > .3 || Wx.snow > .5) { this.drop(); return; }
     if (w.readyAt && !w.readyAt(p.x - 300, p.z - 300, p.x + 300, p.z + 300)) return;
+    if (!w.T.lairsTold(p.x - BLOOM.near, p.z - BLOOM.near, p.x + BLOOM.near, p.z + BLOOM.near)) return;   // (the hives are homes: a worker tells where they are)
     const t = Night.clock(), T = Life.T, s = w.T.s, F = BLOOM;
     // bees: out, a while at the flowers, back
     for (const l of this.hives(w.T, p.x, p.z, F.near)) {

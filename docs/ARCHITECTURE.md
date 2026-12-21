@@ -3084,7 +3084,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   2.8 s in the first column the page made under the player (the freeze `tools/facts.test.mjs` caught for weeks without a name).
   The waters of a square with their traced streams are a fact (`Terr.waters`, kind 'water', put by `Terr.watersTake`);
   `Land.readyAt` and the column the page makes itself (`Land.tryCol`) ask `Terr.watersTold` first. Guard:
-  `tools/waterfact.test.mjs`. **In the worker a fact waits for the
+  `tools/waterfact.test.mjs`. **A reach nobody can bound is not asked for with a bigger box:** the homes of the animals
+  (`Terr.lairs`) were listed in a frame by `Fauna.update` and `Bloom.update` after `readyAt` of a box round the eye. A home asks
+  for the trees of its cell, a tree asks which caves open under it, and a cave or a karst system asks the land at its own place:
+  measured, up to 790 m outside the box, where a settlement was grown for the question (frames of 412 and 887 ms on the cloud
+  machine). The box that would cover it is wider than what the page keeps asked round the player, so the list itself is the
+  fact: the homes of a block of cells (`Terr.lairBlock`, kind 'lairs', `Terr.lairsTold`), and the odd things of the land, whose
+  place keeps off the homes and whose name by the walker is read every frame (`Odds.block`, kind 'odds', `Odds.told` before
+  `Odds.label`). A home found by a worker also sees the mills a worker sees, where the page took a mill not told yet for no
+  mill. Guard: `tools/lairfact.test.mjs`. **In the worker a fact waits for the
   land:** it is due after every column and far tile asked at the same moment (`Land.dueAll`), because the eyes wait for those and
   nobody waits to see a fact. Due in 2 s, the facts went ahead of every column more than 25 cells behind the player, and a device
   with one worker spent its first minutes in a world on the lanes of far ports (build 516, seen as a guest whose land stood still). The page takes the answer as its own (the kind's

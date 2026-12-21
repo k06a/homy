@@ -5,7 +5,7 @@
 // cell (biome, forest, mountains, beach) picks the kind by weight; a thing that needs level ground or a clear glade only takes a place
 // that is level and clear, and none stands on a road, in a settlement, at an airport, by the home lot, on a field or under a giant tree.
 // The land draws them with the wild things (32_land.js, after the animal homes) and keeps their cells from plants (kp).
-const ODD = { G: 80, R: 18 };   // R: the farthest a thing reaches from its centre (the grid looks that far around a column)
+const ODD = { G: 80, R: 18, B: 4 };   // B: the cells a side of a block a worker tells at once (Odds.block)   // R: the farthest a thing reaches from its centre (the grid looks that far around a column)
 // kind → [emoji, name, how far it reaches]
 const ODD_KIND = {
   fairy: ['🍄', tr('Ведьмин круг', 'Fairy ring'), 9],
@@ -275,9 +275,29 @@ const Odds = {
     for (let i = 0; i < kept.length; i += 3) kp(kept[i], kept[i + 1], kept[i + 2]);
     if (kp && clr) for (let z = Math.max(Z0, o.z - clr - 4); z <= Math.min(Z1, o.z + clr + 4); z++) for (let x = Math.max(X0, o.x - clr - 4); x <= Math.min(X1, o.x + clr + 4); x++) { const e = Math.hypot(x - o.x, z - o.z); if (e <= clr + 4) kp(x, z, gh(x, z) + (e <= clr + 1 ? 14 : 1)); }   // no bushes in it, no flowers around it (after it is drawn: kept cells refuse wild blocks)
   },
+  // NO LAND IS MADE IN A FRAME: the things of a block of ODD.B × ODD.B cells are a fact of the seed (Facts 'odds'). Finding the thing
+  // of a cell reads the land, the ways, the settlement, the homes of the animals and the trees round its place (make), and each of
+  // those looks further than the cell. block(): what a worker works out, one entry a cell; take(): the same put here; told(): are
+  // the blocks of the box known here? Who names the thing by the walker in a frame (label) asks first and says nothing meanwhile.
+  block(T, bx, bz) { const B = ODD.B, o = []; for (let dz = 0; dz < B; dz++) for (let dx = 0; dx < B; dx++) o.push(this.cell(T, bx * B + dx, bz * B + dz) || null); return o; },
+  has(T, bx, bz) { const B = ODD.B, M = T._odc; if (!M) return false; for (let dz = 0; dz < B; dz++) for (let dx = 0; dx < B; dx++) if (!M.has((bx * B + dx + 32768) * 65536 + (bz * B + dz + 32768))) return false; return true; },
+  take(T, bx, bz, r) {
+    if (!r) return; const B = ODD.B, M = T._odc || (T._odc = new Map());
+    for (let dz = 0; dz < B; dz++) for (let dx = 0; dx < B; dx++) { const key = (bx * B + dx + 32768) * 65536 + (bz * B + dz + 32768); if (!M.has(key)) M.set(key, r[dz * B + dx] || null); }
+  },
+  told(T, x0, z0, x1, z1, page) {
+    if (!page && !(!IN_WORKER && typeof Facts !== 'undefined' && Facts.w && Facts.w.T === T && Facts.w.pid && typeof LodPool !== 'undefined' && LodPool.ok)) return true;
+    const G = ODD.G * ODD.B; let all = true;
+    for (let bz = Math.floor(z0 / G); bz <= Math.floor(z1 / G); bz++) for (let bx = Math.floor(x0 / G); bx <= Math.floor(x1 / G); bx++) {
+      if (this.has(T, bx, bz)) continue;
+      const r = Facts.get('odds', bx, bz); if (r === undefined) all = false; else this.take(T, bx, bz, r);
+    }
+    return all;
+  },
   // the name of the thing the walker is near (within about 3 m of its edge), or ''
   label(T, x, z) {
     const G = ODD.G, cx = Math.floor(x / G), cz = Math.floor(z / G);
+    if (!this.told(T, (cx - 1) * G, (cz - 1) * G, (cx + 2) * G - 1, (cz + 2) * G - 1)) return '';
     for (let gz = cz - 1; gz <= cz + 1; gz++) for (let gx = cx - 1; gx <= cx + 1; gx++) {
       const o = this.cell(T, gx, gz); if (o && Math.hypot(x - o.x, z - o.z) <= o.r + 16) { const K = ODD_KIND[o.kind]; return K[0] + ' ' + K[1]; }
     }
