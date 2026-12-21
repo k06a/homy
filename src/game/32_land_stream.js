@@ -591,6 +591,7 @@ const LandStream = Object.assign(Land.prototype, {
       if (typeof Roads !== 'undefined' && Roads.fit) Roads.fit(this.T, sh * RD_KEEP.part);
     }
   },
+  lotIn() { const l = this.lot, C = this.cols; for (let cz = -1; cz <= ((l.sz - 1) >> 4) + 1; cz++) for (let cx = -1; cx <= ((l.sx - 1) >> 4) + 1; cx++) if (!C.has(ckey(cx, cz))) return false; return true; },   // the columns of the lot and the ring round them are here
   lotCol(cx, cz) { const z0 = cz * 16, x0 = cx * 16; return z0 < this.lot.sz && z0 + 15 >= 0 && x0 < this.lot.sx && x0 + 15 >= 0; },
   have(cx, cz, p, here) {
     const k = ckey(cx, cz); if (this.cols.has(k)) return 1;

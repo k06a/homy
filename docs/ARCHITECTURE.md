@@ -2870,7 +2870,10 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   and through them the trees, the caves and the fields round an airport were worked out on the page). The lot goes to the
   workers with the land (`LodPool.hello`: its blocks as runs, a few percent of their size, and its palette; `Land.wlot`), a
   worker spreads them out while it makes columns of the lot and gives them back after `LOT_IDLE`, and `Land.genOk` asks a
-  worker for a column of the lot as for any other. Guard: `tools/lotwork.test.mjs` (block for block the page's own column).
+  worker for a column of the lot as for any other. Who read the lot at the start and relied on the page having made it waits for
+  it now: the pets of a new world are put down when every column of the lot and of the ring round it has come (`Land.lotIn`),
+  where the first of their reads made a column in the frame (1 s on the cloud machine). Guards: `tools/lotwork.test.mjs` (block
+  for block the page's own column), `tools/facts.test.mjs` (no freeze of the walk at the start).
   Guards: `tools/perf.test.mjs` (the watch and its sums on a made-up clock), `tools/pagebuild.test.mjs`.
 - **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
   (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the
