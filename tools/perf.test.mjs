@@ -41,6 +41,7 @@ ok(Object.keys(W.PERF_BUDGET).filter(l => !/^\(/.test(l) && l !== 'gl.upload').e
     const o = { make() { T += 3; o.cell(); o.plan(); }, cell() { T += 2; }, plan() { T += .2; }, look() { T += 9; } };
     W.G.FakeMk = o; P.hooked = false; P.hook(); delete W.G.FakeMk;
     ok(P.mdN > 100, `the makers are found, not listed: ${P.mdN} members are watched`);
+    ok(!W.LodPool.gen.__made && !W.Land.prototype.lodTile.__made && !W.UIStart.build.__made, 'the door to the workers, the upload of a tile a worker made and the page\'s own panels are not builds');
     ok(['Settle.step', 'Land.gen', 'Land.remesh', 'Land.lodData'].every(l => { const [m, k] = l.split('.'); return (m === 'Land' ? W.Land.prototype : W.G[m])[k].__made; }), 'the per-frame entries that build in steps are watched too');
     P.md.clear(); W.LodPool.ok = true; W.Land.fr = 1; P.begin('made'); P.fb(performance.now()); o.make(); o.look(); P.fe();
     W.Land.fr = 0; o.cell(); const r = P.end();
