@@ -259,7 +259,7 @@ const Detail = {
   // with no room to open a door from gets none. K: the answers of Detail.balcs (box, decks, signs, lay, bucket, room). → b.esc { sd, o: [x, z] (the cell of the wall at a = 0), u, n (the unit steps along the wall and out of it), y0, fh,
   // nf (storeys), L (cells along the wall), W (cells out), gr (1: its bottom flight stands on the ground), doors: [{ y, sd, dw, dh, door: [[x, z]] }] }, or null
   escape(P, s, b, R, D, K) {
-    const E = ESCAPE, B = BALC, S = P.S, m = P.m, W = 2 * E.lane + 2, I = D.gut; b.esc = null;
+    const E = ESCAPE, B = BALC, S = P.S, m = P.m, W = 2 * E.lane + 2, I = D.gut, Z = D.zinc; b.esc = null;   // (I: the iron of the guards, Z: the grating of decks and treads)
     if (((P.L && P.L.T || 0).gw | 0) < ESCAPE_GW || !R.esc) return;
     const yard = (x, z) => { const lx = x - P.ox, lz = z - P.oz, mk = lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; return mk === SM.YARD || mk === SM.PARK || mk === 0; };
     const no = w => { if (this.why) this.why[w] = (this.why[w] | 0) + 1; };   // (a test counts why a house got none)
@@ -304,12 +304,12 @@ const Detail = {
         put(-1, 1, L, W, gr ? v.y0 : Yd, Y1, 0);   // (its air is its own: a bough of a tree and what stands out of the wall give way)
         for (let f = 0; f < nf; f++) { const Y = v.y0 + f * fh, last = f === nf - 1;
           if (f) {
-            put(-1, 1, L, g, Y - 1, Y - 1, I); put(B0, g + 1, L, W, Y - 1, Y - 1, I); if (!last) put(-1, g + 1, f === 1 && !gr ? B0 : A1, W, Y - 1, Y - 1, I);
+            put(-1, 1, L, g, Y - 1, Y - 1, Z); put(B0, g + 1, L, W, Y - 1, Y - 1, Z); if (!last) put(-1, g + 1, f === 1 && !gr ? B0 : A1, W, Y - 1, Y - 1, Z);
             for (let d = 1; d <= W; d++) { guard(L, d, Y, d === 1 || d === W || !(d & 1)); if (d <= g || !last) guard(-1, d, Y, d === 1 || d === (last ? g : W) || !(d & 1)); }
             for (let a = B0; a < L; a++) guard(a, W, Y, !((a - B0) & 1)); if (!last) for (let a = 0; a <= A1; a++) guard(a, W, Y, !(a & 1));
             for (let a = last ? 0 : A1 + 1; a < B0; a++) guard(a, g, Y, a % 3 === 0);
           }
-          if (!last && (f || gr)) for (let i = f ? 1 : 1 - v.y0; i < fh; i++) { const y = Y - 1 + i, a = A1 + i; put(a, g, a, W, y, y, I); guard(a, g, y + 1, i % 3 === 1); guard(a, W, y + 1, i % 3 === 1); }
+          if (!last && (f || gr)) for (let i = f ? 1 : 1 - v.y0; i < fh; i++) { const y = Y - 1 + i, a = A1 + i; put(a, g, a, W, y, y, Z); guard(a, g, y + 1, i % 3 === 1); guard(a, W, y + 1, i % 3 === 1); }
         }
         // (no ground of its own under it: the lowest deck is whole, and the drop ladder hangs raised from its end, clear of the heads below)
         if (!gr) { for (let a = A1 + 1; a < B0; a++) guard(a, W, v.y0 + fh, !(a & 1)); for (let y = v.y0 + E.clear; y < Yd; y++) { put(L, g + 1, L, g + 1, y, y, I); put(L, W - 1, L, W - 1, y, y, I); if (!(y & 1)) put(L, g + 2, L, W - 2, y, y, I); } }
