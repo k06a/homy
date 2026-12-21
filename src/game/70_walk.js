@@ -448,7 +448,9 @@ const Walk = {
     if (!this.arr && this.unplanned()) this.arr = { t0: now(), n: 3 };
     if (this.arr && this.arriving()) return;
     // Materialize starter pets once home lot columns are in w.cols so Game.enter stays instant (< 150 ms)
-    if (this.starterQ && w.lot && w.cols.has(ckey(w.lot.sx >> 5, w.lot.sz >> 5)) && w.cols.has(ckey((Math.floor(w.meta.spawn.x)) >> 4, 0))) {
+    // (all of them and the ring round them: the pets look for their floor all over the lot, and a column that is not there would be
+    // made here, in this frame; the workers make the columns of the lot now, Land.genOk)
+    if (this.starterQ && w.lot && w.lotIn()) {
       const [sm, sp] = this.starterQ; this.starterQ = null;
       w.sg++; try { Fauna.starter(sm, sp); } finally { w.sg--; }
     }

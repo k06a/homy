@@ -20,7 +20,10 @@ const PERF_LAND = ['update', 'gen', 'meshChunk', 'remesh', 'buildGroup', 'lodPla
 // called were charged with is not counted twice; a cached answer never takes that long) is a build on the page. PERF_BUILT: the per-frame entries that are builds in steps.
 const PERF_MADE = /^_?(make|mk|build|bake|plan|grow|gen|mesh|lay|site|dsite|geoSite|cell|block|graph|pop|nav|raw|warm|body)([A-Z0-9_]\w*)?$/;
 const PERF_TERR = ['spring', 'stream', 'cave', 'karst', 'nest', 'lair', 'rare', 'mill', 'lift', 'pen', 'form', 'fall', 'fallOn', 'waters', 'road', 'roadPlan', 'topo', 'pre'];
-const PERF_BUILT = ['Settle.step', 'Land.lodData', 'Land.lodOne', 'Land.lodTile', 'Land.populate', 'Land.buildGroup', 'Land.remesh', 'Land.meshChunk', 'Land.gen'];
+const PERF_BUILT = ['Settle.step', 'Land.lodData', 'Land.lodOne', 'Land.populate', 'Land.buildGroup', 'Land.remesh', 'Land.meshChunk', 'Land.gen'];
+// Not builds, whatever their names say: the door to the workers (LodPool: a job sent, an answer taken), the upload of a far tile a
+// worker made (Land.lodTile: the card is reached from the page only), the page's own buttons and panels (the DOM lives here).
+const PERF_NOT = /^(LodPool\.|UIStart\.|Walk\.buildHud$|Land\.lodTile$|Land\.genFeed$)/;
 const MADE_MS = 1, MADE_ST = 3;
 const PERF_READ = /^(col|get|solid|occAt|peek|firm|rooted|read|spy|<anonymous>)$/;   // the frames of a read of a block itself (Perf.read)
 // the mean ms a system may take per frame at 60 fps (16.7 ms: about 10 for the CPU, the rest for the browser and the GPU's own queue)
@@ -62,7 +65,7 @@ const Perf = {
       g.__made = 1; if (f.__perf) g.__perf = f.__perf; try { o[k] = g; this.mdN++; } catch (e) {}
     };
     this.mdN = 0;
-    const each = (name, o) => { for (const k of Object.keys(o)) if (PERF_MADE.test(k) || PERF_BUILT.includes(name + '.' + k)) made(o, k, name + '.' + k); };
+    const each = (name, o) => { for (const k of Object.keys(o)) if ((PERF_MADE.test(k) || PERF_BUILT.includes(name + '.' + k)) && !PERF_NOT.test(name + '.' + k)) made(o, k, name + '.' + k); };
     seen.clear();
     for (const [name, o] of Object.entries(G)) {
       if (!o || typeof o !== 'object' || seen.has(o) || name === 'dbg' || name === 'Perf') continue; seen.add(o); each(name, o);

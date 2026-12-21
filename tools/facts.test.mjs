@@ -34,9 +34,12 @@ try {
     Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact' && m.k !== 'rdc' && m.k !== 'grd') { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
   await page.evaluateOnNewDocument(() => { window.WU = { n: 0, long: 0, at: -1, lifts: 0, scans: 0 }; let inL = 0, TP = null; const iv = setInterval(() => {
     if (!window.G || !G.Walk || !G.Lift || G.Walk.__w) return; clearInterval(iv); const W = G.Walk, f = W.update, L = G.Lift, lu = L.update; W.__w = 1;
+    // (the picture of the view kept for the next start, Land.packViewSnap, reads the meshes back from the card: 2.6 s on the software
+    // card of a test machine, 5 ms on a phone. It is no read of the land and no build: its time is taken off the call it falls in)
+    let SN = 0, SP = null; const snap = () => { const q = W.w && Object.getPrototypeOf(W.w); if (!q || q === SP || !q.packViewSnap) return; SP = q; const g = q.packViewSnap; q.packViewSnap = function () { const t = performance.now(); try { return g.apply(this, arguments); } finally { SN += performance.now() - t; } }; };
     const terr = () => { const q = W.w && W.w.T && Object.getPrototypeOf(W.w.T); if (!q || q === TP || !q.lift) return; TP = q; const g = q.lift; q.lift = function () { if (inL) WU.lifts++; return g.apply(this, arguments); }; };
-    L.update = function () { terr(); inL = 1; WU.scans++; try { return lu.apply(this, arguments); } finally { inL = 0; } };
-    W.update = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t; if (d > WU.long) { WU.long = d; WU.at = WU.n; } WU.n++; } }; }, 2); });
+    L.update = function () { terr(); snap(); inL = 1; WU.scans++; try { return lu.apply(this, arguments); } finally { inL = 0; } };
+    W.update = function () { const t = performance.now(), s0 = SN; try { return f.apply(this, arguments); } finally { const d = performance.now() - t - (SN - s0); if (d > WU.long) { WU.long = d; WU.at = WU.n; } WU.n++; } }; }, 2); });
   await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')), { timeout: 120000 });
   const ev = js => page.evaluate(js);
   const until = async (js, what, n = 600) => { for (let i = 0; i < n; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };

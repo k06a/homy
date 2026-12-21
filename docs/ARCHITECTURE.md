@@ -2859,19 +2859,29 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   systems of the profiler are: a member whose name says that it makes (`PERF_MADE`: make, build, bake, plan, grow, gen, mesh,
   lay, site, cell, block, graph, …) on every module and on the prototypes of the generator and of the land, the makers of the
   generator named by a noun (`PERF_TERR`), and the per-frame entries that are builds in steps (`PERF_BUILT`: a build cut into
-  steps still holds the thread the frame needs). `Perf.hook` watches them, `Perf.built` charges each with its own time (a call of
+  steps still holds the thread the frame needs). What only looks like a maker is named too (`PERF_NOT`: the door to the
+  workers, the upload of a tile a worker made, the page's own panels). `Perf.hook` watches them, `Perf.built` charges each with its own time (a call of
   `MADE_MS` or more; what a maker it called was charged with is not counted twice), tells a frame from the time beside the
   frames, and names the system whose clock was running and the stack of the first few. Nothing is written down where no worker
   lives: there the page is the only builder. Every `?perf` report carries the list (`made`, and its line says BUILDS ON THE
   PAGE). Measured when the law was written (build 693, the cloud machine, a new world, a drive and a flight of 20 s): 16 s of
-  builds on the main thread, 6 s of them inside frames: where the settlements stand 3.3 s, the railways 3.9 s, the far tiles
-  2.1 s, the plans of towns in steps 0.6 s, the airports 0.4 s. That is a debt with names:
+  builds on the main thread, 6 s of them inside frames: where the settlements stand 3.3 s, the railways 3.9 s, the far tiles made on
+  the page 1.1 s, the plans of towns in steps 0.6 s, the airports 0.4 s. That is a debt with names:
   `tools/pagebuild.known.json` lists the modules whose makers the page still runs, `tools/pagebuild.test.mjs` fails when a module outside the
   list builds on the page, and the list only shrinks (a module is cut from it when its work has gone to a worker). The way of
   a new builder is the one that exists: a fact of the seed (`Facts`), a model (`Bake`), a plan or a column of the pool
   (`LodPool`), and a reader that waits (`…Told`, `Bake.soft`, `Folk.whole`). The pattern is the one of a platform that
   forbids slow work on its interface thread by detecting it per thread with a penalty that begins as a log and ends as a
   refusal (Android StrictMode; the off-main-thread architecture of web.dev): the watch is the log, the refusal comes next.
+  **The home lot is a column like any other:** the page made every column of the lot itself, because the workers were never
+  told the blocks of the house (231 columns and 5.5 s of the main thread in the first minute of a world on the cloud machine,
+  and through them the trees, the caves and the fields round an airport were worked out on the page). The lot goes to the
+  workers with the land (`LodPool.hello`: its blocks as runs, a few percent of their size, and its palette; `Land.wlot`), a
+  worker spreads them out while it makes columns of the lot and gives them back after `LOT_IDLE`, and `Land.genOk` asks a
+  worker for a column of the lot as for any other. Who read the lot at the start and relied on the page having made it waits for
+  it now: the pets of a new world are put down when every column of the lot and of the ring round it has come (`Land.lotIn`),
+  where the first of their reads made a column in the frame (1 s on the cloud machine). Guards: `tools/lotwork.test.mjs` (block
+  for block the page's own column), `tools/facts.test.mjs` (no freeze of the walk at the start).
   Guards: `tools/perf.test.mjs` (the watch and its sums on a made-up clock), `tools/pagebuild.test.mjs`.
 - **No model is drawn in a frame that can wait for it; the size of its box does not say what it costs.** The profile of a drive
   (build 684) found the picture frozen for 440 ms when a train came into sight: its two models were drawn and meshed inside the
