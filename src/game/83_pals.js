@@ -10,7 +10,7 @@ const Pal = {
   list: null, mqs: [], keys: new Map(), tags: new Map(), seen: new Set(), on: new Map(), asks: new Map(), root: null, kbox: null, me: null, topic: '', wait: '', waitT: 0, pt: 0, starting: null,
   load() {
     if (this.list) return this.list; this.list = new Map(); const o = store.get('pals', {});
-    for (const u in o) { const r = o[u]; if (r && typeof r.xk === 'string' && r.xk.length > 40 && r.xk.length < 200) this.list.set(u, { u, n: String(r.n || '').slice(0, 24), z: NET_ZOO.includes(r.z) ? r.z : '', xk: r.xk, t: +r.t || 0, w: String(r.w || '').slice(0, 40) }); }
+    for (const u in o) { const r = o[u]; if (r && typeof r.xk === 'string' && r.xk.length > 40 && r.xk.length < 200) this.list.set(u, { u, n: String(r.n || '').slice(0, 24), z: Net.zIn(r.z), xk: r.xk, t: +r.t || 0, w: String(r.w || '').slice(0, 40) }); }
     return this.list;
   },
   save() { const o = {}; for (const r of [...this.load().values()].sort((a, b) => b.t - a.t).slice(0, 40)) o[r.u] = { n: r.n, z: r.z, xk: r.xk, t: r.t, w: r.w }; store.set('pals', o); },
@@ -19,7 +19,7 @@ const Pal = {
   met(u, n, z, xk, w) {
     if (IN_WORKER || !u || u[0] === '~' || typeof xk !== 'string' || xk.length < 40 || xk.length > 200 || (this.me && u === this.me.uid)) return;
     const L = this.load(), was = L.get(u); if (was && was.xk !== xk) { this.keys.delete(u); }
-    L.set(u, { u, n: String(n || '').slice(0, 24), z: NET_ZOO.includes(z) ? z : '', xk, t: Date.now(), w: String(w || (was && was.w) || '').slice(0, 40) }); this.save(); this.start(); this.ui();
+    L.set(u, { u, n: String(n || '').slice(0, 24), z: Net.zIn(z), xk, t: Date.now(), w: String(w || (was && was.w) || '').slice(0, 40) }); this.save(); this.start(); this.ui();
   },
   forget(u) { this.load().delete(u); this.keys.delete(u); this.tags.delete(u); this.on.delete(u); this.save(); this.ui(); },
   live(u) { const s = this.on.get(u); return !!s && now() - s.t < 40000; },

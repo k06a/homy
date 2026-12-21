@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  696: {
+    ru: [
+      "🛡️ Игра вдвоём безопаснее: значок-зверёк, который присылает хозяин мира, проверяется так же строго, как всё, что приходит от других игроков",
+    ],
+    en: [
+      "🛡️ Playing together is safer: the animal badge the owner of a world sends is checked as strictly as everything else that comes from other players",
+    ],
+  },
   695: {
     ru: [
       "🏡 Старт мира и первые минуты у дома идут ровнее: участок с домом теперь строят фоновые потоки, как и всю остальную землю (раньше каждую его колонку строила сама страница)",

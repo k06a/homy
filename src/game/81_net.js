@@ -130,7 +130,10 @@ const Net = {
   lookIn(q) { return Me.fix(q && typeof q === 'object' ? q : {}); },
   zoo(q) { let h = 7; for (const c of JSON.stringify(q || 0)) h = h * 31 + c.charCodeAt(0) | 0; return NET_ZOO[(h >>> 0) % NET_ZOO.length]; },
   nick() { return String(store.get('nick', '') || '').slice(0, 24); },
-  label(p, raw) { const z = p.z || this.zoo(p.me); return p.n ? z + ' ' + (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', z); },
+  // What another device sent is not HTML. The animal of a player comes in by one door, whoever sent it (the owner of the world
+  // too): one of NET_ZOO or nothing. A name is cut to 24 characters where it comes in and escaped where it is printed.
+  zIn(z) { return NET_ZOO.includes(z) ? z : ''; },
+  label(p, raw) { const z = this.zIn(p.z) || this.zoo(p.me); return p.n ? z + ' ' + (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', z); },
   myZ() { const z = store.get('netz', ''); return NET_ZOO.includes(z) ? z : this.zoo(this.look()); },
   zFree(want, pid) {
     const used = new Set(); if (pid) used.add(this.z);
@@ -252,7 +255,7 @@ const Net = {
     if (was && Array.isArray(was.u) && Date.now() - was.t < 600000) for (const u of was.u) this.back.set(String(u), Date.now() + 600000);
     if (this.logW !== Save.id) { this.logs.clear(); this.logW = Save.id; this.logLoad(); }
     for (const r of store.get('netr.' + Save.id, [])) if (r && r.u) {
-      this.roster.set(r.u, { u: String(r.u), z: NET_ZOO.includes(r.z) ? r.z : '', n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: 0 });
+      this.roster.set(r.u, { u: String(r.u), z: Net.zIn(r.z), n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: 0 });
     }
     await this.keys(code); if (this.role !== 'host') return false; this.meet('h'); this.ui(); return true;
   },
@@ -271,7 +274,7 @@ const Net = {
       if (!this.knocks.has(g) && !this.vq.has(g)) {
         if (this.knocks.size >= 8) return;
         const ask = u => {
-          this.knocks.set(g, { g, z: NET_ZOO.includes(o.z) ? o.z : '', n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me), u });
+          this.knocks.set(g, { g, z: Net.zIn(o.z), n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me), u });
           Sfx.play('ok'); this.ui();
         };
         if (o.pk && o.sg) {
@@ -613,7 +616,7 @@ const Net = {
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'rs') { this.rosterIn(o.l); this.ui(); }
-    else if (o.t === 'zz') { if (o.id === this.pid) this.z = o.z; else { const pl = this.players.get(o.id); if (pl) pl.z = NET_ZOO.includes(o.z) ? o.z : ''; } this.ui(); }
+    else if (o.t === 'zz') { if (o.id === this.pid) this.z = this.zIn(o.z) || this.z; else { const pl = this.players.get(o.id); if (pl) pl.z = Net.zIn(o.z); } this.ui(); }
     else if (o.t === 'ro') this.setRo(!!o.v);
     else if (o.t === 'tp') {
       const q = o.p;
@@ -689,7 +692,7 @@ const Net = {
     const fly = re ? Walk.p.fly : kept && kept.f;
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
-    this.pid = o.id; this.z = o.zz || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = [];
+    this.pid = o.id; this.z = this.zIn(o.zz) || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = [];
     this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
     if (hid) for (const p of o.pp) if (p && p.id !== o.id) Pal.met(p.id ? String(p.u || '') : hid, p.n, p.z, p.xk, o.name);
     Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent, mine });
@@ -744,7 +747,7 @@ const Net = {
   addPlayer(p) {
     if (p && p.id !== this.pid) {
       const pl = {
-        id: p.id, u: String(p.u || ''), z: NET_ZOO.includes(p.z) ? p.z : '', n: String(p.n || '').slice(0, 24),
+        id: p.id, u: String(p.u || ''), z: Net.zIn(p.z), n: String(p.n || '').slice(0, 24),
         me: this.lookIn(p.me), xk: typeof p.xk === 'string' && p.xk.length < 200 ? p.xk : '',
         c: null, to: null, e: null, vd: null, vu: null, vn: 0, rd: this.rdIn(p.rd),
       };

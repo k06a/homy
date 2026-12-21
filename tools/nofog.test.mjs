@@ -20,7 +20,8 @@ for (const f of all) { const s = src(f);
   assert.ok(!/fogA\b/.test(s), `${f}: nothing switches a bank of fog on over the horizon`);
   assert.ok(!/fogC\(|fogCW\(.*fN|fogN\(|fogNW\(normalize/.test(s.replace(/^fn fog\w+\(.*$/gm, '')), `${f}: no shader draws the billows`);
   assert.ok(!/step\((uFogR|sc\.fogC\.w) ?\* ?0?\.6/.test(s), `${f}: no wall at 60% of the view`); }
-const gl = src('20_gl.js'), F = /const FADE0 = ([\d.]+), FADE1 = ([\d.]+)/.exec(gl); assert.ok(F, 'the two ends of the fade are named in 20_gl.js');
+// (the pair stands in a file of the workers, 19_wx.js: the far ray is one, and reads it while it loads; tools/wkplain.test.mjs)
+const F = /const FADE0 = ([\d.]+), FADE1 = ([\d.]+)/.exec(src('19_wx.js')); assert.ok(F, 'the two ends of the fade are named in 19_wx.js');
 const F0 = +F[1], F1 = +F[2]; assert.ok(F0 >= .8 && F1 > F0 && F1 <= 1, `nothing is hidden before 80% of the view: the fade runs ${F0}..${F1}`);
 for (const [f, re] of [['20_gl.js', /smoothstep\(uFogR\*\$\{FADE0\}, uFogR\*\$\{FADE1\}/], ['33_ray.js', /smoothstep\(uFogR\*\$\{FADE0\}, uFogR\*\$\{FADE1\}/], ['20_wgpu_vox.js', /smoothstep\(sc\.fogC\.w \* \$\{FADE0\}, sc\.fogC\.w \* \$\{FADE1\}/]]) assert.ok(re.test(src(f)), `${f}: the end of the view is the one fade`);
 console.log(`ok 1 no shader draws the billows; the end of the view is one fade, ${F0}..${F1} of it, in the three shaders that draw land`);
