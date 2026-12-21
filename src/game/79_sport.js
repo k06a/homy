@@ -382,6 +382,7 @@ const Sport = {
     const s = Settle.at(w.T, p.x, p.z); if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + 120) { if (this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
     const P = this.P = Settle.soon(w, s); if (!P || !this.on(P.L)) return;
+    if (!Folk.whole(P, s)) return;   // (its people come in steps: the games wait for them)
     const D = Folk.dayN(), h = Life.h, T = Anim.t || 0, act = new Map(), live = new Set();
     // the bodies in games: poses, things in the hands, the balls of the background games
     const was = this.on1 || new Set(), now = this.on1 = new Set();

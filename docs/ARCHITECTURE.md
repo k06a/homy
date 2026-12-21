@@ -3246,7 +3246,12 @@ player had left. Each of those was a list of its own with its own order and no w
   `travelG`; the two distance fields of the meeting of trees and walls, `Meet.fieldG`; the flood and the dwellings behind the
   doors; the tries for a ground of a public building), and a list made anew at every cell of a pass is no list (30 ms of one
   step were its garbage). The longest step is 11 to 13 ms now; what is left is one piece of one thing (the graph of the car net
-  of a city, one building, one dwelling laid out). The same code run to
+  of a city, one building, one dwelling laid out). **Who needs a job made in steps waits for it, and does not finish it:** the
+  first build of a town's people (`Folk.warm`: the census, the walkers' net, the stalls of the day) is finished at once by
+  whoever asks for a part of it early, and the feast and the games by the player asked in the frame the plan came (`Fest.site`
+  → `Folk.nav`: 192 ms of one `Fest.tick` by a village on the cloud machine; `Fest.tick` 65 ms and `Sport.tick` 50 ms in one
+  frame of a drive on a phone). A system of the frame asks `Folk.whole(P, s)` and does nothing until it says yes; while the
+  build is under way the frame gives it one share, whoever asks first (`tools/folkwhole.test.mjs`). The same code run to
   its end at once is the plan a worker,
   a test or a far tile makes, so stepped and whole are the same bytes by construction (`Settle.step`, `runG`). Three things
   hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so

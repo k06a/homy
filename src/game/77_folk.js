@@ -4,6 +4,7 @@
 //   2. aspects & arbiter (FOLK_DO, Folk.day) — fixed duties, household errands, leisure wishes;
 //   3. ways & moment (Folk.route, Folk.state) — walkable grid paths and venue spots at hour h;
 //   4. bodies & Sim.step (Folk.place, Folk.update, Folk.liveList) — shared leg/wheel physics near an eye.
+const FOLK_ONCE = 8;      // ms: a share of the first build given this recently was this frame's (Folk.whole)
 const FOLK_WARM = 4;      // ms of a frame for incremental census and route searches
 const FOLK_AHEAD = 23.5;  // late evening pre-warm hour for tomorrow's stalls
 let FOLK_CAR_R = [170, 300];   // [exact, coarse] radii of residents' cars, updated from Pilot/Vis in carsTick
@@ -632,7 +633,17 @@ const Folk = {
   warm(P, s, D, ms, ahead) {
     const key = ahead ? 'wa' : 'wm'; let W = P[key]; if (!W || W.D !== D) W = P[key] = { D, g: this.warmG(P, s, D, ahead) }; if (!W.g) return true;
     const t0 = now(); do { const r = W.g.next(); if (r.done) { W.g = null; return true; } W.at = r.value; } while (now() - t0 < ms);   // (W.at: the step just made, for whoever measures)
-    return false;
+    W.t1 = now(); return false;
+  },
+  // Are the people of the town whole for today? The systems of the moment (Fest.tick, Sport.tick: the carts, the acts, the games by
+  // the player) ask before they read the census, the ways or the stalls of the day: asking for one of those before the end of the
+  // first build makes the rest of it at once, in their frame (the walkers' net of a village: 192 ms of one Fest.tick on the cloud
+  // machine, 65 + 50 ms on a phone). While they are not whole the frame gives the build its share once, whoever asks first
+  // (Folk.update or these: FOLK_ONCE ms after a share nobody gives another).
+  whole(P, s) {
+    const D = this.dayN(), W = P.wm; if (W && W.D === D && !W.g) return true;
+    if (W && W.D === D && now() - (W.t1 || 0) < FOLK_ONCE) return false;
+    return this.warm(P, s, D, FOLK_WARM);
   },
   *warmG(P, s, D, ahead) {
     if (!P.folk) { const g = P.pg || (P.pg = this.popG(P, s)); for (let r; !(r = g.next()).done;) yield r.value; P.pg = null; yield 'cars'; }
