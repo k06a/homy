@@ -2112,6 +2112,13 @@ loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`
   its size shows (`Vis.far` of the largest thing of the batch, the distance in three dimensions). `tools/reach.test.mjs` holds
   both halves without a browser.
 
+- **What a house holds arrives and leaves by the dither of its shell.** A part of a building takes every law of sight of the
+  building, not only the yes or no of being drawn: while a column of exact voxels dissolved in over the cubes that stood for it,
+  its furniture stood whole from the first frame, a chair in a wall that was half there. The contents are drawn in the same state
+  as the walls of their place: the side of the exact voxels in the map of shares and the cut where the exact voxels of their
+  group end, both as `Land.drawPass` set them in that pass of that camera (`Land.inOn`, `Land.inOff`, used by the batches of
+  `World.drawFurn`, the moving things of `Walk.scene` and the goods of `Stock.draw`). No second dither, no time of its own:
+  one share for the wall and for what stands by it. `tools/reach.test.mjs` part 6 holds it.
 - **A level keeps a feature as long as the feature is larger than its cube.** The first far levels (cubes of 0.4 and 0.8 m)
   stood a building as bare boxes in the colour of its wall, so at the limit of the exact voxels every window and every lit room
   of a house went out at once, tens of pixels large. A window is two to five cells wide: larger than those cubes, so those levels

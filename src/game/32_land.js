@@ -1182,6 +1182,18 @@ class Land {
   // were the exact voxels of the group of this batch (or of this place) drawn in the last opaque pass of this camera (Land.drawPass)
   shown(key, cam) { if (this._bootLot) return true; const g = this.groups.get(Math.floor(key)), d = g && g._ds; return !!d && d[cam._fi | 0] === cam._dv; }
   shownBox(x0, z0, x1, z1, cam) { for (let b = Math.floor(z0) >> 5; b <= Math.floor(z1) >> 5; b++) for (let a = Math.floor(x0) >> 5; a <= Math.floor(x1) >> 5; a++) if (this.shown(ckey(a, b), cam)) return true; return false; }
+  // What a house holds is drawn by the dither of its shell: the share of a column that is dissolving in (the map of built columns, the
+  // side of the exact voxels) and the cut where the exact voxels of its group end, both as Land.drawPass set them for the walls in
+  // this pass of this camera. So a chair arrives with the wall around it and never stands whole in a wall that is half there.
+  // false: this pass does not dither the exact voxels (a lot, a coarse picture, a picture taken on purpose), nothing was set.
+  inOn(key, cam) {
+    if (!this._oc || this._of < -8) return false;
+    const g = this.groups.get(Math.floor(key)), d = g && g._dc, c = d && d[cam._fi | 0] > 0 ? d[cam._fi | 0] : 1e9;
+    if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setOwn(this, 0, this._oz, OWN_N * 8 - 32, OWN_N - 1); Wgpu.setLod(0, c, 0, 0, 0); }
+    else { gl.uniform4f(PM.u.uOwn, 0, this._oz, OWN_N * 8 - 32, OWN_N - 1); gl.uniform2f(PM.u.uLod, 0, c); }
+    return true;
+  }
+  inOff() { if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setOwn(null, 0, 0, 0, 0); Wgpu.setLod(0, 1e9, 0, 0, 0); } else { gl.uniform4f(PM.u.uOwn, 0, 0, 0, 0); gl.uniform2f(PM.u.uLod, 0, 1e9); } }
   ffar(key) { const o = this.forg(key), px = this.px, pz = this.pz; return Math.hypot(Math.max(o[0] - px, 0, px - o[0] - 32), Math.max(o[1] - pz, 0, pz - o[1] - 32)); }
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
@@ -1585,6 +1597,7 @@ class Land {
     const oc = this._oc = cut && OE.ex && (wg ? !!this.ownB : u.uOwn != null && this.ownBind());
     Perf.tag = 1;
     const oz = ly === 1 ? FarLayer.f : 1, of = oc ? cam.ortho || cam.all ? -9 : 1 - oz : 0;
+    this._oz = oz; this._of = of;   // (Land.inOn: the contents of houses take the same side)
     if (oc && of > -9) { if (wg) Wgpu.setOwn(this, 0, oz, OWN_N * 8 - 32, OWN_N - 1); else gl.uniform4f(u.uOwn, 0, oz, OWN_N * 8 - 32, OWN_N - 1); }
     const ci = cam._fi || (cam._fi = Land._fn = (Land._fn | 0) + 1), dv = !pass && ly !== 2 ? cam._dv = (cam._dv | 0) + 1 : 0;   // (the books of Land.shown)
     if (!coarse && ly !== 2) {
@@ -1596,6 +1609,7 @@ class Land {
         const c = this.inf ? Own.near(OE, g.x0, g.z0, g.x1, g.z1) : 1e9; if (c < 0) continue;
         if (this.keepT && Math.hypot(Math.max(gx0 - px, 0, px - gx1), Math.max(gz0 - pz, 0, pz - gz1)) > r1) continue;
         if (dv) (g._ds || (g._ds = []))[ci] = dv;
+        if (dv) (g._dc || (g._dc = []))[ci] = c;
         if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
         if (tk && !cam.take(n)) continue;
         if (wg) Wgpu.setModel(g.M); else gl.uniformMatrix4fv(u.uModel, false, g.M);

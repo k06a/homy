@@ -456,8 +456,10 @@ World.prototype.drawFurn = function (cam, pass, all) {
     }
     const n = pass ? b.nt : b.no;
     if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1) && (!cam.take || cam.take(n))) {
+      const on = b.in && this.inOn(b.key, cam);   // the contents of a house by the dither of its walls
       if (wg) Wgpu.setModel(b.M); else gl.uniformMatrix4fv(PM.u.uModel, false, b.M);
       b.mesh.draw(pass ? b.no : 0, n);
+      if (on) this.inOff();
     }
   }
   if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);

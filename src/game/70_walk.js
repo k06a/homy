@@ -697,13 +697,23 @@ const Walk = {
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);
     Stock.draw(cam, 0);
-    vis.length = 0;
+    const vin = this._vin || (this._vin = []); vis.length = 0; vin.length = 0;
     const shell = w.inf && !cam.all && !cam.ortho;   // (the contents of a house are drawn with its shell: Own.things)
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) {
       const d = inst.d;
       if (shell && inst.inside && !Own.things(1, w.shown(inst.fk, cam), 0, 0)) continue;
-      if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst);
+      if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) (shell && inst.inside ? vin : vis).push(inst);
     }
+    // the moving things inside houses: by the dither of the walls of their group (Land.inOn), one batch for every group of exact voxels
+    if (vin.length > 1) vin.sort((a, b) => a.fk - b.fk);
+    const ins = pass => {
+      for (let i = 0, n = vin.length; i < n;) {
+        const k = vin[i].fk, on = w.inOn(k, cam); InstBatch.begin(cam);
+        for (; i < n && vin[i].fk === k; i++) { const inst = vin[i]; if (inst.h) drawInst(inst, pass); else if (!pass || inst.it.model.animT) drawInstAnim(inst, pass); }
+        InstBatch.flush(); if (on) w.inOff();
+      }
+    };
+    ins(0);
     InstBatch.begin(cam);
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); Vis.ghosts(cam, Town.ghost);
@@ -718,6 +728,7 @@ const Walk = {
     Town.draw(cam, 1); Fauna.draw(cam, 1); Ufo.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     InstBatch.flush();
+    ins(1);
     Smoke.draw(cam);
     if (wg) { Wgpu.setModel(M_BLOCK); Wgpu.setLit(1); } else { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1); }
     Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0; Finds.live = false;

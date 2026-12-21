@@ -36,7 +36,7 @@ Published from `main` by GitHub Pages.
    with a key, never `Math.random()` or the wall clock ("One simulation level", "Chance and time in a rule have a key").
    Whatever draws a body asks `Vis.see` (`src/game/71_vis.js`): how far by its size, and it comes and goes by a dissolve, never
    in one frame; a distance is measured to the matter of a place in three dimensions (`Own.d3`), never to the ground or the plan,
-   and what a house holds is drawn with its shell (`Own.things`) ("One law of sight").
+   and what a house holds is drawn with its shell and by its dither (`Own.things`, `Land.inOn`) ("One law of sight").
    A generator answers by the seed and the place only: not by the thread, the order of asking, a preview mode or what is known
    there. A thread spared a piece of making takes all that making left (`Terr.pre`); what a preview made is not carried into the
    game (`Terr.left`) ("What a maker is spared it is handed whole").

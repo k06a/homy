@@ -132,8 +132,10 @@ const Stock = {
       if (e.st !== 2 || !e.mesh) continue; const n = pass ? e.nt : e.no, b = e.box;
       if (W && !Own.things(1, W.shownBox(b[0], b[2], b[3], b[5], cam), 0, 0)) continue;   // the goods of a shop are its contents: drawn with its shell
       if (n && cam.boxVisible(b[0], b[1], b[2], b[3], b[4], b[5]) && (!cam.take || cam.take(n))) {
+        const on = W && W.inOn(ckey((b[0] + b[3]) >> 6, (b[2] + b[5]) >> 6), cam);   // by the dither of the walls of the shop (the group under its middle)
         if (wg) Wgpu.setModel(e.M); else gl.uniformMatrix4fv(PM.u.uModel, false, e.M);
         e.mesh.draw(pass ? e.no : 0, n); any = true;
+        if (on) W.inOff();
       }
     }
     if (any) { if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); }

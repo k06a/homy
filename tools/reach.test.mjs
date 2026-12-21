@@ -8,7 +8,9 @@
 //  4. Land.extra: the tiles asked for as exact voxels are those whose matter is within the radius in three dimensions: the tower
 //     beside the eye, not the ground far below it; an eye on the ground gets the round it always had; the map has no height;
 //  5. what stands inside a house is drawn where the exact voxels of its place are drawn, never over (or through) a far stand-in of
-//     the shell: Land.fkey, Land.shown, Own.things; a thing in the open is shown as far as its size shows (Vis.far).
+//     the shell: Land.fkey, Land.shown, Own.things; a thing in the open is shown as far as its size shows (Vis.far);
+//  6. and it is drawn by the dither of that shell: the share of a column that is dissolving in and the cut where the exact voxels
+//     of its group end (Land.inOn, Land.inOff), so a chair never stands whole in a wall that is half there.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -116,6 +118,37 @@ globalThis.X = { L, ckey };`, c2);
   ok(/Own\.things\(b\.in, b\.in && this\.shown\(b\.key, cam\), Math\.hypot\(dx, dy, dz\), Vis\.far\(b\.s\)\)/.test(items) && !/640000/.test(items), 'the batches of things ask the one law (no distance of their own in metres)');
   ok(/inst\.inside && !Own\.things\(1, w\.shown\(inst\.fk, cam\), 0, 0\)/.test(src('70_walk.js')), 'the moving things inside a house ask it too');
   ok(/Own\.things\(1, W\.shownBox\(/.test(src('48_stock.js')), 'and the goods of a shop');
+}
+
+// ---- 6. the contents of a house are drawn by the dither of its shell ----
+{
+  const land = src('32_land.js'), items = src('62_items.js'), walk = src('70_walk.js'), stock = src('48_stock.js');
+  ok(/\n  inOn\(key, cam\) \{/.test(land) && /\n  inOff\(\) \{/.test(land), 'Land.inOn and Land.inOff exist');
+  if (/\n  inOn\(key, cam\) \{/.test(land)) {
+    const c3 = vm.createContext({ console });
+    vm.runInContext(VM_FAST + `const ckey = (x, z) => (x + 32768) * 65536 + (z + 32768), OWN_N = 256, log = [];
+const PM = { u: { uOwn: 'own', uLod: 'lod' } }, gl = { uniform4f: (...a) => log.push(a), uniform2f: (...a) => log.push(a) };
+class L { constructor() { this.groups = new Map(); }
+${cut(land, '  inOn(key, cam) {', '\n  }')}
+${cut(land, '  inOff() {', '\n')}}
+globalThis.X = { L, ckey, log };`, c3);
+    const { L, log } = c3.X, w = new L(), cam = { _fi: 2 }, k = ckey(2, -2);
+    w._oc = false; ok(w.inOn(k + .5, cam) === false && !log.length, 'no map of built columns in this pass (a lot, a coarse picture): nothing is set');
+    w._oc = true; w._of = -9; ok(w.inOn(k + .5, cam) === false && !log.length, 'a picture taken on purpose shows the exact voxels whole: so their contents');
+    w._of = 0; w._oz = 1; w.groups.set(k, { _dc: [, , 96] });
+    ok(w.inOn(k + .5, cam) === true, 'a pass that dithers the exact voxels dithers what they hold');
+    const o = log.find(a => a[0] === 'own'), l = log.find(a => a[0] === 'lod');
+    ok(o && o[1] === 0 && o[2] === 1 && o[3] === 256 * 8 - 32 && o[4] === 255, 'the side of the exact voxels in the map of shares, as Land.drawPass sets it for the walls: ' + o);
+    ok(l && l[1] === 0 && l[2] === 96, 'and the cut of the group of the batch, where its exact voxels end: ' + l);
+    log.length = 0; w._oz = 3; w.inOn(ckey(9, 9) + .5, cam); const o2 = log.find(a => a[0] === 'own'), l2 = log.find(a => a[0] === 'lod');
+    ok(o2[2] === 3 && l2[2] === 1e9, 'the cell of the pattern is that of the layer the walls were drawn in; a group with no cut has none');
+    log.length = 0; w.inOff(); const o3 = log.find(a => a[0] === 'own'), l3 = log.find(a => a[0] === 'lod');
+    ok(o3 && !o3[1] && !o3[2] && !o3[3] && !o3[4] && l3 && l3[1] === 0 && l3[2] === 1e9, 'Land.inOff leaves the state every other thing is drawn in');
+  }
+  ok(/\(g\._dc \|\| \(g\._dc = \[\]\)\)\[ci\] = c;/.test(land) && /this\._oz = oz/.test(land) && /this\._of = of/.test(land), 'Land.drawPass keeps the cut of every group it drew and the side it drew the walls by');
+  ok(/const on = b\.in && this\.inOn\(b\.key, cam\);/.test(items) && /if \(on\) this\.inOff\(\);/.test(items), 'a batch of things inside a house is drawn between Land.inOn and Land.inOff');
+  ok(/w\.inOn\(/.test(walk) && /w\.inOff\(\)/.test(walk), 'the moving things inside a house too');
+  ok(/W\.inOn\(/.test(stock) && /W\.inOff\(\)/.test(stock), 'and the goods of a shop');
 }
 
 // ---- the rule is asked, not rewritten ----
