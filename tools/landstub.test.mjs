@@ -18,7 +18,9 @@ const asks = tool => {
   const out = new Map();
   for (const f of new Set([...rd(tool).matchAll(/'(\d\d_\w+)'/g)].map(m => m[1]))) {
     const p = `src/game/${f}.js`; if (f === '32_land' || !fs.existsSync(path.join(ROOT, p))) continue;
-    for (const m of rd(p).matchAll(/\bL\.([A-Za-z_]\w*)\(/g)) if (LAND.has(m[1]) && !PAGE[m[1]]) { if (!out.has(m[1])) out.set(m[1], f); }
+    // (a call the file itself guards, `L.name ? L.name(…)` or `L.name && L.name(…)`, is not asked of every land: the file says what it does without)
+    const src = rd(p), guarded = m => { const pre = src.slice(Math.max(0, m.index - m[1].length - 8), m.index); return pre.endsWith(`L.${m[1]} ? `) || pre.endsWith(`L.${m[1]} && `); };
+    for (const m of src.matchAll(/\bL\.([A-Za-z_]\w*)\(/g)) if (LAND.has(m[1]) && !PAGE[m[1]] && !guarded(m)) { if (!out.has(m[1])) out.set(m[1], f); }
   }
   return out;
 };

@@ -2,6 +2,7 @@
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
 const LG = 64, WL0 = LG - 4, WLB = LG - 44;
+const KEEP = 34;   // the air kept clear over a carriageway, in cells (a number of the generator: the ways, the plans and the land read it)
 // FALL_MIN: the least height of a fall, FALL_D: how far the ledge reaches into the slope, cells; MELT_H: the line of the permanent snow over
 // the ground level, where the ice of the heights feeds a stream (Terr.melt); FLOW_HOLD: how far under its water the land round the pond at the
 // dry end of a stream may stand (Terr.flow)

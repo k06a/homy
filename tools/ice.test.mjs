@@ -11,11 +11,13 @@
 //   7. the holes survive a save (Ent rows).
 import fs from 'node:fs';
 import assert from 'node:assert';
+import { SIM_RND } from './stubs.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game/');
 const read = f => fs.readFileSync(dir + f, 'utf8');
-const pre = `const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2, tr = (ru, en) => en, now = () => Date.now(), sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const pre = `const Sim = { ${SIM_RND} };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2, tr = (ru, en) => en, now = () => Date.now(), sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 ${read('31_terrain.js').match(/function hash2[\s\S]*?\n}\nfunction vnoise[\s\S]*?\n}\n/)[0]}
 ${read('08_mats.js').match(/const MAT = \{[\s\S]*?\n\};/)[0]}

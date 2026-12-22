@@ -176,7 +176,7 @@ const roundTrip = () => {
   const bw = {
     ...mockW,
     readyAt: () => ready,
-    T: { ...mockW.T, lairs0() { lairsCalled++; return []; } },
+    T: Object.assign(Object.create(mockW.T), { lairs0() { lairsCalled++; return []; }, lairsTold: () => true }),   // (the lairs of this made-up land are known: none)
   };
   Bloom.reset(bw); G.Farm.reset(bw);
   Life.h = 12; Life.T = 12; Wx.r = 0; Wx.snow = 0;

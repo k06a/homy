@@ -23,7 +23,7 @@
 //                              of the place whole: P.trees (wild: 1), P.und, P.meet = { tree, shaped, moved, bush, unmet, under }
 // The land's ground cover on that ground: Settle.keep marks the cells that take it (Land.gen, the wild loop).
 const MEET_GW = 124;
-// way: clear over a carriageway (KEEP of 32_land.js, what every way kept before the law) · walk: clear over a footway · dens: the most the lattice of trees keeps on the ground of a place (an open-grown tree here and there,
+// way: clear over a carriageway (KEEP of 31_terrain.js, what every way kept before the law) · walk: clear over a footway · dens: the most the lattice of trees keeps on the ground of a place (an open-grown tree here and there,
 // a place is no closed wood) · apart: between two trunks · minH: the least tree · door: round a way out of a door and a low thing
 const MEET = { way: 34, walk: 14, dens: .3, apart: 10, minH: 6, door: 3, step: [0, 2, 4, 6, 8, 12], bush: 3, patch: 12, lift: 30, over: 40, light: 10, cap: 120 };
 // since MEET2_GW a meeting is a search over the joint variants of the two sides by their interests (Meet.seek, Meet.grow2); patch: how far

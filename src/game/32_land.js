@@ -20,7 +20,7 @@ const _sc = new Uint16Array(256), _ss = new Uint16Array(256), _rc = new Uint8Arr
 const _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18);
 const _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18);
 const _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
-const _kp = new Int16Array(256), KEEP = 34, _cl = new Int16Array(256), _sf = new Uint8Array(256);   // _sf: ground of a place that takes the cover of its land (33_meet.js)
+const _kp = new Int16Array(256), _cl = new Int16Array(256), _sf = new Uint8Array(256);   // _sf: ground of a place that takes the cover of its land (33_meet.js)
 const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18), _rm = new Float32Array(18 * 18);
 const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
 const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);

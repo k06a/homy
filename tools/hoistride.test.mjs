@@ -29,7 +29,7 @@ export const CALL = wrap(`
   if (!got) { R.err = 'the car did not come and open'; return JSON.stringify(R); }
   window.CAR = c; window.GOT = got;`);
 export const BOARD = wrap(`const c = CAR; D.enter({ ...GOT, now: 1 }); run(5); R.in = !!(W.ride && W.ride.car === c); R.feet = +(p.y - c.y).toFixed(2);`);
-export const UP = wrap(`const c = CAR, q = c.hoist.q, h = HB.h; let vmax = 0;
+export const UP = wrap(`const c = CAR, q = c.hoist.q, h = HB.h; let vmax = 0; D.tank = 1;   /* the stick below is pedal numbers */
   run(30 * 6, () => { W.joy = [0, -1]; D.in[1] = 1; vmax = Math.max(vmax, Math.abs(q.v)); });
   R.up = +(c.y - h.y[0]).toFixed(1); R.vmax = +vmax.toFixed(2); R.with = +(p.y - c.y).toFixed(2);
   D.exit(); run(2); R.stays = !!W.ride; W.joy = [0, 0]; D.in[1] = 0;
