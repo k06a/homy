@@ -33,8 +33,8 @@
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 import vm from 'node:vm';
-const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin', '79_taxi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Ent: { reg() {} } },
-  'const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }; X.Taxi = Taxi; X.TAXI = TAXI; X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_track_net', '35_track_route', '35_track_trunk', '35_tunnel', '38_air', '38_port', '38_seaway', '73_navi', '73_kin', '79_taxi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 }, Lock: { reg() {} }, Ent: { reg() {} }, Town: { loaded: () => false } },
+  'X.Taxi = Taxi; X.TAXI = TAXI; X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS; X.Navi = Navi; X.Xing = Xing; X.Span = Span; X.Rail = Rail; X.Vill = Vill; X.Xplan = Xplan; X.Air = Air;' +
   'X.C = { RL_W, XG_CLR, RL_PL, RL_XR, FP_CLR };');
 const { Settle, Roads, Rail, Xing, Span, Vill, C } = X, G = X.ST_G, S = X.RD_STEP;
 const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);

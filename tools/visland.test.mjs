@@ -17,7 +17,7 @@ import { VM_FAST } from './vmfast.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'src/game');
 const src = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const bad = [], ok = (c, s) => { if (!c) bad.push(s); };
-const land = src('32_land.js'), glsl = src('20_gl.js');
+const land = ['32_land.js', '32_land_gen.js', '32_land_lod.js', '32_land_stream.js'].map(src).join('\n'), glsl = src('20_gl.js');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return s.slice(i, j + b.length); };
 const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST + `const OWN_N = 256, OWN_U = 14, VIS = { born: .45 }, Vis = { t: 0, fr: 0, live: true }, ckey = (x, z) => (x + 32768) * 65536 + (z + 32768);
@@ -27,7 +27,7 @@ class L { constructor() { this.cols = new Map(); this.ownR0 = OWN_N; this.ownR1 
 ${cut(land, '  ownPut(gx, gz) {', '\n  }')}
 ${cut(land, '  ownTick() {', '\n  }')}
 ${cut(land, '  fineWhole(tx, tz) {', 'return true; }')}
-${cut(land, '  fineReady(tx, tz) {', 'return true; }')}
+${cut(land, '  fineReady(tx, tz) {', '\n  }')}
 }
 globalThis.X = { Own, L, Vis, VIS, OWN_N };`, ctx);
 const { Own, L, Vis, VIS, OWN_N } = ctx.X;
@@ -79,7 +79,7 @@ void c0;
 }
 const a = land.indexOf('  drawPass(cam, pass) {'), dp = land.slice(a, land.indexOf('\n  drawU(', a));
 ok(/own\.set\(k, v = this\.fineWhole\(tx, tz\)\)/.test(dp) && /if \(!k\) return !!this\.cols && this\.fineWhole\(tx, tz\);/.test(land), 'Land.drawPass and Land.covered ask fineWhole: a far tile is neither cut nor dropped under a column that is still dissolving');
-ok(/const oz = ly === 1 \? FarLayer\.f : 1, of = oc \? cam\.ortho \|\| cam\.all \? -9 : 1 - oz : 0;/.test(dp) && /if \(oc && of > -9\) gl\.uniform4f\(u\.uOwn, 0, oz, OWN_N \* 8 - 32, OWN_N - 1\);/.test(dp), 'the exact voxels are given their side of the dither (the cell of the far layer on a phone), a picture taken on purpose none');
+ok(/const oz = ly === 1 \? FarLayer\.f : 1, of = oc \? cam\.ortho \|\| cam\.all \? -9 : 1 - oz : 0;/.test(dp) && /if \(oc && of > -9\) \{ if \(wg\) Wgpu\.setOwn\(this, 0, oz, OWN_N \* 8 - 32, OWN_N - 1\); else gl\.uniform4f\(u\.uOwn, 0, oz, OWN_N \* 8 - 32, OWN_N - 1\); \}/.test(dp), 'the exact voxels are given their side of the dither (the cell of the far layer on a phone), a picture taken on purpose none');
 ok(/Vis\.set\([^;]*\); if \(w\.ownTick\) w\.ownTick\(\);/.test(src('70_walk.js')), 'the shares move once a frame, right after the clock of Vis (a view drawn earlier in the frame sees the frame before)');
 ok(glsl.includes('mix2 = clamp(5.*os*(1. - os), 0., 1.);') && glsl.includes('mix2 > 0. && al*uAlpha > .99 ? .74 - .24*mix2') && glsl.includes('e *= clamp(m/.24, 0., 1.);'), 'a place that is dissolving carries the mark of a dissolve by degrees: FS_POST draws no outline round every pixel of the dither, and the outlines of the place go and come back with the share, not in one frame');
 { const k = b => Math.min(1, 5 * (b / 255) * (1 - b / 255)), w = b => Math.min(1, Math.abs(.74 - .24 * k(b) - .5) / .24);   // the weight of the outlines at byte b

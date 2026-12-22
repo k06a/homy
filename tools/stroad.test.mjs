@@ -15,7 +15,7 @@
 //      are the station's, the road has its own cells from the kerb on;
 //   5. the halts of trunk lines in the country (35_track_trunk.js): each has a road to the nearest settlement, drivable by a car.
 import { load } from './roads.mjs';
-const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, C = X.RLRD, GW = +(process.env.GW || (await import('./genv.mjs')).GW);
+const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, C = { GW: 0, ...X.RLRD }, GW = +(process.env.GW || (await import('./genv.mjs')).GW);
 const seeds = (process.env.SEEDS || '987654321,7,20261129').split(',').map(Number), sites = (process.env.SITES || 'town;river').split(';').map(s => s.split(','));
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, V = !!process.env.V, SP = 5 * G;
 const stat = { st: 0, rd: 0, len: 0, short: 1e9, long: 0, ring: 0, deck: 0, halt: 0, kerb: 0, over: 0 };
@@ -67,8 +67,8 @@ if (GW >= C.GW) for (const seed of seeds) for (const site of sites) {
   if (A.size !== B.size) fail(`${at}: ${A.size} station roads when the roads are asked first, ${B.size} when the railways are`);
   for (const [k, v] of A) if (B.get(k) !== v) fail(`${at}: the road ${k} differs with the order of the questions`);
 }
-// 4. worlds made before the rule
-{ const T = new X.Terr(seeds[0], 120, 124, { site: sites[0], gw: C.GW - 1 }), N = R.init(T), n = R.cand(T, N, -SP, -SP, SP, SP, []).filter(o => o.stn).length; if (n) fail(`a world of version ${C.GW - 1} has ${n} station roads`); for (const r of RL.list(T, -SP, -SP, SP, SP, 0)) for (const q of r.st) { const D = RL.door(T, r, q), i = RL.wrap(r, q.i); if (D[0] !== r.px[i] || D[1] !== r.pz[i]) fail(`version ${C.GW - 1}: Rail.door of ${q.name} is not the middle of its platform`); } }
+// 4. worlds made before the rule (none since the gate of the rule went below the version floor)
+if (C.GW > 0) { const T = new X.Terr(seeds[0], 120, 124, { site: sites[0], gw: C.GW - 1 }), N = R.init(T), n = R.cand(T, N, -SP, -SP, SP, SP, []).filter(o => o.stn).length; if (n) fail(`a world of version ${C.GW - 1} has ${n} station roads`); for (const r of RL.list(T, -SP, -SP, SP, SP, 0)) for (const q of r.st) { const D = RL.door(T, r, q), i = RL.wrap(r, q.i); if (D[0] !== r.px[i] || D[1] !== r.pz[i]) fail(`version ${C.GW - 1}: Rail.door of ${q.name} is not the middle of its platform`); } }
 // 5. the halts of trunk lines in the country (a piece that ends in a terminus where no town is): the road runs on to the nearest settlement
 if (GW >= C.GW && RL.trPiece) for (const seed of seeds.slice(0, 2)) {
   const T = new X.Terr(seed, 120, 124, { site: sites[0], gw: GW }), N = R.init(T), at = `seed ${seed} ${sites[0].join()}`;

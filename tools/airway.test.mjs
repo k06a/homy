@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
 const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, sessionStorage: stub, location: stub, addEventListener: () => 0, setInterval: () => 0, clearInterval: () => 0, setTimeout, requestAnimationFrame: () => 0, MutationObserver: stub, Image: stub, fetch: stub, performance, BUILD: { n: 0 }, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, Crash: { faces: () => new Int8Array(72).fill(1, 3, 6) }, Flare: { on() {} }, Plane: { T: () => null }, Town: { ready: () => 1 }, Sfx: { play() {} }, Sky: { dc: [1, .9, .8] },
-  Wind: { u: new Float32Array([.6, .8, 1, 0]) }, Wx: { clock: () => 0, humid: () => 1, ambient: () => [.5, .5, .6], hides: () => false }, MAT: { glow: 15 }, EYE: 1.6 });
+  Wind: { u: new Float32Array([.6, .8, 1, 0]), at() { return { x: this.u[0], z: this.u[1], s: this.u[2] }; } },   // (one wind everywhere: Wind.at of 22_wind.js)
+  Wx: { clock: () => 0, humid: () => 1, ambient: () => [.5, .5, .6], hides: () => false }, MAT: { glow: 15 }, EYE: 1.6 });
 const src = f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8');
 const air = src('38_air'), lines = air.split('\n').find(s => s.startsWith('const AIR_LINES')), ter = src('31_terrain'), h2 = ter.slice(ter.indexOf('function hash2'), ter.indexOf('function vnoise'));
 vm.runInContext(VM_FAST + src('00_util') + '\n' + h2 + '\n' + src('24_mote') + '\n' + lines + '\n' + src('77_airway') + '\nglobalThis.X = { Airway, SKY, hash2 };', ctx);
