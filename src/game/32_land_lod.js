@@ -343,7 +343,9 @@ const LandLod = Object.assign(Land.prototype, {
       }
       if (bc[c] < 255) bc[c]++; bi[c] = id;
     };
-    this._lt = step; this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, what); this._lt = 0;
+    this._lt = step; this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, what);
+    if (what & 2 && step <= 4) Settle.lodTrees(this, X0, Z0, size, put);   // the trees of streets and yards by the function that draws them exactly
+    this._lt = 0;
     if (j1 < 0) return -1e9;
     const lo = j0 * n * n, hi = (j1 + 1) * n * n, nn = n * n;
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
