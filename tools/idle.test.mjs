@@ -39,7 +39,9 @@ const same = (A, B) => !!A === !!B && (!A || A.length === B.length && A.every((v
 
 // ---- 1. made water: e(x, z) is the distance to the shore, negative on the sea (the field of the coasts, Terr.seaE) ----
 {
-  const water = e => ({ s: 4242, q: 0, dk: null, _pf: 1, seaE: e, at(x, z) { this.dk = null; return e(x, z) < 0 ? 0 : 200; } });   // (_pf: no port in this water but the one asked about)
+  // (the made water has no roads, railways or footpaths: the ways a tour may not cross, Port.plans, are none here)
+  const plans = Port.plans; Port.plans = () => [];
+  const water = e => ({ s: 4242, q: 0, dk: null, _pf: 1, link: null, seaE: e, at(x, z) { this.dk = null; return e(x, z) < 0 ? 0 : 200; } });   // (_pf: no port in this water but the one asked about)
   const pier = (gx, gz) => ({ key: 1, gx, gz, kind: 0, x: 0, z: 0, nx: 0, nz: 1, ux: -1, uz: 0, PL: 380, vw: 24, x0: -300, x1: 300, z0: -12, z1: 540 });
   const coast = (x, z) => -z, bay = R => (x, z) => Math.max(-z, Math.hypot(x, z - R) - R);   // a straight shore along z = 0; a round bay of radius R behind it
   let open = 0, mid = 0, none = 0, n = 0;
@@ -55,6 +57,7 @@ const same = (A, B) => !!A === !!B && (!A || A.length === B.length && A.every((v
     const C = water(bay(420)), Vc = Port.loop(C, pier(g, 7 * g + 1)); if (Vc) say(`made water, port ${g}: a tour in a cove 840 cells across, ${len(Vc).toFixed(0)} cells long`); else none++;
   }
   console.log(`made water: ${n} ports: ${open} tours off the open coast as they always were, ${mid} shorter ones in a bay, ${none} coves without`);
+  Port.plans = plans;
 }
 
 // ---- 2. the catalog: a port of each kind keeps a ship no larger than PORT_SM at home, whatever the look ----

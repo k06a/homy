@@ -16,7 +16,6 @@ const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
 // Boot isolated deterministic VM with real Sim, SimState, Veh/Movers, HNav, Citizen, and Folk/Life hooks
 const ctx = vm.createContext({ console });
 const boot = [
-  VM_FAST,
   src('00_util.js'),
   'const LG = 32;',
   'const Vis = { k: 48, far(s) { return s * this.k; } };',
@@ -34,7 +33,7 @@ const boot = [
   src('77_citizen.js'),
   'globalThis.T = { HOUR_S, SIM, Sim, SIM_KIND, SimState, VEH, Veh, MOVERS, Movers, CITIZEN_MEME, Citizen, Walk, Town, Life, Folk, Fauna };',
 ].join('\n');
-vm.runInContext(boot, ctx);
+vm.runInContext(VM_FAST + boot, ctx);
 const LG = 32;
 const { HOUR_S, SIM, Sim, SIM_KIND, SimState, MOVERS, Movers, CITIZEN_MEME, Citizen, Walk, Town, Life, Folk, Fauna } = ctx.T;
 

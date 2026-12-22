@@ -2,7 +2,7 @@
 // Manages the deterministic simulation state in a contiguous 64 KB flat buffer for all world movers (players, peers, lock agents,
 // vehicles, citizens, fauna, aircraft, ships, trains, balls). Enables O(1) snapshots and 64-tick rollbacks with zero GC allocations.
 const SIM_RECORD_SIZE = 64; // 4x i32 header (16B) + 8x f32 pose (32B) + 2x f64 aux (16B)
-const SIM_MAX_ENTITIES = 1024; // 1024 * 64 = 65536 bytes (1 WASM page)
+const SIM_MAX_ENTITIES = 512; // 512 * 64 = 32768 bytes (half a WASM page)
 const SIM_SNAPSHOT_TICKS = 64; // ring buffer capacity (~3.2 seconds at 20Hz)
 const SIM_KIND = { PLAYER: 1, PEER: 2, LOCK: 3, VEH: 4, BALL: 5, CITIZEN: 6, FAUNA: 7, AIR: 8, SEA: 9, RAIL: 10 };
 

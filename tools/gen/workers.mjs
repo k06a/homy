@@ -1,5 +1,5 @@
 // The two other ways the same world is built in the game:
-//  · far tiles in worker threads (LodPool in 32_land.js): a fresh copy of the game gets the land the way LodPool.use posts it (a structured
+//  · far tiles in worker threads (LodPool in 32_land_pool.js): a fresh copy of the game gets the land the way LodPool.use posts it (a structured
 //    clone of the message) and builds tiles of every level through LodPool.serve; the bytes must equal the tiles of the main thread;
 //  · chunk meshes in the Rust core (wasm/, 09_core.js) against the JS mesher they port: every chunk of the home, of a town and of the wild
 //    is meshed by both and compared byte for byte (Core.verify).

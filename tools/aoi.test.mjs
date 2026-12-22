@@ -2,8 +2,9 @@
 import assert from "node:assert";
 import fs from "node:fs";
 import vm from "node:vm";
+import { VM_FAST } from './vmfast.mjs';
 
-const netSrc = fs.readFileSync("src/game/81_net.js", "utf8");
+const netSrc = fs.readFileSync("src/game/81_net.js", "utf8") + "\n" + fs.readFileSync("src/game/81_net_sync.js", "utf8");   // (Net is made in two files: the second holds the sync, the blasts among it)
 
 function makeHostEnv() {
   const sent = new Map(); // pid -> []
@@ -77,7 +78,7 @@ function makeHostEnv() {
   ctx.self = ctx;
   ctx.window = ctx;
   ctx.globalThis = ctx;
-  vm.runInContext(netSrc + "\nglobalThis.__Net = Net;", ctx);
+  vm.runInContext(VM_FAST + netSrc + "\nglobalThis.__Net = Net;", ctx);
   const Net = ctx.__Net;
   Net.role = "host";
   Net.tx = (P, o) => {

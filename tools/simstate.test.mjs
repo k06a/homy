@@ -2,6 +2,7 @@
 import assert from "node:assert";
 import fs from "node:fs";
 import vm from "node:vm";
+import { VM_FAST } from './vmfast.mjs';
 
 const simStateSrc = fs.readFileSync("src/game/71_sim_state.js", "utf8");
 const lockSrc = fs.readFileSync("src/game/71_lock.js", "utf8");
@@ -54,7 +55,7 @@ function makePeer(role = "host", pid = 0) {
     clamp: (v, a, b) => (v < a ? a : v > b ? b : v),
   });
   ctx.globalThis = ctx;
-  vm.runInContext(simStateSrc + "\n" + lockSrc + "\nglobalThis.__exp = { Lock, Dm, LOCK, LOCK_WIN };", ctx);
+  vm.runInContext(VM_FAST + simStateSrc + "\n" + lockSrc + "\nglobalThis.__exp = { Lock, Dm, LOCK, LOCK_WIN };", ctx);
   const { Lock, Dm, LOCK, LOCK_WIN } = ctx.__exp;
   Lock.reset();
   return { SimState: ctx.SimState, SIM_RECORD_SIZE: ctx.SIM_RECORD_SIZE, SIM_SNAPSHOT_TICKS: ctx.SIM_SNAPSHOT_TICKS, Lock, Dm, LOCK, LOCK_WIN, Net, Walk, Town, Ball, sent };

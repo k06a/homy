@@ -766,7 +766,7 @@ const LotGen = {
     return { li: meta[0], lj: meta[1], x0: meta[2], z0: meta[3], s: meta[4], meta, pri, lots, trees, props };
   },
 };
-if (Lv.defs.block && Lv.defs.dist) Lv.def('lot', {
+if (Lv.defs.has('block') && Lv.defs.has('dist')) Lv.def('lot', {
   lv: 'L',
   reads: { block: LV_G, dist: 320 },
   pack: r => LotGen.pack(r),

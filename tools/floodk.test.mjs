@@ -57,7 +57,7 @@ class Land {
   set(x, y, z, id) { this.put(x, y, z, id); const cm = this.col(x >> 4, z >> 4); cm.mod |= 1 << (y >> 4); const D = this.dev; if (!id) (D ? D.F : Flood).near(this, x, y, z); else if (this.pm[id] === MAT.water) (D ? D.F : Flood).hang(this, x, y, z); if (D && !D.Net.mute) D.out.push([x, y, z, id, D.F.nk ? D.F.nk() : 0]); return true; }   // dev: a device of a game together (12)
   occAt(x, y, z) { const c = this.col(x >> 4, z >> 4), o = c && c.occ && c.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   furn(x, y, z) { const c = this.col(x >> 4, z >> 4); c.occ = c.occ || []; (c.occ[y >> 4] = c.occ[y >> 4] || new Uint8Array(4096))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 1; }
-  modMark() {} modEdit() {}
+  modMark() {} modEdit() {} ltAt() {}
   box(x0, x1, y0, y1, z0, z1, id) { for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) this.put(x, y, z, id); }
   hash() { let h = 0; for (const [k, c] of [...this.cols].sort((a, b) => a[0] - b[0])) for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy]; if (typeof a === 'number') h = (h * 31 + a * 4097 + cy) | 0; else for (let i = 0; i < 4096; i++) h = (h * 31 + a[i]) | 0; } return h; }
   count(id, x0, x1, y0, y1, z0, z1) { let n = 0; for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (this.get(x, y, z) === id) n++; return n; }

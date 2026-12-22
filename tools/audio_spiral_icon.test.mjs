@@ -256,7 +256,6 @@ const ctx = vm.createContext({
 });
 
 const boot = [
-  VM_FAST,
   readSrc('00_util.js').split('const hex2rgb')[0],
   `const LANGS = ${/const LANGS = (\[[\s\S]*?\]\]);/.exec(readSrc('00_util.js'))[1]};`,
   `const store = { get: (k, d) => (${ 'storeMap' }.has(k) ? storeMap.get(k) : d), set: (k, v) => storeMap.set(k, v) };`,
@@ -281,7 +280,7 @@ const boot = [
   `globalThis.EX = { MAT, SFX_AC, SFX_REF, Sfx, Music, MU_CH, Babble, BAB_L, BAB_V, BAB_C, BAB_T, BAB, Mind, Voice, Walk, Life, Settle, Wx, Net, I18N };`,
 ].join('\n');
 ctx.storeMap = storeData;
-vm.runInContext(boot, ctx);
+vm.runInContext(VM_FAST + boot, ctx);
 const { MAT, SFX_AC, SFX_REF, Sfx, Music, Babble, BAB_L, BAB_V, BAB_C, BAB_T, Mind, Voice, Walk, Life, Settle, Wx, Net } = ctx.EX;
 
 // Helper: pitch tracker by normalized autocorrelation

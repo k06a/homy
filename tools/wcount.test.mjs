@@ -1,4 +1,4 @@
-// How many far-tile workers a device gets (LodPool.count, 32_land.js) and the memory class a worker lives in (docs/WORLDGEN.md phase 2).
+// How many far-tile workers a device gets (LodPool.count, 32_land_pool.js) and the memory class a worker lives in (docs/WORLDGEN.md phase 2).
 // A worker costs what it holds: measured in headless Chromium (tools/wcost.bench.mjs) its JS heap and buffers after the cold scenario are
 // ~29 MB with the caches of a small device and 25 to 40 MB with full ones, plus its thread. Up to build 481 one was counted as 400 MB, so a
 // phone (budget 140 to 480 MB) got none and made every column, far tile and town plan on its main thread (iPhone emulated, CPU ×4: the 3×3

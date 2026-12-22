@@ -1,4 +1,4 @@
-// Columns of exact voxels generated in the workers (LodPool.gen, Land.gotGen in src/game/32_land.js) in the built game: node tools/genw.test.mjs
+// Columns of exact voxels generated in the workers (LodPool.gen in src/game/32_land_pool.js, Land.gotGen in 32_land_stream.js) in the built game: node tools/genw.test.mjs
 // 1. every column a worker may make is the same, block for block, as the page makes it at the moment it would join the land (towns, the sea,
 //    forests, roads, far and near); one that lava or a fire came over while the worker made it is left to the page (Land.hot);
 // 2. a flight over new land with the workers and without them: how long the main thread spends generating.

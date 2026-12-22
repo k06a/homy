@@ -29,7 +29,7 @@ const ctx = vm.createContext(new Proxy({ Math, Object, Array, Number, JSON, Map,
 // (a member of a module as it is written: its text from the source)
 const member = (f, n) => { const t = src(f), m = new RegExp(`^  ${n}\\([^)\\n]*\\) \\{`, 'm').exec(t); if (!m) return null; let i = m.index + m[0].length, d = 1; while (d && i < t.length) { const c = t[i++]; if (c === '{') d++; else if (c === '}') d--; } return t.slice(m.index, i); };
 const leadSrc = member('70_walk.js', 'lead');   // the led walk of the player, run on a body of the test (5)
-vm.runInContext(VM_FAST + src('78_drive.js') + '\n;this.Drive = Drive;\n' + src('79_taxi.js') + '\n;this.Taxi = Taxi;\nthis.Lead = ({ ' + (leadSrc || '') + ' });', ctx);
+vm.runInContext(VM_FAST + src('78_drive.js') + '\n;this.Drive = Drive;\n' + src('79_taxi.js') + '\n;this.Taxi = Taxi;\nthis.Lead = ({ ' + (leadSrc || '') + ' });\nthis.__ev = s => eval(s);', ctx);
 const { Drive, Taxi } = ctx;
 const bad = [], say = s => bad.push(s);
 
@@ -118,7 +118,7 @@ for (const f of files) { const t = src(f); if (f !== '70_walk.js' && /\bgo = \{[
   if (kinds.length < 4) say(`Drive.find makes ${kinds.length} kinds of a find (${kinds}): the test no longer reads it`);
   if (!what) say('78_drive_board.js has no member what(n)');
   else {
-    const W = vm.runInContext(`({ ${what} })`, ctx);
+    const W = ctx.__ev(`({ ${what} })`);
     for (const k of kinds) {
       const o = { id: 'thing_' + k }, n = { n: 0, [k]: k === 'beast' || k === 'fprop' ? { it: o, x: 0, y: 0, z: 0 } : k === 'u' ? Object.assign(o, { car: o }) : o };
       let id; try { id = W.what(n); } catch (e) { id = 'threw ' + e.message; }

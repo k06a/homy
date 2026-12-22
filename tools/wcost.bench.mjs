@@ -1,4 +1,4 @@
-// What a far-tile worker costs and gives (LodPool.count, 32_land.js): headless Chromium, the renderer's PSS (all its threads, workers
+// What a far-tile worker costs and gives (LodPool.count, 32_land_pool.js): headless Chromium, the renderer's PSS (all its threads, workers
 // included) on the start screen and after the cold scenario (98_perf.js: a jump 60 km away, seconds until the land under the camera, the
 // 3×3 around and everything is made), with the workers the build decides on, or none (NW=0: localStorage hsh.nowork).
 //   node tools/wcost.bench.mjs [a.html b.html …]       PHONE=1: an iPhone (Mem: a phone, budget 260 MB)   CORES (default 8)   REP (1)

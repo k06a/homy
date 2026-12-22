@@ -1,6 +1,6 @@
 // End-to-end verification of Workstream B (VoxTree v2, Unified Worker Far-LOD over Edits, Packed Worker Bricks,
 // VoxEditTree Merkle Save/Net Sync, Non-blocking BigMap/Minimap, Vis Helpers + InstBatch Culling, and Slice File Splits).
-import './vmfast.mjs';
+import { VM_FAST } from './vmfast.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -169,12 +169,10 @@ const { L } = land(W, spec);
     BIOMES: W.BIOMES, MAT: W.MAT, ckey: (x, z) => (x + 32768) * 65536 + (z + 32768),
   });
   clientCtx.self = clientCtx;
-  vm.runInContext(fs.readFileSync(path.join(root, 'src/game/00_util.js'), 'utf8'), clientCtx, { filename: '00_util.js' });
   clientCtx.window = { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1 };
-  for (const f of ['08_mats.js', '10_vox.js', '19_glow.js', '19_gust.js', '19_horizon.js', '19_neon.js', '19_shade.js', '19_wx.js', '20_gl.js', '71_vis.js', '73_minimap.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root, 'src/game', f), 'utf8'), clientCtx, { filename: f });
-  }
-  const { Camera, Vis, Minimap } = vm.runInContext('({ Camera, Vis, Minimap })', clientCtx);
+  const files = ['00_util.js', '08_mats.js', '10_vox.js', '19_glow.js', '19_gust.js', '19_horizon.js', '19_neon.js', '19_shade.js', '19_wx.js', '20_gl.js', '71_vis.js', '73_minimap.js'];
+  vm.runInContext(VM_FAST + files.map(f => fs.readFileSync(path.join(root, 'src/game', f), 'utf8')).join('\n') + '\n;this.__X = { Camera, Vis, Minimap };', clientCtx, { filename: 'client.js' });
+  const { Camera, Vis, Minimap } = clientCtx.__X;
 
   ok(typeof Vis.spawnR === 'function' && typeof Vis.capOf === 'function', 'Vis.spawnR and Vis.capOf exist');
   ok(Vis.spawnR(1) < Vis.spawnR(6), 'Vis.spawnR scales monotonically with entity size');

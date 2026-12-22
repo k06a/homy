@@ -11,6 +11,8 @@ import { ROOT, rules } from './api.mjs';
 const B = fs.readFileSync(path.join(ROOT, 'docs/BRIEF.md'), 'utf8');
 assert.ok(Buffer.byteLength(B) < 8192, `docs/BRIEF.md is ${Buffer.byteLength(B)} bytes: a brief is under 8 KB, move the detail to its section`);
 const titles = rules().map(s => s.title.replace(/^#+\s*/, '').replace(/^\d+\.\s*/, ''));
+// (a rule is named as a section is: by the first words of its bold head)
+for (const m of fs.readFileSync(path.join(ROOT, 'docs/ARCHITECTURE.md'), 'utf8').matchAll(/^- \*\*(.+)$/gm)) titles.push(m[1]);
 const named = [...B.replace(/\n\s*/g, ' ').matchAll(/\("([^"]+)"(?:, "([^"]+)")*\)/g)].flatMap(m => [...m[0].matchAll(/"([^"]+)"/g)].map(x => x[1]));
 assert.ok(named.length >= 5, 'the brief points at sections of the rules');
 for (const n of named) assert.ok(titles.some(t => t.startsWith(n)), `docs/BRIEF.md names a section docs/ARCHITECTURE.md does not have: "${n}"`);

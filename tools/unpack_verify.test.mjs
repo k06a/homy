@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,7 +67,7 @@ function makeRuntime(withMore = true, worker = false) {
   if (worker) {
     const ctx = { console, performance, WebAssembly, TextEncoder, TextDecoder, atob, btoa, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, BUILD: { n: ver.n, t: ver.t } };
     ctx.self = ctx; vm.createContext(ctx);
-    vm.runInContext(utilSrc + '\n' + unpackSrc + '\nglobalThis.__T = { I18N, Unz, tr, trI, trk, loc, sexed };', ctx);
+    vm.runInContext(VM_FAST + utilSrc + '\n' + unpackSrc + '\nglobalThis.__T = { I18N, Unz, tr, trI, trk, loc, sexed };', ctx);
     return ctx.__T;
   }
   const storage = {};
@@ -152,7 +153,7 @@ const pairs = await lang.collectPairs();
   bCtx.self = bCtx; bCtx.postMessage = () => {};
   vm.createContext(bCtx);
   // Expose internal handles right before closing IIFE of restoredJs to verify Core WASM & Lib item localization
-  vm.runInContext(restoredJs, bCtx);
+  vm.runInContext(VM_FAST + restoredJs, bCtx);
   assert.ok(bCtx.G && bCtx.G.Mem && bCtx.G.LodPool, 'decompressed bundle initializes worker runtime cleanly');
 }
 console.log(`2. trI(idx) + Unz lazy unpacking verified across all ${pairs.list.length} entries for en, ru, ja, de, ar, uk + worker bundle`);

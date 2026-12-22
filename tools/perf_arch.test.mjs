@@ -4,6 +4,7 @@
 //  3. Instanced rigid mesh batching (InstBatch, 20_gl.js & 62_items.js): collapses N draws to 1 drawElementsInstanced + mock GL fallback;
 //  4. Terr.colBegin/colEnd & flatAt/biome/lavaReady fast paths: 100% bit-identical T.at and Land.gen across diverse columns.
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import assert from 'node:assert/strict';
 import { source, game } from './gen/load.mjs';
 import { land, fnv } from './gen/lib.mjs';
@@ -95,7 +96,7 @@ onmessage=e=>{const m=e.data;if(m.mod){x=new WebAssembly.Instance(m.mod,{}).expo
 if(m.tab){for(let i=0;i<7;i++)tab.set(m.tab[i],i*65536);return;}
 const q=m.q,n=m.p.length,vo=new Array(n),vt=new Array(n);for(let i=0;i<n;i++){pad.set(m.p[i]);const r=x.mesh_chunk_q(q[i*4+1],q[i*4+2],q[i*4+3]),no=r&65535,nt=r>>>16;if(!no&&!nt){vo[i]=vt[i]=null;continue;}vo[i]=u8.slice(qo,qo+no*16);vt[i]=u8.slice(qt,qt+nt*16);q[i*4+2]=no;q[i*4+3]=nt;}postMessage({q,vo,vt,memBytes:x.memory.buffer.byteLength});};`;
   const mwCtx = vm.createContext({ WebAssembly, Uint8Array, Uint16Array, Int16Array, Int32Array, Array, Math, postMessage: r => mwOut.push(r) });
-  vm.runInContext(mwSrc, mwCtx);
+  vm.runInContext(VM_FAST + mwSrc, mwCtx);
   mwCtx.onmessage({ data: { mod: M.Core.mod } });
   const tabs = Array.from({ length: 7 }, () => new Uint8Array(256));
   tabs[2][1] = 120; tabs[3][1] = 180; tabs[4][1] = 90;

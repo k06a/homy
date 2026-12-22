@@ -1,6 +1,6 @@
 // The home lot is the same on every device: node tools/lotw.test.mjs
 // Every block of the lot with the house and the outbuildings (src/game/40_house.js buildHouse) must stand in the land exactly as in the lot,
-// whichever thread made its column (the page, or a worker: LodPool.gen / Land.genOk in src/game/32_land.js), for the owner who grew the world
+// whichever thread made its column (the page, or a worker: LodPool.gen in src/game/32_land_pool.js, Land.genOk), for the owner who grew the world
 // and for a guest who builds it from the owner's save (Save.pack → Save.unpack → Walk.enter, as Net.welcome does). Furniture of the save is
 // placed by rows, so a missing wall shows as furniture standing in the open garden (Anton, 2026-12-02: furniture in a garden with no house round it).
 // The lot here is deeper than a slot of the street (SLOT = 176 cells): the back garden with the outbuildings lies past it.

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { VM_FAST } from './vmfast.mjs';
 import { fileURLToPath } from 'node:url';
 import { source, game } from './gen/load.mjs';
 import { GW } from './genv.mjs';
@@ -68,6 +69,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'Chrome', webdriver: false },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    indexedDB: { open: () => ({}) },   // (a store that never answers: no saved world in this page)
     window: null, self: null,
     document: {
       hidden: false, documentElement: { lang: 'en', classList: { toggle() {} } }, body: stub, head: stub,
@@ -83,7 +85,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
   // Load unstripped game source (without VM_FAST worker overrides) into page-like VM
   const rawSrc = (await source()).replace(/^[\s\S]*?const BUILD=/, "(()=>{'use strict';\nconst BUILD=").replace(/try\{self\._w0&&self\._w0\(\)\}catch\([^)]*\)\{\}/g, '').replace(/try\{self\._w1&&self\._w1\(\)\}catch\([^)]*\)\{\}/g, '');
-  vm.runInContext(rawSrc, ctx);
+  vm.runInContext(VM_FAST + rawSrc, ctx);
   const G = ctx.window.G;
   const guardFails = [];
   G.Guard.fail = (who, err) => { guardFails.push([who, String(err && err.message || err)]); };
