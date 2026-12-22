@@ -2183,6 +2183,15 @@ and with the dissolve off the same test sees them all arrive in one frame.
 
 ### A way lets the ships through
 
+- **One function draws a thing at every level.** A far level of cubes is the thing itself counted into coarser cubes, never a
+  second drawing of it: the trees of the wild were counted into the cubes of the first far levels cell by cell (`Land.lodTrees`),
+  while every tree of a street, a yard or a park of a settlement was two boxes, a trunk under a cube of leaves, so in a village
+  seen from the air the crowns by the road were plain cubes beside spruces drawn branch by branch, and coarseness did not grow
+  with distance. The trees of a bucket of a plan are written by `Settle.trees`, for the exact voxels (`Settle.draw`) and for the
+  far tile (`Settle.lodTrees`, asked by `Land.lodTrees` on the levels the plan of a town is read on: cubes of 0.4 and 0.8 m)
+  alike, with the same clearances. A stand-in drawn by a rule of its own is allowed only where the cube of the level is larger
+  than the thing. `tools/fartree.test.mjs` holds it: no box of leaves from `Settle.lodBox`, the cells written for the far tile
+  are the cells of the exact voxels, each tree once.
 - **Nothing a ship sails under is lower than its masts, and nothing a way builds stands in the water of a sea lane.** Anton
   (2026-12-03) reported a cargo ship lying across the roadway of a bridge and asked for bridges of two kinds, high ones and ones that
   open. The cause was one of order: the lanes of the ships and the ways (roads, railways, footpaths) were each worked out from the land
