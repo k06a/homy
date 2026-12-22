@@ -17,7 +17,7 @@ import { load, fakeLand, town } from './city.mjs';
 import { walkTown } from './doors.test.mjs';
 const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const cmd = process.argv[2] || 'test', NOW = +/GENV = \{[^}]*gw: (\d+)/.exec(rd('../src/game/75_seed.js'))[1];
-const X = load([], { NAVI_CARW: +/const NAVI_CARW = (\d+)/.exec(rd('../src/game/73_navi.js'))[1] }, ';Object.assign(globalThis.X, { Dwell })'); X.Settle.tree = () => {};
+const X = load([], { NAVI_CARW: +/\bNAVI_CARW = (\d+)/.exec(rd('../src/game/00_util.js'))[1] }, ';Object.assign(globalThis.X, { Dwell })'); X.Settle.tree = () => {};
 const SM = X.SM, KEYS = Object.keys(X.EST_TY), est = rd('../src/game/37_estate.js'), GDH = +/EST_GDH = (\d+)/.exec(est)[1];
 let fails = 0; const fail = m => { fails++; console.log('✗', m); };
 const tot = { garages: 0, 'with a drive before': 0, 'on an alley': 0, 'in a row': 0, shut: 0, low: 0, tight: 0, blind: 0 }, kinds = new Set();

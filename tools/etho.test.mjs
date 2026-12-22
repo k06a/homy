@@ -35,6 +35,7 @@ const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('  ✗ 
 const SX = 128, SY = 96, SZ = 128, OX = -64, OZ = -64, G = 40;
 const MATS = { leaves: 14, wood: 2, stone: 5, water: 9, plain: 0 };
 const ID = { stone: 1, water: 2, bark: 3, leaves: 4, wood: 5, flower: 6, grass: 7 };
+let TS = 1;   // the seed of the made-up world: chance in the rules is keyed by it (Sim.rnd), so a check of how often something happens asks several
 function mkWorld() {
   const blk = new Uint8Array(SX * SY * SZ), transp = new Uint8Array(16), nat = new Uint8Array(16), pm = new Uint8Array(16), plant = new Uint8Array(16);
   transp[ID.water] = 2; nat[ID.bark] = 2; pm[ID.leaves] = MATS.leaves; pm[ID.wood] = MATS.wood; pm[ID.stone] = MATS.stone; pm[ID.water] = MATS.water; plant[ID.flower] = 1;
@@ -46,7 +47,7 @@ function mkWorld() {
     set(x, y, z, id) { const i = ix(x, y, z); if (i >= 0) blk[i] = id; },
     fill(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); },
     cols: { get: () => ({ ready: true }) },
-    T: { b: 0, h: G, s: 1, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: GW, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairs: () => [], built: () => false, coast: () => 0, rd: 0, lk: 0, q: 0, deck: () => false, road(x, z) { return w.way && w.way(x, z) ? 1 : 0; } },   // (w.way: the carriageway of a stage, part road)
+    T: { b: 0, h: G, s: TS, site: 'x', f: 0, m: 0, flat: 0, sand: 0, pool: 0, gw: GW, at(x, z) { this.b = w.bio || 0; let y = SY - 1; const X = Math.floor(x), Z = Math.floor(z); while (y > 0 && !w.solid(X, y - 1, Z)) y--; this.h = y; return y; }, lairsTold: () => true, lairs: () => [], built: () => false, coast: () => 0, rd: 0, lk: 0, q: 0, deck: () => false, road(x, z) { return w.way && w.way(x, z) ? 1 : 0; } },   // (w.way: the carriageway of a stage, part road)
   };
   for (let x = OX; x < OX + SX; x++) for (let z = OZ; z < OZ + SZ; z++) for (let y = 0; y < G; y++) w.set(x, y, z, ID.stone);
   return w;
@@ -65,7 +66,6 @@ function load() {
     Net: { nearest: (c, p) => p, led: () => false, pk: 0, mute: 0 },
     Evt: { list: [] },   // the events of the world (a blast has a danger zone the animals run out of: Etho.danger); these stages have none
     Town: { cars: [], hit: () => false, ground: () => null, ppl: [] },
-    Sim: { live: () => true, r: x => x, R: 170, eye: p => p, E: 0 },
     Sfx: { from: (at, r, fn) => { sounds.push(at && at.it ? at.it.id : '?'); }, play() {}, animal(id) { sounds.push(id); }, splash() {}, tone() {}, noise() {} },
     ...MODS, Leash: { step() {} },
     Ent: { reg() {} }, Save: { touch() {} }, Drive: {}, Anim: { t: 0 }, Render: { time: 0 }, Sea: {}, Lib: { byId: {}, items: [], done: true, loaded: 1, total: 1 },
@@ -73,8 +73,10 @@ function load() {
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
   });
   ctx.globalThis = ctx;
-  const files = ['00_util', '08_mats', '10_shape', '71_ground', '71_drop', '71_nav', '72_etho', '72_fauna'];   // (the materials: an animal that browses knows leaves by their material)
+  const files = ['00_util', '08_mats', '10_shape', '71_sim', '71_ground', '71_drop', '71_nav', '72_etho', '72_fauna'];   // (Sim is the real one: a stand-in for it fell behind the law twice)   // (the materials: an animal that browses knows leaves by their material)
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+  // (what a vehicle is: the real register; the table of the street's vehicles holds only the mount these scenes ride)
+  code = 'const TOWN_VEH = { camel: { sway: 1 } };\n' + fs.readFileSync(path.join(ROOT, 'src/game/73_veh.js'), 'utf8') + '\n' + code;
   // The ground is the real one (71_ground.js) for whoever walks (Nav), but for the rule of Nav.foot that takes an animal to the bottom of a
   // pit it says "none", as this test's stand-in for Town.ground always did: these scenes have no craters. (With the real answer an animal
   // that a scene leaves in the air between two plans is taken down at once; falling becomes one law for every body in the next step of the
@@ -251,9 +253,10 @@ if (want('cars')) {
 
 if (want('people')) {
   console.log('people');
-  { const S = stage(), cw = S.add('cow', 0, 0); S.hour(9); S.p.x = 0; S.p.z = -28; S.run(1); let watch = false;
-    S.run(30, () => { if (cw.em === 'watch') watch = true; });
-    ok(watch && dist(cw, S.p) < 26, 'a curious cow comes to look at a calm person', { d: dist(cw, S.p), em: cw.em }); }
+  { let came = 0; const seen = [];   // (it looks up from the grass by chance, a quarter of the seconds it stands: three worlds, a minute each)
+    for (TS = 1; TS <= 3; TS++) { const S = stage(), cw = S.add('cow', 0, 0); S.hour(9); S.p.x = 0; S.p.z = -28; S.run(1); let watch = false;
+      S.run(60, () => { if (cw.em === 'watch') watch = true; }); if (watch && dist(cw, S.p) < 26) came++; seen.push({ d: +dist(cw, S.p).toFixed(1), em: cw.em, watch }); }
+    TS = 1; ok(came >= 2, 'a curious cow comes to look at a calm person', seen); }
   { const walk = run => { const S = stage(), d = S.add('deer', 0, 0); S.hour(7); S.p.x = 0; S.p.z = -90; S.run(.5); let at = null; const v = run ? 13 : 3;
       S.run(12, () => { if (at == null) { S.p.z += v / 30; if (d.em === 'flee') at = dist(d, S.p); } }); return at; };
     const a = walk(0), b = walk(1); ok(b > a + 8, 'a running person scares a deer from further than a walking one', { walking: a, running: b }); }
@@ -276,15 +279,17 @@ if (want('road')) {
   // a street 14 cells wide along x at z 0..13; the animals live on both sides of it
   const street = w => { w.way = (x, z) => z >= 0 && z < 14; };
   const on = c => c.z >= 0 && c.z < 14;
-  { const S = stage(street), L = [['pet_dog', -10, -12], ['pet_cat', 12, -9], ['squirrel', 0, 22], ['cow', -20, 26], ['sheep', 18, 24], ['rabbit', 6, -14], ['hedgehog', -14, -8], ['chicken', 20, -12], ['fox', -4, 24], ['deer', 10, 28]].map(([id, x, z]) => S.add(id, x, z));
+  { let n = 0, onN = 0, still = 0, worst = '', cross = 0;   // (how often is a share of chance: three worlds are asked, the share is of them all)
+    for (TS = 1; TS <= 3; TS++) { const S = stage(street), L = [['pet_dog', -10, -12], ['pet_cat', 12, -9], ['squirrel', 0, 22], ['cow', -20, 26], ['sheep', 18, 24], ['rabbit', 6, -14], ['hedgehog', -14, -8], ['chicken', 20, -12], ['fox', -4, 24], ['deer', 10, 28]].map(([id, x, z]) => S.add(id, x, z));
     S.p.x = 100; S.p.z = -100;   // (nobody near: no flight; but within the reach of Fauna, which drops the wild ones 185 cells from the player)
     // (staying: at a place of its choice; a fright that stops it there for a moment is a reaction)
-    let n = 0, onN = 0, still = 0, worst = '', cross = 0; const side = new Map(), stay = new Map();
+    const side = new Map(), stay = new Map();
     for (const h of [10, 13, 16, 22]) { S.hour(h); S.run(90, t => { if (Math.round(t * 30) % 15) return; for (const c of L) { if (c.in) continue; n++;
       if (on(c)) { onN++; const k = (stay.get(c) || 0) + (!c.go && (c.em == null || c.em === 'rest' || c.em === 'eat' || c.em === 'feed' || c.em === 'watch') ? .5 : 0); stay.set(c, k); if (k > still) { still = k; worst = c.it.id + ' ' + (c.em || 'idle'); } } else { stay.delete(c); const s = c.z < 0 ? -1 : 1; if (side.has(c) && side.get(c) !== s) cross++; side.set(c, s); } } }); }
+    } TS = 1;
     ok(still <= 1.5, 'nobody stands, eats or rests on the carriageway', { still, worst });
     ok(onN / n < .08, 'ten animals beside a street are on it a small part of the time', +(onN / n).toFixed(3));
-    ok(cross >= 4, 'and they do cross it now and then: a driver has somebody to wait for', cross); }
+    ok(cross >= 12, 'and they do cross it now and then: a driver has somebody to wait for', cross); }
   // one that finds itself standing on the carriageway (set down there, a chase that ended there) walks off
   { const S = stage(street); S.p.x = 100; S.p.z = -100; S.hour(12); const L = ['cow', 'pet_cat', 'hedgehog'].map((id, i) => { const c = S.add(id, i * 12 - 12, 6); c.hx = c.x; c.hz = -20; c.go = false; c.wait = 30; return c; });
     S.run(8); for (const c of L) ok(!on(c), 'a ' + c.it.id + ' left standing on the carriageway walks off it', [c.x, c.z].map(Math.round)); }

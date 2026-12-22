@@ -18,6 +18,7 @@
 // whole hull, Terr.moor, and Land.gen keeps that water clear). The runtime checks again with the real blocks: layers, not trust.
 // See docs/ARCHITECTURE.md, "Nothing is inside anything".
 const OCC_SLACK = .3;   // cells: bodies that touch do not overlap (two cars bumper to bumper, a person leaning on a car)
+const OCC_STEPS = 45;   // how many steps of time ahead a body is looked for (a count of steps, not a speed)
 const Occ = {
   miss: 0, last: null, at: null, _grid: new Map(), _gPool: [], _gN: 0, _gStamp: -1,
   reset() { this.pend = []; this.miss = 0; this.last = null; this._grid.clear(); this._gN = 0; this._gStamp = -1; },
@@ -64,7 +65,7 @@ const Occ = {
     const isHull = body && this.hull(body), isCar = !!(body && (body.units || body.veh || isHull));
     const rSelf = body && body.r != null && !isCar ? body.r : body && (body.wid || body.len) ? Math.max(1.2, ((body.wid || 6) + Math.min(body.len || 10, 14)) * 0.25) : 0.6;
     const ySelf = body && body.y != null ? body.y : 0;
-    const H = clamp(Math.max(1.2, dt * 45), 0.8, 3.0), reach = sp * H + rSelf + 12;
+    const H = clamp(Math.max(1.2, dt * OCC_STEPS), 0.8, 3.0), reach = sp * H + rSelf + 12;
     const cr = Math.min(4, Math.ceil(reach / 16)), cx0 = Math.floor(x) >> 4, cz0 = Math.floor(z) >> 4;
     const ux = vx / sp, uz = vz / sp;
     let dvx = 0, dvz = 0, scale = 1, who = null, minT = 1e9;

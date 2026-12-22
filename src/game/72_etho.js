@@ -236,8 +236,9 @@ const Etho = {
       if (e.rut && y.s === 2 && c.nid & 1 && _eh(c.nid, Math.floor(this.t * 4)) < .0125) { c.en = .35; this.call(c, 'bellow'); }
       else if (e.court && y.s === 0 && _eh(c.nid, Math.floor(this.t * 4)) < .02) this.call(c, c.it.id === 'frog' ? 'croak' : 'song');
     }
-    // curious ones come closer to look at a person who keeps calm, bold ones expect food
-    if (up && !c.own && (e.att === 'curious' || e.att === 'bold') && !c.go && c.em == null && !(c.cuT > this.t) && this.pv < 3) {
+    // curious ones come closer to look at a person who keeps calm, bold ones expect food (one that grazes lifts its head for it: a grazer
+    // that stands is nearly always grazing, and a rule that waited for it to do nothing never ran)
+    if (up && !c.own && (e.att === 'curious' || e.att === 'bold') && !c.go && (c.em == null || c.em === 'feed') && !(c.cuT > this.t) && this.pv < 3) {
       const d = Math.hypot(p.x - c.x, p.z - c.z), cd = e.att === 'bold' ? 3.5 : e.fid * 1.6 + 3;
       if (d < 34 && d > cd + 2 && _eh(c.nid, Math.floor(this.t)) < .25) { this.near(c, p, cd * .5, cd); c.em = 'watch'; c.cuT = this.t + 30; return; }
     }

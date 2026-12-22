@@ -18,7 +18,7 @@ import { load, fakeLand, town } from './city.mjs';
 import { walkTown } from './doors.test.mjs';
 const cmd = process.argv[2] || 'test', NOW = +/GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(new URL('../src/game/75_seed.js', import.meta.url), 'utf8'))[1];
 const GW = +(process.env.GW || NOW); process.env.GW = String(GW);
-const X = load([], { NAVI_CARW: +/const NAVI_CARW = (\d+)/.exec(fs.readFileSync(new URL('../src/game/73_navi.js', import.meta.url), 'utf8'))[1] }, ';Object.assign(globalThis.X, { Dwell })'); X.Settle.tree = () => {};   // (the least street a car takes, 73_navi.js: the squares of a village ask for it)
+const X = load([], { NAVI_CARW: +/\bNAVI_CARW = (\d+)/.exec(fs.readFileSync(new URL('../src/game/00_util.js', import.meta.url), 'utf8'))[1] }, ';Object.assign(globalThis.X, { Dwell })'); X.Settle.tree = () => {};   // (the least street a car takes, 73_navi.js: the squares of a village ask for it)
 const SM = X.SM, KEYS = Object.keys(X.EST_TY), ROW = KEYS.filter(k => X.EST_TY[k].row[1] > 1 && X.EST_TY[k].park !== 'rear');
 let fails = 0, pics = 0; const fail = m => { fails++; console.log('✗', m); };
 const tot = { plots: 0, garden: 0, gates: 0, nogate: 0, outs: 0, shut: 0, blind: 0, sheds: 0, finds: 0 }, kinds = new Set(), sigs = [];

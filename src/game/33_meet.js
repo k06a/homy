@@ -313,10 +313,10 @@ const Meet = {
     const at0 = (x, z) => { const q0 = T.q, w0 = WL; T.q = 0; const h = Math.floor(T.at(x, z)); T.q = q0; WL = w0; return h; };
     const NAME = ['soil', 'crown', 'ground', 'ways', 'walls', 'head', 'light'], STEP = [8, 4, 2, 1], B = 20;
     // one tree and the place: the search, and what comes of it (1 the tree comes in, 2 a bush in its stead, 0 the meeting stays open).
-    // O: the record it is counted in; a tree the place plants itself (O is not the land's record) may stand in a pit of a paved way (t.pit)
+    // O: the record it is counted in; a tree the place plants itself (O is not the land's record) may stand in a pit of a paved way (t.pkt; `pit` alone is the pitch of a body)
     const PIT = []; PIT[SM.WALK] = PIT[SM.PLAZA] = 1;
     const weigh = (t, c, lx, lz, own, O) => {
-      const pit = own && t.pit;
+      const pit = own && t.pkt;
       const sp = t.sp, Sx = sp ? SP[sp] : null, form = Sx ? Sx.f : '', C0 = sp && t.st ? Sp.he(sp, t.H, t.seed) : t.H, up0 = t.H - C0, y = t.y;
       const can = Sx && form !== 'g' && !Sx.dead, upMax = can ? Math.max(up0, Math.min(M.lift, LSY - 28 - y - C0)) : up0, shMax = sp ? Math.max(0, C0 - Math.max(M.minH, Sx.H[0] >> 1)) : 0;
       const g = Sx ? Sx.g : null, crOf = C => !sp ? 7 : Sx.dead ? 2 : Sp.crown(sp, C);

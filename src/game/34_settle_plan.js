@@ -655,7 +655,7 @@ yield 'urban';
           palm: spPick === 'palm' || s.b === 2 || (s.b === 3 && !S0 && trnd() < .6) ? 1 : 0,
         };
         if (S0 && !t.palm) { t.sp = spPick; t.lot = 1; t.rr = Math.ceil(Sp.reach(spPick, H)); }
-        if (prop) { t.ap = veteran ? 15 : inPocket ? 18 : 10; if (inPocket) t.pit = 1; if (t.sp) t.kin = citySp; prop.push(t); continue; }
+        if (prop) { t.ap = veteran ? 15 : inPocket ? 18 : 10; if (inPocket) t.pkt = 1; if (t.sp) t.kin = citySp; prop.push(t); continue; }
         P.trees.push(t);
         planted.push([wx, wz]);
       }

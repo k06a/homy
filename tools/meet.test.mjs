@@ -76,7 +76,7 @@ function worlds() {
       const O = P.meet.own; if (!O) fail(`${id}: the plan has no record of the meetings of the trees it plants`); else { for (const k in own) own[k] += O[k] || 0; for (const k in O.open) openOwn[k] = (openOwn[k] || 0) + O.open[k];
         const n = P.trees.filter(t => t.own).length; if (n !== O.tree || O.whole + O.truce !== O.tree) fail(`${id}: ${n} planted trees in the plan, its record tells ${O.tree} (${O.whole} whole, ${O.truce} a truce)`); }
       for (const t of P.trees) if (t.wild || t.own) {
-        const pit = t.own && t.pit, isPit = q => pit && (q === SM.WALK || q === SM.PLAZA);
+        const pit = t.own && t.pkt, isPit = q => pit && (q === SM.WALK || q === SM.PLAZA);
         const w = `${id}: the ${t.sp || 'palm'} of the ${t.own ? 'place' : 'land'} at ${t.x},${t.z}`, v = at(t.x, t.z);
         if (v < 0 || !Meet.need(v, vil)[2] && !isPit(v)) { fail(`${w} stands on ground that does not take it (kind ${v})`); continue; }
         if (inDoor(t.x, t.z, 2)) fail(`${w} stands in the way out of a door`);

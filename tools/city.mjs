@@ -40,11 +40,12 @@ export function load(extra = [], more = {}, expose = '') {
 const NAMED = { line: '#f2f2ee', glow: '#ffe9a0', water: '#3f8fd0', snow: '#f4f6f8', sand: '#dcc890', stem: '#4f9a3c', tuft: '#5aa846', bark: '#6a4a30', bark2: '#d8d4c8', pbark: '#8a6a48', cactus: '#4f8a4a', snowleaf: '#eef2f4', dry2: '#a8a050', asph: '#4b4d52', stone: '#8b8681' };
 const LISTS = { flower: ['#e8604c', '#f2c14e', '#f77bba', '#9a6ad8', '#f4f1ea', '#e43b44'], bg: ['#62b046', '#f4f6f8', '#dcc890', '#4fa848', '#8aa84a', '#6ab04e', '#b8b060', '#5a8a4a', '#7a6a8a'], leaf: ['#3e8948', '#4fa04a', '#2f6a3a', '#63b04e', '#e88ab0'], tleaf: ['#3f9a4a', '#58b04a'], aleaf: ['#d8843c', '#c8a030', '#b8443c'], wleaf: ['#5a8a4a'], cap3: ['#b8443c', '#8a5ad0', '#3aa0a0'] };
 // a stand-in for Land: block ids are [material, colour] pairs
+// (the made-up land is dry and level at the height of the town, 70: whoever asks its natural height, as the square does for a shore, gets that)
 export function fakeLand(X, link) {
   const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
   const B = {}; for (const k in NAMED) B[k] = bid(k === 'glow' ? X.MAT.glow : k === 'water' ? X.MAT.water : X.MAT.plain, NAMED[k]); for (const k in LISTS) B[k] = LISTS[k].map(c => bid(X.MAT.leaves, c));
   let G = null;
-  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW }, sleaf: t => B.leaf[t.k % 4], gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(X.MAT.biolum, '#bead' + i)) }) };   // (gfx: the blocks that glow at night, Land.gfx of 32_land.js, since BIO_GW)
+  return { pal, bid, B, opt: { gw: process.env.GW ? +process.env.GW : GENV_GW }, T: { link: link || null, s: 1, lx: 120, lz: 124, gw: process.env.GW ? +process.env.GW : GENV_GW, nat: () => 70 }, sleaf: t => B.leaf[t.k % 4], gfx: () => G || (G = { moss: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#moss' + i)), coral: [0, 1, 2, 3].map(i => bid(X.MAT.gmoss, '#coral' + i)), bead: [0, 1, 2, 3, 4].map(i => bid(X.MAT.biolum, '#bead' + i)) }) };   // (gfx: the blocks that glow at night, Land.gfx of 32_land.js, since BIO_GW)
 }
 export function town(X, L, o) {
   // a town below the generator version floor does not exist any more (75_seed.js GFLOOR): the rules below the floor are the current ones
