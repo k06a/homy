@@ -35,7 +35,8 @@
 // gw 135: of the first shops of a residential quarter only the grocery comes with the eighth home, the others with the tenth (37_urban.js URB_SHOP1_GW): the homes stay
 // gw 136: a free-standing house is as wide as a room to live in, its side margins give way (36_arch.js ARCH_ROOM_GW)
 // gw 137: a piste comes down from the apron of its top station, never over it (35_ski.js SKI_TOP_GW)
-const GENV = { gh: 14, gl: 13, gw: 137 };
+// gw 138: the hall of a place without stilts is built: its floor had no height and nothing of it was drawn (34_settle_plan.js LMK_HALL_GW)
+const GENV = { gh: 14, gl: 13, gw: 138 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

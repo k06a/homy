@@ -4475,6 +4475,13 @@ a single room of 1.8 to 2 m inside (eight houses of two towns). The margins give
 `ARCH_ROOM` wide: the room of 12 cells with its two walls. Test: `tools/inside.test.mjs` (`room.small`: no room to live in under 12
 cells in its largest part).
 
+**What the plan holds a lot for is built on it** (`LMK_HALL_GW`, world version 138, `landmark` of `34_settle_plan.js`). A place with
+no landmark of its own has a hall on the lot kept for one, its floor as high as the stilts of the place. A place without stilts
+gave the hall no height at all, and a volume with no height of its floor draws nothing: the lot in the middle of the town stood
+empty, in six of the 139 settlements the test walks. The hall stands on the ground there now. A number a maker hands on is a
+number: a volume whose floor or height is not one is a defect of its maker wherever it shows. Test: `tools/doors.test.mjs` (no
+volume of any building without the height of its floor and its own height; a walker gets onto the floor of the hall).
+
 Anton (2026-12-04), from inside a narrow town house over a shop: the house was too small inside, its stairs too narrow, and the
 storeys above stood empty.
 

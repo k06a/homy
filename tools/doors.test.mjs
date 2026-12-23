@@ -129,13 +129,15 @@ const cmd = process.argv[2] || 'test';
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
   const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
-  let towns = 0, blds = 0, nbad = 0; const by = {}, t0 = performance.now();
+  let towns = 0, blds = 0, nbad = 0, nohy = 0; const by = {}, t0 = performance.now();
   for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
     const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
       const s = X.Settle.cell(T, gx, gz).s; if (!s) continue; towns++;
       const t1 = performance.now(), P = X.Settle.plan(L, s), bad = walkTown(X, L, s, P);
       blds += P.bld.length; nbad += bad.length;
+      // a volume with no height of its floor is a building that is not there (the hall of a place without stilts was one: not a cell drawn)
+      for (const b of P.bld) for (const v of b.vols) if (!Number.isFinite(v.y0) || !Number.isFinite(v.h)) { nohy++; if (cmd === 'list' || nohy < 4) console.log(`  seed ${seed} ${site} ${s.name}: ${what(X, b)} at ${b.x0},${b.z0}..${b.x1},${b.z1} has a volume with no height (y0 ${v.y0}, h ${v.h})`); }
       for (const { b, why } of bad) { const k = what(X, b) + ' ' + why.replace(/ \d+/, ''); by[k] = (by[k] || 0) + 1; if (process.env.DUMP && (by[k] <= +process.env.DUMP) && (!process.env.ONLY || k.includes(process.env.ONLY))) console.log(k, b.src || '', '\n' + (process.env.PIC ? bad.map2(b, +(process.env.YO || 0)) : bad.door(b))); if (cmd === 'list') console.log(`  seed ${seed} ${site} ${s.name}: ${what(X, b)} at ${b.x0},${b.z0}..${b.x1},${b.z1} ${why}${b.src ? ' ' + b.src : ''}`); }
       if (process.env.V) console.log(seed, site + '', s.name, s.geo || '', 'kind', s.kind, 'S', P.S, P.bld.length, 'buildings', bad.length, 'shut', Math.round(performance.now() - t1), 'ms');
     }
@@ -146,7 +148,8 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   // shut yards than towns and villages: 1.2 % there against 0.85 % at gw 25 (92 of 7513 against 56 of 6596), from the same town planner
   // since FACE_GW (a lot looks at a way, the door is put last on the side that sees furthest, 34_settle.js): 7 of 3751 (0.19 %), against
   // 29 of 3898 in the worlds just before it; what is left are storeys over shops and volumes without a door of their own
-  const MAX = +(process.env.MAX || .003), fail = nbad > blds * MAX;
+  const MAX = +(process.env.MAX || .0027), fail = nbad > blds * MAX || nohy > 0;   // (.003 until the hall of LMK_HALL_GW: 9 of 3528 today)
+  if (nohy) console.log(`FAILED: ${nohy} volumes with no height of their floor`);
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

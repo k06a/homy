@@ -136,6 +136,8 @@ export const WORLDS = [
   // gw 136: a free-standing house is as wide as a room to live in (36_arch.js ARCH_ROOM_GW)
   { seed: 20270101, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 136 },
   { seed: 20270102, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 137 },
+  // gw 138: the hall of a place without stilts is built (34_settle_plan.js LMK_HALL_GW)
+  { seed: 20270103, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 138 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

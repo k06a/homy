@@ -1,6 +1,7 @@
 // ---------- settlement planning: street networks, lot subdivision, architecture & Lv block ----------
 // Extends Settle (34_settle.js) with incremental generator planning (Settle.plan, Settle.step, planG),
 // architectural volume/civic/landmark assembly (Settle.arch), and Lv level B (block) records.
+const LMK_HALL_GW = 138;   // worlds where the hall of a place without stilts is built (its floor had no height: nothing of it was drawn)
 const SettlePlan = {
   // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
   doorRect(v) {
@@ -1001,7 +1002,10 @@ yield 'urban';
         } else if (lm === 'windmill') {
           const v = vol(cx - 8, cz - 8, cx + 8, cz + 8, 0, 40, { wl: I.white, acc: 5, w2: I.stone, fh: 13, wp: 8, ww: 2, ws: 5, wh: 4, rt: 'hip', rid: roofId(), k: 1.5, o: 2, slab: 0, door: dir }); vols.push(v);
         } else {
-          const y0 = st.stilt, v = vol(r.x0, r.z0, r.x1, r.z1, y0, 16, { wl: rnd.pick(I.walls), fh: 16, wp: 9, ww: 4, ws: 5, wh: 6, rt: 'hip', rid: roofId(), k: 1.6, o: 3, slab: 0, door: dir, dw: 3 }); vols.push(v); stilts(r, y0); stairs(v, dir, y0);
+          // (the hall of a place with no landmark of its own. Its floor is as high as the stilts of the place, and a place without
+          // stilts gave it no height at all: not a cell of the hall was drawn, the lot kept for it in the middle of the town stood
+          // empty. From worlds of LMK_HALL_GW it stands on the ground there)
+          const y0 = st.stilt || ((P.L && P.L.T || 0).gw >= LMK_HALL_GW ? 0 : st.stilt), v = vol(r.x0, r.z0, r.x1, r.z1, y0, 16, { wl: rnd.pick(I.walls), fh: 16, wp: 9, ww: 4, ws: 5, wh: 6, rt: 'hip', rid: roofId(), k: 1.6, o: 3, slab: 0, door: dir, dw: 3 }); vols.push(v); stilts(r, y0); stairs(v, dir, y0);
         }
         build(vols, true);
       },
