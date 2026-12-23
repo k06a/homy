@@ -34,8 +34,10 @@ function census(v) {
     forget(K); }
   return { t, all: t[0].pop + t[1].pop + t[2].pop };
 }
-const b = census(BEFORE), a = census(gw), NAMES = [['village', 'villages'], ['town', 'towns'], ['city', 'cities']], row = c => c.t.map((q, k) => `${q.n} ${NAMES[k][q.n === 1 ? 0 : 1]} (radius ${Math.round(q.R / Math.max(1, q.n))}, ${q.bld} buildings, ${q.pop} residents)`).join(', ');
-console.log(`  version ${BEFORE}: ${row(b)}: ${b.all} residents`); console.log(`  version ${gw}: ${row(a)}: ${a.all} residents`);
+// World version BEFORE lies below the version floor now (75_seed.js GFLOOR): no build makes it, so its census is the one taken while it
+// could be made (these 12 worlds, the day the rule was built): 1784 residents in the towns, 2088 in the cities, 4677 in all places.
+const b = { rec: 1, t: [{ pop: 805 }, { pop: 1784 }, { pop: 2088 }], all: 4677 }, a = census(gw), NAMES = [['village', 'villages'], ['town', 'towns'], ['city', 'cities']], row = c => c.t.map((q, k) => `${q.n} ${NAMES[k][q.n === 1 ? 0 : 1]} (radius ${Math.round(q.R / Math.max(1, q.n))}, ${q.bld} buildings, ${q.pop} residents)`).join(', ');
+console.log(`  version ${BEFORE} (as recorded): towns ${b.t[1].pop}, cities ${b.t[2].pop}: ${b.all} residents`); console.log(`  version ${gw}: ${row(a)}: ${a.all} residents`);
 const T1 = a.t[1];
 if (gw >= 117) {
   if (T1.n < 8) fail(`only ${T1.n} towns in these worlds: the test has lost its places`);
