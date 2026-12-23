@@ -28,7 +28,10 @@ const LIB = `window.RT = { blocks: [], cars: [],
   whole() { const w = G.Walk.w; return this.blocks.filter(q => !w.get(q[0], q[1], q[2])).length; },
   lane(dir, x, kind, seed) { const T = G.Town, c = T.build(kind || 'car', x, this.RD.ln[dir], dir * Math.PI / 2, { solo: 1, seed: seed || 11 }); if (T.cars.indexOf(c) < 0) T.cars.push(c); c.y = this.Y; c.mode = 'lane'; c.dir = dir; c.v = 0; T.place(c, 0); return c; },
   run(sec, dir, stopAt) { const T = G.Town, D = G.Drive, p = G.Walk.p, X0 = this.X0, lz = this.RD.ln[dir], mid = this.RD.c, seen = new Map(), R = { by: 0, other: 0, left: 0, back: 0, ram: 0, hit: 0, lap: 0, t: [], tr: [] };
+    /* the traffic of the scene: a car a lane every 9 s, 200 cells before the place, when the lane is free there (the traffic that comes by itself appears past the reach of the eye, Sim.visR, which on this screen is longer than the street, and waits for its models from the workers, which never answer inside one script) */
+    let next = 0, n = 0;
     for (let t = 0; t < sec; t += 1 / 30) { T.update(1 / 30, p);
+      if (t >= next) { next = t + 9; for (const d of [1, -1]) { const x = X0 - d * 200; if (!T.cars.some(k => k.mode === 'lane' && k.dir === d && Math.abs(k.x - x) < 70)) this.lane(d, x, ['car', 'car_mini', 'car_van', 'car_pickup'][n % 4], 300 + n++).v = 12; } }
       for (const c of T.cars) { if (this.cars.includes(c) || Math.abs(c.x - X0) > 130 || c.edge) continue; if (c.ram) R.ram++;
         let m = seen.get(c); if (!m) seen.set(c, m = { x: c.x, d: Math.sign(Math.cos(c.yaw - Math.PI / 2)) || 1, z: [], zmin: 1e9, zmax: -1e9 });
         const d = m.d, own = d === dir; if (Math.abs(c.x - X0) < 4) { m.zmin = Math.min(m.zmin, c.z); m.zmax = Math.max(m.zmax, c.z); }
