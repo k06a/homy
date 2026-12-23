@@ -25,7 +25,8 @@ for (const [seed, site] of list) {
     const i0 = Math.floor(r.n / 2) - 3, i1 = i0 + 5, w = K.G.RD_CLS[r.cls].w, id = `seed ${seed} ${JSON.stringify(site)} road ${r.key} (class ${r.cls}) points ${i0}..${i1}`;
     const tan = i => { const a = Math.max(0, i - 1), b = Math.min(r.n - 1, i + 1), x = r.px[b] - r.px[a], z = r.pz[b] - r.pz[a], d = Math.hypot(x, z) || 1; return [x / d, z / d]; };
     // (the land must name this road along the whole piece: a junction or another road alongside is another test)
-    let own = true; for (let i = i0; i <= i1; i++) for (const o of [-.8, 0, .8]) { const [ux, uz] = tan(i); T.at(r.px[i] + uz * w * o, r.pz[i] - ux * w * o); if (T.rdr !== r) own = false; } if (!own) continue; roads++; k++;
+    // (T.rd on the axis: the land keeps the last road it named in T.rdr, and names none where this one runs in a tunnel)
+    let own = true; for (let i = i0; i <= i1; i++) for (const o of [-.8, 0, .8]) { const [ux, uz] = tan(i); T.at(r.px[i] + uz * w * o, r.pz[i] - ux * w * o); if (T.rdr !== r || !o && !T.rd) own = false; } if (!own) continue; roads++; k++;
     // lateral place of a point of the way against the axis, positive to the right of the way's own heading; null off the piece
     const lat = (q, yaw) => { let best = null; for (let i = i0; i < i1; i++) { const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, ll = dx * dx + dz * dz, t = ((q.x - ax) * dx + (q.z - az) * dz) / ll; if (t < 0 || t > 1) continue; const d = ((q.x - ax) * -dz + (q.z - az) * dx) / Math.sqrt(ll), dot = (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / Math.sqrt(ll); if (!best || Math.abs(d) < Math.abs(best.d)) best = { d, dot }; } return best && Math.abs(best.dot) > .9 && Math.abs(best.d) <= w ? best.d * Math.sign(best.dot) : null; };
     for (const dir of [1, -1]) {
