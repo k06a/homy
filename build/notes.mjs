@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  721: {
+    ru: [
+      "🚗 Машина, прицеп или лодка, которые стояли как вещь, остаются на своём месте, когда садишься за руль или берёшь их на крюк. Раньше они отскакивали в сторону, а прицеп под углом рывком вставал прямо",
+      "📻 В игре вдвоём радио и гудок у гостя больше не сбиваются на секунды из-за одного опоздавшего сообщения: часы хозяина берутся по самому быстрому из последних",
+      "🧨 Повтор взрыва, который возвращает кучу обломков под припаркованную машину, кладёт машину на кучу, а не оставляет обломки внутри неё",
+    ],
+    en: [
+      "🚗 A car, a trailer or a boat that stood as a thing stays where it is when you take its wheel or put it on the hitch. Before, it jumped aside, and a trailer at an angle snapped straight",
+      "📻 Playing together, a guest's radio and horn no longer go seconds off because of one late message: the owner's clock is read from the quickest of the last ones",
+      "🧨 Redoing a blast that brings a heap of rubble back under a parked car lays the car on the heap instead of leaving rubble inside it",
+    ],
+  },
   720: {
     ru: [
       "🧠 Игра на телефоне больше не вылетает в полёте над городом из-за памяти: когда её не хватает, подробный мир вокруг игрока стягивается ближе, а дальше начинается упрощённый рельеф",

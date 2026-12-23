@@ -340,7 +340,11 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   on a floor) and **what it belongs to**, which decides the floor of a column that has several: a *way* (a road, a street, a deck, a
   bore: `Spawn.way`, by the level it comes from, by its road, or by its heading when nothing else is known), a *place* (it was left
   there: a parking place, a yard, a row of a saved world: `Spawn.place`), a *track* (rails, a cable, a route of the sea or the air, a
-  hitch, another player's device: the track is its pose every frame: `Spawn.track`). The level of a way is known to the generator
+  hitch, another player's device: the track is its pose every frame: `Spawn.track`). A thing that stood as furniture and is taken
+  as a vehicle (somebody sits down at its wheel, a trailer goes on the ball: `Drive.adopt`) is none of the three arrivals: it is the
+  same matter under another name, so the thing is taken out first and the vehicle keeps its pose to the cell. Asked at the door it
+  found its own matter in its place and was put aside, a car by a whole length, a trailer turned straight (`tools/camp.test.mjs`,
+  parts angle and pack). The level of a way is known to the generator
   before any block is made (`Ground.way`: the land a road lies on, a deck, the floor of a bore), and `Ground.road` keeps a subject on
   it there and on the blocks where they are: a car that drives on out of the loaded land stays on its deck and in its bore. The same
   holds for a remark about one case: when one subject is seen in the wrong place, the question to ask is which answer of the world it
@@ -837,6 +841,12 @@ sign on the big map).
 
 ### Playing together
 
+- **A guest's clock is the owner's, read from the least delayed message.** The owner sends its clock every two seconds and a guest keeps
+  the difference to its own (`Radio.skew`, `Net.skewIn`): the radio plays the same bar on both devices, a horn lasts as long as it was
+  held. A message is only ever late, never early, so the difference it brings is only ever too small: the greatest of the last
+  `SKEW_N` (8) is the clock, which is the clock filter of NTP (the sample of the least delay among the last eight). Before, every
+  message moved the clock, and one that waited two seconds for a frame took the clock two seconds off. The general rule: what is
+  measured over a way that can only add delay is read from its best sample, never averaged. Test: `tools/skew.test.mjs`.
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
   the weather is the same for every player and only the admin changes it. The weather follows from the seed and the world clock
   (`src/game/25_wx.js`), so the clock is part of it: the time of day (🌙 jump), the pace of the clock and the weather chosen in ☰ are

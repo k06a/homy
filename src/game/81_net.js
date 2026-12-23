@@ -102,6 +102,7 @@ const NET_DIRECT = 12000, NET_ROUND = 30000;
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];
 const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'sz0-', 'sz0+', 'sz1-', 'sz1+', 'sz2-', 'sz2+', 'r-ok', 'blk', 'pick', 'fill', 'area']);
+const SKEW_N = 8;   // messages of the owner's clock (one every 2 s) of which the least delayed tells a guest the clock (Net.skewIn)
 const NET_ZOO = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨', '🐧', '🦁', '🐰', '🐻', '🐵', '🐺', '🦝', '🐹', '🐱', '🐶', '🐷', '🐮', '🐔', '🦆', '🐢', '🐝', '🦋', '🐬', '🦈', '🦖', '🦔', '🦩', '🐘', '🦒'];
 
 const Net = {
@@ -720,8 +721,10 @@ const Net = {
   clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk, u: Date.now() + Radio.skew, wx: Wx.mode, cr: LIFE.filter(k => Fauna.on(k)) }; },
   skewIn(u, hard) {
     if (!(u > 0) || this.role !== 'guest') return;
-    const P = this.peers.get('host'), d = u + (P && P.ms > 0 ? P.ms / 2 : 0) - Date.now();
-    Radio.skew = hard || Math.abs(d - Radio.skew) > 250 ? d : Radio.skew * .8 + d * .2;
+    /* (a message is only ever late, so the difference it brings is only ever too small: the greatest of the last SKEW_N tells the clock, as the
+       clock filter of NTP takes the least delayed of its last eight; a join starts anew) */
+    const d = u - Date.now(), q = hard || !this.skQ ? (this.skQ = []) : this.skQ; q.push(d); if (q.length > SKEW_N) q.shift();
+    Radio.skew = Math.max(...q);
   },
   rdIn(s) { s = Math.round(+s); return s >= 0 && s < RADIO_ST.length ? s : -1; },
   horn(on) {
@@ -1036,7 +1039,7 @@ const Net = {
       for (const P of this.peers.values()) if (P.ready) try { this.tx(P, { t: 'x', why: 'end' }); } catch (e) {}
       store.del('neton'); store.del('neth.' + Save.id);
     }
-    this.role = ''; this.reset(); Radio.skew = 0; this.rdS = null;
+    this.role = ''; this.reset(); Radio.skew = 0; this.skQ = null; this.rdS = null;
     if (guest) try { if (this.linkCode()) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     if (this.tagBox) this.tagBox.innerHTML = ''; this.ui();
   },

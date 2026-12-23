@@ -93,9 +93,13 @@ const Drive = {
   },
   // ---- getting out ----
   adopt(i) {
-    const d = i.d, yaw = -(i.r * 2 + (i.h === 1 ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    /* (it is the same thing where it stands, not an arrival: the thing goes first, or the vehicle would find its own matter in its place, and it
+       keeps the pose it stood at, whatever stands beside it: a trailer at the ball of a car, a car by its caravan) */
+    const d = i.d, yaw = -(i.r * 2 + (i.h === 1 ? 1 : 0)) * Math.PI / 4; Walk.w.removeInst(i);
+    const u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0, 1); if (!u) { Walk.w.addInst(i); return null; }
+    if (Occ.hull(u)) { const y = Spawn.level(u, u.x, u.z); if (y != null) { u.y = y; Town.place(u, 1); } }
     if (i.on) u.inst.on = u.inst.use = i.on;
-    Walk.w.removeInst(i); Save.touch(); return u;
+    Save.touch(); return u;
   },
   own(id, slots, x, y, z, yaw, vo, track) {
     const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;

@@ -363,6 +363,9 @@ const Occ = {
       if (Net.led && Net.led(c) || !this.solid(c, c.x, c.z, c.yaw, { soft: 1 })) continue;
       if (!(c.it && c.veh && Drive.unstick(c)) && !this.fit(c, { R: 8, turn: 0 })) continue;
       if (c.it && c.veh) Drive.settle(c);   // (out of the blocks is not yet on the ground: the wheels go onto it as it lies now)
+      /* (the wheels' pose lets the lowest cells of the body be in a step, which is for a body that drives over it; a body put to rest on a heap lies
+         on the highest block under it: up until nothing at all is inside) */
+      for (let k = 0; k < 16 && this.solid(c, c.x, c.z, c.yaw, { soft: 1, fine: 1 }); k++) c.y += .5;
       c.v = 0; c.vy = 0; if (typeof Boom !== 'undefined') { const k = Boom.falls.findIndex(f => f.c === c); if (k >= 0) Boom.falls.splice(k, 1); }
       Town.place(c, 0); n++;
     }
