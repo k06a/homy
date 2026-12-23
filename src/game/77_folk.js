@@ -531,7 +531,8 @@ const Folk = {
     this.dodgeVeh(c, dt);
     // Keep stationary / lingering groups (e.g. kids playing outside a doorway) fanned out clear of the doorway threshold
     let baseX = st.x, baseZ = st.z;
-    if (!st.move && !st.pose && !ride && !c.on) {
+    // (whoever waits for a taken seat has a spot of their own from Folk.claim, in the row before the bench or in the aisle: c.for)
+    if (!st.move && !st.pose && !ride && !c.on && !c.for) {
       const slotIdx = (ag.i | 0) % 8, ang = ((ag.seed & 255) / 256 + slotIdx / 8) * TAU;
       const rad = 2.8 + (slotIdx & 3) * 1.1;
       const ox = baseX + Math.cos(ang) * rad, oz = baseZ + Math.sin(ang) * rad;

@@ -40,8 +40,10 @@ try {
     // the cells of a box as they are, and what differs from such a picture (the first few: x, y, z, [block, thing] then and now)
     window.snap = (x0, y0, z0, x1, y1, z1) => { const a = []; for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) a.push(w.get(x, y, z), w.occAt(x, y, z) ? 1 : 0); return a; };
     window.differ = (a, x0, y0, z0, x1, y1, z1) => { const o = []; let k = 0, n = 0; for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++, k += 2) { const id = w.get(x, y, z), oc = w.occAt(x, y, z) ? 1 : 0; if ((id !== a[k] && !(w.pm[id] === G.MAT.grass && w.pm[a[k]] === G.MAT.grass)) || oc !== a[k + 1]) { n++; if (o.length < 8) o.push([x, y, z, a[k], a[k + 1], id, oc, JSON.stringify(w.pal[a[k]] || 0), JSON.stringify(w.pal[id] || 0)]); } } return [n, o]; };
-    // the front door: the door of the home nearest to the gate, across the x axis
-    const sp = w.meta.spawn; window.D = w.insts.filter(i => i && /^door/.test(i.it.id) && !i.r && !i.h).sort((a, b) => Math.hypot(a.x - sp.x, a.z - sp.z) - Math.hypot(b.x - sp.x, b.z - sp.z))[0];
+    // the front door: the door across the x axis with the yard before it (the least of anything in the 22 cells before it: the doors
+    // between rooms have rooms there. Up to build 716 it was the door nearest to the gate, which in a wide home is one between rooms)
+    const full = i => { let n = 0; for (let y = i.y + 1; y < i.y + 30; y++) for (let z = i.z - 24; z < i.z - 1; z++) for (let x = i.x - 10; x < i.x + i.d[0] + 10; x++) if (w.get(x, y, z) || w.occAt(x, y, z)) n++; return n; };
+    window.D = w.insts.filter(i => i && /^door/.test(i.it.id) && !i.r && !i.h).map(i => [full(i), i]).sort((a, b) => a[0] - b[0])[0][1];
     window.at = (T, y) => w.insts.find(i => i && i.id === T.id && i.x === T.x && i.z === T.z && (y == null ? i.y === T.y : i.y < T.y)) || null;   // the thing that stands at the place of T now (y: lower than it)
     window.has = (b, x, y, z) => { for (let q = 0; q < b.length; q += 4) if (b[q] === x && b[q + 1] === y && b[q + 2] === z) return b[q + 3]; return 0; };
     window.settle = async () => { for (let k = 0; k < 240 && B.list.length + B.jobs.length; k++) { run(.25); await new Promise(r => setTimeout(r, 4)); } for (let k = 0; k < 80; k++) { run(.5); await new Promise(r => setTimeout(r, 120)); if (!(G.Crash.jobs.size + (G.Crash.bat ? 1 : 0) + G.Crash.list.filter(p => p.cmd).length + B.q.length + B.aft.length + G.Crash.wait.size)) break; } return 1; };
@@ -59,6 +61,7 @@ try {
   // 2. the pickaxe on the door (the eye is in front of the leaf, 6 cells away, and looks straight at it)
   const box = [dx - 2, dy - 2, dz - 2, dx + dw + 1, dy + dh + 1, dz + 2], S0 = await ev(`sum(${box})`), n0 = await ev('insts()'), h0 = await ev('G.Hist.at');
   const look = `(() => { const h = G.Walk.pick(innerWidth / 2, innerHeight / 2, false); window.HIT = h; return h ? [h.thing && at(D) === h.thing ? 1 : 0, h.x, h.y, h.z, h.id | 0, Math.round(h.t * 10) / 10] : null; })()`;
+  await until('Math.hypot(G.Walk.cam.eye[0] - G.Walk.p.x, G.Walk.cam.eye[2] - G.Walk.p.z) < 1', 'a drawn frame: the eye of the camera is where the player was put');
   const hit = await ev(`G.Build.mode = 'del'; G.Build.dig = 1; ${look}`); console.log('the pickaxe looks at', JSON.stringify(hit));
   check(hit && hit[0] === 1, 'the ray of the pickaxe meets the door, not what is behind it');
   check(hit[1] >= dx && hit[1] < dx + dw && hit[2] >= dy && hit[2] < dy + dh && hit[3] === dz, 'at a cube of its body: ' + hit.slice(1, 4));
