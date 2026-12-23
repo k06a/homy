@@ -210,7 +210,9 @@ A push to a PR starts no tests: the branch is not what lands, and a run per push
 and release screenshots waited an hour behind them on 2026-12-02). To check a branch on CI, start the tests by hand, only the ones you
 name, each on a runner of its own:
 `gh api -X POST repos/k06a/homy/actions/workflows/tests.yml/dispatches -f ref=<branch> -f "inputs[tests]=taxi boom"` (no `tests`: all).
-The perf comparison against main (`perf.yml`) still runs on every PR that changes the game. Every night main is run as a whole.
+The perf comparison against main (`perf.yml`) still runs on every PR that changes the game. Nothing runs by the clock: the whole run of main, the perf history of main and the critics over random worlds start by hand
+(Actions → Run workflow), when somebody will read the result. A nightly run of a red main spent nine machine-hours a night to repeat
+a known answer and sent a mail for each; `tools/noclock.test.mjs` holds the rule (no `schedule` in `tests.yml`, `perf.yml`, `critics.yml`).
 
 GitHub's own merge queue is not offered for a repository of a personal account, which is why this one is ours. The hard lock, if
 wanted, is a ruleset on `main` that lets only the workflow push.

@@ -5,14 +5,12 @@
 #   build are a first look: a scenario that looks slower gets more turns alone, and eight turns that stand apart make the verdict
 #   (tools/perf.lib.mjs says why: two turns alone called the same build slower in two runs of three). Every turn's report is kept as
 #   an artifact of the run (perf-turns): the noise of the runners can be measured from them.
-# · Every night (and by hand): main alone, all the scenarios, three turns; the folded numbers are added to history.json on the perf-data
+# · By hand only (no schedule, tools/noclock.test.mjs): main alone, all the scenarios, three turns; the folded numbers are added to history.json on the perf-data
 #   branch, which the dashboard (perf/index.html on Pages) draws, and the daily perf loop reads to pick the next bottleneck.
 name: perf
 on:
   pull_request:
     paths: ['src/**', 'wasm/**', 'build/**', 'i18n/**', 'index.html']
-  schedule:
-    - cron: '23 1 * * *'
   workflow_dispatch:
 permissions:
   contents: write

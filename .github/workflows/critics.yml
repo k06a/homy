@@ -1,12 +1,10 @@
 # The critics of the world generators over many worlds nobody has seen (docs/ARCHITECTURE.md "Critics of the worlds").
-# Every night, and by hand (Actions → critics → Run workflow): RUNNERS machines, each makes SEEDS random worlds and runs every critic
+# By hand only (Actions → critics → Run workflow; no schedule, tools/noclock.test.mjs): RUNNERS machines, each makes SEEDS random worlds and runs every critic
 # on them (node tools/critics.test.mjs). The report of every world (its seed, the counts per kind, the worst places) is kept as an
 # artifact and summed up on the run's page; a kind on the strict list of tools/critics.known.json seen in any world fails the run.
 # The merge gate runs the same test on its fixed panel and one random world (tests.yml finds it by its name).
 name: critics
 on:
-  schedule:
-    - cron: '47 2 * * *'
   workflow_dispatch:
     inputs:
       seeds:

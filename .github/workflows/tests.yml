@@ -5,7 +5,8 @@
 #   took all the runners (2026-12-02: trains, Pages and release screenshots waited behind them for an hour);
 # · by hand (Actions → tests → Run workflow, or the API) on any branch: with "tests", only those tests, each on a runner of its own:
 #   the quick way to check a fix; with none, everything;
-# · every night, main as a whole; and a push to main that did not come from the queue (a workflow change merged by hand).
+# · a push to main that did not come from the queue (a workflow change merged by hand). Nothing runs by the clock: a whole run of
+#   main is started by hand (no workflow of the tests, the perf history or the critics has a schedule, tools/noclock.test.mjs).
 #
 # The tests run in 18 shares side by side (tools/test.mjs --shard i/18 splits the jobs by the CI times in tools/test-times.json,
 # browser jobs one after another and node jobs on the other cores of a runner): about 25 minutes each by the times measured on
@@ -16,8 +17,6 @@ name: tests
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 1 * * *'   # every night a whole run of main of its own: nothing cancels it (05:17 in Dubai)
   workflow_dispatch:
     inputs:
       tests:
@@ -29,8 +28,8 @@ permissions:
   actions: read
 concurrency:
   # a hand run cancels an older hand run of the same tests on the same branch (the queue's train is such a run: a new train replaces
-  # the old one); pushes to main queue (one waits, a newer one replaces it). The nightly run and a hand run of everything on main
-  # (no "tests") have groups of their own and are never cancelled.
+  # the old one); pushes to main queue (one waits, a newer one replaces it). A hand run of everything on main
+  # (no "tests") has a group of its own and is never cancelled.
   group: tests-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tests == '') && format('whole-{0}', github.run_id) || github.event_name == 'workflow_dispatch' && format('hand-{0}-{1}', github.ref, inputs.tests) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !(github.ref == 'refs/heads/main' && inputs.tests == '') }}
 env:
