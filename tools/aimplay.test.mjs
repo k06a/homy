@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import S from './shots/139.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, R = {}; G.Crash.sync = 1; G.Fp.on = false;
-  const y0 = Math.floor(w.meta.spawn.y) + 60; for (let x = -90; x <= 90; x++) for (let z = -90; z <= 90; z++) { w.set(x, y0 - 1, z, 1); for (let Y = y0; Y < y0 + 14; Y++) if (w.get(x, Y, z)) w.set(x, Y, z, 0); }
+  const y0 = Math.floor(w.meta.spawn.y) + 60; for (let x = -240; x <= 240; x++) for (let z = -240; z <= 240; z++) { w.set(x, y0 - 1, z, 1);   /* (240 cells each way: at half the stick a car covers 125 in the 5 s of a heading and ran off a floor of 90) */ for (let Y = y0; Y < y0 + 14; Y++) if (w.get(x, Y, z)) w.set(x, Y, z, 0); }
   const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), put = yaw => { car('car', .5, 0, yaw); HC.y = y0; HC.v = 0; G.Town.place(HC, 0); D.tank = 0; W.keys = {}; W.joy = [0, 0]; W.update(1 / 60); };
   const run = (s, each) => { for (let i = 0; i < s * 60; i++) { W.update(1 / 60); if (each) each(i); } };
   put(0); let hs = [], cam = [];
