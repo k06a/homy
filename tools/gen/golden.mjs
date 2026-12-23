@@ -133,6 +133,8 @@ export const WORLDS = [
   { seed: 20261230, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 134 },
   // gw 135: only the grocery of a residential quarter comes with the eighth home (37_urban.js URB_SHOP1_GW)
   { seed: 20261231, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 135 },
+  // gw 136: a free-standing house is as wide as a room to live in (36_arch.js ARCH_ROOM_GW)
+  { seed: 20270101, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 136 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

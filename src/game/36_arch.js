@@ -19,6 +19,11 @@
 //   pr — the wall is a row of piers (an arcade, a porch, a gallery): ap — pitch, pw — extra pier width, ar — 1 round, 2 pointed, 3 brackets; all — open on four sides; rl — a rail between the posts.
 // A volume adds: F, f0 — storeys below it, nf — storeys of the whole building, pw — blind (party) sides as a bit mask, ap — sides with things in front,
 //   gm — the wall of the ground floor, ac — accent (shutters), aw — awning colour, orm — bay windows: 1 the middle bay, 2 the outer bays, ge — the gable form.
+// A house is as wide as a room to live in (ARCH_ROOM_GW): a free-standing house took its width from what its two side margins left
+// of the lot, and on a lot of 19 or 20 cells with margins of 4 it stood 11 or 12 cells wide: a room of 1.8 to 2 m inside (eight
+// houses of two towns of tools/inside.test.mjs). ARCH_ROOM is the room of 12 cells (2.4 m, the least room to live in of the codes
+// tools/inside.mjs names) with its two walls; the margins give way down to a cell each.
+const ARCH_ROOM_GW = 136, ARCH_ROOM = 14;
 const Arch = {
   force: null,   // a test may fix the character of every town (the index in Arch.G[style])
   b: -1, p: 0, n: 0, ws: 0, wh: 0, ww: 0, wp: 0,
@@ -215,6 +220,7 @@ const Arch = {
     // back wall of a wide house, along a side wall of a narrow deep one; 0 — too shallow for either, one storey), the least depth
     // behind a front (minD), and mass() itself builds one storey where the rest would have no way up
     const HO = ((L && L.T || 0).gw | 0) >= HOIST_GW;
+    const RW = ((L && L.T || 0).gw | 0) >= ARCH_ROOM_GW;
     const RM = Dwell.roomy(L), SD = Dwell.stairs(fh), W1 = SD.run + DW_ST.W + 2, D1 = SD.across + 3 + DW_ST.RM, W2 = SD.across + DW_ST.WAY + 2, D2 = SD.run + DW_ST.W + 3 + DW_ST.RM, D1s = SD.across + 5 + DW_ST.SH;   // D1s: the depth of a house over a shop
     const minW = dep => dep >= D2 ? W2 : dep >= D1 ? W1 : 0, minD = (len, sk) => len >= W1 ? (sk ? D1s : D1) : len >= W2 && !sk ? D2 : 0;
     const K = {
@@ -239,6 +245,7 @@ const Arch = {
       // a free-standing house in its garden
       house(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = storeys(o, z); let fg = rnd.int(o.fg[0], o.fg[1]); const ms = rnd.int(2, 4); let hw = Math.min(f.len - 2 * ms, rnd.int(o.hw[0], o.hw[1])), u0 = rnd() < .5 ? ms : f.len - ms - hw, hd = Math.min(f.dep - fg - 3, rnd.int(o.hd[0], o.hd[1]));
+        if (RW && hw < ARCH_ROOM && f.len >= ARCH_ROOM + 2) { const m2 = (f.len - ARCH_ROOM) >> 1; u0 = u0 === ms ? m2 : f.len - m2 - ARCH_ROOM; hw = ARCH_ROOM; }   // (a house as wide as a room: its margins give way)
         const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, k = o.k ? rnd.range(o.k[0], o.k[1]) : 0, rid = c.rid || roofOf(), y0 = o.st | 0, sk = rnd() < sp(o.shop || 0) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
         // a house of several storeys is as wide and as deep as its stairs and a room want (its garden in front gives way first)
         if (RM && n > 1) {

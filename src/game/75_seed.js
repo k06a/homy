@@ -33,7 +33,8 @@
 // gw 133: a fire escape on the back or the side wall of walk-up flats (36_detail.js ESCAPE_GW): decks at every upper storey, a flight per storey down to the yard, a door from a room
 // gw 134: the first shops of a residential quarter come with its eighth home, not its tenth (37_urban.js URB_SHOP_GW): a quarter of eight to ten homes has its grocery
 // gw 135: of the first shops of a residential quarter only the grocery comes with the eighth home, the others with the tenth (37_urban.js URB_SHOP1_GW): the homes stay
-const GENV = { gh: 14, gl: 13, gw: 135 };
+// gw 136: a free-standing house is as wide as a room to live in, its side margins give way (36_arch.js ARCH_ROOM_GW)
+const GENV = { gh: 14, gl: 13, gw: 136 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

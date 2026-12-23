@@ -4411,6 +4411,12 @@ open gate in every back fence, and a share of finds that is neither nothing nor 
 
 ### A building is as large as what is inside it needs
 
+**A free-standing house is as wide as a room** (`ARCH_ROOM_GW`, world version 136, the `house` of `36_arch.js`). The width of such a
+house was what its two side margins left of the lot: on a lot of 19 or 20 cells with margins of four it stood 11 or 12 cells wide,
+a single room of 1.8 to 2 m inside (eight houses of two towns). The margins give way now, down to a cell each, until the house is
+`ARCH_ROOM` wide: the room of 12 cells with its two walls. Test: `tools/inside.test.mjs` (`room.small`: no room to live in under 12
+cells in its largest part).
+
 Anton (2026-12-04), from inside a narrow town house over a shop: the house was too small inside, its stairs too narrow, and the
 storeys above stood empty.
 
