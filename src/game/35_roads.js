@@ -691,7 +691,11 @@ const Roads = {
     if (!L.inf || !L.pid || typeof LodPool === 'undefined' || !LodPool.ok) return this.list(T, x0, z0, x1, z1, hy);
     if (L._deferPool) return [];
     const N = T._rn; if (!N || !N.cells.size) return [];
-    const out = [], seen = new Set();
+    // (ONE ROAD IS ONE OBJECT FOR WHOEVER ASKS. A cell the page made holds the page's roads, a cell that came from a worker holds the
+    // copies that came (same()): a road through both was one object or the other by the cell the asked rectangle met first. Whoever
+    // hangs its state on the road (the lanes of the stream of cars r.tp, the heights of its far look r.fy) had two of it: a car of the
+    // stream came alive on a lane its far look knew nothing of. N.one: the object that was given first is the road from then on)
+    const out = [], seen = new Set(), O = N.one || (N.one = new Map());
     for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) {
       for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
         const c = N.cells.get(this.key(gx, gz)); if (!c) continue;
@@ -699,7 +703,7 @@ const Roads = {
         for (let i = 0; i < lim; i++) {
           const r = c.roads[i];
           if (!r || r.rail || r.cls === 5 || r.stub || seen.has(r.key)) continue;
-          if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); out.push(r); }
+          if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) { seen.add(r.key); let o = O.get(r.key); if (!o) O.set(r.key, o = r); out.push(o); }
         }
       }
     }

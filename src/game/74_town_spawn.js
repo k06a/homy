@@ -186,13 +186,15 @@ Object.assign(Town, {
         const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane), fresh = P.on !== I - 1 || !!E && P.fe !== this.feK; P.on = I; P.fe = this.feK;
         const R = E ? E.r : Sim.visR(10, 44), see = Sim.visR(10, 32), made = P.made || (P.made = new Set());
         for (const j of made) if (t - j * Q.D > Q.tmax) made.delete(j);
+        if (P.due) for (const [j, t0] of P.due) if (t - t0 > RDFAR.due * 2 || t < t0) P.due.delete(j);
         for (let j = Math.floor((t - Q.tmax) / Q.D), j1 = Math.floor(t / Q.D); j <= j1; j++) {
           if (made.has(j) || !this.rdOn(Q, j, t)) continue;
           const J = this.rdCar(Q, j), s = this.rdAt(P, J, t - j * Q.D), i = s | 0; if (i < 0 || s > P.n - 80 || Math.hypot(P.x[i] - p.x, P.z[i] - p.z) > R) continue;
           if (!fresh && Math.hypot(P.x[i] - me.x, P.z[i] - me.z) < see) continue;
-          if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) continue;
+          if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
           if (Shut.at(P.x[i], P.z[i])) continue;
-          if (this.rdMake(P, Q, j, s)) made.add(j);
+          // (a car that is not made at once, its model is asked of a worker: P.due tells its far look to stay meanwhile, RdFar.frame)
+          if (this.rdMake(P, Q, j, s)) { made.add(j); if (P.due) P.due.delete(j); } else { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); }
         }
       }
     }

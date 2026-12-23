@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  724: {
+    ru: [
+      "🚗 Машины на загородных дорогах снова доезжают до вас: на обычных экранах поток вдали был виден точками, но у границы живого мира машины пропадали и настоящими не становились",
+      "🔁 Машина вдали превращается в настоящую без пустого кадра и без двойника: далёкий образ ждёт, пока настоящая будет готова",
+    ],
+    en: [
+      "🚗 Cars on country roads reach you again: on ordinary screens the stream far away showed as dots, but at the edge of the living world the cars went out and never became real ones",
+      "🔁 A far car turns into a real one with no empty frame and no double: the far look waits until the real car is ready",
+    ],
+  },
   723: {
     ru: [
       "🌉 Машины далеко от игрока, где земля ещё не дорисована, остаются на мосту и на своей улице: раньше им могли выдать воду под мостом или холм над улицей",

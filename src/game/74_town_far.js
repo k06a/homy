@@ -27,6 +27,7 @@ const RDFAR = {
   bud: 1.2,                 // …and the time a frame may give to lanes and cars new to it (ms; only that work is timed): no lane is taken in after it, no table of a car made
   near: 2, mid: 3.5, end: 18,   // cells per pixel up to which a car has its wheels · its cabin · is drawn at all by day
   hys: 40,                  // a car of the stream that could not be made stays this far into the circle before it goes
+  due: 8,                   // …or this many seconds while its living car is being made (its model comes from a worker)
   dy: -.5,                  // the wheels stand this far from the height of the road's profile (the living cars stand on whole cells, the profile runs half a cell above them on the mean)
   own: 3,                   // with no worker: a road's heights are worked out here once in so many seconds
   wait: 20,                 // a worker's answer is given up after so many seconds
@@ -150,7 +151,7 @@ const RdFar = {
     // always in the set of every frame: the handover; the frame time is followed at once where the frames get longer, slowly where shorter)
     const dtc = clamp(dt || 1 / 60, 1 / 120, 1 / 15), dts = this.dts += (dtc - this.dts) * (dtc > this.dts ? .5 : .1), G = this.E, lc = RDFAR.vref * dts / RDFAR.lag * ppr; let due = 0;
     for (let b = 0; b < 4; b++) {
-      G[b] = b ? Math.max(RDFAR.per[b] * lc, Rin + 120, G[b - 1]) : 0;
+      G[b] = b ? Math.max(RDFAR.per[b] * lc, (Rin + 60) / .94, G[b - 1]) : 0;   // (…a margin that the 6 % a car stays in its set, below, leaves outside the circle at any size of it: a fixed 120 cells did not beyond 2000, and a car handed over was shown one frame more)
       if (this.all || (this.fr + RDFAR.ph[b]) % RDFAR.per[b] === 0) { due |= 1 << b; SS[b].begin(p.x, p.y, p.z); nb[b] = 0; }
     }
     this.all = false;
@@ -180,7 +181,10 @@ const RdFar = {
           let wb = d < G[1] ? 0 : d < G[2] ? 1 : d < G[3] ? 2 : 3; if (b >= 0 && wb !== b && d >= G[b] * .94 && (b > 2 || d < G[b + 1] * 1.06)) wb = b;   // (a car at the border of two sets stays in the one it is in)
           e.w = wb; e.ep = -1;
           const dcc = E ? Math.hypot(x - c0.x, z - c0.z) : d; let hid = live.has(F.id * 4194304 + (e.j & 4194303));   // its living car is there (maybe held up far behind this place)
-          if (!hid && dcc < Rin) { if (!P.made || !P.made.has(e.j)) wake = true; hid = dcc < Rin - RDFAR.hys; }   // in the circle: its living car is due now (or cannot be made: it goes)
+          // in the circle: its living car is due now (or cannot be made: it goes). While the living car is being made (its model is asked
+          // of a worker, which takes longer than the car takes to cross the margin) the far look stays, for RDFAR.due seconds at most:
+          // it went out RDFAR.hys cells inside and the car came a second later, out of nowhere
+          if (!hid && dcc < Rin) { if (!P.made || !P.made.has(e.j)) wake = true; const t0 = P.due && P.due.get(e.j); hid = dcc < Rin - RDFAR.hys && !(t0 != null && t >= t0 && t - t0 < RDFAR.due); }   // (t < t0: the clock was set back)
           if (hid) { if (bd) { e.b = -1; e.row = null; } continue; }
           const tb = due >> wb & 1 ? wb : bd ? b : -1; if (tb < 0) continue;
           const u = (dir ? n1 - s : s) / n1 * (rn - 1), a = clamp(u | 0, 0, rn - 2), y = hy[a] + (hy[a + 1] - hy[a]) * (u - a) + RDFAR.dy;

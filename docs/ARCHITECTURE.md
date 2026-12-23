@@ -2146,6 +2146,15 @@ loading. The rule has two halves and no kind is outside it (`src/game/71_vis.js`
   the far box of the stream) is whole at once (`c.whole`), and a body that takes the place of another on its spot (the states of a
   traffic light) leaves no ghost. The stand-in owes the same mean look as what replaces it; where it does not yet, that is a
   defect of the stand-in, not a reason for a dissolve.
+- **The circles of one maker keep their order on every screen.** A maker of bodies has more than one circle: within one a body
+  would be seen coming, within the next it is made, beyond a third it is dropped. All of them are the horizon of a body of that
+  size, bounded by so many simulation radii (`Sim.visR(size, k)`), and the bound is reached only on a large screen: told apart
+  by the bound alone, the three were one circle on every other screen. A car of a road's stream, which is made between "seen"
+  and "made", was never made, and what was made at a circle was dropped at the same circle. So k orders the circles of a family
+  wherever the horizon cuts them: a greater k lies `SIM_RING` cells a unit of k further out. Whoever adds a circle to a family
+  gives it a k of its own and never a number of cells. Test: `tools/rings.test.mjs` (the circles of every k the game asks for, in
+  order on five screens; the rim the stream of a road is made in is at least as wide as the margin its far look is shown in,
+  `RDFAR.hys`; a car of a route is dropped beyond where it is made).
 - **A picture taken on purpose shows everything**: the map looking straight down and `cam.all` get every body whole; under
   automation the fades in time are off unless a test turns them on (`Vis.live`), because pictures are taken right after a thing is made.
 - **The circles of the makers are a debt that only shrinks.** `vis.own` in `tools/rules/ratchet.json` counts the radii the living
@@ -2849,7 +2858,12 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   eye has lost it (cells per pixel at the car's distance: wheels, then the cabin, then one box; after dark the lamps stay, never
   smaller than a pixel). Whether a car of the stream runs is decided by the hour it set off at (`Town.rdOn`), not by the hour it is
   looked at, so nothing appears or vanishes on the road as the hours go by. What is dear and not needed at once goes to a worker
-  (the heights of a far road, `LodPool.roadH`); until it answers there is nothing there rather than something wrong. Test:
+  (the heights of a far road, `LodPool.roadH`); until it answers there is nothing there rather than something wrong. **The
+  stand-in stays until what replaces it is there:** the model of the living car comes from a worker too, and a car may wait for
+  room behind a living one, so the makers of the stream tell which cars they are making (`P.due`) and the far look of such a car
+  stays, `RDFAR.due` seconds at most, instead of going out `RDFAR.hys` cells into the circle and leaving the road empty until the
+  car comes. The margin in which the far look is placed anew every frame follows the size of the circle, so the frame of the
+  change is never a frame with both. Test:
   `tools/rdfar.test.mjs` (each far car at its place in the stream and on its road; a living car made where its far look was the frame
   before, the same kind and seed, and no frame with both; the length, width and paint of the vehicle built from the same seed; a
   device that has just come works out the same cars; the count against the flow of the hour; no heights, no cars; lamps after dark;
@@ -3324,7 +3338,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   worker serves the one reader it was sent for:** the cell is what `Terr.at` lays the land by; the lines the navigator and the
   traffic ask for are still the page's own, so a road may be two objects on the page, and whoever compares the land's road with
   a vehicle's compares keys (`Roads.same`), never objects. One key is one object among the copies (`N.sh`: a road crosses many
-  cells and comes with each). **A road known only by its name is not a road yet:** a record that names a road of a cell which has
+  cells and comes with each). **And a list gives one object a road, whatever rectangle is asked:** a road through a cell
+  the page made and a cell that came was the one object or the other by the cell the rectangle met first, and whoever hangs its
+  state on the road (the lanes of the stream of cars, `r.tp`, and the far look of those lanes) held two roads: a car came alive
+  on a lane whose far look knew nothing of it. `Roads.listAvail` gives the object it gave first from then on (`N.one`; test
+  `tools/rdone.test.mjs`). **A road known only by its name is not a road yet:** a record that names a road of a cell which has
   not come holds a stand-in for it (`{ key, stub }`), filled in place when that cell comes. The lists leave stand-ins out
   (`Roads.listAvail`, `Rail.listAvail`); whoever reaches a road through another record (the two ways of a crossing, `j.A` and `j.B`)
   asks `Roads.whole` first and comes again: the barriers of a level crossing read the width of the road's class from a stand-in

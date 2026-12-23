@@ -15,6 +15,7 @@
 // Sim.live(x, z) and Sim.R are the older question (is the point near an eye); the modules that still keep radii and a law of their
 // own are listed in tools/sim.test.mjs and move here one by one.
 const SIM = { PLAN: 0, COARSE: 1, EXACT: 2, H: .12, KEEP: 400, SWEEP: 256 };
+const SIM_RING = 6;   // cells between two rings of Sim.visR one unit of k apart, where the horizon of sight cuts them
 const Sim = {
   R: 170,   // 34 m
   // The big map is a second pair of eyes: once it is close enough to make out a person (BigMap.eye), life is shown around its middle,
@@ -26,10 +27,13 @@ const Sim = {
   eye(p) { return this.E || p; },
   // a radius around the player stretched to the screen of the map (the margin above the screen keeps the step between making and dropping)
   r(R) { const E = this.E; return E ? Math.max(R, E.r + R * .25) : R; },
-  // coarse body horizon from Vis.far(size), bounded by k * this.R so high-DPI screens stay within loaded simulation chunks
+  // coarse body horizon from Vis.far(size), bounded by k * this.R so high-DPI screens stay within loaded simulation chunks.
+  // k also orders the rings of one family of makers (seen < made < dropped): a ring of a greater k lies SIM_RING cells a unit of k
+  // further out on every screen. (Cut at the horizon alone, all the rings of a family were one circle on every screen but a large one:
+  // a car of a road's stream is made between two of them and none was, and what is made at a circle was dropped at the same circle)
   visR(s, k = 2) {
     const vf = typeof Vis !== 'undefined' && Vis.far ? Vis.far(s) : s * 420;
-    return Math.min(vf, this.R * k);
+    return Math.min(vf + k * SIM_RING, this.R * k);
   },
   // shared standing height lookup routed through 71_ground.js
   floor(x, z, y, o) { return typeof Ground !== 'undefined' && Ground.at ? Ground.at(x, z, y, o) : null; },

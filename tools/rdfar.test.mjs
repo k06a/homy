@@ -61,11 +61,11 @@ for (let i = 0; i < 80; i++) { const o = await page.evaluate(() => { run(.5); co
 
 // ----- 1. far cars, each at its place in the stream, on the road, outside the circle -----
 const one = await page.evaluate(() => {
-  const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, t = G.Wx.clock(), M = lanes(), Rin = G.Sim.r(440), live = new Set(T.cars.filter(c => c.rj != null && c.rk.fw).map(c => c.rk.fw.id + ':' + c.rj));
+  const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, t = G.Wx.clock(), M = lanes(), Rin = G.Sim.visR(10, 44), live = new Set(T.cars.filter(c => c.rj != null && c.rk.fw).map(c => c.rk.fw.id + ':' + c.rj));
   F.all = true; F.frame(p, 0); const rows = F.cars.slice(); let off = 0, dy = 0, my = 0, bad = [], inside = 0, twin = 0, far = 0, hs = 0;
   for (const c of rows) {
     const P = M.get(c[0]), Q = P.q, s = T.rdAt(P, T.rdCar(Q, c[1]), t - c[1] * Q.D), i = s | 0, f = s - i, x = P.x[i] + (P.x[i + 1] - P.x[i]) * f, z = P.z[i] + (P.z[i + 1] - P.z[i]) * f, d = Math.hypot(c[2] - p.x, c[4] - p.z);
-    off = Math.max(off, Math.hypot(c[2] - x, c[4] - z)); if (d < Rin - G.RDFAR.hys - 1) inside++; if (live.has(c[0] + ':' + c[1])) twin++; if (d > 600) far++;
+    off = Math.max(off, Math.hypot(c[2] - x, c[4] - z)); if (d < Rin - G.RDFAR.hys - 1 && !(P.due && P.due.has(c[1]))) inside++;   /* (one whose living car is being made stays a few seconds more) */ if (live.has(c[0] + ':' + c[1])) twin++; if (d > 600) far++;
     if (d < 1600) { const h = T.hAt(c[2], c[4], P), e = Math.abs(c[3] - h); hs++; dy = Math.max(dy, e); my += c[3] - h; if (e > 2) bad.push(`${c[6]} ${d.toFixed(0)} away: y ${c[3].toFixed(1)}, the road ${h}`); }
   }
   return { n: rows.length, drawn: F.n, boxes: F.boxes(), lanes: F.lanes, roads: F.L.length, R: Math.round(F.R), far, off: +off.toFixed(2), dy: +dy.toFixed(2), my: +(my / (hs || 1)).toFixed(2), hs, bad: bad.slice(0, 5), nbad: bad.length, inside, twin, pool: G.LodPool.ok };
@@ -79,27 +79,37 @@ if (one.inside) fails.push(`1: ${one.inside} far cars deep inside the circle of 
 if (one.twin) fails.push(`1: ${one.twin} far cars where their living car is`);
 
 // ----- 2. the same car all the way -----
-const two = await page.evaluate(() => {
+// (the model of a car comes from a worker, and an answer of a worker comes in only between two scripts: the frames here give way to
+// them, as the frames of the game do; the game's own frames are held meanwhile, or a car made in one of them would be new here)
+const two = await page.evaluate(async () => {
+  const raf = window.requestAnimationFrame, held = []; window.requestAnimationFrame = f => { held.push(f); return 0; }; await new Promise(r => setTimeout(r, 60));
   const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, back = hold(), key = c => c.rk.fw ? c.rk.fw.id + ':' + c.rj : null;
   const seen = new Map(), o = { made: 0, noFar: [], jump: 0, up: 0, look: [], twins: 0, left: 0, lost: [], on: 0 }; let prev = new Map();
+  // (what the message of a car out of nowhere tells: when the makers of the stream tried it, and whether it was made before and taken away)
+  const was = new Map(), log = new Map(), mk = T.rdMake, gone = T.rdGone; let fr = 0;
+  T.rdMake = function (P, Q, j, s) { const c = mk.call(this, P, Q, j, s), k = T.rdSeed(Q, j), L = log.get(k) || []; log.set(k, L); if (L.length < 6) L.push(`${c ? 'made' : 'tried'} at frame ${fr}`); return c; };
+  T.rdGone = function (c) { const L = log.get(c.seed); if (L && L.length < 6) L.push(`gone at frame ${fr}`); return gone.call(this, c); };
   for (const c of T.cars) if (c.rj != null) seen.set(c.seed, c);
   for (let f = 0; f < 30 * 75; f++) {
-    W.update(1 / 30); back();
+    if (f % 6 === 5) await new Promise(r => setTimeout(r, 0));
+    fr = f; W.update(1 / 30); back();
     const far = new Map(F.cars.map(c => [c[0] + ':' + c[1], c])), now = new Set();
     for (const c of T.cars) if (c.rj != null) {
       const k = key(c); now.add(c.seed); if (k && far.has(k)) o.twins++;
       if (seen.has(c.seed)) continue; seen.set(c.seed, c); o.made++;
-      const q = k && prev.get(k); if (!q) { o.noFar.push(`${c.kind} ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away at frame ${f}`); continue; }
+      const q = k && prev.get(k); if (!q) { const e = c.rk.fw && c.rk.fw.es.find(e => e.j === c.rj), t0 = c.rk.due0 && c.rk.due0.get(c.rj), tc = G.Wx.clock(); o.noFar.push(`${c.kind} ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away at frame ${f}, at ${Math.round(c.route.s)} of ${c.rk.n}, ${e ? 'listed, on its lane for ' + (tc - e.t0).toFixed(1) + ' s' : c.rk.fw ? 'not listed' : 'a lane with no far look'}; ${(log.get(c.seed) || ['never tried']).join(', ')}; the last far look ${[...was].filter(([k, v]) => k === key(c)).map(([k, v]) => 'at frame ' + v)[0] || 'never'}`); continue; }
       o.jump = Math.max(o.jump, Math.hypot(q[2] - c.x, q[4] - c.z)); o.up = Math.max(o.up, Math.abs(q[3] - c.y)); if (q[6] !== c.kind || q[7] !== c.seed) o.look.push(`${q[6]} became ${c.kind}`);
     }
     // a living car of the stream that is gone this frame, on its lane and not held up: its far look is there
     for (const [seed, c] of seen) if (c && !now.has(seed)) {
       seen.set(seed, null); const Q = c.rk.q, R = c.route, onLane = c.mode === 'route' && R && R.path === c.rk && !R.visit, s = T.rdAt(c.rk, T.rdCar(Q, c.rj), G.Wx.clock() - c.rj * Q.D);
       if (!onLane || s > c.rk.n - 90 || Math.abs(s - R.s) > 60) continue;
-      o.left++; const q = far.get(key(c)); if (!q) { const e = c.rk.fw.es.find(e => e.j === c.rj), i = Math.min(c.rk.n - 1, s | 0); o.lost.push(`${c.kind} at ${Math.round(R.s)} of ${c.rk.n}, its place ${Math.round(s)}, ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away (its place ${Math.hypot(c.rk.x[i] - p.x, c.rk.z[i] - p.z).toFixed(0)}), listed ${!!e}${e ? ' end ' + e.end : ''}, on ${T.rdOn(Q, c.rj, G.Wx.clock())}, made ${c.rk.made.has(c.rj)}`); } else o.on = Math.max(o.on, Math.hypot(q[2] - c.x, q[4] - c.z));
+      o.left++; const q = far.get(key(c)); if (!q) { const e = c.rk.fw && c.rk.fw.es.find(e => e.j === c.rj), i = Math.min(c.rk.n - 1, s | 0); o.lost.push(`${c.kind} at ${Math.round(R.s)} of ${c.rk.n}, its place ${Math.round(s)}, ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away (its place ${Math.hypot(c.rk.x[i] - p.x, c.rk.z[i] - p.z).toFixed(0)}), listed ${!!e}${e ? ' end ' + e.end : ''}, on ${T.rdOn(Q, c.rj, G.Wx.clock())}, made ${c.rk.made.has(c.rj)}`); } else o.on = Math.max(o.on, Math.hypot(q[2] - c.x, q[4] - c.z));
     }
-    prev = far;
+    prev = far; for (const k of far.keys()) was.set(k, f);
   }
+  window.requestAnimationFrame = raf; for (const f of held) raf(f);
+  T.rdMake = mk; T.rdGone = gone;
   o.jump = +o.jump.toFixed(1); o.up = +o.up.toFixed(2); o.on = +o.on.toFixed(1); o.noFar = o.noFar.slice(0, 5); return o;
 });
 console.log('2. the same car:', JSON.stringify(two));
@@ -140,7 +150,7 @@ const four = await page.evaluate(() => {
   let fr = 0; do { F.all = true; F.frame(p, 0); } while (F.late && ++fr < 400); F.all = true; F.frame(p, 0);
   const b = key(); let diff = 0; const B = new Set(b); for (const k of a) if (!B.has(k)) diff++;
   // the flow: the far cars of every lane against its headway (G cells at the busiest hour) and the share of the hour
-  let want = 0, got = 0; const R = F.R, Rin = G.Sim.r(440), by = new Map(); for (const c of F.cars) by.set(c[0], (by.get(c[0]) || 0) + 1);
+  let want = 0, got = 0; const R = F.R, Rin = G.Sim.visR(10, 44), by = new Map(); for (const c of F.cars) by.set(c[0], (by.get(c[0]) || 0) + 1);
   for (const [id, P] of ids) { if (P.rd.cls < 2) continue; let len = 0; for (let i = 0; i < P.n - 80; i += 4) { const d = Math.hypot(P.x[i] - p.x, P.z[i] - p.z); if (d < R && d > Rin) len += 4; } want += len / P.q.G * T.rdShare(G.Life.h); got += by.get(id) || 0; }
   // the cost of a frame of it
   const t0 = performance.now(); for (let i = 0; i < 300; i++) F.frame(p, 1 / 60); const ms = (performance.now() - t0) / 300;
@@ -200,15 +210,15 @@ if (!seven.n) fails.push('7: no far cars at 23:00');
 
 // ----- 10. no junction is planned on the page for a far road -----
 // (a new place 2 km on, and only the far cars run there: the land of the page, which profiles the roads it comes to, stays where it was)
-await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1; window.I1 = { n: 0, f }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
+await page.evaluate(() => { const p = G.Walk.p, X = G.Xing, f = X.isl1, R = G.Roads, pf = R.prof; window.I1 = { n: 0, f, prof: 0, pf }; X.isl1 = function () { I1.n++; return f.apply(this, arguments); }; R.prof = function (T, N, r) { if (!r.hy && !r.rail) I1.prof++; return pf.apply(this, arguments); }; p.x += 9000; p.z += 2500; G.RdFar.all = true; });
 let ten = null;
 for (let i = 0; i < 80; i++) {
   ten = await page.evaluate(() => { const F = G.RdFar, p = G.Walk.p; for (let f = 0; f < 20; f++) F.frame(p, 1 / 30); const far = F.L.filter(r => r.fy && !r.hy);
-    return { roads: F.L.length, far: far.length, pend: F.pend.size, no: F.L.filter(r => r.fno).length, own: F.L.filter(r => r.hy).length, lanes: far.reduce((a, r) => a + (r.tp || []).filter(P => P && P.fw).length, 0), calls: I1.n, workers: !!G.LodPool.ok }; });
+    return { roads: F.L.length, far: far.length, pend: F.pend.size, no: F.L.filter(r => r.fno).length, own: F.L.filter(r => r.hy).length, lanes: far.reduce((a, r) => a + (r.tp || []).filter(P => P && P.fw).length, 0), calls: I1.n, prof: I1.prof, workers: !!G.LodPool.ok }; });
   if (ten.roads && ten.far + ten.own + ten.no >= ten.roads && !ten.pend && ten.lanes >= Math.min(8, ten.far)) break; await sleep(300);
 }
 Object.assign(ten, await page.evaluate(() => {
-  const X = G.Xing, T = G.Walk.w.T, N = T._rn || G.Roads.init(T), F = G.RdFar, key = I => JSON.stringify(I.map(s => [+s.x.toFixed(3), +s.z.toFixed(3), +s.ri.toFixed(3)])); X.isl1 = I1.f; let isl = 0, diff = 0, none = 0;
+  const X = G.Xing, T = G.Walk.w.T, N = T._rn || G.Roads.init(T), F = G.RdFar, key = I => JSON.stringify(I.map(s => [+s.x.toFixed(3), +s.z.toFixed(3), +s.ri.toFixed(3)])); X.isl1 = I1.f; G.Roads.prof = I1.pf; let isl = 0, diff = 0, none = 0;
   for (const r of F.L) if (r.fy && !r.hy) { if (!r.isl0) { none++; continue; } const own = X.isl1(T, N, r); if (own.length) isl++; if (key(own) !== key(r.isl0)) diff++; }
   return { isl, diff, none };
 }));
@@ -223,7 +233,10 @@ Object.assign(ten, await page.evaluate(() => { const key = I => JSON.stringify((
 console.log('10. no junction planned on the page:', JSON.stringify(ten));
 if (!ten.workers) console.log('    (no worker on this machine: nothing to check)');
 else {
-  if (ten.far < 3) fails.push(`10: only ${ten.far} roads around the new place have their heights from a worker (${ten.roads} roads, ${ten.own} profiled here, ${ten.no} refused)`);
+  // (the roads of a streamed world come to the page in the cells of the net a worker made, heights and all (Roads.take): `own` are
+  // those; `far` are roads the page knows as lines only, whose heights a worker is asked for one by one. Either way the page works out none)
+  if (ten.far + ten.own < 1) fails.push(`10: no road around the new place has heights (${ten.roads} roads, ${ten.no} refused)`);
+  if (ten.prof) fails.push(`10: the page worked out the heights of ${ten.prof} roads itself (Roads.prof): they come from a worker`);
   if (ten.calls) fails.push(`10: the page worked out the islands of ${ten.calls} far roads itself (Xing.isl1): they come from the worker with the heights`);
   if (ten.none) fails.push(`10: ${ten.none} roads with a worker's heights have no list of islands from it`);
   if (ten.diff || ten.other) fails.push(`10: the islands from the worker differ from the page's own on ${ten.diff + ten.other} roads`);
@@ -231,19 +244,18 @@ else {
 }
 
 // ----- 6. a road with no heights has no cars -----
-// (at the place of 10, where the heights of the roads are a worker's: the roads round the first place all have the page's own profile,
-// since the search for the scene asked for the lanes of every road within 4000 cells; a ring road of a city used to be left to the worker
-// there, and since SIZE_GW no city stands that near)
+// (at the place of 10. The roads there came with their heights in the cells of the net, so the heights are taken from them for the one
+// frame of this check, and nobody answers for them)
 const six = await page.evaluate(() => {
   const W = G.Walk, F = G.RdFar, p = W.p, ask = G.LodPool.roadH, own = G.Roads.hy; let asked = 0;
-  for (const r of F.L) if (r.fy) { r.fy = null; r.fno = 0; }
+  const had = F.L.map(r => [r, r.hy, r.fy, r.fno]); for (const r of F.L) { r.hy = null; r.fy = null; r.fno = 0; }
   G.LodPool.roadH = () => { asked++; return 1; }; G.Roads.hy = () => { asked++; return null; };   // nobody answers
-  F.pend.clear(); F.all = true; F.frame(p, 0); const M = lanes(), on = F.cars.filter(c => { const r = M.get(c[0]).rd; return !r.hy; }).length, n = F.cars.length;
-  G.LodPool.roadH = ask; G.Roads.hy = own; F.pend.clear();
-  return { asked, on, n };
+  F.pend.clear(); F.all = true; F.frame(p, 0); const on = F.cars.length, n = F.L.length;
+  G.LodPool.roadH = ask; G.Roads.hy = own; F.pend.clear(); for (const [r, hy, fy, fno] of had) { r.hy = hy; r.fy = fy; r.fno = fno; } F.all = true; F.frame(p, 0);
+  return { asked, on, n, back: F.cars.length };
 });
 console.log('6. no heights:', JSON.stringify(six));
-if (!six.asked) fails.push('6: no road had its heights from a worker (nothing to check)');
+if (!six.asked) fails.push(`6: the heights of no road were asked for (${six.n} roads without them)`);
 if (six.on) fails.push(`6: ${six.on} far cars on roads whose heights are not known`);
 
 await browser.close();
