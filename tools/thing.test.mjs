@@ -28,6 +28,7 @@ try {
   const ev = js => page.evaluate(js), until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await ev(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(8000);
+  await until('G.Walk.w.insts.some(i => i && /^door/.test(i.it.id))', 'the things of the home (they come with its walls)');
   let ok = 0; const check = (c, what) => { assert(c, what); ok++; console.log('✓', what); };
   await ev(`(() => { const W = G.Walk, w = W.w, B = G.Boom;
     window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
