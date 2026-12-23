@@ -1175,7 +1175,7 @@ class Land {
         if (dv) (g._dc || (g._dc = []))[ci] = c;
         if (cut && c !== cu) { cu = c; if (wg) Wgpu.setLod(0, cu, 0, 0, 0); else gl.uniform2f(u.uLod, 0, cu); }
         if (tk && !cam.take(n)) continue;
-        if (wg) Wgpu.setModel(g.M); else gl.uniformMatrix4fv(u.uModel, false, g.M);
+        useModel(g.M, u);
         g.mesh.draw(pass ? g.no : 0, n);
       }
     }
@@ -1188,14 +1188,14 @@ class Land {
         const g = bl.groups[gz * bl.ngx + gx]; if (!g) continue;
         const n = pass ? g.nt : g.no;
         if (!n || !cam.boxVisible(g.x0, g.y0 + this.ly, g.z0, g.x1, g.y1 + this.ly, g.z1)) continue;
-        if (wg) Wgpu.setModel(this._bootLotM); else gl.uniformMatrix4fv(u.uModel, false, this._bootLotM);
+        useModel(this._bootLotM, u);
         g.mesh.draw(pass ? g.no : 0, n);
       }
       if (!anyLeft) { bl.free(); this._bootLot = null; }
     }
     if (cut && cu !== 1e9) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
     if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
-    if (Render.ug) { if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); Perf.tag = 0; return; }
+    if (Render.ug) { useModel(M_BLOCK, u); Perf.tag = 0; return; }
     const ex = cam.eye[0], ez = cam.eye[2];
     const far = l => {
       const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1);
@@ -1210,7 +1210,7 @@ class Land {
       this.drawU(cam, pass, cut, coarse, tk, far, fine, ly);
       if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
       if (cut) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
-      if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+      useModel(M_BLOCK, u);
       Perf.tag = 0; return;
     }
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
@@ -1231,13 +1231,13 @@ class Land {
             if (oc) gl.uniform4f(u.uOwn, o[3], of, OWN_N * 8 - 32, OWN_N - 1);
           }
         }
-        if (wg) Wgpu.setModel(l.M); else gl.uniformMatrix4fv(u.uModel, false, l.M);
+        useModel(l.M, u);
         l.mesh.draw(pass ? l.no : 0, n);
       }
     }
     if (oc) { if (wg) Wgpu.setOwn(null, 0, 0, 0, 0); else gl.uniform4f(u.uOwn, 0, 0, 0, 0); }
     if (cut) { if (wg) Wgpu.setLod(0, 1e9, 0, 0, 0); else gl.uniform2f(u.uLod, 0, 1e9); }
-    if (wg) Wgpu.setModel(M_BLOCK); else gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    useModel(M_BLOCK, u);
     Perf.tag = 0;
   }
   drawU(cam, pass, cut, coarse, tk, far, fine, ly) {
@@ -1262,7 +1262,7 @@ class Land {
         if (!k && !coarse && fine(l.x0 / TILE, l.z0 / TILE)) continue;
         if (tk && !cam.take(n)) continue;
         if (cut) { gl.uniform2f(u.uLod, mask ? 1e9 : 0, 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
-        gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+        useModel(l.M, u); l.mesh.draw(pass ? l.no : 0, n);
       }
     }
   }

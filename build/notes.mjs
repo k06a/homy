@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  725: {
+  726: {
     ru: [
       "🏛️ В городах, где дома не стоят на сваях, появился общий зал: участок под него в центре города был, а самого здания не было",
       "🌍 Версия мира 138: в новых мирах зал строится, старые сохранения остаются как были",
@@ -11,6 +11,16 @@ export const NOTES = {
     en: [
       "🏛️ Towns whose houses do not stand on stilts have their hall now: the lot for it in the middle of the town was there, the building was not",
       "🌍 World version 138: new worlds build the hall, old saves stay as they were",
+    ],
+  },
+  725: {
+    ru: [
+      "🌋 С включённым ⚡ WebGPU летящие кубы (фонтан вулкана, обломки взрыва, брызги), дым и груз на кране рисуются там, где они есть. Раньше они вставали у последнего нарисованного предмета: извержение в сотнях метров выглядело как кубы, вылетающие из земли у дома",
+      "🧍 С ⚡ WebGPU собственное тело и инструмент от первого лица получают свои цвета и своё место",
+    ],
+    en: [
+      "🌋 With ⚡ WebGPU on, flying cubes (a volcano's fountain, the rubble of a blast, splashes), smoke and a load on a crane are drawn where they are. Before, they stood by the last thing drawn: an eruption hundreds of metres away looked like cubes flying out of the ground by the home",
+      "🧍 With ⚡ WebGPU, your own body and tool in first person get their own colours and their own place",
     ],
   },
   724: {

@@ -510,7 +510,7 @@ const Crash = {
         M[0] = m0 * e; M[1] = m1 * e; M[2] = m2 * e; M[3] = 0; M[4] = m4 * e; M[5] = m5 * e; M[6] = m6 * e; M[7] = 0; M[8] = m8 * e; M[9] = m9 * e; M[10] = m10 * e; M[11] = 0;
         M[12] = p.px + m0 * qx + m4 * qy + m8 * qz; M[13] = p.py + m1 * qx + m5 * qy + m9 * qz; M[14] = p.pz + m2 * qx + m6 * qy + m10 * qz; M[15] = 1;
       } else { M.fill(0); M[0] = M[5] = M[10] = e; M[15] = 1; M[12] = o[0]; M[13] = o[1] - Math.min(p.d, .5 * CRASH.G * t * t); M[14] = o[2]; }
-      gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); p.mesh.draw(0, p.nq);
+      useModel(M); useLit(1); p.mesh.draw(0, p.nq);
     }
     if (!L.length) return;
     if (this.dirty || !this.mesh) {
@@ -530,6 +530,6 @@ const Crash = {
       }
       this.n = v / 4; this.mesh.upload(new Uint8Array(this.buf, 0, v * 16), this.n);
     }
-    gl.uniformMatrix4fv(PM.u.uModel, false, this.M); gl.uniform1f(PM.u.uLit, 1); this.mesh.draw(0, this.n);
+    useModel(this.M); useLit(1); this.mesh.draw(0, this.n);
   },
 };

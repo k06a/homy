@@ -343,7 +343,7 @@ const Arm = {
     for (const c of this.keep) {
       const L = c.arm && c.arm.load; if (!L || !L.mesh || !L.at) continue; const M = this.M || (this.M = new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]));
       M[12] = L.o[0] + L.at[0] - L.ax; M[13] = L.o[1] + L.at[1] - L.top; M[14] = L.o[2] + L.at[2] - L.az;
-      gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); L.mesh.draw(0, L.nq);
+      useModel(M); useLit(1); L.mesh.draw(0, L.nq);
     }
   },
   // ---- the hose ----

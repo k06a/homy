@@ -111,7 +111,7 @@ const Fp = {
     const t0 = Anim.t; Anim.t = t0 + me.ph;
     // (before the legs: the feet go to the pedals, the stirrups, the pegs by the same hold, 63_legs.js)
     inst.gs = 2.2; if (v && qs > 0 && !Law.cuff) Grip.hold(inst, v, W.seat, t0, qs); else inst.gw = inst.fw = null;   // (gs: the eyes stay where they are, a short body's arms reach further)
-    gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); gl.uniform1f(u.uLit, 1);
+    useSlots(inst.cols, inst.mats, u); useLit(1, u);
     const arms = [];
     for (const pt of mdl.parts) {
       if (!pt.no) continue;
@@ -153,7 +153,7 @@ const Fp = {
       // a raised hand is a fist with the thumb up: the arm rolls around itself, its narrow side to the eye
       const ro = this.K.roll * w * side, cr = Math.cos(ro), sr = Math.sin(ro), Xr = [Xa[0] * cr + Za[0] * sr, Xa[1] * cr + Za[1] * sr, Xa[2] * cr + Za[2] * sr], Zr = [Za[0] * cr - Xa[0] * sr, Za[1] * cr - Xa[1] * sr, Za[2] * cr - Xa[2] * sr];
       this.frame(this.MA, S, Xr, Ya, Zr, k, a.p);
-      gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); boneSet(u, pt.b || 0, this.MA); mdl.mesh.draw(pt.q0, pt.no);
+      useSlots(inst.cols, inst.mats, u); boneSet(u, pt.b || 0, this.MA); mdl.mesh.draw(pt.q0, pt.no);
       if (Leash.ah && side !== (W.lh ? -1 : 1) && w > .5) { const hl = (b.body - 2) * k, L = this.lh || (this.lh = [0, 0, 0]); L[0] = S[0] - Ya[0] * hl; L[1] = S[1] - Ya[1] * hl; L[2] = S[2] - Ya[2] * hl; this.lhT = now(); }   // the fist with the leash: the rope starts there
       // the tool in the fist: its handle stands across the arm, tilted away, and turns a little towards the eye; a swing tips it forward
       if (tool && side === (W.lh ? -1 : 1) && w > .4) {
@@ -162,7 +162,7 @@ const Fp = {
         const ax3 = (x, y, z) => { const x1 = c3 * x + s3 * z, z1 = -s3 * x + c3 * z, y2 = c2 * y - s2 * z1, z2 = s2 * y + c2 * z1; return [Xa[0] * x1 + Ya[0] * y2 + Za[0] * z2, Xa[1] * x1 + Ya[1] * y2 + Za[1] * z2, Xa[2] * x1 + Ya[2] * y2 + Za[2] * z2]; };
         this.frame(this.MT, Hd, ax3(1, 0, 0), ax3(0, 1, 0), ax3(0, 0, 1), k * this.K.ts * (tool.sc || 1), tool.g);
         if (tool.tip) { const T = tool.tip, M = this.MT, P = this.tip; for (let i = 0; i < 3; i++) P[i] = M[i] * T[0] + M[4 + i] * T[1] + M[8 + i] * T[2] + M[12 + i]; this.tipT = now(); }   // the nozzle in the world: the jet starts there
-        const ti = tool.inst, tm = ti.it.model; gl.uniform3fv(u.uSlotCol, ti.cols); gl.uniform1fv(u.uSlotMat, ti.mats); gl.uniformMatrix4fv(u.uModel, false, this.MT);
+        const ti = tool.inst, tm = ti.it.model; useSlots(ti.cols, ti.mats, u); useModel(this.MT, u);
         for (const tp of tm.parts) if (tp.no) { boneSet(u, tp.b || 0, this.MT); tm.mesh.draw(tp.q0, tp.no); }   // still, every part on the hand's matrix
       }
     }
