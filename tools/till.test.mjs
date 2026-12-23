@@ -38,8 +38,9 @@ async function world(biome, seed, fn) {
       // a vehicle of the player at (x, z) facing +z, the player at the wheel, driven by the pedals (Drive.tank: the stick of the parts is throttle
       // and wheel, not a direction to drive to)
       drive(id, x, z, yaw = 0) {
-        const c = G.Town.build(id, x, z, yaw, { solo: 1, seed: 11 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c);
-        c.y = T_.ground(Math.floor(x), Math.floor(z)); c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+        // (the player's own vehicle, Drive.own: nobody sits in it. One of the traffic, Town.build, comes with its driver, and with a rider beside him the wheel is not given up)
+        const c = G.Drive.own(id, null, x, T_.ground(Math.floor(x), Math.floor(z)), z, yaw, 0); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c);
+        c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
         Object.assign(W.p, { x: x + 3, y: c.y, z, vy: 0, yaw, ground: true }); G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); G.Drive.tank = 1; return c;   // (tank: the stick is the pedals here, as the parts drive by its numbers)
       },
       out() { if (W.ride) { G.Drive.exit(true); G.Drive.end(); } G.Drive.tank = 0; },
@@ -52,7 +53,7 @@ async function world(biome, seed, fn) {
 }
 
 if (PARTS.includes('field')) {
-  const res = await world('meadow', 3, page => page.evaluate(() => {
+  const res = await world('meadow', 4, page => page.evaluate(() => {   // (world 4: its flat meadow has tall grass, 82 of the 210 the strip is rated by; world 3 had 29 left at world version 136)
     const { L, W, ground, col, step, flush, drive, out: leave, flat, tall } = T_, Gr = G.Grass, Ti = G.Till, K = G.TILL_K, TL = G.TILL, out = {};
     if (G.Farm.cars.size) G.Farm.drop(); G.Farm.update = () => {};   // the farming year (79_farm.js) holds still: its fields would change with the jumps of the clock below
     const s0 = L.meta.spawn; let S = null, bn = -1;
