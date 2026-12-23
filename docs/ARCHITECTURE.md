@@ -2653,7 +2653,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   met after its tenth home, and its lots are cut while it grows: a quarter that ended with eight to ten homes had none, six of the 44
   quarters of the test towns. Since world version 134 the shops come with the eighth home (`URB_SHOP_GW`, `URB_SHOP_H`, `zn.mh` in
   `src/game/37_urban.js`). The count is chosen on the towns themselves: at six and seven homes the shops took the lots of homes and
-  the days of the cars no longer fitted. (2) One grown-up took two children of a household to the same place at two hours as if it
+  the days of the cars no longer fitted. Since world version 135 (`URB_SHOP1_GW`, `Urban.mh`) only the grocery comes that early and
+  the other shops of the quarter wait for the tenth home: three shops at eight homes stood where homes had been, and the law of
+  meeting counts what a place pays in houses (`tools/meet.test.mjs` counts homes and shops together). (2) One grown-up took two children of a household to the same place at two hours as if it
   were one walk; with a third of an hour each way they left with the second child after its hour had begun. `Folk.escorts`
   (`src/game/77_folk_fam.js`) gives one grown-up two children of one place at two hours only where the way home and back fits
   between the hours; otherwise the next of the household goes. Tests: `tools/urban.test.mjs` (nine in ten quarters of eight homes

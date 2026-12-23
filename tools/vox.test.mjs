@@ -73,9 +73,9 @@ if (!PART || PART === 'unit') {
     Vox.fill(ch, 5, 77); ok(Vox.uni(ch, 5) === 77 && Vox.at(ch, 200, 5 * 16 + 9) === 77, 'Vox.fill: a brick made of one block');
   }
   // the rule in the source
-  const land = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  free() {', land.indexOf('  lightTick(ms) {')));
+  const land = fs.readFileSync(path.join(SRC, '32_land_stream.js'), 'utf8'), lt = land.slice(land.indexOf('  lightTick(ms) {'), land.indexOf('  ltAt(', land.indexOf('  lightTick(ms) {')));   // (the light of the land is in its streaming file)
   ok(/this\.box\(lv\.view\(\) \|\| lv\.blk, lv\.ox, lv\.oy, lv\.oz, LW, LH, LW\)/.test(lt) && /this\.box\(lv\.view\(\) \|\| lv\.blk, lv\.ox \+ x0, lv\.oy \+ y0, lv\.oz \+ z0, x1 - x0, y1 - y0, z1 - z0, \(y0 \* LW \+ z0\) \* LW \+ x0, LW, LW \* LW\)/.test(lt) && !/subarray|\.ch\[/.test(lt), 'the light window is filled by Land.box, not by a walk of its own');
-  const box = land.slice(land.indexOf('  box(dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz) {'), land.indexOf('  // ---- one column of the tree'));
+  const land0 = fs.readFileSync(path.join(SRC, '32_land.js'), 'utf8'), box = land0.slice(land0.indexOf('  box(dst, x0, y0, z0, nx, ny, nz, o0, rx, rxz) {'), land0.indexOf('  // ---- one column of the tree'));
   ok(box.length > 50 && !/this\.(?:col|own|gen|look)\(/.test(box), 'Land.box makes no column: it reads the ones there');
   // 5. a packed column (32_cold.js: a brick kept as minus the handle of its packed words) reads as the same column spread out: a cell,
   //    the one block of a brick, the top of a place, two bricks compared and a region, for bricks of every size of palette (1, 2, 4,
