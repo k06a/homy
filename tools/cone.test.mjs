@@ -5,11 +5,6 @@
 // Also the near ring of far tiles (see below). A ratchet: the counts may not grow past tools/cone.known.json (10% over the numbers it was set from, since a world legitimately changes a
 // little with every generator rule). Each phase of the generator migration must make them smaller; `UPDATE=1 node tools/cone.test.mjs`
 // then lowers the ceilings (it never raises one). Times are printed, not gated: they differ between machines.
-// A debt, written down so that it is not read as the state wanted: the ceilings were set anew on 2026-12-23 from the numbers of world
-// version 137, three times those of version 61 where they were first set (first look of 20261129/canyon: Terr.nat 86 000 then, 113 000
-// with the railway network of version 78, 156 000 and 184 000 with the trunk lines of 87, 227 000 at 95, 278 000 at 137; settlement
-// cells 417 then, 1127 now). The ratchet was red from version 78 on and held nothing meanwhile. Making the cone small again (a first
-// look that does not read the railway network of the whole region) is work of its own; until then the ceilings keep it from growing.
 //   node tools/cone.test.mjs
 import fs from 'node:fs';
 import path from 'node:path';
