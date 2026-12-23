@@ -48,6 +48,18 @@ const Susp = {
     for (let k = -fp; k <= fp; k++) { const g = k ? Ground.at(x + fx * k, z + fz * k, y) : g0, q = fp + 1 - Math.abs(k); if (g != null && g < y + 3.5 && (g0 == null || Math.abs(g - g0) <= lim)) { s += g * q; n += q; } }
     return n ? s / n : null;
   },
+  // A wall for the wheels: at the pose (x, z, yaw) the ground under a wheel stands more than a step the wheels climb (DRIVE_STEP)
+  // over the ground under the same wheel now. The body of a vehicle is checked from DRIVE_STEP + 1 cells up (the springs sag, Occ.slack),
+  // so a step of 3 was no wall for the body, and the wheels rolled up it as up a step of 2 (Ground.at reaches three cells up)
+  wall(c, x, z, yaw) {
+    if (!c.it || !c.it.model) return false;
+    const S = this.geo(c), f0 = Math.sin(c.yaw), z0 = Math.cos(c.yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), t = Math.tan(clamp(c.tilt || 0, -1.2, 1.2)), r = S.lean ? 0 : Math.tan(clamp(c.bank || 0, -1.2, 1.2));
+    for (let i = 0; i < 4; i++) {
+      const a = S.A[i], b = S.B[i]; if (S.lean && (i & 1)) continue;
+      if (Ground.rise(c.x + f0 * a + z0 * b, c.z + z0 * a - f0 * b, x + fx * a + fz * b, z + fz * a - fx * b, c.y - t * a + r * b + 1) > DRIVE_STEP + .5) return true;
+    }
+    return false;
+  },
   // the ground under the four wheels of c (Gs: an array of 4, null where none)
   sample(c, S, Gs) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), t = Math.tan(clamp(c.tilt || 0, -1.2, 1.2)), r = Math.tan(clamp(c.bank || 0, -1.2, 1.2)); let any = 0;

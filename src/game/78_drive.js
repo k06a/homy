@@ -217,7 +217,7 @@ const Drive = {
   glide(c, ny, d, dt, b) {
     if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
     const air = c.air > .05; let stuck = null;
-    const groundOk = (x, z, yaw) => this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }));
+    const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }));
     const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || groundOk(x, z, yaw)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !groundOk(c.x, c.z, c.yaw)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);

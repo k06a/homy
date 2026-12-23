@@ -7,6 +7,8 @@
 //   Ground.at(x, z, y, o)    the height to stand at near y, as a number of cells with a fraction on a ramp; null: nothing to stand on
 //   Ground.drop(x, z, y, n)  the floor cell at or under y within n cells (whole cells, water passed through, no ramp tops); null
 //   Ground.top(x, z, y, n)   the top of whatever is there under y within n cells (a crown, a roof, the land), also from inside it; null
+//   Ground.from(x, z, y)     at() near y, else near the land, else the land: for an asker whose known height may be stale
+//   Ground.rise(x0, z0, x1, z1, y)   how much higher one stands at the second place than at the first (0: one of them holds nothing)
 //   Ground.sky(X, Z)         the top of the whole loaded column; -1: empty
 //   Ground.land(x, z)        the generator's answer where nothing is built yet: the land or the water level
 //   Ground.under(x, z, y)    what a flyer comes down on, what a vehicle seen from afar stands on: at() with GROUND.fly, else the land
@@ -80,6 +82,11 @@ const Ground = {
   },
   // the top of the wall that stands in cell (X, Y, Z): the first free cell over it, the feet level on it; -1: higher than n cells
   rim(w, X, Z, Y, n) { for (let s = 1; s <= n; s++) if (!w.solid(X, Y + s, Z)) return Y + s; return -1; },
+  // the height to stand at near y; where nothing is near it, the one near the land, and the land itself where no blocks are
+  from(x, z, y) { const g = this.at(x, z, y); if (g != null) return g; const l = this.land(x, z), h = this.at(x, z, l); return h != null ? h : l; },
+  // how much higher one stands at (x1, z1) than at (x0, z0), both near y; 0 where either has nothing to stand on (a step is a rise
+  // between two places that both hold: a wheel over a void is the business of the fall, not a wall)
+  rise(x0, z0, x1, z1, y, o) { const a = this.at(x0, z0, y, o); if (a == null) return 0; const b = this.at(x1, z1, y, o); return b == null ? 0 : b - a; },
   // ---- the height to stand at ----
   at(x, z, y, o) {
     if (!o) o = GROUND.walk;

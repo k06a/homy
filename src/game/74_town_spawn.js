@@ -66,8 +66,7 @@ Object.assign(Town, {
     const N = this._net; let a = y;
     if (a == null) a = z > ROAD.side0 - .5 || !N ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (y == null) { const g = this.loaded(x, z) ? Ground.at(x, z, a) : null; return g != null ? g : a; }
-    let g = Ground.at(x, z, a); if (g == null) g = Ground.at(x, z, a = Ground.land(x, z));   // (a rise of more than a step since the height was known, or no blocks there yet: from the land)
-    return g != null ? g : a;
+    return Ground.from(x, z, a);   // (a rise of more than a step since the height was known, or no blocks there yet: from the land)
   },
   entries(P, p, r) { const out = []; let was = true; for (let i = 0; i < P.n; i += 6) { const inn = Math.hypot(P.x[i] - p.x, P.z[i] - p.z) < r; if (inn && !was) out.push(i); was = inn; } return out; },
   addRoute(kind, P, s, stops, opt) {
