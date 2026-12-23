@@ -1,27 +1,27 @@
 {
  "20261129/canyon": {
-  "nat": 91792,
-  "cells": 417,
-  "roads": 105
+  "nat": 306160,
+  "cells": 1240,
+  "roads": 356
  },
  "777/volcano+canyon": {
-  "nat": 63732,
-  "cells": 200,
-  "roads": 18
+  "nat": 481746,
+  "cells": 1957,
+  "roads": 541
  },
  "4242/plain": {
-  "nat": 80481,
-  "cells": 380,
-  "roads": 112
+  "nat": 301624,
+  "cells": 1137,
+  "roads": 340
  },
  "ring/20261202/desert": {
-  "nat": 124505,
-  "cells": 531,
-  "plans": 5
+  "nat": 725453,
+  "cells": 2405,
+  "plans": 0
  },
  "ring/20261129/canyon": {
-  "nat": 107626,
-  "cells": 514,
-  "plans": 7
+  "nat": 572279,
+  "cells": 2025,
+  "plans": 0
  }
 }
