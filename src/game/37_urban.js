@@ -29,6 +29,10 @@ const URB_MUST = {
   fun: [[], ['cafe', 'bar', 'pizza', 'ice', 'bar', 'cafe', 'tavern']],
   work: [['office', 'office', 'works', 'cafe', 'office', 'works'], ['office', 'office', 'works', 'cafe', 'office', 'works', 'office', 'office']],
 };
+// The homes a residential quarter has when its first shops come (zn.mh). A quarter was given its grocery at the first shop lot met
+// after its tenth home, and a quarter that ended with eight to ten homes had none: its lots were cut before the count was reached
+// (six of 44 quarters of the towns of tools/urban.test.mjs). Since URB_SHOP_GW the shops come with the eighth home: a quarter the size of a neighbourhood has its grocery.
+const URB_SHOP_GW = 134, URB_SHOP_H = [10, 8];
 const URB_SOON = 2;   // ms of the build of a car net a call of one who can come again gives (Urban.soon)
 const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
 const URB_CLIMB = 2;   // cells: the step wheels climb (DRIVE_STEP of 78_drive.js, which is loaded after the towns and not at all where only plans are made)
@@ -47,11 +51,12 @@ const Urban = {
     const R = RNG((s.seed ^ 0x2b7e15) >>> 0), kind = s.kind, c = o.c, Re = o.Re, city = kind === 2 ? 1 : 0, rc = Re * (city ? .3 : .34) + Math.abs(o.plaza[2]) * .3, n = city ? R.int(6, 8) : R.int(4, 5), a0 = R() * TAU, Z = [];
     const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', ok = k => { const T = VENUES[k]; return !!T && (!old || !!T.old || !!T.urb); };
     const used = {};
+    const mh = ((P.L && P.L.T || 0).gw | 0) >= URB_SHOP_GW ? URB_SHOP_H[1] : URB_SHOP_H[0];
     const mk = (role, x, z, a) => {
       const T = URB_ROLE[role], i = Z.length; let nm = T[1];
       if (role === 'res') { let d = ((Math.round(a / (TAU / 8)) % 8) + 8) % 8; for (let t = 0; t < 8 && used[d]; t++) d = (d + (t & 1 ? 8 - t : t) + 1) % 8; used[d] = 1; nm = URB_DIR[d]; }
       const must = (role === 'res' ? ['grocery', i & 1 ? 'bakery' : 'cafe', URB_LOCAL[i % 3]].concat(city ? [URB_LOCAL[(i + 1) % 3]] : []) : URB_MUST[role][city]).filter(ok);
-      const zn = { i, role, x: P.ox + x, z: P.oz + z, lx: x, lz: z, e: T[0], nm, cn: {}, shops: 0, homes: 0, must, cap: must.length };
+      const zn = { i, role, x: P.ox + x, z: P.oz + z, lx: x, lz: z, e: T[0], nm, cn: {}, shops: 0, homes: 0, must, cap: must.length, mh };
       Z.push(zn); return zn;
     };
     mk('core', c, c, 0);
@@ -76,17 +81,17 @@ const Urban = {
   // will a lot of the quarter most likely hold a venue (the first line of shopP read before the lot is placed)? Then the lot is asked as
   // deep as a house over a shop wants (Arch.next): the quarter chose the venue after the lot was cut, and a house on a lot
   // too shallow for a stair hall behind the sales floor stayed one storey, with no flat over the shop
-  shopLot(Z) { return Z.role === 'res' ? Z.must.length > 0 && Z.homes >= 10 : Z.must.length > 0 || Z.shops < Z.cap * 2; },
+  shopLot(Z) { return Z.role === 'res' ? Z.must.length > 0 && Z.homes >= Z.mh : Z.must.length > 0 || Z.shops < Z.cap * 2; },
   shopP(P, p) {
     const Z = P.zone;
-    if (Z.role === 'res') return (P.znear || Z.homes >= 10) && Z.must.length ? 1 : Z.shops < Z.cap + 2 ? Math.min(p, .5) * .12 : 0;
+    if (Z.role === 'res') return (P.znear || Z.homes >= Z.mh) && Z.must.length ? 1 : Z.shops < Z.cap + 2 ? Math.min(p, .5) * .12 : 0;
     const r = Z.must.length ? 1 : Z.shops >= Z.cap * 2 ? Math.min(p, .5) * .3 : Math.max(p, Z.role === 'work' ? .45 : .7);   // past twice the musts a quarter fills up with homes
     return P.ep && P.epX ? Epoch.shopBoost(P, P.epX, P.epZ, r) : r;
   },
   // which venue: first what the quarter must have, then by its menu (a kind that is already there is less likely)
   pick(P, s, rnd) {
     const Z = P.zone, cn = Z.cn, old = P.urb.old, M = (P.menu || URB_MENU)[Z.role]; let k = null;
-    if (Z.must.length && (Z.role !== 'res' || P.znear || Z.homes >= 10)) k = Z.must.shift();
+    if (Z.must.length && (Z.role !== 'res' || P.znear || Z.homes >= Z.mh)) k = Z.must.shift();
     else { let sum = 0; const wt = q => VENUES[q] && (!old || VENUES[q].old || VENUES[q].urb) ? M[q] / (1 + 3 * (cn[q] || 0)) : 0; for (const q in M) sum += wt(q); let r = rnd() * sum; for (const q in M) { r -= wt(q); if (r < 0) { k = q; break; } } if (!k) k = 'grocery'; }
     cn[k] = (cn[k] || 0) + 1; Z.shops++; return k;
   },

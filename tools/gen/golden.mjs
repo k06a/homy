@@ -129,6 +129,8 @@ export const WORLDS = [
   { seed: 20261228, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 132 },
   // gw 133: a fire escape on the back or the side wall of walk-up flats (36_detail.js ESCAPE_GW)
   { seed: 20261229, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 133 },
+  // gw 134: the first shops of a residential quarter come with its eighth home (37_urban.js URB_SHOP_GW)
+  { seed: 20261230, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 134 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -2641,6 +2641,16 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 
 ### Townsfolk
 
+- **A quarter the size of a neighbourhood has its daily shops, and whoever takes a child is where the child is.** Two rules that were
+  true in most places and not in all. (1) A residential quarter was given its first shops (the grocery first) at the first shop lot
+  met after its tenth home, and its lots are cut while it grows: a quarter that ended with eight to ten homes had none, six of the 44
+  quarters of the test towns. Since world version 134 the shops come with the eighth home (`URB_SHOP_GW`, `URB_SHOP_H`, `zn.mh` in
+  `src/game/37_urban.js`). The count is chosen on the towns themselves: at six and seven homes the shops took the lots of homes and
+  the days of the cars no longer fitted. (2) One grown-up took two children of a household to the same place at two hours as if it
+  were one walk; with a third of an hour each way they left with the second child after its hour had begun. `Folk.escorts`
+  (`src/game/77_folk_fam.js`) gives one grown-up two children of one place at two hours only where the way home and back fits
+  between the hours; otherwise the next of the household goes. Tests: `tools/urban.test.mjs` (nine in ten quarters of eight homes
+  and more hold a grocery, a general store or a market), `tools/lives.test.mjs` (a child and whoever takes it leave home together).
 - **Every home has its residents, and whatever moves in a town comes from their day plans.** Every storey people can live on holds flats
   (`Folk.dwells`, `src/game/77_folk.js`: as many as fit at 60 m² a flat, at least one a storey; a tower over a podium and the flats over a
   shop belong to the way in under them; over an office, a school or a hospital nobody lives), every flat is a household, offices and
