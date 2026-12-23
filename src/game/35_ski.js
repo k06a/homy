@@ -5,6 +5,7 @@
 // line is kept clear of trees (kp), as on a real lift. SkiGen.draw builds the stations, the towers and the cable with the land; the chairs
 // and the skis are things of the game (77_lift.js). Pure functions of the seed: tools load this file without the game.
 const SKI_G = 896;
+const SKI_TOP_GW = 137;   // worlds whose pistes come down from the apron of the top station (never over it)
 const LIFT = { hang: 8.5, r: 3, gap: 28, v: 10, st: 9, clr: 3, span: 44, tmax: 42, out: 8, cut: 26, p0: 8, p1: 17, pb: 4, pg: .08, dev: 10 };   // hang: chair below the cable; r: bull wheel; v: cells/s; out: the cable level to here past a station; cut: the ground cut down near a station; p0…p1: the piste beside the line, pb: its blend into the land, pg: its least grade, dev: the most it may cut or fill
 Object.assign(Terr.prototype, {
   // the lifts whose line or stations reach into [x0, x1] × [z0, z1]. of(gx, gz): the lift of a cell as far as the asker knows it (the
@@ -96,7 +97,11 @@ Object.assign(Terr.prototype, {
       for (let u = 0; u <= nu; u++) { let t = 0, k = 0; for (let v = LIFT.p0; v <= LIFT.p1; v += 3, k++) t += Math.floor(this.at(Math.round(bx + dx * u - dz * v * sd), Math.round(bz + dz * u + dx * v * sd))); m[u] = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : t / k; }
       let q = -1e9; for (let u = 0; u <= nu; u++) lo[u] = q = Math.max(m[u], q + LIFT.pg);   // filled: over the land
       q = 1e9; for (let u = nu; u >= 0; u--) hi[u] = q = Math.min(m[u], q - LIFT.pg);        // cut: under the land
-      for (let u = 0; u <= nu; u++) p[u] = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : Math.round((lo[u] + hi[u]) / 2);
+      // (worlds from SKI_TOP_GW: never over the line that comes down from the apron of the top station at the least grade. Land higher
+      // than the platform beside it raised the mean, the pass below then lifted the profile of the apron to it, and the apron, cut
+      // level with the platform, was a pit 6 cells deep at the top of the piste: the skis lay in it and went nowhere)
+      const top = this.gw >= SKI_TOP_GW;
+      for (let u = 0; u <= nu; u++) p[u] = u <= LIFT.out ? y0 + 1 : u >= D - 14 ? y1 + 1 : top ? Math.min(Math.round((lo[u] + hi[u]) / 2), Math.round(y1 + 1 - LIFT.pg * (D - 14 - u))) : Math.round((lo[u] + hi[u]) / 2);
       for (let u = 1; u <= nu; u++) if (p[u] < p[u - 1]) p[u] = p[u - 1];   // (the rounding never lets it rise downhill)
       for (let u = LIFT.out + 1; u < D - 14; u++) if (Math.abs(p[u] - m[u]) > LIFT.dev) return null;   // a canyon or a cliff beside the line: no piste, no lift here
       P.push(p);

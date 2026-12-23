@@ -28,7 +28,8 @@ for (const seed of seeds) {
     // the piste on both sides: never rising on the way down from the top apron to the bottom station, and room over it to ski (6 cells;
     // a crown higher up, over the head of a skier, is no matter)
     let dev = 0; for (const sd of [1, -1]) { let up = 0, low = 0, prev = null, at = null;
-      for (let u = LIFT.out + 1; u <= r.D - 15; u++) { const x = Math.floor(r.x + r.dx * u - r.dz * 12 * sd), z = Math.floor(r.z + r.dz * u + r.dx * 12 * sd); let y = r.P[sd < 0 ? 0 : 1][u] + 7; while (y > 0 && !vox(L, x, y - 1, z)) y--;
+      /* (to the apron of the top station and onto it, u up to D - 8, short of what stands by the platform: up to world version 136 the piste could stand over the apron, and the skis lay in a pit) */
+      for (let u = LIFT.out + 1; u <= r.D - 8; u++) { const x = Math.floor(r.x + r.dx * u - r.dz * 12 * sd), z = Math.floor(r.z + r.dz * u + r.dx * 12 * sd); let y = r.P[sd < 0 ? 0 : 1][u] + 7; while (y > 0 && !vox(L, x, y - 1, z)) y--;
         dev = Math.max(dev, Math.abs(r.P[sd < 0 ? 0 : 1][u] - Math.floor(T.at(x, z)))); if (prev != null && y < prev) { up++; if (!at) at = u; } prev = y; for (let k = 0; k < 6; k++) if (vox(L, x, y + k, z)) { low++; break; } }
       if (up) bad(name, 'the piste on side', sd, 'falls the wrong way', up, 'times, the first at u', at); if (low) bad(name, 'the piste on side', sd, 'has no room over it at', low, 'cells'); }
     // (the generator bounds the mean across the piste by LIFT.dev, here one cell of it is sampled: a few cells more of cross slope)

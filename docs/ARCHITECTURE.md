@@ -4412,6 +4412,19 @@ stations and dealers whose door looks at their own forecourt, village barns). `t
 streets only and wants it in every garden and inside every garden building of every kind of estate, glass in the walls of each, an
 open gate in every back fence, and a share of finds that is neither nothing nor everything.
 
+### A piste comes down from where the lift sets its riders down
+
+A chairlift (`src/game/35_ski.js`) brings a skier to the platform of its top station, where the skis lie on two aprons of snow level
+with it. The groomed piste on either side of the line is a profile that never rises on the way down. **The top of that profile is the
+apron**: from worlds of `SKI_TOP_GW` (137) the profile never stands over the line that comes down from the apron at the least grade
+(`LIFT.pg`). Before, land higher than the platform beside the station raised the profile, the pass that keeps it from rising lifted
+the part of the apron with it, and the apron, cut level with the platform, was a pit 6 cells deep at the top of 11 lifts of 13: who
+stepped onto skis there faced a wall and went nowhere. A lift whose piste then has to cut more than `LIFT.dev` into the land is not
+built, as with a cliff beside the line. The general rule: where two made things meet (a platform and a slope, a road and a square),
+one of them is the datum and the other is derived from it, never fitted to the land apart from it. Tests: `tools/ski.test.mjs`
+(the piste is followed up onto the apron and may not fall on the way up), `tools/lift.test.mjs` (a rider of the lift takes skis and a
+board at the top and runs down).
+
 ### A building is as large as what is inside it needs
 
 **A free-standing house is as wide as a room** (`ARCH_ROOM_GW`, world version 136, the `house` of `36_arch.js`). The width of such a

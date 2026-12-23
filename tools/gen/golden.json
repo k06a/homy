@@ -1307,5 +1307,18 @@
   "land in the town": "1b0853af",
   "mills": "3cb4a9f8",
   "roads": "4d2021c2"
+ },
+ "{\"seed\":20270102,\"type\":\"cottage\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":137}": {
+  "house": "2f574427",
+  "furniture": "35ece483",
+  "terrain": "4ed7c410",
+  "land at home": "78baac87",
+  "land in the wild": "2f9ca3a5",
+  "far tile level 2": "c92fea23",
+  "far tile level 5": "8c1bf727",
+  "town rustic": "ff95f2b3",
+  "land in the town": "211ce26b",
+  "mills": "267be64f",
+  "roads": "e199e17f"
  }
 }

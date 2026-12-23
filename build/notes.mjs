@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  719: {
+    ru: [
+      "⛷️ В новых мирах (версия мира 137) лыжная трасса начинается от площадки верхней станции подъёмника. Раньше почти у каждого подъёмника трасса наверху стояла на метр выше площадки, лыжи лежали в яме, и съехать с горы было нельзя",
+    ],
+    en: [
+      "⛷️ In new worlds (world version 137) a ski piste starts from the platform of the top station of its lift. Before, at nearly every lift the piste stood a metre over the platform at the top, the skis lay in a pit and there was no way to ski down",
+    ],
+  },
   718: {
     ru: [
       "🚗 Машина снова берёт ступень в одну и две клетки и останавливается перед третьей: раньше колёса закатывались на уступ в полметра и выше",
