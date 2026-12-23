@@ -5364,6 +5364,18 @@ hull has no such slack and needs open water under every column (two cells of liq
 that are linked are one body (the units of a vehicle, a hitch and what hangs on it). Two bodies that only touch (`OCC_SLACK`) do not
 overlap.
 
+**The slack is for a step of `DRIVE_STEP`, and three checks keep it so.** The body is checked from `DRIVE_STEP + 1` cells over its floor
+so that the belly clears a crest, which by itself lets a wall one cell higher than a step under the body. So a move of a wheeled
+vehicle (`Drive.glide`) asks three more things. A wheel does not roll up more than a step at once: `Susp.wall` compares the ground
+under each wheel at the new pose with the ground under it now (`Ground.rise`), and more than `DRIVE_STEP` is a wall; wheels rolled up
+steps of 3 and 4 cells before, as `Ground.at` reaches three cells up. The leading end of the body meets what stands right over a
+step: `Drive.bump` looks at the one cell above `DRIVE_STEP` along the bumper; a fence 3 cells high went 0.8 m under the nose until
+the wheels met it, faster than the push the bumper would have given. And a wheel over a drop hangs: the pose a move is checked in
+(`Drive.poise`) takes the ground of a wheel no lower than a step under the body there, so the body is not tipped over an edge into
+the cliff it drives off, and no edge holds a vehicle back (the fall is the springs' and gravity's, `Susp.step`; a driver's own care
+at an edge is `Pilot.edge`). Tests: `tools/vcls.test.mjs` (steps of 1 and 2 climbed, 3 stops), `tools/crush.test.mjs` (the fence
+holds a slow car and is not broken), `tools/jump.test.mjs` (off an edge at speed and at a crawl).
+
 **One service.** `src/game/71_occ.js` (`G.Occ`) is the only place that answers "may this body be here", and everything that gives a body
 a place asks it:
 

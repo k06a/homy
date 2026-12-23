@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  718: {
+    ru: [
+      "🚗 Машина снова берёт ступень в одну и две клетки и останавливается перед третьей: раньше колёса закатывались на уступ в полметра и выше",
+      "🚧 Бампер упирается в забор или стенку высотой в три клетки сразу, а не проезжает под ними почти метр до колёс. На малой скорости забор теперь держит машину, а не ломается",
+      "🪂 С обрыва и с края помоста снова можно съехать: на скорости машина летит и приземляется, на малом ходу клюёт носом и падает. Раньше она замирала на краю",
+    ],
+    en: [
+      "🚗 A car climbs a step of one and two cells again and stops at a third: before, the wheels rolled up a ledge half a metre high and more",
+      "🚧 The bumper meets a fence or a wall three cells high at once instead of passing almost a metre under it until the wheels arrive. At low speed the fence now holds the car and does not break",
+      "🪂 You can drive off a cliff or the end of a deck again: at speed the car flies and lands, at a crawl its nose drops and it comes down. Before, it froze at the edge",
+    ],
+  },
   717: {
     ru: [
       "🪑 Жители, которым не хватило места на скамейке или стула в кафе, снова ждут на своих местах: в ряд перед скамейкой или в проходе. Раньше их сдвигало в сторону правило, которое разводит стоящую у дверей компанию, и двое могли встать почти вплотную",
