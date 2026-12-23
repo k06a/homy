@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 সংযোগ নেই",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ পাতা আবার লোড হয়েছে, কিন্তু ব্রাউজার আবার পুরোনো v{0} দিয়েছে",
 "ms": "মি.সে.",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 ছবি এক ধাপ মোটা হয়েছে: আগেরটির জন্য মেমরি যথেষ্ট ছিল না। ☰-এ 🔍 স্লাইডার",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 গেমের মেমরি ফুরিয়ে গিয়েছিল এবং পাতাটি আবার চালু হয়েছে। এটি যাতে আর না ঘটে, তাই ডিটেল কমানো হয়েছে",
 "Paint": "রং",
 "Wood": "কাঠ",

@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 Không có kết nối",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ Trang đã tải lại, nhưng trình duyệt vẫn trả về v{0} cũ",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 Hình ảnh thô hơn một bậc: không đủ bộ nhớ cho mức trước. Thanh trượt 🔍 trong ☰",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 Trò chơi hết bộ nhớ và trang đã khởi động lại. Độ chi tiết được giảm để việc này không lặp lại",
 "Paint": "Sơn",
 "Wood": "Gỗ",

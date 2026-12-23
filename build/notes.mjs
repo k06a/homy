@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  710: {
+    ru: [
+      "🔍 Если на самой чёткой картинке игре не хватило памяти и страницу закрыло, после перезапуска картинка будет на шаг грубее, и игра скажет об этом: вылет больше не повторяется по кругу",
+    ],
+    en: [
+      "🔍 If the game ran out of memory at the sharpest picture and the page was closed, the picture comes back one step coarser after the restart, and the game says so: the crash no longer repeats in a loop",
+    ],
+  },
   709: {
     ru: [
       "🧪 Первая партия починки проверок игры: около пятидесяти тестов снова зелёные. По дороге нашлись три настоящие ошибки: коровы и другие травоядные снова с любопытством подходят к тебе, когда пасутся; уровень участков в новом генераторе теперь действительно регистрируется; память симуляции вернулась к задуманному размеру (вдвое меньше)",

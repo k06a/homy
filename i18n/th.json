@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 ไม่มีการเชื่อมต่อ",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ หน้าโหลดใหม่แล้ว แต่เบราว์เซอร์ยังให้ v{0} ตัวเก่าอีก",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 ภาพหยาบขึ้นหนึ่งขั้น: หน่วยความจำไม่พอสำหรับภาพก่อนหน้า แถบเลื่อน 🔍 ใน ☰",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 เกมมีหน่วยความจำไม่พอและหน้าเว็บเริ่มใหม่ ลดรายละเอียดลงแล้วเพื่อไม่ให้เกิดขึ้นอีก",
 "Paint": "สีทา",
 "Wood": "ไม้",

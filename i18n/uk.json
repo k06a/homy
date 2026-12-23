@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 Немає зв’язку",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ Сторінка перезавантажилася, але браузер знову видав стару v{0}",
 "ms": "мс",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 Картинка стала на крок грубішою: на попередню не вистачило пам'яті. Повзунок 🔍 у ☰",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 Грі забракло пам'яті, і сторінка перезапустилася. Деталізацію знижено, щоб це не повторилося",
 "Paint": "Фарба",
 "Wood": "Дерево",

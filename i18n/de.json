@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 Keine Verbindung",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ Die Seite wurde neu geladen, aber der Browser hat wieder die alte v{0} geliefert",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 Das Bild ist eine Stufe gröber: Für das vorige reichte der Speicher nicht. Der Regler 🔍 in ☰",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 Dem Spiel ging der Speicher aus und die Seite wurde neu gestartet. Die Detailstufe ist gesenkt, damit das nicht wieder passiert",
 "Paint": "Farbe",
 "Wood": "Holz",

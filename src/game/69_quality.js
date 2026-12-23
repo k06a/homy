@@ -55,6 +55,13 @@ const Quality = {
   k() { return clamp(this.pk || this.kd(), 1, this.kmax()); },
   size(k = this.k()) { const S = Render.scr(), p = Render.plan(S[0], S[1], Math.min(S[0], S[1]) / k); return [p[1], p[2]]; },
   // the player's choice → the k taken: a finer picture only as far as the memory holds it
+  // A SETTING THAT ENDED THE PAGE IS NOT KEPT AS IT WAS. The slider is obeyed with no weighing of memory, so a picture too sharp for
+  // the device can end the page, and kept as chosen it would end every start after it. After a death a picture sharper than the
+  // default comes back one step coarser and says so (as a display mode that failed is taken back): on evidence, not on a guess.
+  // (Measured, a one-worker page with a phone's budget of 260 MB in flight: the screen's own pixels cost 84 MB of targets against
+  // 21 at the default, and neither the far view (60000 cells to 600: nothing back) nor the near ring (holes under the player)
+  // gives that back.)
+  after() { if (!Mem.died || !this.pk || this.pk >= this.kd()) return false; this.pk++; store.set('qk', this.pk); return true; },
   pick(k) { k = clamp(Math.round(k), 1, this.kmax()); this.pk = k; this.skip = true; this.good = this.bad = 0; store.set('qk', k); return k; },
   err() { return this.fine; },
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },

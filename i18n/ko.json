@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 연결이 없습니다",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ 페이지를 새로고침했지만 브라우저가 다시 이전 v{0}을(를) 내놓았습니다",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 화면이 한 단계 거칠어졌습니다: 이전 설정에는 메모리가 부족했습니다. ☰의 🔍 슬라이더",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 게임 메모리가 부족해 페이지가 다시 시작되었습니다. 다시 일어나지 않도록 디테일을 낮췄습니다",
 "Paint": "페인트",
 "Wood": "나무",

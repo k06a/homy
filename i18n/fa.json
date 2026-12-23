@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 اتصال برقرار نیست",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ صفحه دوباره بارگذاری شد، اما مرورگر باز همان v{0} قدیمی را داد",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 تصویر یک پله درشت‌تر شد: برای قبلی حافظه کافی نبود. لغزنده 🔍 در ☰",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 حافظهٔ بازی تمام شد و صفحه دوباره راه‌اندازی شد. جزئیات کاهش یافت تا این اتفاق تکرار نشود",
 "Paint": "رنگ",
 "Wood": "چوب",

@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 接続がありません",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ ページは再読み込みされましたが、ブラウザがまた古い v{0} を返しました",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 画像が一段粗くなりました：前の設定にはメモリが足りませんでした。☰ の 🔍 スライダー",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 メモリが足りなくなり、ページが再起動しました。再発しないように描画の細かさを下げました",
 "Paint": "塗装",
 "Wood": "木材",
