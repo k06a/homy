@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  716: {
+    ru: [
+      "🛖 В новых мирах (версия мира 136) отдельный дом на узком участке больше не выходит уже жилой комнаты: его боковые отступы уступают, и внутри получается комната не меньше 2,4 м. Раньше такие домики в некоторых городах были шириной 2 м внутри",
+    ],
+    en: [
+      "🛖 In new worlds (world version 136) a free-standing house on a narrow lot is no longer narrower than a room to live in: its side margins give way and the room inside is at least 2.4 m wide. Before, such houses in some towns were 2 m wide inside",
+    ],
+  },
   715: {
     ru: [
       "🏘️ В новых мирах (версия мира 135) рано, с восьмым домом, в жилой квартал приходит только продуктовый, остальные магазины ждут десятого дома, как раньше: кварталы сохраняют свои дома. Уже созданные миры не меняются",
