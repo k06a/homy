@@ -18,7 +18,7 @@ import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 12, V = process.env.V, G = W.ST_G;
-const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .88;
+const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .95;
 const SITES = [['town'], ['river'], ['town', 'lake'], ['forest'], ['town', 'sea'], ['river', 'mount'], ['lake', 'forest'], ['mount']];
 const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), KIND = ['village', 'town', 'city'];
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
