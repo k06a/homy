@@ -109,7 +109,7 @@ else if (!gate.driver) fails.push(`3: the machine has no farmer at its wheel (cr
 const same = !gate.driver ? null : await page.evaluate(() => {
   const F = G.Farm, FF = G.FarmFolk, Fk = G.Folk, w = G.Walk.w, out = {}, c = mach(), o = drv(c), f = FX.f;
   out.seat = c.crew[0] === o; out.row = o.ag.i === f[0] && o.ag.hh.seed === f[1]; out.folk = !!o.folk; out.name = o.name;
-  G.Town.tap(o); const t = document.querySelector('#toast'); out.toast = t ? t.textContent : '';
+  G.Town.tap(o); const t = document.querySelector('#toast'); out.toast = t ? G.loc(t.textContent) : ''; out.name = G.loc(out.name);   // (a label is the key of its words till G.loc reads it in the player's language)
   // every farmer of every village asked: from the numbers alone, then from the plan
   const look = b => JSON.stringify([b.name, b.inst.slots]); let n = 0, bad = 0, noTrade = 0; const ex = [];
   for (const V of FF.V.values()) {
@@ -149,7 +149,7 @@ const place = !same ? null : await page.evaluate(async () => {
     await frames(240, here);
     out.busy = FF.busy(P, ag); out.key = FX.key; out.folk = Fk.P === P; out.bodies = Fk.act.size; out.body = Fk.act.has(ag.i);
     out.others = [...Fk.act.values()].filter(b => b.ag && b.ag.job && b.ag.job.k === 'farm').length;   // other farmers do have bodies there
-    out.say = Fk.say(P, ag); const wh = Fk.where(P, ag); out.where = Math.round(Math.hypot(wh[0] - c.x, wh[1] - c.z));
+    out.say = G.loc(Fk.say(P, ag)); const wh = Fk.where(P, ag); out.where = Math.round(Math.hypot(wh[0] - c.x, wh[1] - c.z));
     G.Town.tap(drv(c)); out.card = G.Who.ag === ag && G.Who.P === P; G.Who.close();
     out.cars = P.folk.filter(a => a.job && a.job.k === 'farm' && a.hh.car).length;   // (a farmer of a village with a family car would be a second way to be in two places)
     // one who was walking before the eyes when his window opened walks on

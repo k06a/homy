@@ -174,7 +174,14 @@ const Farm = {
     if (this.fields.size > 20000) this.fields.clear(); this.fields.set(key, k); return k;
   },
   // …of the world alone (a worker asks it too: FarmFolk.find)
-  fieldT(T, gx, gz) { const q = T.q, wl0 = WL, sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0; const h = T.at(x, z), k = h >= T.wl + 1 && !T.pool && !T.rk ? T.crop(x, z, T.b, T.m, T.f) : 0; T.q = q; WL = wl0; return k; },   // Terr.crop does not look at the water: a plot under a lake is no field
+  // (a plot whose middle a settlement took is no field either: Terr.crop does not look at the settlements, the ground there is the town's
+  // and nothing of a field is drawn on it; the farmers were sent to mow a quarter of a town)
+  fieldT(T, gx, gz) {
+    const q = T.q, wl0 = WL, sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0;
+    const h = T.at(x, z), c = h >= T.wl + 1 && !T.pool && !T.rk ? T.crop(x, z, T.b, T.m, T.f) : 0;   // Terr.crop does not look at the water: a plot under a lake is no field
+    const st = c && Settle.on ? Settle.at(T, x, z) : null, k = st && Math.hypot(x - st.x, z - st.z) < st.R ? 0 : c;
+    T.q = q; WL = wl0; return k;
+  },
   // which of 16 sample cells of a column are fields (a bit each), worked out once per column
   mask(cx, cz) {
     const T = this.w.T, q = T.q, wl0 = WL; let m = 0; T.q = 0;

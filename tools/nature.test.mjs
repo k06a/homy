@@ -27,7 +27,9 @@ import { land, house, seeds, Report } from './gen/lib.mjs';
 const ALL = ['night', 'bow', 'nest', 'farm', 'hay', 'bloom', 'quake'];
 const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.NAT ? process.env.NAT.split(',') : ALL;
 // a land with the night module pointed at it (the modules only read w.T and the seed)
-const world = (W, spec) => { const h = land(W, spec), w = { T: h.L.T, seed: spec.seed, inf: true }; return { ...h, w }; };
+// (a fact of the seed is worked out by a worker, or by the page one a frame (Facts.own); a test has neither a worker nor frames, so
+// its world answers every ask at once: without that a nest was "on its way" for ever and the test counted none)
+const world = (W, spec) => { const h = land(W, spec), w = { T: h.L.T, seed: spec.seed, inf: true }; if (W.Facts) { W.Facts.reset(w); W.Facts.own = 1e9; } return { ...h, w }; };
 const PARTS = {
   async night(R) {
     const A = await game(), B = await game(); let tot = 0;

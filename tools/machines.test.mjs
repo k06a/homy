@@ -29,19 +29,22 @@ await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w && G.Town.read
 for (const op of OPS) {
   const name = ['combine', 'plough', 'seeder', 'mower'][op];
   // a block near the start whose machine is at work in the first part of a plot by day; the player hovers beside it, out of its way
-  const at = await page.evaluate(op => {
+  // (what a plot is is known once the workers told the land around it: Farm.field answers undefined till then, so the search is
+  // asked again while it met plots not known yet; asked once, three seconds into the world, it found every plot unknown)
+  let at = null; for (let tries = 0; tries < 90 && (!at || at.wait); tries++) { if (tries) await sleep(2000); at = await page.evaluate(op => {
     const W = G.Walk, F = G.Farm, s = W.w.meta.spawn, ok = op === 3 ? k => k === 4 || k === 6 : k => k && k !== 4 && k !== 6;
     window.hourAt = T => { const L = G.Life, h = T % 24; L.T = T; L.h = h; W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; G.Sky.t = null; };
-    let m = null, T = 0;
+    let m = null, T = 0, und = 0;
     for (let r = 0; r < 30 && !m; r++) for (let gz = -r; gz <= r && !m; gz++) for (let gx = -r; gx <= r && !m; gx++) {
       if (Math.max(Math.abs(gx), Math.abs(gz)) !== r) continue;
-      const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (!k || !ok(k)) continue;
+      const Z = Math.floor(s.z / 112) + gz, X = Math.floor((s.x + (Z & 1) * 32) / 64) + gx, k = F.field(X, Z); if (k === undefined && r < 12) und++; if (!k || !ok(k)) continue;
       for (let d = 60; d < 60 + G.FARM.L && !m; d += .002) { const h = d * 24 % 24; if (h < 9 || h > 17) continue; const q = F.machine(X, Z, op, d * 24); if (q && q.on && q.z > q.o.z0 + 20 && q.z < q.o.z0 + 40 && q.x < q.o.x0 + 30) { m = q; T = d * 24; } }
     }
-    if (!m) return null;
+    if (!m) return und ? { wait: und } : null;
     hourAt(T); const p = W.p; p.fly = true; p.x = m.x - 20; p.z = m.z + 30; p.y = W.w.T.at(p.x, p.z) + 25; window.FT = T; window.FM = m; window.FB = [m.o.gx >> 2, Math.floor(m.o.gz / 3)];   // (the machine of this block of fields: with several kinds tried in one page there are others of its kind about, far off on land that is not loaded)
     return { x: m.x, z: m.z, T };
-  }, op);
+  }, op); }
+  if (at && at.wait) at = null;
   check(`${name}: a field at work near the start`, !!at, at); if (!at) continue;
   // the land around its way loads (the clock held)
   const land = await page.evaluate(async op => { const t0 = performance.now(); let ok = false, fr = 0; G.FARM.see0 = G.FARM.see; G.FARM.see = 0; const P = G.Farm.plan(FM.o.gx >> 2, Math.floor(FM.o.gz / 3), op); for (let i = 0; performance.now() - t0 < 180000; i++) { fr = i; hourAt(FT); G.Walk.update(1 / 30); if (i % 10 === 0) await new Promise(r => setTimeout(r, 30)); let all = i > 200;   /* (the land comes from workers in its own time, whatever else the machine runs: the wait is for the land, bounded by the clock on the wall and not by a count of frames, which a busy machine spends in a few seconds) */ for (let k = -2; k <= 12 && all; k++) { const a = P.W.at(FM.s + k * 10); if (!G.Town.loaded(a[0], a[1])) all = false; } if (all) { ok = true; break; } }

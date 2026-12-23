@@ -2994,6 +2994,12 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   on the page; 2: no farmer has two wheels, shared windows never meet; 3: no machine before the answer; 4: every farmer built from
   numbers is the resident of the plan; 5: no body in the village while at the wheel or while unknown, one walking before the eyes
   walks on; 6: the cost), `tools/folk.test.mjs` (everybody of six towns is who the seed of the home gives).
+- **Who works a place asks whether the place is there.** A field is a plot whose ground is a field: `Farm.fieldT` took the word of
+  `Terr.crop`, which reads the soil and the slope and does not look at the settlements, so a plot whose middle a settlement had
+  taken stayed a field for the farmers (a machine sent to mow a quarter of a town) while nothing of a field was drawn on the
+  town's ground. The plot of such a middle is no field. A maker that hands work to somebody reads the land as it is built, the
+  same answer the drawing gets. Test: `tools/nature.test.mjs` part hay (every plot the farm calls a meadow has its windrows, its
+  bales or its stacks in the columns of the land).
 
 ## Performance
 
