@@ -1026,7 +1026,11 @@ class Land {
         if (keep) drop(); if (aw) this.fin(col); return;
       }
     }
-    const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;
+    /* (the padded copy lies in the memory of the core, and what is read for it (a neighbour made now, a cold chunk packed) can make that
+       memory grow: a growth leaves the view taken before without its memory, and what is written after it is lost. So the view is asked
+       for again when the copy is made, and a copy whose view was replaced meanwhile is made again into the view of now) */
+    let P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad; const y0 = cy * 16, bed = this.B.stone, mine = !aw && Core.on;
+    for (let again = 0; ; again++) { try {
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = !ox && !oz ? col : this.own(cx + ox, cz + oz), nb = nc.ch || nc.z;
       let lastCy = -1, lastSrc = null;
@@ -1067,6 +1071,8 @@ class Land {
         }
       }
     }
+    } catch (e) { if (!mine || again > 2) throw e; Core.views(); if (P === Core.pad) throw e; }
+    if (mine) Core.views(); if (!mine || P === Core.pad || again > 2) break; P = Core.pad; }
     const ax = (cx & 1) * 16 - 1, ay = y0 - PADB, az = (cz & 1) * 16 - 1;
     if (this.nshp) {
       const sv = Shape.cut(this, P, ax, ay, az);
@@ -1082,10 +1088,10 @@ class Land {
       }
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }
       if (Core.verify) {
-        const j = this.meshJs(P, ax, ay, az);
+        const j = this.meshJs(Core.pad, ax, ay, az);   // (the view of now: the first call of the kernel makes room for its lists, and the memory may have grown)
         const eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
         if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) {
-          Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && m.nt]);
+          Core.miss('mesh', [col.cx, cy, col.cz, m && m.no, j && j.no, m && m.nt, j && j.nt]);
         }
       }
       if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }

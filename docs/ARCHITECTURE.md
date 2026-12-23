@@ -5384,6 +5384,16 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   blows a crater on the beach; the same water and cells on both, undo and redo on both).
 
 
+### A view into the core's memory is asked for where it is used
+
+The Rust kernels share one memory with the page, and the page reads and writes it through typed views (`Core.pad`, the padded copy of
+a chunk the mesher reads; `Core.u8`). When that memory grows (the store of cold chunks, the lists of the mesher at its first call)
+every view taken before is left without memory: it reads nothing, and what is written through it is lost without an error. So a
+view is never kept across a call that may make something: who fills `Core.pad` asks for the views again when the copy is made
+(`Core.views()`) and makes the copy anew when the view was replaced meanwhile (`Land.remesh`), and the check of a kernel against its
+JS twin reads the view of now. Before, the twin of the mesher read a view left behind by the first call of the kernel and found an
+empty chunk where the kernel had 760 faces (`tools/boomw.test.mjs`, the count of `mesh`).
+
 ### Nothing is inside anything
 
 Anton (2026-12-02, a rowing boat appeared on a rock): no object or agent may ever overlap solid blocks or another body, at the level

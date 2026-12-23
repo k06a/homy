@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  722: {
+    ru: [
+      "🧱 Кусок мира, который строится в тот момент, когда память ядра растёт, больше не может получить сетку с пропавшими слоями: копия куска для ядра делается заново",
+    ],
+    en: [
+      "🧱 A chunk of the world built at the moment the core's memory grows can no longer get a mesh with layers missing: its copy for the core is made again",
+    ],
+  },
   721: {
     ru: [
       "🚗 Машина, прицеп или лодка, которые стояли как вещь, остаются на своём месте, когда садишься за руль или берёшь их на крюк. Раньше они отскакивали в сторону, а прицеп под углом рывком вставал прямо",
