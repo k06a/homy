@@ -100,10 +100,10 @@ const DETECT = {
   // loops that look up a column (or through a box of cells) for something solid in the way of a body. The column is looked at by Ground.hit /
   // clear / room, with what the body goes through as data; the ones left ask more of each cell (water too, every second cell, a box)
   room: { seen: 'loops that look for solid cells in the way of a body by hand', home: '71_ground.js', re: /for \((?:let )?\w+ ?=[^;\n]*;[^;\n]*; ?\w+(?:\+\+| ?\+= ?\d+)\)[^\n]{0,80}?if \(!?(?:w\.)?solid\(/g },
-  // the bricks of a column (col.ch: a number or 4096 ids for each 16 cells of height) walked by hand outside the land. A region is read by
+  // the bricks of a column (col.ch: a number or 4096 ids for each 16 cells of height) walked by hand outside the land (its pool of workers, 32_land_pool.js, is the land's). A region is read by
   // Land.box (32_vox.js, docs/VOXTREE.md): the ones left are next, so the land can keep its bricks any way it likes
   // (the bricks are seen by who holds them, `c.ch`, `col.ch`, `gen(…).ch`, not by one spelling of a walk: `const ch = c.ch` hid seven)
-  bricks: { seen: 'places that walk the bricks of a column by hand', home: /^32_(?:land|vox)\.js$/, re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
+  bricks: { seen: 'places that walk the bricks of a column by hand', home: /^32_(?:land|land_pool|vox)\.js$/, re: /\b(?:c|c0|col|g)\.ch\b|\)\.ch\b/g },
   // a column is kept packed or spread out as the land sees fit (32_cold.js): every read is the same over both forms, so nobody outside
   // asks which one it is, spreads one by hand or skips a packed one (the water once left packed columns dry, the minimap and the sea's
   // mask left them unread: packed was "far away" then, and is every idle column now)

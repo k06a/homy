@@ -3,12 +3,28 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  710: {
+  712: {
     ru: [
       "🔍 Если на самой чёткой картинке игре не хватило памяти и страницу закрыло, после перезапуска картинка будет на шаг грубее, и игра скажет об этом: вылет больше не повторяется по кругу",
     ],
     en: [
       "🔍 If the game ran out of memory at the sharpest picture and the page was closed, the picture comes back one step coarser after the restart, and the game says so: the crash no longer repeats in a loop",
+    ],
+  },
+  711: {
+    ru: [
+      "🚸 Малышей в сад и школу больше не ведут с опозданием: если двоим детям из одной семьи нужно в одно место к разным часам, а дорога домой и обратно между ними не укладывается, второго ведёт другой взрослый",
+    ],
+    en: [
+      "🚸 Small children are no longer taken to nursery and school late: when two children of a family go to one place at different hours and the way home and back does not fit between them, another grown-up takes the second",
+    ],
+  },
+  710: {
+    ru: [
+      "🌳 Деревья на улицах и во дворах поселений больше не превращаются в кубы листвы, когда смотришь на них с высоты или издалека: они рисуются с настоящей кроной, как и деревья в лесу рядом",
+    ],
+    en: [
+      "🌳 The trees of streets and yards in settlements no longer turn into cubes of leaves when seen from the air or from afar: they keep a real crown, like the trees of the forest beside them",
     ],
   },
   709: {

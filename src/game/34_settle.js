@@ -473,13 +473,7 @@ const Settle = {
     } : () => put;
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, own(v));
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
-    // nor in the way out of a door: four cells before it, as high as a person and a half, unless the trunk itself stands there
-    const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
-      drs.push(this.doorRect(v));
-    }
-    const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
-    const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
-    for (const t of g.t) { const pt = this.clear(P, s, t, tpOf(t), true); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); }
+    const tq = this.trees(L, P, s, g, gy, X0, Z0, X1, Z1, put), drs = this.doors(L, g);
     if (g.u) for (const u of g.u) Sp.under(L, u, X0, Z0, X1, Z1, tq, () => u.y);   // the undergrowth of the land on the ground of the place (33_meet.js)
     if (typeof Detail !== 'undefined' && Detail.on(T)) { const e = Detail.pad(P); for (const b of g.b) if (b.x1 + e >= X0 && b.x0 - e <= X1 && b.z1 + e >= Z0 && b.z0 - e <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put); }
     if (s.b !== 2) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) this.nature(L, P, s, b, gy, X0, Z0, X1, Z1, tq, drs);
@@ -605,6 +599,39 @@ const Settle = {
     const y1 = t.y + ST_CLEAR, tx = t.x, tz = t.z;
     return (x, y, z, b, f) => { if (y < y1 && (limb || (x - tx) * (x - tx) + (z - tz) * (z - tz) > 25) && this.way(P, vil, x, z)) return; put(x, y, z, b, f); };
   },
+  // the ways out of the doors of a bucket of the plan: four cells before each, kept free as high as a person and a half
+  doors(L, g) {
+    const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
+      drs.push(this.doorRect(v));
+    }
+    return drs;
+  },
+  // The trees of one bucket of the plan, written cell by cell into X0..X1, Z0..Z1: each clear of the ways (Settle.clear), of the
+  // insides of the houses of the bucket and of the way out of their doors. ONE function for the exact voxels (Settle.draw) and for
+  // the far levels of cubes (Settle.lodTrees), so a tree of a street is the same tree at every distance. st: a stamp, when the
+  // caller goes over several buckets (a tree is listed in every bucket it reaches into) and each tree is to be written once.
+  // Returns the put that keeps out of the houses (the undergrowth of the bucket uses it too).
+  trees(L, P, s, g, gy, X0, Z0, X1, Z1, put, st) {
+    const drs = this.doors(L, g);
+    const tq = Dwell.roomy(L) && g.t.length && g.b.length ? (x, y, z, b, f) => { for (const o of g.b) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) for (const v of o.vols) if (!v.lo && x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1 && y >= gy + v.y0 && y < gy + v.y0 + v.h) return; put(x, y, z, b, f); } : put;
+    const tpOf = t => { const rs = drs.filter(r => !(t.x >= r[0] - 1 && t.x <= r[2] + 1 && t.z >= r[1] - 1 && t.z <= r[3] + 1)); return rs.length ? (x, y, z, b, f) => { if (y < gy + 14) for (const r of rs) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return; tq(x, y, z, b, f); } : tq; };
+    for (const t of g.t) { if (st) { if (t._t === st) continue; t._t = st; } const pt = this.clear(P, s, t, tpOf(t), true); if (pt) this.tree(L, t, X0, Z0, X1, Z1, pt); }
+    return tq;
+  },
+  // The trees of the settlements over a far tile of cubes (Land.lodTrees, the levels the plan of a town is read on: cubes of 0.4 and
+  // 0.8 m), through the put of that tile: the far level counts their cells into its cubes exactly as it does for the trees of the
+  // wild. They were two boxes each (a trunk and a cube of leaves), so in a village a far tile showed cubes for crowns beside the
+  // spruces of the forest drawn branch by branch (docs/ARCHITECTURE.md "One law of sight": one function draws a thing at every level).
+  lodTrees(L, X0, Z0, size, put) {
+    if ((L.opt.hole || (L.T && L.T._fastHz)) && this.farOn) return;   // (a preview reads the record of a town, which holds no trees: Settle.lodBox)
+    const X1 = X0 + size - 1, Z1 = Z0 + size - 1;
+    for (const s of this.over(L.T, X0, Z0, X1, Z1, [])) {
+      const P = this.plan(L, s), st = ++this.stamp;
+      for (let bz = Math.max(0, Z0 - P.bz) >> 5; bz <= Math.max(0, Z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, X0 - P.bx) >> 5; bx <= Math.max(0, X1 - P.bx) >> 5; bx++) {
+        const g = P.grid.get(bz * 1024 + bx); if (g && g.t.length) this.trees(L, P, s, g, s.y, X0, Z0, X1, Z1, put, st);
+      }
+    }
+  },
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;
     if (t.sp) return Sp.draw(L, t, X0, Z0, X1, Z1, put);
@@ -636,7 +663,6 @@ const Settle = {
         for (const b of g.b) { if (b._t === st) continue; b._t = st; if (b.x1 < X0 || b.x0 >= X0 + size || b.z1 < Z0 || b.z0 >= Z0 + size) continue; for (const v of b.vols) { this.lodVol(v, gy, X0, Z0, big, box, qb, I); if (!big && step) this.lodWin(v, gy, X0, Z0, size, step, box, qb, I); } }
         if (!big) {
           for (const b of g.x) if (b[7] && b[7] !== st + 1) { b[7] = st + 1; box(qb, b[0] - X0, gy + b[1], b[2] - Z0, b[3] + 1 - X0, gy + b[4] + 1, b[5] + 1 - Z0, b[6]); }
-          for (const t of g.t) { if (t._t === st) continue; t._t = st; const x = t.x - X0, z = t.z - Z0; if (x < 0 || z < 0 || x >= size || z >= size) continue; const r = Math.max(3, t.H * .26); box(qb, x - 1, gy, z - 1, x + 1, gy + t.H * .5, z + 1, L.B.bark); box(qb, x - r, gy + t.H * .4, z - r, x + r, gy + t.H, z + r, L.sleaf(t)); }
         }
       }
       if (P.wallR && big < 2) { const R = P.wallR, stp = big ? 16 : 6, n = Math.ceil(TAU * R / stp), h = stp / 2 + 1; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R); if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, I.wallC); } }

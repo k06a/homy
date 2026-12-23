@@ -55,6 +55,7 @@ Object.assign(Folk, {
   // household and the day of the week alone): the youngest first, each child gets the one who is free at that hour — nothing to do
   // then, or a shift that starts after the way from there to work (ends before the way back) — a grown-up without a shift before a
   // grandparent before one who works before a big sister or brother; one grown-up takes all who go to one place at one hour.
+  // Two children of one place at two hours have one grown-up only where the way home and back fits between the hours.
   // Returns a Map child → { am, pm } (somebody of the household or null: the child walks alone), pace: the pace they walk at together
   escorts(hh, wd) {
     const E = hh.esc || (hh.esc = []); if (E[wd]) return E[wd];
@@ -68,10 +69,11 @@ Object.assign(Folk, {
           if (c === k || c.role === 'k' && c.age < 11) continue; const sh = this.shift(c, wd), g = sh ? gap(pl, at(c)) : 0;
           if (sh && sh[0] < t + g && sh[1] > t - g) continue;   // at work then, or on the way there
           if (busy.some(b => b.c === c && Math.abs(b.t - t) < .6 && b.pl !== pl)) continue;   // with another child elsewhere
+          if (busy.some(b => b.c === c && b.k !== k && b.pl === pl && b.t !== t && Math.abs(b.t - t) < 2 * (gap(pl, hh.pl) - .1) + .05)) continue;   // with another child at the same place at another hour, and the way home and back does not fit between the two
           const sc = (c.role === 'k' ? 3 : sh ? 2 : c.role === 'o' ? 1 : 0) + hh.mem.indexOf(c) * .01 - (c.car && far ? .6 : 0);   // (a long way: rather whoever has a car)
           if (sc < bs) { bs = sc; best = c; }
         }
-        r[key] = best; if (best) { busy.push({ c: best, t, pl }); r.sp = Math.min(r.sp, best.sp); }
+        r[key] = best; if (best) { busy.push({ c: best, t, pl, k }); r.sp = Math.min(r.sp, best.sp); }
       }
       M.set(k, r);
     }
