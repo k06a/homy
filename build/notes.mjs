@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  717: {
+    ru: [
+      "🪑 Жители, которым не хватило места на скамейке или стула в кафе, снова ждут на своих местах: в ряд перед скамейкой или в проходе. Раньше их сдвигало в сторону правило, которое разводит стоящую у дверей компанию, и двое могли встать почти вплотную",
+    ],
+    en: [
+      "🪑 Residents who found a bench or a café chair taken wait on their own spots again: in the row before the bench or in the aisle. Before, the rule that fans a group out of a doorway moved them aside, and two could end up almost on one spot",
+    ],
+  },
   716: {
     ru: [
       "🛖 В новых мирах (версия мира 136) отдельный дом на узком участке больше не выходит уже жилой комнаты: его боковые отступы уступают, и внутри получается комната не меньше 2,4 м. Раньше такие домики в некоторых городах были шириной 2 м внутри",

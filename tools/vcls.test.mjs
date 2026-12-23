@@ -15,7 +15,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   const pull = []; for (const k of ['golf_cart', 'kick_scooter', 'bicycle', 'escooter', 'scooter', 'quad', 'car_bus', 'car_van', 'car_mini', 'car', 'car_suv', 'car_sport', 'motorcycle']) {
     car(k, .5, -30, 0); HC.y = y0; G.Town.place(HC, 0); let t = 0, t30 = null; G.Drive.tank = 1, W.joy = [0, -1];
     for (let i = 0; i < 60 * 14 && HC.z < 400; i++) { W.update(1 / 60); t += 1 / 60; if (t30 == null && HC.v >= 30) t30 = t; }
-    G.Drive.tank = 1, W.joy = [0, 0]; pull.push([k, G.Vcls.get(HC).cls, t30 == null ? '-' : t30.toFixed(1), HC.v.toFixed(0)]); HC.v = 0; }
+    G.Drive.tank = 1, W.joy = [0, 0]; pull.push([k, G.Vcls.get(HC).cls, t30 == null ? '-' : t30.toFixed(1), HC.v.toFixed(0)]); HC.v = 0; G.Drive.exit(true); G.Drive.end(); G.Town.cars.splice(0); window.HC = null; }   /* (the strip is left clear: a slow one parked where its 14 s ended stood in the way of the next) */
   R.pull = pull;
   let wb = 1; for (let i = 1; i < w.pm.length; i++) if (w.pm[i] === 1 && !w.transp[i]) { wb = i; break; }
   const bw = () => { for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, wb); };

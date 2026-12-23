@@ -2699,7 +2699,10 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   "One name on a shared object has one meaning"): `c.sk` was the state of that fall and also a resident's spot in the row before a
   taken bench, so on untouched ground everybody stood on spot 0 and on edited ground spot 1 was read as a fall; the spot is `c.row`.
   Wherever two parts may set one quantity of a body in a frame, one owns it and the others read it or ask, and a handover is tested
-  with the receiver's own rule. Test: `tools/feet.test.mjs` (the real frame of a resident on a world of cells: a plan over a pit
+  with the receiver's own rule. The place is one more such quantity: `Folk.claim` gives whoever waits for a taken seat a spot of their
+  own (the row before the bench, the aisle of a room), and the fan that keeps a group standing at one point clear of a doorway
+  (`Folk.place`) leaves that spot alone (`c.for`); it had moved the row, so two stood 2.3 cells apart on spots 3 apart.
+  Test: `tools/feet.test.mjs` (the real frame of a resident on a world of cells: a plan over a pit
   deeper than Nav reaches, a reaction that leads into a crater and one that leads to the rim of a deep one, the ground gone under
   somebody who cannot move away, two who find a bench taken, and the two rules read in the source).
 - **A plan gives up size before it gives up a function.** The planner of a venue (`Vplan.lay`, `src/game/47_vplan.js`) kept the full

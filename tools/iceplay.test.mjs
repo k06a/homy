@@ -38,7 +38,7 @@ try {
     window.AT = best;
     window.car = kind => { const W = G.Walk, p = W.p, [x, y, z] = AT; if (p.fly) W.act('fly'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
       Object.assign(p, { x: x + 60, z });   // out of the way first: a vehicle is never made over a body (71_occ.js), it would be put beside
-      const c = G.Town.build(kind, x, z, 0, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
+      const c = G.Town.build(kind, x, z, 0, { solo: 1, seed: 7 }); c.empty = true; c.crew.length = 0; c.occ.length = 0;   /* (nobody in it, like a car left parked, 74_town.js: with every seat taken the wheel is not given up) */ if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y + 1; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
       Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw: 0, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); return c; };
     window.cells = () => { const w = G.Walk.w, [x0, y, z0] = AT, o = { water: 0, crack: 0, young: 0 }; for (let z = z0 - 22; z < z0 + 22; z++) for (let x = x0 - 22; x < x0 + 22; x++) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (w.transp[id] === 2) o.water++; else if (id === G.Ice.B.crack) o.crack++; else if (id === G.Ice.B.young) o.young++; } return o; };
     return best;
