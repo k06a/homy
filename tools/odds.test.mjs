@@ -1,5 +1,5 @@
 // Odds and ends of the land (src/game/33_odds.js, worlds since GENV.gw 43): node tools/odds.test.mjs   (no browser)
-// Three worlds that between them hold all ten kinds near the house. For every kind (one case each):
+// Four worlds that between them hold all ten kinds near the house. For every kind (one case each):
 //   · it exists, and where it stands keeps its rules: its biome or habitat, dry or level ground, off roads, out of settlements, airports and
 //     the home lot and street, not on a field;
 //   · its voxels are there: the signature blocks of the kind (mushroom caps on the ring, the cone of the anthill, the pile of the cairn,
@@ -10,7 +10,8 @@
 // (gw 42) get none, and the cost per grid cell once the land around is known.
 import { game, land, vox, dense, floating } from './gen/lib.mjs';
 const W = await game(), O = W.Odds, K = W.ODD_KIND, KINDS = Object.keys(K);
-const WORLDS = [{ seed: 11077, site: ['mount', 'lake'], biome: 'snow' }, { seed: 22066, site: ['sea'], biome: 'sakura' }, { seed: 7777, site: ['sea'], biome: 'tropic' }];
+const WORLDS = [{ seed: 11077, site: ['mount', 'lake'], biome: 'snow' }, { seed: 22066, site: ['sea'], biome: 'sakura' }, { seed: 7777, site: ['sea'], biome: 'tropic' },
+  { seed: 202, site: ['forest'], biome: 'meadow' }];   // (the fourth: the three lost their only ruin when the land moved with the generator; a wooded meadow keeps one)
 const R = 1200;
 let bad = 0, checks = 0; const fail = m => { bad++; if (bad <= 40) console.log('✗ ' + m); }, ok = (c, m) => { checks++; if (!c) fail(typeof m === 'function' ? m() : m); return c; };
 const lands = WORLDS.map(spec => land(W, spec)), found = {};
@@ -63,7 +64,7 @@ const CHECK = {
     const top = id(L, o.x, o.y + 13, o.z) === p.blk; return posts === 2 && top || `${posts} posts reach the top beam, kasagi ${top}`; },
 };
 for (const k of KINDS) {
-  const l = found[k] || []; if (!ok(l.length > 0, `${k}: not one in the three worlds`)) continue;
+  const l = found[k] || []; if (!ok(l.length > 0, `${k}: not one in the worlds of the list`)) continue;
   const { o, w } = l.sort((a, b) => Math.hypot(a.o.x, a.o.z) - Math.hypot(b.o.x, b.o.z))[0], L = w.L, p = P(L);
   const r = CHECK[k](o, L, p); ok(r === true, `${k} at ${o.x},${o.z}: ${r}`);
   { const lb = O.label(w.L.T, o.x + o.r + 10, o.z); ok(lb === K[k][0] + ' ' + K[k][1], `${k} at ${o.x},${o.z}: the hint 2 m off its edge says '${lb}'`); }

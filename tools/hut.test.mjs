@@ -11,6 +11,8 @@ import assert from 'node:assert';
 import { game } from './gen/load.mjs';
 // (the whole game without a page: a hand-kept list of source files fell behind the game four times over)
 const W = await game(), { genPlan, buildHouse, HTYPES, Terr, siteSet } = W; W.Settle.on = false;   // (the land by the lot alone, as before: no settlement moves the water)
+// (the worlds of today's generator: without a version a world is of version 0, below every gate)
+const GW = +/GENV = \{[^}]*gw: (\d+)/.exec((await import('node:fs')).readFileSync(new URL('../src/game/75_seed.js', import.meta.url), 'utf8'))[1];
 const TYPES = Object.keys(HTYPES), LOTS = [200, 300, 400, 600, 800, 1200, 1600, 2400], AREAS = [60, 80, 120, 160, 240, 320, 480, 640];
 const OUTSETS = [['hut'], ['hut', 'shed'], ['hut', 'bath'], ['hut', 'glass'], ['shed', 'hut', 'bath', 'green', 'gazebo'], ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass']];
 let n = 0, bad = 0; const miss = {}, say = t => { bad++; if (bad < 25) console.log('✗ ' + t); };
@@ -33,10 +35,10 @@ const SITESETS = [['sea'], ['lake'], ['river'], ['island'], ['cliff', 'sea'], ['
   ['sea', 'river'], ['sea', 'lake', 'river'], ['mount', 'river'], ['town', 'river'], ['town', 'sea'], ['town', 'lake', 'mount'], ['cliff'], ['town'], ['forest'], ['mount'], []];
 let boats = 0;
 for (const site of SITESETS) for (let s = 0; s < 30; s++) {
-  const seed = 5 + s * 31, lx = 90 + (s * 13) % 70, lz = 90 + (s * 29) % 120, T = new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 1 }), ss = siteSet(site), h = T.hutPlan(), id = `${site.join('+') || 'field'} seed ${seed}`;
+  const seed = 5 + s * 31, lx = 90 + (s * 13) % 70, lz = 90 + (s * 29) % 120, T = new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 1, gw: GW }), ss = siteSet(site), h = T.hutPlan(), id = `${site.join('+') || 'field'} seed ${seed}`;
   if (!(ss.wat || ss.island)) { assert.equal(h, null, id + ': a boathouse without water'); continue; }
   assert.ok(h, id + ': no boathouse by the water'); boats++;
-  assert.equal(new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 0 }).hutPlan(), null, id + ': the fishing hut is switched off but stands there');
+  assert.equal(new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 0, gw: GW }).hutPlan(), null, id + ': the fishing hut is switched off but stands there');
   // the porch: on stilts above the water
   let wet = 0; for (let du = 1; du <= 11; du++) { const c = T.hutW(h.hx + du, h.hz + 13); if (T.at(c[0], c[1]) < h.fy) wet++; }
   assert.ok(wet >= 6, `${id}: the porch of the boathouse stands on the ground (${wet} of 11 cells over water or below the floor)`);
@@ -47,7 +49,7 @@ console.log(`${boats} boathouses by the water`);
 for (const site of [['sea', 'river'], ['lake', 'river'], ['sea', 'lake', 'river']]) {
   let two = 0, onRiver = 0;
   for (let s = 0; s < 200; s++) {
-    const seed = 3 + s * 17, T = new Terr(seed, 110, 105, { site, biome: 'meadow', town: 1, bx: 55, hut: 1 }), h = T.hutPlan(), id = `${site.join('+')} seed ${seed}`;
+    const seed = 3 + s * 17, T = new Terr(seed, 110, 105, { site, biome: 'meadow', town: 1, bx: 55, hut: 1, gw: GW }), h = T.hutPlan(), id = `${site.join('+')} seed ${seed}`;
     if (!T.rv && !T.rs) continue; two++;
     const river = !!h.rot || h.x !== T.walk.x; if (!river) continue; onRiver++;
     let sea = 0; for (let du = 1; du <= 11; du++) { const c = T.hutW(h.hx + du, h.hz + 12); T.at(c[0], c[1]); if (T.sea) sea++; }

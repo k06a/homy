@@ -1295,6 +1295,13 @@ cells high on the downhill side.
 a glacier tongue): its size is read from the land at its place, and its place is one where the land has that size. Never a constant
 height with a condition that only asks "is it a mountain".
 
+**Water lies on what is made, not on what was there** (`FALL_BED_GW`, `HUT_WET_GW`, world version 140). Whoever puts water or a
+thing on water asks the land as it is built, with everything a later maker did to it. A cave that opens under the channel of a
+waterfall leaves the bed of the channel (`Land._genCaves`: the three cells of water hung over the cave, eight cells above its
+floor). The boathouse at the end of the boardwalk stands where the made ground is under the water too (`Terr.hutPlan` looked at the
+land before the lot: by a lot raised over the bed of a river the ground keeps the lot's level for some thirty cells past the fence,
+and the porch stood on it).
+
 **Tests.** `tools/falls.test.mjs`: in 24 worlds of every home site no ledge stands over the land along its back edge, every fall is
 `FALL_MIN` high, in the mountains, with higher land behind and open ground in front, the same whatever was asked first, and the
 mountains still have falls; the same check a version earlier finds the towers; in voxels the falling sheet has rock behind it, the

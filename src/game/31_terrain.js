@@ -101,6 +101,7 @@ const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
 // what one terrain may leave to the next of the same world (Terr.left): SAME after a preview, MADE (with SAME) after a real one
 const TERR_SAME = ['_lv', '_port'], TERR_MADE = ['_lv', '_port', '_rn', '_rl', '_fr', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc'];
+const HUT_WET_GW = 140;   // worlds where the boathouse at the end of the boardwalk stands where the made ground is under water (Terr.hutPlan)
 class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
@@ -250,7 +251,10 @@ class Terr {
     if (!wk) return null;
     const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
     if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
-    let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.natC(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
+    // (HUT_WET_GW: where the ground as it is made lies under the water too: a lot raised over the bed of a river keeps its level for
+    // some thirty cells past the fence, and the porch stood on that ground)
+    const made = this.gw >= HUT_WET_GW && !cl;
+    let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.natC(x + 10, z); if (h < this.wl - 1.5 && (!made || this.at(x + 10, z + 14) < this.wl - 1.5)) { zw = z; break; } }
     if (zw < 0) zw = cl ? s1 + 4 : Math.max(zs, zm);
     return this._hut = { x, hx: x + 4, hz: zw + 1, fy, s0, s1, w1: zw + 13, cliff: cl, way: 0, rot: null };
   }

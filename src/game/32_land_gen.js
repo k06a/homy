@@ -666,6 +666,7 @@ const LandGen = Object.assign(Land.prototype, {
   _genCaves(col, chArr, X0, Z0, ntn) {
     const T = this.T, B = this.B, ring = [], cvs = T.caves(X0 - 2, Z0 - 2, X0 + 17, Z0 + 17, []);
     if (cvs.length) {
+      const wfb = T.gw >= FALL_BED_GW ? T.fallNear(X0 + 8, Z0 + 8) : null;   // the waterfall whose channel may cross this column: a cave leaves the bed under its water
       const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
       for (const c of cvs) {
         const n = c.n; if (c.hot) hot = 1;
@@ -700,7 +701,7 @@ const LandGen = Object.assign(Land.prototype, {
               const rr = c.rock ? r : r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2)));
               const v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z);
               if (v <= 0) continue;
-              const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q], yb = Math.min(h - 1, Math.floor(y + dy));
+              const dy = cy ? cy - y : Math.sqrt(v), h = _hs[q], bed = wfb && X >= wfb.x - 5 && X <= wfb.x + 5 && Z >= wfb.z && Z < wfb.z + FALL_D ? wfb.top - 6 : LSY, yb = Math.min(h - 1, Math.floor(y + dy), bed);
               let wl = _wl[q], fl = fy;
               if (kept && yb > h - 7) continue;
               if (bs && rr * rr - v < br2) { fl = fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / br2); wl = Math.max(wl, Math.ceil(fy) - 1); }
