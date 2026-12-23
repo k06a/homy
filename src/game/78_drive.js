@@ -118,8 +118,10 @@ const Drive = {
     const t = Math.tan(o[1]), r = S.lean ? 0 : Math.tan(clamp(o[2], -1.2, 1.2)), fx = Math.sin(yaw), fz = Math.cos(yaw), al = (x - c.x) * Math.sin(c.yaw) + (z - c.z) * Math.cos(c.yaw);
     for (let i = 0; i < 4; i++) {
       const a = S.A[i], b = S.B[i]; if (S.lean && (i & 1)) { g[i] = g[i - 1]; continue; }
-      const h = Susp.wheel(x + fx * a + fz * b, z + fz * a - fx * b, fx, fz, c.y - t * (a + al) + r * b + 1, S.fp); if (h == null) return o;
-      g[i] = h;
+      const hy = c.y - t * (a + al) + r * b, h = Susp.wheel(x + fx * a + fz * b, z + fz * a - fx * b, fx, fz, hy + 1, S.fp); if (h == null) return o;
+      // (a wheel over a drop hangs on its spring, it does not reach down to the ground far below: the body is not tipped over the edge
+      // into the cliff it drives off, and no edge holds a vehicle back. The fall itself is the springs' and gravity's: Susp.step)
+      g[i] = Math.max(h, hy - DRIVE_STEP - .5);
     }
     const yf = (g[0] + g[1]) / 2, yr = (g[2] + g[3]) / 2, bw = (S.B[1] - S.B[0] + S.B[3] - S.B[2]) / 2;
     o[0] = yr + (yf - yr) * -ar / (af - ar); o[1] = Math.atan((yr - yf) / (af - ar));
@@ -214,10 +216,18 @@ const Drive = {
   },
 
   // ---- forgiving driving and shared wheel physics ----
+  // The bumper. A body is checked from DRIVE_STEP + 1 cells over its floor (Occ.slack: the belly clears a crest), so a fence or a wall of
+  // exactly that height went under the nose until the wheels met it, 0.8 m further and faster. At the leading end (sg: 1 ahead, -1 astern)
+  // the cell right over a step the wheels climb is a wall as well; leaves and cloth are not (soft)
+  bump(c, x, z, yaw, sg) {
+    const w = Walk.w, [ux, uz, uy, us, uc, sl] = this.upose(c, c, x, z, yaw), [hl, hw, sh] = this.shape(c, c), a = sh + sg * hl, nb = Math.max(1, Math.ceil(hw)), by = Math.round(uy - sl * a) + DRIVE_STEP;
+    for (let j = -nb; j <= nb; j++) { const b = hw * j / nb; if (Ground.hit(w, Math.floor(ux + us * a + uc * b), Math.floor(uz + uc * a - us * b), by, by + 1, 2) >= 0) return true; }
+    return false;
+  },
   glide(c, ny, d, dt, b) {
     if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
     const air = c.air > .05; let stuck = null;
-    const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }));
+    const groundOk = (x, z, yaw) => !Susp.wall(c, x, z, yaw) && this.poised(c, x, z, yaw, () => !Occ.solid(c, x, z, yaw, { soft: 1, slack: DRIVE_STEP + 1 }) && !(d && this.bump(c, x, z, yaw, d < 0 ? -1 : 1)));
     const ok = (x, z, yaw) => c.ghost && !Occ.ready(c) || (air || groundOk(x, z, yaw)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !groundOk(c.x, c.z, c.yaw)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);
