@@ -55,7 +55,7 @@ const Motes = (k, max, part) => ({
       else { if (!B.nq) B.upload(new Uint8Array(this.buf), this.max * 6); else if (this.n > this.dl) B.sub(this.dl * b, new Uint8Array(this.buf, this.dl * b, (this.n - this.dl) * b)); this.dl = this.n; }
     }
     if (!M) { M = this.M; M[12] = this.ox; M[13] = this.oy; M[14] = this.oz; }
-    gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); this.mesh.draw(0, this.n * 6);
+    useModel(M); useLit(1); this.mesh.draw(0, this.n * 6);
   },
 });
 const Mote = Motes(16, 1600);

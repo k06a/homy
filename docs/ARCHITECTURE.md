@@ -401,6 +401,17 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   detector does not count. Nor may a test or a screenshot recipe still call it: they reach the game through `G` and short names of its
   modules (`const T = G.Town`), which no check of the game's own source sees, so the same test reads every file of `tools/` for a call
   of a `gone` function under any such name.
+- **One door for what a draw is told.** A mesh is drawn by whichever renderer has the frame (`Mesh.draw` hands it over), so what
+  it is drawn with is state of the renderer that draws, never of one of the two. The flying cubes of a crater 750 cells from a home
+  stood by the home, at the size of the last body drawn and rising out of the ground: the cubes told their matrix to the first
+  renderer alone (a write to its uniform), and the second drew them on the matrix that the thing before them had left. The same
+  held for the smoke, the first person's own body and tool, a load hanging from a crane, a jet, the marks of the block tools.
+  The matrix of a mesh, its own light and the colours of its slots are told through `useModel`, `useLit` and `useSlots`
+  (`20_gl.js`) and nowhere else: each tells the renderer that draws. No file outside the two renderers writes `uModel`, `uLit`,
+  `uSlotCol` or `uSlotMat`, or calls `Wgpu.setModel`, `Wgpu.setLit`, `Wgpu.setSlots`. A new thing told to a draw (a new uniform
+  of the main program that differs from mesh to mesh) gets a door of the same kind before its first caller.
+  Test: `tools/drawdoor.test.mjs` (the sources; a cube and a puff of smoke far from the eye are drawn on their own matrices by
+  both renderers, and the matrix of the blocks is back after them).
 
 ### Light
 

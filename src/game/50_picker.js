@@ -121,7 +121,7 @@ const Picker = {
       }
       for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     }
-    gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+    useModel(M_BLOCK); useLit(1);
     Render.blend(true); w.drawTransp(cam);
     if (hasFurn) {
       w.drawFurn(cam, 1, all);
@@ -239,9 +239,9 @@ const Picker = {
         camLot = c._camLot || (c._camLot = new Camera());
         camLot.fov = cam.fov; camLot.far = cam.far; camLot.near = cam.near;
         camLot.eye = [cam.eye[0], cam.eye[1] - L.ly, cam.eye[2]]; camLot.f = cam.f; camLot.update(asp);
-        gl.uniformMatrix4fv(PM.u.uModel, false, c._mLot || (c._mLot = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, L.ly, 0, 1])));
+        useModel(c._mLot || (c._mLot = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, L.ly, 0, 1])));
         L.lot.drawOpaque(camLot);
-        gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+        useModel(M_BLOCK);
       }
       L.drawFurn(cam, 0, true);
       for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) {
@@ -254,13 +254,13 @@ const Picker = {
       else if (c.me && Walk.body) { Town.mat(c.me); drawInst(c.me.inst, 0); }
       InstBatch.flush();
 
-      gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+      useModel(M_BLOCK); useLit(1);
       Render.blend(true);
       L.drawTransp(cam);
       if (camLot && L.lot) {
-        gl.uniformMatrix4fv(PM.u.uModel, false, c._mLot);
+        useModel(c._mLot);
         L.lot.drawTransp(camLot);
-        gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
+        useModel(M_BLOCK);
       }
       L.drawFurn(cam, 1, true);
       InstBatch.begin();

@@ -115,6 +115,6 @@ const Smoke = {
       }
     }
     this.n = v / 4; if (!v) return; this.mesh.upload(new Uint8Array(this.buf, 0, v * 16), this.n);
-    gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); this.mesh.draw(0, this.n);
+    useModel(M); useLit(1); this.mesh.draw(0, this.n);
   },
 };

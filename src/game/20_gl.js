@@ -1028,6 +1028,17 @@ class Camera {
 const SUN = (() => { const v = [.5, .8, .33], l = Math.hypot(...v); return v.map(x => x / l); })();
 const SKYFOG = [.78, .9, 1];
 const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
+// ONE DOOR FOR WHAT A DRAW IS TOLD (docs/ARCHITECTURE.md, tools/drawdoor.test.mjs). A mesh is drawn by whichever renderer has the
+// frame (Mesh.draw hands it over), so what it is drawn with (its matrix, its own light, the colours of its slots) is told through
+// these three and nowhere else: each tells the renderer that draws. A write to the uniform of one renderer reaches the other never,
+// and the mesh is then drawn there with what the thing before it left: cubes thrown by a crater far away stood by the home, at the
+// size of the last body drawn. u: the uniforms of the program in use, when the caller holds them (the main program's otherwise).
+function useModel(M, u) { if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setModel(M); else gl.uniformMatrix4fv((u || PM.u).uModel, false, M); }
+function useLit(v, u) { if (typeof Wgpu !== 'undefined' && Wgpu.rec) Wgpu.setLit(v); else gl.uniform1f((u || PM.u).uLit, v); }
+function useSlots(cols, mats, u) {
+  if (typeof Wgpu !== 'undefined' && Wgpu.rec) { Wgpu.setSlots(cols, mats); return; }
+  u = u || PM.u; gl.uniform3fv(u.uSlotCol, cols); gl.uniform1fv(u.uSlotMat, mats);
+}
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1, ck: 1, big: false },

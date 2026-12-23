@@ -721,7 +721,7 @@ const Walk = {
     if (cam === this.cam) Fp.draw(cam); Crash.draw(); Arm.draw(); Mote.draw(cam); RdFar.draw(cam); Airway.draw(cam); Jet.draw(cam);
     const wg = typeof Wgpu !== 'undefined' && Wgpu.rec;
     if (!wg && RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !Render.ug && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }
-    if (wg) { Wgpu.setModel(M_BLOCK); Wgpu.setLit(1); } else { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1); }
+    useModel(M_BLOCK, u); useLit(1, u);
     Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1);
     InstBatch.begin(cam);
@@ -730,7 +730,7 @@ const Walk = {
     InstBatch.flush();
     ins(1);
     Smoke.draw(cam);
-    if (wg) { Wgpu.setModel(M_BLOCK); Wgpu.setLit(1); } else { gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1); }
+    useModel(M_BLOCK, u); useLit(1, u);
     Town.drawLines(cam); Ufo.beam(cam); Lamps.draw(cam); Flare.draw(cam); w.layer = 0; Finds.live = false;
   },
   casters(cam, i) {
