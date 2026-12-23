@@ -34,6 +34,8 @@ try {
     for (let r = 20; r < 500 && bd < 14; r += 8) for (let a = 0; a < 48 && bd < 14; a++) { const x = Math.round(s.x + Math.cos(a / 48 * 6.283) * r), z = Math.round(s.z + Math.sin(a / 48 * 6.283) * r);
       let y = 90; for (; y > 30 && !w.get(x, y, z); y--); if (w.get(x, y, z) !== G.Ice.B.ice) continue; let d = 0; for (let k = y - 1; k > y - 40 && w.transp[w.get(x, k, z)] === 2; k--) d++;
       if (d < 7) continue; let ok = true; for (let dz = -20; dz <= 20 && ok; dz += 2) for (let dx = -20; dx <= 20 && ok; dx += 2) { ok = w.get(x + dx, y, z + dz) === G.Ice.B.ice; for (let k = 1; k <= 14 && ok; k++) ok = !w.get(x + dx, y + k, z + dz); }   // open sky over it: no boardwalk or jetty over a car
+      // (sound ice: not over a spring or in narrow water, where it is thin by its place, Ice.spot. The deepest spot of the lake was such a place once the lake changed its shape)
+      if (ok && G.Ice.spot(w, x, y, z) < .9) ok = false;
       if (ok && d > bd) { bd = d; best = [x + .5, y, z + .5, d]; } }
     window.AT = best;
     window.car = kind => { const W = G.Walk, p = W.p, [x, y, z] = AT; if (p.fly) W.act('fly'); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); }
