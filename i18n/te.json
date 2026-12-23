@@ -1965,6 +1965,7 @@
 "📡 No connection": "📡 కనెక్షన్ లేదు",
 "⚠️ The page reloaded, but the browser served the old v{0} again": "⚠️ పేజీ రీలోడ్ అయింది, కానీ బ్రౌజర్ మళ్లీ పాత v{0} నే ఇచ్చింది",
 "ms": "ms",
+"🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰": "🔍 చిత్రం ఒక మెట్టు ముతకగా మారింది: మునుపటిదానికి మెమరీ సరిపోలేదు. ☰ లో 🔍 స్లయిడర్",
 "🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again": "🧠 గేమ్‌కు మెమరీ సరిపోలేదు, పేజీ మళ్లీ ప్రారంభమైంది. ఇది మళ్లీ జరగకుండా వివరాల స్థాయి తగ్గించబడింది",
 "Paint": "రంగు పూత",
 "Wood": "కలప",

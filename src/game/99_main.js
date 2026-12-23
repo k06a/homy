@@ -410,6 +410,7 @@ addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos()
 // (a lost context nearly always means the graphics memory ran out: Mem.fail makes the next start lighter, so the reloads do not go in a circle)
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Log.lost(); Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
 // the last visit broke off: its log is offered at once (copy / share), the card also tells what most likely happened
+if (!IN_WORKER && Quality.after()) setTimeout(() => toast(tr('🔍 Картинка стала на шаг грубее: на прежнюю не хватило памяти. Ползунок 🔍 в ☰', '🔍 The picture is one step coarser: there was not enough memory for the last one. The 🔍 slider in ☰'), 8000), 10000);   // (a picture that ended the last visit: one step back, said after whichever card tells of the death)
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // start: if the player was in a world, return them right there (a page reload loses nothing)

@@ -71,6 +71,14 @@ async function run(name, ms, sec, o = {}) {
   ok(b.end === 5 && b.Q.rb === 1, `while the land is being made nothing farther is asked for (Q ${b.end.toFixed(1)}, ×${b.Q.rb})`);
   ok(c.end > 5, `at rest it is (Q ${c.end.toFixed(1)})`);
 }
+// after a death the picture the player had made sharper than the default comes back one step coarser, once; the default is left alone
+{
+  const W = await game(), Q = W.Quality, M = W.Mem, C = W.ctx, win = C.window || C, was = { d: M.died, pk: Q.pk, w: C.innerWidth, h: C.innerHeight, r: C.devicePixelRatio };
+  C.innerWidth = 440; C.innerHeight = 796; win.devicePixelRatio = C.devicePixelRatio = 3;
+  M.died = true; Q.pk = 1; const a = Q.after(), k1 = Q.pk; Q.pk = 0; const b = Q.after(); Q.pk = 3; const c = Q.after(); M.died = false; Q.pk = 1; const d = Q.after();
+  ok(a === true && k1 === 2 && b === false && c === false && d === false, 'the screen\'s own pixels ended the page: the next start draws 660×1194 and says so; the default, a coarser choice and a start without a death are left as they are');
+  M.died = was.d; Q.pk = was.pk; C.innerWidth = was.w; C.innerHeight = was.h; win.devicePixelRatio = C.devicePixelRatio = was.r; W.store && W.store.del && W.store.del('qk');
+}
 // the reach the memory took is not asked for again: the view does not breathe between "over" and "room"
 {
   const r = await run('reachkeep', () => 1000 / 60, 40, { q0: 3, mcap: 3, rb0: 8, pre: (Q, W) => { W.Mem.over = () => Q.rb > 4 ? 1.1 : .5; } });
