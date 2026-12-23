@@ -488,7 +488,14 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   84 MB of targets against 21 at the default, the far view cut to its floor gave nothing back, and a near ring drawn in left
   holes under the player, so the picture is the only lever there. The same step is
   taken before the page ends: past 1.2 of the budget a picture sharper than the default goes one step coarser while the
-  visit lives, stored and said in a message; the default and coarser pictures are never touched by memory. The row of the slider names its two ends by
+  visit lives, stored and said in a message; the default and coarser pictures are never touched by memory.
+  **A large overrun is paid by the near world, where the memory is.** The ring of voxel columns round the player is as wide as
+  the eye can tell a column from a far tile (`Land.extra`: `lodR(0)`, and `lodC` follows the height of the picture), so its
+  cost grows with the square of the picture: at 660×1194 it is 3000 columns with their meshes, and a flight over a town took
+  a phone from 116 MB to 412 of a budget of 260 while the far view at its floor gave nothing back. Past 1.1 of the budget
+  the guard draws the ring unit in (`Quality.near()`, a step of 0.8 every 5 s down to 0.5, kept for that world), so far
+  tiles, cheaper by far, start nearer: the eye's law yields only where the device cannot hold what the eye could see. Flown
+  in that world at 40 m/s in a one-worker page: 110-149 MB against a peak of 288, every chunk under the player present. The row of the slider names its two ends by
   what they are now: the size of the picture on its left, the measured frames a second on its right. There is no second slider
   for a rate to hold: two controls over one trade contradict each other, so there is one. A headset keeps the old law, its rate is not a taste: there the quality still gives way to the frame. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
   `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it

@@ -62,6 +62,7 @@ const Quality = {
   // 21 at the default, and neither the far view (60000 cells to 600: nothing back) nor the near ring (holes under the player)
   // gives that back.)
   after() { if (!Mem.died || !this.pk || this.pk >= this.kd()) return false; this.pk++; store.set('qk', this.pk); return true; },
+  near() { return this.mc; },   // the part of the near ring the memory leaves (1 = whole)
   pick(k) { k = clamp(Math.round(k), 1, this.kmax()); this.pk = k; this.skip = true; this.good = this.bad = 0; store.set('qk', k); return k; },
   err() { return this.fine; },
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
@@ -111,7 +112,7 @@ const Quality = {
   // The distance is cheap in memory (far land is coarse land): on a phone at the bottom of its ladder the whole way from 5700 cells to
   // 60000 added 11 MB, 6% of its budget. The line of 85% was drawn for steps of the picture (47 MB at once), which are not the
   // controller's any more, and it held that phone at 1700 cells with the count at 92%. A flat screen rises up to QRISE.
-  QRISE: .96, MWAIT: 27000, MGAIN: .015, PK_AT: 1.2, PK_WAIT: 10000, pkT: 0, mDeaf: 0, mdw: 120000, mS: null,
+  QRISE: .96, MWAIT: 27000, MGAIN: .015, mc: 1, mcT: 0, MC_AT: 1.1, MC_STEP: .8, MC_MIN: .5, MC_WAIT: 5000, PK_AT: 1.2, PK_WAIT: 10000, pkT: 0, mDeaf: 0, mdw: 120000, mS: null,
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -127,7 +128,7 @@ const Quality = {
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
     if (VR.dbg) { const D = VR.dbg; D.fps = Math.round(fps); D.q = +this.q.toFixed(1); D.qmax = Math.max(D.qmax || 0, D.q); D.fmax = Math.round(this.best); D.downs = this.downs; }
-    if (!w) Mem.world = 0;
+    if (!w) { Mem.world = 0; this.mc = 1; }
     if (this.lock != null && !this.memTest || !w || document.hidden) return;
     // Memory comes before the frame rate: a fast phone would otherwise raise the quality until the browser kills the page.
     // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
@@ -144,6 +145,15 @@ const Quality = {
     // overrun of 1% (60000 cells to 3750). The next step waits until the view stands at its new distance with the land at rest
     // (at most MWAIT, should the land never rest).
     const took = Math.abs(w.fogR - this.vT) <= .05 * this.vT && w._idle, mgo = t > this.mT && (!this.mP || took || t > this.mT + this.MWAIT);   // mP: a step down is on its way
+    // A LARGE OVERRUN IS PAID BY THE NEAR WORLD, WHERE THE MEMORY IS. The ring of voxel columns round the player is as wide as the eye
+    // can tell a column from a far tile (Land.extra: lodR(0) = 2·lodC, and lodC follows the height of the picture), so its cost
+    // grows with the square of the picture: on a phone at 660×1194 it is 3000 columns, 60-100 MB of them with 80-220 MB of their
+    // meshes, and a flight in a town went from 116 MB to 412 of a budget of 260 while the far view, cut to its floor, gave nothing
+    // back. Past MC_AT the ring unit is drawn in (near(): Walk.draw multiplies lodC by it), so far tiles, cheaper by far, start
+    // nearer: the eye's law yields where the device cannot hold what the eye could see. A step every MC_WAIT down to MC_MIN, kept
+    // for the visit of that world: a ring given back would be made again and taken again.
+    if (mo > this.MC_AT && this.mc > this.MC_MIN && t > this.mcT) { this.mc = Math.max(this.MC_MIN, this.mc * this.MC_STEP); this.mcT = t + this.MC_WAIT;
+      Log.add('mem', `over budget ×${mo.toFixed(2)}: the near world is drawn in to ×${this.mc.toFixed(2)}`); }
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
     // A LEVER THAT DOES NOT MOVE THE COUNT IS LET GO. What a phone holds whatever the distance (the code in two threads, the tables of
     // the world, the textures of the picture) can fill its bound by itself: there the view cut from 60000 cells to 10000 gave back

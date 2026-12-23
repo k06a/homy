@@ -71,6 +71,16 @@ async function run(name, ms, sec, o = {}) {
   ok(b.end === 5 && b.Q.rb === 1, `while the land is being made nothing farther is asked for (Q ${b.end.toFixed(1)}, ×${b.Q.rb})`);
   ok(c.end > 5, `at rest it is (Q ${c.end.toFixed(1)})`);
 }
+// a flight over a town whose count climbs far past the budget (the phone of 2026-12-23: 116 MB to 412 of 260 at the default
+// picture): the near world is drawn in step by step to its floor within 20 s; an overrun of 5% leaves it whole; a new world starts whole
+{
+  let o = 1.02; const r = await run('ring', () => 1000 / 60, 40, { q0: 4, mcap: 4, rb0: 25, busy: 1, pre: (Q, W) => { Q.mc = 1; Q.mcT = 0; W.Walk.w.fogR = 60000; W.Mem.over = () => o; }, each: () => { o += .0004; } });
+  ok(r.Q.mc === r.Q.MC_MIN && r.Q.near() === r.Q.MC_MIN, `with the count climbing to ×${o.toFixed(2)} the near world is at its floor (×${r.Q.mc.toFixed(2)})`);
+  let W0 = null, w0 = null; const n = await run('ring0', () => 1000 / 60, 8, { q0: 4, mcap: 4, pre: (Q, W) => { Q.mc = .5; W0 = W; w0 = W.Walk.w; }, each: (Q, t) => { if (t > 4000) W0.Walk.w = null; } }); W0.Walk.w = w0;
+  ok(n.Q.mc === 1, 'with no world the ring is whole again: the next world starts with all of it');
+  const s2 = await run('ring5', () => 1000 / 60, 40, { q0: 4, mcap: 4, rb0: 25, pre: (Q, W) => { Q.mc = 1; Q.mcT = 0; W.Walk.w.fogR = 60000; W.Mem.over = () => 1.05; } });
+  ok(s2.Q.mc === 1, 'an overrun of 5% is not the near world\'s: it stays whole');
+}
 // the count far past the budget with the picture at the screen's own pixels: one step coarser while the visit lives, never past the
 // default; a small overrun and a default picture are left alone
 {

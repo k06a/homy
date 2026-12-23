@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  720: {
+    ru: [
+      "🧠 Игра на телефоне больше не вылетает в полёте над городом из-за памяти: когда её не хватает, подробный мир вокруг игрока стягивается ближе, а дальше начинается упрощённый рельеф",
+    ],
+    en: [
+      "🧠 The game on a phone no longer runs out of memory in a flight over a town: when memory is short, the detailed world round the player is drawn in and the simplified far land starts nearer",
+    ],
+  },
   719: {
     ru: [
       "⛷️ В новых мирах (версия мира 137) лыжная трасса начинается от площадки верхней станции подъёмника. Раньше почти у каждого подъёмника трасса наверху стояла на метр выше площадки, лыжи лежали в яме, и съехать с горы было нельзя",
