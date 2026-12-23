@@ -138,6 +138,8 @@ export const WORLDS = [
   { seed: 20270102, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 137 },
   // gw 138: the hall of a place without stilts is built (34_settle_plan.js LMK_HALL_GW)
   { seed: 20270103, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 138 },
+  // gw 139: nothing made stands across the way out of a door (34_settle_plan.js DOOR_FREE_GW)
+  { seed: 20270104, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 139 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -416,7 +416,8 @@ Bldg.MK = {
   // a car wash: a box with a tunnel through it, brushes inside
   wash(H, F, C, R) {
     const fh = 18, v = F.on(0, -10, F.len - 1, -(F.dep - 1), 0, fh, { wl: R.pick([C.white, C.blue, C.yellow]), w2: C.blue, fh, door: F.dir, dw: 7, dh: 14, gl: 0, acc: 2, par: 2, rt: 'flat', rid: C.conc });
-    F.paint(0, 0, F.len - 1, -9, SM.LOT); F.bx(F.mid - 7, -1, -1, F.mid + 7, -8, -1, C.water);
+    const fl = ((H.L || 0).T || 0).gw >= DOOR_FREE_GW;   // the apron before the bay: a floor with a drain across it (it was a sheet of water set into the ground: no place to stand before the door)
+    F.paint(0, 0, F.len - 1, -9, SM.LOT); F.bx(F.mid - 7, -1, -1, F.mid + 7, -8, -1, fl ? C.hard : C.water); if (fl) F.bx(F.mid - 7, -5, -1, F.mid + 7, -5, -1, C.dark);
     F.bx(2, 1, fh - 6, F.len - 3, 1, fh - 2, C.blue); for (let u = 4; u < F.len - 4; u += 3) F.bx(u, 2, fh - 5, u, 2, fh - 3, C.white);
     F.ven([v], v, 'wash', 12);
   },
@@ -450,9 +451,11 @@ Bldg.MK = {
     const h = 20, gt = []; for (let g = -F.mid + 10; g < F.mid - 8; g += 14) gt.push(g);
     const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, h, { wl: H.L.bid(MAT.siding, R.pick(['#8a8f96', '#5a7a9a', '#a8a49c', '#6a7a6a'])), w2: C.dark, fh: h, gl: 0, acc: 4, par: 0, rt: 'gable', rid: C.grey, k: .22, o: 1, slab: 0, door: F.dir, dw: 4, dh: 15, gt, gx: F.hz ? 1 : 0 });
     F.paint(0, 1, F.len - 1, 10, SM.LOT); F.bx(0, 1, 0, F.len - 1, 4, 1, C.hard);   // the loading dock: one step high, a person steps up onto it
-    for (let i = 0; i < 4; i++) { const u = R.int(2, F.len - 8); F.bx(u, 6, 0, u + 4, 8, 1, C.wood); F.bx(u, 6, 2, u + 4, 8, 4, H.L.bid(MAT.plain, '#b8905a')); }
-    const lu = gt.length > 1 ? F.mid + gt[1] - 4 : 2, col = R.pick([C.white, C.blue, C.red]);   // the lorry backed up to a door
-    F.bx(lu, 5, 0, lu, 26, 1, C.black); F.bx(lu + 8, 5, 0, lu + 8, 26, 1, C.black); F.bx(lu, 5, 2, lu + 8, 20, 11, col, 1); F.bx(lu, 21, 2, lu + 8, 27, 9, C.red, 1); F.bx(lu + 1, 27, 6, lu + 7, 27, 8, C.glass);
+    const free = ((H.L || 0).T || 0).gw >= DOOR_FREE_GW, off = u => !free || u + 4 < F.mid - 3 || u > F.mid + 3;   // (the way out of the door stays free: a stack or the lorry before it goes elsewhere)
+    for (let i = 0; i < 4; i++) { const u = R.int(2, F.len - 8); if (!off(u)) continue; F.bx(u, 6, 0, u + 4, 8, 1, C.wood); F.bx(u, 6, 2, u + 4, 8, 4, H.L.bid(MAT.plain, '#b8905a')); }
+    let lu = gt.length > 1 ? F.mid + gt[1] - 4 : 2; const col = R.pick([C.white, C.blue, C.red]);   // the lorry backed up to a door
+    if (!(lu + 8 < F.mid - 3 || lu > F.mid + 3) && free) { const g = gt.find(g => F.mid + g + 4 < F.mid - 3 || F.mid + g - 4 > F.mid + 3); lu = g != null ? F.mid + g - 4 : -99; }
+    if (lu > -99) { F.bx(lu, 5, 0, lu, 26, 1, C.black); F.bx(lu + 8, 5, 0, lu + 8, 26, 1, C.black); F.bx(lu, 5, 2, lu + 8, 20, 11, col, 1); F.bx(lu, 21, 2, lu + 8, 27, 9, C.red, 1); F.bx(lu + 1, 27, 6, lu + 7, 27, 8, C.glass); }
     F.ven([v], v, 'warehouse', 12);
   },
   // a building site: a hoarding, the concrete frame of a block going up, a tower crane, sand, bricks, a site cabin

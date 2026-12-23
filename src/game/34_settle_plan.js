@@ -2,6 +2,10 @@
 // Extends Settle (34_settle.js) with incremental generator planning (Settle.plan, Settle.step, planG),
 // architectural volume/civic/landmark assembly (Settle.arch), and Lv level B (block) records.
 const LMK_HALL_GW = 138;   // worlds where the hall of a place without stilts is built (its floor had no height: nothing of it was drawn)
+// worlds where nothing made stands across the way out of a door (docs/ARCHITECTURE.md "Every door and every yard has its way"):
+// the gate of an allotment is before the door of its arbour, the apron of a car wash is a floor, the pallets and the lorry of a warehouse
+// keep off its door (37_estate.js, 79_bldg.js), a bus stop stands clear of the doors of the street
+const DOOR_FREE_GW = 139, DOOR_WAY = 12;
 const SettlePlan = {
   // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
   doorRect(v) {
@@ -596,10 +600,20 @@ yield 'footpaths';
       got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if ((v === WALK || v === PLAZA || (!SW && v === 0)) && !underRd(x, z, 2) && !fore(x, z, 2)) A.lamp(ox + x, oz + z); }
     P.stops = [];
-    for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
+    // the way out of a door (DOOR_FREE_GW): the strip of DOOR_WAY cells straight out of every door on the ground; a stop keeps its shelter out of it
+    let ways = null; const inWay = (x, z, hz, sg) => {
+      if (!((P.L && P.L.T || 0).gw >= DOOR_FREE_GW)) return false;
+      if (!ways) { ways = []; for (const b of P.bld) for (const v of b.vols) { if (v.lo || v.door < 0 || v.y0 > 3 || v.F && v.F.pr) continue; const d = v.door, c = d & 1 ? v.z0 + ((v.z1 - v.z0 + 1) >> 1) : v.x0 + ((v.x1 - v.x0 + 1) >> 1);
+        ways.push(d === 0 ? [c - 3, v.z0 - DOOR_WAY, c + 3, v.z0 - 1] : d === 2 ? [c - 3, v.z1 + 1, c + 3, v.z1 + DOOR_WAY] : d === 1 ? [v.x1 + 1, c - 3, v.x1 + DOOR_WAY, c + 3] : [v.x0 - DOOR_WAY, c - 3, v.x0 - 1, c + 3]); } }
+      const a0 = -5, a1 = 7, b0 = Math.min(-2 * sg, sg), b1 = Math.max(-2 * sg, sg), X0 = ox + x + (hz ? a0 : b0), X1 = ox + x + (hz ? a1 : b1), Z0 = oz + z + (hz ? b0 : a0), Z1 = oz + z + (hz ? b1 : a1);
+      return ways.find(w => w[0] <= X1 && w[2] >= X0 && w[1] <= Z1 && w[3] >= Z0) || null;
+    };
+    // (the stops of an avenue are set with its bays, before the houses: one that a door came to open onto is left a sign on its post, off the way)
+    const bare = b => { const w = inWay(b[0], b[1], b[2], b[3]); if (!w) return 0; const c = b[2] ? ox + b[0] + 7 : oz + b[1] + 7; return (b[2] ? c >= w[0] - 1 && c <= w[2] + 1 : c >= w[1] - 1 && c <= w[3] + 1) ? -1 : 1; };
+    for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3], bare(b)); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { let x = b[0], z = b[1];
-      if (KERB) { const here = a => { const X = b[2] ? x + a : x, Z = b[2] ? z : z + a; return X >= 8 && Z >= 8 && X < S - 8 && Z < S - 8 && m[Z * S + X] === WALK && !fore(X, Z, 5) && stopOk(X, Z, b[2], b[3]); }, a = stopAt(6, here); if (a === null) continue; if (b[2]) x += a; else z += a; }
-      if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || fore(x, z, 5) || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
+      if (KERB) { const here = a => { const X = b[2] ? x + a : x, Z = b[2] ? z : z + a; return X >= 8 && Z >= 8 && X < S - 8 && Z < S - 8 && m[Z * S + X] === WALK && !fore(X, Z, 5) && stopOk(X, Z, b[2], b[3]) && !inWay(X, Z, b[2], b[3]); }, a = stopAt(6, here); if (a === null) continue; if (b[2]) x += a; else z += a; }
+      if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || fore(x, z, 5) || inWay(x, z, b[2], b[3]) || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK || fore(x, z, 3)) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     yield 'lamps';
     // --- the one-way lanes that would cut a part of the town off become two-way there (Street.joinG), then the markings. After the
@@ -718,9 +732,10 @@ yield 'urban';
         if (hz) { box(x - 2, 0, z, x - 2, 0, z, k); box(x + 2, 0, z, x + 2, 0, z, k); box(x - 2, 1, z - sg, x + 2, 1, z, w); box(x - 2, 2, z + sg, x + 2, 3, z + sg, w); box(x - 2, 0, z + sg, x - 2, 1, z + sg, k); box(x + 2, 0, z + sg, x + 2, 1, z + sg, k); }
         else { box(x, 0, z - 2, x, 0, z - 2, k); box(x, 0, z + 2, x, 0, z + 2, k); box(x - sg, 1, z - 2, x, 1, z + 2, w); box(x + sg, 2, z - 2, x + sg, 3, z + 2, w); box(x + sg, 0, z - 2, x + sg, 1, z - 2, k); box(x + sg, 0, z + 2, x + sg, 1, z + 2, k); }
       },
-      // a bus stop: a glass shelter with a bench and a sign post
-      stop(x, z, hz, sg) {
+      // a bus stop: a glass shelter with a bench and a sign post; bare ±1: the sign on its post alone, at that end
+      stop(x, z, hz, sg, bare) {
         const k = I.dark, g = I.glass, sign = I.awn[1], p = (a, y0, b, a1, y1, b1, id) => hz ? box(x + a, y0, z + b * sg, x + a1, y1, z + b1 * sg, id) : box(x + b * sg, y0, z + a, x + b1 * sg, y1, z + a1, id);
+        if (bare) { p(7 * bare, 0, 0, 7 * bare, 13, 0, k); p(7 * bare, 11, -1, 7 * bare, 13, -1, sign); return; }
         p(-5, 0, 1, -5, 11, 1, k); p(5, 0, 1, 5, 11, 1, k); p(-4, 2, 1, 4, 10, 1, g); p(-5, 12, -2, 5, 12, 1, k);
         p(-3, 1, 0, 3, 1, 0, I.floor); p(-3, 0, 0, -3, 0, 0, k); p(3, 0, 0, 3, 0, 0, k);
         p(7, 0, 0, 7, 13, 0, k); p(7, 11, -1, 7, 13, -1, sign);

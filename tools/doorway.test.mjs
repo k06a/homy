@@ -17,7 +17,11 @@
 // taken cell: the yard of a school behind its fence, the wall of a hospital, a car park, water).
 // The rule (FACE_GW, 34_settle.js; docs/ARCHITECTURE.md "Every door and every yard has its way"): a lot faces a way first; a lot that
 // sees none keeps its front open; the door is put last on the side that sees furthest; a house no way comes up to gets its own footpath.
-// What is left, by class (list BY=1): car washes whose bay has no floor before it, fire stations, car dealers and fuel stations whose
+// Nothing of a lot's own stands across the way out of its door (DOOR_FREE_GW, 34_settle_plan.js): the gate of an allotment is before the door
+// of its arbour (the arbour stands at an end of its plot and the gate stood on the plot's axis: the door looked at its own pickets), the
+// apron of a car wash is a floor (it was a sheet of water set into the ground), the stacks and the lorry of a warehouse keep off its
+// door. These three classes are held at none.
+// What is left, by class (list BY=1): fire stations, car dealers and fuel stations whose
 // door looks at their own forecourt, a gym beside a house in a village, village barns and houses with something of their own yard
 // before the door. The sheds of gardens open into their gardens and are looked at by tools/gardens.test.mjs.
 import fs from 'node:fs';
@@ -31,8 +35,8 @@ const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242
 // the share of the doors of each kind of settlement that may fail each check (what is left is named in the architecture; they only fall)
 // (measured at the gate over the 12 worlds: ahead 9 / 11 / 6, way 1 / 0 / 0, front 4 / 10 / 6 of 758 / 1477 / 959 doors; worlds made before
 // the gate are only measured: GW=100 shows 13 % and 20 % of the doors of towns and cities with something across the way)
-const MAX = { step: [0, 0, 0], ahead: [.014, .012, .014], way: [.002, .001, .001], front: [.007, .008, .012] };
-const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, t0 = performance.now(); let towns = 0, pics = 0;
+const MAX = { step: [0, 0, 0], ahead: [.004, .005, .004], way: [0, 0, 0], front: [.006, .005, .007] };   // (gw 139: ahead 2 / 7 / 1, way none, front 4 / 7 / 3 doors of 707 / 1688 / 519)
+const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, own = {}, t0 = performance.now(); let towns = 0, pics = 0;
 for (const [i, seed] of seeds.entries()) {
   const site = SITES[i % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -77,6 +81,7 @@ for (const [i, seed] of seeds.entries()) {
         if (got < 0) fails.push(`way: no street within ${LIM} steps (the nearest is ${Math.round(d0)} cells off)`);
       }
       if (ds[d] > near + SLACK) fails.push(`front: the street is ${ds.map(q => q > FAR ? '-' : q).join(' / ')} cells ahead of sides 0..3`);
+      for (const f of fails) if (f.startsWith('ahead')) { const o = b.arb ? 'an arbour of an allotment (its gate is before its door)' : what(X, b) === 'shop:wash' && f.includes('no ground') ? 'a car wash (a floor before its bay)' : what(X, b) === 'shop:warehouse' && f.includes('a block') ? 'a warehouse (its stacks and its lorry keep off its door)' : ''; if (o) own[o] = (own[o] || 0) + 1; }
       for (const f of fails) { const k = f.split(':')[0]; bad[k][K]++; const kk = KIND[K] + ' ' + what(X, b) + ' ' + f.replace(/ \d+ cells out| within.*|: the street.*/, ''); by[kk] = (by[kk] || 0) + 1; }
       if (fails.length && cmd === 'list') console.log(`  seed ${seed} ${site} ${KIND[K]} ${s.name}: ${what(X, b)} at ${v.x0},${v.z0}..${v.x1},${v.z1} door to side ${d} at ${dx},${dz}: ${fails.join('; ')}${b.src ? ' ' + b.src : ''}`);
       if (fails.length && pics < +(process.env.PIC || 0) && (!process.env.ONLY || fails.join().includes(process.env.ONLY)) && (process.env.K == null || +process.env.K === K) && (!process.env.WHAT || what(X, b).includes(process.env.WHAT))) { pics++;
@@ -85,7 +90,8 @@ for (const [i, seed] of seeds.entries()) {
     }
   }
 }
-let fail = 0; const pc = (a, k) => (a / (n[k] || 1) * 100).toFixed(1) + ' %';
+let fail = 0; for (const [k, c] of Object.entries(own)) if (GW >= 139) { fail++; console.log(`✗ ${c} doors of ${k} have something of their own lot across the way out`); }
+const pc = (a, k) => (a / (n[k] || 1) * 100).toFixed(1) + ' %';
 for (const c of ['step', 'ahead', 'way', 'front']) for (let k = 0; k < 3; k++) if (bad[c][k] > MAX[c][k] * n[k]) { fail++; console.log(`✗ ${KIND[k]}: ${bad[c][k]} of ${n[k]} doors fail "${c}" (${pc(bad[c][k], k)}, at most ${(MAX[c][k] * 100).toFixed(1)} %)`); }
 if (process.env.BY || cmd === 'list') for (const [k, c] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(String(c).padStart(6), k);
 console.log(`gw ${GW}: ${towns} settlements, doors ${n.map((c, k) => c + ' ' + KIND[k]).join(', ')}`);

@@ -445,7 +445,9 @@ const Estate = {
     // the fences: the front with a gate (and a wide one for the car), the sides, the back
     const flip = (run.bi & 1) === 1, gw = g.GW, dw = gw || (T.park === 'drive' ? 18 : 0), gA0 = flip ? a0 + g.SD : a1 - g.SD - dw + 1, gA1 = gA0 + dw - 1;   // the garage strip, the drive in front of it
     const hA0 = gw ? (flip ? gA1 + 2 : a0 + g.SD) : a0 + g.SD, hA1 = gw ? (flip ? a1 - g.SD : gA0 - 2) : a1 - g.SD;
-    const mid = (hA0 + hA1) >> 1;
+    // an arbour stands at an end of its strip: where (drawn before the fence, so that the gate comes before its door)
+    const aw = Math.min(hA1 - hA0, Math.round(4 * EST_C * EST_K)), aS = !T.liv && (P.L && P.L.T || 0).gw >= DOOR_FREE_GW ? (R() < .5 ? hA0 : hA1 - aw) : null;
+    const mid = aS != null ? aS + (aw >> 1) : (hA0 + hA1) >> 1;
     if (T.fe !== 'none') {
       const front = T.fe === 'privacy' ? null : [[mid - 3, mid + 3]].concat(dw ? [[gA0 - 1, gA1 + 1]] : []);
       if (front) { this.fenceB(q, B, a0, 0, a1, 0, front[0], front[1]); if (q.YD) this.gate(q, B, front[0][0], front[0][1], 0, 1); }
@@ -458,7 +460,7 @@ const Estate = {
     const o = { n: T.n, fa: q.fa || fa.fa, roof: fa.roof === 'gf' ? R.pick(['gf', 'ef']) : fa.roof === 'hip' ? R.pick(['hip', 'hip', 'ef']) : fa.roof, k: fa.k || [.7, 1.1], fg: [g.FS, g.FS], hw: [Math.min(g.HW, hA1 - hA0 - 3), Math.min(g.HW, hA1 - hA0 - 3)], hd: [g.HD, g.HD], gard: 0, porch: T.st ? 0 : .5, chim: T.key === 'snt' || T.key === 'kp' ? 1 : 0, dorm: 0, wing: T.key === 'kp' ? .4 : 0, treeP: 0, beds: T.liv ? 1 : 0, st: T.st ? 9 : 0 };
     const nb = P.bld.length, nh = P.homes.length;
     if (T.liv) K.house(r0, q.A.gar.W(r0), r0.dir, 1, o);
-    else this.arbour(q, B, hA0, g.FS, hA1, run);
+    else this.arbour(q, B, hA0, g.FS, hA1, run, aS);
     if (!T.liv) { for (let i = nb; i < P.bld.length; i++) P.bld[i].arb = 1; }
     void nh;
     if (gw) {   // the garage beside the house, its door to the drive; the drive itself
@@ -530,8 +532,8 @@ const Estate = {
     if (along) { go(lo, p[1], cut, p[1], ga); go(cut + 1, p[1], hi, p[1], gb); } else { go(p[0], lo, p[0], cut, ga); go(p[0], cut + 1, p[0], hi, gb); }
   },
   // an arbour of an allotment (24 m² with its porch, not for living): the town's architect builds it, no household moves in
-  arbour(q, B, hA0, b0, hA1, run) {
-    const { g, K, F, R } = q, P = q.P, w = Math.min(hA1 - hA0, Math.round(4 * EST_C * EST_K)), d = Math.round(5 * EST_C * EST_K), a0 = R() < .5 ? hA0 : hA1 - w;
+  arbour(q, B, hA0, b0, hA1, run, aS) {
+    const { g, K, F, R } = q, P = q.P, w = Math.min(hA1 - hA0, Math.round(4 * EST_C * EST_K)), d = Math.round(5 * EST_C * EST_K), a0 = aS != null ? aS : R() < .5 ? hA0 : hA1 - w;
     const p = B(a0, b0), p2 = B(a0 + w - 1, b0 + d - 1), r0 = F.rc(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), run.face);
     const mm = K.mass([r0.x0 + P.ox, r0.z0 + P.oz, r0.x1 + P.ox, r0.z1 + P.oz], r0.dir, { n: 1, fa: 'dch', roof: R.pick(['gf', 'ef']), k: .8, wl: R.pick(K.TH.walls), w2: R.pick(K.TH.tr), ac: R.pick(K.TH.ac) });
     q.A.gar.build(mm.vols);

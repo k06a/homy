@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  727: {
+    ru: [
+      "🚪 Перед дверью больше ничего не стоит: калитка садового участка встала напротив двери домика, перед автомойкой пол со стоком вместо лужи, склад не загораживает вход штабелями и грузовиком",
+      "🚏 Автобусная остановка не встаёт в калитке дома: у чужой двери остаётся только столб со знаком",
+      "🌍 Версия мира 139: правки видны в новых мирах, старые сохранения остаются как были",
+    ],
+    en: [
+      "🚪 Nothing stands before a door any more: the gate of an allotment is before the door of its arbour, a car wash has a floor with a drain instead of a puddle, a warehouse keeps its stacks and its lorry off its entrance",
+      "🚏 A bus stop no longer stands in the gate of a house: before somebody's door only the sign on its post is left",
+      "🌍 World version 139: the changes show in new worlds, old saves stay as they were",
+    ],
+  },
   726: {
     ru: [
       "🏛️ В городах, где дома не стоят на сваях, появился общий зал: участок под него в центре города был, а самого здания не было",

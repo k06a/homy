@@ -4457,11 +4457,18 @@ village door opens onto its porch, and the porch is not a wall in the way.
 7. A way through a room is part of the room's plan: where the residents of the flats above walk through a dining room to their
    stairs, the tables stop short of the back line in the columns of their way (`47_venue.js`; a table for four between the main
    aisle and the side wall shut it).
+8. The way out of a door is kept by whoever builds near it, the lot's own maker first (`DOOR_FREE_GW`, world version 139). The gate
+   of an allotment is cut before the door of its arbour (the arbour stands at an end of its plot and the gate stood on the plot's
+   axis: the door looked at its own pickets and the path ran along them). The apron before the bay of a car wash is a floor with a
+   drain (it was a sheet of water set into the ground). The stacks and the lorry of a warehouse keep off its door. A bus stop keeps
+   its shelter out of the strip of `DOOR_WAY` cells before every door of its street; a stop of an avenue, set with its bays before
+   the houses, is left a sign on its post where a door came to open onto it (a shelter stood in the gate of a village house, its
+   glass across the door).
 
 **Tests.** `tools/doorway.test.mjs` draws every settlement of 12 worlds as the game draws it and looks out of every door: a place to
 stand (`step`), nothing across the way for 1.6 m (`ahead`), a walk to a street that is not round the block (`way`), the side of the
-house that sees a street (`front`); the shares that may fail only fall, and what is left is named in the test (car washes, fire
-stations and dealers whose door looks at their own forecourt, village barns). `tools/gardens.test.mjs` lets the walker loose from the
+house that sees a street (`front`); the shares that may fail only fall, and what is left is named in the test (fire
+stations and dealers whose door looks at their own forecourt, village barns), and the classes of point 8 are held at none. `tools/gardens.test.mjs` lets the walker loose from the
 streets only and wants it in every garden and inside every garden building of every kind of estate, glass in the walls of each, an
 open gate in every back fence, and a share of finds that is neither nothing nor everything.
 
