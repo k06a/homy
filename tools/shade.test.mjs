@@ -35,7 +35,7 @@ const d = R.disc && R.disc.d;
 ok(d && d[0] === 0 && Math.abs(d[1] - .463) < .002 && Math.abs(d[2] - 4.625) < .01, 'the sun\'s disc is 0.53° across: its radius 100 and 1000 cells from the caster is 0.46 and 4.6 cells: ' + JSON.stringify(d));
 for (const [name] of CASES) {
   const r = R[name]; if (!r) { ok(false, name + ': no picture'); continue; }
-  ok(r.ok && r.dark / r.n < .02, name + ' (sun ' + r.Ly + '): no map shades what is past its range (' + r.dark + ' of ' + r.n + ' texels darker than with maps that reach everything, the darkest ' + r.min + ')');
+  ok(r.ok && r.n > 400 && r.dark / r.n < .02, name + ' (sun ' + r.Ly + '): no map shades what is past its range (' + r.dark + ' of ' + r.n + ' texels darker than with maps that reach everything, the darkest ' + r.min + ')');
 }
 { const a = R[CASES[0][0]] || {}, b = R[CASES[1][0]] || {}, e = R[CASES[3][0]] || {};
   ok(a.own < .62, 'the player\'s own shadow from 12 m up is whole (the sea in it ' + a.own + ' of its brightness without it)');
