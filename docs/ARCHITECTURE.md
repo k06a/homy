@@ -486,7 +486,9 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   the page; after a death a picture sharper than the default comes back one step coarser and says so (as a display mode that
   failed is taken back), on evidence and not on a guess. Measured in a one-worker page in flight: the screen's own pixels cost
   84 MB of targets against 21 at the default, the far view cut to its floor gave nothing back, and a near ring drawn in left
-  holes under the player, so the picture is the only lever there. The row of the slider names its two ends by
+  holes under the player, so the picture is the only lever there. The same step is
+  taken before the page ends: past 1.2 of the budget a picture sharper than the default goes one step coarser while the
+  visit lives, stored and said in a message; the default and coarser pictures are never touched by memory. The row of the slider names its two ends by
   what they are now: the size of the picture on its left, the measured frames a second on its right. There is no second slider
   for a rate to hold: two controls over one trade contradict each other, so there is one. A headset keeps the old law, its rate is not a taste: there the quality still gives way to the frame. A headset keeps its own law (its pixels follow `q`), automated pictures keep a fixed size. The
   `?perf` report carries the state of the controller (`ctl`: which cap or ceiling holds the distance where it

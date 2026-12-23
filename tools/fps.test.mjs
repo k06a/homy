@@ -71,6 +71,15 @@ async function run(name, ms, sec, o = {}) {
   ok(b.end === 5 && b.Q.rb === 1, `while the land is being made nothing farther is asked for (Q ${b.end.toFixed(1)}, ×${b.Q.rb})`);
   ok(c.end > 5, `at rest it is (Q ${c.end.toFixed(1)})`);
 }
+// the count far past the budget with the picture at the screen's own pixels: one step coarser while the visit lives, never past the
+// default; a small overrun and a default picture are left alone
+{
+  const scr = (W, Q) => { const C = W.ctx, win = C.window || C; C.innerWidth = 440; C.innerHeight = 796; win.devicePixelRatio = C.devicePixelRatio = 3; Q.lock = null; Q.pkT = 0; };
+  const go = (pk, o) => run('pk' + pk + o, () => 1000 / 60, 40, { q0: 4, mcap: 4, pre: (Q, W) => { scr(W, Q); Q.pk = pk; W.Mem.over = () => o; } });
+  const a = await go(1, 1.4), kd = a.Q.kd(), b = await go(1, 1.1), c = await go(0, 1.4);
+  ok(kd === 2 && a.Q.pk === 2 && b.Q.pk === 1 && c.Q.pk === 0, `at ×1.4 of the budget the screen's own pixels go one step back and stop at the default (step ${a.Q.pk} of default ${kd}); at ×1.1 the picture stays (${b.Q.pk}); the default is not touched (${c.Q.pk})`);
+  a.Q.pk = 0; a.Q.lock = 3;
+}
 // after a death the picture the player had made sharper than the default comes back one step coarser, once; the default is left alone
 {
   const W = await game(), Q = W.Quality, M = W.Mem, C = W.ctx, win = C.window || C, was = { d: M.died, pk: Q.pk, w: C.innerWidth, h: C.innerHeight, r: C.devicePixelRatio };

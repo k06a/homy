@@ -111,7 +111,7 @@ const Quality = {
   // The distance is cheap in memory (far land is coarse land): on a phone at the bottom of its ladder the whole way from 5700 cells to
   // 60000 added 11 MB, 6% of its budget. The line of 85% was drawn for steps of the picture (47 MB at once), which are not the
   // controller's any more, and it held that phone at 1700 cells with the count at 92%. A flat screen rises up to QRISE.
-  QRISE: .96, MWAIT: 27000, MGAIN: .015, mDeaf: 0, mdw: 120000, mS: null,
+  QRISE: .96, MWAIT: 27000, MGAIN: .015, PK_AT: 1.2, PK_WAIT: 10000, pkT: 0, mDeaf: 0, mdw: 120000, mS: null,
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -133,6 +133,12 @@ const Quality = {
     // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
+    // A PICTURE THE DEVICE CANNOT HOLD STEPS BACK BEFORE THE PAGE ENDS. The same step after() takes once the page has died, taken while
+    // the visit still lives: past PK_AT of the budget a picture sharper than the default goes one step coarser, is stored and says
+    // so; the slider brings it back. Only the sharper steps: at the default the overrun is not the picture's. A step every PK_WAIT.
+    if (mo > this.PK_AT && this.lock == null && !vr && this.pk && this.pk < this.kd() && t > this.pkT) { this.pkT = t + this.PK_WAIT; const was = this.size().join('×'); this.pick(this.pk + 1);
+      Log.add('mem', `over budget ×${mo.toFixed(2)}: the picture goes from ${was} to ${this.size().join('×')}`);
+      if (!IN_WORKER) toast(tr('🔍 Памяти мало: картинка стала на шаг грубее. Ползунок 🔍 в ☰', '🔍 Memory is low: the picture is one step coarser. The 🔍 slider in ☰'), 7000); }
     // A STEP DOWN IS JUDGED WHEN THE WORLD HAS TAKEN IT. The view moves to a shorter distance over seconds and the far tiles are dropped
     // after that, so the count answers late: a guard that looked again every three seconds halved the reach four times for an
     // overrun of 1% (60000 cells to 3750). The next step waits until the view stands at its new distance with the land at rest

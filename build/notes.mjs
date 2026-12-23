@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  714: {
+    ru: [
+      "🔍 Если на самой чёткой картинке память на исходе, игра сама делает картинку на шаг грубее и говорит об этом, не дожидаясь вылета. Вернуть чёткость можно ползунком 🔍 в ☰",
+    ],
+    en: [
+      "🔍 When memory runs low at the sharpest picture, the game takes the picture one step coarser by itself and says so, before the page is closed. The 🔍 slider in ☰ brings the sharpness back",
+    ],
+  },
   713: {
     ru: [
       "🛒 В новых мирах (версия мира 134) у небольших жилых кварталов появился свой продуктовый: первые магазины приходят в квартал уже с восьмым домом, а не с десятым, и кварталы на восемь или десять домов больше не остаются без магазина. Уже созданные миры не меняются",
