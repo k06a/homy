@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  713: {
+    ru: [
+      "🛒 В новых мирах (версия мира 134) у небольших жилых кварталов появился свой продуктовый: первые магазины приходят в квартал уже с восьмым домом, а не с десятым, и кварталы на восемь или десять домов больше не остаются без магазина. Уже созданные миры не меняются",
+    ],
+    en: [
+      "🛒 In new worlds (world version 134) small residential quarters have a grocery of their own: the first shops come to a quarter with its eighth home, not its tenth, and quarters of eight to ten homes are no longer left without a shop. Worlds already made do not change",
+    ],
+  },
   712: {
     ru: [
       "🔍 Если на самой чёткой картинке игре не хватило памяти и страницу закрыло, после перезапуска картинка будет на шаг грубее, и игра скажет об этом: вылет больше не повторяется по кругу",
