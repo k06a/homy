@@ -30,7 +30,7 @@ await page.evaluate(() => {
   window.BOARD = () => {
     const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5));
     p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true);
-    const n = D.find(p); D.near = n; const lab = (D.btn() || '').replace(/<[^>]+>/g, '');
+    const n = D.find(p); D.near = n; const lab = G.loc(D.btn() || '').replace(/<[^>]+>/g, '');   // (a string of the game is a key until it is shown: G.loc reads it)
     G.Walk.act('ride'); RUN(() => !D.tr, 5);
     return { n: n && n.n, lab, seat: G.Walk.seat, ride: G.Walk.ride === u, st: T.st };
   };

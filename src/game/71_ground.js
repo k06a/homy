@@ -120,10 +120,27 @@ const Ground = {
   // ---- where the blocks are not made yet ----
   fastRaw(w, x, z) {
     const T = w.T;
+    this.untold = false;
     if (!w.readyAt || w.readyAt(x, z, x, z)) { const q0 = T.q; T.q = 0; const h = T.at(x, z); T.q = q0; return h; }
-    const fl = T.flatAt(x, z);
-    T.rd = 0; T.rdb = 0; T.dk = null; T.rdg = 0; T.tn = 0; T.lk = 0;
-    return fl > .999 ? LG : fl > 0 ? T.nat(x, z) * (1 - fl) + LG * fl : T.nat(x, z);
+    this.untold = true;
+    const fl = T.flatAt(x, z), nat = fl > .999 ? LG : fl > 0 ? T.nat(x, z) * (1 - fl) + LG * fl : T.nat(x, z);
+    T.rd = 0; T.rdb = 0; T.dk = this.decks(w, x, z, nat); T.rdr = null; T.rdg = 0; T.tn = 0; T.lk = 0;
+    return nat;
+  },
+  // the roads over or under the nature of a column whose land is not told yet, from the roads that are (their records carry their heights): nothing is made
+  // for the answer, a road whose heights are not there yet gives none. Without it a car on a bridge out there was given the water.
+  decks(w, x, z, nat) {
+    let out = null;
+    for (const r of Roads.listAvail(w, x, z, x, z)) {
+      const hy = r.hy; if (!hy || !(r.n > 1)) continue; let bi = -1, bd = 1e9, bt = 0;
+      for (let i = 0; i < r.n - 1; i++) {
+        const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (d < bd) { bd = d; bi = i; bt = t; }
+      }
+      if (bi < 0 || bd > r.w + 1) continue; const y = hy[bi] + (hy[bi + 1] - hy[bi]) * bt;
+      if (Math.abs(y - nat) > 1.5) (out || (out = [])).push({ r, y, d: bd, i: bi });   // (over the land, or under it where the land of a town or a cutting is not told: the nature alone can stand far over the road)
+    }
+    return out;
   },
   land(x, z) { return Math.ceil(Math.max(this.fastRaw(Walk.w, x, z), WL)); },
   under(x, z, y) { if (!Town.loaded(x, z)) return this.land(x, z); const g = this.at(x, z, y, GROUND.fly); return g == null ? y - 70 : g; },
@@ -184,6 +201,9 @@ const Ground = {
     if (T.deck(x, z, 0)) take(LG);
     if (tn) take(tn);
     if (dk) for (const e of dk) if (e.d <= e.r.w + 1) take(e.y);
+    /* (where the land is not told, the nature and the told roads are all that is known: a street of a town cut into a hill is neither. Who
+       comes with a level that nothing known is near keeps it until the land is told, and is neither lifted onto the deck over it nor onto the hill) */
+    if (this.untold && d > DRIVE_STEP + 1) return y;
     return b;
   },
 };

@@ -346,7 +346,12 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   found its own matter in its place and was put aside, a car by a whole length, a trailer turned straight (`tools/camp.test.mjs`,
   parts angle and pack). The level of a way is known to the generator
   before any block is made (`Ground.way`: the land a road lies on, a deck, the floor of a bore), and `Ground.road` keeps a subject on
-  it there and on the blocks where they are: a car that drives on out of the loaded land stays on its deck and in its bore. The same
+  it there and on the blocks where they are: a car that drives on out of the loaded land stays on its deck and in its bore. Where
+  the land of a column is not told yet (its facts have not come from the workers, and nothing is made in a frame), the nature alone
+  is known, and it is not the ground: a bridge stands over it, a town cut into a hill lies far under it. There the told records of the
+  roads answer (`Ground.decks`: a road carries its heights), and who comes with a level that nothing known is near keeps that level
+  until the land is told (`Ground.untold`). Before, a car on a bridge out there was given the water, and one on the street of a town in
+  a hill was lifted onto the deck over it (`tools/taxi.deck.test.mjs`). The same
   holds for a remark about one case: when one subject is seen in the wrong place, the question to ask is which answer of the world it
   was given and who else is given the same one. `tools/spawn.test.mjs` is a critic over worlds (three fixed seeds and one drawn anew
   on every run): on every point of every road, wherever the world lays it, a subject that keeps to it by its level, by the road or by

@@ -3,6 +3,14 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  723: {
+    ru: [
+      "🌉 Машины далеко от игрока, где земля ещё не дорисована, остаются на мосту и на своей улице: раньше им могли выдать воду под мостом или холм над улицей",
+    ],
+    en: [
+      "🌉 Cars far from the player, where the land is not drawn yet, stay on their bridge and on their street: before, they could be given the water under the bridge or the hill over the street",
+    ],
+  },
   722: {
     ru: [
       "🧱 Кусок мира, который строится в тот момент, когда память ядра растёт, больше не может получить сетку с пропавшими слоями: копия куска для ядра делается заново",
