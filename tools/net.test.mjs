@@ -298,6 +298,8 @@ try {
   await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Net.cr = 1; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 4, z, w.bid(1, '#445566')], [x, y + 5, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
   await until(host, `!!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'two more blocks of the guest'); assert.deepEqual(await L(), [l0[0] + 1, l0[0] + 1], 'made at once, they are one action');
   assert.equal(await host.evaluate(u => { const l = G.Net.logs.get(u), e = l.list[l.at - 1]; return e.cr + G.Net.logName(e)[0]; }, uid), '1💥');
+  // (the log is packed as time goes by: Hist.tidy. Taking actions back reads the packed record)
+  { const [packed, bytes, cells] = await host.evaluate(u => { const l = G.Net.logs.get(u).list; for (const e of l) e.rec.seal(); return [l.every(e => e.rec.zip || !e.rec.length), l.reduce((n, e) => n + (e.rec.zip ? e.rec.bytes : 0), 0), l.reduce((n, e) => n + e.rec.length, 0)]; }, uid); assert.ok(packed, 'the log of a guest is packed'); console.log(`the guest's log: ${cells} changes in ${bytes} bytes`); }
   await tap(host, '#netm [data-act=net-undo]');
   await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]}) && !G.Walk.w.get(${at[0]},${at[1] + 4},${at[2]})`, 'the owner\'s undo of the guest\'s action reaches the guest'); assert.equal(await cell(host, at[0], at[1] + 4, at[2]), '');
   await host.evaluate(u => G.Net.logOpen(u), uid); assert.equal(await host.evaluate(() => document.querySelectorAll('#netu .hr').length), l0[0] + 2); await shot(host, 'player-actions');

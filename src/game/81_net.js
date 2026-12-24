@@ -99,6 +99,7 @@ const QR = {
 
 // A minimal MQTT 3.1.1 client lives in 81_net_sync.js (Mq)
 const NET_DIRECT = 12000, NET_ROUND = 30000;
+const NET_LOGB = 1 << 20;   // the bytes the owner keeps of what one guest changed, to take it back (Net.logTrim)
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];
 const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'sz0-', 'sz0+', 'sz1-', 'sz1+', 'sz2-', 'sz2+', 'r-ok', 'blk', 'pick', 'fill', 'area']);
@@ -540,8 +541,7 @@ const Net = {
       const pl = this.players.get(P.pid), L = this.logFor(P.uid), e = this.logEnt(L, true); if (o.c) e.cr = 1;
       const nk = this.nkIn(o.k);
       Flood.remote(P.pid, nk, () => this.blocksIn(o, bin, (x, y, z, old, id) => {
-        const k = x + ',' + y + ',' + z, c = e.cells.get(k);
-        if (c) c[4] = id; else { e.cells.set(k, [x, y, z, old, id]); L.cells++; }
+        e.rec.push(x, y, z, old, id);
       }, pl && pl.to));
       this.logTrim(L); Save.touch();
       this.cast(nk ? { t: 'b', f: P.pid, s: o.s, p: o.p, k: nk } : { t: 'b', f: P.pid, s: o.s, p: o.p }, bin);

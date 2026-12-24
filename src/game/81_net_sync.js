@@ -615,17 +615,20 @@ const NetSync = Object.assign(Net, {
     this.rosterPut();
   },
   // ---- guest action undo log ----
-  logFor(u) { let L = this.logs.get(u); if (!L) { L = { list: [], at: 0, cells: 0 }; this.logs.set(u, L); } return L; },
+  // A step is what a guest changed in a moment: rec, the record of cells of any command (Recs, 68_hist.js), packed once the next step
+  // begins or a few seconds later (Hist.tidy), and ops, the furniture
+  logFor(u) { let L = this.logs.get(u); if (!L) { L = { list: [], at: 0 }; this.logs.set(u, L); } return L; },
   logEnt(L, blocks) {
-    const t = now(); while (L.list.length > L.at) L.cells -= L.list.pop().cells.size;
+    const t = now(); L.list.length = L.at;
     const e = L.list[L.at - 1];
     if (e && t - e.t1 < (blocks && !e.ops.length ? 2500 : 500)) { e.t1 = t; return e; }
-    const q = { t1: t, T: Date.now(), cells: new Map(), ops: [], cr: 0 };
-    L.list.push(q); L.at = L.list.length; return q;
+    const q = { t1: t, T: Date.now(), rec: new Recs(8), ops: [], cr: 0 };
+    if (e) e.rec.seal(); L.list.push(q); L.at = L.list.length; return q;
   },
   logTrim(L) {
-    const e = L.list[L.at - 1]; if (e && !e.cells.size && !e.ops.length) { L.list.pop(); L.at--; }
-    while (L.list.length > 1 && (L.list.length > 200 || L.cells > 150000)) { L.cells -= L.list.shift().cells.size; L.at--; }
+    const e = L.list[L.at - 1]; if (e && !e.rec.length && !e.ops.length) { L.list.pop(); L.at--; }
+    let n = 0; for (const q of L.list) n += q.rec.bytes;
+    while (L.list.length > 1 && (L.list.length > 200 || n > NET_LOGB)) { n -= L.list.shift().rec.bytes; L.at--; }
   },
   logOp(op, back) {
     const w = Walk.w, r = op.r, i = this.find(r);
@@ -637,9 +640,9 @@ const NetSync = Object.assign(Net, {
     } else if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); }
   },
   logStep(e, back) {
-    const w = Walk.w, a = back ? 4 : 3, b = back ? 3 : 4;
+    const w = Walk.w;
     if (back) for (let k = e.ops.length - 1; k >= 0; k--) this.logOp(e.ops[k], true);
-    for (const c of e.cells.values()) if (w.get(c[0], c[1], c[2]) === c[a]) w.set(c[0], c[1], c[2], c[b]);
+    e.rec.net((x, y, z, was, to) => { if (w.get(x, y, z) === (back ? to : was)) w.set(x, y, z, back ? was : to); });
     if (!back) for (const op of e.ops) this.logOp(op, false);
   },
   logGo(u, k) {
@@ -659,7 +662,7 @@ const NetSync = Object.assign(Net, {
           at: l.at,
           list: l.list.map(e => {
             const c = [];
-            for (const q of e.cells.values()) c.push(q[0], q[1], q[2], ix(q[3]), ix(q[4]));
+            e.rec.net((x, y, z, a, b) => c.push(x, y, z, ix(a), ix(b)));
             return { T: e.T, cr: e.cr, c, ops: e.ops };
           }),
         };
@@ -677,12 +680,11 @@ const NetSync = Object.assign(Net, {
       for (const u in d.L) {
         const l = this.logFor(u);
         for (const e of d.L[u].list) {
-          const cells = new Map(), c = e.c;
+          const rec = new Recs(e.c.length / 5 | 0 || 1), c = e.c;
           for (let i = 0; i < c.length; i += 5) {
-            cells.set(c[i] + ',' + c[i + 1] + ',' + c[i + 2], [c[i], c[i + 1], c[i + 2], c[i + 3] ? ids[c[i + 3] - 1] : 0, c[i + 4] ? ids[c[i + 4] - 1] : 0]);
+            rec.push(c[i], c[i + 1], c[i + 2], c[i + 3] ? ids[c[i + 3] - 1] : 0, c[i + 4] ? ids[c[i + 4] - 1] : 0);
           }
-          l.list.push({ t1: -1e9, T: e.T, cr: e.cr, cells, ops: e.ops || [] });
-          l.cells += cells.size;
+          l.list.push({ t1: -1e9, T: e.T, cr: e.cr, rec, ops: e.ops || [] }); rec.seal();
         }
         l.at = clamp(d.L[u].at | 0, 0, l.list.length);
       }
@@ -696,7 +698,7 @@ const NetSync = Object.assign(Net, {
         : o.a === 0 ? ['🗑️', tr('Убрано: {0}', 'Removed: {0}', nm)] : ['🎨', tr('Перекрашено: {0}', 'Recoloured: {0}', nm)];
     }
     let add = 0, del = 0, n = 0;
-    for (const c of e.cells.values()) if (c[3] !== c[4]) { n++; if (!c[4]) del++; else if (!c[3]) add++; }
+    e.rec.net((x, y, z, a, b) => { n++; if (!b) del++; else if (!a) add++; });
     return e.cr ? ['💥', tr('Блоки убраны: {0}', 'Blocks removed: {0}', del)]
       : del === n ? ['⛏️', tr('Блоки убраны: {0}', 'Blocks removed: {0}', n)]
       : add === n ? ['🧱', tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n)]

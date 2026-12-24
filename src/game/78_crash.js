@@ -254,7 +254,7 @@ const Crash = {
   collapse(b, r) {
     const cmd = b.cmd, w = b.w; if (!cmd.on || w !== Walk.w || Hist.list.indexOf(cmd) < 0 || !r.idx.length) return;
     const nx = b.nx, nz = b.nz, before = cmd.rec.length, P = []; Net.cr = 1; this.wait.add(cmd);   // what comes down is checked once it lies (firm)
-    { const rc = cmd.rec, need = rc.n + 2 * r.idx.length + 16; if (rc.a.length < need) rc.size(need); }   // room for the cells and their landings at once, not doubling on the way (a blast: a million)
+    cmd.rec.room(2 * r.idx.length + 16);   // room for the cells and their landings at once, not doubling on the way (a blast: a million)
     for (let c = 0; c + 1 < r.comp.length; c++) {
       const cells = [];
       for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
@@ -317,7 +317,8 @@ const Crash = {
   // whole. The old landing is taken back (its record puts nothing) and the new one is added at the end of the command: undo walks
   // backwards, so the cell is emptied before what the blow took from there comes back
   // (a blast waits for its last look at the things around too: a thing that came down leaves the rubble that lay on it on nothing; Boom.after)
-  idle(c) { return c.on && !this.parts.some(p => p.cmd === c) && !this.list.some(p => p.cmd === c) && !(typeof Boom !== 'undefined' && (Boom.jobs.length || Boom.q.some(p => p.cmd === c) || Boom.aft.some(a => a.cmd === c))); },
+  idle(c) { return c.on && this.quiet(c); },
+  quiet(c) { return !this.parts.some(p => p.cmd === c) && !this.list.some(p => p.cmd === c) && !(typeof Boom !== 'undefined' && (Boom.jobs.length || Boom.q.some(p => p.cmd === c) || Boom.aft.some(a => a.cmd === c))); },
   firm(cmd) {
     const w = Walk.w; if (!cmd.on || !w) return 0; if (Hist.list.indexOf(cmd) < 0) { this.wets(cmd, w); return 0; }
     const R = cmd.rec, n = R.length, L = [];

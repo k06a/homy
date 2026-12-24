@@ -70,7 +70,7 @@ try {
     await ev('G.Crash.settle(); 1');
     return ev(`(() => { const w = G.Walk.w, a = H0, b = HANG(${x}, ${y}, ${z}, ${2 * R}, a), ex = [], M = {}; let n = 0;
       for (let i = 0; i < b.S.length; i++) if (b.S[i] === 1 && a.S[i] === 2) { n++; const X = i % b.nx + b.x0, Z = Math.floor(i / b.nx) % b.nz + b.z0, Y = Math.floor(i / (b.nx * b.nz)) + b.y0, id = b.ids[i], m = id ? w.pal[id][0] : 'thing'; M[m] = (M[m] || 0) + 1; if (ex.length < 6) ex.push([X, Y, Z, m]); }
-      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'); if (!c) throw new Error('the blast is not a step of the history: ' + JSON.stringify({ at: G.Hist.at, cells: G.Hist.cells, steps: G.Hist.list.map(c => c.e + ' ' + c.cells), jobs: G.Boom.jobs.length, charges: G.Boom.list.length }));
+      const c = G.Hist.list.slice(0, G.Hist.at).reverse().find(c => c.e === '🧨'); if (!c) throw new Error('the blast is not a step of the history: ' + JSON.stringify({ at: G.Hist.at, cells: G.Hist.bytes, steps: G.Hist.list.map(c => c.e + ' ' + c.cells), jobs: G.Boom.jobs.length, charges: G.Boom.list.length }));
       const R = c.rec; window.BC = c; window.RA0 = window.RA1; window.RA1 = []; for (let i = 0; i < R.length; i++) RA1.push(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); window.RW0 = window.RW1; window.RW1 = new Set(); for (let i = 0; i < R.length; i++) RW1.add(R.x(i) + ',' + R.y(i) + ',' + R.z(i) + ' ' + R.was(i) + '>' + R.to(i)); let h = R.length; for (let i = 0; i < R.length; i++) h = (Math.imul(h, 31) + (R.x(i) * 73856093 ^ R.y(i) * 19349663 ^ R.z(i) * 83492791 ^ R.was(i) << 8 ^ R.to(i))) | 0;
       return [n, M, ex, c.e, R.length, h]; })()`);
   };

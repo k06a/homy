@@ -71,7 +71,7 @@ try {
   assert.equal(await ev('G.Boom.jobs.length'), 0, 'the job of the blast is over');
   await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await look(); await ev('run(2)'); await look();
   const peak = k => Math.max(...U.map(u => u[k])), took = Math.max(...U.map(u => u.js + u.ext + u.wasm)) - u0.js - u0.ext - u0.wasm;
-  console.log(`power ${top}: holds ${took.toFixed(0)} MB at once (js ${u0.js.toFixed(0)}→${peak('js').toFixed(0)}, buffers ${u0.ext.toFixed(0)}→${peak('ext').toFixed(0)}, wasm ${u0.wasm.toFixed(0)}→${peak('wasm').toFixed(0)}; ${U.length} looks), ${await ev('G.Hist.cells')} cells in the undo record, the job took ${(.4 + more * .25).toFixed(1)} s of game time after the bang`);
+  console.log(`power ${top}: holds ${took.toFixed(0)} MB at once (js ${u0.js.toFixed(0)}→${peak('js').toFixed(0)}, buffers ${u0.ext.toFixed(0)}→${peak('ext').toFixed(0)}, wasm ${u0.wasm.toFixed(0)}→${peak('wasm').toFixed(0)}; ${U.length} looks), ${await ev('G.Hist.bytes')} bytes in the undo record, the job took ${(.4 + more * .25).toFixed(1)} s of game time after the bang`);
   // what stays once the garbage is collected: the undo record, the chunks the blast and its rubble wrote, nothing of the work lists
   await gc(); const u3 = await use(), kept = u3.js - u0.js + u3.ext - u0.ext + u3.wasm - u0.wasm;
   console.log(`power ${top}: keeps ${kept.toFixed(0)} MB after a collection (js ${u3.js.toFixed(0)}, buffers ${u3.ext.toFixed(0)}, wasm ${u3.wasm.toFixed(0)})`);

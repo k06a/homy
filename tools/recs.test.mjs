@@ -6,7 +6,10 @@
 //    record to 32 bits without losing any change;
 // 3. do and undo write the world as before (undo walks backwards: the last change of a cell wins on undo, the first one's old id);
 // 4. size and pack keep the changes and drop the slack;
-// 5. a row that changes nothing (a landing that never happened) writes nothing on undo and redo.
+// 5. a row that changes nothing (a landing that never happened) writes nothing on undo and redo;
+// 6. a finished record is packed (seal): under a byte a cell for a crater with its rubble, undo and redo write the same world, it stays
+//    packed after them, a cell taken and filled again keeps both of its changes, and a row added later joins the ones before it;
+// 7. random records in every kind of place, with few and with very many different blocks: packed and spread out they do the same.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -55,4 +58,27 @@ pass('size and pack keep the changes and drop the slack');
   const b = R.push(5, 5, 5, 0, 83); R.set(b, 0);                  // another was aimed there: it is gone, its row is 0 > 0
   R.undo(w); assert.equal(w.get(5, 5, 5), 7, 'undo gives the cell back'); R.do(w); assert.equal(w.get(5, 5, 5), 83, 'redo: the cell holds what came to lie in it'); assert.equal(R.to(a), 83);
   pass('a row that changes nothing writes nothing on undo and redo'); }
+// 6. a crater: layers of earth taken from a ball, half of it thrown round about; some of it lies in the crater again
+{ const w = W(), R = new Recs(), r = 20, X = -5000, Z = 7001, earth = y => y > 12 ? 3 : y > 8 ? 4 : 5, land = [];
+  for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) if (x * x + y * y + z * z <= r * r) { w.set(X + x, 60 + y, Z + z, earth(y)); land.push([X + x, 60 + y, Z + z, earth(y)]); }
+  const h0 = new Map(w.m); for (const [x, y, z, id] of land) { R.push(x, y, z, id, 0); w.set(x, y, z, 0); }
+  for (let i = 0; i < land.length; i += 2) { const x = X + Math.floor((rnd() - .5) * 90), z = Z + Math.floor((rnd() - .5) * 90); let y = 40; while (w.get(x, y, z)) y++; R.push(x, y, z, 0, land[i][3]); w.set(x, y, z, land[i][3]); }
+  const full = m => new Map([...m].filter(([, v]) => v)), h1 = full(w.m), n = R.length, raw = R.bytes, set0 = new Set(R.rows().map(String)); R.seal();
+  assert.ok(R.zip && !R.p && !R.a && !R.b, 'only the bytes are kept'); assert.ok(R.bytes < n, `${n} changes in ${R.bytes} bytes (${raw} before)`); const b = R.bytes;
+  for (let k = 0; k < 2; k++) { R.undo(w); assert.deepEqual(full(w.m), full(h0), 'undo'); R.do(w); assert.deepEqual(full(w.m), h1, 'redo'); } assert.equal(R.bytes, b, 'packed still');
+  let c = 0; R.net((x, y, z, was, to) => { assert.notEqual(was, to); c++; }); assert.ok(c > 0 && R.zip, 'the net changes are read without spreading it out');
+  assert.equal(R.length, n, 'the number of changes is known'); assert.deepEqual(new Set(R.rows().map(String)), set0, 'the same changes, a cell taken and filled again keeps both'); assert.ok(!R.zip);
+  assert.ok(R.rows().findIndex(q => !q[3]) > R.rows().findLastIndex(q => q[3]), 'what was taken comes before what came to lie');
+  R.seal(); const i = R.push(X, 200, Z, 0, 9); assert.equal(i, n, 'a step that grows again: its new row is the next one'); w.set(X, 200, Z, 9); R.seal(); R.undo(w); assert.deepEqual(full(w.m), full(h0));
+  const e = new Recs(); e.seal(); assert.equal(e.length, 0); e.do(w); e.push(1, 2, 3, 4, 5); assert.deepEqual(e.rows(), [[1, 2, 3, 4, 5]]);
+  pass(`a crater of ${n} changes is ${b} bytes, ${(b / n).toFixed(2)} a change, and undone and redone exactly`); }
+// 7.
+for (const [ids, size, cx, cz] of [[1, 6, 0, 0], [3, 18, -17, 15], [40, 20, 1e6, -1e6], [65535, 24, -3e7, 3e7], [5, 400, 31, -33]]) {
+  const w = W(), h0 = () => new Map([...w.m].filter(([, v]) => v)), P = [], R = new Recs(), Q = new Recs();
+  for (let i = 0; i < 3000; i++) { const x = cx + Math.floor(rnd() * size), y = Math.floor(rnd() * Math.min(size, 380)), z = cz + Math.floor(rnd() * size); w.set(x, y, z, Math.floor(rnd() * (ids + 1))); }
+  const a = h0(); for (let i = 0; i < 6000; i++) { const x = cx + Math.floor(rnd() * size), y = Math.floor(rnd() * Math.min(size, 380)), z = cz + Math.floor(rnd() * size), o = w.get(x, y, z), to = rnd() < .5 ? 0 : Math.floor(rnd() * (ids + 1)); R.push(x, y, z, o, to); Q.push(x, y, z, o, to); w.set(x, y, z, to); if (i % 1500 === 700) R.seal(); }
+  const b = h0(); R.seal(); assert.ok(R.zip); R.undo(w); assert.deepEqual(h0(), a, `undo, ${ids} kinds of blocks at ${cx}`); R.do(w); assert.deepEqual(h0(), b, 'redo'); R.open(); R.undo(w); assert.deepEqual(h0(), a, 'and spread out'); Q.do(w); assert.deepEqual(h0(), b); assert.ok(R.length <= Q.length);
+}
+{ const R = new Recs(); R.push(4e7, 1, 0, 1, 2); R.seal(); assert.ok(!R.zip, 'past the reach of the packer it stays as it is'); assert.deepEqual(R.rows(), [[4e7, 1, 0, 1, 2]]); }
+pass('random records, few and many kinds of blocks, near and far: packed they do the same');
 console.log(`\n✅ ${ok} checks passed`);

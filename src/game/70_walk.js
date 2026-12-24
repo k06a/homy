@@ -597,7 +597,7 @@ const Walk = {
       Law.mind(); Nav.keep(dt);
     }
     Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); Art.tick(dt);
-    Boom.update(dt); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt);
+    Boom.update(dt); Crash.update(dt); Dent.tick(dt); Jet.update(dt); Smoke.update(dt); Flood.update(dt); Hist.tidy(dt);
     Splash.tick(dt);
     {
       const bx = w.meta.box, ly = w.meta.ly || 0;

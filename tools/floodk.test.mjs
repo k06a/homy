@@ -35,8 +35,8 @@ const LSY = 384, LNCY = 24, MAT = { water: 7 }, ckey = (cx, cz) => (cx + 32768) 
 const Net = { role: '', mute: 0, sent: [], live: () => true, cast(o, b) { this.sent.push([o, new Uint8Array(b)]); } };
 const Walk = { w: null }, Crash = { hold: 0 }, Grass = { byCol: new Map(), lift() {} }, CLOCK = { f: null }, now = () => CLOCK.f ? CLOCK.f() : performance.now();   // (CLOCK.f: the clock of a slow device, part 26)
 const tr = (ru, en) => en, instDims = () => [1, 1, 1], instColors = () => {};
-const { Recs, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
-const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist);
+const { Recs, Hist, CellOut, cellRuns } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', read('68_hist.js') + '; return { Recs, Hist, CellOut, cellRuns };')(tr, instDims, instColors, Net, { cancel() {}, reset() {} });
+const mk = () => new Function('LSY', 'LNCY', 'MAT', 'ckey', 'Net', 'Walk', 'Crash', 'Grass', 'now', 'Recs', 'Hist', 'CellOut', 'cellRuns', read('77_flood.js') + '; return { Flood, FLOOD, Wet };')(LSY, LNCY, MAT, ckey, Net, Walk, Crash, Grass, now, Recs, Hist, CellOut, cellRuns);
 let { Flood, FLOOD, Wet } = mk();
 const Vox = new Function('LSY', 'LNCY', read('32_vox.js') + '; return Vox;')(LSY, LNCY);   // the land's doors of a column are the game's own kernels
 Hist.reset = function () { this.list = []; this.at = 0; this.cells = 0; };
@@ -89,6 +89,10 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   const h0 = (() => { const v = new Land(0, 96, 0, 64); v.box(0, 96, 0, 44, 0, 64, S); v.box(0, 32, 10, 40, 0, 64, W); v.box(0, 32, 40, 44, 0, 64, 0); return v.hash(); })();
   assert.equal(w.hash(), h0, 'undo gives the world back');
   Flood.mute++; c.do(w); c.wet.do(w); Flood.mute--; assert.equal(w.hash(), h1, 'redo brings the water back');
+  // the water that has come to rest is packed: the same water back and forth, and water that comes later joins it
+  { const n = c.wet.length, b = c.wet.bytes, rows = c.wet.rows().filter(e => e[5]).map(String).sort(); c.wet.seal(); assert(c.wet.zip && c.wet.bytes * 4 < b, `packed: ${b} → ${c.wet.bytes} bytes`); const z = c.wet.bytes;
+    Flood.mute++; c.wet.undo(w); c.undo(w); c.do(w); c.wet.do(w); Flood.mute--; assert.equal(w.hash(), h1, 'packed: the same water'); assert.equal(c.wet.bytes, z); assert.equal(c.wet.length, n);
+    console.log('packed water: ok', { cells: n, bytes: b, packed: z }); assert.deepEqual(c.wet.rows().filter(e => e[5]).map(String).sort(), rows, 'the same entries'); assert(!c.wet.zip); }
   console.log('sea: ok', { cells: c.wet.length, chunks: c.wet.cs.length, t: +t.toFixed(2) });
 }
 { // 2. a lake (12 × 12 × 6 cells of water, surface y 40) with a pit 10 × 10 × 10 next to it, deeper than the lake: both sink and rise to one level
