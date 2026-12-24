@@ -15,7 +15,7 @@
 //   3. worlds (the homes of the sea tests, the two places of the find, four of the census): in the worlds of today every port sails a
 //      voyage, and the ports are the same whichever of them is asked for first; in the
 //      same worlds as they were made before (gw PORT_LEAVE_GW - 1) no voyage that sailed has changed (the tour the old rule gave is the
-//      tour still), ports the old rule left without a tour sail one now, and what stays idle there is counted and may only go down;
+//      tour still, unless the plan of a railway or a footpath crosses it: then the port sails one that crosses neither), ports the old rule left without a tour sail one now, and what stays idle there is counted and may only go down;
 //   4. the rule does not empty the coasts: a floor on the ports of today's worlds.
 import { game } from './gen/load.mjs';
 const W = await game(), GW = W.GENV.gw, Port = W.Port, S = W.Ships, GATE = 0, MIN = 70, t00 = performance.now();
@@ -72,13 +72,18 @@ const PLACES = [[2, ['town'], null, 6], [7, ['town'], null, 6], [11, ['town'], n
   [567378838, ['town', 'river'], [-477285, -132000], 3], [567378838, ['town', 'river'], [145014, 70649], 3], [126, ['sea'], [54595, -378544], 2], [126, ['sea'], [-439092, -317826], 2], [109, ['river'], [406014, -214704], 2], [112, ['island', 'sea'], [12268, -47239], 2]];   // (the last four: the shortest tour of the census, a cove, a bridge across the basin, a town's pier 93 m from a city's)
 // what the worlds made before the rule keep (the land is theirs: a pier in a cove stays): idle ports there, and the ports the fitted tour set sailing
 const WAS = { idle: 5, sail: 6 };
-let np = 0, nv = 0, ord = 0, was = { ports: 0, idle: 0, sail: 0, kept: 0 };
+let np = 0, nv = 0, ord = 0, moved = 0, was = { ports: 0, idle: 0, sail: 0, kept: 0 };
 for (const [seed, site, at, R] of PLACES) for (const gw of GATE && GATE <= GW ? [GATE - 1, GW] : [GW]) {
   const T = new W.Terr(seed, 120, 124, { site, gw }), gx = Math.floor((at ? at[0] : T.lx / 2) / W.ST_G), gz = Math.floor((at ? at[1] : T.lz / 2) / W.ST_G), now = gw >= GATE, tag = `seed ${seed} ${site} gw ${gw}`;
   S.vg = new Map(); const t0 = performance.now(), Ps = Port.around(T, gx, gz, R), idle = [];
   for (const P of Ps) {
     const vs = S.spec(T, P.gx, P.gz).vs, Vo = old(T, P), Vn = Port.loop(T, P);
-    if (Vo && !same(Vo, Vn)) say(`${tag} ${P.name}: the tour of its home ship is not the one the old rule gave (a voyage that sailed has changed)`);
+    // (A tour the old rule gave stands unless the plan of a railway or a footpath crosses it: such a way often cannot let a ship through,
+    // so Port.tour takes first a tour that crosses neither, 38_seaway.js. Then the new tour is one that does not cross them.)
+    if (Vo && !same(Vo, Vn)) { const [ox, oz] = Port.off(P), Wb = (Port.plans(T, ox, oz, 3000 * W.PORT_TOUR[0][0] + 600) || []).filter(r => r.rail || r.cls === 5);
+      if (!Port.crossed(Wb, Vo)) say(`${tag} ${P.name}: the tour of its home ship is not the one the old rule gave (a voyage that sailed has changed)`);
+      else if (Vn && Port.crossed(Wb, Vn)) say(`${tag} ${P.name}: the tour the old rule gave crosses the plan of a railway or a footpath, and so does the one it sails now`);
+      else moved++; }
     if (now) { np++; nv += vs.length; if (!vs.length) say(`${tag} ${P.name}: no voyage sails from it (${Vn ? 'a tour, and no ship that its berth holds' : Port.line(T, P) ? 'a line nobody can sail' : 'no tour and no line'})`); }
     else { was.ports++; if (Vo) was.kept++; if (!vs.length) { was.idle++; idle.push(P.name); } else if (!Vo && Vn && vs.some(v => v.kind === 'home')) was.sail++; }
   }
@@ -93,5 +98,5 @@ if (GATE && GATE <= GW) {
 }
 // ---- 4. the coasts are not emptied ----
 if (np < 30) say(`only ${np} ports in the worlds of the test (30 at least)`);
-console.log(bad ? `FAIL: ${bad} faults` : `✓ ${np} ports, each with a voyage (${nv} voyages), the same in either order of asking (${ord} places); in the same worlds as made before: ${was.ports} ports, ${was.kept} tours as they always were, ${was.sail} set sailing by a tour that fits its water, ${was.idle} idle (a pier in a cove stays), ${Math.round(performance.now() - t00)} ms`);
+console.log(bad ? `FAIL: ${bad} faults` : `✓ ${np} ports, each with a voyage (${nv} voyages), the same in either order of asking (${ord} places), ${moved} tours moved off the plan of a railway or a footpath; in the same worlds as made before: ${was.ports} ports, ${was.kept} tours as they always were, ${was.sail} set sailing by a tour that fits its water, ${was.idle} idle (a pier in a cove stays), ${Math.round(performance.now() - t00)} ms`);
 process.exit(bad ? 1 : 0);
