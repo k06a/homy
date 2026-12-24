@@ -53,7 +53,8 @@ const PAGE = () => {
   const SETH = t => { const L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; };
   window.T = {
     home: { x: W.p.x, z: W.p.z, y: W.p.y },
-    town() { let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind >= 1 && (!s || Math.hypot(q.x - this.home.x, q.z - this.home.z) < Math.hypot(s.x - this.home.x, s.z - this.home.z))) s = q; } return s; },
+    // the towns around, the nearest first
+    towns() { const L = []; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind >= 1) L.push(q); } const d = q => Math.hypot(q.x - this.home.x, q.z - this.home.z); return L.sort((a, b) => d(a) - d(b)).map(s => ({ x: s.x, z: s.z, y: s.y, name: s.name })); },
     n(k) { return bodies().filter(([q, o]) => (!k || q === k) && loaded(o.x, o.z)).length; },
     at(x, z, y, h) { const p = W.p; p.fly = true; p.x = x; p.z = z; p.y = y + 30; W.night = false; SETH(h); this.last = new Map(); return 1; },
     // n frames of 1/30 s; edits — build walls across walkers and put blocks inside standing people now and then
@@ -119,9 +120,7 @@ for (const seed of SEEDS) {
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, seed);
   await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(6000);
   await page.evaluate(PAGE); if (process.env.WHY) await page.evaluate(() => { window.WHY = 1; });
-  const s = await page.evaluate(() => { const s = T.town(); return s && { x: s.x, z: s.z, y: s.y, name: s.name }; });
-  const places = [['home street', null], ...(s ? [['town ' + s.name, s]] : [])];
-  for (const [name, q] of places) for (const h of HOURS) {
+  const scene = async (name, q) => { for (const h of HOURS) {
     await page.evaluate((q, h) => q ? T.at(q.x + 12, q.z + 12, q.y, h) : T.at(T.home.x, T.home.z, T.home.y, h), q, h);
     // the columns around load and the residents get their bodies: wait for them (a fixed 5 s left the first hour of every town far from
     // home with nobody in it, so it tested nothing; on a slower machine bodies were there and one went through a wall, build 452)
@@ -136,7 +135,19 @@ for (const seed of SEEDS) {
     if (h === HOURS[1]) { await page.evaluate(() => T.blast()); const b = await page.evaluate(() => T.run(150)); for (const k of ['frames', 'seen', 'inside', 'through', 'spawn', 'ms', 'keepMs']) r[k] += b[k]; r.ex.push(...b.ex); }
     for (const k in tot) tot[k] += r[k] || 0; ex.push(...r.ex.map(e => `${seed} ${name}: ${e}`));
     console.log(`${seed} ${name.padEnd(22)} ${String(h).padStart(5)} h  bodies·frames ${String(r.seen).padStart(6)}  inside ${r.inside}  through ${r.through}  spawn ${r.spawn} (as is ${r.nat})  walls ${r.walls} drops ${r.drops}  keep ${(r.keepMs / r.frames).toFixed(3)} ms/frame (frame ${(r.ms / r.frames).toFixed(1)} ms)`);
+  } };
+  await scene('home street', null);   // (first: the neighbours of the home street do not all come back at once after a trip to the towns)
+  // The town of the test is the nearest one with people in its streets at noon. (The nearest town of all may be a street town of four
+  // houses: Königsstadt of world 20261129 has 4 residents, and the test waited 90 s at each hour for a crowd that does not live there.)
+  let s = null; const small = [];
+  for (const q of (await page.evaluate(() => T.towns())).slice(0, 3)) {
+    await page.evaluate((q, h) => T.at(q.x + 12, q.z + 12, q.y, h), q, 12.5); let nb = 0;
+    for (let ti = 0; ti < 60 && (nb = await page.evaluate(() => T.n('townsfolk'))) < 4; ti++) { await sleep(1000); await page.evaluate(() => T.run(30)); }
+    if (nb >= 4) { s = q; break; } small.push(`${q.name} (${nb})`);
   }
+  if (small.length) console.log(`${seed}: ${s ? 'the town of the test is ' + s.name + '; ' : ''}too few people on their feet at noon in ${small.join(', ')}`);
+  if (!s) fails.push(`${seed}: none of the three nearest towns has 4 townsfolk on their feet at noon (${small.join(', ')})`);
+  if (s) await scene('town ' + s.name, s);
   await ctx.close();
 }
 await browser.close();
