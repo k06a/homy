@@ -95,11 +95,14 @@ try {
   // the ride goes the way with the longest clear run: a cactus, a palm or the fence of a lot stops a camel as a wall stops a car,
   // and what stands around a desert home follows the seed and the world version, so a fixed heading may meet one
   const ride = await host.evaluate(() => { const W = G.Walk, c = W.ride.car, b = [], e = [], w = W.w;
-    const run = a => { const sx = Math.sin(a), sz = Math.cos(a); let s = Math.floor(c.y + .01), d = 0; for (; d < 200; d++) { for (let q = -4; q <= 4; q++) { const X = Math.floor(c.x + sx * d + sz * q), Z = Math.floor(c.z + sz * d - sx * q); for (let Y = s + 1; Y < s + 9; Y++) if (w.solid(X, Y, Z)) return d; } const X = Math.floor(c.x + sx * d), Z = Math.floor(c.z + sz * d); let Y = s; while (Y > s - 15 && !w.solid(X, Y - 1, Z)) Y--; if (Y <= s - 15) return d; s = Y; } return d; };   // feet height s carried along, a step of one cell up at most
+    const run = (a, ox = c.x, oz = c.z, oy = c.y) => { const sx = Math.sin(a), sz = Math.cos(a); let s = Math.floor(oy + .01), d = 0; for (; d < 200; d++) { for (let q = -4; q <= 4; q++) { const X = Math.floor(ox + sx * d + sz * q), Z = Math.floor(oz + sz * d - sx * q); for (let Y = s + 1; Y < s + 9; Y++) if (w.solid(X, Y, Z)) return d; } const X = Math.floor(ox + sx * d), Z = Math.floor(oz + sz * d); let Y = s; while (Y > s - 15 && !w.solid(X, Y - 1, Z)) Y--; if (Y <= s - 15) return d; s = Y; } return d; };   // feet height s carried along, a step of one cell up at most
+    // (a camel of a home rests in its pen now, 79_pen.js: the ride begins on the open ground beside the home, the nearest place with a clear run)
+    out: for (let r = 24; r <= 160; r += 12) for (let k = 0; k < 12; k++) { const x = c.x + Math.sin(k * Math.PI / 6) * r, z = c.z + Math.cos(k * Math.PI / 6) * r, g = G.Ground.at(x, z, c.y + 40); if (g == null || w.solid(Math.floor(x), Math.floor(g) + 1, Math.floor(z))) continue; for (let h = 0; h < 8; h++) if (run(h * Math.PI / 4, x, z, g) >= 150) { c.x = x; c.z = z; c.y = g; c.v = 0; G.Town.place(c, 0); break out; } }
     let ba = c.yaw, bd = -1; for (let k = 0; k < 32; k++) { const a = c.yaw + k * Math.PI / 16, d = run(a); if (d > bd) { bd = d; ba = a; } } c.yaw = ba; G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 360; i++) { step(1); if (i > 240) { b.push(c.bank); e.push(G.Walk.p.x * Math.cos(c.yaw) - G.Walk.p.z * Math.sin(c.yaw)); } } G.Drive.tank = 1, W.joy = [0, 0];
-    return { v: c.v, top: G.Vcls.get(c).top, lo: Math.min(...b), hi: Math.max(...b), gait: c.gait, sc: c.sc != null, flips: b.reduce((n, x, i) => n + (i && Math.sign(x) !== Math.sign(b[i - 1]) ? 1 : 0), 0) }; });
+    return { run: bd, v: c.v, top: G.Vcls.get(c).top, lo: Math.min(...b), hi: Math.max(...b), gait: c.gait, sc: c.sc != null, flips: b.reduce((n, x, i) => n + (i && Math.sign(x) !== Math.sign(b[i - 1]) ? 1 : 0), 0) }; });
   console.log('ride', JSON.stringify(ride));
   assert.ok(ride.top > 31 && ride.top < 45, 'a camel is faster than a running man and slower than a car: ' + ride.top);
+  assert.ok(ride.run >= 150, 'the ride has open ground before it: ' + ride.run);
   assert.ok(ride.v > 25, 'it gets going: ' + ride.v);
   assert.ok(ride.lo < -.03 && ride.hi > .03 && ride.flips >= 4, 'it rolls from side to side as it paces');
   assert.ok(ride.gait > 1.5 && ride.sc, 'longer steps on its own clock at speed');

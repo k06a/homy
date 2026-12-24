@@ -745,6 +745,12 @@ sign on the big map).
 
 ### Bodies of riders
 
+- **The pose of a drawing is not where the body is.** A drawing may pose a body for the picture: a rider rises to the trot
+  (`Town.sitTo`) and one too small to reach the reins slides forward on the seat (`Grip.hold`, at most `GRIP_SLIDE`). The body is
+  put back where it was when it is drawn: its place is what the simulation said, and everything that asks where somebody is (a
+  name tag, a touch, another player's rider on its seat) gets that. The body of another player was put back in height only and
+  stayed slid forward until its next pose came: on a slow device a rider sat beside the saddle for the others
+  (`tools/camel.test.mjs`: the guest sees the owner within 0.4 of the saddle).
 - **Every leg bends at the knee and every rider's foot goes where the vehicle says, by one IK.** Anton (2026-12-02): cyclists and riders on animals should move their legs realistically. A person's leg is a thigh and a shin (`pplDraw`, `build/items/96_town.mjs`: the
   thigh carries `kn`, its knee; the shin `hy`, its hip). A vehicle or a mount names the treads of its seats in its grip sets (`f` beside the
   hands' `g`, `src/game/63_grip.js`): the pedal axles on the crank part (`crank`, with `tread` kept level), the stirrups, the pegs, the floor
