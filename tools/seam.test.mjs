@@ -49,6 +49,20 @@ const t0 = performance.now(), A = await game(), { Lv, LV_S } = A;
   console.log('frame: one record per border, the audit catches a far border, a corner, an undeclared read, a border reading its own level');
 }
 
+// ---- 1b. a look aside leaves the land as it was ----
+// Terr.withProbe asks the land of another place in the middle of a piece of work and puts the state of the terrain back. The climate
+// is read from four nodes kept in hand for the cell of the last point (Terr.biome): the look aside put back which cell that was and
+// not the nodes, so the next point of the same cell read the climate of the place looked at, and with it other land (a table land
+// 60 cells high came and went at one column by the order the borders were asked in: world 777, x = -1, z = -3200).
+{
+  const T = new A.Terr(777, 120, 140, { site: ['town'], gw: A.GENV.gw, relief: ['volcano', 'canyon'] }); let bad = 0, n = 0;
+  for (const [x, z, dx, dz] of [[-1, -3200, 4800, 0], [100, 100, 0, 9600], [-2500, 1800, -7000, 3000], [40, -3190, 48 * 3, 48 * 5]]) {
+    T.biome(x, z); const c = Array.from(T._c), h = T.natC(x, z); T.withProbe(0, 1, () => T.natC(x + dx, z + dz)); T.biome(x, z); n++;
+    if (c.some((v, i) => v !== T._c[i]) || T.natC(x, z) !== h) bad++;
+  }
+  ok(!bad, 'frame', `after a look aside (Terr.withProbe) the climate or the land of the place in hand is another at ${bad} of ${n} places`);
+}
+
 // ---- 2–4. real worlds ----
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : null, WIDE = !!process.env.WIDE;
 const WORLDS = [
@@ -103,12 +117,17 @@ for (const w of WORLDS) {
     }
     // the core of every port (both columns well inside the carriageway): each side has a surface at the port's height. A footpath on
     // the ground is the ground itself (it levels nothing): its two sides are within a step of each other.
+    const nat = (a, u) => { const q = T.q; T.q = 0; const h = ax ? T.natC(u, a) : T.natC(a, u); T.q = q; return h; };
     const cl = A.Roads.cell(T, N, ax ? i : i - 1, ax ? j - 1 : j);
     for (const p of A.Edge.ports(cl.roads, ax, L, u0, u1, 2, cl.isl)) {
       let miss = 0, n = 0, wt = -1, wy = 0, ws = null;
       for (let t = p.t0; t <= p.t1; t++) {
         const y = A.Edge.y(p, t); n++;
-        if (p.k === 'foot' && !p.f) { if (Math.abs(P[t].h - Q[t].h) > 2) { miss++; if (wt < 0) { wt = t; wy = P[t].h; ws = Q[t]; } } continue; }
+        // (a cell of the port where both columns lie on another line is that line's: a footpath that runs into the carriageway of a
+        // road beside the border ends under it, and the road has its own port there)
+        if (P[t].rd && Q[t].rd && P[t].id !== p.id && Q[t].id !== p.id) { n--; continue; }
+        // (a footpath along a border on a hillside: its two sides differ by what the natural land does there, and no more)
+        if (p.k === 'foot' && !p.f) { const d = Math.abs(P[t].h - Q[t].h); if (d > 2 && d > Math.abs(nat(L - 1, u0 + t) - nat(L, u0 + t)) + 1) { miss++; if (wt < 0) { wt = t; wy = P[t].h; ws = Q[t]; } } continue; }
         for (const c of [P[t], Q[t]]) if (!c.sf.some(v => Math.abs(v - y) <= 1.5)) { miss++; if (wt < 0) { wt = t; wy = y; ws = c; } break; }
       }
       ok(!miss, 'port', () => `${at}: the ${p.k} ${p.id} (${['on the ground', 'a deck', 'a tunnel'][p.f]}) crosses at ${p.t0}…${p.t1}, but at ${miss} of ${n} cells one side has no surface at its height, e.g. at ${here(wt)}: the line at ${wy.toFixed(1)}, the column has ${ws.sf.map(v => v.toFixed(1)).join(', ')}`);

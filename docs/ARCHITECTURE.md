@@ -3692,6 +3692,20 @@ Design and migration: `docs/WORLDGEN.md`.
   the caves, which leave the point state on another place, differently when their answers are already kept (seed 20261129, a canyon:
   7 giants over a far tile made first, 6 after the caves were asked); since `MEET_GW` it reads its own. Tests:
   `tools/gen.test.mjs determinism`, `tools/ringorder.test.mjs`, `PART=order node tools/meet.test.mjs`.
+- **A look aside leaves what is in hand whole, or drops it.** The terrain keeps the state of the last point in hand (the climate
+  nodes of its cell, the flags of its land). A function that looks at another place in the middle of its work (`Terr.withProbe`) puts
+  that state back, and a memo is put back whole or not at all: the look aside restored which cell the climate nodes were for and not
+  the nodes, so every next point of the cell read the climate of the place looked at, and with it other land. A table land 60 cells
+  high came and went at one column by the order the borders were asked in (world 777, x = -1, z = -3200). Since `CLIM_HAND_GW` the
+  nodes in hand are dropped after a look aside and read anew. Test: `tools/seam.test.mjs` (the frame: the climate and the land of a
+  place are the same after a look aside; the records of 600 borders are the same in any order).
+- **The bed of a railway is the union of the beds of its pieces.** A point belongs to the piece of a line it lies deepest inside, and
+  for a railway "inside" is counted from the edge of its bed there, on that side (`Rail.sAt`, read by `Span.apply` and `Edge.ports`
+  alike). Counted from the half width of the track for plain pieces and from the bed for the pieces of a hall, the nearest piece
+  was often not the one whose bed the point lies on wherever the bed changes width: past the end of a station hall on the side away
+  from it, beside a yard. The land there was not levelled: a notch in the bed, natural ground up to 6 cells over the rails beside
+  them (worlds 20261129 and 4242, found by the ports of two borders). Since `RL_SIDE_GW`. Test: `tools/seam.test.mjs` (a surface at
+  every port's height on both sides).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
   keeps the parent's assumption; conflicts at one level are settled by hashed priorities in one round. A generator never builds,
   checks and retries against a critic. Tests: `tools/gen.test.mjs` parts house, town, land, roads.

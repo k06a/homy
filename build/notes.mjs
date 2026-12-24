@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  732: {
+    ru: [
+      "🚉 Полотно железной дороги ровное по всей ширине там, где оно расширяется: у конца вокзала и вдоль парка путей больше нет невыровненной выемки с откосом над рельсами",
+      "🏔️ Земля одной и той же точки больше не зависит от того, в каком порядке мир её спрашивал: плато не появляется и не исчезает у границы областей",
+      "🌍 Версия мира 142: правки видны в новых мирах, старые сохранения остаются как были",
+    ],
+    en: [
+      "🚉 The bed of a railway is level across its whole width where it widens: no unlevelled notch with a bank over the rails at the end of a station hall or beside a yard",
+      "🏔️ The land of a point no longer depends on the order the world asked for it: a table land does not come and go at the border of two regions",
+      "🌍 World version 142: the changes show in new worlds, old saves stay as they were",
+    ],
+  },
   731: {
     ru: [
       "🚕 Машина по маршруту навигатора больше не делает петлю на крутом повороте улицы: полоса на внутренней стороне угла идёт прямо от въезда к выезду, и такси не возвращается назад перед самым пассажиром",

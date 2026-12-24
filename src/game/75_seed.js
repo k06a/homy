@@ -39,7 +39,8 @@
 // gw 139: nothing made stands across the way out of a door (34_settle_plan.js DOOR_FREE_GW): the gate of an allotment before the door of its arbour, a floor before the bay of a car wash, the stacks and the lorry of a warehouse off its door, a bus stop clear of the doors of its street
 // gw 140: the boathouse at the end of the boardwalk stands where the made ground is under the water (31_terrain.js HUT_WET_GW): by a lot raised over a river bed its porch stood on the ground; a cave under the channel of a waterfall leaves its bed (32_land.js FALL_BED_GW)
 // gw 141: two held heights of a road that the slope of its class cannot join are joined by one even grade between their flats (35_span.js SP_EVEN_GW): the nearer one won every point and the whole climb was taken at 1 in 10 beside one of them
-const GENV = { gh: 14, gl: 13, gw: 141 };
+// gw 142: a point belongs to the piece of a railway whose bed it lies deepest in (35_track.js RL_SIDE_GW, Rail.sAt): where the bed changes width (the end of a station hall, a yard) the nearest piece by the old count was often not the one whose bed the point lies on, and the land there was not levelled (a notch in the bed, the rails beside a step). And a look aside at the land of another place (31_terrain.js CLIM_HAND_GW, Terr.withProbe) drops the climate nodes in hand: it put back their cell and not the nodes, and the next points of the cell read the climate of the place looked at (a table land came and went at a column by the order of the asking)
+const GENV = { gh: 14, gl: 13, gw: 142 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

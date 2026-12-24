@@ -20,7 +20,7 @@ const Edge = {
   // (Span.apply): the piece of the line nearest to it beyond its width decides, with that piece's width (a railway is wider at its
   // platforms and on the side of its hall), and never inside the island of a roundabout (isl). inn: cells taken off the half width
   // (inn 2 gives the core of each port: the cells whose two columns both lie well inside the carriageway).
-  ports(roads, ax, L, u0, u1, inn = 0, isl = null) {
+  ports(roads, ax, L, u0, u1, inn = 0, isl = null, gw = GENV.gw) {
     const P = [], lx = L - .5;
     for (const r of roads) {
       if (ax ? r.z0 > L || r.z1 < L - 1 || r.x0 >= u1 || r.x1 < u0 : r.x0 > L || r.x1 < L - 1 || r.z0 >= u1 || r.z1 < u0) continue;
@@ -30,7 +30,7 @@ const Edge = {
         const b0 = pu[i], b1 = pu[i + 1], da = a1 - a0, db = b1 - b0, dd = da * da + db * db || 1;
         for (let u = Math.max(u0, Math.floor(Math.min(b0, b1) - Wm)), ue = Math.min(u1 - 1, Math.ceil(Math.max(b0, b1) + Wm)); u <= ue; u++) {
           const t = clamp(((lx - a0) * da + (u - b0) * db) / dd, 0, 1), d = Math.hypot(lx - a0 - da * t, u - b0 - db * t), x = ax ? u : lx, z = ax ? lx : u;
-          const sd = d - (r.ws && r.ws[i] ? Rail.wAt(r, i, x, z) : r.w), o = hit.get(u); if (o && o.s <= sd) continue;
+          const sd = d - Rail.sAt(r, i, x, z, gw), o = hit.get(u); if (o && o.s <= sd) continue;
           hit.set(u, { s: sd, d, i, t, W: r.wd ? (r.ws ? Rail.wAt(r, i, x, z) : r.wd[i]) : C.w });
         }
       }
@@ -71,7 +71,7 @@ const Edge = {
     Lv.get(T, 'region', Lv.idx('region', bx0), Lv.idx('region', bz0));
     const L = (ax ? j : i) * ST_G, u0 = (ax ? i : j) * ST_G, u1 = u0 + ST_G; let A = null;
     if (Roads.ok(T)) { const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0; A = ax ? Roads.all(T, N, u0, L - 1, u1 - 1, L) : Roads.all(T, N, L - 1, u0, L, u1 - 1); T.q = q0; WL = w0; }
-    return { ax, x0: i * ST_G, z0: j * ST_G, s: ST_G, ports: A ? this.ports(A.roads, ax, L, u0, u1, 0, A.isl) : [], wet: this.wet(T, ax, L, u0, u1) };
+    return { ax, x0: i * ST_G, z0: j * ST_G, s: ST_G, ports: A ? this.ports(A.roads, ax, L, u0, u1, 0, A.isl, T.gw) : [], wet: this.wet(T, ax, L, u0, u1) };
   },
   pack(e) {
     const meta = Int32Array.from([e.ax, e.x0, e.z0, e.s]);

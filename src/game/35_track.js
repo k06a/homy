@@ -17,6 +17,8 @@
 // The track is a road object of class 7 (r.rail): Terr.at levels the land to it and flags T.rd = 7 (Span.apply / lay), Land.gen
 // draws the ballast, the sleepers, the rails and the platforms (Rail.surf / Rail.draw), the bridges come from Span like any road's.
 const RL_SLIDE = 480, RL_SLACK = 100;   // the farthest a station slides along its platform line off a road that would cross it, and how far past the stopping train that road must stay (the track there has room to climb or dip to it; Rail.slide)
+// RL_SIDE_GW: a point belongs to the piece of a railway whose bed it lies deepest in (Rail.sAt)
+const RL_SIDE_GW = 142;
 const RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station
@@ -433,6 +435,14 @@ const Rail = {
     return out;
   },
   // the half width of the bed of loop r at its segment i on the side of point (x, z): a station hall widens only its own side
+  // what is taken off the distance of a point to segment i of r where the pieces of a line are compared for the nearest (Span.apply,
+  // Edge.ports): for a railway the half width of its bed there, on that side (Rail.wAt), so a point belongs to the piece whose bed it
+  // lies deepest in and the bed of the line is the union of the beds of its pieces. (Before RL_SIDE_GW the plain pieces took the half
+  // width of the track, 8, and a piece with a hall its bed on both sides: where the bed changes width the nearest piece by that count
+  // was often not the one whose bed the point lies on. Past the end of a hall, on the side away from it, a point 31 cells from the
+  // hall's first piece was given to it, off its bed, though it lies on the bed of the piece 17 cells away; beside a yard 34 cells wide
+  // a point was given to a narrow piece before it. The land there was not levelled: a notch in the bed, the rails beside a step.)
+  sAt(r, i, x, z, gw) { return r.wd && gw >= RL_SIDE_GW ? this.wAt(r, i, x, z) : r.ws && r.ws[i] ? this.wAt(r, i, x, z) : r.w; },
   wAt(r, i, x, z) {
     const w = r.wd[i]; if (!r.ws || !r.ws[i]) return w;
     return ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1) === r.ws[i] ? w : r.wb ? r.wb[i] : RL_PW[1] + 1;

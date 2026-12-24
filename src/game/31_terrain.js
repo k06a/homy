@@ -101,6 +101,7 @@ const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 const _tillH = new Float64Array(11 * 19);   // (Terr.tillable)
 // what one terrain may leave to the next of the same world (Terr.left): SAME after a preview, MADE (with SAME) after a real one
 const TERR_SAME = ['_lv', '_port'], TERR_MADE = ['_lv', '_port', '_rn', '_rl', '_fr', '_air', '_aol', 'mlc', 'wfc', '_pc', 'rc'];
+const CLIM_HAND_GW = 142;   // worlds where a look aside (Terr.withProbe) drops the climate nodes in hand, so the land of a point does not come out by the order of the asking
 const HUT_WET_GW = 140;   // worlds where the boathouse at the end of the boardwalk stands where the made ground is under water (Terr.hutPlan)
 class Terr {
   constructor(seed, lx, lz, opt) {
@@ -524,6 +525,10 @@ class Terr {
       [this.q, this._nf, this.wl, WL, this.m, this.f, this.b, this.sand, this.sea, this.crk, this.lf, this.lq,
         this.vq, this.cl, this.dry, this.vo, this.snk, this.ed, this.sw, this.ds, this.gco, this.grd, this.grw, this.gtd, this._cgx, this._cgz] = sv;
       c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3; c[4] = c4;
+      // (the cell of the climate in hand is put back above, its four nodes are not: they are those of the place looked at, and a
+      // node of the ring may have been written over there. The next point reads its nodes anew. Before CLIM_HAND_GW it read the
+      // climate of the place looked at for as long as it stayed in the cell, and the land came out by the order of the asking)
+      if (this.gw >= CLIM_HAND_GW) this._cgx = NaN;
     }
   }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
