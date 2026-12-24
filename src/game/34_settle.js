@@ -585,6 +585,16 @@ const Settle = {
   drv(v, vil, ped) { return v === SM.ROAD || v === SM.LINE || v === SM.LOT || !ped && v === SM.PLAZA || vil && v === SM.PATH; },
   // crosses the square (q.thru, 34_weave.js): there the mask alone tells the carriageway
   offSq(P, x, z) { const q = P.sqp; return !q || q.thru || !this.inSq(P, x, z, 5); },
+  // room: how many nodes of open ground there are around each node of a W×W grid in every direction (a chamfer distance in nodes).
+  // The ground of a circus, the lawns of the games and the stalls of a fair are found with it: the first two by the generator, in a
+  // worker too (Settle.keep), so it lives here, in the worker's part, and not with the fairs of the page.
+  room(open, W) {
+    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
+    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
+    return D;
+  },
   // is (x, z) on the square the plan gave a street round, or within m cells of it
   inSq(P, x, z, m) { const q = P.sqp; return !!q && (q.t === 'disc' ? Math.hypot(x - q.x, z - q.z) <= q.r + m : Weave.inSq(q, x, z, m)); },
   // is the cell a carriageway of the plan (the apron of the centrepiece of a village is dirt too, and no street: P.mid)

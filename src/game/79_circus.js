@@ -49,7 +49,7 @@ const Circus = {
     for (const b of P.boxes) busy(b[0] - 2, b[2] - 2, b[3] + 2, b[5] + 2);
     for (const b of P.bld) for (const v of b.vols) busy(v.x0 - 3, v.z0 - 3, v.x1 + 3, v.z1 + 3);
     for (const t of P.trees) { const r = Math.max(3, Math.round(t.H * .35)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }
-    const D = Fest.room(open, W), X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
+    const D = Settle.room(open, W), X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
     let b = -1, bv = -1e9;
     for (let q = 0; q < D.length; q++) {
       if (D[q] * 2 < CIRCUS.room) continue; const x = X(q), z = Z(q), r = Math.hypot(x - s.x, z - s.z), room = Math.min(D[q] * 2, s.R + 6 - r); if (room < CIRCUS.room) continue;

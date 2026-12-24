@@ -3517,7 +3517,11 @@ player had left. Each of those was a list of its own with its own order and no w
   its end at once is the plan a worker,
   a test or a far tile makes, so stepped and whole are the same bytes by construction (`Settle.step`, `runG`). Three things
   hold it together. *The half-made plan is hidden*: between steps `s.plan` is empty and the plan lies in the job (`s.pj.P`), so
-  every reader sees no plan or a whole one. *The registers a generator works with are its own between steps* (`T.q`, the water
+  every reader sees no plan or a whole one. *A thing cut half way is not the thing*: a failure inside a step ends the generator for
+  good (the try of a column that gave up for a road cell among them, `Roads.WAIT` in `Land.tryCol`), so what it had made is
+  dropped with it and the next ask begins the plan anew; left as `s.plan`, the half of a plan was read as the whole of it, and a
+  village came without the trees and bushes of its land and without the walls before its houses
+  (`tools/trycol.test.mjs`, rule 6). *The registers a generator works with are its own between steps* (`T.q`, the water
   level of `Terr.at`): a step puts them back before it yields and takes them again after. *One plan is under way at a time*: a
   step for another settlement spends its time on the one begun. The land asks for the plan ahead of the player (`Land.townAhead`,
   `Land.townOff`: the settlements whose disc the player can come near soon, with a deadline from `Land.due`), a plan not begun is
@@ -5762,6 +5766,15 @@ Test: `tools/relax.test.mjs`.
   owed: names of the page read inside functions of the workers' files are found only when their line runs
   (`/mnt/project-files/audit-695/worker-free-names.txt` listed 108 of them at build 695); a check of the kind of `tools/undef.test.mjs`
   for the worker's part needs each of them behind `IN_WORKER` or `typeof` first.
+- **What the generator calls is in the worker's part.** In a worker every name of the page's part is a hole: it answers anything
+  with nothing and never fails (`src/game/00_util.js`). A function of the generator that calls a function of the page's part
+  therefore fails silently, in the place where most of the land is made. The ground of a circus and the lawns of the games were
+  found with a helper kept with the fairs of the page: in a worker no town had either, and wild plants grew over the pitches in
+  every column a worker made, while the page drew them mown. The helper now lives with the plan (`Settle.room`). A helper shared
+  by the generator and the page is declared in the worker's part; the page's part may call down, never the other way. Test:
+  `tools/wkgen.test.mjs` (the worker's part, told of a land the way a worker is, gives the same grounds and the same columns as the
+  whole game, and while it makes columns and plans every hole tells its name: none is read but the one meant, the list of fires),
+  `tools/genw.test.mjs` (in the built game no column of a worker differs from the page's).
 - **Hierarchical Far-LOD 2D Greedy Meshing (`src/game/32_lodmesh.js: LodMesh`):** Far-tile meshes (`k = 0..2`) merge coplanar faces
   by lossless 40-bit appearance key `(r, g, b, mat, wind)` and 3D morphological canopy closing, cutting distant GPU triangles and
   VBO memory by **48.6%** while keeping worker and main-thread buffers byte-identical.

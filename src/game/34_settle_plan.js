@@ -51,7 +51,7 @@ const SettlePlan = {
     const t0 = now(), T = L.T, q0 = T.q, cut = j.n > 0; let r, ok = false;
     s.plan = j.P; j.run++; if (cut) T.q = j.q;
     try { do { r = j.g.next(); j.n++; j.at = r.value; if (r.value === 'built') j.far = 1; } while (!r.done && now() - t0 < ms && !(upto && j.far)); ok = true; }
-    finally { j.run--; if (!ok || r.done) { s.pj = null; if (this.pj === j) this.pj = null; } }
+    finally { j.run--; if (!ok || r.done) { s.pj = null; if (this.pj === j) this.pj = null; } if (!ok) { s.plan = null; if (cut) T.q = q0; } }   // (a plan cut half way is not the plan: a failure ends the generator, Land.tryCol)
     if (r.done) { if (cut) T.q = q0; if (T._plOut) T._plOut.push(this.fkey(s)); return true; }   // (a worker tells the page which plans it finished: LodPool.plOut)
     j.P = s.plan; s.plan = null; j.q = T.q; T.q = q0;
     if (upto && j.far && this.pj === j && !j.run) { this.pj = null; this.park(j); }

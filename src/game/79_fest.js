@@ -83,7 +83,7 @@ const Fest = {
     for (const b of P.bld) for (const v of b.vols) if (v.y0 < 40) busy(v.x0, v.z0, v.x1, v.z1);
     for (const t of P.trees) { const r = Math.max(2, Math.round(t.H * .3)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }   // under its crown nobody sees a show from above, and the cart's canopy would sit in the leaves
     // room: how many nodes of open ground there are around a node in every direction (a chamfer distance in nodes)
-    const D = this.room(open, W);
+    const D = Settle.room(open, W);
     // the heart of the town: its main square (38_plaza.js), or the middle
     const fl = P.flocks && P.flocks.find(q => q.sq), lp = P.loops && P.loops.find(l => l.sq), cx = fl ? fl.x : s.x, cz = fl ? fl.z : s.z, cr = fl ? fl.r + 6 : 24;
     const X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz;
@@ -168,14 +168,6 @@ const Fest = {
     if (i) for (const c of (s._fd || [])) { const e = L.find(q => q[1] === c); if (e) e[0] *= .05; }   // a town has several kinds of food
     let t = R() * L.reduce((a, b) => a + b[0], 0), id = L[0][1]; for (const q of L) { t -= q[0]; if (t < 0) { id = q[1]; break; } }
     (s._fd || (s._fd = [])).push(id); return id;
-  },
-  // room: how many nodes of open ground there are around each node of a W×W grid in every direction (a chamfer distance in nodes; 79_circus.js too)
-  room(open, W) {
-    const D = new Float32Array(W * W); for (let q = 0; q < D.length; q++) D[q] = open[q] ? 1e9 : 0;
-    const f = (q, o, w) => { if (D[o] + w < D[q]) D[q] = D[o] + w; };
-    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const q = z * W + x; if (!D[q]) continue; if (x) f(q, q - 1, 1); else D[q] = Math.min(D[q], 1); if (z) { f(q, q - W, 1); if (x) f(q, q - W - 1, 1.41); if (x < W - 1) f(q, q - W + 1, 1.41); } else D[q] = Math.min(D[q], 1); }
-    for (let z = W - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) { const q = z * W + x; if (!D[q]) continue; if (x < W - 1) f(q, q + 1, 1); else D[q] = Math.min(D[q], 1); if (z < W - 1) { f(q, q + W, 1); if (x < W - 1) f(q, q + W + 1, 1.41); if (x) f(q, q + W - 1, 1.41); } else D[q] = Math.min(D[q], 1); }
-    return D;
   },
   // (not before the town has its residents and so knows its settlement: a walking grid made without the pitches would keep them out)
   site(P) { if (!P.fs && P.s && typeof Folk !== 'undefined') Folk.nav(P); return P.fs || null; },

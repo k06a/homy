@@ -42,7 +42,7 @@ const Caravan = {
     for (const b of P.boxes) if (b[4] < P.s.y + 40) busy(b[0] - 1, b[2] - 1, b[3] + 1, b[5] + 1);
     for (const b of P.bld) for (const v of b.vols) busy(v.x0 - 2, v.z0 - 2, v.x1 + 2, v.z1 + 2);
     for (const t of P.trees) busy(t.x - 2, t.z - 2, t.x + 2, t.z + 2);
-    const D = Fest.room(open, W), node = (x, z) => clamp(Math.round((z - P.oz - 1) / 2), 0, W - 1) * W + clamp(Math.round((x - P.ox - 1) / 2), 0, W - 1);
+    const D = Settle.room(open, W), node = (x, z) => clamp(Math.round((z - P.oz - 1) / 2), 0, W - 1) * W + clamp(Math.round((x - P.ox - 1) / 2), 0, W - 1);
     const a = node(g.x, g.z), b = node(ex, ez), ax = a % W, az = (a / W) | 0;
     // a rig keeps its half width clear of everything; by the street it may squeeze (the street itself is narrow by the kerbs)
     const pass = q => open[q] && (D[q] >= CARAVAN.clr || Math.hypot(q % W - ax, ((q / W) | 0) - az) <= 6);

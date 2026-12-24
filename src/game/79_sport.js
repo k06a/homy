@@ -139,7 +139,7 @@ const Sport = {
     for (const t of P.trees) { const r = Math.max(3, Math.round(t.H * .35)); busy(t.x - r, t.z - r, t.x + r, t.z + r); }
     for (const G of P.gnd || []) { const r = Math.hypot(G.hl, G.hw) + 3; busy(G.x - r, G.z - r, G.x + r, G.z + r); }
     if (typeof Circus !== 'undefined') { const cs = Circus.site(P, s); if (cs) { const r = CIRCUS.tent + 34; busy(cs.x - r, cs.z - r, cs.x + r, cs.z + r); } }
-    const D = Fest.room(open, W), X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz, out = [], taken = [];
+    const D = Settle.room(open, W), X = q => (q % W) * 2 + 1 + P.ox, Z = q => ((q / W) | 0) * 2 + 1 + P.oz, out = [], taken = [];
     const pick = (need, cap, n, k) => {
       const L = []; for (let q = 0; q < D.length; q++) { const room = D[q] * 2; if (room < need) continue; const x = X(q), z = Z(q), r = Math.hypot(x - s.x, z - s.z); if (r + room * .8 > s.R) continue; L.push([Math.min(room, cap) - r * .03 + hash2(q, s.seed & 0xffff, 11) * 3, q]); }
       L.sort((a, b) => b[0] - a[0]);

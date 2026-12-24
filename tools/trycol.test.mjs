@@ -6,6 +6,8 @@
 // 3. The same for a land that is not the world of the game (the start-screen preview): its fact is taken in by its own generator.
 // 4. The wait is bounded: a cell that never comes is made here after HERE_WAIT.max and counted; and without workers nothing waits.
 // 5. Another failure inside the try is not swallowed, and the hold is let go.
+// 6. A plan of a settlement whose making was cut by the try (or by any failure) is not left as its plan: the half made one is dropped,
+//    the land's quality is put back, and the next ask makes the plan whole (Settle.step, "A thing cut half way is not the thing").
 import assert from 'node:assert/strict';
 import { game, house, land, colHash } from './gen/lib.mjs';
 const patch = s => s.replace('globalThis.__W = {', 'globalThis.__W = { Facts, HERE_WAIT, LODW, ckey,');
@@ -40,6 +42,12 @@ for (const own of [true, false]) {
   assert.equal(L.tryCol(cx, cz, j), 0, 'after the bound the page makes it'); assert.ok(made.n > 0 && L.heldOut === 1); same(L, W);
   const Q = await page(true); Q.W.LodPool.ok = false; assert.equal(Q.L.tryCol(cx, cz, {}), 0, 'without workers nothing waits'); same(Q.L, Q.W);
   pass(`the wait is bounded (${W.HERE_WAIT.max} s), and there is none without workers`); }
-{ const P = await page(true), { W, L } = P, g = L.gen; W.Settle.lack = () => 0; L.gen = () => { throw new Error('boom'); };
+{ const P = await page(true), { W, L } = P, g = L.gen; W.Settle.lack = () => 0; L.T.watersTold = () => true; L.gen = () => { throw new Error('boom'); };   // (nothing else is waited for: the try reaches the making)
+ 
   assert.throws(() => L.tryCol(cx, cz, {}), /boom/); assert.equal(W.Roads.hold, null); L.gen = g; pass('another failure is not swallowed, the hold is let go'); }
+{ const P = await page(true), { W, L } = P, S = W.Settle, T = L.T, s = [...T._stm.values()].map(c => c.s).find(s => s && !s.plan && !s.pj), g = S.planG, q0 = T.q, ask = S.ask;
+  S.ask = () => false; S.planG = function* (L, s) { s.plan = { half: 1 }; L.T.q = q0 + 1; yield 'grown'; throw new Error('cut'); };
+  assert.equal(S.step(L, s, 0), false, 'the plan is under way'); assert.equal(s.plan, null); assert.equal(T.q, q0);
+  assert.throws(() => S.step(L, s, 0), /cut/); assert.equal(s.plan, null, 'a plan cut half way is not left as the plan'); assert.equal(s.pj, null); assert.equal(S.pj, null); assert.equal(T.q, q0, 'the quality of the land is put back');
+  assert.throws(() => S.plan(L, s), /cut/); assert.equal(s.plan, null, 'nor when it was made in one go'); S.planG = g; S.ask = ask; pass('a plan cut half way is dropped whole'); }
 console.log(`\n${ok} checks passed`);
