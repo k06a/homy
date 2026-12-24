@@ -29,11 +29,11 @@ try {
   await page.setViewport({ width: 400, height: 300, deviceScaleFactor: 1 });
   // every Town.update of a visit: how long it took and what was first made inside it; every plan of a settlement: made while the body waited?
   await page.evaluateOnNewDocument(PAGE_GAUGE);   // (the gauge of tools/cost.mjs in the page: gaugeMs)
-  await page.evaluateOnNewDocument(() => { window.TS = { n: 0, calls: [], plans: [], whole: 0, bodies: 0, t0: 0, walk: 0 }; const iv = setInterval(() => {
+  await page.evaluateOnNewDocument(() => { window.TS = { n: 0, calls: [], plans: [], whole: 0, bodies: 0, t0: 0, walk: 0, inT: 0 }; const iv = setInterval(() => {
     if (!window.G || !G.Town || !G.Settle || !G.Folk || !G.Walk || G.Town.__w) return; clearInterval(iv); G.Town.__w = 1; let inT = 0, made = '';
     const wu = G.Walk.update; G.Walk.update = function () { const t = performance.now(), a = G.Walk.arr, n = a ? a.n : -1; try { return wu.apply(this, arguments); } finally { const d = performance.now() - t; if (d > TS.walk) { TS.walk = d; TS.wn = n; } } };
     // (a plan is made in steps, Settle.step: the steps of each are summed, and where the step that made it whole ran is kept)
-    const PS = new Map(), st = G.Settle.step; G.Settle.step = function (L, s) { if (s.plan) return st.apply(this, arguments); const t = performance.now(), r = st.apply(this, arguments), d = performance.now() - t, e = PS.get(s) || [0, 0, 0]; PS.set(s, e); e[0] += d; e[1]++; if (d > e[2]) e[2] = d;
+    const PS = new Map(), st = G.Settle.step; G.Settle.step = function (L, s) { if (s.plan) return st.apply(this, arguments); if (inT) TS.inT++; const t = performance.now(), r = st.apply(this, arguments), d = performance.now() - t, e = PS.get(s) || [0, 0, 0]; PS.set(s, e); e[0] += d; e[1]++; if (d > e[2]) e[2] = d;
       if (s.plan && !s.pj) { TS.plans.push([s.name, Math.round(e[0]), inT ? 'Town.update' : G.Walk.arr ? 'wait' : 'other', e[1], Math.round(e[2])]); if (inT) made += ' plan'; } return r; };
     for (const [M, f, nm] of [[G.Folk, 'popG', ' census'], [G.Folk, 'navG', ' ways'], [G.Folk, 'poolG', ' stalls'], [G.Folk, 'pop', ''], [G.Folk, 'pool', '']]) { const f0 = M[f]; if (f0 && nm) M[f] = function () { if (inT) made += nm; return f0.apply(this, arguments); }; }
     if (!G.Folk.popG) { const p0 = G.Folk.pop, q0 = G.Folk.pool; G.Folk.pop = function (P) { if (inT && !P.folk) made += ' census'; return p0.apply(this, arguments); }; G.Folk.pool = function () { if (inT) made += ' stalls'; return q0.apply(this, arguments); }; }
@@ -70,8 +70,11 @@ try {
   }
   const best = visits.sort((a, b) => a.long - b.long)[0], r = best.r, mine = r.TS.plans.filter(p => p[0] === town.name);
   assert.equal(r.town, town.name, 'the people of the frame are the town the player stands in');
-  assert.ok(mine.length === 1 && mine[0][2] === 'wait' && mine[0][3] > 1, `the plan of ${town.name} is made in steps while the body waits for its ground (${JSON.stringify(r.TS.plans)})`);
-  pass(`the plan of ${town.name} (${mine[0][1]} ms in ${mine[0][3]} steps, the longest ${mine[0][4]} ms on the clock) is made while the body waits`);
+  // (the plan comes from a worker where there are workers, Land.townAsk: then no step of it runs on the page at all; without them
+  // it is made in steps while the body waits. Never a step inside a frame of the game)
+  assert.ok(!mine.length || mine.length === 1 && mine[0][2] === 'wait' && mine[0][3] > 1, `the plan of ${town.name} is made by a worker or in steps while the body waits for its ground (${JSON.stringify(r.TS.plans)})`);
+  assert.ok(r.TS.inT === 0, `no step of a plan runs inside Town.update (${r.TS.inT})`);
+  pass(mine.length ? `the plan of ${town.name} (${mine[0][1]} ms in ${mine[0][3]} steps, the longest ${mine[0][4]} ms on the clock) is made while the body waits` : `the plan of ${town.name} came from a worker: no step of it on the page`);
   assert.ok(best.long <= LONG, `no call of Town.update costs more than ${LONG} ms: the longest took ${best.top.map(t => `${t[0]} ms (frame ${t[1]}${t[2] ? ': ' + t[2] : ''})`).join(', ')}`);
   pass(`the longest Town.update of the visit costs ${best.long} ms of the reference machine (at most ${LONG})`);
   assert.ok(r.TS.whole > 0 && r.TS.whole < WHOLE * 1000 && r.folk > 0, `the people of the town are whole within ${WHOLE} s (${r.TS.whole} ms, ${r.folk} people)`);
