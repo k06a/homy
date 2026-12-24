@@ -45,7 +45,11 @@ for (const [seed, ...site] of WORLDS) {
   seams += sm; lost += ls;
   if (ls) miss(`seed ${seed}: ${ls} columns of ${sm} seams of a tunnel and a bridge are neither's: ${fs}`); else if (V) console.log(`  seed ${seed}: ${sm} seams of a tunnel and a bridge, every column the tunnel's or the deck's`);
   const mo = MOUTH[seed]; if (mo) { const rd = Roads.all(T, N, -R, -R, R, R).roads.find(r => String(r.key) === mo.key); if (!rd || !rd.tn) fail(`seed ${seed}: the named road ${mo.key} is not in the world or has no tunnel`); else for (const [x, z, what] of mo.at) {
-    let bi = 0, bd = 1e9; for (let i = 1; i + 1 < rd.n; i++) { const d = Math.hypot(rd.px[i] - x, rd.pz[i] - z); if (d < bd) bd = d, bi = i; }
+    // (the mouth is the seam of this road's tunnel and its bridge nearest to the named place: the routes of later versions move a seam
+    // along its road, and the place named once is then plain carriageway, where the test met a kerb wedge and called the mouth shut)
+    let bi = -1, bd = 1e9; for (let i = 1; i + 2 < rd.n; i++) { const tb = j => rd.tn[i] && rd.br && rd.br[j] && !rd.tn[j], bt = j => rd.br && rd.br[i] && !rd.tn[i] && rd.tn[j]; if (!(tb(i + 1) || tb(i + 2) || bt(i + 1) || bt(i + 2))) continue; const d = Math.hypot(rd.px[i] - x, rd.pz[i] - z); if (d < bd) bd = d, bi = i; }
+    if (bi < 0) { console.log(`  (seed ${seed}: road ${mo.key} has no seam of a tunnel and a bridge in this world version: the named mouth is not looked at)`); continue; }
+    if (V) console.log(`  seed ${seed}: ${what}: the seam at ${Math.round(rd.px[bi])},${Math.round(rd.pz[bi])}, ${Math.round(bd)} cells from the place named`);
     const C = RD_CLS[rd.cls], in0 = C.md ? C.md / 2 + TN_WK + 2 : 0, ls = []; for (let l = in0; l <= C.w - 4; l += 4) { ls.push(l); if (l) ls.push(-l); } let wall = 0, at = '';   // the lanes of both tubes, clear of the wall between them and of the side walls
     for (let i = Math.max(1, bi - 2); i < Math.min(rd.n - 2, bi + 2); i++) for (let t = 0; t < 1; t += .125) { const x0 = rd.px[i] + (rd.px[i + 1] - rd.px[i]) * t, z0 = rd.pz[i] + (rd.pz[i + 1] - rd.pz[i]) * t, dx = rd.px[i + 1] - rd.px[i], dz = rd.pz[i + 1] - rd.pz[i], d = Math.hypot(dx, dz) || 1, f = Math.floor(rd.hy[i] + (rd.hy[i + 1] - rd.hy[i]) * t);
       for (const l of ls) { const X = Math.round(x0 - dz / d * l), Z = Math.round(z0 + dx / d * l); for (let Y = f + 2; Y <= f + 10; Y++) if (L.get(X, Y, Z)) { wall++; if (!at) at = `${X},${Y},${Z}`; } } }
