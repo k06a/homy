@@ -493,6 +493,9 @@ const I18N = {
       return arr;
     } catch (e) { console.error(e); return null; }
   },
+  // the English text of a marked string, the same in every language: what data calls a part (a vehicle's lamps are its slots named
+  // 'Headlights', 79_lamps.js) is asked here and never compared as text: the built game carries a number in place of the two texts
+  en(s) { if (typeof s !== 'string' || s[0] !== TS) return s; const e = s.indexOf(TR); if (s[e + 1] !== TR) return s.slice(1, e); const k = this.lines('k'), t = k && k[parseInt(s.slice(e + 2))]; return t == null ? '' : t; },
   // template of entry idx in the current language (safe fallback when packs are absent in workers)
   byIdx(idx) {
     const l = this.lang;

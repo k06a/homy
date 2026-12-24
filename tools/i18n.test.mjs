@@ -26,7 +26,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     navigator: { languages: ['tl-PH', 'en'] }, MutationObserver: class { observe() {} }, addEventListener() {}, performance, BUILD: { n: 1 }, fetch: () => Promise.reject(),
   };
   const src = fs.readFileSync(path.join(ROOT, 'src/game/00_util.js'), 'utf8');
-  const { I18N, loc, tr, sexed } = new Function(...Object.keys(env), src + '; return { I18N, loc, tr, sexed };')(...Object.values(env));
+  const { I18N, loc, tr, trI, sexed } = new Function(...Object.keys(env), src + '; return { I18N, loc, tr, trI, sexed };')(...Object.values(env));
   assert.equal(I18N.lang, 'fil');            // the browser language picks the default (tl → fil)
   const use = (l, pack) => { I18N.lang = l; I18N.pack = pack || null; I18N.pr = null; };
   const far = tr('{0} м от дома', '{0} m from home', 5), sur = tr('Ивановы', 'Smith'), nm = tr('Аня', 'Anna');
@@ -41,6 +41,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const zz = tr('спит', 'is asleep'); assert.equal(loc(sexed('f', zz)), 'заснула'); assert.equal(loc(sexed('m', '😴 ' + zz)), '😴 заснув'); assert.equal(loc(zz), 'заснув');
   assert.equal(loc(full('f')), 'Анна Сміт'); assert.equal(loc(tr('Кот', 'Cat')), 'Cat');
   assert.equal(loc('plain'), 'plain'); assert.equal(loc(tr('a', 'b') + ' · ' + tr('c', 'd')), 'b · d');
+  // the code never reads a text to know what a thing is, but where data names a part (the lamps of a vehicle are the slots called
+  // 'Headlights') it asks for the English key of the mark: the same in every language and in both forms of a mark (the built
+  // game carries a number in place of the two texts)
+  for (const l of ['ru', 'en', 'uk']) { use(l); I18N._ln.k = ['Body', 'Headlights']; assert.equal(I18N.en(tr('Фары', 'Headlights')), 'Headlights'); assert.equal(I18N.en(trI(1)), 'Headlights'); assert.equal(I18N.en(trI(1)) === 'Headlights', true); assert.equal(I18N.en('plain'), 'plain'); }
+  I18N._ln = {};
   assert.equal(new Set(LANG_IDS).size, 27);
 }
 

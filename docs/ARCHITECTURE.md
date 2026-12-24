@@ -5802,6 +5802,12 @@ Test: `tools/perf_arch.test.mjs`, `tools/gen_prof.mjs`.
   labels into compact integer lookups `trI(idx)` (`−443 KB` in minified JS). Russian (`ru`) is packed alongside English (`k`) and
   all 25 other languages in `packLangs` (`wasm/homy_unpack.wasm`, with `uk` and `be` leaning on `ru`), unpacked lazily per active
   language with unused languages remaining unparsed in passive `<script type="application/octet-stream">` blocks.
+- **A text is never read to know what a thing is.** A name in the built game is a mark with a number, not the text of the sources:
+  `s[4] === 'Headlights'` was true in every node test (they load the sources) and false in the built page, so no vehicle had lamps
+  there: no beam at night, no brake lights, no signals. Where data names a part (the lamps of a vehicle are its slots called
+  'Headlights' and 'Tail lights', `Lamps.lp`) the code asks `I18N.en(mark)`: the English key, the same in every language and in both
+  forms of a mark (`tools/i18n.test.mjs`; `tools/vlights.test.mjs` on the built page). What only the built page can break is
+  guarded by a test of the built page.
 - **Base91 + `deflate-raw` + Shader Minification:** Binary packs (`LANGZ`), all 4 WASM kernels, and the deflated engine payload use
   safe 91-char ASCII Base91 encoding, and GLSL templates are comment/whitespace-minified at build time (`index.html`: **2.45 MB**
   raw, **1.97 MB** gzip across all 216 game modules, 1,185 items, and 27 languages).

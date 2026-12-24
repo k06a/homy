@@ -38,7 +38,7 @@ const Lamps = {
   // a hand-made vehicle has one slot for both sides; null when it has no lamps at all (a horse, a dragon, a bicycle)
   lp(it) {
     if (it._lp !== undefined) return it._lp;
-    const S = it.meta && it.meta.slots || [], H = [], T = []; S.forEach((s, i) => { if (s[4] === 'Headlights') H.push(i); else if (s[4] === 'Tail lights') T.push(i); });
+    const S = it.meta && it.meta.slots || [], H = [], T = []; S.forEach((s, i) => { const n = I18N.en(s[4]); if (n === 'Headlights') H.push(i); else if (n === 'Tail lights') T.push(i); });   // (the name is a mark, never a text: I18N.en)
     const car = H.length >= 3 && T.length >= 2 && !S[H[1]][3];   // CAR: the left lamps are painted in the editor, the right ones and the reversing lamps are hidden
     return it._lp = !H.length && !T.length ? null : car ? { h: [H[0], H[1]], t: [T[0], T[1]], r: H[2] } : { h: H.length ? [H[0], H[0]] : null, t: T.length ? [T[0], T[0]] : null, r: -1 };
   },
