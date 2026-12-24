@@ -36,7 +36,7 @@ try {
     window.count = () => { const H = G.Hist; let rec = 0, typed = 0; for (const c of H.list) { if (c.rec) rec += c.rec.length; if (c.bytes) typed += c.bytes; }
       let cols = 0, mods = 0, chunks = 0, mesh = 0, packed = 0; for (const c of w.cols.values()) { cols++; if (c.mod) mods++; if (c.z) packed++; if (c.ch) for (const a of c.ch) if (typeof a !== 'number') chunks++; if (c.mesh) for (const m of c.mesh) if (m && m.vo) mesh += m.vo.length + m.vt.length; }
       const F = G.Fall, fs = F.s ? F.s.D.length * 3 : 0, fb = F.B ? F.B.reduce((s, b) => s + b.a.byteLength, 0) : 0;
-      return { tick: w.tick || 0, hist: H.list.length, histCells: H.cells, rec, cols, mods, packed, coldMB: G.Cold ? G.Cold.bytes() / ${MB} : 0, chunks, chunkMB: chunks * 8192 / ${MB}, meshMB: mesh / ${MB}, worldMB: w.mem() / ${MB}, gpuMB: G.Mem.gpu / ${MB}, fallMB: (fs + fb) / ${MB},
+      return { tick: w.tick || 0, hist: H.list.length, histCells: H.bytes, rec, cols, mods, packed, coldMB: G.Cold ? G.Cold.bytes() / ${MB} : 0, chunks, chunkMB: chunks * 8192 / ${MB}, meshMB: mesh / ${MB}, worldMB: w.mem() / ${MB}, gpuMB: G.Mem.gpu / ${MB}, fallMB: (fs + fb) / ${MB},
         flying: G.Crash.list.length, parts: G.Crash.parts.length, q: G.Boom.q.length, rc: G.Crash.rc.size, ed: w.ed ? w.ed.length : 0, modQ: w.modQ ? w.modQ.size : 0 }; };
     if (G.COLD && ${+process.env.COLDAGE || 0}) G.COLD.age = ${+process.env.COLDAGE || 0};   // COLDAGE= frames before a column is packed (headless frames are slow)
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);

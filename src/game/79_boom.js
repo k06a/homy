@@ -297,7 +297,7 @@ const Boom = {
     this.ph = 'recs'; const nf = (cells.length + loose.length) >> 2; let fl;
     if (nf > BOOM.fly) { const k = BOOM.fly / nf; fl = []; for (const A of [cells, loose]) for (let i = 0; i < A.length; i += 4) { if (!(i & 65535)) yield; if (hash2(A[i] * 3 + A[i + 2], A[i + 1], sd + 5) < k) fl.push(A[i], A[i + 1], A[i + 2], A[i + 3]); } }   // a huge blast: most of it is dust, a share is thrown
     else if (!loose.length) fl = cells; else { fl = new Int32Array(cells.length + loose.length); fl.set(cells); fl.set(loose, cells.length); }
-    const rc = cmd.rec, need = rc.n + (n0 >> 2) + (fl.length >> 2) + 16; if (rc.a.length < need) rc.size(need);   // room for the removals and the landings at once, not doubling on the way
+    const rc = cmd.rec; rc.room((n0 >> 2) + (fl.length >> 2) + 16);   // room for the removals and the landings at once, not doubling on the way
     for (let i = 0; i < n0; i += 4) { rc.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); if (!(i & 65535)) yield; }   // all removals come first: undo walks backwards
     // the hole is cleared in several goes; the water is told when all of it is there (the ball is torn out as one: water that ran
     // into the first slices from cells the next ones take would be a wall of water standing in the middle of the blast). The water

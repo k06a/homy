@@ -13,8 +13,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const src = fs.readFileSync(path.join(ROOT, 'src/game/68_hist.js'), 'utf8');
   const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {}, Net = { tint() {} };
   // the water that runs into opened holes (77_flood.js), as seen by the history: the command being done is Flood.cur, undo and redo are mute
-  const Flood = { cur: null, mute: 0, seen: [], cancelled: [], cancel(c) { this.cancelled.push(c); }, reset() { this.cur = null; } };
-  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net, Flood);
+  const Flood = { cur: null, mute: 0, seen: [], cancelled: [], cancel(c) { this.cancelled.push(c); }, ext: new Map(), uses: () => false, reset() { this.cur = null; } };
+  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', 'now', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net, Flood, () => performance.now());
   const cells = new Map(), insts = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
   const w = { set: (x, y, z, id) => { Flood.seen.push([Flood.cur, Flood.mute]); id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
   const state = () => [...cells].sort().join(' ') + ' | ' + [...insts].map(i => i.id + ':' + i.slots).sort().join(' ');
@@ -46,20 +46,31 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   Hist.undo(w); assert.deepEqual([...insts], [sofa]); Hist.redo(w); assert.deepEqual([...insts], [sofa2]);
   // the budget: the oldest steps leave, the position follows
   Hist.reset(); for (let i = 0; i < Hist.MAX + 20; i++) Hist.exec(w, Cmd.blocks('add', [[i, 9, 9, 0, 1]]));
-  assert.equal(Hist.list.length, Hist.MAX); assert.equal(Hist.at, Hist.MAX); assert.equal(Hist.cells, Hist.MAX);
-  Hist.reset(); const big = n => Cmd.blocks('add', Array.from({ length: n }, (_, i) => [i, 20, 0, 0, 1]));
-  // a step over the whole budget (a blast of the top power: 1.4 million cells) is not lost to the next small one (a car that bumps a
-  // fence after the blast is a step too): the newest Hist.KEEP steps stay whatever they weigh, the budget takes the older ones
-  const keeps = () => Hist.list.map(c => c.cells).join(' ');
-  Hist.exec(w, big(30)); Hist.exec(w, big(Hist.MAXC + 10)); Hist.exec(w, big(20));
-  assert.equal(keeps(), `30 ${Hist.MAXC + 10} 20`, 'a small step after a big one: the big one can still be taken back'); assert.equal(Hist.at, 3);
-  for (let i = 0; i < Hist.KEEP - 2; i++) Hist.exec(w, big(1));
-  assert.equal(Hist.list.length, Hist.KEEP, 'the newest steps stay'); assert.equal(Hist.list[0].cells, Hist.MAXC + 10, 'the big step is the oldest of them'); assert.equal(Hist.at, Hist.KEEP);
-  Hist.exec(w, big(1)); assert.equal(Hist.list.length, Hist.KEEP, 'one more step'); assert.equal(Hist.cells, 20 + Hist.KEEP - 1, 'the big step is older than the newest now: the budget takes it'); assert.equal(Hist.at, Hist.KEEP);
-  // the newest steps have a bound of their own (Hist.HARD): two steps that are over it together do not both stay
-  Hist.reset(); Hist.exec(w, big(Hist.HARD - 5)); Hist.exec(w, big(3)); assert.equal(Hist.list.length, 2);
-  Hist.exec(w, big(10)); assert.equal(keeps(), '3 10', 'over the hard bound the oldest leaves at once'); assert.equal(Hist.cells, 13);
-  Hist.exec(w, big(Hist.HARD + 7)); assert.equal(keeps(), String(Hist.HARD + 7), 'the step just made always stays'); assert.equal(Hist.at, 1);
+  assert.equal(Hist.list.length, Hist.MAX); assert.equal(Hist.at, Hist.MAX); assert.ok(Hist.bytes < Hist.MAX * 1000, 'a step of one block holds little: ' + Hist.bytes / Hist.MAX);
+  // The budget is the bytes the history holds. A step that is over is packed before anything is forgotten: forty blasts, each over a
+  // quarter of the budget as it was made, all stay
+  Hist.reset(); const ball = (X, r = 23) => { const o = []; for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) if (x * x + y * y + z * z <= r * r) o.push([X + x, 60 + y, z, y > 9 ? 3 : y > 5 ? 4 : 5, 0]); return Cmd.blocks('del', o); };
+  const one = ball(0).rec.bytes; assert.ok(one * 4 > Hist.MAXB, 'a blast as it is made: ' + one); for (let i = 0; i < 40; i++) Hist.exec(w, ball(i * 60));
+  assert.equal(Hist.list.length, 40, 'forty blasts in a row can all be taken back'); assert.ok(Hist.bytes < Hist.MAXB, 'within the budget: ' + Hist.bytes);
+  // one that is still at work is never packed (a piece of it in the air holds the number of its row), nor pushed out while it is new
+  const was = Hist.still; Hist.still = () => false; Hist.reset(); for (let i = 0; i < 4; i++) Hist.exec(w, ball(i * 60)); assert.ok(Hist.list.every(c => !c.rec.zip), 'a step at work keeps its rows'); Hist.still = was;
+  // … and in play a step is packed by and by, once it has stood still from one look to the next
+  for (let i = 0; i < 4000 && !Hist.list.every(c => c.rec.zip); i++) Hist.tidy(.5); assert.ok(Hist.list.every(c => c.rec.zip), 'packed by and by'); assert.ok(Hist.bytes < one / 4, Hist.bytes + ' bytes of ' + one * 4);
+  // a step that changes while it is being packed is left spread out, with its change
+  { Hist.reset(); const c = ball(0); Hist.exec(w, c); for (let i = 0; i < 9 && !Hist.job; i++) Hist.tidy(.5); assert.ok(Hist.job, 'being packed'); const n = c.rec.push(9, 200, 9, 0, 7); Hist.tidy(.5); assert.ok(!c.rec.zip && !Hist.job); assert.deepEqual(c.rec.row(n), [9, 200, 9, 0, 7]); }
+  // a step over the whole budget is not lost to the next small one (a car that bumps a fence after the blast is a step too): the newest
+  // Hist.KEEP steps stay whatever they weigh, the budget takes the older ones. (Changes with no order in them: packing helps little)
+  let s0 = 5; const rnd = () => (s0 = Math.imul(s0, 1103515245) + 12345 >>> 0) >>> 16;
+  Hist.reset(); const wild = b => { const n = b / 10 | 0, c = Cmd.diff('🧨'); c.rec.room(n); for (let i = 0; i < n; i++) c.rec.push(i % 400, i / 4e4 | 0, (i / 400 | 0) % 100, rnd() | 1, 0); c.grow(0); c.do = c.undo = () => {}; return c; }, few = () => Cmd.blocks('add', [[1, 1, 1, 0, 1]]);
+  const top = wild(Hist.MAXB * 3); top.rec.seal(); assert.ok(Hist.weight(top) > Hist.MAXB && Hist.weight(top) < Hist.HARD, 'packed it is over the budget still: ' + Hist.weight(top)); Hist.exec(w, few()); Hist.exec(w, top); Hist.exec(w, few());
+  assert.equal(Hist.list.length, 3, 'a small step after a big one: the big one can still be taken back'); assert.equal(Hist.at, 3);
+  for (let i = 0; i < Hist.KEEP - 2; i++) Hist.exec(w, few());
+  assert.equal(Hist.list.length, Hist.KEEP, 'the newest steps stay'); assert.equal(Hist.list[0], top, 'the big step is the oldest of them'); assert.equal(Hist.at, Hist.KEEP);
+  Hist.exec(w, few()); assert.equal(Hist.list.length, Hist.KEEP, 'one more step'); assert.ok(!Hist.list.includes(top), 'the big step is older than the newest now: the budget takes it'); assert.equal(Hist.at, Hist.KEEP);
+  // the newest steps have a bound of their own (Hist.HARD): steps that are over it together do not all stay, the one just made always does
+  Hist.reset(); const A = wild(Hist.HARD * .7), B = wild(Hist.HARD * .7), D = wild(Hist.HARD * .7); Hist.exec(w, A); Hist.exec(w, few()); Hist.exec(w, B); Hist.exec(w, D);
+  assert.ok(!Hist.list.includes(A) && Hist.list.at(-1) === D, 'over the hard bound the oldest leaves at once'); assert.ok(Hist.bytes <= Hist.HARD); assert.equal(Hist.at, Hist.list.length);
+  const E = wild(Hist.HARD * 1.5); Hist.exec(w, E); assert.deepEqual(Hist.list, [E], 'the step just made always stays'); assert.equal(Hist.at, 1);
   console.log('ok: history model');
 }
 

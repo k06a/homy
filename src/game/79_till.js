@@ -213,7 +213,7 @@ const Till = {
   // a command of the history that grows while the truck works (one undo step for a whole load or a whole heap)
   mk(e, add) {
     const C = { e, n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), add,
-      put(w, x, y, z, id) { const was = w.get(x, y, z); if (was === id) return; w.set(x, y, z, id); this.rec.push(x, y, z, was, id); const b = this.box; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; this.cells++; Hist.cells++;
+      put(w, x, y, z, id) { const was = w.get(x, y, z); if (was === id) return; w.set(x, y, z, id); this.rec.push(x, y, z, was, id); const b = this.box; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; this.cells++;
         this.n = this.add ? tr('Грунт высыпан: {0}', 'Earth dumped: {0}', this.cells) : tr('Грунт набран: {0}', 'Earth loaded: {0}', this.cells); },
       do(w) { this.rec.do(w); }, undo(w) { this.rec.undo(w); },
     };

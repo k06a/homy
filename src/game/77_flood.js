@@ -37,20 +37,35 @@ const FBIT = new Uint32Array(128).fill(0xffffffff);   // all the cells of a chun
 // The cells a command changed with the water, as chunks: per chunk of 16³ a bitset of the cells written and the ids before (a) and
 // after (b), in the order they were made. Undo (backwards) and redo write only the cells that still hold the other id.
 class Wet {
-  constructor() { this.cs = []; this.m = new Map(); this.n = 0; this.cc = 0; }
+  constructor() { this.cs = []; this.m = new Map(); this.n = 0; this.zip = null; }
   get length() { return this.n; }
-  get bytes() { return this.cs.length * 560; }
+  get bytes() { return this.zip ? this.zip.length : this.cs.length * 560; }
   ent(cx, cy, cz, a, b) {
+    if (this.zip) this.open();
     const k = ckey(cx, cz) * 32 + cy; let l = this.m.get(k); if (!l) this.m.set(k, l = []);
     for (const e of l) if (e.a === a && e.b === b) return e;
     const e = { cx, cy, cz, a, b, bits: new Uint32Array(128) }; l.push(e); this.cs.push(e); return e;
   }
-  pack() {}
+  // Nothing runs any more: the entries as bytes (CellOut, 68_hist.js), a cell is in one entry, so their order says nothing. Whoever asks
+  // for the entries gets them spread out again
+  seal() {
+    if (this.zip || !this.n) return; const G = new Map(), O = new CellOut(), S = new Int32Array(4096);
+    for (const e of this.cs) { const k = ckey(e.cx, e.cz) * 32 + e.cy, l = G.get(k); if (l) l.push(e); else G.set(k, [e]); }
+    for (const l of G.values()) {
+      S.fill(0);
+      for (const e of l) for (let j = 0, v = 0; j < 128; j++) { let m = e.bits[j]; if (!m) continue; v = v || O.id(e.a, e.b, 0); if (m === 0xffffffff) S.fill(v, j * 32, j * 32 + 32); else for (; m; m &= m - 1) S[j * 32 + 31 - Math.clz32(m & -m)] = v; }
+      O.chunk(l[0].cx, l[0].cy, l[0].cz, S);
+    }
+    this.close(O.end());
+  }
+  close(Z) { this.zip = Z; this.cs = []; this.m = new Map(); }
+  open() { const Z = this.zip; if (!Z) return; this.zip = null; cellRuns(Z, (cx, cy, cz, i, l, a, b) => { const B = this.ent(cx, cy, cz, a, b).bits; for (const e = i + l; i < e; i++) if (i & 31 || e - i < 32) B[i >> 5] |= 1 << (i & 31); else { B[i >> 5] = 0xffffffff; i += 31; } }); }
   // The cells in mask D of chunk (cx, cy, cz) went from a to b: the one way into the record. A cell is in one entry, with what it
   // held before the command and what it holds now. A cell another entry had brought to `a` is taken out of that one and written
   // with its first id (nothing when it is back at what it was): thrown water came down in the crater, the sea took the drop in
   // (80 → 0) and then filled its place (0 → 83); as two entries, redo left the cell dry or wet by the order they were made in
   add(cx, cy, cz, a, b, D) {
+    if (this.zip) this.open();
     const l = this.m.get(ckey(cx, cz) * 32 + cy), pc = m => { let c = 0; for (; m; m &= m - 1) c++; return c; };
     if (l) for (let q = 0, L = l.length; q < L; q++) {
       const e = l[q]; if (e.b !== a) continue; let t = null;
@@ -61,9 +76,9 @@ class Wet {
     }
     let e = null; for (let j = 0; j < 128; j++) if (D[j]) { (e || (e = this.ent(cx, cy, cz, a, b))).bits[j] |= D[j]; this.n += pc(D[j]); }
   }
-  do(w) { for (const e of this.cs) Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.a, e.b, null); }
-  undo(w) { for (let i = this.cs.length - 1; i >= 0; i--) { const e = this.cs[i]; Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.b, e.a, null); } }
-  rows() { const o = []; for (const e of this.cs) o.push([e.cx, e.cy, e.cz, e.a, e.b, Flood.pop(e.bits)]); return o; }   // for tests
+  do(w) { const Z = this.zip; this.open(); for (const e of this.cs) Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.a, e.b, null); if (Z) this.close(Z); }
+  undo(w) { const Z = this.zip; this.open(); for (let i = this.cs.length - 1; i >= 0; i--) { const e = this.cs[i]; Flood.wr(w, e.cx, e.cy, e.cz, e.bits, 0, 128, e.b, e.a, null); } if (Z) this.close(Z); }
+  rows() { this.open(); const o = []; for (const e of this.cs) o.push([e.cx, e.cy, e.cz, e.a, e.b, Flood.pop(e.bits)]); return o; }   // for tests
 }
 
 const Flood = {
@@ -211,7 +226,7 @@ const Flood = {
   },
   // the cell holds water the command of this pour let in (another pour of it got there first)
   ours(P, x, y, z) {
-    const r = P.c && P.c.wet, l = r && r.m.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!l) return false;
+    const r = P.c && P.c.wet; if (r) r.open(); const l = r && r.m.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!l) return false;
     const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); for (const e of l) if (e.a === 0 && e.bits[i >> 5] & b) return true; return false;
   },
   // the water at (x, y, z) is a body that takes what runs into it and stays as it is: it goes on past the land loaded or is bigger than
@@ -345,7 +360,7 @@ const Flood = {
   // the record of the command (also before it reaches the history: a blast is pushed once its rubble has landed); the builders'
   // water is nobody's. An undone command has no pours left (cancel)
   rec(P) { const c = P.c; return c ? c.wet || (c.wet = new Wet()) : null; },
-  cost(P) { const c = P.c, r = c && c.wet; if (!r) return; const nb = Math.ceil(r.bytes / 10), d = nb - r.cc; if (!d) return; r.cc = nb; c.cells = (c.cells | 0) + d; if (Hist.list.indexOf(c) >= 0) Hist.cells += d; },
+  uses(c) { return this.ps.some(P => P.c === c) || this.dr.some(d => d.c === c); },   // water still runs for the command
   // ---- 3. the flow: the water goes its way as a front ----
   // The cells it took are written in the order the water reaches them: a walk from the opening through them, a step aside 2 ticks, a
   // step down 1 (it falls faster than it runs), a step up 2 (a pool rises); the ticks run at 2·S a second, S the speed of the water from
@@ -384,7 +399,6 @@ const Flood = {
       while (P.dl > P.keep && P.dc + P.sArea[P.dl] <= give) P.dc += P.sArea[P.dl--];
       if (P.dl < b) this.drain(P, P.dl + 1, b + 1, rec);
     }
-    this.cost(P);
     return !P.fn && (P.end || P.dl <= P.keep);
   },
   // layers [y0, y1) of the lake to air: the columns that reach them, gathered into chunk masks
@@ -423,7 +437,7 @@ const Flood = {
   },
   full(M) { if (M === FBIT) return true; for (let j = 0; j < 128; j++) if ((M[j] | 0) !== -1) return false; return true; },
   done(w, P, i) {
-    const r = P.c && P.c.wet; if (r) r.pack(); this.ps.splice(i, 1); if (P.late) this.later(w, P);
+    this.ps.splice(i, 1); if (P.late) this.later(w, P);
     // a lake that sank: water standing higher beside its bed (another pour filled a crater it ran into, build 457: a pocket of cave water
     // drained into a crater the river was filling, and its bed stayed dry under the river's water) runs into the bed from the bottom up
     // (once every pour has ended: the water beside is at its level only then)
@@ -477,7 +491,6 @@ const Flood = {
       const cy = k % 32, c2 = Math.floor(k / 32), cx = Math.floor(c2 / 65536) - 32768, cz = c2 % 65536 - 32768;
       const D = rec ? this.dn.fill(0) : null; if (this.wr(w, cx, cy, cz, m, 0, 128, P.id, 0, D) && D) rec.add(cx, cy, cz, P.id, 0, D);
     }
-    this.cost(P);
     return !P.fn;
   },
   wget(P, x, y, z) { const e = P.reg.get(ckey(x >> 4, z >> 4) * 32 + (y >> 4)); if (!e || !e.W) return false; const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), b = 1 << (i & 31); if (!(e.W[i >> 5] & b)) return false; e.W[i >> 5] &= ~b; return true; },   // (and takes it off)

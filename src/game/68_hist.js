@@ -1,34 +1,127 @@
 // ---------- history of the player's edits: the Command pattern ----------
 // A command is { e, n, box, cells, do(w), undo(w) }: e is its icon, n its label (a marked string, see tr), box the cells it touches
-// [x0, y0, z0, x1, y1, z1] (the frame of the preview), cells its weight in the memory budget.
+// [x0, y0, z0, x1, y1, z1] (the frame of the preview), cells how many cells it changed.
 // Undo, redo, the history panel and the preview all walk the same list: Hist.at commands of Hist.list are applied to the world.
-// A block command keeps a voxel diff in typed arrays (10 bytes per cell), never a snapshot of the world.
+// A block command keeps a voxel diff in typed arrays (10 bytes per cell), never a snapshot of the world, and once it is over a packed
+// one (well under a byte a cell). The memory of the history is counted in the bytes it really holds.
+// ---- a finished step, packed ----
+// What a step changed, as bytes: per chunk of 16³ the net change of every cell (what it held before the step, what it holds after it) as
+// runs of equal changes along x, over a palette of the changes (id before, id after). Neighbours change alike (a crater is rows of the
+// same earth taken away), so a blast is 0.2 to 0.7 bytes a cell instead of 10 (measured: docs/ARCHITECTURE.md, "A finished step").
+// Not kept as a difference from the land the seed makes: 72 to 99 % of the ids before are the seed's, but the palette holds them already;
+// leaving them out saves 0 to 35 % more and an undo would have to generate the land again in a frame (60 to 180 ms).
+// Bytes: the palette (n, then a, b·2 + via), the chunks (n, then each: its step from the last one, its own palette, how many cells, runs).
+// A run: one byte (the change and up to 15 cells) while a chunk knows at most 15 changes, else two numbers. Numbers are LEB128 varints.
+class CellOut {
+  constructor() { this.b = new Uint8Array(512); this.n = 0; this.ids = new Map(); this.pal = []; this.k = 0; this.x = this.y = this.z = 0; }
+  u(v) { if (this.n + 8 > this.b.length) { const b = new Uint8Array(this.b.length * 2); b.set(this.b); this.b = b; } while (v > 127) { this.b[this.n++] = v % 128 | 128; v = Math.floor(v / 128); } this.b[this.n++] = v; }
+  s(v) { this.u(v < 0 ? -2 * v - 1 : 2 * v); }
+  // the number (from 1) of the change a → b; via 1: the cell stood empty between (the block was taken, another came to lie there)
+  id(a, b, via) { const k = (a * 65536 + b) * 2 + via; let i = this.ids.get(k); if (!i) { this.pal.push(a, b * 2 + via); this.ids.set(k, i = this.pal.length >> 1); } return i; }
+  // a chunk: S — the number of the change of each of its 4096 cells ((y & 15) << 8 | (z & 15) << 4 | (x & 15)), 0: none
+  chunk(cx, cy, cz, S) {
+    const L = new Map(); let m = 0, last = 0; for (let i = 0; i < 4096; i++) { const v = S[i]; if (!v) continue; m++; if (v !== last && !L.has(last = v)) L.set(v, L.size + 1); }
+    if (!m) return;
+    this.k++; this.s(cx - this.x); this.s(cy - this.y); this.s(cz - this.z); this.x = cx; this.y = cy; this.z = cz;
+    this.u(L.size); for (const v of L.keys()) this.u(v - 1); this.u(m);
+    const small = L.size < 16;
+    for (let i = 0; m > 0;) {
+      const v = S[i]; let j = i + 1; while (j < 4096 && S[j] === v) j++;
+      const q = v ? L.get(v) : 0, l = j - i; if (v) m -= l; i = j;
+      if (!small) { this.u(q); this.u(l - 1); } else if (l < 16) this.u8(q << 4 | l - 1); else { this.u8(q << 4 | 15); this.u(l - 16); }
+    }
+  }
+  u8(v) { this.u(0); this.b[this.n - 1] = v; }
+  end() { const h = new CellOut(); h.u(this.pal.length >> 1); for (const v of this.pal) h.u(v); h.u(this.k); const o = new Uint8Array(h.n + this.n); o.set(h.b.subarray(0, h.n)); o.set(this.b.subarray(0, this.n), h.n); return o; }
+}
+// … and read back: fn(cx, cy, cz, i, l, a, b, via) for every run of l cells from the cell i of a chunk
+function cellRuns(Z, fn) {
+  let p = 0; const u = () => { let v = 0, m = 1, c; do { c = Z[p++]; v += (c & 127) * m; m *= 128; } while (c > 127); return v; }, s = () => { const v = u(); return v & 1 ? -(v + 1) / 2 : v / 2; };
+  const P = []; for (let n = u() * 2; n > 0; n--) P.push(u());
+  let x = 0, y = 0, z = 0;
+  for (let k = u(); k > 0; k--) {
+    x += s(); y += s(); z += s(); const L = [0]; for (let n = u(); n > 0; n--) L.push(u() * 2);
+    const small = L.length < 17;
+    for (let m = u(), i = 0; m > 0;) {
+      let q, l; if (small) { const c = Z[p++]; q = c >> 4; l = (c & 15) + 1; if (l === 16) l += u(); } else { q = u(); l = u() + 1; }
+      if (q) { const e = L[q], b = P[e + 1]; fn(x, y, z, i, l, P[e], b >> 1, b & 1); m -= l; } i += l;
+    }
+  }
+}
+
 // A growing list of cell changes (x, y, z, old id, new id) in typed arrays: 10 bytes a change. A JS array per change took about 90 bytes
 // of the heap and twenty blasts of dynamite remember half a million of them. A change is addressed by its index (what push returns).
 // The cells of one command lie near one another: x and z are kept from the first one (ox, oz) and y as it is, in 16 bits while they fit,
-// in 32 bits from the first one that does not (a blast of the top power changes 1.4 million cells: 14 MB, not 22; tools/recs.test.mjs)
+// in 32 bits from the first one that does not (tools/recs.test.mjs). Once nothing more is added the list is packed (seal: above); whoever
+// asks for a row, or adds one, gets it spread out again (open): the net changes, one a cell, what was taken away first and what came to
+// lie after it. The numbers of the rows are new ones then, so a list is packed only when nobody holds a number (Hist.still)
 class Recs {
-  constructor(m = 64) { this.n = 0; this.ox = null; this.oz = 0; this.p = new Int16Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
+  constructor(m = 64) { this.zip = null; this.n = 0; this.v = 0; this.blank(m); }   // v: goes up with every change of a row
+  blank(m) { this.ox = null; this.oz = 0; this.p = new Int16Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
   get length() { return this.n; }
-  push(x, y, z, a, b) { if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++; this.move(i, x, y, z); this.a[i] = a; this.b[i] = b; return i; }
-  size(m) { const p = new this.p.constructor(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
-  pack() { if (this.a.length > this.n + 16) this.size(this.n); }   // the slack of the doubling goes once nothing more is added
-  x(i) { return this.p[i * 3] + this.ox; } y(i) { return this.p[i * 3 + 1]; } z(i) { return this.p[i * 3 + 2] + this.oz; } was(i) { return this.a[i]; } to(i) { return this.b[i]; }
+  push(x, y, z, a, b) { if (this.zip) this.open(); if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++; this.move(i, x, y, z); this.a[i] = a; this.b[i] = b; return i; }
+  size(m) { if (this.zip) this.open(); const p = new this.p.constructor(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
+  room(k) { if (this.zip) this.open(); if (this.a.length < this.n + k) this.size(this.n + k); }   // room for k more at once, not doubling on the way
+  pack() { if (!this.zip && this.a.length > this.n + 16) this.size(this.n); }   // the slack of the doubling goes once nothing more is added
+  x(i) { if (this.zip) this.open(); return this.p[i * 3] + this.ox; } y(i) { if (this.zip) this.open(); return this.p[i * 3 + 1]; } z(i) { if (this.zip) this.open(); return this.p[i * 3 + 2] + this.oz; } was(i) { if (this.zip) this.open(); return this.a[i]; } to(i) { if (this.zip) this.open(); return this.b[i]; }
   move(i, x, y, z) {
+    if (this.zip) this.open(); this.v++;
     if (this.ox === null) { this.ox = x; this.oz = z; }
     const j = i * 3, X = x - this.ox, Z = z - this.oz;
     if (this.p.BYTES_PER_ELEMENT === 2 && (X !== X << 16 >> 16 || Z !== Z << 16 >> 16 || y !== y << 16 >> 16)) this.p = Int32Array.from(this.p);   // one far away: 32 bits from now on
     this.p[j] = X; this.p[j + 1] = y; this.p[j + 2] = Z;
   }
-  set(i, b) { this.b[i] = b; }
-  get bytes() { return this.a.length * (4 + 3 * this.p.BYTES_PER_ELEMENT); }
+  set(i, b) { if (this.zip) this.open(); this.v++; this.b[i] = b; }
+  get bytes() { return this.zip ? this.zip.length : this.a.length * (4 + 3 * this.p.BYTES_PER_ELEMENT); }
   row(i) { return [this.x(i), this.y(i), this.z(i), this.a[i], this.b[i]]; }
   rows() { const o = []; for (let i = 0; i < this.n; i++) o.push(this.row(i)); return o; }   // for tests and pictures
   // A change that changes nothing writes nothing: a landing that never happened (set(i, 0): the piece crumbled on a body, went into
   // the water) is such a row, and its cell may be one another row of the command wrote since (a piece of thrown water that came to
   // lie there instead: a redo emptied that cell again, one cell of water short after a blast of power 10 on a beach)
-  do(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = 0; i < this.n; i++) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, b[i]); }
-  undo(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = this.n - 1; i >= 0; i--) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, a[i]); }
+  do(w) { const Z = this.zip; if (Z) this.open(); this.redoRows(w); if (Z) this.close(Z); }   // (packed: spread out for the moment only)
+  undo(w) { const Z = this.zip; if (Z) this.open(); this.undoRows(w); if (Z) this.close(Z); }
+  redoRows(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = 0; i < this.n; i++) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, b[i]); }
+  undoRows(w) { const p = this.p, a = this.a, b = this.b, X = this.ox, Z = this.oz; for (let i = this.n - 1; i >= 0; i--) if (a[i] !== b[i]) w.set(p[i * 3] + X, p[i * 3 + 1], p[i * 3 + 2] + Z, a[i]); }
+  // ---- packed (CellOut) ----
+  // the net changes as bytes, and how many rows they are spread out; null when a cell is out of the reach of the chunk key. In pieces: a
+  // record of a big blast is some 20 ms of work on a phone
+  *zipG() {
+    const n = this.n, p = this.p, X0 = this.ox, Z0 = this.oz, at = new Map(), of = new Int32Array(n), cnt = [], ch = []; let lk = NaN, li = 0;
+    for (let i = 0; i < n; i++) {
+      if (!(i + 1 & 8191)) yield;
+      const x = p[i * 3] + X0 >> 4, y = p[i * 3 + 1] >> 4, z = p[i * 3 + 2] + Z0 >> 4; if (x < -2097152 || x > 2097151 || z < -2097152 || z > 2097151 || y < -32 || y > 31) return null;
+      const k = ((x + 2097152) * 4194304 + z + 2097152) * 64 + y + 32;
+      if (k !== lk) { lk = k; li = at.get(k); if (li === undefined) { at.set(k, li = ch.length); ch.push([x, y, z]); cnt.push(0); } }
+      of[i] = li; cnt[li]++;
+    }
+    let s = 0; const from = cnt.map(c => (s += c) - c), ord = new Int32Array(n), w = from.slice(); for (let i = 0; i < n; i++) ord[w[of[i]]++] = i;
+    const A = new Uint16Array(4096), B = new Uint16Array(4096), T = new Uint8Array(4096), S = new Int32Array(4096), O = new CellOut(); let m = 0;
+    for (let c = 0; c < ch.length; c++) {
+      yield; T.fill(0); S.fill(0);
+      for (let q = from[c], e = q + cnt[c]; q < e; q++) {
+        const i = ord[q], a = this.a[i], b = this.b[i]; if (a === b) continue;   // (a landing that never happened)
+        const g = (p[i * 3 + 1] & 15) << 8 | (p[i * 3 + 2] + Z0 & 15) << 4 | p[i * 3] + X0 & 15;
+        if (!T[g]) { T[g] = 1; A[g] = a; } else if (!a && A[g]) T[g] = 2;
+        B[g] = b;
+      }
+      for (let g = 0; g < 4096; g++) if (T[g]) { const via = T[g] === 2 && B[g] ? 1 : 0; if (A[g] === B[g] && !via) continue; S[g] = O.id(A[g], B[g], via); m += 1 + via; }
+      O.chunk(...ch[c], S);
+    }
+    return [O.end(), m];
+  }
+  zipped() { const g = this.zipG(); let r; do r = g.next(); while (!r.done); return r.value; }
+  seal() { if (!this.zip && this.n) this.take(this.zipped()); }
+  take(r) { if (r) { this.n = r[1]; this.close(r[0]); } }
+  close(Z) { this.v++; this.zip = Z; this.p = this.a = this.b = null; }
+  open() {
+    const Z = this.zip, n = this.n; this.zip = null; this.n = 0; this.blank(Math.max(1, n));
+    for (let k = 0; k < 2; k++) cellRuns(Z, (cx, cy, cz, i, l, a, b, via) => {   // first what was taken away or changed, then what came to lie
+      if (k ? a && !via : !a) return;
+      for (const e = i + l; i < e; i++) this.push(cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + (i >> 4 & 15), k ? 0 : a, k || !via ? b : 0);
+    });
+  }
+  // the net change of every cell, fn(x, y, z, id before, id after); the list stays as it is
+  net(fn) { const Z = this.zip || this.n && (this.zipped() || [])[0]; if (Z) cellRuns(Z, (cx, cy, cz, i, l, a, b) => { for (const e = i + l; i < e; i++) if (a !== b) fn(cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + (i >> 4 & 15), a, b); }); }
 }
 
 const Cmd = {
@@ -42,7 +135,7 @@ const Cmd = {
       grow(from) {
         const R = this.rec, b = this.box, n = R.length;
         for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
-        const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
+        this.cells = n;
         if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
         this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out + this.tq) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n + this.tq) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
       },
@@ -101,18 +194,48 @@ const Cmd = {
 };
 
 const Hist = {
-  // at most 300 steps and 400 000 changed cells (about 4 MB) are remembered. The newest KEEP steps stay whatever they weigh, up to HARD
-  // cells in all (16 MB): the budget takes the older ones (as an image editor keeps a least number of undo levels over its undo memory).
-  // A blast of the top power is 1.4 million cells: alone it stayed, but the next step, be it four blocks of a fence that a car bumped
-  // after the blast, pushed it out and the blast could not be taken back
-  list: [], at: 0, cells: 0, MAX: 300, MAXC: 400000, KEEP: 8, HARD: 1600000,
-  reset() { this.list = []; this.at = 0; this.cells = 0; if (typeof Flood !== "undefined") Flood.reset(); if (typeof Bear !== "undefined") Bear.reset(); },
+  // at most 300 steps and MAXB bytes are remembered. The newest KEEP steps stay whatever they weigh, up to HARD bytes in all: the budget
+  // takes the older ones (as an image editor keeps a least number of undo levels over its undo memory), and packs before it takes. The
+  // largest charge is 600 KB as it is made and 10 to 30 KB packed, so in play the number of steps is what ends a history
+  list: [], at: 0, MAX: 300, MAXB: 2 << 20, KEEP: 8, HARD: 8 << 20, MS: 2, tt: 0, job: null,
+  weight(c) { return 64 + (c.rec ? c.rec.bytes : 0) + (c.wet ? c.wet.bytes : 0); },
+  get bytes() { let n = 0; for (const c of this.list) n += this.weight(c); return n; },
+  reset() { this.list = []; this.at = 0; this.job = null; if (typeof Flood !== "undefined") Flood.reset(); if (typeof Bear !== "undefined") Bear.reset(); },
   // a command that has just been done: everything that was undone before it is forgotten, the oldest steps leave when the budget is over
   push(c) {
-    for (let i = this.at; i < this.list.length; i++) this.cells -= this.list[i].cells;
     const prev = this.list[this.at - 1]; if (prev && prev.rec && prev.rec.pack) prev.rec.pack();
-    this.list.length = this.at; this.list.push(c); this.at++; this.cells += c.cells;
-    while (this.list.length > 1 && (this.list.length > this.MAX || this.cells > (this.list.length > this.KEEP ? this.MAXC : this.HARD))) { this.cells -= this.list.shift().cells; this.at--; }
+    this.list.length = this.at; this.list.push(c); this.at++;
+    let n = this.bytes; const L = this.list, over = () => n > (L.length > this.KEEP ? this.MAXB : this.HARD);
+    if (over()) { for (const q of L) if (q !== c && this.still(q)) this.seal(q); n = this.bytes; }
+    while (L.length > 1 && (L.length > this.MAX || over())) { n -= this.weight(L.shift()); this.at--; }
+  },
+  // nothing works on the step any more: no piece of it flies, no water runs for it, gravity has answered it. Only then may the rows of
+  // its record be numbered anew (Recs.seal)
+  still(c) {
+    if (typeof Crash === 'undefined' || !Crash.quiet) return true;
+    const g = c.gv; if (g && (g.q || g.owed || Bear.run === g) || c.wq && c.wq.length || Crash.wait.has(c) || Crash.bat && Crash.bat.cmd === c || !Crash.quiet(c)) return false;
+    for (const b of Crash.jobs.values()) if (b.cmd === c) return false;
+    return !Flood.uses(c);
+  },
+  seal(c) { if (c.rec && c.rec.seal) { c.rec.seal(); if (c.rec.zip && c.gv) c.gv.from = c.rec.length; } if (c.wet) c.wet.seal(); },   // (gv.from: the rows gravity has answered for, 78_bear.js)
+  // twice a second one step that has stood still since the last look is packed: this player's, the water of the other players' (Flood.ext),
+  // the log of a guest (Net.logs). MS of a frame at most; a record that changed meanwhile (Recs.v) is left as it is
+  tidy(dt) {
+    if (this.job) {
+      const J = this.job, R = J.c.rec; if (R.v !== J.v || !J.log && !this.still(J.c)) { this.job = null; return; }
+      const t0 = now(); let r; do r = J.g.next(); while (!r.done && now() - t0 < this.MS);
+      if (r.done) { this.job = null; R.take(r.value); if (!J.log) this.seal(J.c); } return;
+    }
+    if ((this.tt += dt) < .5) return; this.tt = 0;
+    const start = (c, log) => { this.job = { c, log, g: c.rec.zipG(), v: c.rec.v }; };
+    const look = c => {
+      const n = (c.rec && !c.rec.zip ? c.rec.length : 0) + (c.wet && !c.wet.zip ? c.wet.length : 0); if (!n) return false;
+      if (c.tn !== n) { c.tn = n; return false; } if (!this.still(c)) return false;
+      c.tn = 0; if (c.rec && !c.rec.zip && c.rec.length) start(c, 0); else this.seal(c); return true;
+    };
+    for (const c of this.list) if (look(c)) return;
+    for (const c of Flood.ext.values()) if (look(c)) return;
+    if (Net.logs) for (const L of Net.logs.values()) for (const e of L.list) if (!e.rec.zip && e.rec.length && now() - e.t1 > 3000) return start(e, 1);
   },
   exec(w, c) { Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } this.push(c); },
   // c.wet: the water that ran into what the command opened (Flood); it goes first and comes back last. Undo and redo wake no water

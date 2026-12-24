@@ -66,7 +66,7 @@ const run = async core => {
       for (let j = 0; j < 36; j++) { const x = 43 + (j % 6) * 6, z = -13 - Math.floor(j / 6) * 6, y = gy(x, z); Q.push([x, y, z]); B.add(x, y, z, 4, 3, true); }
       let k = 0; B.work = function (b) { if (this.jobs.length) { const c = Q[35 - k * 7 % 36], x = c[0] + 1 + k % 3, y = c[1] + 1 + (k / 3 | 0) % 4, z = c[2] + 1; k++; if (!w.get(x, y, z)) { w.set(x, y, z, id); put++; } } return wk.call(this, b); };
       await settle(); G.BOOM.ms = ms; G.Crash.lay = L; B.work = wk; }
-    return { laid, put, st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.cells, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
+    return { laid, put, st, bad: G.Core.bad, why: G.Core.why, ex: G.Core.ex, n, tracks, hist: G.Hist.bytes, errs: 0 } })()`).then(async r => { r.errs = errs; await ctx.close(); return r; });
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));

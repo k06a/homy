@@ -5216,17 +5216,34 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   plus the doubling slack), the undo record kept 16 bytes a change and the slack the gravity left, and the undo steps of the things it
   blew away were closures made inside `Boom.blast`: V8 keeps one context per function for all its closures, so each step held the cell
   list of the whole ball for as long as it stayed in the history. Big lists are typed (`Int32Array`, `Recs` at 10 bytes a change with
-  16-bit offsets, packed after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
+  16-bit offsets, its slack dropped after each batch); a closure that outlives its call (an undo step, a timer, a handler) is made by a small
   helper of its own (`Boom.opInst`, `Boom.opCar`), never inside a function that holds big data. Tests: `tools/boommem.test.mjs` (what
   stays after a collection), `tools/recs.test.mjs`.
-- **A budget of the history never takes the step that was just made, nor the few before it.** The history keeps 300 steps and
-  400 000 changed cells (`Hist.MAX`, `Hist.MAXC`, about 4 MB); a blast of the top power is 1.4 million cells in one step. It stayed
-  while it was the last step, but the living world makes steps too: a driver that bumped four blocks of a fence after the blast pushed
-  the blast out of the history, and nothing could take it back (the last case of `tools/boomhang.test.mjs`, one run in four: the
-  history held one step, the bump). The rule is the one of image editors (GIMP: a least number of undo levels is kept whatever the
-  undo memory says): the newest `Hist.KEEP` (8) steps stay whatever they weigh, the budget takes only older ones, and the newest have
-  a bound of their own (`Hist.HARD`, 1.6 million cells, 16 MB) so that two top blasts are not both kept. Test: `tools/undo.test.mjs`
-  (the model: a small step after a big one, the big one leaving when it is older than the newest, the hard bound).
+- **A budget of the history never takes the step that was just made, nor the few before it.** The history keeps 300 steps and 2 MB
+  (`Hist.MAX`, `Hist.MAXB`). A blast that was heavier than the budget stayed while it was the last step, but the living world makes
+  steps too: a driver that bumped four blocks of a fence after the blast pushed the blast out of the history, and nothing could take it
+  back (the last case of `tools/boomhang.test.mjs`, one run in four: the history held one step, the bump). The rule is the one of image
+  editors (GIMP: a least number of undo levels is kept whatever the undo memory says): the newest `Hist.KEEP` (8) steps stay whatever
+  they weigh, the budget takes only older ones, and the newest have a bound of their own (`Hist.HARD`, 8 MB). The budget is counted in
+  the bytes the records hold at that moment (`Hist.weight`), never in cells, and everything that is over is packed before anything is
+  forgotten. Test: `tools/undo.test.mjs` (the model: forty large blasts all stay; a small step after a big one, the big one leaving when
+  it is older than the newest, the hard bound).
+- **A finished step is kept as its net change, packed; what is at work is kept as rows.** Pieces in the air, water on its way and a
+  question to gravity hold numbers of rows of a command's record, so the record is a list while they live (`Recs`, 10 bytes a change).
+  Once nothing works on the step (`Hist.still`) it becomes bytes (`Recs.seal`, `CellOut`): the net change of every cell, by chunks of
+  16³, as runs over a palette of changes. `Hist.tidy` packs one step at a time, within `Hist.MS` of a frame; undo and redo spread it out
+  for the moment; whoever adds a row gets the list back. One packer serves every record of the kind: the player's steps, the water of a
+  step (`Wet`), the water of the other players' steps (`Flood.ext`), the log the owner keeps of each guest (`Net.logs`, at most
+  `NET_LOGB` a guest; it was a `Map` of arrays under text keys). Measured on six blasts of a town (powers 8 and 14, 23 to 61 thousand
+  changes): 2.34 MB → 105 KB, 10 bytes a change → 0.45.
+  The world is a function of the seed, so the ids before a step could be left out and generated again: 72 to 99 % of them are the
+  seed's. It was measured and not done: a palette with runs already holds them for almost nothing, so it saves 0 to 35 % more (a few
+  KB a blast), and an undo would generate 24 to 100 columns in a frame (60 to 180 ms on a desktop). Playing a blast again from its charge
+  is no undo either: where the rubble comes to lie depends on the cars and people that were there. Leave out what the seed gives where it
+  is the bulk of the data (a save keeps only the chunks that were changed), not where it is a palette entry. Built on the palette and run
+  coding of voxel engines and on the compressed change sets of FastAsyncWorldEdit. Tests: `tools/recs.test.mjs` (a crater with rubble,
+  random records near and far, growth after packing), `tools/undo.test.mjs`, `tools/floodk.test.mjs` (packed water), `tools/net.test.mjs`
+  (a guest's log).
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
