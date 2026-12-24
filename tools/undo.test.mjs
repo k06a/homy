@@ -71,6 +71,22 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   Hist.reset(); const A = wild(Hist.HARD * .7), B = wild(Hist.HARD * .7), D = wild(Hist.HARD * .7); Hist.exec(w, A); Hist.exec(w, few()); Hist.exec(w, B); Hist.exec(w, D);
   assert.ok(!Hist.list.includes(A) && Hist.list.at(-1) === D, 'over the hard bound the oldest leaves at once'); assert.ok(Hist.bytes <= Hist.HARD); assert.equal(Hist.at, Hist.list.length);
   const E = wild(Hist.HARD * 1.5); Hist.exec(w, E); assert.deepEqual(Hist.list, [E], 'the step just made always stays'); assert.equal(Hist.at, 1);
+  // Steps at work together: a step goes on writing after a newer one was done (its rubble comes down in the newer crater, gravity takes
+  // what the newer one left). In any order of writes, taking all back gives the world as it was, and doing all again the world as it became
+  { const pick = n => Math.floor(rnd() / 65536 * n); let met = 0;
+    for (let run = 0; run < 400; run++) {
+      Hist.reset(); cells.clear(); insts.clear(); for (let x = 0; x < 12; x++) if (rnd() & 1) w.set(x, 0, 0, 1 + pick(3)); const a = state(), C = [], done = new Set();
+      const write = c => { const x = pick(12), id = pick(4), o = w.get(x, 0, 0); if (o === id) return; const from = c.rec.length; c.rec.push(x, 0, 0, o, id); w.set(x, 0, 0, id); c.grow(from); };
+      for (let i = 0; i < 3 + pick(4); i++) {
+        const c = Cmd.diff('🧨'); for (let k = 1 + pick(5); k--;) write(c); Hist.push(c); C.push(c);
+        for (let k = pick(8); k--;) { const o = C[pick(C.length)]; if (!done.has(o)) { write(o); if (o !== c) met++; } }
+        if (!pick(3)) { const o = C[pick(C.length)]; done.add(o); for (const q of Hist.list) if (done.has(q) && Hist.ready(q)) Hist.seal(q); }
+      }
+      const b = state(), n = Hist.at;
+      for (let turn = 0; turn < 2; turn++) { Hist.go(w, 0); assert.equal(state(), a, `run ${run}: all taken back`); Hist.go(w, n); assert.equal(state(), b, `run ${run}: all done again`); }
+      const k = pick(n + 1); Hist.go(w, k); const m = state(); Hist.go(w, 0); Hist.go(w, k); assert.equal(state(), m, 'the same world after k steps each time'); Hist.go(w, 0); assert.equal(state(), a);
+    }
+    assert.ok(met > 1000, 'steps met: ' + met); }
   console.log('ok: history model');
 }
 

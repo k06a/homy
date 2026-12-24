@@ -327,10 +327,11 @@ const Crash = {
     for (let i = 0; i < n; i++) if (R.to(i) && !(wq && wq.has(i)) && w.get(R.x(i), R.y(i), R.z(i)) === R.to(i) && this.loose(w, R.x(i), R.y(i), R.z(i))) L.push(i);
     if (!L.length) { this.wets(cmd, w); return 0; }
     L.sort((a, b) => R.y(a) - R.y(b) || a - b);
-    const before = R.length; let k = 0; Net.cr = 1;
+    const before = R.length, newer = Hist.list[Hist.at - 1] !== cmd; let k = 0; Net.cr = 1;
     for (const i of L) {
       const X = R.x(i), Y = R.y(i), Z = R.z(i), id = R.to(i); if (w.get(X, Y, Z) !== id || !this.loose(w, X, Y, Z)) continue;
-      Flood.cur = cmd; Bear.mute++; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; Bear.mute--; } R.set(i, 0); k++;
+      Flood.cur = cmd; Bear.mute++; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; Bear.mute--; } k++;
+      if (newer) R.push(X, Y, Z, id, 0); else R.set(i, 0);   // (a newer step may have lifted the stone and put it down here again: what was is not rewritten then)
       const to = this.rest(w, X, Y, Z, 2, (hash2(X + Y * 57, Z, 11) * 64) | 0); if (!to) continue;   // into the water: gone, as a thrown block
       if (Occ.body(to[0], to[1], to[2])) { this.dust(to[0], to[1] + 1, to[2], id, 0, 3, 0); continue; }   // never into a body (71_occ.js): it crumbles on it
       R.push(to[0], to[1], to[2], w.get(to[0], to[1], to[2]), id); w.set(to[0], to[1], to[2], id);
@@ -411,7 +412,7 @@ const Crash = {
     const w = Walk.w, c = p.c, on = p.cmd.on && w.inf; p.mesh.free(); if (!on) return; Net.cr = 1; let k = 0, add = p.cmd.rec.length;
     const R = p.cmd.rec, F = p.fin;
     for (let f = 0; f < F.length; f++) {
-      const r = F[f], X = R.x(r), Y = R.y(r), Z = R.z(r), id = R.to(r);
+      const r = F[f], X = R.x(r), Y = R.y(r), Z = R.z(r), id = R.to(r); if (!id) continue;   // (a landing that never happens)
       let inCar = false; if (c && c.units && Y >= c.y - 1 && Y < c.y + 12) for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, X + .5, Z + .5, .4)) { inCar = true; break; }
       if (!inCar && Occ.body(X, Y, Z)) inCar = true;   // any other body under it too (71_occ.js): a piece never lands inside one
       if (inCar) {

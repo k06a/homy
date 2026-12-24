@@ -21,6 +21,7 @@ const { Recs } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', re
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32;
 
+{ const E = new Recs(); E.pack(); E.push(3, 4, 5, 6, 7); assert.deepEqual(E.rows(), [[3, 4, 5, 6, 7]], 'a row after an empty record was packed'); }
 // 1 + 2: a blast-like record around a far place
 const R = new Recs(), rows = [], X0 = -1998, Z0 = 665;
 for (let i = 0; i < 50000; i++) { const r = [X0 + Math.floor((rnd() - .5) * 240), Math.floor(rnd() * 380), Z0 + Math.floor((rnd() - .5) * 240), Math.floor(rnd() * 65536), Math.floor(rnd() * 65536)]; rows.push(r); assert.equal(R.push(...r), i); }

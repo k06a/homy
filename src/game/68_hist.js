@@ -55,11 +55,14 @@ function cellRuns(Z, fn) {
 // in 32 bits from the first one that does not (tools/recs.test.mjs). Once nothing more is added the list is packed (seal: above); whoever
 // asks for a row, or adds one, gets it spread out again (open): the net changes, one a cell, what was taken away first and what came to
 // lie after it. The numbers of the rows are new ones then, so a list is packed only when nobody holds a number (Hist.still)
+// Several records may grow by turns (two blasts, the rubble of both still coming down): seg tells when each stretch of rows was written, by
+// one clock for all of them (Recs.t), so rows of two records have an order (since; Hist.hand)
 class Recs {
-  constructor(m = 64) { this.zip = null; this.n = 0; this.v = 0; this.blank(m); }   // v: goes up with every change of a row
+  static t = 0; static cur = null;
+  constructor(m = 64) { this.zip = null; this.n = 0; this.v = 0; this.seg = []; this.shut = 0; this.blank(m); }   // v: goes up with every change of a row
   blank(m) { this.ox = null; this.oz = 0; this.p = new Int16Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
   get length() { return this.n; }
-  push(x, y, z, a, b) { if (this.zip) this.open(); if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++; this.move(i, x, y, z); this.a[i] = a; this.b[i] = b; return i; }
+  push(x, y, z, a, b) { if (this.zip) this.open(); if (Recs.cur !== this) { Recs.cur = this; this.seg.push(this.n, ++Recs.t); } if (this.n === this.a.length) this.size(Math.max(16, this.n * 2));   /* (a record that was packed while it was empty has no room at all) */ const i = this.n++; this.move(i, x, y, z); this.a[i] = a; this.b[i] = b; return i; }
   size(m) { if (this.zip) this.open(); const p = new this.p.constructor(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
   room(k) { if (this.zip) this.open(); if (this.a.length < this.n + k) this.size(this.n + k); }   // room for k more at once, not doubling on the way
   pack() { if (!this.zip && this.a.length > this.n + 16) this.size(this.n); }   // the slack of the doubling goes once nothing more is added
@@ -72,6 +75,11 @@ class Recs {
     this.p[j] = X; this.p[j + 1] = y; this.p[j + 2] = Z;
   }
   set(i, b) { if (this.zip) this.open(); this.v++; this.b[i] = b; }
+  drop(i) { if (this.zip) this.open(); this.v++; this.a[i] = this.b[i] = 0; }   // the row changes nothing any more (another step has it: Hist.hand)
+  // the rows written after the time t that change something, fn(i, time). A packed record has one time for all its rows, the moment it was
+  // packed (shut): whatever else was at work then had been told apart before (Hist.settle)
+  since(t, fn) { if (this.zip) this.open(); const S = this.seg; for (let k = 0; k < S.length; k += 2) if (S[k + 1] > t) for (let i = S[k], e = k + 2 < S.length ? S[k + 2] : this.n; i < e; i++) if (this.a[i] !== this.b[i]) fn(i, S[k + 1]); }
+  get last() { return this.seg.length ? this.seg[this.seg.length - 1] : 0; }
   get bytes() { return this.zip ? this.zip.length : this.a.length * (4 + 3 * this.p.BYTES_PER_ELEMENT); }
   row(i) { return [this.x(i), this.y(i), this.z(i), this.a[i], this.b[i]]; }
   rows() { const o = []; for (let i = 0; i < this.n; i++) o.push(this.row(i)); return o; }   // for tests and pictures
@@ -111,14 +119,15 @@ class Recs {
   }
   zipped() { const g = this.zipG(); let r; do r = g.next(); while (!r.done); return r.value; }
   seal() { if (!this.zip && this.n) this.take(this.zipped()); }
-  take(r) { if (r) { this.n = r[1]; this.close(r[0]); } }
-  close(Z) { this.v++; this.zip = Z; this.p = this.a = this.b = null; }
+  take(r) { if (r) { this.shut = ++Recs.t; this.n = r[1]; this.close(r[0]); } }
+  close(Z) { this.v++; if (Recs.cur === this) Recs.cur = null; this.seg = [0, this.shut]; this.zip = Z; this.p = this.a = this.b = null; }
   open() {
-    const Z = this.zip, n = this.n; this.zip = null; this.n = 0; this.blank(Math.max(1, n));
+    const Z = this.zip, n = this.n, cur = Recs.cur; this.zip = null; this.n = 0; this.blank(Math.max(1, n)); Recs.cur = this;
     for (let k = 0; k < 2; k++) cellRuns(Z, (cx, cy, cz, i, l, a, b, via) => {   // first what was taken away or changed, then what came to lie
       if (k ? a && !via : !a) return;
       for (const e = i + l; i < e; i++) this.push(cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + (i >> 4 & 15), k ? 0 : a, k || !via ? b : 0);
     });
+    Recs.cur = cur === this ? null : cur;
   }
   // the net change of every cell, fn(x, y, z, id before, id after); the list stays as it is
   net(fn) { const Z = this.zip || this.n && (this.zipped() || [])[0]; if (Z) cellRuns(Z, (cx, cy, cz, i, l, a, b) => { for (const e = i + l; i < e; i++) if (a !== b) fn(cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + (i >> 4 & 15), a, b); }); }
@@ -139,8 +148,10 @@ const Cmd = {
         if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
         this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out + this.tq) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n + this.tq) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
       },
-      do(w) { this.on = true; for (const o of this.ops) o.do(w); this.rec.do(w); if (this.fresh) this.fresh = 0; else if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, 0);   /* (done again: the builders hear of it again; the first time grow told them) */ if (typeof Dent !== 'undefined') Dent.redo(this); if (typeof Bear !== 'undefined') Bear.again(this); },
-      undo(w) { this.on = false; this.rec.undo(w); if (typeof Crash !== 'undefined') Crash.cancel(this); if (typeof Dent !== 'undefined') Dent.undo(this); for (let i = this.ops.length - 1; i >= 0; i--) this.ops[i].undo(w); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
+      do(w) {
+        this.on = true; for (const o of this.ops) o.do(w); this.rec.do(w); if (this.late) this.late.do(w);
+        if (this.fresh) this.fresh = 0; else if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, 0);   /* (done again: the builders hear of it again; the first time grow told them) */ if (typeof Dent !== 'undefined') Dent.redo(this); if (typeof Bear !== 'undefined') Bear.again(this); },
+      undo(w) { this.on = false; if (this.late) this.late.undo(w); this.rec.undo(w); if (typeof Crash !== 'undefined') Crash.cancel(this); if (typeof Dent !== 'undefined') Dent.undo(this); for (let i = this.ops.length - 1; i >= 0; i--) this.ops[i].undo(w); },   // (the dents of the vehicle go back with the wall: 78_dent.js)
     };
   },
   // A THING IS MATTER (docs/ARCHITECTURE.md). The cubes of a thing as blocks of the world, each in the colour and the material of the
@@ -198,7 +209,7 @@ const Hist = {
   // takes the older ones (as an image editor keeps a least number of undo levels over its undo memory), and packs before it takes. The
   // largest charge is 600 KB as it is made and 10 to 30 KB packed, so in play the number of steps is what ends a history
   list: [], at: 0, MAX: 300, MAXB: 2 << 20, KEEP: 8, HARD: 8 << 20, MS: 2, tt: 0, job: null,
-  weight(c) { return 64 + (c.rec ? c.rec.bytes : 0) + (c.wet ? c.wet.bytes : 0); },
+  weight(c) { return 64 + (c.rec ? c.rec.bytes : 0) + (c.wet ? c.wet.bytes : 0) + (c.late ? c.late.bytes : 0); },
   get bytes() { let n = 0; for (const c of this.list) n += this.weight(c); return n; },
   reset() { this.list = []; this.at = 0; this.job = null; if (typeof Flood !== "undefined") Flood.reset(); if (typeof Bear !== "undefined") Bear.reset(); },
   // a command that has just been done: everything that was undone before it is forgotten, the oldest steps leave when the budget is over
@@ -206,9 +217,48 @@ const Hist = {
     const prev = this.list[this.at - 1]; if (prev && prev.rec && prev.rec.pack) prev.rec.pack();
     this.list.length = this.at; this.list.push(c); this.at++;
     let n = this.bytes; const L = this.list, over = () => n > (L.length > this.KEEP ? this.MAXB : this.HARD);
-    if (over()) { for (const q of L) if (q !== c && this.still(q)) this.seal(q); n = this.bytes; }
+    if (over()) { for (const q of L) if (q !== c && this.ready(q)) this.seal(q); n = this.bytes; }
     while (L.length > 1 && (L.length > this.MAX || over())) { n -= this.weight(L.shift()); this.at--; }
   },
+  // ---- steps at work together ----
+  // Undo takes the newest step back first, so a step must hold every change made to its cells since it touched them, also those an OLDER
+  // step made (its rubble came down in the newer crater, gravity took for it what the newer one had left): taken back in the order of
+  // the steps, such a change would come last and write what it had found, the air of the crater, over the ground that was there before
+  // both. So it becomes the newer step's own (c.late: done after its rows, undone before them) when that one is taken back (hand), or when
+  // the older one is over (settle). w: the world now; null: nothing of the older step is in the air any more, its rows tell
+  hand(d, w, from) {
+    if (!d.rec || !d.rec.length) return; const D = d.rec, t0 = D.zip ? D.shut : D.seg[1], M = new Map(), key = (R, i) => R.x(i) + ',' + R.y(i) + ',' + R.z(i);
+    for (const o of from) { const R = o.rec; if (!R || R === D || R.zip || R.last <= t0) continue; R.since(Math.max(t0, R.shut), (i, t) => { const k = key(R, i), l = M.get(k); if (l) l.push([t, R, i]); else M.set(k, [[t, R, i]]); }); }
+    if (M.size) {
+      const Z = D.zip, T = new Map(); D.since(0, (i, t) => { const k = key(D, i); if (M.has(k) && !T.has(k)) T.set(k, [t, D.was(i)]); }); if (Z) D.close(Z);
+      for (const [k, [t1, a0]] of T) for (const [t, R, i] of M.get(k).sort((p, q) => p[0] - q[0])) if (t > t1) {   // (written before the newer step came to the cell: the older one's)
+        if (!d.late) { d.late = new Recs(8); d.lt = []; }
+        const x = R.x(i), y = R.y(i), z = R.z(i), a = R.was(i), b = R.to(i); if (b !== a0) d.late.push(x, y, z, a0, b); else { d.late.push(x, y, z, a0, a); d.late.push(x, y, z, a, b); d.lt.push(t); }   // (taken back it gives what the newer step found in the cell: its own rows there may cancel out when they are packed)
+        d.lt.push(t); R.drop(i);   // (lt: when it was written)
+      }
+    }
+    if (w) this.ends(d, w);
+  },
+  // the late rows are done last, so they end with what was written last in each of their cells, by whomever; w: with what is there now
+  // (a piece still in the air has not come down; water is told apart, c.wet)
+  ends(d, w) {
+    const L = d.late; if (!L || !L.length) return; const M = new Map(), key = (r, i) => r.x(i) + ',' + r.y(i) + ',' + r.z(i);
+    for (let i = 0; i < L.length; i++) {
+      const k = key(L, i), t = d.lt[i], b = L.to(i), e = M.get(k);
+      if (!e) M.set(k, { a: b, t, b, at: [L.x(i), L.y(i), L.z(i)] }); else { e.a = b; if (t >= e.t) { e.t = t; e.b = b; } }
+    }
+    if (w) for (const e of M.values()) { const b = w.get(...e.at); e.b = w.pm && w.pm[b] === MAT.water ? 0 : b; }
+    else d.rec.since(0, (i, t) => { const e = M.get(key(d.rec, i)); if (e && t > e.t) { e.t = t; e.b = d.rec.to(i); } });
+    for (const { a, t, b, at } of M.values()) if (a !== b) { L.push(...at, a, b); d.lt.push(t); }
+  },
+  // … and are its rows like the others once no older step can add to them
+  merge(d) { const L = d.late; if (!L) return; this.ends(d, null); for (let i = 0; i < L.length; i++) d.rec.push(L.x(i), L.y(i), L.z(i), L.was(i), L.to(i)); d.late = d.lt = null; },
+  // may the step be packed: it is over, and no older one still at work has written since it was made (pieces in the air hold those rows)
+  ready(c) {
+    if (!this.still(c)) return false; const t = c.rec && c.rec.seg.length ? c.rec.seg[1] : Infinity;
+    for (let i = this.list.indexOf(c) - 1; i >= 0; i--) { const R = this.list[i].rec; if (R && !R.zip && R.last > t) return false; } return true;
+  },
+  settle(c) { for (let i = this.at - 1, k = this.list.indexOf(c); k >= 0 && i > k; i--) this.hand(this.list[i], null, [c]); },   // the newest first: a change belongs to the last step that had come to the cell
   // nothing works on the step any more: no piece of it flies, no water runs for it, gravity has answered it. Only then may the rows of
   // its record be numbered anew (Recs.seal)
   still(c) {
@@ -217,20 +267,25 @@ const Hist = {
     for (const b of Crash.jobs.values()) if (b.cmd === c) return false;
     return !Flood.uses(c);
   },
-  seal(c) { if (c.rec && c.rec.seal) { c.rec.seal(); if (c.rec.zip && c.gv) c.gv.from = c.rec.length; } if (c.wet) c.wet.seal(); },   // (gv.from: the rows gravity has answered for, 78_bear.js)
+  seal(c) {
+    if (c.rec && !c.rec.zip) { this.settle(c); this.merge(c); }
+    if (c.rec && c.rec.seal) { c.rec.seal(); if (c.rec.zip && c.gv) c.gv.from = c.rec.length; }
+    if (c.wet) c.wet.seal();
+    for (const d of this.list) if (d.rec && !d.rec.zip) break; else if (d.late) { this.merge(d); break; }   // (the step this one had written into: packed again by and by)
+  },   // (gv.from: the rows gravity has answered for, 78_bear.js)
   // twice a second one step that has stood still since the last look is packed: this player's, the water of the other players' (Flood.ext),
   // the log of a guest (Net.logs). MS of a frame at most; a record that changed meanwhile (Recs.v) is left as it is
   tidy(dt) {
     if (this.job) {
-      const J = this.job, R = J.c.rec; if (R.v !== J.v || !J.log && !this.still(J.c)) { this.job = null; return; }
+      const J = this.job, R = J.c.rec; if (R.v !== J.v || !J.log && !this.ready(J.c)) { this.job = null; return; }
       const t0 = now(); let r; do r = J.g.next(); while (!r.done && now() - t0 < this.MS);
       if (r.done) { this.job = null; R.take(r.value); if (!J.log) this.seal(J.c); } return;
     }
     if ((this.tt += dt) < .5) return; this.tt = 0;
-    const start = (c, log) => { this.job = { c, log, g: c.rec.zipG(), v: c.rec.v }; };
+    const start = (c, log) => { if (!log) { this.settle(c); this.merge(c); } this.job = { c, log, g: c.rec.zipG(), v: c.rec.v }; };
     const look = c => {
       const n = (c.rec && !c.rec.zip ? c.rec.length : 0) + (c.wet && !c.wet.zip ? c.wet.length : 0); if (!n) return false;
-      if (c.tn !== n) { c.tn = n; return false; } if (!this.still(c)) return false;
+      if (c.tn !== n) { c.tn = n; return false; } if (!this.ready(c)) return false;
       c.tn = 0; if (c.rec && !c.rec.zip && c.rec.length) start(c, 0); else this.seal(c); return true;
     };
     for (const c of this.list) if (look(c)) return;
@@ -241,7 +296,7 @@ const Hist = {
   // c.wet: the water that ran into what the command opened (Flood); it goes first and comes back last. Undo and redo wake no water
   // Playing together the other devices ran their own water for this command (c.nk, 77_flood.js): one 'fu' message tells them to take it
   // back before the blocks come back, or to bring it back after them (Net.fu sends the blocks waiting first)
-  undo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (!this.at) return null; const c = this.list[--this.at]; Flood.mute++; try { Flood.cancel(c); if (c.wet) c.wet.undo(w); if (c.nk) Net.fu(c.nk, 1); c.undo(w); } finally { Flood.mute--; } this.out(c); return c; },
+  undo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (!this.at) return null; const c = this.list[--this.at]; Flood.mute++; try { Flood.cancel(c); if (c.wet) c.wet.undo(w); if (c.nk) Net.fu(c.nk, 1); this.hand(c, w, this.list.slice(0, this.at)); c.undo(w); } finally { Flood.mute--; } this.out(c); return c; },
   redo(w) { if (typeof Boom !== 'undefined') Boom.finish(); if (this.at >= this.list.length) return null; const c = this.list[this.at++]; Flood.mute++; try { c.do(w); if (c.wet) c.wet.do(w); if (c.nk) Net.fu(c.nk, 0); } finally { Flood.mute--; } this.out(c); return c; },
   // the blocks of a whole command came at once: whoever stands where they came is put out of them before taking a step inside (71_occ.js).
   // (The undo of a blast puts the ground back into its crater, and the truck that had come for the wreck was left under the ground: next

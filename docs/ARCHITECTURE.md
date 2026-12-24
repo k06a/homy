@@ -5244,6 +5244,16 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   coding of voxel engines and on the compressed change sets of FastAsyncWorldEdit. Tests: `tools/recs.test.mjs` (a crater with rubble,
   random records near and far, growth after packing), `tools/undo.test.mjs`, `tools/floodk.test.mjs` (packed water), `tools/netlog.test.mjs`
   and `tools/net.test.mjs` (a guest's log).
+- **A change belongs to the newest step that had come to the cell, whoever makes it; what was written is never rewritten.** Undo goes
+  back from the newest step, but steps overlap in time: the rubble of one charge comes down in the crater of the next, gravity takes for
+  the first what the second had left. Kept in the older step, such a change was taken back last and wrote what it had found, the air of
+  the crater, over the ground that was there before both: eight charges close together left 13 239 cells wrong after eight undos. All
+  records are written by one clock (`Recs.seg`), and rows an older step wrote in a newer one's cells after it are handed over to it
+  (`Hist.hand`, when it is taken back; `Hist.settle`, before the older one is packed). A step is packed after the older ones that were at
+  work with it (`Hist.ready`). For the same reason `Crash.firm` adds a row for a stone it takes away, never blanks the old one, once
+  a newer step exists: that step may have lifted the stone and put it back. The order is the one of a log with a logical clock (Lamport,
+  1978). Tests: `tools/undo.test.mjs` (400 random histories of steps at work together, taken back and done again), `tools/undotwo.test.mjs`
+  (the game's own rubble rules).
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
