@@ -96,7 +96,10 @@ if (NEW && X.Roads.via) {
   let nb = 0, joined = 0, hw = 0, roads = 0;
   for (const seed of SEEDS) {
     const T = world(seed), R = X.Roads, NN = T._rn || R.init(T), M = 12, C = R.cities(T, -M, -M, M - 1, M - 1), all = R.cities(T, -M - FAR - 1, -M - FAR - 1, M + FAR, M + FAR);
-    const edge = key => NN.pr.get(key), cls = e => R.pair(T, NN, e.a.gx, e.a.gz, e.b.gx - e.a.gx, e.b.gz - e.a.gz).cls;
+    // (a way names its roads by their keys, the cells of their two places: the road is asked for by those. N.pr, where the test looked
+    // before, is kept by the number of the pair and emptied when it grows large)
+    const cell = id => [Math.floor(id / 65536) - 32768, id % 65536 - 32768], edge = key => { const m = /^e(\d+):(\d+)$/.exec(key); if (!m) return null; const a = cell(+m[1]), b = cell(+m[2]); return R.base(T, NN, a[0], a[1], b[0] - a[0], b[1] - a[1]); },
+      cls = e => R.pair(T, NN, e.a.gx, e.a.gz, e.b.gx - e.a.gx, e.b.gz - e.a.gz).cls;
     let first = null;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
       const p = C[i], q = C[j], d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.max(Math.abs(q.gx - p.gx), Math.abs(q.gz - p.gz)) > FAR || d > 1600 * (FAR + .2)) continue;
