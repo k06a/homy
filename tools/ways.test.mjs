@@ -318,6 +318,20 @@ if (part('stop')) {
       if (bend(s, TAXI.tail) > TAXI.bend + .2) { R.back++; R.at = R.at || p; }
       if (Math.hypot(e[0] - p[0], e[1] - p[1]) > 60) { R.far++; R.at = R.at || p; } }
     return R; };
+  // the lane line of a way never runs back on itself: a corner of a street tighter than its lane is far from the middle (a rounded
+  // corner 3 cells in radius, the lane 7 cells out, on the inside of the turn) used to move the points of the corner past each other,
+  // and the line of the car made a hook there, back along the street and round
+  { const hook = (r, o, turn) => { const P = [[0, -200]]; for (let z = -120; z < -r; z += 8) P.push([0, z, o]);
+      for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; P.push([turn * (r - Math.cos(a) * r), -r + Math.sin(a) * r, o]); }
+      for (let x = r + 8; x < 120; x += 8) P.push([turn * x, 0, o]); P.push([turn * 200, 3]);
+      const O = Navi.lane(P); let back = 0, cross = 0; const sx = (a, b, c, d) => { const u = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(u) < 1e-9) return false; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / u, v = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / u; return t > 0 && t < 1 && v > 0 && v < 1; };
+      for (let i = 1; i + 2 < O.length; i++) { const dx = O[i + 1][0] - O[i][0], dz = O[i + 1][1] - O[i][1], l = Math.hypot(dx, dz); if (l > .2 && (dx * turn + dz) / l < -.2) back++;   // (the way goes +z, then towards `turn` x: a piece against both runs back)
+        for (let j = i + 2; j + 2 < O.length; j++) if (sx(O[i], O[i + 1], O[j], O[j + 1])) cross++; }
+      const sd = (q, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]); };
+      let near = 0; for (let i = 1; i + 1 < O.length; i++) { let m = 1e9; for (let j = 1; j + 2 < P.length; j++) m = Math.min(m, sd(O[i], P[j], P[j + 1])); if (m < o * .75) near++; }   // (a point of a lane is its lane's width from the whole way; the point of a sharp corner stands between its two pieces, a little nearer)
+      return [back + near, cross, O.length]; };
+    for (const [r, o, turn] of [[3, 7, -1], [3, 7, 1], [2, 5, -1], [12, 7, -1], [30, 7, -1]]) { const [bk, cr] = hook(r, o, turn);
+      bk || cr ? fail(`the lane ${o} cells out round a corner ${r} cells in radius (${turn < 0 ? 'inside' : 'outside'} of the turn): ${bk} pieces of the line run back or come nearer to the way than the lane is wide, it crosses itself ${cr} times`) : ok(`the lane ${o} cells out round a corner ${r} cells in radius (${turn < 0 ? 'inside' : 'outside'} of the turn) runs on without a hook`); } }
   // persons by the kerbs of whole towns
   const towns = [];
   { const w = mk(5228564, { site: ['island'], biome: 'desert' }); for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && s.kind > 0) towns.push([w, s]); } }

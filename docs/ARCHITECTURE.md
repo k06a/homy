@@ -1733,6 +1733,15 @@ one geometry of lanes, junctions, stops, doors and wheels to keep right; a secon
   it and every way of a car ended in a hook a lane wide. The way of a taxi to a person ends on the road (`Taxi.stop`): the piece from
   the road to the person is the walk and is never driven. Test: `tools/ways.test.mjs`, part `stop` (the ways to persons by the kerbs
   of whole towns; the old rule put back shows the hook).
+- **A point of a lane is its lane's width from the whole way.** Moving every point of a way to its right gives the lane only where
+  the way turns wider than the lane is far from its middle. On the inside of a tighter corner (a street corner 3 cells in radius, the
+  lane 7 cells out) the moved points pass each other and stand nearer to the other arm of the corner than the lane is wide: they are
+  not points of the lane, and the line through them is a hook, back along the street and round, which a car then drives. `Navi.lane`
+  leaves such points out (nearer than .85 of the lane to a piece of the way within `NAVI_NEAR` lanes along it; against a piece with a
+  narrower lane by that lane, and never against the two pieces the point itself ends), so the lane goes straight from its last true
+  point before the corner to the first after it and `Kin.round` rounds that. It is the test every offset of a line has to pass, and
+  the same law as in `Urban.lane`, where a piece of the lane that would be driven against its street is not driven at all. Test:
+  `tools/ways.test.mjs`, part `stop` (lanes round corners of several radii on either side, and the ways to persons in whole towns).
 - **A square is paved and furnished.** The plan of a town says "paved" for a square and draws its streets to the middle of it, and what
   is built on the square (stalls, a fountain, benches, trees) is in the boxes of the plan. So paving alone is not a roadway: one rule,
   `Urban.stands(P)`, names the cells of a square where what stands there leaves a car no room, and both nets of cars read it (the

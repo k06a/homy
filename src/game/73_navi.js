@@ -670,6 +670,19 @@ const Navi = {
       let a = i, b = i; while (on(a - 1) && !far(i, a)) a--; while (on(b + 1) && !far(i, b)) b++;
       if (a === b) { a = i - 1; b = i + 1; }   // (a point of the roads with none beside it: as it was)
       const dx = P[b][0] - P[a][0], dz = P[b][1] - P[a][1], d = Math.hypot(dx, dz) || 1; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); }
+    // A point of the lane is as far from the whole way as its lane is from the middle of the road (the test of a true offset line). On
+    // the inside of a corner tighter than that (a street corner 3 cells in radius, the lane 7 out) the moved points pass each other
+    // and come nearer to the other arm of the corner: they are not points of the lane, and with them the line made a hook there, back
+    // along the street and round. They are left out: the lane goes straight from its last true point before the corner to its first
+    // after it, and Kin.round rounds that. (Looked for along the way within NAVI_NEAR lanes of the point, not in another pass of it;
+    // against a piece with a narrower lane, by that lane: the wide lane of a road comes near the ring of its roundabout; not against
+    // the two pieces the point itself ends: at a sharp corner of the way it stands between them.)
+    const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const sd = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); };
+    for (let i = n - 2; i >= 1; i--) { const o = P[i][2] || 0, q = out[i]; if (!o) continue; let bad = false;
+      for (let j = i + 1; !bad && j + 1 < n - 1 && cum[j] - cum[i] < o * NAVI_NEAR; j++) bad = sd(q[0], q[1], P[j], P[j + 1]) < Math.min(o, P[j][2] || o, P[j + 1][2] || o) * .85;
+      for (let j = i - 2; !bad && j >= 1 && cum[i] - cum[j + 1] < o * NAVI_NEAR; j--) bad = sd(q[0], q[1], P[j], P[j + 1]) < Math.min(o, P[j][2] || o, P[j + 1][2] || o) * .85;
+      if (bad) out.splice(i, 1); }
     out.push(P[n - 1]); return out;
   },
   // (For a line that did not come from Navi.way, whose ways have their stretches off the roads already, Navi.gap.)
@@ -838,4 +851,4 @@ const NAVI_STUB = 600;   // an end of a way this far from its road at most is dr
 const NAVI_BANM = 16;   // how far before and after a banned circle a way leaves the road to go round it (cells)
 const NAVI_RIM = 1.6;   // the cell at the edge of a road is this many times dearer than one inside it
 const NAVI_OFF = 4, NAVI_EPS = 3, NAVI_OFFN = 60000;   // open ground is this many times dearer than a road · the weight of the heuristic of the search off the roads · the cells it opens at most
-const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_DIR = 6, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
+const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_DIR = 6, NAVI_NEAR = 4, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
