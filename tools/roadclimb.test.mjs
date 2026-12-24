@@ -18,7 +18,10 @@ import { world, forget } from './critics/lib.mjs';
 const W = await game(), { Roads, Xing, RD_CLS, RD_CL_TOL, KIN_R } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, TOL = 1.5, WORLDS = [[880612074], [1532667026, 'forest'], [1188258139, 'mount'], [3477181103, 'river', 'mount'], [20261129, 'town', 'mount']];
-const NAMED = { 20261129: ['e2147647488:2147713024'], 880612074: ['e2147581953:2147647489'], 1532667026: ['e2147516413:2147516414', 'e2147516414:2147581951'], 1188258139: ['e2147581950:2147647486'], 3477181103: ['e2147385344:2147385345', 'e2147385346:2147450882', 'e2147385346:2147385347'] };
+const NAMED = { 20261129: ['e2147647488:2147713024'], 880612074: ['e2147581953:2147647489'], 1532667026: ['e2147581949:2147516414', 'e2147516414:2147581951'], 1188258139: ['e2147581950:2147647486'], 3477181103: ['e2147385346:2147450882', 'e2147385346:2147385347'] };
+// (a road is named by the cells of its two places. The villages at cell 0,-3 of seed 1532667026 and at -2,1 of seed 3477181103 are no
+// more since towns take more land, and their roads went with them: in the first world another steep road of the same neighbour is
+// named in its stead, Monte Velha at 66 to Sun Park at 185; the second keeps the two roads of Santa Sole)
 // the tightest bend of a line (the radius of the circle through three points in a row, as the roads critic measures it) and its steepest step off a deck
 const bend = r => { let m = 1e9; for (let i = 1; i + 1 < r.n; i++) { const ux = r.px[i] - r.px[i - 1], uz = r.pz[i] - r.pz[i - 1], vx = r.px[i + 1] - r.px[i], vz = r.pz[i + 1] - r.pz[i], cr = Math.abs(ux * vz - uz * vx); if (cr > 1e-6) m = Math.min(m, Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(ux + vx, uz + vz) / (2 * cr)); } return m; };
 const grade = r => { let m = 0; for (let i = 0; i + 1 < r.n; i++) if (!(r.br && (r.br[i] || r.br[i + 1]))) m = Math.max(m, Math.abs(r.hy[i + 1] - r.hy[i]) / (Math.hypot(r.px[i + 1] - r.px[i], r.pz[i + 1] - r.pz[i]) || 1)); return m; };
@@ -29,10 +32,9 @@ const cross = r => { const n = r.n, s = (ax, az, bx, bz, cx, cz) => (bx - ax) * 
 // RAIL: the named roads that a railway holds at a height the road cannot have from its two places (Xing.cone past the flat of the hold):
 // the line of the road is long enough, the railway crosses it where no arrangement fits. The class is the railways' (a track crosses a
 // road only where the road can carry the crossing); the count may only fall.
-//   seed 1188258139 mount: the road from Granvik (124) to Coalfield (159) goes over the double track ln2147516415 at 3085,-2835 on a deck
-//   held at 149.6 for 8.4 points to either side: from Granvik it reaches 140.9 there, from Coalfield it comes down to 148.9 at the
-//   lowest. It leaves Granvik 3.4 cells over its level and climbs 1 in 4.5 for three steps (a car passes: 8 of 8 places are reached)
-const RAIL = 1;
+//   none today. (Seed 1188258139 mount: the road from Granvik (124) to Coalfield (159) went over the double track ln2147516415 at
+//   3085,-2835 on a deck held at 149.6, where from Granvik it reached 140.9 only: the railways' later rules took the hold away.)
+const RAIL = 0;
 let lines = 0, short = 0, laid = 0, xs = 0, xo = 0, held = 0;
 for (const [seed, ...site] of WORLDS) {
   const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T } = K; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), want = new Set(NAMED[seed] || []);
