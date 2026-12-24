@@ -705,6 +705,12 @@ RULES:
   book by joining its register, and the count of known kinds is the size of the registers.
 - **One signal makes a find: `Finds.see(key, x, y, z)`.** Nothing else writes the records, and no system keeps a record of its own
   of what the player has met (the legends kept one; it went into the book, and saves that had it are read into the book).
+- **A find is made by aim.** A body is found when the mark in the middle of the screen (or the free pointer of a desktop) rests on
+  it and stays there for `FINDS.HOLD` seconds: one ray from the eye of the last drawn frame, the same for a thing that stands, a
+  work of art, a creature, a vehicle and a townsman (`Walk.aimFind`, read by `Finds.tick`). What is merely in view, however
+  large, is not found: the book records what the player looked at, not what passed before the eyes. Test:
+  `tools/findspage.test.mjs` (a thing beside the mark in full view is not found, the same thing under the mark is). The law of
+  sight below is kept for what the frame nominates (`Finds.sight`, `tools/finds.test.mjs`).
 - **One law of sight for every kind, and no rule of a kind in the book** (`Finds.sight`): a body counts when it is drawn in the
   world, looks from the player's eye at least `FINDS.ANG` across (so a ship is found from a kilometre and a cup from a few steps), lies in
   the view cone, nothing but glass stands between the eye and it, and this held for `FINDS.HOLD` seconds. A place takes the whole

@@ -52,6 +52,7 @@ try {
     for (const m of ['boom', 'del', 'add', 'look']) { await ev(`(G.Walk.setMode('${m}'), 1)`); await sleep(150); }
     for (const a of ['fly', 'pow+', 'pow-', 'fly', 'menu', 'menu']) { await ev(`(G.Walk.act('${a}'), 1)`).catch(() => 0); await sleep(150); }
     await ev(`(() => { const t = document.querySelector('#hint'); t.textContent = 'a long hint for the corner '.repeat(${w > h ? 8 : 2}); return 1; })()`); await sleep(300);
+    for (let t = Date.now(); Date.now() - t < 5000 && !(await ev(clear));) await sleep(200);   // (the layout runs in a frame, and a frame of a software renderer under load takes seconds)
     assert.ok(await ev(clear), `${w}×${h}: the hand column keeps clear of the bottom rows (the layout ran after the change)`);
   }
   pass('the HUD is laid out after every change of size');

@@ -30,6 +30,7 @@ try {
   const ev = js => page.evaluate(js);
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(7); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
+  await until('G.Walk.w.insts.some(i => i && !i.it.meta.walk)', 'the things of the home');   // (they come after the hud: a petal needs a piece of furniture)
 
   if (on('layout')) {
     // --- 1. layout ---

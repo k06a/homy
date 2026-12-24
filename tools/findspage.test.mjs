@@ -27,10 +27,20 @@ try {
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); G.I18N.set('en'); G.UIStart.setSeed(20261129); G.Game.play(); 1`); await until('!!G.Walk.w && G.Walk.w.inf', 'the world');
   await until('!!G.Finds.E', 'the first frames');
 
-  // ----- found by sight: the frames name the bodies, the clock of the book is run by hand (a software renderer draws a frame a second) -----
+  // ----- found by aim: only what the mark in the middle of the screen rests on is found, what is merely in view is not. The clock of the
+  // book is run by hand (a software renderer draws a frame a second); the eye of the aim is the eye of the last drawn frame -----
   const run = `(() => { const F = G.Finds, p = G.Walk.p; for (let i = 0; i < 400; i++) F.tick(.05, p); return F.n; })()`;
+  await until('G.Walk.w.insts.some(Boolean)', 'a thing of the home');
+  await ev(`(() => { const W = G.Walk, p = W.p, i = W.w.insts.find(Boolean), m = i.it.model.size, A = window.AIM = [i.x + m[0] / 32, i.y + m[1] / 32, i.z + m[2] / 32, i.it.id];
+    p.fly = true; p.x = A[0] + 5; p.z = A[2] + 5; p.y = A[1] + 6; p.vy = 0; p.yaw = Math.atan2(A[0] - p.x, A[2] - p.z) + 2; p.pitch = 0; return 1; })()`);
+  const looks = `(() => { const c = G.Walk.cam, A = window.AIM, p = G.Walk.p, d = [A[0] - c.eye[0], A[1] - c.eye[1], A[2] - c.eye[2]], l = Math.hypot(...d), r = c.ray(0, 0); return Math.hypot(c.eye[0] - p.x, c.eye[2] - p.z) < 3 ? (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / l : -2; })()`;
+  await until(looks + ' > -1 && ' + looks + ' < .5', 'a frame that looks past the thing');
   const n0 = await ev(run);
-  assert.ok(n0 > 0, 'standing in the garden the player has found something: ' + n0);
+  assert.equal(n0, 0, 'a thing beside the mark, in full view, is not found: ' + n0);
+  await ev(`(() => { const p = G.Walk.p, A = window.AIM, e = G.Walk.cam.eye; p.yaw = Math.atan2(A[0] - e[0], A[2] - e[2]); p.pitch = Math.atan2(A[1] - e[1], Math.hypot(A[0] - e[0], A[2] - e[2])); return 1; })()`);
+  await until(looks + ' > .9995', 'a frame that looks at the thing');
+  const n1 = await ev(run);
+  assert.ok(n1 > 0 && await ev('G.Finds.got.has(window.AIM[3])'), 'the thing under the mark is found: ' + n1 + ' ' + JSON.stringify(await ev('[window.AIM, [...G.Finds.got.keys()]]')));
   const fair = await ev(`(() => { const F = G.Finds, w = G.Walk.w, E = F.E, o = [0, 0, 0, 0], here = new Set(w.insts.filter(Boolean).map(i => i.id)), bad = [];
     for (const [k, r] of F.got) { const q = F.by.get(k); if (!q.it) continue; if (!here.has(k)) bad.push(k + ' is not in the world'); const d = Math.hypot(r.x - E[0], r.y - E[1], r.z - E[2]), m = q.it._model, R = Math.max(m.cw, m.ch, m.cd) / 2; if (d > R + 1 && 2 * R < G.FINDS.ANG * (d - 1)) bad.push(k + ' is too small from ' + d.toFixed(0)); }
     return bad; })()`);
@@ -95,9 +105,9 @@ try {
   // ----- Esc, the store, leaving -----
   await ev(`G.Walk.act('fd-open'); 1`); assert.ok(await ev(`G.Finds.isOpen()`)); await ev(`G.Walk.act('esc'); 1`); assert.ok(!(await ev(`G.Finds.isOpen()`)), 'Esc closes the panel');
   st = await ev(`(() => { const F = G.Finds, w = G.Walk.w, a = JSON.stringify([...F.got.keys()].sort()), d = G.Ent.pack(w); F.reset(w); const z = F.n; G.Ent.load(d, w); return { same: a === JSON.stringify([...F.got.keys()].sort()), z, n: F.n, bytes: G.Ent.size(d).finds }; })()`);
-  assert.ok(st.same && st.z === 0 && st.n === n0 + 1, 'the book comes back from the store: ' + JSON.stringify(st));
+  assert.ok(st.same && st.z === 0 && st.n === n1 + 1, 'the book comes back from the store: ' + JSON.stringify(st));
   assert.ok(st.bytes[1] < 40 * st.n + 200, 'a find weighs a few bytes in the save: ' + JSON.stringify(st.bytes));
   await ev(`G.Walk.act('fd-open'); 1`); await ev(`G.Walk.shut(); 1`); assert.ok(!(await ev(`G.Finds.isOpen()`)), 'leaving the game closes the panel');
   assert.deepEqual(errs, [], 'no errors on the page');
-  console.log('findspage: ok, ' + n0 + ' kinds found by sight in the garden');
+  console.log('findspage: ok, ' + n1 + ' kind found under the mark, none beside it');
 } finally { await browser.close(); }
