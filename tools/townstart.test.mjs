@@ -59,7 +59,9 @@ try {
     await page.reload({ timeout: 120000 }); await until('!!(window.G && G.UIStart && G.Lib.done && G.Lib.loaded >= G.Lib.total)', 'the page again'); await sleep(2000);
     await ev(`(() => { if (G.Walk.w) return 1; const b = [...document.querySelectorAll('button')].find(b => /resume|continue/i.test(b.textContent)); if (b) b.click(); return 1; })()`);
     await until('!!G.Walk.w && !!G.Walk.hud && TS.n > 0', 'the world again'); await until('!G.Walk.arr', 'the body has its ground', 60);
-    await until('TS.whole > 0', 'the people of the town', WHOLE * 2).catch(() => 0); await sleep(6000);
+    // (the people come a few ms a frame, Folk.warm: on a renderer that draws a frame in seconds, the software GL of a cloud machine,
+    // they are whole after as many frames as on a phone and many times the seconds. So the wait and the rule count frames there)
+    await until(`TS.whole > 0 || TS.n >= ${WHOLE * 10}`, 'the people of the town', 720).catch(() => 0); await sleep(6000);
     await until('TS.bodies > 0 || TS.n >= TS.nw + 40', 'the frames of the people', 120).catch(() => 0);   // (the people are looked through in frames, not in seconds: a renderer of 3 frames a second has had 20 of them by now)
     const r = await ev('(() => { const p = G.Walk.p, F = G.Folk; return { x: p.x, z: p.z, h: G.Life.h, TS, folk: F.P && F.P.folk ? F.P.folk.length : 0, own: F.P && F.P.own ? F.P.own.length : 0, town: F.s && F.s.name, frz: G.Log.lines.filter(l => l[1] === "freeze").map(l => l[2]) }; })()');
     const top = r.TS.calls.slice().sort((a, b) => b[3] - a[3]).slice(0, 4).map(c => [Math.round(c[3] * COST_REF), c[2], c[1].trim()]);
@@ -77,9 +79,9 @@ try {
   pass(mine.length ? `the plan of ${town.name} (${mine[0][1]} ms in ${mine[0][3]} steps, the longest ${mine[0][4]} ms on the clock) is made while the body waits` : `the plan of ${town.name} came from a worker: no step of it on the page`);
   assert.ok(best.long <= LONG, `no call of Town.update costs more than ${LONG} ms: the longest took ${best.top.map(t => `${t[0]} ms (frame ${t[1]}${t[2] ? ': ' + t[2] : ''})`).join(', ')}`);
   pass(`the longest Town.update of the visit costs ${best.long} ms of the reference machine (at most ${LONG})`);
-  assert.ok(r.TS.whole > 0 && r.TS.whole < WHOLE * 1000 && r.folk > 0, `the people of the town are whole within ${WHOLE} s (${r.TS.whole} ms, ${r.folk} people)`);
+  assert.ok(r.TS.whole > 0 && (r.TS.whole < WHOLE * 1000 || r.TS.nw <= WHOLE * 10) && r.folk > 0, `the people of the town are whole within ${WHOLE} s, or within ${WHOLE * 10} frames where a frame takes longer than a tenth of a second (${r.TS.whole} ms, frame ${r.TS.nw}, ${r.folk} people)`);
   assert.ok(r.TS.bodies > 0, `at noon some of the ${r.folk} people near the player have bodies`);
-  pass(`${r.folk} people (${r.own} drivers) whole ${r.TS.whole} ms after the first frame of the town, ${r.TS.bodies} bodies`);
+  pass(`${r.folk} people (${r.own} drivers) whole ${r.TS.whole} ms and ${r.TS.nw} frames after the first frame of the town, ${r.TS.bodies} bodies`);
   const ge = await ev('[...G.Guard.errs.values()].map(e => e.sys + ": " + e.msg)'); assert.deepEqual(ge, [], 'no error of a system');
   assert.deepEqual(errs, [], 'no page errors');
   console.log(`\n✅ ${ok} checks passed`);
