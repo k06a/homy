@@ -85,11 +85,13 @@ try {
     const c = await ev('[C2.dmg, G.Town.cars.includes(C2), G.Hist.at]'); assert(c[0] === 0 && c[1] && c[2] === h0, 'undo gives the wrecked car back: ' + c);
   }
   {
-    const s = await ev('(() => { const s = G.Walk.w.meta.spawn; return [Math.floor(s.x), Math.floor(s.y), Math.floor(s.z)] })()'), n0 = await ev('G.Walk.w.insts.filter(Boolean).length');
-    await ev(`put(${s}, 3)`); await ev('run(10.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
-    const n1 = await ev('G.Walk.w.insts.filter(Boolean).length'); assert(n1 < n0, `furniture breaks (${n0} -> ${n1})`);
-    await ev('G.Build.undoLast(); 1'); assert.equal(await ev('G.Walk.w.insts.filter(Boolean).length'), n0, 'undo gives the furniture back');
-    console.log(`cars burn, get repaired, get wrecked; furniture ${n0} -> ${n1}; all undone`);
+    await until('G.Walk.w.insts.filter(Boolean).length > 20', 'the things of the home');   // (they come later than the world does)
+    // on the biggest thing within 40 cells of where the player starts (the start itself is a bare floor in some plans)
+    const s = await ev(`(() => { const s = G.Walk.w.meta.spawn, V = i => i.d[0] * i.d[1] * i.d[2], L = G.Walk.w.insts.filter(i => i && Math.hypot(i.x - s.x, i.z - s.z) < 40 && Math.abs(i.y - s.y) < 6).sort((a, b) => V(b) - V(a)), i = L[0]; return [i.x + (i.d[0] >> 1), i.y, i.z + (i.d[2] >> 1)] })()`), all = `G.Walk.w.insts.filter(Boolean).map(i => [i.it.id, i.x, i.y, i.z, (i.it.cut || []).join('.')].join()).sort().join(' ')`, n0 = await ev(all);   // (a thing that lost some of its cubes goes on as the rest of it: it is another thing, not one less)
+    await ev(`G.Boom.add(${s}, 3, .2, true); 1`); await ev('run(10.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
+    const n1 = await ev(all), whole = new Set(n1.split(' ')), broke = n0.split(' ').filter(i => !whole.has(i)); assert(broke.length > 0, 'furniture breaks'); console.log('furniture broken or cut: ' + broke.length);
+    await ev('G.Build.undoLast(); 1'); assert.equal(await ev(all), n0, 'undo gives the furniture back');
+    console.log(`cars burn, get repaired, get wrecked; things broken ${broke.length}; all undone`);
   }
   // 5. nothing hangs over a hole
   {
