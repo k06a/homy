@@ -5242,8 +5242,8 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   is no undo either: where the rubble comes to lie depends on the cars and people that were there. Leave out what the seed gives where it
   is the bulk of the data (a save keeps only the chunks that were changed), not where it is a palette entry. Built on the palette and run
   coding of voxel engines and on the compressed change sets of FastAsyncWorldEdit. Tests: `tools/recs.test.mjs` (a crater with rubble,
-  random records near and far, growth after packing), `tools/undo.test.mjs`, `tools/floodk.test.mjs` (packed water), `tools/net.test.mjs`
-  (a guest's log).
+  random records near and far, growth after packing), `tools/undo.test.mjs`, `tools/floodk.test.mjs` (packed water), `tools/netlog.test.mjs`
+  and `tools/net.test.mjs` (a guest's log).
 - **A stage marker never runs ahead of the data it promises.** A water source (`Flood`, `src/game/77_flood.js`) was marked as running
   (`st = 2`) when its lake was measured, but the queue of its way (`P.B`) was made only when `invade` first ran, a frame later if the
   frame's time was used up. A repair crew putting a block back in that frame (`Fix.put` › `Land.set` › `Flood.near` › `open`) pushed
