@@ -47,8 +47,8 @@ if (PART.has('bend')) {
     out.topA = topA;
     const recs = D.packQuads(u8);
     const P = D.compile(D.VS_MAIN, D.FS_MAIN, ['gl_Position']), u = P.u;
-    gl.useProgram(P.p); const S = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.INT_SAMPLER_2D, gl.SAMPLER_CUBE];
-    for (let i = 0, k = 0; i < gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(P.p, i); if (S.includes(a.type)) gl.uniform1i(gl.getUniformLocation(P.p, a.name), 8 + k++); }   // samplers of different kinds never share a unit
+    gl.useProgram(P.p); const S = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.INT_SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_ARRAY_SHADOW];
+    for (let i = 0, k = 0; i < gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(P.p, i); if (S.includes(a.type)) { const un = 16 + k++; gl.uniform1i(gl.getUniformLocation(P.p, a.name), un); gl.activeTexture(gl.TEXTURE0 + un); for (const t of [gl.TEXTURE_2D, gl.TEXTURE_3D, gl.TEXTURE_2D_ARRAY, gl.TEXTURE_CUBE_MAP]) gl.bindTexture(t, null); } } gl.activeTexture(gl.TEXTURE0);   // samplers of different kinds never share a unit, and none reads a texture of the game (an integer sampler on a unit that holds a float texture is an error of the draw)
     const run = (part, rec, wind) => {
       gl.useProgram(P.p);
       gl.uniformMatrix4fv(u.uVP, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); gl.uniformMatrix4fv(u.uModel, false, [.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);

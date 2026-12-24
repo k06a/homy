@@ -5535,7 +5535,7 @@ a place asks it:
 **Blocks that land keep it too.** The rule is symmetric: a body never goes into the blocks, and a block never comes into a body. Whatever
 writes a block into the world while bodies move asks `Occ.body(X, Y, Z)` (the vehicle whose box holds the cell, or somebody on foot)
 before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`), and a falling piece of a building (`Crash.put`)
-(the builders' blocks, `cmd.det`, land the same on every device and are left to their own planner). On a body the piece crumbles to dust and its row of the command writes nothing (undo and redo stay exact). Found
+(the builders' blocks, `cmd.det`, land the same on every device and are left to their own planner). On a body the piece crumbles to dust and its row of the command writes nothing (undo and redo stay exact). A piece need not come from a vehicle: the load a crane sets down (`Arm.lay`) is a piece with no vehicle, and every step of the landing takes that (`Crash.put`, `Crash.spot`); it once failed there, the error stopped the step of all falling things and the load hung in the air (`tools/arm.test.mjs`: a heap set down over a car, and the log of `Guard` empty at the end of the scene). Found
 by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on into its own rubble had the rubble land inside its body,
 was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
 (`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.

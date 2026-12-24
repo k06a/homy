@@ -427,7 +427,7 @@ const Crash = {
   // where a block comes to rest near (X, Z): a free cell on solid ground, one block per column; off a lone bump it rolls down beside it
   spot(c, X, Z, y) {
     const w = Walk.w, free = (x, Y, z) => !w.get(x, Y, z) && !w.occAt(x, Y, z), firm = (x, Y, z) => { const id = w.get(x, Y, z); return id && w.transp[id] !== 2; };
-    const ok = (x, Y, z) => { if (this.res.has(x + '_' + z) || !free(x, Y, z) || !firm(x, Y - 1, z)) return false; for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, x + .5, z + .5, 1.5)) return false; return true; };
+    const ok = (x, Y, z) => { if (this.res.has(x + '_' + z) || !free(x, Y, z) || !firm(x, Y - 1, z)) return false; if (c && c.units) for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, x + .5, z + .5, 1.5)) return false; return true; };   // (a piece nobody drove into has no vehicle: a load a crane set down, Arm.lay)
     for (let Y = y + 4; Y > y - 16; Y--) {
       if (!free(X, Y, Z) || !firm(X, Y - 1, Z)) { if (w.get(X, Y, Z) && w.transp[w.get(X, Y, Z)] === 2) return null; continue; }   // into the water: gone
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ok(X + dx, Y - 1, Z + dz)) { this.res.add((X + dx) + '_' + (Z + dz)); return [X + dx, Y - 1, Z + dz]; }
