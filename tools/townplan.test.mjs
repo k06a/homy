@@ -165,23 +165,32 @@ if (S.step && S.soon) queue: {
   const [seed, site] = list[0], K = world(W, seed, { spec: { site, gw } }), L = K.L, T = K.T, Land = L.constructor; T.q = 0; T.at(0, 0);
   const s = towns(K).find(q => q.kind > 0) || towns(K)[0]; if (!s) { fail(`seed ${seed}: no settlement to walk to (queue)`); break queue; }
   const refd = dig(S.plan(L, s)); drop(K, [s]); const who = `seed ${seed} ${JSON.stringify(site)}: ${KIND[s.kind]} ${s.name}`, key = W.Jobs.key(W.JOB.town, 0, s.gx, s.gz);
-  const late0 = S.late, V0 = 2.5, D0 = s.R + 1500; let d = D0, asked = -1, first = -1, got = -1, n = 0, steps = 0; const st = S.step;
+  const V0 = 2.5, D0 = s.R + 1500; let d = D0, asked = -1, first = -1, got = -1, n = 0, steps = 0; const st = S.step;
   let madeD = null; L.noGen = true; L.lodStep = () => false;   // (no worker here: the land would make the columns and the far tiles of the town itself, each asking for the plan at once; in the game they are the workers', and the walk looks at the queue alone)
   S.step = function (L1, s1, ms) { if (s1 === s && ms !== Infinity) steps++; const r = st.call(this, L1, s1, ms); if (s1 === s && r && !madeD && s.plan) madeD = dig(s.plan); return r; };
-  S.spy = s1 => { if (process.env.V) console.log('  late: ' + s1.name + '\n' + new Error().stack.split('\n').slice(2, 9).join('\n')); };
+  let lateP = 0;
+  S.spy = s1 => { lateP++; if (process.env.V) console.log('  late: ' + s1.name + '\n' + new Error().stack.split('\n').slice(2, 9).join('\n')); };
+  // (the land reads the player's speed off the clock: a frame of this walk is a thirtieth of a second of the walk's own clock, 75
+  // cells a second, the speed of a car. By the wall clock a frame of the test took 5 ms and the walk read as 500 cells a second:
+  // "passing, not arriving", and nothing was asked ahead)
+  const vel0 = L.vel; let clk = 1e6; L.vel = function (px, pz) { return vel0.call(this, px, pz, clk += 1000 / 30); };
   try {
     for (; n < 4000 && got < 0; n++) {
       d = Math.max(s.R * .5, d - V0); const x = s.x + d, z = s.z;
+      // (the grown record of the town is a worker's to send (Settle.warm) and is let go when nobody read it for a while: here it is
+      // put back between the frames, as the worker's answer would arrive, never grown inside one)
       Land.fr = 1; try {
         L.update(x, s.y + 8, z, 3, -1, 0);
         if (asked < 0 && (L.jq.has(key) || s.pj || s.plan)) asked = d;
         if (d < s.R + 260) { const P = S.soon(L, s); if (first < 0) first = n; if (P) { got = n; if (s.pj) fail(`${who}: Settle.soon gave a plan that is still under way (queue)`); else if (madeD !== refd) fail(`${who}: the plan made by the queue is another plan than made at once (queue)`); } else if (s.plan) fail(`${who}: Settle.soon gave nothing and the half-made plan is in s.plan (queue)`); }
       } finally { Land.fr = 0; }
     }
-  } catch (e) { fail(`${who}: a frame of the walk threw: ${e.stack} (queue)`); } finally { S.step = st; S.spy = null; }
+  } catch (e) { fail(`${who}: a frame of the walk threw: ${e.stack} (queue)`); } finally { S.step = st; S.spy = null; L.vel = vel0; }
   if (got < 0) fail(`${who}: ${n} frames of a walk into it and its plan is not whole (queue)`);
   if (asked < s.R + 300) fail(`${who}: the plan was first asked for ${asked < 0 ? 'never' : Math.round(asked - s.R) + ' cells from its edge'}, not ahead (queue)`);
-  if (S.late !== late0) fail(`${who}: ${S.late - late0} plans were brought to their end inside a frame (queue)`);
+  // (Settle.late also counts a grown record of any settlement made inside a frame, e.g. by a road of the way that crosses a village: here
+  // nothing stands for the workers that send those, and the check is of plans, so the plans are counted where they are counted: the spy)
+  if (lateP) fail(`${who}: ${lateP} plans were brought to their end inside a frame (queue)`);
   console.log(`  queue: ${who}: asked ${Math.round(asked - s.R)} cells before its edge, whole ${got - first} frames after the first system asked (${steps} frames worked on it)`);
   drop(K, [s]);
 }
