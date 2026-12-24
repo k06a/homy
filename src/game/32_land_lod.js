@@ -629,12 +629,13 @@ const LandLod = Object.assign(Land.prototype, {
         const rs = !onElev && (T.flat > .999 || (!canBrg && ib)) ? T.road(Math.floor(x), Math.floor(z)) : 0;
         if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
         else if (!onElev && T.lk) s = B.asph;
-        else if (!onElev && rdv && !(T.rdb > rawH + 2)) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
+        // (a deck that is no open span here, in the field form and in the coarse tiles where the land is raised to it, is its road)
+        else if (!onElev && rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
         else {
           this._nc = T.flat > 0 || T.pool;
           s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
         }
-        if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7 && !(T.rdb > rawH + 2))) && T.b === 1 && !T.pool) s = B.snow;
+        if ((rs || (!onElev && T.lk) || (!onElev && rdv && rdv !== 7)) && T.b === 1 && !T.pool) s = B.snow;
         if (step >= 32 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
         if (FF && !this._nc && !rs && !T.lk && (!rdv || onElev) && h >= WL + 2 && !T.pool) { tg[k * N + i] = this.lodGrass(x, z, s, step, FF); ts[k * N + i] = s; }
         const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;

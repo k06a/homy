@@ -142,6 +142,8 @@ export const WORLDS = [
   { seed: 20270104, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 139 },
   // gw 140: the boathouse stands where the made ground is under the water (31_terrain.js HUT_WET_GW)
   { seed: 20270105, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 140 },
+  // gw 141: two held heights of a road are joined by one even grade (35_span.js SP_EVEN_GW)
+  { seed: 20270106, type: 'cottage', site: ['town', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 141 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

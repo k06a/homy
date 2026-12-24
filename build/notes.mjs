@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  730: {
+    ru: [
+      "🛣️ Дорога между двумя местами, где её высота задана (переезд под железной дорогой и развязка), поднимается ровно на всём промежутке: магистраль больше не выходит из тоннеля уклоном просёлка",
+      "🗺️ Мост на карте и в самых дальних плитках снова цвета своей дороги, а зимой белый, как дорога по земле",
+      "🌍 Версия мира 141: правка уклонов видна в новых мирах, старые сохранения остаются как были",
+    ],
+    en: [
+      "🛣️ A road between two places where its height is set (a railway over it and a junction) climbs evenly all the way between them: a motorway no longer leaves its tunnel as steep as a track",
+      "🗺️ A bridge on the map and in the farthest tiles is the colour of its road again, and white in winter like the road on the land",
+      "🌍 World version 141: the change of grades shows in new worlds, old saves stay as they were",
+    ],
+  },
   729: {
     ru: [
       "🚜 Фермеры больше не выезжают косить и пахать участок, который заняло поселение: полем считается только то, что на земле действительно поле",

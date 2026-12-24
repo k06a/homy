@@ -38,7 +38,8 @@
 // gw 138: the hall of a place without stilts is built: its floor had no height and nothing of it was drawn (34_settle_plan.js LMK_HALL_GW)
 // gw 139: nothing made stands across the way out of a door (34_settle_plan.js DOOR_FREE_GW): the gate of an allotment before the door of its arbour, a floor before the bay of a car wash, the stacks and the lorry of a warehouse off its door, a bus stop clear of the doors of its street
 // gw 140: the boathouse at the end of the boardwalk stands where the made ground is under the water (31_terrain.js HUT_WET_GW): by a lot raised over a river bed its porch stood on the ground; a cave under the channel of a waterfall leaves its bed (32_land.js FALL_BED_GW)
-const GENV = { gh: 14, gl: 13, gw: 140 };
+// gw 141: two held heights of a road that the slope of its class cannot join are joined by one even grade between their flats (35_span.js SP_EVEN_GW): the nearer one won every point and the whole climb was taken at 1 in 10 beside one of them
+const GENV = { gh: 14, gl: 13, gw: 141 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

@@ -25,6 +25,10 @@ const SP_TOL = .5;   // Span.hold: how far two bands of holds may miss each othe
 const SP_RAIL = 5, SP_FOOT = 5.5;   // the parapet with its rail over a deck (cells: 1.0 m), the half width of a footbridge deck (2.2 m across)
 const SP_CLIMB = .22;   // the steepest any road climbs, whatever its junctions ask for (Span.ease): a car takes 1 in 4 (tools/drive.test.mjs), a road stays below
 const SP_VR = 400;   // cells: the least radius of the vertical curve at a crest or a dip of a road (80 m) (Span.vc)
+// since SP_EVEN_GW two held heights that the slope of the class cannot join are joined by one even grade from the flat of the one to the
+// flat of the other (Span.hold, a road's own profile): the nearer hold won every point, a cliff half way that Span.ease then climbed at
+// SP_EASE beside one of the two (a motorway 1 in 10 for 150 cells out of its tunnel where 1 in 14 over the 270 between joins them)
+const SP_EVEN_GW = 141;
 const SP_EASE = .1;   // the steepest a road may climb between two held heights that its class slope cannot join (a car climbs 1 in 4)
 const SP_BRH = 9, SP_GORGE = 8, SP_WIN = [0, 8, 14, 24, 28, 5, 4], SP_M = 5;   // bridge height, the least gorge depth, half closing window per class (points), structure margin beside the deck
 const Span = {
@@ -108,7 +112,7 @@ const Span = {
     const NX = r.nx || (r.nx = Seaway.cross(T, r, i => !!wet[i], i => wl[i])), NV = NX.length ? this.navHolds(r, NX, H, pin, hard, s, h) : [], HN = NV.length ? H.concat(NV) : H;
     const sb = this.sib(T, N, r, H); if (sb) for (let i = 0; i < n; i++) if (hard(i)) sb.c[i] = 0;   // (the streets of a settlement keep its level: a road alongside another one copied heights from beyond that one's skirt into its own, a zigzag of 26 cells)
     if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
-    this.hold(r, HN, s, SP_TOL); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
+    this.hold(r, HN, s, SP_TOL, T.gw >= SP_EVEN_GW); if (sb) for (let i = 0; i < n; i++) if (sb.c[i]) hy[i] = sb.y[i];
     // between held heights a road climbs as its class does where that is steeper than SP_EASE
     const fx = this.ease(r, HN, sb ? i => hard(i) || sb.c[i] : hard, Math.max(SP_EASE, C.sl));
     { const f = fx ? fx.slice() : new Uint8Array(n); for (let i = 0; i < n; i++) if (wet[i]) f[i] = 1; this.vc(r, f, C.vl, true); }   // (over water the deck keeps its height)
@@ -167,12 +171,13 @@ const Span = {
   // the junction holds: exact height across the other road, then back to the free profile within the slope limit
   // (all holds at once: where two of them cannot both be met, the nearer one wins). tol: two bands that miss each other by no more than
   // tol cells meet in the middle (SP_TOL).
-  hold(r, H, s, tol = 0) {
+  hold(r, H, s, tol = 0, even = false) {
     if (!H.length) return; const n = r.n, hy = r.hy, cl = r.closed, P = n - 1;
     for (let i = 0; i < n; i++) {
-      let lo = -1e9, hi = 1e9, bm = 1e9, by = 0;
-      for (const h of H) { if (h.free) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, P - d); const m = Math.max(0, d - h.k) * s; if (h.y - m > lo) lo = h.y - m; if (h.y + m < hi) hi = h.y + m; if (m < bm) { bm = m; by = h.y; } }   // (free: two roads that pass far apart, Xplan.base: neither is held)
-      hy[i] = lo <= hi ? clamp(hy[i], lo, hi) : lo - hi <= tol ? (lo + hi) / 2 : by;
+      let lo = -1e9, hi = 1e9, bm = 1e9, by = 0, ly = 0, lm = 0, uy = 0, um = 0;
+      for (const h of H) { if (h.free) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, P - d); const m = Math.max(0, d - h.k) * s; if (h.y - m > lo) { lo = h.y - m; ly = h.y; lm = m; } if (h.y + m < hi) { hi = h.y + m; uy = h.y; um = m; } if (m < bm) { bm = m; by = h.y; } }   // (free: two roads that pass far apart, Xplan.base: neither is held)
+      // (even: the two holds that miss each other are joined by one grade between their flats, SP_EVEN_GW)
+      hy[i] = lo <= hi ? clamp(hy[i], lo, hi) : lo - hi <= tol ? (lo + hi) / 2 : even && lm + um > 0 ? (ly * um + uy * lm) / (lm + um) : by;
     }
   },
   // two held heights too close for the slope of the class (a junction by the skirt of a town, two junctions a few points apart) left a cliff

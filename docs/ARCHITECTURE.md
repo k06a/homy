@@ -1453,6 +1453,13 @@ heights a road can have at a crossing are those within its slope of every point 
 (`Xplan.reach`): level where both roads can be at one height, else apart, by the arrangement that moves the two roads least
 from what the land asked, the decided one first.
 
+Two held heights are joined by one grade (`SP_EVEN_GW`). Where the slope of the class cannot join two heights a road is held at
+(a railway over it and a junction 270 cells on, 18 cells higher), the nearer hold won every point between them: a cliff half way,
+which `Span.ease` then climbed at 1 in 10 beside one of the two, a motorway out of its tunnel as steep as a lane. The whole length
+between the flats of the two holds is the road's to climb on: `Span.hold` lays one even grade from flat to flat, the gentlest that
+joins them (the tangent grade of a vertical alignment, AASHTO Green Book ch. 3), and `Span.ease` has only what even that cannot
+do. Test: `tools/tnridge.test.mjs` (the named motorway and two holds by themselves).
+
 A tunnel is bored under a deck that clears it (`TN_UNDER_GW`). A column of the land took one of the two, the deck, whatever lay
 between them: a motorway in its tunnel 39 cells under the bridge of a railway was left unbored in the columns of the bridge, a
 wall of rock across the tunnel as wide as the deck over it. Two ways at two levels are two things in one column. `Span.apply`
