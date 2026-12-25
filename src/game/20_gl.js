@@ -861,7 +861,8 @@ class QMesh {
     gl.bindBuffer(gl.ARRAY_BUFFER, QCorner[this.near]); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 1, 0);
     gl.bindVertexArray(null); return v;
   }
-  // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
+  // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices;
+  // gbuf — the ground of a far tile as one grid (GridMesh) }. A part added here is added to pack()
   upload(d) {
     this._drop();
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW);
@@ -883,6 +884,9 @@ class QMesh {
   // the records as the card holds them (tests, the verifier, the saved view, and a second renderer that was not there at upload:
   // a read from the card waits for it)
   read(off, len) { return cardBytes(this.vbo, off, len); }
+  // all that upload takes, read back from the card: who keeps a mesh (the saved view) keeps this and lists no parts of its own
+  // (docs/ARCHITECTURE.md, "What is kept of a mesh is all of it": tools/viewsnap.test.mjs)
+  pack() { return { buf: this.read(0, this.bytes), nq: this.nq, nt: this.nt, ns: this.ns, sbuf: this.sm ? this.sm.read(0, this.ns * 64) : null, gbuf: this.gm ? this.gm.read(0, this.gm.bytes) : null }; }
   _drop() { if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null; }
   _set(d, bytes) {
     Mem.gpu += bytes - this.bytes; this.bytes = bytes; this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;

@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  738: {
+    ru: [
+      "🏞️ Далёкая земля больше не пропадает при возвращении в мир: раньше на её месте оставалось небо с висящими кронами, сколько ни жди",
+      "📱 Если память телефона не отвечает, далёкая земля строится заново, а не ждёт ответа без конца",
+    ],
+    en: [
+      "🏞️ The far land is there when you come back to a world: it used to be sky with tree crowns hanging in it, however long you waited",
+      "📱 When the storage of a phone does not answer, the far land is made anew instead of waiting for it for ever",
+    ],
+  },
   737: {
     ru: [
       "↩️ История отмены занимает в памяти примерно в 20 раз меньше: можно взорвать десятки зарядов подряд и вернуть всё назад",

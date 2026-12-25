@@ -7,36 +7,21 @@ const LandStream = Object.assign(Land.prototype, {
   packViewSnap() {
     if (typeof gl === 'undefined' || !gl || this.groups.size < 4 || gl.isContextLost()) return null;   // (a lost card gives no bytes back: the snap of the last save stays)
     const groups = [], lods = [], rays = [];
-    for (const [gk, g] of this.groups) {
-      if (!g || !g.mesh || (!g.no && !g.nt)) continue;
-      const bytes = g.mesh.bytes | 0;
-      const buf = bytes > 0 ? g.mesh.read(0, bytes) : new Uint8Array(0);
-      const ns = g._ns | 0, nq = g._nq != null ? g._nq : Math.max(0, g.no - ns);
-      groups.push([gk, nq, g.nt | 0, ns, g.y0, g.y1, buf, g._sbuf || null]);
+    for (const [gk, g] of this.groups) if (g && g.mesh && (g.no || g.nt)) groups.push([gk, g.y0, g.y1, g.mesh.pack()]);
+    for (let k = 0; k < LODN; k++) for (const [key, l] of this.lods[k]) {
+      if (l.f) { if (l.buf) rays.push([k, key, l.x0, l.z0, l.x1, l.z1, l.buf.slice(0)]); continue; }
+      if (l.no || l.nt) lods.push([k, key, Object.assign(l.mesh.pack(), { no: l.no, nt: l.nt, x0: l.x0, z0: l.z0, x1: l.x1, z1: l.z1, y0: l.y0, y1: l.y1 })]);
     }
-    for (let k = 0; k < LODN; k++) {
-      for (const [key, l] of this.lods[k]) {
-        if (!l) continue;
-        if (l.f) {
-          if (l.buf) rays.push([k, key, l.x0, l.z0, l.x1, l.z1, l.buf.slice(0)]);
-          continue;
-        }
-        if (!l.mesh || (!l.no && !l.nt)) continue;
-        const bytes = l.mesh.bytes | 0; if (bytes <= 0) continue;
-        const ns = l._ns | 0, nq = l._nq != null ? l._nq : Math.max(0, l.no - ns);
-        const lbuf = l.mesh.read(0, bytes);
-        lods.push([k, key, nq, l.no | 0, l.nt | 0, ns, l.x0, l.z0, l.x1, l.z1, l.y0, l.y1, lbuf, l._sbuf || null]);
-      }
-    }
+    if (gl.isContextLost()) return null;   // (lost on the way: zeros)
     return {
-      v: 1, build: BUILD.n, gen: GEN,
+      v: 2, build: BUILD.n, gen: GEN,
       editRoot: this.editTree ? this.editTree.rootHash >>> 0 : 0,
       px: this.px, py: this.py, pz: this.pz, lodC: this.lodC, fogR: this.fogR,
       groups, lods, rays,
     };
   },
   applyViewSnap(snap, px, py, pz) {
-    if (!snap || snap.v !== 1 || snap.gen !== GEN || snap.build !== BUILD.n) return false;
+    if (!snap || snap.v !== 2 || snap.gen !== GEN || snap.build !== BUILD.n) return false;
     const curRoot = this.editTree ? this.editTree.rootHash >>> 0 : 0;
     if ((snap.editRoot >>> 0) !== curRoot) return false;
     if (Math.hypot((px ?? snap.px) - snap.px, (pz ?? snap.pz) - snap.pz) > 64) return false;
@@ -44,12 +29,12 @@ const LandStream = Object.assign(Land.prototype, {
     const sg = this._snapGroups = new Set();
     this._snapTiles = null;
     for (const r of snap.groups) {
-      const [gk, nq, nt, ns, y0, y1, buf, sbuf] = r;
+      const [gk, y0, y1, d] = r;
       const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768;
       const mesh = new QMesh(1);
-      mesh.upload({ buf, nq, nt, sbuf, ns });
+      mesh.upload(d);
       const g = {
-        mesh, no: nq + ns, nt, _nq: nq, _ns: ns, _sbuf: sbuf,
+        mesh, no: d.nq + d.ns, nt: d.nt,
         x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0, y1,
         M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]),
       };
@@ -67,16 +52,7 @@ const LandStream = Object.assign(Land.prototype, {
         }
       }
     }
-    for (const r of snap.lods) {
-      const [k, key, nq, no, nt, ns, x0, z0, x1, z1, y0, y1, buf, sbuf] = r;
-      if (k < 0 || k >= LODN) continue;
-      const mesh = new QMesh(0);
-      mesh.upload({ buf, nq, nt, sbuf, ns });
-      this.lods[k].set(key, {
-        mesh, no, nt, _nq: nq, _ns: ns, _sbuf: sbuf, x0, z0, x1, z1, y0, y1,
-        M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, x0, 0, z0, 1]),
-      });
-    }
+    for (const [k, key, d] of snap.lods) if (k >= 0 && k < LODN) this.lods[k].set(key, this.lodTile(d, k));
     if (snap.rays && typeof RayFar !== 'undefined' && RayFar.on) {
       const needRs = RayFar.need(this);
       if (needRs !== RayFar.rs) { RayFar.rs = needRs; RayFar.ts = Math.log2(needRs) - 5; }
@@ -179,7 +155,7 @@ const LandStream = Object.assign(Land.prototype, {
     let o = 0;
     for (const m of list) { m.oo = o; o += m.no * 16; }
     for (const m of list) { m.ot = o; o += m.nt * 16; m.vo = m.vt = null; m.g = g; }
-    g.no = no + ns; g.nt = nt; g._nq = no; g._ns = ns; g._sbuf = sbuf; g.y0 = y0; g.y1 = y1;
+    g.no = no + ns; g.nt = nt; g.y0 = y0; g.y1 = y1;
   },
   queueColMesh(col, k) {
     const ch = Vox._ch(col);

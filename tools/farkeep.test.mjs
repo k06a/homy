@@ -33,8 +33,9 @@ try {
   const keys = () => ev(`new Promise(res => G.FarCache.db().then(db => { const o = db.transaction('t', 'readonly').objectStore('t'), q = o.getAll(G.FarCache.range(G.FarCache.ns)); q.onsuccess = () => res(q.result.map(d => [d.x0 != null ? 1 : 0, (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0)])); q.onerror = () => res(null); }))`);
   await start();
   assert(await ev('G.FarCache.on && G.LodPool.ok'), 'the store and the workers are on');
-  await until('G.FarCache.put0 >= 40 && G.MeshW.sent >= 300', 'far tiles kept and chunks meshed'); await sleep(1500);
-  const s = await ev('Object.assign({ kept: G.FarCache.put0, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'), K = await keys();
+  await until('G.FarCache.put0 >= 40 && G.MeshW.sent >= 300', 'far tiles kept and chunks meshed');
+  // (a tile is counted when its worker hands it over and written a little later: the store is asked until it has caught up)
+  let s, K; for (let i = 0; i < 40; i++) { await sleep(1500); s = await ev('Object.assign({ kept: G.FarCache.put0, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'); K = await keys(); if (K && K.length >= s.kept * .97) break; }
   console.log('mesher:', s.chunks, 'chunks in', s.packs, 'messages (' + (s.chunks / s.packs).toFixed(1), 'a message), copied instead of handed over:', s.copied);
   assert(s.chunks >= 300 && s.chunks <= s.sent, 'the chunks were seen on their way'); assert(s.chunks / s.packs >= 4, 'chunks cross in packs, not one a message'); assert.equal(s.copied, 0, 'every padded copy is handed over');
   console.log('far tiles: built', s.built, 'kept', s.kept, 'in the store', K && K.length, 'written by the page', s.puts);

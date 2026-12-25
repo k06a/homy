@@ -3052,6 +3052,15 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   three doors and adds no field that holds the bytes. A lost card gives zeros, so nothing is saved from it (`packViewSnap`).
   Test: `tools/meshonce.test.mjs` (the three kinds give back what they were given; no mesh of a walked world holds a typed
   array; both cards hold the same bytes after upload, patch and join with no read in between).
+- **What is kept of a mesh is all of it.** The view of a world is kept at a leave and put back at the next entry (`packViewSnap`,
+  `applyViewSnap`). It listed the parts of a far tile by hand, and when the ground of open country became a part of its own (the
+  sloped grid, `QMesh.gm`) the list was not told: a world entered again had the crowns of its far land and no ground under them,
+  sky instead of the land between the near ring and the horizon. It never mended, for a tile that is held is not asked for again.
+  So nobody lists the parts of a mesh from outside: the mesh gives them itself (`QMesh.pack()`, everything `upload` takes, taken
+  from the card), and a kept tile comes back through the one door every far tile is made by (`Land.lodTile`). A new part of a mesh
+  is added to `upload` and `pack`, side by side in `20_gl.js`, and every keeper has it. Test: `tools/viewsnap.test.mjs` (a mesh of
+  each kind made again of its pack is the same bytes; a view put back is the view that was kept; a world entered again on a new
+  page has every part of every far tile).
 - **A big model is made by a worker; the page only takes its buffers.** The profile of the flight (build 665) found the picture
   frozen for a second each time an airport came into sight: the first airliner was drawn (`bakeItem`) and meshed (`decodeItem`)
   inside a frame, 0.9 s, and each part of a windmill likewise. Ships had their own way round this; now it is one law. `Bake`
@@ -3656,6 +3665,13 @@ A measured rule (build 569, a ride of 12 s on the cloud's 4 cores; `tools/prof.m
 - **The thread that made a thing stores it.** A write into IndexedDB copies its value on the calling thread: the page wrote
   every far tile a worker had built (1.1–1.8% of a ride and a flight). The page decides and counts (`FarCache.want`, `note`),
   the worker that built the tile writes it before its buffers leave with the answer (`FarCache.wput`).
+- **Who is asked has a time to answer.** A read of the store may get neither a value nor an error: WebKit ends the process that
+  holds the database behind a page in the background or when memory is short (WebKit bugs 197050, 273827, 277615). The tiles asked
+  for stayed "on their way" for the whole visit, and 48 of them stopped the far land altogether, the workers idle beside it. A thing
+  that can be made anew is waited for only so long: after `FarCache.wait` steps the read is given up (`FarCache.silent`), its tile
+  goes to a worker, the next read goes over a new connection, a store silent twice is left alone for the visit, and an answer that
+  comes late changes nothing. The wait is counted in steps the page has lived through, so a page that stood in the background does
+  not blame the store. Test: `tools/farsilent.test.mjs`.
 - **Tests**: `tools/farkeep.test.mjs` (chunks per message, no buffer copied, no tile written by the page, the store holds what
   the page counted, a world opened again reads its tiles); `tools/meshw.test.mjs` (the same meshes byte for byte).
 

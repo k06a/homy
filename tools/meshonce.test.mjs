@@ -70,7 +70,7 @@ try {
   const w = await page.evaluate(() => sum());
   assert.ok(w.n >= 8 && w.card > 1 << 20, `the world has meshes on the card: ${w.n} meshes, ${(w.card / 1048576).toFixed(1)} MB`);
   assert.equal(w.held, 0, `no mesh of the world keeps its bytes on the page: ${(w.held / 1048576).toFixed(1)} MB held by ${w.n} meshes (the card holds ${(w.card / 1048576).toFixed(1)} MB)`);
-  const snap = await page.evaluate(() => { const t0 = performance.now(), s = G.Walk.w.packViewSnap(), ms = performance.now() - t0; if (!s) return null; let n = 0, ok = true; for (const g of s.groups) { n += g[6].length; const m = G.Walk.w.groups.get(g[0]).mesh; ok = ok && g[6].length === m.bytes; }
+  const snap = await page.evaluate(() => { const t0 = performance.now(), s = G.Walk.w.packViewSnap(), ms = performance.now() - t0; if (!s) return null; let n = 0, ok = true; for (const g of s.groups) { const b = g[3].buf; n += b.length; const m = G.Walk.w.groups.get(g[0]).mesh; ok = ok && b.length === m.bytes; }
     const gl = G.dbg.gl, il = gl.isContextLost; gl.isContextLost = () => true; let lost; try { lost = G.Walk.w.packViewSnap(); } finally { gl.isContextLost = il; }   // a lost card gives zeros: no view is saved from it
     return { n, ok, ms: Math.round(ms), lost: lost === null }; });
   assert.ok(snap && snap.lost, 'no view is saved from a lost card');

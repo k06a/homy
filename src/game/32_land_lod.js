@@ -131,6 +131,10 @@ const MemoShare = {
 };
 
 const FarCache = {
+  // A read the browser never answers (neither a value nor an error: WebKit ends the process of the database behind a page that was in
+  // the background or when memory is short) is given up after `wait` steps of `step` ms the page has lived through: the tile is made
+  // by a worker, the next read goes over a new connection, a store silent twice is left alone for the visit (tools/farsilent.test.mjs)
+  wait: 4, step: 1000, dumb: 0,
   p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0, room: 0, out: new Set(),
   idb() {
     const sb = typeof navigator !== 'undefined' && navigator.storageBuckets;
@@ -183,20 +187,27 @@ const FarCache = {
     }) : new Set()));
   },
   key(k, tx, tz, f) { return this.ns + '|' + k + ',' + tx + ',' + tz + ',' + (f || 0); },
-  kept(L, t) { return this.on && !(L.hasModTile && L.hasModTile(t[0], t[1], t[2])) && !!this.have && this.have.has(this.key(t[0], t[1], t[2], L.rayK(t[0]))); },
+  kept(L, t) { return this.on && this.dumb < 2 && !(L.hasModTile && L.hasModTile(t[0], t[1], t[2])) && !!this.have && this.have.has(this.key(t[0], t[1], t[2], L.rayK(t[0]))); },
   ask(L, t, id) {
     const j = ++LodPool.seq; L.lpend.set(id, j); this.rd++; this.out.add(j);
     if (this.q.push({ L, t, id, j, key: this.key(t[0], t[1], t[2], L.rayK(t[0])) }) > 1) return;
-    setTimeout(() => this.db().then(db => {
+    setTimeout(() => {
       const Q = this.q.splice(0), back = (r, d) => {
-        this.rd--; this.out.delete(r.j); const L = r.L; if (L.lpend.get(r.id) !== r.j) return;
+        if (!this.out.delete(r.j)) return; this.rd--; const L = r.L; if (L.lpend.get(r.id) !== r.j) return;
         if (d && d.x0 != null) { this.hit++; L.lready.push({ k: r.t[0], tx: r.t[1], tz: r.t[2], d, j: r.j }); }
         else { L.lpend.delete(r.id); if (this.have) this.have.delete(r.key); L.ltodo.push(r.t); }
         L.lodFeed();
       };
-      try { const o = db.transaction('t', 'readonly').objectStore('t'); for (const r of Q) { const g = o.get(r.key); g.onsuccess = () => back(r, g.result); g.onerror = () => back(r, null); } }
-      catch (e) { for (const r of Q) back(r, null); }
-    }), 0);
+      let n = this.wait; const due = () => { if (!Q.some(r => this.out.has(r.j))) return; if (--n > 0) setTimeout(due, this.step); else this.silent(Q, back, c); };
+      const c = this.db(); setTimeout(due, this.step);
+      c.then(db => { try { const o = db.transaction('t', 'readonly').objectStore('t'); for (const r of Q) { const g = o.get(r.key); g.onsuccess = () => back(r, g.result); g.onerror = () => back(r, null); } }
+      catch (e) { for (const r of Q) back(r, null); } });
+    }, 0);
+  },
+  silent(Q, back, c) {   // c: the connection they went over (several batches over one dead connection are one silence)
+    const S = Q.filter(r => this.out.has(r.j)); if (this.p === c) { this.dumb++; this.p = null; }
+    Log.add('warn', `far tiles: the store left ${S.length} reads without an answer, the tiles are made anew` + (this.dumb < 2 ? '' : ', the store is not read any more'));
+    for (const r of S) back(r, null);
   },
   want(L, t) {
     if (!this.on || (L.hasModTile && L.hasModTile(t[0], t[1], t[2])) || this.b > this.cap() * .75) return '';
@@ -432,7 +443,7 @@ const LandLod = Object.assign(Land.prototype, {
     if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d);
     const mesh = new QMesh(); mesh.upload(d);
     return {
-      mesh, no: d.no, nt: d.nt, _nq: d.nq != null ? d.nq : d.no, _ns: d.ns || 0, _sbuf: d.sbuf || null,
+      mesh, no: d.no, nt: d.nt,
       x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1,
       M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]),
     };
