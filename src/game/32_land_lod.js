@@ -704,7 +704,7 @@ const LandLod = Object.assign(Land.prototype, {
   _lodBoxes(X0, Z0, size, step, quant, fld, n, N, hs, sf, wsf, wls, red, bo, brg, bmin, rda, wlo, big, huge, vast, med, es, hasEd, edPack) {
     const T = this.T, B = this.B, lmg = LodMesh.on;
     _lq.n = 0; _lt.n = 0;
-    const side = id => { const m = this.pm[id]; return m === MAT.grass ? B.dirt : m === MAT.tile || m === MAT.concrete ? B.stone : id; };
+    const side = id => { const m = this.pm[id]; return m === MAT.grass || m === MAT_CROP ? B.dirt : m === MAT.tile || m === MAT.concrete ? B.stone : id; };
     const sm = []; let ymax = -1e9;
     const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
     const fc = fld && step <= 2 << RAYK + RAYC - 1;

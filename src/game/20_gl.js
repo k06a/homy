@@ -41,7 +41,7 @@ layout(location=7) in vec4 aIm2;
 layout(location=8) in vec4 aIm3;
 uniform mat4 uVP, uModel, uBone[7];   // uBone: the matrices of the other parts of a group drawn in one call (bone k = side byte / 8, 62_items.js partGroups)
 uniform vec4 uWind;
-uniform vec2 uWindP;${WIND_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
+${WIND_GLSL}uniform vec4 uPart[8];   // grass parts around these walkers: x, y (feet), z, radius (79_grass.js)
 uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
@@ -100,7 +100,7 @@ void main(){
   //    and the angle follows the strongest push (two walkers side by side do not tilt it twice as far); right under the feet the direction
   //    fades out instead of flipping (the feet trample that cell anyway, 79_grass.js). Only stems rooted at the walker's feet level (not a
   //    strand that hangs from a tree: its root is far over the feet);
-  //  - the wind: the same long wave and ripples as the leaves below, read at the root.
+  //  - the wind: the wave at the root (waveAt, 19_gust.js), the same one the leaves below and the lawns read.
   bool stem = rot > 15.5 && rot < 28.5 && cc.x > -1e8;
   if (stem && (uPart[0].w > 0. || uWind.z > 0.)) {
     float hh = rot - 16.; vec3 C = (Mm * vec4(cc, 1.)).xyz, R = vec3(C.x, w.y - hh, C.z); vec2 T = vec2(0.);
@@ -114,9 +114,9 @@ void main(){
       if (ws > 0.) { vec2 a = dir/ws; float al = length(a); if (al > .001) T = a/al*(1.25*ms*min(al, 1.)); }   // up to 72°
     }
     if (uWind.z > 0.) {
-      float d = dot(R.xz, uWind.xy), s = dot(R.xz, vec2(-uWind.y, uWind.x)), gf = gustAt(R.xz);   // gf: a gust front lays the stems down along its way (22_wind.js)
-      float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + R.y*.06);
-      T += (uWind.xy*(uWind.z*(.5 + .5*g)*.42*clamp((R.y - 40.)/70., .45, 2.)) + vec2(sin(R.y*1.7 + R.z*.9 + uWind.w*5.3), sin(R.x*1.3 - R.y*.8 + uWind.w*4.7))*(.02*(uWind.z + gf)))/3. + uGustF.xy*(gf*(.7 + .12*g));
+      float wv = waveAt(R.xz), gf = gustAt(R.xz);   // the wave that runs over the field and a gust front that lays the stems down along its way (22_wind.js)
+      T += uWind.xy*(uWind.z*(${WAVE.lean} + ${WAVE.tilt}*wv)) + vec2(sin(R.y*1.7 + R.z*.9 + uWind.w*5.3), sin(R.x*1.3 - R.y*.8 + uWind.w*4.7))*(.012*(uWind.z + gf)) + uGustF.xy*(gf*(.6 + .25*wv));
+      vCol *= waveSheen(wv, uWind.z, gf);   // laid over, a canopy shows its lighter side: the bands one sees run over it
     }
     float th = min(length(T), 1.3);
     if (th > .0005) {
@@ -128,8 +128,7 @@ void main(){
   // wind: leaves (wind byte 2..5) lean with the wind, and plants whose cell is not known (far tiles: 16..28); light and pattern use the original position
   float sw = rot > 15.5 && rot < 28.5 ? min(rot - 14., 5.) : rot;
   if (!stem && sw > 2.5 && sw < 7.5 && uWind.z > 0.) {
-    float wf = (sw - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
-    float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
+    float wf = (sw - 2.)/3., g = 1.8*waveAt(w.xz) - .8;   // the wave that runs over the land sways the crown it comes to
     float hk = clamp((w.y - 40.)/70., .45, 2.)*wf, lean = uWind.z*(.5 + .5*g)*.42*hk;                          // tall crowns sway more
     // a gust front bends the crown along its way, far more than the slow wind sways it, and shakes the leaves
     float gf = gustAt(w.xz); vec2 lv = uWind.xy*lean + uGustF.xy*(gf*(2.2 + .4*g)*hk*(.35/max(wf, .3) + .65)); float ll = dot(lv, lv);
@@ -188,7 +187,8 @@ uniform vec4 uShP[4], uShL;
 uniform vec3 uAmb, uSunC, uShN;
 uniform sampler2D uFeed;
 uniform vec4 uWind;
-uniform vec2 uWindP;
+${WIND_GLSL}
+${FIELD_GLSL}
 ${WX_GLSL}
 ${GLOW_GLSL}
 ${NEON_GLSL}
@@ -306,7 +306,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0., ao = vAO;
+  vec3 vc = vCol, c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0., ao = vAO;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -326,9 +326,8 @@ void main(){
     else {
       c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
       if (an.y > .5) { // wind waves run over the grass: light and dark bands
-        vec2 q = floor(vWorld.xz*2.)*.5; float d = dot(q, uWind.xy), s = dot(q, vec2(-uWind.y, uWind.x));
-        float g = .6*sin(d*.13 - uWindP.y + s*.05) + .4*sin(d*.31 - uWindP.y*1.7 + 2.*sin(s*.09));
-        c *= 1. + .1*min(uWind.z, 1.4)*floor(g*2. + .5)*.5;
+        float k = 1. - smoothstep(500., 900., distance(vWorld.xz, uEye.xz));   // (farther a pixel is wider than the pattern)
+        if (k > 0.) c *= 1. + .3*k*min(uWind.z, 1.4)*(floor(waveAt(floor(vWorld.xz*2.)*.5)*5. + .5)*.2 - .4);
       }
     }
   } else if (m == 5) { c *= .78 + .3*h3(floor(t/2.)); c *= .95 + .1*n1; }
@@ -408,6 +407,11 @@ void main(){
   } else if (m == 12) { c *= .82 + .3*n1; c *= .92 + .16*h3(floor(t/3.)); }
   else if (m == 13) { c *= .94 + .1*n1; if (h3(t + 11.) > .95) c *= .8; }
   else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // leaves flicker in the wind
+  else if (m == ${MAT_CROP}) {   // a field in a far tile: what stands on it by the farming year, and the waves of the wind over it (19_field.js, 19_gust.js)
+    vec4 fd = fieldCol(vWorld.xz - vN.xz*.5); vec2 q = floor(vWorld.xz); vc = fd.rgb;
+    if (fd.a > .05) { float near = 1. - smoothstep(2600., 5200., distance(vWorld.xz, uEye.xz)); vc *= mix(1., waveSheen(mix(.4, waveAt(q), near), uWind.z, gustAt(q)), fd.a); }
+    c = vc*(.8 + .32*n1);
+  }
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
   else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
   else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
@@ -459,7 +463,7 @@ void main(){
   float wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
   float cvb = max(vRot, uCov); bool cov = cvb > 223.5;   // under a cover (35_tunnel.js Cover): the byte of the face or of the body
   if (em < .5) {
-    vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
+    vec3 pw = fwidth(vPos); c = mix(c, vc*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
     vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
     // Where the light volume does not reach, a texel is open land under the sky, unless it is under a cover (35_tunnel.js Cover): a face
     // says so in its byte (vRot from 224: a block laid under the crown of a tunnel), a body in uCov. Then no sky and the lamps of the cover
@@ -1147,7 +1151,7 @@ const Render = {
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9); gl.uniform4f(u.uOwn, 0, 0, 0, 0); gl.uniform1i(u.uOwnT, OWN_U); gl.uniform1f(u.uCov, 0); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
-    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph); if (u.uGust) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
+    gl.uniform4fv(u.uWind, Wind.u); if (u.uGustF) { gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); gl.uniform4fv(u.uWave, Wind.wv); } if (u.uFarm) { gl.uniform1f(u.uFarm, Farm.day()); gl.uniform1i(u.uFarmS, Farm.w ? Farm.w.T.s | 0 : 0); } if (u.uPart) gl.uniform4fv(u.uPart, Grass.part);
     const dy = this.day; gl.uniform1f(u.uDay, dy); Glow.uni(u, dy);
     if (o.planet && o.fogR) {
       cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;

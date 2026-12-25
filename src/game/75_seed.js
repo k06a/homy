@@ -43,6 +43,7 @@
 // gw 143: every way a settlement laid crosses the bed of a railway as it is (35_track.js RL_LANE_GW, Rail.keep): the bed was kept free of everything but the streets and pavements of a town, so the lanes
 // of a village (and the marks of a street) were cut at it and a road that came in beyond the line was not joined to the village; and a house of a village without a porch opens to the way that passes
 // nearest before it (34_settle.js DOOR_TURN_GW)
+// gw 144: the fields are blocks of one crop, 4 × 3 whole plots laid like bricks, round the settlements too, with standing corn in every cell (19_field.js FIELD_GW). Before, every plot of 13 × 22 m drew a crop of its own and almost none lay near a village.
 // gw 145: the street round the square of a town breaks off at water only, not at a hill the town is cut into (34_weave.js WV_RING_GW); a door that turns never turns into another
 // part of its own building (34_settle.js DOOR_OWN_GW); the gate of a yard on stilts folds back from the stairs (37_estate.js GATE_BACK_GW), the barn of a farm stands inside its
 // fence behind the gate (79_bldg.js FARM_GATE_GW); and the corners of a road are arcs a bus drives round, the way round an airfield is drawn tight (35_roads.js RD_TURN_GW)

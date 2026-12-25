@@ -143,7 +143,7 @@ const Shadow = {
     try {
       const u = PSH.u; gl.useProgram(PSH.p);
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform4f(u.uPlanet, 0, 0, 0, 0);
-      gl.uniform4f(u.uWind, 0, 0, 0, 0); gl.uniform2f(u.uWindP, 0, 0); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uShow, 1);
+      gl.uniform4f(u.uWind, 0, 0, 0, 0); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uShow, 1);
       casters(cam, i);
     } finally { PM.p = mp; PM.u = mu; }
     this.tri[i === 3 ? 0 : 1] = Stats.tris - t0;

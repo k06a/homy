@@ -130,7 +130,7 @@ const PARTS = {
       // the order of the stages through two cycles, an hour at a time; the same answer in the other copy
       let bad = 0, diff = 0;
       for (const [x, z, k] of cells) {
-        const seq = []; for (let t = 24 * 50; t < 24 * (50 + 2 * FA.L); t += 1) { const o = F.at(x, z, s, t); if (seq[seq.length - 1] !== o.st) seq.push(o.st); if (B.Farm.at(x, z, s, t).st !== o.st) diff++; }
+        const seq = []; for (let t = 24 * 50; t < 24 * (50 + 2 * FA.L); t += 1) { const o = F.at(T, x, z, t); if (seq[seq.length - 1] !== o.st) seq.push(o.st); if (B.Farm.at(b.L.T, x, z, t).st !== o.st) diff++; }
         // (the ripe crop of a new cycle may stand for less than the hour between looks: ripening → stubble directly)
         const next = k === 4 || k === 6 ? { 0: [1], 1: [4], 4: [0, 1] } : { 0: [1], 1: [2], 2: [3], 3: [4], 4: [5], 5: [0, 1] };
         if (seq.some((v, j) => j && !next[seq[j - 1]].includes(v)) || seq.length < (k === 4 || k === 6 ? 4 : 10)) bad++;
@@ -139,8 +139,8 @@ const PARTS = {
       // the machine passes a cell when it changes: find the minute of the harvest at a cell and look for the machine there
       let miss = 0, n = 0;
       for (const [x, z, k] of cells.slice(0, 20)) {
-        const op = k === 4 || k === 6 ? 3 : 0, o = F.plot(x, z, {}); if (F.field(o.gx, o.gz) !== k) continue;   // the plot's middle is a field of the same kind
-        let t = 24 * 50; const st = tt => F.at(x, z, s, tt).st; for (let was = st(t); t < 24 * (50 + FA.L); t += .01) { const v = st(t); if (v === 1 && was !== 1) break; was = v; }   // the minute it is cut
+        const op = k === 4 || k === 6 ? 3 : 0, o = F.plot(T, x, z, {}); if (F.field(o.gx, o.gz) !== k) continue;   // the plot's middle is a field of the same kind
+        let t = 24 * 50; const st = tt => F.at(T, x, z, tt).st; for (let was = st(t); t < 24 * (50 + FA.L); t += .01) { const v = st(t); if (v === 1 && was !== 1) break; was = v; }   // the minute it is cut
         // the middle of its tool (the header of the combine) over the cell; a cell at an end of the plot is worked on the U-turn there (Farm.g)
         const m = F.machine(o.gx, o.gz, op, t), G = F.g, e = z - o.z0 - G.A, f = x - o.x0 < 31 ? e - G.cut : G.S1 - e - G.cut, inner = f > 0 && f < G.S1; n++;
         const tx = m && m.x + Math.sin(m.yaw) * G.cut, tz = m && m.z + Math.cos(m.yaw) * G.cut;
@@ -149,12 +149,12 @@ const PARTS = {
       plots += n; R.ok(!miss, `seed ${seed}: ${miss} of ${n} cells changed with no machine over them`);
       // the generated column at three moments of the year of one cereal cell
       const c = cells.find(([x, z, k]) => k === 1 || k === 5); if (!c) continue; const [x, z] = c, cx = x >> 4, cz = z >> 4, P = F.pal(L), FF = L.ffx();
-      const when = st => { for (let t = 24 * 50; t < 24 * (50 + FA.L); t += .5) { const o = F.at(x, z, s, t); if (o.st === st && (st !== 5 || o.g > .9)) return t; } return null; };
+      const when = st => { for (let t = 24 * 50; t < 24 * (50 + FA.L); t += .5) { const o = F.at(T, x, z, t); if (o.st === st && (st !== 5 || o.g > .9)) return t; } return null; };
       const count = (t, ids) => { F.T = t; const col = L.gen(cx, cz); let n = 0; for (const ch of col.ch) if (typeof ch !== 'number') for (let i = 0; i < 4096; i++) if (ids.has(ch[i])) n++; return n; };
       const ears = new Set([FF.ear, FF.rear]), stub = new Set([P.straw2, P.strawE, P.straw, P.stub]), crop = new Set([FF.ear, FF.rear, FF.wheat, FF.rye, P.young, P.young2]);
       const tr = when(5), ts = when(1), tp = when(2);
       if (tr != null) R.ok(count(tr, ears) > 20, `seed ${seed}: a ripe field has no ears`);
-      if (ts != null) { R.ok(count(ts, ears) === 0 || F.at(x, z, s, ts).st !== 1, `seed ${seed}: ears stand on the stubble`); R.ok(count(ts, stub) > 20, `seed ${seed}: the stubble has no straw and no bales`); }
+      if (ts != null) { R.ok(count(ts, ears) === 0 || F.at(T, x, z, ts).st !== 1, `seed ${seed}: ears stand on the stubble`); R.ok(count(ts, stub) > 20, `seed ${seed}: the stubble has no straw and no bales`); }
       if (tp != null) R.ok(count(tp, crop) < 10, `seed ${seed}: plants stand on a ploughed field`);
     }
     R.log(`${found} field cells, ${plots} harvests watched`); R.ok(found > 40 && plots > 10, `too few fields: ${found} cells, ${plots} harvests`);
@@ -167,7 +167,7 @@ const PARTS = {
       for (let gz = -14; gz <= 14; gz++) for (let gx = -24; gx <= 24; gx++) { const k = F.field(gx, gz); if (k === 6 && plots.filter(p => p.k === 6).length < 5 || (k === 1 || k === 5) && plots.filter(p => p.k !== 6).length < 2) plots.push({ gx, gz, k }); }
       R.ok(plots.some(p => p.k === 6), `seed ${seed}: no hay meadow found`);
       for (const p of plots) {
-        const o = F.plot(p.gx * 64 + 40 - (p.gz & 1) * 32, p.gz * 112 + 50, {}), x0 = o.x0, z0 = o.z0, d0 = F.start(p.gx, p.gz, s, p.k), at = u => 24 * (d0 + 7 * FA.L + u);
+        const o = F.plot(T, p.gx * 64 + 40 - A.Field.sh(T, p.gz), p.gz * 112 + 50, {}), x0 = o.x0, z0 = o.z0, d0 = F.start(T, p.gx, p.gz, p.k), at = u => 24 * (d0 + 7 * FA.L + u);
         const cols = []; for (let cz = z0 >> 4; cz <= (z0 + 107) >> 4; cz++) for (let cx = x0 >> 4; cx <= (x0 + 59) >> 4; cx++) cols.push([cx, cz]);
         const count = (u, ids) => {   // the blocks of the plot itself (a column may reach into the next plot)
           F.T = at(u); const n = ids.map(() => 0);
@@ -188,7 +188,7 @@ const PARTS = {
           R.ok(sum(l) > 0 && !sum(g), `seed ${seed} plot ${p.gx},${p.gz}: straw bales ${sum(l)} on the stubble, ${sum(g)} at the plough`); if (sum(l) % ROLL) { parts++; R.log(`  stubble ${seed} ${p.gx},${p.gz}: ${sum(l)} straw blocks = ${(sum(l) / ROLL).toFixed(2)} bales`); } else whole++;
         }
         // one column made twice within one step of every cell's code is the same
-        const [cx, cz] = cols[Math.floor(cols.length / 2)], codes = t => { let v = ''; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) v += F.code(cx * 16 + x, cz * 16 + z, s, t) + ','; return v; };
+        const [cx, cz] = cols[Math.floor(cols.length / 2)], codes = t => { let v = ''; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) v += F.code(T, cx * 16 + x, cz * 16 + z, t) + ','; return v; };
         const pic = t => { F.T = t; let h = 0; for (const ch of L.gen(cx, cz).ch) if (typeof ch === 'number') h = (h * 31 + ch) | 0; else for (let i = 0; i < 4096; i++) h = (h * 31 + ch[i]) | 0; return h; };
         for (let u = 0; u < Lc; u += .37) { const t1 = at(u), t2 = t1 + .3; if (codes(t1) !== codes(t2)) continue; same++; R.ok(pic(t1) === pic(t2), () => `seed ${seed} plot ${p.gx},${p.gz}: column ${cx},${cz} changed within one step at day ${u.toFixed(2)} of the cycle`); }
       }
@@ -204,7 +204,7 @@ const PARTS = {
       // pollination of plots against their distance to the nearest hive; the other copy asked in another order agrees
       let diff = 0;
       for (let gz = -12; gz <= 12; gz += 2) for (let gx = -20; gx <= 20; gx += 2) {
-        const y = Bl.yield(T, gx, gz), x = gx * 64 + 33 - (gz & 1) * 32, z = gz * 112 + 57, hs = Bl.hives(T, x, z, 400);
+        const y = Bl.yield(T, gx, gz), x = gx * 64 + 33 - A.Field.sh(T, gz), z = gz * 112 + 57, hs = Bl.hives(T, x, z, 400);
         B.Bloom.yield(b.L.T, -gx, -gz); if (B.Bloom.yield(b.L.T, gx, gz) !== y) diff++;
         const d = hs.length ? Math.min(...hs.map(l => Math.hypot(l.x - x, l.z - z))) : 1e9; (d < 90 ? near : d > A.BLOOM.R ? far : []).push(y);
       }

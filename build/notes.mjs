@@ -19,6 +19,18 @@ export const NOTES = {
       "🚗 A driver pressed against a wall creeps away from it and does not break the next house",
     ],
   },
+  740: {
+    ru: [
+      "🌾 Поля стали настоящими: большие участки с одной культурой вокруг дома и деревень, густая пшеница и рожь, луга и подсолнухи (в новых мирах)",
+      "🌬️ Ветер бежит по хлебам волнами: колосья ложатся, светлые полосы катятся через поле, дальше по траве и в кроны деревьев (во всех мирах)",
+      "🚜 Издалека видно, что сейчас на поле: где спеет, где убрано, где вспахано",
+    ],
+    en: [
+      "🌾 Real fields: large plots of one crop round your home and the villages, dense wheat and rye, meadows and sunflowers (in new worlds)",
+      "🌬️ The wind runs over the corn in waves: the ears bow, light bands roll across a field, over the grass beyond it and into the trees (in every world)",
+      "🚜 From afar you see what a field is doing now: ripening, harvested or ploughed",
+    ],
+  },
   739: {
     ru: [
       "🛤️ Улица села переходит железную дорогу, а не обрывается у рельсов: дорога из-за линии снова доводит до домов",

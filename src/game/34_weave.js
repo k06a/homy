@@ -77,7 +77,7 @@ const WV_PAT = {
   loops: { nz: 1.1, nf: 330, rad: .2, art: .3, grid: .3, ds: 175, T: .85, dead: .4 },
   ribbon: { nz: .2, nf: 260, rad: 0, art: 2.5, grid: 0, ds: 165, T: .7, dead: .3 },
 };
-// gw 144: the street round the square breaks off at water only (bil of the heights): the test it had, more than 40 cells off the level of
+// gw 145: the street round the square breaks off at water only (bil of the heights): the test it had, more than 40 cells off the level of
 // the town, took the hill a mountain city is cut into for water, and a road that came in on that side met no other street and was dropped
 const WV_RING_GW = 145;
 const Weave = {

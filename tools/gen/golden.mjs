@@ -147,6 +147,8 @@ export const WORLDS = [
   { seed: 20270107, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 142 },
   // gw 143: the ways of a settlement cross the bed of a railway (35_track.js RL_LANE_GW)
   { seed: 20270108, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 143 },
+  // gw 144: fields are blocks of one crop round the settlements (19_field.js FIELD_GW)
+  { seed: 323441721, type: 'cottage', site: [], biome: 'meadow', gh: 14, gl: 13, gw: 144 },
   // gw 145: the ring of a town at water only, yards that keep their way in, roads whose corners are arcs (34_weave.js, 37_estate.js, 79_bldg.js, 35_roads.js)
   { seed: 987654321, type: 'cottage', site: ['mount'], biome: 'meadow', gh: 14, gl: 13, gw: 145 },
 ];

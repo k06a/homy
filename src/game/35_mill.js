@@ -15,6 +15,7 @@
 // trestle of a post mill, the lattice mast and the tank of a wind pump, the pad and the kiosk of a turbine. What turns (the cap and the
 // sails, the buck of a post mill, the wheel of a pump, the tower, the nacelle and the rotor of a turbine) are bodies of the game
 // (77_mill.js). Sizes are real ones in cells of 20 cm (MILL_KIND; build/scale.mjs rows mill.*).
+const MILL_ROAD_GW = 144;   // worlds where no road runs under the sails: a bridge carries cables 14 m over its deck, and the rotor went through them
 const MILL_FG = 4800;
 // kind → e, n: the name; R: the radius of the rotor; hub: its axle over the floor; ov: the plane of the
 // rotor in front of the axis of the tower; tilt: how far the windshaft leans back (the sails clear the foot of the tower); nb: sails or blades; tsr: the speed of the tips over
@@ -104,7 +105,7 @@ Object.assign(Terr.prototype, {
     if (hi - lo > K.tol) return null;
     // the room of the sails: whatever the wind, the land within their sweep stays under their lowest point
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, rr = i % 3 === 0 ? sw : i % 3 === 1 ? sw * .72 : sw * .45; if (this.nat(Math.round(x + Math.cos(a) * rr), Math.round(z + Math.sin(a) * rr)) > lo + low - 4) return null; }
-    if (typeof Roads !== 'undefined' && Roads.on && Roads.on(this, x + .5, z + .5, r0 + 6)) return null;
+    if (typeof Roads !== 'undefined' && Roads.on && Roads.on(this, x + .5, z + .5, this.gw >= MILL_ROAD_GW ? Math.max(sw, r0) + 6 : r0 + 6)) return null;
     if (typeof Settle !== 'undefined' && Settle.on) for (const s of Settle.over(this, x - sw - 40, z - sw - 40, x + sw + 40, z + sw + 40, [])) if (Math.hypot(x - s.x, z - s.z) < s.R + Math.max(r0, sw) + (s === st ? 8 : 30)) return null;
     if (typeof Air !== 'undefined') for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) if (Air.at(this, x + ax * (r0 + 20), z + az * (r0 + 20))) return null;
     if (typeof Port !== 'undefined' && Port.at(this, x, z)) return null;
