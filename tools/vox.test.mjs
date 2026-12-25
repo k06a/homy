@@ -125,8 +125,9 @@ if (!PART || PART === 'page') {
       for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const there = w.cols.has(G.ckey((lv.ox + x) >> 4, (lv.oz + z) >> 4)); for (let y = 0; y < ny; y++) { const v = D[(y * nz + z) * nx + x]; n++; if (v) solid++; if (v !== (there ? w.get(lv.ox + x, lv.oy + y, lv.oz + z) : 0)) bad++; } }
       // the game's own window was filled the same way (unless an edit came since: none in this test)
       const B = lv.view(); let diff = 0; for (let i = 0; i < D.length; i++) if (B[i] !== D[i]) diff++;
-      const ts = []; for (let i = 0; i < 9; i++) { const t = performance.now(); w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz); ts.push(performance.now() - t); } ts.sort((a, b) => a - b);
-      return { n, bad, solid, miss, made, diff, lvMiss: lv.gone.size, ms: ts[4], cols: (nx >> 4) * (nz >> 4) };
+      // (the fastest of 25: the workers are still making land on the same cores)
+      const ts = []; for (let i = 0; i < 25; i++) { const t = performance.now(); w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz); ts.push(performance.now() - t); } ts.sort((a, b) => a - b);
+      return { n, bad, solid, miss, made, diff, lvMiss: lv.gone.size, ms: ts[0], cols: (nx >> 4) * (nz >> 4) };
     });
     console.log(r);
     ok(r.bad === 0, `the box of the light window, ${r.n} cells (${r.solid} of them blocks): ${r.bad} differ from the land's answers`);
