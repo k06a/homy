@@ -37,7 +37,8 @@ if (on(2) || on(3)) for (const seed of SEEDS) {
     const b = F.block(T, gx, gz, {}), q = F.box(T, b.bx, b.bz);
     for (let j = 0; j < 112; j += 9) for (let i = 0; i < 64; i += 7) { const X = gx * 64 + i, Z = gz * 112 + j; T.at(X, Z); const m = X - q[0] < D.MARGIN || Z - q[1] < D.MARGIN, mild = T.b === 0 || T.b === 4 || T.b === 5; cells++; if (T.crop(X, Z, T.b, T.m, T.f) !== (m || !mild ? 0 : k)) ragged++; }
   }
-  if (on(2)) { ok(plots > 20, `seed ${seed}: only ${plots} plots`); ok(!ragged, `seed ${seed}: ${ragged} of ${cells} cells of whole plots tell another crop`);
+  if (on(2)) { let sliver = 0; for (let gz = -20; gz <= 20; gz++) for (let gx = -35; gx <= 35; gx++) { T.at(gx * 64 + 32, gz * 112 + 56); if ((T.flat > .5 || T.rd) && F.plot(T, gx, gz)) sliver++; } ok(!sliver, `seed ${seed}: ${sliver} plots are fields though a street or a settlement took their middle`);
+    ok(plots > 20, `seed ${seed}: only ${plots} plots`); ok(!ragged, `seed ${seed}: ${ragged} of ${cells} cells of whole plots tell another crop`);
     // (a plot cleared in a wood kept the bare earth of the wood in every eighth cell: holes in the corn and in the bales)
     let holes = 0, land = 0; const g = L.ffx().far; for (let gz = -20; gz <= 20; gz++) for (let gx = -35; gx <= 35; gx++) { const k = F.plot(T, gx, gz); if (!k) continue; for (let i = 0; i < 12; i++) { const x = gx * 64 + 8 + i * 4, z = gz * 112 + 10 + i * 7, h = T.at(x, z); if (T.flat || T.rd || T.rk || T.sand || T.pool || h < T.wl + 2 || T.b !== 0) continue; land++; const y = Math.floor(h); Farm.T = 0; if (!L.pm || L.surf(x, z, y, 0, T.b, T.m, T.f, 0, 0, 0, 0, false) === L.B.dirt) holes++; } }
     ok(land > 200 && !holes, `seed ${seed}: ${holes} of ${land} cells of fields are bare earth of a wood`); }

@@ -75,11 +75,11 @@ const Field = {
     }
     return true;
   },
-  // the crop of plot (gx, gz), 0 — no field. Worked out once a plot, at full detail whoever asks; the point the land was asked for last stays as it was
+  // the crop of plot (gx, gz), 0 — no field (nor where a street, a road or a settlement took its middle: a sliver was left of it). Worked out once a plot, at full detail whoever asks; the point the land was asked for last stays as it was
   plot(T, gx, gz) {
     const M = T._fpl || (T._fpl = new Map()), key = gx * 100003 + gz; let v = M.get(key); if (v !== undefined) return v;
     const e = [T.flat, T.pool, T.run, T.rk, T.rd, T.rdb, T.lk, T.h, T._std];
-    v = T.withProbe(0, 0, () => { const b = this.block(T, gx, gz, {}), n = this.land(T, b.bx, b.bz); return n && this.ok(T, gx, gz, n) ? this.kind(T, gx, gz) : 0; });
+    v = T.withProbe(0, 0, () => { const b = this.block(T, gx, gz, {}), n = this.land(T, b.bx, b.bz); if (!n || !this.ok(T, gx, gz, n)) return 0; T.at(gx * 64 + 32, gz * 112 + 56); return T.flat > .5 || T.rd ? 0 : this.kind(T, gx, gz); });
     [T.flat, T.pool, T.run, T.rk, T.rd, T.rdb, T.lk, T.h, T._std] = e;
     if (M.size > 16384) M.clear(); M.set(key, v); return v;
   },
