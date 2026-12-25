@@ -1383,5 +1383,18 @@
   "far tile level 5": "b54dd31b",
   "mills": "a7273f4d",
   "roads": "f5117c79"
+ },
+ "{\"seed\":20270108,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":143}": {
+  "house": "7c906e1f",
+  "furniture": "ecf3759e",
+  "terrain": "acd61805",
+  "land at home": "9c3f98db",
+  "land in the wild": "f734b36d",
+  "far tile level 2": "b585a556",
+  "far tile level 5": "10f31f8c",
+  "town tropic": "d4bb7e8f",
+  "land in the town": "99dec8d1",
+  "mills": "5060cb7f",
+  "roads": "7c28d1e1"
  }
 }

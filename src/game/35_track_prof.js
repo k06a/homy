@@ -283,9 +283,11 @@ const TrackProf = {
     const r = T.rtr, t = T.rtt, W = r.ln ? this.lmax(r, t) + RL_W : RL_W; if (Math.abs(T.rtl) > Math.max(W, step >= 16 ? step * .6 : 0)) return null;
     const P = this.pal(L); return [Math.floor(T.rtn), RL_BORE, P.tbal, P.tun, 0];
   },
-  // keep the railway corridor free of town buildings, shops, and parking aprons
+  // keep the railway corridor free of town buildings, shops, and parking aprons; the ways of the plan cross it: they were laid over the
+  // line, so a way cut at the bed would leave the settlement in two pieces (before RL_LANE_GW the lanes of a village were cut)
   keep(T, m, S, ox, oz, v) {
     if (!this.ok(T)) return;
+    const way = [0, 1, 1]; if (T.gw >= RL_LANE_GW) way[SM.LINE] = way[SM.PATH] = 1;
     const kw = (typeof RL_W !== 'undefined' ? RL_W : 6) + 8;
     const x0 = ox, z0 = oz, x1 = ox + S, z1 = oz + S;
     for (const r of this.list(T, x0 - kw, z0 - kw, x1 + kw, z1 + kw, 0)) {
@@ -305,7 +307,7 @@ const TrackProf = {
           const nx = ax + u * dx, nz = az + u * dz;
           if (Math.hypot(wx - nx, wz - nz) <= kw) {
             const idx = cz * S + cx;
-            if (m[idx] !== 1 && m[idx] !== 2) m[idx] = v;
+            if (!way[m[idx]]) m[idx] = v;
           }
         }
       }

@@ -330,7 +330,7 @@ const Navi = {
     // not reached. A town that cannot be crossed: through its middle, as it was. The last stretch of the way (to a point no vehicle of
     // this class gets to): as near to it as the search came, where the car stops. Any other: the straight piece
     if (!P) { g.pts = g.s ? [g.a, [g.s.x, g.s.z], g.b] : S && g.b === J.b && S.out.length > 2 ? S.out : [g.a, g.b]; J.miss = (J.miss || 0) + 1; return true; }
-    if (P[P.length - 1] !== g.b) P.push(g.b); g.pts = this.onRoad(w.T, P);   // (what it runs along a road is the road's, with its lane)
+    if (P[P.length - 1] !== g.b) P.push(g.b); g.pts = this.onRoad(w.T, P, J.ban);   // (what it runs along a road is the road's, with its lane)
     let n = 0; for (let i = 1, Q = g.pts; i < Q.length; i++) n += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]);
     if (g.a === J.a && !g.s) J.oa = J.bare ? 0 : n; if (g.b === J.b && !g.s) J.ob = J.bare ? 0 : n;   // how far the ends are off the roads, along the way taken
     return true;
@@ -345,14 +345,16 @@ const Navi = {
   // its points or more (the land names the road under a point and the place along it: T.rdr, T.rdt) is replaced by the points of that
   // road with its lane, as build lays the legs along the network, so Navi.lane puts the car on its right-hand side; where the line comes
   // onto the road and where it leaves it stay its own points. A line that only crosses a road is returned as it is. (tools/onroad.test.mjs)
-  onRoad(T, P) {
+  // Where the axis of the road runs through a banned circle (ban: [x, z, R]) the line stays its own: the search went round the place on
+  // the edge of the road, and the points of the road would lead back through it (tools/offroad.test.mjs, a place banned half way).
+  onRoad(T, P, ban) {
     const n = P.length; if (n < 2 || !Roads.ok(T)) return P;
     const S = [];
     for (let i = 0; i + 1 < n; i++) {
       const a = P[i], b = P[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 4));
       for (let k = i ? 1 : 0; k <= m; k++) {
         const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; T.at(x, z);
-        const r = T.rd && T.rd !== 5 && T.rdr && !T.rdr.rail ? T.rdr : null; S.push({ x, z, i, k: k === m ? 2 : k ? 1 : 0, r, f: r ? T.rdt / RD_STEP : 0 });
+        const r = T.rd && T.rd !== 5 && T.rdr && !T.rdr.rail && !(ban && this.shut(T.rdr, T.rdt / RD_STEP, ban)) ? T.rdr : null; S.push({ x, z, i, k: k === m ? 2 : k ? 1 : 0, r, f: r ? T.rdt / RD_STEP : 0 });
       }
     }
     let out = null, from = 0;   // (from: the first point of P not written yet)
@@ -372,6 +374,11 @@ const Navi = {
     }
     if (!out) return P; for (let q = from; q < n; q++) out.push(P[q]);
     return out;
+  },
+  // does the axis of road r at its point f (a fraction between two points of it) lie in a banned circle or half a step from it
+  shut(r, f, ban) {
+    const i = clamp(Math.floor(f), 0, r.n - 2), u = clamp(f - i, 0, 1), x = r.px[i] + (r.px[i + 1] - r.px[i]) * u, z = r.pz[i] + (r.pz[i + 1] - r.pz[i]) * u;
+    for (const [bx, bz, R] of ban) if (Math.hypot(x - bx, z - bz) < R + RD_STEP / 2) return true; return false;
   },
   // A car's way (g.pts: the whole line) through a banned circle: the way was found as if the places were open (J.lax: no road goes round), or
   // the search never asked (both ends on one road, the piece that joins two legs). Its points inside a circle and a margin either side are

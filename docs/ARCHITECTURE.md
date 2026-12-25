@@ -1822,6 +1822,9 @@ of its own car over (the taxi, the police, the fire engine, the works truck), an
 gaps. The search reads the land as the seed gives it, so the same way comes out on every device for land nobody has built on; a way
 is still sent to the other players by the one who drives it (Lock), because blocks set by players count where the land is loaded.
 What it cannot reach it does not pretend to: the stretch stays the straight piece it was and the way says so (out.miss).
+A stretch that runs along a road is handed back to the road with its lane (Navi.onRoad), but not where the axis of the road runs
+through a banned circle (Navi.shut): the search had gone round the place on the edge of the road, and the points of the road led back
+through it.
 Test: `tools/offroad.test.mjs` (lands made by hand: a ridge with and without a pass, slopes per class, a ford, a road the same way,
 a banned circle, slices; the worlds of the game: no town crossed through its middle or through a house, every road to a place banned
 and the way still found, the same way twice). navi.test's ratchet of routes that leave the network inside a grown town went down with it.
@@ -4170,6 +4173,10 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+  - *A way of a settlement crosses the bed of a railway whole* (`Rail.keep`, `RL_LANE_GW`, gw 143). The bed of a line and 8 cells
+    beside it are kept free of houses, shops and car parks after the plan is laid; what was spared was the street and the pavement of a
+    town only, so the lanes of a village and the marks of a street were rubbed out where the line crossed them, and a road that came
+    in beyond the line ended at the rails (9 of 366 roads into villages of 12 worlds, 0 since). Held by `tools/gatenet.test.mjs`.
   - *What a city brings with it keeps off the home street, and the road from the street fits where it goes* (`Settle.geoSite`,
     `Settle.linkOff`, `Terr.mkLink`, `RING_OFF_GW`, gw 117). A settlement kept off the home street by the radius its place was chosen
     with; a city then grows by its wider streets and lays its ring further out, with the bed and the earthwork of a class 3 road, and
@@ -4508,6 +4515,9 @@ cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 
 The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
 and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
 village door opens onto its porch, and the porch is not a wall in the way.
+A house of a village without a porch opens to the way that passes nearest before it (`DOOR_TURN_GW`, gw 143): when all its streets and
+lanes are drawn, the side that sees a way (within 60° of straight ahead) `DOOR_NEAR` cells nearer than the side of the door takes the
+door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street).
 
 **Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
 
@@ -4887,6 +4897,14 @@ finish as without, and reports a room the test walls in; boxes and microseconds 
   drawn block by block: every large balcony has its deck, head room and guard, lies over no carriageway, and the walker who
   starts in the streets stands on it; cells are cut out of a wall only for the door of a large balcony; every box inside the
   bounds of its building), with `tools/roomy.test.mjs` and `tools/villa.test.mjs` holding the houses of gh 11 to their hashes.
+  *What is laid cell by cell is stored in long pieces* (`Detail.joins`): a rail, a baluster row, a flight lay a box a cell, and a box
+  that continues the one before it (the same block, the same cross-section, nothing that meets it laid between) makes that one longer:
+  47 boxes a building became 22, the drawn cells are the same (`tools/detail.test.mjs` compares them for every building, and holds the
+  cost to 40 boxes and half a millisecond). The laws that go up a column ask once for the masses over it (`Detail.mass`).
+- **What needs the most room on a square is laid first** (`Fest.onNav`). A town square is full of its own things (a fountain, benches,
+  beds, kiosks) and keeps two or three clear places of a stall's size. The act and the carts took the widest of them and 13 of 46 towns
+  had no room left for the three stalls of a fair. Order: three stalls, the carts, the act, then the rest of the stalls, each kept off
+  the others by one distance whichever came first. Held by `tools/fair.test.mjs` (42 of its 46 towns have a fair) and `tools/fest.test.mjs`.
 
 ### A kind of plant is a row, and a climber has a support
 
