@@ -3,6 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  742: {
+    ru: [
+      "🛋️ Дом обставлен, даже если нажать «Создать» сразу: раньше он оставался без дверей и мебели",
+      "🏠 У вкладки браузера снова есть значок",
+    ],
+    en: [
+      "🛋️ The home is furnished even when Create is pressed at once: it stayed without doors and furniture",
+      "🏠 The browser tab has its icon again",
+    ],
+  },
   741: {
     ru: [
       "🚜 У фермы амбар стоит внутри забора, а дверь смотрит в ворота: раньше забор шёл прямо сквозь стену, и войти было нельзя",
