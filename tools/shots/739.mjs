@@ -3,9 +3,9 @@
 import { game, TOWN, LOAD } from './lib.mjs';
 // VIL(id, x, z): the village of that vernacular at x, z (found by a scan of the settlements round the home); the camera over its thickest
 // cluster of houses, so that the land there is made. SPOT(): of the places round the cluster, the one
-// that sees most of its houses past the trees, the landmark counted three times
+// that sees most of its houses past the trees with nothing close before the eye, the landmark counted one and a half times
 const LIB = `window.VIL = (id, X, Z) => { const w = G.Walk.w; let s = null, best = null; for (let gz = -10; gz <= 10; gz++) for (let gx = -10; gx <= 10; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.x === X && q.z === Z) s = q; } if (!s || s.ve !== id) throw new Error('no village of ' + id + ' there');
-  const B = G.Settle.plan(w, s).bld.filter(b => !b.out).map(b => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, r: Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, k: b.lmk ? 3 : 1 }));
+  const B = G.Settle.plan(w, s).bld.filter(b => !b.out).map(b => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, r: Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, k: b.lmk ? 1.5 : 1 }));
   for (const c of B) { const N = B.filter(o => Math.hypot(o.x - c.x, o.z - c.z) < 120), n = N.reduce((a, o) => a + o.k, 0); if (!best || n > best.n) best = { n, N, s }; }
   const N = best.N, m = N.length; best.x = N.reduce((a, o) => a + o.x, 0) / m; best.z = N.reduce((a, o) => a + o.z, 0) / m; window.__v = best; PUT(best.x, best.z, best.s.y + 90, 0, -1.2); return [best.s.name, best.s.vg.ty, best.n, Math.round(best.x), Math.round(best.z)].join(' '); };
 window.PUT = (x, z, y, yaw, pitch) => { const p = G.Walk.p; p.fly = true; for (let i = 0; i < 20; i++) { [p.x, p.y, p.z] = [x, y, z]; p.vy = 0; G.Walk.update(1 / 30); } [p.x, p.y, p.z] = [x, y, z]; p.yaw = yaw; p.pitch = pitch; return 1; };
@@ -15,6 +15,7 @@ window.SPOT = () => { const v = window.__v, w = G.Walk.w, y0 = v.s.y; let b = nu
     const yaw = Math.atan2(v.x - x, v.z - z);
     for (const o of v.N) { const D = Math.hypot(o.x - x, o.z - z); let t = Math.atan2(o.x - x, o.z - z) - yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(t) > .72 || D < 30) continue;
       for (const [ty, off] of [[7, 0], [15, 0], [11, .7], [11, -.7]]) { const tx = o.x + Math.cos(yaw) * off * o.r, tz = o.z - Math.sin(yaw) * off * o.r, n = Math.ceil(D / 1.5); let see = 1; for (let j = 3; j < n; j++) { const k = j / n; if (D * (1 - k) < o.r + 3) break; if (w.get(Math.round(x + (tx - x) * k), Math.round(y + (y0 + ty - y) * k), Math.round(z + (tz - z) * k))) { see = 0; break; } } sc += see * o.k * Math.min(1, 70 / D) * (a > 1.6 && a < 4.7 ? 1.15 : 1); } }
+    let near = 0; for (const t of [-.6, -.3, 0, .3, .6]) for (const q of [.1, .35]) for (let j = 4; j < 32; j += 1.5) if (w.get(Math.round(x + Math.sin(yaw + t) * j), Math.round(y - q * j), Math.round(z + Math.cos(yaw + t) * j))) { near++; break; } sc *= 1 - near / 12;
     if (!b || sc > b.sc) b = { sc, x, z, y, yaw, pitch: -Math.atan2(h - 10, d) }; }
   PUT(b.x, b.z, b.y, b.yaw, b.pitch); return 'spot ' + b.sc.toFixed(1) + ' of ' + v.N.reduce((a, o) => a + o.k * 4, 0); };
 window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
@@ -38,7 +39,7 @@ export default { scenes: [
   scene('alps', 20261309, 'town', [
     look('chalet', 947, 1287, 'A mountain village: log chalets on stone, balconies, shallow roofs'),
     look('blanco', 5861, 1986, 'A white village of the south: tiled roofs, pots of flowers on the walls'),
-    look('cabin', -4137, 6911, 'A settlement of log cabins in the woods'),
+    look('cabin', -10772, 5228, 'A settlement of log cabins on the frontier'),
     look('trullo', 13844, -9891, 'Dry stone houses under grey cones'),
   ]),
   scene('far', 20261309, 'town', [

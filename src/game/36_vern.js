@@ -78,7 +78,7 @@ const VERN_WEST = (({ P, H, dirt, straw, moss }) => [
   // the polder: square farms under one pyramid of thatch, rows of tulips, a windmill
   { id: 'polder', e: '🌷', cu: { dutch: 4 }, tw: [6, 5, 0, 1, 1, 0, 2, 0], mid: ['well', 'oak'], hmax: 0,
     walls: P(1, '#8a4a3a', '#7a3a2e', '#96503e'), tr: P(0, '#ffffff'), ac: P(2, '#1f4a2a', '#2a5a3a'), pl: [5, '#5a5650'],
-    st: { roofs: P(13, '#a8904c', '#988444'), lm: 'windmill', o: 1, road: [1, '#8a5a48'], path: [1, '#8a5a48'], plaza: [1, '#96665a'] }, fa: { st: { wp: 8, ww: 3, ws: 4, wh: 6, fr: 3, mu: 4, sh: 1, pl: 2 } },
+    st: { roofs: P(13, '#a8904c', '#988444'), lm: 'molen', o: 1, road: [1, '#8a5a48'], path: [1, '#8a5a48'], plaza: [1, '#96665a'] }, fa: { st: { wp: 8, ww: 3, ws: 4, wh: 6, fr: 3, mu: 4, sh: 1, pl: 2 } },
     ty: [[H(1, { fa: 'st', roof: 'hip', k: [1.3, 1.5], ov: 1, hw: [30, 34], hd: [30, 34], fen: 'picket', treeP: .7, chim: 1, yard: [['tulip', 1], ['barn', .6], ['veg', .6], ['fruit', .5]] })]] },
   // close-set studs and cream clay under thatch in apple orchards
   { id: 'norman', e: '🍎', cu: { paris: 4 }, tw: [3, 3, 2, 3, 1, 0, 2, 1], mid: ['cross', 'well', 'oak'], hmax: 0,
@@ -465,6 +465,17 @@ const Vern = {
       V(-20, 8, 2, 30, 0, 17, { wl: w, w2: b, gl: I.glass, wp: 10, ww: 2, ws: 8, wh: 5, par: 2, door: dir, dw: 2, sl: w, rid: w }); V(-18, 10, 0, 28, 17, 3, { sh: 1, wl: w, rt: 'hip', cv: 1, k: 1, rid: b }); Vern.cross(q, -9, 19, 29, 5, w);
       B(-14, 7, 17, -4, 8, 27, w); for (const u of [-12, -8]) { B(u, 7, 20, u + 2, 8, 24, 0); B(u + 1, 7, 23, u + 1, 7, 24, I.gold); }
       V(7, 16, 21, 30, 0, 30, { sh: 1, wl: w, rt: 'hip', k: 1.05, o: 1, rid: th }); for (let i = 1; i < 12; i++) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B(14 + a * i, 13, 27 + c * i, 14 + a * i, 13, 27 + c * i, I.dark2); B(14, 13, 27, 14, 16, 27, I.dark2);
+    } },
+    // a smock mill of the polders: eight sides of thatch on a brick foot, a gallery, a cap, four sails of lattice and cloth
+    molen: { size: [40, 34], mk(q) {
+      const { V, B, L, I } = q, br = L.bid(5, '#9a5a44'), th = L.bid(13, '#8a7444'), k = I.dark2, c = L.bid(0, '#f1ead6'), g = { sh: 2, w2: I.white, gl: I.glass, wp: 9, ww: 2, ws: 5, wh: 5 };
+      V(-10, 8, 10, 28, 0, 14, Object.assign({}, g, { wl: br, door: q.dir, dw: 2 })); for (let w = -13; w <= 13; w++) { const h = Math.min(13, 19 - Math.abs(w)); B(-h, 18 + w, 14, h, 18 + w, 14, k); }
+      V(-9, 9, 9, 27, 15, 11, Object.assign({}, g, { wl: th })); V(-8, 10, 8, 26, 26, 10, Object.assign({}, g, { wl: th })); V(-7, 11, 7, 25, 36, 2, { sh: 1, wl: I.white, rt: 'hip', cv: 1, k: 1, o: 1, rid: th });
+      B(0, 7, 38, 0, 12, 38, k); B(-1, 7, 37, 1, 7, 39, k);
+      for (const [ax, ay] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // an arm from the hub, on its lee side the frame of the sail
+        const at = (a, b, a1, b1, id) => { const X = [ax * a + ay * b, ax * a1 + ay * b1], Y = [ay * a - ax * b, ay * a1 - ax * b1]; B(Math.min(...X), 7, 38 + Math.min(...Y), Math.max(...X), 7, 38 + Math.max(...Y), id); };
+        at(2, 0, 19, 0, k); at(5, 1, 19, 4, c); for (let a = 5; a <= 19; a += 7) at(a, 1, a, 4, k);
+      }
     } },
     // a small house of prayer in turf or field stone with a bell on its gable
     chapel: { size: [24, 38], mk(q) {
