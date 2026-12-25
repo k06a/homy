@@ -74,7 +74,7 @@ for (const o of pick) {
   }
 }
 console.log(`towns ${T.towns}, with a fair ${T.fair}; at the fair ${T.went} (in front ${T.front}, inside a stall ${T.inside}, looking away ${T.away}); at the fireworks ${T.fw} (checks ${T.fwSeen}, off the square ${T.fwOut}, looking away ${T.fwAway}); jumps ${T.jump}${T.jump ? ' worst ' + T.worst.toFixed(1) + ' ' + T.at : ''}`);
-if (T.fair < T.towns * .8) throw new Error('too few towns have room for a fair');
+if (T.fair < T.towns * .85) throw new Error('too few towns have room for a fair');
 if (T.jump) throw new Error('somebody jumped');
 if (T.went < T.fair * 8) throw new Error('too few people come to the fair');
 if (T.fw < T.fair * 5) throw new Error('too few people come to the fireworks');

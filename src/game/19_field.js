@@ -23,7 +23,7 @@ FARM.LEN = 2 * FARM.S1 + FARM.TURN;
 // The whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
 // 31 cells past the end of a strip), and the ends of the plot are worked on the turns.
 const FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
-const FIELD_GW = 143;   // worlds whose fields are blocks of one crop, round the settlements too
+const FIELD_GW = 144;   // worlds whose fields are blocks of one crop, round the settlements too
 const FIELD = { REACH: 620, MARGIN: 4, W: [1, .8, .5], HOME: [88, 60, 300], D: .56, N0: .6, N1: .4, FO: .3, FN: .9, step: 1.8,
   K: [[1, .42], [2, .18], [3, .14], [6, .18], [4, .08]] };   // the share of the crops: 1 wheat, 2 rye, 3 sunflowers, 4 lavender, 6 a hay meadow
 const _fldH = new Float64Array(12);

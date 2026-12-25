@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  739: {
+  740: {
     ru: [
       "🌾 Поля стали настоящими: большие участки с одной культурой вокруг дома и деревень, густая пшеница и рожь, луга и подсолнухи (в новых мирах)",
       "🌬️ Ветер бежит по хлебам волнами: колосья ложатся, светлые полосы катятся через поле, дальше по траве и в кроны деревьев (во всех мирах)",
@@ -13,6 +13,22 @@ export const NOTES = {
       "🌾 Real fields: large plots of one crop round your home and the villages, dense wheat and rye, meadows and sunflowers (in new worlds)",
       "🌬️ The wind runs over the corn in waves: the ears bow, light bands roll across a field, over the grass beyond it and into the trees (in every world)",
       "🚜 From afar you see what a field is doing now: ripening, harvested or ploughed",
+    ],
+  },
+  739: {
+    ru: [
+      "🛤️ Улица села переходит железную дорогу, а не обрывается у рельсов: дорога из-за линии снова доводит до домов",
+      "🚪 Дверь сельского дома смотрит на улицу, которая проходит ближе всего",
+      "🚕 Объезд закрытого места действительно едет вокруг него, а не обратно через середину дороги",
+      "🎪 На маленьких площадях снова бывает ярмарка: прилавкам место отводится первым, потом тележкам и артистам",
+      "🏢 Балконы и пожарные лестницы городов занимают вдвое меньше памяти и считаются быстрее, выглядят так же",
+    ],
+    en: [
+      "🛤️ A lane of a village crosses the railway instead of ending at the rails: a road from beyond the line leads to the houses again",
+      "🚪 The door of a village house looks at the way that passes nearest",
+      "🚕 A way round a closed place really goes round it, not back through the middle of the road",
+      "🎪 Small squares have their fair again: the stalls get their places first, then the carts and the street acts",
+      "🏢 The balconies and fire escapes of towns take half the memory and are worked out faster, and look the same",
     ],
   },
   738: {

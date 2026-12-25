@@ -109,7 +109,7 @@ else if (!gate.driver) fails.push(`3: the machine has no farmer at its wheel (cr
 const same = !gate.driver ? null : await page.evaluate(() => {
   const F = G.Farm, FF = G.FarmFolk, Fk = G.Folk, w = G.Walk.w, out = {}, c = mach(), o = drv(c), f = FX.f;
   out.seat = c.crew[0] === o; out.row = o.ag.i === f[0] && o.ag.hh.seed === f[1]; out.folk = !!o.folk; out.name = o.name;
-  { const P = Fk.P; Fk.P = null; G.Town.tap(o); Fk.P = P; } const t = document.querySelector('#toast');   // (as far from his village: near it, with its plan here, his card opens instead, see 5; the fields lie by the villages since gw 143)
+  { const P = Fk.P; Fk.P = null; G.Town.tap(o); Fk.P = P; } const t = document.querySelector('#toast');   // (as far from his village: near it, with its plan here, his card opens instead, see 5; the fields lie by the villages since gw 144)
   out.toast = t ? G.loc(t.textContent) : ''; out.name = G.loc(out.name);   // (a label is the key of its words till G.loc reads it in the player's language)
   // every farmer of every village asked: from the numbers alone, then from the plan
   const look = b => JSON.stringify([b.name, b.inst.slots]); let n = 0, bad = 0, noTrade = 0; const ex = [];

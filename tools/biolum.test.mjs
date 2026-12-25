@@ -3,6 +3,7 @@
 //  1) the blocks: glowing moss and coral are rigid and glow by their own material; a bead of light hangs (it sways with its strand,
 //     one walks through it); the crust shines itself, the beads light the air round them like the glowing plants
 //  2) caves: glowing moss grows on their walls, and every cell of it faces a hollow (none inside the rock, none on the open land);
+//     (what grew in the hollow, a stalagmite, a crystal, a mushroom, may stand right in front of it: the hollow is read from the record of the cave)
 //     a wall that faces a hollow of the next column is mossy as often as one that faces a hollow of its own (the columns agree)
 //  3) trees: in the jungle some trees glow: beads of light on their lianas, each hanging on its strand under the crown and clear of the
 //     ground, and glowing moss on the trunk, which climbs only its north side: a cell of it has wood south of it, never only north of it
@@ -27,27 +28,38 @@ const matOf = (L, id) => id ? L.pm[id] : -1;
 }
 
 // 2) caves
+// the hollow of cave c as its record tells it (Land._genCaves carves it so), whatever grew in it afterwards
+const hollow = (c, X, Y, Z) => { const n = c.n;
+  for (let j = 0; j < n.length; j += 4) {
+    const y = n[j + 1], r = n[j + 3], ax = X + .5 - n[j], az = Z + .5 - n[j + 2]; if (ax * ax + az * az >= r * r * 1.3) continue;
+    const rr = c.rock ? r : r * (.86 + .28 * W.hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - ax * ax - az * az; if (v <= 0) continue;
+    const cy = c.cy ? c.cy[j >> 2] : 0, dy = cy ? cy - y : Math.sqrt(v), fy = cy ? y : y - r * .55, bs = c.b ? c.b[j >> 2] : 0;
+    const fl = bs && rr * rr - v < bs * r * bs * r ? fy - (bs > .5 ? 4 : 2) * (1 - (rr * rr - v) / (bs * r * bs * r)) : fy;
+    if (Y >= Math.ceil(Math.max(fl, y - dy)) && Y <= Math.floor(y + dy)) return true;
+  }
+  return false; };
 {
-  let moss = 0, bare = 0, own = [0, 0], next = [0, 0], caves = 0, open = 0;
+  const SIX = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+  let moss = 0, grown = 0, bare = 0, own = [0, 0], next = [0, 0], caves = 0, open = 0;
   for (const seed of seeds) {
     const L = mk(seed, { site: ['mount'], biome: 'meadow' }), T = L.T, gm = new Set(L.gfx().moss), cs = T.caves(-900, -900, 900, 900, []).filter(c => !c.hot).slice(0, 4);
     for (const c of cs) {
-      caves++; const x0 = Math.floor(c.x0) - 2, x1 = Math.ceil(c.x1) + 2, z0 = Math.floor(c.z0) - 2, z1 = Math.ceil(c.z1) + 2; let y0 = 1e9, y1 = 0;
+      caves++; const near = T.caves(c.x0 - 2, c.z0 - 2, c.x1 + 2, c.z1 + 2, []), x0 = Math.floor(c.x0) - 2, x1 = Math.ceil(c.x1) + 2, z0 = Math.floor(c.z0) - 2, z1 = Math.ceil(c.z1) + 2; let y0 = 1e9, y1 = 0;
       for (let j = 0; j < c.n.length; j += 4) { y0 = Math.min(y0, c.n[j + 1] - c.n[j + 3] * 1.2 - 2); y1 = Math.max(y1, c.n[j + 1] + c.n[j + 3] * 1.2 + 2); }
       y0 = Math.max(2, Math.floor(y0)); y1 = Math.min(L.sy - 2, Math.ceil(y1));
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
         const id = vox(L, x, y, z); if (!id) continue; const m = matOf(L, id), isM = gm.has(id); if (!isM && m !== MAT.stone && m !== MAT.dirt) continue;
         if (y > Math.floor(T.at(x, z)) - 2) { if (isM) open++; continue; }   // the skin of the land: no moss in it
         // which hollows it faces: of its own column, of the next one
-        let a = 0, b = 0; for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) if (!vox(L, x + dx, y + dy, z + dz)) { if ((x + dx) >> 4 !== x >> 4 || (z + dz) >> 4 !== z >> 4) b++; else a++; }
-        if (isM) { moss++; if (!a && !b) bare++; }
+        let a = 0, b = 0; for (const [dx, dy, dz] of SIX) if (!vox(L, x + dx, y + dy, z + dz)) { if ((x + dx) >> 4 !== x >> 4 || (z + dz) >> 4 !== z >> 4) b++; else a++; }
+        if (isM) { moss++; if (!a && !b) { grown++; if (!SIX.some(([dx, dy, dz]) => near.some(k => hollow(k, x + dx, y + dy, z + dz)))) bare++; } }
         if (a && !b) { own[1]++; if (isM) own[0]++; } else if (b && !a) { next[1]++; if (isM) next[0]++; }
       }
     }
   }
   const fo = own[0] / Math.max(1, own[1]), fn = next[0] / Math.max(1, next[1]);
   ok(caves >= 3 && moss > 300, `glowing moss grows in the caves: ${moss} cells in ${caves} caves`);
-  ok(bare < moss * .003, `every cell of it faces a hollow (a stalagmite of the next column may stand in front of one): ${bare} do not`);
+  ok(!bare, `every cell of it faces a hollow (${grown} of them one that something grew in): ${bare} do not`);
   ok(!open, 'none at the surface', open || '');
   ok(fo > .02 && fo < .25, `it covers a part of the walls: ${(fo * 100).toFixed(1)}%`);
   ok(next[1] > 200 && fn > fo * .6 && fn < fo * 1.6, `walls that face the next column are as mossy: ${(fn * 100).toFixed(1)}% of ${next[1]} against ${(fo * 100).toFixed(1)}% of ${own[1]}`);

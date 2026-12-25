@@ -19,6 +19,8 @@
 const RL_SLIDE = 480, RL_SLACK = 100;   // the farthest a station slides along its platform line off a road that would cross it, and how far past the stopping train that road must stay (the track there has room to climb or dip to it; Rail.slide)
 // RL_SIDE_GW: a point belongs to the piece of a railway whose bed it lies deepest in (Rail.sAt)
 const RL_SIDE_GW = 142;
+// RL_LANE_GW: every way a settlement laid (a lane of a village and the marks of a street too, not only a street of a town) crosses the bed of a railway as it is (Rail.keep)
+const RL_LANE_GW = 143;
 const RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station

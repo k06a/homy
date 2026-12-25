@@ -78,7 +78,8 @@ if (!process.env.A) {
   // through a house or a yard of a town plan?
   const inBld = (x, z) => { const s = Settle.at(T, x, z); if (!s || !s.plan || Math.hypot(x - s.x, z - s.z) > s.R) return 0; const P = s.plan, i = Math.round(x - P.ox), j = Math.round(z - P.oz); if (i < 0 || j < 0 || i >= P.S || j >= P.S) return 0; return P.m[j * P.S + i] === SM.BLD ? 1 : 0; };
   let towns = 0, missT = 0, bld = 0, gaps = 0, miss = 0, n = 0, first = '';
-  const t0 = Navi.town0; let fell = 0; Navi.town0 = function (...a) { const q = t0.apply(this, a); if (!q) fell++; return q; };
+  // (the streets of every town of this world join by now, so the case is made by hand: every second settlement answers that no street leads across it)
+  const t0 = Navi.town0; let fell = 0; Navi.town0 = function (w, s, ...a) { const q = (s.gx + s.gz) & 1 ? null : t0.call(this, w, s, ...a); if (q === null) fell++; return q; };
   const pairs = []; for (let k = 0; k < +(process.env.N || 40); k++) pairs.push([dry(), dry()]);
   for (const [a, b] of pairs) {
     fell = 0; const J = route(w, a, b), o = J.out; n++; gaps += o.gaps; miss += o.miss;
@@ -88,7 +89,7 @@ if (!process.env.A) {
   }
   Navi.town0 = t0;
   console.log(`towns: ${n} ways, ${towns} cross a town whose streets do not join; ${missT} of them through its middle still; ${bld} samples through houses${first ? ' (first: ' + first + ')' : ''}; stretches off the roads: ${gaps}, not reached: ${miss}`);
-  ok(towns >= 5, 'the world has towns whose streets do not join (' + towns + '): the case is tested');
+  ok(towns >= 5, 'ways across towns whose streets do not join (' + towns + '): the case is tested');
   ok(missT === 0, missT + ' ways cross a town through its middle (through the houses), not along its streets and the open ground between them');
   ok(bld === 0, bld + ' samples of a way across a town lie in a house');
   // a banned place on the only road: the roads, and round the place off them

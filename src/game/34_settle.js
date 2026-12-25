@@ -25,6 +25,9 @@ const HS_BAND = 74;
 const LINK_FA = 3, LINK_RING = 17, LINK_U = 1.19;
 const LVL_K = .85, LVL_FAR = 320, LVL_BED = 100, LVL_BIG = 465;
 const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
+// worlds where a house of a village opens to the way that passes nearest straight before it (Settle.plan, doorsG): DOOR_LANE: how far a way
+// is looked for, DOOR_NEAR: how much nearer it must be than the one the door looks at for the door to be put on its side
+const DOOR_TURN_GW = 143, DOOR_LANE = 50, DOOR_NEAR = 10;
 const FACE = []; for (const k of [SM.ROAD, SM.WALK, SM.PLAZA, SM.LINE, SM.PATH, SM.PARK]) FACE[k] = 1;
 const ST_CLEAR = 23;
 const ST_TRUNK = 3;
