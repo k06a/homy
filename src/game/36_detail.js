@@ -148,6 +148,15 @@ const Detail = {
       if (put(id, x, z, r)) { n++; break; } }
     return n;
   },
+  // Can box q go on one of the last boxes of `list` (the same id, the same cross-section, end to end) so that the drawn cells stay the
+  // same? Then that one grows and q is not a box of its own. A box laid in between that meets q bars the way: q is drawn over it.
+  joins(list, q) {
+    for (let i = list.length - 1, e = Math.max(0, i - 24); i >= e; i--) { const p = list[i];
+      if (p[6] === q[6]) for (let k = 0; k < 3; k++) { const a = (k + 1) % 3, c = (k + 2) % 3; if (p[a] !== q[a] || p[a + 3] !== q[a + 3] || p[c] !== q[c] || p[c + 3] !== q[c + 3] || q[k] > p[k + 3] + 1 || q[k + 3] < p[k] - 1) continue;
+        p[k] = Math.min(p[k], q[k]); p[k + 3] = Math.max(p[k + 3], q[k + 3]); return true; }
+      if (p[6] !== q[6] && p[0] <= q[3] && p[3] >= q[0] && p[1] <= q[4] && p[4] >= q[1] && p[2] <= q[5] && p[5] >= q[2]) return false; }
+    return false;
+  },
   // the balconies of building b of a settlement: the places are the bays the grammar of the facade gives a balcony
   // (Arch.balc: one of its own, or a part of a continuous one), the law (Detail.balcony) makes each a small or a large one. A room is
   // behind a door where the plan of the inside (Dwell.lay) has a room of that storey there, off its stairs. A deck never hangs over a
@@ -157,7 +166,8 @@ const Detail = {
     const fin = b.bal = { small: 0, large: [] }, decks = [], S = P.S, m = P.m, B = BALC;
     const ins = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
     const inDeck = (x, y, z) => { for (const q of decks) if (x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && y >= q[1] && y <= q[4]) return true; return false; };
-    const bx = (x0, y0, z0, x1, y1, z1, id) => { box(x0, y0, z0, x1, y1, z1, id); if (id) decks.push([Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1)]); };
+    // the laws lay a rail and a flight cell by cell: a piece that goes on a piece laid before it makes that one longer (Detail.joins)
+    const got = [], bx = (x0, y0, z0, x1, y1, z1, id) => { const q = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id]; if (!this.joins(got, q)) got.push(q); if (id && !this.joins(decks, q)) decks.push(q.slice()); };
     // the plans of the insides that may hold a storey of this building: its own, or the one of the building under it (flats over shops)
     let lays = null; const lay = () => { if (lays) return lays; lays = []; if (typeof Dwell === 'undefined') return lays;
       for (const o of P.bld) if (o === b || (o.x0 <= b.x1 && o.x1 >= b.x0 && o.z0 <= b.z1 && o.z1 >= b.z0)) { const d = Dwell.lay(P, o); if (d) lays.push(d); } return lays; };
@@ -184,13 +194,15 @@ const Detail = {
           for (const [u, ww] of own) face(u, ww, { lo: -u, hi: len - 1 - u, k: 3 });
           if (long.length) { const u = long[0][0]; face(u, long[0][1], { lo: 1 - u, hi: len - 2 - u, k: 2, all: 1, doors: long.map(q => q[0] - u) }); } } }
       if (!faces.length) continue;
+      let mx = NaN, mz = NaN, M = null; const deep = (x, y, z) => { if (x !== mx || z !== mz) { mx = x; mz = z; M = this.mass(P, x, z, v); } return M && this.into(M, x, z, y, y); };
       const site = { box: bx,
-        air: (x, y, z, e) => y < top && st.air(x, y, z) && !inDeck(x, y, z) && !signs().some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1 && y >= q[1] - 1 && y <= q[4] + 1) && !this.hit(P, x + e.nx * (B.deep + 1), z + e.nz * (B.deep + 1), y, y, v),
+        air: (x, y, z, e) => y < top && st.air(x, y, z) && !inDeck(x, y, z) && !signs().some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1 && y >= q[1] - 1 && y <= q[4] + 1) && !deep(x + e.nx * (B.deep + 1), y, z + e.nz * (B.deep + 1)),
         over, room };
       const o = this.balcony({ site, faces, R, seed: v.seed, I: { deck: v.bs || v.w2, rail: F.bk === 4 ? v.w2 : D.gut, glass: v.gl, wall: F.bc === 2 ? v.ac : v.wl } });
       fin.small += o.small; for (const q of o.large) { q.sd = faces[q.n].sd; fin.large.push(q); }
     }
     this.escape(P, s, b, R, D, { box: bx, decks, signs, lay, bucket, room });
+    for (const q of got) box(q[0], q[1], q[2], q[3], q[4], q[5], q[6]);
     return decks;
   },
   // ---- THE ONE LAW OF BALCONIES, for every house whichever generator made it ----
@@ -226,8 +238,8 @@ const Detail = {
         let th = 0; const ths = [];
         for (const d0 of ds) { let t = 9; for (let a = d0 + off; a < d0 + off + dw; a++) t = Math.min(t, site.room(e, a, e.y)); ths.push(t); th = Math.max(th, t); }
         if (!th) return false;
-        let D = B.deep;
-        for (; D >= B.min; D--) { let ok = true; for (let a = a0; a <= a1 && ok; a++) for (let d = 1; d <= D && ok; d++) { const c = e.C(a, d); if (!site.over(c[0], c[1], e)) ok = false; for (let y = e.y - 1; y < e.y + dh && ok; y++) if (!site.air(c[0], y, c[1], e)) ok = false; } if (ok) break; }
+        let D = 0;   // (as deep as every row of cells out of the wall is free, each looked at once)
+        for (let ok = true; ok && D < B.deep; ok && D++) for (let a = a0; a <= a1 && ok; a++) { const c = e.C(a, D + 1); if (!site.over(c[0], c[1], e)) ok = false; for (let y = e.y - 1; y < e.y + dh && ok; y++) if (!site.air(c[0], y, c[1], e)) ok = false; }
         if (D < B.min) return false;
         const p = e.C(a0, 1), q = e.C(a1, D); site.box(p[0], e.y - 1, p[1], q[0], e.y - 1, q[1], I.deck);
         for (let a = a0; a <= a1; a++) rail(e, e.C(a, D), e.y, rk, a === a0 || a === a1 || !((a - a0) & 1));
@@ -285,9 +297,10 @@ const Detail = {
         let lv = mk === SM.YARD || mk === SM.PARK || mk === 0 ? 2 : 1; const d = far(b, x, z);
         for (const o of oth) { const e = far(o, x, z); if (e <= B.deep || e < d || (e === d && P.bld.indexOf(o) < me)) return 0; }
         const g = K.bucket(x, z); if (g) { for (const t of g.t) if (Math.abs(Math.floor(t.x) - x) <= 1 && Math.abs(Math.floor(t.z) - z) <= 1) return 0; for (const q of g.x) if (x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]) { if (q[4] >= Yd - 1) return 0; lv = 1; } }
-        if (K.decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]) || sg.some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1) || this.hit(P, x, z, Yd, Y1, v)) return 0;
-        if (lv > 1 && this.hit(P, x, z, v.y0, Yd, v)) lv = 1;
-        for (let y = Y1; y >= v.y0 && (lv > 1 || y >= Yd); y--) if (this.near(P, x, y, z, v)) { if (y >= Yd) return 0; lv = 1; }
+        if (K.decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5]) || sg.some(q => x >= q[0] - 1 && x <= q[3] + 1 && z >= q[2] - 1 && z <= q[5] + 1)) return 0;
+          const M = this.mass(P, x, z, v); if (!M) return lv; if (this.into(M, x, z, Yd, Y1)) return 0;
+        if (lv > 1 && this.into(M, x, z, v.y0, Yd)) lv = 1;
+        for (let y = Y1; y >= v.y0 && (lv > 1 || y >= Yd); y--) if (this.near(M, x, y, z)) { if (y >= Yd) return 0; lv = 1; }
         return lv; };
       for (const sd of [back, (back + 1) & 3, (back + 3) & 3]) {
         const len = sd & 1 ? r.lz : r.lx; if (v.pw >> sd & 1 || len < L + 2) continue;
@@ -376,16 +389,22 @@ const Detail = {
     }
     return fin;
   },
-  // does another mass of the plan than `self` hold cell (x, y, z) with what Detail.hit leaves out: its roof as high as its ridge, the
-  // overhang of that roof (taken whole, from the eaves to the ridge, all round) and what stands out of its walls (Arch.out)
-  near(P, x, y, z, self) {
-    const g = P.grid.get((Math.max(0, z - P.bz) >> 5) * 1024 + (Math.max(0, x - P.bx) >> 5)); if (!g) return false;
+  // the masses of the plan but `self` over cell (x, z), each with its overhang and what stands out of its walls, or null: a law that
+  // goes up a column asks for them once, and then every height of these alone (Detail.near, Detail.into)
+  mass(P, x, z, self) {
+    const g = P.grid.get((Math.max(0, z - P.bz) >> 5) * 1024 + (Math.max(0, x - P.bx) >> 5)); if (!g) return null; let M = null;
     for (const b of g.b) { if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
-      for (const w of b.vols) { if (w === self || w.lo) continue; const F = w.F, o = w.o | 0, dp = F ? F.dp | 0 : 0, e = o > dp ? o : dp;
-        if (x < w.x0 - e || x > w.x1 + e || z < w.z0 - e || z > w.z1 + e || y < w.y0) continue;
-        const r = this.roof(w), ox = x < w.x0 ? w.x0 - x : x > w.x1 ? x - w.x1 : 0, oz = z < w.z0 ? w.z0 - z : z > w.z1 ? z - w.z1 : 0, d = ox > oz ? ox : oz;
-        if (d <= o && y >= r.Y - r.drop - 1 && y <= r.Y + r.ridge + 2) return true;
-        if (d && dp && y < r.Y && !(ox && oz) && d <= dp) { const sd = oz ? (z < w.z0 ? 0 : 2) : x > w.x1 ? 1 : 3; if ((w.ap == null ? 15 : w.ap) >> sd & 1 && Arch.out(w, F, sd, sd & 1 ? z - w.z0 : x - w.x0, sd & 1 ? r.lz : r.lx, y - w.y0, d)) return true; } } }
+      for (const w of b.vols) { if (w === self || w.lo) continue; const e = Math.max(w.o | 0, w.F ? w.F.dp | 0 : 0); if (x >= w.x0 - e && x <= w.x1 + e && z >= w.z0 - e && z <= w.z1 + e) (M || (M = [])).push(w); } }
+    return M;
+  },
+  // does one of the masses M (Detail.mass) hold a cell of column (x, z) between heights y0 and y1: the count of Detail.hit
+  into(M, x, z, y0, y1) { for (const w of M) if (x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && y1 >= w.y0 && y0 < w.y0 + w.h + (w.rt === 'flat' ? 0 : 8)) return true; return false; },
+  // does one of the masses M hold cell (x, y, z) with what Detail.into leaves out: its roof as high as its ridge, the
+  // overhang of that roof (taken whole, from the eaves to the ridge, all round) and what stands out of its walls (Arch.out)
+  near(M, x, y, z) {
+    for (const w of M) { if (y < w.y0) continue; const F = w.F, o = w.o | 0, dp = F ? F.dp | 0 : 0, r = this.roof(w), ox = x < w.x0 ? w.x0 - x : x > w.x1 ? x - w.x1 : 0, oz = z < w.z0 ? w.z0 - z : z > w.z1 ? z - w.z1 : 0, d = ox > oz ? ox : oz;
+      if (d <= o && y >= r.Y - r.drop - 1 && y <= r.Y + r.ridge + 2) return true;
+      if (d && dp && y < r.Y && !(ox && oz) && d <= dp) { const sd = oz ? (z < w.z0 ? 0 : 2) : x > w.x1 ? 1 : 3; if ((w.ap == null ? 15 : w.ap) >> sd & 1 && Arch.out(w, F, sd, sd & 1 ? z - w.z0 : x - w.x0, sd & 1 ? r.lz : r.lx, y - w.y0, d)) return true; } }
     return false;
   },
   // the eaves of volume v of building b (plan P) and its answers to the law: the wall is the pure function Settle.vol draws it by
@@ -399,8 +418,9 @@ const Detail = {
         : { C: (a, d) => this.cell(v, sd, a, d), a0: -r.o - x, a1: n - 1 + r.o + x, c0: -r.o, c1: n - 1 + r.o, w0: 0, w1: n - 1, y: yg, ov: r.o, up: hip && !!v.lift, corner: hip && v.y0 <= 3 && !(sd & 1), sd });
     }
     const mask = (x, z) => { const lx = x - P.ox, lz = z - P.oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : P.m[lz * S + lx]; };
+    let mx = NaN, mz = NaN, M = null;   // (the column asked last: the laws go up a column)
     return { eaves, box,
-      air: (x, y, z) => { if (this.hit(P, x, z, y, y, v) || this.near(P, x, y, z, v)) return false; if (!dp) return true;
+      air: (x, y, z) => { if (x !== mx || z !== mz) { mx = x; mz = z; M = this.mass(P, x, z, v); } if (M && (this.into(M, x, z, y, y) || this.near(M, x, y, z))) return false; if (!dp) return true;
         const dx = Math.min(x - v.x0, v.x1 - x), dz = Math.min(z - v.z0, v.z1 - z), sd = dx >= 0 ? (dz >= 0 ? -1 : z < v.z0 ? 0 : 2) : dz >= 0 ? (x > v.x1 ? 1 : 3) : -1, d = sd < 0 ? 0 : -(sd & 1 ? dx : dz), yy = y - v.y0;
         return !(sd >= 0 && ap >> sd & 1 && d <= dp && yy >= 0 && yy < v.h && Arch.out(v, F, sd, sd & 1 ? z - v.z0 : x - v.x0, len(sd), yy, d)); },
       wall: (e, a, y) => { const yy = y - v.y0; if (yy < 0 || yy >= v.h) return true; const id = F ? Arch.wall(v, F, e.sd, a, len(e.sd), yy) : Settle.wallId(v, e.sd, a, len(e.sd), yy); return !!id && id !== v.gl && id !== v.lit && !(pal[id] && pal[id][0] === MAT.glass); },

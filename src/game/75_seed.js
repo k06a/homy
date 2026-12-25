@@ -40,8 +40,12 @@
 // gw 140: the boathouse at the end of the boardwalk stands where the made ground is under the water (31_terrain.js HUT_WET_GW): by a lot raised over a river bed its porch stood on the ground; a cave under the channel of a waterfall leaves its bed (32_land.js FALL_BED_GW)
 // gw 141: two held heights of a road that the slope of its class cannot join are joined by one even grade between their flats (35_span.js SP_EVEN_GW): the nearer one won every point and the whole climb was taken at 1 in 10 beside one of them
 // gw 142: a point belongs to the piece of a railway whose bed it lies deepest in (35_track.js RL_SIDE_GW, Rail.sAt): where the bed changes width (the end of a station hall, a yard) the nearest piece by the old count was often not the one whose bed the point lies on, and the land there was not levelled (a notch in the bed, the rails beside a step). And a look aside at the land of another place (31_terrain.js CLIM_HAND_GW, Terr.withProbe) drops the climate nodes in hand: it put back their cell and not the nodes, and the next points of the cell read the climate of the place looked at (a table land came and went at a column by the order of the asking)
-// gw 143: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
-const GENV = { gh: 14, gl: 13, gw: 143 };
+// gw 143: every way a settlement laid crosses the bed of a railway as it is (35_track.js RL_LANE_GW, Rail.keep): the bed was kept free of everything but the streets and pavements of a town, so the lanes
+// of a village (and the marks of a street) were cut at it and a road that came in beyond the line was not joined to the village; and a house of a village without a porch opens to the way that passes
+// nearest before it (34_settle.js DOOR_TURN_GW)
+// gw 144: the fields are blocks of one crop, 4 × 3 whole plots laid like bricks, round the settlements too, with standing corn in every cell (19_field.js FIELD_GW). Before, every plot of 13 × 22 m drew a crop of its own and almost none lay near a village.
+// gw 145: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
+const GENV = { gh: 14, gl: 13, gw: 145 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

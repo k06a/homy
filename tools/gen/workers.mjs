@@ -48,14 +48,16 @@ export async function run(R, W) {
       K.post({ t: 'st', id: 1, j: 33, cells: [[40, 40]] }); K.post({ t: 'gen', id: 1, j: 34, cx: 10, cz: 14, T: 0, p: LW.due * .3 });
       const got = K.pump().map(r => r.j);
       R.ok([31, 32, 33, 34, 35].every(j => got.includes(j)), () => `${id}: the worker's queue answered jobs ${got} of 31 to 35`);
-      R.ok(got.indexOf(33) < got.indexOf(34) && got.indexOf(34) < got.indexOf(31) && got.indexOf(31) < got.indexOf(35) && got.indexOf(35) < got.indexOf(32), () => `${id}: the worker's queue answered in the order ${got}: settlements, the column due before the far tile, the far tile, then the columns due later by urgency`);
+      // two queues, each due first, share the thread's time (Shares, 29_jobs.js): the near work keeps its order by urgency, and the far
+      // tile does not wait behind the columns due after it (it may go first of all while the thread owes the near work nothing)
+      const near = got.filter(j => j !== 31); R.ok(near.join() === '33,34,35,32' && got.indexOf(31) < got.indexOf(35), () => `${id}: the worker's queue answered in the order ${got}: settlements and columns by urgency, the far tile before the columns due after it`);
     }
     // The page's side: the hands of a worker. Far tiles have hands of their own (LODW.per), apart from the columns (GENW.per): up to build 441
     // a far tile went out only to a worker with fewer than 6 jobs of any kind, and a worker holds up to 12 columns, so on the move (columns
     // ahead keep coming) not one far tile went out
     if (!list.indexOf(spec)) {
       const P = W.LodPool, keep = { ws: P.ws, ok: P.ok }, sent = [], fake = () => ({ busy: 0, gb: 0, lb: 0, ll: 0, postMessage: m => sent.push(m) });
-      const Lp = { pid: 7, gpend: new Map(), lpend: new Map(), rayK: () => 0, lods: [], lodHole: W.Land.prototype.lodHole, lodDue: W.Land.prototype.lodDue, fineReady: () => false }; for (let k = 0; k < 8; k++) Lp.lods.push(new Map());
+      const Lp = { pid: 7, gpend: new Map(), lpend: new Map(), rayK: () => 0, lods: [], lodHole: W.Land.prototype.lodHole, lodDue: W.Land.prototype.lodDue, tunNeedLod: W.Land.prototype.tunNeedLod, fineReady: () => false }; for (let k = 0; k < 8; k++) Lp.lods.push(new Map());
       P.ws = [fake(), fake()]; P.ok = true;
       try {
         let cols = 0; while (cols < 100 && P.gen(Lp, cols, 0, 3)) cols++;

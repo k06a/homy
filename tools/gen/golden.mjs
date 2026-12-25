@@ -145,8 +145,12 @@ export const WORLDS = [
   // gw 141: two held heights of a road are joined by one even grade (35_span.js SP_EVEN_GW)
   { seed: 20270106, type: 'cottage', site: ['town', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 141 },
   { seed: 20270107, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 142 },
-  // gw 143: a village is built by its country (36_vern.js VERN_GW), its houses face the nearest street (34_vill.js lots)
-  { seed: 20261311, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 143 },
+  // gw 143: the ways of a settlement cross the bed of a railway (35_track.js RL_LANE_GW)
+  { seed: 20270108, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 143 },
+  // gw 144: fields are blocks of one crop round the settlements (19_field.js FIELD_GW)
+  { seed: 323441721, type: 'cottage', site: [], biome: 'meadow', gh: 14, gl: 13, gw: 144 },
+  // gw 145: a village is built by its country (36_vern.js VERN_GW), its houses face the nearest street (34_vill.js lots)
+  { seed: 20261311, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 145 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -216,7 +216,7 @@ const CULT = (() => {
       walls: P(2, '#c8a870', '#b89860', '#d8b880', '#a88850'), tr: P(2, '#6e4a2e'), ac: P(0, '#c84a3a', '#f2b830'),
       st: { roofs: P(13, '#a8a058', '#9c9a52', '#b8a868') }, to: { st: 5 } },
     // ---- the steppe (villages alone: camps of felt tents, 36_vern.js) ----
-    { id: 'steppe', e: '🐎', f: 'rustic', b: 0, nv: 143, kd: [1, 0, 0], bio: [1, 1, 2, 0, 1, 0, 2, 0, 0], sq: 'plain', park: 'oasis', fur: 'rustic', pal: { stone: '#a89878', accent: '#3a6ab0', water: '#4a90b0' },
+    { id: 'steppe', e: '🐎', f: 'rustic', b: 0, nv: 145, kd: [1, 0, 0], bio: [1, 1, 2, 0, 1, 0, 2, 0, 0], sq: 'plain', park: 'oasis', fur: 'rustic', pal: { stone: '#a89878', accent: '#3a6ab0', water: '#4a90b0' },
       names: [['Altan', 'Khar', 'Tsagaan', 'Bayan', 'Ulaan', 'Khongor'], [' Tal', ' Nuur', ' Uul', ' Gol', 'bulag', ' Ovoo']] },
   ];
 })();

@@ -14,7 +14,7 @@
 // Facade programs gain: lg (log walls: courses in two tones, their ends stand out at the corners), nl (carved window heads), bn (a painted band).
 // Sources: Emilien et al., Procedural generation of villages on arbitrary terrains (2012); Mueller et al., Procedural modeling of
 // buildings (2006); for the prototypes see the pull request and docs/ARCHITECTURE.md "A village is built by its country".
-const VERN_GW = 143;
+const VERN_GW = 145;
 const VERN_EST = .15;   // the share of villages built as an estate, with houses of no one country
 // a fence: the height of its top row, the pattern of its boxes (Vern.solid), material and colour
 const VERN_FEN = {

@@ -33,8 +33,9 @@ towns(GW, (L, s, P) => {
     st.b++; o.b++; st.small += f.small; st.large += f.large.length; o.small += f.small; o.large += f.large.length; st.boxes += got.length;
     // the one pass: the finish less what the law gave is the finish with the law off (pipes may stand elsewhere: they keep out of decks)
     if (!got.length && (q.length !== q0.length || !q.every((v, i) => v === q0[i]))) say(`${s.name}: a building without a balcony differs with the law off`);
-    const ids = new Set(got.map(g => g.join())); let lawIn = 0; for (let i = 0; i < q.length; i += 7) if (ids.has(q.subarray(i, i + 7).join())) lawIn++;
-    if (lawIn < ids.size) say(`${s.name}: ${ids.size - lawIn} boxes of the law are not in the finish`);
+    // (the finish joins boxes end to end into longer ones of the same block, Detail.joins: a box of the law lies whole in one of them)
+    let out = 0; for (const g of got) { let hit = false; for (let i = 0; i < q.length && !hit; i += 7) hit = q[i + 6] === g[6] && q[i] <= g[0] && q[i + 1] <= g[1] && q[i + 2] <= g[2] && q[i + 3] >= g[3] && q[i + 4] >= g[4] && q[i + 5] >= g[5]; if (!hit) out++; }
+    if (out) say(`${s.name}: ${out} boxes of the law are not in the finish`);
     for (const g of got) { if (g[0] < b.x0 || g[3] > b.x1 || g[2] < b.z0 || g[5] > b.z1) say(`${s.name}: a box of a balcony ${g} outside the bounds of its building ${[b.x0, b.z0, b.x1, b.z1]}`); if (!g[6]) st.cut += (g[3] - g[0] + 1) * (g[5] - g[2] + 1); }
     let dc = 0; for (const q of f.large) { dc += q.da.length * q.dw; st.doors += q.da.length; if (!q.da.length) say(`${s.name}: a large balcony without a door`); }
     if (dc !== got.filter(g => !g[6]).reduce((a, g) => a + (g[3] - g[0] + 1) * (g[5] - g[2] + 1), 0)) say(`${s.name}: cells are cut that are no door of a large balcony`);

@@ -56,12 +56,12 @@ if (on('choice')) {
 
 if (on('old')) {
   const OLD = {
-    'slavic 0 3': '647f3977', 'fjord 0 7': '87478577', 'tuscan 0 11': '91c98ded', 'kraal 0 5': 'ab9c0e37', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
+    'slavic 0 3': '647f3977', 'fjord 0 7': '87478577', 'tuscan 0 11': '609557c3', 'kraal 0 5': 'ab9c0e37', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
     'slavic 1 3': '1478219f', 'svea 1 7': '9a3aae95',
   };
   for (const [cu, seed, kind] of [['slavic', 3, 0], ['fjord', 7, 0], ['tuscan', 11, 0], ['kraal', 5, 0], ['stilts', 3, 0], ['cotswold', 9, 0], ['slavic', 3, 1], ['svea', 7, 1]]) {
-    const C = CULT.find(c => c.id === cu), id = [cu, kind, seed].join(' '), h = hash(make({ style: C.f, cu, seed, kind, b: Math.max(0, C.bio.findIndex(b => b >= 2)) }, 142));
-    if (process.env.HASH) console.log(`    '${id}': '${h}',`); else ok('old', OLD[id] === h, `${id}: the blocks of a settlement of gw 142 changed (${h}, not ${OLD[id]})`);
+    const C = CULT.find(c => c.id === cu), id = [cu, kind, seed].join(' '), h = hash(make({ style: C.f, cu, seed, kind, b: Math.max(0, C.bio.findIndex(b => b >= 2)) }, 144));
+    if (process.env.HASH) console.log(`    '${id}': '${h}',`); else ok('old', OLD[id] === h, `${id}: the blocks of a settlement of gw 144 changed (${h}, not ${OLD[id]})`);
   }
 }
 

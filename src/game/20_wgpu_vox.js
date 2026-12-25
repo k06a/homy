@@ -202,7 +202,7 @@ fn shadeVox(
     let q = mod2(ab, 8.0);
     if (q.x < 0.5 || q.y < 0.5) { c *= 0.76; }
     else { c *= 0.95 + 0.08 * h3(vec3f(floor(ab / 8.0), 5.0)); if (q.x < 1.5 && q.y > 6.5) { c *= 1.07; } }
-  } else if (m == 4) { // grass (soil with green edge on sides + wind wave bands on top)
+  } else if (m == 4 || m == 30) { // grass, and a field of a far tile (MAT_CROP: here in the mean colour of its year) (soil with green edge on sides + wind wave bands on top)
     let ty = mod1(t.y, 4.0);
     if (an.y < 0.5 && ty < 3.0 - step(0.6, h3(vec3f(ab.x, 7.0, floor(t.y / 4.0))))) {
       c = vec3f(0.43, 0.31, 0.2) * (0.85 + 0.3 * n1);

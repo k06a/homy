@@ -1,6 +1,6 @@
 // ---------- settlement planning: street networks, lot subdivision, architecture & Lv block ----------
 // Extends Settle (34_settle.js) with incremental generator planning (Settle.plan, Settle.step, planG),
-// architectural volume/civic/landmark assembly (Settle.arch), and Lv level B (block) records.
+// architectural volume/civic/landmark assembly (Settle.arch).
 const LMK_HALL_GW = 138;   // worlds where the hall of a place without stilts is built (its floor had no height: nothing of it was drawn)
 // worlds where nothing made stands across the way out of a door (docs/ARCHITECTURE.md "Every door and every yard has its way"):
 // the gate of an allotment is before the door of its arbour, the apron of a car wash is a floor, the pallets and the lorry of a warehouse
@@ -816,7 +816,7 @@ yield 'urban';
     Object.assign(A, {
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       *doorsG() {
-        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = true, SEE = kind > 0, far = SEE ? new Uint16Array(S * S) : null;
+        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = true, SEE = kind > 0, TURN = (P.L && P.L.T || 0).gw >= DOOR_TURN_GW, far = SEE ? new Uint16Array(S * S) : null;
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         yield 'doors';
         const low = Dwell.roomy(P.L), wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1 || low && q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
@@ -841,9 +841,14 @@ yield 'urban';
             if (wall[q]) { for (let j = k + 1; j <= k + DOOR_GATE; j++) { const p = at(v, d, mid, j); if (p >= 0 && way(m[p])) n = DOOR_SEE; } break; }
             n = k; if (way(m[q])) { n = DOOR_SEE; break; }
           }
-          const q2 = at(v, d, mid, 2); return n * 100000 + 65535 - (q2 >= 0 ? far[q2] : 65535);
+          const q2 = at(v, d, mid, 2); return n * 100000 + 65535 - (q2 >= 0 && far ? far[q2] : 65535);
         };
         const see = w => w / 100000 | 0;
+        // how far the nearest way is from the middle of each side of v, looking out of it within 60° of straight ahead (99: none within DOOR_LANE)
+        const ahead = v => { const A = [99, 99, 99, 99], N = DOOR_LANE, F = [0, 1, 2, 3].map(d => front(v, d, flen(v, d) >> 1, 0));
+          for (let z = Math.max(0, v.z0 - N - oz); z <= Math.min(S - 1, v.z1 + N - oz); z++) for (let x = Math.max(0, v.x0 - N - ox); x <= Math.min(S - 1, v.x1 + N - ox); x++) if (way(m[z * S + x])) for (let d = 0; d < 4; d++) {
+            const dx = x + ox - F[d][0], dz = z + oz - F[d][1], a = d === 0 ? -dz : d === 1 ? dx : d === 2 ? dz : -dx, l = a > 0 ? Math.hypot(dx, dz) : 99; if (l < A[d] && a >= l / 2) A[d] = l; }
+          return A; };
         yield 'doors';
         for (let i = 0; i < bs.length; i++) { const b = bs[i]; if ((i & 1) === 1) yield 'doors'; for (const v of b.vols) {
           v.ent = 1;
@@ -851,7 +856,10 @@ yield 'urban';
           let d = null; const d0 = v.door;
           const up = side => { v.door = side; delete b.dw; const n = (Dwell.lay(P, b) || 0).n | 0; v.door = d0; delete b.dw; return n; }, n0 = low ? up(d0) : 0, sides = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].filter(k => n0 < 2 || up(k) >= n0);
           if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of sides) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }
-          else { if (open(i, v, d0)) continue; d = sides.find(d => open(i, v, d)); if (d == null) continue; }
+          else {
+            const o = open(i, v, d0), A = TURN && !b.vols.some(w => w.F && w.F.pr) ? ahead(v) : null; if (o && !(A && A[d0] > Math.min(...A) + DOOR_NEAR)) continue;   // (a house with a porch keeps its door under it)
+            for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k)) d = k;
+            if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2)) continue; }   // (nor does it open onto the fence of its own yard)
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
           const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }
@@ -1026,67 +1034,6 @@ yield 'urban';
         build(vols, true);
       },
     });
-  },
-  // Level B ('block', 320 m): owns settlement plan, Epoch summary, keep-out mask, border portals & binary farRec
-  mkBlock(T, gx, gz, x0, z0, s) {
-    const sides = [0, 1, 2, 3].map(d => Lv.side(T, 'cross', gx, gz, d));
-    const dists = [Lv.get(T, 'dist', Lv.idx('dist', x0), Lv.idx('dist', z0))];
-    Lv.get(T, 'region', Lv.idx('region', x0), Lv.idx('region', z0));
-    const KN = 40, KS = (s / KN) | 0, keep = new Uint8Array(KN * KN);
-    const no = T.rdx0 > T.rdx1, hx0 = no ? -60 : T.rdx0 - 40, hx1 = no ? T.lx + 60 : T.rdx1 + 40;
-    for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
-      const px = x0 + (i + 0.5) * KS, pz = z0 + (j + 0.5) * KS;
-      if (px >= hx0 && px <= hx1 && pz >= ROAD.side0 - 20 && pz <= Math.max(T.lz + 40, SLOT + 20)) keep[j * KN + i] = 5;
-    }
-    for (const d of dists) if (d && d.pts && d.pts.length) {
-      const pts = d.pts;
-      for (let p = 0; p < pts.length; p += 5) {
-        const px = pts[p], pz = pts[p + 2], w = pts[p + 3] + 24;
-        if (px + w < x0 || px - w > x0 + s || pz + w < z0 || pz - w > z0 + s) continue;
-        const i0 = Math.max(0, Math.floor((px - w - x0) / KS)), i1 = Math.min(KN - 1, Math.floor((px + w - x0) / KS));
-        const j0 = Math.max(0, Math.floor((pz - w - z0) / KS)), j1 = Math.min(KN - 1, Math.floor((pz + w - z0) / KS));
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!keep[j * KN + i]) keep[j * KN + i] = 4;
-      }
-    }
-    const portals = [];
-    for (let d = 0; d < 4; d++) {
-      const e = sides[d]; if (!e) continue;
-      for (const p of e.ports) {
-        const t = (p.t0 + p.t1) * 0.5, px = e.ax ? e.x0 + t : e.x0, pz = e.ax ? e.z0 : e.z0 + t;
-        portals.push(px, Edge.y(p, t), pz, d, p.c);
-      }
-    }
-    const st = this.cell(T, gx, gz).s;
-    let far = null, epoch = new Int32Array(9);
-    if (st) {
-      const L = T._L || this.planLand(T), P = this.plan(L, st);
-      far = (T._fr && T._fr.get(this.fkey(st))) || this.farRec(L, st, P);
-      (T._fr || (T._fr = new Map())).set(this.fkey(st), far);
-      const stIdx = Math.max(0, Object.keys(ST_STYLES).indexOf(st.style));
-      epoch = Int32Array.from([1, st.kind, stIdx, st.R, st.y, P.bld.length, P.homes.length, P.shops.length, P.ep ? P.ep.n || 1 : 1]);
-      for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
-        if (keep[j * KN + i] >= 4) continue;
-        const lx = Math.floor(x0 + (i + 0.5) * KS) - P.ox, lz = Math.floor(z0 + (j + 0.5) * KS) - P.oz;
-        if (lx >= 0 && lz >= 0 && lx < P.S && lz < P.S) {
-          const mv = P.m[lz * P.S + lx];
-          if (mv === SM.BLD) keep[j * KN + i] = 3;
-          else if (mv) keep[j * KN + i] = 2;
-        }
-      }
-    }
-    const meta = Int32Array.from([gx, gz, x0, z0, s, st ? 1 : 0]);
-    const portArr = new Float32Array(portals);
-    return { gx, gz, x0, z0, s, hasSettle: !!st, keep, epoch, portals: portArr, far, meta };
-  },
-  packBlock(r) {
-    const fSecs = r.far ? this.farSecs(r.far) : [];
-    return Lv.pack(1, [r.meta, r.keep, r.epoch, r.portals, ...fSecs]);
-  },
-  unpackBlock(buf) {
-    const u = Lv.unpack(buf); if (!u || u.secs.length < 4) return null;
-    const [meta, keep, epoch, portals] = u.secs;
-    const far = meta[5] && u.secs.length >= 14 ? this.farFromSecs(u.secs.slice(4)) : null;
-    return { gx: meta[0], gz: meta[1], x0: meta[2], z0: meta[3], s: meta[4], hasSettle: !!meta[5], keep, epoch, portals, far, meta };
   },
 };
 Object.assign(Settle, SettlePlan);

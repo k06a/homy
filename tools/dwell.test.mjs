@@ -2,6 +2,7 @@
 //   door  — straight in through the front door of a house (not a shop) the way is free: no partition, stair or wall within 1.6 m (8 cells) across the doorway
 //   fall  — from no place to stand inside (solid with 1.2 m free over it) can one step off the stairs, a landing or the edge of a stairwell into a drop of 0.6 m (3 cells) or more:
 //           every such edge has a wall or a railing (anything solid up to 0.8 m over the feet)
+//   (the doorway of a lift is shut by its landing door)
 //   (a box of the plan's street furniture inside a house is told apart and not counted: it is not the house's own)
 //   grade — the plan critic (42_plan.js Grade.dwell): the mean score and the share of insides with an error (gw 44: at most GRADE_ERR)
 //   tree  — no tree of the plan stands inside a building: its trunk is in the footprint of no volume it would reach (a house on posts is a
@@ -27,6 +28,8 @@ export function checkHouse(X, L, s, P, b, d) {
   const yb = Y0 - 2, ny = d.n * d.fh + 8, vox = new Uint8Array(nx * nz * ny);
   const put = (x, y, z, id, soft) => { if (soft) return; const lx = x - x0, lz = z - z0, yy = y - yb; if (lx < 0 || lz < 0 || lx >= nx || lz >= nz || yy < 0 || yy >= ny) return; vox[(lz * nx + lx) * ny + yy] = id ? 1 : 0; };
   for (let Z = Math.floor(z0 / 16) * 16; Z < z0 + nz; Z += 16) for (let Xc = Math.floor(x0 / 16) * 16; Xc < x0 + nx; Xc += 16) X.Settle.draw(L, Xc, Z, put);
+  // the landing doors of a lift are things, not blocks of the plan: one stands shut in every doorway the car is not behind (77_hoist.js Hoist.doors)
+  { const h = X.Dwell.hoist && X.Dwell.hoist(d, gy); if (h) for (const y of h.y) for (let a = -1; a <= 1; a++) for (let k = 0; k < 9; k++) put(h.door[0] + (h.ax ? 0 : a), y + k, h.door[1] + (h.ax ? a : 0), 1); }
   const at = (x, y, z) => { const lx = x - x0, lz = z - z0, yy = y - yb; return lx < 0 || lz < 0 || lx >= nx || lz >= nz || yy < 0 || yy >= ny ? 0 : vox[(lz * nx + lx) * ny + yy]; };
   // door: the box in front of the doorway, a storey's feet to 1.8 m, FREE cells deep
   const dw = d.base.dw | 0, dm = d.mr ? d.len - 1 - d.mid : d.mid;   // the frame of the plan may be mirrored: the door stays in the middle of the wall

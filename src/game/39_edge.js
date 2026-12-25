@@ -121,6 +121,70 @@ Lv.edge('cross', {
   unpack: b => Edge.unpack(b),
   make: (T, ax, i, j) => Edge.cross(T, ax, i, j),
 });
+const BlockRec = {
+  // Level B ('block', 320 m): owns settlement plan, Epoch summary, keep-out mask, border portals & binary farRec
+  mkBlock(T, gx, gz, x0, z0, s) {
+    const sides = [0, 1, 2, 3].map(d => Lv.side(T, 'cross', gx, gz, d));
+    const dists = [Lv.get(T, 'dist', Lv.idx('dist', x0), Lv.idx('dist', z0))];
+    Lv.get(T, 'region', Lv.idx('region', x0), Lv.idx('region', z0));
+    const KN = 40, KS = (s / KN) | 0, keep = new Uint8Array(KN * KN);
+    const no = T.rdx0 > T.rdx1, hx0 = no ? -60 : T.rdx0 - 40, hx1 = no ? T.lx + 60 : T.rdx1 + 40;
+    for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
+      const px = x0 + (i + 0.5) * KS, pz = z0 + (j + 0.5) * KS;
+      if (px >= hx0 && px <= hx1 && pz >= ROAD.side0 - 20 && pz <= Math.max(T.lz + 40, SLOT + 20)) keep[j * KN + i] = 5;
+    }
+    for (const d of dists) if (d && d.pts && d.pts.length) {
+      const pts = d.pts;
+      for (let p = 0; p < pts.length; p += 5) {
+        const px = pts[p], pz = pts[p + 2], w = pts[p + 3] + 24;
+        if (px + w < x0 || px - w > x0 + s || pz + w < z0 || pz - w > z0 + s) continue;
+        const i0 = Math.max(0, Math.floor((px - w - x0) / KS)), i1 = Math.min(KN - 1, Math.floor((px + w - x0) / KS));
+        const j0 = Math.max(0, Math.floor((pz - w - z0) / KS)), j1 = Math.min(KN - 1, Math.floor((pz + w - z0) / KS));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!keep[j * KN + i]) keep[j * KN + i] = 4;
+      }
+    }
+    const portals = [];
+    for (let d = 0; d < 4; d++) {
+      const e = sides[d]; if (!e) continue;
+      for (const p of e.ports) {
+        const t = (p.t0 + p.t1) * 0.5, px = e.ax ? e.x0 + t : e.x0, pz = e.ax ? e.z0 : e.z0 + t;
+        portals.push(px, Edge.y(p, t), pz, d, p.c);
+      }
+    }
+    const st = this.cell(T, gx, gz).s;
+    let far = null, epoch = new Int32Array(9);
+    if (st) {
+      const L = T._L || this.planLand(T), P = this.plan(L, st);
+      far = (T._fr && T._fr.get(this.fkey(st))) || this.farRec(L, st, P);
+      (T._fr || (T._fr = new Map())).set(this.fkey(st), far);
+      const stIdx = Math.max(0, Object.keys(ST_STYLES).indexOf(st.style));
+      epoch = Int32Array.from([1, st.kind, stIdx, st.R, st.y, P.bld.length, P.homes.length, P.shops.length, P.ep ? P.ep.n || 1 : 1]);
+      for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
+        if (keep[j * KN + i] >= 4) continue;
+        const lx = Math.floor(x0 + (i + 0.5) * KS) - P.ox, lz = Math.floor(z0 + (j + 0.5) * KS) - P.oz;
+        if (lx >= 0 && lz >= 0 && lx < P.S && lz < P.S) {
+          const mv = P.m[lz * P.S + lx];
+          if (mv === SM.BLD) keep[j * KN + i] = 3;
+          else if (mv) keep[j * KN + i] = 2;
+        }
+      }
+    }
+    const meta = Int32Array.from([gx, gz, x0, z0, s, st ? 1 : 0]);
+    const portArr = new Float32Array(portals);
+    return { gx, gz, x0, z0, s, hasSettle: !!st, keep, epoch, portals: portArr, far, meta };
+  },
+  packBlock(r) {
+    const fSecs = r.far ? this.farSecs(r.far) : [];
+    return Lv.pack(1, [r.meta, r.keep, r.epoch, r.portals, ...fSecs]);
+  },
+  unpackBlock(buf) {
+    const u = Lv.unpack(buf); if (!u || u.secs.length < 4) return null;
+    const [meta, keep, epoch, portals] = u.secs;
+    const far = meta[5] && u.secs.length >= 14 ? this.farFromSecs(u.secs.slice(4)) : null;
+    return { gx: meta[0], gz: meta[1], x0: meta[2], z0: meta[3], s: meta[4], hasSettle: !!meta[5], keep, epoch, portals, far, meta };
+  },
+};
+Object.assign(Settle, BlockRec);
 Lv.def('block', {
   lv: 'B',
   reads: { cross: 0, dist: LV_G, region: LV_S.R },

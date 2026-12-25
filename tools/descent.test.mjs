@@ -27,7 +27,10 @@ for (const site of kinds) for (const seed of seeds(many(3), 41 + KINDS.indexOf(s
   const cx0 = Math.floor((-W.SLOT * 1.5) / 16), cx1 = Math.ceil((T.lx + W.SLOT * 1.5) / 16), cz0 = Math.floor(T.lz / 16), cz1 = Math.ceil((W.SLOT + 190) / 16);
   const n = Math.max(cx1 - cx0, cz1 - cz0), D = dense(L, cx0, cz0, n), { a, NX, NZ } = D, HY = D.H, X0 = D.X0, Z0 = D.Z0;
   const at = (x, y, z) => y < 0 ? 1 : y >= HY ? 0 : a[(y * NZ + z) * NX + x];
-  const solid = b => b && L.transp[b] !== 2 && !L.plant[b], water = b => b && L.transp[b] === 2;
+  // (leaves let the walker through: a point of the rim closed in by the boughs of a giant tree that hang to the ground is a thicket on the
+  // top of the cliff, not a face without a way down: seed 169673908 at -168,239)
+  const leaf = b => L.nat && L.nat[b] === 2 && L.pal[b] && L.pal[b][0] === W.MAT.leaves;
+  const solid = b => b && L.transp[b] !== 2 && !L.plant[b] && !leaf(b), water = b => b && L.transp[b] === 2;
   const clear = (x, y, z) => { for (let k = 0; k < H; k++) if (solid(at(x, y + k, z))) return false; return true; };
   const stand = (x, y, z) => { const u = at(x, y - 1, z); return (solid(u) || water(u) && !water(at(x, y, z))) && clear(x, y, z); };
   // walk from everything below the rim (LG - 15 and lower: the beach, the valley floor, the water around a rock)

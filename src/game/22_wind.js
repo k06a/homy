@@ -12,12 +12,15 @@
 //    down as it passes, and is gone. The fronts are a frozen pattern carried by the wind (Taylor's hypothesis of frozen turbulence, 1938):
 //    a lattice of cells in the frame that travels downwind by way(t) (and a little across, side(t)); a cell holds one front or none (blob), all of it inside the cell, so a
 //    place asks ONE cell. The profile along the wind is that of a real gust front: it comes in sharply and dies down slowly.
+//  - WAVES (the place and the clock): the gusts of a few metres that run over a canopy as light bands (WAVE, 19_gust.js): a frozen
+//    pattern carried downwind by the wind run, wave(x, z, t) in 0 … 1. It lies along dir0 and drifts across with the wandering heading, so
+//    a turn of the wind never swings the pattern about a far origin.
 // Outside a world (the start screen, the catalog) the clock is one of its own. The numbers of the fronts (GUST) and the shader's part
 // (WIND_GLSL) are in 19_gust.js: the shaders are made before this file.
 const Wind = {
   k: 1, wx: 0, t: 0, t0: 0, seed: 0, dir0: 0, dir: 0, s: 0, s0: 0, g: 0, turn: 0, ex: 1, ez: 0,
   u: new Float32Array(4), ph: new Float32Array(2), cl: new Float32Array(2),
-  gs: new Float32Array(16), gf: new Float32Array(4),   // the fronts round the eye for the shader (fronts)
+  gs: new Float32Array(16), gf: new Float32Array(4), wv: new Float32Array(12),   // the fronts and the waves round the eye for the shader (fronts, under)
   o: { x: 1, z: 0, s: 0, g: 0 }, e: { x: 1, z: 0, s: 0, g: 0 }, _b:   // o: the answer of at() when no place for it is given; e: the wind at the eye this frame
   { af: 0, cc: 0, b: 1, A: 0 },
   // every world has its own climate: how windy it is on the whole and where the wind mostly blows from come from the seed;
@@ -94,6 +97,27 @@ const Wind = {
     }
     return g;
   },
+  // THE WAVES. adrift — how far the pattern has gone along dir0 and across it by t, in closed form: along with the wind run, across by the
+  // sine of the heading's wander (its two slow terms, integrated)
+  adrift(t, o) { const c = WAVE.c1 * this.k; o[0] = WAVE.c0 * t + c * this.run(t); o[1] = -c * .12 * (.78 / .008 * Math.cos(t * .008 + 2.1) + .33 / .031 * Math.cos(t * .031)); return o; },
+  // the lattice of layer n under a point (la along, lc across) at t, as the shader is told it: the cell and the place in it
+  under(n, la, lc, t, o, i) {
+    const D = this.adrift(t, this._d || (this._d = [0, 0])), L = WAVE.L[n], v = WAVE.v[n], a = (la - D[0] * v) / L[0], c = (lc - D[1] * v) / L[1], fa = Math.floor(a), fc = Math.floor(c), M = WAVE_M + 1;
+    o[i] = (fa % M + M) % M; o[i + 1] = a - fa; o[i + 2] = (fc % M + M) % M; o[i + 3] = c - fc; return o;
+  },
+  // the noise of a layer q cells (along, across) from the point o was made for: the shader's wvN, line for line
+  lay(n, qa, qc, o, i) {
+    const L = WAVE.L[n], u = qa / L[0] + o[i + 1], v = qc / L[1] + o[i + 3], x = Math.floor(u), y = Math.floor(v), p = o[i] + x, r = o[i + 2] + y, H = (a, b) => hash2(a & WAVE_M, b & WAVE_M, n + 1);
+    let f = u - x, g = v - y; f *= f * (3 - 2 * f); g *= g * (3 - 2 * g); const a = H(p, r), b = H(p, r + 1); return (a + (H(p + 1, r) - a) * f) * (1 - g) + (b + (H(p + 1, r + 1) - b) * f) * g;
+  },
+  crest(a, b, c) { const W = WAVE, S = (l, h, x) => { x = clamp((x - l) / (h - l), 0, 1); return x * x * (3 - 2 * x); }; return S(W.n0, W.n1, W.mix * a + (1 - W.mix) * b) * (W.lull + (1 - W.lull) * S(.3, .7, c)); },
+  // the wave at a place and moment, 0 … 1: how far a gust lays the canopy over there
+  wave(x, z, t) {
+    const la = x * this.ex + z * this.ez, lc = z * this.ex - x * this.ez, o = this._w || (this._w = [0, 0, 0, 0]);
+    return this.crest(this.lay(0, 0, 0, this.under(0, la, lc, t, o, 0), 0), this.lay(1, 0, 0, this.under(1, la, lc, t, o, 0), 0), this.lay(2, 0, 0, this.under(2, la, lc, t, o, 0), 0));
+  },
+  // the same from what the shader is given (wv, about the origin of gf): waveAt of WIND_GLSL
+  waves(x, z) { const f = this.gf, qx = x - f[2], qz = z - f[3], a = qx * f[0] + qz * f[1], c = qz * f[0] - qx * f[1], w = this.wv; return this.crest(this.lay(0, a, c, w, 0), this.lay(1, a, c, w, 4), this.lay(2, a, c, w, 8)); },
   // The wind of this frame at the eye. Everything here is worked out from the clock: dt only runs the clock of the screens without a world.
   tick(dt) {
     const W = typeof Walk !== 'undefined' ? Walk : null, inW = W && W.w && W.w.inf, t = this.t = inW ? Wx.clock() : (this.t0 += dt), k = this.k, P = inW && W.p;
@@ -105,6 +129,7 @@ const Wind = {
     this.turn = (R / .6) % 4096;   // how far a pinwheel has turned
     this.u[0] = Math.cos(d); this.u[1] = Math.sin(d); this.u[2] = this.s0; this.u[3] = t % 4096;   // the shader: the slow wind; the fronts come with gs
     this.fronts(x, z, t);
+    const f = this.gf, oa = f[2] * f[0] + f[3] * f[1], oc = f[3] * f[0] - f[2] * f[1]; for (let n = 0; n < 3; n++) this.under(n, oa, oc, t, this.wv, n * 4);
   },
   // the heading (radians about y, in the frame of a placed item) of a vane, a flag or a sock that turns its tail downwind, by the wind
   // at its place: the item's local +x goes where the wind blows; flutter — how much it shakes in the gusts
