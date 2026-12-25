@@ -215,7 +215,7 @@ Object.assign(Town, {
     if (ns == null) this.placeRoute(c, dt);
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall');
     if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false;
-    this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
+    why = this.heldBy(c, why); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
     return true;
   },
   placeRoute(c, dt) {

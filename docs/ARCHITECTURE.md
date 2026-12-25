@@ -2900,7 +2900,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   car stood for as long as the animal did (57 s with seven cars behind it at the end of a road), and the look for walls, which
   compared "no wall" with "no limit" (the same number), called every car with a free way one before a wall: a car that stood for
   anything unnamed honked at a wall and, in the end, would have rammed the air. Now a judge that stops the car names its reason
-  (`Town.heldBy`: who the driver waits for, when nothing nearer was named), and a wall is a wall the look ahead saw. Enforced by
+  (`Town.heldBy`: who the driver waits for, when nothing nearer was named, or whom the clearance steering of the
+  body slowed down for: `Occ.avoid`, `c.yw`), and a wall is a wall the look ahead saw. Enforced by
   `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
   lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
   standing at one of the places, told of a wall all that time).

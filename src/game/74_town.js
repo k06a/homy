@@ -386,7 +386,7 @@ const Town = {
       Pilot.speed(c, vt, dt, PILOT_TR); c.x += c.dir * c.v * dt; c.dist += c.v * dt;
       if (dt) { c.z += (lz - c.z) * Math.min(1, dt * 2); c.yaw = _turn(c.yaw, c.dir * Math.PI / 2, dt * 2); } this.place(c, dt);
     }
-    this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
+    this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); why = this.heldBy(c, why); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
   },
   looks(c, sl) { c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl); return c; },
   wear(u, it) { u.it = it; if (u.inst) u.inst.it = it; if (u.instA) u.instA.it = it; if (u.instB) u.instB.it = it; },
@@ -434,7 +434,9 @@ const Town = {
     const near = Math.hypot(c.x - p.x, c.z - p.z) < 26; c.hail -= dt; c.hailT += dt; if (near && c.hail < 4 && c.hailT < 40) c.hail = 4;
     return c.hail > 0;
   },
-  heldBy(c, why) { return !why && c.wq && c.wq.no ? c.wq : why; },
+  // who holds the car up when the look ahead names nobody: whoever one of the driver's other senses slows down for, those near the way
+  // (Pilot.life, c.wq) or those beside the body (Occ.avoid, c.yw). Every sense that can stop a car says who it was, or nobody sends them off
+  heldBy(c, why) { return why ? why : c.wq && c.wq.no ? c.wq : c.yw && c.yw.no ? c.yw : why; },
   beep(c, dt, p, blocked, wall) {
     if (!blocked) { c.stopT = 0; if (!c.ram) c.wallT = 0; return; }
     c.stopT += dt; c.honkT -= dt;

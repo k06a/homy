@@ -1,4 +1,5 @@
 // A car at the end of its road always has somewhere to go on to (74_town.js: Town.stepRoute, roadIn, roam, rdTurn),
+// @parts ONLY=123,5
 // in headless Chrome:   node tools/rdend.test.mjs
 // A road between towns ends at the edge of a settlement. A car of its stream that comes there before the eyes drove on to a stall left to
 // strangers when one was free and the way to it clear; otherwise it pulled up in its lane and waited for good, and so did every car
@@ -29,7 +30,8 @@ await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.tot
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, +(process.env.SEED || 20261129));
 await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(3000);
 const fails = [];
-
+// (the world of this test runs in one script, so no worker can answer in it: a model is drawn where it is asked for)
+await page.evaluate(() => { G.Bake.soft = make => make(); });
 
 // every road end within reach: a planned town with streets and a gate (1), a village (2)
 await page.evaluate(PAGE_GAUGE);   // (the gauge of tools/cost.mjs in the page: gaugeMs)
@@ -43,7 +45,7 @@ const ends = await page.evaluate(() => {
   }
   A.sort((a, b) => a.d - b.d); B.sort((a, b) => a.d - b.d); window.EA = A; window.EB = B; return { town: A.length && A[0].name, vill: B.length && B[0].name };
 });
-const ONLY = +(process.env.ONLY || 0);   // (one part alone, while working on it: ONLY=5)
+const ONLY = process.env.ONLY || '';   // (some parts alone: ONLY=123 are the first three)
 if (!ends.town || !ends.vill) { console.log('FAIL: no road into a town with streets, or no track into a village', JSON.stringify(ends)); process.exit(1); }
 
 // the player stands by the end of lane o, the frames run for `sec` seconds of the game; what the cars of the stream do meanwhile:
@@ -113,7 +115,7 @@ const watch = (which, sec, o) => page.evaluate(async (which, sec, o, REF) => {
 }, which, sec, o, COST_REF);
 
 // 1. a town with every stall taken, three minutes of the morning peak at its gate
-if (!ONLY || ONLY === 1) {
+if (!ONLY || ONLY.includes('1')) {
   const r = await watch(0, 180, { full: 1, fresh: 1 });
   console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back, ${r.way} still in the lane when the time was up; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
   if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
@@ -146,7 +148,7 @@ if (!ONLY || ONLY === 1) {
 }
 
 // 2. a village: whoever comes down the track turns round and drives back: one alone, two in a row
-if (!ONLY || ONLY === 2) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
+if (!ONLY || ONLY.includes('2')) for (const [what, make, sec] of [['one alone', [{ at: 300 }], 120], ['another alone', [{ at: 300 }], 120], ['two in a row', [{ at: 300 }, { at: 420 }], 200]]) {
   const r = await watch(1, sec, { make, fresh: 1 });
   if (r.err) { fails.push(`2 (${what}): ${r.err}`); continue; }
   console.log(`2. ${r.name}, ${what}: ` + r.cars.map(c => c.kind + (c.t != null ? ` ${c.how || 'turned'}, on its way back after ${c.t.toFixed(0)} s` : ' did not turn back ' + JSON.stringify(c))).join('; ') + `; the longest anybody stood in the lane ${r.stand} s; taken away in sight: ${r.gone}`);
@@ -157,7 +159,7 @@ if (!ONLY || ONLY === 2) for (const [what, make, sec] of [['one alone', [{ at: 3
 }
 
 // 3. over the net: the row of a car that drives on along the streets, and of one that has turned back, makes the same one on a device that has none
-if (!ONLY || ONLY === 3) {
+if (!ONLY || ONLY.includes('3')) {
   const r = await page.evaluate(async () => {
     const W = G.Walk, T = G.Town, N = G.Net, p = W.p, out = {};
     const again = (c, what) => {
@@ -189,11 +191,12 @@ if (!ONLY || ONLY === 3) {
 // the strip between the two stopped the car with no reason told, so nobody sent it off the road, the car stood for as long as the
 // animal did (57 s with seven cars behind it in a run of part 1), and a car that stands with its way free was told it stood at a wall
 // (the honk at a wall, later the ram). side: cells from the middle of the lane, + to one side, − to the other; 0: in the lane
-if (!ONLY || ONLY === 5) {
+if (!ONLY || ONLY.includes('5')) {
   const r = await page.evaluate(async () => {
     const W = G.Walk, T = G.Town, F = G.Fauna, p = W.p, E = EA[0], P = T.rdPath(E.r, E.dir, 0), Q = T.rdQ(P, E.r, E.dir, 0), out = [];
     const sA = P.n - 190, e = sA - 20, px = P.x[e] + 16, pz = P.z[e] + 16, py = T.hAt(P.x[e], P.z[e], P) + 24, here = () => { p.fly = true; p.x = px; p.z = pz; p.y = py; p.vy = 0; };
-    const walks = i => i.meta && i.meta.animal && i.meta.animal.move === 'walk' && i.meta.animal.speed > 0 && i.model && i.state === 2, it = G.Lib.items.find(i => i.id === 'sheep' && walks(i)) || G.Lib.items.find(walks);   // (one that can walk off: a thing with no speed is a figure) if (!it) return { err: 'no animal that walks in the library' };
+    const walks = i => i.meta && i.meta.animal && i.meta.animal.move === 'walk' && i.meta.animal.speed > 0 && i.model && i.state === 2, it = G.Lib.items.find(i => i.id === 'sheep' && walks(i)) || G.Lib.items.find(walks);   // (one that can walk off: a thing with no speed is a figure)
+    if (!it) return { err: 'no animal that walks in the library' };
     const dx = P.x[sA + 1] - P.x[sA], dz = P.z[sA + 1] - P.z[sA], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
     here(); for (let i = 0; i < 900 && (i < 60 || !F.loaded(P.x[sA], P.z[sA])); i++) { W.update(1 / 30); here(); if (i % 20 === 19) await new Promise(r => setTimeout(r, 30)); }   // (the land by the lane: an animal on land not loaded is put away)
     for (const side of [-5, 0, 5, 6, 6.5, 7, 7.5, 8]) {   // (cells from the middle of the road. The lane lies to one side of it: the last five places step across the edge of what a car's own body takes there)

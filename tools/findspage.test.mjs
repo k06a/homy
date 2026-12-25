@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const puppeteer = (await import('puppeteer-core')).default;
+import { NODRAW, DRAW } from './shots/lib.mjs';
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
@@ -30,8 +31,9 @@ try {
   // ----- found by aim: only what the mark in the middle of the screen rests on is found, what is merely in view is not. The clock of the
   // book is run by hand (a software renderer draws a frame a second); the eye of the aim is the eye of the last drawn frame -----
   const run = `(() => { const F = G.Finds, p = G.Walk.p; for (let i = 0; i < 400; i++) F.tick(.05, p); return F.n; })()`;
-  await until('G.Walk.w.insts.some(Boolean)', 'a thing of the home');
-  await ev(`(() => { const W = G.Walk, p = W.p, i = W.w.insts.find(Boolean), m = i.it.model.size, A = window.AIM = [i.x + m[0] / 32, i.y + m[1] / 32, i.z + m[2] / 32, i.it.id];
+  const OPEN = `G.Walk.w.insts.find(i => i && (i.it.id === 'mailbox' || i.it.id === 'lantern_post'))`;   // (a thing in the open, before the gate: the first of the list is a door in its wall)
+  await until('G.Walk.w.insts.length > 60 && !!' + OPEN, 'the things of the home');
+  await ev(`(() => { const W = G.Walk, p = W.p, i = ${OPEN}, m = i.it.model.size, A = window.AIM = [i.x + m[0] / 32, i.y + m[1] / 32, i.z + m[2] / 32, i.it.id];
     p.fly = true; p.x = A[0] + 5; p.z = A[2] + 5; p.y = A[1] + 6; p.vy = 0; p.yaw = Math.atan2(A[0] - p.x, A[2] - p.z) + 2; p.pitch = 0; return 1; })()`);
   const looks = `(() => { const c = G.Walk.cam, A = window.AIM, p = G.Walk.p, d = [A[0] - c.eye[0], A[1] - c.eye[1], A[2] - c.eye[2]], l = Math.hypot(...d), r = c.ray(0, 0); return Math.hypot(c.eye[0] - p.x, c.eye[2] - p.z) < 3 ? (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / l : -2; })()`;
   await until(looks + ' > -1 && ' + looks + ' < .5', 'a frame that looks past the thing');
@@ -65,6 +67,7 @@ try {
 
   // ----- whatever does not fit scrolls: under a finger, under the wheel, and with the mouse given back -----
   const cdp = await page.createCDPSession(); await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  await ev(NODRAW);   // (a finger is answered between two frames, and a furnished home takes a software renderer seconds a frame)
   const drag = async (sel, dy) => {   // a finger put on the middle of sel and moved by dy
     const r = await ev(`(() => { const b = document.querySelector('${sel}').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`), pt = y => ({ touchPoints: [{ x: r[0], y, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...pt(r[1]) });
@@ -88,6 +91,7 @@ try {
   assert.ok(await top() > 40, 'a finger scrolls the sections: ' + await top());
   // the same law for every panel: the touch guard of the page asks what really scrolls, it keeps no list of panels
   assert.ok(await ev(`(() => { const L = [...document.querySelectorAll('#hud *')].filter(e => { const s = getComputedStyle(e); return e.offsetParent && /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1; }); return L.length > 0 && L.every(e => G.scrollsAt(e)) && !G.scrollsAt(document.querySelector('#look')); })()`), 'whatever overflows on the screen is let to scroll, the view of the world is not');
+  await ev(DRAW);
   await page.setViewport({ width: 1000, height: 700 }); await sleep(300);
   await ev(`document.querySelector('#finds [data-act=fd-sec][data-k=animal]').click(); 1`);
   await until(`[...document.querySelectorAll('#finds .fc img')].filter(i => i.src.startsWith('data:image')).length > 3`, 'the pictures in view are drawn');

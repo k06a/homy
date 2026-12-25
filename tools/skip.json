@@ -123,21 +123,21 @@
   "since": "2026-12-25",
   "why": "does not end within 25 minutes on a runner (killed in three runs of three)"
  },
- "rdend": {
+ "rdend:123": {
   "since": "2026-12-25",
-  "why": "no traffic in the sample, and a car stands 40 s behind a sheep beside its lane"
+  "why": "part 1 has the defect of rdstream: too few cars come down the lane in three minutes; in part 2 one of two pickups in a row stands at the end of a village track and does not turn back; part 3 needs a car that has turned back in the traffic of the moment"
  },
  "rdfar": {
   "since": "2026-12-25",
-  "why": "by the luck of the traffic on a runner: no car comes into the circle in 75 s, or two far cars stand 2.5 cells under their road"
+  "why": "by the luck of the traffic: 2 of 17 far cars stand 2.5 cells under their road (Königsstadt), the bound is one in ten"
  },
  "rdstream": {
   "since": "2026-12-25",
-  "why": "no traffic in the sample (0 cars on the lanes)"
+  "why": "a real defect: a lane shorter than the circle and the lanes out of the town the player is in get no new cars; with them given, the streets of the town jam in three minutes"
  },
  "roadin": {
   "since": "2026-12-25",
-  "why": "no traffic in the sample (0 cars seen)"
+  "why": "no traffic in the sample (0 cars seen): the defect of rdstream"
  },
  "shroom": {
   "since": "2026-12-25",
