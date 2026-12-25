@@ -68,8 +68,8 @@ if (cmd === 'test') {
   // of the next one (seed 101 at 6996,-2666). No step in any grade line, and every loop meets the holds of its line (Rail.unmet)
   {
     // the runs of a track along a road in the worlds below: a ceiling that only falls.
-    const SIDE_KNOWN = 2;
-    const SHARP_KNOWN = 10;
+    const SIDE_KNOWN = 1;
+    const SHARP_KNOWN = 2;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
     const { lanes } = await import('./critics/rails.mjs');
     for (const k of ['LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
