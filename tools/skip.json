@@ -75,6 +75,10 @@
   "since": "2026-12-25",
   "why": "the button of the log cannot be pressed"
  },
+ "lotw": {
+  "since": "2026-12-25",
+  "why": "the outbuildings of a guest have no furniture, five minutes after the walk began"
+ },
  "mem:computer": {
   "since": "2026-12-25",
   "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
