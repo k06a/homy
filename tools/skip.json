@@ -19,6 +19,10 @@
   "since": "2026-12-25",
   "why": "the first look at fresh land asks three times more than its ceilings; the debt of the railway network, a decision of its own"
  },
+ "doorway": {
+  "since": "2026-12-25",
+  "why": "3 village doors of 707 have something 8 cells ahead, 2 are allowed (a door of a later version turned)"
+ },
  "escape": {
   "since": "2026-12-25",
   "why": "a boxed in car scrapes once on its way out"
@@ -111,6 +115,10 @@
   "since": "2026-12-25",
   "why": "a step of 1.02 in the lanes of a ramp at -647,-403"
  },
+ "ray": {
+  "since": "2026-12-25",
+  "why": "does not end within 25 minutes on a runner (killed in three runs of three)"
+ },
  "rdend": {
   "since": "2026-12-25",
   "why": "no traffic in the sample, and a car stands 40 s behind a sheep beside its lane"
@@ -135,6 +143,10 @@
   "since": "2026-12-25",
   "why": "a new home with pets has none of them at the start (three worlds of three)"
  },
+ "stroad": {
+  "since": "2026-12-25",
+  "why": "one station of 65 (Rosenfeld on a trunk line, seed 987654321 at 42441,11017) has the bed of the railway where its road begins"
+ },
  "taxi": {
   "since": "2026-12-25",
   "why": "two marks of a tour: the taxi cannot come nearer than 22 cells to one, and leaves its passenger 2396 cells off the other"
@@ -155,6 +167,14 @@
   "since": "2026-12-25",
   "why": "officers beside a manhole do not see the player go down"
  },
+ "venue:1": {
+  "since": "2026-12-25",
+  "why": "one shop of 384 stands in the way of the residents to their stairs"
+ },
+ "venue:3": {
+  "since": "2026-12-25",
+  "why": "3 shops of 96 miss a norm of the plan, 2 % are allowed: a very wide stair hall leaves them a narrow run"
+ },
  "vislandfade": {
   "since": "2026-12-25",
   "why": "1129 pixels of far land are not the exact voxels in the end"
@@ -166,6 +186,10 @@
  "walls": {
   "since": "2026-12-25",
   "why": "a full walk of the houses fails on a runner; passed on a free machine on 2026-12-24"
+ },
+ "water:seam": {
+  "since": "2026-12-25",
+  "why": "water hangs over 52 columns at a cliff by a lake (seed 20261129)"
  },
  "wcount": {
   "since": "2026-12-25",

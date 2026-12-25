@@ -61,6 +61,8 @@ try {
   console.log('guest: cells of the lot', gst[0], 'wrong', gst[1], gst[2]);
   assert.equal(gst[1], 0, 'the guest sees the lot of the owner');
   // the furniture of the outbuildings stands inside their walls: the cell under every piece of furniture in an outbuilding is its floor
+  // (the things of a home come some seconds after its walls: wait for the first of them in an outbuilding)
+  await until('(() => { const w = G.Walk.w, outs = w.lot.meta.outs || []; return w.insts.some(i => i && !i.tmp && outs.some(o => i.x >= o.x0 && i.x <= o.x1 && i.z >= o.z0 && i.z <= o.z1)); })()', 'the things of the outbuildings');
   const furn = await ev(`(() => { const w = G.Walk.w, outs = w.lot.meta.outs || []; let n = 0, open = 0;
     for (const i of w.insts) { if (!i || i.tmp) continue; const o = outs.find(o => i.x >= o.x0 && i.x <= o.x1 && i.z >= o.z0 && i.z <= o.z1); if (!o) continue; n++;
       let roof = false; for (let y = i.y + 8; y < i.y + 120 && !roof; y++) if (w.get(i.x, y, i.z)) roof = true; if (!roof) open++; }

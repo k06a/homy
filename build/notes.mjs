@@ -10,6 +10,8 @@ export const NOTES = {
       "🛣️ Дороги огибают аэродромы плавно: крутые углы стали дугами, в которые вписывается автобус",
       "🏙️ Город на склоне снова соединён с дорогой: улица вокруг площади обрывается только у воды",
       "🚗 Водитель, прижатый к стене, отъезжает ползком и не ломает соседний дом",
+      "🚉 Поезд больше не проваливается там, где сходятся две железные дороги, и станция не оказывается под мостом",
+      "👥 В общей игре снова видно, кто сидит в машине у друга",
     ],
     en: [
       "🚜 The barn of a farm stands inside its fence and its door looks out of the gate: the fence ran through the wall and nobody could come in",
@@ -17,6 +19,8 @@ export const NOTES = {
       "🛣️ Roads go round airfields smoothly: sharp corners became arcs a bus drives round",
       "🏙️ A town on a slope is joined to its road again: the street round the square breaks off at water only",
       "🚗 A driver pressed against a wall creeps away from it and does not break the next house",
+      "🚉 A train no longer drops where two railways meet, and no station ends up under a bridge",
+      "👥 In a shared game you see again who sits in a friend's car",
     ],
   },
   740: {

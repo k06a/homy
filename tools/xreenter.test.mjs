@@ -17,12 +17,12 @@ import { game, land, house } from './gen/lib.mjs';
 const W = await game(), { Roads, Xplan, Seaway, Seed } = W, E = process.env, V = !!E.V;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
 const CASES = [
-  { name: 'seed 4242, the village at -7472,11932', spec: { seed: 4242, gw: 114 }, at: [-7822, 12246] },
+  { name: 'seed 4242, the village at -7472,11932', spec: { seed: 4242, gw: 122 }, at: [-7822, 12246] },
   { name: 'seed 7084201 desert, the flight of build 609', code: '01eaa9186c0000431c200020a1804208020e000000000000000000009645260080', at: [35128, -2789] },
 ];
 const sig = N => { const o = []; if (N.xn) for (const [k, nd] of N.xn) { const j = nd.J.get(k); o.push(k + ' ' + (j ? [j.ty, j.up, j.yA.toFixed(2), j.yB.toFixed(2), j.isl.length].join(',') : 'none')); } return o.sort(); };
 for (const c of CASES) {
-  let spec = c.spec; if (c.code) { const d = Seed.dec(c.code); if (!d.ok) { fail(`${c.name}: the seed string does not read`); continue; } spec = { seed: d.seed, ...d.P }; }
+  let spec = c.spec; if (c.code) { const d = Seed.dec(c.code); if (!d.ok) { fail(`${c.name}: the seed string does not read`); continue; } spec = { seed: d.seed, ...d.P }; for (const k of ['gh', 'gl', 'gw']) spec[k] = Math.max(spec[k] | 0, W.GFLOOR[k]); }   // (its version is below the floor now: the same place in the oldest world there is)
   const hs = house(W, spec), [x, z] = c.at, R = 480, S = 96, t0 = Date.now(); Xplan.void = 0;
   const read = first => { const T = land(W, spec, hs).L.T; T.q = 0; const N = T._rn || Roads.init(T); if (first) first(T); const h = []; for (let dz = -R; dz <= R; dz += S) for (let dx = -R; dx <= R; dx += S) h.push(T.at(x + dx, z + dz)); return { T, N, h }; };
   let a = null, b = null;
@@ -40,7 +40,7 @@ for (const c of CASES) {
   if (Xplan.void) fail(`${c.name}: ${Xplan.void} junctions asked while they were planned by something that is no harbour`);
 }
 { // 4. the cell that fails once
-  const spec = { seed: 4242, gw: 114 }, T = land(W, spec).L.T; T.q = 0; const N = T._rn || Roads.init(T), all = Roads.all, page = Roads.page, fl = W.Guard.fail; let calls = 0, told = 0, threw = 0;
+  const spec = { seed: 4242, gw: 122 }, T = land(W, spec).L.T; T.q = 0; const N = T._rn || Roads.init(T), all = Roads.all, page = Roads.page, fl = W.Guard.fail; let calls = 0, told = 0, threw = 0;
   Roads.all = function (T2, N2, x0) { if (x0 === 3 * W.ST_G) { calls++; throw new Error('a cell that cannot be made'); } return all.apply(this, arguments); };
   try { T.at(3 * W.ST_G + 500, 500); } catch (e) { threw++; }
   if (!threw || calls !== 1) fail(`in a test the throw of a cell goes on: ${threw} throws in ${calls} calls`);

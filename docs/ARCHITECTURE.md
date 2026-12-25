@@ -176,6 +176,11 @@ trains until nobody waits:
    sides. Any other conflict is a real one: the PR leaves the queue with the files named.
 2. **The tests**: every test (`tests.yml`: bundle check, 18 shares, about 25 minutes) on the tip of the train, which is exactly the
    state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
+   Every run of the shares does the same by itself (`RETRY=1`, tools/test.mjs). A test that is known to fail waits in `tools/skip.json`
+   with the day and the reason: the shares leave it out, the summary of the run lists it, and the list only gets shorter
+   (`tools/skip.test.mjs`). A bar in milliseconds is measured on a free machine; on a runner, where tests share the cores, it only
+   catches a growth of several times. The bundle check compares what is in the page (`build/same.mjs`), not its bytes: zlib packs one
+   text into other bytes on another processor.
 3. **Green**: main moves to the tip, every PR of the train shows as merged, Pages deploys and the release screenshots start. The queue
    writes on each PR which build it became.
    **Red**: the failing tests are run on each step of the train; the first PR that turns them red leaves the queue with their names,

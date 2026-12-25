@@ -209,7 +209,8 @@ function ways() {
     const K1 = world(W, seed, { spec: { site, gw: GW } }), B = scan(K1.T, 1).reverse(); forget(K1);
     const key = L => L.map(o => [o.t.x, o.t.z, o.t.y, o.t.H, o.t.sp, o.t.he | 0, o.t.rd | 0].join()).join(';');
     if (key(A) !== key(B)) fail(`${id}: the trees of the land differ by the order they are asked in`);
-    const K0 = world(W, seed, { spec: { site, gw: W.MEET5_GW - 1 } }), O = scan(K0.T); forget(K0); forget(K);
+    // (the same version of the world with this one law off: an old version differs in its fields and its towns too, and so in its trees)
+    const five = Meet.five; let O; Meet.five = () => false; try { const K0 = world(W, seed, { spec: { site, gw: GW } }); O = scan(K0.T); forget(K0); } finally { Meet.five = five; } forget(K);
     for (const o of O) { old.n++; if (o.t.rd) old.rd++; if (o.lv >= 0) { old.over++; if (o.base < o.lv) old.cut++; } }
     if (A.length < O.length) fail(`${id}: the ways took trees away: ${O.length} before the law, ${A.length} with it`);
   }

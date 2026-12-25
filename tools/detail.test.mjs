@@ -104,7 +104,8 @@ else ok(eaves > 100 && gmiss / gcell < .03, `6. ${eaves} eaves that are no party
 ok(chim > 20 && !chimLow, `6. ${chim} chimneys, each ends 3 cells or more over its ridge under a crown${chimLow ? ' but ' + chimLow + ': ' + first.chim : ''}`);
 ok(sky > 10 && roofT > 20 && canop > 10 && land > 20, `6. also made: ${sky} cells of roof windows, ${roofT} things on flat roofs, ${canop} canopies, ${land} landings`);
 console.log('   per style: ' + Object.keys(stat).map(k => `${k} ${(stat[k].box / stat[k].b).toFixed(1)}`).join(', ') + ' boxes a building');
-ok(nbox / nb <= 40 && maxBox <= 600 && ms / nb < .5, `8. ${(nbox / nb).toFixed(1)} boxes a building (at most ${maxBox}; ${(nbox * 28 / nb).toFixed(0)} bytes), ${(ms / nb * 1000).toFixed(0)} µs to plan one (bars: 40 boxes, 600, 500 µs)`);
+const MS = process.env.GITHUB_ACTIONS ? 2 : .5;   // (a runner of GitHub shares its cores: 825 µs there where a free machine takes 450; the defect this bar was written for took 3400)
+ok(nbox / nb <= 40 && maxBox <= 600 && ms / nb < MS, `8. ${(nbox / nb).toFixed(1)} boxes a building (at most ${maxBox}; ${(nbox * 28 / nb).toFixed(0)} bytes), ${(ms / nb * 1000).toFixed(0)} µs to plan one (bars: 40 boxes, 600, ${MS * 1000} µs)`);
 if (pin) ok(hs === pin, `9. the finish of a world of version ${GW} is the one that version was released with (${hs})`);
 if (one) { ok(calls > 300 && !left && !stub, `10. one pass: ${calls} masses with eaves went through Detail.rain, every piece of rain comes out of it${left ? ' but ' + left + ': ' + first.left : ''}, with the law off none is left${stub ? ' but ' + stub + ': ' + first.stub : ''}`);
   ok(pchk > 100 && !pbad, `10. ${pchk} downpipes read against the drawn blocks: each in air before a whole wall${pbad ? ' but ' + pbad + ': ' + first.pwall : ''}`);
