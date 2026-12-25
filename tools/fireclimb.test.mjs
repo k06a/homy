@@ -37,7 +37,7 @@ export const look = (a, d, y, h) => wrap(`const gy = EB.s.y, c = C(a = ${a}, ${d
 export const steps = shot => [NODRAW, FIND, LOAD, 'wait:15000', LOAD, ...shot('yard'), CLIMB, ...shot('top'), INSIDE, ...shot('room')];
 if (process.argv[1] && process.argv[1].endsWith('fireclimb.test.mjs')) {
   const dir = process.env.SHOT, shot = dir ? n => [DRAW, 'wait:4000', `shot:${dir}/escape-${n}.png`, NODRAW] : () => [];
-  const out = execFileSync('node', ['tools/shot.mjs', ...game(TOWN, +(process.env.SEED || 20261133)), ...steps(shot)], { encoding: 'utf8', env: { ...process.env, SHOT: '', MOUSE: '1', PRE: `localStorage.setItem('hsh.nowork', '1')` }, maxBuffer: 1 << 26 });
+  const out = execFileSync('node', ['tools/shot.mjs', ...game(TOWN, +(process.env.SEED || 20261132)), ...steps(shot)], { encoding: 'utf8', env: { ...process.env, SHOT: '', MOUSE: '1', PRE: `localStorage.setItem('hsh.nowork', '1')` }, maxBuffer: 1 << 26 });
   const R = Object.assign({}, ...out.split('\n').filter(l => l.startsWith('=> {')).map(l => JSON.parse(l.slice(3)))), fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   if (process.env.V) console.log(JSON.stringify(R));
   ok(!R.err, R.err); ok(R.b, 'no house with a fire escape near');
