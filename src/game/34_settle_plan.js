@@ -522,8 +522,8 @@ yield 'footpaths';
         const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z0 = t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2;
         const z = o ? o.z : P.ep ? Epoch.band(P, zn, ox + px, oz + pz) : zn ? Urban.band(zn, z0) : z0, q = Arch.next(A.K, st.A, z, rnd, zn && A.K.shopLot ? Urban.shopLot(zn) : undefined);
         if (o && o.sb != null) q.sb = o.sb;
-        const fr = o && o.fr || null;
-        const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr);
+        const fr = o && o.fr || null, ok = r => r && o && o.ok && !o.ok(r, q.g) ? null : r;
+        const r = ok(place(px, pz, q.w, q.d, q.sb, q.g, fr)) || ok(place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr));
         if (r && zn) {
           const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75; P.epX = ox + px; P.epZ = oz + pz;
           mark(r, q.g); A.lotB(r, q, z); P.zone = null; P.epX = P.epZ = 0;
@@ -571,8 +571,8 @@ yield 'footpaths';
     const near = (x, z, v, r) => m[z * S + x - r] === v || m[z * S + x + r] === v || m[(z - r) * S + x] === v || m[(z + r) * S + x] === v;
     for (let i = 0, n = Math.round(S * S / (kind === 2 ? 900 : 650)); i < n; i++) {
       const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
-      // (since MEET3_GW a tree the place plants is a proposal: where it stands and in what form is searched with everything that
-      // stands there when the plan is whole, Meet.grow2; before it, a point near a house, a way or a field was refused here)
+      // (since MEET3_GW a tree is a proposal, settled when the plan is whole, Meet.grow2; before it a point near a house, a way or
+      // a field was refused here)
       if (prop ? (v === YARD ? rnd() < .25 : v === 0 ? rnd() < .4 : false) : v === PARK ? false : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
         (prop || P.trees).push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
     }

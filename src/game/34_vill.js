@@ -31,6 +31,7 @@ const VIL_TOL = 10;    // how far (blocks) the land may lie from the village lev
 const VIL_FS = 16, VIL_G = 8;
 // VIL_OFF: cells from the middle line of a street to the middle of the centrepiece: half a bus (6.5), the bench and the beds round it (up to 12), and room to pass
 const VIL_OFF = 22;
+const VIL_SEE = 50;   // how far a house looks for its street
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
@@ -85,8 +86,8 @@ const Vill = {
     if (HAM) { W[2] = W[3] = W[5] = 0; W[6] += 2; }   // a hamlet: a row along a lane, a fork, a crossing or loose farms; never a heap of lanes, a green or a grid
     // a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
     // the houses of the country are never one: where villages have a vernacular, those that have none are mostly estates (36_vern.js, VERN_EST)
-    const ew = s.ve ? 0 : (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) * ((T.gw | 0) >= VERN_GW ? 8 : 1);
-    W.push(typeof Estate !== 'undefined' && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * ew : 0);
+    const ew = s.ve || typeof Estate === 'undefined' ? 0 : (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) * ((T.gw | 0) >= VERN_GW ? 8 : 1);
+    W.push(!lk && !HAM ? W.reduce((a, b) => a + b, 0) * ew : 0);
     let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
     if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
     if (typeof Estate !== 'undefined' && Estate.force && W[8] > 0) ty = 8;
@@ -362,7 +363,7 @@ const Vill = {
       const k = j * GN + i, x = gx0 + i * VIL_G, z = gz0 + j * VIL_G, f = fit(x, z), lnd = EM && EM[k] ? DL[k] : Math.max(DL[k], (f - VIL_TOL) * 6);
       D[k] = Math.max(Math.min(DR[k], lnd), Math.hypot(x - X, z - Z) - (R - 12));
     }
-    return { ty: TY, cx, cz, st, sl, sq, gr, a0, lk, est, G: { x0: gx0, z0: gz0, n: GN, D } };
+    return { ty: TY, cx, cz, st, sl, sq, gr, a0, lk, est, near: (T.gw | 0) >= VERN_GW ? 1 : 0, G: { x0: gx0, z0: gz0, n: GN, D } };
   },
   inGreen(g, x, z, m) { const a = (x - g.x) * g.ux + (z - g.z) * g.uz, b = -(x - g.x) * g.uz + (z - g.z) * g.ux, t = a / (g.L / 2 + m); return Math.abs(t) < 1 && Math.abs(b) <= (g.W / 2 + m) * Math.sqrt(1 - t * t); },
   // the point at arclength t of a polyline: [x, z, ux, uz]
@@ -390,21 +391,51 @@ const Vill = {
     const q = V.sq; if (q.r) fillDisc(Math.round(q.x - ox), Math.round(q.z - oz), q.r, SF, true);
     return [Math.round(q.x - ox), Math.round(q.z - oz), q.r || 8];
   },
+  // the four sides of the rectangle x0, z0 .. x1, z1 of the plan (the middle of each and where it looks), and how far each is from the nearest
+  // street in front of it (within 60 degrees of straight ahead, as front.test.mjs looks), VIL_SEE: none. see() adds one cell of a street
+  sides(x0, z0, x1, z1) { const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, F = VIL_SEE; return { ds: [F, F, F, F], E: [[mx, z0 - .5, 0, -1], [x1 + .5, mz, 1, 0], [mx, z1 + .5, 0, 1], [x0 - .5, mz, -1, 0]] }; },
+  see(o, x, z) {
+    for (let k = 0; k < 4; k++) { const e = o.E[k], dx = x - e[0], dz = z - e[1], a = dx * e[2] + dz * e[3]; if (a > 0 && a < o.ds[k]) { const l = Math.hypot(dx, dz); if (a >= .5 * l && l < o.ds[k]) o.ds[k] = l; } }
+  },
+  look(m, S, x0, z0, x1, z1) {
+    const F = VIL_SEE, o = this.sides(x0, z0, x1, z1), { ROAD, LINE, PATH, PLAZA, WALK } = SM;
+    for (let z = Math.max(0, z0 - F); z <= Math.min(S - 1, z1 + F); z++) for (let x = Math.max(0, x0 - F); x <= Math.min(S - 1, x1 + F); x++) {
+      const c = m[z * S + x]; if (c === ROAD || c === LINE || c === PATH || c === PLAZA || c === WALK) this.see(o, x, z);
+    }
+    return o;
+  },
   // the houses on their slots, the drives of the farms
   lots(V, o) {
-    const { ox, oz, lot, m, S, YARD, PATH } = o;
-    for (const u of V.sl) {
-      let r = null;   // the slot, or a little along the street either way (the house the grammar picks may be wider than the slot)
-      for (const dd of [0, 9, 18]) { for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh + u.nx * dd - ox), Math.round(u.lz + u.uz * sh + u.nz * dd - oz), { z: u.tz, sb: u.far ? 30 : null, fr: [-u.nx, -u.nz] }))) break; if (r) break; }   // deeper: an upright lot by a slanting street   // a farm stands back from the street by itself (sb)
-      u.ok = !!r;
-      if (r && u.far) {   // a drive from the street to the front of the farmhouse, over the grass only: it ends where it meets anything else (the farm's yard)
-        const fx = (r.x0 + r.x1) / 2 + ox, fz = (r.z0 + r.z1) / 2 + oz, ax = u.bx - u.nx * 4, az = u.bz - u.nz * 4, L = Math.hypot(fx - ax, fz - az) || 1, n = Math.ceil(L), px = -(fz - az) / L, pz = (fx - ax) / L;
-        for (let i = 0; i <= n; i++) {
-          const x = ax + (fx - ax) * i / n, z = az + (fz - az) * i / n, ci = Math.round(z - oz) * S + Math.round(x - ox), cv = m[ci];
-          if (i > 6 && cv !== 0 && cv !== PATH) break;
-          for (let d = -1.5; d <= 1.5; d += .5) { const xi = Math.round(x + px * d - ox), zi = Math.round(z + pz * d - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue; if (m[zi * S + xi] === 0) m[zi * S + xi] = PATH; }
-        }
+    const { ox, oz, lot, m, S, YARD, PATH } = o, done = [], faces = (d, dir) => d[dir] < Math.min(...d) + 8;
+    // the drive of a farm r on slot u from the street to the front of the house, over the grass only: it ends where it meets anything else (the
+    // farm's yard, g cells round the house). Since VERN_GW it makes for the middle of the front, not of the house: it came to the side wall
+    const drive = (u, r, g, put) => {
+      const fo = V.near ? 1 : 0, fx = (r.x0 + r.x1) / 2 + ox + fo * (r.dir & 1 ? (2 - r.dir) * ((r.x1 - r.x0) / 2 + g + 2) : 0), fz = (r.z0 + r.z1) / 2 + oz + fo * (r.dir & 1 ? 0 : (r.dir - 1) * ((r.z1 - r.z0) / 2 + g + 2)), ax = u.bx - u.nx * 4, az = u.bz - u.nz * 4, L = Math.hypot(fx - ax, fz - az) || 1, n = Math.ceil(L), px = -(fz - az) / L, pz = (fx - ax) / L;
+      for (let i = 0; i <= n; i++) {
+        const x = ax + (fx - ax) * i / n, z = az + (fz - az) * i / n, ix = Math.round(x - ox), iz = Math.round(z - oz), cv = m[iz * S + ix];
+        if (i > 6 && cv !== 0 && cv !== PATH || ix >= r.x0 - g && ix <= r.x1 + g && iz >= r.z0 - g && iz <= r.z1 + g) break;
+        for (let d = -1.5; d <= 1.5; d += .5) { const xi = Math.round(x + px * d - ox), zi = Math.round(z + pz * d - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue; if (m[zi * S + xi] === 0) put(xi, zi); }
       }
+    };
+    for (const u of V.sl) {
+      let r = null, gy = 0;   // the slot, or a little along the street either way (the house the grammar picks may be wider than the slot), or deeper: an upright lot by a slanting street
+      // a lane runs aslant, another may pass nearer: a house faces the side that sees a street first, and so it stands, or it does not
+      // stand here; the drive of a farm comes to its front and passes nobody's side nearer than that house's own street (since VERN_GW)
+      const ok = (q, g) => {
+        gy = g;
+        const k = this.look(m, S, q.x0, q.z0, q.x1, q.z1), D = []; if (u.far) drive(u, q, g, (x, z) => { D.push(x, z); this.see(k, x, z); });
+        return faces(k.ds, q.dir) && done.every(h => { const t = { E: h.E, ds: h.ds.slice() }; for (let i = 0; i < D.length; i += 2) this.see(t, D[i], D[i + 1]); return faces(t.ds, h.dir); });
+      };
+      on: for (const dd of [0, 9, 18]) for (const sh of [0, 10, -10, 20, -20]) {
+        const px = Math.round(u.lx + u.ux * sh + u.nx * dd - ox), pz = Math.round(u.lz + u.uz * sh + u.nz * dd - oz), sb = u.far ? 30 : null;   // (a farm stands back from the street by itself)
+        if (!V.near) { if ((r = lot(px, pz, { z: u.tz, sb, fr: [-u.nx, -u.nz] }))) break on; continue; }
+        if (px < 0 || pz < 0 || px >= S || pz >= S || m[pz * S + px]) continue;
+        const ds = this.look(m, S, px, pz, px, pz).ds;
+        for (const k of [0, 1, 2, 3].sort((p, q) => ds[p] - ds[q])) if (ds[k] < VIL_SEE && (r = lot(px, pz, { z: u.tz, sb, fr: [[0, -1], [1, 0], [0, 1], [-1, 0]][k], ok }))) break on;
+      }
+      u.ok = !!r;
+      if (r && u.far) drive(u, r, gy, (x, z) => { m[z * S + x] = PATH; for (const h of done) this.see(h, x, z); });
+      if (r && V.near) { const k = this.look(m, S, r.x0, r.z0, r.x1, r.z1); k.dir = r.dir; done.push(k); }
     }
   },
   // the strips of field behind the houses: the width of the plot, crops in narrower bands (wheat, vegetables, a strip of meadow), a haystack

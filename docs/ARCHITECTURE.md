@@ -4546,6 +4546,12 @@ The strict form of rule 1 (a lot without a way is not built, as Parish and Müll
 and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
 village door opens onto its porch, and the porch is not a wall in the way.
 
+**A village house faces the street it is nearest to** (since `VERN_GW`, `Vill.lots`). A lane runs aslant and another passes behind it,
+so the side with the most street before it is not the side a street is nearest to. A lot is taken only if its front, as it will
+stand, sees a street first (`Vill.look`, the measure of the test itself); if not, the next side or the next place along the lane is
+tried. The drive of a farm is a street too: it makes for the middle of the front, and it may not pass nearer to the side of a house
+that stands already than that house's own street.
+
 **Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
 
 1. Rows of plots that stand back to back keep a passage between their back fences. Each plot gives `EST_BP` cells of its depth, so

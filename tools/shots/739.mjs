@@ -1,59 +1,69 @@
-// v739: the villages of different countries (worlds since GENV.gw 143, src/game/36_vern.js). Three worlds hold every vernacular within an hour's
-// walk of home; each picture stands over the nearest village of one, on the side its street comes from.
+// v739: the villages of different countries (worlds since GENV.gw 143, src/game/36_vern.js). Three worlds hold every
+// vernacular within three kilometres of home; each picture shows the village of one where the most houses stand together.
 import { game, TOWN, LOAD } from './lib.mjs';
-// VIL(id): the village of that vernacular nearest to home, among those with enough houses. EYE(d, h, a): the camera d cells from the middle of
-// the houses in the direction a, h cells over the ground, looking at the middle
-const LIB = `window.VIL = id => { const w = G.Walk.w, L = []; for (let gz = -5; gz <= 5; gz++) for (let gx = -5; gx <= 5; gx++) { const s = G.Settle.cell(w.T, gx, gz).s; if (s && !s.kind && s.ve === id) L.push(s); } L.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-  let b = null, bn = 0; for (const s of L.slice(0, 3)) { const n = Math.min(12, G.Settle.plan(w, s).bld.filter(q => !q.out).length); if (n > bn) { bn = n; b = s; } } G.__s = b; return b.name + ' ' + b.vg.ty + ' ' + bn; };
-window.EYE = (d, h, a) => { const p = G.Walk.p, s = G.__s, B = G.Settle.plan(G.Walk.w, s).bld.filter(q => !q.out), lm = B.find(q => q.lmk) || B[0], mx = (lm.x0 + lm.x1) / 2, mz = (lm.z0 + lm.z1) / 2;
-  let cx = 0, cz = 0, n = 0; for (const q of B) { const x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2, k = Math.hypot(x - mx, z - mz) < 150 ? 1 : 0; cx += x * k; cz += z * k; n += k; } cx /= n; cz /= n;
-  p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h - 12, d); const c = [p.x, p.y, p.z]; for (let i = 0; i < 20; i++) { G.Walk.update(1 / 30); [p.x, p.y, p.z] = c; p.vy = 0; } return 1; };
+// VIL(id, x, z): the village of that vernacular at x, z (found by a scan of the settlements round the home); the camera over its thickest
+// cluster of houses, so that the land there is made. SPOT(): of the places round the cluster, the one
+// that sees most of its houses past the trees, the landmark counted three times
+const LIB = `window.VIL = (id, X, Z) => { const w = G.Walk.w; let s = null, best = null; for (let gz = -10; gz <= 10; gz++) for (let gx = -10; gx <= 10; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.x === X && q.z === Z) s = q; } if (!s || s.ve !== id) throw new Error('no village of ' + id + ' there');
+  const B = G.Settle.plan(w, s).bld.filter(b => !b.out).map(b => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, r: Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, k: b.lmk ? 3 : 1 }));
+  for (const c of B) { const N = B.filter(o => Math.hypot(o.x - c.x, o.z - c.z) < 120), n = N.reduce((a, o) => a + o.k, 0); if (!best || n > best.n) best = { n, N, s }; }
+  const N = best.N, m = N.length; best.x = N.reduce((a, o) => a + o.x, 0) / m; best.z = N.reduce((a, o) => a + o.z, 0) / m; window.__v = best; PUT(best.x, best.z, best.s.y + 90, 0, -1.2); return [best.s.name, best.s.vg.ty, best.n, Math.round(best.x), Math.round(best.z)].join(' '); };
+window.PUT = (x, z, y, yaw, pitch) => { const p = G.Walk.p; p.fly = true; for (let i = 0; i < 20; i++) { [p.x, p.y, p.z] = [x, y, z]; p.vy = 0; G.Walk.update(1 / 30); } [p.x, p.y, p.z] = [x, y, z]; p.yaw = yaw; p.pitch = pitch; return 1; };
+window.SPOT = () => { const v = window.__v, w = G.Walk.w, y0 = v.s.y; let b = null;
+  for (const d of [60, 80, 105, 135]) for (const h of [22, 34, 48]) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = v.x + Math.sin(a) * d, z = v.z - Math.cos(a) * d, y = y0 + h; let sc = 0;
+    let shut = 0; for (let e = -6; e <= 6; e += 3) for (let f = -6; f <= 6; f += 3) if (w.get(Math.round(x + e), Math.round(y + f), Math.round(z + e)) || w.get(Math.round(x + e), Math.round(y + f), Math.round(z - e))) shut++; if (shut) continue;
+    const yaw = Math.atan2(v.x - x, v.z - z);
+    for (const o of v.N) { const D = Math.hypot(o.x - x, o.z - z); let t = Math.atan2(o.x - x, o.z - z) - yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(t) > .72 || D < 30) continue;
+      for (const [ty, off] of [[7, 0], [15, 0], [11, .7], [11, -.7]]) { const tx = o.x + Math.cos(yaw) * off * o.r, tz = o.z - Math.sin(yaw) * off * o.r, n = Math.ceil(D / 1.5); let see = 1; for (let j = 3; j < n; j++) { const k = j / n; if (D * (1 - k) < o.r + 3) break; if (w.get(Math.round(x + (tx - x) * k), Math.round(y + (y0 + ty - y) * k), Math.round(z + (tz - z) * k))) { see = 0; break; } } sc += see * o.k * Math.min(1, 70 / D) * (a > 1.6 && a < 4.7 ? 1.15 : 1); } }
+    if (!b || sc > b.sc) b = { sc, x, z, y, yaw, pitch: -Math.atan2(h - 10, d) }; }
+  PUT(b.x, b.z, b.y, b.yaw, b.pitch); return 'spot ' + b.sc.toFixed(1) + ' of ' + v.N.reduce((a, o) => a + o.k * 4, 0); };
 window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
 const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return 1 })()`;
-const look = (id, title, d = 150, h = 80, a = 2.5) => ({ name: 'village-' + id, title, note: id === 'izba' ? 2 : 1, steps: [`VIL('${id}')`, `EYE(${d}, ${h}, ${a})`, LOAD, 'wait:9000'] });
+const look = (id, x, z, title, name = id) => ({ name: 'village-' + name, title, note: id === 'izba' ? 2 : 1, steps: [`VIL('${id}', ${x}, ${z})`, 'wait:1500', LOAD, 'SPOT()', 'wait:1500', LOAD, 'wait:6000'] });
 const scene = (id, seed, site, shots) => ({ id, start: [...game({ ...TOWN, site: [site] }, seed), LIB, day, 'wait:2000'], shots });
 export default { scenes: [
-  scene('rus', 20261309, 'town', [
-    look('izba', 'An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a wooden tent church', 130, 62),
-    look('blanco', 'A white village of the south: tiled roofs, pots of flowers on the walls'),
-    look('chalet', 'A mountain village: log chalets on stone, balconies, shallow roofs'),
-    look('aegean', 'An island village of white cubes with a blue dome'),
+  scene('rus', 20261311, 'town', [
+    look('izba', 8763, -1974, 'An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a wooden tent church'),
+    look('izba', 926, 5994, 'A small Old Russian village by a river: log houses, wells with sweeps', 'izba-river'),
+    look('torf', 3628, 5115, 'Turf houses: rows of board gables under grass roofs'),
+    look('norse', 5082, -4058, 'A norse farmstead: halls with bowed ridges and dragon heads, a stave church'),
+    look('choga', 743, -13147, 'Low thatched houses behind stone walls'),
   ]),
-  scene('west', 20261309, 'town', [
-    look('thatch', 'An English village of honey stone under thatch round a green'),
-    look('pueblo', 'A pueblo: earthen houses in steps, beams in the walls, round ovens'),
-    look('bhunga', 'Round painted houses under conical thatch behind mud walls'),
-    look('cabin', 'A settlement of log cabins in the woods'),
+  scene('hills', 20261311, 'town', [
+    look('aegean', -386, 13184, 'An island village of white cubes with a blue dome'),
+    look('borgo', -12231, 9047, 'A stone hill village with a bell tower'),
+    look('pueblo', -5520, 14079, 'A pueblo: earthen houses in steps, beams in the walls, round ovens'),
+    look('thatch', -13473, 4155, 'An English village of honey stone under thatch round a green'),
   ]),
-  scene('steppe', 20261310, 'river', [
-    look('ger', 'A camp of white gers on the steppe with a meeting tent', 120, 55),
-    look('hive', 'Beehive houses of mud brick', 120, 55),
-    look('trullo', 'Dry stone houses under grey cones', 120, 55),
+  scene('alps', 20261309, 'town', [
+    look('chalet', 947, 1287, 'A mountain village: log chalets on stone, balconies, shallow roofs'),
+    look('blanco', 5861, 1986, 'A white village of the south: tiled roofs, pots of flowers on the walls'),
+    look('cabin', -4137, 6911, 'A settlement of log cabins in the woods'),
+    look('trullo', 13844, -9891, 'Dry stone houses under grey cones'),
   ]),
-  scene('north', 20261307, 'river', [
-    look('norse', 'A norse farmstead: halls with bowed ridges and dragon heads, a stave church'),
-    look('torf', 'Turf houses: rows of board gables under grass roofs'),
-    look('falu', 'Red board houses with white corners round a maypole'),
-    look('black', 'Blackhouses of dry stone under thatch', 120, 55),
-    look('hata', 'Whitewashed houses under thatch, wattle fences, sunflowers'),
+  scene('far', 20261309, 'town', [
+    look('rumah', -736, 2147, 'Houses on posts under saddle roofs like horns'),
+    look('gassho', -3621, 10552, 'Steep hands-in-prayer thatch over dark timber'),
+    look('tulou', -2229, 13913, 'Earth houses round a ring fortress'),
+    look('rondo', 1162, -8720, 'Round houses under cones behind thorn fences, a cattle kraal'),
   ]),
   scene('plain', 20261307, 'river', [
-    look('halle', 'Hall houses of red brick and timber, crossed horse heads on the gables'),
-    look('polder', 'Brick farms under pyramid roofs, a windmill, tulips'),
-    look('norman', 'Half-timbered thatched farms with a church'),
-    look('borgo', 'A stone hill village with a bell tower'),
-    look('prairie', 'Farmsteads of the plains: white boards, red barns, silos, wind pumps', 170, 90),
+    look('halle', -1092, 6777, 'Hall houses of red brick and timber, crossed horse heads on the gables'),
+    look('norman', -2096, 5749, 'Half-timbered thatched farms with a church'),
+    look('polder', 4314, -3893, 'Brick farms under pyramid roofs, a windmill, tulips'),
+    look('prairie', -3699, 1304, 'Farmsteads of the plains: white boards, red barns, silos, wind pumps'),
+    look('hata', 8311, -1239, 'Whitewashed houses under thatch, wattle fences, sunflowers'),
   ]),
-  scene('east', 20261307, 'river', [
-    look('gassho', 'Steep hands-in-prayer thatch over dark timber'),
-    look('choga', 'Low thatched houses behind stone walls'),
-    look('tulou', 'Earth houses round a ring fortress'),
-    look('rumah', 'Houses on posts under saddle roofs like horns', 130, 60),
+  scene('shore', 20261307, 'river', [
+    look('falu', -4046, 9180, 'Red board houses with white corners round a maypole'),
+    look('black', -5515, 7491, 'Blackhouses of dry stone under thatch'),
+    look('fale', 2643, 7124, 'Oval thatched houses open to the wind'),
+    look('bohio', 234, -9008, 'Painted board houses under palm thatch, white pickets'),
   ]),
-  scene('south', 20261307, 'river', [
-    look('fale', 'Oval thatched houses open to the wind', 120, 55),
-    look('rondo', 'Round houses under cones behind thorn fences, a cattle kraal', 120, 55),
-    look('ksar', 'A mud castle village with corner towers and a mud mosque'),
-    look('bohio', 'Painted board houses under palm thatch, white pickets'),
+  scene('dry', 20261307, 'river', [
+    look('ksar', 529, -5588, 'A mud castle village with corner towers and a mud mosque'),
+    look('hive', -5401, 11666, 'Beehive houses of mud brick'),
+    look('bhunga', -1189, 11785, 'Round painted houses under conical thatch behind mud walls'),
+    look('ger', 10507, -2102, 'A camp of white gers on the steppe with a meeting tent'),
   ]),
 ] };

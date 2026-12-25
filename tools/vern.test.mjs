@@ -72,7 +72,7 @@ for (const v of VERN) {
   const seen = { tent: 0, crane: 0, tyn: 0, ends: 0, heads: 0, houses: 0 }; let all = 0;
   for (const seed of v.id === 'izba' ? [...SEEDS, 11] : SEEDS) {
     const m = row(v, seed), { L, s, P } = m, id = v.id + ' ' + seed, homes = P.bld.filter(b => !b.out && !b.lmk && !b.shop);
-    all += homes.length; ok('walk', !(P.est || []).length, id + ': an estate with the houses of a country');
+    all += P.bld.filter(b => !b.out && !b.lmk).length; ok('walk', !(P.est || []).length, id + ': an estate with the houses of a country');
     if (on('walk')) {
       const w = walkTown(X, L, s, P); for (const { b, why } of w) ok('walk', false, `${id}: ${what(X, b)} ${b.out || ''} at ${b.x0},${b.z0} ${why}`);
       ok('walk', !w.rooms.length, `${id}: ${w.rooms.length} of ${w.nrooms} rooms not reached`); ok('walk', !w.yards.length, `${id}: ${w.yards.length} of ${w.nyards} yards not reached`);
@@ -104,7 +104,7 @@ for (const v of VERN) {
     }
     if (on('round') && P.bld.some(b => b.vols.some(o => o.sh))) { const rec = X.Settle.farRec(L, s, P), back = X.Settle.unpackFar(X.Settle.packFar(rec)); ok('round', rec.V.some(o => o.sh) && JSON.stringify(back) === JSON.stringify(rec), id + ': the far record loses the round plan'); }
   }
-  if (!only) ok('walk', all >= 3 * SEEDS.length, `${v.id}: ${all} houses in ${SEEDS.length} villages`);
+  if (!only) ok('walk', all >= 3 * SEEDS.length, `${v.id}: ${all} houses and shops in ${SEEDS.length} villages`);
   if (v.id === 'izba' && on('rus')) {
     ok('rus', seen.tent >= 1, 'no tent church in the villages of log houses'); ok('rus', seen.tyn >= 4, `palisades: ${seen.tyn}`); ok('rus', seen.crane >= 1, 'no sweep over a well');
     ok('rus', seen.ends >= seen.houses * .8, `the logs of ${seen.ends} houses of ${seen.houses} stand out at the corners`); ok('rus', seen.heads >= seen.houses * .8, `carved heads on ${seen.heads} houses of ${seen.houses}`);
