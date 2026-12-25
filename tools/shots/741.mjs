@@ -3,7 +3,7 @@
 // GATE_BACK_GW), the road past the corner of an airfield (35_roads.js RD_TURN_GW).
 import { game, view, LOAD } from './lib.mjs';
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['mount'], biome: 'meadow', town: 2, pets: 0 };
-const FARM = 'G => [655, -425, G.Terr.prototype.at.call(G.Walk.w.terr, 655, -425) + 32, 0, -.4]', GATE = 'G => [-2867, -2606, G.Walk.w.terr.at(-2867, -2637) + 20, Math.PI, -.35]', ROAD = 'G => [5290, -1400, G.Walk.w.terr.at(5340, -1470) + 130, 2.5, -.95]';
+const FARM = 'G => [655, -425, G.Walk.w.T.at(655, -425) + 32, 0, -.4]', GATE = 'G => [-2867, -2606, G.Walk.w.T.at(-2867, -2637) + 20, Math.PI, -.35]', ROAD = 'G => [5290, -1400, G.Walk.w.T.at(5340, -1470) + 130, 2.5, -.95]';
 export default {
   start: [...game(P, 987654321), ...view(FARM, 0, 60000), LOAD],
   shots: [
