@@ -262,17 +262,21 @@ function houses() {
     }
   };
   const mk = law => ({ law, np: 0, homes: 0, shops: 0, wall: 0, short: 0, glassOn: 0, blindAir: 0, rec: 0, party: 0, opened: 0 }), now = mk(1), old = mk(0);
-  for (const [i, seed] of seeds(N, 4711).entries()) {
-    const site = SITES[i % SITES.length];
-    const K = world(W, seed, { spec: { site, gw: GW } }); K.seed = seed; measure(K, now); forget(K);
-    without('six', () => { const K0 = world(W, seed, { spec: { site, gw: GW } }); K0.seed = seed; measure(K0, old); forget(K0); });
+  // (one lot moved by the law moves all that come after it, so a town gains or loses up to ten houses by chance: what the law costs is
+  // asked of twice as many worlds, `paid` and `had`)
+  const paid = mk(1), had = mk(0);
+  for (const [i, seed] of seeds(N * 2, 4711).entries()) {
+    const site = SITES[i % SITES.length], a = i < N ? now : paid, b = i < N ? old : had;
+    const K = world(W, seed, { spec: { site, gw: GW } }); K.seed = seed; measure(K, a); forget(K);
+    without('six', () => { const K0 = world(W, seed, { spec: { site, gw: GW } }); K0.seed = seed; measure(K0, b); forget(K0); });
   }
+  for (const k of ['homes', 'shops']) { paid[k] += now[k]; had[k] += old[k]; }
   if (now.rec !== now.short) fail(`houses: the plans count ${now.rec} walls short of light, the buildings show ${now.short}`);
   if (now.short > now.wall * SHORT) fail(`houses: ${now.short} of ${now.wall} walls are short of light (over ${SHORT * 100} %)`);
   if (now.short * 2 > old.short) fail(`houses: ${now.short} walls short of light, ${old.short} before the law: not half as few`);
   // (what the law may cost is a house: a lot it left empty holds neither a home nor a shop. A home that became the grocery of its
   // quarter, 37_urban.js URB_SHOP_GW, is a house still, so the two are counted together: 411 + 344 before the law, 402 + 351 now)
-  if (now.homes + now.shops < (old.homes + old.shops) * .98) fail(`houses: the places paid with their houses: ${old.homes} homes and ${old.shops} shops before the law, ${now.homes} and ${now.shops} with it`);
+  if (paid.homes + paid.shops < (had.homes + had.shops) * .98) fail(`houses: the places paid with their houses: ${had.homes} homes and ${had.shops} shops before the law, ${paid.homes} and ${paid.shops} with it`);
   if (!now.party && !now.opened) fail('houses: no wall was shared and none opened: the law is not at work');
   pass(`houses: ${now.np} places, ${now.wall} walls; before the law: ${old.glassOn} kept windows against a neighbour, ${old.blindAir} blind before open air, ${old.short} short of light, ${old.homes} homes; now: ${now.party} walls shared, ${now.opened} opened, ${now.short} short of light, ${now.homes} homes`);
 }
