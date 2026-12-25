@@ -79,12 +79,14 @@ const Vill = {
     let wk = -1; for (let k = 0; k < NA; k++) if (WD[k] && WD[k] < R * .75 && (wk < 0 || WD[k] < WD[wk])) wk = k;
     const a0Of = () => { let bv = -1, a = 0; for (let k = 0; k < NA; k++) if (RC[k] > bv) { bv = RC[k]; a = k / NA * TAU; } return a; };   // the way the land stays level the farthest
     // the plan type
-    const W = (VIL_TW[s.cu] || VIL_TW[s.style] || VIL_TW.euro).slice();
+    const W = (s.ve && VERN_BY[s.ve].tw || VIL_TW[s.cu] || VIL_TW[s.style] || VIL_TW.euro).slice();
     if (wk < 0 || lk) W[1] = 0; else W[1] *= 2.5;
     if (lk) W[3] = W[5] = 0;   // the avenue of the road from home runs into the core: no green and no highway grid there
     if (HAM) { W[2] = W[3] = W[5] = 0; W[6] += 2; }   // a hamlet: a row along a lane, a fork, a crossing or loose farms; never a heap of lanes, a green or a grid
     // a village may be one estate (37_estate.js, Estate.whole): a dacha partnership, a cottage village, … (EST_VW: the share of them)
-    W.push(typeof Estate !== 'undefined' && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) : 0);
+    // the houses of the country are never one: where villages have a vernacular, those that have none are mostly estates (36_vern.js, VERN_EST)
+    const ew = s.ve ? 0 : (EST_VW[s.cu] != null ? EST_VW[s.cu] : EST_VW[s.style] != null ? EST_VW[s.style] : EST_VW.euro) * ((T.gw | 0) >= VERN_GW ? 8 : 1);
+    W.push(typeof Estate !== 'undefined' && !lk && !HAM ? W.reduce((a, b) => a + b, 0) * ew : 0);
     let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
     if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
     if (typeof Estate !== 'undefined' && Estate.force && W[8] > 0) ty = 8;

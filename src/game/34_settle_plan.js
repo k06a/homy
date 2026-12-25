@@ -976,10 +976,11 @@ yield 'urban';
         { const a = front(r, dir, u0, 0), b = front(r, dir, u0 + n * GAR_PIT, wide); row.fc = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
         P.grow.push(row);
       },
-      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
+      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm] || Vern.LM[st.lm].size; },
       // the landmark next to the main square
       landmark(r0) {
         const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [];
+        if (Vern.LM[st.lm]) return Vern.lmBuild(st.lm, { vol, box, build, I, rnd, P, st, K: this.K }, r);
         const tw = (w, back, y0, h, o) => { const p = front(r, dir, (flen(r, dir) - w) >> 1, -back), q = front(r, dir, ((flen(r, dir) - w) >> 1) + w - 1, -back - w + 1); return vol(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), y0, h, o); };
         const stone = I.stone, lm = st.lm;
         if (lm === 'church') {
@@ -996,7 +997,7 @@ yield 'urban';
           const p = front(r, dir, 0, -11); vols.push(vol(Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)), Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)), Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)) + 11, Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)) + 11, 0, Math.min(LIM - 30, 72), { wl: I.white, acc: 8, fh: 18, wp: 6, ww: 2, ws: 8, wh: 6, rt: 'hip', rid: rnd.pick(I.roofs), k: .9, o: 1, slab: 0 }));
         } else if (lm === 'stave') {
           const wood = I.dark2;
-          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : 7, slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
+          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : Vern.skirt(P), slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
         } else if (lm === 'pagoda') {
           const n = rnd.int(3, 5);
           for (let i = 0, y = 0; i < n; i++) { const ins = i * 4 + 3; vols.push(vol(r.x0 + ins, r.z0 + ins, r.x1 - ins, r.z1 - ins, y, 13, { wl: I.red, acc: 9, fh: 13, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: rnd.pick(I.roofs), k: .6, o: 4, lift: 1, cap: i === n - 1 ? 999 : 4, door: i ? -1 : dir, dw: 3 })); y += 13; }

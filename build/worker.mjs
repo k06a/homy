@@ -13,7 +13,7 @@ export const WK_KEEP = new Set([
   '34_epoch.js', '34_settle.js', '34_settle_plan.js', '34_settle_work.js', '34_vill.js', '34_weave.js',
   '35_mill.js', '35_rent.js', '35_roads.js', '35_ski.js', '35_span.js', '35_stair.js',
   '35_track.js', '35_track_net.js', '35_track_prof.js', '35_track_route.js', '35_track_trunk.js', '35_tunnel.js', '35_under.js', '35_xing.js',
-  '36_arch.js', '36_cult.js', '36_detail.js', '37_estate.js', '37_garage.js', '37_urban.js',
+  '36_arch.js', '36_cult.js', '36_detail.js', '36_vern.js', '37_estate.js', '37_garage.js', '37_urban.js',
   '38_air.js', '38_airslot.js', '38_dock.js', '38_plaza.js', '38_port.js', '38_seaway.js', '39_edge.js',
   '40_house.js', '40_house_build.js', '41_villa.js', '42_plan.js', '43_parti.js', '45_furnish.js', '46_shop.js', '47_venue.js', '47_vplan.js', '48_stock.js', '49_dwell.js',
   '59_dsl.js', '60_lib.js', '62_items.js',

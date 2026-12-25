@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  739: {
+    ru: [
+      "🏘️ Деревни строятся по-своему в каждом краю: 29 народных стилей, от белых кубов с синим куполом и трулли до юрт, тулоу, домов под седловидными крышами и глиняных ульев. У каждого стиля свои дворы, заборы, храм и середина деревни",
+      "🪵 Древнерусская деревня: срубы с резными наличниками и коньками на крыше, тын, баня и амбар во дворе, колодец-журавль и шатровая деревянная церковь",
+      "🐎 В степи появились стойбища кочевников: белые войлочные юрты, коновязь и куча камней с лентами",
+      "🏠 Конёк крутой крыши больше не висит над ней в воздухе. Всё новое видно в новых мирах, старые остаются как были",
+    ],
+    en: [
+      "🏘️ Villages are built the way of their country: 29 vernacular styles, from white cubes with a blue dome and trulli to gers, tulou, houses under saddle roofs and beehives of clay. Each style has its own yards, fences, temple and middle of the village",
+      "🪵 An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a bath house and a barn in the yard, a well with a sweep and a wooden tent church",
+      "🐎 Camps of nomads on the steppe: white felt gers, a hitching rail and a cairn hung with ribbons",
+      "🏠 The ridge of a steep roof no longer hangs in the air over it. All of this is in new worlds, old ones stay as they were",
+    ],
+  },
   738: {
     ru: [
       "🏞️ Далёкая земля больше не пропадает при возвращении в мир: раньше на её месте оставалось небо с висящими кронами, сколько ни жди",

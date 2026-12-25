@@ -18,7 +18,7 @@ export const MAKERS = {
     moves: { aside: 'the stem stands anywhere on its patch', kin: 'a tree of another species of the same land whose whole crown has room', lift: 'the crown is carried up on a clear stem', slim: 'a younger tree (costs the crown: a truce)', bush: 'a low plant of the same land in its stead' } },
   wood: { files: ['33_species'], is: 'the woods as stands with gaps and trails',
     wants: { 'a closed roof': 'Wood.stand', 'a way between the trunks': 'Wood.on' }, moves: { gap: 'a clearing where the stand is thin anyway', trail: 'a path bends between trunks' } },
-  place: { files: ['34_settle', '34_settle_plan', '34_settle_work', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',
+  place: { files: ['34_settle', '34_settle_plan', '34_settle_work', '34_vill', '34_weave', '34_epoch', '37_urban', '37_estate', '37_garage', '38_plaza', '36_arch', '36_cult', '36_detail', '36_vern'], is: 'a village, a town, a city: its ground, ways, lots, houses and squares',
     wants: { 'ground level enough to build on': 'Settle.geoSite', 'a door its way out': 'Settle.doorRect', 'headroom over every way': 'Meet.need', 'a trunk off the ways and walls': 'Meet.need', 'a gate where a road comes in': 'Edge.gates' },
     moves: { terrace: 'the ground of a place in levels along the slope', 'lot to its street': 'a lot turns with its street', yard: 'a yard is laid round what stands there', pit: 'a paved way leaves a pit of soil' } },
   house: { files: [], is: 'a building of a place on its lot (its files are the place\'s: the lot of Settle.plan, the walls of 36_arch)',

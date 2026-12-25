@@ -4479,6 +4479,43 @@ of naming; the cap; 300 drawn meetings never end worse than they start), `world`
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
 `cast` (every interest and every meeting names a function the game has; every maker file is in the cast).
 
+### A village is built by its country
+
+A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a cathedral city and a hamlet
+of log houses. Until worlds of `VERN_GW` a village took the houses of the edge of its culture's towns and read as a small town.
+
+**The rule: a style is a row of data, not a generator.** Every village draws a vernacular, a row of `VERN` (`36_vern.js`): the
+cultures and climates that build so, the weights of the village plans, walls, trim, roofs, streets, the types of houses with
+their yards, the landmark and what stands in the middle. The row is laid over the culture's own row before the genes of a
+settlement are drawn (`Vern.over`, called by `Cult.make`), so a village goes through the one pipeline of every settlement: the
+plan of `34_vill.js`, the houses of `Arch.kit`, the one finish (`Detail`), the rooms of `Dwell`, residents, the far record. What a
+country needs that the pipeline lacked became an option of the pipeline that any row (and any town) may use:
+
+| need | option | who uses it |
+|---|---|---|
+| a plan that is no rectangle | `sh` round, octagon, ring (`Vern.draw`), `cv` the bulge of its roof | gers, rondavels, beehives, tent churches, tulou |
+| a roof that is no plain gable | `gb` gambrel, `sd` saddle, `bb` boards on its edge, `hs` what ends the ridge | barns, rumah gadang, norse halls, izba |
+| a wall that is built of logs | `lg` courses and their ends at the corners, `nl` carved heads of windows | izba, cabin, chalet |
+| a yard | `fen` a fence of `VERN_FEN`, `yard` things of `Vern.THING` by need and chance | every row |
+| a landmark, a middle | `Vern.LM`, `Vern.MID` | tent church, meeting house, kraal; sweep, maypole, ovoo |
+
+- **Neighbours build alike.** The row is drawn by the region of a culture (`Cult.RG`), one village of four draws its own; a share
+  `VERN_EST` has no row and is mostly an estate (37_estate.js). A village with a row is never an estate.
+- **A yard is part of the way.** A house leaves four cells between itself and the fence on one side, the same lane goes on to the back
+  of the yard; where a house fills its plot the fence gives way beside it and has a wicket at the back. What is built in a yard
+  has its door, a silo too, and free ground before it.
+- **A round house has a square to live in.** `Dwell` lays out the rectangle inside the wall (`Vern.room`); whatever is hung on a wall asks
+  `Detail.cell`, which follows the wall back from its middle; the eaves stay over the head of who comes to the door.
+- **Nothing hangs.** The crest of a roof is the highest row it has (`Detail.roof`, `top`), not the row its slope would reach: on a
+  roof steeper than one to one the two differ by a cell, and the ridge course of every steep house hung in the air.
+- **A new style is a new row** with a sign of its own on the map. If it needs a new form, the form becomes an option of the pipeline and
+  a line of the table above, never a branch on the id of a row.
+
+`tools/vern.test.mjs` builds every row: the names a row uses exist, regions build alike, the version before is unchanged block for
+block, a walker gets into every building, room and yard, every block is joined to the ground, any two rows differ in at least two
+fifths of what one sees, an Old Russian village has its logs, palisades, carved windows, sweep and tent church, a round wall is
+closed but for its door and the far record keeps the shape.
+
 ### Every door and every yard has its way
 
 Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
