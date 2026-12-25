@@ -341,6 +341,7 @@ const Vern = {
       const w = t.w[0] + rnd.int(0, t.w[1]), r = take(w, t.sq ? w : t.d[0] + rnd.int(0, t.d[1]), t.ap | 0) || (t.min && take(t.min[0], t.min[1], t.ap | 0));
       if (r) t.mk(q, r, (u0, w0, y0, u1, w1, y1, id, pt) => { const b = q.bx(f, r[0] + u0, r[1] + w0, y0, r[0] + u1, r[1] + w1, y1, id); if (pt) b[8] = pt; }, r[2] - r[0], r[3] - r[1]);
     }
+    return (a, b) => used.some(r => a >= r[0] - 1 && a <= r[2] + 1 && b >= r[1] - 1 && b <= r[3] + 1);   // is the cell taken by a thing or a way
   },
   // a building of the yard with its door to the house: one room of the kind k (45_furnish.js), no household (as Estate.out)
   out(q, r, k, o) {

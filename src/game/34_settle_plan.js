@@ -370,13 +370,18 @@ yield 'footpaths';
     const WALLS = Meet.six(L.T);
     const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satT) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satT) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satT) : cnt(x0 - b, z0, x0 - a, z1, satT);
     const place1 = (px, pz, w, d, sb, g, fr) => {
-      let dir = -1, bv = 0;
-      for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
+      // (an upright lot by a slanting street of a village slides back from it until it stands clear of it, up to its own width, VERN_GW)
+      const slide = fr && V && V.near ? w : 0; let dir = -1, bv = 0, bk = 0;
+      for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1), n = 0;
+        while (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1) && n <= slide) { n++; x0 -= FX[k]; z0 -= FZ[k]; }
+        if (n > slide) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; bk = n; } }
       if (dir < 0) return null;
-      const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
-      if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
+      const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1) - FX[dir] * bk, z0 = pz - (sz >> 1) - FZ[dir] * bk;
+      if (sb > 8) for (let k = 0, n = sb + slide; k < n && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
-      const fits = (x0, z0, sx1 = sx, sz1 = sz) => { const x1 = x0 + sx1 - 1, z1 = z0 + sz1 - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
+      const clear = (x0, z0, sx1, sz1) => cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x0 + sx1 - 1 + (dir === 1 ? sb : 1), z0 + sz1 - 1 + (dir === 2 ? sb : 1)) === 0;
+      const fits = (x0, z0, sx1 = sx, sz1 = sz) => clear(x0, z0, sx1, sz1) && free(x0 - (dir === 3 ? sb : g), z0 - (dir === 0 ? sb : g), x0 + sx1 - 1 + (dir === 1 ? sb : g), z0 + sz1 - 1 + (dir === 2 ? sb : g));
+      for (let k = 0; k < slide && !clear(x0, z0, sx, sz); k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       if (!fits(x0, z0)) return null;
       const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }
@@ -531,7 +536,7 @@ yield 'footpaths';
         } else if (r) { mark(r, q.g); A.lotB(r, q, z); }
         return r;
       };
-      if (V) { Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); yield 'village lots'; yield* civics(); } else {
+      if (V) { yield* Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); yield* civics(); } else {
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
       for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } yield 'street lots'; }
       const FD = WV ? yield* Weave.frontG(m, S, [ROAD, LINE, WALK, PLAZA]) : null;

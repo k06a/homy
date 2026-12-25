@@ -12,13 +12,17 @@
 //   least     — no town is smaller than the least a town was before the rule;
 //   took      — towns do take the land: a third of them and more stand larger than the largest town of before;
 //   towns     — the towns hold the residents they held before the roomy houses, and more;
-//   all       — all places together hold FLOOR of what they held before (a ratchet that only rises: the cities have no land left in
+//   all       — before VERN_GW all places together hold FLOOR of what they held before (a ratchet that only rises: the cities have no land left in
 //               their cell, their share comes back when a city may reach over a border of its cell).
+//   villages  — since VERN_GW a village is built of the houses of its country, a family to a house. In version 144 blocks of flats stood in
+//               nine of these 29 villages, 891 of their 1386 residents lived there (six to 28 to a building, two or three in the rest).
+//               One sum would hide a loss of the towns behind the flats of the villages, so each is asked for its own share of what it
+//               held before the roomy houses: the villages HAMLET of their 805, the towns and cities together URBAN of their 3872.
 import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 12, V = process.env.V, G = W.ST_G;
-const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .95;
+const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .95, HAMLET = .85, URBAN = .82, VERN = 145;
 const SITES = [['town'], ['river'], ['town', 'lake'], ['forest'], ['town', 'sea'], ['river', 'mount'], ['lake', 'forest'], ['mount']];
 const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), KIND = ['village', 'town', 'city'];
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };
@@ -43,7 +47,11 @@ if (gw >= 117) {
   if (T1.n < 8) fail(`only ${T1.n} towns in these worlds: the test has lost its places`);
   if (T1.big * 3 < T1.n) fail(`${T1.big} of ${T1.n} towns are larger than the largest town of before (radius ${MOST}): a third and more should take the land their cell gives`);
   if (T1.pop < b.t[1].pop) fail(`the towns hold ${T1.pop} residents: fewer than the ${b.t[1].pop} of world version ${BEFORE}, before the roomy houses`);
-  if (a.all < FLOOR * b.all) fail(`all places hold ${a.all} residents: under ${FLOOR} of the ${b.all} of world version ${BEFORE} (${(a.all / b.all).toFixed(3)})`);
+  const urb = T1.pop + a.t[2].pop, was = b.t[1].pop + b.t[2].pop, vil = a.t[0].pop;
+  if (gw >= VERN) {
+    if (vil < HAMLET * b.t[0].pop) fail(`the villages hold ${vil} residents: under ${HAMLET} of the ${b.t[0].pop} of world version ${BEFORE} (${(vil / b.t[0].pop).toFixed(3)})`);
+    if (urb < URBAN * was) fail(`the towns and cities hold ${urb} residents: under ${URBAN} of the ${was} of world version ${BEFORE} (${(urb / was).toFixed(3)})`);
+  } else if (a.all < FLOOR * b.all) fail(`all places hold ${a.all} residents: under ${FLOOR} of the ${b.all} of world version ${BEFORE} (${(a.all / b.all).toFixed(3)})`);
 }
-console.log(`${bad ? 'FAIL' : 'ok'}: world version ${gw} against ${BEFORE}, ${list.length} worlds of 9 cells: towns ${b.t[1].pop} → ${T1.pop} residents (${T1.big} of ${T1.n} larger than a town was), all places ${b.all} → ${a.all} (${(a.all / b.all).toFixed(3)}, the floor ${FLOOR})`);
+console.log(`${bad ? 'FAIL' : 'ok'}: world version ${gw} against ${BEFORE}, ${list.length} worlds of 9 cells: towns ${b.t[1].pop} → ${T1.pop} residents (${T1.big} of ${T1.n} larger than a town was), all places ${b.all} → ${a.all} (${(a.all / b.all).toFixed(3)}), villages ${b.t[0].pop} → ${a.t[0].pop}`);
 process.exit(bad ? 1 : 0);

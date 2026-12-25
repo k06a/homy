@@ -4265,7 +4265,8 @@ Design and migration: `docs/WORLDGEN.md`.
     border. 12 worlds of 9 cells: the towns held 1784 residents before the roomy houses, 1091 after, 2314 with the rule (22 towns,
     12 of them larger than a town was); all places 4677, 3047, 4245. `tools/townland.test.mjs`: every place inside its cell, no
     town under the least, a third of the towns and more larger than a town was, the towns hold what they held before the roomy
-    houses, all places 0.88 of it (a floor that only rises).
+    houses, all places 0.88 of it (a floor that only rises). Since `VERN_GW` the villages and the towns answer each for their own
+    share (0.85 and 0.82): blocks of flats in nine of 29 villages had held 891 of the 1386 villagers, and hid what the towns lack.
   - *A thing of the street stands at the kerb it serves, never on a carriageway* (`STOP_KERB_GW`, gw 117, `Settle.plan`). The
     stops of an avenue stood at two fixed places along it and the stop of a street where its middle cell was pavement; where another
     street joins there, the glass back of the shelter stood across the mouth of that street (seed 1950325096, town São Real, the
@@ -4552,13 +4553,20 @@ country needs that the pipeline lacked became an option of the pipeline that any
   `Detail.cell`, which follows the wall back from its middle; the eaves stay over the head of who comes to the door.
 - **Nothing hangs.** The crest of a roof is the highest row it has (`Detail.roof`, `top`), not the row its slope would reach: on a
   roof steeper than one to one the two differ by a cell, and the ridge course of every steep house hung in the air.
+- **A slot that was grown gets its house.** Houses stand by the axes, lanes run aslant, so a wide house set at a fixed step from the lane
+  ran into it with a corner and the lot stayed empty: a scattered village kept 3 of its 11 farms, some had one home. The lot slides
+  back from its lane until all of it stands clear, up to its own width (`slide` in `Settle.plan`), and the level ground of a farm
+  reaches from the lane to the house (`Vill.grow`). 97 % of the slots of farms and 88 % of the rest hold a house now.
+- **What grows in a yard asks what stands in it.** `Vern.yard` answers whether a cell is taken by a thing or by the way past the house;
+  the tree of the garden looks for a place between them (trees grew through bathhouses and sheds).
 - **A new style is a new row** with a sign of its own on the map. If it needs a new form, the form becomes an option of the pipeline and
   a line of the table above, never a branch on the id of a row.
 
 `tools/vern.test.mjs` builds every row: the names a row uses exist, regions build alike, the version before is unchanged block for
 block, a walker gets into every building, room and yard, every block is joined to the ground, any two rows differ in at least two
 fifths of what one sees, an Old Russian village has its logs, palisades, carved windows, sweep and tent church, a round wall is
-closed but for its door and the far record keeps the shape.
+closed but for its door and the far record keeps the shape, slots do not stay empty, no tree
+grows through a building.
 
 ### Every door and every yard has its way
 

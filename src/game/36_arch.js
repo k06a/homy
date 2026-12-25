@@ -299,10 +299,12 @@ const Arch = {
         if (gid && fg >= 3) { bx(f, 0, 0, 0, mid - 3, 0, gh, gid); bx(f, mid + 3, 0, 0, f.len - 1, 0, gh, gid); bx(f, 0, 0, 0, 0, fg + hd, gh, gid); bx(f, f.len - 1, 0, 0, f.len - 1, fg + hd, gh, gid); if (gk > 1) for (const u of [mid - 3, mid + 3]) bx(f, u, 0, 0, u, 0, gh + 1, gid); }
         if (o.fen && fg >= 3) Vern.fence(VQ, o.fen, mid, f.dep - 2, !(P.s.seed >> 3 & 1), !o.sh && f.len - 2 - hw < 5 ? fg + hd : 0);
         if (fg >= 3) bx(f, mid - 1, 0, -1, mid + 1, fg - 1, -1, I.walk);
-        if (o.yard) Vern.yard(VQ, o.yard, [u0, fg - (y0 ? 4 : 0), u0 + hw - 1, fg + hd - 1], mid);
+        const taken = o.yard && Vern.yard(VQ, o.yard, [u0, fg - (y0 ? 4 : 0), u0 + hw - 1, fg + hd - 1], mid);
         if (!snow && o.beds !== 0) for (const u of [u0 + 2, u0 + hw - 4]) if (Math.abs(u - mid) > 5 && fg >= 4) { bx(f, u, fg - 2, 0, u + 2, fg - 2, 0, I.soil); for (let i = 0; i < 3; i++) if (rnd() < .8) bx(f, u + i, fg - 2, 1, u + i, fg - 2, 1, rnd.pick(I.flowers)); }
-        const tx = u0 > f.len - u0 - hw ? rnd.int(3, Math.max(3, u0 - 4)) : rnd.int(Math.min(f.len - 4, u0 + hw + 3), f.len - 4), tw = rnd.int(fg + 2, f.dep - 4), tp = f.pt(tx, tw);
-        if (f.len - hw >= 12 && rnd() < (o.treeP == null ? .7 : o.treeP)) H.tree(tp[0], tp[1], rnd.int(12, 20));
+        const spot = () => [u0 > f.len - u0 - hw ? rnd.int(3, Math.max(3, u0 - 4)) : rnd.int(Math.min(f.len - 4, u0 + hw + 3), f.len - 4), rnd.int(fg + 2, f.dep - 4)];
+        let tr = spot(); for (let i = 0; tr && taken && taken(tr[0], tr[1]); i++) tr = i < 7 ? spot() : null;   // (the tree of a yard stands beside its things)
+        const tp = tr && f.pt(tr[0], tr[1]);
+        if (f.len - hw >= 12 && rnd() < (o.treeP == null ? .7 : o.treeP) && tp) H.tree(tp[0], tp[1], rnd.int(12, 20));
         return 0;
       },
       // a big block that fills its lot: several shops in the ground floor, with a court when the lot is deep

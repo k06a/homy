@@ -8,6 +8,8 @@
 //  6. apart     the same place built by two rows differs in what one sees of it: matter and colour of walls and roofs, outlines
 //  7. Old Rus   log walls with their ends standing out, a tent church, palisades, carved heads over the windows, a sweep in the middle
 //  8. round     the wall of a round house is closed, its door open, the room to live in inside the wall; the far record keeps the shape
+//  9. people    a village grown for a number of houses has them: a lot by a slanting street, a farm on its drive find their place (a
+//               scattered village kept 3 of its 11 farms: a wide house turned to the axes ran into the street, or off its level ground)
 //   node tools/vern.test.mjs [part ...]     ONLY="izba ger" some rows, SEEDS=3,7 other seeds, HASH=1 prints the hashes of part 3
 import { load, fakeLand, town } from './city.mjs';
 import { walkTown, what } from './doors.test.mjs';
@@ -114,6 +116,18 @@ if (on('apart') && look.size > 1) {
   const L = [...look]; let least = 9, who = '';
   for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const [a, A] = L[i], [b, B] = L[j], sa = [...A.values()].reduce((x, y) => x + y, 0), sb = [...B.values()].reduce((x, y) => x + y, 0); let d = 0; for (const k of new Set([...A.keys(), ...B.keys()])) d += Math.abs((A.get(k) || 0) / sa - (B.get(k) || 0) / sb) / 2; if (d < least) { least = d; who = a + ' and ' + b; } ok('apart', d >= .4, `${a} and ${b} look alike: ${(d * 100).toFixed(0)}% apart`); }
   console.log(`the two rows most alike: ${who}, ${(least * 100).toFixed(0)}% of what one sees differs`);
+}
+if (on('people')) {
+  const all = { far: [0, 0], near: [0, 0] };
+  for (const v of VERN) for (const seed of only && !only.includes(v.id) ? [] : [1, 2, 3, 4, 5, 6]) {
+    const { s, P } = row(v, seed), sl = s.vg.sl, t = sl.filter(u => u.ok).length; if (!sl.length) continue;
+    for (const u of sl) { const q = all[u.far ? 'far' : 'near']; q[0]++; if (u.ok) q[1]++; }
+    if (process.env.V) console.log(`  ${v.id} ${seed} ${s.vg.ty}: ${t} of ${sl.length} lots, ${P.homes.length} homes`);
+    for (const t of P.trees) { const b = P.bld.find(b => b.vols.some(q => (q.y0 | 0) < 9 && q.h > 3 && t.x > q.x0 && t.x < q.x1 && t.z > q.z0 && t.z < q.z1)); ok('people', !b, `${v.id} ${seed}: a tree at ${t.x},${t.z} grows through the ${b && (b.out || 'house')} at ${b && b.x0},${b && b.z0}`); }
+    ok('people', P.homes.length >= Math.min(3, Math.ceil(sl.length * .6)), `${v.id} ${seed} (${s.vg.ty}): ${P.homes.length} homes on ${sl.length} lots`);
+  }
+  const say = Object.entries(all).map(([k, q]) => `${k} ${q[1]} of ${q[0]} (${(100 * q[1] / q[0]).toFixed(0)}%)`).join(', '); console.log('lots with a house: ' + say);
+  ok('people', only || all.far[1] >= all.far[0] * .9 && all.near[1] >= all.near[0] * .85, 'lots without a house: ' + say);
 }
 const f = Object.values(bad).reduce((a, l) => a + l.length, 0);
 console.log(f ? `${f} of ${n} checks failed (${Object.entries(bad).map(([k, l]) => k + ' ' + l.length).join(', ')})` : `vern: ${VERN.length} vernaculars, ${n} checks ok`); process.exit(f ? 1 : 0);
