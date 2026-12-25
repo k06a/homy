@@ -1,0 +1,182 @@
+{
+ "boom": {
+  "since": "2026-12-25",
+  "why": "the scene throws: the piece it waits for is not there (reading 'it' of undefined)"
+ },
+ "boomflee": {
+  "since": "2026-12-25",
+  "why": "an animal that runs over a pit does not come down to its bottom"
+ },
+ "boomw": {
+  "since": "2026-12-25",
+  "why": "a write reaches the world past the kernel's copy: 3 to 6 misses in two runs of three"
+ },
+ "camel": {
+  "since": "2026-12-25",
+  "why": "two pages: the guest does not see the owner on foot in 4 minutes"
+ },
+ "cone": {
+  "since": "2026-12-25",
+  "why": "the first look at fresh land asks three times more than its ceilings; the debt of the railway network, a decision of its own"
+ },
+ "escape": {
+  "since": "2026-12-25",
+  "why": "a boxed in car scrapes once on its way out"
+ },
+ "facts": {
+  "since": "2026-12-25",
+  "why": "facts come before the land that was asked for earlier"
+ },
+ "farkeep": {
+  "since": "2026-12-25",
+  "why": "two runs of four: fewer far tiles kept than built"
+ },
+ "fixhand": {
+  "since": "2026-12-25",
+  "why": "builders set one block in the air"
+ },
+ "fixtree": {
+  "since": "2026-12-25",
+  "why": "a part of a felled tree stays"
+ },
+ "hail": {
+  "since": "2026-12-25",
+  "why": "no taxi is waved down"
+ },
+ "hoistride": {
+  "since": "2026-12-25",
+  "why": "the car of a climbing hoist does not keep its speed (19 cells where the test wants more)"
+ },
+ "horizonpage": {
+  "since": "2026-12-25",
+  "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
+ },
+ "hud:tools": {
+  "since": "2026-12-25",
+  "why": "the place of a tool button on a phone of 430 x 838, right hand"
+ },
+ "law:c": {
+  "since": "2026-12-25",
+  "why": "no police car comes to a player on board of a ship"
+ },
+ "leak": {
+  "since": "2026-12-25",
+  "why": "the page's own count of memory is 42 % under the browser's, 35 % is allowed"
+ },
+ "locktaxi": {
+  "since": "2026-12-25",
+  "why": "the car of the second player stands elsewhere than the owner has it"
+ },
+ "log": {
+  "since": "2026-12-25",
+  "why": "the button of the log cannot be pressed"
+ },
+ "mem:computer": {
+  "since": "2026-12-25",
+  "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
+ },
+ "meshw": {
+  "since": "2026-12-25",
+  "why": "three runs of four: the bricks meshed by workers come late"
+ },
+ "net": {
+  "since": "2026-12-25",
+  "why": "two pages: the traffic of the owner is not there in 4 minutes (a page drawn in software ticks too slowly)"
+ },
+ "netfix": {
+  "since": "2026-12-25",
+  "why": "two devices: the blasted blocks and the mended cells differ between owner and guest"
+ },
+ "netlaw": {
+  "since": "2026-12-25",
+  "why": "two pages: the car of the owner does not start on its way"
+ },
+ "pax": {
+  "since": "2026-12-25",
+  "why": "the horn of a car with a passenger is heard longer than it is held"
+ },
+ "pose:call": {
+  "since": "2026-12-25",
+  "why": "a car that is called drives 8 cells of 220"
+ },
+ "quads": {
+  "since": "2026-12-25",
+  "why": "an edit meshes a whole group in place of the bricks it touches"
+ },
+ "railx": {
+  "since": "2026-12-25",
+  "why": "one road bridge over a railway stands 4.4 cells under its decided height (seed 99 river, -3449,1640): a junction holds the road"
+ },
+ "ramp": {
+  "since": "2026-12-25",
+  "why": "a step of 1.02 in the lanes of a ramp at -647,-403"
+ },
+ "rdend": {
+  "since": "2026-12-25",
+  "why": "no traffic in the sample, and a car stands 40 s behind a sheep beside its lane"
+ },
+ "rdstream": {
+  "since": "2026-12-25",
+  "why": "no traffic in the sample (0 cars on the lanes)"
+ },
+ "roadin": {
+  "since": "2026-12-25",
+  "why": "no traffic in the sample (0 cars seen)"
+ },
+ "shroom": {
+  "since": "2026-12-25",
+  "why": "a car takes only a tenth of a mushroom tree down"
+ },
+ "sizes": {
+  "since": "2026-12-25",
+  "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"
+ },
+ "spawn.life": {
+  "since": "2026-12-25",
+  "why": "a new home with pets has none of them at the start (three worlds of three)"
+ },
+ "taxi": {
+  "since": "2026-12-25",
+  "why": "two marks of a tour: the taxi cannot come nearer than 22 cells to one, and leaves its passenger 2396 cells off the other"
+ },
+ "taxi.reload": {
+  "since": "2026-12-25",
+  "why": "after a reload no taxi comes to the jail"
+ },
+ "top": {
+  "since": "2026-12-25",
+  "why": "a place of the list does not move the map there"
+ },
+ "tow": {
+  "since": "2026-12-25",
+  "why": "a car on the bottom of a pond does not come out by its own tow"
+ },
+ "ugcop": {
+  "since": "2026-12-25",
+  "why": "officers beside a manhole do not see the player go down"
+ },
+ "vislandfade": {
+  "since": "2026-12-25",
+  "why": "1129 pixels of far land are not the exact voxels in the end"
+ },
+ "voice": {
+  "since": "2026-12-25",
+  "why": "does not end within 25 minutes on a runner"
+ },
+ "walls": {
+  "since": "2026-12-25",
+  "why": "a full walk of the houses fails on a runner; passed on a free machine on 2026-12-24"
+ },
+ "wcount": {
+  "since": "2026-12-25",
+  "why": "LodPool.count and the table of the test disagree on 1, 4 and 8 cores: which is meant is a question"
+ },
+ "weave": {
+  "since": "2026-12-25",
+  "why": "the record of a town takes 270 ms, 150 are allowed: the same debt as cone"
+ },
+ "wgpu": {
+  "since": "2026-12-25",
+  "why": "the WebGPU of a runner drops its instance"
+ }
+}

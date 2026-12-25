@@ -1,0 +1,14 @@
+// The check that the committed page is the build of the sources (build/same.mjs): node tools/bundlesame.test.mjs      (no build, no browser)
+// One text packed by two settings of zlib is one build; one changed letter, a note or a hash of another page is not.
+import assert from 'node:assert'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
+import { b91enc } from '../build/pack.mjs'; import { open, differ } from '../build/same.mjs';
+const text = Array.from({ length: 4000 }, (_, i) => `const v${i} = ${i * i % 97}; /* поле ${i % 13} */`).join('\n');
+const page = (js, level, css = 'a{}') => `<style>${css}</style><script id="dz-langz">{}</script>\n<script id="homy_blob" type="application/octet-stream">${b91enc(zlib.deflateRawSync(Buffer.from(js), { level }))}</script>`;
+const pair = (html, o) => ({ html, ver: JSON.stringify({ n: 1, t: 2, h: crypto.createHash('sha256').update(html).digest('hex'), len: Buffer.byteLength(html), items: 3, notes: [[1, ['a']]], ...o }) });
+const a = page(text, 9), b = page(text, 1); assert.notEqual(a, b, 'the two are packed into other bytes'); assert.equal(open(a), open(b));
+assert.deepEqual(differ(pair(a), pair(b)), [], 'the same text packed otherwise is the same build');
+assert.equal(differ(pair(a), pair(page(text.replace('v77 =', 'v78 ='), 9))).length, 1, 'a changed letter of the game is seen');
+assert.equal(differ(pair(a), pair(page(text, 9, 'b{}'))).length, 1, 'a change outside the game block is seen');
+assert.equal(differ(pair(a), pair(a, { notes: [] })).length, 1, 'changed notes are seen');
+assert.equal(differ(pair(a, { h: 'f' }), pair(a)).length, 1, 'a version.json of another page is seen');
+console.log('bundlesame: ok');
