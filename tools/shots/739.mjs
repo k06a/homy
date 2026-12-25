@@ -9,7 +9,7 @@ export default {
   start: [...game(P, 323441721), HOLD],
   shots: [
     { name: 'fields-by-home', note: 1, title: '🌾 Fields of one crop lie across the road from the home', steps: [...view(at(330, 60, 110, 3.0, -.4)), LOAD] },
-    { name: 'wind-in-the-wheat', note: 2, title: '🌬️ The wind runs over the wheat in waves', steps: [...view(at(270, -12, 34, 3.0, -.3)), LOAD] },
+    { name: 'wind-in-the-wheat', note: 2, title: '🌬️ The wind runs over the wheat in waves', steps: [...view(at(270, -90, 30, 3.0, -.28)), LOAD] },
     { name: 'fields-from-afar', note: 3, title: '🚜 From afar one sees what each field is doing now', steps: [...view(at(400, 230, 260, 3.0, -.42)), LOAD] },
   ],
 };

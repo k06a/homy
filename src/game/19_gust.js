@@ -20,8 +20,8 @@ const WAVE = {
   L: [[34, 58], [21, 33], [230, 310]],   // cells along the wind and across it, for the three layers: 7 × 12 m and 4 × 7 m gusts, 50 m lulls
   v: [1, .72, .9],      // the pace of the layers, in that of the pattern
   c0: 8, c1: 40,        // the pattern travels c0 + c1 · k · base(t) cells a second (2 … 9 m/s)
-  mix: .62, n0: .36, n1: .72, lull: .3,   // the share of the first layer; the noise a gust begins and is whole at; what is left of it in a lull
-  hi: .6, lo: .16, front: .2,             // the sheen: laid over, standing, under a front
+  mix: .62, n0: .38, n1: .62, lull: .45,   // the share of the first layer; the noise a gust begins and is whole at; what is left of it in a lull
+  hi: .8, lo: .32, front: .2,             // the sheen: laid over, standing, under a front
   tilt: .62, lean: .07,                   // a stem tilts lean + tilt · wave radians in a wind of strength 1
 };
 const WAVE_M = 1048575, WAVE_IL = WAVE.L.map(l => `vec2(${(1 / l[0]).toFixed(7)}, ${(1 / l[1]).toFixed(7)})`);   // (the lattice goes round after 2^20 cells: a float holds its numbers whole)

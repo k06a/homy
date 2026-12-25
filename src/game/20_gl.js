@@ -327,7 +327,7 @@ void main(){
       c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
       if (an.y > .5) { // wind waves run over the grass: light and dark bands
         float k = 1. - smoothstep(500., 900., distance(vWorld.xz, uEye.xz));   // (farther a pixel is wider than the pattern)
-        if (k > 0.) c *= 1. + .3*k*min(uWind.z, 1.4)*(floor(waveAt(floor(vWorld.xz*2.)*.5)*5. + .5)*.2 - .3);
+        if (k > 0.) c *= 1. + .3*k*min(uWind.z, 1.4)*(floor(waveAt(floor(vWorld.xz*2.)*.5)*5. + .5)*.2 - .4);
       }
     }
   } else if (m == 5) { c *= .78 + .3*h3(floor(t/2.)); c *= .95 + .1*n1; }
@@ -409,7 +409,7 @@ void main(){
   else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // leaves flicker in the wind
   else if (m == ${MAT_CROP}) {   // a field in a far tile: what stands on it by the farming year, and the waves of the wind over it (19_field.js, 19_gust.js)
     vec4 fd = fieldCol(vWorld.xz - vN.xz*.5); vec2 q = floor(vWorld.xz); vc = fd.rgb;
-    if (fd.a > .05) { float near = 1. - smoothstep(2600., 5200., distance(vWorld.xz, uEye.xz)); vc *= mix(1., waveSheen(mix(.3, waveAt(q), near), uWind.z, gustAt(q)), fd.a); }
+    if (fd.a > .05) { float near = 1. - smoothstep(2600., 5200., distance(vWorld.xz, uEye.xz)); vc *= mix(1., waveSheen(mix(.4, waveAt(q), near), uWind.z, gustAt(q)), fd.a); }
     c = vc*(.8 + .32*n1);
   }
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
