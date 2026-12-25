@@ -8,7 +8,13 @@ const LMK_HALL_GW = 138;   // worlds where the hall of a place without stilts is
 const DOOR_FREE_GW = 139, DOOR_WAY = 12;
 const SettlePlan = {
   // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
-  doorRect(v) {
+  // (since VERN_GW, T the land: on the side the door is on, `s` cells deep. Before it the side, 0..3, was read as an angle in radians, so the
+  // ground kept free lay round the corner of the house, and trees stood before doors)
+  doorRect(v, T, s4 = 4) {
+    if (T && (T.gw | 0) >= VERN_GW) {
+      const d = v.door, h = (v.dw || 3) + 4 >> 1, cx = v.x0 + v.x1 + 1 >> 1, cz = v.z0 + v.z1 + 1 >> 1;
+      return d & 1 ? [d === 1 ? v.x1 + 1 : v.x0 - s4, cz - h, d === 1 ? v.x1 + s4 : v.x0 - 1, cz + h] : [cx - h, d === 2 ? v.z1 + 1 : v.z0 - s4, cx + h, d === 2 ? v.z1 + s4 : v.z0 - 1];
+    }
     const s = 4, w = (v.dw || 3) + 4, cs = Math.cos(v.door), sn = Math.sin(v.door);
     const mx = (v.x0 + v.x1) / 2, mz = (v.z0 + v.z1) / 2, fx = mx + cs * (v.x1 - v.x0) / 2, fz = mz + sn * (v.z1 - v.z0) / 2;
     const ax = fx + cs * (s / 2), az = fz + sn * (s / 2), dx = Math.abs(cs) * s / 2 + Math.abs(sn) * w / 2, dz = Math.abs(sn) * s / 2 + Math.abs(cs) * w / 2;
@@ -644,7 +650,7 @@ yield 'urban';
     yield 'built';
     {
       const rs = [];
-      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v));
+      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v, L.T));
       if (rs.length) P.trees = P.trees.filter(t => !rs.some(r => t.x >= r[0] - 2 && t.x <= r[2] + 2 && t.z >= r[1] - 2 && t.z <= r[3] + 2));
       // Ancient heritage trees & green canopy pockets grown into parks, courtyards & wide street corners AFTER all door stairs (P.boxes) & doorRects (rs) exist!
       const trnd = RNG((s.seed ^ 0x72ee55) >>> 0);
@@ -849,6 +855,8 @@ yield 'urban';
           const q2 = at(v, d, mid, 2); return n * 100000 + 65535 - (q2 >= 0 && far ? far[q2] : 65535);
         };
         const see = w => w / 100000 | 0;
+        // (since VERN_GW a fence with a way behind it is no way out: the door of a village stays where the gate of its fence is)
+        const GATE = (P.L && P.L.T || 0).gw >= VERN_GW, fenced = (v, d) => { for (let k = 1; k <= DOOR_SEE; k++) { const q = at(v, d, flen(v, d) >> 1, k); if (q < 0 || way(m[q])) return false; if (wall[q]) return true; } return false; };
         // how far the nearest way is from the middle of each side of v, looking out of it within 60° of straight ahead (99: none within DOOR_LANE)
         const ahead = v => { const A = [99, 99, 99, 99], N = DOOR_LANE, F = [0, 1, 2, 3].map(d => front(v, d, flen(v, d) >> 1, 0));
           for (let z = Math.max(0, v.z0 - N - oz); z <= Math.min(S - 1, v.z1 + N - oz); z++) for (let x = Math.max(0, v.x0 - N - ox); x <= Math.min(S - 1, v.x1 + N - ox); x++) if (way(m[z * S + x])) for (let d = 0; d < 4; d++) {
@@ -864,7 +872,7 @@ yield 'urban';
           else {
             const o = open(i, v, d0), A = TURN && !b.vols.some(w => w.F && w.F.pr) ? ahead(v) : null; if (o && !(A && A[d0] > Math.min(...A) + DOOR_NEAR)) continue;   // (a house with a porch keeps its door under it)
             for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k)) d = k;
-            if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2)) continue; }   // (nor does it open onto the fence of its own yard)
+            if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2 || GATE && fenced(v, d))) continue; }   // (nor does it open onto the fence of its own yard)
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
           const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }

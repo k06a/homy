@@ -199,11 +199,11 @@ const Bldg = {
   // a round thing of radius r on (u, o): a column of rows (tanks, silos, carousels)
   disc(F, u, o, r, y0, y1, id, lod) { for (let d = -r; d <= r; d++) { const h = Math.floor(Math.sqrt(r * r - d * d) + .3); F.bx(u - h, o + d, y0, u + h, o + d, y1, id, lod); } },
   // a fence of posts and rails around the lot (inset k), a gate in the middle of the front (gw cells wide)
-  fence(F, k, h, id, gw) {
+  fence(F, k, h, id, gw, mid = F.mid) {   // (mid: where along the front its gate of ±gw is)
     const L = F.len, D = F.dep, rail = (u0, o0, u1, o1) => { F.bx(u0, o0, h, u1, o1, h, id); F.bx(u0, o0, h >> 1, u1, o1, h >> 1, id); };
-    for (let u = k; u <= L - 1 - k; u += 4) { if (Math.abs(u - F.mid) > gw) F.bx(u, -k, 0, u, -k, h, id); F.bx(u, -(D - 1 - k), 0, u, -(D - 1 - k), h, id); }
+    for (let u = k; u <= L - 1 - k; u += 4) { if (Math.abs(u - mid) > gw) F.bx(u, -k, 0, u, -k, h, id); F.bx(u, -(D - 1 - k), 0, u, -(D - 1 - k), h, id); }
     for (let o = k; o <= D - 1 - k; o += 4) { F.bx(k, -o, 0, k, -o, h, id); F.bx(L - 1 - k, -o, 0, L - 1 - k, -o, h, id); }
-    rail(k, -k, F.mid - gw - 1, -k); rail(F.mid + gw + 1, -k, L - 1 - k, -k); rail(k, -(D - 1 - k), L - 1 - k, -(D - 1 - k)); rail(k, -k, k, -(D - 1 - k)); rail(L - 1 - k, -k, L - 1 - k, -(D - 1 - k));
+    rail(k, -k, mid - gw - 1, -k); rail(mid + gw + 1, -k, L - 1 - k, -k); rail(k, -(D - 1 - k), L - 1 - k, -(D - 1 - k)); rail(k, -k, k, -(D - 1 - k)); rail(L - 1 - k, -k, L - 1 - k, -(D - 1 - k));
   },
   // classical columns along the front (u0 … u1), steps and a pediment on top (y — the height of the cornice)
   portico(F, u0, u1, y, C, id) {
@@ -503,12 +503,17 @@ Bldg.MK = {
     F.label('substation');
   },
   // a farm: a red barn with a tall roof, a silo with a dome, a paddock with hay
+  // (since VERN_GW the gate of the paddock is before the door of the barn, and the white boards are the frame of that door: they stood
+  // as a wall of 2.6 m by themselves outside the fence, across the way in)
   farm(H, F, C, R) {
+    const NEW = ((H.L || 0).T || 0).gw >= VERN_GW;
     const red = H.L.bid(MAT.wood, R.pick(['#a8382c', '#8a2f2a', '#7a5234'])), bw = Math.min(40, F.len - 26);
     const v = F.on(0, -4, bw, -Math.min(F.dep - 1, 34), 0, 16, { wl: red, w2: C.white, fh: 16, door: F.dir, dw: 5, dh: 13, gl: 0, acc: 4, rt: 'gable', rid: H.roofId() || C.dark, k: 1.1, o: 1, slab: 0, gx: F.hz ? 0 : 1 });
-    H.build([v]); F.bx((bw >> 1) - 6, 1, 0, (bw >> 1) + 6, 1, 12, C.white);
+    H.build([v]); const bm = bw >> 1;
+    if (NEW) { for (const e of [-5, 4]) F.bx(bm + e, -3, 0, bm + e + 1, -3, 13, C.white); F.bx(bm - 5, -3, 14, bm + 5, -3, 14, C.white); }
+    else F.bx(bm - 6, 1, 0, bm + 6, 1, 12, C.white);
     const su = bw + 9, so = -12; Bldg.disc(F, su, so, 5, 0, 36, C.steel, 1); for (let i = 0; i < 4; i++) Bldg.disc(F, su, so, 5 - i, 37 + i, 37 + i, C.steel, 1);
-    Bldg.fence(F, 1, 4, C.wood, 3);
+    Bldg.fence(F, 1, 4, C.wood, 3, NEW ? bm : F.mid);
     for (let i = 0; i < 3; i++) { const u = R.int(bw + 4, F.len - 8), o = -R.int(24, F.dep - 6); F.bx(u, o, 0, u + 3, o - 2, 2, H.I.hay); }
     F.label('farm');
   },

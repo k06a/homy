@@ -618,7 +618,7 @@ const Settle = {
   // the ways out of the doors of a bucket of the plan: four cells before each, kept free as high as a person and a half
   doors(L, g) {
     const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
-      drs.push(this.doorRect(v));
+      drs.push(this.doorRect(v, L.T));
     }
     return drs;
   },

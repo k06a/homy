@@ -69,7 +69,7 @@ function worlds() {
       for (const k in sum) sum[k] += P.meet[k] || 0; for (const k in P.meet.open || {}) open[k] = (open[k] || 0) + P.meet.open[k];
       if (V) console.log(`  ${id} at ${s.x},${s.z}: ${JSON.stringify(P.meet)}, ${P.trees.length} trees`);
       const at = (x, z) => { const lx = x - ox, lz = z - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
-      const doors = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) doors.push(W.Settle.doorRect(v));
+      const doors = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) doors.push(W.Settle.doorRect(v, L.T));
       const inDoor = (x, z, p) => doors.some(r => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p);
       const wild = P.trees.filter(t => t.wild);
       if (wild.length !== P.meet.tree) fail(`${id}: ${wild.length} trees of the land in the plan, its record tells ${P.meet.tree}`);

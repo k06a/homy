@@ -4593,6 +4593,10 @@ cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 
    begins at the step of a porch, not under it, and its cells are kept (`P.dp`): a walk to a door is not a street of the net.
 5. What stands over a way leaves headroom: the beams of a pergola over a park walk clear 2 m (they stood at 1.4 m, so nobody could
    walk the walk they covered).
+6. The ground kept free before a door lies before that door (since `VERN_GW`, `Settle.doorRect`). The side of a door, 0..3, was read as an
+   angle in radians, so the kept ground lay round a corner and a tree of the yard could stand 1.6 m before the door. Trees keep
+   `DOOR_SEE` cells off now. A fence with a street behind it is no way out: a door of a village stays where the gate of its fence is, and
+   the gate of a paddock is before the door of its barn.
 
 The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
 and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a

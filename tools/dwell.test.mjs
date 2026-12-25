@@ -20,7 +20,8 @@ const GRADE_ERR = .25;   // gw 44: the share of insides the critic may still fin
 const FREE = 8, DROP = 3, GUARD = 4, BODY = 6;   // a place to stand has BODY free cells over it (1.2 m: the body, not the head, which may pass under a slab)
 const loc = (d, x, z) => { for (let u = -1; u <= d.len; u++) for (let w = -1; w <= d.dep; w++) { const p = d.pt(u, w); if (p[0] === x && p[1] === z) return [u, w]; } return [x, z]; };   // the frame (u along the front, w in) of a cell
 // the trees of a plan that stand inside a building: the trunk in the footprint of a volume whose floor the tree reaches
-export const treesIn = (P, b) => P.trees.filter(t => b.vols.some(v => t.x >= v.x0 && t.x <= v.x1 && t.z >= v.z0 && t.z <= v.z1 && (v.y0 | 0) < t.H));
+// (a volume up to 3 cells high is a floor and not a building: the round platform under the tree of a village)
+export const treesIn = (P, b) => P.trees.filter(t => b.vols.some(v => v.h > 3 && t.x >= v.x0 && t.x <= v.x1 && t.z >= v.z0 && t.z <= v.z1 && (v.y0 | 0) < t.H));
 export const BED = { bed: [16, 17], bed1: [10, 14], bb: [16, 27], bb1: [10, 24] };   // the clear room a bed wants: short side, long side (bb: with a bath beside it)
 // check one building with a plan of the inside; returns [{ k: 'door' | 'fall' | 'bed', at }]
 export function checkHouse(X, L, s, P, b, d) {
