@@ -12,10 +12,10 @@
 //   sea   — tools/critics/sea.mjs: the lanes of the ships over open deep water, clear of land, piers and bridges
 //   air   — tools/critics/air.mjs: the obstacle limitation surfaces of every runway, on the real blocks: no land, tree or thing over them
 // What is found is counted per kind. Two rules decide the run:
-//   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all and the kinds seen, as
-//     at the last change). More of either, or a kind not seen there before, fails; fewer asks for UPDATE=1 in the same PR, which
+//   · the panel is a ratchet (tools/critics.known.json: per world the destinations not reached, the faults in all, the obstacles in the
+//     approaches of runways (air.*, counted apart) and the kinds seen, as at the last change). More of either, or a kind not seen there before, fails; fewer asks for UPDATE=1 in the same PR, which
 //     lowers the numbers and never raises one. The numbers belong to one version of the generators ("gw" in the file): after a gate the
-//     two ceilings still hold, the kinds do not, and UPDATE=1 writes the numbers of the new version;
+//     ceilings still hold, the kinds do not, and UPDATE=1 writes the numbers of the new version;
 //   · a kind in the file's "strict" list has been clean over the panel and many random worlds: one case of it in a random world fails
 //     the nightly run (SEEDS) and a replay (SEED). In the run that judges a change the random world is a scout: its finding is printed
 //     as FOUND with the seed and fails nothing, for that world is not of the change's making (what a change breaks, the panel shows).
@@ -77,18 +77,20 @@ for (const [seed, held] of runs) {
   // the two rules
   const strict = new Set(known.strict || []);
   if (held) {
-    // one world, two ceilings and the kinds seen (the form of tools/drive.known.json: any change of a generator moves findings between
+    // (the obstacles in the approaches of the runways, air.*, have a ceiling of their own: hills under a glide path are a debt of the
+    // choice of the sites, 38_air.js, hundreds of findings for one hill; among the rest they would hide a road that got worse)
+    // one world, three ceilings and the kinds seen (the form of tools/drive.known.json: any change of a generator moves findings between
     // kinds while the whole gets no worse, so the kinds are not held one by one): `unreached` destinations and `faults` in all. A part
     // of the critics (CRITICS=…) is not held to the file
-    const gw = K.T.gw, moved = known.gw != null && known.gw !== gw, lim = known.panel[seed], faults = Object.values(counts).reduce((a, b) => a + b, 0), kinds = Object.keys(counts).sort(), whole = pick.length === ALL.length;
+    const gw = K.T.gw, moved = known.gw != null && known.gw !== gw, lim = known.panel[seed], sum = own => Object.entries(counts).reduce((a, [k, n]) => a + (k.startsWith('air.') === own ? n : 0), 0), faults = sum(false), air = sum(true), kinds = Object.keys(counts).sort(), whole = pick.length === ALL.length;
     if (!whole) console.log('  (some critics only: not held to tools/critics.known.json)');
     // the numbers are those of one version of the generators (known.gw). A gate makes other worlds of the same seeds: the two ceilings
     // still hold (a gate does not make the worlds worse in all), the kinds are not held, and UPDATE=1 writes the numbers of the new
     // version as they are (the one time a number may rise: the diff of the file shows it)
-    else if (moved && E.UPDATE) { known.panel[seed] = { unreached, faults, kinds }; rewrote = gw; lower.push(`panel ${seed}: world version ${known.gw} → ${gw}: unreached ${lim ? lim.unreached : '–'} → ${unreached}, faults ${lim ? lim.faults : '–'} → ${faults}`); }
-    else if (!lim) { if (E.UPDATE && E.INIT) { known.panel[seed] = { unreached, faults, kinds }; lower.push(`panel ${seed}: written`); } else fail(`panel world ${seed} has no numbers in tools/critics.known.json (INIT=1 UPDATE=1 writes them)`); }
+    else if (moved && E.UPDATE) { known.panel[seed] = { unreached, faults, air, kinds }; rewrote = gw; lower.push(`panel ${seed}: world version ${known.gw} → ${gw}: unreached ${lim ? lim.unreached : '–'} → ${unreached}, faults ${lim ? lim.faults : '–'} → ${faults}, air ${lim && lim.air != null ? lim.air : '–'} → ${air}`); }
+    else if (!lim) { if (E.UPDATE && E.INIT) { known.panel[seed] = { unreached, faults, air, kinds }; lower.push(`panel ${seed}: written`); } else fail(`panel world ${seed} has no numbers in tools/critics.known.json (INIT=1 UPDATE=1 writes them)`); }
     else {
-      for (const [what, n] of [['unreached', unreached], ['faults', faults]]) {
+      for (const [what, n] of [['unreached', unreached], ['faults', faults], ['air', air]]) {
         if (n > lim[what]) fail(`panel world ${seed}: ${what} ${n}, more than the ${lim[what]} known`);
         else if (n < lim[what]) { if (E.UPDATE) { lower.push(`panel ${seed} ${what}: ${lim[what]} → ${n}`); lim[what] = n; } else console.log(`  panel world ${seed}: ${what} ${n} < ${lim[what]} known: lower it (UPDATE=1 node tools/critics.test.mjs)`); }
       }
@@ -108,7 +110,7 @@ for (const [seed, held] of runs) {
 if (runs.length > 1) console.log(`\nall ${runs.length} worlds: ` + (Object.keys(total).sort().map(k => `${k} ${total[k]}`).join(', ') || 'clean'));
 if (E.UPDATE) {
   // a kind no world of the panel and none of at least 12 random worlds of this run shows is held strictly from now on (never taken back here)
-  if (E.SEEDS && +E.SEEDS >= 12) { const seenKinds = new Set(Object.keys(total)); for (const lim of Object.values(known.panel)) for (const k in lim) seenKinds.add(k); for (const c of pick) for (const k of mods[c].KINDS) if (!seenKinds.has(k) && !known.strict.includes(k)) { known.strict.push(k); lower.push(`strict: ${k}`); } known.strict.sort(); }
+  if (E.SEEDS && +E.SEEDS >= 12) { const seenKinds = new Set(Object.keys(total)); for (const lim of Object.values(known.panel)) for (const k of lim.kinds) seenKinds.add(k); for (const c of pick) for (const k of mods[c].KINDS) if (!seenKinds.has(k) && !known.strict.includes(k)) { known.strict.push(k); lower.push(`strict: ${k}`); } known.strict.sort(); }
   if (rewrote != null && !E.RUN) known.gw = rewrote; else if (known.gw == null && seenGw != null) { known.gw = seenGw; lower.push('world version ' + seenGw); }
   if (lower.length) { fs.writeFileSync(FILE, JSON.stringify(known, null, 1) + '\n'); console.log('tools/critics.known.json: ' + lower.join('; ')); }
 }

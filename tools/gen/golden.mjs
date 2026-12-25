@@ -147,6 +147,8 @@ export const WORLDS = [
   { seed: 20270107, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 142 },
   // gw 143: the ways of a settlement cross the bed of a railway (35_track.js RL_LANE_GW)
   { seed: 20270108, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 143 },
+  // gw 145: the ring of a town at water only, yards that keep their way in, roads whose corners are arcs (34_weave.js, 37_estate.js, 79_bldg.js, 35_roads.js)
+  { seed: 987654321, type: 'cottage', site: ['mount'], biome: 'meadow', gh: 14, gl: 13, gw: 145 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
@@ -169,7 +171,10 @@ export function layers(W, spec) {
 export async function run(R, W) {
   const gold = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, now = {}, upd = !!process.env.UPDATE, add = process.env.UPDATE === 'new';
   // UPDATE=new: only make the hashes of worlds that have none yet (a new GENV world), the others stay as they are and are not checked
+  // GOLD=i/n: every n-th world from the i-th, so that the 17 minutes of the whole run can go side by side (never with UPDATE)
+  const [gi, gn] = !upd && process.env.GOLD ? process.env.GOLD.split('/').map(Number) : [0, 1]; let w = 0;
   for (const spec of WORLDS) {
+    if (w++ % gn !== gi) continue;
     const k0 = JSON.stringify(spec); if (add && gold[k0]) { now[k0] = gold[k0]; continue; }
     const k = k0, got = now[k] = layers(W, spec), was = gold[k];
     if (!was) { R.ok(upd, `${k}: no golden hashes yet: UPDATE=1 node tools/gen.test.mjs golden`); continue; }

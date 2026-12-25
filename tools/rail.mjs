@@ -178,7 +178,7 @@ if (cmd === 'test') {
       { const P = [[0, 0], [100, 0], [100, 100], [0, 100]], c1 = RL.cuts(P, [100, 100], [50, -50], 2), c2 = RL.cuts(P, [100, 100], [50, 150], 2) || RL.cuts(P, [50, 150], [0, 100], 2), c3 = RL.cuts(P, [100, 100], [100, 0], 2);
         if (!c1 || c2 || c3) fail(`Rail.cuts: across the plan ${c1}, outside it ${c2}, along a side ${c3} (true, false, false expected)`); }
       // Span.emb at a level crossing: the points it holds and one beyond are on the ground, the next is free to be a bridge
-      { const H = [{ c: 15.2, k: 1.4, j: { up: -1, lc: 1 } }], S = X.Span, e = [15, 17, 18].map(i => S.emb(H, i, 142, false));
+      { const H = [{ c: 15.2, k: 1.4, j: { up: -1, lc: 1 } }], S = X.Span, e = [15, 17, 18].map(i => S.emb(H, i, 142, false, true));
         if (!e[0] || !e[1] || e[2]) fail(`Span.emb at a level crossing: at it ${e[0]}, 1.8 points on ${e[1]}, 2.8 points on ${e[2]} (true, true, false expected)`); }
     }
     // the radius of the track at a point: the circle through it and the points before and after it (the critic of the railways: a bend under

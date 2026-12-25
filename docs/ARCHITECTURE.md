@@ -1543,6 +1543,16 @@ bridges; every column of the seam of a tunnel and a bridge of one road is the tu
 `tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
+### A road turns no tighter than a bus
+
+**Rule** (`RD_TURN_GW`, gw 145). Every corner of the line of a road is a curve a bus drives round: where cutting the corner
+(`Roads.smooth`) would leave less than `RD_TURN`, the corner is laid as an arc tangent to both legs (`Roads.turn`, the simple curve of
+road design: tangent length R·tan(θ/2)), and two corners share the leg between them. A way round an obstacle is drawn tight, as a string
+would lie (`Air.dodge`, `taut`): from the last corner before it straight to the first corner of its border that is seen, never along
+the border and back. The rounding depends on how close the points of a line lie, so points laid close to keep a line off an airfield
+gave right angles of radius 12, and a road that passed the corner of a field turned back on itself.
+Test: `tools/roadturn.test.mjs`; `road.bend` of the critic of the roads.
+
 ### No settlement without a road
 
 **Rule.** A rule that takes a road away asks what is left to the places at its two ends. The home zone (the home street, its lots
@@ -1642,8 +1652,9 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   ran two cells too near a house went through its corner at speed, because it trusted the physics to say what a wall is, and the
   physics of a car at speed says a wall breaks. At a crawl nothing changes: squeezing through a tight place, pulling up a cell from a
   wall and sliding along a kerb are the physics' business as before (a first version that also stopped a crawling car before any touch
-  left a car standing for good at the mouth of a sunken lane it had entered askew). A way too near a wall is still a fault of whoever
-  made the way; the driver just never pays for it with a house.
+  left a car standing for good at the mouth of a sunken lane it had entered askew). A body that stands in a wall already has no room
+  either: it goes on at a crawl and no faster (with "free" there it pulled away along the wall and broke its next block). A way too
+  near a wall is still a fault of whoever made the way; the driver just never pays for it with a house.
   Test: `tools/arena.test.mjs` (driver `bare`, `Pilot.drive` alone, breaks nothing on any stand; stand `house` is that corner).
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
   `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
@@ -1802,7 +1813,10 @@ village (seed 20261139, Akurnes: 149 of 1081 samples off the network on foot and
 another across that one's half width (a side street at the kerb of an avenue). Past the end of the other piece the joint reaches only
 as far as the narrower of the two: otherwise a ring of lanes round a square, 33 cells from the middle of a 62-cell avenue, gets a spoke
 to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
-has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
+has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.01 % today, limit 0.1 %; the avenue from the home street and its roundabout count as streets).
+A joint says nothing of the way a street is driven: laid between two nodes that a one-way piece already joins, it leaves that piece one-way.
+It used to make it two-way, so a one-way lane bent in pieces of 10 cells was driven both ways (0.5 % of the points of the residents'
+drives, 0.05 % since, limit 0.1 %).
 The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
 with `old`: Street.joinG, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
@@ -3855,7 +3869,8 @@ Design and migration: `docs/WORLDGEN.md`.
   - *Where the street round the square is not whole, a way crosses the square.* That street is laid in pieces between the ways, off the
     water and off land the town cannot level; where it was missing on both sides the town was cut in two at its square. The ways that
     are not joined round the square keep their carriageway across it, as the high street does in a street market of a burg town.
-    (`SQ_THRU_GW`, `sq.thru`)
+    (`SQ_THRU_GW`, `sq.thru`) Only water breaks that street off (`WV_RING_GW`, gw 145): land in a wall of a hill the town levels counted
+    as wet, and a town cut into a slope lost the street of its gate. Test: `tools/gatenet.test.mjs`, seed 987654321.
   - *A street is there along its whole body.* Streets find each other by the points of their lines; the avenue from the home is one
     piece of two points, so nothing saw it but at its ends, and a star city with that avenue kept the avenue alone of all the streets
     it had grown. A piece longer than a step is marked along its body, and what hangs together is told from every street within reach
@@ -4517,7 +4532,15 @@ and dropped: it took a quarter to a third of the houses of a town. Villages keep
 village door opens onto its porch, and the porch is not a wall in the way.
 A house of a village without a porch opens to the way that passes nearest before it (`DOOR_TURN_GW`, gw 143): when all its streets and
 lanes are drawn, the side that sees a way (within 60° of straight ahead) `DOOR_NEAR` cells nearer than the side of the door takes the
-door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street).
+door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street). A
+door that turns never turns into another part of its own building (`DOOR_OWN_GW`, gw 145: the tower of a church opened into the nave).
+
+**What belongs to a yard never stands in its way in** (gw 145). The parts of one plot are drawn by one generator, which knows where its
+door is: the gate stands before the door, the building stands clear of the fence, and whatever swings or comes down there keeps the walk
+from the gate to the door free. The open leaves of the gate of a house on stilts fold back along the fence, for the stairs come down
+right behind it (`GATE_BACK_GW`); the barn of a farm stands inside its fence, behind the gate, with the frame of its door on its own
+wall (`FARM_GATE_GW`: the side of the fence ran through the barn and a white board stood before the door).
+Test: `tools/yardway.test.mjs` (the bot of the critic of the homes enters every building of two such settlements).
 
 **Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
 
@@ -4771,11 +4794,12 @@ what they make, in worlds nobody has looked at before.
   place. The map has no end, so a critic samples it: the land round the home (seven settlement cells wide) and squares far away
   drawn from the seed (up to 128 km). The practice is the one of property-based testing (a fresh input each run, the failing one
   printed and replayed) and of the probes Hello Games sent over the planets of No Man's Sky.
-- **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all and the
+- **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all, the obstacles
+  in the approaches of the runways (`air`, counted apart: one hill under a glide path is hundreds of findings) and the
   kinds seen, as at the last change (one whole per world, as in `tools/drive.known.json`: a change of a generator moves findings
   between kinds while the whole gets no worse). More of either, or a new kind, fails the run; fewer asks for `UPDATE=1` in the same
   PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
-  worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
+  worlds of the same seeds, so after it the ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
   the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
   clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in a random world fails the nightly
   run and a replay by `SEED`. **A change is judged by worlds it can be blamed for:** in the run of a PR or a train the random world

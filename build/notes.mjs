@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  741: {
+    ru: [
+      "🚜 У фермы амбар стоит внутри забора, а дверь смотрит в ворота: раньше забор шёл прямо сквозь стену, и войти было нельзя",
+      "🏝️ К домам на сваях снова можно пройти: створки калитки складываются вдоль забора, а не упираются в лестницу",
+      "🛣️ Дороги огибают аэродромы плавно: крутые углы стали дугами, в которые вписывается автобус",
+      "🏙️ Город на склоне снова соединён с дорогой: улица вокруг площади обрывается только у воды",
+      "🚗 Водитель, прижатый к стене, отъезжает ползком и не ломает соседний дом",
+    ],
+    en: [
+      "🚜 The barn of a farm stands inside its fence and its door looks out of the gate: the fence ran through the wall and nobody could come in",
+      "🏝️ Houses on stilts can be reached again: the leaves of the yard gate fold back along the fence instead of meeting the stairs",
+      "🛣️ Roads go round airfields smoothly: sharp corners became arcs a bus drives round",
+      "🏙️ A town on a slope is joined to its road again: the street round the square breaks off at water only",
+      "🚗 A driver pressed against a wall creeps away from it and does not break the next house",
+    ],
+  },
   739: {
     ru: [
       "🛤️ Улица села переходит железную дорогу, а не обрывается у рельсов: дорога из-за линии снова доводит до домов",

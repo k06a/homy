@@ -111,6 +111,7 @@ const BLDG_MUST = {
   work: [[0, 1, 1], ['burger', 'furniture', 'bikes', 'kebab']],
   res: [[0, .5, 1], ['salon', 'dentist', 'vet', 'tailor', 'wine', 'sweets', 'gym', 'kebab']],
 };
+const FARM_GATE_GW = 145;   // worlds where the barn of a farm stands inside its fence, behind the gate
 const BLDG_K = [1, .6, .75];   // all the counts of BLDG.n by village / town / city: the homes of a town keep most of its streets
 const BLDG_FAITH = { euro: 'church', nordic: 'church', brick: 'church', rustic: 'church', medit: 'church', tropic: 'church', modern: 'church', adobe: 'mosque', asian: 'temple' };
 
@@ -198,12 +199,12 @@ const Bldg = {
   },
   // a round thing of radius r on (u, o): a column of rows (tanks, silos, carousels)
   disc(F, u, o, r, y0, y1, id, lod) { for (let d = -r; d <= r; d++) { const h = Math.floor(Math.sqrt(r * r - d * d) + .3); F.bx(u - h, o + d, y0, u + h, o + d, y1, id, lod); } },
-  // a fence of posts and rails around the lot (inset k), a gate in the middle of the front (gw cells wide)
-  fence(F, k, h, id, gw) {
+  // a fence of posts and rails around the lot (inset k), a gate in the front (gw cells to each side of gu, of the middle when not told)
+  fence(F, k, h, id, gw, gu = F.mid) {
     const L = F.len, D = F.dep, rail = (u0, o0, u1, o1) => { F.bx(u0, o0, h, u1, o1, h, id); F.bx(u0, o0, h >> 1, u1, o1, h >> 1, id); };
-    for (let u = k; u <= L - 1 - k; u += 4) { if (Math.abs(u - F.mid) > gw) F.bx(u, -k, 0, u, -k, h, id); F.bx(u, -(D - 1 - k), 0, u, -(D - 1 - k), h, id); }
+    for (let u = k; u <= L - 1 - k; u += 4) { if (Math.abs(u - gu) > gw) F.bx(u, -k, 0, u, -k, h, id); F.bx(u, -(D - 1 - k), 0, u, -(D - 1 - k), h, id); }
     for (let o = k; o <= D - 1 - k; o += 4) { F.bx(k, -o, 0, k, -o, h, id); F.bx(L - 1 - k, -o, 0, L - 1 - k, -o, h, id); }
-    rail(k, -k, F.mid - gw - 1, -k); rail(F.mid + gw + 1, -k, L - 1 - k, -k); rail(k, -(D - 1 - k), L - 1 - k, -(D - 1 - k)); rail(k, -k, k, -(D - 1 - k)); rail(L - 1 - k, -k, L - 1 - k, -(D - 1 - k));
+    rail(k, -k, gu - gw - 1, -k); rail(gu + gw + 1, -k, L - 1 - k, -k); rail(k, -(D - 1 - k), L - 1 - k, -(D - 1 - k)); rail(k, -k, k, -(D - 1 - k)); rail(L - 1 - k, -k, L - 1 - k, -(D - 1 - k));
   },
   // classical columns along the front (u0 … u1), steps and a pediment on top (y — the height of the cornice)
   portico(F, u0, u1, y, C, id) {
@@ -503,12 +504,16 @@ Bldg.MK = {
     F.label('substation');
   },
   // a farm: a red barn with a tall roof, a silo with a dome, a paddock with hay
+  // (FARM_GATE_GW: the barn stands inside the fence, its door looks out of the gate; before, the side of the fence went through the barn)
   farm(H, F, C, R) {
-    const red = H.L.bid(MAT.wood, R.pick(['#a8382c', '#8a2f2a', '#7a5234'])), bw = Math.min(40, F.len - 26);
-    const v = F.on(0, -4, bw, -Math.min(F.dep - 1, 34), 0, 16, { wl: red, w2: C.white, fh: 16, door: F.dir, dw: 5, dh: 13, gl: 0, acc: 4, rt: 'gable', rid: H.roofId() || C.dark, k: 1.1, o: 1, slab: 0, gx: F.hz ? 0 : 1 });
-    H.build([v]); F.bx((bw >> 1) - 6, 1, 0, (bw >> 1) + 6, 1, 12, C.white);
+    const NEW = (H.P.L && H.P.L.T || 0).gw >= FARM_GATE_GW, b0 = NEW ? 5 : 0, fo = NEW ? -7 : -4;
+    const red = H.L.bid(MAT.wood, R.pick(['#a8382c', '#8a2f2a', '#7a5234'])), bw = b0 + Math.min(40, F.len - 26 - b0), bm = b0 + ((bw - b0 + 1) >> 1);
+    const v = F.on(b0, fo, bw, -Math.min(F.dep - 1, 30 - fo), 0, 16, { wl: red, w2: C.white, fh: 16, door: F.dir, dw: 5, dh: 13, gl: 0, acc: 4, rt: 'gable', rid: H.roofId() || C.dark, k: 1.1, o: 1, slab: 0, gx: F.hz ? 0 : 1 });
+    H.build([v]);
+    if (NEW) { for (const u of [bm - 4, bm + 4]) F.bx(u, fo + 1, 0, u, fo + 1, 13, C.white); F.bx(bm - 4, fo + 1, 14, bm + 4, fo + 1, 14, C.white); }   // the white frame of the door
+    else F.bx((bw >> 1) - 6, 1, 0, (bw >> 1) + 6, 1, 12, C.white);
     const su = bw + 9, so = -12; Bldg.disc(F, su, so, 5, 0, 36, C.steel, 1); for (let i = 0; i < 4; i++) Bldg.disc(F, su, so, 5 - i, 37 + i, 37 + i, C.steel, 1);
-    Bldg.fence(F, 1, 4, C.wood, 3);
+    Bldg.fence(F, 1, 4, C.wood, 3, NEW ? bm : F.mid);
     for (let i = 0; i < 3; i++) { const u = R.int(bw + 4, F.len - 8), o = -R.int(24, F.dep - 6); F.bx(u, o, 0, u + 3, o - 2, 2, H.I.hay); }
     F.label('farm');
   },

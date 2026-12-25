@@ -311,7 +311,8 @@ const Pilot = {
   // kept, less the way rolled since): a look costs about a thousand cells. As far as the way goes: where it ends the driver stops by itself.
   wall(c, W, s, sg, ctl, vt) {
     if ((c.wfn = (c.wfn || 0) + 1) & 3 && c.wfs === sg) return (c.wf -= Math.abs(c.v) / 60);
-    c.wfs = sg; if (Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl || this.into(c, c.x, c.z, c.yaw, c.y, 0)) return (c.wf = 1e9);   // (already in one: the physics has it, a brake would hold it there for good)
+    c.wfs = sg; if (Math.abs(c.v) < PILOT_CRAWL && Math.abs(vt || 0) < PILOT_CRAWL) return (c.wf = 1e9); if (!Walk.w || !Drive.wheels(c) || c.air > .05 || c.rl) return (c.wf = 1e9);
+    if (this.into(c, c.x, c.z, c.yaw, c.y, 0)) return (c.wf = this.pace.wg);   // (already in one: no room, so it goes on at a crawl, as the physics lets it, and no faster: with "free" it pulled away along the wall and broke its next block)
     const K = Vcls.get(c), g = Kin.geo(c), v0 = Math.max(2, Math.abs(c.v)), N = this.pace, D = v0 * N.wr + v0 * v0 / (2 * K.brk * N.wb) + N.wm, q = Object.create(c), ds = 2, rev = sg < 0; let v = v0;
     q.x = c.x; q.z = c.z; q.yaw = c.yaw; q.v = v * sg; q.wa = c.wa || 0;
     let y = c.y, sq = s;

@@ -369,7 +369,7 @@ const Air = {
     const s = A.s || (A.sgx != null ? (A.s = Settle.cell(T, A.sgx, A.sgz).s) : null);
     if (!s) return A.rd = null;
     const px = A.fx + A.nx * 70, pz = A.fz + A.nz * 70;
-    const W = Roads.clip(Roads.smooth([s.x, s.z, px, pz, A.fx + A.nx * 20, A.fz + A.nz * 20, A.fx, A.fz]), s, 0);
+    const W = Roads.clip(Roads.smooth([s.x, s.z, px, pz, A.fx + A.nx * 20, A.fz + A.nz * 20, A.fx, A.fz], T), s, 0);
     const e = { x: A.fx, z: A.fz, R: 14, y: A.y, kind: 1, gx: s.gx, gz: s.gz, b: s.b, name: s.name, air: A };
     const r = A.rd = Roads.mk('a' + A.key, 2, W, s, e); r.air = A; return r;
   },
@@ -384,12 +384,14 @@ const Air = {
   // the corner points of a road line (before it is rounded) with a way around every airport in its path: along the rectangle grown by
   // a margin, the shorter side, with a point every 40 cells so that the rounding stays outside. skip — the airport the road leads to; far — farther out
   // by this much (a railway, outside the road that goes round the field: RL_AIR)
-  dodge(T, V, skip, far) {
+  // taut — the way round is drawn tight: from the last corner before the field straight to the first border point it sees, and so on out
+  // (a road ran past the corner of the field and turned back); 10 farther out, for the arc of Roads.turn cuts the corner by .41 of its radius
+  dodge(T, V, skip, far, taut) {
     if (!this.ok(T) || V.length < 4) return V;
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < V.length; i += 2) { x0 = Math.min(x0, V[i]); x1 = Math.max(x1, V[i]); z0 = Math.min(z0, V[i + 1]); z1 = Math.max(z1, V[i + 1]); }
     for (let rz = Math.floor((z0 - 600) / AIR_G); rz <= Math.floor((z1 + 600) / AIR_G); rz++) for (let rx = Math.floor((x0 - 600) / AIR_G); rx <= Math.floor((x1 + 600) / AIR_G); rx++) {
       const A = this.site(T, rx, rz); if (!A || A === skip) continue;
-      const m = 70 + (far || 0), R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
+      const m = 70 + (far || 0) + (taut ? 10 : 0), R = [A.x0 + AIR_SK - 8 - m, A.z0 + AIR_SK - 8 - m, A.x1 - AIR_SK + 8 + m, A.z1 - AIR_SK + 8 + m];
       // (a piece that passes through the rectangle, not one that ends on its border)
       const ins = (x, z) => x > R[0] && x < R[2] && z > R[1] && z < R[3], thru = i => { for (let k = 0; k <= 64; k++) if (ins(V[i] + (V[i + 2] - V[i]) * k / 64, V[i + 1] + (V[i + 3] - V[i + 1]) * k / 64)) return true; return false; };
       let i0 = -1, i1 = -1; for (let i = 0; i + 3 < V.length; i += 2) if (Roads.hits(V[i], V[i + 1], V[i + 2], V[i + 3], R) && thru(i)) { if (i0 < 0) i0 = i; i1 = i; }
@@ -409,6 +411,14 @@ const Air = {
       const ta = per(P[0], P[1]), tb = per(Q[0], Q[1]); let d = ((tb - ta) % 4 + 4) % 4; const dir = d <= 2 ? 1 : -1; if (dir < 0) d = 4 - d;
       const ts = [ta]; if (dir > 0) for (let c = Math.floor(ta) + 1; c < ta + d - 1e-6; c++) ts.push(c); else for (let c = Math.ceil(ta) - 1; c > ta - d + 1e-6; c--) ts.push(c);
       ts.push(ta + dir * d);
+        if (taut) {
+          const L = [[V[i0], V[i0 + 1]], P, ...ts.slice(1, -1).map(pt), Q, [V[i1 + 2], V[i1 + 3]]], free = (a, b) => { for (let k = 0; k <= 128; k++) if (ins(a[0] + (b[0] - a[0]) * k / 128, a[1] + (b[1] - a[1]) * k / 128)) return false; return true; };
+          for (let j = 1; j + 1 < L.length;) if (free(L[j - 1], L[j + 1])) { L.splice(j, 1); if (j > 1) j--; } else j++;
+          const O = [L[0]], n = L.length - 1; for (let j = 1; j <= n; j++) {   // (a point 40 before and after every border corner: the rounding of the long legs stays by it)
+            const a = L[j - 1], b = L[j], d = Math.hypot(b[0] - a[0], b[1] - a[1]), at = k => O.push([a[0] + (b[0] - a[0]) * k / d, a[1] + (b[1] - a[1]) * k / d]);
+            if (d > 100 && j > 1) at(40); if (d > 100 && j < n) at(d - 40); O.push(b); }
+          V = V.slice(0, i0).concat(...O, V.slice(i1 + 4)); continue;
+        }
       const out = V.slice(0, i0 + 2).concat(P);
       for (let j = 1; j < ts.length; j++) { const a = pt(ts[j - 1]), b = pt(ts[j]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 40)); for (let q = 1; q <= n; q++) { const c = pt(ts[j - 1] + (ts[j] - ts[j - 1]) * q / n); out.push(c[0], c[1]); } }
       V = out.concat(Q, V.slice(i1 + 2));

@@ -1,7 +1,7 @@
 // Town streets with lanes (Street in src/game/34_settle.js) without a browser.
 //   node tools/streets.test.mjs            — the checks over towns of every culture, size and layout (env N: towns per culture and size, default 2)
 // Checked: every street piece has a profile, village streets two of the grown cars wide, a city has avenues of two lanes each way and
-// two-way streets, old centres keep one-way lanes; the car net is one where every place can be reached from every other (strongly
+// two-way streets, old centres keep one-way lanes (a woven town of today: main streets, streets, lanes, one-way lanes, no kerb parking); the car net is one where every place can be reached from every other (strongly
 // connected); the drives of the residents (Urban.drive) and the ways of the navigator and the services (Navi.town0) never go against a
 // one-way street and keep to the right half of a two-way one; markings are painted, kerb bays found.
 import { GW } from './genv.mjs';
@@ -12,13 +12,15 @@ const X = load(['73_navi'], { Town: { loaded: () => false }, Roads: { into: () =
 const { Settle, Urban, Navi, Street, SM } = X;
 Settle.tree = () => {};
 const NT = +process.env.N || 2, t0 = performance.now();
-const T = { towns: 0, segs: 0, wide: 0, av: 0, two: 0, ow: 0, owTowns: 0, kerb: 0, lines: 0, drives: 0, pts: 0, wrong: 0, left: 0, navi: 0, nwrong: 0, nleft: 0, scc: 0, worst: 0 };
+const T = { towns: 0, segs: 0, wide: 0, av: 0, two: 0, ow: 0, owTowns: 0, kerb: 0, lines: 0, drives: 0, pts: 0, wrong: 0, left: 0, navi: 0, nwrong: 0, nleft: 0, scc: 0, worst: 0, pk: 0 };
+const K = [0, 0, 0, 0];   // the length of the streets of each class: 0 an avenue, 1 a street, 2 a lane, 3 an old one-way lane
 const fail = m => { console.error('FAIL', m); process.exitCode = 1; };
 const mk = (o, gw) => { process.env.GW = String(gw); const L = fakeLand(X, o.link || null), s = town(X, L, o), t = performance.now(), P = Settle.plan(L, s); if (gw === NG) T.worst = Math.max(T.worst, performance.now() - t); return { L, s, P }; };
 // the street piece under a point moving (dx, dz): { g, along, side } — side > 0: right of the piece's way
 const under = (P, x, z) => {
+  const AV = P._av || (P._av = Urban.ave(P, []).map(g => [g[0] - P.ox, g[1] - P.oz, g[2] - P.ox, g[3] - P.oz, g[4], 0, 0, g[5]]));   // the avenue from the home street and its roundabout are streets too
   let best = null, bd = 1e9, n = 0;
-  for (const g of P.sg) { const ax = g[0] + P.ox, az = g[1] + P.oz, bx = g[2] + P.ox, bz = g[3] + P.oz, hx = bx - ax, hz = bz - az, ll = hx * hx + hz * hz || 1, t = Math.max(0, Math.min(1, ((x - ax) * hx + (z - az) * hz) / ll)), px = ax + hx * t, pz = az + hz * t, d = Math.hypot(x - px, z - pz); if (d <= g[4] + 1 && t > 0 && t < 1) n++; if (d <= g[4] - 1 && d < bd && t > .02 && t < .98) { bd = d; const l = Math.sqrt(ll); best = { g, ux: hx / l, uz: hz / l, side: ((x - px) * -hz / l + (z - pz) * hx / l) }; } }
+  for (const g of [...P.sg, ...AV]) { const ax = g[0] + P.ox, az = g[1] + P.oz, bx = g[2] + P.ox, bz = g[3] + P.oz, hx = bx - ax, hz = bz - az, ll = hx * hx + hz * hz || 1, t = Math.max(0, Math.min(1, ((x - ax) * hx + (z - az) * hz) / ll)), px = ax + hx * t, pz = az + hz * t, d = Math.hypot(x - px, z - pz); if (d <= g[4] + 1 && t > 0 && t < 1) n++; if (d <= g[4] - 1 && d < bd && t > .02 && t < .98) { bd = d; const l = Math.sqrt(ll); best = { g, ux: hx / l, uz: hz / l, side: ((x - px) * -hz / l + (z - pz) * hx / l) }; } }
   return n > 1 ? null : best;   // a point in two streets at once is a crossing: the lane of either may be crossed there
 };
 // a polyline [x, z, …] driven along: count the points that go against a one-way piece or on the left half of a two-way one
@@ -39,7 +41,7 @@ for (const C of X.CULT) for (const kind of [1, 2]) if ((C.kd || X.ST_STYLES[C.f]
 for (const o of list) {
   const id = [o.cu, o.kind, o.layout, o.seed].join(' ');
   const { P } = mk(o, NG); T.towns++;
-  let len = 0, ow = 0; for (const g of P.sg) { T.segs++; if (!g[7]) { fail('a piece without a profile: ' + id); break; } len += g[6]; if (g[7].c === 0) T.av += g[6]; else if (!g[7].ow) T.two += g[6]; else { T.ow += g[6]; ow += g[6]; } }
+  let len = 0, ow = 0; for (const g of P.sg) { T.segs++; if (!g[7]) { fail('a piece without a profile: ' + id); break; } len += g[6]; K[g[7].c] = (K[g[7].c] || 0) + g[6]; if (g[7].pk) T.pk++; if (g[7].c === 0) T.av += g[6]; else if (!g[7].ow) T.two += g[6]; else { T.ow += g[6]; ow += g[6]; } }
   if (ow) T.owTowns++;
   let lines = 0; for (let i = 0; i < P.m.length; i++) if (P.m[i] === SM.LINE) lines++; T.lines += lines; if (!lines && P.sg.some(g => g[7] && g[7].mk > 1)) fail('no markings: ' + id);   // a town of dirt or sand streets: arrows and bay ends only, where there are any
   T.kerb += (P.kerb || []).length;
@@ -63,6 +65,10 @@ for (const o of list) {
   if (!joined(at(50, 28), at(50, 0))) fail('a street that ends at the kerb of an avenue is not joined to it');
   if (joined(at(-30, 8), at(0, 0))) fail('a lane that ends 31 cells behind the end of an avenue is joined to that end');
   if (!joined(at(-6, 4), at(0, 0))) fail('a lane that ends just behind the end of an avenue (within its own half width) is not joined to it'); }
+// a one-way lane bent in short pieces stays one-way: the link of an end to the piece after the next one lies on the piece between, and an
+// edge that says nothing of the way (no profile) is no street of the other way
+{ const p = Street.mk(3, 1, 1, 16, 0, 0, 0), G = []; for (let k = 0; k < 6; k++) { const a = k * .3, b = a + .3; G.push([34 * Math.cos(a), 34 * Math.sin(a), 34 * Math.cos(b), 34 * Math.sin(b), 9.5, p]); }
+  const bad = Urban.graph(G).E.filter(e => e.p && !e.p.ow).length; if (bad) fail(`${bad} short pieces of a one-way lane became two-way in the net`); }
 // villages: every street two cars wide; the navigator keeps right there too
 const CW = 11.5;   // a car with its mirrors, cells
 const V = { n: 0, w: 0, narrow: 0, homes: 0 };
@@ -81,8 +87,11 @@ if (V.homes < V.n * 6) fail('villages with hardly any houses');
 const pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(2) + '%';
 console.log(`${T.towns} towns, ${T.segs} street pieces · avenues ${pc(T.av, T.av + T.two + T.ow)}, two-way ${pc(T.two, T.av + T.two + T.ow)}, one-way ${pc(T.ow, T.av + T.two + T.ow)} (in ${T.owTowns} towns) · ${T.kerb} kerb bays · ${T.lines} marking cells`);
 console.log(`resident drives ${T.drives}: ${T.pts} pieces judged, against one-way ${pc(T.wrong, T.pts)}, left half ${pc(T.left, T.pts)} · navigator ${T.navi} pieces, against one-way ${pc(T.nwrong, T.navi)}, left half ${pc(T.nleft, T.navi)} · nets not strongly connected ${T.scc} · slowest plan ${Math.round(T.worst)} ms · ${Math.round((performance.now() - t0) / 1000)} s`);
-if (T.av <= 0 || T.ow <= 0 || T.owTowns < T.towns * .2) fail('the hierarchy is missing a class (avenues, one-way lanes)');
-if (T.wrong > T.pts * .002 || T.nwrong > T.navi * .002) fail('cars go against one-way streets');
-if (T.left > T.pts * .01 || T.nleft > T.navi * .01) fail('cars drive on the left');
-if (!T.kerb) fail('no kerb bays');
+// the classes that the profiles of a town and a city have (Street.set) are all on the ground
+const CL = new Set([1, 2].flatMap(k => Street.set(k, 1).slice(0, 4).map(p => p.c)));
+for (const c of CL) if (!(K[c] > 0)) fail(`the hierarchy is missing class ${c}`);
+if (T.owTowns < T.towns * .2) fail('few towns with one-way lanes');
+if (T.wrong > T.pts * .001 || T.nwrong > T.navi * .001) fail('cars go against one-way streets');
+if (T.left > T.pts * .001 || T.nleft > T.navi * .001) fail('cars drive on the left');
+if (T.pk && !T.kerb) fail('no kerb bays');   // (where a profile has a parking strip)
 if (!process.exitCode) console.log('ok');
