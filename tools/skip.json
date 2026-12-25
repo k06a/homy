@@ -31,6 +31,10 @@
   "since": "2026-12-25",
   "why": "facts come before the land that was asked for earlier"
  },
+ "faredit": {
+  "since": "2026-12-25",
+  "why": "two tries of two on a runner, one run of five before: a far tile over an edit is shown with the old blocks (1194 cells for 1044)"
+ },
  "farkeep": {
   "since": "2026-12-25",
   "why": "two runs of four: fewer far tiles kept than built"
@@ -123,6 +127,10 @@
   "since": "2026-12-25",
   "why": "no traffic in the sample, and a car stands 40 s behind a sheep beside its lane"
  },
+ "rdfar": {
+  "since": "2026-12-25",
+  "why": "by the luck of the traffic on a runner: no car comes into the circle in 75 s, or two far cars stand 2.5 cells under their road"
+ },
  "rdstream": {
   "since": "2026-12-25",
   "why": "no traffic in the sample (0 cars on the lanes)"
@@ -138,10 +146,6 @@
  "sizes": {
   "since": "2026-12-25",
   "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"
- },
- "spawn.life": {
-  "since": "2026-12-25",
-  "why": "a new home with pets has none of them at the start (three worlds of three)"
  },
  "stroad": {
   "since": "2026-12-25",
