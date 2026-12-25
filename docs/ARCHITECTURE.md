@@ -4518,6 +4518,11 @@ of naming; the cap; 300 drawn meetings never end worse than they start), `world`
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
 `cast` (every interest and every meeting names a function the game has; every maker file is in the cast).
 
+**What a law costs is told by one world made twice**, with the law and without it (`without` in `tools/meet.test.mjs` closes the
+gate for the second world). Never by a world of the version before the law: it differs from today's by every later version too, and
+the law answers for them (the fields that took woods read as trees lost to the ways, the villages of a country, fewer and larger
+houses, as homes lost to the light of the walls).
+
 ### A village is built by its country
 
 A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a cathedral city and a hamlet
