@@ -31,7 +31,7 @@ const FarmFolk = {
   // ---- from the world alone (runs in a worker, or here where there is none) ----
   // the village of a block of fields: the nearest village with farmers within R of the middle of the block, or null
   find(L, bx, bz) {
-    const x = bx * 256 + 128, z = bz * 336 + 168, R = FARM_FOLK.R, d = s => Math.hypot(s.x - x, s.z - z);
+    const [x0, z0] = Field.box(L.T, bx, bz), x = x0 + 128, z = z0 + 168, R = FARM_FOLK.R, d = s => Math.hypot(s.x - x, s.z - z);
     const S = Settle.over(L.T, x - R, z - R, x + R, z + R, []).filter(s => s.kind === 0 && d(s) < R).sort((a, b) => d(a) - d(b) || a.gx - b.gx || a.gz - b.gz);
     for (const s of S) { const v = this.vill(L, s); if (v) return v; }
     return null;
@@ -43,9 +43,9 @@ const FarmFolk = {
     const P = Settle.soon(L, s), R = FARM_FOLK.R; if (!P) return null;   // (its plan is under way: asked again the next frame)
     const f = Folk.pop(P, s).filter(a => a.job && a.job.k === 'farm').map(a => [a.i, a.hh.seed, a.hh.mem.indexOf(a)]); if (!f.length) return s.ffv = null;
     const B = [];
-    for (let bz = Math.floor((s.z - R) / 336); bz <= Math.floor((s.z + R) / 336); bz++) for (let bx = Math.floor((s.x - R) / 256); bx <= Math.floor((s.x + R) / 256); bx++) {
-      const dd = Math.hypot(bx * 256 + 128 - s.x, bz * 336 + 168 - s.z); if (dd >= R) continue;
-      let any = false; for (let j = 0; j < 12 && !any; j++) any = !!Farm.fieldT(L.T, bx * 4 + (j & 3), bz * 3 + (j >> 2));
+    for (let bz = Math.floor((s.z - R) / 336); bz <= Math.floor((s.z + R) / 336); bz++) for (let bx = Math.floor((s.x - R) / 256); bx <= Math.floor((s.x + R) / 256) + 1; bx++) {
+      const bc = Field.box(L.T, bx, bz), dd = Math.hypot(bc[0] + 128 - s.x, bc[1] + 168 - s.z); if (dd >= R) continue;
+      let any = false; for (let j = 0; j < 12 && !any; j++) any = !!Farm.fieldT(L.T, ...Field.plotOf(L.T, bx, bz, j));
       if (any) B.push([dd, bx, bz]);
     }
     B.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);

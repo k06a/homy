@@ -10,6 +10,9 @@
 //     at now is where it was, moved by the way of the clock), fast enough to see;
 //  6. the shader's fronts are the field: the sum over the four slots given to the vertex shader equals Wind.gust anywhere within the
 //     reach of the slots round the eye, and the shader text holds the numbers of GUST;
+//  8. the waves: wave() is a pure function of the place and the clock, 0 … 1, a gust here and calm there; the pattern is carried downwind as fast
+//     far from the origin of the world as near it (sines along the heading of the moment swung about the origin: 100 km away a turn of
+//     one degree moved them by two kilometres); what the shader is given is the same field; stems, crowns, lawns and far fields all read it;
 //  7. one wind for all kinds: nobody outside the wind keeps a wind of its own or sums one over frames (statics over src/game).
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -21,10 +24,10 @@ const pre = `const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.
 function hash2(x, z, s) { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 const Walk = { w: { inf: true }, p: { x: 0, y: 70, z: 0 } }, Wx = { T: 0, clock() { return this.T; } };
 `;
-const make = () => new Function(pre + read('19_gust.js') + read('22_wind.js') + '; return { Wind, GUST, WIND_GLSL, Walk, Wx };')();
+const make = () => new Function(pre + read('19_gust.js') + read('22_wind.js') + '; return { Wind, GUST, WAVE, WAVE_IL, WIND_GLSL, Walk, Wx };')();
 assert.ok(read('31_terrain.js').includes('h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;'), 'hash2 of the test is not the hash2 of the game');
 const A = make(), { Wind, GUST } = A;
-const snap = W => [W.s, W.s0, W.g, W.dir, W.turn, ...W.u, ...W.ph, ...W.cl, ...W.gs, ...W.gf, W.e.x, W.e.z, W.e.s].join(',');
+const snap = W => [W.s, W.s0, W.g, W.dir, W.turn, ...W.u, ...W.ph, ...W.cl, ...W.gs, ...W.gf, ...W.wv, W.e.x, W.e.z, W.e.s].join(',');
 const part = process.env.PART || '';
 const on = n => !part || part.split(',').includes(String(n));
 
@@ -104,8 +107,8 @@ if (on(6)) {
   }
   assert.ok(hit > n / 200, 'the test never met a front: ' + hit + ' of ' + n);
   const gl = B.WIND_GLSL; for (const v of [GUST.bow.toFixed(3), GUST.tail.toFixed(1), GUST.rise.toFixed(1)]) assert.ok(gl.includes(v), 'the shader text lacks ' + v);
-  const vs = read('20_gl.js'); assert.ok(vs.includes('${WIND_GLSL}') && (vs.match(/gustAt\(/g) || []).length === 2, 'stems and crowns do not both read the fronts in the vertex shader');
-  assert.ok(vs.includes('gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf);'), 'the fronts are not given to the shader');
+  const vs = read('20_gl.js'); assert.ok(vs.includes('${WIND_GLSL}') && (vs.match(/gustAt\(/g) || []).length === 3, 'stems, crowns and the far fields do not all read the fronts');
+  assert.ok(vs.includes('gl.uniform4fv(u.uGust, Wind.gs); gl.uniform4fv(u.uGustF, Wind.gf); gl.uniform4fv(u.uWave, Wind.wv);'), 'the fronts and the waves are not given to the shader');
 }
 function hash2f(a, b) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 // 7. one wind for all kinds
@@ -122,5 +125,28 @@ if (on(7)) {
   if (fs.existsSync(dir + '77_mill.js')) want['77_mill.js'] = 'Wind.gust(';
   for (const f in want) if (!read(f).includes(want[f])) bad.push(f + ' does not read the field (' + want[f] + ')');
   assert.deepStrictEqual(bad, [], bad.join('\n'));
+}
+// 8. the waves
+if (on(8)) {
+  const B = make(), W = B.Wind, V = B.WAVE;
+  for (const seed of [5, 20261129]) {
+    W.world(seed); const t0 = 40000, q = Array.from({ length: 200 }, (_, i) => [hash2f(i, 5) * 4e5 - 2e5, hash2f(i, 6) * 4e5 - 2e5, t0 + i * 7.7]), a = q.map(p => W.wave(...p));
+    assert.deepStrictEqual(q.slice().reverse().map(p => W.wave(...p)).reverse(), a, 'a wave depends on what was asked before');
+    assert.ok(a.every(v => v >= 0 && v <= 1) && a.filter(v => v > .5).length > 15 && a.filter(v => v < .1).length > 50, 'the land is not gusts with calm between them');
+    // carried downwind, and as fast far away as at the origin: the shift that fits the pattern of a moment later best is the drift of the pattern
+    for (const [cx, cz] of [[0, 0], [2e5, -3e5], [-5e6, 4e6]]) for (const t of [t0, t0 + 777]) {
+      const dt = 1, D = [0, 0], E = [0, 0]; W.adrift(t, D); W.adrift(t + dt, E); const da = E[0] - D[0], dc = E[1] - D[1]; assert.ok(da > 3 && da < 60, 'the waves run ' + da + ' cells a second'); assert.ok(Math.abs(dc) < da, 'the waves run across the wind');
+      const err = s => { let e = 0; for (let i = 0; i < 400; i++) { const x = cx + hash2f(i, 7) * 300, z = cz + hash2f(i, 8) * 300; e += Math.abs(W.wave(x, z, t) - W.wave(x + s * (da * W.ex - dc * W.ez), z + s * (da * W.ez + dc * W.ex), t + dt)); } return e / 400; };
+      assert.ok(err(1) < .09 && err(1) < .5 * err(-1), 'at ' + cx + ', ' + cz + ' the pattern is not carried downwind: ' + err(1).toFixed(3) + ' against ' + err(-1).toFixed(3) + ' the other way');
+      let flash = 0; for (let i = 0; i < 300; i++) { const x = cx + hash2f(i, 9) * 500, z = cz + hash2f(i, 10) * 500; flash = Math.max(flash, Math.abs(W.wave(x, z, t + 1 / 60) - W.wave(x, z, t))); }
+      assert.ok(flash < .12, 'at ' + cx + ', ' + cz + ' a stalk jumps by ' + flash.toFixed(2) + ' of a wave in one frame');
+    }
+    // the shader's mirror
+    for (const [px, pz] of [[0, 0], [91234.5, -40321.25], [-700000, 300000]]) { B.Walk.p.x = px; B.Walk.p.z = pz; B.Wx.T = t0 + 91.3; W.tick(1 / 60);
+      for (let i = 0; i < 300; i++) { const x = px + hash2f(i, 11) * 8000 - 4000, z = pz + hash2f(i, 12) * 8000 - 4000, f = W.wave(x, z, B.Wx.T), s = W.waves(x, z); assert.ok(Math.abs(f - s) < 5e-3, 'the shader has a wave ' + s + ' where the field says ' + f); }
+      for (let i = 0; i < 12; i++) assert.ok(W.wv[i] >= 0 && W.wv[i] <= 1048576 && (i & 1 ? W.wv[i] <= 1 : Number.isInteger(W.wv[i])), 'the origin of a layer is no whole cell and a part of one'); }
+  }
+  const gl = B.WIND_GLSL, vs = read('20_gl.js'); for (const v of [...B.WAVE_IL, V.n0.toFixed(2), V.n1.toFixed(2), V.hi.toFixed(2)]) assert.ok(gl.includes(v), 'the shader text lacks ' + v);
+  assert.strictEqual((vs.match(/waveAt\(/g) || []).length, 4, 'stems, crowns, lawns and far fields do not all read the waves'); assert.ok(!/uWindP/.test(vs), 'a shader still has waves of its own');
 }
 console.log('wind: ok');

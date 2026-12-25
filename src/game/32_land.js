@@ -929,9 +929,9 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (!this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) {
+    if (!this._nc && (s === B.grass || s === B.agrass || s === B.pgrass || (s === B.fgrass || s === B.dirt && b === 0) && Field.on(this.T))) {   // (a field cleared in a wood has no bare spots of the wood)
       const c = this.T.crop(x, z, b, m, f);
-      if (c) s = !lod ? Farm.ground(this, x, z, c) : this.ffx().g[c];
+      if (c) s = !lod ? Farm.ground(this, x, z, c) : this.ffx()[Field.on(this.T) ? 'far' : 'g'][c];
     }
     this._u = u; return s;
   }
@@ -959,8 +959,9 @@ class Land {
       0, b(MAT.grass, '#cdb04c'), b(MAT.grass, '#86a84a'), b(MAT.grass, '#a89a3e'),
       b(MAT.grass, '#8f84a8'), b(MAT.dirt, '#6e5238'), b(MAT.grass, '#74b34c'),
     ];
+    const far = [0, '#d9bf66', '#a9bf5c', '#8f9a3a', '#7d7a94', '#d9bf66', '#74ad4b'].map(c => c && b(MAT_CROP, c));   // (a field in a far tile: its colour is the shader's, 19_field.js; this one is the mean of its year, for the maps and the ray horizon)
     return this._ff = {
-      g, k: new Map(g.map((id, i) => [id, i])),
+      g, far, k: new Map(g.map((id, i) => [id, i]).concat(far.map((id, i) => [id, i]))),
       wheat: lv('#e2c35a'), ear: lv('#f0d77a'), rye: lv('#9dbb50'), rear: lv('#c9cf6a'),
       sun: b(MAT.petal, '#f2c21e'), sunc: b(MAT.plain, '#5a3d20'), lav: lv('#6f8a5a'), lavf: b(MAT.petal, '#8a6fd0'),
       ridge: b(MAT.dirt, '#5c4430'), hay: b(MAT.plain, '#d9bb55'), moss: b(MAT.grass, '#4a7a34'),

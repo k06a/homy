@@ -16,19 +16,19 @@ const Bloom = {
   // how well the plot (gx, gz) of the field grid is pollinated
   yield(T, gx, gz) {
     const key = ckey(gx, gz), c = this.ys.get(key); if (c !== undefined && this.yT === T) return c; if (this.yT !== T) { this.ys = new Map(); this.yT = T; }
-    const R = BLOOM.R, x = gx * 64 + 33 - (gz & 1) * 32, z = gz * 112 + 57, q = T.q, wl0 = WL; T.q = 0;
+    const R = BLOOM.R, x = gx * 64 + 33 - Field.sh(T, gz), z = gz * 112 + 57, q = T.q, wl0 = WL; T.q = 0;
     let s = 0; for (const l of this.hives(T, x, z, R)) s += Math.max(0, 1 - Math.hypot(l.x - x, l.z - z) / R);
     T.q = q; WL = wl0; const y = BLOOM.wild + (1 - BLOOM.wild) * Math.min(1, s);
     if (this.ys.size > 4000) this.ys.clear(); this.ys.set(key, y); return y;
   },
   // is the cell of a field in bloom now (bees come to it)
-  blooms(x, z, s, T) { const o = Farm.at(x, z, s, T), k = o.k; return k === 3 ? o.st === 5 && o.g < .5 : k === 4 ? o.st === 0 || o.st === 4 && o.g > .4 : k === 6 ? o.st === 0 || o.st === 4 && o.g > .5 : false; },
+  blooms(T, x, z, t) { const o = Farm.at(T, x, z, t), k = o.k; return k === 3 ? o.st === 5 && o.g < .5 : k === 4 ? o.st === 0 || o.st === 4 && o.g > .4 : k === 6 ? o.st === 0 || o.st === 4 && o.g > .5 : false; },
   // where bee i of hive l goes on round r: a field cell in bloom in reach, else a spot of wild flowers near the hive
   target(l, i, r, T) {
     const w = this.w, s = w.T.s, H = k => hash2(l.seed & 0xffff, i * 977 + r, s + 960 + k), R = BLOOM.reach;
     for (let t = 0; t < 4; t++) {
       const a = H(t) * TAU, d = 30 + H(10 + t) * (R - 30), x = Math.floor(l.x + Math.cos(a) * d), z = Math.floor(l.z + Math.sin(a) * d);
-      const o = Farm.plot(x, z, {}); if (Farm.field(o.gx, o.gz) && this.blooms(x, z, s, T)) return [x, z, 1];
+      const o = Farm.plot(this.w.T, x, z, {}); if (Farm.field(o.gx, o.gz) && this.blooms(this.w.T, x, z, T)) return [x, z, 1];
     }
     const a = H(20) * TAU, d = 12 + H(21) * 50; return [l.x + Math.cos(a) * d, l.z + Math.sin(a) * d, 0];
   },
@@ -64,8 +64,8 @@ const Bloom = {
     {
       const R = F.fR;
       for (let gz = Math.floor((p.z - R) / 112); gz <= Math.floor((p.z + R) / 112); gz++) for (let gx = Math.floor((p.x - R + 32) / 64); gx <= Math.floor((p.x + R + 32) / 64); gx++) {
-        const k = Farm.field(gx, gz); if (!k || k === 1 || k === 2 || k === 5) continue; const x0 = gx * 64 + 2 - (gz & 1) * 32, z0 = gz * 112 + 2;
-        if (!this.blooms(x0 + 31, z0 + 55, s, T) || !Fauna.loaded(x0 + 31, z0 + 55)) continue;
+        const k = Farm.field(gx, gz); if (!k || k === 1 || k === 2 || k === 5) continue; const x0 = gx * 64 + 2 - Field.sh(w.T, gz), z0 = gz * 112 + 2;
+        if (!this.blooms(w.T, x0 + 31, z0 + 55, T) || !Fauna.loaded(x0 + 31, z0 + 55)) continue;
         for (let i = 0; i < F.flies; i++) {
           const H = j => hash2(gx * 7 + i, gz, s + 970 + j), a = t * (.11 + .05 * H(0)) + H(1) * TAU, cx = x0 + 8 + H(2) * 46, cz = z0 + 10 + H(3) * 90;
           const x = cx + Math.cos(a) * 9 + Math.sin(a * 3.1) * 2, z = cz + Math.sin(a * 1.4) * 14, gy = Night.probe(x, z).h, y = gy + 3.5 + 1.5 * Math.sin(a * 5) + (k === 3 ? 4 : 0);

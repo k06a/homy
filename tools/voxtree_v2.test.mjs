@@ -170,7 +170,7 @@ const { L } = land(W, spec);
   });
   clientCtx.self = clientCtx;
   clientCtx.window = { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1 };
-  const files = ['00_util.js', '08_mats.js', '10_vox.js', '19_glow.js', '19_gust.js', '19_horizon.js', '19_neon.js', '19_shade.js', '19_wx.js', '20_gl.js', '71_vis.js', '73_minimap.js'];
+  const files = ['00_util.js', '08_mats.js', '10_vox.js', '19_field.js', '19_glow.js', '19_gust.js', '19_horizon.js', '19_neon.js', '19_shade.js', '19_wx.js', '20_gl.js', '71_vis.js', '73_minimap.js'];
   vm.runInContext(VM_FAST + files.map(f => fs.readFileSync(path.join(root, 'src/game', f), 'utf8')).join('\n') + '\n;this.__X = { Camera, Vis, Minimap };', clientCtx, { filename: 'client.js' });
   const { Camera, Vis, Minimap } = clientCtx.__X;
 

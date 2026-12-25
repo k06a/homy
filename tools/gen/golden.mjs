@@ -145,6 +145,8 @@ export const WORLDS = [
   // gw 141: two held heights of a road are joined by one even grade (35_span.js SP_EVEN_GW)
   { seed: 20270106, type: 'cottage', site: ['town', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 141 },
   { seed: 20270107, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 14, gl: 13, gw: 142 },
+  // gw 143: fields are blocks of one crop round the settlements (19_field.js FIELD_GW)
+  { seed: 323441721, type: 'cottage', site: [], biome: 'meadow', gh: 14, gl: 13, gw: 143 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

@@ -14,39 +14,35 @@
 //   The ground and the plants are drawn by the generator (Land.gen → Farm.ground, Farm.plant) for the clock it is given (Farm.T: the page
 //   sets it every frame, a worker gets it with the job); Farm.update watches the loaded columns of fields and has the ones whose look
 //   changed made again (Land.regen, at most one a frame), and brings the machines: vehicles of the street with a driver (see plan).
-// Far tiles keep the colours of the crop: they are cached by the seed and are too coarse to show a front.
+// Far tiles are cached by the seed, so they hold only that a cell is a field (MAT_CROP, since FIELD_GW); the shader works out what stands on it now
+// from the same clock and the same numbers (FIELD_GLSL, 19_field.js), and the harvest is seen to move over the land from any distance.
 // the machine of each operation: harvest, ploughing, sowing, mowing (the plough and the mower are the work tractors of 96_work.mjs)
 const FARM_MACH = ['combine', 'tractor_plow', 'tractor', 'tractor_mower'];
-const FARM = { L: 8, H: .06, dry: .4, roll: .1, stacks: .35, wrap: .25, gap: .09, plough: 1.5, sow: 2.2, grow: 3, ripe: 6, shift: 4, S1: 110, TURN: 15.5 * Math.PI, R: 12, see: 220, RT: 15.5, pre: .03, post: .03, catch: .4 };
-FARM.LEN = 2 * FARM.S1 + FARM.TURN;
-// the way of the machine over a plot (Farm.g): its middle goes up the first strip from z0 + A, S1 cells, round a U-turn of 15.5 and down the
-// second strip; a cell is worked when the middle of the tool (cut cells ahead of the middle of the machine) is over it, H days a plot.
-// The whole machine stays inside its plot, U-turn and all (the combine is 40 cells long and 31 wide: the turn reaches
-// 31 cells past the end of a strip), and the ends of the plot are worked on the turns.
-const FARM_G1 = { A: 31, S1: 45, LEN: 90 + FARM.TURN, H: .04, cut: 16 };
-const _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
+// (the numbers of the calendar, FARM and FARM_G1, are in 19_field.js: the shader that paints the fields of the far tiles is made of them)
+const _fsb = { bx: 0, bz: 0, j: 0 }, _fp = { gx: 0, gz: 0, x0: 0, z0: 0, k: 0, st: 0, g: 0, u: 0 };
 const Farm = {
   T: 0, w: null, fit: new Map(), cs: new Map(), fields: new Map(), q: [], qs: new Set(), cars: new Map(), plans: new Map(), driver: null, hl: true, g: FARM_G1, seen: new Set(), said: '', chk: 0, n: 0,
   reset(w) { this.w = w; FarmFolk.reset(); if (w && w.T) this.geo(w.T); this.fit = new Map(); this.cs = new Map(); this.fields = new Map(); this.q = []; this.qs.clear(); this.said = ''; this.cars.clear(); this.plans.clear(); },
+  // the day of the clock within the cycle, for the shader (whole cycles left out: a float would lose the hours of a world years old)
+  day() { const d = this.T / 24; return d - Math.floor(d / FARM.L) * FARM.L; },
   geo() { this.hl = true; this.g = FARM_G1; },
-  // the plot of cell (x, z) into o: its grid place and its corner (inside the balk)
-  plot(x, z, o) { const gz = Math.floor(z / 112), sh = (gz & 1) * 32, gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
-  kind(gx, gz, s) { return 1 + Math.floor(hash2(gx, gz, s + 141) * 6); },   // as Terr.crop picks it
+  // the plot of cell (x, z) of the land T into o: its grid place and its corner (inside the balk)
+  plot(T, x, z, o) { const gz = Math.floor(z / 112), sh = Field.sh(T, gz), gx = Math.floor((x + sh) / 64); o.gx = gx; o.gz = gz; o.x0 = gx * 64 + 2 - sh; o.z0 = gz * 112 + 2; return o; },
   // the day of the cycle the machine of the plot's block starts on it (days); meadows and lavender run half a cycle later with a tractor
-  start(gx, gz, s, k) {
-    const bx = Math.floor(gx / 4), bz = Math.floor(gz / 3), r = gz - bz * 3, c = gx - bx * 4, j = r * 4 + (r & 1 ? 3 - c : c);
-    return hash2(bx, bz, s + 150) * FARM.L + j * FARM.gap + (k === 4 || k === 6 ? FARM.shift : 0);
+  start(T, gx, gz, k) {
+    const b = Field.block(T, gx, gz, _fsb);
+    return hash2(b.bx, b.bz, T.s + 150) * FARM.L + b.j * FARM.gap + (k === 4 || k === 6 ? FARM.shift : 0);
   },
   // how far along its way the machine is when it passes cell (x, z) of the plot: 0 … 1
   pass(x, z, o) {
     const g = this.g, e = z - o.z0 - g.A;
     return (x - o.x0 < 31 ? clamp(e - g.cut, 0, g.S1) : g.S1 + FARM.TURN + clamp(g.S1 - e - g.cut, 0, g.S1)) / g.LEN;
   },
-  // the state of cell (x, z) at world time T (hours) into _fp: k kind, st stage, g 0…1 within the stage, u day of the cycle.
+  // the state of cell (x, z) of the land T at world time t (hours) into _fp: k kind, st stage, g 0…1 within the stage, u day of the cycle.
   // Stages: 0 ripe and standing, 1 stubble (mown), 2 ploughed, 3 sown, 4 growing, 5 ripening
-  at(x, z, s, T) {
-    const o = this.plot(x, z, _fp), k = o.k = this.kind(o.gx, o.gz, s), F = FARM, L = F.L;
-    const u = o.u = ((T / 24 - this.start(o.gx, o.gz, s, k)) % L + L) % L, d = this.g.H * this.pass(x, z, o);
+  at(T, x, z, t) {
+    const o = this.plot(T, x, z, _fp), k = o.k = Field.kind(T, o.gx, o.gz), F = FARM, L = F.L;
+    const u = o.u = ((t / 24 - this.start(T, o.gx, o.gz, k)) % L + L) % L, d = this.g.H * this.pass(x, z, o);
     o.g = 0;
     if (u < d) o.st = 0;
     else if (k === 4 || k === 6) { if (u < F.grow) { o.st = 1; o.g = (u - d) / (F.grow - d); } else { o.st = 4; o.g = (u - F.grow) / (L - F.grow); } }   // cut, then grown again
@@ -58,7 +54,7 @@ const Farm = {
     return o;
   },
   // a small number for how cell (x, z) looks: changes exactly when its picture does
-  code(x, z, s, T) { const o = this.at(x, z, s, T); return o.st * 8 + (o.st === 4 ? Math.floor(o.g * 3) : o.st === 5 ? Math.floor(o.g * 6) : o.st === 1 ? this.hayStep(o.k, o.u) : o.st === 3 ? +(o.u > FARM.sow + .5) : 0); },
+  code(T, x, z, t) { const o = this.at(T, x, z, t); return o.st * 8 + (o.st === 4 ? Math.floor(o.g * 3) : o.st === 5 ? Math.floor(o.g * 6) : o.st === 1 ? this.hayStep(o.k, o.u) : o.st === 3 ? +(o.u > FARM.sow + .5) : 0); },
   // the step of the bales of a mown plot by the day u of its cycle: 0 none yet, 1 lying, 2 taken away (straw before the plough)
   hayStep(k, u) { const F = FARM; return k === 3 || k === 4 ? 0 : k === 6 ? (u >= F.H + F.dry ? 1 : 0) : u >= F.plough ? 2 : u >= F.H + F.roll ? 1 : 0; },
   // ---- the generator side (Land.gen and Land.surf call these for the clock Farm.T) ----
@@ -71,7 +67,7 @@ const Farm = {
   },
   // the ground of a field cell of crop k (Land.surf, near columns only)
   ground(L, x, z, k) {
-    const FF = L.ffx(), P = this.pal(L), o = this.at(x, z, L.T.s, this.T), st = o.st;
+    const FF = L.ffx(), P = this.pal(L), o = this.at(L.T, x, z, this.T), st = o.st;
     if (k === 4) return FF.g[4];
     if (k === 6) return st === 1 ? P.mown : FF.g[6];
     if (st === 1) return P.stub; if (st === 2) return FF.g[5]; if (st === 3) return P.sown;
@@ -80,9 +76,11 @@ const Farm = {
   },
   // the plants of a field cell (Land.gen): h ground height, r the cell's random number
   plant(L, x, z, h, r, put) {
-    const FF = L.ffx(), P = this.pal(L), o = this.at(x, z, L.T.s, this.T), st = o.st, k = o.k === 5 ? 1 : o.k;
+    const FF = L.ffx(), P = this.pal(L), o = this.at(L.T, x, z, this.T), st = o.st, k = o.k === 5 ? 1 : o.k;
     const g = st === 4 ? (Math.floor(o.g * 3) + .5) / 3 : st === 5 ? (Math.floor(o.g * 6) + .5) / 6 : o.g;   // the middle of the step code() tells
     const col = (n, id, top) => { for (let j = 0; j < n; j++) put(x, h + j, z, id, true); if (top) put(x, h + n, z, top, true); };
+    const nw = Field.on(L.T);
+    if (nw && (k === 1 || k === 2) && st !== 1 && st !== 2) { this.corn(L, x, z, k, st, g, o, r, col, put, h); return; }
     if (k === 1 || k === 2) {
       if (st === 1) { if (!this.hay(L, x, z, h, put, k) && r < .22) put(x, h, z, P.straw, true); return; }   // the bales lie over the tramlines too
       if ((x & 7) === 7) return;   // the tramlines
@@ -98,11 +96,11 @@ const Farm = {
       const on = x % 3 === 0 && (z + (x & 1)) % 3 === 0 && r < .85;
       if (st === 1) { if (on) put(x, h, z, P.dry, true); else if (r < .05) put(x, h, z, P.straw, true); return; }
       if (st === 2 || !on) return; if (st === 3) { if (o.u > FARM.sow + .5 && r < .3) put(x, h, z, P.young, true); return; }
-      const full = 5 + (r * 100 & 1);
+      const full = (nw ? 7 : 5) + (r * 100 & 1);
       if (st === 4) { const n = Math.max(1, Math.round(full * (.25 + .75 * g))); col(n, B_STEM(L), g > .6 ? P.bud : 0); if (g > .5) put(x + 1, h + Math.max(1, n >> 1), z, B_TUFT(L), true); return; }
       const dry = st === 0 || hash2(x, z, 911) < g * 1.6 - .6;
       col(full, B_STEM(L), dry ? (hash2(x, z, 915) < Bloom.yield(L.T, o.gx, o.gz) ? FF.sunc : P.pale) : FF.sun);   // a head no bee visited sets no seed (79_bloom.js)
-      put(x + 1, h + 2 + (r * 50 & 1), z, B_TUFT(L), true); if (!dry && r < .3) put(x, h + full, z - 1, FF.sunc, true);
+      put(x + 1, h + (nw ? 3 : 2) + (r * 50 & 1), z, B_TUFT(L), true); if (!dry && r < .3) put(x, h + full, z - 1, FF.sunc, true);
       return;
     }
     if (k === 4) {   // lavender: the bushes stay, the flowers are cut and come again
@@ -117,13 +115,25 @@ const Farm = {
     if (st === 1) { if (u < FARM.H + FARM.dry && (x - x0) % 9 >= 4 && (x - x0) % 9 < 6 && r < .9) put(x, h, z, P.swath, true); return; }
     const tall = st === 0 || g >= 1 / 3, fl = L.B.flower;
     if (tall && r < .09) { const n = r < .05 ? 1 : 0; for (let j = 0; j < n; j++) put(x, h + j, z, B_STEM(L), true); put(x, h + n, z, fl[[4, 2, 0, 4, 2, 1][Math.floor(r * 66) % 6] % fl.length], true); }   // buttercups, clover, cornflowers, daisies
-    else if (r < (tall ? .42 : .14)) { put(x, h, z, r < .2 ? FF.tall : FF.tall2 || FF.tall, true); if (tall && r < .16) put(x, h + 1, z, FF.tall, true); }
+    else if (r < (tall ? nw ? .7 : .42 : .14)) { put(x, h, z, r < .2 ? FF.tall : FF.tall2 || FF.tall, true); if (tall && r < .16) put(x, h + 1, z, FF.tall, true); }
+  },
+  // standing corn (FIELD_GW), from the seedling to the ear: a closed canopy, a stem in every cell, so the wind has a surface to run over (and only
+  // the top of it is drawn: a sparse field cost three times the faces). Two wheel tracks up the middle of a plot, the tramlines of the sprayer; poppies
+  // and cornflowers here and there, thick in some corners. It ripens by patches, not cell by cell: the dry ground first
+  corn(L, x, z, k, st, g, o, r, col, put, h) {
+    const X = x - o.x0, FF = L.ffx(), P = this.pal(L), s = L.T.s; if (X === 26 || X === 34) return;
+    if (st === 3) { if (o.u > FARM.sow + .5 && r < .4 && (x & 1)) put(x, h, z, P.young, true); return; }
+    const full = (k === 1 ? 4 : 5) - (r < .08 ? 1 : 0), n = st === 4 ? Math.max(1, Math.round(full * (.25 + .75 * g))) : full;
+    if (st === 4 && g < .7) { col(n + (g > .4 ? 1 : 0), r < .25 ? P.young2 : P.young, 0); return; }
+    if (r > .98 && vnoise(x / 26, z / 26, s + 977) > (r > .997 ? .4 : .66)) { col(n, FF.rye, L.B.flower[r > .99 && r < .995 ? 5 : 0]); return; }
+    const gold = st === 0 || st === 5 && vnoise(x / 34, z / 34, s + 978) * .75 + hash2(x, z, 909) * .25 < g * 1.25 - .05;
+    col(n, gold ? FF.wheat : FF.rye, gold ? (k === 1 ? FF.ear : FF.rear) : st === 5 ? FF.rear : FF.rye);
   },
   // the bales and stacks of a plot: kind 6 a hay meadow, else straw on stubble. Draws the part over cell (x, z) and says if there was one.
   // Round bales (1.4 m across, 1.2 m wide) lie one in a 12 × 16 square, their axis along x or z; a stack (3.2 m across, 3.4 m high on
   // a pole) stands one in a 20 × 27 square. Whether they are there goes by the day of the plot's cycle, so each is whole or not at all.
   hay(L, x, z, h, put, k) {
-    const s = L.T.s, o = this.at(x, z, s, this.T), X = x - o.x0, Z = z - o.z0, gx = o.gx, gz = o.gz, P = this.pal(L);
+    const s = L.T.s, o = this.at(L.T, x, z, this.T), X = x - o.x0, Z = z - o.z0, gx = o.gx, gz = o.gz, P = this.pal(L);
     if (X < 0 || Z < 0 || X >= 60 || Z >= 108) return false;
     const stack = k === 6 && this.stacks(gx, gz, s);
     if (stack) {
@@ -168,7 +178,7 @@ const Farm = {
   // is the plot a field (Terr.crop at its middle, on dry land), and of what kind: 0 none
   field(gx, gz) {
     const key = ckey(gx, gz); let k = this.fields.get(key); if (k !== undefined) return k;
-    const sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57;
+    const sh = Field.sh(this.w.T, gz), x = gx * 64 + 33 - sh, z = gz * 112 + 57;
     if (this.w.readyAt && !this.w.readyAt(x, z, x, z)) return undefined;
     k = this.fieldT(this.w.T, gx, gz);
     if (this.fields.size > 20000) this.fields.clear(); this.fields.set(key, k); return k;
@@ -177,7 +187,7 @@ const Farm = {
   // (a plot whose middle a settlement took is no field either: Terr.crop does not look at the settlements, the ground there is the town's
   // and nothing of a field is drawn on it; the farmers were sent to mow a quarter of a town)
   fieldT(T, gx, gz) {
-    const q = T.q, wl0 = WL, sh = (gz & 1) * 32, x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0;
+    const q = T.q, wl0 = WL, sh = Field.sh(T, gz), x = gx * 64 + 33 - sh, z = gz * 112 + 57; T.q = 0;
     const h = T.at(x, z), c = h >= T.wl + 1 && !T.pool && !T.rk ? T.crop(x, z, T.b, T.m, T.f) : 0;   // Terr.crop does not look at the water: a plot under a lake is no field
     const st = c && Settle.on ? Settle.at(T, x, z) : null, k = st && Math.hypot(x - st.x, z - st.z) < st.R ? 0 : c;
     T.q = q; WL = wl0; return k;
@@ -188,7 +198,7 @@ const Farm = {
     for (let i = 0; i < 16; i++) { const x = cx * 16 + (i & 3) * 4 + 2, z = cz * 16 + (i >> 2) * 4 + 2, h = T.at(x, z); if (!T.flat && h >= WL + 2 && !T.rk && !T.sand && !T.pool && T.crop(x, z, T.b, T.m, T.f)) m |= 1 << i; }
     T.q = q; WL = wl0; return m;
   },
-  sig(cx, cz, m, s, T) { let v = 0; for (let i = 0; i < 16; i++) if (m >> i & 1) v = (v * 31 + this.code(cx * 16 + (i & 3) * 4 + 2, cz * 16 + (i >> 2) * 4 + 2, s, T)) | 0; return v; },
+  sig(T, cx, cz, m, t) { let v = 0; for (let i = 0; i < 16; i++) if (m >> i & 1) v = (v * 31 + this.code(T, cx * 16 + (i & 3) * 4 + 2, cz * 16 + (i >> 2) * 4 + 2, t)) | 0; return v; },
   // ---- the machines: vehicles of the street with a driver (Town.cars, mode 'farm') ----
   // The machine of a block for an operation (0 harvest by a combine, 1 ploughing, 2 sowing, 3 mowing) has a way of its own (plan): its
   // fields in the order it works them, each up the first strip, the U-turn and down the second, and between two fields the shortest
@@ -203,10 +213,9 @@ const Farm = {
     const F = FARM, G = this.g, mead = op === 3, ok = k => mead ? k === 4 || k === 6 : k && k !== 4 && k !== 6, segs = [], f = []; let s = 0, last = null;
     const add = g => { g.s0 = s; s += g.L; segs.push(g); };
     for (let j = 0; j < 12; j++) {
-      const r = Math.floor(j / 4), c = r & 1 ? 3 - (j & 3) : j & 3, px = bx * 4 + c, pz = bz * 3 + r;
-      const fk = this.field(px, pz); if (fk === undefined) return undefined;
+      const [px, pz] = Field.plotOf(this.w.T, bx, bz, j), fk = this.field(px, pz); if (fk === undefined) return undefined;
       if (!ok(fk)) continue;
-      const o = this.plot(px * 64 + 40 - (pz & 1) * 32, pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
+      const o = this.plot(this.w.T, px * 64 + 40 - Field.sh(this.w.T, pz), pz * 112 + 50, {}), A = [o.x0 + 15.5, o.z0 + G.A, 0];
       if (last) for (const g of this.dubins(last, A, F.RT)) add(g);
       f.push({ j, s, o });
       add({ x: A[0], z: A[1], y: 0, k: 0, L: G.S1, on: 1 }); add({ x: A[0], z: A[1] + G.S1, y: 0, k: 1, R: 15.5, L: F.TURN, on: 1 }); add({ x: o.x0 + 46.5, z: A[1] + G.S1, y: Math.PI, k: 0, L: G.S1, on: 1 });
@@ -262,7 +271,7 @@ const Farm = {
   },
   // the machine of a block at time T for operation op: where it is meant to be, or null (the tests and the shots ask this)
   machine(gx, gz, op, T) {
-    const P = this.plan(Math.floor(gx / 4), Math.floor(gz / 3), op); if (!P) return null;
+    const b = Field.block(this.w.T, gx, gz, _fsb), P = this.plan(b.bx, b.bz, op); if (!P) return null;
     const q = this.sOf(P, T); if (!q) return null;
     const a = P.W.at(q.s); let o = P.f[0].o; for (const e of P.f) if (e.s <= q.s) o = e.o;
     return { x: a[0], z: a[1], yaw: a[2], s: q.s, on: q.on, n: q.n, o };
@@ -303,7 +312,8 @@ const Farm = {
     const R = FARM.see, T = this.T, want = this.seen, t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
     want.clear();
     let miss = 0;
-    for (let bz = Math.floor((p.z - R) / 336); bz <= Math.floor((p.z + R) / 336); bz++) for (let bx = Math.floor((p.x - R + 32) / 256); bx <= Math.floor((p.x + R + 32) / 256); bx++)
+    const [X0, Z0, X1, Z1] = Field.span(p.x - R, p.z - R, p.x + R, p.z + R);
+    for (let bz = Z0; bz <= Z1; bz++) for (let bx = X0; bx <= X1; bx++)
       for (let op = 0; op < 4; op++) {
         const pk = bx + ':' + bz + ':' + op;
         if (!this.plans.has(pk) && now() - t0 > bud) { miss = 1; continue; }
@@ -333,17 +343,17 @@ const Farm = {
     const w = this.w; this.T = Life.T; if (!w || !w.inf || !w.T) { if (this.cars.size) this.drop(); return; }
     // the columns of fields around: a changed look is made again
     if ((this.chk -= dt) <= 0) {
-      this.chk = .5; const s = w.T.s, T = this.T, R = FARM.R, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
+      this.chk = .5; const T = this.T, R = FARM.R, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
       const t0 = now(), bud = !IN_WORKER && typeof LodPool !== 'undefined' && LodPool.ok ? 2 : 1e9;
       for (let cz = pcz - R; cz <= pcz + R; cz++) for (let cx = pcx - R; cx <= pcx + R; cx++) {
         const key = ckey(cx, cz), col = w.cols.get(key); if (!col || !col.ready || col.mod) continue;
         let c = this.cs.get(key);
         if (!c) {
           if (now() - t0 > bud || w.readyAt && !w.readyAt(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15)) continue;
-          const m = this.mask(cx, cz); c = { m, s: m ? this.sig(cx, cz, m, s, col.fT != null ? col.fT : T) : 0 };
+          const m = this.mask(cx, cz); c = { m, s: m ? this.sig(w.T, cx, cz, m, col.fT != null ? col.fT : T) : 0 };
           if (this.cs.size > 40000) this.cs.clear(); this.cs.set(key, c);
         }
-        if (!c.m) continue; const v = this.sig(cx, cz, c.m, s, T); if (v !== c.s) { c.s = v; if (!this.qs.has(key)) { this.qs.add(key); this.q.push([cx, cz, (cx - pcx) ** 2 + (cz - pcz) ** 2]); } }
+        if (!c.m) continue; const v = this.sig(w.T, cx, cz, c.m, T); if (v !== c.s) { c.s = v; if (!this.qs.has(key)) { this.qs.add(key); this.q.push([cx, cz, (cx - pcx) ** 2 + (cz - pcz) ** 2]); } }
       }
       if (this.q.length > 1) this.q.sort((a, b) => a[2] - b[2]);
     }
@@ -354,10 +364,10 @@ const Farm = {
     if (on && !p.fly) this.tell(p);
   },
   tell(p) {
-    const w = this.w, x = Math.floor(p.x), z = Math.floor(p.z), o = this.plot(x, z, {}), k = this.field(o.gx, o.gz);
+    const w = this.w, x = Math.floor(p.x), z = Math.floor(p.z), o = this.plot(w.T, x, z, {}), k = this.field(o.gx, o.gz);
     if (k === undefined) return;
     const key = k ? o.gx + ':' + o.gz : ''; if (key === this.said) return; this.said = key; if (!k) return;
-    const a = this.at(x, z, w.T.s, this.T), F = FARM, d = n => Math.max(1, Math.round(n));
+    const a = this.at(w.T, x, z, this.T), F = FARM, d = n => Math.max(1, Math.round(n));
     const name = [0, tr('Пшеница', 'Wheat'), tr('Рожь', 'Rye'), tr('Подсолнухи', 'Sunflowers'), tr('Лаванда', 'Lavender'), tr('Пшеница', 'Wheat'), tr('Луг на сено', 'A hay meadow')][k];
     const left = F.L - a.u, msg = k === 6 ? (a.st === 0 ? tr('🌼 {0}: косят прямо сейчас', '🌼 {0}: the mowing is on right now', name)
         : a.st === 1 && !this.hayStep(6, a.u) ? tr('🌿 {0}: скошено, сено сохнет в валках', '🌿 {0}: mown, the hay dries in windrows', name)

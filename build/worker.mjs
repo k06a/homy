@@ -5,7 +5,7 @@
 
 export const WK_KEEP = new Set([
   '00_util.js', '01_guard.js', '05_unpack.js', '08_mats.js', '09_core.js', '09_rphys.js',
-  '10_shape.js', '10_vox.js', '19_glow.js', '19_gust.js', '19_neon.js', '19_wx.js',
+  '10_shape.js', '10_vox.js', '19_field.js', '19_glow.js', '19_gust.js', '19_neon.js', '19_wx.js',
   '22_wind.js', '23_sea.js', '25_wx.js', '29_jobs.js',
   '30_genstore.js', '30_lv.js', '30_outline.js', '30_world.js', '31_terrain.js', '31_terrforms.js', '31_terrgeo.js', '31_terrkarst.js', '31_terrlife.js',
   '32_cold.js', '32_lodmesh.js', '32_land.js', '32_land_gen.js', '32_land_lod.js', '32_land_pool.js', '32_land_stream.js', '32_own.js', '32_vox.js',
