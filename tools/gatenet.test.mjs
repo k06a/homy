@@ -18,7 +18,7 @@ import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 12, V = process.env.V, R = 5000, NEAR = 12, JOIN = 4, KIND = ['village', 'town', 'city'];
-const list = process.env.SEED ? [+process.env.SEED] : [1339924007, 824891632, ...seeds(N - 2, 4411)];
+const list = process.env.SEED ? [+process.env.SEED] : [1339924007, 824891632, 987654321, ...seeds(N - 3, 4411)];
 const NB = []; for (let j = -JOIN; j <= JOIN; j++) for (let i = -JOIN; i <= JOIN; i++) if (i || j) NB.push([i, j]);
 let bad = 0; const tot = [[0, 0], [0, 0], [0, 0]], fail = m => { bad++; console.log('✗ ' + m); };
 // the pieces of the carriageways of plan P: [C: the piece of each cell (0 none), the biggest piece]

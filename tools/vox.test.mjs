@@ -116,7 +116,7 @@ if (!PART || PART === 'page') {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const until = async js => { for (let i = 0; i < 2400; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(250); } throw new Error('gave up: ' + js); };
     await until('typeof G !== "undefined" && !!(G.UIStart && G.UIStart.demo)'); await page.evaluate(() => G.UIStart.setSeed(20261129));
-    await until('G.Lib.done && G.Lib.loaded >= G.Lib.total'); await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w && !!G.Walk.w.lv && !!G.Walk.w.lv.tex && !G.Walk.w.lv.job');
+    await until('G.Lib.done && G.Lib.loaded >= G.Lib.total'); await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w && !!G.Walk.w.lv && !!G.Walk.w.lv.tex && !G.Walk.w.lv.job && G.Walk.w.lv.gone.size < G.Walk.w.cols.size');   // (the light window is there before the first land is: wait till most of it was spread over told columns)
     const r = await page.evaluate(() => {
       const w = G.Walk.w, lv = w.lv, nx = lv.sx, ny = lv.sy, nz = lv.sz, D = new Uint16Array(nx * ny * nz), have = w.cols.size;
       const miss = w.box(D, lv.ox, lv.oy, lv.oz, nx, ny, nz), made = w.cols.size - have;

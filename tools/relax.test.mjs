@@ -344,7 +344,7 @@ function advanceSim(R, w, seconds, stepDt = 0.1) {
   assert.equal(L.hasBase(target.col), false, "Baseline not yet generated synchronously");
 
   // Drain Land's background job queue outside Walk.update (runs mesh neighbours + baseline job)
-  L.remesh(50);
+  for (let i = 0; i < 100 && !L.hasBase(target.col); i++) L.remesh(50);   // (50 ms of work a call: a slow machine needs more of them)
   const genAfterRemesh = syncGenCalls;
   assert.ok(genAfterRemesh >= 1, "Background job generated baseline outside Relax.tick");
   assert.equal(L.hasBase(target.col), true, "Baseline is now cached on column");

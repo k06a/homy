@@ -77,6 +77,7 @@ const EST_CW = {
   asian: [5, 0, 0, 1, 1, 0, 0, 1], adobe: [4, 0, 0, 1, 3, 0, 0, 0], modern: [4, 2, 1, 2, 1, 0, 0, 0], tropic: [2, 0, 0, 1, 1, 0, 0, 4],
 };
 // the share of the villages of a culture (else its family) that are one estate, against the weight of all its other plan types (34_vill.js)
+const GATE_BACK_GW = 145;   // worlds where the leaves of the gate of a house on stilts fold back along the fence: standing into the yard they met its stairs, and nobody came in
 const EST_VW = { slavic: .5, euro: .25, fachwerk: .3, georgian: .3, brownstone: .35, farm: .3, modern: .6, brick: .35, rustic: .2, medit: .25, nordic: .2, asian: .3, adobe: .15, tropic: .35, stilts: .5, medina: .25 };
 const EST_N = [.45, .8, 1.7];   // estates a village / town / city has (the fraction is the chance of one more)
 
@@ -450,7 +451,7 @@ const Estate = {
     const mid = aS != null ? aS + (aw >> 1) : (hA0 + hA1) >> 1;
     if (T.fe !== 'none') {
       const front = T.fe === 'privacy' ? null : [[mid - 3, mid + 3]].concat(dw ? [[gA0 - 1, gA1 + 1]] : []);
-      if (front) { this.fenceB(q, B, a0, 0, a1, 0, front[0], front[1]); if (q.YD) this.gate(q, B, front[0][0], front[0][1], 0, 1); }
+      if (front) { this.fenceB(q, B, a0, 0, a1, 0, front[0], front[1]); if (q.YD) this.gate(q, B, front[0][0], front[0][1], 0, 1, T.st && (P.L && P.L.T || 0).gw >= GATE_BACK_GW); }
       const fb = T.fe === 'privacy' ? g.FS + g.HD + 2 : 0;   // a suburb: the lawn in front is open, the back yard is fenced
       this.fenceB(q, B, a0, fb, a0, g.PD - 1); if (run.bi === g.seq.length - 1) this.fenceB(q, B, a1, fb, a1, g.PD - 1); this.fenceB(q, B, a0, g.PD - 1, a1, g.PD - 1);
       if (fb) { this.fenceB(q, B, a0, fb, hA0 - 1, fb); this.fenceB(q, B, hA1 + 1, fb, a1, fb, [hA1 + 2, hA1 + 6]); if (q.YD && a1 - hA1 > 7) this.gate(q, B, hA1 + 2, hA1 + 6, fb, 1); }
@@ -494,10 +495,12 @@ const Estate = {
   },
   // a gate in the fence of a plot: the gap aA..aB of the fence that runs along the spine at depth b; two posts, and a leaf
   // standing open into the plot (sg: +1 the plot is deeper than the fence, −1 it is nearer the spine); a wide gap has two leaves
-  gate(q, B, aA, aB, b, sg) {
+  gate(q, B, aA, aB, b, sg, back) {
     const { I, box } = q, fbx = (aa, bb0, y0, ab, bb1, y1, id) => { const p = B(aa, bb0), p2 = B(ab, bb1); box(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), y0, Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), y1, id); };
     const w = aB - aA + 1, two = w > 5, n = two ? (w + 1) >> 1 : w;
     for (const a of [aA - 1, aB + 1]) fbx(a, b, 0, a, b, 7, I.dark2);
+    // (back: folded back along the fence, where the stairs of a house on stilts come down right behind the gate)
+    if (back) { fbx(aA - n, b + sg, 1, aA - 1, b + sg, 5, I.floor); if (two) fbx(aB + 1, b + sg, 1, aB + n, b + sg, 5, I.floor); return; }
     fbx(aA - 1, b + sg, 1, aA - 1, b + sg * n, 5, I.floor); if (two) fbx(aB + 1, b + sg, 1, aB + 1, b + sg * n, 5, I.floor);
   },
   // a garage a car drives into on a0..a1 × b0..b1 of the plot frame: walls one cell thick up to its flat roof at H, in the

@@ -1,5 +1,5 @@
 // The world generator under test: node tools/gen.test.mjs [part ...]      (no build and no browser: the game runs in a Node vm, as in a worker)
-// @parts GEN=determinism,workers,townfast,house,critic,town,land,roads,stats,golden,moor,clear,drove
+// @parts GEN=determinism,workers,townfast,house,critic,town,land,roads,stats,golden1,golden2,golden3,moor,clear,drove
 // The parts (each in tools/gen/<part>.mjs; GEN=<part> or the arguments pick some, nothing picks all):
 //   determinism — one seed, one world: again in a fresh copy of the game, asked in another order, after another world was made
 //   workers     — a far tile built by the worker protocol equals the one of the main thread; the Rust mesher equals the JS one byte for byte
@@ -19,7 +19,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { game, Report } from './gen/lib.mjs';
 const ALL = ['determinism', 'workers', 'townfast', 'house', 'critic', 'town', 'land', 'roads', 'stats', 'golden', 'moor', 'clear', 'drove'];
-const pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.GEN ? process.env.GEN.split(',') : ALL;
+let pick = process.argv.slice(2).length ? process.argv.slice(2) : process.env.GEN ? process.env.GEN.split(',') : ALL;
+// (golden1, golden2, golden3: the thirds of golden, a job each: the whole takes over 25 minutes on a runner)
+pick = pick.map(p => { const m = /^golden([123])$/.exec(p); if (m) process.env.GOLD = `${m[1] - 1}/3`; return m ? 'golden' : p; });
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gen');
 let ok = true;
 for (const part of pick) {

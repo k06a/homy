@@ -353,6 +353,31 @@ Object.assign(Rail, {
   },
   // a yard of the line r is crossed by a loop that cannot pass it (r.yq: the yards of its two ends as Rail.yfit left them)
   xbad(T, r) { const U = this.yU(r); return (r.yq || []).some(q => q && this.xrail(T, q.c[0] - q.ux * (LN_UC + 40), q.c[1] - q.uz * (LN_UC + 40), q.c[0] + q.ux * (U - LN_UC), q.c[1] + q.uz * (U - LN_UC), q.E.y) >= LN_XBAD); },
+  // the town of another region whose own loop (Rail.first) crosses the loop r within reach of its platform where neither can leave the height
+  // it is held at by a storey (Rail.room). The town keeps its station; the loop that only passes by goes round it so wide (Rail.wideR) that
+  // the two meet where both have run far enough from their holds. Null: none
+  xhold(T, r) {
+    const m = r.n - 1, D = RL_PL + 2 + Math.ceil(XG_CLR / (RD_CLS[7].sl * RD_STEP));
+    for (let gz = Math.floor((r.z0 - RL_ST) / ST_G); gz <= Math.floor((r.z1 + RL_ST) / ST_G); gz++) for (let gx = Math.floor((r.x0 - RL_ST) / ST_G); gx <= Math.floor((r.x1 + RL_ST) / ST_G); gx++) {
+      const rx = Math.floor(gx / 4), rz = Math.floor(gz / 4); if (rx === r.rx && rz === r.rz || Settle.kmax(T, gx, gz) < 1) continue;
+      const s = Settle.cell(T, gx, gz).s; if (!s || !(s.kind >= 1)) continue;
+      const F = s.R + RL_OFF + D * RD_STEP; let near = false; for (let i = 0; i < m && !near; i++) near = Math.hypot(r.px[i] - s.x, r.pz[i] - s.z) < F; if (!near) continue;
+      const o = this.first(T, rx, rz), q = o && !o.ln && o.st.find(v => v.s === s); if (!q) continue;
+      for (let e = -D; e < D; e++) {
+        const a = this.wrap(o, q.i + e), ax = o.px[a], az = o.pz[a], bx = o.px[a + 1], bz = o.pz[a + 1];
+        for (let i = 0; i < m; i++) {
+          if (Math.abs(r.px[i] - ax) > 2 * RD_STEP || Math.abs(r.pz[i] - az) > 2 * RD_STEP) continue;
+          const cx = r.px[i], cz = r.pz[i], dx = r.px[i + 1] - cx, dz = r.pz[i + 1] - cz, den = (bx - ax) * dz - (bz - az) * dx; if (Math.abs(den) < 1e-6) continue;
+          const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / den; if (!(t >= 0 && t <= 1 && u >= 0 && u <= 1)) continue;
+          const k = Math.min(8, 2 * RL_W / Math.max(.05, Math.abs(den) / (Math.hypot(bx - ax, bz - az) * Math.hypot(dx, dz))) / RD_STEP) + 1, A = this.room(T, o, a + t, k), B = this.room(T, r, i + u, k);
+          if (A[1] - B[0] < XG_CLR && B[1] - A[0] < XG_CLR) return s;
+        }
+      }
+    }
+    return null;
+  },
+  // half the box a loop goes round town s by, clear of the platform of the town's own loop: past it by the way a storey takes
+  wideR(s) { return Math.max(s.R + RL_OFF + 200, RL_ST + XG_CLR / RD_CLS[7].sl); },
   // the boxes a railway keeps out of: the home and the road to town, the airports of the regions around (whose box meets B)
   obst(T, rx, rz, B) {
     const N = T._rn || Roads.init(T), hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);

@@ -176,6 +176,11 @@ trains until nobody waits:
    sides. Any other conflict is a real one: the PR leaves the queue with the files named.
 2. **The tests**: every test (`tests.yml`: bundle check, 18 shares, about 25 minutes) on the tip of the train, which is exactly the
    state main will have. Failed jobs run once more; a test that passes the second time is written down as flaky.
+   Every run of the shares does the same by itself (`RETRY=1`, tools/test.mjs). A test that is known to fail waits in `tools/skip.json`
+   with the day and the reason: the shares leave it out, the summary of the run lists it, and the list only gets shorter
+   (`tools/skip.test.mjs`). A bar in milliseconds is measured on a free machine; on a runner, where tests share the cores, it only
+   catches a growth of several times. The bundle check compares what is in the page (`build/same.mjs`), not its bytes: zlib packs one
+   text into other bytes on another processor.
 3. **Green**: main moves to the tip, every PR of the train shows as merged, Pages deploys and the release screenshots start. The queue
    writes on each PR which build it became.
    **Red**: the failing tests are run on each step of the train; the first PR that turns them red leaves the queue with their names,
@@ -1543,6 +1548,16 @@ bridges; every column of the seam of a tunnel and a bridge of one road is the tu
 `tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
+### A road turns no tighter than a bus
+
+**Rule** (`RD_TURN_GW`, gw 145). Every corner of the line of a road is a curve a bus drives round: where cutting the corner
+(`Roads.smooth`) would leave less than `RD_TURN`, the corner is laid as an arc tangent to both legs (`Roads.turn`, the simple curve of
+road design: tangent length R·tan(θ/2)), and two corners share the leg between them. A way round an obstacle is drawn tight, as a string
+would lie (`Air.dodge`, `taut`): from the last corner before it straight to the first corner of its border that is seen, never along
+the border and back. The rounding depends on how close the points of a line lie, so points laid close to keep a line off an airfield
+gave right angles of radius 12, and a road that passed the corner of a field turned back on itself.
+Test: `tools/roadturn.test.mjs`; `road.bend` of the critic of the roads.
+
 ### No settlement without a road
 
 **Rule.** A rule that takes a road away asks what is left to the places at its two ends. The home zone (the home street, its lots
@@ -1642,8 +1657,9 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   ran two cells too near a house went through its corner at speed, because it trusted the physics to say what a wall is, and the
   physics of a car at speed says a wall breaks. At a crawl nothing changes: squeezing through a tight place, pulling up a cell from a
   wall and sliding along a kerb are the physics' business as before (a first version that also stopped a crawling car before any touch
-  left a car standing for good at the mouth of a sunken lane it had entered askew). A way too near a wall is still a fault of whoever
-  made the way; the driver just never pays for it with a house.
+  left a car standing for good at the mouth of a sunken lane it had entered askew). A body that stands in a wall already has no room
+  either: it goes on at a crawl and no faster (with "free" there it pulled away along the wall and broke its next block). A way too
+  near a wall is still a fault of whoever made the way; the driver just never pays for it with a house.
   Test: `tools/arena.test.mjs` (driver `bare`, `Pilot.drive` alone, breaks nothing on any stand; stand `house` is that corner).
 - **Drivers are raced before they are trusted.** A driving algorithm is a driver of the arena (`tools/arena.lib.mjs`:
   `ARENA.drivers.<name>`, anything that works the pedals and the wheel of `Drive.phys` from what a driver may know) and is compared with
@@ -1802,7 +1818,10 @@ village (seed 20261139, Akurnes: 149 of 1081 samples off the network on foot and
 another across that one's half width (a side street at the kerb of an avenue). Past the end of the other piece the joint reaches only
 as far as the narrower of the two: otherwise a ring of lanes round a square, 33 cells from the middle of a 62-cell avenue, gets a spoke
 to the end of every piece of the avenue, and a way takes the spokes: along the avenue left of its middle, across the square. streets.test
-has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.91 %, limit 1 %).
+has the three cases as a unit test and measures the drives of the residents (left of the middle: 1.03 % before the rule, 0.01 % today, limit 0.1 %; the avenue from the home street and its roundabout count as streets).
+A joint says nothing of the way a street is driven: laid between two nodes that a one-way piece already joins, it leaves that piece one-way.
+It used to make it two-way, so a one-way lane bent in pieces of 10 cells was driven both ways (0.5 % of the points of the residents'
+drives, 0.05 % since, limit 0.1 %).
 The rule is for what drives (Urban.net, Navi.tg), in every world. The plan of a town keeps the reach it was made with (Urban.graph
 with `old`: Street.joinG, which turns one-way pieces two-way, and the tunnels of the underground): that net shapes the land, and the
 land of a world already made does not change (gen.test golden). A derived view may be corrected at any time, a generated fact only
@@ -3887,7 +3906,8 @@ Design and migration: `docs/WORLDGEN.md`.
   - *Where the street round the square is not whole, a way crosses the square.* That street is laid in pieces between the ways, off the
     water and off land the town cannot level; where it was missing on both sides the town was cut in two at its square. The ways that
     are not joined round the square keep their carriageway across it, as the high street does in a street market of a burg town.
-    (`SQ_THRU_GW`, `sq.thru`)
+    (`SQ_THRU_GW`, `sq.thru`) Only water breaks that street off (`WV_RING_GW`, gw 145): land in a wall of a hill the town levels counted
+    as wet, and a town cut into a slope lost the street of its gate. Test: `tools/gatenet.test.mjs`, seed 987654321.
   - *A street is there along its whole body.* Streets find each other by the points of their lines; the avenue from the home is one
     piece of two points, so nothing saw it but at its ends, and a star city with that avenue kept the avenue alone of all the streets
     it had grown. A piece longer than a step is marked along its body, and what hangs together is told from every street within reach
@@ -4205,6 +4225,15 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+  - *The platform of a station is whole* (`RL_WHOLE_GW`, gw 146). What is decided about a line in two steps keeps what the first one
+    decided: a station is placed off the roads (`Rail.slide`), then the line goes round what it cannot meet. The corner of such a way
+    round fell into the middle of a platform, and the station stood 212 cells from its place, a road under its train (seed 6). Now a
+    town whose platform is in the way leaves the loop (a loop of one town turns to its next side first), and a station found just clear
+    of a road stands at the point of the line off the road. The railway of a town belongs to the town: a loop of another region that
+    only passes by goes round it so wide (`Rail.wideR`) that the two cross where both had the way to part by a storey (`Rail.xhold`;
+    seed 55: 13 cells of climb for a storey of 24, a step of 56 cells in the track). Railways ask one another in three layers and in no
+    circle: a draft asks nobody (`Rail.draft`), a first railway asks drafts (`Rail.first`), the last one asks first ones (`Rail.loop`).
+    Tests: `tools/railwhole.test.mjs`, `tools/rail.test.mjs`.
   - *A way of a settlement crosses the bed of a railway whole* (`Rail.keep`, `RL_LANE_GW`, gw 143). The bed of a line and 8 cells
     beside it are kept free of houses, shops and car parks after the plan is laid; what was spared was the street and the pavement of a
     town only, so the lanes of a village and the marks of a street were rubbed out where the line crossed them, and a road that came
@@ -4595,15 +4624,22 @@ cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 
    walk the walk they covered).
 6. The ground kept free before a door lies before that door (since `VERN_GW`, `Settle.doorRect`). The side of a door, 0..3, was read as an
    angle in radians, so the kept ground lay round a corner and a tree of the yard could stand 1.6 m before the door. Trees keep
-   `DOOR_SEE` cells off now. A fence with a street behind it is no way out: a door of a village stays where the gate of its fence is, and
-   the gate of a paddock is before the door of its barn.
+   `DOOR_SEE` cells off now. A fence with a street behind it is no way out: a door of a village stays where the gate of its fence is.
 
 The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
 and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
 village door opens onto its porch, and the porch is not a wall in the way.
 A house of a village without a porch opens to the way that passes nearest before it (`DOOR_TURN_GW`, gw 143): when all its streets and
 lanes are drawn, the side that sees a way (within 60° of straight ahead) `DOOR_NEAR` cells nearer than the side of the door takes the
-door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street).
+door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street). A
+door that turns never turns into another part of its own building (`DOOR_OWN_GW`, gw 145: the tower of a church opened into the nave).
+
+**What belongs to a yard never stands in its way in** (gw 145). The parts of one plot are drawn by one generator, which knows where its
+door is: the gate stands before the door, the building stands clear of the fence, and whatever swings or comes down there keeps the walk
+from the gate to the door free. The open leaves of the gate of a house on stilts fold back along the fence, for the stairs come down
+right behind it (`GATE_BACK_GW`); the barn of a farm stands inside its fence, behind the gate, with the frame of its door on its own
+wall (`FARM_GATE_GW`: the side of the fence ran through the barn and a white board stood before the door).
+Test: `tools/yardway.test.mjs` (the bot of the critic of the homes enters every building of two such settlements).
 
 **A village house faces the street it is nearest to** (since `VERN_GW`, `Vill.lots`). A lane runs aslant and another passes behind it,
 so the side with the most street before it is not the side a street is nearest to. A lot is taken only if its front, as it will
@@ -4863,11 +4899,12 @@ what they make, in worlds nobody has looked at before.
   place. The map has no end, so a critic samples it: the land round the home (seven settlement cells wide) and squares far away
   drawn from the seed (up to 128 km). The practice is the one of property-based testing (a fresh input each run, the failing one
   printed and replayed) and of the probes Hello Games sent over the planets of No Man's Sky.
-- **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all and the
+- **Counts only fall.** Per panel world `tools/critics.known.json` holds the destinations not reached, the faults in all, the obstacles
+  in the approaches of the runways (`air`, counted apart: one hill under a glide path is hundreds of findings) and the
   kinds seen, as at the last change (one whole per world, as in `tools/drive.known.json`: a change of a generator moves findings
   between kinds while the whole gets no worse). More of either, or a new kind, fails the run; fewer asks for `UPDATE=1` in the same
   PR, which never raises a number. The numbers belong to one version of the generators (`gw` in the file): a gate makes other
-  worlds of the same seeds, so after it the two ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
+  worlds of the same seeds, so after it the ceilings still hold and the kinds do not, until `UPDATE=1` writes the numbers of
   the new version (a PR with a gate does that; it is the one time a number may rise, and the diff shows it). A kind that the panel and at least twelve random worlds show
   clean goes on the file's `strict` list (`SEEDS=12 UPDATE=1`), and from then on one case of it in a random world fails the nightly
   run and a replay by `SEED`. **A change is judged by worlds it can be blamed for:** in the run of a PR or a train the random world

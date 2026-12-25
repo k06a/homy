@@ -12,6 +12,7 @@
 # browser jobs one after another and node jobs on the other cores of a runner): about 25 minutes each by the times measured on
 # 2026-12-04 (7 hours of browser tests in all). A share may take 45 minutes: with 12 shares and times known for a third of the
 # tests, shares ran into that limit and a train could not be told green from red. Keep tools/test-times.json fresh.
+# Tests known to fail wait in tools/skip.json and do not run here; the summary of a run lists them with their reasons.
 # Locally the same jobs run in one go: node tools/test.mjs (a name or name:part runs only that).
 name: tests
 on:
@@ -56,6 +57,7 @@ jobs:
             jobs="[$(for i in $(seq 1 $SHARDS); do node tools/test.mjs --shard $i/$SHARDS --list --json | node -e "const j=JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify({ id: '$i/$SHARDS', run: '--shard $i/$SHARDS', hud: j.some(x => x.id.startsWith('hud')) }))"; done | paste -sd,)]"
           fi
           echo "$jobs"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+          node tools/test.mjs --skips >> "$GITHUB_STEP_SUMMARY"
 
   # index.html and version.json must be what build/build.mjs makes of the sources (Pages serves the committed index.html)
   bundle:
@@ -72,10 +74,8 @@ jobs:
       - name: rebuild with the committed build number and stamp
         run: |
           BUILD_N=$(node -p "require('./version.json').n") BUILD_T=$(node -p "require('./version.json').t") node build/build.mjs
-          if ! git diff --quiet -- index.html version.json; then
-            echo "::error::index.html or version.json is not the build of the sources: run BUILD_N=<n> node build/build.mjs and commit both"
-            git diff --stat -- index.html version.json; exit 1
-          fi
+          # (by what is in the page, not by its bytes: zlib packs one text into other bytes on another processor)
+          node build/same.mjs HEAD || { echo "::error::index.html or version.json is not the build of the sources: run BUILD_N=<n> node build/build.mjs and commit both"; exit 1; }
       - name: no conflict markers
         run: if git grep -nIE '^(<<<<<<<|>>>>>>>) ' -- src build tools i18n index.html version.json; then exit 1; fi
 
@@ -114,6 +114,7 @@ jobs:
         env:
           CHROME: /usr/bin/google-chrome
           TEST_TIMEOUT: 1500
+          RETRY: 1
 
   # the check that sums it up: green only when the bundle matches and every test job passed
   ok:

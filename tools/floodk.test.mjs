@@ -25,6 +25,9 @@
 // 27. water that came down from the air is spray: it stays only where the land holds it (a pit covered wall to wall, a dimple), never
 //     as a sheet on flat ground or on the sea;
 // 15. a pond behind such a dam sinks to the floor of the breach, then its stream runs out and the slope dries (no film left).
+// the longest single frame of work, in ms: on a runner of GitHub three tests share the cores and one frame in a thousand waits for its turn (54 to 88 ms
+// were measured there where the same frames take 20 to 41 on a free machine), so there the bound only catches a frame that grew several times
+const FRAME_MS = process.env.GITHUB_ACTIONS ? 200 : 60;
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -391,7 +394,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   const A = pour([1 / 60]); assert(!Flood.busy(), 'the rain comes to rest'); assert.equal(A.w.count(W, 0, 96, 40, 50, 0, 64), 0, 'the sea takes every drop in'); assert.equal(A.w.hash(), A.h0, 'the sea is as it was');
   const B = pour([1 / 20, 1 / 144, 1 / 30]); assert.equal(B.w.hash(), B.h0, 'whatever the frame times');
   console.log('rain on the sea:', { drops: rain.length, game_s: +A.t.toFixed(2), work_ms: Math.round(A.sum), worst_ms: +A.worst.toFixed(1), worst2_ms: +B.worst.toFixed(1) });
-  assert(A.worst < 60 && B.worst < 60, 'a frame of work: ' + A.worst.toFixed(1) + ' ms, ' + B.worst.toFixed(1) + ' ms (' + rain.length + ' drops)');
+  assert(A.worst < FRAME_MS && B.worst < FRAME_MS, 'a frame of work: ' + A.worst.toFixed(1) + ' ms, ' + B.worst.toFixed(1) + ' ms (' + rain.length + ' drops)');
   // the same rain over a hollow in dry land (20 × 4 × 20 cells): a puddle is no body too big to look through, every drop standing
   // on it looks for its lower place. The tick goes on over as many frames as it needs: no frame over its budget, not a drop lost,
   // the hollow filled from its floor, and the same water whatever the frame times (the order of the drops is the order of the tick)
@@ -407,7 +410,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   assert.equal(E.hash, C.hash, 'the same water on a device with a slow clock'); assert(C.mid && E.mid === C.mid, 'and the same water after 40 frames of it: ' + C.mid + ' and ' + E.mid);
   console.log('rain on a hollow:', { drops: C.n, game_s: +C.t.toFixed(2), frames: C.frames, worst_ms: +C.worst.toFixed(1), worst2_ms: +D.worst.toFixed(1), floor: C.floor });
   assert(!Flood.busy(), 'the rain on the land comes to rest'); assert.equal(C.wet, C.n, 'not a drop is lost or made'); assert.equal(C.floor, 400, 'the hollow fills from its floor');
-  assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < 60 && D.worst < 60, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');
+  assert.equal(D.hash, C.hash, 'the same water whatever the frame times'); assert(C.worst < FRAME_MS && D.worst < FRAME_MS, 'a frame of work: ' + C.worst.toFixed(1) + ' ms, ' + D.worst.toFixed(1) + ' ms');
 }
 { // 27. water that came down from the air is spray: it stays only where the land holds it (Anton, build 566: a street under a sheet of
   // water one cell deep, 600 cells long, after charges in the river by the bridge: every cell of river water a blast threw came down
@@ -449,7 +452,7 @@ const fresh = w => { Flood.reset(); Hist.reset(); Walk.w = w; Net.sent.length = 
   const t0 = performance.now(); dig(w, cells); const td = performance.now() - t0;
   let worst = 0, sum = 0, t = 0, tw = -1; while (Flood.busy() && t < 120) { if (tw < 0 && Flood.ps[0] && Flood.ps[0].wn) tw = t; const a = performance.now(); Flood.update(1 / 60); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); t += 1 / 60; }
   assert(!Flood.busy()); assert.equal(w.count(W, 24, 124, 8, 108, 14, 114), 1e6, 'a million cells of water');
-  assert(t < FLOOD.T + 2, 'game seconds: ' + t.toFixed(2)); assert(worst < 60, 'a frame of work: ' + worst.toFixed(1) + ' ms');
+  assert(t < FLOOD.T + 2, 'game seconds: ' + t.toFixed(2)); assert(worst < FRAME_MS, 'a frame of work: ' + worst.toFixed(1) + ' ms');
   console.log('million: ok', { game_s: +t.toFixed(2), first_water_s: +tw.toFixed(2), work_ms: Math.round(sum), worst_ms: +worst.toFixed(1), dig_ms: Math.round(td) });
 }
 { // 11. shades of one body: the sea is drawn darker with depth (ids by depth, one family): one pour, filled with the deep shade;

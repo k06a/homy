@@ -44,8 +44,13 @@
 // of a village (and the marks of a street) were cut at it and a road that came in beyond the line was not joined to the village; and a house of a village without a porch opens to the way that passes
 // nearest before it (34_settle.js DOOR_TURN_GW)
 // gw 144: the fields are blocks of one crop, 4 × 3 whole plots laid like bricks, round the settlements too, with standing corn in every cell (19_field.js FIELD_GW). Before, every plot of 13 × 22 m drew a crop of its own and almost none lay near a village.
-// gw 145: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
-const GENV = { gh: 14, gl: 13, gw: 145 };
+// gw 145: the street round the square of a town breaks off at water only, not at a hill the town is cut into (34_weave.js WV_RING_GW); a door that turns never turns into another
+// part of its own building (34_settle.js DOOR_OWN_GW); the gate of a yard on stilts folds back from the stairs (37_estate.js GATE_BACK_GW), the barn of a farm stands inside its
+// fence behind the gate (79_bldg.js FARM_GATE_GW); and the corners of a road are arcs a bus drives round, the way round an airfield is drawn tight (35_roads.js RD_TURN_GW)
+// gw 146: a way round never breaks the platform of a station, a station stands off a road by whole points, and a loop that passes the town of another region keeps clear of the
+// platform of that town's own loop (35_track.js RL_WHOLE_GW, Rail.xhold)
+// gw 147: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
+const GENV = { gh: 14, gl: 13, gw: 147 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

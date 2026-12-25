@@ -14,7 +14,7 @@
 //   towns     — the towns hold the residents they held before the roomy houses, and more;
 //   all       — before VERN_GW all places together hold FLOOR of what they held before (a ratchet that only rises: the cities have no land left in
 //               their cell, their share comes back when a city may reach over a border of its cell).
-//   villages  — since VERN_GW a village is built of the houses of its country, a family to a house. In version 144 blocks of flats stood in
+//   villages  — since VERN_GW a village is built of the houses of its country, a family to a house. In version 146 blocks of flats stood in
 //               nine of these 29 villages, 891 of their 1386 residents lived there (six to 28 to a building, two or three in the rest).
 //               One sum would hide a loss of the towns behind the flats of the villages, so each is asked for its own share of what it
 //               held before the roomy houses: the villages HAMLET of their 805, the towns and cities together URBAN of their 3872.
@@ -22,7 +22,7 @@ import { game, world, forget } from './critics/lib.mjs';
 import { seeds } from './gen/lib.mjs';
 import { GW } from './genv.mjs';
 const W = await game(), gw = +(process.env.GW || GW), N = +process.env.SEEDS || 12, V = process.env.V, G = W.ST_G;
-const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .95, HAMLET = .85, URBAN = .82, VERN = 145;
+const BEFORE = 110, LEAST = 336, MOST = 484, FLOOR = .95, HAMLET = .85, URBAN = .82, VERN = 147;
 const SITES = [['town'], ['river'], ['town', 'lake'], ['forest'], ['town', 'sea'], ['river', 'mount'], ['lake', 'forest'], ['mount']];
 const list = seeds(N, 4711).map((s, i) => [s, SITES[i % SITES.length]]), KIND = ['village', 'town', 'city'];
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); };

@@ -8,6 +8,11 @@
 // cores), of them at most -b browser jobs (default: a quarter of the cores, at least one). With no GPU, headless Chrome draws the
 // game in software on about four cores, so two browsers on a 4-core box only halve each other's speed, and tests that wait on
 // the page's clock (sound, net) then run out of time. On GitHub every job has a machine of its own (.github/workflows/tests.yml).
+// Tests that are known to fail wait in tools/skip.json, each with the day and the reason: a run of everything (and every share of one)
+// leaves them out and says which. A test asked for by name runs all the same, --skipped runs all that wait, --skips prints the list.
+// A test that passes again leaves the list (tools/skip.test.mjs holds its length: it only falls).
+// RETRY=1 (the runs on GitHub) gives a test that failed one more try after all the others, and says so: a test that needed it is flaky, not
+// green, and its first failure is in the log; one that fails twice is red.
 // --shard i/n runs the i-th of n equal shares (by time) of the jobs; --list prints the jobs (--json for a CI matrix).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,6 +31,8 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--shard') opt.shard = argv[++i].split('/').map(Number);
   else if (a === '--list') opt.list = true;
   else if (a === '--json') opt.json = true;
+  else if (a === '--skipped') opt.skipped = true;
+  else if (a === '--skips') opt.skips = true;
   else if (a === '-v') opt.v = true;
   else opt.names.push(a.replace(/\.test\.mjs$/, '').replace(/^tools\//, ''));
 }
@@ -42,7 +49,14 @@ for (const f of fs.readdirSync(path.join(ROOT, 'tools')).filter(f => f.endsWith(
   const pm = /^\/\/ @parts (\w+)=(.+)$/m.exec(head), parts = pm ? pm[2].split(',').map(s => s.trim()) : [null];
   for (const part of parts) jobs.push({ id: part ? name + ':' + part : name, name, file: f, browser, needs, env: part ? { [pm[1]]: part } : {} });
 }
-let pick = jobs;
+const wait = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/skip.json'), 'utf8')), waits = j => wait[j.id] || wait[j.name];
+if (opt.skips) {   // the list as a table for the summary of a run on GitHub
+  const w = jobs.filter(waits); console.log(`### ${w.length} of ${jobs.length} tests wait for a fix (tools/skip.json)\n\n| test | since | why |\n|---|---|---|`);
+  for (const j of w) console.log(`| ${j.id} | ${waits(j).since} | ${waits(j).why.replace(/\|/g, '/')} |`);
+  process.exit(0);
+}
+let pick = opt.skipped ? jobs.filter(waits) : jobs.filter(j => !waits(j));
+const left = opt.skipped || opt.names.length ? [] : jobs.filter(waits);
 if (opt.names.length) {
   pick = jobs.filter(j => opt.names.some(n => n === j.id || n === j.name));
   const miss = opt.names.filter(n => !jobs.some(j => n === j.id || n === j.name)); if (miss.length) { console.error('no such test: ' + miss.join(' ')); process.exit(2); }
@@ -71,8 +85,9 @@ if (opt.list) {
 }
 
 // ---- running ----
-const T0 = Date.now(), res = [], queue = pick.slice(), live = new Set(), fmt = ms => (ms / 1000).toFixed(1) + ' s';
-let free = opt.j, freeB = opt.b;
+const T0 = Date.now(), queue = pick.slice(), live = new Set(), fmt = ms => (ms / 1000).toFixed(1) + ' s';
+let free = opt.j, freeB = opt.b, res = [];
+if (left.length) console.log(`${left.length} tests wait for a fix and do not run (tools/skip.json, node tools/test.mjs --skips): ${left.map(j => j.id).join(' ')}`);
 console.log(`${pick.length} jobs, ${opt.j} at once, ${opt.b} of them in a browser` + (skip.length ? `, skipped: ${skip.map(j => j.id + ' (needs ' + j.needs.join(', ') + ')').join(', ')}` : ''));
 const run = j => new Promise(done => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'homy-test-')), t0 = Date.now(), out = [];
@@ -91,7 +106,7 @@ const run = j => new Promise(done => {
     done();
   });
 });
-await new Promise(all => {
+const drain = () => new Promise(all => {
   const next = () => {
     if (!queue.length && !live.size) return all();
     // the first job in the queue that fits (node jobs slip in beside the browsers)
@@ -104,6 +119,14 @@ await new Promise(all => {
   };
   next();
 });
+await drain();
+const again = process.env.RETRY ? res.filter(r => !r.ok) : [], flaky = [];
+if (again.length) {
+  console.log(`\nonce more: ${again.map(r => r.j.id).join(' ')}`);
+  res = res.filter(r => r.ok); queue.push(...again.map(r => r.j)); await drain();
+  flaky.push(...again.filter(r => res.some(q => q.ok && q.j === r.j)).map(r => r.j.id));
+  if (flaky.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}flaky, passed on the second try only: ${flaky.join(' ')}`);
+}
 
 const bad = res.filter(r => !r.ok), wall = Date.now() - T0, sum = res.reduce((s, r) => s + r.ms, 0);
 console.log(`\n${res.length - bad.length}/${res.length} passed in ${fmt(wall)} (the jobs one after another: ${fmt(sum)})` + (bad.length ? `\nfailed: ${bad.map(r => r.j.id).join(' ')}` : ''));

@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  741: {
+  742: {
     ru: [
       "🏘️ Деревни строятся по-своему в каждом краю: 29 народных стилей, от белых кубов с синим куполом и трулли до юрт, тулоу, домов под седловидными крышами и глиняных ульев. У каждого стиля свои дворы, заборы, храм и середина деревни",
       "🪵 Древнерусская деревня: срубы с резными наличниками и коньками на крыше, тын, баня и амбар во дворе, колодец-журавль и шатровая деревянная церковь",
@@ -17,6 +17,26 @@ export const NOTES = {
       "🐎 Camps of nomads on the steppe: white felt gers, a hitching rail and a cairn hung with ribbons",
       "🚪 A village house faces the nearest street, and the drive of a farm comes to its front, not to a side wall",
       "🏠 The ridge of a steep roof no longer hangs in the air over it. All of this is in new worlds, old ones stay as they were",
+    ],
+  },
+  741: {
+    ru: [
+      "🚜 У фермы амбар стоит внутри забора, а дверь смотрит в ворота: раньше забор шёл прямо сквозь стену, и войти было нельзя",
+      "🏝️ К домам на сваях снова можно пройти: створки калитки складываются вдоль забора, а не упираются в лестницу",
+      "🛣️ Дороги огибают аэродромы плавно: крутые углы стали дугами, в которые вписывается автобус",
+      "🏙️ Город на склоне снова соединён с дорогой: улица вокруг площади обрывается только у воды",
+      "🚗 Водитель, прижатый к стене, отъезжает ползком и не ломает соседний дом",
+      "🚉 Поезд больше не проваливается там, где сходятся две железные дороги, и станция не оказывается под мостом",
+      "👥 В общей игре снова видно, кто сидит в машине у друга",
+    ],
+    en: [
+      "🚜 The barn of a farm stands inside its fence and its door looks out of the gate: the fence ran through the wall and nobody could come in",
+      "🏝️ Houses on stilts can be reached again: the leaves of the yard gate fold back along the fence instead of meeting the stairs",
+      "🛣️ Roads go round airfields smoothly: sharp corners became arcs a bus drives round",
+      "🏙️ A town on a slope is joined to its road again: the street round the square breaks off at water only",
+      "🚗 A driver pressed against a wall creeps away from it and does not break the next house",
+      "🚉 A train no longer drops where two railways meet, and no station ends up under a bridge",
+      "👥 In a shared game you see again who sits in a friend's car",
     ],
   },
   740: {

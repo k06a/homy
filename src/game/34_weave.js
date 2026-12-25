@@ -77,6 +77,9 @@ const WV_PAT = {
   loops: { nz: 1.1, nf: 330, rad: .2, art: .3, grid: .3, ds: 175, T: .85, dead: .4 },
   ribbon: { nz: .2, nf: 260, rad: 0, art: 2.5, grid: 0, ds: 165, T: .7, dead: .3 },
 };
+// gw 145: the street round the square breaks off at water only (bil of the heights): the test it had, more than 40 cells off the level of
+// the town, took the hill a mountain city is cut into for water, and a road that came in on that side met no other street and was dropped
+const WV_RING_GW = 145;
 const Weave = {
   force: null,   // tests: { core, ext, wall } fixes the traditions
   on(T, s) { return !!(s && s.kind > 0); },
@@ -250,7 +253,8 @@ const Weave = {
       if (sq.t === 'rect') for (const [u0, v0, u1, v1] of [[-W2, -D2, W2, -D2], [W2, -D2, W2, D2], [W2, D2, -W2, D2], [-W2, D2, -W2, -D2]]) { const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / 12); for (let k = 0; k < n; k++) P.push(to(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n)); }
       else { const n = Math.ceil(TAU * Math.max(W2, D2, sq.r + m) / 12); for (let k = 0; k < n; k++) { const t = k / n * TAU; P.push(sq.t === 'disc' ? to((sq.r + m) * dcos(t), (sq.r + m) * dsin(t)) : to(W2 * dcos(t), D2 * dsin(t))); } }
       // pieces between the ways that cross it (each meets them in a T, as the frontages of a market place do) and off the water
-      const cut = ([x, z]) => { if (wet(x, z)) return 1; for (const q of AR) for (let k = 2; k < q.p.length; k += 2) { const ax = q.p[k - 2], az = q.p[k - 1], ux = q.p[k] - ax, uz = q.p[k + 1] - az, ll = ux * ux + uz * uz || 1, t = clamp(((x - ax) * ux + (z - az) * uz) / ll, 0, 1); if ((x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2 < (SW[1].w * .8) ** 2) return [ax + ux * t, az + uz * t]; } return 0; };   // 1: water, [x, z]: the point of the way it meets
+      const wat = T.gw >= WV_RING_GW ? (x, z) => bil(H, x, z) < WL + 1.5 : wet;
+      const cut = ([x, z]) => { if (wat(x, z)) return 1; for (const q of AR) for (let k = 2; k < q.p.length; k += 2) { const ax = q.p[k - 2], az = q.p[k - 1], ux = q.p[k] - ax, uz = q.p[k + 1] - az, ll = ux * ux + uz * uz || 1, t = clamp(((x - ax) * ux + (z - az) * uz) / ll, 0, 1); if ((x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2 < (SW[1].w * .8) ** 2) return [ax + ux * t, az + uz * t]; } return 0; };   // 1: water, [x, z]: the point of the way it meets
       let k0 = P.findIndex(cut); if (k0 < 0) add([...P, P[0]].flat(), 1, { sqr: 1 });
       else { let run = [], c0 = cut(P[k0]); if (c0 !== 1) run.push(c0); for (let k = 1; k <= P.length; k++) { const pt = P[(k0 + k) % P.length], c = cut(pt); if (c) { if (c !== 1 && run.length) run.push(c); if (run.length >= 3) add(run.flat(), 1, { sqr: 1 }); run = c !== 1 ? [c] : []; } else run.push(pt); } } }   // a piece runs from the way it leaves to the way it meets
 

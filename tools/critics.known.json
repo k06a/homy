@@ -2,31 +2,33 @@
  "panel": {
   "7": {
    "unreached": 0,
-   "faults": 1,
+   "faults": 0,
+   "air": 573,
    "kinds": [
-    "sea.land"
+    "air.land",
+    "air.thing",
+    "air.tree"
    ]
   },
   "20261129": {
-   "unreached": 1,
-   "faults": 7,
+   "unreached": 0,
+   "faults": 1,
+   "air": 10,
    "kinds": [
-    "home.cut",
-    "reach.cut",
-    "town.grown",
-    "town.step",
-    "town.tree",
-    "way.off",
-    "way.step"
+    "air.land",
+    "air.thing",
+    "way.scrape"
    ]
   },
   "987654321": {
    "unreached": 0,
-   "faults": 5,
+   "faults": 1,
+   "air": 553,
    "kinds": [
-    "home.shut",
-    "road.bend",
-    "way.steep"
+    "air.land",
+    "air.thing",
+    "air.tree",
+    "way.scrape"
    ]
   }
  },
@@ -49,5 +51,5 @@
   "town.throw",
   "way.hole"
  ],
- "gw": 117
+ "gw": 145
 }

@@ -368,7 +368,7 @@ const PERF_SEED = 20261139, PERF_HOME = { type: 'cottage', floors: 2, beds: 3, b
 // The movement follows the real clock: a slow device sees the same path in fewer frames, as a player would.
 const PERF_SCEN = {
   // standing in the street of the home town: what a still frame costs
-  idle: { sec: 8, async setup(h) { Perf.put(h.x, h.y + 4, h.z, h.yaw, -.05); await Perf.settle(); return {}; } },
+  idle: { sec: 8, async setup(h) { Perf.put(h.x, h.y + 4, h.z, h.yaw, -.05); await Perf.settle(150000); return {}; } },   // (a world still loading is not idle: on a slow machine 30 s were too few, and the builds of its far tiles were most of the frame time)
   // the town at night with its lamps, windows and traffic, the camera turning round once over the street
   night: { sec: 10, async setup(h) { Walk.night = true; Perf.put(h.x, h.y + 40, h.z, 0, -.25); await Perf.settle(); return { h }; },
     step(s, t) { Walk.p.yaw = t / 10 * TAU; }, done() { Walk.night = false; } },

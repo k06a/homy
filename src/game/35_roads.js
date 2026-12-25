@@ -29,6 +29,7 @@ const RD_SEA = 700;   // the longest stretch of open sea a road crosses on a bri
 const _pxA = [0, 0], _pxB = [0, 0];   // (Roads.px)
 const RD_KEEP = { part: .06, low: .7 };   // the buckets of the road cells a thread keeps: this part of what it may hold for the land (Mem.share), and how far down a trim takes them (Roads.fit)
 const RD_WARM = 2, RD_WARM_O = (() => { const a = []; for (let dz = -RD_WARM; dz <= RD_WARM; dz++) for (let dx = -RD_WARM; dx <= RD_WARM; dx++) a.push([dx, dz]); return a.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1])); })();   // the cells of the road net this far around the player's cell are asked of a worker ahead (Roads.warm), the nearest first
+const RD_TURN_GW = 145, RD_TURN = 40;   // worlds whose roads turn no tighter than a bus does: every corner of a line is an arc of this radius where its legs leave room
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66, RD_RAD = 160, RD_FAR = 6, RD_FORK = Math.cos(.7), RD_PART = Math.cos(.5), RD_AV = 96;   // a fork: roads that leave within 40° of each other; they part where the way of the greater turns 29° off the lesser's goal
 // The lines and the junctions of the network fit what is already known of the roads they meet:
 //   · a lesser road leaves a greater one (Roads.fork) only where the greater lies on the ground, with room to run beside it, and from
@@ -253,8 +254,26 @@ const Roads = {
     for (const f of F) { const x = mx + nx * f * L, z = mz + nz * f * L, c = (this.cost(T, N, px, pz, x, z, A, B, tn) + this.cost(T, N, x, z, qx, qz, A, B, tn)) * (1 + Math.abs(f) * .25); if (c < bc) { bc = c; bx = x; bz = z; } }
     this.bend(T, N, px, pz, bx, bz, A, B, dep + 1, out, tn); out.push(bx, bz); this.bend(T, N, bx, bz, qx, qz, A, B, dep + 1, out, tn);
   },
+  // the corners of a line ([x, z, …]) the rounding of smooth would leave tighter than RD_TURN are laid as an arc, tangent to both legs (the
+  // simple curve of a road, AASHTO Green Book ch. 3); points on a straight leg are no corners; two arcs share a leg by halves
+  turn(V) {
+    const K = [V[0], V[1]], n = V.length, bent = (i, j, k) => { const ux = V[j] - V[i], uz = V[j + 1] - V[i + 1], vx = V[k] - V[j], vz = V[k + 1] - V[j + 1]; return Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)); };
+    const C = [0]; for (let i = 2; i < n - 2; i += 2) if (bent(i - 2, i, i + 2) > .02) C.push(i); C.push(n - 2);   // the true corners
+    const leg = (i, j) => Math.hypot(V[j] - V[i], V[j + 1] - V[i + 1]);
+    let from = 0; for (let c = 1; c < C.length; c++) {
+      const p = C[c - 1], j = C[c], q = C[c + 1], th = q == null ? 0 : bent(j - 2, j, j + 2), a = leg(p, j), b = q == null ? 0 : leg(j, q);
+      const h = Math.min(leg(j - 2, j), q == null ? 1e9 : leg(j, j + 2)) / 2, ok = q == null || th < 1.4 && h * Math.cos(th / 2) ** 2 >= RD_TURN * Math.sin(th / 2), t = ok ? 0 : Math.min(RD_TURN * Math.tan(th / 2), a * (p ? .5 : .9), b * (C[c + 2] != null ? .5 : .9));
+      for (let i = p + 2; i < j; i += 2) if (leg(p, i) > from + 4 && leg(i, j) > t + 4) K.push(V[i], V[i + 1]);
+      from = t; if (q == null || !t) { K.push(V[j], V[j + 1]); continue; }
+      const ux = (V[p] - V[j]) / a, uz = (V[p + 1] - V[j + 1]) / a, vx = (V[q] - V[j]) / b, vz = (V[q + 1] - V[j + 1]) / b, r = t / Math.tan(th / 2), s = 1 / Math.hypot(ux + vx, uz + vz), d = r / Math.cos(th / 2);
+      const ox = V[j] + (ux + vx) * s * d, oz = V[j + 1] + (uz + vz) * s * d, a0 = Math.atan2(V[j + 1] + uz * t - oz, V[j] + ux * t - ox), a1 = Math.atan2(V[j + 1] + vz * t - oz, V[j] + vx * t - ox), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), m = Math.max(2, Math.ceil(Math.abs(da) / .3));
+      for (let k = 0; k <= m; k++) K.push(ox + r * Math.cos(a0 + da * k / m), oz + r * Math.sin(a0 + da * k / m));
+    }
+    return K;
+  },
   // corner points → a rounded line with a point every RD_STEP cells
-  smooth(V) {
+  smooth(V, T) {
+    if (T && T.gw >= RD_TURN_GW) V = this.turn(V);
     for (let it = 0; it < 2; it++) { const W = [V[0], V[1]]; for (let i = 0; i + 3 < V.length; i += 2) W.push(V[i] * .75 + V[i + 2] * .25, V[i + 1] * .75 + V[i + 3] * .25, V[i] * .25 + V[i + 2] * .75, V[i + 1] * .25 + V[i + 3] * .75); W.push(V[V.length - 2], V[V.length - 1]); V = W; }
     return V;
   },
@@ -279,9 +298,9 @@ const Roads = {
     // (and its line keeps off the greater roads of its two ends: a lesser road does not run alongside a greater one, Galin et al. 2011)
     const av = W0 ? this.greater(T, N, e) : null; N.av = av;
     let V = [p.x, p.z]; if (P !== p) V.push(P.x, P.z); this.legs(T, N, e, P.x, P.z, Q.x, Q.z, V); N.av = null; if (Q !== q) V.push(Q.x, Q.z); V.push(q.x, q.z);
-    const fin = V => { V = Air.dodge(T, V, null);   // around the airports (38_air.js)
+    const fin = V => { V = Air.dodge(T, V, null, 0, T.gw >= RD_TURN_GW);   // around the airports (38_air.js)
       if (a.kind === 2 && !fk[0]) V = this.radial(V, a, 0); if (b.kind === 2 && !fk[1]) V = this.radial(V, b, 1);
-      let W = this.smooth(V); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
+      let W = this.smooth(V, T); W = fk && fk[0] ? this.stub(W, fk[0], 0) : this.clip(W, a, 0); W = fk && fk[1] ? this.stub(W, fk[1], 1) : this.clip(W, b, 1);
       return this.mk(e.key, e.cls, W, a, b); };
     let r = fin(V);
     // a road too short for its climb is led over the land itself
@@ -411,7 +430,7 @@ const Roads = {
     return M;
   },
   // the line of edge e with no fork, smoothed (corner points)
-  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.legs(T, N, e, a.x, a.z, b.x, b.z, V); V.push(b.x, b.z); V = Air.dodge(T, V, null); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V); },
+  line0(T, N, e) { const a = e.a, b = e.b; let V = [a.x, a.z]; this.legs(T, N, e, a.x, a.z, b.x, b.z, V); V.push(b.x, b.z); V = Air.dodge(T, V, null, 0, T.gw >= RD_TURN_GW); if (a.kind === 2) V = this.radial(V, a, 0); if (b.kind === 2) V = this.radial(V, b, 1); return this.smooth(V, T); },
   // does line W (corner points) run within w of road r somewhere between the edge of s and 800 cells beyond it
   along(W, r, s, w) {
     const n = W.length >> 1; let hit = 0;
@@ -471,8 +490,8 @@ const Roads = {
         const d = Math.hypot(s.x - ex, s.z - z) + Math.abs(s.z - z) * .6 - s.kind * 250; if (d < bd) { bd = d; best = s; }
       }
       if (!best) continue;
-      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null);
-      const W = this.clip(this.smooth(V), best, 1); W[0] = ex; W[1] = z;
+      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null, 0, T.gw >= RD_TURN_GW);
+      const W = this.clip(this.smooth(V, T), best, 1); W[0] = ex; W[1] = z;
       const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; this.nodes(r); N.roads.set(r.key, r); N.spur.push(r);
     }
     return N.spur;

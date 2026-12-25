@@ -22,8 +22,9 @@ const W0 = await game(), W = W0.G, N = W.Nest, F = W.Facts, GW = (await import('
 const mk = () => new W0.Terr(20261139, 120, 124, { site: ['town'], gw: GW }), T = mk(), T2 = mk();
 // 1
 ok(typeof T.nest === 'function', 'the terrain says where the nest of a cell is (Terr.nest)');
-const cells = []; for (let gz = -12; gz < 12; gz++) for (let gx = -12; gx < 12; gx++) cells.push([gx, gz]);
-const A = cells.map(([x, z]) => T.nest ? T.nest(x, z) : null), sub = cells.map((c, i) => i).filter(i => A[i] || i % 9 === 0), B = sub.map(i => T2.nest(cells[i][0], cells[i][1]));
+// (as far round the home as three nests lie: what grows round a settlement changes with the versions of the world)
+const cells = [], A = []; for (let d = 0; d < 40 && (d < 12 || A.filter(c => c && c.k === 'song').length < 3); d++) for (let gz = -d; gz <= d; gz++) for (let gx = -d; gx <= d; gx++) if (Math.max(Math.abs(gx), Math.abs(gz)) === d) { cells.push([gx, gz]); A.push(T.nest ? T.nest(gx, gz) : null); }
+const sub = cells.map((c, i) => i).filter(i => A[i] || i % 9 === 0), B = sub.map(i => T2.nest(cells[i][0], cells[i][1]));
 const kinds = A.reduce((o, c) => (c && (o[c.k] = (o[c.k] | 0) + 1), o), {});
 ok(JSON.stringify(sub.map(i => A[i])) === JSON.stringify(B), `the same on a second terrain of the same world (${sub.length} cells of ${cells.length})`);
 ok(kinds.song >= 3, 'cells of that land have nests: ' + JSON.stringify(kinds));

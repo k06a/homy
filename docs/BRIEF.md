@@ -56,6 +56,8 @@ Published from `main` by GitHub Pages.
 - After a failure re-run only what failed. A test that passes a share of the runs is red.
 - Critics of the worlds: `node tools/critics.test.mjs` (`RUN=p0|p1|p2|rand`, `SEED=<n>` for the world of a report). They list
   what must never be in a made world; a new kind of defect gets a critic (`tools/critics/`).
+- Tests known to fail wait in `tools/skip.json` with a day and a reason: a run of everything leaves them out and names them, a test asked
+  for by name runs. The list only gets shorter (`tools/skip.test.mjs`); a test that passes again leaves it in the same pull request.
 - A browser test needs the bundle of the tree: `BUILD_N=<n of version.json> node build/build.mjs`, and afterwards
   `git checkout index.html version.json` (never commit them: the queue builds).
 - A picture: `node tools/shot.mjs wait:ms "js" shot:/path.png`; helpers and scenes in `tools/shots/lib.mjs`.

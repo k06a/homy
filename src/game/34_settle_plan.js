@@ -827,7 +827,7 @@ yield 'urban';
     Object.assign(A, {
       // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
       *doorsG() {
-        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = true, SEE = kind > 0, TURN = (P.L && P.L.T || 0).gw >= DOOR_TURN_GW, far = SEE ? new Uint16Array(S * S) : null;
+        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = new Int32Array(S * S), FACED = true, SEE = kind > 0, TURN = (P.L && P.L.T || 0).gw >= DOOR_TURN_GW, OWN = (P.L && P.L.T || 0).gw >= DOOR_OWN_GW, far = SEE ? new Uint16Array(S * S) : null;
         bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3 && !(v.F && v.F.pr)) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
         yield 'doors';
         const low = Dwell.roomy(P.L), wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1 || low && q[1] > 1 && q[1] < 9) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
@@ -871,7 +871,8 @@ yield 'urban';
           if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of sides) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }
           else {
             const o = open(i, v, d0), A = TURN && !b.vols.some(w => w.F && w.F.pr) ? ahead(v) : null; if (o && !(A && A[d0] > Math.min(...A) + DOOR_NEAR)) continue;   // (a house with a porch keeps its door under it)
-            for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k)) d = k;
+            const into = k => { const q = OWN && at(v, k, flen(v, k) >> 1, 2); return OWN && q >= 0 && occ[q] === i + 1; };   // (the tower of a church does not turn its door into the nave)
+            for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k) && !into(k)) d = k;
             if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2 || GATE && fenced(v, d))) continue; }   // (nor does it open onto the fence of its own yard)
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
