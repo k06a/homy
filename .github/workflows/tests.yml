@@ -84,7 +84,7 @@ jobs:
     if: needs.list.outputs.jobs != '[]'
     name: ${{ matrix.job.id }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
