@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  742: {
+  743: {
     ru: [
       "🏘️ Деревни строятся по-своему в каждом краю: 29 народных стилей, от белых кубов с синим куполом и трулли до юрт, тулоу, домов под седловидными крышами и глиняных ульев. У каждого стиля свои дворы, заборы, храм и середина деревни",
       "🪵 Древнерусская деревня: срубы с резными наличниками и коньками на крыше, тын, баня и амбар во дворе, колодец-журавль и шатровая деревянная церковь",
@@ -17,6 +17,16 @@ export const NOTES = {
       "🐎 Camps of nomads on the steppe: white felt gers, a hitching rail and a cairn hung with ribbons",
       "🚪 A village house faces the nearest street, and the drive of a farm comes to its front, not to a side wall",
       "🏠 The ridge of a steep roof no longer hangs in the air over it. All of this is in new worlds, old ones stay as they were",
+    ],
+  },
+  742: {
+    ru: [
+      "🛋️ Дом обставлен, даже если нажать «Создать» сразу: раньше он оставался без дверей и мебели",
+      "🏠 У вкладки браузера снова есть значок",
+    ],
+    en: [
+      "🛋️ The home is furnished even when Create is pressed at once: it stayed without doors and furniture",
+      "🏠 The browser tab has its icon again",
     ],
   },
   741: {

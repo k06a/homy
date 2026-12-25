@@ -33,7 +33,7 @@ for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
   await page.evaluate(() => { const F = G.Fauna, adopt = window._adopt = F.adopt, P = window._pets = [];
     F.adopt = function (it, x, y, z) { const c = adopt.apply(this, arguments), w = G.Walk.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y + .01), id = w.get(X, Math.floor(y), Z), mv = it.meta.animal.move;
       P.push({ id: it.id, at: [X, Y, Z].join(', '), ok: mv === 'fly' || (mv === 'swim' ? !!id && w.transp[id] === 2 : G.Ground.hard(w, X, Y - 1, Z, 1) && !G.Ground.hard(w, X, Y, Z, 1)) }); return c; }; });
-  await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
+  await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready() && !G.Walk.starterQ', { timeout: 120000, polling: 500 }).catch(() => {}); await sleep(3000);   // (the pets come once the land of the lot is there: Walk.starterQ)
   const pets = await page.evaluate(() => window._pets);
   console.log(`  ${seed}: the pets of the new home: ${pets.map(q => q.id + (q.ok ? '' : ' (out of its medium at ' + q.at + ')')).join(', ') || 'none'}`);
   if (!OTHER) { if (!pets.length) bad.push(`${seed}: a new home with pets has none`); for (const q of pets) if (!q.ok) bad.push(`${seed}: the pet ${q.id} of the new home is out of its medium at ${q.at}`); }

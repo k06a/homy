@@ -1,6 +1,6 @@
 // The check that the committed page is the build of the sources (build/same.mjs): node tools/bundlesame.test.mjs      (no build, no browser)
 // One text packed by two settings of zlib is one build; one changed letter, a note or a hash of another page is not.
-import assert from 'node:assert'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
+import assert from 'node:assert'; import fs from 'node:fs'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
 import { b91enc } from '../build/pack.mjs'; import { open, differ } from '../build/same.mjs';
 const text = Array.from({ length: 4000 }, (_, i) => `const v${i} = ${i * i % 97}; /* поле ${i % 13} */`).join('\n');
 const page = (js, level, css = 'a{}') => `<style>${css}</style><script id="dz-langz">{}</script>\n<script id="homy_blob" type="application/octet-stream">${b91enc(zlib.deflateRawSync(Buffer.from(js), { level }))}</script>`;
@@ -11,4 +11,7 @@ assert.equal(differ(pair(a), pair(page(text.replace('v77 =', 'v78 ='), 9))).leng
 assert.equal(differ(pair(a), pair(page(text, 9, 'b{}'))).length, 1, 'a change outside the game block is seen');
 assert.equal(differ(pair(a), pair(a, { notes: [] })).length, 1, 'changed notes are seen');
 assert.equal(differ(pair(a, { h: 'f' }), pair(a)).length, 1, 'a version.json of another page is seen');
+// the committed page has its icon: a picture, not the pointer of Git LFS that stands in a clone without the pictures
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), png = [...html.slice(0, 20000).matchAll(/data:image\/png;base64,([\w+/=]+)/g)].map(m => Buffer.from(m[1], 'base64'));
+assert(png.length > 0, 'the page has an icon'); for (const b of png) assert.equal(b.readUInt32BE(0), 0x89504e47, 'the icon of the page is a picture');
 console.log('bundlesame: ok');

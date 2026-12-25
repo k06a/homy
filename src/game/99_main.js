@@ -37,24 +37,17 @@ const Game = {
     for (let k = 0; k < savedLods.length; k++) if (savedLods[k] && land.lods[k]) {
       for (const [lk, lv] of savedLods[k]) if (!lv.f) land.lods[k].set(lk, lv);
     }
-    const extInsts = [];
-    for (const i of lot.insts) if (i) {
-      const mi = makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h);
-      land.addInst(mi);
-      if (!hadFullFurn) extInsts.push(mi);
-    }
-    if (!hadFullFurn) {
-      land.meta.furn = true; // prevent synchronous furnishWorld on Frame 1; upgrade right after Frame 1 paints!
-      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-        if (Walk.w !== land) return;
-        Net.mute++;
-        try {
-          for (const mi of extInsts) land.removeInst(mi);
-          land.meta.furn = false;
-          furnishWorld(land, PP);
-        } finally { Net.mute--; }
-      }, 16)));
-    }
+    // the things of the lot as they stand in the land (the plan of the house is the lot's: only a lot can be furnished, never the land)
+    const setDown = () => lot.insts.filter(i => i).map(i => { const mi = makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h); land.addInst(mi); return mi; });
+    const extInsts = setDown();
+    if (!hadFullFurn) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {   // all of it right after Frame 1 paints
+      if (Walk.w !== land) return;
+      Net.mute++;
+      try {
+        for (const mi of extInsts) land.removeInst(mi);
+        Picker.ensureFullFurn(lot, PP); setDown();
+      } finally { Net.mute--; }
+    }, 16)));
     // Zero-copy GPU handoff: keep lot's existing GPU meshes via _bootLot so Frame #1 renders the full house in <5ms (0 '1-brick' delay)!
     for (const b of lot.fb.values()) b.mesh.free(); lot.fb.clear();
     land.attachBootLot(lot);

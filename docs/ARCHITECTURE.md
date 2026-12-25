@@ -181,6 +181,7 @@ trains until nobody waits:
    (`tools/skip.test.mjs`). A bar in milliseconds is measured on a free machine; on a runner, where tests share the cores, it only
    catches a growth of several times. The bundle check compares what is in the page (`build/same.mjs`), not its bytes: zlib packs one
    text into other bytes on another processor.
+   A clone without Git LFS has pointers in place of pictures: the build stops there (`git lfs pull --include "assets/icon-32.png"`).
 3. **Green**: main moves to the tip, every PR of the train shows as merged, Pages deploys and the release screenshots start. The queue
    writes on each PR which build it became.
    **Red**: the failing tests are run on each step of the train; the first PR that turns them red leaves the queue with their names,
@@ -5782,6 +5783,14 @@ the boathouse) floats on open water with no block in its hull, measured with the
 or leaves over the asphalt up to the height of a bus in the real voxels.
 `node tools/occ.test.mjs`: headless worlds of different scenes run by themselves at the house, the mooring, a kayak rental and a town;
 `Occ.scan` must find nothing, `Occ.miss` must stay 0, and getting out of a vehicle must land the player on free floor.
+
+### A home is whole whenever one enters it
+
+What is made in steps may be taken over between two of them, so the one who takes it over finishes the steps on the same object that
+began them. The start screen furnishes a house in two steps (`Picker.furnExt`: what is seen from outside; `Picker.ensureFullFurn`: all of
+it, some frames later). "Create" pressed in between took the first things away and asked the *land* for the rest, but the plan of the
+house is the lot's, so the home stood without a door or a chair. Now `Game.enter` finishes the furnishing on the lot and sets its things
+down in the land. `tools/homefurn.test.mjs`: the home entered early has thing by thing what the finished one has.
 
 ### Every thing has a haunt
 

@@ -257,7 +257,10 @@ catch (e) { console.error('the game does not load inside a worker (page-less run
 const rawCss = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 const css = process.env.MINIFY === '0' ? rawCss : rawCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace(/\s*([{};])\s*/g, '$1').replace(/:\s+/g, ':').replace(/,\s+/g, ',').replace(/;}/g, '}');
 const tpl = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
-const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('base64');
+// (a clone without Git LFS holds a text of three lines in place of each picture: such a build went out from 722 to 741 without an icon)
+const iconPng = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png'));
+if (iconPng.readUInt32BE(0) !== 0x89504e47) { console.error('assets/icon-32.png is no picture but a pointer of Git LFS: run git lfs pull --include "assets/icon-32.png"'); process.exit(1); }
+const icon = iconPng.toString('base64');
 const buildJs = `const BUILD=${JSON.stringify({ n: buildN, t: stamp })};self.BUILD=BUILD;`;
 
 // Split language packs: wasm + k + ru up front (#dz-langz) for instant boot, the other 25 languages at the tail (#dz-langz-more)
