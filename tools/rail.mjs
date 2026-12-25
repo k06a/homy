@@ -33,7 +33,9 @@ if (cmd === 'info') {
 }
 if (cmd === 'test') {
   let bad = 0, loops = 0, st = 0, xs = 0, fly = 0, steep = 0; const fail = m => { bad++; console.log('FAIL', m); };
-  for (const seed of [20261129, 20261139, 7, 123456, 99, 4242]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
+  // PART: a piece of the run (tools/rail.test.mjs @parts): near, far0..far3 (every fourth world of the list), stand, reach, ends
+  const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
+  if (part('near')) for (const seed of [20261129, 20261139, 7, 123456, 99, 4242]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
     const A = world(seed, site), B = world(seed, site);
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) A.at(gx * G + 800, gz * G + 800);
     const LA = RL.list(A, -2 * G, -2 * G, 3 * G, 3 * G, 1), LB = []; for (let gz = 2; gz >= -2; gz--) for (let gx = 2; gx >= -2; gx--) for (const r of RL.list(B, gx * G, gz * G, gx * G + G, gz * G + G, 1)) if (!LB.includes(r)) LB.push(r);
@@ -57,7 +59,7 @@ if (cmd === 'test') {
       if (r.xs.length) { const j = r.xs[0], s0 = (j.A.rail ? j.iA : j.iB) * 16; let on = 0, off = 0; for (let t = 0; t < tt.P; t += 2) RL.xstate(r, s0, t).on ? on++ : off++; if (!on || !off) fail(`${r.key}: crossing always ${on ? 'closed' : 'open'}`); }
     }
   }
-  console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  if (part('near')) console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
   if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // (worlds since RL_MEET_GW) the grade lines far round the home, in the worlds where the critic of the railways found steps (2026-12-03) and in
   // others: a loop turned back through a village 4 points behind the platform of a city 7 cells higher (seed 20261202 at 3329,6811), another
@@ -66,10 +68,10 @@ if (cmd === 'test') {
   // -603,-3261, steps of 9 and 21 cells). And two at crossings of open lines: a road beside a greater road was given the track's height at
   // that road's bridge three points on (seed 17 at -4153,-8382, a step of 14 cells), a track was lifted to a level crossing within the flat
   // of the next one (seed 101 at 6996,-2666). No step in any grade line, and every loop meets the holds of its line (Rail.unmet)
-  {
-    // the runs of a track along a road in the worlds below: a ceiling that only falls.
-    const SIDE_KNOWN = 1;
-    const SHARP_KNOWN = 2;
+  if ([0, 1, 2, 3].some(i => part('far' + i))) {
+    // the runs of a track along a road and the crossings under 30° in the worlds below, by the seed: ceilings that only fall.
+    const SIDE_AT = { 37: 1 }, SHARP_AT = { 17: 1, 37: 1 };
+    let SIDE_KNOWN = 0, SHARP_KNOWN = 0;
     let far = 0, lines = 0, um = 0, tight = 0, rmin = 1e9, side = 0, sideL = 0, bed = 0, dbl = 0, knot = 0, lcb = 0, sharp = 0;
     const { lanes } = await import('./critics/rails.mjs');
     for (const k of ['LN_LEAD', 'RL_RMIN']) if (!X[k]) fail(`tools/roads.mjs does not hand out ${k}`);
@@ -222,8 +224,9 @@ if (cmd === 'test') {
           for (const j of X.Xing.pair(T, N, r, o)) { let d = Math.abs((j.A === r ? +j.iA : +j.iB) - q.i); if (!r.ln) d = Math.min(d, r.n - 1 - d); if (d * 16 > 190) continue; n++; console.log('a road across a standing train', r.key, q.name, o.key, Math.round(j.x) + ',' + Math.round(j.z)); } } }
       return n; };
     let plat = 0; const gPLAT = 1, gTURN = 1, gSIDE = 1, gMEET = 1;
-    for (const [seed, site, D] of FAR) {
-      const T = world(seed, site);
+    const HERE = FAR.filter((w, i) => part('far' + i % 4));
+    for (const [seed, site, D] of HERE) {
+      const T = world(seed, site); SIDE_KNOWN += SIDE_AT[seed] || 0; SHARP_KNOWN += SHARP_AT[seed] || 0;
       for (const r of RL.list(T, -D, -D, D, D, 1)) { lines++;
         for (let i = 1; i < r.n; i++) { const d = Math.abs(r.hy[i] - r.hy[i - 1]); if (d > .4 * 2 + .3) { far++; if (far < 12) console.log('step', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), d.toFixed(2)); } }
         if (!r.ln) { const o = RL.unmet(T, r); if (o) { um++; console.log('unmet', seed, r.key, o.name); } }
@@ -235,19 +238,19 @@ if (cmd === 'test') {
           for (let i = r.ln ? 1 : 0; i < m; i++) { const a = w(i - 1), c = w(i + 1), R = rad(r.px[a], r.pz[a], r.px[i], r.pz[i], r.px[c], r.pz[c]); if (R < rmin) rmin = R; if (R < 40) { tight++; if (tight < 12) console.log('bend', seed, r.key, i, Math.round(r.px[i]) + ',' + Math.round(r.pz[i]), 'radius', R.toFixed(0)); } } }
       }
     }
-    console.log(`far round the home: ${lines} railways in ${FAR.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (gTURN ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '')
+    console.log(`far round the home: ${lines} railways in ${HERE.length} worlds, steps ${far}, loops that do not meet their holds ${um}` + (gTURN ? `, bends under 40 cells ${tight} (the tightest ${rmin.toFixed(0)})` : '')
       + (gSIDE ? `, runs along a road ${side} (${sideL} cells), crossings of a road under 30° ${sharp}` : '') + (gMEET ? `, railways that cross themselves ${knot}, bridges at level crossings ${lcb}` : '') + (gTURN ? `, steps of the land under the tracks of ${dbl} double lines ${bed}` : '') + (gPLAT ? `, roads across a standing train ${plat}` : ''));
     if (plat) fail(`${plat} roads cross a railway where a train stands at a station (Rail.slide, Rail.xcount)`);
     if (knot) fail(`${knot} places where a railway crosses itself (the plan of a loop is a simple polygon, Rail.cuts)`); if (lcb) fail(`${lcb} roads on a bridge at their level crossing with a track (Span.emb)`);
     if (bed) fail(`${bed} steps of the land under a track of a double line (a deck spans the whole bed, Rail.bedW; a track meets its holds together, Rail.room)`);
     if (far) fail(`${far} steps in the grade lines far round the home`); if (um) fail(`${um} loops laid through a settlement whose level the track cannot meet`); if (tight) fail(`${tight} bends of a railway tighter than 40 cells`);
-    if (sharp > SHARP_KNOWN) fail(`${sharp} crossings of a railway and a road under 30°, ${SHARP_KNOWN} known (Rail.square): V=1 lists them`); else if (sharp < SHARP_KNOWN) console.log(`fewer sharp crossings than known (${sharp} < ${SHARP_KNOWN}): lower SHARP_KNOWN in tools/rail.mjs`);
-    if (side > SIDE_KNOWN) fail(`${side} runs of a track along a road in its bed, ${SIDE_KNOWN} known`); else if (side < SIDE_KNOWN) console.log(`fewer runs along a road than known (${side} < ${SIDE_KNOWN}): lower SIDE_KNOWN in tools/rail.mjs`);
+    if (sharp > SHARP_KNOWN) fail(`${sharp} crossings of a railway and a road under 30°, ${SHARP_KNOWN} known (Rail.square): V=1 lists them`); else if (sharp < SHARP_KNOWN) console.log(`fewer sharp crossings than known (${sharp} < ${SHARP_KNOWN}): lower SHARP_AT in tools/rail.mjs`);
+    if (side > SIDE_KNOWN) fail(`${side} runs of a track along a road in its bed, ${SIDE_KNOWN} known`); else if (side < SIDE_KNOWN) console.log(`fewer runs along a road than known (${side} < ${SIDE_KNOWN}): lower SIDE_AT in tools/rail.mjs`);
   }
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
   // under the standing train. There a road may only go over the track and the track, level, cannot make room for it. Counted on the loops
   // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 60 stations; none since), with the count of cities that keep a station
-  {
+  if (part('stand')) {
     const UNDER = 0, E = 286; let n = 0, under = 0, city = 0;
     for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
       const T = world(seed); T.at(0, 0); const N = T._rn || R.init(T);
@@ -261,7 +264,7 @@ if (cmd === 'test') {
     console.log(`${n} stations of loops around 26 homes (${city} of cities), ${under} with a road under the standing train`);
     if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); if (city < 19) fail(`only ${city} cities have a station on a loop (21 when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`);
   }
-  {
+  if (part('reach')) {
     let n = 0, lost = 0, far = 0; const make = RL.make;
     RL.make = function (T, rx, rz) { const r = make.call(this, T, rx, rz); if (!r && this.why === 'reach') { lost++; fail(`seed ${T.s} region ${rx},${rz}: loop dropped by RL_REACH`); } if (r) { n++; const B = this.towns(T, rx, rz).box, o = X.RL_REACH - Math.min(r.x0 - B[0], r.z0 - B[1], B[2] - r.x1, B[3] - r.z1); far = Math.max(far, o); } return r; };
     for (const seed of [20261129, 20261139, 7, 123456, 99, 4242, 20261202, 777]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
@@ -270,7 +273,7 @@ if (cmd === 'test') {
     RL.make = make;
     console.log(`gw ${GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
   }
-  {
+  if (part('ends')) {
     const reach = RL.reachW; let asks = 0, cap = 0;
     RL.reachW = function (T, N, W) { if (++asks > cap) throw new Error('asked ' + asks + ' times'); return reach.call(this, T, N, W); };
     for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261146, ['town']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {

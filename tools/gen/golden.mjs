@@ -151,6 +151,8 @@ export const WORLDS = [
   { seed: 323441721, type: 'cottage', site: [], biome: 'meadow', gh: 14, gl: 13, gw: 144 },
   // gw 145: the ring of a town at water only, yards that keep their way in, roads whose corners are arcs (34_weave.js, 37_estate.js, 79_bldg.js, 35_roads.js)
   { seed: 987654321, type: 'cottage', site: ['mount'], biome: 'meadow', gh: 14, gl: 13, gw: 145 },
+  // gw 146: a way round never breaks a platform, a loop keeps clear of the platform of a neighbour's town (35_track.js RL_WHOLE_GW)
+  { seed: 55, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 146 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

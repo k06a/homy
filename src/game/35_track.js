@@ -21,6 +21,9 @@ const RL_SLIDE = 480, RL_SLACK = 100;   // the farthest a station slides along i
 const RL_SIDE_GW = 142;
 // RL_LANE_GW: every way a settlement laid (a lane of a village and the marks of a street too, not only a street of a town) crosses the bed of a railway as it is (Rail.keep)
 const RL_LANE_GW = 143;
+// RL_WHOLE_GW: a way round never breaks a platform (the town whose platform is in the way leaves the loop, Rail.make), and a station found just clear of a road stands
+// at the point of the line on the far side of that place (Rail.slide, aw), not at the nearest one, which was up to half a point back; and no two loops cross beside a platform (Rail.xhold)
+const RL_WHOLE_GW = 146;
 const RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station
@@ -48,12 +51,20 @@ const Rail = {
   // ---- level 1 and 2: the loop of a region ----
   // The railways of the regions are made each alone, in no order, so none of them can ask another how it runs: that one might be asking back.
   // What a region's railway is with nobody asked is its draft (Rail.draft), and a draft asks no one,
-  // so anybody may ask for it. A loop is its own draft. A line whose yards no loop of a neighbour crosses without room to pass (Rail.xbad)
-  // is its draft too; one that has such a yard is laid again with the loops asked (ask: Rail.xcount counts them as it counts the roads)
+  // so anybody may ask for it. A line whose yards no loop of a neighbour crosses without room to pass (Rail.xbad) is its draft; one that has
+  // such a yard is laid again with the drafts asked (ask 1: Rail.xcount counts them as it counts the roads): so far Rail.first, which asks
+  // drafts alone. A loop that crosses the railway of a neighbour's town beside its platform, with no room for a storey between the two
+  // (Rail.xhold), is laid again wide round that town (ask 2). It asks the first railways of its neighbours, never their last, so no
+  // two wait for each other
   loop(T, rx, rz) {
     const M = this.init(T).loops, k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
-    let r = this.draft(T, rx, rz);
-    if (r && r.ln && this.xbad(T, r)) r = this.railOf(T, rx, rz, 1);
+    let r = this.first(T, rx, rz);
+    if (r && !r.ln && T.gw >= RL_WHOLE_GW && this.xhold(T, r)) r = this.railOf(T, rx, rz, 2) || r;
+    M.set(k, r); return r;
+  },
+  first(T, rx, rz) {
+    const I = this.init(T), M = I.firsts || (I.firsts = new Map()), k = Roads.key(rx, rz); if (M.has(k)) return M.get(k);
+    let r = this.draft(T, rx, rz); if (r && r.ln && this.xbad(T, r)) r = this.railOf(T, rx, rz, 1);
     M.set(k, r); return r;
   },
   draft(T, rx, rz) { const I = this.init(T), M = I.drafts || (I.drafts = new Map()), k = Roads.key(rx, rz); if (M.has(k)) return M.get(k); const r = this.railOf(T, rx, rz, 0); M.set(k, r); return r; },
@@ -137,22 +148,25 @@ const Rail = {
       if (S.length === 1 && lone < 4) side = lone; else { out.add(drop); side = 0; }
     }
     const W0 = W.map(w => [w.x, w.z]);
+    const WH = T.gw >= RL_WHOLE_GW; let brk = null; const wide = new Set();   // (brk: the town whose platform is in the way of the last way round; wide: the towns to go round clear of their platforms too)
     const lay = AV => {   // the line through W, round the settlements AV (Rail.unmet)
+    brk = null; const PF = new Map();   // (PF: the first corner of each platform)
     W.forEach((w, i) => { w.x = W0[i][0]; w.z = W0[i][1]; });
     const P = [], st = [];
     for (let i = 0; i < W.length; i++) {
-      const w = W[i]; if (!w.s) { P.push([w.x, w.z]); continue; }
+      const w = W[i]; if (!w.s) { if (![...wide].some(c => Math.max(Math.abs(w.x - c.x), Math.abs(w.z - c.z)) < this.wideR(c))) P.push([w.x, w.z]); continue; }   // (a corner that only shapes the line gives way to a town it goes wide round)
       const pv = W[(i + W.length - 1) % W.length], nx = W[(i + 1) % W.length]; let tx = -w.uz, tz = w.ux; if (tx * (nx.x - pv.x) + tz * (nx.z - pv.z) < 0) { tx = -tx; tz = -tz; }
       if (Math.hypot(nx.x - w.x, nx.z - w.z) < 2 * RL_ST + 360 || Math.hypot(pv.x - w.x, pv.z - w.z) < 2 * RL_ST + 360) return this.why = 'overlap', null;   // two platforms would overlap
-      { const u = w.bi ? this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]) : this.slide(T, N, w, tx, tz); if (u) { w.x += tx * u; w.z += tz * u; } }
-      P.push([w.x - tx * RL_ST, w.z - tz * RL_ST], [w.x + tx * RL_ST, w.z + tz * RL_ST]); st.push({ s: w.s, x: w.x, z: w.z, tx, tz, w });
+      { const u = w.bi ? this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]) : this.slide(T, N, w, tx, tz); w.aw = WH ? this.aw : 0; if (u) { w.x += tx * u; w.z += tz * u; } }
+      P.push([w.x - tx * RL_ST, w.z - tz * RL_ST], [w.x + tx * RL_ST, w.z + tz * RL_ST]); if (WH) PF.set(P[P.length - 2], w.s); st.push({ s: w.s, x: w.x, z: w.z, tx, tz, w });
     }
     // (and a piece of the plan that still runs through such a city goes round its ring by the corners, where a way round is found)
     const OC = [], got = W.map(w => w.s); for (const c of CT) if (!got.includes(c)) { const h = c.R + RD_RING + 40, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }
-    for (const c of AV) { const h = c.R + 40 + 2 * RD_STEP, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }   // (and round a settlement whose level the track cannot meet)
+    for (const c of AV) { const h = wide.has(c) ? this.wideR(c) : c.R + 40 + 2 * RD_STEP, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }   // (and round a settlement whose level the track cannot meet)
     for (const o of O.concat(OC)) for (let i = 0; i < P.length; i++) {
       const a = P[i], b = P[(i + 1) % P.length], soft = !!o.c; if (!Roads.hits(a[0], a[1], b[0], b[1], o)) continue;
       if (soft) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((o.c.x - a[0]) * dx + (o.c.z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a[0] + dx * t - o.c.x, a[1] + dz * t - o.c.z) >= o.h) continue; }   // (the ring is a circle: a piece across a corner of its square is clear of it)
+      if (PF.has(a)) { brk = PF.get(a); return this.why = 'platform', null; }
       const m = 260, C = [[o[0] - m, o[1] - m], [o[2] + m, o[1] - m], [o[2] + m, o[3] + m], [o[0] - m, o[3] + m]], ok = (p, q) => !Roads.hits(p[0], p[1], q[0], q[1], o) && !this.cuts(P, p, q, i);   // (and the plan stays a simple polygon, Rail.cuts)
       let best = null, bl = 1e18;
       for (let c = 0; c < 4; c++) { const p = C[c]; if (ok(a, p) && ok(p, b)) { const l = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(b[0] - p[0], b[1] - p[1]); if (l < bl) { bl = l; best = [p]; } } }
@@ -169,7 +183,7 @@ const Rail = {
       this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]]);
     } } finally { this.av = null; this.rdn = null; }
     V.push(P[0][0], P[0][1]); V = this.around(T, V);
-    { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
+    { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: wide.has(v) ? this.wideR(v) : v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
       if (I) V = this.square(V, I, fix, keep); V = this.ease(V, 1, fix, keep); }
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
@@ -180,6 +194,7 @@ const Rail = {
     r.st = []; r.wd = new Float32Array(r.n).fill(RL_W);
     for (const q of st) {
       let bi = 0, bd = 1e18; for (let i = 0; i < r.n - 1; i++) { const d = (r.px[i] - q.x) ** 2 + (r.pz[i] - q.z) ** 2; if (d < bd) { bd = d; bi = i; } }
+      if (q.w.aw) { const f = i => ((r.px[i] - q.x) * q.tx + (r.pz[i] - q.z) * q.tz) * q.w.aw; if (f(bi) < 0) bi = [this.wrap(r, bi + 1), this.wrap(r, bi - 1)].find(i => f(i) >= 0) ?? bi; }   // (of the two points beside it the one off the road)
       const i1 = Math.min(r.n - 1, bi + 1), side = (r.px[i1] - r.px[bi]) * (q.s.z - r.pz[bi]) - (r.pz[i1] - r.pz[bi]) * (q.s.x - r.px[bi]) < 0 ? -1 : 1;
       r.st.push({ i: bi, s: q.s, side, y: q.s.y, name: q.s.name });
       for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) r.wd[this.wrap(r, bi + d)] = RL_PW[1] + 1;
@@ -196,12 +211,14 @@ const Rail = {
     return r;
     };
     // the laid line is asked whether it meets its holds (Rail.unmet). Where it does not, it is laid again round the settlement that cannot be met
-    let r = lay([]); if (!r) return r;
+    const off = () => { if (brk) { if (W.filter(w => w.s).length === 1 && lone < 4) side = lone; else { out.add(brk); side = 0; } } return brk; };   // (a loop of one town turns to its next side first)
+    let r = lay([]); if (!r) { if (off()) continue; return r; }
     let AV = [];
     for (let k = 0; k < 3; k++) { const F = this.passes(T, r).map(h => h.o).filter(o => o && !AV.includes(o) && !r.st.some(q => q.s === o) && (Math.floor(o.gx / 4) !== rx || Math.floor(o.gz / 4) !== rz)); if (!F.length) break; const r1 = lay(AV.concat(F)); if (!r1) break; AV = AV.concat(F); r = r1; }
+    if (WH && this.ask === 2) for (let k = 0; k < 3; k++) { const s = this.xhold(T, r); if (!s || wide.has(s)) break; wide.add(s); if (!AV.includes(s)) AV = AV.concat([s]); const r1 = lay(AV); if (!r1) break; r = r1; }
     const PAIR = W.filter(w => w.s).length > 1, cut = q => { const d = PAIR ? this.lack(T, q) : null; if (d) { out.add(d); side = 0; } return d; };
     const um = this.unmet(T, r); if (!um) { if (cut(r)) continue; return r; }
-    const why = this.why, r2 = lay(AV.concat([um])); if (r2 && !this.unmet(T, r2)) { if (cut(r2)) continue; return r2; } this.why = why;
+    const why = this.why, r2 = lay(AV.concat([um])); if (off()) continue; if (r2 && !this.unmet(T, r2)) { if (cut(r2)) continue; return r2; } this.why = why;
     if (W.filter(w => w.s).length !== 1 || lone >= 4) { const q = r2 && Math.abs(r2.len - r.len) < 1 ? r2 : r; if (cut(q)) continue; return q; }   // (no other plan: the line as it was)
     side = lone;
     }
@@ -309,7 +326,8 @@ const Rail = {
     const b0 = bad(dir ? bias : 0), lims = b0 > 0 ? [0, b0] : [0];
     const near = u0 => Math.abs(u0) <= RL_SLIDE || !w.s || Math.hypot(w.x + tx * u0 - w.s.x, w.z + tz * u0 - w.s.z) - w.s.R <= RL_EDGE, free = u0 => near(u0) && U.every((u, i) => Math.abs(u - u0) > UL[i]);
     const cost = u0 => { let n = 0, h = 0, m = 1e9; for (let i = 0; i < U.length; i++) { const d = Math.abs(U[i] - u0); if (d <= RL_NOX * RD_STEP) n++; else if (d <= UL[i] && UL[i] > L) h++; if (d < m) m = d; } return n * 1e6 + h * 1e4 + Math.min(99, bad(u0)) * 100 - m; };   // (h: a held highway nearer than the track's run)
-    const hn = u0 => { let h = 0; for (let i = 0; i < U.length; i++) if (UL[i] > L && Math.abs(U[i] - u0) <= UL[i]) h++; return h; }, ret = u0 => { this.sh = hn(u0); this.su = 0; for (const u of U) if (Math.abs(u - u0) <= RL_NOX * RD_STEP) this.su++; return u0; };   // (su: the roads under the standing train there)
+    const hn = u0 => { let h = 0; for (let i = 0; i < U.length; i++) if (UL[i] > L && Math.abs(U[i] - u0) <= UL[i]) h++; return h; };
+    const ret = u0 => { this.sh = hn(u0); this.su = this.aw = 0; let m = (RL_NOX + 1) * RD_STEP; for (const u of U) { const d = Math.abs(u - u0); if (d <= RL_NOX * RD_STEP) this.su++; if (d < m) { m = d; this.aw = Math.sign(u0 - u); } } return u0; };   // (su: the roads under the standing train there; aw: the way off a road that is just clear of it)
     if (dir) {
       const lim = end == null ? bias : end;
       for (const lm of lims) { const ok = u0 => free(u0) && bad(u0) <= lm;

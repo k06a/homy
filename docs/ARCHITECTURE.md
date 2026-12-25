@@ -4220,6 +4220,15 @@ Design and migration: `docs/WORLDGEN.md`.
     that reaches it, else it winds in by itself. Counted over 48 worlds before: 11 of 1282 roads into villages and 1 of 742 into
     towns ended with no street. `tools/gatenet.test.mjs`: the carriageways of every plan in pieces, every road gate within 12 cells
     of the biggest (12 worlds, 640 roads: 5 off before, 0 after).
+  - *The platform of a station is whole* (`RL_WHOLE_GW`, gw 146). What is decided about a line in two steps keeps what the first one
+    decided: a station is placed off the roads (`Rail.slide`), then the line goes round what it cannot meet. The corner of such a way
+    round fell into the middle of a platform, and the station stood 212 cells from its place, a road under its train (seed 6). Now a
+    town whose platform is in the way leaves the loop (a loop of one town turns to its next side first), and a station found just clear
+    of a road stands at the point of the line off the road. The railway of a town belongs to the town: a loop of another region that
+    only passes by goes round it so wide (`Rail.wideR`) that the two cross where both had the way to part by a storey (`Rail.xhold`;
+    seed 55: 13 cells of climb for a storey of 24, a step of 56 cells in the track). Railways ask one another in three layers and in no
+    circle: a draft asks nobody (`Rail.draft`), a first railway asks drafts (`Rail.first`), the last one asks first ones (`Rail.loop`).
+    Tests: `tools/railwhole.test.mjs`, `tools/rail.test.mjs`.
   - *A way of a settlement crosses the bed of a railway whole* (`Rail.keep`, `RL_LANE_GW`, gw 143). The bed of a line and 8 cells
     beside it are kept free of houses, shops and car parks after the plan is laid; what was spared was the street and the pavement of a
     town only, so the lanes of a village and the marks of a street were rubbed out where the line crossed them, and a road that came
