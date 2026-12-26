@@ -79,7 +79,8 @@ try {
     const f = await p.evaluate(t => { fly(t[0], -25); window.F3 = fell(t[0], t[2], Math.PI); return { deb: F3.deb.length, paved: F3.paved, holes: F3.holes.length, s: G.Fix.sites.length }; }, t);
     console.log('  felled across the street:', f.deb, 'blocks lie,', f.paved, 'on the road or the lot,', f.holes, 'holes; sites', f.s);
     assert(f.deb > 100 && f.paved > 0 && f.s === 1);
-    const r = await p.evaluate(() => { let seen = 0, n = 0; for (let i = 0; i < 160 && (G.Fix.sites.length || crew()); i++) { RUN(.5); seen = Math.max(seen, crew()); n = Math.max(n, ...[...G.Lock.A.values()].filter(a => a.k === 'fix' && a.s && a.s.job).map(a => a.s.job.n)); } return { seen, n, left: left(F3.deb), grown: grown(F3.holes, F3.deb), sites: G.Fix.sites.length }; });
+    const r = await p.evaluate(() => { let seen = 0, n = 0; for (let i = 0; i < 700 && (G.Fix.sites.length || crew()); i++)   /* (until they have left: a tree of 4500 blocks takes two minutes) */
+        { RUN(.5); seen = Math.max(seen, crew()); n = Math.max(n, ...[...G.Lock.A.values()].filter(a => a.k === 'fix' && a.s && a.s.job).map(a => a.s.job.n)); } return { seen, n, left: left(F3.deb), grown: grown(F3.holes, F3.deb), sites: G.Fix.sites.length }; });
     console.log('  the crew came:', r.seen, 'truck,', r.n, 'cells in the list; left', r.left + '/' + f.deb, ', grown back', r.grown + '/' + f.holes);
     assert.equal(r.seen, 1); assert(r.n >= f.deb * .9, 'the list holds the whole tree'); assert.equal(r.left, 0, 'all of the tree is gone'); assert.equal(r.grown, 0, 'no tree grows back'); assert.equal(r.sites, 0);
   }

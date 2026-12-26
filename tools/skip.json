@@ -1,8 +1,4 @@
 {
- "boomflee": {
-  "since": "2026-12-25",
-  "why": "an animal that runs over a pit does not come down to its bottom"
- },
  "boomw": {
   "since": "2026-12-25",
   "why": "a write reaches the world past the kernel's copy: 3 to 6 misses in two runs of three"
@@ -35,17 +31,9 @@
   "since": "2026-12-25",
   "why": "builders set one block in the air"
  },
- "fixtree": {
-  "since": "2026-12-25",
-  "why": "a part of a felled tree stays"
- },
  "horizonpage": {
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
- },
- "law:c": {
-  "since": "2026-12-25",
-  "why": "no police car comes to a player on board of a ship"
  },
  "leak": {
   "since": "2026-12-25",
@@ -130,10 +118,6 @@
  "tow": {
   "since": "2026-12-25",
   "why": "a car on the bottom of a pond does not come out by its own tow"
- },
- "ugcop": {
-  "since": "2026-12-25",
-  "why": "officers beside a manhole do not see the player go down"
  },
  "venue:1": {
   "since": "2026-12-25",

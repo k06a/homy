@@ -103,7 +103,7 @@ try {
       let at = null;
       for (let x = Math.floor(p.x) + 3 + out.length * 12; x < p.x + 40 && !at; x++) for (let z = Math.floor(p.z) - 8; z <= p.z + 8 && !at; z++) {
         const y = gy(x, z); let flat = gy(x + 1, z) === y && gy(x + 2, z) === y && gy(x - 1, z) === y && F.loaded(x, z) && F.loaded(x + 2, z) && G.Sim.live(x, z);
-        for (let k = 1; k <= n + 1 && flat; k++) flat = w.solid(x, y - k, z); if (flat) at = [x, y, z]; }
+        for (let k = 1; k <= n + 1 && flat; k++) flat = w.solid(x, y - k, z); for (let k = -1; k <= 6 && flat; k++) flat = !w.solid(x + k, y, z) && !w.solid(x + k, y + 1, z);   /* (gy looks from 3 cells over the land: under something higher it answers a place inside it) */ if (flat) at = [x, y, z]; }
       if (!at) return { n, none: 1 };
       const [x, y, z] = at;
       Object.assign(c, { x: x + .95, y, z: z + .5, yaw: Math.PI / 2, go: false, wait: 9, nv: null, em: null, j: null, hp: null, cl: 0, ldg: 0, ld: 0, vy: 0, stuck: 0 });

@@ -90,7 +90,7 @@ const Fix = {
       }
       if (!s && lot && cut) s = this.find(cut[0], cut[2]) || this.make(cut[0], cut[1], cut[2]);
       if (!s) return;
-      if (cmd.rec) this.cmds.set(cmd, s);
+      if (cmd.rec) { if (!this.cmds.has(cmd)) from = 0; this.cmds.set(cmd, s); }   // (its first site: what it threw down before, on ground where nothing counts, is a part of the same damage)
     }
     if (n - from > cut) yield;
     let add = 0;

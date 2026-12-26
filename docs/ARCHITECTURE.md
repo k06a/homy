@@ -1003,6 +1003,11 @@ sign on the big map).
   `Fix`. Test: `tools/fixnat.test.mjs`, part "settlement ground" (9 038 cells of lanes of a village: a fallen block is cleared
   from every one and every one is mended; of 18 338 cells of the wild between them none is; no clash).
 
+- **Damage is counted from its first block, whenever it is first noticed.** A crash writes one command and tells the builders of its rows
+  as they come (`Fix.rec`). Rows that lay on ground where nothing counts were dropped, and when a later row opened the site it began
+  from that row: 29 blocks of a tree of 4 491 felled across a street were on no list and stayed on the grass. The first site of a
+  command now takes the command from its beginning. Test: `tools/fixtree.test.mjs` (nothing of the tree is left).
+
 ### Plants under feet and wheels
 
 - **Every press on plants is transient and grows back to the generated land.** Feet, tyres, the body of a vehicle, a mushroom knocked
@@ -5529,6 +5534,10 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   choice had to pass is where bodies end up inside things. Test: `tools/pose.test.mjs` (part car: the road "not there yet" by
   `Town.loaded` itself, the ride waits; then the car stands on that road in nothing; the place the player starts at, inside the house,
   gives a clear place within 40 cells).
+- **Whether a ride still exists is asked of everybody who keeps vehicles.** `Drive.tick` lets the player go when their vehicle is no
+  longer there, and it looked for it in the list of the street only (`Town.cars`). The helicopter of the police flies outside that list
+  (`Law.H`), so whoever it had caught was seated on board and dropped to the ground in the next frame, while it flew on to the station
+  without them. Test: `tools/law.test.mjs` part c (the player lands with it, beside the station).
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the

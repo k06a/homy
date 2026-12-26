@@ -24,7 +24,7 @@ export async function page(pass) {
     args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700'],
   });
   await browser.defaultBrowserContext().overridePermissions(URL0, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
-  const until = async (p, js, what, ms = 90000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await p.evaluate(js).catch(() => false)) return; await sleep(250); } assert.fail('timeout: ' + what); };
+  const until = async (p, js, what, ms = 90000) => { if (process.env.GITHUB_ACTIONS) ms *= 3; /* (a runner with four jobs at once draws a frame in seconds) */ for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await p.evaluate(js).catch(() => false)) return; await sleep(250); } assert.fail('timeout: ' + what); };
   const open = async (pre) => { const p = await browser.newPage(); await p.setViewport({ width: 900, height: 640, deviceScaleFactor: 1 }); p.on('pageerror', () => {}); if (pre) await p.evaluateOnNewDocument(pre); await p.goto(URL0); await until(p, 'window.G && G.Guard && document.querySelector("#ver")', 'the game started'); return p; };
   const shot = async (p, name) => { if (SHOTS) { await sleep(600); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   const card = p => p.evaluate(() => { const n = document.querySelector('#news'); return n && !n.classList.contains('hidden') ? { mode: G.News.mode, head: n.querySelector('.nh').textContent, text: n.textContent } : null; });
