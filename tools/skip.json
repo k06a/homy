@@ -11,10 +11,6 @@
   "since": "2026-12-25",
   "why": "a boxed in car scrapes once on its way out"
  },
- "facts": {
-  "since": "2026-12-25",
-  "why": "facts come before the land that was asked for earlier"
- },
  "faredit": {
   "since": "2026-12-25",
   "why": "two tries of two on a runner, one run of five before: a far tile over an edit is shown with the old blocks (1194 cells for 1044)"
@@ -38,18 +34,6 @@
  "mem:computer": {
   "since": "2026-12-25",
   "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
- },
- "meshw": {
-  "since": "2026-12-25",
-  "why": "three runs of four: the bricks meshed by workers come late"
- },
- "net": {
-  "since": "2026-12-25",
-  "why": "two pages: everything up to the blocks the guest sets late in the test, which do not reach the owner (the traffic, the animals and the map agree since build 749)"
- },
- "quads": {
-  "since": "2026-12-25",
-  "why": "an edit meshes a whole group in place of the bricks it touches"
  },
  "railx": {
   "since": "2026-12-25",
@@ -90,10 +74,6 @@
  "taxi": {
   "since": "2026-12-25",
   "why": "two marks of a tour: the taxi cannot come nearer than 22 cells to one, and leaves its passenger 2396 cells off the other"
- },
- "taxi.reload": {
-  "since": "2026-12-25",
-  "why": "after a reload no taxi comes to the jail"
  },
  "venue:1": {
   "since": "2026-12-25",

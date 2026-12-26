@@ -3,6 +3,8 @@
 // players in separate browser profiles, with a small MQTT broker of this test as the meeting point: a guest knocks and nothing
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
+// @parts PART=1,2
+// (1: the same world, blocks, furniture, residents, traffic; 2: the same world, blocks, furniture and everything after)
 // BG_ONLY=1 stops after the hidden tab check. SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
 import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
@@ -182,7 +184,7 @@ try {
   await host.evaluate(k => { const i = G.Net.find([...k, 0, 0, 0]), from = i.slots.map(s => s.slice()), to = i.slots.map(s => s.slice()); to[0][0] = '#a0b0c0'; G.Build.exec(G.Cmd.col(i, from, to)); }, moved);
   await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
 
-  if (!process.env.PART2) {   // (PART2=1 runs everything after the residents and the traffic: a headless guest page that has done all of it stalls in its renderer after a quarter of an hour)
+  if (process.env.PART !== '2') {   // (two parts: a headless guest page that has done all of it stalls in its renderer after a quarter of an hour)
   // the neighbours: one device decides for a person, the other replays the same plan
   const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready && f.mem.some(a => G.Life.live(a.x, a.z))).map(f => f.i));   // a family near enough to live (one two lots away is ready too, but stands still)
   let fi = null; for (let t = 0; fi == null; t++) { for (const p of [host, guest]) await p.evaluate(() => { for (let i = 0; i < 30; i++) G.Walk.w.populate(); });   // the lots get their furniture faster than a slow test machine would let them
@@ -217,6 +219,7 @@ try {
   await guest.evaluate(q => { G.Walk.ride = null; Object.assign(G.Walk.p, { x: q[0], y: q[1], z: q[2], vy: 0 }); }, gq0); await until(host, `G.Town.cars.some(c => c.seed === ${hs})`, 'the guest got out: the vehicle is back in the traffic', 120000);
   await same('the traffic is the same after all that', 2);
   }
+  if (process.env.PART === '1') { console.log('net ok, part 1: the residents and the traffic'); await browser.close(); server.close(); process.exit(0); }
   // the animals: the same ones at the same places, going to the same places
   const zoo = p => p.evaluate(() => G.Fauna.list.filter(c => !c.aq && !c.surfer).map(c => [G.Net.faId(c), c.it.id, Math.round(c.x), Math.round(c.z), c.go ? Math.round(c.tx) : 0, c.go ? Math.round(c.tz) : 0, c.in ? 1 : 0, c.go ? 1 : 0]));   // (a sparrow that has just hopped off on one device still stands on the other: where it goes is compared when both go)
   const herd = async (what, need) => { for (let t = 0; ; t++) { const [A, B] = [await zoo(host), await zoo(guest)], miss = [], px = await Promise.all([host, guest].map(p => p.evaluate(() => [G.Walk.p.x, G.Walk.p.z]))); let n = 0;
@@ -235,10 +238,13 @@ try {
   assert.equal(await host.evaluate(() => G.Net.bodies().length), 1);
   assert.match(await host.evaluate(() => G.loc(G.Net.label([...G.Net.players.values()][0]))), /Mila/);
   // what a player rides is drawn for the others: its units travel with the pose
-  await host.evaluate(() => { const T = G.Town; let c = T.cars.find(c => c.units && c.units.length); if (!c) { T.force = 'car'; for (let i = 0; i < 40 && !c; i++) c = T.spawnCar(G.Walk.p); T.force = null; } window.RC = c; G.Walk.ride = c.units[0]; });
+  // (the nearest one, and the owner comes back after it: a car of a far road takes them along, and what a guest builds farther than 480
+  // cells from where they stand is refused)
+  const hp0 = await host.evaluate(() => [G.Walk.p.x, G.Walk.p.y, G.Walk.p.z]);
+  await host.evaluate(() => { const T = G.Town, d = c => Math.hypot(c.x - G.Walk.p.x, c.z - G.Walk.p.z); let c = T.cars.filter(c => c.units && c.units.length && d(c) < 400).sort((a, b) => d(a) - d(b))[0]; if (!c) { T.force = 'car'; for (let i = 0; i < 40 && !c; i++) c = T.spawnCar(G.Walk.p); T.force = null; } window.RC = c; G.Walk.ride = c.units[0]; });
   await until(guest, '(()=>{const pl=G.Net.players.get(0); return pl.vn>=1 && Math.hypot(pl.vu[0].x-pl.to[9],pl.vu[0].z-pl.to[11])<2})()', 'the owner\'s vehicle is drawn at the guest\'s');
   assert.equal(await guest.evaluate(() => G.Net.bodies().length), 1 + await host.evaluate(() => RC.units.length));
-  await host.evaluate(() => { G.Walk.ride = null; }); await until(guest, 'G.Net.players.get(0).vn === 0', 'and gone when the owner gets out');
+  await host.evaluate(q => { G.Walk.ride = null; Object.assign(G.Walk.p, { x: q[0], y: q[1], z: q[2], vy: 0 }); }, hp0); await until(guest, 'G.Net.players.get(0).vn === 0', 'and gone when the owner gets out');
   // the clock and the weather of the world are the owner's alone (docs/ARCHITECTURE.md, Playing together): a guest's 🌙, pace and
   // weather change nothing anywhere; the owner's travel to everybody
   await guest.evaluate(() => { G.Walk.act('night'); G.Walk.rng('tk', 5, true); G.Walk.act('m-wx', { dataset: { m: 4 } }); }); await sleep(4000);
@@ -375,6 +381,7 @@ try {
   const link2 = await host.evaluate(() => G.Net.link());
   await guest.evaluate(() => localStorage.setItem('hsh.netpol', '"relay"'));   // only TURN allowed and no TURN given: a direct connection cannot come up
   await guest.goto('about:blank'); await guest.goto(link2);
+  await until(host, `(()=>{ const b = document.querySelector('#netk [data-act=net-yes]'); if (b) b.click(); return !!b || G.Net.peers.size > 0; })()`, 'the knock on the world opened again', 120000);
   await until(guest, 'window.G && G.Net.st === "conn"', 'the guest tries the direct way first', 120000);
   await until(guest, 'G.Net.st === "relay" || G.Net.st === "load" || G.Net.inWorld', 'then goes round', 60000); await shot(guest, 'relay-connecting');
   for (let t = 0; !(await guest.evaluate(() => G.Net.inWorld && G.Net.st === 'on')); t++) { await host.evaluate(() => { const b = document.querySelector('#netk [data-act=net-yes]'); if (b) b.click(); }); if (t > 600) assert.fail('the guest never came in round'); await sleep(400); }

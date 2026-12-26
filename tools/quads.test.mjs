@@ -9,6 +9,7 @@ import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: [], biome: 'meadow', town: 1, pets: 0 };
 const browser = await puppeteer.launch({
@@ -17,7 +18,7 @@ const browser = await puppeteer.launch({
 });
 try {
   const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
-  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await undrawn(page); page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
   await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')));
   const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
@@ -36,7 +37,9 @@ try {
     window.group = (x, z) => { const gx = x >> 5, gz = z >> 5, r = []; for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) { const c = w.cols.get(G.ckey(gx * 2 + i, gz * 2 + k)); if (c) r.push(c); } return r; };
     window.gq = (x, z) => { const g = w.groups.get(G.ckey(x >> 5, z >> 5)); return g ? g.mesh.nq + g.mesh.nt : 0; };
     window.card = () => { let b = 0, q = 0, mem = 0, recs = 0; for (const g of w.groups.values()) { b += g.mesh.bytes; q += g.mesh.nq + g.mesh.nt; } for (const c of w.cols.values()) if (c.mesh) for (const r of c.mesh) if (r) { recs++; if (r.vo) mem += r.vo.length + r.vt.length; } return { b, q, mem, recs, groups: w.groups.size }; };
-    return 1; })()`);
+    window.requestAnimationFrame = () => 0; return 1; })()`);
+  // a world still coming meshes bricks of its own: count from the moment nothing has been meshed for 3 s
+  await until('run(2) && (window.calm = !G.Walk.w.dirty.size && !G.Walk.w.gdirty.size && !cnt.mesh.length ? (window.calm | 0) + 1 : 0, cnt.mesh = [], calm > 6)', 'the land at rest');
   // 1. nothing in memory, the card holds what the mesher makes
   const c0 = await ev('card()'); console.log('settled', JSON.stringify(c0));
   assert(c0.recs > 300 && c0.groups > 50, 'enough bricks with faces'); assert.equal(c0.mem, 0, 'no brick keeps its records in memory once its group is built'); assert.equal(c0.b, c0.q * 16, 'the card holds 16 bytes a face');

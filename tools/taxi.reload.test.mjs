@@ -18,12 +18,13 @@ import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOWN } from './shots/lib.mjs';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEED = +(process.env.SEED || 20261139), N = +(process.env.N || 5);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
-const page = await browser.newPage(); await page.setViewport({ width: 400, height: 300 });
+const page = await browser.newPage(); await undrawn(page); await page.setViewport({ width: 400, height: 300 });
 page.on('pageerror', e => console.log('[pageerror]', e.message)); page.on('console', m => { const t = m.text(); if (t.startsWith('ERR ')) console.log(t.slice(0, 1500)); });
 await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, TOWN, SEED);
@@ -77,6 +78,6 @@ const p0 = await page.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
 { const rl = await page.evaluate(() => RELOAD(true)); await steps('true', 1); const r = await page.evaluate(() => SNAP());
   fail('older save', [rl.pend && 'a taxi from nowhere', r.st !== 0 && 'stage ' + r.st].filter(Boolean)); }
 // 4. no taxi to the jail (a mark at the police station) nor from a cell
-{ const r = await page.evaluate(() => { const p = G.Walk.p, S = G.Law.station(p.x, p.z); if (!S) return null; G.Taxi.drop(); const ok = G.Taxi.call(S.sh.x, S.sh.z), st0 = G.Taxi.st; const L = G.Law, s0 = L.st; L.st = 4; const why = G.Taxi.why(); L.st = s0; return { ok, st0, why }; });
+{ const r = await page.evaluate(() => { const p = G.Walk.p, S = G.Law.station(p.x, p.z); if (!S) return null; G.Taxi.drop(); const ok = G.Taxi.call(S.sh.x, S.sh.z), st0 = G.Taxi.st; const L = G.Law, s0 = L.st; L.st = 4; const why = G.loc(G.Taxi.why()); L.st = s0; return { ok, st0, why }; });
   fail('no taxi to jail', [!r && 'no station', r && r.ok && 'a taxi to the station', r && !/cell/.test(r.why) && 'from the cell: ' + (r && r.why)].filter(Boolean), r ? r.why : ''); }
 await browser.close(); console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0);

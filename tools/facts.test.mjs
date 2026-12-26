@@ -10,11 +10,13 @@
 // 4. without workers the page works out a cell a scan, and the lift is there all the same;
 // 5. a worker makes the land first: a fact is due after every column and far tile asked of it (found in tools/net.test.mjs: a guest's one
 //    worker spent the first minutes on the ports of far cells, due in 2 s, ahead of every column more than 25 cells behind the player).
+//    Four kinds are the land itself and are not judged: the roads and the ground of the cell the player is in, and the far sea round it.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'north', site: ['mount'], biome: 'snow' }, SEED = 20261129, LONG = 700;   // ms: a frame this long is a freeze (GUARD.freeze)
 const browser = await puppeteer.launch({
@@ -25,13 +27,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 try {
   const page = await browser.newPage(), errs = [];
-  page.on('pageerror', e => errs.push(e.message));
+  await undrawn(page); page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: 400, height: 300, deviceScaleFactor: 1 });
   // every Walk.update from the first one: how long it took; every Lift.update: the lifts the page looked for inside it
   // every job handed to a worker: how soon it is due (p, seconds): the latest column and far tile, the earliest fact
   // (the road net and the ground record of a cell are the land itself, what its columns are made of: due as the land is, tools/rdcell.test.mjs)
   await page.evaluateOnNewDocument(() => { window.WQ = { gens: 0, gen: 0, lod: 0, facts: 0, fact: 1e9 }; const pm = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact' && m.k !== 'rdc' && m.k !== 'grd') { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
+    Worker.prototype.postMessage = function (m) { if (m && m.t === 'gen') { WQ.gens++; if (m.p > WQ.gen) WQ.gen = m.p; } else if (m && m.t === 'lod') { if (m.p > WQ.lod) WQ.lod = m.p; } else if (m && m.t === 'fact' && !['rdc', 'grd', 'sea', 'sea4'].includes(m.k)) { WQ.facts++; if (m.p < WQ.fact) WQ.fact = m.p; } return pm.apply(this, arguments); }; });
   await page.evaluateOnNewDocument(() => { window.WU = { n: 0, long: 0, at: -1, lifts: 0, scans: 0 }; let inL = 0, TP = null; const iv = setInterval(() => {
     if (!window.G || !G.Walk || !G.Lift || G.Walk.__w) return; clearInterval(iv); const W = G.Walk, f = W.update, L = G.Lift, lu = L.update; W.__w = 1;
     // (the picture of the view kept for the next start, Land.packViewSnap, reads the meshes back from the card: 2.6 s on the software
