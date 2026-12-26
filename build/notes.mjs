@@ -3,6 +3,20 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  755: {
+    ru: [
+      "🏛️ В центре городов и сёл теперь стоят дома самих жителей, без храмов и религиозных знаков: ратуша с часами, сторожевая башня под шатровой крышей, барабанная башня, караван-сарай, глиняный замок с зерном, дом коммуны",
+      "🫖 В городах открылся «Дом соседей»: длинные столы, самовар и чай для каждого, кто зашёл",
+      "🌕 В землях сакуры стоят лунные ворота: круглый проём в каменной стене, в котором виден пейзаж",
+      "🦉 В каталоге новые вещи: каменная сова, кокэси, каменный ананас, чайный павильон, кормушка на столбе, бенгальские огни, цветочная горка. Они встали на места прежних и в старых мирах",
+    ],
+    en: [
+      "🏛️ In the middle of towns and villages now stand houses of the residents themselves, without religious buildings and signs: a hall with a clock, a watchtower under a tent roof, a drum tower, an inn of the caravans, a mud castle full of grain, the house of the commune",
+      "🫖 The towns have a neighbours' house now: long tables, a samovar and tea for whoever drops in",
+      "🌕 Moon gates stand in the sakura lands: a round opening in a stone wall that frames the view",
+      "🦉 New things in the catalog: a stone owl, a kokeshi doll, a stone pineapple, a tea pavilion, a bird table, sparklers, flower tiers. They took the places of the former ones in old worlds too",
+    ],
+  },
   754: {
     ru: [
       "🏞 Озеро над обрывом больше не висит стеной над улицей города, которая выходит из долины: вода стоит за насыпью, улица сухая",

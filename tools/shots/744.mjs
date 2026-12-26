@@ -44,7 +44,7 @@ export default { scenes: [
   ]),
   scene('far', 20261309, 'town', [
     look('rumah', -736, 2147, 'Houses on posts under saddle roofs like horns'),
-    look('gassho', -3621, 10552, 'Steep hands-in-prayer thatch over dark timber'),
+    look('gassho', -3621, 10552, 'Steep thatch over dark timber'),
     look('tulou', -2229, 13913, 'Earth houses round a ring fortress'),
     look('rondo', 1162, -8720, 'Round houses under cones behind thorn fences, a cattle kraal'),
   ]),

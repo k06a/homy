@@ -4673,8 +4673,8 @@ grows through a building.
 
 ### The world has no religion
 
-Whoever is born here is at home here: the world takes its residents in by itself, and no house, sign, feast or word of a faith stands
-between them. So the game has none, in any world, old ones too, and nothing new brings one in:
+A resident belongs to the place by living in it; the game asks for no faith and shows none. No house, sign, feast or word of a
+religion stands in any world, old ones too, and nothing new brings one in:
 
 - **What counts**: whatever serves worship, a rite or a feast of a faith. Its houses (of every faith alike), its signs (crosses,
   crescents, spires that carry them, ritual gates), its feasts and their things, its offices, and the words for them in names of

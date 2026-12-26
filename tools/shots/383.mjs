@@ -17,7 +17,7 @@ export default {
     ] },
     { id: 'snow-b', start: SNOW, shots: [
       { name: 'ruined-cottage', note: 1, title: '🏚️ A ruined cottage: broken stone walls, the gable end and the chimney stack still standing, moss on top', steps: look('ruin', 503, -294, 34, 14) },
-      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, an altar stone in the middle', steps: look('henge', -187, -578, 44, 16) },
+      { name: 'stone-circle', note: 1, title: '🗿 A stone circle with lintels and a fallen stone, a flat one in the middle', steps: look('henge', -187, -578, 44, 16) },
     ] },
     { id: 'snow-c', start: SNOW, shots: [
       { name: 'old-well', note: 1, title: '🪣 An old well with a windlass, a bucket and a little roof', steps: look('well', 754, -526, 20, 8) },

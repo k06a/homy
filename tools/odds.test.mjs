@@ -62,7 +62,8 @@ const CHECK = {
   wreck(o, L, p) { let n = 0; for (let z = o.z - 17; z <= o.z + 17; z++) for (let x = o.x - 17; x <= o.x + 17; x++) for (let y = o.y - 4; y < o.y + 12; y++) { const v = id(L, x, y, z); if (v === p.hull || v === p.hull2) n++; } return n >= 80 || `${n} hull blocks`; },
   moongate(o, L, p) { const dc = [1, 0, -1, 0][o.d], ds = [0, 1, 0, -1][o.d], at = (u, y) => id(L, o.x + u * dc, o.y + y, o.z + u * ds); let ring = 0, shut = 0;
     for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, c = Math.cos(a), h = Math.sin(a); if (at(Math.round(c * 6), 5 + Math.round(h * 6)) || 5 + Math.round(h * 6) < 0) ring++; if (h > -.6 && at(Math.round(c * 4), 5 + Math.round(h * 4))) shut++; }
-    for (let y = 3; y < 10; y++) if (at(0, y)) shut++;   // (a flower may stand on its sill) return ring === 24 && !shut || `${ring} of 24 places of the ring are stone, ${shut} of its opening are shut`; },
+    for (let y = 3; y < 10; y++) if (at(0, y)) shut++;   // (a flower may stand on its sill)
+    return ring === 24 && !shut || `${ring} of 24 places of the ring are stone, ${shut} of its opening are shut`; },
 };
 for (const k of KINDS) {
   const l = found[k] || []; if (!ok(l.length > 0, `${k}: not one in the worlds of the list`)) continue;

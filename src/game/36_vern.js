@@ -458,7 +458,7 @@ const Vern = {
     palace: { size: [48, 60], mk(q) {
       const { V, B, I, rnd } = q, h = Math.min(q.top - 30, 52), rid = rnd.pick(I.roofs); V(-19, 7, 19, 55, 0, 28, { wl: I.white, acc: 8, gl: I.glass, fh: 14, wp: 9, ww: 3, ws: 4, wh: 7, rt: 'flat', par: 2, rid: I.w2, door: q.dir, dw: 3 });
       V(-6, 12, 6, 24, 28, h - 28, { wl: I.white, acc: 8, gl: 0, rt: rid ? 'hip' : 'flat', par: 2, mer: 1, rid: rid || I.white, k: .9, o: rid ? 1 : 0 }); Vern.clock(q, 0, 12, h - 7);
-      for (let u = -18; u <= 18; u += 9) B(u, 3, 0, u + (u < 0 ? 1 : 0), 3, 12, I.stone); B(-20, 2, 13, 20, 6, 14, I.stone);
+      for (const u of [-18, -12, -6, 5, 11, 17]) B(u, 3, 0, u + 1, 3, 12, I.stone); B(-20, 2, 13, 20, 6, 14, I.stone);
     } },
     // the hall of a northern moot: boards black with tar, a steep roof whose ridge is bowed, dragons on its ends
     ting: { size: [44, 44], mk(q) {

@@ -59,8 +59,8 @@ if (on('choice')) {
 
 if (on('old')) {
   const OLD = {
-    'slavic 0 3': 'c300f3de', 'fjord 0 7': 'ad6b5bc6', 'tuscan 0 11': 'e589fd5f', 'kraal 0 5': 'f43d4e32', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
-    'slavic 1 3': 'bef01f24', 'svea 1 7': '9a3aae95',
+    'slavic 0 3': '1dca83ad', 'fjord 0 7': 'ad6b5bc6', 'tuscan 0 11': 'a6b034b6', 'kraal 0 5': 'b7c9edca', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
+    'slavic 1 3': '966ff731', 'svea 1 7': '9a3aae95',
   };
   for (const [cu, seed, kind] of [['slavic', 3, 0], ['fjord', 7, 0], ['tuscan', 11, 0], ['kraal', 5, 0], ['stilts', 3, 0], ['cotswold', 9, 0], ['slavic', 3, 1], ['svea', 7, 1]]) {
     const C = CULT.find(c => c.id === cu), id = [cu, kind, seed].join(' '), h = hash(make({ style: C.f, cu, seed, kind, b: Math.max(0, C.bio.findIndex(b => b >= 2)) }, 144));
