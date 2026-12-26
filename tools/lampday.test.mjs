@@ -45,7 +45,10 @@ const PREP = `(()=>{ const W = G.Walk, w = W.w, T = G.Town; T.carT = 1e9; T.rout
 const AT = k => `(()=>{ const s = LD['${k}']; eye(s.x + .5, s.y + 6, s.z + .5, 0, -1.5); return 1 })()`;
 // one reading: the middle of the picture the game itself drew last (the float target before the post pass), and the state it was drawn in
 const SET = (k, h, on) => `(()=>{ LD.on = ${on ? `LD['${k}']` : 0}; LD.n0 = LD.n; return night(${h}) })()`;
-const DRAWN = 'until:LD.n >= LD.n0 + 12';   // the producer of the lamp is asked once a frame: whole frames were drawn in the new state, and enough of them for what follows the hour over several frames (the shadows of the sun: after a night the first frames of a noon still drew the open road in shade)
+// The producer of the lamp is asked once a frame: whole frames were drawn in the new state, and the still shadow maps are those of this
+// light and this eye. They are drawn anew in portions, one map at a time: after a night the first frames of a noon still draw the open
+// road in the shade of the night's maps, and a number of frames says nothing of when that ends
+const DRAWN = `until:(()=>{ if (LD.n < LD.n0 + 12) return false; const S = G.Shadow, L = G.Sky.L, e = G.Walk.cam.eye; return !S.on || S.st.every(s => s.ok && s.L[0] * L[0] + s.L[1] * L[1] + s.L[2] * L[2] > .9999 && Math.hypot(s.c[0] - e[0], s.c[1] - e[1], s.c[2] - e[2]) < s.R * .2); })()`;
 const READ = (k, nm, on) => `(()=>{ const W = G.Walk, w = W.w, R = G.Render, rt = R.rt, gl = document.querySelector('canvas').getContext('webgl2'), s = LD['${k}'], lv = w.lv, n = 7, a = new Float32Array(n * n * 4);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo); gl.readPixels((rt.w - n) >> 1, (rt.h - n) >> 1, n, n, gl.RGBA, gl.FLOAT, a); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   const c = [0, 0, 0]; for (let i = 0; i < n * n; i++) for (let j = 0; j < 3; j++) c[j] += a[i * 4 + j] / (n * n);

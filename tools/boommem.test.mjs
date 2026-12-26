@@ -59,7 +59,9 @@ try {
   const gc = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); };
   const use = async () => { const u = await cdp.send('Runtime.getHeapUsage'); return { js: u.usedSize / MB, ext: (u.backingStorageSize || 0) / MB, wasm: await ev('G.Core && G.Core.buf ? G.Core.buf.byteLength / 1048576 : 0') }; };
   const X = 78, Z = (await ev('wall(78, 23)')) - 1, Y = await ev(`gy(${X}, ${Z})`);
-  await gc(); const u0 = await use();
+  // (the world goes on loading for a while after the walk began, the land round the charge and the things of the home: measured from the
+  // moment it has stopped growing, or what arrives meanwhile counts as kept by the blast)
+  await gc(); let u0 = await use(); for (let i = 0, still = 0; i < 40 && still < 3; i++) { await ev('run(1)'); await sleep(300); await gc(); const u = await use(); still = Math.abs(u.js + u.ext - u0.js - u0.ext) < 1 ? still + 1 : 0; u0 = u; }
   assert.equal(await ev(`(() => { const w = G.Walk.w, k = G.Boom.list.length; G.Boom.last = 0; G.Build.tap({ x: ${X}, y: ${Y} - 1, z: ${Z}, nx: 0, ny: 1, nz: 0, id: w.get(${X}, ${Y} - 1, ${Z}) }); return G.Boom.list.length - k; })()`), 1, 'the charge is set');
   // (the job of the blast takes BOOM.ms of real time a frame, so a busy machine needs more frames for it: measured when it is over, not
   // after a fixed time. Measured in the middle of the job, its work lists are still alive and count as kept)

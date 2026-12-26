@@ -160,9 +160,10 @@ const Pilot = {
     c.phy = 1;
     const rev = o && o.dir ? o.dir < 0 : c.v < -.1 || vt < 0 && c.v < .3;
     let st = this.steer(c, W, s, rev, o && o.ctl);
+    c.yw = null;   // who the step below slows down for: Town.heldBy sends an animal off the road for it
     if (!rev && vt > 1 && typeof Occ !== 'undefined' && Occ.avoid) {
       const av = Occ.avoid(c, c.x, c.z, Math.sin(c.yaw) * vt, Math.cos(c.yaw) * vt, dt);
-      if (av.who && !(av.who.units)) vt = Math.min(vt, Math.hypot(av.vx, av.vz));
+      if (av.who && !(av.who.units)) { const u = Math.hypot(av.vx, av.vz); if (u < vt) { vt = u; c.yw = av.who; } }
     }
     // the other vehicles: never faster than it still stops short of one in its way, there now or by the time it gets there (cars, below)
     if (!rev && !(o && (o.ctl || o.cars === false))) { const u = this.cars(c, W, s); if (vt > 0) vt = Math.min(vt, u); } else c.cwt = null;

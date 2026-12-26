@@ -1,4 +1,4 @@
-// v743: the villages of different countries (worlds since GENV.gw 147, src/game/36_vern.js). Three worlds hold every
+// v744: the villages of different countries (worlds since GENV.gw 147, src/game/36_vern.js). Three worlds hold every
 // vernacular within three kilometres of home; each picture shows the village of one where the most houses stand together.
 import { game, TOWN, LOAD } from './lib.mjs';
 // VIL(id, x, z): the village of that vernacular at x, z (found by a scan of the settlements round the home); the camera over its thickest
