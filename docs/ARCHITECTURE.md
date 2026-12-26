@@ -2905,6 +2905,13 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
   lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
   standing at one of the places, told of a wall all that time).
+- **A way that starts where a car stands eases into its lane.** `Navi.lane` moves the middle line of a road into the lane, and the place a
+  car stands at stays the first point, so a way that starts in the middle of the road began with a step straight across it. A fire
+  engine 42 cells long, called there, swung its front over the kerb and stood across the street for the whole call. `Navi.slant` spreads
+  the step over 2.3 lengths of the body as half a wave of a cosine, the usual path of a lane change, measured across the lane, so it
+  follows the road's bends; a straight slant is not enough, the nose of a long body swings past the lane where it ends. The way of a
+  vehicle on a call takes it out and back (`Town.dispatch`). Test: `tools/slant.test.mjs` (the nose keeps over the lane's strip); the
+  drive itself in `tools/pose.test.mjs` part call.
 - **A lane of a town keeps a car's body clear of everything that stands on the plan.** `Urban.lane` (`src/game/37_urban.js`) with the
   plan moves a piece of the lane towards the middle line, or past it, until a car's body (`URB_HW` to either side) clears what
   `Urban.obst` marks: buildings, yards, parks, water, and the lamps, benches, bus stops and tree trunks of streets and squares (a square
@@ -5294,7 +5301,8 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   is sized by the highest chunk with anything in it, filled a row at a time through chunks of one block, and the cells noted go
   straight into typed arrays. Test: `tools/boomframe.test.mjs` (the largest charge and power 8; powers 14 and 10 until 2026-12-03: no frame of
   `Boom.update` over the budget, the crater carved within seconds, the same blocks removed as by the one-frame blast, undo in the
-  middle of carving finishes the blast and takes it back).
+  middle of carving finishes the blast and takes it back). The record of the blast is counted in steps as well (`growG` of a command,
+  `Fix.recG`, `BOOM.cut` rows a step): in one piece, with what the builders are told of it, it held a frame for 56 ms at power 9.
 - **A first build comes in steps too, and whoever needs it at once makes the rest.** A report from a phone (build 566) showed
   `Folk.update` holding a frame for 881 ms at the start of a visit: the game had been left in a town, and the frame that first asked
   made the census of the town (`Folk.pop`), its car net and cars, the net its walkers find their ways on (`Folk.nav`) and the days of
@@ -5430,6 +5438,8 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   completed with undelivered notifications" on the error card (Anton, iPhone, build 461). A callback only asks for a layout in the next
   frame (`requestAnimationFrame`, one at a time). Test: `tools/resize.test.mjs` (every observer callback of the page, watched by a
   MutationObserver, writes nothing to the DOM; the HUD is still laid out after each change of size).
+  Every row that another part stands next to is observed itself, not only the box round it: the row of a tool's buttons (`#sub`) grew
+  with a longer name while `#bottom` kept its width, and the column of the hand stood on a button until something else moved. Test: `tools/hud.test.mjs` part tools.
 - **Whatever changes the item of a unit changes it in every look of the unit.** A vehicle with beacons has two looks of itself, swapped
   several times a second (`c.instA` / `c.instB`: the police car, the fire engine, the works truck). `Dent.bake` gave the dented model to
   the look worn at that moment only: the other look kept the item before it, the next bake (or the car driving out of the dents' range)

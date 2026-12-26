@@ -1,8 +1,4 @@
 {
- "boom": {
-  "since": "2026-12-25",
-  "why": "the scene throws: the piece it waits for is not there (reading 'it' of undefined)"
- },
  "boomflee": {
   "since": "2026-12-25",
   "why": "an animal that runs over a pit does not come down to its bottom"
@@ -43,21 +39,9 @@
   "since": "2026-12-25",
   "why": "a part of a felled tree stays"
  },
- "hail": {
-  "since": "2026-12-25",
-  "why": "no taxi is waved down"
- },
- "hoistride": {
-  "since": "2026-12-25",
-  "why": "the car of a climbing hoist does not keep its speed (19 cells where the test wants more)"
- },
  "horizonpage": {
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
- },
- "hud:tools": {
-  "since": "2026-12-25",
-  "why": "the place of a tool button on a phone of 430 x 838, right hand"
  },
  "law:c": {
   "since": "2026-12-25",
@@ -70,10 +54,6 @@
  "locktaxi": {
   "since": "2026-12-25",
   "why": "the car of the second player stands elsewhere than the owner has it"
- },
- "log": {
-  "since": "2026-12-25",
-  "why": "the button of the log cannot be pressed"
  },
  "mem:computer": {
   "since": "2026-12-25",
@@ -98,10 +78,6 @@
  "pax": {
   "since": "2026-12-25",
   "why": "the horn of a car with a passenger is heard longer than it is held"
- },
- "pose:call": {
-  "since": "2026-12-25",
-  "why": "a car that is called drives 8 cells of 220"
  },
  "quads": {
   "since": "2026-12-25",
@@ -135,10 +111,6 @@
   "since": "2026-12-25",
   "why": "no traffic in the sample (0 cars seen): the defect of rdstream"
  },
- "shroom": {
-  "since": "2026-12-25",
-  "why": "a car takes only a tenth of a mushroom tree down"
- },
  "sizes": {
   "since": "2026-12-25",
   "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"
@@ -154,10 +126,6 @@
  "taxi.reload": {
   "since": "2026-12-25",
   "why": "after a reload no taxi comes to the jail"
- },
- "top": {
-  "since": "2026-12-25",
-  "why": "a place of the list does not move the map there"
  },
  "tow": {
   "since": "2026-12-25",

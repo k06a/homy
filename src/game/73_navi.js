@@ -662,15 +662,26 @@ const Navi = {
     const a = P[lo], b = P[lo + 1], d = C[lo + 1] - C[lo], f = d > 0 ? (s - C[lo]) / d : 0;
     return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), i: lo };
   },
-  // The way of a car that stands on the road, in the middle of it, goes into its lane at a slant. The lane begins across the road from the
-  // place (its first point is the place itself, the next lies in the lane beside it), and a car that stands along the road cannot drive
-  // straight across: a fire engine 42 cells long swung over the kerb and stood there for the whole call. Only where every point left out
-  // lies within a lane's offset of the slant, so no corner is cut and nothing off the road is driven over. len: how long the slant is
+  // The way of a car that stands on the road, in the middle of it, eases into its lane. The lane begins across the road from the place
+  // (its first point is the place itself, the next lies in the lane beside it), and a car that stands along the road cannot drive
+  // straight across: a fire engine 42 cells long swung over the kerb and stood there for the whole call. The step aside is spread over
+  // len cells of the lane as half a wave of a cosine, the usual path of a lane change: it leaves and arrives along the lane, so the nose
+  // of a long body does not swing past the lane (a straight slant threw it 5 cells over the kerb). Measured across the lane, so it
+  // follows every bend of it. Only for a step across no wider than NAVI_SLANT. len: twice the length of the body and more
   slant(l, len = 48) {
-    const P = l.pts, a = P[0]; if (l.L < len * 1.5) return l;
-    const q = this.at(l, len), dx = q.x - a[0], dz = q.z - a[1], d = Math.hypot(dx, dz) || 1; let k = 1;
-    for (; l.cum[k] <= len; k++) if (Math.abs((P[k][0] - a[0]) * dz - (P[k][1] - a[1]) * dx) / d > NAVI_SLANT) return l;
-    return this.line([a, [q.x, q.z], ...P.slice(k)]);
+    const P = l.pts, a = P[0]; let j = 1; if (l.L < 48) return l;
+    const y0 = this.at(l, 28).yaw; while (j < P.length - 2 && l.cum[j] < 28 && Math.abs(_wrap(Math.atan2(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) - y0)) > .2) j++;   // the lane begins at j: before it the step across, its corners rounded
+    const b = P[j], n = P[j + 1], tx = n[0] - b[0], tz = n[1] - b[1], tl = Math.hypot(tx, tz) || 1, dx = a[0] - b[0], dz = a[1] - b[1];
+    const along = (dx * tx + dz * tz) / tl, side = (dz * tx - dx * tz) / tl; len = Math.min(len, (l.L - l.cum[j]) * .66);
+    if (len < 24 || Math.abs(side) > NAVI_SLANT || Math.abs(side) < 1 || Math.abs(along) > NAVI_SLANT) return l;
+    const Q = [a], end = along + len; let s = 0, k = j;   // s: along the lane from b
+    for (; k < P.length - 1 && s < end; k++) {
+      const u = P[k], v = P[k + 1], m = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, ex = (v[0] - u[0]) / m, ez = (v[1] - u[1]) / m;
+      for (let e = 0; e < m && s + e < end; e += 6) if (s + e > along + 4) { const o = side * (1 + Math.cos(Math.PI * (s + e - along) / len)) / 2, q = u.slice(); q[0] = u[0] + ex * e - ez * o; q[1] = u[1] + ez * e + ex * o; Q.push(q); }
+      if (s + m >= end) { const e = end - s, q = u.slice(); q[0] = u[0] + ex * e; q[1] = u[1] + ez * e; Q.push(q); }
+      s += m;
+    }
+    return this.line(Q.concat(P.slice(k)));
   },
   // a line driven the other way
   back(l) { return this.line(l.pts.slice().reverse()); },
@@ -861,7 +872,7 @@ const Navi = {
 const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'skateboard', 'longboard', 'roller_skates', 'horse', 'unicorn', 'camel', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
 const NAVI_REACH = 2400;   // how far from an end of the way a road is still looked for (cells, 480 m); beyond, the way is a straight line
 const NAVI_ONRD = 40;   // an end of a car's way this near a road (cells) is on it: the way keeps to the roads
-const NAVI_SLANT = 14;   // the most a slant from the middle of a road into its lane leaves out to one side (cells; a lane lies 12 off at most), Navi.slant
+const NAVI_SLANT = 14;   // the widest step from the middle of a road into its lane that is spread along it (cells; a lane lies 12 off at most), Navi.slant
 // (NAVI_CARW = 3 is declared in 00_util.js so town street planning in workers shares the exact threshold)
 const NAVI_LIM = { g: .35, f: 3 };   // what a vehicle takes off the roads when its class is not named: the slope it climbs (rise over run), the water it fords (cells)
 const NAVI_KEEP = 20000;   // a stretch off the roads that was found is good for this long (ms): blocks set meanwhile are the driver's to see
