@@ -51,6 +51,7 @@ if (!road) { console.log('FAIL: every road into a planned town runs into rock');
 const ride = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, D = G.Drive, P = RP;
   const c = T.addRoute('car', P, P.n - 170, [], { solo: true, seed: 0x5eed }); if (!c) return { err: 'no car' };
+  const rt = T.rdTraffic; T.rdTraffic = () => {}; T.cars = [c];   // (this ride is about a town with a stall left: the traffic of the road would take the last of them)
   c.rdn = 1; const u = c.units[0]; for (let j = 1; j < u.occ.length; j++) if (u.occ[j]) { const o = u.occ[j]; u.crew.splice(u.crew.indexOf(o), 1); u.occ[j] = null; }
   D.enter({ u, n: 1, now: 1 }); if (W.ride !== u) return { err: 'not seated' };
   let gone = -1, vis = -1, park = -1, frozen = 0;
@@ -79,6 +80,7 @@ const ride = await page.evaluate(() => {
     }
     T._net = net; R.wait = w0;
   }
+  T.rdTraffic = rt;
   D.exit(true); let gone2 = -1; for (let k = 0; k < 90; k++) { W.update(1 / 30); if (gone2 < 0 && !T.cars.includes(c)) gone2 = k; }
   return { why: T.roadNo, gone, vis, park, frozen, at, other, kerb: !!(q && q.kerb), walk: g ? Math.round(g.len) : -1, door: !!(g && g.sh), gone2, onfoot: walk };
 });
@@ -99,6 +101,8 @@ else {
 }
 
 // ----- 2. a minute of traffic at the end of the road -----
+// (the world of this test runs in one script, so no worker can answer in it: a model is drawn where it is asked for)
+await page.evaluate(() => { G.Bake.soft = make => make(); });
 await go(road.n - 60, 30); await page.evaluate(() => { G.Walk.dayT = 1080 / 14; });   // (the morning peak, as rdfar.test.mjs: the busiest hour of the road)
 await sleep(6000);
 const watch = await page.evaluate(() => {

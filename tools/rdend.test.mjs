@@ -167,7 +167,11 @@ if (!ONLY || ONLY.includes('3')) {
       const d = T.rdRevive(c.seed >>> 0, a); if (!d || !d.route) return Object.assign(o, { err: 'not made again' });
       T.placeRoute(d, 0); return Object.assign(o, { kind: c.kind, s: +R.s.toFixed(1), s2: +d.route.s.toFixed(1), n: R.path.n, n2: d.route.path.n, v: +(+c.v).toFixed(1), tb: R.tb ? { f: R.tb.f | 0, m: !!R.tb.m, t: +(R.tb.t || 0).toFixed(1) } : null, yaw: +c.yaw.toFixed(2), yaw2: +d.yaw.toFixed(2), same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, back2: !!d.route.back, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d) });
     };
-    const b = T.cars.find(c => c.rj != null && c.route && c.route.back); out.back = b ? again(b) : null;
+    const b = T.cars.find(c => c.rj != null && c.route && c.route.back); if (b) {   // (at the other end of its road it turned round once more: on its own lane again, and made there)
+      const man = G.Pilot.man, R = b.route, keep = R.s, P1 = R.path; G.Pilot.man = () => true; R.tb = { m: {}, P: T.rdBack(P1), s: P1.n - 1 - R.s }; T.rdTurn(b, 1 / 30); G.Pilot.man = man;
+      const d = { own: b.route.path === b.rk, rt: T.rtOf(b), back: !!b.route.back }; out.twice = d; b.route = R; R.path = P1; R.s = keep; R.tb = null; b.ps = keep; b.kt = null; T.placeRoute(b, 0);
+    }
+    out.back = b ? again(b) : null;
     return out;
   });
   const on = await watch(0, 60, { full: 1, fresh: 1 }).then(() => page.evaluate(() => {
@@ -179,6 +183,7 @@ if (!ONLY || ONLY.includes('3')) {
     return Object.assign(o, { kind: c.kind, len: c.len, v: +(+c.v).toFixed(1), was: c.route.rev || (c.route.path.rv ? 'rv' : ''), fwd: +((d.x - c.x) * fx + (d.z - c.z) * fz).toFixed(1), side: +((d.x - c.x) * fz - (d.z - c.z) * fx).toFixed(1), s2, turn: +(Math.atan2(W.x[Math.min(W.n - 1, s2 + 6)] - W.x[s2], W.z[Math.min(W.n - 1, s2 + 6)] - W.z[s2]) - c.yaw).toFixed(2), same: d.seed === c.seed && d.kind === c.kind, leg2: d.route.rm, off: +Math.hypot(d.x - c.x, d.z - c.z).toFixed(1), rt2: T.rtOf(d), keep: T.rdSame(d, a[9]) });
   }));
   console.log('3. over the net: on along the streets ' + JSON.stringify(on) + ', turned back ' + JSON.stringify(r.back));
+  if (r.twice && r.twice.rt !== (r.twice.own ? -1 : -1e6)) fails.push('3: a car that turned back twice is told as one that turned back once ' + JSON.stringify(r.twice));
   if (!on) fails.push('3: no car on its way along the streets to send');
   else { if (on.err) fails.push('3: the car that drives on along the streets: ' + on.err); else { if (!(on.rt <= -2e6) || on.rt2 !== on.rt || on.leg2 !== on.leg) fails.push(`3: it was sent as ${on.rt} (leg ${on.leg}) and made as ${on.rt2} (leg ${on.leg2})`); if (!on.same || on.off > 6) fails.push(`3: made again ${on.off} cells from where it was`); if (!on.keep) fails.push('3: the two devices do not agree about it (rdSame)'); } }
   if (!r.back) fails.push('3: no car that has turned back to send');

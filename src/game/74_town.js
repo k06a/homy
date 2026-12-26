@@ -2,6 +2,7 @@
 // Walkers cross at zebra crossings when cars can stop. Cars drive in two lanes (right-hand traffic) and brake for obstacles ahead.
 // Every vehicle has its own seed that its looks and crew follow from; solid heightfields let the player jump on top and ride along.
 const TOWN_RAGE = [120, 60];
+const RD_NEAR = 300;   // a car that sets off inside the circle is made no nearer to the player (cells)
 const RD_HOURS = [.1, .06, .05, .05, .08, .18, .45, .85, 1, .8, .68, .7, .74, .74, .75, .82, .93, 1, .88, .66, .52, .42, .32, .2];
 const TOWN_VL = 34;
 const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_xl', .9, .2], ['car_tri', .35, -.4], ['car_monster', .03, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0], ['moto', .7, 0], ['moped', .6, -.2], ['scoot', .8, -.5], ['quad', .3, 1], ['golf', .15, 0], ['car_tow', .1, 0]];
@@ -383,7 +384,7 @@ const Town = {
     if (c.phy && vt > 0) { const lv = Pilot.life(c, W, c.x * c.dir); if (lv < vt) { vt = lv; why = this.heldBy(c, why); } }
     if (c.pvm) vt = Math.min(vt, c.pvm);
     if (c.pyb === 1) vt = -Math.min(5, Math.max(0, this.behind(c) - 1.5) * 2);
-    if (Pilot.drive(c, W, c.x * c.dir, vt, dt, sh ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : TOWN_TR) == null) {
+    if (Pilot.drive(c, W, c.x * c.dir, vt, dt, sh ? { thr: PILOT_TR.thr, ctl: Town.loCtl, shoo: false } : TOWN_TR) == null) {
       Pilot.speed(c, vt, dt, PILOT_TR); c.x += c.dir * c.v * dt; c.dist += c.v * dt;
       if (dt) { c.z += (lz - c.z) * Math.min(1, dt * 2); c.yaw = _turn(c.yaw, c.dir * Math.PI / 2, dt * 2); } this.place(c, dt);
     }
@@ -459,7 +460,7 @@ const Town = {
   shoo(c, dt, p, a) {
     if (!a) { c.shooT = 0; return; }
     if ((c.shooT = (c.shooT || 0) + dt) < 1.6) return; c.shooT = 0;
-    const u = c.units[0], P = c.route && c.route.path, W = P && Pilot.arr(P), q = W && W.at(Pilot.proj(W, a.x, a.z, c.route.s + 10, 10, 70));
+    const u = c.units && c.units[0] || c, P = c.route && c.route.path, W = P ? Pilot.arr(P) : c.lw, q = W && W.at(Pilot.proj(W, a.x, a.z, (P ? c.route.s : c.ls) + 10, 10, 70));   // (off the way it drives: a street, or the line of a taxi, a patrol car)
     if (q) Fauna.shoo(a, q[0], q[1], q[2]); else Fauna.shoo(a, u.x, u.z, u.yaw);
     if (Veh.drawn(c)) Sfx.animal('horse', c); else Horn.toot(c);
   },
@@ -637,7 +638,7 @@ const Town = {
     Ferry.update(dt, p);
     Shut.L.length = 0;
     Train.update(dt, p); Coaster.update(dt, p); Lift.update(dt, p); Hoist.update(dt, p); Mill.update(dt, p); Plane.update(dt, p); Ships.update(dt, p); Bascule.update(dt, p);
-    w.veh = 1;
+    w.veh = 1; this.giveWay(dt);
     try {
       for (let i = this.cars.length - 1; i >= 0; i--) {
         const c = this.cars[i]; this.whole(c);

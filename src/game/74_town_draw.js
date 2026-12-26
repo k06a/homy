@@ -22,8 +22,9 @@ Object.assign(Town, {
   pass(c, P, s, dt) {
     const q0 = Pilot.arr(P).at(s), fx = Math.sin(q0[2]), fz = Math.cos(q0[2]), look = 40 + Math.abs(c.v) * 2.5 + c.len, E0 = c.enc; let k0 = null, best = 1e9;
     for (const k of this.cars) {
-      if (k === c || k.edge || k.hid || Math.abs(k.y - c.y) > 8 || Math.cos(k.yaw - q0[2]) > -.3) continue;
-      const ek = E0 && E0.cars.includes(k), dx = k.x - c.x, dz = k.z - c.z, a = dx * fx + dz * fz;
+      if (k === c || k.edge || k.hid || Math.abs(k.y - c.y) > 8) continue;
+      const ek = E0 && E0.cars.includes(k); if (Math.cos(k.yaw - q0[2]) > (ek ? .7 : -.3)) continue;   // (one that stands across the road is still the one that c meets)
+      const dx = k.x - c.x, dz = k.z - c.z, a = dx * fx + dz * fz;
       if (a <= 0 || a > look + k.len / 2 + Math.abs(k.v) * 2.5 + (ek ? 120 : 0)) continue;
       if (Math.abs(dx * fz - dz * fx) > (c.wid + k.wid) / 2 + (ek ? 24 : 10)) continue;
       if (a < best) { best = a; k0 = k; }
@@ -86,14 +87,15 @@ Object.assign(Town, {
     for (const full of [1, 0]) for (const x of win ? [] : ko ? [c, k0] : [c]) {
       const y = x === c ? k0 : c, oth = x === c ? other : c.lroom || 0, R = x.route, P = R.path, s = R.s;
       const ahead = best - (c.len + k0.len) / 2 - y.v * y.v / 24 - 6, oMin = full ? need : Math.max(need / 2, need - oth), Lx = this.loLen(x, need);
-      const fwd = Math.min(ahead - Lx - x.len / 2, P.n - 40 - s), back = Math.min(220, s - 6), cand = [];
+      const gap = ahead - Lx - x.len / 2, fwd = Math.min(gap, P.n - 40 - s), back = Math.min(220, s - 6), cand = [];
       for (let d = 0; d <= fwd; d += 3) cand.push([s + d, d]);
       for (let d = 3; d <= back; d += 3) cand.push([s - d, d * 2 + 12]);
       cand.sort((p, q) => p[1] - q[1]);
       for (const [sp, cost] of cand) {
         if (win && cost >= win.cost) break;
         const o = this.placeFits(x, P, sp, need + 2, oMin);
-        if (o != null) { win = { x, sp, o, cost, back: sp < s - .5 }; break; }
+        if (o == null || sp - s > gap - (need - o > .5 ? this.loLen(y, need - o) : 0)) continue;   // (short of the other one, back as well as forward; and where the place is not wide enough for both the other one needs its length to move over)
+        win = { x, sp, o, cost, back: sp < s - .5 }; break;
       }
     }
     if (!win) { E.wait = 1.5; return; }
@@ -166,6 +168,8 @@ Object.assign(Town, {
     if (P.one && c.rdn && R.s > P.n - 500) for (const k of this.cars) if (k !== c && k.route && k.route.path === P && k.route.dead && k.route.s > R.s) lim = Math.min(lim, Math.max(0, k.route.s - 110 - R.s));
     for (const l of P.lights) { const d = l.s - front; if (d > -2 && d < 90) { const g = this.sigState(l.g); if (g === 0 || g === 1 && d > c.v * c.v / 50) lim = Math.min(lim, Math.max(0, d)); } }
     lim = Math.min(lim, Shut.stop(c, P, front));
+    if (c.ywR !== R && c.yw1 != null && c.ywF && c.ywF.P === P) { c.yw1 -= c.ywF.d; c.ywL -= c.ywF.d; c.ywE -= c.ywF.d; c.ywR = R; c.ywF = null; }   // (what was given to it ahead holds on its next way)
+    const lim0 = lim, given = c.yw1 != null && c.ywR === R ? Math.max(0, c.yw1 - R.s) : 1e9; lim = Math.min(lim, given);   // (the ground given to it, 74_town_meet.js)
     const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;
     const B = Pilot.arr(P); if (P.one) this.pass(c, P, R.s, dt); else this.round(c, B, R.s, dt, inLot || st && st.s - R.s < (c.gb ? c.gb.d : 0) + 70);
     const sh = P.one || c.loS != null, W = P.one ? this.loWay(c, P) : sh ? this.avWay(c, B) : B;
@@ -186,7 +190,7 @@ Object.assign(Town, {
         if (k0.units.some(u => Drive.rects(me, x, z, q[2], u))) { gap = Math.max(0, d - 1); why = null; break; }
       }
     }
-    for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) {
+    for (const k of this.cars) if (k !== c && k !== k0 && !k.edge && !(c.ywP && k.ywP && k.units.length < 2) && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
       if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
     }
@@ -204,6 +208,7 @@ Object.assign(Town, {
     });
     if (!c.ram && wd < 1e8 && wd - Math.max(3, rg) < lim) { lim = Math.max(0, wd - Math.max(3, rg)); why = 'wall'; gk = null; }
     c.gb = why === 'wall' ? { d: wd, wall: 1 } : gk ? { d: gap, k: gk } : null;
+    c.ywL = R.s + (lim < given ? lim : lim0);
     if (R.shop && !R.i && !R.at && !inLot && c.gb && Math.abs(c.v) < .5 && (c.gb.wall || this.stood(gk))) { this.shopOff(c); return true; }   // the way in is taken: nobody waits for that in the lane
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
     const si = Math.min(P.n - 1, R.s | 0); let open = !!P.rd; for (let j = si; open && j < Math.min(P.n - 1, si + 60 + c.v * 2.5); j += 4) if (P.vm[j] < 55) open = false;
@@ -218,21 +223,25 @@ Object.assign(Town, {
     }
     if (c.phy && vt > 0) { const lv = Pilot.life(c, W, R.s); if (lv < vt) { vt = lv; why = this.heldBy(c, why); } }
     if (c.pvm) vt = Math.min(vt, c.pvm);
+    if (c.ywZ) vt = Math.min(vt, 7);   // (squeezing by another one, 74_town_meet.js)
     if ((c.pyb === 1 || c.pyb === 2) && !stand) vt = -Math.min(5, Math.sqrt(24 * Math.max(0, R.s - 4)), P.one ? 5 : Math.max(0, this.behind(c) - 1.5) * 2);
-    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, sh && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl } : TOWN_TR);
+    if (c.ywB && !stand && Math.abs(c.v) < 5) vt = -Math.min(4, Math.sqrt(24 * Math.max(0, R.s - 4)), Math.max(0, this.roomBack(c) - 1.5) * 2);
+    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, W, R.s, vt, dt, sh && Town.loCtl ? { thr: PILOT_TR.thr, ctl: Town.loCtl, shoo: false } : TOWN_TR);
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }
     const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
-    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
-    if (R.next && R.rm == null && R.s >= P.n - 34) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
-    if (R.dead) { R.qs = Math.abs(c.v) < .3 ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
-    if (R.rm != null) {
+    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 - c.v * c.v / 16 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.leave(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
+    if (R.next && R.rm == null && R.s >= P.n - 34) { c.route = R.next; if (!c.route.s) c.route.s = Math.min(R.s - (P.n - 34), 33);   // (the way of the town begins there; one that waited for it stands further on)
+      if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
+    if (R.dead) { R.qs = Math.abs(c.v) < .3 && !c.enc ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
+    if (R.out && R.s >= P.n - 1.5) return this.rdGoOn(c, R.out);
+    if (R.rm != null && !R.out) {
       const e = P.n - 1, at = () => ({ x: P.x[e], z: P.z[e], yaw: Math.atan2(P.x[e] - P.x[e - 4], P.z[e] - P.z[e - 4]) }), far = !this.seen(c, p);
-      if (!R.tried && R.s > P.n - 70) { R.tried = 1; if (far) R.lost = 1; else if (!(R.next = this.roadIn(c, null, at()) || this.roam(c, R.rm + 1, at()))) R.stops.push({ s: P.n - 3, t: 1e9, pause: 1, rme: 1 }); }
+      if (!R.tried && R.s > P.n - 70) { R.tried = 1; if (far) R.lost = 1; else if (!(R.next = this.roadIn(c, null, at()) || this.leave(c, at()) || this.roam(c, R.rm + 1, at()))) R.stops.push({ s: P.n - 3, t: 1e9, pause: 1, rme: 1 }); }
       if (R.lost && R.s >= P.n - 14) { if (far) return false; R.lost = 0; R.tried = 0; }
       if (R.next && R.s >= P.n - 1.5) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
-      if (stand && st.rme) { if (far) return false; if ((R.rw = (R.rw || 4) - dt) <= 0) { R.rw = 4; R.rm += 24; if ((R.next = this.roadIn(c, null, at()) || this.roam(c, R.rm + 1, at()))) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; } } }
+      if (stand && st.rme) { if (far) return false; if ((R.rw = (R.rw || 4) - dt) <= 0) { R.rw = 4; R.rm += 24; if ((R.next = this.roadIn(c, null, at()) || this.leave(c, at()) || this.roam(c, R.rm + 1, at()))) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; } } }
       if (R.s > P.n - 1.01) { R.s = P.n - 1.01; c.v = 0; }
     }
     if (R.s >= P.n - (hs ? 3 : 30) && !R.visit && R.rm == null) { if (!c.rdn || hs || !this.seen(c, p)) return false; R.s = P.n - 30; c.v = 0; }
@@ -256,7 +265,14 @@ Object.assign(Town, {
       let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }
       const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y), gb = this.hAt(bx, bz, P, u.y);
       if (kin && u !== c) { if (u.off >= 0) { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; } }
-      else if (kin) { const g = Kin.geo(u), sg = rv && su < rv[1] ? Math.min(back ? R.s + g.wb : R.s + g.af, hi) : R.s + g.af, [gx, gz] = at(sg), e = rv && sg + 1 > hi ? -4 : 1, [hx, hz] = at(sg + e), py = Math.atan2((hx - gx) * e, (hz - gz) * e); Kin.track(u, gx, gz, back ? py + Math.PI : py, !!back, dt); }
+      else if (kin && !back && (c.ywB && c.v < 0 || c.kt && c.kt.bk && c.v < .1)) {   // backing up along its lane (74_town_meet.js): the rear axle leads. (Pushed back by the front one the car folded up and turned about)
+        const g = Kin.geo(u), sg = R.s + g.af - g.wb, [gx, gz] = at(sg), [hx, hz] = at(sg + 1); Kin.track(u, gx, gz, Math.atan2(hx - gx, hz - gz), true, dt); u.kt.bk = 1;
+      }
+      else if (kin) {
+        if (u.kt) u.kt.bk = 0; const g = Kin.geo(u), sg = rv && su < rv[1] ? Math.min(back ? R.s + g.wb : R.s + g.af, hi) : R.s + g.af, [gx, gz] = at(sg), e = rv && sg + 1 > hi ? -4 : 1, [hx, hz] = at(sg + e), py = Math.atan2((hx - gx) * e, (hz - gz) * e), 
+          q = !rv && !g.rs && u.kt && !u.kt.rev && Kin.wide(gx, gz, ...at(R.s + g.ar), u.kt.rx, u.kt.rz, Math.sin(u.yaw), Math.cos(u.yaw));
+        Kin.track(u, q ? q[0] : gx, q ? q[1] : gz, back ? py + Math.PI : py, !!back, dt);
+      }
       else if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
       else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
       u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;

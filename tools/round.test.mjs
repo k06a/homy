@@ -32,7 +32,7 @@ const LIB = `window.RT = { blocks: [], cars: [],
     let next = 0, n = 0;
     for (let t = 0; t < sec; t += 1 / 30) { T.update(1 / 30, p);
       if (t >= next) { next = t + 9; for (const d of [1, -1]) { const x = X0 - d * 200; if (!T.cars.some(k => k.mode === 'lane' && k.dir === d && Math.abs(k.x - x) < 70)) this.lane(d, x, ['car', 'car_mini', 'car_van', 'car_pickup'][n % 4], 300 + n++).v = 12; } }
-      for (const c of T.cars) { if (this.cars.includes(c) || Math.abs(c.x - X0) > 130 || c.edge) continue; if (c.ram) R.ram++;
+      for (const c of T.cars) { if (this.cars.includes(c) || Math.abs(c.x - X0) > 130 || Math.abs(c.z - mid) > 60 || c.edge) continue; /* (the cars of this street, not of a road beyond the houses) */ if (c.ram) R.ram++;
         let m = seen.get(c); if (!m) seen.set(c, m = { x: c.x, d: Math.sign(Math.cos(c.yaw - Math.PI / 2)) || 1, z: [], zmin: 1e9, zmax: -1e9 });
         const d = m.d, own = d === dir; if (Math.abs(c.x - X0) < 4) { m.zmin = Math.min(m.zmin, c.z); m.zmax = Math.max(m.zmax, c.z); }
         if ((m.x - X0 - 12 * d) * d < 0 && (c.x - X0 - 12 * d) * d >= 0) { if (own) { R.by++; R.t.push(+t.toFixed(0)); if (dir > 0 ? m.zmin < mid : m.zmax > mid) R.left++; R.tr.push([c.kind, +m.zmin.toFixed(1), +m.zmax.toFixed(1)]); } else R.other++; }

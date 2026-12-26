@@ -75,6 +75,10 @@ const Kin = {
   },
   // the steering wheel of a car whose driver is not the player: as far as the front wheels are turned
   hands(c) { return -(c.wa || 0) / Vcls.get(c).sa; },
+  // a driver holds the middle of the car in the lane, not its front wheels: in a bend it steers wide by as much as the rear axle cuts in, and
+  // each end is off the line by half of what the rear would be alone (wb² / 2R). (gx, gz) — where the way has the front axle, (px, pz) — where
+  // it has the rear one, (rx, rz) — where the rear one is, s and k — the heading: the way moved sideways for the front axle
+  wide(gx, gz, px, pz, rx, rz, s, k) { const e = Math.max(-3, Math.min(3, (px - rx) * k - (pz - rz) * s)); return [gx + k * e, gz - s * e]; },
   // a vehicle led by one of its axles: (gx, gz) is where the front axle should be (rev: the rear one, backing up), gyaw — the heading of the
   // vehicle there. The other axle trails at the wheelbase. When the leading axle changes (the turn of a car backing out of a parking place)
   // the car stays where it is and closes the gap to the path within a moment. c.kt keeps the two axles.

@@ -2969,6 +2969,33 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   of a town with every stall taken: everybody drives on, nobody stands in the lane, nobody is taken away in sight; one vehicle and two in
   a row at the end of a village track turn round and are on their way back; the rows of both kinds of car make the same car on another
   device; the cost of a leg).
+- **What comes into a town goes out of it.** A lane that began inside the circle of the living cars got no new cars at all, so the roads
+  out of the town the player stands in were empty while the roads into it brought a stream: the town only filled. Now a car with no
+  stall to take leaves by another road (`Town.leave`: the lanes of `rdExits`, chosen by the seed of the car, the same on every device),
+  drives on along it as a car of that road (`rdGoOn`), and stands for the next one its stream would send (`P.got`). What the stream sends
+  beside them is made no nearer to the player than `RD_NEAR` and comes in dissolving. A road shorter than `RD_STUB` has no traffic of its
+  own: a piece between two crossings is a part of the ways through it. Nobody is put on the road where somebody stands (`rdClear`).
+  Tests: `tools/rdstream.test.mjs`, `tools/roadin.test.mjs`, `tools/rdfar.test.mjs`.
+- **Two bodies never want one place: the ground of a street is given out before anybody drives on it.** A car looked at the bodies in its
+  own lane and nowhere else. Two that came to one bend of a narrow street from its two ends touched (a long body swings over the middle
+  of the road), each then had the other in its way, and both stood there for good with a queue behind each: 62 of 75 cars of a small
+  town after three minutes. `Town.giveWay` (`src/game/74_town_meet.js`) gives out the ground ahead five times a second as poses of the
+  body along its way, each kept by one car: first who was let into a crossing already, then who is nearest (a long wait counts), then the
+  lower seed. The laws of it: (1) what was given is never taken back, for a car needs it to stop; (2) nobody is let into a crossing, or
+  into a bend where two long bodies do not pass, unless it can leave it: it waits before it, never in it; (3) those that stand head to
+  head all the same are parted: the one with room behind it backs up, and with room behind nobody they squeeze by at a walk. The bodies
+  asked about are the bodies as they will be: the way of the rear axle after the front one (`Kin.wide`: a driver swings wide so that the
+  middle of the car keeps to the lane; backing up the rear axle leads). It is the reservation of Dresner and Stone (A Multiagent Approach
+  to Autonomous Intersection Management, JAIR 2008), the junctions of SUMO and the conflict areas of VISSIM, with Krauss's safe speed to
+  the end of what is given. Test: `tools/giveway.test.mjs` (a bend, a crossing with streams from four sides, four at one moment, head to
+  head, two on one spot, the same answer whoever is asked first).
+- **A place to pass is one that both can reach.** On a track of one lane one of the two pulls into a place beside it (`Town.passPlan`).
+  Where that place is not wide enough for both, the other one moves over too and needs its own length to do it; the plan counted only
+  the first, took a place four cells off, and the two stood nose to nose for good. The room both need is now asked of every place,
+  forward and back, and nobody who waits for the other takes that wait for the end of its road. Test: `tools/giveway.test.mjs` (track),
+  `tools/rdend.test.mjs` (two in a row).
+  A meeting is one thing of both drivers: it holds until they are past each other, whichever way one of them stands meanwhile
+  (across the road, pushed aside). Test: `giveway`, part 8.
 - **What holds a vehicle up is told by whoever stopped it; a reason nobody gave is not a wall.** A step of a car asks several
   judges how far it may go (the look ahead for bodies in its own way, the look for walls, the driver who leaves people and animals
   room: `Pilot.life`), and what follows a stop (the horn, sending an animal off the road: `Town.shoo`, the ram of a driver whose
@@ -2981,7 +3008,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   body slowed down for: `Occ.avoid`, `c.yw`), and a wall is a wall the look ahead saw. Enforced by
   `tools/rdend.test.mjs` part 5: an animal that stays where it is until a driver sends it off, put at eight places across the
   lane and its edge: every car is past within 45 s, none stands longer than 8 s, none is told of a wall (before: 17 to 42 s
-  standing at one of the places, told of a wall all that time).
+  standing at one of the places, told of a wall all that time). And every driver acts on it, not only those of the streets: a patrol
+  car, a taxi, an ambulance stood before an animal for good, for the sending off was part of the street traffic. It is a part of
+  the driver now (`Pilot.drive`). Test: `tools/pilotcars.test.mjs`.
 - **A way that starts where a car stands eases into its lane.** `Navi.lane` moves the middle line of a road into the lane, and the place a
   car stands at stays the first point, so a way that starts in the middle of the road began with a step straight across it. A fire
   engine 42 cells long, called there, swung its front over the kerb and stood across the street for the whole call. `Navi.slant` spreads

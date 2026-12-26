@@ -1,6 +1,8 @@
 // ---------- town routes, deterministic road streams, urban arrivals and bus door boarding ----------
 // Extends Town (74_town.js) with route paths, inter-settlement road traffic streams (rdTraffic), urban visitor routing (roadIn / roam / rdTurn),
 // and bus stop door boarding via Drive.board / Drive.through.
+const RD_STUB = 160;   // a road shorter than this (cells) joins two others and has no traffic of its own: the cars of a road came out of nowhere on it, one after the other
+const RM_OUT = 1e5, RM_ON = 34;   // Town.leave: the numbers of the ways out among those of roaming; where on the lane of the road the way joins it
 Object.assign(Town, {
   net() {
     if (this._net !== undefined) return this._net;
@@ -184,31 +186,44 @@ Object.assign(Town, {
       const C = RD_CLS[r.cls];
       for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, C.ln); lane++) {
         const P = this.rdPath(r, dir, lane), Q = this.rdQ(P, r, dir, lane), fresh = P.on !== I - 1 || !!E && P.fe !== this.feK; P.on = I; P.fe = this.feK;
-        const R = E ? E.r : Sim.visR(10, 44), see = Sim.visR(10, 32), made = P.made || (P.made = new Set());
+        const R = E ? E.r : Sim.visR(10, 44), see = Sim.visR(10, 32), near = Sim.r(RD_NEAR), inn = Math.hypot(P.x[0] - me.x, P.z[0] - me.z) < see, made = P.made || (P.made = new Set());
         for (const j of made) if (t - j * Q.D > Q.tmax) made.delete(j);
         if (P.due) for (const [j, t0] of P.due) if (t - t0 > RDFAR.due * 2 || t < t0) P.due.delete(j);
         for (let j = Math.floor((t - Q.tmax) / Q.D), j1 = Math.floor(t / Q.D); j <= j1; j++) {
           if (made.has(j) || !this.rdOn(Q, j, t)) continue;
           const J = this.rdCar(Q, j), s = this.rdAt(P, J, t - j * Q.D), i = s | 0; if (i < 0 || s > P.n - 80 || Math.hypot(P.x[i] - p.x, P.z[i] - p.z) > R) continue;
-          if (!fresh && Math.hypot(P.x[i] - me.x, P.z[i] - me.z) < see) continue;
+          // (a lane that starts inside the circle, at the edge of the town the player looks at, sends its cars off like any other: the first are
+          // those that have come to the town and drive on (Town.leave), the rest are made no nearer than RD_NEAR and dissolve in, Vis.see)
+          const d = Math.hypot(P.x[i] - me.x, P.z[i] - me.z), late = !fresh && d < see; if (late && !inn) continue;
+          if (late && P.got > 0) { P.got--; made.add(j); continue; }
+          if (late && d < near) continue;
           // (its far look waited RDFAR.due seconds for it and is gone: the living car does not come either, out of nowhere, with nobody there before)
           const t0 = P.fw && P.due ? P.due.get(j) : null; if (t0 != null && t - t0 >= RDFAR.due) { made.add(j); P.due.delete(j); continue; }
-          if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
+          if (!this.rdClear(P, s)) { if (!late) this.rdWait(P, j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
           if (Shut.at(P.x[i], P.z[i])) continue;
           // (a car that is not made at once, its model is asked of a worker: P.due tells its far look to stay meanwhile, RdFar.frame)
-          if (this.rdMake(P, Q, j, s)) { made.add(j); if (P.due) P.due.delete(j); } else { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); }
+          if (this.rdMake(P, Q, j, s, late)) { made.add(j); if (P.due) P.due.delete(j); } else if (!late) this.rdWait(P, j, t);
         }
       }
     }
   },
+  // is there room for a new car at s of a lane: nobody within 40 cells of the lane, nobody who comes on to it from the town, no body there
+  rdClear(P, s) {
+    const i = clamp(s | 0, 0, P.n - 2), l = Math.hypot(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]) || 1, u = (P.x[i + 1] - P.x[i]) / l, v = (P.z[i + 1] - P.z[i]) / l;
+    return !this.cars.some(k => {
+      const R = k.route; if (R && (R.path === P && Math.abs(R.s - s) < 40 || R.out === P && R.path.n - R.s < 60 && s < 90)) return true;
+      const dx = k.x - P.x[i], dz = k.z - P.z[i], a = dx * u + dz * v; return Math.abs(a) < 40 && Math.abs(dx * v - dz * u) < 11 && Math.abs(k.y - this.hAt(P.x[i], P.z[i], P)) < 8;
+    });
+  },
+  rdWait(P, j, t) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
   rdPeak(cls, lane) { return cls === 1 ? 12 : cls === 2 ? 380 : cls === 3 ? (lane ? 600 : 900) : cls === 4 ? (lane ? 750 : 1000) : 500; },
-  rdOn(Q, j, t) { return hash2(Q.sd, j, 311) <= this.rdShare(this.rdHour(t - j * Q.D)); },
+  rdOn(Q, j, t) { return !Q.stub && hash2(Q.sd, j, 311) <= this.rdShare(this.rdHour(t - j * Q.D)); },
   rdHour(tau) { return Life.hourOf((((Walk.dayT || 0) - tau) % CYC_S + CYC_S) % CYC_S); },
   rdShare(h) { const H = RD_HOURS, a = ((h % 24) + 24) % 24, i = a | 0, f = a - i; return H[i] + (H[(i + 1) % 24] - H[i]) * f; },
   rdQ(P, r, dir, lane) {
     if (P.q) return P.q; const v = Math.min(P.vl || TOWN_VL, 60), G = Math.max(60, v * 3600 / this.rdPeak(r.cls, lane));
-    return P.q = { v, G, D: G / v, sd: Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane, ks: this.rdKinds(r, lane), tmax: P.n / 4 };
+    return P.q = { v, G, D: G / v, sd: Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane, ks: this.rdKinds(r, lane), tmax: P.n / 4, stub: P.n < RD_STUB };
   },
   rdSeed(Q, j) { return (hash2(Q.sd, j, 313) * 4294967296) >>> 0 || 1; },
   rdCar(Q, j) {
@@ -235,10 +250,10 @@ Object.assign(Town, {
     let lo = o.lo | 0; if (T[lo] > tau) lo = 0; const m = T.length - 2; while (lo < m && T[lo + 1] <= tau) lo++; o.lo = lo;
     return lo >= m ? P.n + 1 : lo * 8 + 8 * (tau - T[lo]) / ((T[lo + 1] - T[lo]) || 1);
   },
-  rdMake(P, Q, j, s) {
+  rdMake(P, Q, j, s, late) {
     const J = this.rdCar(Q, j), c = this.addRoute(J.kind, P, clamp(s, 0, P.n - 2), [], { solo: true, seed: J.seed, soft: 1 }); if (!c) return null;   // (the scan comes again: nothing of the car is drawn in a frame)
     c.dv = J.dv; c.vmax = Math.min(J.top, Vcls.get(c).top); c.v = Math.min(c.v, c.vmax); c.rdn = 1; c.rk = P; c.rj = j;
-    for (const u of c.units) { u.far = 1e6; u.whole = 1; }
+    for (const u of c.units) { u.far = 1e6; u.whole = late ? 0 : 1; }
     return c;
   },
   rdGone(c) {
@@ -314,7 +329,7 @@ Object.assign(Town, {
       const V = this.rdJoin(F, r.p);
       const qx = q.x + .5, qz = q.z + .5, m = V.length, fx = V[m - 2] - V[m - 4], fz = V[m - 1] - V[m - 3], fl = Math.hypot(fx, fz) || 1;
       V.push(qx + fx / fl * (c.len * .5 + 2), qz + fz / fl * (c.len * .5 + 2));
-      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
       let sq = W.n - 2, bq = 1e9; for (let i = W.n - 1; i > W.n - 80 && i > 0; i--) { const d = Math.hypot(W.x[i] - qx, W.z[i] - qz); if (d < bq) { bq = d; sq = i; } }
       if (want == null && Urban.blocked(P, W.x, W.z, sq, c.wid / 2 - .5)) { this.roadNo = 'blocked'; continue; }
       const a = q.pl || { x: qx, z: qz }; let sh = null, bd = 160;
@@ -344,7 +359,7 @@ Object.assign(Town, {
     const i0 = n0 - 34, kg = at && at.own ? Kin.geo(c) : null, ax = kg ? Math.max(Math.abs(kg.af), Math.abs(kg.ar)) + 2 : 0;
     const tl = kg ? Math.max(1, c.len * .4, ax) : 0, hn = Math.max(1, c.len * .32, ax) + 1, sx = tl ? Math.sin(q.yaw) : 0, cz = tl ? Math.cos(q.yaw) : 0;
     return {
-      P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), tl, hn,
+      s, P, net, g, ex, ez, via: P0.via || (P0.rd && !P0.rd.town ? P0.rd : null), tl, hn,
       V: tl ? [q.x - sx * tl, q.z - cz * tl, q.x, q.z, q.x + sx * hn, q.z + cz * hn] : in0 ? [q.x, q.z] : [P0.x[i0], P0.z[i0], P0.x[n0 - 18], P0.z[n0 - 18], ex, ez],
       raw: tl || !in0 ? 3 : 1, r0: tl ? 2 : null, vl: Math.min(in0 ? TOWN_VL : P0.vl || TOWN_VL, 40),
     };
@@ -358,7 +373,39 @@ Object.assign(Town, {
     }
     return b;
   },
+  // the lanes of the roads that leave settlement s, each with the number that names it in a row (rtOf): RM_OUT and the hash of its road
+  rdExits(s) {
+    const T = this.w.T, R = s.R + 60, out = [];
+    for (const r of Roads.listAvail(this.w, s.x - R, s.z - R, s.x + R, s.z + R, 1)) if (!r.ring) for (let dir = 0; dir < 2; dir++) {
+      const e = dir ? r.n - 1 : 0; if (Math.hypot(r.px[e] - s.x, r.pz[e] - s.z) > R) continue;
+      const L = this.rdPath(r, dir, 0); if (L.n < RD_STUB) continue; let h = dir; for (let i = 0; i < r.key.length; i++) h = Math.imul(h ^ r.key.charCodeAt(i), 16777619) >>> 0;
+      out.push({ k: RM_OUT + h % 800000, L, r });
+    }
+    return out;
+  },
+  // a car that has come to a town and finds no stall drives on: through the streets to another road of the town (of the seed, the same on
+  // every device), by the road it came only where there is no other. So what the roads bring in they carry out, and the streets hold the
+  // cars of a few minutes; roaming (Town.roam) until out of sight they filled up. code: that road alone
+  leave(c, at, code) {
+    const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F, w = k => hash2(c.seed, k, 3311);
+    const X = this.rdExits(F.s).filter(e => code == null || e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
+    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
+    for (const { k, L } of X.slice(0, 4)) {
+      const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
+      for (let any = 0; any < 2; any++) {
+        const pts = this.rmTo(f[any] || (f[any] = this.rmField(P, net, g, any)), t), r = pts && Urban.lane(pts, null, null, P); if (!r) continue;
+        const V = this.rdJoin(F, r.p); V.push(L.x[0], L.z[0], L.x[18], L.z[18], L.x[RM_ON], L.z[RM_ON]);
+        const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
+        if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || code == null && !any && this.rmSharp(W)) continue;
+        return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k, out: L };
+      }
+    }
+    return this.roadNo = 'no way out along the streets', null;
+  },
+  // on the road out: a car of the road from here on, as one that leaves the home street (Town.rdOut); the stream of the lane sends one less
+  rdGoOn(c, L) { L.got = Math.min(3, (L.got || 0) + 1); c.rj = null; c.rk = null; c.rdn = 1; c.route = { path: L, s: RM_ON, stops: [], i: 0, wait: 0, at: 0 }; c.ps = RM_ON; return true; },
   roam(c, n, at, same) {
+    if (n >= RM_OUT) return this.leave(c, at, n);
     const F = this.rdFrom(c, at); if (!F) return null; const { P, net, g } = F, N = net.N, E = net.E;
     const C = this.rmE(P, net); if (!C.length) return this.roadNo = 'no street to drive on to', null;
     const f0 = this.rmField(P, net, g); let f1 = null;
@@ -369,7 +416,7 @@ Object.assign(Town, {
       const pts = this.rmTo(f0, t) || (it || k >= n + 12) && this.rmTo(f1 || (f1 = this.rmField(P, net, g, 1)), t); if (!pts) continue;
       dear++; const r = Urban.lane(pts, null, null, P); if (!r) continue;
       const V = this.rdJoin(F, r.p); if (V.length < 6) continue;
-      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.via = F.via; W.vl = F.vl;
+      const W = this.pathOf(V, null, F.raw, F.r0); W.rd = { town: 1 }; W.plan = F.P; W.via = F.via; W.vl = F.vl;
       if (Urban.blocked(P, W.x, W.z, W.n, c.wid / 2 - .5) || !it && k < n + 12 && this.rmSharp(W)) continue;
       return { path: W, s: this.rdS0(W, F), stops: [], i: 0, wait: 0, at: 0, rm: k };
     }
@@ -441,7 +488,7 @@ Object.assign(Town, {
     if (B.m) {
       if (!Pilot.man(c, B.m, dt)) return;
       Kin.sync(c, false); c.lo = 0; const s = clamp(Pilot.proj(Pilot.arr(P2), c.x, c.z, B.s, 60, 160), 0, P2.n - 2);
-      c.route = { path: P2, s, stops: [], i: 0, wait: 0, at: 0, back: 1 }; c.ps = s; return;
+      c.route = { path: P2, s, stops: [], i: 0, wait: 0, at: 0, back: P2 === c.rk ? 0 : 1 }; c.ps = s; return;   // (turned back twice: it is on its own lane again, and its row says so, rtOf)
     }
     if (B.j) { const M = B.j.step(PILOT_MS); if (M === undefined) return; B.j = null; if (M) B.m = M; else { B.f = (B.f | 0) + 1; B.t = Math.min(30, 3 * B.f); } return; }
     if (B.t > 0) { B.t -= dt; return; }

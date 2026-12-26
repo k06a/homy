@@ -7,18 +7,6 @@
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
  },
- "rdend:123": {
-  "since": "2026-12-25",
-  "why": "part 1 has the defect of rdstream: too few cars come down the lane in three minutes; in part 2 one of two pickups in a row stands at the end of a village track and does not turn back; part 3 needs a car that has turned back in the traffic of the moment"
- },
- "rdstream": {
-  "since": "2026-12-25",
-  "why": "a real defect: a lane shorter than the circle and the lanes out of the town the player is in get no new cars; with them given, the streets of the town jam in three minutes"
- },
- "roadin": {
-  "since": "2026-12-25",
-  "why": "no traffic in the sample (0 cars seen): the defect of rdstream"
- },
  "sizes": {
   "since": "2026-12-25",
   "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"

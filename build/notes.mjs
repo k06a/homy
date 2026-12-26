@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  757: {
+    ru: [
+      "🚗 Машина, которой в городе негде встать, проезжает его насквозь и уезжает по другой дороге; дороги из города, в котором стоит игрок, больше не пусты",
+      "🚦 Машины больше не въезжают друг в друга на перекрёстках и крутых поворотах: занятый поворот пропускают, а кому не разъехаться, тот сдаёт назад",
+      "🐄 Полиция, такси и скорая больше не стоят без конца перед зверем на дороге: сигналят, и он уходит, как и у всех водителей",
+    ],
+    en: [
+      "🚗 A car that finds no place to park in a town drives through it and leaves by another road; the roads out of the town the player is in are no longer empty",
+      "🚦 Cars no longer drive into one another at crossings and tight bends: a bend that is taken is waited for, and where two cannot pass one of them backs up",
+      "🐄 The police, taxis and ambulances no longer wait for ever for an animal on the road: they sound the horn and it walks off, as with every driver",
+    ],
+  },
   756: {
     ru: [
       "🏛️ В центре городов и сёл теперь стоят дома самих жителей, без храмов и религиозных знаков: ратуша с часами, сторожевая башня под шатровой крышей, барабанная башня, караван-сарай, глиняный замок с зерном, дом коммуны",

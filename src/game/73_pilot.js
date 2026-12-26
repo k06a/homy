@@ -49,7 +49,7 @@ const PILOT_TIERS = [
 const PILOT_LINK = { arc: 4.5, lock: .9, margin: 1, sp: .8, cell: 2, max: 3000 };
 // The street traffic of Town: as PILOT_TR, and it has judged the other vehicles itself (Town.round spaces its cars and sends them round each
 // other; two sets of rules holding one car do not agree on who waits, so until Town.round is folded into Pilot.cars the traffic keeps to its own)
-const TOWN_TR = { thr: PILOT_TR.thr, cars: false };
+const TOWN_TR = { thr: PILOT_TR.thr, cars: false, shoo: false };
 const PILOT_TRAIT = { skill: 1, aggr: .5, care: .5, patience: .5, back: .5, courtesy: .5 };
 // the drivers by trade: a taxi driver backs up and squeezes through like nobody else; the police press on and wait for nobody; a bus driver
 // is calm and gives way; a fire engine is in a hurry but careful (a resident's own car takes the character of its owner, see trait)
@@ -154,6 +154,7 @@ const Pilot = {
   drive(c, W, s, vt, dt, o) {
     c.lw = W; c.ls = s;   // the way ahead: where the turn signals look (79_lamps.js)
     if (c.pk > 0) c.pk -= dt;
+    const want = vt > 1 || c.lk1;   // (it means to go on; or the caller has looked for animals itself and stops for one)
     if (!dt || !this.near(c)) { this.off(c); return null; }
     // the way was moved under the car (playing together, the owner's version of where it is): the old placing eases it over for a moment
     if (c.phy && Math.abs(s - c.ps) > 3) { this.off(c); c.pk = 1; return null; }
@@ -186,6 +187,7 @@ const Pilot = {
       if (need > B * .15) thr = -sg * Math.min(1, need / B * 1.3); else if (v >= PILOT_CRAWL && thr * sg > 0 && v * v > k2 + B * .2 * r) thr = 0;
     }
     Drive.phys(c, thr, st, dt); c.jy = 0; Town.place(c, dt);
+    if (!(o && o.shoo === false)) { const a = !rev && want && Math.abs(c.v) < .5 && Town.heldBy(c); Town.shoo(c, dt, Walk.p, a && a.no ? a : null); }   // an animal in the way: every driver sends it off
     return (c.ps = this.proj(W, c.x, c.z, s + c.v * dt, 4, 4));
   },
   // a manoeuvre (Plan, 73_plan.js): the moves forward and back to (gx, gz, gyaw); null when there is no way there. The search goes through

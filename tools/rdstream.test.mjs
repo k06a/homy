@@ -12,7 +12,7 @@
 //      brings a missing one back where that player has it, on its lane or in the town at the end of its road; a car another player rides
 //      is not made here meanwhile;
 //   5. a lane carries the cars a real road of its kind carries at that hour (rdPeak, rdShare): the morning peak and the night;
-//   4. whoever gives up their seat to the player and gets out has a place to wait (Drive.aside), even with no ground beside the vehicle.
+// (whose the wheel is when a player asks for it: tools/cede.test.mjs)
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,8 @@ await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.tot
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', '"en"'); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, +(process.env.SEED || 20261129));
 await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(3000);
 const fails = [];
+// (the world of this test runs in one script, so no worker can answer in it: a model is drawn where it is asked for)
+await page.evaluate(() => { G.Bake.soft = make => make(); });
 
 // a road into a planned town (as in roadin.test.mjs); the player stands by it, some way before its end
 const town = await page.evaluate(() => {
@@ -46,8 +48,8 @@ if (!town) { console.log('FAIL: no road ends at a planned town'); process.exit(1
 console.log('road into', town); await sleep(6000);
 
 // the lanes in reach forget what they made: a device that has just come here
-const LIB = `window.fresh = () => { const T = G.Town, W = G.Walk, p = W.p, rr = G.Sim.r(900);
-  T.cars = T.cars.filter(c => c.rj == null || W.ride && W.ride.car === c);
+const LIB = `window.fresh = () => { const T = G.Town, W = G.Walk, p = W.p, rr = G.Sim.visR(12, 43);
+  T.cars = T.cars.filter(c => { const stay = c.rj == null || W.ride && W.ride.car === c; if (!stay && c.rk) { c.rk.made = null; c.rk.on = -9; } return stay; });
   for (const r of G.Roads.list(W.w.T, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1)) for (const P of r.tp || []) if (P) { P.made = null; P.on = -9; } };
 window.cars = () => G.Town.cars.filter(c => c.rj != null).map(c => ({ seed: c.seed, kind: c.kind, j: c.rj, x: c.x, z: c.z, s: c.route ? c.route.s : -1, n: c.route ? c.route.path.n : 0, vis: !!(c.route && c.route.visit), lane: c.route && c.route.path === c.rk, rk: c.rk }));
 window.hold = () => { const W = G.Walk, p = W.p, x = p.x, y = p.y, z = p.z; return () => { p.x = x; p.y = y; p.z = z; p.vy = 0; }; }; 1`;
@@ -68,8 +70,8 @@ const one = await page.evaluate(() => {
   const t = G.Wx.clock(), dt = t - t0, at = c => { const Q = c.rk.q; return T.rdAt(c.rk, T.rdCar(Q, c.j), t - c.j * Q.D); };
   // (only the places inside the circle the cars are made in: a car that is on its way out lives on for a while beyond it, to the circle
   // it is taken away at, and a device coming in does not make it there: beyond the circle a car is its far look, rdfar.test.mjs)
-  const eye = G.Sim.eye(W.p), Rm = G.Sim.E ? G.Sim.E.r : G.Sim.r(440), far = c => { const i = Math.max(0, Math.min(c.n - 1, c.at | 0)); return Math.hypot(c.rk.x[i] - eye.x, c.rk.z[i] - eye.z); };
-  const A = cars().filter(c => c.lane).map(c => Object.assign(c, { at: at(c) })).map(c => Object.assign(c, { far: far(c) })), Ain = A.filter(c => c.at < c.n - 80 && Math.abs(c.at - c.s) < 150 && c.far <= Rm - 4);
+  const eye = G.Sim.eye(W.p), Rm = G.Sim.E ? G.Sim.E.r : G.Sim.visR(10, 44), far = c => { const i = Math.max(0, Math.min(c.n - 1, c.at | 0)); return Math.hypot(c.rk.x[i] - eye.x, c.rk.z[i] - eye.z); };
+  const A = cars().filter(c => c.lane).map(c => Object.assign(c, { at: at(c) })).map(c => Object.assign(c, { far: far(c) })), Ain = A.filter(c => c.at < c.n - 80 && Math.abs(c.at - c.s) < 150 && c.far <= Rm - 4 && !A.some(o => o !== c && o.rk === c.rk && Math.abs(o.at - c.at) < 60));   // (two at one place of the stream, a quick one behind a slow one: a device coming in makes the one and the other waits for room)
   // …and a device that comes in at that moment: twice, with different numbers drawn from its own random stream in between
   fresh(); T.rdTraffic(G.Sim.eye(W.p)); const B = cars(), bs = new Map(B.map(c => [c.seed, c]));
   fresh(); for (let i = 0, n = 1 + (Date.now() % 97); i < n; i++) T.R(); T.rdTraffic(G.Sim.eye(W.p)); const B2 = cars();
@@ -97,6 +99,7 @@ for (const l of one.early.slice(0, 6)) fails.push('2: a car of the stream appear
 const flow = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, P = RP, back = hold(), out = {};
   let i0 = 0, bd = 1e9; for (let i = 0; i < P.n; i++) { const d = Math.hypot(P.x[i] - W.p.x, P.z[i] - W.p.z); if (d < bd) { bd = d; i0 = i; } }
+  i0 = Math.min(P.n - 120, i0 + 400);   // (the player stands by the start of the lane, and no car is made within RD_NEAR of him: counted where they all are on their way)
   for (const h of [8, 3]) {
     // (00_util.js: DAY_S 1080 for 7:00 … 21:00, NIGHT_S 360 for the night)
     W.dayT = h >= 7 && h < 21 ? (h - 7) / 14 * 1080 : 1080 + ((h - 21 + 24) % 24) / 10 * 360; for (let f = 0; f < 3; f++) W.update(1 / 30); const h0 = G.Life.h;
@@ -161,20 +164,6 @@ else {
   else if (!net.visit) fails.push('3: the row of a car in the town did not bring it back');
   else { if (!net.visit.vis) fails.push('3: brought back, but not on its way into the town'); if (net.visit.off > (net.on ? 6 : 3)) fails.push(`3: brought back in the town ${net.visit.off} cells off`); }   // (on along the streets: this device takes the way up from where the car is, not from where its leg began, so the body sits on another line)
 }
-// ----- 4. a driver who gives the wheel up always stands somewhere (78_drive.js Drive.aside) -----
-// the car of the road the player took the wheel of stood at the edge of a bridge: no ground beside it, and its driver waited nowhere
-const cede = await page.evaluate(() => {
-  const T = G.Town, D = G.Drive, P = RP, c = T.addRoute('moto', P, P.n - 400, [], { solo: true, seed: 0xc0de }); if (!c) return { err: 'no moto' };
-  const u = c.units[0]; for (let j = 1; j < u.veh.seats.length; j++) if (!u.occ[j]) T.sit(u, j, 'a', 1, 0);
-  const o = u.occ[0], g0 = T.ground, a0 = G.Ground.at; T.ground = () => null; G.Ground.at = () => null;   // (nothing to stand on beside it: over the water by a bridge. Ground.at is what Drive.aside asks)
-  let ok; try { ok = D.cede(u, 0, false); } finally { T.ground = g0; G.Ground.at = a0; }
-  const wp = o && o.wp, out = { ok, full: u.veh.seats.every((s, j) => j === 0 || u.occ[j]), wp: !!wp, dy: wp ? +Math.abs(wp[1] - u.y).toFixed(2) : -1, d: wp ? +Math.hypot(wp[0] - u.x, wp[2] - u.z).toFixed(1) : -1 };
-  T.cars.splice(T.cars.indexOf(c), 1); return out;
-});
-console.log('4. cede:', JSON.stringify(cede));
-if (cede.err) fails.push('4: ' + cede.err);
-else if (!cede.full) fails.push('4: could not fill the seats of the motorcycle to try');
-else { if (!cede.wp) fails.push('4: the driver who gave the wheel up has no place to wait (drawn nowhere)'); else if (cede.dy > 1 || cede.d > 12) fails.push(`4: the driver waits ${cede.d} cells away, ${cede.dy} up or down`); }
 await browser.close();
 if (fails.length) { for (const f of fails) console.log('FAIL ' + f); process.exit(1); }
 console.log('OK');

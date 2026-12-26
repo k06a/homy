@@ -6,6 +6,8 @@
 //  - two whose ways cross, both driven on by what they see, over a sweep of kinds, paces and distances: they never touch, and both are
 //    through in a minute (never the two waiting for each other for good);
 //  - one from the left that is in the place already, or too fast to stop short of it, is waited for all the same;
+//  - an animal that holds the driver up is sent off the road by every caller of Pilot.drive (a patrol car, a taxi, a helper); the traffic of
+//    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -13,8 +15,8 @@ import { VM_FAST } from './vmfast.mjs';
 const src = fs.readFileSync(new URL('../src/game/73_pilot.js', import.meta.url), 'utf8');
 const ctx = vm.createContext({ console, performance });
 vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v, now = () => 0, PLAN_INF = 1;
-const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null };
-` + src + '\n;globalThis.T = { Pilot, Town, PACE: PILOT_PACE };', ctx);
+const Town = { cars: [] }, Occ = { linked: (a, b) => a === b }, Vcls = { get: c => c.vc }, Kin = { geo: c => ({ wb: c.len * .6, ar: -c.len * .3, af: c.len * .3 }) }, Nav = { bodies: [] }, Walk = { w: null }, Drive = { phys() {} };
+` + src + '\n;globalThis.T = { Pilot, Town, Occ, TOWN_TR, PACE: PILOT_PACE };', ctx);
 const { Pilot, Town, PACE } = ctx.T, H = Math.PI / 2;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 30) console.log('FAIL', m); } };
 const KIND = { car: [23.5, 11.5, 26, 21, 44], bus: [59, 14.5, 9, 14, 30], tractor: [20, 11, 12, 16, 20] };   // length, width, acc, brk, top
@@ -35,6 +37,16 @@ const N = way(0, 0, 0);   // my way: north along x = 0
 { const dir = new URL("../src/game/", import.meta.url), own = [];
   for (const f of fs.readdirSync(dir)) fs.readFileSync(new URL(f, dir), "utf8").split("\n").forEach(l => { if (/^\s*\/\//.test(l)) return; for (const m of l.matchAll(/(\w+) = \{[^{}]*\bcars: false[^{}]*\}/g)) own.push(f + " " + m[1]); });
   ok(own.sort().join(", ") === "73_pilot.js TOWN_TR, 79_taxi.js TAXI_OWN", "only the street traffic and the taxi judge the vehicles themselves: " + own.join(", ")); }
+// ---- an animal in the way: sent off by whoever drives; found by a patrol car that stood before one for good ----
+{ const beast = { x: 0, z: 120, no: {} }, P0 = { near: Pilot.near, life: Pilot.life, wall: Pilot.wall, edge: Pilot.edge, cars: Pilot.cars }, O = ctx.T.Occ; let sent = 0;
+  Object.assign(Pilot, { near: () => true, wall: () => 1e9, edge: () => false, cars: () => 1e9 }); Object.assign(Town, { place() {}, heldBy: c => c.wq || c.yw, shoo(c, dt, p, a) { if (a === beast) sent++; } });
+  const run = (o, vt, sense, v = 0) => { const c = car(N, 100, v); sent = 0; O.avoid = () => sense === 'body' ? { who: beast, vx: 0, vz: 0 } : { who: null, vx: 0, vz: 0 }; Pilot.life = q => { q.wq = sense === 'way' ? beast : null; q.lk1 = 1; return q.wq ? 0 : 1e9; };
+    if (sense === 'way' && !vt) Pilot.life(c); for (let i = 0; i < 10; i++) { if (sense === 'way' && !vt) c.lk1 = 1; Pilot.drive(c, N, c.ls, vt, .1, o); } return sent; };
+  for (const [what, o] of [['a patrol car', { thr: 1 }], ['a taxi', { thr: .7 }], ['a taxi that judges the vehicles itself', { thr: .7, cars: false }], ['a helper', undefined]]) {
+    ok(run(o, 20, 'body') === 10, what + ': an animal beside the body is not sent off'); ok(run(o, 20, 'way') === 10, what + ': an animal on the way is not sent off');
+    ok(run(o, 20, '') === 0, what + ': nobody there, somebody sent off'); ok(run(o, 20, 'way', 9) === 0, what + ': sent off while it still rolls'); }
+  ok(run({ thr: .7 }, 0, 'way') === 10, 'a caller that looked for animals itself and stopped for one'); ok(run({ thr: 1 }, 0, 'body') === 0, 'one that is not going anywhere sends nobody off');
+  ok(run(ctx.T.TOWN_TR, 20, 'body') === 0, 'the traffic sends them off itself, once'); Object.assign(Pilot, P0); O.avoid = undefined; }
 // two cars driven on by what they see (the brakes and the pull of their class, a thirtieth of a second a step): [touched, both through, least gap]
 const drive = (A, B, T, vmA, vmB, step) => {
   let touched = false, gap = 1e9; const dt = 1 / 30, mv = (c, vm, o) => { const u = Math.min(vm, look(c, [o])), K = c.vc; c.v = u < c.v ? Math.max(u, c.v - K.brk * dt) : Math.min(u, c.v + K.acc * dt); c.ls += c.v * dt; const a = c.W.at(c.ls); c.x = a[0]; c.z = a[1]; };

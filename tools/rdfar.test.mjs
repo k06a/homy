@@ -88,8 +88,8 @@ const two = await page.evaluate(async () => {
   const W = G.Walk, T = G.Town, F = G.RdFar, p = W.p, back = hold(), key = c => c.rk.fw ? c.rk.fw.id + ':' + c.rj : null;
   const seen = new Map(), o = { made: 0, noFar: [], jump: 0, up: 0, look: [], twins: 0, born: 0, left: 0, lost: [], on: 0 }; let prev = new Map();
   // (what the message of a car out of nowhere tells: when the makers of the stream tried it, and whether it was made before and taken away)
-  const was = new Map(), log = new Map(), mk = T.rdMake, gone = T.rdGone; let fr = 0;
-  T.rdMake = function (P, Q, j, s) { const c = mk.call(this, P, Q, j, s), k = T.rdSeed(Q, j), L = log.get(k) || []; log.set(k, L); if (L.length < 6) L.push(`${c ? 'made' : 'tried'} at frame ${fr}`); return c; };
+  const was = new Map(), log = new Map(), inn = new Set(), mk = T.rdMake, gone = T.rdGone; let fr = 0;
+  T.rdMake = function (P, Q, j, s, late) { const c = mk.call(this, P, Q, j, s, late), k = T.rdSeed(Q, j), L = log.get(k) || []; log.set(k, L); if (c && late) inn.add(c); if (L.length < 6) L.push(`${c ? 'made' : 'tried'} at frame ${fr}`); return c; };
   T.rdGone = function (c) { const L = log.get(c.seed); if (L && L.length < 6) L.push(`gone at frame ${fr}`); return gone.call(this, c); };
   for (const c of T.cars) if (c.rj != null) seen.set(c.seed, c);
   for (let f = 0; f < 30 * 75; f++) {
@@ -102,6 +102,7 @@ const two = await page.evaluate(async () => {
       if (seen.has(c.seed)) continue; seen.set(c.seed, c); o.made++;
       // (a lane that begins inside the circle: its car was never outside, so it has no far look; the makers put it in where it leaves the circle of sight, Sim.visR(10, 32), as rdTraffic does with every car)
       if (k && !was.has(k) && Math.hypot(c.rk.x[0] - p.x, c.rk.z[0] - p.z) < (G.Sim.E ? G.Sim.E.r : G.Sim.visR(10, 44)) && Math.hypot(c.x - p.x, c.z - p.z) > G.Sim.visR(10, 32) - 20) { o.born++; continue; }
+      if (inn.has(c) && !c.units[0].whole && Math.hypot(c.x - p.x, c.z - p.z) > 290) { o.inn = (o.inn || 0) + 1; continue; }   // (it set off inside the circle, from the town the player is at: made no nearer than RD_NEAR, and it dissolves in)
       const q = k && prev.get(k); if (!q) { const e = c.rk.fw && c.rk.fw.es.find(e => e.j === c.rj), t0 = c.rk.due0 && c.rk.due0.get(c.rj), tc = G.Wx.clock(); o.noFar.push(`${c.kind} ${Math.hypot(c.x - p.x, c.z - p.z).toFixed(0)} away at frame ${f}, at ${Math.round(c.route.s)} of ${c.rk.n}, ${e ? 'listed, on its lane for ' + (tc - e.t0).toFixed(1) + ' s' : c.rk.fw ? 'not listed' : 'a lane with no far look'}; ${(log.get(c.seed) || ['never tried']).join(', ')}; the last far look ${[...was].filter(([k, v]) => k === key(c)).map(([k, v]) => 'at frame ' + v)[0] || 'never'}`); continue; }
       o.jump = Math.max(o.jump, Math.hypot(q[2] - c.x, q[4] - c.z)); o.up = Math.max(o.up, Math.abs(q[3] - c.y)); if (q[6] !== c.kind || q[7] !== c.seed) o.look.push(`${q[6]} became ${c.kind}`);
     }
@@ -129,11 +130,11 @@ if (two.lost.length) fails.push(`2: a car that left the circle did not go on as 
 if (two.on > 70) fails.push(`2: a car that left the circle goes on ${two.on} cells from where it was`);
 
 // ----- 11. a car nobody could make in time is given up, both looks of it -----
-// (the first asking for each car gets no model, and the time it has waited is set past RDFAR.due: its far look goes, and it is not made in plain sight at the next asking)
+// (the first asking for each car gets no model, and the time it has waited is set past RDFAR.due: its far look goes, and it is not made in plain sight at the next asking; one that sets off inside the circle has no far look to give up)
 const eleven = await page.evaluate(async () => {
   const raf = window.requestAnimationFrame, held = []; window.requestAnimationFrame = f => { held.push(f); return 0; }; await new Promise(r => setTimeout(r, 60));
   const W = G.Walk, T = G.Town, F = G.RdFar, back = hold(), mk = T.rdMake, o = { asked: 0, gone: 0, late: [] }, asked = new Map(), seen = new Set(T.cars.filter(c => c.rj != null).map(c => c.seed)); let old = [];
-  T.rdMake = function (P, Q, j, s) { const k = P.fw && P.fw.id + ':' + j; if (!k || asked.has(k)) return mk.call(this, P, Q, j, s); asked.set(k, G.Wx.clock()); old.push([P, j]); return null; };
+  T.rdMake = function (P, Q, j, s, late) { const k = P.fw && P.fw.id + ':' + j; if (!k || late || asked.has(k)) return mk.call(this, P, Q, j, s, late); asked.set(k, G.Wx.clock()); old.push([P, j]); return null; };
   for (let f = 0; f < 30 * 15; f++) {
     if (f % 6 === 5) { const t0 = performance.now(); do await new Promise(r => setTimeout(r, 4)); while ((G.Bake.jobs.size || F.pend.size) && performance.now() - t0 < 300); }
     W.update(1 / 30); back();
