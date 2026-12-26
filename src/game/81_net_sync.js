@@ -127,7 +127,7 @@ const NetSync = Object.assign(Net, {
     const P = this.peers.get(this.role === 'host' ? g : 'host'), L = P && P.link;
     if (!L || L.dead || L.l !== l || L.g !== g) {
       if (k !== 3 && (this.role === 'guest' ? g === this.gid : this.ok.has(g))) {
-        this.rlOut({ g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, dead: false }, 3, 0);
+        this.rlOut({ g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, dead: false, best: [] }, 3, 0);
       }
       return;
     }

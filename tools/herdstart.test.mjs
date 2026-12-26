@@ -20,7 +20,7 @@ import puppeteer from 'puppeteer-core';
 import { TOWN } from './shots/lib.mjs';
 import { COST_REF, PAGE_GAUGE } from './cost.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SEED = +(process.env.SEED || 20261129), LONG = +(process.env.LONG || 20), WHOLE = +(process.env.WHOLE || 150);
+const SEED = +(process.env.SEED || 20261129), LONG = +(process.env.LONG || 20), WHOLE = +(process.env.WHOLE || (process.env.GITHUB_ACTIONS ? 450 : 150));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

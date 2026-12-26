@@ -40,7 +40,7 @@ if (!BS.length) { console.log('FAILED: no road bridge high over what is under it
 let r = null;
 for (const B of BS) {
   await page.evaluate(B => { const W = G.Walk, p = W.p; if (W.tp) W.act('tp'); p.x = B[0] + .5; p.z = B[1] + .5; p.y = B[2] + 30; p.vy = 0; if (!p.fly) W.act('fly'); }, B);
-  await page.waitForFunction(B => [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60], [120, 0], [-120, 0], [0, 120], [0, -120]].every(([a, b]) => G.Town.loaded(B[0] + a, B[1] + b)), { timeout: 180000, polling: 500 }, B); await sleep(5000);
+  await page.waitForFunction(B => [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60], [120, 0], [-120, 0], [0, 120], [0, -120]].every(([a, b]) => G.Town.loaded(B[0] + a, B[1] + b)), { timeout: process.env.GITHUB_ACTIONS ? 720000 : 180000, polling: 500 }, B); await sleep(5000);
   r = await page.evaluate(async B => {
     const { Walk: W, Taxi, Ground, Town, Navi } = G, T = W.w.T, p = W.p, out = { log: [] }, nap = () => new Promise(r => setTimeout(r, 1));
     T.at(B[0], B[1]); const e = T.dk.find(e => e.d <= 2), r = e.r; let i0 = e.i, i1 = e.i; while (i0 > 0 && r.br[i0 - 1] >= .5) i0--; while (i1 < r.n - 1 && r.br[i1 + 1] >= .5) i1++;

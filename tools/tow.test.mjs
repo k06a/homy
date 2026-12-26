@@ -81,9 +81,9 @@ const PAGE = () => {
       return { ...r, ...p, y0, out: !!u, by: u ? +(u.hk.y - Y).toFixed(2) : +(b.y - Y).toFixed(2), bz: +(b.z - Z).toFixed(1) };
     },
     water() {
-      sky(); clear(); fill(X - 8, Y - 4, Z - 46, X + 8, Y - 1, Z - 20, 0); fill(X - 8, Y - 4, Z - 46, X + 8, Y - 2, Z - 20, water);   // a pond 3 deep
+      sky(); clear(); fill(X - 8, Y - 4, Z - 56, X + 8, Y - 1, Z - 20, 0); fill(X - 8, Y - 4, Z - 56, X + 8, Y - 2, Z - 20, water);   // a pond 3 deep, longer than the car on every side
       for (let z = Z - 20; z > Z - 26; z--) fill(X - 8, Y - 4, z, X + 8, Y - 4 + Math.floor((z - (Z - 26)) / 2), z, B.stone);   // a sloping bank
-      const b = car('car', X + .5, Y + 2, Z - 36, 0, 4545); b.mode = 'park'; run(240); const y0 = +(b.y - Y).toFixed(2), wet = D.wet(b.x, b.y + .5, b.z);
+      const b = car('car', X + .5, Y + 2, Z - 39, 0, 4545); b.mode = 'park'; run(240); const y0 = +(b.y - Y).toFixed(2), wet = D.wet(b.x, b.y + .5, b.z);
       const a = truck(X + .5, Z - 4.5, 0), r = winch(a, 1200), p = pull(a, 2400), u = lifted(a);
       return { ...r, ...p, y0, wet, out: !!u, bz: +((u || b).z - Z).toFixed(1) };
     },

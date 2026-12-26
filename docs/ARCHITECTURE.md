@@ -881,6 +881,9 @@ sign on the big map).
   `SKEW_N` (8) is the clock, which is the clock filter of NTP (the sample of the least delay among the last eight). Before, every
   message moved the clock, and one that waited two seconds for a frame took the clock two seconds off. The general rule: what is
   measured over a way that can only add delay is read from its best sample, never averaged. Test: `tools/skew.test.mjs`.
+- **A message over a link that is gone gets an answer.** A device that hears a link it does not have says so over the same relay
+  (`Net.rlIn`, `src/game/81_net_sync.js`), and the sender closes its end at once: the reset of TCP (RFC 9293, 3.10.7.1). Without the
+  answer the sender talks into nothing until its patience ends. Test: `tools/rlbye.test.mjs`.
 - **What belongs to the whole world is one for every player and has one author: the owner of the world (admin).** Anton, 2026-12-02:
   the weather is the same for every player and only the admin changes it. The weather follows from the seed and the world clock
   (`src/game/25_wx.js`), so the clock is part of it: the time of day (🌙 jump), the pace of the clock and the weather chosen in ☰ are
@@ -5980,6 +5983,11 @@ transient surface marks while obeying both simulation determinism and the zero-m
   from save and network deltas.
 
 Test: `tools/relax.test.mjs`.
+
+**The last save wins.** The living world (`Ent.pack`) goes to a quick store at every save and to a slow one (IndexedDB) one write at a
+time. A save asked for while the slow one is writing is never dropped: the newest waits and goes in after it, the ones between are left
+out, and nothing is written for a world that was deleted meanwhile (`Save.ent`, `Save.entPut`, `src/game/75_save.js`). Tests:
+`tools/entsave.test.mjs`, `tools/tow.test.mjs` (part `save`).
 
 ### Split-Worker Stripped Bundle, Far-LOD Greedy Meshing, Instancing and Column Scoping
 

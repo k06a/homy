@@ -31,7 +31,13 @@ async function page() {
   await pg.evaluate((P) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(20261129); }, TOWN);
   await pg.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(2000);
   await pg.evaluate(() => G.Game.play()); await pg.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(3000);
-  await pg.waitForFunction(() => { const s = G.Walk.w.meta.spawn; return [[140, 200], [-140, -200], [140, -200], [-140, 200], [0, 200], [0, -200]].every(q => G.Town.loaded(s.x + q[0], s.z + q[1])); }, { timeout: 60000, polling: 500 }).catch(() => console.log('(land not loaded)'));
+  // the land under the stands (the ways of arena.lib.mjs; the streamer keeps no more than 12 columns round the start): over cells of land that is not there a stand's humps are not met as they are built, and the
+  // same car jumps .37 s instead of .1 s. The streamer is asked for it by hand (the view of a small page ends before it).
+  const near = await pg.evaluate(async ms => {
+    const w = G.Walk.w, s = w.meta.spawn, t = performance.now(), all = () => { for (let z = -168; z <= 168; z += 8) for (let x = -128; x <= 112; x += 8) if (!G.Town.loaded(s.x + x, s.z + z)) return false; return true; };
+    let ok = false; while (!(ok = all()) && performance.now() - t < ms) { w.update(s.x, s.y, s.z, 280, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } return ok ? Math.round(performance.now() - t) : -1;
+  }, process.env.GITHUB_ACTIONS ? 900000 : 240000);
+  if (near < 0) { console.log('the land under the stands did not come in time'); await browser.close(); process.exit(1); } console.log('land in ' + near + ' ms');
   await pg.evaluate(() => { G.Walk.update = () => {}; G.Town.update = () => {}; window.requestAnimationFrame = () => 0; return 1; });   // nothing else moves or draws: only the stands step the world
   await pg.evaluate(lib);
   return [browser, pg];

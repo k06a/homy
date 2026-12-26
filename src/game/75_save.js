@@ -107,10 +107,15 @@ const Save = {
     if (this.cp && !this.id && t - this.cpT > 20000) this.mirror();
   },
   ent() {
-    const w = Walk.w; if (!this.id || !w || !w.inf || Game.state !== 'walk' || this.entBusy) return;
+    const w = Walk.w; if (!this.id || !w || !w.inf || Game.state !== 'walk') return;
     let d; try { d = Ent.pack(w); } catch (e) { console.error(e); return; }
     store.set('ent.' + this.id, d);
-    this.entBusy = true; const done = () => { this.entBusy = false; }; DB.put(this.id + '.e', d).then(done, done);
+    if (this.entBusy) { this.entNext = [this.id, d]; return; }   // the slow store is still writing: the newest goes in after it, none is lost
+    this.entPut(this.id, d);
+  },
+  entPut(id, d) {
+    const done = () => { const n = this.entNext; this.entNext = null; this.entBusy = false; if (n) this.entPut(n[0], n[1]); };
+    this.entBusy = true; DB.put(id + '.e', d).then(done, done);
   },
   pos() {
     const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return;
@@ -380,7 +385,7 @@ const Save = {
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },
-  forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
+  forget(id) { if (this.entNext && this.entNext[0] === id) this.entNext = null; store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
   async remove(id) { this.forget(id); try { await Promise.all([DB.del(id), DB.del(id + '.e'), DB.del('vs.' + id)]); } catch (e) {} },
   // ---- export / import ----
   enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : ArrayBuffer.isView(v) ? { $ta: v.constructor.name, b: u16b64(v) } : v); },
