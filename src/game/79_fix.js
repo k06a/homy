@@ -74,8 +74,9 @@ const Fix = {
   },
   // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
   // a block put down (was = 0) by a crash is debris. A command keeps its site, so a collapse that comes a moment later joins it ----
-  rec(cmd, from) {
-    const w = Walk.w; if (!this.on || !w || !w.inf || !w.T || Net.ro) return;
+  rec(cmd, from) { for (const _ of this.recG(cmd, from, 1e9)); },
+  *recG(cmd, from, cut) {   // (cut: so many rows a step)
+    const w = Walk.w, n = (cmd.rec || cmd).length; if (!this.on || !w || !w.inf || !w.T || Net.ro) return;   // (n: the rows that come while the steps run bring their own call)
     const R0 = cmd.rec || cmd, T = w.T, t = [0, 0, 0, 0, 0], R = R0 instanceof Recs ? { length: R0.length, at: i => { t[0] = R0.x(i); t[1] = R0.y(i); t[2] = R0.z(i); t[3] = R0.was(i); t[4] = R0.to(i); return t; } } : { length: R0.length, at: i => R0[i] }; let s = cmd.rec ? this.cmds.get(cmd) : null;   // a command keeps its changes in typed arrays (Recs, 68_hist.js), the pickaxe gives plain rows
     if (s && (this.sites.indexOf(s) < 0 || s.ph >= 3)) s = null;   // (a site that is being finished takes nothing new)
     if (!s) {   // does anything here count?
@@ -91,8 +92,10 @@ const Fix = {
       if (!s) return;
       if (cmd.rec) this.cmds.set(cmd, s);
     }
+    if (n - from > cut) yield;
     let add = 0;
-    for (let i = from; i < R.length; i++) {
+    for (let i = from; i < n; i++) {
+      if (i > from && !((i - from) % cut)) { yield; if (this.sites.indexOf(s) < 0 || s.ph >= 3) return yield* this.recG(cmd, i, cut); s.rs = null; s.dirty = 1; }   // (a site that was finished meanwhile takes no more: the rest is a new one)
       const r = R.at(i), x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z) && (r[3] || !this.plant(r[4]))) continue;   // on the lot: only a fallen tree
       if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (z < s.z0) s.z0 = z; if (z > s.z1) s.z1 = z; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
       if (!r[3]) { const k = Crash.ck(x, y, z); s.rub.add(k); this.debAdd(k); } add++;

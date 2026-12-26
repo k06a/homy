@@ -45,6 +45,7 @@ try {
     return { fwd: dx * Math.sin(y0) + dz * Math.cos(y0), side: dx * Math.cos(y0) - dz * Math.sin(y0), turn: Math.atan2(Math.sin(p.yaw - y0), Math.cos(p.yaw - y0)) } })()`);
   { const r = await walk({ KeyW: true }, 1, 2); assert(r.fwd > 10 && Math.abs(r.side) < r.fwd * .2 && Math.abs(r.turn) < .01, 'W goes forward where the body faces (here down-right on the screen): ' + JSON.stringify(r)); }
   { const r = await walk({ KeyS: true }, 1, 2); assert(r.fwd < -5 && Math.abs(r.turn) < .01, 'S goes back: ' + JSON.stringify(r)); }
+  await ev('run(1)');   // (a flying body glides on for a moment after the walk back)
   { const r = await walk({ KeyD: true }, .3, 2); assert(r.turn < -.6 && Math.hypot(r.fwd, r.side) < 2, 'D turns the body to its right where it stands: ' + JSON.stringify(r)); }
   // the side arrows turn the body the player sees: it faces the player's own turn where it stands, and walking back it keeps facing ahead
   { const r = await ev(`(() => { const W = G.Walk, p = W.p, d = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); p.yaw = 2; run(.3); const me = W.me, out = {};
@@ -85,7 +86,9 @@ try {
     B.setPlay(true); B.zoom(B.zt * 1.5); out.play3 = B.play; B.zoom(B.zt * 3); out.play4 = B.play;
     document.querySelector('#bmap [data-bm=game]').click(); out.play5 = B.play; out.land = B.land;
     B.setPlay(false); document.querySelector('#bmap [data-bm=find]').click(); out.fOn = B.fOn; for (let i = 0; i < 400 && B.fi < B.fc.length; i++) B.findTick(); out.n = B.fl.length; out.towns = B.fst.length; out.first = B.fl[0].n; out.rows = document.querySelectorAll('#bmap .bmsl .btn').length;
-    const t = B.fst[0]; if (t) { B.goTo(t); out.goto = [B.cx === t.x && B.cz === t.z, B.follow, B.fOn]; } return out })()`);
+    const t = B.fst[0]; if (t) { B.goTo(t); window.GT = t; } return out })()`);
+  // (the map glides to a place of the list in under a second of real time, BigMap.panTo, in steps of its own frames)
+  for (let i = 0; i < 80 && !md.goto; i++) { await new Promise(r => setTimeout(r, 250)); md.goto = await ev(`(() => { const B = G.BigMap; return window.GT && B.cx === GT.x && B.cz === GT.z ? [true, B.follow, B.fOn] : null; })()`); }
   console.log('modes', JSON.stringify(md));
   assert(md.stick && md.joy && md.play1 && md.joy0, 'a finger in the corner of the thumb is the joystick and stays in play');
   assert(!md.stick2 && md.play2 === false && md.follow === false && Math.abs(md.cx) > 1, 'a finger dragging the map elsewhere: the map, moved by the finger');

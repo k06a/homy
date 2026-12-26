@@ -11,6 +11,7 @@ import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { NODRAW, DRAW } from './shots/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, biome: 'meadow', town: 1, roof: 'any', style: 'any', site: [], furnish: 1 };
 const PART = process.env.PART || '', on = p => !PART || PART.split('+').includes(p);
@@ -81,8 +82,10 @@ try {
     // every tool with its row of options (⛏️ ➖ 3×3×3 ➕ 📐 Область is the longest), on foot and flying: no button touches another and none leaves the screen
     // (the wings beside crouch stood on the pickaxe row of an iPhone and hid 📐)
     const q0 = await ev(`G.Quality.lock`); await ev(`G.Quality.lock = 0; 1`);   // layout only: the smallest picture keeps software rendering fast
+    await ev(NODRAW);   // …and nothing is drawn at all: only where the buttons lie is asked
     for (const [w, h] of [[320, 568], [375, 667], [430, 838], [667, 375]]) { mark('tools ' + w + '×' + h); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(300); for (const lh of [0, 1]) for (const fly of [0, 1]) for (const m of ['add', 'del', 'boom']) {
       await ev(`(() => { const W = G.Walk; G.I18N.set('ru', true); if (!!W.lh !== !!${lh}) W.act('m-hand'); if (!!W.p.fly !== !!${fly}) W.act('fly'); W.setMode('${m}'); G.Build.dig = 3; W.refreshSub(); W.layoutHud(); return 1; })()`); await sleep(200);
+      await ev(`new Promise(r => { let n = 2; const f = () => n-- ? requestAnimationFrame(f) : r(1); f(); })`);   // (a row that grew after that is laid out anew in the next frame, and a frame drawn in software takes longer than the wait)
       const o = await ev(`(() => { const h = G.Walk.hud, q = (n, s) => [...h.querySelectorAll(s)].map(e => [n + ' ' + (e.dataset.act || e.dataset.mode || e.dataset.hold || e.textContent.trim().slice(0, 9)), e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0);
         const R = [...q('hands', '#tools .btn'), ...q('sub', '#sub .btn, #sub .digv'), ...q('acts', '#acts .btn, #acts > .selname'), ...q('zoom', '#zoom'), ...q('top', '#tr > *'), ...q('map', '.mmw, .mmz')], o = [], s = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
         for (const [n, r] of R) if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) o.push(n + ' [' + s(r) + '] leaves the screen');
@@ -90,7 +93,7 @@ try {
         return o; })()`);
       assert.deepEqual(o, [], `${w}×${h} ${lh ? 'left' : 'right'} hand, ${m}${fly ? ', flying' : ''}`);
     } }
-    await ev(`G.Quality.lock = ${q0}; 1`);
+    await ev(DRAW); await ev(`G.Quality.lock = ${q0}; 1`);
     await ev(`(() => { const W = G.Walk; G.I18N.set('en', true); if (W.lh) W.act('m-hand'); if (W.p.fly) W.act('fly'); W.setMode('look'); return 1; })()`);
   }
   for (const half of ['menu1', 'menu2']) if (on(half)) {

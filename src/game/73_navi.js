@@ -662,6 +662,16 @@ const Navi = {
     const a = P[lo], b = P[lo + 1], d = C[lo + 1] - C[lo], f = d > 0 ? (s - C[lo]) / d : 0;
     return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), i: lo };
   },
+  // The way of a car that stands on the road, in the middle of it, goes into its lane at a slant. The lane begins across the road from the
+  // place (its first point is the place itself, the next lies in the lane beside it), and a car that stands along the road cannot drive
+  // straight across: a fire engine 42 cells long swung over the kerb and stood there for the whole call. Only where every point left out
+  // lies within a lane's offset of the slant, so no corner is cut and nothing off the road is driven over. len: how long the slant is
+  slant(l, len = 48) {
+    const P = l.pts, a = P[0]; if (l.L < len * 1.5) return l;
+    const q = this.at(l, len), dx = q.x - a[0], dz = q.z - a[1], d = Math.hypot(dx, dz) || 1; let k = 1;
+    for (; l.cum[k] <= len; k++) if (Math.abs((P[k][0] - a[0]) * dz - (P[k][1] - a[1]) * dx) / d > NAVI_SLANT) return l;
+    return this.line([a, [q.x, q.z], ...P.slice(k)]);
+  },
   // a line driven the other way
   back(l) { return this.line(l.pts.slice().reverse()); },
   // keep right: every point but the two ends moves to the right of the way by its third number (the lane of its road or street; none: not
@@ -851,6 +861,7 @@ const Navi = {
 const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'skateboard', 'longboard', 'roller_skates', 'horse', 'unicorn', 'camel', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
 const NAVI_REACH = 2400;   // how far from an end of the way a road is still looked for (cells, 480 m); beyond, the way is a straight line
 const NAVI_ONRD = 40;   // an end of a car's way this near a road (cells) is on it: the way keeps to the roads
+const NAVI_SLANT = 14;   // the most a slant from the middle of a road into its lane leaves out to one side (cells; a lane lies 12 off at most), Navi.slant
 // (NAVI_CARW = 3 is declared in 00_util.js so town street planning in workers shares the exact threshold)
 const NAVI_LIM = { g: .35, f: 3 };   // what a vehicle takes off the roads when its class is not named: the slope it climbs (rise over run), the water it fords (cells)
 const NAVI_KEEP = 20000;   // a stretch off the roads that was found is good for this long (ms): blocks set meanwhile are the driver's to see

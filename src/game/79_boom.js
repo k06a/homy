@@ -222,7 +222,7 @@ const Boom = {
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
       let I = null; if (w && C.length > 1) { const m = 2 * Math.max(...C.map(d => BOOM.R(d.n))) + 1; I = w.insts.filter(i => { if (!i || !i.it || !i.it.model) return false; const b = Cmd.ibox(i); return b[3] >= ax - m && b[0] <= bx + m && b[5] >= az - m && b[2] <= bz + m && b[4] >= ay - m && b[1] <= by + m; }).sort(this.ord); }
       try { for (const d of C) { try { yield* this.blastG(d, I); } catch (e) { console.error('boom', e); } } } finally { BoomCore.box = null; }
-      this.ph = 'flush'; yield; Crash.flush();
+      yield; this.ph = 'flush'; Crash.flush();
     }
   },
   lamp(d, on) { const w = Walk.w; if (d.lamp) { d.lamp.id = on ? w.bid(MAT.glow, '#ff3020') : w.bid(MAT.metal, '#2a2a30'); d.lamp.s = d.lamp.s0 = on ? .3 : .2; Crash.dirty = true; } },
@@ -305,7 +305,7 @@ const Boom = {
     this.ph = 'clear'; for (let i = 0; i < n0; i += BOOM.cut) { Flood.cur = cmd; try { w.clear(i || n0 > BOOM.cut ? cells.subarray(i, i + BOOM.cut) : cells, true); } finally { Flood.cur = null; } if (i + BOOM.cut < n0) yield; }   // (the edits travel with the number of this command: the other devices keep the water they run into the hole in its record)
     this.ph = 'water'; for (let i = 0; i < n0; i += BOOM.cut) { yield; Flood.cur = cmd; try { Flood.holed(w, cells, i, Math.min(n0, i + BOOM.cut)); } finally { Flood.cur = null; } }
     this.ph = 'fling'; yield* this.flingG(fl, cx, cy, cz, R, cmd, sd);
-    this.ph = 'push'; yield; cmd.grow(0); cmd.rec.pack(); Build.push(cmd);   // (the share of the ball that turned to dust leaves no room behind)
+    yield; this.ph = 'count'; yield* cmd.growG(0, BOOM.cut); yield; this.ph = 'push'; cmd.rec.pack(); Build.push(cmd);   // (the share of the ball that turned to dust leaves no room behind)
   },
   // The steps of undo a blast leaves in the history are made here, never inside blast: a closure made there keeps the whole context of
   // blast alive (V8 keeps one context a function for all its closures), with the cell lists of the ball, 22 MB at the top power, for as

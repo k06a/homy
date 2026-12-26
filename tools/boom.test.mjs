@@ -88,9 +88,11 @@ try {
     await until('G.Walk.w.insts.filter(Boolean).length > 20', 'the things of the home');   // (they come later than the world does)
     // on the biggest thing within 40 cells of where the player starts (the start itself is a bare floor in some plans)
     const s = await ev(`(() => { const s = G.Walk.w.meta.spawn, V = i => i.d[0] * i.d[1] * i.d[2], L = G.Walk.w.insts.filter(i => i && Math.hypot(i.x - s.x, i.z - s.z) < 40 && Math.abs(i.y - s.y) < 6).sort((a, b) => V(b) - V(a)), i = L[0]; return [i.x + (i.d[0] >> 1), i.y, i.z + (i.d[2] >> 1)] })()`), all = `G.Walk.w.insts.filter(Boolean).map(i => [i.it.id, i.x, i.y, i.z, (i.it.cut || []).join('.')].join()).sort().join(' ')`, n0 = await ev(all);   // (a thing that lost some of its cubes goes on as the rest of it: it is another thing, not one less)
+    const h2 = await ev('G.Hist.at');
     await ev(`G.Boom.add(${s}, 3, .2, true); 1`); await ev('run(10.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
     const n1 = await ev(all), whole = new Set(n1.split(' ')), broke = n0.split(' ').filter(i => !whole.has(i)); assert(broke.length > 0, 'furniture breaks'); console.log('furniture broken or cut: ' + broke.length);
-    await ev('G.Build.undoLast(); 1'); assert.equal(await ev(all), n0, 'undo gives the furniture back');
+    // (a vehicle that breaks something meanwhile, the works truck of scene 4 on its way home, is a step of its own after the blast)
+    await ev(`(() => { while (G.Hist.at > ${h2}) G.Build.undoLast(); return 1; })()`); assert.equal(await ev(all), n0, 'undo gives the furniture back');
     console.log(`cars burn, get repaired, get wrecked; things broken ${broke.length}; all undone`);
   }
   // 5. nothing hangs over a hole
@@ -109,7 +111,7 @@ try {
     // the car of the crater: a small one (13 cells long: its wheels stand well within the mouth of a crater of power 6 eleven cells down,
     // about 17 cells across) on flat open ground away from the other cars and the table, found by looking, not at a place of the lot
     // (a car longer than the mouth, or one end on higher ground, rests on the rim: Boom.pass lets a parked car down onto the highest ground under its wheels)
-    const t0 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))), b = G.Cmd.ibox(t); window.TT = t; window.TB = new Set(G.Cmd.cells(w, t).filter((v, k) => (k & 3) === 3));   // (the blocks its cubes are made of)
+    const t0 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && i.it.id === "garden_table"), b = G.Cmd.ibox(t); window.TT = t; window.TB = new Set(G.Cmd.cells(w, t).filter((v, k) => (k & 3) === 3));   // (the blocks its cubes are made of)
       const tx = (b[0] + b[3]) >> 1, tz = (b[2] + b[5]) >> 1, gh = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 1 && !w.solid(x, y - 1, z)) y--; return y; }, open = (x, z, y) => { for (let k = -10; k <= 10; k++) for (let i = -10; i <= 10; i++) { const X = x + i, Z = z + k, id = w.get(X, y - 1, Z); if (gh(X, Z) !== y || !id || w.transp[id] === 2) return false; for (let Y = y; Y < y + 14; Y++) if (w.solid(X, Y, Z)) return false; } return true; };
       let at = null; for (let r = 0; r < 120 && !at; r += 3) for (let a = 0; a < 24 && !at; a++) { const x = Math.round(8 + r * Math.cos(a * Math.PI / 12)), z = Math.round(40 + r * Math.sin(a * Math.PI / 12)); if (z > -50 && z < 0 || Math.hypot(x - tx, z - tz) < 40 || [C1, C2].some(c => Math.hypot(c.x - x, c.z - z) < 30)) continue; if (open(x, z, gh(x, z))) at = [x, z, gh(x, z)]; }
       if (!at) return 'no flat open ground for the car'; window.CC = car(at[0] + .5, at[1] + .5, Math.PI / 2, 'car_mini', 2); CC.y = at[2]; G.Town.place(CC, 0); window.CY = CC.y;
@@ -117,7 +119,7 @@ try {
     assert(typeof t0 === 'number', t0);
     const cy = []; for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); cy.push(await ev('Math.round(CC.y * 100) / 100')); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); let low = 0, hang = 0; for (const c of G.Hist.list.slice(H0, G.Hist.at)) if (c.e === '🧨') { const R = c.rec; for (let i = 0; i < R.length; i++) if (TB.has(R.to(i)) && w.get(R.x(i), R.y(i), R.z(i)) === R.to(i)) { if (R.y(i) < TT.y) low++; if (G.Crash.loose(w, R.x(i), R.y(i), R.z(i))) hang++; } }
+    const t1 = await ev(`(() => { const w = G.Walk.w, t = w.insts.find(i => i && i.it.id === "garden_table"); let low = 0, hang = 0; for (const c of G.Hist.list.slice(H0, G.Hist.at)) if (c.e === '🧨') { const R = c.rec; for (let i = 0; i < R.length; i++) if (TB.has(R.to(i)) && w.get(R.x(i), R.y(i), R.z(i)) === R.to(i)) { if (R.y(i) < TT.y) low++; if (G.Crash.loose(w, R.x(i), R.y(i), R.z(i))) hang++; } }
       return [t ? t.y : null, low, CC.y, G.Town.cars.includes(CC), CY, CC.mode, !!CC.burn, CC.dmg, CC.vy, G.Ground.at(CC.x, CC.z, CC.y), G.Ground.at(CC.x, CC.z, CY), (() => { const fx = Math.sin(CC.yaw), fz = Math.cos(CC.yaw), hl = CC.len * .35; return [G.Ground.at(CC.x + fx * hl, CC.z + fz * hl, CC.y + 1), G.Ground.at(CC.x - fx * hl, CC.z - fz * hl, CC.y + 1), G.Drive.buried(CC, CC.x, CC.z, CC.yaw), [-1, 0, 1].map(k => G.Ground.drop(CC.x + fx * hl * k, CC.z + fz * hl * k, CC.y + 1, 72))]; })(), hang] })()`);
     assert.equal(t1[t1.length - 1], 0, 'none of the cubes of the table hangs in the air');
     // a thing is matter (tools/thing.test.mjs): the table lost its footing and came down as the ground beside it did, as cubes that lie in
@@ -128,7 +130,7 @@ try {
     // and backed into a fence, one run in four) is a step of its own, not a part of a blast: every step since the blasts is taken back
     const hs = await ev(`(() => { const o = G.Hist.list.slice(H0, G.Hist.at).map(c => c.e); while (G.Hist.at > H0) G.Build.undoLast(); run(.2); return o; })()`);
     assert.equal(hs.filter(e => e === '🧨').length, 2, 'one step of the history for each blast: ' + hs.join(' '));
-    const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t === TT, CC.y - CY] })()`);
+    const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && i.it.id === "garden_table"); return [t.y, t === TT, CC.y - CY] })()`);
     assert(t2[0] === t0 && t2[1] && Math.abs(t2[2]) < .01, 'the undo of the steps since the blasts puts the table and the car back: ' + t2 + ' (the table was at ' + t0 + '; the steps: ' + hs.join(' ') + ')');
     console.log(`a pit: bottom ${r[1]} under ${r[0]}; the table ${t0} -> ${t1[0]}, the car ${t1[4]} -> ${t1[2]}; undone`);
   }

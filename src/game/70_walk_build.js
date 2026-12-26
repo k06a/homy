@@ -454,7 +454,9 @@ const WalkHud = Object.assign(Walk, {
     }
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => { if (!this.hudRaf) this.hudRaf = requestAnimationFrame(() => { this.hudRaf = 0; this.layoutHud(); }); });
-      for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h));
+      // (#sub too: a longer name on a tool's button widens its row while #bottom stays as wide as the hand row under it, and the column of
+      // the hand stood on 📐 until something else moved)
+      for (const q of ['#bottom', '#sub', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h));
       ro.observe(h); this.hudRO = ro;
     }
     addEventListener('resize', () => this.layoutHud());

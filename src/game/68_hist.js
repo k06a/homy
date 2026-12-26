@@ -141,11 +141,13 @@ const Cmd = {
   diff(e, kind = 'del') {
     return { e, n: '', kind, box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0, ops: [], tq: 0,
       // ops: the things some cubes of which it changed (Cmd.swap; tq: how many cubes) and whatever else is not a block: done before the blocks, undone after them
-      grow(from) {
+      grow(from) { for (const _ of this.growG(from, 1e9)); },
+      // … in steps of cut rows (the ball of a blast has 44 000 of them: half a frame's work in one piece)
+      *growG(from, cut) {
         const R = this.rec, b = this.box, n = R.length;
-        for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
-        this.cells = n;
-        if (this.kind === 'del' && typeof Fix !== 'undefined') Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
+        for (let i = from; i < n; i++) { if (i > from && !((i - from) % cut)) yield; const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
+        this.cells = n; if (n - from > cut) yield;
+        if (this.kind === 'del' && typeof Fix !== 'undefined') yield* Fix.recG(this, from, cut);   // a road or a house of the world broken: the builders will come (79_fix.js)
         this.n = this.kind === 'del' ? tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out + this.tq) : this.kind === 'paint' ? tr('Блоки покрашены: {0}', 'Blocks painted: {0}', n + this.tq) : tr('Блоки поставлены: {0}', 'Blocks placed: {0}', n);
       },
       do(w) {

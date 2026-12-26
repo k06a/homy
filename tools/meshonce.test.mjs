@@ -95,7 +95,8 @@ try {
       r.reads = reads;
       // a mesh made before this renderer came is read from the first card once
       const old = meshes().find(x => x.bytes >= 64 && !x._wb); reads = 0; const bo = old && G.Wgpu.vbo(old); if (old) G.Wgpu.vbo(old); r.oldReads = reads; C.forEach((c, i) => { c.prototype.read = rds[i]; });
-      r.joined = same(await card2(b1, want.length), want); r.patched = same(await card2(bm, A2.length), A2); r.old = !old || same(await card2(bo, old.bytes), old.read(0, old.bytes));
+      const ob = old && old.read(0, old.bytes), oc = old && card2(bo, old.bytes);   // (both in this step: a mesh of the living world may be made anew, longer, while a copy is awaited)
+      r.joined = same(await card2(b1, want.length), want); r.patched = same(await card2(bm, A2.length), A2); r.old = !old || same(await oc, ob);
       r.gl = same(q.read(0, want.length), want) && same(m.read(0, A2.length), A2); r.held = held(q) + held(m) + (old ? held(old) : 0); q.free(); m.free();
       const val = await dev.popErrorScope(); r.val = val ? val.message : null; r.glErr = G.dbg.gl.getError(); r.sum = sum();
       return r;
