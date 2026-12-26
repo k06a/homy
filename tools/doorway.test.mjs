@@ -26,6 +26,7 @@
 // before the door. The sheds of gardens open into their gardens and are looked at by tools/gardens.test.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { load, fakeLand, walkTown, what } from './doors.test.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), cmd = process.argv[2] || 'test';
@@ -37,7 +38,19 @@ const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242
 // the gate are only measured: GW=100 shows 13 % and 20 % of the doors of towns and cities with something across the way)
 const MAX = { step: [0, 0, 0], ahead: [.004, .005, .004], way: [0, 0, 0], front: [.006, .005, .007] };   // (gw 139: ahead 2 / 7 / 1, way none, front 4 / 7 / 3 doors of 707 / 1688 / 519)
 const n = [0, 0, 0], bad = { step: [0, 0, 0], ahead: [0, 0, 0], way: [0, 0, 0], front: [0, 0, 0] }, by = {}, own = {}, t0 = performance.now(); let towns = 0, pics = 0;
+// The whole run is a quarter of an hour of one core on a runner, and a slow one once took longer than a job may (25 minutes). So the worlds
+// are dealt to HANDS processes (HAND=k takes every HANDS-th world from k on), each counts its doors, and the shares are judged over all of
+// them together as before: a share of one hand's few doors would say nothing. One world asked for by name, a list or a map stays here.
+const HANDS = 3, HAND = process.env.HAND == null ? -1 : +process.env.HAND, deal = HAND < 0 && cmd === 'test' && seeds.length > HANDS && !process.env.PIC && !process.env.HERE;
+if (deal) for (const r of await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise((res, rej) => {
+  let o = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, HAND: k }, stdio: ['ignore', 'pipe', 'inherit'] });
+  c.stdout.on('data', d => { o += d; }); c.on('error', rej); c.on('close', code => { const l = o.split('\n').find(l => l.startsWith('HAND ')); if (code || !l) rej(new Error(`the worlds of hand ${k} were not looked at (exit ${code}): ${o.slice(-600)}`)); else res(JSON.parse(l.slice(5))); });
+})))) {
+  towns += r.towns; r.n.forEach((c, k) => { n[k] += c; }); for (const c in bad) r.bad[c].forEach((a, k) => { bad[c][k] += a; });
+  for (const [to, from] of [[by, r.by], [own, r.own]]) for (const k in from) to[k] = (to[k] || 0) + from[k];
+}
 for (const [i, seed] of seeds.entries()) {
+  if (deal || HAND >= 0 && i % HANDS !== HAND) continue;
   const site = SITES[i % SITES.length], T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
     const s = X.Settle.cell(T, gx, gz).s; if (!s) continue; towns++;
@@ -90,6 +103,7 @@ for (const [i, seed] of seeds.entries()) {
     }
   }
 }
+if (HAND >= 0) { console.log('HAND ' + JSON.stringify({ towns, n, bad, by, own })); process.exit(0); }
 let fail = 0;
 // the ground kept free of trees before a door (Settle.doorRect) lies on the side the door is on, before its middle
 if (GW >= 147) for (let d = 0; d < 4; d++) {
