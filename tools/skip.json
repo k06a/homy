@@ -15,6 +15,10 @@
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
  },
+ "locktaxi": {
+  "since": "2026-12-26",
+  "why": "on a runner an event of the owner comes up to 78 ticks late: 38 ticks of 1380 differ before the correction, or the guest's car is drawn 317 cells behind for 21 ticks"
+ },
  "mem:computer": {
   "since": "2026-12-25",
   "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
