@@ -7,10 +7,6 @@
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
  },
- "railx": {
-  "since": "2026-12-25",
-  "why": "one road bridge over a railway stands 4.4 cells under its decided height (seed 99 river, -3449,1640): a junction holds the road"
- },
  "rdend:123": {
   "since": "2026-12-25",
   "why": "part 1 has the defect of rdstream: too few cars come down the lane in three minutes; in part 2 one of two pickups in a row stands at the end of a village track and does not turn back; part 3 needs a car that has turned back in the traffic of the moment"
@@ -27,25 +23,13 @@
   "since": "2026-12-25",
   "why": "cities have 1.33 times the buildings of towns, 1.5 is the rule: which gives way is a question"
  },
- "stroad": {
-  "since": "2026-12-25",
-  "why": "one station of 65 (Rosenfeld on a trunk line, seed 987654321 at 42441,11017) has the bed of the railway where its road begins"
- },
  "taxi": {
   "since": "2026-12-25",
   "why": "two marks of a tour: the taxi cannot come nearer than 22 cells to one, and leaves its passenger 2396 cells off the other"
  },
- "venue:3": {
-  "since": "2026-12-25",
-  "why": "3 shops of 96 miss a norm of the plan, 2 % are allowed: a very wide stair hall leaves them a narrow run"
- },
  "vislandfade": {
   "since": "2026-12-25",
   "why": "1129 pixels of far land are not the exact voxels in the end"
- },
- "water:seam": {
-  "since": "2026-12-25",
-  "why": "water hangs over 52 columns at a cliff by a lake (seed 20261129)"
  },
  "weave": {
   "since": "2026-12-25",

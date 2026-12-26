@@ -246,6 +246,18 @@ if (want('climb')) {
       });
     }
     ok(n >= 12 && dy <= 2 && !up, 'blocks set in the way of a jump: the animal comes down before them', { n, dy: +dy.toFixed(2), up, far }); }
+  // no jump carries a body into a column with no room for it (walls.test, seed 20261129: a wolf cut the corner of a wall. The columns
+  // of the line were rounded to one a step, and the body starts from where it stands in its cell, not from the middle): jumps in a
+  // yard of random pillars, from random places of a cell, are asked at every frame
+  { let k = 5, n = 0, cut = 0, far = ''; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    for (let i = 0; i < 500; i++) {
+      const T = [ri(-3, 3), ri(-3, 3)], up = ri(1, 5); if (!T[0] && !T[1]) continue;
+      const S5 = stage(w => { for (let q = 0; q < 16; q++) { const x = ri(-3, 3), z = ri(-3, 3); if ((x || z) && (x !== T[0] || z !== T[1])) w.fill(x, G, z, x, G + ri(3, 14), z, ID.stone); } w.fill(T[0], G, T[1], T[0], G + up - 1, T[1], ID.stone); });
+      const q = S5.add('pet_cat', 0, 0, { own: 1 }), hh = Math.max(1, Math.min(4, Math.ceil(q.ht))); if (!S5.Etho.arc(S5.w, 0, G, 0, T[0], G + up, T[1], hh, 0)) continue;
+      S5.hour(10); S5.p.x = -60; q.x = rnd() * .98 + .01; q.z = rnd() * .98 + .01; q.hp = { p: [[T[0] + .5, G + up, T[1] + .5, 2]], i: 0, goal: 'perch' }; q.em = 'path'; q.go = false; q.j = null; q.wait = 9; n++;
+      for (let t = 0; t < 40; t++) { if (q.j) S5.Etho.air(q, 1 / 30); else if (!t) S5.Etho.walk3(q, 1 / 30); else break; if (inside(S5, q)) { cut++; far = [i, T, up, q.x.toFixed(2), q.y.toFixed(2), q.z.toFixed(2)].join(' '); break; } }
+    }
+    ok(n >= 60 && !cut, 'no jump cuts the corner of a wall', { n, cut, far }); }
   { const S3 = stage(w => { for (let i = 0; i < 6; i++) w.fill(10 + i * 3, G, -6, 40, G + 2 + i * 3, 6, ID.stone); }), g = S3.add('goat', 2, 0); S3.hour(10); S3.p.x = -60; let top = 0, jm = 0;
     for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
     ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }

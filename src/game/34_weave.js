@@ -93,6 +93,7 @@ const Weave = {
   pad(T, s, x, z, h) {
     let V = s.wv; if (!V) { V = this.make(T, s); T.nat(x, z); } else s.wt = Settle.now;   // making it sampled other points: restore the fields of this one
     const d = Vill.d(V, x, z); if (d >= VIL_SK) return false;
+    if (d > 0 && s.y < WL && h < WL && T.gw >= SET_DAM_GW) return Vill.dam(T, d, h);
     if (d > 0 && h < WL - .5) return false;   // the water round a town stays (its edge is a quay, not a filled shore)
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;

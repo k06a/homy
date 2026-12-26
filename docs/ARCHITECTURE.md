@@ -965,11 +965,14 @@ sign on the big map).
   the work list alone (`Fix.grow`, breadth-first from the intact rim in bands of `FIX.band` cells, on what rests on a block before
   what only leans on one; each round gives every builder one cell, a builder with none in a round waits), so every device builds
   in the same order. A beginning nothing leads to (a lamp whose pole fell with it) is counted (`job.loose`), not hidden. The same
-  holds in the hands: a builder does not set a block whose support is another builder's and not set yet (`Fix.held`). Prior art:
+  holds in the hands: a builder does not set a block whose support is another builder's and not set yet (`Fix.held`), and for the clock
+  that writes what the builders are late with (`Fix.work`): each of them is late by his own time, so their shares are not at one place
+  of the order, and a block waits as long as somebody whose cells come before it is behind. An order made for a common pace holds
+  only while the pace is common; whoever writes out of step asks for the support itself. Prior art:
   the TERMES builders (Werfel, Petersen, Nagpal, Science 2014: a structure is only extended where the new block is supported and
   reachable), the build front of NASA's ARMADAS, the rule of Dwarf Fortress that a construction needs an adjacent supported tile.
   Tests: `tools/fixgrow.test.mjs` (a wall, a deck between piers, which the old order by height fails, a tower, a hollow house, 300
-  random bodies, a crater of 310 000 holes), `tools/fixhand.test.mjs` (in the game: no block set without a standing neighbour).
+  random bodies, a crater of 310 000 holes, the clock behind builders who are late by different times), `tools/fixhand.test.mjs` (in the game: no block set without a standing neighbour).
 - **The builders work with their hands; nothing flies.** A block gets to its place in a builder's arms: an armful lifted from the
   heap the blast left (`Fix.lift`: the fallen block leaves the heap when he takes it) or taken from the bed of the truck, carried on
   foot, set where his hands reach (`Fix.within`, `FIX.reach`); debris goes the other way, into the truck. What is higher than his
@@ -1100,7 +1103,10 @@ around holds it. Three things follow, for every generator that sets a level or m
   never goes under the water of its place, so the bank that held a lake still holds it. "Dry before it" is the land as the earthwork
   found it, not only as nature made it: a levelled lot over the shallows that the skirt of a cutting then dips into stays dry (measured
   against nature alone, half of its columns were drained and half flooded, water over dry land along a line). A levelled place is
-  drained only when it is itself what lies under the level. A deck stands over its water: where the heights held
+  drained only when it is itself what lies under the level. A settlement keeps the law of a way (`Vill.dam`, worlds since `SET_DAM_GW`):
+  where a street of a town of the basin runs out through the rim, under the level of a lake of the top, the ground of the town is
+  drained and the lake stands behind a bank a cell over it, which falls away to the bed (before it the lake lay over half of the
+  street and stood beside the other half as a wall 40 cells high; `water:seam`, the world "cliff + lake"). A deck stands over its water: where the heights held
   at the ends leave a road under the level, it is no bridge but a way between banks. And whoever shapes a road after its heights
   are settled keeps what a junction holds: a span with a held point (`r.hd`, `Span.force`) is no pontoon, whose deck comes down to
   the water (`Span.pick`, worlds since `SP_HELD_GW`): a dirt road and a loop crossed on the level 7 cells over a river, the pontoon
@@ -2150,7 +2156,9 @@ driver stays within 1 cell of the plan at even and uneven frame rates. `tools/ra
   station's town, which takes its end over like any road's (`Roads.into`) and runs a street to it. Through the ring road of a city it
   passes by a roundabout, as every road of that city does. A halt in the country has no town: its road runs on to the nearest
   settlement, laid over the land as the home street's roads are (`Roads.bend`), and starts on that settlement's side of the
-  tracks (a halt has a platform on either side), so it never comes round over its own platform. **The forecourt is the
+  tracks (a halt has a platform on either side), so it never comes round over its own platform. The kerb there is the kerb of that side:
+  at a terminus the platform stands beside the axis of the line, so the bed reaches farther on the other side of the tracks, and the road
+  starts beyond it (`RL_KERB_GW`; it began 12 cells inside the bed). **The forecourt is the
   station's**: the axis of the road ends at the kerb of the bed, and where the round end of a road reaches on over the bed of a
   railway the bed keeps its cells (`Span.apply`), so no asphalt lies on a platform or in a hall. A car serves a station at that kerb
   (`Rail.door`): the critic of reach drives there, not to the middle of the platform, from which a hall may stand 160 cells along. It is a road of the one net (`Roads.cand` lists it,
@@ -2848,7 +2856,10 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   flew its arc to the end whatever happened: blocks set in its way in the middle of the jump held the body (`Nav.keep`) while the arc
   put it back into them every frame, and one of those frames ended on top of the wall, eight cells up (a squirrel, one step in some
   300 000 of `tools/walls.test.mjs`). The rest of the arc (`Etho.arc`) is asked for again every frame of the jump; when it is shut the
-  animal comes down where it is and thinks again. Test: `tools/etho.test.mjs` climb (blocks set in the way of a jump).
+  animal comes down where it is and thinks again. The arc asks every column that its straight line crosses, and since a body starts from
+  where it stands in its cell and not from the middle, a frame of the jump (`Etho.air`) also asks the column it is about to enter: no
+  room there at that height, and the animal comes straight down (a wolf flew through the corner of a wall). Tests: `tools/etho.test.mjs`
+  climb (blocks set in the way of a jump; jumps in a yard of random pillars).
 - **What a frame does to a body is one walk, and the walls round a body are one shape.** `Nav.keep` checks the move of a frame over the
   voxels and then keeps the body its radius off the walls (`Nav.wall`). The two were checked one by one, and the push took every cell of
   a wall for a thing of its own: each pushed off its own nearest point, so the cells beside the nearest one of a flat wall shoved a body
@@ -2885,7 +2896,9 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   wide shallow unit, or before a stair core in the middle of its unit (4 of 140 venues against the norm, `venue:3` red on main at build
   509). From gw 101 (`VP_WIDE_GW`) a unit 24 cells wide or more keeps a shallower floor (13 cells at least) and the strip gets its 7.
   A generator that cannot fit everything shrinks what scales (a floor, a yard, a row of seats) and keeps what the place is for. Test:
-  `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count).
+  `tools/venue.test.mjs` (the norms of the plan, at most 2 % of the venues that count). From gw 149 (`VP_END_GW`) a strip beside a wide
+  stair hall, too narrow for a cubicle with a way past it, gives its far end from wall to wall to the toilet: what is short of width
+  is divided along its length.
 - **Nobody is put out of a vehicle; a full one lets nobody in.** Anton (2026-12-03): the game is as peaceful as it can be. Nobody dies;
   a driver or a passenger whose seat is asked for moves over to a free one, a vehicle with no free place cannot be got into, and on a
   scooter or a horse the former rider rides on as the second one. It is one law for whoever asks for a seat, the player, another
@@ -4183,6 +4196,11 @@ Design and migration: `docs/WORLDGEN.md`.
     fixed points with a clearance and a greatest grade first, the free ones after. A decision somebody cannot carry out is never
     left with the one who cannot; it goes one level up, to whoever still has room. Tests: `tools/rail.mjs test` (`Rail.ctl` on a
     made road and track), `tools/railx.test.mjs` (that crossing by name: decided and built heights agree).
+  - *A junction beside tracks asks the tracks* (worlds since `XP_PAST_GW`): a level junction of two roads took the height of the land.
+    Six points on one of the two crossed a track 8 cells lower: too far for a level crossing, so a bridge was decided, and from the
+    junction its ramp reached 4 cells less than the bridge needs. The junction now lies where the road still comes to the tracks on
+    the level (`Rail.meet`, as the lower road of a grade separation did already) or a storey over or under them (`Rail.past`), and it
+    holds both roads, also where the two are one corridor and the lesser of them is the one that crosses the tracks. Test: `tools/railx.test.mjs` (seed 99, river).
   - *The plan of a loop is a simple polygon, and a way round an obstacle keeps it one* (`Rail.cuts`, worlds since `RL_MEET_GW`): a
     loop goes round a settlement by the corners of its box, the shortest way that is clear of the box. The nearest corner may lie
     on the far side of the plan, and the loop then went round the settlement and back across itself: level with itself, a few

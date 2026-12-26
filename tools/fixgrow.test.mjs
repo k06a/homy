@@ -11,7 +11,9 @@
 //  5. holes nothing leads to are not counted (loose), or holes something leads to are;
 //  6. the order of main before this rule (thirds along the long side, the lowest first) would pass the check of 1 on the deck
 //     (the check must catch the defect it was written for);
-//  7. a crater of 300 000 holes takes longer than 3 s.
+//  7. a crater of 300 000 holes takes longer than 3 s;
+//  8. the clock that writes the cells its builders are late with (Fix.work) writes one before the cell of another builder it builds on:
+//     each builder is late by his own time (he waited for a way), so the shares are not at the same place (red on slow machines).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -120,6 +122,23 @@ const check = (name, L, holds, want = {}) => {
   if (n !== cells.length) say(`crater: ${n} of ${cells.length} holes given`);
   if (m > cells.length / FIX.crew * 1.1 + 50) say(`crater: ${m} rounds for ${cells.length} holes: the builders wait where they could work`);
   console.log(`crater: ${cells.length} holes in ${ms} ms, ${m} rounds`);
+}
+// 8. the clock behind three builders who each lost another time
+{
+  let s = 777; const R = () => (s = Math.imul(s, 1103515245) + 12345 >>> 0) / 4294967296; let air = 0, want = 0, n = 0, left = 0, runs = 0;
+  for (let t = 0; t < 60; t++) {
+    const cells = [], W = 6 + (R() * 20 | 0), H = 3 + (R() * 10 | 0), D = 1 + (R() * 4 | 0); for (let x = 0; x < W; x++) for (let y = 1; y <= H; y++) for (let z = 0; z < D; z++) if (R() < .9) cells.push([x, y, z, 1]);
+    const L = list(cells), G = grow(L, (x, y, z) => y <= 0), set = new Set(), N = L.length / 5, m = Math.max(...G.parts.map(q => q.length)), r = m / 200;
+    const J = { L, src: new Int32Array(N).fill(-1), r: r / 30, m, parts: G.parts.map(q => ({ q, i: 0 })) }, V = { ph: 2, job: J, crew: t % 5 ? G.parts.map(() => ({ lag: R() * 40 })) : null };
+    const own = { one: Fix.one, held: Fix.held }, touches = (x, y, z) => NB.some(d => y + d[1] <= 0 || set.has(K(x + d[0], y + d[1], z + d[2])));
+    Fix.held = touches; Fix.one = (v, j) => { const x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2]; if (!touches(x, y, z)) air++; set.add(K(x, y, z)); n++; return true; };
+    ctx.LOCK = { HZ: 30 }; ctx.Net = { det: 0 }; ctx.Save = { touch() {} };
+    for (let k = 0; k < 400; k++) { if (t % 5 === 0 && k < 100) { for (const P of J.parts) P.i = 0; } else for (const P of J.parts) P.i = Math.min(P.q.length, Math.floor(k * r)); if (k > 330) V.ph = 3; Fix.work(V, V.crew ? 1 : 0); }
+    Object.assign(Fix, own); want += G.loose + G.edges; left += N - set.size; runs++;
+  }
+  if (air > want) say(`the clock behind late builders: ${air} of ${n} blocks set in the air (${want} beginnings nothing leads to)`);
+  if (left) say(`the clock behind late builders: ${left} cells never written`);
+  console.log(`the clock behind late builders: ${n} blocks of ${runs} walls, ${air} in the air, ${want} beginnings nothing leads to`);
 }
 if (bad.length) { console.error('FAIL\n' + bad.join('\n')); process.exit(1); }
 console.log('fixgrow.test: ok');

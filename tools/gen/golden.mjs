@@ -157,6 +157,10 @@ export const WORLDS = [
   { seed: 20261311, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 147 },
   // gw 148: a village of the land of mushrooms, its trees with leaves of foliage (34_settle.js CAP_LEAF_GW)
   { seed: 777, type: 'cottage', site: ['island'], biome: 'meadow', gh: 14, gl: 13, gw: 148 },
+  // gw 149: a settlement under the water beside it stands behind a bank (34_vill.js SET_DAM_GW), a junction beside tracks asks them (35_xing.js
+  // XP_PAST_GW), the road of a halt starts at the kerb of its side (35_track.js RL_KERB_GW)
+  { seed: 20261129, type: 'cottage', site: ['cliff', 'lake'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
+  { seed: 99, type: 'cottage', site: ['river'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

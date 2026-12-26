@@ -581,10 +581,15 @@ const Etho = {
     return true;
   },
   // the arc of a jump is free: the cells over the start, over the line and over the landing, up to the top of the arc plus the body (hh
-  // cells tall); from the part u of its way on
+  // cells tall); from the part u of its way on. Every column that the straight line crosses is asked: a line of a cell across and two
+  // along was once rounded to one column a step, and the body flew through the corner of the wall beside it (tools/etho.test.mjs)
   arc(w, x0, y0, z0, x1, y1, z1, hh, u) {
     const top = Math.max(y0, y1) + 1, n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
-    for (let i = Math.floor(u * n); i <= n; i++) { const X = x0 + Math.round((x1 - x0) * i / (n || 1)), Z = z0 + Math.round((z1 - z0) * i / (n || 1)), yb = i === 0 ? y0 : i === n ? y1 : Math.min(y0, y1) + 1; if (!Ground.clear(w, X, Z, yb, top + hh)) return false; }
+    let pX = NaN, pZ = NaN;
+    for (let i = Math.floor(u * n) * 4; i <= n * 4; i++) {
+      const t = n ? i / n / 4 : 1, X = Math.floor(x0 + .5 + (x1 - x0) * t), Z = Math.floor(z0 + .5 + (z1 - z0) * t); if (X === pX && Z === pZ) continue; pX = X; pZ = Z;
+      const yb = X === x1 && Z === z1 ? y1 : X === x0 && Z === z0 ? y0 : Math.min(y0, y1) + 1; if (!Ground.clear(w, X, Z, yb, top + hh)) return false;
+    }
     return true;
   },
   // following the 3D way, a point at a time
@@ -620,17 +625,27 @@ const Etho = {
     if (d < .06 && Math.abs(q[1] - c.y) < .05) { c.y = q[1]; h.i++; }
     return true;
   },
+  // the place on the arc of a jump at its time, and the part of the way behind
+  fly(j) {
+    const u = Math.min(1, j.t / j.T), lin = j.y0 + (j.y1 - j.y0) * u, peak = j.top - (j.y0 + j.y1) / 2;
+    return [j.x0 + (j.x1 - j.x0) * u, lin + peak * 4 * u * (1 - u), j.z0 + (j.z1 - j.z0) * u, u];
+  },
+  // a jump that cannot go on: straight down to the floor under the body
+  fall(c) {
+    const g = Drop.under(c.x, c.z, c.y), y1 = g == null ? c.y : Math.min(g, c.y), h = c.y - y1;
+    c.hp = null; c.em = null; c.j = { x0: c.x, y0: c.y, z0: c.z, x1: c.x, y1, z1: c.z, top: (c.y + y1) / 2 + h / 4, t: 0, T: .05 + Math.sqrt(h) * .12, dn: 1 };
+  },
   // in the air
   air(c, dt) {
     // a wall came up on the way of the jump: the animal comes down where it is and thinks again. (The arc went on through the wall while
     // Nav.keep held the body before it, and at the end the body was put on top of the wall, eight cells up in one frame)
-    if (!c.j.dn && !this.arc(Fauna.w, Math.floor(c.j.x0), Math.floor(c.j.y0 + .01), Math.floor(c.j.z0), Math.floor(c.j.x1), Math.floor(c.j.y1 + .01), Math.floor(c.j.z1), Math.max(1, Math.min(4, Math.ceil(c.ht))), Math.min(1, c.j.t / c.j.T))) {
-      const g = Drop.under(c.x, c.z, c.y), y1 = g == null ? c.y : Math.min(g, c.y), h = c.y - y1;
-      c.hp = null; c.em = null; c.j = { x0: c.x, y0: c.y, z0: c.z, x1: c.x, y1, z1: c.z, top: (c.y + y1) / 2 + h / 4, t: 0, T: .05 + Math.sqrt(h) * .12, dn: 1 };
-    }
-    const j = c.j; j.t += dt; const u = Math.min(1, j.t / j.T);
-    const lin = j.y0 + (j.y1 - j.y0) * u, peak = j.top - (j.y0 + j.y1) / 2;
-    c.x = j.x0 + (j.x1 - j.x0) * u; c.z = j.z0 + (j.z1 - j.z0) * u; c.y = lin + peak * 4 * u * (1 - u);
+    const w = Fauna.w, hh = Math.max(1, Math.min(4, Math.ceil(c.ht)));
+    if (!c.j.dn && !this.arc(w, Math.floor(c.j.x0), Math.floor(c.j.y0 + .01), Math.floor(c.j.z0), Math.floor(c.j.x1), Math.floor(c.j.y1 + .01), Math.floor(c.j.z1), hh, Math.min(1, c.j.t / c.j.T))) this.fall(c);
+    let j = c.j; j.t += dt; let [x, y, z, u] = this.fly(j);
+    // the jump starts where the body stands, not in the middle of a cell, so its line may cut a column that the plan never asked: no
+    // body enters a column where there is no room for it at the height it has now
+    if (!j.dn && (Math.floor(x) !== Math.floor(c.x) || Math.floor(z) !== Math.floor(c.z)) && !Ground.clear(w, Math.floor(x), Math.floor(z), Math.floor(y + .01), Math.floor(y + .01) + hh)) { this.fall(c); j = c.j; j.t = dt; [x, y, z, u] = this.fly(j); }
+    c.x = x; c.y = y; c.z = z;
     c.nod = (j.y1 > j.y0 ? .55 : -.4) * (1 - 2 * u) * (j.y1 > j.y0 ? 1 : -1) * Math.sign(j.y1 - j.y0 || 1); c.gait = 0;
     if (u >= 1) { c.y = j.y1; c.j = null; c.nod = 0; if (Math.abs(j.y1 - j.y0) > 3) Sfx.play('step', c); }
     return true;
