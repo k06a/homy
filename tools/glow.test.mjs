@@ -90,12 +90,15 @@ const SETP = `(()=>{ const out = {}, Gl = G.Glow, GL = G.GLOW, H = G.Hdr, W = G.
 const SL0 = `(()=>{ const H = G.Hdr, W = G.Walk; H.dry = true; window.H0 = [H.scr, H.can]; H.scr = () => true; H.can = () => true; H.want = 0; localStorage.removeItem('hsh.hdrWay'); H.way = 'copy'; H.judged = 0; H.cost = {}; H.user = 0; H.set(1); W.mtab = 'd'; W.menu(1); return 1 })()`;
 const SL1 = `(()=>{ const H = G.Hdr, q = H.dev.queue, out = {}; window.TT = 0; H.now = () => TT; H.cap = 4; H.go('copy'); window.SLOW = { copy: 25, read: 0 };
   const c0 = q.copyExternalImageToTexture.bind(q), w0 = q.writeTexture.bind(q);
-  q.copyExternalImageToTexture = (...a) => { TT += SLOW.copy; return c0(...a); }; q.writeTexture = (...a) => { TT += SLOW.read; return w0(...a); };
+  /* the frames of RUN only count hand-overs by the clock above, so nothing is drawn or copied in them: the hand-over waits for the picture, and a cloud machine
+     draws a night picture 5 seconds. 190 frames were 20 minutes, more than the 25 of a job on a slow runner. The picture compared below is drawn whole */
+  window.LEAN = 0; for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const P = WebGL2RenderingContext.prototype, f = P[k]; P[k] = function (...a) { if (!LEAN) f.apply(this, a); }; }
+  q.copyExternalImageToTexture = (...a) => { TT += SLOW.copy; if (!LEAN) return c0(...a); }; q.writeTexture = (...a) => { TT += SLOW.read; return w0(...a); };
   window.ST = () => { const sw = document.querySelector('#menu [data-act=m-hdr]'); return { state: H.state, way: H.way, lit: H.lit(), sw: !!sw && sw.classList.contains('on'), shown: H.shown, why: H.why(), err: H.err, user: H.user, judged: H.judged, toast: (document.querySelector('#toast') || {}).textContent || '' }; };
-  window.RUN = n => { for (let i = 0; i < n; i++) frm(true); return ST(); };
+  window.RUN = n => { LEAN = 1; try { for (let i = 0; i < n; i++) frm(true); } finally { LEAN = 0; } return ST(); };
   out.a0 = ST(); out.mid = RUN(5); out.a = RUN(40); out.cost = H.cost.copy; out.saved = localStorage.getItem('hsh.hdrWay');
   /* the picture that went over by the 'read' way: grabbed from WebGPU; it is one of the last few frames */
-  const rt = G.Render.rt, w = rt.w, h = rt.h; window.HW = [w, h]; H.got = null; H.grab = 1; window.HHS = [rd8(rt.fbo3, w, h)]; let n = 0; while (H.grab && n++ < 8) { frm(true); HHS.push(rd8(rt.fbo3, w, h)); }
+  const rt = G.Render.rt, w = rt.w, h = rt.h; window.HW = [w, h]; for (let i = 0; i < 3; i++) frm(true); H.got = null; H.grab = 1; window.HHS = [rd8(rt.fbo3, w, h)]; let n = 0; while (H.grab && n++ < 8) { frm(true); HHS.push(rd8(rt.fbo3, w, h)); }
   out.grabbed = !H.grab; return JSON.stringify(out); })()`.replace(/\n/g, ' ');
 const SL2 = `(()=>{ const out = {}, H = G.Hdr, E = G.GLOW.E, [w, h] = HW, sw = () => document.querySelector('#menu [data-act=m-hdr]'); out.got = !!H.got && H.got.w === w && H.got.h === h; if (!out.got) return JSON.stringify(out);
   let best = 1e9, mx = 0; for (const HH of HHS) { let bad = 0; for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) { const i = y * w + x, p = H.px(x, y);
