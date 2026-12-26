@@ -930,6 +930,13 @@ sign on the big map).
   of the street) is made on the page, and a worker asked for one refuses it (`bad: 'lot'`). Tests: `tools/lotw.test.mjs` (every block
   of a deep lot with outbuildings, as the owner and as a guest built from the owner's save, with the workers on; the furniture of the
   outbuildings stands under their roofs) and `tools/genw.test.mjs` (a worker's column equals the page's, block for block).
+- **What comes to be later goes the way of what was there at the start.** Whoever joins gets the world as it is at that moment; whatever a
+  device adds after it needs a message of its own, and a device that hears of a thing it does not know makes it, never drops it. The
+  pets of a new home settle as the ground of its lot comes, and an animal can be put from the catalog at any time: rows with an unknown
+  animal of the household were left out, because such animals "come with the world", and a guest who was faster than the ground never saw
+  the cat and the dog of the house (`Net.faIn`; red on three runs of `net` of three on slow runners, 2026-12-26). It comes in its own
+  colours, and one that left the list of this device since (its player rides it) does not come back by the rows of another (`Net.faOwn`).
+  Test: `tools/netpet.test.mjs`.
 - **One vehicle lives on one device: the device of whoever sits at its wheel** (else of the player nearest to it). Anton, 2026-12-02:
   players should be able to get into one car too. Its physics, its seats
   and the townsfolk in it are kept only there; every other player sees it in that player's poses and rides along in a seat that device

@@ -4,7 +4,8 @@
 //     on the ground, and the car's pitch and height change smoothly (the staircase is the measure of what was there before);
 //     Then a banked bend that climbs (the slope runs diagonally over the cells): along it and across it no step bigger than a quarter;
 //  2) the generated link road from the home street to town (seed 20261139, it climbs 44 cells): its lanes are shaped and the ground under
-//     a wheel has no step bigger than a quarter of a cell along it.
+//     a wheel has no step bigger than a quarter of a cell along it. Where the snow begins its own cell lies on the road (docs/ARCHITECTURE.md
+//     "The cover of a way is the way's"): that edge is counted apart, one cell high, and the lanes under the snow climb as smoothly.
 // URL=file:///…/index.html runs another build (an old one: part 1 then measures only the staircase, part 2 reports and fails).
 import { execFileSync } from 'node:child_process';
 import { game, TOWN, LOAD } from './shots/lib.mjs';
@@ -57,10 +58,11 @@ const STRIP = `(()=>{ const W = G.Walk, w = W.w, D = G.Drive, S = G.Shape, R = {
 // the link road of seed 20261139 runs along x = -643 from the street (z -45) to the town (z -455): its lanes from x -643 ± 9
 const LINK = z => `(()=>{ const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: -643, z: ${z}, y: W.w.T.at(-643, ${z}) + 12, vy: 0 }); return 1 })()`;
 const SCAN = `(()=>{ const w = G.Walk.w, T = w.T, lk = T.link, R = { gw: T.gw, nshp: w.nshp || 0 }; if (!lk) { console.log('LINK none'); return 1; }
-  let cells = 0, shaped = 0, jump = 0, at = null, n = 0;
+  let cells = 0, shaped = 0, jump = 0, at = null, n = 0, edges = 0, edge = 0;
   for (let z = lk.z1 + 24; z <= -60; z++) for (let x = lk.x - lk.w + 2; x < lk.x + lk.w - 2; x++) { if (!G.Town.loaded(x, z)) continue; const g = G.Ground.at(x + .5, z + .5, T.at(x, z) + 2); if (g == null) continue; cells++; const id = w.get(x, Math.floor(g), z); if (id && w.shp && w.shp[id]) shaped++; }
-  for (const lx of [lk.x - 4.5, lk.x + 4.5]) { let prev = null; for (let z = lk.z1 + 24; z <= -60; z += .1) { if (!G.Town.loaded(lx, z)) { prev = null; continue; } const g = G.Ground.at(lx, z, T.at(lx, z) + 2); if (g == null) { prev = null; continue; } n++; if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [lx, +z.toFixed(1)]; } prev = g; } }
-  Object.assign(R, { cells, shaped, share: +(shaped / Math.max(1, cells)).toFixed(2), jump: +jump.toFixed(2), at, n }); console.log('LINK ' + JSON.stringify(R)); return 1 })()`;
+  for (const lx of [lk.x - 4.5, lk.x + 4.5]) { let prev = null, ps = 0; for (let z = lk.z1 + 24; z <= -60; z += .1) { if (!G.Town.loaded(lx, z)) { prev = null; continue; } const g = G.Ground.at(lx, z, T.at(lx, z) + 2); if (g == null) { prev = null; continue; } n++; const q = w.pal[w.get(Math.floor(lx), Math.floor(g - .02), Math.floor(z))], sn = q && String(q[1]).startsWith('#f2f5f9') ? 1 : 0;   /* (a shaped block has its shape after the colour) */
+    if (prev != null && sn !== ps) { edges++; edge = Math.max(edge, Math.abs(g - prev)); } else if (prev != null && Math.abs(g - prev) > jump) { jump = Math.abs(g - prev); at = [lx, +z.toFixed(1)]; } prev = g; ps = sn; } }
+  Object.assign(R, { cells, shaped, share: +(shaped / Math.max(1, cells)).toFixed(2), jump: +jump.toFixed(2), at, n, edges, edge: +edge.toFixed(2) }); console.log('LINK ' + JSON.stringify(R)); return 1 })()`;
 const steps = [...game(TOWN, 20261139), STRIP, LINK(-120), LOAD, LINK(-260), LOAD, LINK(-400), LOAD, LINK(-260), LOAD, SCAN];
 const out = execFileSync('node', ['tools/shot.mjs', ...steps], { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 40 * 60e3 });
 const get = k => { const m = out.match(new RegExp('\\[log\\] ' + k + ' (.+)')); return m ? JSON.parse(m[1]) : null; };
@@ -83,6 +85,6 @@ if (S && S.ramp) {
   ok(c && c.cross <= .3, 'no step across it: ' + (c && c.cross) + ' (whole cells: ' + (d && d.cross) + ')');
 }
 ok(!!L, 'a world with ramps: gw ' + (L && L.gw));
-if (L) { ok(L.cells > 1000, 'link road loaded: ' + L.cells); ok(L.share > .4, 'the link road is shaped: ' + L.share); ok(L.jump <= .3, 'no step along the lanes: ' + L.jump + ' at ' + L.at); }
+if (L) { ok(L.cells > 1000, 'link road loaded: ' + L.cells); ok(L.share > .4, 'the link road is shaped: ' + L.share); ok(L.jump <= .3, 'no step along the lanes: ' + L.jump + ' at ' + L.at); ok(L.edges <= 2 && L.edge <= 1.3, 'the snow begins once on a lane, one cell high: ' + L.edges + ' edges, ' + L.edge); }
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('ramp: ok');

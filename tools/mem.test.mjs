@@ -86,7 +86,7 @@ try {
     let s = await T.stat(); show('1. start screen', s);
     check(s.buf <= LIMIT.startBuf, `vertex buffers on the start screen: ${r1(s.buf)} MB ≤ ${LIMIT.startBuf}`);
     check(s.models <= LIMIT.startModels, `catalog models drawn for the start screen: ${s.models} ≤ ${LIMIT.startModels} of ${await T.ev('G.Lib.total')}`);
-    check(s.workers <= 1, `worker threads with a copy of the game on four cores: ${s.workers} ≤ 1 (and the mesher worker of the Rust core: ${s.meshw})`);
+    check(s.workers <= 2, `worker threads with a copy of the game on four cores (half the cores, LodPool.count): ${s.workers} ≤ 2 (and the mesher worker of the Rust core: ${s.meshw})`);
     check(await T.ev('G.Lib.loaded >= G.Lib.total'), 'the library is ready at once');
 
     await T.play(3); s = await T.stat(); show('3. in the world, q 3', s); const idle = s;

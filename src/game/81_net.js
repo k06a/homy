@@ -1017,7 +1017,7 @@ const Net = {
   col(id) { return NET_COL[id % NET_COL.length]; },
   peer(pid) { for (const P of this.peers.values()) if (P.pid === pid) return P; return null; },
   bytes(n) { return fmtBytes(n); },
-  spawnRemoteFauna(it, a) { const c = Fauna.make(it, a[2], a[3], a[4], a[5], null, false); c.nid = a[0]; return c; },
+  spawnRemoteFauna(it, a) { const c = Fauna.make(it, a[2], a[3], a[4], a[5], a[12] || null, !!(a[9] & 32)); c.nid = a[0]; return c; },
   // ---- the end of a session ----
   reset() {
     const qs = this.mqs; this.mqs = []; setTimeout(() => { for (const q of qs) q.close(); }, 700);

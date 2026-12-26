@@ -178,6 +178,7 @@ try {
   const has = (p, k) => p.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), k);
   await until(guest, `${things} === ${n0 - 1}`, 'the guest loses the piece too'); assert.equal(await has(guest, key), false);
   await host.evaluate(() => G.Build.undoLast()); await until(guest, `${things} === ${n0}`, 'undo brings it back'); assert.equal(await has(guest, key), true);
+  await sleep(2700);   // (what a guest does in one moment is one step of the owner's log, Net.logEnt; a step of its own is asked for below)
   const moved = await guest.evaluate(k => { const w = G.Walk.w, i = G.Net.find([...k, 0, 0, 0]), slots = i.slots.map(s => s.slice()); slots[0][0] = '#010203'; w.removeInst(i); const j = G.dbg.makeInst(i.it, i.x, i.y + 40, i.z, i.r, slots, i.vo, i.h); w.addInst(j); G.Build.push(G.Cmd.mov(j, i)); return [j.id, j.x, j.y, j.z, j.r]; }, key);
   await until(host, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'a moved piece arrives'); assert.equal(await has(host, key), false);   // (the number of pieces is not compared here: a neighbour's lot may get its furniture at any moment)
   assert.equal(await host.evaluate(k => G.Net.find([...k, 0, 0, 0]).slots[0][0], moved), '#010203');

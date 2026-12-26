@@ -7,21 +7,9 @@
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
  },
- "mem:computer": {
-  "since": "2026-12-25",
-  "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
- },
  "railx": {
   "since": "2026-12-25",
   "why": "one road bridge over a railway stands 4.4 cells under its decided height (seed 99 river, -3449,1640): a junction holds the road"
- },
- "ramp": {
-  "since": "2026-12-25",
-  "why": "a step of 1.02 in the lanes of a ramp at -647,-403"
- },
- "ray": {
-  "since": "2026-12-25",
-  "why": "does not end within 25 minutes on a runner (killed in three runs of three)"
  },
  "rdend:123": {
   "since": "2026-12-25",
@@ -47,10 +35,6 @@
   "since": "2026-12-25",
   "why": "two marks of a tour: the taxi cannot come nearer than 22 cells to one, and leaves its passenger 2396 cells off the other"
  },
- "venue:1": {
-  "since": "2026-12-25",
-  "why": "one shop of 384 stands in the way of the residents to their stairs"
- },
  "venue:3": {
   "since": "2026-12-25",
   "why": "3 shops of 96 miss a norm of the plan, 2 % are allowed: a very wide stair hall leaves them a narrow run"
@@ -62,10 +46,6 @@
  "water:seam": {
   "since": "2026-12-25",
   "why": "water hangs over 52 columns at a cliff by a lake (seed 20261129)"
- },
- "wcount": {
-  "since": "2026-12-25",
-  "why": "LodPool.count and the table of the test disagree on 1, 4 and 8 cores: which is meant is a question"
  },
  "weave": {
   "since": "2026-12-25",

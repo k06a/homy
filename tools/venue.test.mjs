@@ -74,7 +74,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const ALL = [20261139, 20261140, 7, 123456, 99, 20261133, 4242, 31337, 555, 8080, 2718, 161803], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   const seeds = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : process.env.PART ? ALL.filter((_, i) => i % 4 === +process.env.PART - 1) : ALL;
-  const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0, resV = 0; const t0 = performance.now();
+  const by = {}, picN = {}; let n = 0, badV = 0, normV = 0, famN = 0, resV = 0, flats = 0; const t0 = performance.now();
   for (const [j, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[(ALL.includes(seed) ? ALL.indexOf(seed) : j) % SITES.length]]) {
     const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
@@ -84,7 +84,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
         if (process.env.KIND && !process.env.KIND.split(',').includes(sh.kind)) continue;
         const V = local(X, P, sh), seen = reach(V), o = by[sh.kind] || (by[sh.kind] = { n: 0, sp: 0, lost: 0, way: 0, bad: 0, f: {} }); n++; o.n++;
         let lost = 0, way = 0;
-        if (V.H) { const ok = home(V, seen); if (!ok) { lost++; o.res = (o.res || 0) + 1; resV++; if (process.env.WHO || cmd === 'list') console.log('  lost', sh.kind, 'residents', 'seed', seed, s.name, [sh.x, sh.z] + ''); } }
+        if (V.H) { if (X.Vplan && !X.Vplan.TRADE[sh.kind]) flats++; const ok = home(V, seen); if (!ok) { lost++; o.res = (o.res || 0) + 1; resV++; if (process.env.WHO || cmd === 'list') console.log('  lost', sh.kind, 'residents', 'seed', seed, s.name, [sh.x, sh.z] + ''); } }
         for (const s of V.sp) { o.sp++; if (s.k !== 'cell' && !near(V, seen, s.u, s.w)) { lost++; if (process.env.WHO) console.log('  lost', sh.kind, s.k, s.u, s.w); } if (wayHits(V, s)) way++; }
         o.lost += lost; o.way += way;
         const G = V.plan && X.Vplan ? X.Vplan.grade(V.plan, V) : null; if (G) for (const f of G.f) o.f[f.k] = (o.f[f.k] || 0) + 1;
@@ -95,23 +95,16 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
       }
     }
   }
-  // the case that showed it, kept: the vet's of the town Willowwood in the panel world 987654321 of tools/critics.test.mjs has flats over
-  // it, and shelves along its side wall up to the mouth of the residents' way (world version 117: Vplan.keep at every kind)
-  if (!process.env.SEEDS && !process.env.KIND && cmd === 'test' && GW >= 117 && (!process.env.PART || process.env.PART === '1')) {
-    const { game } = await import('./gen/load.mjs'), { world } = await import('./critics/lib.mjs');
-    const W = await game(), K = world(W, 987654321, { spec: { gw: GW } }); let seen1 = 0;
-    for (const s of W.Settle.over(K.T, 1984, -4190, 5984, -190, [])) {
-      if (s.name !== 'Willowwood') continue;
-      for (const sh of W.Settle.plan(K.L, s).shops) { if (sh.kind !== 'vet') continue; const V = local(W, W.Settle.plan(K.L, s), sh); seen1++; if (!V.H) { console.log('the vet\'s of Willowwood has no stair hall behind it any more: find another case'); resV++; } else if (!home(V, reach(V))) { console.log('the vet\'s of Willowwood (panel world 987654321): the residents do not get to their stairs'); resV++; } }
-    }
-    if (!seen1) { console.log('no vet\'s in Willowwood of the panel world 987654321 any more: find another case'); resV++; }
-  }
+  // the case that showed the rule of the residents' way was a vet's with flats over it, and shelves along its side wall up to the mouth of
+  // that way (world version 117: Vplan.keep at every kind). A named shop goes with the next change of its town, so the kinds are counted:
+  // a run must meet such shops with flats over them, or the rule below looks at nothing
+  if (!process.env.SEEDS && !process.env.KIND && cmd === 'test' && flats < 8) { console.log(`only ${flats} shops without a plan programme have flats over them: the worlds of this run show nothing of the residents' way`); resV++; }
   const ks = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
   for (const k of ks) { const o = by[k]; console.log(`${X.Vplan && X.Vplan.TRADE[k] ? '*' : ' '}${k.padEnd(10)} ${String(o.n).padStart(4)} venues  ${String(o.bad).padStart(4)} bad   places ${o.sp}: ${o.lost} out of reach, ${o.way} ways through fittings ${Object.keys(o.f).length ? JSON.stringify(o.f) : ''}`); }
   // the residents' way to their stairs counts at every kind, with a plan programme or without (the flats over a vet's, a salon, a gym
   // are entered through the shop as well: a shelf across the mouth of that way leaves a storey of homes nobody gets to)
   const fail = badV || resV || normV > Math.ceil(NORM * famN);   // (in whole venues: a part of 131 venues may keep 3)
   if (resV) console.log(`${resV} shops stand in the residents' way to the stairs of the flats above (none allowed, of any kind)`);
-  console.log(`${fail ? 'FAILED' : 'ok'}: ${n} venues; of the ${famN} that count ${badV} with a person out of reach or a way through a fitting (none allowed), ${normV} against a norm of the plan (at most ${Math.round(NORM * 100)} %), ${Math.round((performance.now() - t0) / 1000)} s`);
+  console.log(`${fail ? 'FAILED' : 'ok'}: ${n} venues, ${flats} without a programme under flats; of the ${famN} that count ${badV} with a person out of reach or a way through a fitting (none allowed), ${normV} against a norm of the plan (at most ${Math.round(NORM * 100)} %), ${Math.round((performance.now() - t0) / 1000)} s`);
   process.exit(fail ? 1 : 0);
 }

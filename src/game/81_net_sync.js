@@ -966,10 +966,18 @@ const NetSync = Object.assign(Net, {
   },
   led(c) { return this.role !== '' && c !== Leash.c && c.netT > now() - 8000 && (c.lh != null || c.netF < this.pid); },
   faId(c) { return c.home ? -(c.home.key * 16 + c.hi) - 1 : c.nid; },
+  // Animals of the household go to a new guest with the world, and by the rows when they come to be later: the pets of a new home settle as
+  // the ground of its lot comes (Walk.starterQ), an animal is put from the catalog. faHad: those this device has had; one that left its list
+  // since (its player rides it) does not come back by the rows of a device that still has it
+  faHad: null, faHadW: null,
+  faOwn(c) { if (this.faHadW !== Fauna.w) { this.faHadW = Fauna.w; this.faHad = new Set(); } return c ? this.faHad.add(c.nid) : this.faHad; },
+  faCol(c) { return c.own && c.inst.slots.some((q, i) => { const d = c.it.meta.slots[i]; return q[0] !== d[1] || q[1] !== d[2]; }) ? c.inst.slots : null; },   // its colours, where they are not those of its kind
+  faColOk(it, S) { return Array.isArray(S) && S.length === it.meta.slots.length && S.every(q => Array.isArray(q) && q.length === 2 && typeof q[0] === 'string' && /^#[0-9a-f]{6}$/i.test(q[0]) && Number.isInteger(q[1]) && q[1] >= 0 && q[1] < 64); },
   faOut(t) {
     if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
     const out = [], q = v => Math.round(v * 10) / 10;
     for (const c of Fauna.list) {
+      if (c.own) this.faOwn(c);
       if (c.aq || c.lg || c.surfer || c.frozen || c.hd) continue;
       let near = false;
       for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
@@ -981,6 +989,7 @@ const NetSync = Object.assign(Net, {
       c.faS = g; c.faO = t;
       const fl = (c.go ? 1 : 0) | (c.in ? 2 : 0) | (c.perch ? 4 : 0) | (c.goHome ? 8 : 0) | (c.run > 1 ? 16 : 0) | (c.own ? 32 : 0) | Leash.netFl(c);
       out.push([this.faId(c), c.it.id, q(c.x), q(c.y), q(c.z), Math.round(_ang(c.yaw) * 100) / 100, q(c.tx), q(c.ty), q(c.tz), fl, q(c.alt || 0), q(Math.max(0, c.wait || 0))]);
+      const S = this.faCol(c); if (S) out[out.length - 1].push(S);
     }
     for (let i = 0; i < out.length; i += 60) {
       const s = out.slice(i, i + 60), o = { t: 'fa', f: this.pid, r: s };
@@ -1015,11 +1024,12 @@ const NetSync = Object.assign(Net, {
     if (!Array.isArray(rows) || rows.length > 80 || from === this.pid || !Fauna.w || Fauna.w !== Walk.w || Fauna.pending) return ok;
     let by = null;
     for (const a of rows) {
-      if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
+      if (!Array.isArray(a) || a.length < 12 || a.length > 13 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || i === 12 || Number.isFinite(v))) continue;
+      const at = Lib.byId[a[1]], own = a[9] & 32; if (a.length > 12 && !(own && at && at.meta && this.faColOk(at, a[12]))) continue;
       ok.push(a); const nid = a[0], fl = a[9] | 0; let c = null;
       if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
       else {
-        if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg && !k.hd) by.set(k.nid, k); }
+        if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg && !k.hd) { by.set(k.nid, k); if (k.own) this.faOwn(k); } }
         c = by.get(nid) || null;
       }
       if (c && c.it.id !== a[1]) continue;
@@ -1027,9 +1037,9 @@ const NetSync = Object.assign(Net, {
       if (c && c === Leash.c) { if (hp === from && from < this.pid) Leash.free(2, true); else continue; }
       if (c && c.lh != null && c.lh !== from) continue;
       if (!c) {
-        const it = Lib.byId[a[1]];
-        if (nid <= 0 || (fl & 32) || !it || it.state !== 2 || !it.meta.animal || it.meta.animal.surf || !Fauna.on(lifeOf(it)) || Math.hypot(a[2] - p.x, a[4] - p.z) > 170 || !Fauna.loaded(a[2], a[4])) continue;
-        c = this.spawnRemoteFauna(it, a); by.set(nid, c);
+        const it = at;
+        if (nid <= 0 || own && this.faOwn().has(nid) || !it || it.state !== 2 || !it.meta.animal || it.meta.animal.surf || !Fauna.on(lifeOf(it)) || Math.hypot(a[2] - p.x, a[4] - p.z) > 170 || !Fauna.loaded(a[2], a[4])) continue;
+        c = this.spawnRemoteFauna(it, a); by.set(nid, c); if (own) this.faOwn(c);
       } else if (from > this.pid && hp !== from && c.lh !== from) continue;
       Leash.netIn(c, hp === from ? from : -1, fl);
       const d = Math.hypot(a[2] - c.x, a[3] - c.y, a[4] - c.z), inn = !!(fl & 2), per = !!(fl & 4);

@@ -3,7 +3,8 @@
 // ~29 MB with the caches of a small device and 25 to 40 MB with full ones, plus its thread. Up to build 481 one was counted as 400 MB, so a
 // phone (budget 140 to 480 MB) got none and made every column, far tile and town plan on its main thread (iPhone emulated, CPU ×4: the 3×3
 // around the camera 39.8 s, the whole land not made at all; with one worker 11.0 s and 52.6 s).
-//  · the table of devices: a phone gets one worker at its first budget, and none once it has died for memory twice;
+//  · the table of devices: a phone gets one worker at its first budget, and none once it has died for memory twice; a computer half its
+//    cores, 2 to 6 (since 2026-12-05, for the speed the land comes at; before it one less, and the table was still that one);
 //  · a worker takes its page's budget with the land (Mem.small there too), keeps the small caches, and its tiles and columns are the
 //    same bytes as a worker with full caches.
 //   node tools/wcount.test.mjs
@@ -14,7 +15,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + (typeof m =
 const C = (hc, mb) => W.LodPool.count(hc, mb);
 // [what, cores, budget, workers]: budgets as Mem.init gives them (an iPhone 260, then ×0.65 for each death; Android deviceMemory × 70 in 140..480)
 for (const [what, hc, mb, want] of [['iPhone', 6, 260, 1], ['iPhone after a death', 6, 169, 1], ['iPhone after two deaths', 6, 110, 0], ['Android 2 GB', 8, 140, 1], ['Android 4 GB', 8, 280, 2],
-  ['Android 8 GB', 8, 480, 3], ['laptop 4 cores', 4, 1600, 1], ['laptop 8 cores', 8, 2048, 3], ['desktop 16 cores', 16, 3200, 6], ['desktop, 3 deaths', 16, 3200 * .65 ** 3, 6], ['desktop, 6 deaths', 16, 3200 * .65 ** 6, 1], ['one core', 1, 2048, 1]])
+  ['Android 8 GB', 8, 480, 3], ['laptop 4 cores', 4, 1600, 2], ['laptop 8 cores', 8, 2048, 4], ['desktop 16 cores', 16, 3200, 6], ['desktop, 3 deaths', 16, 3200 * .65 ** 3, 6], ['desktop, 6 deaths', 16, 3200 * .65 ** 6, 1], ['one core', 1, 2048, 2]])
   ok(C(hc, mb) === want, () => `${what} (${hc} cores, budget ${Math.round(mb)} MB): ${C(hc, mb)} workers, want ${want}`);
 for (let mb = 100; mb < 4000; mb += 10) ok(C(8, mb) <= C(8, mb + 10), () => `more memory, fewer workers: budget ${mb} → ${C(8, mb)}, ${mb + 10} → ${C(8, mb + 10)}`);
 // a worker in its page's memory class

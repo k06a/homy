@@ -32,8 +32,9 @@ const T = `(()=>{ const W = G.Walk, V = G.Vis, T = G.Town, gl = document.getElem
   const full = f; out.car = diff(f0, full); out.share = c.units[0]._vs;
   T.cars.splice(T.cars.indexOf(c), 1); f = shot(DT); out.taken = diff(full, f); was = f; out.down = [];
   for (let i = 0; i < 8; i++) { f = shot(DT); out.down.push(diff(was, f)); was = f; }
-  out.left = diff(f0, f); out.ghosts = V.gh.length;
-  V.live = false; c = put(); f = shot(DT); out.pop = diff(f0, f); T.cars.splice(T.cars.indexOf(c), 1); f = shot(DT); out.popOut = diff(f0, f); V.live = true;
+  out.ghosts = V.gh.length; V.live = false; const e = shot(DT);   /* the empty street as it is now: nothing dissolves here, so nothing can be left over. The first picture is 20 frames old, and the daylight has moved since (42 pixels on a slow runner) */
+  out.left = diff(e, f); out.drift = diff(f0, e);
+  c = put(); f = shot(DT); out.pop = diff(e, f); T.cars.splice(T.cars.indexOf(c), 1); f = shot(DT); out.popOut = diff(e, f); V.live = true;
   return out; })()`.replace(/\n/g, ' ');
 const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, P, 'wait:3000', LOAD, 'wait:20000', LOAD, T], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, W: '640', H: '400' } });
 const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out.slice(-3000)); process.exit(1); }
@@ -48,6 +49,7 @@ ok(R.share === 1, `after ${9 / 15} s it is whole: share ${R.share}`);
 ok(R.taken <= R.car * .3 + N, `the frame after a body is taken away still shows it: ${R.taken} pixels differ`);
 ok(top(R.down) <= R.car * .3 + N, `it dissolves out by small steps: the largest change between two frames is ${top(R.down)} of ${R.car}`);
 ok(R.left <= N && R.ghosts === 0, `in the end the picture is the one without the car and no ghost is kept: ${R.left} pixels differ, ghosts ${R.ghosts}`);
+ok(R.drift <= R.car * .15 + N, `and the street is as it was before the car: ${R.drift} pixels differ from the first picture`);
 ok(R.pop > R.car * .7 && R.popOut <= N, `without the dissolve the whole car comes in one frame (${R.pop} of ${R.car} pixels) and goes in one: the test tells a pop from a dissolve`);
 if (bad) process.exit(1);
 console.log(`visfade.test ok: a car of ${R.car} pixels comes by steps of at most ${top(R.up)} and goes by steps of at most ${top(R.down)}; made in one frame it would be ${R.pop}`);
