@@ -153,6 +153,8 @@ export const WORLDS = [
   { seed: 987654321, type: 'cottage', site: ['mount'], biome: 'meadow', gh: 14, gl: 13, gw: 145 },
   // gw 146: a way round never breaks a platform, a loop keeps clear of the platform of a neighbour's town (35_track.js RL_WHOLE_GW)
   { seed: 55, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 146 },
+  // gw 147: a village is built by its country (36_vern.js VERN_GW), its houses face the nearest street (34_vill.js lots)
+  { seed: 20261311, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 147 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

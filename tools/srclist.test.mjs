@@ -28,6 +28,9 @@ for (const f of files) {
 const names = Object.keys(owner), isName = new Set(names);
 const tools = [];
 for (const d of ['tools', 'tools/gen']) for (const f of fs.readdirSync(path.join(ROOT, d))) if (f.endsWith('.mjs')) tools.push(path.join(d, f));
+// what a file asks of a lower one for every place it is asked about: such a list loads and throws at the first column (build 740 gave
+// Terr.crop the fields of 19_field.js, and every tool that builds a town by a list of its own died at it)
+const WITH = { '31_terrain.js': ['19_field.js'] };
 const bad = []; let lists = 0;
 for (const t of tools) {
   if (t === 'tools/srclist.test.mjs') continue;
@@ -35,6 +38,7 @@ for (const t of tools) {
   for (const m of text.matchAll(/\[\s*((?:'\d\d_\w+'\s*,\s*){2,}'\d\d_\w+'\s*,?)\s*\]/g)) {
     const list = [...m[1].matchAll(/'(\d\d_\w+)'/g)].map(q => q[1] + '.js').filter(f => files.includes(f)); if (list.length < 3 || list[0] !== '00_util.js') continue;   // (a list that does not begin at the bottom adds files to a loader of its own: tools/gen/load.mjs and the like)
     lists++;
+    for (const f of list) for (const g of WITH[f] || []) if (!list.includes(g)) bad.push(`${t}: ${stem(f)} asks ${stem(g)} while it runs: add '${stem(g)}' to the list`);
     const have = new Set(); for (const f of list) for (const n of decl[f]) have.add(n);
     for (const f of list) for (const [name, expr] of need[f]) for (const q of expr.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$]|\s*:)/g)) {
       const n = q[1]; if (!isName.has(n) || have.has(n) || owner[n] >= f) continue;   // (a name of a later file is not there yet when this line runs: not a load-time need)

@@ -54,11 +54,15 @@ const Detail = {
   pad(P) { return ((P.L && P.L.T || 0).gw | 0) >= ESCAPE_GW ? 2 * ESCAPE.lane + 2 : 0; },
   ids(P) { const L = P.L, I = P.I; return P.dI || (P.dI = { gut: I.dark, pipe: I.dark, wood: I.dark2, stone: I.stone, glass: I.glass, lit: I.lit, white: I.white, pot: L.bid(MAT.roof, '#b5553a'), zinc: L.bid(MAT.metal, '#8d9399') }); },
   // the cell u along side `side` of volume v (0: z0, 1: x1, 2: z1, 3: x0), d cells out of the wall
-  cell(v, side, u, d) { return side === 0 ? [v.x0 + u, v.z0 - d] : side === 1 ? [v.x1 + d, v.z0 + u] : side === 2 ? [v.x0 + u, v.z1 + d] : [v.x0 - d, v.z0 + u]; },
-  // the roof of a volume as Settle.vol draws it: { rt, ax (the ridge runs along x), o, drop, ridge (rows), Y (the top of the walls over the ground of the plan), ex0…ez1 }
+  cell(v, side, u, d) {
+    if (v.sh) { const at = w => side === 0 ? Vern.deep(v, v.x0 + u, v.z0 + w) : side === 1 ? Vern.deep(v, v.x1 - w, v.z0 + u) : side === 2 ? Vern.deep(v, v.x0 + u, v.z1 - w) : Vern.deep(v, v.x0 + w, v.z0 + u); for (let w = 0; w < 9 && at(w) <= 0; w++) d--; }   // (a round wall falls back from its middle)
+    return side === 0 ? [v.x0 + u, v.z0 - d] : side === 1 ? [v.x1 + d, v.z0 + u] : side === 2 ? [v.x0 + u, v.z1 + d] : [v.x0 - d, v.z0 + u];
+  },
+  // the roof of a volume as Settle.vol draws it: { rt, ax (the ridge runs along x), o, drop, ridge (rows), top (the highest row it has: on a steep roof one below the ridge), Y (the top of the walls over the ground of the plan), ex0…ez1 }
   roof(v) {
-    const lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, ax = v.gx != null ? !!v.gx : lx >= lz, o = v.o | 0, k = v.k;
-    return { rt: v.rt, ax, o, k, drop: Math.floor(o * k), ridge: Math.floor(((ax ? lz : lx) + 2 * o) / 2 * k), Y: v.y0 + v.h, ex0: v.x0 - o, ex1: v.x1 + o, ez0: v.z0 - o, ez1: v.z1 + o, lx, lz };
+    const lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, ax = v.gx != null ? !!v.gx : lx >= lz, o = v.o | 0, k = v.k, half = ((ax ? lz : lx) + 2 * o) / 2;
+    const ridge = Math.floor(Vern.rise(v, half, half)), d = Math.ceil(half) - 1, top = Math.min(ridge, Math.max(Math.floor(Vern.rise(v, d, half)), Math.floor(Vern.rise(v, d + 1, half)) - 1));
+    return { rt: v.rt, ax, o, k, drop: Math.floor(Vern.rise(v, o, half)), ridge, top, Y: v.y0 + v.h, ex0: v.x0 - o, ex1: v.x1 + o, ez0: v.z0 - o, ez1: v.z1 + o, lx, lz };
   },
   // the volume of the plan (not one of `own`) that holds cell (x, z) between heights y0 and y1, or one of `own` other than `self`
   // (a mass of the same building: a wing, a porch, the storey above)
@@ -86,14 +90,14 @@ const Detail = {
       const r = this.roof(v), len = sd => sd & 1 ? r.lz : r.lx, h = n => hash2(v.seed | 0, n, 911);
       const front = v.door >= 0 ? v.door : 0;
       const st = this.site(P, b, v, R, box); if (decks.length) { const air = st.air; st.air = (x, y, z) => air(x, y, z) && !decks.some(q => x >= q[0] && x <= q[3] && z >= q[2] && z <= q[5] && y >= q[1] && y <= q[4]); } if (st.eaves.length) this.rain({ site: st, eaves: st.eaves, R, seed: v.seed, whole: true, I: { gut: D.gut, pipe: D.pipe, spout: D.wood } });
-      if (r.rt === 'gable' || r.rt === 'hip') {
+      if (v.sh) { /* no ridge on a round roof */ } else if (r.rt === 'gable' || r.rt === 'hip') {
         const yg = r.Y - r.drop, hip = r.rt === 'hip';
         if (hip && v.cap < 999 && v.h <= v.fh) continue;
         if (!hip) {
-          const acr = r.ax ? r.lz : r.lx, c0 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o - 1) >> 1), c1 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o) >> 1), yt = yg + r.ridge + 1;
-          if (R.ridge && !v.ge && r.ridge >= 3) { for (const c of c0 === c1 ? [c0] : [c0, c1]) { if (r.ax) run(v, [r.ex0, c], [r.ex1, c], yt, v.rid); else run(v, [c, r.ez0], [c, r.ez1], yt, v.rid); } }
+          const acr = r.ax ? r.lz : r.lx, c0 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o - 1) >> 1), c1 = (r.ax ? r.ez0 : r.ex0) + ((acr + 2 * r.o) >> 1), yt = yg + (P.L.T.gw >= VERN_GW ? r.top : r.ridge) + 1;   // (until worlds of VERN_GW the course hung a cell over a steep roof)
+          if (R.ridge && !v.ge && !v.sd && r.ridge >= 3) { for (const c of c0 === c1 ? [c0] : [c0, c1]) { if (r.ax) run(v, [r.ex0, c], [r.ex1, c], yt, v.rid); else run(v, [c, r.ez0], [c, r.ez1], yt, v.rid); } }
           // roof windows: two cells wide, three rows up the slope, in the slope away from the street first
-          if (R.sky && !v.dm && r.k >= .45 && r.k <= 1.3 && acr >= 16 && h(1) < R.sky) {
+          if (R.sky && !v.dm && !v.sd && !v.gb && r.k >= .45 && r.k <= 1.3 && acr >= 16 && h(1) < R.sky) {
             const along = r.ax ? r.lx : r.lz, n = Math.max(1, Math.round(along / 28)), fs = r.ax ? (front === 0 ? 0 : front === 2 ? 1 : -1) : front === 3 ? 0 : front === 1 ? 1 : -1;
             for (let i = 0; i < n; i++) for (const far of h(2) < .35 ? [0, 1] : [fs < 0 ? (h(3) < .5 ? 0 : 1) : 1 - fs]) {
               const u = Math.round(along * (i + .5) / n) - 1 + (h(4 + i) * 5 | 0) - 2; if (u < 3 || u > along - 5) continue;
@@ -408,7 +412,7 @@ const Detail = {
   site(P, b, v, R, box) {
     const r = this.roof(v), F = v.F, dp = F ? F.dp | 0 : 0, ap = v.ap == null ? 15 : v.ap, S = P.S, pal = P.L.pal, eaves = [], len = sd => sd & 1 ? r.lz : r.lx, blind = sd => v.pw >> sd & 1;
     const hip = r.rt === 'hip', flat = r.rt === 'flat', yg = r.Y - r.drop, back = ((v.door >= 0 ? v.door : 0) + 2) & 3;
-    if (flat ? v.par > 0 : (r.rt === 'gable' || hip) && !(hip && v.cap < 999 && v.h <= v.fh)) for (let sd = 0; sd < 4; sd++) {
+    if (v.sh || v.sd) { /* thatch and felt shed the rain all round, no gutter fits a bowed eaves */ } else if (flat ? v.par > 0 : (r.rt === 'gable' || hip) && !(hip && v.cap < 999 && v.h <= v.fh)) for (let sd = 0; sd < 4; sd++) {
       if (blind(sd) || (!flat && !hip && (sd & 1 ? r.ax : !r.ax))) continue; const n = len(sd), x = hip ? 1 : 0;
       eaves.push(flat ? { C: (a, d) => this.cell(v, sd, a, d), w0: 0, w1: n - 1, y: r.Y, top: r.Y - 1, ov: 0, flat: 1, side: 1, back: sd === back && v.acc !== 3 && v.h <= 6 * v.fh, sd }
         : { C: (a, d) => this.cell(v, sd, a, d), a0: -r.o - x, a1: n - 1 + r.o + x, c0: -r.o, c1: n - 1 + r.o, w0: 0, w1: n - 1, y: yg, ov: r.o, up: hip && !!v.lift, corner: hip && v.y0 <= 3 && !(sd & 1), sd });

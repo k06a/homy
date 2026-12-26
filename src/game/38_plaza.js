@@ -222,7 +222,7 @@ const Plaza = {
     return null;
   },
   village(K, x, z, rp) {
-    const R = K.R, PA = SM.PATH, what = R.pick(['well', 'oak', 'cross', 'well']);
+    const R = K.R, PA = SM.PATH, vm = K.s.ve && VERN_BY[K.s.ve].mid, what = R.pick(vm || ['well', 'oak', 'cross', 'well']);
     const r0 = this.mid(K, x, z, what, rp); K.take(x, z, r0 + 3);
     for (let i = 0; i < 4; i++) { const a = (i + .5) * Math.PI / 2, qx = x + Math.cos(a) * (r0 + 6), qz = z + Math.sin(a) * (r0 + 6); if (!K.snow && K.ok(qx, qz, 2.5, [PA])) K.bed(qx, qz, 2, i * 2); }
     for (let i = 0; i < 2; i++) { const sg = i ? 1 : -1, bz = z + sg * (r0 + 5); if (K.ok(x, bz, 2.5, [PA])) K.bench(x, bz, true, sg); }
@@ -230,7 +230,7 @@ const Plaza = {
 
   // ---- centrepieces: each returns the radius it stands on ----
   mid(K, x, z, what, rp) {
-    const R = K.R; x = Math.round(x); z = Math.round(z);
+    const R = K.R; x = Math.round(x); z = Math.round(z); if (Vern.MID[what]) return Vern.MID[what](K, x, z);
     switch (what) {
       case 'fount': { const r = clamp(rp >> 2, 5, 8); return this.fountain(K, x, z, r, r >= 7 ? R.int(2, 3) : R.int(1, 2)); }
       case 'star': return this.star(K, x, z, clamp(rp >> 2, 6, 8));

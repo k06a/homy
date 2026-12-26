@@ -122,7 +122,7 @@ const Venue = {
     const crate = (u0, w0, u1, w1, ids, h) => { F(u0, 0, w0, u1, h || 2, w1, I.floor); F(u0, (h || 2) + 1, w0, u1, (h || 2) + 1, w1, 0, heap(ids, .06)); };
     const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f, 1); } };
     const mannequin = (u, w) => { F(u, 0, w, u, 1, w, C.belt); F(u, 2, w, u, 5, w, R.pick(C.cloth)); F(u, 6, w, u, 7, w, C.skin); };
-    const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
+    const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); const h = 2 + R.int(0, 1), t = (((L && L.opt) || 0).gw | 0) >= VERN_GW ? h + 1 : 4; F(u, 2, w, u, h, w, L.B.stem); F(u, t, w, u, t, w, R.pick(L.B.flower)); };   // (the flower on its stem; before, every other one hung a cell over it)
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
     const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
       const { yb, su } = this.signAt(v, len);

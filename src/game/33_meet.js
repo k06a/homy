@@ -284,7 +284,7 @@ const Meet = {
     const mark = (x0, z0, x1, z1, v) => {
       for (let z = Math.max(0, z0 - oz); z <= Math.min(S - 1, z1 - oz); z++) for (let x = Math.max(0, x0 - ox); x <= Math.min(S - 1, x1 - ox); x++) if (K[z * S + x] !== 1) K[z * S + x] = v;
     };
-    for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) { const r = Settle.doorRect(v); mark(r[0] - M.door, r[1] - M.door, r[2] + M.door, r[3] + M.door, 1); }
+    for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) { const r = Settle.doorRect(v, T, DOOR_SEE); mark(r[0] - M.door, r[1] - M.door, r[2] + M.door, r[3] + M.door, 1); }
     yield 'meet';
     for (const b of P.boxes) if (b[1] <= 14) mark(b[0] - M.door, b[2] - M.door, b[3] + M.door, b[5] + M.door, 1);
     yield 'meet';

@@ -33,7 +33,7 @@ const Arch = {
     if (!fa) { if (v.gf) { wp = F.sp || wp + 3; ww = wp - 2; ws = 2; wh = v.gs || 8; } else if (F.gh) { ws = F.gs; wh = F.gh; } }
     else if (fa === nfa - 1 && nfa > 2 && F.th) { ws = F.ts; wh = F.th; }
     else if (fa === 1 && nfa > 2 && F.nh) wh = F.nh;
-    const cm = F.cm == null ? 2 : F.cm, sp = len - 2 * cm, n = Math.max(1, Math.floor((sp + wp - ww) / wp)), p = u - cm - ((sp - (n * wp - (wp - ww))) >> 1);
+    const cm = v.sh ? Math.max(0, (len - 11) >> 1) : F.cm == null ? 2 : F.cm, sp = len - 2 * cm, n = Math.max(1, Math.floor((sp + wp - ww) / wp)), p = u - cm - ((sp - (n * wp - (wp - ww))) >> 1);
     this.n = n; this.ws = ws; this.wh = wh; this.ww = ww; this.wp = wp;
     if (p < -1 || p > (n - 1) * wp + ww || sp < ww) { this.b = -1; return; }
     if (p < 0) { this.b = 0; this.p = -1; return; }
@@ -52,7 +52,7 @@ const Arch = {
     const fh = v.fh, f = (yy / fh) | 0, fy = yy - f * fh, f0 = v.f0 | 0, fa = f + f0, nfa = v.nf || Math.round(v.h / fh) + f0, top = fa === nfa - 1, c0 = u === 0 || u === len - 1;
     let dd = 99; if (side === v.door && !fa) dd = Math.abs(u - (len >> 1));
     if (dd < 99 && yy <= v.dh) { if (dd <= v.dw && yy < v.dh) return 0; if (dd <= v.dw + 1) return v.w2; }
-    let wl = v.wl; if (!fa && v.gm) wl = v.gm; else if (top && F.at === 2 && nfa > 1) wl = v.rid;
+    let wl = v.wl; if (!fa && v.gm) wl = v.gm; else if (top && F.at === 2 && nfa > 1) wl = v.rid; else if (v.swl && side !== v.door) wl = v.swl; else if (F.lg && yy & 1) wl = v.lg;
     if (yy < (F.pl | 0) && !v.y0) return v.pl || v.w2;
     const tb = F.tb && (fa || !v.gm) ? F.tb : 0;
     if (F.qn && !(top && F.at === 2)) { if (c0) { if (F.qn === 1 || (yy >> 1) & 1) return v.w2; } else if (F.qn === 2 && (u === 1 || u === len - 2) && !((yy >> 1) & 1)) return v.w2; }
@@ -82,6 +82,7 @@ const Arch = {
     }
     if (F.bd && fy === fh - 1 && (F.bd === 1 || !fa || fa === nfa - 2 + (F.at === 2 ? 0 : 1))) return v.w2;
     if (F.cn && top && yy >= v.h - F.cn) return v.w2;
+    if (F.bn && !v.y0 | (F.bn === 1 && v.y0 > 3)) { const c = this.band(v, F, u, yy); if (c) return c; }
     if (tb === 1) {   // a braced frame: posts at the windows, rails under and over them, a brace in every other pier
       if (c0 || fy === fh - 1) return v.w2;
       if (b >= 0) { if (p === -1 || p === ww) return v.w2; if (fy === ws - 1 && p < ww) return v.w2; if (p > ww && (b + fa) & 1 && fy > ws && p - ww === 1 + ((fy - ws) * (this.wp - ww - 2) / wh | 0)) return v.w2; }
@@ -90,6 +91,13 @@ const Arch = {
     else if (tb === 3) { if (c0 || fy === fh - 1 || (yy === 0 && !f0) || (b >= 0 && (p < 0 || p === ww || p === this.wp - 1)) || fy === ws + wh) return v.w2; }
     if (F.pi && fa && b >= 0 && b % F.pi === F.pi - 1 && b + 1 < this.n && p === ww + ((this.wp - ww) >> 1) && !(top && F.at === 2)) return v.w2;
     return wl;
+  },
+  // a painted band (36_vern.js): bn 1 toothed bands over the ground and under the eaves, 2 the ribbons of a felt tent, 3 rows of lozenges
+  band(v, F, u, yy) {
+    const h = v.h, b = F.bn;
+    if (b === 2) return yy === h - 3 || yy === h - 5 ? v.ac : yy === h - 4 ? ((u >> 1) & 1 ? v.w2 : v.ac) : yy === 5 && u % 3 ? v.w2 : 0;
+    if (b === 3) { const y = yy - 2 < 5 ? yy - 2 : yy - h + 6; if (y < 0 || y > 4) return 0; const d = Math.abs(u % 6 - 2) + Math.abs(y - 2); return d === 2 ? v.ac : d === 0 ? v.w2 : 0; }
+    return yy === 1 || yy === 4 || yy === h - 2 ? v.ac : yy === 2 || yy === 3 ? ((u + yy) >> 1 & 1 ? v.w2 : v.ac) : 0;
   },
   // a wall that is a row of piers: the arcade in front of a shop, a porch, the gallery of an upper storey
   pier(v, F, side, u, len, yy) {
@@ -113,6 +121,7 @@ const Arch = {
     if (v.pw >> side & 1) return 0;
     if (v.aw && front && !fa) return ((yy === (v.gs || 8) + 4 && d <= 3) || (yy === (v.gs || 8) + 3 && d === 3)) && u > 0 && u < len - 1 ? ((u >> 1) & 1 ? v.aw : I.white) : 0;
     if (F.pr) return 0;
+    if (F.lg && d === 1 && (u === 0 || u === len - 1)) return !(!fa && v.gm) && (yy + side) & 1 ? v.le : 0;   // the ends of the logs, crossing at the corner
     this.bay(v, F, len, u, fa, nfa); const b = this.b, p = this.p, ww = this.ww, ws = this.ws, wh = this.wh;
     if (v.orm && front && b >= 0 && d <= (F.od || 2) && this.orb(v, F, b, this.n, fa, nfa)) {
       const e = p < 0 || p === ww; if (p > ww) return 0;
@@ -128,6 +137,8 @@ const Arch = {
       }
     }
     if (F.fb && d === 1 && b >= 0 && !(F.bl && F.bk && fa >= 1 && this.balc(v, F, b, fa, nfa, side)) && !(v.ent && front && !fa && Math.abs(u - (len >> 1)) <= v.dw + 2) && p >= 0 && p < ww && ws >= 3 && !(v.gf && !fa) && (fy === ws - 1 || fy === ws) && hash2(b, fa * 4 + side, v.seed + 5) < F.fb) return fy === ws ? (hash2(u, yy, v.seed) < .7 ? I.flowers[(b + fa + p) % I.flowers.length] : 0) : I.dark2;
+    if (F.nl && d === 1 && b >= 0 && !(v.pw >> side & 1) && !(front && !fa && Math.abs(u - (len >> 1)) <= v.dw + 3)) {   // the carved head and the sill board of a window
+      if ((fy === ws + wh || fy === ws - 1) && p <= ww) return v.w2; if (fy === ws + wh + 1 && p >= 0 && p < ww) return p === ww >> 1 ? v.ac : v.w2; if (fy === ws + wh + 2 && p === ww >> 1) return v.w2; }
     if (F.vg && d === 1 && fy === fh - 3 && u % 4 === 1) return I.dark2;
     if (F.ln && front && !fa && d === 1 && Math.abs(u - (len >> 1)) === v.dw + 2 && (yy === 8 || yy === 9)) return yy === 9 ? I.dark : v.lit;
     return 0;
@@ -138,7 +149,7 @@ const Arch = {
     if (v.gw !== 0 && pk >= 9 && y >= 2 && y < Math.min(pk - 3, 7)) { if (c < (pk >= 14 ? 1.6 : 1.1)) return v.gl; if (F.fr === 3 && c < (pk >= 14 ? 2.6 : 2.1)) return v.w2; }
     if (F.tb === 1 || F.tb === 2) { if (y % 5 === 4 || Math.abs(c - Math.round(c / 4) * 4) < .5) return v.w2; }
     else if (F.tb === 3 && y % 6 === 5) return v.w2;
-    return v.gwl || v.wl;
+    return v.gwl || (F.lg && y & 1 ? v.lg : v.wl);
   },
 
   // ---- building types ----
@@ -149,9 +160,10 @@ const Arch = {
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
       if (!F) { F = FA[key] = Object.assign({ I }, A.fa[k] || Arch.FA0[k]); F.bl = 1;   // (bl: its balconies are drawn by the one law, Detail.balcs)
-        F.dp = Math.max(F.ck | 0, F.bk && !F.bl ? F.bd2 || 2 : 0, F.fb || F.vg || F.ln ? 1 : 0, F.od | 0, shop ? 3 : 0); }
+        F.dp = Math.max(F.ck | 0, F.bk && !F.bl ? F.bd2 || 2 : 0, F.fb || F.vg || F.ln || F.lg || F.nl ? 1 : 0, F.od | 0, shop ? 3 : 0); }
       return F;
     };
+    const tone = (i, d) => { const p = L.pal[i]; return L.bid(p[0], Cult.tint(p[1], 0, 0, d)); }, logs = wl => ({ lg: tone(wl, -.07), le: tone(wl, .1) });   // the two tones of a log wall, the cut ends of its logs
     const pick = (a, n) => { const c = a.slice(), o = []; while (o.length < n && c.length) o.push(c.splice(rnd.int(0, c.length - 1), 1)[0]); return o; };
     // the theme of the town
     P.arcOn = rnd() < (A.arcT == null ? .5 : A.arcT);
@@ -172,6 +184,7 @@ const Arch = {
     const mass = (R, dir, o) => {
       const f = fm({ x0: R[0], z0: R[1], x1: R[2], z1: R[3] }, dir), n0 = RM && o.n > 1 && !o.up && !Dwell.fits(f.len, f.dep - (o.arc | 0), fh, !!o.sk) ? 1 : o.n, n = walk(n0, o.y0 | 0, f.len), vols = [], shop = !!o.sk, seed = rnd.int(0, 1e6), arc = o.arc | 0, jet = o.jet && n > 1 ? 1 : 0;   // (o.up: storeys over another mass, the stairs come up from it)
       const base = { wl: o.wl, w2: o.w2, ac: o.ac, pw: o.pw | 0, ap: o.ap == null ? 15 : o.ap, nf: n, seed, gl: o.gl === 0 ? 0 : o.gl || I.glass, pl: o.pl, bs: o.bs, fl: o.fl || I.floor, gwl: o.gwl };
+      if (o.sh) { base.sh = o.sh; base.cv = o.cv | 0; } if (o.swl) base.swl = id(o.swl); if (fa(o.fa).lg) Object.assign(base, logs(o.wl));
       const V = (rc, y0, h, x) => { const v = vol(rc[0], rc[1], rc[2], rc[3], y0, h, Object.assign({}, base, x)); vols.push(v); return v; };
       const split = n > 1 && (arc || jet || shop || o.gm), y0 = o.y0 | 0;
       let G, T;
@@ -183,7 +196,7 @@ const Arch = {
       // the roof
       const rf = o.roof, top = y0 + n * fh, rid = o.rid || roofOf();
       T.rid = rid; T.k = o.k || st.k; T.o = o.ov == null ? st.o : o.ov;
-      if (rf === 'gf' || rf === 'ef') { T.rt = 'gable'; T.gx = (rf === 'gf') === !!(dir & 1) ? 1 : 0; T.ge = o.ge | 0; if (T.ge) T.o = 0; T.gw = o.gw; }
+      if (rf === 'gf' || rf === 'ef') { T.rt = 'gable'; T.gx = (rf === 'gf') === !!(dir & 1) ? 1 : 0; T.ge = o.ge | 0; if (T.ge) T.o = 0; T.gw = o.gw; if (o.sd) T.sd = o.sd; if (o.bb) T.bb = o.w2; }
       else if (rf === 'hip') { T.rt = 'hip'; T.lift = st.lift || 0; if (o.cap) T.cap = o.cap; }
       else if (rf === 'man') { T.rt = 'flat'; T.par = 0; T.sl = rid; const c = vol(T.x0 + 1, T.z0 + 1, T.x1 - 1, T.z1 - 1, top, 1, { wl: rid, rid, rt: 'hip', k: .34, o: 1, gl: 0, slab: 0, fl: rid, cap: 5 }); vols.push(c); }
       else { T.rt = 'flat'; T.par = o.par == null ? 2 : o.par; T.mer = o.mer; T.o = 0; if (o.pid) T.pid = o.pid; if (rid === o.wl) T.sl = o.wl; }
@@ -246,12 +259,18 @@ const Arch = {
       house(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = storeys(o, z); let fg = rnd.int(o.fg[0], o.fg[1]); const ms = rnd.int(2, 4); let hw = Math.min(f.len - 2 * ms, rnd.int(o.hw[0], o.hw[1])), u0 = rnd() < .5 ? ms : f.len - ms - hw, hd = Math.min(f.dep - fg - 3, rnd.int(o.hd[0], o.hd[1]));
         if (RW && hw < ARCH_ROOM && f.len >= ARCH_ROOM + 2) { const m2 = (f.len - ARCH_ROOM) >> 1; u0 = u0 === ms ? m2 : f.len - m2 - ARCH_ROOM; hw = ARCH_ROOM; }   // (a house as wide as a room: its margins give way)
+        if (o.sh) {   // a round house: as wide as deep, an odd number of cells; on a plot too small for a room in a circle it keeps its corners
+          fg = clamp(f.dep - 3 - o.hw[0], 3, fg); hd = Math.min(f.dep - fg - 3, Math.max(hd, o.hd[0])); const D = Math.min(hw, hd, f.len - 4) - 1 | 1;
+          if (D < 23) o = Object.assign({}, o, { sh: 0, cv: 0, crown: 0 }); else { u0 = clamp(u0 + ((hw - D) >> 1), 2, f.len - 2 - D); hw = hd = D; }
+        }
         const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, k = o.k ? rnd.range(o.k[0], o.k[1]) : 0, rid = c.rid || roofOf(), y0 = o.st | 0, sk = rnd() < sp(o.shop || 0) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
         // a house of several storeys is as wide and as deep as its stairs and a room want (its garden in front gives way first)
         if (RM && n > 1) {
           hw = Math.min(f.len - 4, Math.max(W1, hw + Math.max(0, W1 - o.hw[0]))); { const D = sk ? D1s : D1; hd = Math.max(D, hd + Math.max(0, D - o.hd[0])); } if (hd > f.dep - fg - 3) { if (!y0) fg = Math.max(Math.min(fg, 3), f.dep - 3 - hd); hd = Math.min(hd, f.dep - fg - 3); }   // (the sizes its style draws, moved up so that the least of them holds the stairs)
           u0 = Math.min(u0, f.len - 2 - hw); if (u0 < 2) u0 = 2;
         }
+        // a yard behind a fence is reached past the house: a way of 4 cells between the two on one side (VERN_GW; the house gives a cell or two for it)
+        if (o.fen || o.yard) { if (!o.sh) hw = Math.min(hw, Math.max(n > 1 ? W1 : ARCH_ROOM, f.len - 7)); if (Math.max(u0, f.len - u0 - hw) < 5) u0 = 2; }
         const m = mass(f.rc(u0, fg, u0 + hw - 1, fg + hd - 1), dir, Object.assign({}, o, c, { n, roof, k, rid, y0, sk, aw: sk && o.aw ? c.aw : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, dorm: o.dorm && rnd() < o.dorm ? 2 : 0, ge: 0, arc: 0, jet: o.jet && rnd() < o.jet }));
         // a wing to the back on one side
         if (o.wing && hd < f.dep - fg - 14 && rnd() < o.wing) { const ww = Math.round(hw * rnd.range(.4, .55)), lf = rnd() < .5, w = mass(f.rc(lf ? u0 : u0 + hw - ww, fg + hd, lf ? u0 + ww - 1 : u0 + hw - 1, Math.min(f.dep - 3, fg + hd + rnd.int(8, 14))), dir, Object.assign({}, o, c, { up: 1, n: Math.max(1, n - 1), roof: roof === 'ef' ? 'gf' : roof, k, rid, y0, arc: 0, jet: 0 })); w.G.door = -1; m.vols.push(...w.vols); }
@@ -267,6 +286,8 @@ const Arch = {
             for (let j = 1; j < y0; j++) bx(f, mid + sg * (1 + j), w0 - 2, y0 - 1 - j, mid + sg * (1 + j), w0, y0 - 1 - j, I.floor);
           } else for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
+        const VQ = { P, L, I, s, f, bx, box, vol, build, mass, paint: H.paint, tree: H.tree, rnd, snow, dir, rid, wl: c.wl, w2: c.w2, ac: c.ac, fa: o.fa, bb: o.bb, fen: o.fen, wd: L.bid(MAT.wood, '#8a6a48'), old: o.old && id(o.old) };
+        if (o.hs) Vern.ridge(VQ, m.T, o.hs, o.hs === 3 ? c.w2 : I.dark2); if (o.cone) Vern.cones(VQ, m, { cone: o.cone, rid }); if (o.crown) Vern.crown(VQ, m.T); if (o.keep) Vern.keep(VQ, m);
         // the ground of the house in the mask of the plan: every volume that starts lower than 9 cells, and every volume that
         // stands on the posts of the house however high they are (no tree grows through its floor); what is open below (a porch of piers)
         // or starts higher (a jetty) leaves the ground free
@@ -276,10 +297,14 @@ const Arch = {
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
         const gk = o.gard || 0, gid = gk === 1 ? hedge : gk === 2 ? c.w2 : gk === 3 ? I.stone : gk === 4 ? I.white : 0, gh = gk === 1 ? 3 : gk === 3 ? 4 : 2;
         if (gid && fg >= 3) { bx(f, 0, 0, 0, mid - 3, 0, gh, gid); bx(f, mid + 3, 0, 0, f.len - 1, 0, gh, gid); bx(f, 0, 0, 0, 0, fg + hd, gh, gid); bx(f, f.len - 1, 0, 0, f.len - 1, fg + hd, gh, gid); if (gk > 1) for (const u of [mid - 3, mid + 3]) bx(f, u, 0, 0, u, 0, gh + 1, gid); }
+        if (o.fen && fg >= 3) Vern.fence(VQ, o.fen, mid, f.dep - 2, !(P.s.seed >> 3 & 1), !o.sh && f.len - 2 - hw < 5 ? fg + hd : 0);
         if (fg >= 3) bx(f, mid - 1, 0, -1, mid + 1, fg - 1, -1, I.walk);
+        const taken = o.yard && Vern.yard(VQ, o.yard, [u0, fg - (y0 ? 4 : 0), u0 + hw - 1, fg + hd - 1], mid);
         if (!snow && o.beds !== 0) for (const u of [u0 + 2, u0 + hw - 4]) if (Math.abs(u - mid) > 5 && fg >= 4) { bx(f, u, fg - 2, 0, u + 2, fg - 2, 0, I.soil); for (let i = 0; i < 3; i++) if (rnd() < .8) bx(f, u + i, fg - 2, 1, u + i, fg - 2, 1, rnd.pick(I.flowers)); }
-        const tx = u0 > f.len - u0 - hw ? rnd.int(3, Math.max(3, u0 - 4)) : rnd.int(Math.min(f.len - 4, u0 + hw + 3), f.len - 4), tw = rnd.int(fg + 2, f.dep - 4), tp = f.pt(tx, tw);
-        if (f.len - hw >= 12 && rnd() < (o.treeP == null ? .7 : o.treeP)) H.tree(tp[0], tp[1], rnd.int(12, 20));
+        const spot = () => [u0 > f.len - u0 - hw ? rnd.int(3, Math.max(3, u0 - 4)) : rnd.int(Math.min(f.len - 4, u0 + hw + 3), f.len - 4), rnd.int(fg + 2, f.dep - 4)];
+        let tr = spot(); for (let i = 0; tr && taken && taken(tr[0], tr[1]); i++) tr = i < 7 ? spot() : null;   // (the tree of a yard stands beside its things)
+        const tp = tr && f.pt(tr[0], tr[1]);
+        if (f.len - hw >= 12 && rnd() < (o.treeP == null ? .7 : o.treeP) && tp) H.tree(tp[0], tp[1], rnd.int(12, 20));
         return 0;
       },
       // a big block that fills its lot: several shops in the ground floor, with a court when the lot is deep
@@ -336,7 +361,7 @@ const Arch = {
     };
     return K;
   },
-  FA0: { arc: { pr: 1, ap: 8, ar: 1 }, porch: { pr: 1, ap: 10, ar: 3 }, post: { pr: 1, ap: 8, ar: 3 }, ver: { pr: 1, ap: 8, ar: 3, rl: 1 } },
+  FA0: { barn: { wp: 9, ww: 3, ws: 4, wh: 5, qn: 1, bd: 2 }, arc: { pr: 1, ap: 8, ar: 1 }, porch: { pr: 1, ap: 10, ar: 3 }, post: { pr: 1, ap: 8, ar: 3 }, ver: { pr: 1, ap: 8, ar: 3, rl: 1 } },
   // which type builds on the next lot of zone z, and the lot it wants: { ty, o, w, d, g, sb }
   next(K, A, z, rnd, shop) {
     const list = A.ty[Math.min(z, A.ty.length - 1)]; let tot = 0; for (const t of list) tot += t[1];
@@ -346,7 +371,7 @@ const Arch = {
     // (and one that may rise higher than one climbs on foot for a lot that holds the lift beside its stairs too, HOIST_GW)
     const lw = up && K.lift && t[0] !== 'row' && (o.n[1] + (o.pod | 0) - 1) * K.fh > HOIST.rise ? K.lift : 0;
     return { ty: t[0], o, w: Math.max(rnd.int(w[0], w[1]), up ? K.lotW + lw : 0), d: Math.max(rnd.int(d[0], d[1]), up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 0),   // (a row: deep enough for narrow houses with their stairs along a side wall)
-      g: o.g == null ? D.g : o.g, sb: D.sb, nw: up ? (t[0] === 'row' ? K.rowW : K.lotW + lw) : 20, nd: up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : 24 };
+      g: o.g == null ? D.g : o.g, sb: D.sb, nw: up ? (t[0] === 'row' ? K.rowW : K.lotW + lw) : o.sh ? o.hw[0] + 4 : 20, nd: up ? (t[0] === 'row' ? K.rowD + (o.arc | 0) : (shop === undefined ? o.shop : shop) ? K.lotDs : K.lotD) : o.sh ? o.hw[0] + o.fg[1] + 3 : 24 };   // (a round house needs its whole breadth: the room in it is a square)
   },
   // the lot a type asks for: width along the street, depth, the gap to the neighbours, the setback
   LOT: { row: { w: [34, 62], d: [34, 46], g: 0, sb: 0 }, house: { w: [36, 52], d: [38, 52], g: 1, sb: 0 }, block: { w: [48, 76], d: [44, 66], g: 0, sb: 0 }, tower: { w: [44, 60], d: [44, 60], g: 2, sb: 0 }, stack: { w: [30, 46], d: [32, 46], g: 0, sb: 0 } },

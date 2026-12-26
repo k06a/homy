@@ -4296,7 +4296,8 @@ Design and migration: `docs/WORLDGEN.md`.
     border. 12 worlds of 9 cells: the towns held 1784 residents before the roomy houses, 1091 after, 2314 with the rule (22 towns,
     12 of them larger than a town was); all places 4677, 3047, 4245. `tools/townland.test.mjs`: every place inside its cell, no
     town under the least, a third of the towns and more larger than a town was, the towns hold what they held before the roomy
-    houses, all places 0.88 of it (a floor that only rises).
+    houses, all places 0.88 of it (a floor that only rises). Since `VERN_GW` the villages and the towns answer each for their own
+    share (0.85 and 0.82): blocks of flats in nine of 29 villages had held 891 of the 1386 villagers, and hid what the towns lack.
   - *A thing of the street stands at the kerb it serves, never on a carriageway* (`STOP_KERB_GW`, gw 117, `Settle.plan`). The
     stops of an avenue stood at two fixed places along it and the stop of a street where its middle cell was pavement; where another
     street joins there, the glass back of the shelter stood across the mouth of that street (seed 1950325096, town São Real, the
@@ -4549,6 +4550,55 @@ of naming; the cap; 300 drawn meetings never end worse than they start), `world`
 headroom whole; whole + truce = trees; truces under 10 %, open soft meetings under 5 %; the open ones listed by interests),
 `cast` (every interest and every meeting names a function the game has; every maker file is in the cast).
 
+**What a law costs is told by one world made twice**, with the law and without it (`without` in `tools/meet.test.mjs` closes the
+gate for the second world). Never by a world of the version before the law: it differs from today's by every later version too, and
+the law answers for them (the fields that took woods read as trees lost to the ways, the villages of a country, fewer and larger
+houses, as homes lost to the light of the walls).
+
+### A village is built by its country
+
+A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a cathedral city and a hamlet
+of log houses. Until worlds of `VERN_GW` a village took the houses of the edge of its culture's towns and read as a small town.
+
+**The rule: a style is a row of data, not a generator.** Every village draws a vernacular, a row of `VERN` (`36_vern.js`): the
+cultures and climates that build so, the weights of the village plans, walls, trim, roofs, streets, the types of houses with
+their yards, the landmark and what stands in the middle. The row is laid over the culture's own row before the genes of a
+settlement are drawn (`Vern.over`, called by `Cult.make`), so a village goes through the one pipeline of every settlement: the
+plan of `34_vill.js`, the houses of `Arch.kit`, the one finish (`Detail`), the rooms of `Dwell`, residents, the far record. What a
+country needs that the pipeline lacked became an option of the pipeline that any row (and any town) may use:
+
+| need | option | who uses it |
+|---|---|---|
+| a plan that is no rectangle | `sh` round, octagon, ring (`Vern.draw`), `cv` the bulge of its roof | gers, rondavels, beehives, tent churches, tulou |
+| a roof that is no plain gable | `gb` gambrel, `sd` saddle, `bb` boards on its edge, `hs` what ends the ridge | barns, rumah gadang, norse halls, izba |
+| a wall that is built of logs | `lg` courses and their ends at the corners, `nl` carved heads of windows | izba, cabin, chalet |
+| a yard | `fen` a fence of `VERN_FEN`, `yard` things of `Vern.THING` by need and chance | every row |
+| a landmark, a middle | `Vern.LM`, `Vern.MID` | tent church, meeting house, kraal; sweep, maypole, ovoo |
+
+- **Neighbours build alike.** The row is drawn by the region of a culture (`Cult.RG`), one village of four draws its own; a share
+  `VERN_EST` has no row and is mostly an estate (37_estate.js). A village with a row is never an estate.
+- **A yard is part of the way.** A house leaves four cells between itself and the fence on one side, the same lane goes on to the back
+  of the yard; where a house fills its plot the fence gives way beside it and has a wicket at the back. What is built in a yard
+  has its door, a silo too, and free ground before it.
+- **A round house has a square to live in.** `Dwell` lays out the rectangle inside the wall (`Vern.room`); whatever is hung on a wall asks
+  `Detail.cell`, which follows the wall back from its middle; the eaves stay over the head of who comes to the door.
+- **Nothing hangs.** The crest of a roof is the highest row it has (`Detail.roof`, `top`), not the row its slope would reach: on a
+  roof steeper than one to one the two differ by a cell, and the ridge course of every steep house hung in the air.
+- **A slot that was grown gets its house.** Houses stand by the axes, lanes run aslant, so a wide house set at a fixed step from the lane
+  ran into it with a corner and the lot stayed empty: a scattered village kept 3 of its 11 farms, some had one home. The lot slides
+  back from its lane until all of it stands clear, up to its own width (`slide` in `Settle.plan`), and the level ground of a farm
+  reaches from the lane to the house (`Vill.grow`). 97 % of the slots of farms and 88 % of the rest hold a house now.
+- **What grows in a yard asks what stands in it.** `Vern.yard` answers whether a cell is taken by a thing or by the way past the house;
+  the tree of the garden looks for a place between them (trees grew through bathhouses and sheds).
+- **A new style is a new row** with a sign of its own on the map. If it needs a new form, the form becomes an option of the pipeline and
+  a line of the table above, never a branch on the id of a row.
+
+`tools/vern.test.mjs` builds every row: the names a row uses exist, regions build alike, the version before is unchanged block for
+block, a walker gets into every building, room and yard, every block is joined to the ground, any two rows differ in at least two
+fifths of what one sees, an Old Russian village has its logs, palisades, carved windows, sweep and tent church, a round wall is
+closed but for its door and the far record keeps the shape, slots do not stay empty, no tree
+grows through a building.
+
 ### Every door and every yard has its way
 
 Anton (2026-12-03): town houses stood with the front door at a fence; and between two rows of terraced houses the back plots were
@@ -4574,6 +4624,9 @@ cities had a fence, a wall or another house within 1.6 m straight ahead, and 16 
    begins at the step of a porch, not under it, and its cells are kept (`P.dp`): a walk to a door is not a street of the net.
 5. What stands over a way leaves headroom: the beams of a pergola over a park walk clear 2 m (they stood at 1.4 m, so nobody could
    walk the walk they covered).
+6. The ground kept free before a door lies before that door (since `VERN_GW`, `Settle.doorRect`). The side of a door, 0..3, was read as an
+   angle in radians, so the kept ground lay round a corner and a tree of the yard could stand 1.6 m before the door. Trees keep
+   `DOOR_SEE` cells off now. A fence with a street behind it is no way out: a door of a village stays where the gate of its fence is.
 
 The strict form of rule 1 (a lot without a way is not built, as Parish and Müller discard blocks without street access) was measured
 and dropped: it took a quarter to a third of the houses of a town. Villages keep their own front rule (`tools/front.test.mjs`): a
@@ -4589,6 +4642,12 @@ from the gate to the door free. The open leaves of the gate of a house on stilts
 right behind it (`GATE_BACK_GW`); the barn of a farm stands inside its fence, behind the gate, with the frame of its door on its own
 wall (`FARM_GATE_GW`: the side of the fence ran through the barn and a white board stood before the door).
 Test: `tools/yardway.test.mjs` (the bot of the critic of the homes enters every building of two such settlements).
+
+**A village house faces the street it is nearest to** (since `VERN_GW`, `Vill.lots`). A lane runs aslant and another passes behind it,
+so the side with the most street before it is not the side a street is nearest to. A lot is taken only if its front, as it will
+stand, sees a street first (`Vill.look`, the measure of the test itself); if not, the next side or the next place along the lane is
+tried. The drive of a farm is a street too: it makes for the middle of the front, and it may not pass nearer to the side of a house
+that stands already than that house's own street. The turn of a door above stays for what is not placed on a slot of a lane.
 
 **Yards** (`YARD_GW`, `37_estate.js`). Before the rule 274 of 472 gardens of the test estates could not be entered at all.
 

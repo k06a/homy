@@ -90,7 +90,7 @@ const Dwell = {
     const ok = v => !v.lo && !v.nd && v.slab && v.gl !== 0 && v.fh >= 11 && v.h >= v.fh && v.rt !== 'dome' && v.x1 - v.x0 >= 8 && v.z1 - v.z0 >= 8;
     const vs = b.vols.filter(ok);
     let base = null; for (const v of vs) if (v.door >= 0 && (!base || v.y0 < base.y0)) base = v;
-    if (!base) return null;
+    if (!base) return null; if (base.sh) base = Vern.room(base);   // (a round house is furnished in the square inside its wall)
     // the storeys above may belong to another building of the plan (the flats over a row of shops, the shaft of a tower over its
     // podium, the terraces of a stack): the stairs climb into them too
     const up = vs.concat(...P.bld.filter(o => o !== b && o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0).map(o => o.vols.filter(v => ok(v) && v.y0 > base.y0)));
@@ -363,8 +363,11 @@ const Dwell = {
     const d = e.b.dw, gy = e.gy, R = RNG((d.sd ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0), TH = THEMES[(d.sd >>> 3) % THEMES.length], occ = new Set(), out = [];
     const K = (x, y, z) => ((x + 1048576) * 2097152 + (z + 1048576)) * 512 + y;
     let accent = TH.a;
+    // the square inside a round house (Vern.room): what stands on the floor stands along its sides as along a wall, all but the way in; what
+    // hangs on a wall finds none over the height of a table
+    const B = d.base, Y0 = gy + B.y0 + i * d.fh, md = d.mr ? d.len - 1 - d.mid : d.mid, dr = d.rect(md - (B.dw | 0), 0, md + (B.dw | 0), 0);
     const W = {
-      get: (x, y, z) => w.get(x, y, z), transp: w.transp, insts: out,
+      get: (x, y, z) => w.get(x, y, z) || (B.of && y >= Y0 && y < Y0 + 4 && (x === B.x0 || x === B.x1 || z === B.z0 || z === B.z1) && !(x >= dr[0] && x <= dr[2] && z >= dr[1] && z <= dr[3]) ? B.wl : 0), transp: w.transp, insts: out,
       canPlace(it, x, y, z, r, ign, h) {
         let ok = true; const walk = it.meta.walk;
         maskCells(it, r, (a, b, c) => { if (!ok) return; const X = x + a, Y = y + b, Z = z + c, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) ok = false; else if (!walk && (occ.has(K(X, Y, Z)) || w.occAt(X, Y, Z))) ok = false; }, h);

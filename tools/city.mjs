@@ -26,7 +26,7 @@ export function load(extra = [], more = {}, expose = '') {
     '79_bldg': ['79_bldg_civic'],
     '81_net': ['81_net_sync'],
   };
-  const base = ['00_util', '08_mats', '09_rphys', '19_field', '19_neon', '30_genstore', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '33_meet', '34_epoch', '34_settle', '34_settle_plan', '34_vill', '34_weave', '36_arch', '36_cult', '36_detail', '37_estate', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', '73_hnav', '79_bldg', '79_bldg_civic', '79_coaster', '79_pen'];
+  const base = ['00_util', '08_mats', '09_rphys', '19_field', '19_neon', '30_genstore', '30_lv', '31_terrain', '31_terrforms', '31_terrgeo', '31_terrlife', '33_flora', '33_species', '33_meet', '34_epoch', '34_settle', '34_settle_plan', '34_vill', '34_weave', '36_arch', '36_cult', '36_detail', '36_vern', '37_estate', '37_garage', '37_urban', '38_plaza', '42_plan', '47_venue', '49_dwell', '73_hnav', '79_bldg', '79_bldg_civic', '79_coaster', '79_pen'];
   const all = [...base];
   for (const f of extra) { all.push(f); if (sibs[f]) all.push(...sibs[f]); }
   for (const f of [...all]) if (sibs[f]) all.push(...sibs[f]);
@@ -34,7 +34,7 @@ export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, structuredClone, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Ent: { reg() {} }, TOWN_VEH: {}, TOWN_EMO: {}, ...more });
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Epoch: typeof Epoch === "undefined" ? null : Epoch, FolkWork: typeof FolkWork === "undefined" ? null : FolkWork, Coaster: typeof Coaster === "undefined" ? null : Coaster, Weave: typeof Weave === "undefined" ? null : Weave, Vill: typeof Vill === "undefined" ? null : Vill, Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, Estate: typeof Estate === "undefined" ? null : Estate, EST_TY: typeof EST_TY === "undefined" ? null : EST_TY, TAU, clamp };' + expose + ';', ctx);
+  vm.runInContext(VM_FAST + code + '\n;globalThis.X = { Vern: typeof Vern === "undefined" ? null : Vern, VERN: typeof VERN === "undefined" ? null : VERN, Epoch: typeof Epoch === "undefined" ? null : Epoch, FolkWork: typeof FolkWork === "undefined" ? null : FolkWork, Coaster: typeof Coaster === "undefined" ? null : Coaster, Weave: typeof Weave === "undefined" ? null : Weave, Vill: typeof Vill === "undefined" ? null : Vill, Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, Estate: typeof Estate === "undefined" ? null : Estate, EST_TY: typeof EST_TY === "undefined" ? null : EST_TY, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;
 }
 const NAMED = { line: '#f2f2ee', glow: '#ffe9a0', water: '#3f8fd0', snow: '#f4f6f8', sand: '#dcc890', stem: '#4f9a3c', tuft: '#5aa846', bark: '#6a4a30', bark2: '#d8d4c8', pbark: '#8a6a48', cactus: '#4f8a4a', snowleaf: '#eef2f4', dry2: '#a8a050', asph: '#4b4d52', stone: '#8b8681' };
@@ -53,6 +53,7 @@ export function town(X, L, o) {
   if ((L.opt.gw | 0) < GFLOOR_GW) throw new Error(`tools/city.mjs: a town of gw ${L.opt.gw | 0} is below the generator version floor (gw ${GFLOOR_GW}): no build makes it`);
   const st = X.ST_STYLES[o.style], kind = o.kind, R = o.R || Math.round([190, 300, 460][kind] * (kind ? 1.2 * 1.12 : 1.1)), seed = o.seed | 0;   // towns wider for their wider streets (Settle.site)
   const s = { gx: 0, gz: 0, x: 2000, z: 2000, y: 70, R, kind, b: o.b == null ? 0 : o.b, style: o.style, cu: o.cu || null, layout: o.layout, seed, wall: !!o.wall, name: 'Test', plan: null };
+  if (X.Vern && !kind && L.opt.gw >= 147 && o.ve !== '') s.ve = o.ve || (s.cu ? X.Vern.pick(s.cu, s.b, X.hash2(seed, 1, 821)) : '');   // (the manner of its country, 36_vern.js; ve: '' the houses of the towns)
   if (L.T.link === true) L.T.link = { s, x: s.x, z0: 0, z1: s.z + R, pr: 0, w: 20, sg: 1, hs: 0 };
   X.Settle.at = () => s; X.Settle.lru = [];
   return s;
@@ -146,8 +147,8 @@ if (cmd === 'map' || cmd === 'view') {
     const list = a.length ? [[a[0], +a[1], a[2], +a[3]]] : Object.keys(X.ST_STYLES).flatMap(st => [0, 1, 2].filter(k => X.ST_STYLES[st].kinds[k]).map(k => [st, k, X.ST_LAYOUTS[k][(st.length + k) % 4], 7 + k]));
     for (const [style, kind, layout, seed] of list) { const L = fakeLand(X, process.env.LINK ? true : null), s = town(X, L, { style, kind, layout, seed }); const t = performance.now(), P = drawMap(X, L, s, path.join(dir, `map-${style}-${kind}-${layout}-${seed}.ppm`), kind === 2 ? 2 : 1); console.log(style, kind, layout, seed, 'plan', Math.round(performance.now() - t), 'ms', 'bld', P.bld.length, 'boxes', P.boxes.length, 'shops', P.shops.length, 'lots', P.parking.length, 'stalls', P.parking.reduce((n, l) => n + l.stalls.length, 0)); }
   } else {
-    const [st0, kind, layout, seed, cx, cz, size, vd] = a, C = X.CULT && X.CULT.find(c => c.id === st0), style = C ? C.f : st0, L = fakeLand(X, process.env.LINK ? true : null), s = town(X, L, { style, cu: C ? C.id : null, kind: +kind, layout, seed: +seed, b: +(process.env.BIOME || 0), wall: !!process.env.WALL });
-    const R = s.R, r = drawView(X, L, s, path.join(dir, `view-${st0}-${kind}-${layout}-${seed}-${vd || 0}.ppm`), cx == null ? R : R + +cx, cz == null ? R : R + +cz, +(size || 200), +(vd || 0), +(process.env.PX || 4));
+    const [st0, kind, layout, seed, cx, cz, size, vd] = a, C = X.CULT && X.CULT.find(c => c.id === st0), style = C ? C.f : st0, L = fakeLand(X, process.env.LINK ? true : null), s = town(X, L, { style, cu: C ? C.id : null, kind: +kind, layout, seed: +seed, b: +(process.env.BIOME || 0), wall: !!process.env.WALL, ve: process.env.VE });
+    const R = s.R, r = drawView(X, L, s, path.join(dir, `view-${process.env.VE || st0}-${kind}-${layout}-${seed}-${vd || 0}.ppm`), cx == null ? R : R + +cx, cz == null ? R : R + +cz, +(size || 200), +(vd || 0), +(process.env.PX || 4));
     console.log('draw', Math.round(r.ms), 'ms');
   }
 }

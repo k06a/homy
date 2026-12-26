@@ -233,7 +233,7 @@ const Settle = {
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
       // covers, 34_vill.js), as far as its cell, the home and the home street let it
       return { gx, gz, x, z, y, R: kind ? Math.round(R * 1.12) : this.vilR(T, gx, gz, x, z, R, ham), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP, geo: geo || '',
-        name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
+        ve: kind ? '' : Vern.of(T, gx, gz, cu, b, h), name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
   },
   // ---- a settlement stands where people would have put it ----
@@ -340,7 +340,7 @@ const Settle = {
     if (s.kind === 0) return Vill.pad(T, s, x, z, h);
     return Weave.pad(T, s, x, z, h);
   },
-  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.cu ? ' ' + CULT_BY[s.cu].e : '') + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
+  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.ve ? ' ' + VERN_BY[s.ve].e : s.cu ? ' ' + CULT_BY[s.cu].e : '') + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- rasterising a volume into a block column ----
   wallId(v, side, u, len, yy) {
@@ -381,11 +381,11 @@ const Settle = {
     }
   },
   vol(v, gy, X0, Z0, X1, Z1, put) {
-    if (v.lo) return;
+    if (v.lo) return; if (v.sh) return Vern.draw(v, gy, X0, Z0, X1, Z1, put);
     const F = v.F, o = v.o, dp = F ? F.dp | 0 : 0, e = o > dp ? o : dp, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
     if (v.x1 + e < X0 || v.x0 - e > X1 || v.z1 + e < Z0 || v.z0 - e > Z1) return;
-    const yb = gy + v.y0, yr = yb + v.h, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, alongX = v.gx != null ? !!v.gx : lx >= lz, rt = v.rt, k = v.k, drop = Math.floor(o * k);
-    const half = ((alongX ? lz : lx) + 2 * o) / 2, ridge = Math.floor(half * k), cx = (v.x0 + v.x1) / 2, cz = (v.z0 + v.z1) / 2, dr = Math.min(lx, lz) / 2, ap = v.ap == null ? 15 : v.ap, ge = v.ge | 0, gl = alongX ? lz : lx;
+    const yb = gy + v.y0, yr = yb + v.h, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, alongX = v.gx != null ? !!v.gx : lx >= lz, rt = v.rt, k = v.k;
+    const half = ((alongX ? lz : lx) + 2 * o) / 2, drop = Math.floor(Vern.rise(v, o, half)), ridge = Math.floor(Vern.rise(v, half, half)), cx = (v.x0 + v.x1) / 2, cz = (v.z0 + v.z1) / 2, dr = Math.min(lx, lz) / 2, ap = v.ap == null ? 15 : v.ap, ge = v.ge | 0, gl = alongX ? lz : lx;
     for (let z = Math.max(Z0, v.z0 - e); z <= Math.min(Z1, v.z1 + e); z++) for (let x = Math.max(X0, v.x0 - e); x <= Math.min(X1, v.x1 + e); x++) {
       const dx = Math.min(x - v.x0, v.x1 - x), dz = Math.min(z - v.z0, v.z1 - z), ins = dx >= 0 && dz >= 0, edge = ins && (dx === 0 || dz === 0);
       if (edge) {
@@ -403,9 +403,12 @@ const Settle = {
       if (x < ex0 || x > ex1 || z < ez0 || z > ez1) continue;
       if (rt === 'flat') { if (edge) { const mer = v.mer ? ((x + z) >> 1) & 1 : 1; for (let p = 0; p < v.par; p++) if (mer || p < v.par - 1) put(x, yr + p, z, v.rid === v.sl ? v.wl : v.pid || v.rid); } }
       else if (rt === 'gable') {
-        const d = alongX ? Math.min(z - ez0, ez1 - z) : Math.min(x - ex0, ex1 - x), a = Math.min(ridge, Math.floor(d * k)), b = Math.min(ridge, Math.max(a, Math.floor((d + 1) * k) - 1));
+        const d = alongX ? Math.min(z - ez0, ez1 - z) : Math.min(x - ex0, ex1 - x), a0 = Math.min(ridge, Math.floor(Vern.rise(v, d, half))), b0 = Math.min(ridge, Math.max(a0, Math.floor(Vern.rise(v, d + 1, half)) - 1));
+        let a = a0, b = b0, rid = v.rid;
+        if (v.sd) { const L2 = (alongX ? lx : lz) / 2 + o, c = Math.abs(alongX ? x - cx : z - cz); a += Vern.sag(v, Math.max(0, c - 1) / L2); b = Math.max(a, b + Vern.sag(v, c / L2)); }   // (each course reaches down to the one beside it)
+        if (v.bb && o && (alongX ? x === ex0 || x === ex1 : z === ez0 || z === ez1)) rid = v.bb;
         const end = ins && (alongX ? x === v.x0 || x === v.x1 : z === v.z0 || z === v.z1);
-        if (!(ge && end)) for (let y = a; y <= b; y++) put(x, yr - drop + y, z, v.rid);
+        if (!(ge && end)) for (let y = a; y <= b; y++) put(x, yr - drop + y, z, rid);
         if (end) {
           const w = alongX ? z - v.z0 : x - v.x0, dw = Math.min(w, gl - 1 - w), top = yr - drop + a, pk = yr - drop + ridge;
           let hi = top; if (ge === 1) hi = Math.min(pk + 2, yr - drop + Math.floor((Math.floor(dw / 3) * 3 + 3 + o) * k) + 1); else if (ge === 2) hi = dw * 3.2 >= gl ? pk + 3 : Math.min(pk, yr + Math.floor((Math.floor(dw / 2) * 2 + 2) * k * .55)); else if (ge === 3) hi = pk + 2;
@@ -476,7 +479,7 @@ const Settle = {
       put(x, y, z, id, f);
     } : () => put;
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, own(v));
-    for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
+    for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) if (!b[8] || Vern.solid(b[8], x, y, z, b)) put(x, gy + y, z, b[6]); }
     const tq = this.trees(L, P, s, g, gy, X0, Z0, X1, Z1, put), drs = this.doors(L, g);
     if (g.u) for (const u of g.u) Sp.under(L, u, X0, Z0, X1, Z1, tq, () => u.y);   // the undergrowth of the land on the ground of the place (33_meet.js)
     if (typeof Detail !== 'undefined' && Detail.on(T)) { const e = Detail.pad(P); for (const b of g.b) if (b.x1 + e >= X0 && b.x0 - e <= X1 && b.z1 + e >= Z0 && b.z0 - e <= Z1) Detail.draw(P, s, b, gy, X0, Z0, X1, Z1, put); }
@@ -517,7 +520,7 @@ const Settle = {
     };
 
     for (const v of b.vols) {
-      if (v.lo || (v.F && v.F.pr) || v.y0 > 2 || v.h < 9 || v.gt) continue;
+      if (v.lo || (v.F && v.F.pr) || v.y0 > 2 || v.h < 9 || v.gt || v.sh) continue;
       if (v.x1 + 2 < X0 || v.x0 - 2 > X1 || v.z1 + 2 < Z0 || v.z0 - 2 > Z1) continue;
       const lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1;
       for (let sd = 0; sd < 4; sd++) {
@@ -616,7 +619,7 @@ const Settle = {
   // the ways out of the doors of a bucket of the plan: four cells before each, kept free as high as a person and a half
   doors(L, g) {
     const drs = []; if (Dwell.roomy(L)) for (const o of g.b) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo && v.y0 <= 3) {
-      drs.push(this.doorRect(v));
+      drs.push(this.doorRect(v, L.T));
     }
     return drs;
   },
@@ -705,7 +708,7 @@ const Settle = {
     const S = P.S, ox4 = Math.ceil(P.ox / 4) * 4, oz4 = Math.ceil(P.oz / 4) * 4, W4 = Math.floor((P.ox + S - 1 - ox4) / 4) + 1, H4 = Math.floor((P.oz + S - 1 - oz4) / 4) + 1, m4 = new Uint8Array(W4 * H4);
     for (let j = 0; j < H4; j++) for (let i = 0; i < W4; i++) m4[j * W4 + i] = P.m[(oz4 + 4 * j - P.oz) * S + ox4 + 4 * i - P.ox];
     const lf = Array.from(P.lf, key), bi = new Map(), B = [], V = [];
-    const vol = v => ({ lo: v.lo ? 1 : 0, y0: v.y0, h: v.h, x0: v.x0, z0: v.z0, x1: v.x1, z1: v.z1, fh: v.fh, band: v.band ? 1 : 0, gl: v.gl ? 1 : 0, acc: v.acc, ws: v.ws, wh: v.wh, wl: key(v.wl), rt: v.rt, gx: v.gx, k: v.k, cap: v.cap, o: v.o, rid: key(v.rid) });
+    const vol = v => ({ lo: v.lo ? 1 : 0, y0: v.y0, h: v.h, x0: v.x0, z0: v.z0, x1: v.x1, z1: v.z1, fh: v.fh, band: v.band ? 1 : 0, sh: v.sh | 0, gl: v.gl ? 1 : 0, acc: v.acc, ws: v.ws, wh: v.wh, wl: key(v.wl), rt: v.rt, gx: v.gx, k: v.k, cap: v.cap, o: v.o, rid: key(v.rid) });
     const grid = [];
     // (the buckets of the buildings as the index of the whole plan holds them, planFinishG, in its order: a plan that stopped at
     // 'built' has no index yet, and the record of a town is the same whichever plan it was made from)
@@ -776,6 +779,7 @@ const Settle = {
   lodVol(v, gy, X0, Z0, big, box, qb, I) {
     if (v.lo && !big) return;
     const yb = gy + v.y0, yr = yb + v.h, x0 = v.x0 - X0, z0 = v.z0 - Z0, x1 = v.x1 + 1 - X0, z1 = v.z1 + 1 - Z0, fh = v.fh;
+    if (v.sh && big < 2) return this.lodRound(v, yb, yr, x0, z0, x1, z1, big, box, qb);
     if (big === 2) { const pitched = v.rt === 'gable' || v.rt === 'hip' || v.rt === 'dome'; box(qb, x0, yb, z0, x1, yr + (pitched ? Math.min(v.cap, Math.min(x1 - x0, z1 - z0) * .3 * (v.rt === 'dome' ? 1 : v.k)) : 0), z1, pitched ? v.rid : v.acc === 3 ? I.lodGlass : v.wl); return; }
     if (!big && v.band && v.gl) { const a = v.acc === 3 ? 1 : v.ws, b = v.acc === 3 ? fh - 3 : v.ws + v.wh; for (let y = 0; y < v.h; y += fh) { box(qb, x0, yb + y, z0, x1, yb + y + a, z1, v.wl); box(qb, x0, yb + y + a, z0, x1, yb + y + b, z1, I.lodGlass); box(qb, x0, yb + y + b, z0, x1, yb + Math.min(v.h, y + fh), z1, v.wl); } }
     else box(qb, x0, yb, z0, x1, yr, z1, v.acc === 3 ? I.lodGlass : v.wl);
@@ -784,6 +788,12 @@ const Settle = {
       const alongX = v.gx != null ? !!v.gx : lx >= lz, half = (rt === 'hip' ? Math.min(lx, lz) : alongX ? lz : lx) / 2 + o, rise = Math.min(v.cap, half * v.k), n = big ? 1 : rise > 30 ? 4 : 3, top = rise < half * v.k ? rise / v.k : half;
       for (let i = 0; i < n; i++) { const ins = big ? top * .35 - o : top * i / n - o, ix = rt === 'hip' || !alongX ? ins : -o, iz = rt === 'hip' || alongX ? ins : -o; box(qb, x0 + ix, yr + rise * i / n - (i ? 0 : Math.min(2, o)), z0 + iz, x1 - ix, yr + (big ? rise * .6 : rise * (i + 1) / n), z1 - iz, v.rid); }
     } else if (rt === 'dome') { const r = Math.min(lx, lz) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; box(qb, cx - r * .85, yr, cz - r * .85, cx + r * .85, yr + r * .55, cz + r * .85, v.rid); if (!big) box(qb, cx - r * .5, yr + r * .55, cz - r * .5, cx + r * .5, yr + r * .95, cz + r * .5, v.rid); }
+  },
+  // a round or an eight-sided volume from afar: its wall as a cross of two boxes, its roof as three smaller ones
+  lodRound(v, yb, yr, x0, z0, x1, z1, big, box, qb) {
+    const D = x1 - x0, i = D * .15, o = v.o, rise = v.rt === 'flat' ? 0 : Math.min(v.cap, (v.sh === 3 ? D * .12 : D / 2 + o) * v.k), H = v.rt === 'dome' ? D * .7 : rise, n = big ? 1 : 3;
+    if (!v.nw) { box(qb, x0 + i, yb, z0, x1 - i, yr, z1, v.wl); if (!big) box(qb, x0, yb, z0 + i, x1, yr, z1 - i, v.wl); }
+    for (let k = 0; k < n && H > 0; k++) { const s = big ? i : (D / 2 + o) * (k + .5) / (v.cap < 999 ? n * 1.6 : n) * (v.sh === 3 ? .3 : 1) - o; box(qb, x0 + s, yr + H * k / n - (k ? 0 : 1), z0 + s, x1 - s, yr + H * (big ? .6 : (k + 1) / n), z1 - s, v.rid); }
   },
   // BinaryTypedArray codec for Settle.farRec (9 sections)
   farSecs(r) {
@@ -797,7 +807,7 @@ const Settle = {
     for (let i = 0; i < nv; i++) {
       const v = r.V[i], o = i * 17, rtI = rtTbl.indexOf(v.rt);
       vInt[o] = v.lo; vInt[o + 1] = v.y0; vInt[o + 2] = v.h; vInt[o + 3] = v.x0; vInt[o + 4] = v.z0;
-      vInt[o + 5] = v.x1; vInt[o + 6] = v.z1; vInt[o + 7] = v.fh; vInt[o + 8] = v.band; vInt[o + 9] = v.gl;
+      vInt[o + 5] = v.x1; vInt[o + 6] = v.z1; vInt[o + 7] = v.fh; vInt[o + 8] = v.band | v.sh << 1; vInt[o + 9] = v.gl;
       vInt[o + 10] = v.acc; vInt[o + 11] = v.ws; vInt[o + 12] = v.wh; vInt[o + 13] = v.wl; vInt[o + 14] = v.rid;
       vInt[o + 15] = rtI < 0 ? 0 : rtI; vInt[o + 16] = v.gx == null ? -1 : v.gx ? 1 : 0;
       vFlt[i * 3] = v.k; vFlt[i * 3 + 1] = v.cap; vFlt[i * 3 + 2] = v.o;
@@ -818,7 +828,7 @@ const Settle = {
       const o = i * 17, gxC = vInt[o + 16];
       const v = {
         lo: vInt[o], y0: vInt[o + 1], h: vInt[o + 2], x0: vInt[o + 3], z0: vInt[o + 4], x1: vInt[o + 5], z1: vInt[o + 6],
-        fh: vInt[o + 7], band: vInt[o + 8], gl: vInt[o + 9], acc: vInt[o + 10], ws: vInt[o + 11], wh: vInt[o + 12],
+        fh: vInt[o + 7], band: vInt[o + 8] & 1, sh: vInt[o + 8] >> 1, gl: vInt[o + 9], acc: vInt[o + 10], ws: vInt[o + 11], wh: vInt[o + 12],
         wl: vInt[o + 13], rt: rtTbl[vInt[o + 15]] || 'flat', gx: gxC < 0 ? undefined : gxC,
         k: vFlt[i * 3], cap: vFlt[i * 3 + 1], o: vFlt[i * 3 + 2], rid: vInt[o + 14],
       };

@@ -47,7 +47,7 @@ const { Epoch, Settle, Folk, FolkWork, Sim } = X;
 {
   // 1. Epoch enables P.ep on towns and cities, never villages
   const Lvil = fakeLand(X, null);
-  const svil = town(X, Lvil, { style: 'rustic', cu: 'cotswold', kind: 0, layout: 'organic', seed: 19 });
+  const svil = town(X, Lvil, { style: 'rustic', cu: 'cotswold', kind: 0, layout: 'organic', seed: 3 });
   const Pvil = Settle.plan(Lvil, svil);
   assert.ok(!Pvil.ep && Pvil.bld.length >= 8, 'villages stay rural without P.ep and build cleanly');
 

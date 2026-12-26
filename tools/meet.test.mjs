@@ -69,7 +69,7 @@ function worlds() {
       for (const k in sum) sum[k] += P.meet[k] || 0; for (const k in P.meet.open || {}) open[k] = (open[k] || 0) + P.meet.open[k];
       if (V) console.log(`  ${id} at ${s.x},${s.z}: ${JSON.stringify(P.meet)}, ${P.trees.length} trees`);
       const at = (x, z) => { const lx = x - ox, lz = z - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : m[lz * S + lx]; };
-      const doors = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) doors.push(W.Settle.doorRect(v));
+      const doors = []; for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) doors.push(W.Settle.doorRect(v, L.T));
       const inDoor = (x, z, p) => doors.some(r => x >= r[0] - p && x <= r[2] + p && z >= r[1] - p && z <= r[3] + p);
       const wild = P.trees.filter(t => t.wild);
       if (wild.length !== P.meet.tree) fail(`${id}: ${wild.length} trees of the land in the plan, its record tells ${P.meet.tree}`);
@@ -182,8 +182,16 @@ async function cast() {
 // it (found with a far tile of a canyon world: 7 giants when the tile was made first, 6 when the caves were asked first).
 // ways — the trees of the open land along the ways of the worlds (Meet.road, MEET5_GW): every trunk stands off the verge; a crown that
 //          hangs over a way is whole (carried over the air the way keeps, Roads.over) but for a small share left open (CUT, a ceiling
-//          that only falls); the ways took no tree away; the trees are the same asked in another order; the version before has none of it
+//          that only falls); the ways took no tree away; the trees are the same asked in another order; the world without the law has none of it
 const CUT = +process.env.CUT || .1;
+// What a law costs is told by one world made twice, with the law and without it (law = the gate of 33_meet.js it asks: five, six). A
+// world of the version before the law differs from today's by every later version too: the fields took woods, the villages of a
+// country hold fewer and larger houses, and the law would answer for both.
+function without(law, f) {
+  const gate = Meet[law], V0 = { five: W.MEET5_GW, six: W.MEET6_GW }[law];
+  if (gate.call(Meet, { gw: V0 - 1 }) || !gate.call(Meet, { gw: V0 })) fail(`${law}: the gate does not open at world version ${V0}`);
+  Meet[law] = () => false; try { return f(); } finally { Meet[law] = gate; }
+}
 function ways() {
   const N = +process.env.SEEDS || 4, SITES = [['town'], ['forest'], ['town', 'river'], ['lake', 'forest']], R = +process.env.R || 50;
   const scan = (T, rev) => {
@@ -209,12 +217,11 @@ function ways() {
     const K1 = world(W, seed, { spec: { site, gw: GW } }), B = scan(K1.T, 1).reverse(); forget(K1);
     const key = L => L.map(o => [o.t.x, o.t.z, o.t.y, o.t.H, o.t.sp, o.t.he | 0, o.t.rd | 0].join()).join(';');
     if (key(A) !== key(B)) fail(`${id}: the trees of the land differ by the order they are asked in`);
-    // (the same version of the world with this one law off: an old version differs in its fields and its towns too, and so in its trees)
-    const five = Meet.five; let O; Meet.five = () => false; try { const K0 = world(W, seed, { spec: { site, gw: GW } }); O = scan(K0.T); forget(K0); } finally { Meet.five = five; } forget(K);
+    forget(K); const O = without('five', () => { const K0 = world(W, seed, { spec: { site, gw: GW } }), O = scan(K0.T); forget(K0); return O; });
     for (const o of O) { old.n++; if (o.t.rd) old.rd++; if (o.lv >= 0) { old.over++; if (o.base < o.lv) old.cut++; } }
     if (A.length < O.length) fail(`${id}: the ways took trees away: ${O.length} before the law, ${A.length} with it`);
   }
-  if (old.rd) fail(`ways: ${old.rd} trees of the version before the law are settled by it`);
+  if (old.rd) fail(`ways: ${old.rd} trees of the world without the law are settled by it`);
   if (!sum.lift || !sum.aside) fail(`ways: no crown lifted over a way (${sum.lift}) or no tree stepped aside (${sum.aside}): the search is not at work`);
   if (sum.over && sum.cut > sum.over * CUT) fail(`ways: ${sum.cut} of ${sum.over} crowns over a way are cut by it (over ${CUT * 100} %)`);
   if (old.over && sum.cut >= old.cut) fail(`ways: as many crowns cut as before the law (${sum.cut}, ${old.cut} before)`);
@@ -223,7 +230,7 @@ function ways() {
 // houses — the walls of the buildings of the places of SEEDS worlds (Meet.walls and the lot's search in Settle.plan, MEET6_GW), measured
 //          from the buildings themselves: no wall keeps its windows against a neighbour it touches; no blind wall looks at open air;
 //          the walls short of light (a neighbour nearer than MEET.light) are a small share (SHORT, a ceiling that only falls) and
-//          fewer than half of what the version before had; the place did not pay with its homes; the record tells the same
+//          fewer than half of what the world without the law has; the place did not pay with its homes; the record tells the same
 const SHORT = +process.env.SHORT || .05;
 function houses() {
   const N = +process.env.SEEDS || 6, SITES = [['town'], ['town', 'river'], ['forest'], ['town', 'sea'], ['lake', 'forest'], ['town', 'mount']], FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0], LT = MEET.light;
@@ -255,17 +262,21 @@ function houses() {
     }
   };
   const mk = law => ({ law, np: 0, homes: 0, shops: 0, wall: 0, short: 0, glassOn: 0, blindAir: 0, rec: 0, party: 0, opened: 0 }), now = mk(1), old = mk(0);
-  for (const [i, seed] of seeds(N, 4711).entries()) {
-    const site = SITES[i % SITES.length];
-    const K = world(W, seed, { spec: { site, gw: GW } }); K.seed = seed; measure(K, now); forget(K);
-    const K0 = world(W, seed, { spec: { site, gw: W.MEET6_GW - 1 } }); K0.seed = seed; measure(K0, old); forget(K0);
+  // (one lot moved by the law moves all that come after it, so a town gains or loses up to ten houses by chance: what the law costs is
+  // asked of twice as many worlds, `paid` and `had`)
+  const paid = mk(1), had = mk(0);
+  for (const [i, seed] of seeds(N * 2, 4711).entries()) {
+    const site = SITES[i % SITES.length], a = i < N ? now : paid, b = i < N ? old : had;
+    const K = world(W, seed, { spec: { site, gw: GW } }); K.seed = seed; measure(K, a); forget(K);
+    without('six', () => { const K0 = world(W, seed, { spec: { site, gw: GW } }); K0.seed = seed; measure(K0, b); forget(K0); });
   }
+  for (const k of ['homes', 'shops']) { paid[k] += now[k]; had[k] += old[k]; }
   if (now.rec !== now.short) fail(`houses: the plans count ${now.rec} walls short of light, the buildings show ${now.short}`);
   if (now.short > now.wall * SHORT) fail(`houses: ${now.short} of ${now.wall} walls are short of light (over ${SHORT * 100} %)`);
   if (now.short * 2 > old.short) fail(`houses: ${now.short} walls short of light, ${old.short} before the law: not half as few`);
   // (what the law may cost is a house: a lot it left empty holds neither a home nor a shop. A home that became the grocery of its
   // quarter, 37_urban.js URB_SHOP_GW, is a house still, so the two are counted together: 411 + 344 before the law, 402 + 351 now)
-  if (now.homes + now.shops < (old.homes + old.shops) * .98) fail(`houses: the places paid with their houses: ${old.homes} homes and ${old.shops} shops before the law, ${now.homes} and ${now.shops} with it`);
+  if (paid.homes + paid.shops < (had.homes + had.shops) * .98) fail(`houses: the places paid with their houses: ${had.homes} homes and ${had.shops} shops before the law, ${paid.homes} and ${paid.shops} with it`);
   if (!now.party && !now.opened) fail('houses: no wall was shared and none opened: the law is not at work');
   pass(`houses: ${now.np} places, ${now.wall} walls; before the law: ${old.glassOn} kept windows against a neighbour, ${old.blindAir} blind before open air, ${old.short} short of light, ${old.homes} homes; now: ${now.party} walls shared, ${now.opened} opened, ${now.short} short of light, ${now.homes} homes`);
 }

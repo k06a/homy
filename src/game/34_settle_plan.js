@@ -8,7 +8,13 @@ const LMK_HALL_GW = 138;   // worlds where the hall of a place without stilts is
 const DOOR_FREE_GW = 139, DOOR_WAY = 12;
 const SettlePlan = {
   // the way out of a door: four cells before it, two wider than the door on each side [x0, z0, x1, z1]
-  doorRect(v) {
+  // (since VERN_GW, T the land: on the side the door is on, `s` cells deep. Before it the side, 0..3, was read as an angle in radians, so the
+  // ground kept free lay round the corner of the house, and trees stood before doors)
+  doorRect(v, T, s4 = 4) {
+    if (T && (T.gw | 0) >= VERN_GW) {
+      const d = v.door, h = (v.dw || 3) + 4 >> 1, cx = v.x0 + v.x1 + 1 >> 1, cz = v.z0 + v.z1 + 1 >> 1;
+      return d & 1 ? [d === 1 ? v.x1 + 1 : v.x0 - s4, cz - h, d === 1 ? v.x1 + s4 : v.x0 - 1, cz + h] : [cx - h, d === 2 ? v.z1 + 1 : v.z0 - s4, cx + h, d === 2 ? v.z1 + s4 : v.z0 - 1];
+    }
     const s = 4, w = (v.dw || 3) + 4, cs = Math.cos(v.door), sn = Math.sin(v.door);
     const mx = (v.x0 + v.x1) / 2, mz = (v.z0 + v.z1) / 2, fx = mx + cs * (v.x1 - v.x0) / 2, fz = mz + sn * (v.z1 - v.z0) / 2;
     const ax = fx + cs * (s / 2), az = fz + sn * (s / 2), dx = Math.abs(cs) * s / 2 + Math.abs(sn) * w / 2, dz = Math.abs(sn) * s / 2 + Math.abs(cs) * w / 2;
@@ -370,13 +376,18 @@ yield 'footpaths';
     const WALLS = Meet.six(L.T);
     const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a, satT) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1, satT) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b, satT) : cnt(x0 - b, z0, x0 - a, z1, satT);
     const place1 = (px, pz, w, d, sb, g, fr) => {
-      let dir = -1, bv = 0;
-      for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
+      // (an upright lot by a slanting street of a village slides back from it until it stands clear of it, up to its own width, VERN_GW)
+      const slide = fr && V && V.near ? w : 0; let dir = -1, bv = 0, bk = 0;
+      for (let k = 0; k < 4; k++) { if (fr && FX[k] * fr[0] + FZ[k] * fr[1] < .6) continue; const sx = k & 1 ? d : w, sz = k & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1), n = 0;
+        while (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1) && n <= slide) { n++; x0 -= FX[k]; z0 -= FZ[k]; }
+        if (n > slide) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; bk = n; } }
       if (dir < 0) return null;
-      const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
-      if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
+      const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1) - FX[dir] * bk, z0 = pz - (sz >> 1) - FZ[dir] * bk;
+      if (sb > 8) for (let k = 0, n = sb + slide; k < n && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
-      const fits = (x0, z0, sx1 = sx, sz1 = sz) => { const x1 = x0 + sx1 - 1, z1 = z0 + sz1 - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
+      const clear = (x0, z0, sx1, sz1) => cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x0 + sx1 - 1 + (dir === 1 ? sb : 1), z0 + sz1 - 1 + (dir === 2 ? sb : 1)) === 0;
+      const fits = (x0, z0, sx1 = sx, sz1 = sz) => clear(x0, z0, sx1, sz1) && free(x0 - (dir === 3 ? sb : g), z0 - (dir === 0 ? sb : g), x0 + sx1 - 1 + (dir === 1 ? sb : g), z0 + sz1 - 1 + (dir === 2 ? sb : g));
+      for (let k = 0; k < slide && !clear(x0, z0, sx, sz); k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }
       if (!fits(x0, z0)) return null;
       const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }
@@ -522,8 +533,8 @@ yield 'footpaths';
         const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z0 = t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2;
         const z = o ? o.z : P.ep ? Epoch.band(P, zn, ox + px, oz + pz) : zn ? Urban.band(zn, z0) : z0, q = Arch.next(A.K, st.A, z, rnd, zn && A.K.shopLot ? Urban.shopLot(zn) : undefined);
         if (o && o.sb != null) q.sb = o.sb;
-        const fr = o && o.fr || null;
-        const r = place(px, pz, q.w, q.d, q.sb, q.g, fr) || place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr);
+        const fr = o && o.fr || null, ok = r => r && o && o.ok && !o.ok(r, q.g) ? null : r;
+        const r = ok(place(px, pz, q.w, q.d, q.sb, q.g, fr)) || ok(place(px, pz, Math.max(q.nw || 20, Math.round(q.w * .62)), Math.max(q.nd || 24, Math.round(q.d * .8)), q.sb, q.g, fr));
         if (r && zn) {
           const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75; P.epX = ox + px; P.epZ = oz + pz;
           mark(r, q.g); A.lotB(r, q, z); P.zone = null; P.epX = P.epZ = 0;
@@ -531,7 +542,7 @@ yield 'footpaths';
         } else if (r) { mark(r, q.g); A.lotB(r, q, z); }
         return r;
       };
-      if (V) { Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); yield 'village lots'; yield* civics(); } else {
+      if (V) { yield* Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); yield* civics(); } else {
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
       for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } yield 'street lots'; }
       const FD = WV ? yield* Weave.frontG(m, S, [ROAD, LINE, WALK, PLAZA]) : null;
@@ -571,8 +582,8 @@ yield 'footpaths';
     const near = (x, z, v, r) => m[z * S + x - r] === v || m[z * S + x + r] === v || m[(z - r) * S + x] === v || m[(z + r) * S + x] === v;
     for (let i = 0, n = Math.round(S * S / (kind === 2 ? 900 : 650)); i < n; i++) {
       const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
-      // (since MEET3_GW a tree the place plants is a proposal: where it stands and in what form is searched with everything that
-      // stands there when the plan is whole, Meet.grow2; before it, a point near a house, a way or a field was refused here)
+      // (since MEET3_GW a tree is a proposal, settled when the plan is whole, Meet.grow2; before it a point near a house, a way or
+      // a field was refused here)
       if (prop ? (v === YARD ? rnd() < .25 : v === 0 ? rnd() < .4 : false) : v === PARK ? false : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
         (prop || P.trees).push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
     }
@@ -639,7 +650,7 @@ yield 'urban';
     yield 'built';
     {
       const rs = [];
-      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v));
+      for (const o of P.bld) if (!o.out) for (const v of o.vols) if (v.door >= 0 && !v.lo) rs.push(Settle.doorRect(v, L.T));
       if (rs.length) P.trees = P.trees.filter(t => !rs.some(r => t.x >= r[0] - 2 && t.x <= r[2] + 2 && t.z >= r[1] - 2 && t.z <= r[3] + 2));
       // Ancient heritage trees & green canopy pockets grown into parks, courtyards & wide street corners AFTER all door stairs (P.boxes) & doorRects (rs) exist!
       const trnd = RNG((s.seed ^ 0x72ee55) >>> 0);
@@ -844,6 +855,8 @@ yield 'urban';
           const q2 = at(v, d, mid, 2); return n * 100000 + 65535 - (q2 >= 0 && far ? far[q2] : 65535);
         };
         const see = w => w / 100000 | 0;
+        // (since VERN_GW a fence with a way behind it is no way out: the door of a village stays where the gate of its fence is)
+        const GATE = (P.L && P.L.T || 0).gw >= VERN_GW, fenced = (v, d) => { for (let k = 1; k <= DOOR_SEE; k++) { const q = at(v, d, flen(v, d) >> 1, k); if (q < 0 || way(m[q])) return false; if (wall[q]) return true; } return false; };
         // how far the nearest way is from the middle of each side of v, looking out of it within 60° of straight ahead (99: none within DOOR_LANE)
         const ahead = v => { const A = [99, 99, 99, 99], N = DOOR_LANE, F = [0, 1, 2, 3].map(d => front(v, d, flen(v, d) >> 1, 0));
           for (let z = Math.max(0, v.z0 - N - oz); z <= Math.min(S - 1, v.z1 + N - oz); z++) for (let x = Math.max(0, v.x0 - N - ox); x <= Math.min(S - 1, v.x1 + N - ox); x++) if (way(m[z * S + x])) for (let d = 0; d < 4; d++) {
@@ -860,7 +873,7 @@ yield 'urban';
             const o = open(i, v, d0), A = TURN && !b.vols.some(w => w.F && w.F.pr) ? ahead(v) : null; if (o && !(A && A[d0] > Math.min(...A) + DOOR_NEAR)) continue;   // (a house with a porch keeps its door under it)
             const into = k => { const q = OWN && at(v, k, flen(v, k) >> 1, 2); return OWN && q >= 0 && occ[q] === i + 1; };   // (the tower of a church does not turn its door into the nave)
             for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k) && !into(k)) d = k;
-            if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2)) continue; }   // (nor does it open onto the fence of its own yard)
+            if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2 || GATE && fenced(v, d))) continue; }   // (nor does it open onto the fence of its own yard)
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
           const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
           const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }
@@ -985,10 +998,11 @@ yield 'urban';
         { const a = front(r, dir, u0, 0), b = front(r, dir, u0 + n * GAR_PIT, wide); row.fc = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
         P.grow.push(row);
       },
-      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
+      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm] || Vern.LM[st.lm].size; },
       // the landmark next to the main square
       landmark(r0) {
         const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [];
+        if (Vern.LM[st.lm]) return Vern.lmBuild(st.lm, { vol, box, build, I, rnd, P, st, K: this.K }, r);
         const tw = (w, back, y0, h, o) => { const p = front(r, dir, (flen(r, dir) - w) >> 1, -back), q = front(r, dir, ((flen(r, dir) - w) >> 1) + w - 1, -back - w + 1); return vol(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), y0, h, o); };
         const stone = I.stone, lm = st.lm;
         if (lm === 'church') {
@@ -1005,7 +1019,7 @@ yield 'urban';
           const p = front(r, dir, 0, -11); vols.push(vol(Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)), Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)), Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)) + 11, Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)) + 11, 0, Math.min(LIM - 30, 72), { wl: I.white, acc: 8, fh: 18, wp: 6, ww: 2, ws: 8, wh: 6, rt: 'hip', rid: rnd.pick(I.roofs), k: .9, o: 1, slab: 0 }));
         } else if (lm === 'stave') {
           const wood = I.dark2;
-          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : 7, slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
+          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : Vern.skirt(P), slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
         } else if (lm === 'pagoda') {
           const n = rnd.int(3, 5);
           for (let i = 0, y = 0; i < n; i++) { const ins = i * 4 + 3; vols.push(vol(r.x0 + ins, r.z0 + ins, r.x1 - ins, r.z1 - ins, y, 13, { wl: I.red, acc: 9, fh: 13, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: rnd.pick(I.roofs), k: .6, o: 4, lift: 1, cap: i === n - 1 ? 999 : 4, door: i ? -1 : dir, dw: 3 })); y += 13; }

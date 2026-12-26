@@ -112,7 +112,21 @@ const townFail = m => { if (TOWNS) { known++; console.log('town ', m); } else fa
 // ends lay on parts of the net that were not joined, none since the streets of a grown town hang together (WV_BODY_GW, SQ_THRU_GW).
 const MASK_FAR = 200, MASK_KNOWN = +(process.env.MASK ?? 0); let maskFar = 0, maskAt = ''; const maskBy = new Map();   // (by town: MASKV=1 lists them)
 { const st = Navi.streets; Navi.streets = function (w, s, p, q, car) { const r = st.call(this, w, s, p, q, car); if (r && car && Math.hypot(q[0] - p[0], q[1] - p[1]) > MASK_FAR) { maskFar++; maskBy.set(s.name, (maskBy.get(s.name) || 0) + 1); maskAt = maskAt || `${s.name} ${p.slice(0, 2).map(Math.round)} → ${q.slice(0, 2).map(Math.round)}`; } return r; }; }
-const ESTATES = [[20261139, [1143, -960], [-583, -905]], [20261139, [839, -959], [-583, -905]]]; let en = 0;
+// the far corners of the estates of the villages round the home whose lanes are paths (two corners of the nearest such estate of a world: found, not named,
+// since a new rule of the villages moves them)
+const estates = w => {
+  const G = X.ST_G, L = [], C = []; for (let gz = -4; gz <= 4; gz++) for (let gx = -4; gx <= 4; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (s && !s.kind) C.push(s); }
+  for (const s of C.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))) {
+    if (L.length >= 2) break; const P = Settle.plan(w, s);
+    for (const e of P.est || []) {
+      let lane = 0, road = 0; for (let z = e.z0; z <= e.z1; z++) for (let x = e.x0; x <= e.x1; x++) { const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.PATH) lane++; else if (v === SM.ROAD) road++; }
+      if (lane < 400 || road) continue; const far = [[e.x0, e.z0], [e.x1, e.z0], [e.x0, e.z1], [e.x1, e.z1]].sort((a, b) => Math.hypot(b[0] - s.x, b[1] - s.z) - Math.hypot(a[0] - s.x, a[1] - s.z));
+      for (const c of far.slice(0, 2)) L.push([s, [c[0] + (c[0] === e.x0 ? 24 : -24), c[1] + (c[1] === e.z0 ? 24 : -24)]]);
+      break;
+    }
+  }
+  return L;
+}; let en = 0;
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
   if (process.env.SEED && +process.env.SEED !== seed) continue;
@@ -131,9 +145,7 @@ for (const [seed, site] of cases) {
   // pieces for them): the way comes to it along the lanes of the estate, on foot and by car. Before, the navigator did not know the lanes:
   // from a far corner of a large estate no street lay within its search (256 cells), and the way crossed the village through its middle,
   // over the plots and the fence (village Akurnes, from 1143,-960: 149 of 1081 samples off the network on foot, 292 of 1236 by car).
-  for (const [sd, a, b] of ESTATES) { if (sd !== seed || process.env.PAIR) continue;
-    const s = Settle.at(w.T, a[0], a[1]), P = s && Settle.plan(w, s), e = P && (P.est || []).find(e => a[0] > e.x0 && a[0] < e.x1 && a[1] > e.z0 && a[1] < e.z1);
-    if (!e) { fail(`seed ${seed}: no estate at ${a}: the test has lost its place`); continue; }
+  if (seed === 20261139 && !process.env.PAIR) for (const [s, a] of estates(w)) { const b = [68, -25];   // (to the home lot)
     for (const car of [false, true]) { const R = route(w, a, b, car), c = check(w, R, car); en++; if (c.bad > 3) fail(`seed ${seed} ${car ? 'car' : 'foot'}: from ${a} in the estate of ${s.name} to ${b}: ${c.bad} of ${c.n} samples off the roads, streets and lanes (first at ${c.worst})`); } }
   for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
     if (i === j || (i * 7 + j * 3 + seed) % 3) continue;   // a third of the pairs
@@ -156,7 +168,8 @@ console.log(`one lane: ${one} points of car ways on roads without marked lanes, 
 console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; ${hn} car routes from the home lot along the roads; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
 console.log(`crossings of a town on the street mask (over ${MASK_FAR} cells): ${maskFar}` + (maskAt ? ', first ' + maskAt : ''));
 if (process.env.MASKV) console.log('  by town: ' + [...maskBy].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));
-if (!process.env.SEED && !process.env.PAIR && en < 4) fail(`only ${en} ways out of an estate looked at`);
+console.log(`ways out of the lanes of an estate: ${en}`);
+if (!process.env.PAIR && (!process.env.SEED || process.env.SEED === '20261139') && en < 4) fail(`only ${en} ways out of an estate looked at`);
 if (maskFar > MASK_KNOWN) fail(`${maskFar} car ways cross a town on the street mask, not along its net (known: ${MASK_KNOWN}), first ${maskAt}`);
 if (tp) fail(`${tp} edges of the town car nets on the walker's ways or through buildings`);
 console.log(`grown towns: ${known} routes leave the network inside one, ${(offT / Math.max(1, samples) * 100).toFixed(2)} % of all samples; outside them ${((offs - offT) / Math.max(1, samples) * 100).toFixed(2)} %`);

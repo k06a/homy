@@ -90,7 +90,14 @@ for (const [i, seed] of seeds.entries()) {
     }
   }
 }
-let fail = 0; for (const [k, c] of Object.entries(own)) if (GW >= 139) { fail++; console.log(`✗ ${c} doors of ${k} have something of their own lot across the way out`); }
+let fail = 0;
+// the ground kept free of trees before a door (Settle.doorRect) lies on the side the door is on, before its middle
+if (GW >= 147) for (let d = 0; d < 4; d++) {
+  const v = { x0: 10, z0: 20, x1: 39, z1: 41, door: d, dw: 3 }, r = X.Settle.doorRect(v, { gw: GW }, 8), hz = !(d & 1), out = [r[3] === 19, r[0] === 40, r[1] === 42, r[2] === 9][d];
+  const c = hz ? (r[0] + r[2]) / 2 - 24.5 : (r[1] + r[3]) / 2 - 30.5, deep = hz ? r[3] - r[1] + 1 : r[2] - r[0] + 1, wide = hz ? r[2] - r[0] + 1 : r[3] - r[1] + 1;
+  if (!out || Math.abs(c) > .5 || deep !== 8 || wide < 7) { fail++; console.log(`✗ the way out of a door to side ${d} is kept free at ${r}`); }
+}
+for (const [k, c] of Object.entries(own)) if (GW >= 139) { fail++; console.log(`✗ ${c} doors of ${k} have something of their own lot across the way out`); }
 const pc = (a, k) => (a / (n[k] || 1) * 100).toFixed(1) + ' %';
 for (const c of ['step', 'ahead', 'way', 'front']) for (let k = 0; k < 3; k++) if (bad[c][k] > MAX[c][k] * n[k]) { fail++; console.log(`✗ ${KIND[k]}: ${bad[c][k]} of ${n[k]} doors fail "${c}" (${pc(bad[c][k], k)}, at most ${(MAX[c][k] * 100).toFixed(1)} %)`); }
 if (process.env.BY || cmd === 'list') for (const [k, c] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(String(c).padStart(6), k);

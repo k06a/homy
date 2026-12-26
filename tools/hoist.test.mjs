@@ -12,7 +12,7 @@ import { fakeLand } from './doors.test.mjs';
 import { GW as GW0 } from './genv.mjs';
 import { blocks, buildings } from './inside.mjs';
 const E = process.env, PART = E.PART ? +E.PART : 0, list = process.argv[2] === 'list', GW = +(E.GW || GW0);
-const SEEDS = E.SEEDS ? E.SEEDS.split(',').map(Number) : [20261140, 20261139, 7, 123456, 20261133, 4242], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
+const SEEDS = E.SEEDS ? E.SEEDS.split(',').map(Number) : [20261140, 20261139, 7, 123456, 20261133, 4242, 2718], SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else if (E.V) console.log('  ok ' + m); };
 const t0 = performance.now(), W = await game(), { Dwell, HOIST, HOIST_GW } = W;
 const land = (seed, n, gw = GW) => { const L = fakeLand(W); L.T = new W.Terr(seed, 120, 124, { site: SITES[n % SITES.length], gw }); L.opt = { gw }; return L; };

@@ -215,6 +215,9 @@ const CULT = (() => {
     { id: 'pacific', e: '🌺', f: 'tropic', b: 0, bio: [0, 0, 0, 3, 0, 0, 0, 1, 0], sq: 'plain', park: 'tropic', fur: 'rustic', pal: { stone: '#d8c898', accent: '#c84a3a', water: '#2fb0c0' },
       walls: P(2, '#c8a870', '#b89860', '#d8b880', '#a88850'), tr: P(2, '#6e4a2e'), ac: P(0, '#c84a3a', '#f2b830'),
       st: { roofs: P(13, '#a8a058', '#9c9a52', '#b8a868') }, to: { st: 5 } },
+    // ---- the steppe (villages alone: camps of felt tents, 36_vern.js) ----
+    { id: 'steppe', e: '🐎', f: 'rustic', b: 0, nv: 147, kd: [1, 0, 0], bio: [1, 1, 2, 0, 1, 0, 2, 0, 0], sq: 'plain', park: 'oasis', fur: 'rustic', pal: { stone: '#a89878', accent: '#3a6ab0', water: '#4a90b0' },
+      names: [['Altan', 'Khar', 'Tsagaan', 'Bayan', 'Ulaan', 'Khongor'], [' Tal', ' Nuur', ' Uul', ' Gol', 'bulag', ' Ovoo']] },
   ];
 })();
 const CULT_BY = {}; CULT.forEach((c, i) => { c.i = i; CULT_BY[c.id] = c; });
@@ -223,10 +226,11 @@ const Cult = {
   RG: 4,          // the side of a culture region in settlement cells (ST_G each)
   force: null,    // a test may fix the culture of every town (an id)
   // the cultures that fit biome b and size kind (0 village, 1 town, 2 city)
+  // (nv: the generator version a culture came with; an older world has none of it)
   fit(c, b, kind) { const k = c.kd || ST_STYLES[c.f].kinds; return c.bio[b] > 0 && !!k[kind]; },
   // the taste of region (rx, rz): how much it likes culture c in biome b (weight × a hash cubed, so one or two cultures win clearly)
   like(T, rx, rz, c, b) { const u = hash2(rx * 64 + c.i, rz, T.s + 813); return c.bio[b] * u * u * u; },
-  rank(T, rx, rz, b, kind) { const a = []; for (const c of CULT) if (this.fit(c, b, kind)) a.push([this.like(T, rx, rz, c, b), c]); a.sort((p, q) => q[0] - p[0] || p[1].i - q[1].i); return a.map(p => p[1]); },
+  rank(T, rx, rz, b, kind) { const a = []; for (const c of CULT) if (this.fit(c, b, kind) && !((T.gw | 0) < c.nv)) a.push([this.like(T, rx, rz, c, b), c]); a.sort((p, q) => q[0] - p[0] || p[1].i - q[1].i); return a.map(p => p[1]); },
   // the culture of the settlement in cell (gx, gz); h — the cell's own hash stream (Settle.site)
   pick(T, gx, gz, b, kind, h) {
     if (this.force) return CULT_BY[this.force] || null;
@@ -256,9 +260,9 @@ const Cult = {
   // the character of one town: its culture's grammar with the town's genes (memoised on the settlement)
   make(s) {
     if (s._ga) return s._ga;
-    const C = CULT_BY[s.cu] || CULT[0], base = Arch.G[C.f][Math.min(C.b, Arch.G[C.f].length - 1)], r = RNG((s.seed ^ 0x2c1b3c6d) | 0), A = {};
+    const C = Vern.over(CULT_BY[s.cu] || CULT[0], s.ve), base = Arch.G[C.f][Math.min(C.b, Arch.G[C.f].length - 1)], r = RNG((s.seed ^ 0x2c1b3c6d) | 0), A = {};
     for (const k in base) A[k] = base[k];
-    for (const k of ['walls', 'tr', 'ac', 'gm', 'pl', 'nw', 'nr', 'arcT', 'blvd']) if (C[k] != null) A[k] = C[k];
+    for (const k of ['walls', 'tr', 'ac', 'gm', 'pl', 'nw', 'nr', 'arcT', 'blvd']) if (C[k] != null) A[k] = C[k]; else if (s.ve && (k === 'gm' || k === 'pl')) A[k] = null;
     A.st = Object.assign({}, base.st, C.st);
     A.fa = {}; for (const k in base.fa) A.fa[k] = Object.assign({}, base.fa[k]); for (const k in C.fa || {}) A.fa[k] = Object.assign({}, A.fa[k] || Arch.FA0[k], C.fa[k]);
     // genes of the facades: shutters, flower boxes, balconies and glazing bars of this town
@@ -286,7 +290,7 @@ const Cult = {
     }));
     A.blvd = clamp((C.blvd != null ? C.blvd : base.blvd != null ? base.blvd : .6) + r.range(-.25, .25), 0, 1);
     A.arcT = clamp((A.arcT != null ? A.arcT : .5) + r.range(-.2, .2), 0, 1);
-    A.cu = C.id; A.e = C.e; A.sq = C.sq; A.park = C.park; A.fur = C.fur; A.pal = C.pal; A.neon = C.neon;
+    A.cu = C.id; A.e = C.e; A.sq = C.sq; A.park = C.park; A.fur = C.fur; A.pal = C.pal; A.neon = C.neon; if (s.ve) A.mid = VERN_BY[s.ve].mid;
     return (s._ga = A);
   },
 };
