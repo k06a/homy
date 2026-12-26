@@ -1446,5 +1446,18 @@
   "far tile level 5": "c650f8fb",
   "mills": "51944f5f",
   "roads": "993556e3"
+ },
+ "{\"seed\":777,\"type\":\"cottage\",\"site\":[\"island\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":148}": {
+  "house": "e4f2ddd7",
+  "furniture": "eaea5832",
+  "terrain": "a7203e0f",
+  "land at home": "98311d6a",
+  "land in the wild": "bac36b9e",
+  "far tile level 2": "71946c1b",
+  "far tile level 5": "ec6949fd",
+  "town asian": "695b2a58",
+  "land in the town": "f1878e44",
+  "mills": "527e9643",
+  "roads": "a6fe9507"
  }
 }

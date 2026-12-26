@@ -5722,7 +5722,8 @@ of the physics, whatever put it there: a spawn, a generator, a restore after a r
 
 **The rule.** A body never shares space with solid blocks or with another body. Bodies are vehicles and boats (each unit is the columns
 of its model, `u.hc`, standing on its floor), people, animals and the player (a column of their height over their feet). Foliage
-(leaves, petals, glowing plants) is passable; a wheel may share the lowest `DRIVE_STEP + 1` cells with a kerb or a step it climbs; a
+(leaves, petals, glowing plants) is passable, and a crown is made of foliage in every land: a tree planted in a settlement is wood and leaves,
+nothing else, whatever colour its land gives it (`Settle.tree`, `CAP_LEAF_GW`, `tools/treesoft.test.mjs`); a wheel may share the lowest `DRIVE_STEP + 1` cells with a kerb or a step it climbs; a
 hull has no such slack and needs open water under every column (two cells of liquid water: not ice, not the bank, not a pond). Bodies
 that are linked are one body (the units of a vehicle, a hitch and what hangs on it). Two bodies that only touch (`OCC_SLACK`) do not
 overlap.

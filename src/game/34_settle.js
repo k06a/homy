@@ -28,6 +28,9 @@ const DOOR_SEE = 8, DOOR_GATE = 3, DOOR_PATH = 200;
 // worlds where a house of a village opens to the way that passes nearest straight before it (Settle.plan, doorsG): DOOR_LANE: how far a way
 // is looked for, DOOR_NEAR: how much nearer it must be than the one the door looks at for the door to be put on its side
 const DOOR_TURN_GW = 143, DOOR_LANE = 50, DOOR_NEAR = 10;
+// worlds where the leaves of a tree planted in the land of mushrooms are foliage in the colours of the caps (B.cap3), not the hard block of a
+// cap: a crown is passed through, and the walking grid of the residents (Folk.nav) counts the trunk alone as a wall
+const CAP_LEAF_GW = 148, CAP_LEAF = ['#d83a3a', '#a8683a', '#9a5ab8'];
 const DOOR_OWN_GW = 145;   // worlds where a door that turns never turns into another part of its own building
 const FACE = []; for (const k of [SM.ROAD, SM.WALK, SM.PLAZA, SM.LINE, SM.PATH, SM.PARK]) FACE[k] = 1;
 const ST_CLEAR = 23;
@@ -652,7 +655,7 @@ const Settle = {
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;
     if (t.sp) return Sp.draw(L, t, X0, Z0, X1, Z1, put);
-    const B = L.B, T = L.T, H = t.H, b = t.b, lf = L.sleaf(t);
+    const B = L.B, T = L.T, H = t.H, b = t.b, lf = b === 8 && T.gw >= CAP_LEAF_GW ? treeId(L, L.bid(MAT.leaves, CAP_LEAF[t.k % 3])) : L.sleaf(t);
     if (t.palm) { for (let y = 0; y <= H; y++) put(t.x, t.y + y, t.z, B.pbark); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t.seed, n = 6 + (i & 1) * 2; for (let j = 1; j <= n; j++) put(t.x + Math.round(Math.cos(a) * j), t.y + H + 1 - Math.round(j * j * .09), t.z + Math.round(Math.sin(a) * j), B.tleaf[i & 1], true); } }
     else if (b === 1) { for (let y = 0; y < H; y++) { put(t.x, t.y + y, t.z, B.bark); if (y > 3) { const r = Math.round((H - y) * .28 + ((y & 3) < 2 ? 1 : 0)); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dz * dz <= r * r) put(t.x + dx, t.y + y, t.z + dz, (y & 3) === 3 ? B.snowleaf : B.leaf[2], true); } } }
     else Flora.draw(T.tree(t, b === 6 ? 'acacia' : b === 3 ? 'jungle' : t.k === 2 ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, t.k === 2 && b !== 6 && b !== 3 ? B.bark2 : B.bark, () => lf, 1, true);

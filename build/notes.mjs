@@ -13,6 +13,14 @@ export const NOTES = {
       "🔌 Playing together: when a link closes, the other device learns of it at once and connects again",
     ],
   },
+  747: {
+    ru: [
+      "🍄 В деревнях грибного края листва деревьев снова листва: сквозь низкую крону можно пройти, и жители больше не стоят головой в твёрдом блоке. Видно в новых мирах",
+    ],
+    en: [
+      "🍄 In the villages of the mushroom land the leaves of the trees are leaves again: a low crown can be walked through, and residents no longer stand with their heads in a hard block. In new worlds",
+    ],
+  },
   746: {
     ru: [
       "🚁 Полицейский вертолёт довозит задержанного до участка: раньше он срывался на землю, едва его поднимали на борт",
