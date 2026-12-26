@@ -418,7 +418,8 @@ Object.assign(Drive, {
     if (this.halt && Walk.ride && !this.tr) this.exit();
     if (Walk.ride && !this.tr && Walk.ride.car.net == null && this.sunk(Walk.ride)) this.drown(Walk.ride);
     const u = Walk.ride, T = this.tr;
-    if (u && u.car.net == null && Town.cars.indexOf(u.car) < 0) { Walk.ride = null; this.tr = null; this.sit = 0; this.label = ''; return; }
+    if (u && u.car.net == null && Town.cars.indexOf(u.car) < 0 && u.car !== Law.H) {   // (its vehicle is gone; the helicopter of the police flies by itself, not in the list of the street: whoever it had taken on board fell off the rope at the next frame)
+      Walk.ride = null; this.tr = null; this.sit = 0; this.label = ''; return; }
     if (T) {
       const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, sw = u.veh.sway, k = Math.min(1, (T.t + dt) / T.T);
       if (sw) this.kneel(u, Math.max(sm(k / .3), T.k === 'in' ? T.kn || 0 : 0) * sm((1 - k) / .3), k < .5);
