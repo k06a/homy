@@ -217,7 +217,7 @@ const Build = {
     };
     const seen = (X, Z) => (cx >= X && cx < X + cw && cy >= y && cy < y + ch && cz >= Z && cz < Z + cd)
       || (sight(X, Z, cx + .5, cy + .5, cz + .5) && (!!g.pin || sight(X, Z, eye[0], eye[1], eye[2])));
-    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
+    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd) && !Occ.carIn(X, y, Z, cw, ch, cd));
     const good = (X, Z) => fits(X, Z) && (!free || seen(X, Z));
     if (free && !good(x, z)) {
       for (const o of SNAP) if (good(x + o[0], z + o[1])) { x += o[0]; z += o[1]; break; }
@@ -278,7 +278,7 @@ const Build = {
     let at = null;
     for (const y of Y) {
       for (const x of X) {
-        for (const z of Z) if (w.canPlace(it, x, y, z, i.r, idx, i.h) && (it.meta.walk || !Walk.overlaps(x, y, z, d1[0], d1[1], d1[2]))) { at = [x, y, z]; break; }
+        for (const z of Z) if (w.canPlace(it, x, y, z, i.r, idx, i.h) && (it.meta.walk || !Walk.overlaps(x, y, z, d1[0], d1[1], d1[2]) && !Occ.carIn(x, y, z, d1[0], d1[1], d1[2]))) { at = [x, y, z]; break; }
         if (at) break;
       }
       if (at) break;

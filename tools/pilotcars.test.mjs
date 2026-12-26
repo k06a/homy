@@ -9,6 +9,7 @@
 //  - an animal that holds the driver up is sent off the road by every caller of Pilot.drive (a patrol car, a taxi, a helper); the traffic of
 //    the streets does it itself (Town.shoo), and nobody who is not going anywhere does;
 //  - a manoeuvre that gets no further, against a rail or for somebody who stands there for good, is given up;
+//  - a vehicle that pushes at a corner and shakes there stands, whatever its speed says (Pilot.still);
 //  - one that is through before I can get there, and one that only comes after my tail has left: free (a gap is taken).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -94,4 +95,9 @@ for (const k of ['car', 'bus']) for (const ko of ['car', 'bus', 'tractor']) for 
 // ---- gaps: through before I can be there; coming only after I have left ----
 { ok(look(car(N, 60, 6), [car(way(200, 200, -H), 185, 30)]) > 1e8, 'one that is through long before me is waited for');
   ok(look(car(N, 170, 30), [car(way(200, 200, -H), 20, 6)]) > 1e8, 'one that comes long after me is waited for'); }
+// ---- standing is told by the place, not by the speed (Pilot.still) ----
+{ const me = car(N, 100, 5), z0 = me.z; let t = 0; for (let i = 0; i < 300; i++) { me.z = z0 + .3 * Math.sin(i); me.v = 5 + Math.sin(i); t = Pilot.still(me, 1 / 30, 1); }
+  ok(t > 9.9, 'pushing at a corner, shaking by a third of a cell: it stands (' + t + ' of 10 s)');
+  for (let i = 0; i < 30; i++) t = Pilot.still(me, 1 / 30, 0); ok(t < 10.1, 'not asked to go: the time does not count');
+  let top = 0; for (let i = 0; i < 300; i++) { me.z += .1; top = Math.max(top, i > 20 ? Pilot.still(me, 1 / 30, 1) : 0); } ok(top < .7, 'at a walk it makes its way: ' + top); }
 console.log(bad ? `FAIL (${bad} of ${n})` : `ok: pilotcars, ${n} checks, ${met} crossings`); process.exit(bad ? 1 : 0);

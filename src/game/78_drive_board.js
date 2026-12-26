@@ -303,7 +303,7 @@ Object.assign(Drive, {
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const off = lz - c.z, d = _wrap(Math.atan2(c.dir * (8 + Math.min(30, Math.abs(off))), off) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
-    c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
+    c.stuck = Math.abs(c.v) < .4 || Pilot.still(c, dt, 1) > 1.5 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
     return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);
   },
   // A car that turns round, or comes back to its lane, does it in steps over the ground. Where the land is not there every step is refused,
@@ -327,7 +327,7 @@ Object.assign(Drive, {
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9 && !Pilot.near(c)) c.ghost = true; }
     const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return Pilot.safe(c, -.8, -st); }
-    c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
+    c.stuck = Math.abs(c.v) < .4 || Pilot.still(c, dt, 1) > 1.5 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
     return Pilot.safe(c, c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st);
   },
 

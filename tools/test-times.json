@@ -472,6 +472,7 @@
  "taxi.reload": 55,
  "taxi_wait": 0,
  "thing": 265,
+ "thingcar": 1,
  "thread": 50,
  "tiles": 150,
  "till:dump": 26,

@@ -11,8 +11,9 @@
 //     builds them), and each tile left unmade is one the horizon hides whole.
 //   · full: with all the land there, the frame with the law and the frame without are the same picture: the law takes nothing away
 //     that a whole world shows.
-// The line is worked out here by search (hzLine in tools/shots/lib.mjs), apart from the law, over the body the land names (in this world
-// the basin under the cliff of the home: its sea lies 40 cells under the sea of the world, and the far levels stand on steps). URL=file:///…/old.html runs it on another
+// The line is worked out here by search (hzLine in tools/shots/lib.mjs), apart from the law, over the body the land names. The place: the
+// first low dry land on a line 3000 cells from the home, over the open sea of the world. At the home the body is the basin under its cliff,
+// 40 cells lower, and nothing but the bottom of that basin could be seen through the globe: hardly a pixel since the land there changed. URL=file:///…/old.html runs it on another
 // build, LOG=1 prints every step.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -44,7 +45,9 @@ const AGAIN = `(()=>{ const w = G.Walk.w; hzFrame(true);
   for (const m of w.lods) for (const l of m.values()) { const dn = Math.hypot(Math.max(l.x0 - w.px, 0, w.px - l.x1), Math.max(l.z0 - w.pz, 0, w.pz - l.z1)), df = dn + Math.hypot(l.x1 - l.x0, l.z1 - l.z0); if (w.hzPast(dn, df)) past++; }
   return 'PLAN ' + JSON.stringify({ t0: window.T0.length, t1: w.lods.reduce((a, m) => a + m.size, 0), skipped: w.hzN, gone, seen, past, hd: Math.round(c.hd), lods: w.lods.map(m => m.size).join(','), todo: w.ltodo.length + w.lpend.size }) })()`.replace(/\n/g, ' ');
 const OFF = '(G.Horizon && (G.Horizon.on = 0), 1)';   // the world is built whole first: with the law the land behind the horizon is not there to be measured
-const steps = [...byCode(CODE), OFF, NODRAW, POSE, 'until:' + SETTLED, DRAW, HZ_LIB, 'wait:3000', MEASURE, ...(process.env.URL ? [] : [REPLAN, NODRAW, 'wait:3000', 'until:' + SETTLED, DRAW, 'wait:2000', AGAIN])];
+const GO = `(()=>{ const W = G.Walk, T = W.w.T, p = W.p; for (let r = 0; r < 60; r++) for (const s of [1, -1]) { const x = Math.round(s * r * 60 + 100), z = -3000, y = T.at(x, z);
+  if (y >= 61 && y <= 72) { p.x = x + .5; p.z = z + .5; p.y = y + 2; p.vy = 0; p.yaw = 3.77; window.TS = 0; return 'at ' + [x, y, z]; } } return 'at the home: no low dry land there'; })()`.replace(/\n/g, ' ');
+const steps = [...byCode(CODE), OFF, NODRAW, POSE, GO, 'wait:4000', 'until:' + SETTLED, DRAW, HZ_LIB, 'wait:3000', MEASURE, ...(process.env.URL ? [] : [REPLAN, NODRAW, 'wait:3000', 'until:' + SETTLED, DRAW, 'wait:2000', AGAIN])];
 const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...steps], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'inherit'] });
 if (process.env.LOG) console.log(out);
 const m = /=> HZ (\{.*\})/.exec(out), K = m ? JSON.parse(m[1]) : null; let bad = 0;

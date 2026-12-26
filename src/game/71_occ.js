@@ -12,6 +12,7 @@
 //                              next turn, a generator skips the place) instead of appearing in a rock;
 //   Occ.foot(x, y, z, o)     — the same for a body on foot: its column from the feet to the head is clear (Nav.MAN, Fauna c.no, the player);
 //   Occ.body(X, Y, Z)        — the body in a block cell: a block that lands (rubble, a repair) never lands inside one;
+//   Occ.carIn(x, y, z, d)    — the vehicle in the box of a thing: furniture is never set down in one, whoever sets it;
 //   Occ.out(box)           — many blocks came at once (an undo, a redo): every body in the box that is in them now is put out at once;
 //   Occ.scan(p, R)           — every overlap there is now around p: what tools/occ.test.mjs fails on, G.Occ.scan() in the console.
 // Generators keep the rule first: they put things only on space that is free by construction (a mooring is chosen over open water of the
@@ -324,6 +325,16 @@ const Occ = {
       if (Y + 1 > u.y && Y < u.y + (u.ht || 4) && Math.abs(u.x - X - .5) < u.len && Math.abs(u.z - Z - .5) < u.len && this.inBox(u, u.x, u.z, u.yaw, X + .5, Z + .5, .5)) return c;
     return this.walkers(q => { if (Math.abs(q.x - X - .5) > 1.5 || Math.abs(q.z - Z - .5) > 1.5) return false; const [hh, r] = this.size(q), Y0 = Math.floor(q.y + .01) + 1;
       return Y >= Y0 && Y < Y0 + hh - 1 && Math.abs(q.x - X - .5) < r + .5 && Math.abs(q.z - Z - .5) < r + .5; });
+  },
+  // the vehicle in the box of cells of a thing dx × dy × dz at (x, y, z), or null: furniture is never set down in one (the dog house of a new
+  // yard went into a parked car, and the car was put out of it over its roof)
+  carIn(x, y, z, dx, dy, dz) {
+    const ax = x + dx / 2, az = z + dz / 2, R = Math.hypot(dx, dz) / 2;
+    for (const c of Town.cars) if (c.kind !== 'dragon') for (const u of c.units) {
+      if (y + dy <= u.y || y >= u.y + (u.ht || 4) || Math.hypot(u.x - ax, u.z - az) > R + (u.len + u.wid) / 2) continue;
+      for (let i = 0; i < dx; i++) for (let k = 0; k < dz; k++) if (this.inBox(u, u.x, u.z, u.yaw, x + i + .5, z + k + .5, .5)) return c;
+    }
+    return null;
   },
   // is a body on foot at (x, y, z) inside a vehicle (standing on its roof or its deck is fine)
   onCar(x, y, z, hh = Nav.MAN.hh) {

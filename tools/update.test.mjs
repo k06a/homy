@@ -88,6 +88,7 @@ try {
     ['the new version.json is out, the page is not yet', { ver: B.ver, page: A.page, how: 'ok' }, 'build', '⏳'],
   ];
   await until('G.News.going === 0 && G.News.st.at > 0', 'the first check is over', 60000);
+  await page.evaluate(() => G.News.check(true));   // (the first one may have run while the server was still down: the page starts as fast as the machine is)
   assert.equal(await page.evaluate(() => G.News.icon()), '✅'); pass('with nothing new the state says: the latest version');
   for (const [what, s, why, icon] of cases) {
     Object.assign(S, s); const p0 = S.pages;

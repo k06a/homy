@@ -36,7 +36,7 @@ const Camp = {
   pitch(i) {
     const w = Walk.w, S = this.spots(i); if (!S) return false; const put = [];
     for (const [it, x, z] of S) {
-      let ok = null; for (const dy of [0, 1, -1, 2, -2]) if (w.canPlace(it, x, i.y + dy, z, i.r, 0, i.h)) { ok = i.y + dy; break; }
+      let ok = null; const d = instDims(it, i.r, i.h); for (const dy of [0, 1, -1, 2, -2]) if (w.canPlace(it, x, i.y + dy, z, i.r, 0, i.h) && !Occ.carIn(x, i.y + dy, z, d[0], d[1], d[2])) { ok = i.y + dy; break; }
       if (ok == null) return false; put.push([it, x, ok, z]);
     }
     for (const [it, x, y, z] of put) w.addInst(makeInst(it, x, y, z, i.r, null, 0, i.h));

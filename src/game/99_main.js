@@ -183,15 +183,18 @@ const News = {
     const sw = S.sw === 'on' ? tr('работает', 'on') : S.sw === 'off' ? tr('не в этом окне (частный режим или перезагрузка без кэша)', 'not in this window (private mode or a reload past the cache)')
       : S.sw === 'none' ? tr('браузер не поддерживает', 'not supported by the browser') : S.sw === 'file' ? tr('страница открыта из файла', 'the page is opened from a file') : '…';
     const row = (i, k, v) => `<li><i>${i}</i> ${k}: <b>${v}</b></li>`;
-    this.root.innerHTML = `<div class="nh"><b>${tr('🔄 Обновления', '🔄 Updates')}</b></div>
-      <div class="nl scroll"><div class="nv">${this.line()}</div><ul class="nd">` +
+    const body = `<div class="nv">${this.line()}</div><ul class="nd">` +
       row('🎮', tr('Запущена', 'Running'), `v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}`) +
       row('🌐', tr('На сервере', 'On the server'), S.at ? (S.err ? '📡 ' + esc(S.e || '') : `v${S.srv}`) + ' · ' + this.ago(S.at) : '…') +
       row('💾', tr('Скачана', 'Downloaded'), this.ready > 0 ? `v${this.ready}` : '—') +
       row('⚙️', tr('Служба обновлений', 'Update worker'), sw) +
       (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}${L.len ? ` · ${L.len}/${L.vlen || '?'} B` : ''}${L.src && L.src.length ? ' · ' + esc(L.src.join(' ')) : ''}`) : '') +
-      `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="log">${tr('🧾 Журнал', '🧾 Log')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
-      (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '') + `</div>`;
+      `</ul>`, foot = `<button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="log">${tr('🧾 Журнал', '🧾 Log')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
+      (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '');
+    // (the card is drawn again by every check that ends, now and then while somebody presses a button of it: a button replaced between the
+    // press and the release gets no click, so the buttons stay as long as they are the same ones)
+    if (this.foot === foot && this.root.querySelector('.nd')) { this.root.querySelector('.nl').innerHTML = body; return; }
+    this.foot = foot; this.root.innerHTML = `<div class="nh"><b>${tr('🔄 Обновления', '🔄 Updates')}</b></div><div class="nl scroll">${body}</div><div class="nf">${foot}</div>`;
   },
   // the card and the ☰ row follow every check
   diagUp() { if (this.root && this.mode === 'diag' && !this.root.classList.contains('hidden')) this.render(); if (typeof Walk !== 'undefined' && Walk.verUp) Walk.verUp(); },

@@ -282,7 +282,7 @@ if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; L.bk
     if (ns != null && c.edgeT > 1.5) { c.edgeT = 0; c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * c.len / 2)]; }   // the water or an edge on the way (Pilot.edge): a wall
     // asked to go and not moving, with nothing seen ahead (c.stl, seconds): held before an edge between two looks at it, hung on a kerb,
     // held by the guard of all bodies. That is no headway too (the stuck steps above count it), and after a while a wall at its nose
-    if (ns != null) { if (Math.abs(tv) > 2 && Math.hypot(c.x - c.lq[0], c.z - c.lq[1]) < .02) { c.stl = (c.stl || 0) + dt; if (c.stl > 2 && !c.hit) { c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * Math.sign(tv) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * Math.sign(tv) * c.len / 2)]; } } else if (Math.abs(tv) > 2) c.stl = 0; }
+    if (ns != null) { const go = Math.abs(tv) > 2, st = Pilot.still(c, dt, go); if (go && st > .5) { if (st > 2 && !c.hit) { c.hit = 1; c.wbk = [Math.floor(c.x + Math.sin(c.yaw) * Math.sign(tv) * c.len / 2), 0, Math.floor(c.z + Math.cos(c.yaw) * Math.sign(tv) * c.len / 2)]; } } }
     if (ns != null && Math.abs(tv) > 2 && Math.abs(c.v) < .5) { const sg = Math.sign(tv), fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg;
       if (this.core(c, c.x + fx * 1.5, c.z + fz * 1.5, c.yaw, c.y, c.tilt)) { c.hit = 1; c.wbk = [Math.floor(c.x + fx * c.len / 2), 0, Math.floor(c.z + fz * c.len / 2)]; } }
     c.lp = [c.x, c.z];

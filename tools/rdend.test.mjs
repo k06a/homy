@@ -119,7 +119,7 @@ if (!ONLY || ONLY.includes('1')) {
   const r = await watch(0, 180, { full: 1, fresh: 1 });
   console.log(`1. ${r.name}, every stall taken, 3 min at 8:00: ${r.n} cars came, ${r.on} drove on along the streets, ${r.back} turned back, ${r.way} still in the lane when the time was up; the longest anybody stood in the lane ${r.stand} s, at most ${r.row} standing or creeping there at once, ${r.last} at the end; taken away in sight: ${r.gone}`);
   if (r.n < 6) fails.push(`1: only ${r.n} cars came down the lane in three minutes of the peak (the sample is too small)`);
-  if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no})`);
+  if (r.stand > 25) fails.push(`1: a car stood in the lane at the end of the road for ${r.stand} s (${r.no}) ${JSON.stringify(r.who)}`);
   if (r.dh > 3) fails.push(`1: the way of a car along the streets is ${r.dh.toFixed(1)} cells off the ground the car drives on ${JSON.stringify(r.dhAt)}`);
   if (r.wall) fails.push(`1: a car stood before a wall across a street of the town ${JSON.stringify(r.wall)}`);
   if (r.wallCar && process.env.DBG) console.log('   the car that stood: ' + JSON.stringify(r.wallCar) + '\n   who stood: ' + JSON.stringify(r.who));

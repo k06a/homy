@@ -231,6 +231,9 @@ const Drive = {
   // hung up: the body lies on something (a ledge, a crown, a rail) and no wheel reaches the ground. Nothing holds it there but that one
   // edge, so it slides off to the side where it can go down soonest (c.hu: that side, looked for twice a second), and falls on
   slip(c, dt) {
+    // (one that still makes its way is not hung up: its driver takes it off the edge)
+    const P = c.huP; if (!P || Math.hypot(c.x - P[0], c.z - P[1]) > .4) { c.huP = [c.x, c.z]; c.huW = 0; return; }
+    if ((c.huW += dt) < .6) return;
     if (!c.hu || (c.hu[2] -= dt) <= 0) {
       c.hu = [0, 0, .5]; const n = 16;
       find: for (let r = 1; r <= 16; r++) for (let k = 0; k < n; k++) {
@@ -239,7 +242,7 @@ const Drive = {
       }
     }
     const [ux, uz] = c.hu, d = DRIVE_SLIP * dt;
-    if (ux || uz) { if (!this.buried(c, c.x + ux * d, c.z + uz * d, c.yaw, 1)) { c.x += ux * d; c.z += uz * d; return; } c.hu[2] = 0; }
+    if (ux || uz) { if (!this.buried(c, c.x + ux * d, c.z + uz * d, c.yaw, 1)) { P[0] = c.x += ux * d; P[1] = c.z += uz * d; return; } c.hu[2] = 0; }
     if ((c.huT = (c.huT || 0) + dt) > 2) { c.huT = 0; if (Occ.fit(c, { R: 24, dy: LSY, turn: 0 })) c.sg = null; }   // no side to slide off to: the nearest free place on the ground
   },
 

@@ -2992,6 +2992,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   tries meanwhile (`Town.rdTurn`). And whoever drives has one: a patrol car that is stuck works out the manoeuvre a taxi and a resident
   would (`Law.wriggle`), or it stood at the end of a road with its nose over an edge for as long as the ride lasted. Tests:
   `tools/pilotcars.test.mjs`, `tools/law.test.mjs` (f).
+- **Whether a vehicle stands is told by its place, not by its speed.** A taxi pushed at a corner for a quarter of an hour: the physics
+  shook it by a third of a cell in every step, its speed read 5 cells a second, and each shake set the count of its standing back to
+  nothing, so no way round was ever looked for. `Pilot.still` counts the seconds a vehicle is asked to go and does not leave a circle
+  of `PILOT_STILL` cells; the taxi and the cars of the residents that come back to their lane ask it (a patrol car counts the headway
+  along its way, which is the same question). Test: `tools/pilotcars.test.mjs`.
 - **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
   `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the
@@ -5904,6 +5909,12 @@ the cliff it drives off, and no edge holds a vehicle back (the fall is the sprin
 at an edge is `Pilot.edge`). Tests: `tools/vcls.test.mjs` (steps of 1 and 2 climbed, 3 stops), `tools/crush.test.mjs` (the fence
 holds a slow car and is not broken), `tools/jump.test.mjs` (off an edge at speed and at a crawl).
 
+**A thing is not set down in a vehicle either.** The yard of a new world is furnished a few seconds after the player is in it, and the
+dog house went into a car that had been parked there meanwhile: the car, in blocks from one frame to the next, was put out of them over
+its own roof. Blocks that come (`Occ.out`) move the bodies; furniture has a choice of places, so it takes another one: whoever sets it
+down in a world that lives (the yard, the player's hand, a piece turned round, a camp) asks `Occ.carIn` beside `canPlace`. Tests:
+`tools/thingcar.test.mjs`, `tools/pax.test.mjs` (a parked car stays where it was left).
+
 **One service.** `src/game/71_occ.js` (`G.Occ`) is the only place that answers "may this body be here", and everything that gives a body
 a place asks it:
 
@@ -5929,7 +5940,7 @@ was lifted out onto the wall and drove on through its top rows. In the same blow
 it stands, else up a step or two (blocks that came under it), else to the nearest free pose beside it on the ground, and only then up to
 wherever it is free (`Drive.unstick`). Straight up alone put a patrol car that was pressed into the foot of a monument onto a ledge 13
 cells over the street, and there it stayed: its tail lay on the ledge, no wheel reached the ground, every fall was refused because the
-body would enter the ledge. So a body that hangs is no rest either: while no wheel carries it, it slides off to the side where it can go
+body would enter the ledge. So a body that hangs is no rest either: while no wheel carries it and it makes no way of its own, it slides off to the side where it can go
 down soonest and falls on (`Drive.slip`), for every vehicle of the one physics, whoever drives it. Test: `tools/ledge.test.mjs` (a car
 in the foot of a tower, on blocks, hung by its nose, its tail, its middle, a side), found by `law:e`.
 

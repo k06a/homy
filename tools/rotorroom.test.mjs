@@ -10,7 +10,7 @@ import { VM_FAST } from './vmfast.mjs';
 const src = fs.readFileSync(new URL('../src/game/78_rotor.js', import.meta.url), 'utf8');
 const ctx = vm.createContext({ console });
 vm.runInContext(VM_FAST + `const TAU = Math.PI * 2, _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const B = [], Walk = { w: { solid: (x, y, z) => y < 0 || B.some(b => x >= b[0] && x < b[1] && y >= b[2] && y < b[3] && z >= b[4] && z < b[5]) } }, Town = { loaded: () => true }, Ground = { land: () => 0, road: () => 0 };
+const B = [], Walk = { w: { solid: (x, y, z) => y < 0 || B.some(b => x >= b[0] && x < b[1] && y >= b[2] && y < b[3] && z >= b[4] && z < b[5]) } }, Town = { loaded: () => true }, Ground = { land: () => 0, road: () => 0, hit: (w, x, z, y0, y1) => { for (let y = y0; y < y1; y++) if (w.solid(x, y, z)) return y; return -1; } };
 ` + src + ';globalThis.T = { Rotor, ROTOR, B };', ctx);
 const { Rotor, B } = ctx.T; let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 20) console.log('FAIL', m); } };
 const H = () => ({ x: 0, y: 25, z: 0, yaw: 0, rad: 24, ht: 15 }), room = (...b) => { B.length = 0; B.push(...b); return Rotor.room(H(), 0, 0, 0, 30); };

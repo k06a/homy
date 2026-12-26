@@ -15,6 +15,7 @@
 // a straight lane), s — where the middle of the car is along it, vt — the speed the driver wants (below 0: backing up). Returns the new s when
 // the physics drove the car (it is in place, its height and tilt done), or null when the car is far: then the caller moves s by c.v·dt
 // (Pilot.speed gives c.v by the same pedals) and places the car as before. o.thr — how hard the driver presses (traffic .5, in a hurry 1).
+const PILOT_STILL = 1.5;   // cells: a vehicle that stays within them stands (Pilot.still)
 const PILOT_CRAWL = 5, PILOT_R = 200;   // cells/s crawl pace against a wall; fallback cap when Vis is absent
 const PILOT_MS = 3;   // milliseconds a frame a driver may spend working out a manoeuvre (Pilot.job)
 const MAN_NO = { push: 2, wait: 12 };   // seconds a manoeuvre gets no further, pushing against something or waiting for somebody, before it is given up (Pilot.man)
@@ -141,6 +142,12 @@ const Pilot = {
   },
   // the speed of a car that is too far to be driven through the physics: the same pedals, nothing else
   speed(c, vt, dt, o) { Drive.pedal(c, Vcls.get(c), this.pedals(c, vt, o && o.thr || .5), dt); },
+  // for how long (seconds) a vehicle asked to go has not got out of a circle of a few cells. Speed does not tell it: a car that pushes at a
+  // corner shakes at 5 cells a second and stays where it is, and one that rolls back and forth covers a way with no headway at all
+  still(c, dt, go) {
+    const q = c.sa; if (!q || Math.hypot(c.x - q[0], c.z - q[1]) > PILOT_STILL) { c.sa = [c.x, c.z]; return c.stl = 0; }
+    return c.stl = (c.stl || 0) + (go ? dt : 0);
+  },
   // is the car driven through the physics this frame: near the player, on loaded land ahead of it and under it
   near(c) {
     const p = Walk.p, w = Walk.w; if (!p || !w || !w.inf || c.ghost) return false;

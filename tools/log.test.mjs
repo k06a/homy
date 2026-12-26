@@ -53,6 +53,7 @@ try {
 
   // ----- 2. the updates card leads to the log -----
   await page.evaluate(() => document.querySelector('#ver').click()); await until(page, `G.News.mode === 'diag'`, 'the updates card');
+  assert.ok(await page.evaluate(() => { const b = document.querySelector('#news [data-act="log"]'); G.News.diagUp(); G.News.st.at = Date.now(); G.News.diagUp(); return b && b.isConnected; }), 'a check that ends draws the card again and leaves its buttons in place (a button replaced under the finger gets no click)');
   await page.click('#news [data-act="log"]'); await until(page, `G.News.mode === 'log'`, 'the log card');
   let c = await card(page); assert.ok(c && c.log.includes('=== NOW ===') && c.log.includes('boom-test'), 'the log card shows this visit');
   await shot(page, 'log-from-updates'); await page.click('#news [data-act="later"]');

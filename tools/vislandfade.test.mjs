@@ -7,7 +7,8 @@
 //  1. two frames with nothing changed differ by next to nothing (the noise);
 //  2. the far cubes are not the exact voxels: the two pictures differ in a share of the pixels (else the test would mean nothing);
 //  3. the frame in which the columns arrive is frame A: nothing of them is shown yet;
-//  4. from frame to frame the picture changes by a small share of that difference, never by a half, and ends as the exact voxels;
+//  4. from frame to frame the picture changes by a small share of that difference, never by a half, and ends as the exact voxels (once
+//     the maps of the still shadows have been drawn anew: they have an age of their own);
 //  5. no pixel on the way shows a hole: a pixel of a frame is what frame A or the last frame has there (but for the outlines, which
 //     fade out and in with the dissolve: a few in a hundred), or the two halves of the dither would leak the sky through the land;
 //  6. the same with the fades in time off (the old way) changes it all in one frame: the test tells a pop from a dissolve.
@@ -26,6 +27,10 @@ const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.g
   const each = fn => { for (let py = B0[1]; py < B0[3]; py++) for (let px = B0[0]; px < B0[2]; px++) fn((py * W0 + px) * 4); };
   const diff = (a, b) => { let n = 0; each(i => { if (far(a, b, i) > 36) n++; }); return n; };
   const DT = 1 / 15; V.live = false;
+  /* the wind and the sun stand still (they move the shadows of the crowns), and fresh() is a frame with the maps of the still shadows drawn anew:
+     they are redrawn by their age (0.4, 3 and 9 s, Shadow.update), so a picture taken sooner shows the shadows of what stood there before */
+  G.Wind.tick = () => {}; { const d = W.dayT, k = G.Sky.tick; G.Sky.tick = function () { return k.call(this, 0, d); }; }
+  const fresh = () => { const S = G.Shadow, t1 = t; let f = null; for (const m of S.st) m.t = -99; for (let i = 0; i < 60 && (!f || S.st.some(m => m.t <= t1)); i++) f = shot(1 / 60); return f; };
   /* the 0.8 m level back under the place, and the columns ahead of the eye (4 tiles each way) taken out of the map */
   const tx = Math.floor(p.x / 64), tz = Math.floor(p.z / 64), cols = [];
   for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (!w.lods[1].has(key(tx + a, tz + b))) w.lodOne([1, tx + a, tz + b]);
@@ -33,12 +38,13 @@ const T = `(()=>{ const W = G.Walk, V = G.Vis, w = W.w, p = W.p, gl = document.g
   const set = v => { const B = w.ownB; for (const c of cols) B[G.Own.at(B, c.cx, c.cz)] = v; w.ownR0 = 0; w.ownR1 = N - 1; if (w.ownL) w.ownL.length = 0; };
   const come = () => { const g = new Set(); for (const c of cols) g.add(key(c.cx >> 1, c.cz >> 1)); for (const k of g) w.ownPut(Math.floor(k / 65536) - 32768, k % 65536 - 32768); };
   out.cols = cols.length; out.layer = G.FarLayer.f;
-  for (let i = 0; i < 3; i++) shot(DT); let e0 = shot(DT), e1 = shot(DT); for (let i = 0; i < 20 && diff(e0, e1) > 8; i++) { e0 = e1; e1 = shot(DT); }
+  for (let i = 0; i < 3; i++) shot(DT); fresh(); let e0 = shot(DT), e1 = shot(DT); for (let i = 0; i < 20 && diff(e0, e1) > 8; i++) { e0 = e1; e1 = shot(DT); }
   out.lods0 = [w.lods[0].size, w.lods[1].size]; out.noise = diff(e0, e1); out.px = (B0[2] - B0[0]) * (B0[3] - B0[1]); const E = e1;
   const pic = () => document.getElementById('c').toDataURL('image/png'), DUMP = %DUMP%; if (DUMP) out.imgE = pic(); set(0); shot(DT); let A = shot(DT), a1 = shot(DT); for (let i = 0; i < 20 && diff(A, a1) > 80; i++) { A = a1; a1 = shot(DT); } out.noiseA = diff(A, a1); A = a1; if (DUMP) out.imgA = pic(); out.land = diff(A, E);
   V.live = true; shot(DT); come(); let f = shot(DT), was = f; out.made = diff(A, f); out.up = []; out.hole = 0;
   const holes = f => { let n = 0; each(i => { if (far(f, A, i) > 90 && far(f, E, i) > 90) n++; }); return n; };
   for (let i = 0; i < 10; i++) { f = shot(DT); out.up.push(diff(was, f)); out.hole = Math.max(out.hole, holes(f)); was = f; if (DUMP && i === 2) out.imgM = pic(); }
+  f = fresh();
   out.left = diff(E, f); if (DUMP) out.imgF = pic(); { const g = new Array(160).fill(0); each(i => { if (far(E, f, i) > 36) { const q = i / 4, x = q % W0, y = (q - x) / W0; g[(y * 10 / H0 | 0) * 16 + (x * 16 / W0 | 0)]++; } }); out.grid = g.join(','); out.lods = [w.lods[0].size, w.lods[1].size]; } out.fading = w.ownL.length;
   V.live = false; set(0); shot(DT); shot(DT); come(); f = shot(DT); out.pop = diff(A, f); V.live = true;
   return out; })()`.replace(/\n/g, ' ').replace('%DUMP%', process.env.DUMP ? '1' : '0');

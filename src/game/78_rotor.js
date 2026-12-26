@@ -44,7 +44,7 @@ const Rotor = {
     const R = low[low.length - 1][0], X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), n = Math.ceil(R);
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
       const r = Math.hypot(dx, dz); if (r > R) continue;
-      for (let v = Math.max(1, Math.floor(low.find(e => r <= e[0])[1])); v < up; v++) if (w.solid(X + dx, Y + v, Z + dz)) return false;
+      if (Ground.hit(w, X + dx, Z + dz, Y + Math.max(1, Math.floor(low.find(e => r <= e[0])[1])), Y + up) >= 0) return false;
     }
     return true;
   },

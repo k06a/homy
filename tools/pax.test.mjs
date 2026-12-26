@@ -87,11 +87,13 @@ try {
   await host.evaluate(() => document.querySelector('#menu [data-act=net-qr]').click()); await until(host, `!!document.querySelector('#menu .nqr svg path')`, 'the tab shows a QR code');
 
   // ----- the owner gets into a car of their own, standing where it can roll ahead, before anybody joins -----
+  await until(host, '!G.Walk.starterQ', 'the yard is furnished (a dog house may come to stand where the car would drive)');
   const placed = await host.evaluate(() => {
     const p = G.Walk.p, D = G.Drive, T = G.Town;
     for (let r = 8; r < 90; r += 3) for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = G.Ground.at(x, z, p.y + 2); if (y == null) continue;
       const c = D.own('car', null, x, y, z, a, 0); if (!c) continue;
+      if (!D.settle(c) || Math.abs(c.y - y) > 1.5) { T.cars.splice(T.cars.indexOf(c), 1); continue; }   // (on its wheels: a car put on top of a hedge finds the way free over the fences)
       if (G.Occ.free(c, x, z, a) && [10, 20, 30].every(d => G.Occ.free(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
       T.cars.splice(T.cars.indexOf(c), 1);
     }
@@ -163,6 +165,7 @@ try {
 
   // ----- the owner drives: the guest rides along, the view in the seat of the car as it is drawn there -----
   const g0 = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]), h0 = await host.evaluate(() => [HC.x, HC.z]);
+  assert.ok(Math.hypot(h0[0] - placed[0], h0[1] - placed[2]) < .5, 'a parked car stays where it was left: ' + JSON.stringify([placed, h0]));
   await host.evaluate(() => { G.Walk.keys.KeyW = true; });
   let worst = 0, lag = 0;
   for (let t = Date.now(); ;) {
@@ -170,7 +173,7 @@ try {
     assert.ok(g, 'still seated while the car moves'); worst = Math.max(worst, g[2]);
     const h = await host.evaluate(() => [HC.x, HC.z]); lag = Math.max(lag, Math.hypot(h[0] - g[3], h[1] - g[4]));
     if (Math.hypot(h[0] - h0[0], h[1] - h0[1]) > 12 && Math.hypot(g[0] - g0[0], g[1] - g0[1]) > 8) break;
-    if (Date.now() - t > 240000 * SLOW) assert.fail('the car did not take the guest along: ' + JSON.stringify({ h, h0, g, g0 }));
+    if (Date.now() - t > 240000 * SLOW) assert.fail('the car did not take the guest along: ' + JSON.stringify({ h, h0, g, g0, car: await host.evaluate(() => { const o = {}; for (const k in HC) if (typeof HC[k] === 'number' || typeof HC[k] === 'boolean') o[k] = +(+HC[k]).toFixed(2); return [o, G.Walk.ride && G.Walk.seat, !!G.Drive.tr, G.Town.cars.filter(c => c !== HC && Math.hypot(c.x - HC.x, c.z - HC.z) < 40).map(c => [c.kind, c.mode, Math.round(c.x - HC.x), Math.round(c.z - HC.z)])]; }) }));
     await sleep(400);
   }
   await host.evaluate(() => { G.Walk.keys.KeyW = false; });
