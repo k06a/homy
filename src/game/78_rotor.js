@@ -35,6 +35,19 @@ const Rotor = {
   // found them; whatever it is already in does not count, and a move that leaves fewer points in is a way out, so a rotor caught in a
   // crown gets out of it, as a car does, Drive.free / Pilot.touch)
   hits(x, y, z, yaw) { const m = this.pose(x, y, z, yaw); return (m & ~this.m0) !== 0 && this.bits(m) >= this.bits(this.m0); },   // (fewer points in than before: on its way out, Pilot.touch)
+  // does the machine H fit over (x, z), whatever way it is turned, from its landing at height y up to y + up? Every point of its body is taken
+  // round the mast at its own reach with 2 cells to spare (that is how far a landing may be off): the skids need the least room, the tips
+  // of the rotor and the tail the most. A place chosen by the skids alone lets the rotor sit down on the crown beside it
+  room(H, x, z, y, up) {
+    const w = Walk.w, low = []; for (const [f, r, h] of this.body(H)) { const d = Math.hypot(f, r); if (d) low.push([d + 2, h]); }
+    low.sort((a, b) => a[0] - b[0]); for (let i = low.length - 2; i >= 0; i--) low[i][1] = Math.min(low[i][1], low[i + 1][1]);   // (the lowest point at this reach or farther)
+    const R = low[low.length - 1][0], X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), n = Math.ceil(R);
+    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
+      const r = Math.hypot(dx, dz); if (r > R) continue;
+      for (let v = Math.max(1, Math.floor(low.find(e => r <= e[0])[1])); v < up; v++) if (w.solid(X + dx, Y + v, Z + dz)) return false;
+    }
+    return true;
+  },
   bits(m) { let n = 0; for (; m; m &= m - 1) n++; return n; },
   // one step of the machine (dt in seconds; long frames in short steps)
   step(H, dt) {

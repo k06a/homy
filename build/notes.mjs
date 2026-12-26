@@ -9,12 +9,16 @@ export const NOTES = {
       "🚦 Машины больше не въезжают друг в друга на перекрёстках и крутых поворотах: занятый поворот пропускают, а кому не разъехаться, тот сдаёт назад",
       "🐄 Полиция, такси и скорая больше не стоят без конца перед зверем на дороге: сигналят, и он уходит, как и у всех водителей",
       "🚌 Автобусы снова ходят по линии, которую видно целиком, примерно один на двадцать машин; у деревни в конце широкой дороги больше не растёт очередь",
+      "🚁 Полицейский вертолёт садится там, где хватает места винту, а не на крону дерева рядом с участком",
+      "🧗 Машина, зацепившаяся за уступ памятника или крону, сползает на землю, а не висит в воздухе",
     ],
     en: [
       "🚗 A car that finds no place to park in a town drives through it and leaves by another road; the roads out of the town the player is in are no longer empty",
       "🚦 Cars no longer drive into one another at crossings and tight bends: a bend that is taken is waited for, and where two cannot pass one of them backs up",
       "🐄 The police, taxis and ambulances no longer wait for ever for an animal on the road: they sound the horn and it walks off, as with every driver",
       "🚌 Buses run again on a line that is in sight as a whole, about one to twenty cars; no queue grows any more at a village where a wide road ends",
+      "🚁 The police helicopter lands where its rotor has room, not on the crown of a tree beside the station",
+      "🧗 A car caught on a ledge of a monument or a crown slides down to the ground and no longer hangs in the air",
     ],
   },
   757: {

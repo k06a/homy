@@ -406,8 +406,7 @@ Object.assign(Town, {
   leave(c, at, code) {
     const F = this.rdFrom(c, at); if (!F || c.units.length > 1) return null; const { P, net, g } = F, w = k => hash2(c.seed, k, 3311);
     const X = this.rdExits(F.s).filter(e => code == null ? !this.rdFull(e.L) : e.k === code); if (!X.length) return this.roadNo = 'no road out', null;
-    const one = e => !RD_CLS[e.r.cls].ln;   // (a track of one lane carries a car in five minutes: only where there is no other road)
-    if (code == null) X.sort((a, b) => one(a) - one(b) || (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
+    if (code == null) X.sort((a, b) => (a.r === F.via) - (b.r === F.via) || w(a.k) - w(b.k)); const f = [];
     for (const { k, L } of X.slice(0, 4)) {
       const l = Math.hypot(L.x[8] - L.x[0], L.z[8] - L.z[0]) || 1, t = Urban.gate(P, net, L.x[0], L.z[0], (L.x[0] - L.x[8]) / l, (L.z[0] - L.z[8]) / l); if (!t) continue;
       for (let any = 0; any < 2; any++) {

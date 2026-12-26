@@ -251,6 +251,7 @@ const Law = {
     if (this.hold) return Town.place(c, 0);
     const L = c.lg; if (!L) return; if (!L.l) { c.v = 0; return Town.place(c, dt); }
     if (c.boat) return this.helm(c, L, dt, p);
+    if (c.mj || c.mm) { if (dt && c.phy && c.mL === L.l) return this.wriggle(c, L, dt, p); c.mj = c.mm = null; }
     const l = L.l, left = l.L - L.s, brk = this.brk(c); let v = Math.max(0, c.v || 0);
     let V = Math.min(L.V, Math.sqrt(2 * brk * left) + (left > .3 ? 3 : 0));   // to a stop at the end of the way
     if (dt) {
@@ -281,10 +282,11 @@ const Law = {
       if (V > 2) {
         if (c.pgS == null || Math.abs(L.s - c.pgS) >= 1.5) { c.pgS = L.s; c.stT = 0; }
         else if ((c.stT += dt) > 3) {
-          // as a driver does: a way round, back up a little and try again at another angle, a new way from here, back up again…
+          // as a driver does: a way round, a manoeuvre forward and back (wriggle), a new way from here, back up a little and try at another angle…
           c.pgS = null; const n = c.stN = (c.stN || 0) + 1, e = l.pts[l.pts.length - 1];
           if (rest < 80 && n > 1) this.stopHere(c, L);
           else if (n % 4 === 1) { if (!this.detour(c, L)) c.bk = 1.6; }
+          else if (n % 4 === 2) { const q = Pilot.goal(c, W, L.s); if (q) { c.mj = Pilot.job(c, q[0], q[1], q[2], { R: 30 }); c.mL = l; } else c.bk = 1.6; }
           else if (n % 4 === 3) this.road(c, L.k, e[0], e[1], L.V, 0, 0, 1);
           else c.bk = 1.6;
         }
@@ -354,6 +356,14 @@ const Law = {
     c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null, Vcls.lim(c));
     if (!R || Math.hypot(R[R.length - 1][0] - q.x, R[R.length - 1][1] - q.z) > 4) return false;
     c.gen = (c.gen || 0) + 1; c.lg = Object.assign({}, L, { l: Navi.line([...R, ...P.slice(q.i + 1)]), s: 0, done: 0 }); return true;
+  },
+  // out of a corner as every driver gets out of one: a manoeuvre to the next free place on the way (Pilot.goal), worked out a few milliseconds a
+  // frame while the car stands (Pilot.job), then driven (Pilot.man). Given up or not found: the next thing a stuck driver tries (drive)
+  wriggle(c, L, dt, p) {
+    c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA; this.siren(c, L, dt, p)(1);
+    if (c.mj) { const M = c.mj.step(PILOT_MS); if (M === undefined) { Pilot.speed(c, 0, dt, PILOT_GO); return Town.place(c, dt); } c.mj = null; c.mm = M; }
+    if (c.mm && !Pilot.man(c, c.mm, dt)) return;
+    c.mm = null; c.pgS = null; c.blkT = 0; Kin.sync(c, false); L.s = c.ps = clamp(Pilot.proj(Pilot.navi(L.l), c.x, c.z, L.s, 4, 120), 0, L.l.L);
   },
   // the way ends where the car stands (something stands at its very end): with the front axle where it is (Kin.follow puts it at s + af)
   stopHere(c, L) {
@@ -577,12 +587,14 @@ const Law = {
       if (!H.sw.length && (!this.cops.some(o => o.swat) || H.t > 40) && (H !== this.lift || this.inH)) { this.cops = this.cops.filter(o => !o.swat); if (H === this.lift) this.toStation(H); else this.away(H); }
     } else if (H.k === 'go' || H.k === 'land') {   // with the player seated aboard via Drive.enter / Drive.hold
       if (Walk.ride === H) Drive.hold(H, p);
-      const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S) : S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);
+      const S = this.sta, T = H.pad || (H.k === 'land' ? H.pad = this.pad(S, H) : S ? [S.x, S.z] : this.gate()), g = Ground.road(T[0], T[1]);
       if (H.k === 'go') { if (this.fly(H, T[0], Math.max(g, Ground.road(H.x, H.z)) + LAW.hUp * 1.2, T[1], LAW.hV, dt) < 40) { H.k = 'land'; H.t = 0; } }
       else {
         const d = Math.hypot(T[0] - H.x, T[1] - H.z);
-        if (d >= 3 && !H.gnd) this.fly(H, T[0], g + 30, T[1], LAW.hV * .3, dt);
+        if (d >= 3 && !(H.gnd && H.y <= g + 3)) this.fly(H, T[0], g + 30, T[1], LAW.hV * .3, dt);
         else this.fly(H, T[0], g, T[1], 0, dt, 0, { land: 1, dn: LAW.hVy * .5 });   // below the 30 cells it keeps over the ground: only right over the pad, sinking slower near it
+        // held up on something over the ground (a crown that grew, a crane): that is no landing. It goes up and round to another place
+        if (H.gnd && H.y > g + 3) { if (H.t < 3) return; if ((H.no = H.no || []).length < 4) { H.no.push(T); H.pad = null; H.t = 0; return; } }
         if ((H.gnd || H.y <= g + .05) && !this.fade) { Sfx.play('door', H); this.fadeTo(() => this.landed(H)); }
       }
     } else if (H.k === 'leave') {
@@ -617,8 +629,8 @@ const Law = {
     if (Walk.lead(go, LAW.rope, dt)) { this.inH = 1; this.up = 0; Drive.enter({ u: H, n: 1, now: 1 }); Sfx.play('door', H); }
   },
   // where the helicopter sets down at the station: the nearest open ground to the point in front of its door (a street, a square, a yard)
-  // with room for the rotor: flat within 9 cells, nothing over it for 30 cells, at the level of the street at its door; none within 48 cells: in front of the door
-  pad(S) {
+  // with room for the whole machine (Rotor.room): flat within 9 cells, nothing over it for 30 cells, at the level of the street at its door; none within 48 cells: in front of the door
+  pad(S, H) {
     if (!S) return this.gate();
     // top(x, z): the first free cell over the land there (a street or a square may lie on blocks over the terrain); a roof would be higher
     const w = Walk.w, top = (x, z) => { const X = Math.floor(x), Z = Math.floor(z); let y = Math.floor(Ground.road(x, z)) - 2; for (let k = 0; k < 10 && w.get(X, y, Z); k++) y++; return w.get(X, y, Z) ? 1e9 : y; };
@@ -628,7 +640,7 @@ const Law = {
         const X = x + dx, Z = z + dz, h = top(X, Z); if (Math.abs(h - g) > 1.5) return false;
         for (let y = h; y < h + 30; y += 2) if (w.get(Math.floor(X), y, Math.floor(Z))) return false;
       }
-      return true;
+      return Rotor.room(H, x, z, g, 30) && !(H.no && H.no.some(o => Math.hypot(o[0] - x, o[1] - z) < 12));   // (the rotor and the tail too, not only the skids)
     };
     for (let r = 0; r <= 48; r += 3) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < n; k++) { const a = k / n * Math.PI * 2, x = S.x + Math.sin(a) * r, z = S.z + Math.cos(a) * r; if (open(x, z)) return [x, z]; }
     return [S.x, S.z];

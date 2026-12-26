@@ -16,6 +16,7 @@ const DRIVE_SAY = [
 ];
 const SEAT_ROW = 2;
 const DRIVE_STEP = 2;
+const DRIVE_OUT = 4, DRIVE_SLIP = 12;   // how far up (cells) a body in blocks is simply lifted out of them; how fast one that is hung up slides off (cells a second)
 const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;
 const CAMEL_JUMP = 3.4, CAMEL_KNEEL = 4.8, CAMEL_T = 2.6;
 
@@ -212,11 +213,34 @@ const Drive = {
     if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; c.tw = c.bw = 0; c.sg = null; c.air = 0; return true; }
     c.y = o[0]; c.tilt = o[1]; c.bank = o[2]; return false;
   },
+  // out of the blocks it is in, by the shortest way: onto its wheels where it stands; up a step or two (blocks that came under it); to the
+  // nearest free pose beside it; only then up to wherever it is free (ground that came back over it). Straight up alone put a car that
+  // was caught in the foot of a monument onto a ledge 13 cells over the street
   unstick(c) {
     if (this.settle(c)) return true;
+    const p0 = [c.y, c.tilt, c.bank];
+    c.tilt = 0; if (!c.veh.lean) c.bank = 0;
+    for (let k = 1; k <= DRIVE_OUT; k++) { c.y = Math.floor(p0[0]) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = c.tw = c.bw = 0; c.sg = null; return true; } }
+    [c.y, c.tilt, c.bank] = p0;
+    if (Occ.fit(c, { R: 12, turn: 0 })) { if (!c.veh.lean) c.bank = 0; c.vy = c.tw = c.bw = 0; c.sg = null; c.air = 0; return true; }
     const y0 = c.y; c.tilt = 0; if (!c.veh.lean) c.bank = 0; c.tw = c.bw = 0; c.sg = null;
     for (let k = 1; y0 + k < LSY; k++) { c.y = Math.floor(y0) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; return true; } }
     c.y = y0; return false;
+  },
+
+  // hung up: the body lies on something (a ledge, a crown, a rail) and no wheel reaches the ground. Nothing holds it there but that one
+  // edge, so it slides off to the side where it can go down soonest (c.hu: that side, looked for twice a second), and falls on
+  slip(c, dt) {
+    if (!c.hu || (c.hu[2] -= dt) <= 0) {
+      c.hu = [0, 0, .5]; const n = 16;
+      find: for (let r = 1; r <= 16; r++) for (let k = 0; k < n; k++) {
+        const a = c.yaw + Math.PI / 2 * (k & 1 ? -1 : 1) + (k >> 1) * TAU / n, ux = Math.sin(a), uz = Math.cos(a), y = c.y; c.y = y - 1; const free = !this.buried(c, c.x + ux * r, c.z + uz * r, c.yaw, 1); c.y = y;
+        if (free) { c.hu = [ux, uz, .5]; break find; }
+      }
+    }
+    const [ux, uz] = c.hu, d = DRIVE_SLIP * dt;
+    if (ux || uz) { if (!this.buried(c, c.x + ux * d, c.z + uz * d, c.yaw, 1)) { c.x += ux * d; c.z += uz * d; return; } c.hu[2] = 0; }
+    if ((c.huT = (c.huT || 0) + dt) > 2) { c.huT = 0; if (Occ.fit(c, { R: 24, dy: LSY, turn: 0 })) c.sg = null; }   // no side to slide off to: the nearest free place on the ground
   },
 
   // ---- forgiving driving and shared wheel physics ----
@@ -359,7 +383,7 @@ const Drive = {
     c.bump = Math.max(c.bump, hit / 25);
     if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5 || Math.abs((c.bank || 0) - b0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) {
       const y1 = c.y, t1 = c.tilt, b1 = c.bank; c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
-      if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { c.vy = Math.min(0, c.vy); c.tw = 0; c.bw = 0; }
+      if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { const hung = c.air > .5; c.vy = hung ? 0 : Math.min(0, c.vy); c.tw = 0; c.bw = 0; if (hung) this.slip(c, dt); }
     }
     if (c.veh.tl) this.lift(c, dt, c.mode === 'farm' && !c.fon);
   },

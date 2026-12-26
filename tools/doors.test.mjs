@@ -1,3 +1,4 @@
+// @parts PART=1,2,3
 // Every building of a town has a way in: the whole world generator (Terr + Settle + Roads + every town grammar) in a Node vm,
 // the blocks of each town drawn by Settle.draw (the same columns the game makes), and a walker as wide and as tall as the player
 // (2 × 2 cells, 9 cells of headroom, steps of 2 cells up and 4 down) let loose from the streets, the pavements, the squares and the
@@ -127,10 +128,10 @@ export function what(X, b) {
 }
 const cmd = process.argv[2] || 'test';
 if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
-  const X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+  const PART = +(process.env.PART || 0), X = load(), GW = +(process.env.GW || /GENV = \{[^}]*gw: (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
   const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
   let towns = 0, blds = 0, nbad = 0, nohy = 0; const by = {}, t0 = performance.now();
-  for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
+  for (const [n, seed] of seeds.entries()) if (!PART || n % 3 === PART - 1) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
     const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
       const s = X.Settle.cell(T, gx, gz).s; if (!s) continue; towns++;
@@ -148,7 +149,7 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
   // shut yards than towns and villages: 1.2 % there against 0.85 % at gw 25 (92 of 7513 against 56 of 6596), from the same town planner
   // since FACE_GW (a lot looks at a way, the door is put last on the side that sees furthest, 34_settle.js): 7 of 3751 (0.19 %), against
   // 29 of 3898 in the worlds just before it; what is left are storeys over shops and volumes without a door of their own
-  const MAX = +(process.env.MAX || .0027), fail = nbad > blds * MAX || nohy > 0;   // (.003 until the hall of LMK_HALL_GW: 9 of 3528 today)
+  const MAX = +(process.env.MAX || .0027), most = blds * MAX, fail = nbad > most + (PART ? 1.5 * Math.sqrt(most) : 0) || nohy > 0;   // (.003 until the hall of LMK_HALL_GW: 9 of 3528 today; a third of the seeds may have more than its share, as chance spreads so few)
   if (nohy) console.log(`FAILED: ${nohy} volumes with no height of their floor`);
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);

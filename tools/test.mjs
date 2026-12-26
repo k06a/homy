@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { killOrphans } from './orphans.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMES = path.join(ROOT, 'tmp/test-times.json');
@@ -94,9 +95,9 @@ const run = j => new Promise(done => {
   const p = spawn(process.execPath, [path.join('tools', j.file)], { cwd: ROOT, env: { ...process.env, ...j.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const add = d => { out.push(d); if (opt.v) process.stdout.write(String(d).replace(/^(?=.)/gm, `[${j.id}] `)); };
   p.stdout.on('data', add); p.stderr.on('data', add);
-  const kill = setTimeout(() => { out.push(Buffer.from(`\n(killed after ${fmt(LIMIT)})\n`)); try { process.kill(-p.pid, 'SIGKILL'); } catch {} }, LIMIT);
+  const kill = setTimeout(() => { out.push(Buffer.from(`\n(killed after ${fmt(LIMIT)})\n`)); try { process.kill(-p.pid, 'SIGKILL'); } catch {} killOrphans(tmp); }, LIMIT);
   p.on('close', code => {
-    clearTimeout(kill); try { process.kill(-p.pid, 'SIGKILL'); } catch {}   // a browser left behind by a failed test
+    clearTimeout(kill); try { process.kill(-p.pid, 'SIGKILL'); } catch {} killOrphans(tmp);   // a browser left behind by a failed test (it leads a group of its own)
     fs.rmSync(tmp, { recursive: true, force: true });
     const ms = Date.now() - t0, text = Buffer.concat(out).toString(), ok = code === 0;
     res.push({ j, ok, ms, code });

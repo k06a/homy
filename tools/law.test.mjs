@@ -9,7 +9,8 @@
 // to the station in their helicopter. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
 // 11. the car that takes the arrested player: its officers walk to the doors of their seats and get in by them (Drive.board), the car
 // stands meanwhile and sets off when they are in.
-// @parts LAW=a,b,c,d
+// 12. a patrol car wedged in a corner (an edge ahead, a bank behind) works out a manoeuvre forward and back and drives on (Law.wriggle).
+// @parts LAW=a,b,c,d,e,f
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -26,7 +27,7 @@ try {
   const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
   page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await undrawn(page); await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
-  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
   const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   const ev = js => page.evaluate(js);
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
@@ -40,7 +41,11 @@ try {
     window.dig = (x, z, h) => { const g = Math.floor(T.at(x, z)), c = []; for (let y = g + 1; y < g + (h || 5); y++) if (w.get(x, y, z)) c.push([x, y, z, 0]); if (!c.length) return 0; W.setMode('del'); G.Build.setBlocks(c); W.setMode('look'); return c.length; };
     window.called = () => L.st || (L.alarm ? 1 : 0);
     return 1; })()`);
-  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b, b = 5–7, c = 8–10, d = 11 (each its own job)
+  await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; window.R4 = {}; window.reload = () => { const rows = JSON.parse(JSON.stringify(K.save(w))); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); K.load(rows, K.v, w); return rows[0] && rows[0].s; }; return 1 })()`);
+  const R = k => ev(`(() => { const W = G.Walk, L = G.Law; return { st: L.st, t: Math.round(L.t), ride: !!(W.ride && L.car && W.ride.car === L.car), k: L.car && L.car.lg && L.car.lg.k } })()`);
+  // a ride is driven the whole way (no black moment): run it in short steps with real time between them, for the land to load on the way
+  const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what + ' ' + await ev(`(() => { const L = G.Law, c = L.car, p = G.Walk.p, l = c && c.lg; return JSON.stringify({ st: L.st, p: [p.x, p.z].map(Math.round), c: c && { x: Math.round(c.x), z: Math.round(c.z), v: +c.v.toFixed(1), phy: c.phy, k: l && l.k, s: l && l.l && Math.round(l.s), L: l && l.l && Math.round(l.l.L), done: l && l.done, bk: c.bk, stN: c.stN, blkT: c.blkT, hid: c.hid }, gate: L.gate().map(Math.round) }) })()`)); await sleep(250); } };
+  const on = k => !process.env.LAW || process.env.LAW.split(',').includes(k);   // @parts: a = 1–4b as far as the cell, b = 5–7, c = 8–10, d = 11, e = the rest of 4b: from the cell home, f = 12 (each its own job)
   if (on('a')) {
   // 1. the own lot
   {
@@ -114,13 +119,24 @@ try {
   // 4b. a reload keeps it all: handcuffed → on the back seat to the station, the cell with the time that was left, the ride home, the parole
   // (the restore waits for the town around the player and the station: real seconds while the land loads, hence `until`)
   {
-    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; window.R4 = {}; window.reload = () => { const rows = JSON.parse(JSON.stringify(K.save(w))); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); K.load(rows, K.v, w); return rows[0] && rows[0].s; }; return 1 })()`);
-    const R = k => ev(`(() => { const W = G.Walk, L = G.Law; return { st: L.st, t: Math.round(L.t), ride: !!(W.ride && L.car && W.ride.car === L.car), k: L.car && L.car.lg && L.car.lg.k } })()`);
-    // a ride is driven the whole way (no black moment): run it in short steps with real time between them, for the land to load on the way
-    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what + ' ' + await ev(`(() => { const L = G.Law, c = L.car, p = G.Walk.p, l = c && c.lg; return JSON.stringify({ st: L.st, p: [p.x, p.z].map(Math.round), c: c && { x: Math.round(c.x), z: Math.round(c.z), v: +c.v.toFixed(1), phy: c.phy, k: l && l.k, s: l && l.l && Math.round(l.s), L: l && l.l && Math.round(l.l.L), done: l && l.done, bk: c.bk, stN: c.stN, blkT: c.blkT, hid: c.hid }, gate: L.gate().map(Math.round) }) })()`)); await sleep(250); } };
     const st0 = await ev('G.Law.st'); assert.equal(st0, 2, 'handcuffed before the reload');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the arrest'); const r2 = await R();
     assert(r2.st === 3 && r2.ride && r2.k === 'go', 'handcuffed: after a reload on the back seat to the station ' + JSON.stringify(r2));
+    await drive(4, 'to the cell'); assert.equal(await ev('G.Law.st'), 4, 'in the cell');
+    console.log('reload: handcuffed, on the back seat to the station, into the cell');
+  }
+  }
+  if (on('e')) {
+  {
+    // a save of an older build (Ent 'law' v1: no station in it) brings back the ride too, not a parole
+    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; L.reset(w); K.load([{ s: 3 }], 1, w); return 1 })()`); await until('!G.Law.pend', 'the restore of an old save'); const r1 = await R();
+    assert(r1.st === 3 && r1.ride && r1.k === 'go', 'an old save: on the way to the station ' + JSON.stringify(r1));
+    // the player's own story: it is no part of the world sent to a guest, and comes back by itself when the surroundings are rebuilt
+    const mine = await ev(`(() => { const E = G.Ent, w = G.Walk.w, m = E.mine(E.pack(w)); return { own: Object.keys(m), law: m.law && m.law.r[0] && m.law.r[0].s, now: E.mineNow().law.r[0].s } })()`);
+    assert(mine.own.includes('law') && mine.law === 3 && mine.now === 3, 'the police are the player\'s own: ' + JSON.stringify(mine));
+    // (the way to the station is driven in part a: here the car is set down near its end)
+    for (let i = 0; i < 200 && !await ev('!!(G.Law.car && G.Law.car.lg && G.Law.car.lg.l)'); i++) { await ev('run(.1)'); await sleep(100); }   // (its way is looked for in steps)
+    await ev(`(() => { const L = G.Law, c = L.car, g = c.lg, p = G.Walk.p, s = Math.max(g.s, g.l.L - 300), a = G.Navi.at(g.l, s), y = G.Ground.road(a.x, a.z); p.x += a.x - c.x; p.z += a.z - c.z; p.y += y - c.y; c.x = a.x; c.z = a.z; c.y = y; c.yaw = a.yaw; g.s = c.ps = s; c.v = 0; return 1 })()`);
     await drive(4, 'to the cell'); await sleep(3000); await ev('run(3)'); const t0 = await ev('G.Law.t');
     assert.equal(await ev('G.Law.st'), 4, 'in the cell');
     await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) / C.r : -1 })()');   // (the share of the way from the middle of the cell to its bars)
@@ -131,13 +147,7 @@ try {
     await drive(6, 'home'); assert.equal(await ev('G.Law.st'), 6, 'home on parole');
     await ev('G.Law.t = 123; reload()'); await until('!G.Law.pend', 'the restore of the parole'); const r6 = await R();
     assert(r6.st === 6 && Math.abs(r6.t - 123) <= 1, 'the parole after a reload ' + JSON.stringify(r6));
-    // a save of an older build (Ent 'law' v1: no station in it) brings back the ride too, not a parole
-    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; L.reset(w); K.load([{ s: 3 }], 1, w); return 1 })()`); await until('!G.Law.pend', 'the restore of an old save'); const r1 = await R();
-    assert(r1.st === 3 && r1.ride && r1.k === 'go', 'an old save: on the way to the station ' + JSON.stringify(r1));
-    // the player's own story: it is no part of the world sent to a guest, and comes back by itself when the surroundings are rebuilt
-    const mine = await ev(`(() => { const E = G.Ent, w = G.Walk.w, m = E.mine(E.pack(w)); return { own: Object.keys(m), law: m.law && m.law.r[0] && m.law.r[0].s, now: E.mineNow().law.r[0].s } })()`);
-    assert(mine.own.includes('law') && mine.law === 3 && mine.now === 3, 'the police are the player\'s own: ' + JSON.stringify(mine));
-    console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were; an old save too');
+    console.log('reload: the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were; an old save too');
   }
   }
   if (on('b')) {
@@ -236,6 +246,22 @@ try {
     assert(r.land && r.sta && Math.hypot(r.land[0] - r.sta[0], r.land[1] - r.sta[1]) < 55 && r.land[2] < .5, 'it lands on open ground by the station: ' + JSON.stringify(r));
     assert(Math.hypot(r.land[3] - r.land[0], r.land[4] - r.land[1]) < 8, 'with the player on board: ' + JSON.stringify(r));
     console.log('caught by the SWAT team: up the rope, flown ' + Math.round(Math.hypot(r.sta[0] - r.g0[0], r.sta[1] - r.g0[1])) + ' cells to the station, landed, the cell (walk ' + r.cell + ' cells around its middle)');
+  }
+  }
+  if (on('f')) {
+  // 12. wedged at the end of a road, its nose over the edge: found by the ride to the station, where it stood for good at the first of these poses
+  {
+    await ev(`(() => { const L = G.Law, w = G.Walk.w; L.reset(w); G.Ent.kinds.law.load([{ s: 3 }], 1, w); return 1 })()`); await until('!G.Law.pend', 'the ride');
+    for (let i = 0; i < 200 && !await ev('!!(G.Law.car && G.Law.car.lg && G.Law.car.lg.l)'); i++) { await ev('run(.1)'); await sleep(100); }
+    const res = [];
+    for (const [x, z, yaw] of [[2338.4, -351.5, 3.9], [2340.4, -349.6, 3.9], [2344.2, -339.3, 2.4]]) {
+      await ev(`(() => { const L = G.Law, c = L.car, p = G.Walk.p, y = G.Ground.road(${x}, ${z}); p.x += ${x} - c.x; p.z += ${z} - c.z; p.y += y - c.y; c.x = ${x}; c.z = ${z}; c.y = y; c.yaw = ${yaw}; c.v = 0; c.phy = 0; c.stN = 0; G.Kin.sync(c, false); const e = c.lg.l.pts[c.lg.l.pts.length - 1]; L.road(c, 'go', e[0], e[1], c.lg.V); return 1 })()`);
+      // (its way is looked for while the game runs on: until then it stands. In steps with real time between them, for the land and the way)
+      let r; for (let t = 0; t < 90; t++) { r = await ev(`(() => { const L = G.Law, c = L.car; for (let i = 0; i < 30; i++) { G.Town.cars = G.Town.cars.filter(q => Math.hypot(q.x - c.x, q.z - c.z) > 150 || q === c); G.Walk.update(1 / 30); } return { way: !!c.lg.l, d: Math.round(Math.hypot(c.x - ${x}, c.z - ${z})), n: c.stN | 0 } })()`); if (r.d >= 90) { r.t = t; break; } r.t = t; await sleep(60); }
+      res.push(r);
+    }
+    console.log('a patrol car wedged at the end of a road: away after ' + res.map(r => r.t + ' s').join(', '));
+    assert(res.every(r => r.d >= 90), 'it gets out and drives on: ' + JSON.stringify(res));
   }
   }
   if (on('d')) {

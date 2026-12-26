@@ -2989,13 +2989,14 @@ constant that is used but defined nowhere, on a comment that still tells of a co
 - **A manoeuvre that gets no further is given up.** A van turning round at the end of a road touched a rail its plan had not seen and
   pushed for five minutes, while the others waited for their turn. After `MAN_NO.push` seconds against something, or `MAN_NO.wait` for
   somebody who does not move on, `Pilot.man` ends with `M.no`: the driver plans again from where the car stands, and the next in the row
-  tries meanwhile (`Town.rdTurn`). Test: `tools/pilotcars.test.mjs`.
+  tries meanwhile (`Town.rdTurn`). And whoever drives has one: a patrol car that is stuck works out the manoeuvre a taxi and a resident
+  would (`Law.wriggle`), or it stood at the end of a road with its nose over an edge for as long as the ride lasted. Tests:
+  `tools/pilotcars.test.mjs`, `tools/law.test.mjs` (f).
 - **A road sends no more cars than its end takes in.** At the end of a road with no streets behind it every car turns round, one after
   another, slower than a wide road sends them: the row grew for as long as anybody watched, and a patrol car on a call stood in it. While
   `RD_FULL` cars wait at such an end the lane sends none (`Town.rdFull`), and neither the home street nor a town sends one on to it: the
   flow in is held to the flow out at the way in, as ramp meters do (ALINEA, Papageorgiou 1991) and gates round a crowded town (Daganzo,
-  "Urban gridlock", 2007). A track of one lane is full with `RD_FULL` cars on it, whichever way they go, and a car that leaves a town
-  takes one only where no other road leads out. Test: `tools/rdfull.test.mjs`.
+  "Urban gridlock", 2007). A track of one lane is full with `RD_FULL` cars on it, whichever way they go. Test: `tools/rdfull.test.mjs`.
 - **Nothing waits for land that is not there.** A car that has to turn round, or to come back to its lane, does so in steps over the
   ground, and where the land is not loaded every step is refused: at the cut end of the home street four cars stood across the lanes for
   minutes with 60 behind them. On such land it goes on as all that is far does, along its way, eased over to it (`Drive.farOn`).
@@ -5698,6 +5699,12 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   longer there, and it looked for it in the list of the street only (`Town.cars`). The helicopter of the police flies outside that list
   (`Law.H`), so whoever it had caught was seated on board and dropped to the ground in the next frame, while it flew on to the station
   without them. Test: `tools/law.test.mjs` part c (the player lands with it, beside the station).
+- **A landing place is measured with the machine that lands.** The police helicopter chose open ground by a square of 9 cells, the size
+  of its skids, while its rotor reaches 16 to 20 cells: it came down until the rotor sat on the crown of a tree beside the place, 20 cells
+  over the ground, and let its passenger out there. `Rotor.room` asks for the whole body at any heading, each part at its own reach and
+  height, with 2 cells to spare. A machine that is held up over the ground all the same (something grew or was built there) has not
+  landed: it goes up and takes another place (`Law.pad`, `H.no`). Tests: `tools/rotorroom.test.mjs` (where there is room, the physics
+  itself comes down at every heading), `tools/law.test.mjs` part c.
 - **A state that waits for a thing ends when the thing is gone.** The arrested player rides to the station in `Law.car` (`st` 3 or 5).
   When that car was destroyed on the way (a blast by the road, a fire), the state stayed: handcuffed, no car, no cell, for good (found
   while looking for the cause above). The state checks that its car still exists and takes the way a reload takes: another car on the
@@ -5917,6 +5924,14 @@ before it lands: the rubble of a crash and of a blast (`Crash.land`, `Boom.land`
 by `tools/vcls.test.mjs` (a bus breaks more than a car): a vehicle ploughing on into its own rubble had the rubble land inside its body,
 was lifted out onto the wall and drove on through its top rows. In the same blow the road under the wheels is never part of the hit
 (`Crash.scan` breaks nothing below the lowest wheel's ground, `c.sg`): a nose diving on its springs dug the floor away and sank.
+
+**Out of what it is in by the shortest way, and down to its wheels.** A vehicle that finds itself in blocks is put onto its wheels where
+it stands, else up a step or two (blocks that came under it), else to the nearest free pose beside it on the ground, and only then up to
+wherever it is free (`Drive.unstick`). Straight up alone put a patrol car that was pressed into the foot of a monument onto a ledge 13
+cells over the street, and there it stayed: its tail lay on the ledge, no wheel reached the ground, every fall was refused because the
+body would enter the ledge. So a body that hangs is no rest either: while no wheel carries it, it slides off to the side where it can go
+down soonest and falls on (`Drive.slip`), for every vehicle of the one physics, whoever drives it. Test: `tools/ledge.test.mjs` (a car
+in the foot of a tower, on blocks, hung by its nose, its tail, its middle, a side), found by `law:e`.
 
 **Blocks that come all at once keep it too.** An undo or a redo writes a whole command at once, and its blocks are history: they land
 exactly as they were, none of them may crumble on a body. So here the bodies give way, in the same call that wrote the blocks:
