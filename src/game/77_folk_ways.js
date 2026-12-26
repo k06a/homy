@@ -66,7 +66,7 @@ Object.assign(Folk, {
     }
     P.nav = { W, c };
   },
-  // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a church or a barn: the ring grows
+  // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a hall or a barn: the ring grows
   // up to 48 cells, so the way ends at its wall instead of running straight through it)
   snap(P, nv, x, z) {
     const W = nv.W, c = nv.c, cx = Math.floor(x - P.ox) >> 1, cz = Math.floor(z - P.oz) >> 1; let best = -1, bd = 1e9;

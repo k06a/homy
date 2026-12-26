@@ -43,7 +43,7 @@ const BLDG_VEN = {
   court: { e: '⚖️', n: tr('Суд', 'Courthouse'), c: '#31506a', i: '...X.../XXXXXXX/X..X..X/X..X..X/XX.X.XX/...X.../.XXXXX.', h: [9, 17], inn: 'court', w: 0, civ: 2, j: tr('Судья', 'Judge') },
   culture: { e: '🎭', n: tr('Дом культуры', 'Community centre'), c: '#68386c', f: '#f2d24a', i: '...X.../..XXX../XXXXXXX/.XXXXX./..XXX../.XX.XX./X.....X', h: [10, 22], inn: 'stage', w: 0, civ: 2, j: tr('Служащий', 'Clerk') },
   uni: { e: '🎓', n: tr('Колледж', 'College'), c: '#31506a', f: '#f2d24a', i: '...X.../.XXXXX./XXXXXXX/.XXXXX./.X...X./.XXXXX./.......', h: [8, 20], inn: 'uni', w: 0, civ: 2, j: tr('Преподаватель', 'Lecturer') },
-  chapel: { e: '🛐', n: tr('Храм', 'Place of worship'), c: '#d8b040', i: '...X.../..XXX../...X.../.XXXXX./...X.../...X.../...X...', h: [7, 20], inn: 'chapel', w: 0, civ: 2, nos: 1, j: tr('Священнослужитель', 'Clergy') },
+  commons: { e: '🫖', n: tr('Дом соседей', 'Neighbours’ house'), c: '#d8b040', i: '......./.XXXX../.XXXXXX/.XXXX.X/.XXXXXX/..XX.../.XXXX..', h: [7, 20], inn: 'commons', w: 0, civ: 2, nos: 1, j: tr('Распорядитель', 'Host') },
   cinema: { e: '🎬', n: tr('Кинотеатр', 'Cinema'), c: '#b8372c', f: '#f2d24a', i: 'XXXXXXX/X.X.X.X/XXXXXXX/XXXXXXX/X.....X/X.....X/XXXXXXX', h: [12, 24], inn: 'cinema', w: 0, civ: 2, j: tr('Киномеханик', 'Projectionist') },
   theatre: { e: '🎭', n: tr('Театр', 'Theatre'), c: '#6a1f3a', f: '#d8b040', i: '.XXXXX./XXXXXXX/X.XXX.X/XXXXXXX/XX...XX/.XXXXX./..XXX..', h: [12, 23], inn: 'stage', w: 0, civ: 2, j: tr('Актёр', 'Actor') },
   museum: { e: '🏺', n: tr('Музей', 'Museum'), c: '#7a4a2a', f: '#f2d24a', i: '.XXXXX./..XXX../.XXXXX./XXXXXXX/XXXXXXX/.XXXXX./..XXX..', h: [10, 18], inn: 'museum', w: 0, civ: 2, j: tr('Экскурсовод', 'Guide') },
@@ -95,7 +95,7 @@ const BLDG = {
   wash: { n: [0, .25, .6], z: ['work', 'res'], t: [.4, .95], w: [36, 40], d: [46, 52], sb: 10, g: 3 },
   fuel: { n: [.2, .5, 1], t: [.55, .95], w: [46, 54], d: [46, 54], sb: 1, g: 3, vill: 1 },
   motel: { n: [0, .3, .8], t: [.65, .95], w: [76, 92], d: [26, 30], sb: 27, g: 3 },
-  chapel: { n: [0, .5, 1], z: ['res'], t: [.2, .85], w: [32, 40], d: [50, 60], sb: 8, g: 3 },
+  commons: { n: [0, .5, 1], z: ['res'], t: [.2, .85], w: [32, 40], d: [50, 60], sb: 8, g: 3 },
   site: { n: [0, .5, 1], z: ['res', 'work', 'core'], t: [.1, .9], w: [56, 70], d: [46, 56], sb: 2, g: 2 },
   pitch: { n: [.4, .4, .8], z: ['res'], t: [.3, .95], w: [72, 80], d: [48, 54], sb: 2, g: 3, vill: 1 },
   courts: { n: [0, .4, 1], z: ['res'], t: [.2, .9], w: [46, 52], d: [30, 34], sb: 2, g: 2 },
@@ -113,7 +113,6 @@ const BLDG_MUST = {
 };
 const FARM_GATE_GW = 145;   // worlds where the barn of a farm stands inside its fence, behind the gate
 const BLDG_K = [1, .6, .75];   // all the counts of BLDG.n by village / town / city: the homes of a town keep most of its streets
-const BLDG_FAITH = { euro: 'church', nordic: 'church', brick: 'church', rustic: 'church', medit: 'church', tropic: 'church', modern: 'church', adobe: 'mosque', asian: 'temple' };
 
 const Bldg = {
   real() { return true; },
@@ -130,7 +129,7 @@ const Bldg = {
   // o: { A, place, mark, resat, c, Re, Rb, plaza } of Settle.plan
   *placeG(P, s, o) {
     const R = RNG((s.seed ^ 0x6b1d9e) >>> 0), kind = s.kind, S = P.S, m = P.m, c = o.c, Rb = o.Rb, Re = o.Re, pl = o.plaza, Z = P.zones;
-    P.menu = this.menu(); P.place = []; P.faith = BLDG_FAITH[s.style] || 'church'; P.sf[SM.DIRT] = P.lf[SM.DIRT] = P.I.path;   // bare ground of a site: looks like a path, but no street (cars do not drive in, it is no piece of the street net)
+    P.menu = this.menu(); P.place = []; P.sf[SM.DIRT] = P.lf[SM.DIRT] = P.I.path;   // bare ground of a site: looks like a path, but no street (cars do not drive in, it is no piece of the street net)
     if (Z) for (const q of Z) {   // more musts for the quarters: the ground floors of the centre become shoe shops, opticians, restaurants…
       const M = BLDG_MUST[q.role]; if (!M) continue; const L = M[1].filter(k => !P.urb.old || VENUES[k].old);
       for (let i = 0, n = M[0][kind] < 1 ? +(R() < M[0][kind]) : M[0][kind]; i < n && L.length; i++) {   // a repeated must gives its place up (the third office); otherwise it comes early, as the second or fourth shop
@@ -306,34 +305,37 @@ Bldg.MK = {
     for (const u of [8, F.len - 9]) { const b = F.fr(u, 3); H.A.bench(b[0], b[1], F.hz, F.sg); }
     for (const u of [4, F.mid - 18, F.mid + 18, F.len - 5]) { const p = F.fr(u, 16); H.P.trees.push({ x: p[0], z: p[1], y: H.s.y, H: R.int(16, 24), k: R.int(0, 4), seed: (H.s.seed ^ Math.imul(p[0] + 7, 83492791) ^ p[1]) | 0, b: H.s.b, palm: H.s.b === 2 ? 1 : 0 }); }
   },
-  // a place of worship of the town's faith: a church with a bell tower, a small mosque with a minaret, a temple with layered roofs
-  chapel(H, F, C, R) {
-    const f = BLDG_FAITH[H.s.style] || 'church', wl = R.pick(H.I.walls), vols = [], ins = 4;
-    if (f === 'church') {
-      const v = F.on(ins, -10, F.len - 1 - ins, -(F.dep - 1), 0, 22, { wl, w2: C.stone, fh: 22, door: F.dir, dw: 3, dh: 14, acc: 5, wp: 8, ww: 3, ws: 6, wh: 12, rt: H.st.roofs.length ? 'gable' : 'gable', rid: H.roofId() || C.dark, k: 1.3, o: 1, slab: 0, gx: F.hz ? 0 : 1 }); vols.push(v);
-      const tw = F.on(F.mid - 5, -2, F.mid + 5, -12, 0, 44, { wl, w2: C.stone, fh: 22, gl: 0, acc: 5, rt: 'hip', rid: C.dark, k: 2.6, o: 1, slab: 0, door: F.dir, dw: 2 }); vols.push(tw);
-      F.bx(F.mid, 0, 44 + 16, F.mid, 0, 44 + 23, C.gold);   // spire
-      const sh = F.ven(vols, tw, 'chapel', 2); sh.v = v;
-    } else if (f === 'mosque') {
-      const v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 20, { wl, w2: C.white, fh: 20, door: F.dir, dw: 3, dh: 14, acc: 8, wp: 7, ww: 3, ws: 6, wh: 9, rt: 'dome', rid: R() < .5 ? C.teal : C.gold, slab: 0, par: 2 }); vols.push(v);
-      const p = F.rc(1, -2, 7, -8); vols.push(H.vol(p[0], p[1], p[2], p[3], 0, 52, { wl, gl: 0, acc: 0, fh: 52, rt: 'dome', rid: C.gold, slab: 0, par: 0 })); F.bx(0, -1, 40, 8, -9, 40, C.white, 1);
-      F.ven(vols, v, 'chapel', 4);
+  // the house where the people of a quarter meet and a newcomer is met: a hall with a porch and a clock house on its ridge; in the dry
+  // lands a flat roof with a tower that catches the wind, in the East a tea house of two tiers
+  commons(H, F, C, R) {
+    const wl = R.pick(H.I.walls), vols = [], ins = 4, sty = H.s.style; let v;
+    if (sty === 'adobe') {
+      v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 18, { wl, w2: C.white, fh: 18, door: F.dir, dw: 3, acc: 2, wp: 8, ww: 3, ws: 5, wh: 7, rt: 'flat', rid: wl, sl: wl, slab: 0, par: 3, mer: 1 }); vols.push(v);
+      const p = F.rc(F.len - 14, -20, F.len - 7, -27), aw = R() < .5 ? C.teal : C.gold; vols.push(H.vol(p[0], p[1], p[2], p[3], 18, 16, { wl, gl: 0, acc: 0, fh: 16, rt: 'flat', rid: wl, sl: wl, slab: 0, par: 1 }));
+      for (const i of [1, 3, 5]) F.bx(F.len - 14 + i, -19, 25, F.len - 14 + i, -19, 31, C.dark); F.bx(F.mid - 5, -7, 13, F.mid + 5, -4, 13, aw);
+      F.ven(vols, v, 'commons', 4);
+    } else if (sty === 'asian') {
+      v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 16, { wl, w2: C.wood2, fh: 16, door: F.dir, dw: 3, acc: 9, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: H.roofId() || C.dark, k: .6, o: 4, lift: 1, cap: 5, slab: 0 }); vols.push(v);
+      vols.push(F.on(ins + 5, -14, F.len - 6 - ins, -(F.dep - 7), 16, 9, { wl, w2: C.wood2, fh: 9, acc: 9, wp: 6, ww: 4, ws: 2, wh: 5, rt: 'gable', rid: v.rid, k: .7, o: 3, slab: 0 }));
+      for (const u of [F.mid - 9, F.mid + 9]) { F.bx(u, -3, 0, u, -3, 6, C.wood2); F.bx(u - 1, -4, 7, u + 1, -2, 9, C.lit); }   // lanterns by the door
+      F.ven(vols, v, 'commons', 6);
     } else {
-      const v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 16, { wl: C.red, w2: C.wood2, fh: 16, door: F.dir, dw: 3, acc: 9, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: H.roofId() || C.dark, k: .6, o: 4, lift: 1, cap: 5, slab: 0 }); vols.push(v);
-      vols.push(F.on(ins + 4, -12, F.len - 5 - ins, -(F.dep - 5), 16, 12, { wl: C.red, w2: C.wood2, fh: 12, acc: 9, wp: 6, ww: 4, ws: 3, wh: 6, rt: 'hip', rid: v.rid, k: .6, o: 4, lift: 1, cap: 999, slab: 0 }));
-      for (const u of [F.mid - 7, F.mid + 7]) F.bx(u, 4, 0, u, 4, 18, C.red, 1); F.bx(F.mid - 10, 4, 17, F.mid + 10, 4, 18, C.red); F.bx(F.mid - 11, 4, 19, F.mid + 11, 4, 19, C.dark);   // the gate in front
-      F.ven(vols, v, 'chapel', 6);
+      v = F.on(ins, -8, F.len - 1 - ins, -(F.dep - 1), 0, 18, { wl, w2: C.stone, fh: 18, door: F.dir, dw: 3, acc: 5, wp: 8, ww: 3, ws: 5, wh: 8, rt: 'hip', rid: H.roofId() || C.dark, k: .8, o: 2, slab: 0 }); vols.push(v);
+      vols.push(F.on(F.mid - 4, -14, F.mid + 4, -22, 18, 19, { wl, w2: C.stone, fh: 19, gl: 0, acc: 5, rt: 'hip', rid: C.dark, k: 1.2, o: 1, slab: 0 }));
+      F.bx(F.mid - 2, -13, 29, F.mid + 2, -13, 33, C.white); F.bx(F.mid, -12, 31, F.mid, -12, 33, C.black); F.bx(F.mid, -12, 31, F.mid + 1, -12, 31, C.black);   // the clock
+      for (const u of [F.mid - 6, F.mid + 6]) F.bx(u, -2, 0, u, -2, 12, C.wood2); F.bx(F.mid - 8, -7, 13, F.mid + 8, -1, 13, v.rid);   // the porch
+      F.ven(vols, v, 'commons', 4);
     }
     H.A.yard(F.r0, F.dir, F.sb || 8, u => Math.abs(u - F.mid) <= 3 ? SM.PLAZA : SM.PARK);
   },
   // a cemetery: a fence, a path from the gate, rows of headstones, a few dark trees
   cemetery(H, F, C, R) {
-    const cross = (BLDG_FAITH[H.s.style] || 'church') === 'church', st = H.L.bid(MAT.stone, '#9a9890'), st2 = H.L.bid(MAT.stone, '#6f6d68');
+    const st = H.L.bid(MAT.stone, '#9a9890'), st2 = H.L.bid(MAT.stone, '#6f6d68');
     this.Bf(F, 1, 6, H.s.style === 'rustic' || H.s.style === 'nordic' ? C.wood : C.dark, 3);
     F.paint(F.mid - 2, -1, F.mid + 2, -(F.dep - 3), SM.WALK);
     for (let o = 8; o < F.dep - 6; o += 7) for (let u = 5; u < F.len - 5; u += 5) {
       if (Math.abs(u - F.mid) < 5 || R() < .12) continue; const id = R() < .7 ? st : st2, hh = R.int(3, 5);
-      F.bx(u, -o, 0, u + 2, -o, hh, id); if (R() < .35) { F.bx(u, -o, hh + 1, u + 2, -o, hh + 1, C.wood || id); } // park pedestal / bench
+      F.bx(u, -o, 0, u + 2, -o, hh, id); if (R() < .35) { F.bx(u, -o, hh + 1, u + 2, -o, hh + 1, C.wood || id); }
       F.bx(u, -o - 1, -1, u + 2, -o - 4, -1, C.turf);   // the grave
     }
     for (let i = 0; i < 5; i++) { const p = F.fr(R.int(3, F.len - 4), -R.int(4, F.dep - 5)); H.P.trees.push({ x: p[0], z: p[1], y: H.s.y, H: R.int(18, 28), k: 3, seed: (H.s.seed ^ Math.imul(p[0] + 9, 83492791) ^ p[1]) | 0, b: H.s.b, palm: 0 }); }

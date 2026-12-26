@@ -1,5 +1,5 @@
 // v383: ten odds and ends of the land (33_odds.js, GENV.gw 43), each in a world where it stands near the house:
-// fairy ring, anthill, cairn, stone circle, old well, ruined cottage, old campfire, hot spring, shipwreck, torii gate.
+// fairy ring, anthill, cairn, stone circle, old well, ruined cottage, old campfire, hot spring, shipwreck, moon gate.
 import { game, view } from './lib.mjs';
 const SET = '(()=>{ G.Quality.lock = 3; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 600; G.Wx.hold = 0; G.Wx.bolts.length = 0; G.Wx.setMode(1); return 1 })()';
 // the camera dist cells from the thing of that kind nearest to (X, Z) (and ok(o), JS text), hgt cells over the ground there, at angle ang from the thing's own turn
@@ -28,7 +28,7 @@ export default {
       { name: 'old-campfire', note: 1, title: '🔥 An old campfire: embers in a ring of stones, logs to sit on', steps: look('camp', -933, -119, 12, 9) },
     ] },
     { id: 'sakura', start: [...game(P(['sea'], 'sakura'), 22066), SET], shots: [
-      { name: 'torii', note: 1, title: '⛩️ A torii gate in the sakura land, a stone path and two stone lanterns', steps: look('torii', 39, -200, 26, 6, 0) },
+      { name: 'moongate', note: 1, title: '🌕 A moon gate in the sakura land, a stone path and two stone lanterns', steps: look('moongate', 39, -200, 26, 6, 0) },
     ] },
     { id: 'beach', start: [...game(P(['sea'], 'tropic'), 7777), SET], shots: [
       { name: 'shipwreck', note: 1, title: '⚓ A shipwreck half sunk in the sand of a sea beach, its mast lying beside it', steps: look('wreck', -682, 217, 30, 14, 1.2) },

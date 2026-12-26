@@ -1,5 +1,5 @@
 // ---------- the vernacular: how country people build ----------
-// A town is built by its culture (36_cult.js), a village by its country: the same culture has a cathedral city and a hamlet of log
+// A town is built by its culture (36_cult.js), a village by its country: the same culture has a stone city and a hamlet of log
 // houses. Until worlds of VERN_GW a village took the houses of the edge of its culture's towns, so it read as a small town. Now every village
 // draws a vernacular: a row of VERN that fits its culture and its climate. A row is DATA, laid over the culture's own row before
 // the town's genes are drawn (Vern.over, called by Cult.make), so a village goes through the one pipeline of every settlement:
@@ -31,19 +31,19 @@ const VERN_KIT = (() => {
 })();
 const VERN_WEST = (({ P, H, dirt, straw, moss }) => [
   // ---- the North and the East of Europe ----
-  // an Old Russian village: log houses with their gables to one long street, carved window heads, a horse on the ridge, a palisade, a tent church
+  // an Old Russian village: log houses with their gables to one long street, carved window heads, a horse on the ridge, a palisade, a watch tower under a tent roof
   { id: 'izba', e: '🪵', cu: { slavic: 3 }, tw: [8, 5, 1, 0, 1, 0, 1, 1], mid: ['crane', 'crane', 'oak'], hmax: 0,
     walls: P(2, '#a8784a', '#96683e', '#8a5a34', '#7e5232', '#b0865a'), tr: P(0, '#f4f1e8', '#8ab8d8', '#a8ccb0'), ac: P(0, '#3a7ac0', '#2f8a5a', '#c84a3a'), nw: 5,
-    st: Object.assign({ roofs: P(2, '#6e6052', '#7a6a58', '#5e5246'), lm: 'tent', o: 2 }, dirt),
+    st: Object.assign({ roofs: P(2, '#6e6052', '#7a6a58', '#5e5246'), lm: 'watch', o: 2 }, dirt),
     fa: { iz: { wp: 8, ww: 3, ws: 5, wh: 4, cm: 3, fr: 3, sh: 1, mu: 1, nl: 1, lg: 1 } },
     ty: [[
       H(9, { fa: 'iz', roof: 'gf', k: [1.05, 1.3], ov: 2, bb: 1, hs: 1, hw: [22, 28], hd: [26, 34], porch: .6, porchF: 'post', chim: 1, fen: 'tyn', treeP: .5, yard: [['banya', .8], ['barn', .8], ['wood', .8], ['stack', .6], ['hive', .4], ['veg', .8], ['bird', .5]] }),
       H(1, { fa: 'iz', n: [2, 2], roof: 'gf', k: [1.1, 1.35], ov: 2, bb: 1, hs: 1, hw: [30, 36], hd: [28, 34], porch: 1, porchF: 'post', chim: 1, fen: 'tyn', yard: [['barn', 1], ['banya', .7], ['stack', .8], ['wood', .8], ['veg', .6]] }),
     ]] },
   // whitewashed clay under thatch, blue frames, wattle fences and sunflowers
-  { id: 'hata', e: '🌻', cu: { slavic: 1.4, baroque: 2 }, bio: [1, 0, 0, 0, 1, 0, 0, 1, 1], tw: [4, 5, 3, 1, 1, 0, 1, 2], mid: ['crane', 'cross', 'oak'], hmax: 0,
+  { id: 'hata', e: '🌻', cu: { slavic: 1.4, baroque: 2 }, bio: [1, 0, 0, 0, 1, 0, 0, 1, 1], tw: [4, 5, 3, 1, 1, 0, 1, 2], mid: ['crane', 'post', 'oak'], hmax: 0,
     walls: P(0, '#f8f6ee', '#f4f0e4', '#eef2f2'), tr: P(0, '#4a7ab8', '#3a8a9a', '#6a8a4a'), ac: P(0, '#2f5a9a', '#c84a3a', '#3a7a4a'), pl: [12, '#8a5a3c'],
-    st: Object.assign({ roofs: straw, lm: 'domes', o: 3 }, dirt), fa: { ha: { wp: 9, ww: 3, ws: 5, wh: 4, cm: 3, fr: 3, sh: 1, mu: 2, pl: 2, fb: .2 } },
+    st: Object.assign({ roofs: straw, lm: 'club', o: 3 }, dirt), fa: { ha: { wp: 9, ww: 3, ws: 5, wh: 4, cm: 3, fr: 3, sh: 1, mu: 2, pl: 2, fb: .2 } },
     ty: [[H(1, { fa: 'ha', roof: 'hip', k: [1, 1.25], ov: 3, hw: [28, 36], hd: [20, 26], porch: .3, porchF: 'post', chim: 1, fen: 'wattle', treeP: .9, yard: [['sun', .9], ['barn', .8], ['stack', .7], ['veg', .9], ['hive', .5], ['well', .3], ['fruit', .8]] })]] },
   // iron-red boards with white corners round a maypole
   { id: 'falu', e: '🟥', cu: { svea: 3, fjord: 1 }, tw: [3, 3, 2, 3, 1, 0, 2, 1], mid: ['maypole', 'maypole', 'well'], hmax: 0,
@@ -53,27 +53,27 @@ const VERN_WEST = (({ P, H, dirt, straw, moss }) => [
       H(3, { fa: 'fl', roof: 'ef', k: [.95, 1.15], ov: 1, bb: 1, hw: [28, 36], hd: [20, 26], porch: .8, porchF: 'post', chim: 1, fen: 'picket', treeP: .8, yard: [['barn', .8], ['flag', .5], ['fruit', .7], ['veg', .6], ['wood', .6]] }),
       H(1, { fa: 'fl', n: [2, 2], roof: 'ef', k: [.9, 1.1], ov: 1, bb: 1, hw: [30, 38], hd: [24, 28], porch: 1, porchF: 'post', chim: 1, fen: 'picket', yard: [['barn', 1], ['flag', .8], ['fruit', .7]] }),
     ]] },
-  // the hall of a norse farm: long, low, its ridge bowed, dragons on the gables, turf or shingle; a stave church, racks of drying fish
+  // the hall of a norse farm: long, low, its ridge bowed, dragons on the gables, turf or shingle; a moot hall, racks of drying fish
   { id: 'norse', e: '🐲', cu: { fjord: 3, iceland: 1 }, tw: [3, 5, 1, 1, 0, 0, 2, 1], mid: ['rune', 'rune', 'oak'], hmax: 0,
     walls: P(2, '#6a4a32', '#5e4230', '#76543a', '#523a2a'), tr: P(2, '#3e2c20', '#8a5a34'), ac: P(0, '#a8382c', '#d8a030', '#3a6a8a'), pl: [5, '#7a7670'],
-    st: Object.assign({ roofs: P(4, '#5f8a48', '#6a9450').concat(P(2, '#5a4a3e')), lm: 'stave', o: 2 }, dirt), fa: { no: { wp: 10, ww: 2, ws: 6, wh: 3, cm: 4, tb: 2, fr: 1, pl: 2, qn: 0, mu: 0, ln: 1 } },
+    st: Object.assign({ roofs: P(4, '#5f8a48', '#6a9450').concat(P(2, '#5a4a3e')), lm: 'ting', o: 2 }, dirt), fa: { no: { wp: 10, ww: 2, ws: 6, wh: 3, cm: 4, tb: 2, fr: 1, pl: 2, qn: 0, mu: 0, ln: 1 } },
     ty: [[H(1, { fa: 'no', roof: 'ef', k: [1.25, 1.5], ov: 2, sd: 5, bb: 1, hs: 3, hw: [40, 48], hd: [20, 24], lw: [46, 54], ld: [46, 58], fen: 'pole', yard: [['fish', .8], ['barn', .7], ['wood', .8], ['stack', .5]] })]] },
   // turf: a row of small gables of painted board in thick green walls
   { id: 'torf', e: '🌱', cu: { iceland: 4 }, tw: [3, 4, 1, 1, 0, 0, 2, 1], mid: ['rune', 'well'], hmax: 0,
     walls: P(19, '#f4f1e8', '#3a3430', '#8a2f2a', '#d8c8a0'), tr: P(0, '#f4f1e8', '#c8402f'), ac: P(0, '#c8402f', '#2f6a4a'), nw: 3,
-    st: Object.assign({ roofs: P(4, '#6a9a4c', '#5f8f46', '#78a458'), lm: 'chapel', o: 0 }, dirt), fa: { no: { wp: 7, ww: 3, ws: 5, wh: 4, cm: 2, fr: 3, mu: 2, qn: 1, pl: 1, ln: 0, fb: 0 } },
+    st: Object.assign({ roofs: P(4, '#6a9a4c', '#5f8f46', '#78a458'), lm: 'turf', o: 0 }, dirt), fa: { no: { wp: 7, ww: 3, ws: 5, wh: 4, cm: 2, fr: 3, mu: 2, qn: 1, pl: 1, ln: 0, fb: 0 } },
     ty: [[['row', 3, { n: [1, 1], uw: [19, 21], fa: 'no', roof: 'gf', k: [1.1, 1.3], swl: [4, '#557a40'], ov: 0, g: 3, lw: [40, 62], ld: [34, 42] }], H(1, { fa: 'no', roof: 'gf', k: [1.1, 1.3], ov: 0, swl: [4, '#557a40'], hw: [20, 24], hd: [26, 32], fen: 'dry', yard: [['fish', .8], ['stack', .6], ['shed', .6]] })]] },
   // the mountains: logs on a white ground floor, deep eaves loaded with stones, balconies of flowers, granaries on staddle stones
-  { id: 'chalet', e: '🫕', cu: { alpine: 4 }, tw: [3, 2, 4, 0, 1, 0, 2, 2], mid: ['trough', 'trough', 'cross'], hmax: 0,
+  { id: 'chalet', e: '🫕', cu: { alpine: 4 }, tw: [3, 2, 4, 0, 1, 0, 2, 2], mid: ['trough', 'trough', 'post'], hmax: 0,
     walls: P(2, '#8a5a38', '#7a4e30', '#966644', '#6a4228'), gm: P(0, '#f4f1e8', '#ece4d0').concat(P(5, '#a8a298')), tr: P(2, '#4a3020', '#5a3a24'), ac: P(2, '#a8382c', '#2f5a3a'), nw: 3,
-    st: { roofs: P(5, '#7a7670', '#6a6864').concat(P(11, '#6a4a3a')), lm: 'needle', o: 4, road: [5, '#8f8b82'], path: [12, '#84786a'], plaza: [5, '#9a968c'] },
+    st: { roofs: P(5, '#7a7670', '#6a6864').concat(P(11, '#6a4a3a')), lm: 'alp', o: 4, road: [5, '#8f8b82'], path: [12, '#84786a'], plaza: [5, '#9a968c'] },
     fa: { ch: { wp: 7, ww: 3, ws: 4, wh: 5, sh: 1, bk: 4, bc: 1, bd2: 3, fb: .9, lg: 1 } },
     ty: [[H(1, { fa: 'ch', n: [2, 2], roof: 'gf', k: [.45, .55], ov: 4, gm: 1, bb: 1, hw: [28, 36], hd: [26, 32], chim: 2, fen: 'pole', yard: [['gran', .8], ['wood', 1], ['veg', .5], ['stack', .5], ['shed', .4]] })]] },
   // ---- the West of Europe ----
   // hall houses of the plain: house and byre under one great thatch, brick in a timber frame, crossed horse heads
   { id: 'halle', e: '🐴', cu: { fachwerk: 3, hanse: 3, baroque: .7 }, tw: [3, 2, 5, 4, 1, 0, 2, 1], mid: ['oak', 'oak', 'well'], hmax: 0,
     walls: P(1, '#a4543c', '#96483a', '#b0603e').concat(P(0, '#efe8d8')), tr: P(2, '#3e2c22', '#4a3428'), ac: P(2, '#2f5a3a', '#34506b'), gm: [], pl: [5, '#8f8b85'],
-    st: { roofs: straw.concat(P(13, '#94803c')), lm: 'needle', o: 2, road: [5, '#8b867e'], path: [12, '#84745f'], plaza: [5, '#968f84'] }, fa: { hl: { wp: 8, ww: 3, ws: 5, wh: 4, cm: 2, tb: 3, fr: 3, pl: 2, mu: 2 } },
+    st: { roofs: straw.concat(P(13, '#94803c')), lm: 'alp', o: 2, road: [5, '#8b867e'], path: [12, '#84745f'], plaza: [5, '#968f84'] }, fa: { hl: { wp: 8, ww: 3, ws: 5, wh: 4, cm: 2, tb: 3, fr: 3, pl: 2, mu: 2 } },
     ty: [[H(1, { fa: 'hl', roof: 'gf', k: [1.15, 1.35], ov: 2, hs: 2, dw: 3, bb: 1, hw: [28, 34], hd: [36, 44], lw: [44, 56], ld: [66, 80], fen: 'pole', treeP: .9, yard: [['barn', .8], ['stack', .6], ['fruit', .9], ['hive', .4], ['veg', .7], ['wood', .5]] })]] },
   // the polder: square farms under one pyramid of thatch, rows of tulips, a windmill
   { id: 'polder', e: '🌷', cu: { dutch: 4 }, tw: [6, 5, 0, 1, 1, 0, 2, 0], mid: ['well', 'oak'], hmax: 0,
@@ -81,52 +81,52 @@ const VERN_WEST = (({ P, H, dirt, straw, moss }) => [
     st: { roofs: P(13, '#a8904c', '#988444'), lm: 'molen', o: 1, road: [1, '#8a5a48'], path: [1, '#8a5a48'], plaza: [1, '#96665a'] }, fa: { st: { wp: 8, ww: 3, ws: 4, wh: 6, fr: 3, mu: 4, sh: 1, pl: 2 } },
     ty: [[H(1, { fa: 'st', roof: 'hip', k: [1.3, 1.5], ov: 1, hw: [30, 34], hd: [30, 34], fen: 'picket', treeP: .7, chim: 1, yard: [['tulip', 1], ['barn', .6], ['veg', .6], ['fruit', .5]] })]] },
   // close-set studs and cream clay under thatch in apple orchards
-  { id: 'norman', e: '🍎', cu: { paris: 4 }, tw: [3, 3, 2, 3, 1, 0, 2, 1], mid: ['cross', 'well', 'oak'], hmax: 0,
+  { id: 'norman', e: '🍎', cu: { paris: 4 }, tw: [3, 3, 2, 3, 1, 0, 2, 1], mid: ['post', 'well', 'oak'], hmax: 0,
     walls: P(0, '#f2ead6', '#ece0c4', '#f0e4d0'), tr: P(2, '#5a4030', '#6a4c38', '#4e382a'), ac: P(0, '#8a9ac8', '#6a8a7a', '#a8483a'), gm: [], pl: [5, '#a8a090'],
-    st: { roofs: straw, lm: 'needle', o: 2, k: 1.3, road: [12, '#84745f'], path: [12, '#84745f'], plaza: [5, '#a89e8c'], walk: [5, '#a89e8c'] }, fa: { nm: { wp: 8, ww: 3, ws: 5, wh: 4, tb: 2, pl: 2, sh: 1, mu: 2, fb: .4 } },
+    st: { roofs: straw, lm: 'alp', o: 2, k: 1.3, road: [12, '#84745f'], path: [12, '#84745f'], plaza: [5, '#a89e8c'], walk: [5, '#a89e8c'] }, fa: { nm: { wp: 8, ww: 3, ws: 5, wh: 4, tb: 2, pl: 2, sh: 1, mu: 2, fb: .4 } },
     ty: [[H(1, { fa: 'nm', roof: ['ef', 'ef', 'hip'], k: [1.25, 1.45], ov: 2, dorm: .6, chim: 1, hw: [30, 40], hd: [20, 26], gard: 1, treeP: 1, yard: [['fruit', 1], ['fruit', .9], ['shed', .7], ['veg', .7], ['well', .3]] })]] },
   // honey stone, thatch and roses behind dry walls
-  { id: 'thatch', e: '🌹', cu: { cotswold: 4, farm: .6 }, tw: [3, 2, 3, 4, 1, 0, 1, 1], mid: ['cross', 'oak', 'well'], hmax: 0,
+  { id: 'thatch', e: '🌹', cu: { cotswold: 4, farm: .6 }, tw: [3, 2, 3, 4, 1, 0, 1, 1], mid: ['post', 'oak', 'well'], hmax: 0,
     walls: P(5, '#d8b878', '#cfa968', '#e0c48c'), tr: P(5, '#ece0c0'), ac: P(2, '#4a6a5a', '#5a7a8a', '#8a4a3a'),
-    st: { roofs: P(13, '#b09650', '#a08a48', '#bca25a'), lm: 'castle', o: 2, road: [5, '#a89a80'], path: [5, '#b0a288'], plaza: [5, '#b8a98c'] }, fa: { cot: { wp: 9, ww: 3, ws: 5, wh: 4, mu: 4, fb: .5, ln: 1, fr: 2 } },
+    st: { roofs: P(13, '#b09650', '#a08a48', '#bca25a'), lm: 'market', o: 2, road: [5, '#a89a80'], path: [5, '#b0a288'], plaza: [5, '#b8a98c'] }, fa: { cot: { wp: 9, ww: 3, ws: 5, wh: 4, mu: 4, fb: .5, ln: 1, fr: 2 } },
     ty: [[H(1, { fa: 'cot', roof: ['ef', 'ef', 'hip'], k: [1.15, 1.35], ov: 2, dorm: .8, chim: 2, hw: [28, 38], hd: [20, 26], fen: 'dry', treeP: .9, yard: [['rose', 1], ['veg', .8], ['shed', .6], ['fruit', .7], ['hive', .4]] })]] },
   // the isles: low thick walls of field stone with rounded thatch, stacks of peat
-  { id: 'black', e: '🐏', cu: { croft: 4 }, tw: [4, 3, 0, 1, 0, 0, 2, 1], mid: ['rune', 'cross'], hmax: 0,
-    walls: P(5, '#7e7a74', '#8a867e', '#726e68'), tr: P(5, '#5e5a56'), ac: P(0, '#a8382c', '#2f5a7a', '#3a6a4a'), st: Object.assign({ roofs: moss, lm: 'chapel', o: 1 }, dirt),
+  { id: 'black', e: '🐏', cu: { croft: 4 }, tw: [4, 3, 0, 1, 0, 0, 2, 1], mid: ['rune', 'post'], hmax: 0,
+    walls: P(5, '#7e7a74', '#8a867e', '#726e68'), tr: P(5, '#5e5a56'), ac: P(0, '#a8382c', '#2f5a7a', '#3a6a4a'), st: Object.assign({ roofs: moss, lm: 'turf', o: 1 }, dirt),
     fa: { cot: { wp: 12, ww: 2, ws: 6, wh: 3, cm: 5, fr: 0, mu: 0, ln: 0, fb: 0 } },
     ty: [[H(1, { fa: 'cot', roof: 'hip', k: [.85, 1], ov: 1, hw: [40, 48], hd: [18, 21], lw: [50, 60], ld: [44, 56], fen: 'dry', treeP: .2, beds: 0, yard: [['peat', 1], ['fold', .8], ['stack', .5], ['shed', .4]] })]] },
   // ---- the Mediterranean ----
   // white rooms, each under its own cone of grey stone
   { id: 'trullo', e: '🗿', cu: { tuscan: 1, adriatic: 2 }, tw: [1, 0, 6, 0, 1, 0, 3, 2], mid: ['well', 'oak'], hmax: 0,
     walls: P(0, '#f8f5ec', '#f4f0e6', '#fbf9f2'), tr: P(5, '#c8c0b0'), ac: P(2, '#3f6a4a', '#6a4a30'), gm: [], pl: [5, '#c8c0b0'],
-    st: { roofs: P(5, '#8f8b84', '#827e78', '#9a968e'), lm: 'campan', o: 0, road: [5, '#cfc6b2'], path: [5, '#cfc6b2'], plaza: [5, '#d8d0be'], walk: [5, '#d8d0be'] }, fa: { it: { wp: 10, ww: 2, ws: 5, wh: 5, cm: 3, ar: 1, bk: 0, sh: 0, fb: .3, bd: 0, ck: 0, pl: 1, ln: 0 } },
+    st: { roofs: P(5, '#8f8b84', '#827e78', '#9a968e'), lm: 'commune', o: 0, road: [5, '#cfc6b2'], path: [5, '#cfc6b2'], plaza: [5, '#d8d0be'], walk: [5, '#d8d0be'] }, fa: { it: { wp: 10, ww: 2, ws: 5, wh: 5, cm: 3, ar: 1, bk: 0, sh: 0, fb: .3, bd: 0, ck: 0, pl: 1, ln: 0 } },
     ty: [[H(1, { fa: 'it', roof: 'flat', par: 1, cone: [2, 4], hw: [28, 38], hd: [22, 28], fen: 'dry', treeP: .8, yard: [['olive', 1], ['oven', .6], ['trullo', .7], ['veg', .5]] })]] },
-  // a hamlet of rough stone and old tiles, vines on a pergola, a bell tower
+  // a hamlet of rough stone and old tiles, vines on a pergola, a clock tower
   { id: 'borgo', e: '🍇', cu: { tuscan: 2, provence: 3, lusitan: 2, adriatic: 1 }, tw: [2, 1, 6, 0, 2, 0, 1, 3], mid: ['trough', 'well', 'oak'], hmax: 0,
     walls: P(5, '#c8b490', '#b8a480', '#d4c4a4', '#bcac90'), tr: P(5, '#ddd2ba'), ac: P(2, '#5a7a8a', '#4a6a4a', '#7a5a40', '#8a9ac8'), gm: [],
-    st: { roofs: P(11, '#b8704a', '#a8623e', '#c47e56'), lm: 'campan', o: 1, k: .42, road: [5, '#b8ae98'], path: [5, '#b8ae98'], plaza: [5, '#c8bea6'], walk: [5, '#c8bea6'] }, fa: { it: { wp: 9, ww: 3, ws: 4, wh: 5, sh: 1, fr: 2, bk: 0, bd: 0, ck: 0, fb: .4, pl: 0, ln: 1 }, arc: { pr: 1, ap: 9, ar: 1 } },
+    st: { roofs: P(11, '#b8704a', '#a8623e', '#c47e56'), lm: 'commune', o: 1, k: .42, road: [5, '#b8ae98'], path: [5, '#b8ae98'], plaza: [5, '#c8bea6'], walk: [5, '#c8bea6'] }, fa: { it: { wp: 9, ww: 3, ws: 4, wh: 5, sh: 1, fr: 2, bk: 0, bd: 0, ck: 0, fb: .4, pl: 0, ln: 1 }, arc: { pr: 1, ap: 9, ar: 1 } },
     ty: [[['row', 2, { n: [2, 3], uw: [20, 26], fa: 'it', roof: ['ef', 'gf'], k: [.38, .48], chim: 1, g: 1, lw: [40, 60] }], H(3, { fa: 'it', n: [2, 2], roof: ['ef', 'hip'], k: [.38, .48], hw: [28, 34], hd: [24, 28], fen: 'dry', chim: 1, treeP: .8, porch: .3, porchF: 'arc', yard: [['vine', 1], ['olive', .9], ['oven', .5], ['veg', .5]] })]] },
-  // white cubes stepping over each other, blue doors, a chapel with a blue dome and a round mill
-  { id: 'aegean', e: '⛪', cu: { cycladic: 4 }, tw: [1, 1, 7, 0, 1, 0, 1, 2], mid: ['oak', 'well'], hmax: 0,
-    st: { lm: 'blue', road: [5, '#e4e0d4'], path: [5, '#e4e0d4'], plaza: [5, '#ece8dc'], walk: [5, '#e4e0d4'] },
+  // white cubes stepping over each other, blue doors, a dovecote and a round mill
+  { id: 'aegean', e: '🐙', cu: { cycladic: 4 }, tw: [1, 1, 7, 0, 1, 0, 1, 2], mid: ['oak', 'well'], hmax: 0,
+    st: { lm: 'cubes', road: [5, '#e4e0d4'], path: [5, '#e4e0d4'], plaza: [5, '#ece8dc'], walk: [5, '#e4e0d4'] },
     ty: [[['stack', 3, { n: [2, 3], fa: 'cy', wr: 1, dome: .15 }], H(2, { fa: 'cy', roof: 'flat', par: 2, wr: 1, hw: [24, 30], hd: [20, 26], fen: 'white', porch: .6, porchF: 'post', yard: [['vine', .8], ['jars', .7], ['oven', .5], ['olive', .6]] })]] },
   // white walls hung with pots, low tiled roofs, one long whitewashed street
   { id: 'blanco', e: '🪴', cu: { andalus: 4, lusitan: 1 }, tw: [3, 1, 5, 0, 2, 0, 1, 2], mid: ['fount', 'oak', 'trough'], hmax: 0,
     walls: P(0, '#fbf8f0', '#f8f4ea', '#fffdf6'), tr: P(0, '#e0b050', '#4a7ab8', '#f4ecd8'), ac: P(2, '#3f6a4a', '#2f5a8a', '#6a3a22'), gm: [], pl: [0, '#e0b050'],
-    st: { roofs: P(11, '#c06a40', '#b06038', '#cc7a4a'), lm: 'campan', o: 1, k: .4, road: [5, '#ddd4bc'], path: [5, '#ddd4bc'], plaza: [5, '#e8dfc8'], walk: [5, '#e8dfc8'] }, fa: { it: { wp: 8, ww: 3, ws: 4, wh: 6, fr: 2, bk: 1, bp: .3, fb: .9, pl: 2, sh: 0, ln: 1, ck: 0, bd: 0 } },
+    st: { roofs: P(11, '#c06a40', '#b06038', '#cc7a4a'), lm: 'commune', o: 1, k: .4, road: [5, '#ddd4bc'], path: [5, '#ddd4bc'], plaza: [5, '#e8dfc8'], walk: [5, '#e8dfc8'] }, fa: { it: { wp: 8, ww: 3, ws: 4, wh: 6, fr: 2, bk: 1, bp: .3, fb: .9, pl: 2, sh: 0, ln: 1, ck: 0, bd: 0 } },
     ty: [[['row', 3, { n: [1, 2], uw: [22, 28], fa: 'it', roof: 'ef', k: [.38, .46], lw: [44, 64], g: 1 }], H(2, { fa: 'it', roof: 'hip', k: [.38, .46], hw: [28, 34], hd: [22, 28], fen: 'white', porch: .4, porchF: 'arc', treeP: .9, yard: [['jars', .8], ['olive', .9], ['vine', .6], ['oven', .4]] })]] },
 ])(VERN_KIT);
 const VERN_EAST = (({ P, H, sand }) => [
   // ---- Asia ----
-  // houses of praying hands: great steep thatch against the snow, a gate on the square
-  { id: 'gassho', e: '🙏', cu: { machiya: 4 }, tw: [3, 4, 3, 0, 1, 0, 3, 1], mid: ['gate', 'gate', 'oak'], hmax: 0,
+  // great steep thatch (gassho-zukuri) against the snow, a gate on the square
+  { id: 'gassho', e: '⛄', cu: { machiya: 4 }, tw: [3, 4, 3, 0, 1, 0, 3, 1], mid: ['gate', 'gate', 'oak'], hmax: 0,
     walls: P(2, '#5e4432', '#6a4c38', '#523a2c').concat(P(0, '#efe8d6')), tr: P(2, '#3a2a20', '#46342a'), ac: P(2, '#3a2a20'), gm: [], pl: [5, '#8f8b85'],
-    st: { roofs: P(13, '#8e7c50', '#9c8856', '#80704a'), lm: 'pagoda', o: 2, road: [13, '#c4baa0'], path: [13, '#c4baa0'], plaza: [13, '#ccc2a8'] }, fa: { gs: { wp: 8, ww: 5, ws: 3, wh: 7, mu: 3, tb: 3, cm: 2, pl: 1 } },
+    st: { roofs: P(13, '#8e7c50', '#9c8856', '#80704a'), lm: 'drum', o: 2, road: [13, '#c4baa0'], path: [13, '#c4baa0'], plaza: [13, '#ccc2a8'] }, fa: { gs: { wp: 8, ww: 5, ws: 3, wh: 7, mu: 3, tb: 3, cm: 2, pl: 1 } },
     ty: [[H(1, { fa: 'gs', roof: 'gf', k: [1.6, 1.8], ov: 2, hw: [24, 28], hd: [32, 40], lw: [36, 46], ld: [50, 60], treeP: .8, beds: 0, fen: 0, yard: [['shed', .8], ['veg', 1], ['wood', .8], ['jars', .4], ['fruit', .5]] })]] },
   // clay walls under round straw, black jars on a terrace, walls of stone and earth
   { id: 'choga', e: '🫙', cu: { hanok: 4 }, tw: [2, 3, 6, 0, 0, 0, 2, 2], mid: ['oak', 'well'], hmax: 0,
     walls: P(12, '#c8a478', '#bc986c', '#d4b48a').concat(P(0, '#f0e8d4')), tr: P(2, '#5a4030', '#6a4c38'), ac: P(2, '#5a3a28'), gm: [], nw: 3,
-    st: { roofs: P(13, '#c4aa5c', '#b49a50', '#ccb468'), lm: 'pagoda', o: 3, lift: 0, road: [13, '#cbb98e'], path: [13, '#cbb98e'], plaza: [13, '#d2c298'] }, fa: { te: { wp: 9, ww: 4, ws: 3, wh: 7, mu: 4, tb: 3, cm: 3, pl: 1 } },
+    st: { roofs: P(13, '#c4aa5c', '#b49a50', '#ccb468'), lm: 'drum', o: 3, lift: 0, road: [13, '#cbb98e'], path: [13, '#cbb98e'], plaza: [13, '#d2c298'] }, fa: { te: { wp: 9, ww: 4, ws: 3, wh: 7, mu: 4, tb: 3, cm: 3, pl: 1 } },
     ty: [[H(1, { fa: 'te', roof: 'hip', k: [.65, .8], ov: 3, hw: [30, 38], hd: [20, 24], fen: 'dry', treeP: .8, beds: 0, yard: [['jars', 1], ['shed', .8], ['veg', .8], ['stack', .5], ['fruit', .6]] })]] },
   // earth walls and black tiles round the ring house of a whole clan
   { id: 'tulou', e: '⭕', cu: { huizhou: 3, chinese: 4 }, tw: [1, 5, 3, 0, 1, 0, 2, 1], mid: ['oak', 'well'], hmax: 0,
@@ -147,7 +147,7 @@ const VERN_EAST = (({ P, H, sand }) => [
 const VERN_SOUTH = (({ P, H, dirt, sand, red }) => [
   // ---- the steppe, the deserts, Africa ----
   // a camp of felt tents with painted doors round a cairn
-  { id: 'ger', e: '⛺', cu: { steppe: 1 }, tw: [1, 2, 0, 5, 0, 0, 2, 0], mid: ['ovoo'], hmax: 0,
+  { id: 'ger', e: '⛺', cu: { steppe: 1 }, tw: [1, 2, 0, 5, 0, 0, 2, 0], mid: ['ribbons'], hmax: 0,
     walls: P(10, '#f2eee2', '#ece6d6', '#f6f3ea'), tr: P(0, '#d8702a', '#c85a2a', '#3a7ab8'), ac: P(0, '#3a6ab0', '#d8a030'), nw: 3,
     st: Object.assign({ roofs: P(10, '#e8e2d2', '#f0ebdd'), lm: 'camp', o: 1 }, dirt), fa: { gr: { wp: 9, ww: 0, ws: 99, wh: 0, bn: 2 } },
     ty: [[H(1, { fa: 'gr', sh: 1, cv: 1, crown: 1, roof: 'hip', k: [.4, .46], ov: 1, hw: [27, 33], hd: [27, 33], beds: 0, treeP: 0, yard: [['ger', .5], ['cart', .8], ['hitch', .8], ['peat', .6], ['fold', .4]] })]] },
@@ -159,38 +159,38 @@ const VERN_SOUTH = (({ P, H, dirt, sand, red }) => [
   // a village of earth castles: towers at the corners, toothed tops, palms over the walls
   { id: 'ksar', e: '🌴', cu: { medina: 4, yemen: 3 }, tw: [1, 3, 6, 0, 1, 0, 1, 1], mid: ['well', 'oak'], hmax: 0,
     walls: P(12, '#c08a5c', '#b47e52', '#cc986a', '#b8845a'), tr: P(2, '#6a4a30').concat(P(0, '#e8d4b0')), ac: P(2, '#2f6a6a', '#6a4a30'), arcT: 0,
-    st: Object.assign({ lm: 'mudmosque' }, red), fa: { ad: { wp: 9, ww: 2, ws: 6, wh: 4, vg: 1, cm: 4, ar: 0, fr: 1 } },
+    st: Object.assign({ lm: 'granary' }, red), fa: { ad: { wp: 9, ww: 2, ws: 6, wh: 4, vg: 1, cm: 4, ar: 0, fr: 1 } },
     ty: [[H(3, { fa: 'ad', roof: 'flat', par: 2, wr: 1, keep: 1, n: [1, 2], hw: [32, 38], hd: [26, 30], fen: 'mud', beds: 0, treeP: 0, yard: [['palm', 1], ['oven', .8], ['jars', .7], ['shed', .5]] }), ['stack', 2, { n: [1, 3], fa: 'ad', wr: 1, g: 1 }]]] },
   // houses of earth heaped in steps, every roof the terrace of the one over it, turquoise doors, round ovens before them
   { id: 'pueblo', e: '🌶️', cu: { pueblo: 4 }, tw: [1, 2, 5, 3, 0, 0, 1, 0], mid: ['fire', 'well'], hmax: 0,
     walls: P(12, '#c88a5e', '#d09a6c', '#bc7e54', '#d8a67a'), tr: P(2, '#6a4a30', '#5a3e28'), ac: P(2, '#3aa8a8', '#2f8a9a'), arcT: 0,
-    st: Object.assign({ lm: 'campan' }, sand), fa: { ad: { wp: 10, ww: 2, ws: 5, wh: 3, vg: 1, cm: 4, ar: 0, fr: 1 } },
+    st: Object.assign({ lm: 'commune' }, sand), fa: { ad: { wp: 10, ww: 2, ws: 5, wh: 3, vg: 1, cm: 4, ar: 0, fr: 1 } },
     ty: [[['stack', 4, { n: [2, 4], fa: 'ad', wr: 1, g: 1 }], H(2, { fa: 'ad', roof: 'flat', par: 2, wr: 1, hw: [26, 34], hd: [22, 28], beds: 0, treeP: .2, porch: .5, porchF: 'post', fen: 'pole', yard: [['oven', 1], ['wood', .7], ['jars', .8], ['hitch', .4], ['veg', .5]] })]] },
   // beehives of mud brick
   { id: 'hive', e: '🐝', cu: { persian: 4 }, tw: [1, 1, 6, 0, 1, 0, 2, 1], mid: ['well'], hmax: 0,
     walls: P(12, '#d0b084', '#c4a478', '#dabc92'), tr: P(12, '#b08c60'), ac: P(0, '#2f7ab0', '#3aa0a0'), arcT: 0, gm: [],
-    st: Object.assign({ roofs: P(12, '#c8a87c', '#bc9c70', '#d4b48a'), lm: 'mosque' }, sand), fa: { bh: { wp: 11, ww: 2, ws: 6, wh: 3, cm: 4 } },
+    st: Object.assign({ roofs: P(12, '#c8a87c', '#bc9c70', '#d4b48a'), lm: 'khan' }, sand), fa: { bh: { wp: 11, ww: 2, ws: 6, wh: 3, cm: 4 } },
     ty: [[H(1, { fa: 'bh', sh: 1, cv: 2, wr: 1, roof: 'hip', k: [1.5, 1.9], ov: 0, hw: [27, 31], hd: [27, 31], fen: 'mud', beds: 0, treeP: .3, yard: [['bee', 1], ['bee', .8], ['oven', .8], ['jars', .6], ['palm', .5]] })]] },
   // round white houses with painted walls and mirrors on a swept terrace
   { id: 'bhunga', e: '🪞', cu: { rajput: 4 }, tw: [1, 0, 4, 3, 1, 0, 3, 0], mid: ['oak', 'well'], hmax: 0,
     pals: [P(0, '#f4ecdc', '#f8f2e6', '#ecdcc0'), P(12, '#d8a070', '#cc9264', '#e4b488')], tr: P(0, '#c8502f', '#2f7a8a'), ac: P(0, '#d8a030', '#c83a5a', '#2f6a6a'), arcT: 0,
-    st: Object.assign({ roofs: P(13, '#b09858', '#bca464', '#a48c50'), lm: 'dome', o: 2 }, sand), fa: { bu: { wp: 11, ww: 2, ws: 6, wh: 3, bn: 3, fr: 3 } },
+    st: Object.assign({ roofs: P(13, '#b09858', '#bca464', '#a48c50'), lm: 'palace', o: 2 }, sand), fa: { bu: { wp: 11, ww: 2, ws: 6, wh: 3, bn: 3, fr: 3 } },
     ty: [[H(1, { fa: 'bu', sh: 1, roof: 'hip', k: [.85, 1.05], ov: 2, hw: [27, 31], hd: [27, 31], fen: 'reed', beds: 0, treeP: .6, yard: [['hut', 1], ['jars', .9], ['cart', .6], ['oven', .5], ['stack', .4]] })]] },
   // ---- the New World ----
   // a white farmhouse with a porch, a red barn under a gambrel roof, a silo and a wind pump
   { id: 'prairie', e: '🚜', cu: { farm: 4 }, tw: [2, 1, 0, 0, 5, 4, 4, 1], mid: ['well', 'oak'], hmax: 0,
     walls: P(19, '#f4f2ea', '#ece8dc', '#dfe6e4', '#f0e4b8'), tr: P(0, '#ffffff'), ac: P(0, '#2f4a3a', '#34506b', '#8a2f2a'), pl: [5, '#8f8b85'],
-    st: Object.assign({ roofs: P(11, '#55585e', '#6a4a40', '#4a5a52'), lm: 'steeple', o: 1 }, dirt), fa: { pr: { wp: 8, ww: 3, ws: 4, wh: 7, qn: 1, fr: 3, mu: 2, sh: 1, pl: 2 } },
+    st: Object.assign({ roofs: P(11, '#55585e', '#6a4a40', '#4a5a52'), lm: 'boards', o: 1 }, dirt), fa: { pr: { wp: 8, ww: 3, ws: 4, wh: 7, qn: 1, fr: 3, mu: 2, sh: 1, pl: 2 } },
     ty: [[H(1, { fa: 'pr', n: [1, 2], roof: ['gf', 'ef'], k: [.9, 1.1], ov: 1, bb: 1, hw: [28, 34], hd: [24, 28], lw: [48, 62], ld: [70, 84], porch: 1, porchF: 'post', chim: 1, fen: 'picket', treeP: .9, yard: [['gbarn', 1], ['silo', .7], ['pump', .6], ['veg', .6], ['fruit', .5]] })]] },
   // log cabins with field-stone chimneys behind split rails
   { id: 'cabin', e: '🪓', cu: { frontier: 4 }, tw: [3, 3, 0, 0, 2, 1, 5, 1], mid: ['well', 'fire'], hmax: 0,
     walls: P(2, '#7a5538', '#6a4830', '#866040'), tr: P(2, '#4a3424', '#9a7a54'), ac: P(2, '#3a5a3a', '#7a3a2a'),
-    st: Object.assign({ roofs: P(2, '#5a4a3c', '#66564a', '#4e4238'), lm: 'steeple', o: 2 }, dirt), fa: { cb: { wp: 9, ww: 3, ws: 5, wh: 4, cm: 4, mu: 2, fr: 2, lg: 1 } },
+    st: Object.assign({ roofs: P(2, '#5a4a3c', '#66564a', '#4e4238'), lm: 'boards', o: 2 }, dirt), fa: { cb: { wp: 9, ww: 3, ws: 5, wh: 4, cm: 4, mu: 2, fr: 2, lg: 1 } },
     ty: [[H(1, { fa: 'cb', roof: 'ef', k: [.8, 1], ov: 2, hw: [28, 34], hd: [20, 26], porch: 1, porchF: 'post', chim: 2, fen: 'pole', treeP: .7, beds: 0, yard: [['wood', 1], ['shed', .7], ['hitch', .7], ['cart', .6], ['veg', .5]] })]] },
   // painted boards under palm thatch, a hammock porch, bananas
   { id: 'bohio', e: '🍌', cu: { latin: 3, antilles: 3, colonial: 3 }, tw: [4, 2, 0, 3, 2, 0, 2, 1], mid: ['oak', 'oak', 'well'], hmax: 0,
     walls: P(19, '#f2b830', '#3ab0a0', '#e87a5a', '#7ac0e8', '#f0a8b8', '#a8d070', '#f4f1e8'), tr: P(0, '#ffffff'), ac: P(0, '#2f7a8a', '#c8402f', '#3a7a4a'), nw: 6,
-    st: Object.assign({ roofs: P(13, '#a89450', '#988648', '#b8a45c'), lm: 'steeple', o: 3 }, red), fa: { bo: { wp: 8, ww: 3, ws: 4, wh: 6, qn: 1, fr: 3, sh: 1, mu: 3, pl: 1 } },
+    st: Object.assign({ roofs: P(13, '#a89450', '#988648', '#b8a45c'), lm: 'boards', o: 3 }, red), fa: { bo: { wp: 8, ww: 3, ws: 4, wh: 6, qn: 1, fr: 3, sh: 1, mu: 3, pl: 1 } },
     ty: [[H(1, { fa: 'bo', roof: ['hip', 'gf'], k: [1, 1.25], ov: 3, hw: [26, 34], hd: [22, 26], porch: 1, porchF: 'post', fen: 'picket', treeP: .9, yard: [['palm', 1], ['banana', .9], ['veg', .6], ['shed', .5], ['jars', .3]] })]] },
 ])(VERN_KIT);
 const VERN = [...VERN_WEST, ...VERN_EAST, ...VERN_SOUTH];
@@ -246,10 +246,6 @@ const Vern = {
     const top = v.cap < 999 ? v.cap : 1e9, at = q => H * this.bulge(v.cv, 1 - q / half), fl = v.rt === 'flat';
     for (let z = Math.max(Z0, v.z0 - o); z <= Math.min(Z1, v.z1 + o); z++) for (let x = Math.max(X0, v.x0 - o); x <= Math.min(X1, v.x1 + o); x++) {
       const d = this.deep(v, x, z); if (d <= -o) continue;
-      if (v.on) {   // an onion on its neck
-        const h = Math.round(r * 3.2), dd = r - d; for (let y = 0; y < h; y++) { const t = y / h, w = t < .12 ? r * .72 : t < .62 ? r * (.72 + .5 * Math.sin((t - .12) / .5 * Math.PI)) * (1 - (t - .12) * .35) : r * .6 * Math.pow(1 - (t - .62) / .38, 1.5); if (dd <= w + .3) put(x, yr + y, z, v.rid); }
-        continue;
-      }
       if (v.nw) { if (d > 0 && d < 1) for (let yy = 0; yy < v.h; yy++) put(x, yb + yy, z, v.wl); }
       else if (d > 0 && d < 1) {
         const sd = this.side(v, x, z), len = sd & 1 ? lz : lx, u = sd & 1 ? z - v.z0 : x - v.x0;
@@ -269,8 +265,6 @@ const Vern = {
   },
   // the height of a gable or a gambrel roof q cells in from its eaves (half: the way to the ridge)
   rise(v, q, half) { return v.gb ? Math.min(q * v.k * 1.8, .33 * half * v.k * 1.8 + (q - .33 * half) * v.k * .55) : q * v.k; },
-  // how high the skirts of a tiered church climb: to the wall of the tier over them (until worlds of VERN_GW a slit was left between the two)
-  skirt(P) { return (P.L && P.L.T || 0).gw >= VERN_GW ? 10 : 7; },
   // the rows a saddle roof stands higher t of the way (0..1) from its middle to its end
   sag(v, t) { return v.sd ? Math.round(v.sd * t * t) : 0; },
 
@@ -405,66 +399,99 @@ const Vern = {
     palm: { w: [9, 0], d: [9, 0], mk(q, r) { const p = q.f.pt(r[0] + 4, r[1] + 4), T = q.P.trees; q.tree(p[0], p[1], q.rnd.int(16, 24)); T[T.length - 1].palm = 1; } },
     banana: { w: [11, 0], d: [6, 0], green: 1, mk(q, r, B) { const s = q.L.bid(14, '#7a9a4a'), g = q.L.bid(14, '#4a9a3a'), y = q.L.bid(14, '#f0d040'); for (const u of [2, 8]) { B(u, 2, 0, u, 2, 7, s); B(u - 2, 2, 8, u + 2, 2, 8, g); B(u, 0, 8, u, 4, 8, g); B(u - 3, 2, 6, u - 3, 2, 7, g); B(u + 3, 2, 6, u + 3, 2, 7, g); B(u, 5, 6, u, 5, 7, g); B(u, 1, 5, u, 1, 6, y); } } },
   },
-  // ---------- the landmark of a village ----------
+  // ---------- the landmark of a place ----------
+  // What stands by the main square is the common house of the people who live there, or a work of theirs: a hall with a clock, a watch
+  // tower, a drum tower, an inn of the caravans, a mill. THE WORLD HAS NO RELIGION (docs/ARCHITECTURE.md): no house of any faith, no sign of one.
   // LM[k]: size [across, deep], mk(q). q: vol, box, build, mass, rnd, I, L, st, K, dir and the frame of the lot: rc(u0, w0, u1, w1) with u counted from
   // its middle, w into it; V(u0, w0, u1, w1, y0, h, o) a volume there, B(u0, w0, y0, u1, w1, y1, id) a box, F(k) a facade program.
   // Every one is reached by a door in the middle of its front.
   lmBuild(k, X, r) {
-    const { vol, box, build, I, rnd, P, st, K } = X, L = P.L, dir = r.dir, W = dir & 1 ? r.z1 - r.z0 + 1 : r.x1 - r.x0 + 1, mid = W >> 1, D = dir & 1 ? r.x1 - r.x0 + 1 : r.z1 - r.z0 + 1;
+    const { vol, box, build, I, rnd, P, st, K, roofId } = X, L = P.L, dir = r.dir, W = dir & 1 ? r.z1 - r.z0 + 1 : r.x1 - r.x0 + 1, mid = W >> 1, D = dir & 1 ? r.x1 - r.x0 + 1 : r.z1 - r.z0 + 1;
     const pt = (u, w) => { u += mid; return dir === 0 ? [r.x0 + u, r.z0 + w] : dir === 1 ? [r.x1 - w, r.z0 + u] : dir === 2 ? [r.x0 + u, r.z1 - w] : [r.x0 + w, r.z0 + u]; };
     const rc = (u0, w0, u1, w1) => { const a = pt(u0, w0), b = pt(u1, w1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
     const vols = [], dark = (id, d) => { const p = L.pal[id]; return L.bid(p[0], Cult.tint(p[1], 0, 0, d)); };
-    const q = { P, L, I, rnd, st, K, dir, box, vols, dark, D, pt, along: dir & 1 ? 1 : 0, mid,   // along: gx of a ridge that runs into the lot
+    const q = { P, L, I, rnd, st, K, roofId, dir, box, vols, dark, D, pt, along: dir & 1 ? 1 : 0, mid,   // along: gx of a ridge that runs into the lot
       V: (u0, w0, u1, w1, y0, h, o) => { const c = rc(u0, w0, u1, w1), v = vol(c[0], c[1], c[2], c[3], y0, h, Object.assign({ w2: I.w2, acc: 0, gl: 0, fh: h, slab: 0, fl: y0 ? o.wl : I.floor, par: 0 }, o)); vols.push(v); return v; },
       B: (u0, w0, y0, u1, w1, y1, id) => { const a = pt(u0, w0), b = pt(u1, w1); return box(a[0], y0, a[1], b[0], y1, b[1], id, y1 - y0 > 3); },
+      skip: n => { while (n-- > 0) rnd(); },   // the dice of the place go on by n throws: what stands round a landmark does not hang on how many parts it is drawn of
       F: k => K.fa(k), top: Math.min(LSY - 32 - P.s.y, 300) };
     this.LM[k].mk(q); build(vols, true);
   },
-  // an orthodox cross on (u, w): a post, a long bar, a short one over it, a slanted foot
-  cross(q, u, w, y, h, id, or) { q.B(u, w, y, u, w, y + h, id); q.B(u - 2, w, y + h - 3, u + 2, w, y + h - 3, id); if (or) { q.B(u - 1, w, y + h - 1, u + 1, w, y + h - 1, id); q.B(u - 1, w, y + h - 6, u - 1, w, y + h - 6, id); q.B(u + 1, w, y + h - 7, u + 1, w, y + h - 7, id); } },
-  // an onion on its drum over (u, w): d the width, y the foot of the drum, hd its height → the height of its top
-  onion(q, u, w, d, y, hd, wall, rid) {
-    const h = d >> 1; q.V(u - h, w - h, u + h, w + h, y, hd, { sh: 1, wl: wall, w2: wall, rt: 'flat', sl: wall });
-    q.V(u - h, w - h, u + h, w + h, y + hd - 1, 1, { sh: 1, nw: 1, wl: rid, w2: q.I.gold, rt: 'dome', on: 1, rid }); const t = y + hd + Math.round(d / 2 * 3.2); this.cross(q, u, w, t, 9, q.I.gold, 1); return t + 9;
-  },
+  // the face of a clock on a wall that looks to the front (w: the wall), its middle at (u, y)
+  clock(q, u, w, y) { const { B, I } = q; for (const [a, b] of [[1, 3], [2, 2], [3, 1]]) B(u - a, w - 1, y - b, u + a, w - 1, y + b, I.white); B(u, w - 2, y, u, w - 2, y + 2, I.dark); B(u, w - 2, y, u + 2, w - 2, y, I.dark); },
+  // a weather vane on the top of a roof: a pole and a pennant
+  vane(q, u, w, y, h, id) { q.B(u, w, y, u, w, y + h, id); q.B(u + 1, w, y + h - 2, u + 3, w, y + h, id); q.B(u - 1, w, y + h - 1, u - 1, w, y + h - 1, id); },
   LM: {
-    // the tent church of the Old Russian north: a log square, an octagon on it, a high tent, a small onion of aspen shingles; a refectory in front, an altar behind
-    tent: { size: [38, 62], mk(q) {
-      const { V, L, rnd } = q, wl = L.bid(2, rnd.pick(['#7a5a40', '#86644a', '#6e5240'])), lg = q.dark(wl, -.07), rid = L.bid(2, '#5e5248'), scale = L.bid(2, '#8a8378'), F = Object.assign({}, q.F('iz'), { wp: 11, ww: 2, ws: 12, wh: 6, sh: 0, cm: 5 }), g = { wl, w2: L.bid(2, '#a88a68'), F, gl: q.I.glass, lg, le: L.bid(2, '#c09a70'), rid };
-      V(-8, 2, 8, 17, 0, 14, Object.assign({}, g, { F: Object.assign({}, F, { ws: 5, wh: 4 }), rt: 'gable', gx: q.along ? 1 : 0, k: 1.1, o: 2, door: q.dir, dw: 2, bb: g.w2 }));
-      V(-13, 18, 13, 44, 0, 26, Object.assign({}, g, { rt: 'hip', k: .7, o: 1, cap: 3 }));
-      V(-7, 45, 7, 56, 0, 14, Object.assign({}, g, { rt: 'gable', gx: q.along ? 1 : 0, k: 1.5, o: 2, bb: g.w2 }));
-      V(-12, 19, 12, 43, 26, 14, Object.assign({}, g, { sh: 2, F: Object.assign({}, F, { ws: 5, wh: 5, wp: 9, cm: 8 }) }));
-      const H = 40, y = 40; V(-13, 18, 13, 44, y, 2, Object.assign({}, g, { gl: 0, F: null, acc: 0, sh: 2, rt: 'hip', k: H / 15.5, o: 2, cap: H - 6 }));
-      Vern.onion(q, 0, 31, 7, y + 2 + H - 10, 5, wl, scale); Vern.onion(q, 0, 50, 5, 14 + 12, 3, wl, scale);
+    // the moot house of a village of log houses, behind it the watch tower of a wooden fort: a log square, a gallery that stands out over it, a tent roof
+    watch: { size: [38, 62], mk(q) {
+      const { V, L, rnd } = q, wl = L.bid(2, rnd.pick(['#7a5a40', '#86644a', '#6e5240'])), lg = q.dark(wl, -.07), rid = L.bid(2, '#5e5248'), F = Object.assign({}, q.F('iz'), { wp: 11, ww: 2, ws: 12, wh: 6, sh: 0, cm: 5 }), g = { wl, w2: L.bid(2, '#a88a68'), F, gl: q.I.glass, lg, le: L.bid(2, '#c09a70'), rid };
+      V(-16, 2, 16, 22, 0, 14, Object.assign({}, g, { F: Object.assign({}, F, { ws: 5, wh: 4, wp: 9 }), rt: 'gable', gx: q.along ? 0 : 1, k: 1.1, o: 2, door: q.dir, dw: 2, bb: g.w2 }));
+      V(-10, 28, 10, 48, 0, 32, Object.assign({}, g, { F: Object.assign({}, F, { ws: 18, wh: 4 }) }));
+      V(-13, 25, 13, 51, 32, 9, Object.assign({}, g, { sh: 2, F: Object.assign({}, F, { ws: 3, wh: 4, wp: 6, cm: 8 }) }));
+      const H = 34; V(-13, 25, 13, 51, 41, 2, Object.assign({}, g, { gl: 0, F: null, acc: 0, sh: 2, rt: 'hip', k: H / 15.5, o: 2 })); q.skip(5);
+      Vern.vane(q, 0, 38, 41 + H, 6, q.I.dark);
       for (const u of [-6, 6]) q.B(u, 0, 0, u, 1, 9, g.w2); q.B(-7, -1, 10, 7, 1, 10, rid); q.B(-3, -1, -1, 3, 1, -1, q.I.floor);
     } },
-    // three domes in a row over whitewashed walls
-    domes: { size: [36, 58], mk(q) {
-      const { V, L, I } = q, wl = I.white, rid = L.bid(7, '#4a8a6a'), dm = L.bid(7, q.rnd.pick(['#3a6ab8', '#3a8a5a', '#c8a030'])), g = { wl, w2: L.bid(0, '#4a7ab8'), acc: 5, gl: I.glass, wp: 9, ww: 2, ws: 8, wh: 6, rid };
-      V(-8, 2, 8, 16, 0, 20, Object.assign({}, g, { rt: 'hip', k: 1, o: 1, cap: 5, door: q.dir, dw: 2 })); V(-12, 17, 12, 38, 0, 24, Object.assign({}, g, { rt: 'hip', k: 1, o: 1, cap: 6 })); V(-8, 39, 8, 52, 0, 20, Object.assign({}, g, { rt: 'hip', k: 1, o: 1, cap: 5 }));
-      Vern.onion(q, 0, 9, 9, 24, 6, wl, dm); Vern.onion(q, 0, 27, 13, 29, 9, wl, dm); Vern.onion(q, 0, 45, 9, 24, 6, wl, dm);
+    // the reading house of a whitewashed village: a hall under a hipped roof, a porch before it, a store behind, a nest of storks on the ridge
+    club: { size: [36, 58], mk(q) {
+      const { V, B, L, I } = q, wl = I.white, rid = L.bid(7, '#4a8a6a'), tr = L.bid(7, q.rnd.pick(['#3a6ab8', '#3a8a5a', '#c8a030'])), g = { wl, w2: L.bid(0, '#4a7ab8'), acc: 5, gl: I.glass, wp: 9, ww: 3, ws: 5, wh: 6, rid };
+      V(-6, 2, 6, 9, 0, 12, Object.assign({}, g, { rt: 'gable', gx: q.along, k: .9, o: 1, door: q.dir, dw: 2 })); V(-15, 10, 15, 40, 0, 17, Object.assign({}, g, { rt: 'hip', k: 1, o: 2 })); V(-8, 41, 8, 54, 0, 12, Object.assign({}, g, { rt: 'hip', k: 1, o: 1 })); q.skip(6);
+      B(-15, 9, 0, -7, 9, 1, tr); B(7, 9, 0, 15, 9, 1, tr); B(0, 25, 29, 0, 25, 37, I.dark2); B(-2, 23, 38, 2, 27, 38, I.dark2); B(0, 25, 39, 0, 25, 40, L.bid(0, '#c8402f')); B(-1, 25, 41, 1, 25, 42, I.white); B(2, 25, 43, 3, 25, 43, L.bid(0, '#c8402f'));
     } },
-    // a white church of stone with a square tower at its front under a black hood
-    white: { size: [30, 62], mk(q) { Vern.nave(q, { wl: q.I.white, rid: q.L.bid(2, '#4a4440'), tw: 15, th: 48, sp: 'hood', k: 1.3 }); } },
-    // the needle of an alpine or a lowland village church
-    needle: { size: [30, 60], mk(q) { const w = q.rnd() < .5; Vern.nave(q, { wl: w ? q.I.white : q.I.stone, rid: q.L.bid(11, '#7a4a3a'), tw: 13, th: 46, sp: 'needle', k: 1.2 }); } },
-    // a low broad tower with battlements
-    castle: { size: [32, 62], mk(q) { const s = q.L.pal[q.I.walls[0]]; Vern.nave(q, { wl: q.L.bid(s[0], s[1]), rid: q.L.bid(5, '#8a8272'), tw: 17, th: 44, sp: 'teeth', k: .9 }); } },
-    // boards painted white, a pointed belfry over the door
-    steeple: { size: [28, 54], mk(q) { const c = q.L.bid(19, q.rnd.pick(['#f4f1e8', '#f4f1e8', '#e8dcc0', '#f0d078'])); Vern.nave(q, { wl: c, rid: q.L.bid(11, '#5a5250'), tw: 11, th: 34, sp: 'needle', k: 1.1 }); } },
-    // a bell tower of the south beside its nave
-    campan: { size: [38, 56], mk(q) {
+    // the common hall of a village of a grid: white walls, a square clock house under a black hood
+    white: { size: [30, 62], mk(q) { Vern.moot(q, { wl: q.I.white, rid: q.L.bid(2, '#4a4440'), h: 24, k: 1.1, cw: 11, ch: 26, ck: 1.2 }); } },
+    // the hall of an alpine or a lowland village: stone or plaster below a broad roof, a small clock house on its ridge
+    alp: { size: [30, 60], mk(q) { const w = q.rnd() < .5; Vern.moot(q, { wl: w ? q.I.white : q.I.stone, rid: q.L.bid(11, '#7a4a3a'), h: 24, k: .9, o: 3, cw: 9, ch: 23, ck: 1.6 }); } },
+    // a market hall of the colour of the houses, wide and low, a flat clock house with battlements
+    market: { size: [32, 62], mk(q) { const s = q.L.pal[q.I.walls[0]]; Vern.moot(q, { wl: q.L.bid(s[0], s[1]), rid: q.L.bid(5, '#8a8272'), h: 18, k: .9, cw: 11, ch: 21, ck: 0 }); } },
+    // a town hall of painted boards with a clock over the door
+    boards: { size: [28, 54], mk(q) { const c = q.L.bid(19, q.rnd.pick(['#f4f1e8', '#f4f1e8', '#e8dcc0', '#f0d078'])); Vern.moot(q, { wl: c, rid: q.L.bid(11, '#5a5250'), h: 22, k: .8, cw: 9, ch: 20, ck: .9 }); } },
+    // the hall of a town: two storeys of windows under a hipped roof, a clock house over its front
+    hall: { size: [40, 78], mk(q) { const rid = q.roofId() || q.I.dark; Vern.moot(q, { wl: q.I.stone, rid, w: 16, d: 72, h: 28, k: .8, cw: 13, ch: 34, ck: 1.4, top: q.I.dark }); } },
+    // white chambers of an old Russian town: a high house, a porch, a stair tower under a tent roof
+    chambers: { size: [44, 64], mk(q) {
+      const { V, L, I, rnd } = q, wl = I.white, tr = rnd.pick([I.gold, L.bid(7, '#3a6ab8'), L.bid(7, '#3a8a5a')]), rid = rnd.pick(I.roofs.length ? I.roofs : [I.dark]), g = { wl, w2: I.w2, acc: 2, gl: I.glass, fh: 13, wp: 8, ww: 3, ws: 4, wh: 6 };
+      V(-13, 9, 20, 58, 0, 26, Object.assign({}, g, { rt: 'hip', rid, k: 1.1, o: 1 })); V(-1, 1, 11, 8, 0, 13, Object.assign({}, g, { rt: 'gable', gx: q.along, rid, k: 1.2, o: 1, door: q.dir, dw: 2 }));
+      const h = Math.min(q.top - 40, 44); V(-20, 3, -8, 15, 0, h, Object.assign({}, g, { rt: 'hip', rid: tr, k: 3, o: 1 })); Vern.clock(q, -14, 3, h - 6); Vern.vane(q, -14, 9, h + 21, 6, I.gold);
+    } },
+    // the public palace of the south: a block with a parapet, columns along its front, a clock tower over the door
+    palace: { size: [48, 60], mk(q) {
+      const { V, B, I, rnd } = q, h = Math.min(q.top - 30, 52), rid = rnd.pick(I.roofs); V(-19, 7, 19, 55, 0, 28, { wl: I.white, acc: 8, gl: I.glass, fh: 14, wp: 9, ww: 3, ws: 4, wh: 7, rt: 'flat', par: 2, rid: I.w2, door: q.dir, dw: 3 });
+      V(-6, 12, 6, 24, 28, h - 28, { wl: I.white, acc: 8, gl: 0, rt: rid ? 'hip' : 'flat', par: 2, mer: 1, rid: rid || I.white, k: .9, o: rid ? 1 : 0 }); Vern.clock(q, 0, 12, h - 7);
+      for (let u = -18; u <= 18; u += 9) B(u, 3, 0, u + (u < 0 ? 1 : 0), 3, 12, I.stone); B(-20, 2, 13, 20, 6, 14, I.stone);
+    } },
+    // the hall of a northern moot: boards black with tar, a steep roof whose ridge is bowed, dragons on its ends
+    ting: { size: [44, 44], mk(q) {
+      const { V, B, I } = q, wl = I.dark2, rid = q.P.s.b === 1 ? I.park : I.dark, g = { wl, w2: wl, acc: 4, gl: I.glass, wp: 7, ww: 2, ws: 5, wh: 4, rid };
+      V(-19, 10, 18, 38, 0, 15, Object.assign({}, g, { rt: 'gable', gx: q.along ? 0 : 1, k: 1.4, o: 2, sd: 4 })); V(-6, 2, 5, 9, 0, 12, Object.assign({}, g, { rt: 'gable', gx: q.along, k: 1.4, o: 1, door: q.dir, dw: 2 })); q.skip(2);
+      const y = 15 + Math.floor(16.5 * 1.4) + 2; for (const s of [-1, 1]) { const u = s < 0 ? -21 : 20; B(u, 24, y - 1, u, 24, y + 4, wl); B(u, 24, y + 5, u + s * 2, 24, y + 6, wl); }
+    } },
+    // a drum tower: a gate house of masonry, on it a pavilion of two tiers from which the hours were beaten
+    drum: { size: [48, 48], mk(q) {
+      const { V, B, I, rnd } = q, n = rnd.int(3, 5), h = 11 + (n - 3) * 3, g = { wl: I.red, acc: 9, gl: I.glass, wp: 6, ww: 4, ws: 3, wh: 6, rt: 'hip', k: .6, o: 4, lift: 1 };
+      const a = rnd.pick(I.roofs), b = rnd.pick(I.roofs); rnd.pick(I.roofs); V(-19, 4, 19, 42, 0, h, { wl: I.stone, w2: I.stone, rt: 'flat', par: 2, mer: 1, rid: I.stone, door: q.dir, dw: 4 });
+      V(-13, 10, 13, 36, h, 12, Object.assign({}, g, { rid: a, cap: 4 })); V(-10, 13, 10, 33, h + 12, 11, Object.assign({}, g, { rid: b })); q.skip((n - 3) * 2);
+      B(-6, 23, h + 27, 6, 23, h + 29, I.dark); B(-4, 3, h - 4, 4, 3, h - 2, I.red);
+    } },
+    // the inn of the caravans: a block round its yard with battlements, towers that catch the wind at its corners
+    khan: { size: [56, 56], mk(q) {
+      const { V, B, I, rnd } = q, wl = rnd.pick(I.walls), tr = rnd() < .5 ? I.gold : I.teal;
+      V(-20, 8, 19, 47, 0, 22, { wl, acc: 2, w2: I.white, gl: I.glass, fh: 11, wp: 8, ww: 2, ws: 4, wh: 5, rt: 'flat', par: 3, mer: 1, rid: wl, sl: wl, door: q.dir, dw: 3 }); B(-5, 7, 15, 4, 7, 16, tr);
+      for (const [u, w] of rnd() < .5 ? [[-28, 0], [20, 48]] : [[-28, 48], [20, 0], [-28, 0], [20, 48]]) {
+        V(u, w, u + 7, w + 7, 0, 34, { wl, rt: 'flat', par: 1, rid: wl, sl: wl }); for (const i of [1, 3, 5]) { B(u + i, w - 1, 24, u + i, w - 1, 31, I.dark); B(u + i, w + 8, 24, u + i, w + 8, 31, I.dark); B(u - 1, w + i, 24, u - 1, w + i, 31, I.dark); B(u + 8, w + i, 24, u + 8, w + i, 31, I.dark); }
+      }
+    } },
+    // the house of the commune in the south: two storeys, beside it a slender clock tower with battlements
+    commune: { size: [38, 56], mk(q) {
       const { V, B, L, I } = q, p = L.pal[I.walls[0]], wl = L.bid(p[0], p[1]), rid = L.bid(11, '#b4683f'), g = { wl, w2: I.stone, acc: 0, rid };
-      V(-14, 3, 6, 46, 0, 24, Object.assign({}, g, { gl: I.glass, wp: 12, ww: 2, ws: 12, wh: 6, rt: 'gable', gx: q.along ? 1 : 0, k: .5, o: 1, door: q.dir, dw: 2 })); B(-5, 2, 17, -3, 2, 19, I.glass);
-      const h = 62; V(9, 6, 19, 16, 0, h, Object.assign({}, g, { rt: 'hip', k: .7, o: 1 })); for (const y of [20, 38, h - 14]) B(8, 5, y, 20, 17, y, I.stone);
-      for (const [a, b, c, d] of [[12, 6, 16, 6], [12, 16, 16, 16], [9, 9, 9, 13], [19, 9, 19, 13]]) B(a, b, h - 11, c, d, h - 4, I.dark); Vern.cross(q, 14, 11, h + 5, 6, I.dark);
+      V(-14, 3, 7, 46, 0, 24, Object.assign({}, g, { gl: I.glass, fh: 12, wp: 8, ww: 2, ws: 4, wh: 5, rt: 'hip', k: .5, o: 1, door: q.dir, dw: 2 }));
+      const h = 54; V(9, 6, 19, 16, 0, h, Object.assign({}, g, { rt: 'flat', par: 3, mer: 1, rid: wl, sl: wl })); for (const y of [24, h - 14, h - 1]) B(8, 5, y, 20, 17, y, I.stone); Vern.clock(q, 14, 6, h - 7);
     } },
-    // a cube with a blue dome and a wall of bells, beside it a round mill
-    blue: { size: [48, 40], mk(q) {
+    // white cubes one on the other, a dovecote with a pattern of holes, beside them a round mill
+    cubes: { size: [48, 40], mk(q) {
       const { V, B, L, I, dir } = q, w = I.white, b = L.bid(0, '#2f6fb0'), th = L.bid(13, '#b09a5a');
-      V(-20, 8, 2, 30, 0, 17, { wl: w, w2: b, gl: I.glass, wp: 10, ww: 2, ws: 8, wh: 5, par: 2, door: dir, dw: 2, sl: w, rid: w }); V(-18, 10, 0, 28, 17, 3, { sh: 1, wl: w, rt: 'hip', cv: 1, k: 1, rid: b }); Vern.cross(q, -9, 19, 29, 5, w);
-      B(-14, 7, 17, -4, 8, 27, w); for (const u of [-12, -8]) { B(u, 7, 20, u + 2, 8, 24, 0); B(u + 1, 7, 23, u + 1, 7, 24, I.gold); }
+      V(-20, 8, 2, 30, 0, 14, { wl: w, w2: b, gl: I.glass, wp: 10, ww: 2, ws: 5, wh: 5, par: 2, door: dir, dw: 2, sl: w, rid: w }); V(-20, 17, -7, 30, 14, 13, { wl: w, w2: b, gl: I.glass, wp: 7, ww: 2, ws: 5, wh: 4, par: 2, sl: w, rid: w });
+      for (let y = 21; y < 26; y += 2) for (let u = -17 + (y >> 1 & 1); u <= -10; u += 2) B(u, 16, y, u, 16, y, b);
       V(7, 16, 21, 30, 0, 30, { sh: 1, wl: w, rt: 'hip', k: 1.05, o: 1, rid: th }); for (let i = 1; i < 12; i++) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B(14 + a * i, 13, 27 + c * i, 14 + a * i, 13, 27 + c * i, I.dark2); B(14, 13, 27, 14, 16, 27, I.dark2);
     } },
     // a smock mill of the polders: eight sides of thatch on a brick foot, a gallery, a cap, four sails of lattice and cloth
@@ -478,11 +505,11 @@ const Vern = {
         at(2, 0, 19, 0, k); at(5, 1, 19, 4, c); for (let a = 5; a <= 19; a += 7) at(a, 1, a, 4, k);
       }
     } },
-    // a small house of prayer in turf or field stone with a bell on its gable
-    chapel: { size: [24, 38], mk(q) {
+    // the moot house of a poor land: turf or field stone, a chimney that smokes, a lantern by the door
+    turf: { size: [24, 38], mk(q) {
       const { V, B, L, I } = q, turf = q.st.roofs[0][0] === 4, wl = turf ? L.bid(4, '#5a8244') : L.bid(5, '#86827a'), rid = turf ? L.bid(4, '#6a9a4c') : L.bid(5, '#5e5c5a'), fr = turf ? L.bid(19, '#3a3430') : wl;
-      V(-9, 4, 9, 32, 0, 14, { wl, w2: I.white, gl: I.glass, wp: 9, ww: 2, ws: 5, wh: 5, rt: 'gable', gx: q.along ? 1 : 0, k: 1.35, o: 0, door: q.dir, dw: 2, rid, gw: 0 });
-      if (turf) for (let y = 0; y < 14; y++) for (const [a, b] of y < 11 ? [[-8, -3], [3, 8]] : [[-8, 8]]) B(a, 3, y, b, 3, y, fr); B(-1, 3, 26, 1, 5, 33, I.white); B(0, 3, 29, 0, 5, 31, 0); B(0, 4, 30, 0, 4, 31, I.gold); Vern.cross(q, 0, 4, 34, 5, I.white);
+      V(-9, 4, 9, 32, 0, 14, { wl, w2: I.white, gl: I.glass, wp: 9, ww: 2, ws: 5, wh: 5, rt: 'gable', gx: q.along, k: 1.05, o: 0, door: q.dir, dw: 2, rid, gw: 0 });
+      if (turf) for (let y = 0; y < 14; y++) for (const [a, b] of y < 11 ? [[-8, -3], [3, 8]] : [[-8, 8]]) B(a, 3, y, b, 3, y, fr); B(4, 24, 14, 6, 26, 27, I.stone); B(5, 25, 27, 5, 25, 27, I.dark); B(4, 3, 7, 4, 3, 8, I.gold);
     } },
     // the ring house of a clan: three storeys of rooms round one court, one gate
     tulou: { size: [72, 72], mk(q) {
@@ -492,13 +519,11 @@ const Vern = {
       V(-7, 28, 7, 42, 0, 13, { wl: I.red, w2: L.bid(2, '#5a3a28'), acc: 9, fh: 13, gl: I.glass, rt: 'hip', k: .7, o: 3, rid, door: dir, dw: 2, wp: 6, ww: 3, ws: 3, wh: 7 }); B(-3, 1, 13, 3, 1, 15, I.red); B(-2, 1, 14, 2, 1, 14, I.gold);
       for (const u of [-6, 6]) { B(u, 0, 8, u, 0, 10, I.red); }
     } },
-    // a mosque of earth: buttresses with pinnacles, beams that stand out of the walls to climb by
-    mudmosque: { size: [50, 50], mk(q) {
-      const { V, B, L, I } = q, wl = L.bid(12, '#c08a5c'), g = { wl, w2: wl, sl: wl, rid: wl };
-      V(-22, 6, 22, 46, 0, 26, Object.assign({}, g, { fl: I.floor, w2: I.dark2, par: 2, door: q.dir, dw: 2, gl: I.glass, acc: 7, wp: 9, ww: 2, ws: 14, wh: 4 }));
-      for (let u = -22; u <= 22; u += 11) for (const w of [4, 46]) if (Math.abs(u) > 4 || w > 4) { B(u - 1, w, 0, u + 1, w + 1, 29, wl); B(u, w, 30, u, w + 1, 33, wl); }
-      for (const [u, h] of [[-13, 42], [0, 56], [13, 42]]) { V(u - 5, 5, u + 5, 15, 26, h - 26, Object.assign({}, g, { rt: 'hip', k: 1.6, o: 0 })); B(u, 10, h + 8, u, 10, h + 11, wl); B(u, 10, h + 12, u, 10, h + 12, I.white); for (let y = 30; y < h - 1; y += 6) for (const d of [-3, 0, 3]) B(u + d, 3, y, u + d, 4, y, I.dark2); }
-      for (let y = 14; y < 24; y += 5) for (let u = -17; u <= 17; u += 4) if (Math.abs(u) > 4) B(u, 4, y, u, 5, y, I.dark2);
+    // a castle of earth where the village keeps its grain: battlements, towers at its front, a keep behind, beams that stand out of the walls to climb by
+    granary: { size: [50, 50], mk(q) {
+      const { V, B, L, I } = q, wl = L.bid(12, '#c08a5c'), g = { wl, w2: wl, sl: wl, rid: wl, par: 3, mer: 1 };
+      V(-18, 8, 18, 40, 0, 22, Object.assign({}, g, { fl: I.floor, w2: I.dark2, door: q.dir, dw: 2, gl: I.glass, acc: 7, fh: 11, wp: 9, ww: 2, ws: 5, wh: 3 }));
+      for (const [u, w, d, h] of [[-24, 4, 11, 32], [13, 4, 11, 32], [-7, 34, 14, 42]]) { V(u, w, u + d, w + d, 0, h, g); for (let y = 14; y < h - 3; y += 6) for (let i = 2; i < d; i += 4) B(u + i, w - 2, y, u + i, w - 1, y, I.dark2); B(u + (d >> 1), w - 1, h - 6, u + (d >> 1), w - 1, h - 4, I.dark); }
     } },
     // the great house of an island village, open on all sides
     meet: { size: [48, 48], mk(q) {
@@ -517,13 +542,15 @@ const Vern = {
       Vern.crown(Object.assign({}, q, { box: q.box }), v); const C = ['#c8402f', '#f2c81e', '#3a7ab8', '#4a9a5a', '#f4f1e8'].map(c => L.bid(10, c)); for (let i = 0; i < 5; i++) for (const u of [-9 - i, 9 + i]) { B(u, 2 + i * 2, 0, u, 2 + i * 2, 17, I.dark2); B(u + (u < 0 ? -3 : 1), 2 + i * 2, 12, u + (u < 0 ? -1 : 3), 2 + i * 2, 16, C[i]); }
     } },
   },
-  // a nave with a tower over its door (o: wl, rid, tw the tower's width, th its height, sp what ends it, k the pitch of the nave)
-  nave(q, o) {
-    const { V, B, I } = q, t = o.tw >> 1, h = Math.min(o.th, q.top - 60), g = { wl: o.wl, w2: I.stone, acc: 5, gl: I.glass, rid: o.rid };
-    V(-11, 2 + o.tw, 11, 50, 0, 20, Object.assign({}, g, { wp: 9, ww: 2, ws: 7, wh: 9, rt: 'gable', gx: q.along ? 1 : 0, k: o.k, o: 1 }));
-    V(-t, 2, t, 1 + o.tw, 0, h, Object.assign({}, g, { door: q.dir, dw: 2, gl: 0, rt: o.sp === 'teeth' ? 'flat' : 'hip', par: 3, mer: 1, sl: o.wl, rid: o.sp === 'teeth' ? o.wl : o.rid, k: o.sp === 'needle' ? 4 : 1.2, o: o.sp === 'teeth' ? 0 : 1 }));
-    const y = h - 11, w = 2 + t; for (const [a, b, c, d] of [[-1, 2, 1, 2], [-t, w - 1, -t, w + 1], [t, w - 1, t, w + 1]]) B(a, b, y, c, d, y + 6, I.dark);
-    const top = o.sp === 'teeth' ? h + 3 : h + Math.floor((t + 1.5) * (o.sp === 'needle' ? 4 : 1.2)) - (o.sp === 'needle' ? 4 : 1); if (o.sp !== 'teeth') this.cross(q, 0, w, top, 6, I.dark);
+  // a moot hall: one long house with rows of windows and its door to the street, a clock house on the ridge over its front, as a market
+  // hall of the towns has it (o: wl, rid; w, d how far it reaches to a side and back; h its walls, k the pitch of its roof, o its eaves; the clock house: cw wide,
+  // ch high from the eaves, ck the pitch of its cap (0: battlements), top of what)
+  moot(q, o) {
+    const { V, B, I } = q, W = o.w || 11, t = o.cw >> 1, w0 = 4, c = w0 + 3 + t, y0 = o.h, e = o.o || 1, h = Math.min(o.ch, q.top - 30 - y0), id = o.top || o.rid, g = { wl: o.wl, w2: I.stone, acc: 5, gl: I.glass, rid: o.rid };
+    V(-W, w0, W, o.d || 50, 0, o.h, Object.assign({}, g, { fh: o.h >> 1, wp: 8, ww: 2, ws: 4, wh: (o.h >> 1) - 6, rt: 'hip', k: o.k, o: e, door: q.dir, dw: 2 }));
+    V(-t, c - t, t, c + t, y0, h, Object.assign({}, g, { gl: 0, acc: 0, rt: o.ck ? 'hip' : 'flat', par: 3, mer: 1, sl: o.wl, rid: o.ck ? id : o.wl, k: o.ck || 1, o: o.ck ? 1 : 0 })); this.clock(q, 0, c - t, y0 + h - 6);
+    if (o.ck) this.vane(q, 0, c, y0 + h + Math.floor((t + 1.5) * o.ck) - 1, 5, I.dark);
+    for (const u of [-4, 4]) B(u, w0 - 3, 0, u, w0 - 3, 11, I.dark2); B(-5, w0 - 4, 12, 5, w0 - 1, 12, o.rid);
   },
 
   // ---------- what stands in the middle of a village ----------
@@ -545,7 +572,7 @@ const Vern = {
     // a trough hollowed from one trunk or stone, water running into it all year
     trough(K, x, z) { const s = K.stone; K.box(x - 6, 0, z - 1, x + 6, 2, z + 2, s); K.box(x - 5, 2, z, x + 5, 2, z + 1, K.water); K.box(x - 1, 0, z + 3, x + 1, 8, z + 4, s, 1); K.box(x, 6, z + 1, x, 6, z + 2, K.dark); K.box(x, 3, z + 1, x, 5, z + 1, K.water); K.box(x - 1, 9, z + 3, x + 1, 9, z + 4, K.fl[1]); K.P.perch.push([x, 10, z + 3]); return 6; },
     // a cairn hung with ribbons
-    ovoo(K, x, z) {
+    ribbons(K, x, z) {
       const C = ['#3a7ab8', '#f4f1e8', '#f2c81e', '#4a9a5a', '#c8402f'].map(c => K.P.L.bid(10, c)); for (let i = 0; i < 5; i++) K.disc(x, z, 6 - i * 1.2, i * 2, i * 2 + 1, K.stone, i < 3);
       K.box(x, 10, z, x, 24, z, K.wood, 1);
       for (let i = 1; i < 8; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) K.box(x + a * i, 21 - Math.round(i * 1.9), z + b * i, x + a * i, 22 - Math.round(i * 1.9), z + b * i, C[(i + (a ? 0 : 2)) % 5]);

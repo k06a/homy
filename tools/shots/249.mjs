@@ -1,5 +1,5 @@
 // the top 100 kinds of town buildings (79_bldg.js, GENV.gw 12): a gas station, a cinema, a stadium, a funfair, a building site with a crane,
-// a station, a factory, a cemetery, a church… seen from the street, and a few of the new interiors
+// a station, a factory, a cemetery, a neighbours' house… seen from the street, and a few of the new interiors
 import { game, TOWN } from './lib.mjs';
 const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
 // the nearest building of a kind in the towns around: the linked town first, then the cells around home; outside: the camera on the street side
@@ -30,7 +30,7 @@ export default {
     out('rail', 'A railway station: a hall with a clock, the platform behind it and a train standing on the tracks'),
     out('factory', 'A factory: a hall with a sawtooth roof, an office block in front, a tall chimney', .9, .5),
     out('cemetery', 'A cemetery: a fence, a path from the gate, rows of headstones and dark trees', .7, .7),
-    out('chapel', 'A place of worship of the town\'s culture: a church with a bell tower here'),
+    out('commons', 'The neighbours\' house in the forms of the town\'s culture: long tables, tea and a clock on the front'),
     out('mall', 'A shopping mall with its car park in front'),
     out('hotel', 'A hotel: a tall slab with balconies, its lit name down the corner, a canopy and flags over the door', 1, .9),
     out('dealer', 'A car dealer: a glass showroom, flags along the front, cars for sale on the forecourt'),

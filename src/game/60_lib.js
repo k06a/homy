@@ -135,6 +135,12 @@ const Lib = {
   frac() { return 1; },
 };
 for (const it of Lib.items) Lib.byId[it.id] = it;
+// WHAT TOOK THE PLACE OF WHAT: a kind that left the game (docs/ARCHITECTURE.md, "The world has no religion") stays in saves, in the books of
+// finds, in favourites and in what a guest sends; its old name leads to the kind that stands in its place (the same shelf, size and slots).
+const OLD_ID = { angel: 'stone_owl', tulsi: 'basil', easter_eggs: 'painted_eggs', menorah: 'sparklers', xmas_pyramid: 'candle_carousel', ofrenda: 'flower_tiers', christmas_tree: 'new_year_tree',
+  torii: 'garden_gate', daruma: 'kokeshi', pagoda: 'tea_pavilion', spirit_house: 'bird_table', chedi: 'stone_pineapple',
+  'odd.torii': 'odd.moongate', 'venue.chapel': 'venue.commons' };
+for (const k in OLD_ID) if (Lib.byId[OLD_ID[k]]) Lib.byId[k] = Lib.byId[OLD_ID[k]];
 
 // the description of a catalog item by its id: a worker has them as the notes of the files (ITEM_WK, build/build.mjs)
 Bake.kinds.lib = id => {

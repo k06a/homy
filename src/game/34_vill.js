@@ -1,12 +1,12 @@
 // ---------- villages that grew ----------
-// A village is not a disc filled with houses. It starts at a core (a crossing, a church, a ford, a well) and grows along the ways people
+// A village is not a disc filled with houses. It starts at a core (a crossing, a common house, a ford, a well) and grows along the ways people
 // already walk: the road through, the river bank, the lanes to the fields, unevenly, a house here and a gap there, a farm far out on its own.
 // Real villages keep a handful of plans, and every culture keeps its own mix of them (VIL_TW):
 //   strasse — a street village (Straßendorf, the Russian single street): one long street, houses on both sides, long strips of field behind
 //   river   — a row along a river or a lake: a street along the bank, the houses on the land side face the water
 //   haufen  — a clustered village (Haufendorf, a hill village of the south): short crooked lanes branching from the core, dense, every way
 //   anger   — a green village (Angerdorf, an English green): the street splits round a long green with a pond, the houses face the green
-//   cross   — a crossroads hamlet (America): two straight roads cross at the store and the church, houses thin out along the four arms
+//   cross   — a crossroads hamlet (America): two straight roads cross at the store and the town hall, houses thin out along the four arms
 //   grid    — a railroad or highway town: a main street off the highway and a few blocks of a grid, only partly built
 //   scatter — farmsteads (Streusiedlung, the American countryside): a tiny core, then farms on long drives along the roads
 //   fork    — a fork village: two roads part at the core, houses along both and along the stem
@@ -61,7 +61,7 @@ const Vill = {
   // ---- the plan ----
   grow(T, s) {
     const R = s.R, R1 = Math.max(R * .5, 110), X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function', NEW = (T.gw | 0) >= VERN_GW ? 1 : 0;
-    const HAM = s.ham ? 1 : 0;   // a hamlet, a handful of farmsteads on a lane (German Weiler, Drubbel: about 3 to 15), with no church, school or shop
+    const HAM = s.ham ? 1 : 0;   // a hamlet, a handful of farmsteads on a lane (German Weiler, Drubbel: about 3 to 15), with no common house, school or shop
     const adf = (a, b) => Math.abs(((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI);
     // the fit of the land: how far it lies from the village level (blocks), 99 for water
     const FN = Math.ceil(2 * R / VIL_FS) + 2, fx0 = X - R - VIL_FS, fz0 = Z - R - VIL_FS, F = new Float32Array(FN * FN);

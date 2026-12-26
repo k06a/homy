@@ -134,7 +134,7 @@ item('dog', { name: 'Пёс', cat: 'statue', emoji: '🐕', size: [8, 14, 17], s
 });
 
 // ---------- holiday ----------
-item('christmas_tree', { name: 'Новогодняя ёлка', cat: 'holiday', emoji: '🎄', size: [20, 40, 20], slots: [['Хвоя', '#2f7a3f', 'leaves'], ['Ствол', '#6b4a2e', 'wood', 0], ['Шары', '#d8443c', 'plain'], ['Звезда', '#ffd84a', 'glow'], ['Огоньки', '#ffe9a8', 'glow'], ['Огоньки 2', '#6fc7ff', 'glow']] }, m => {
+item('new_year_tree', { name: 'Новогодняя ёлка', cat: 'holiday', emoji: '🎄', size: [20, 40, 20], slots: [['Хвоя', '#2f7a3f', 'leaves'], ['Ствол', '#6b4a2e', 'wood', 0], ['Шары', '#d8443c', 'plain'], ['Звезда', '#ffd84a', 'glow'], ['Огоньки', '#ffe9a8', 'glow'], ['Огоньки 2', '#6fc7ff', 'glow']] }, m => {
   m.box(9, 0, 9, 2, 6, 2, 1); m.box(6, 0, 9, 8, 1, 2, 1, 3); m.box(9, 0, 6, 2, 1, 8, 1, 3);
   const R = y => { const t = Math.min(3, Math.floor((y - 5) / 8)), f = (y - 5 - 8 * t) / (t === 3 ? 9 : 8); return (9.7 - 2.3 * t) * (1 - .6 * f); };
   for (let y = 5; y < 38; y++) m.cyl(10, y, 10, R(y), 1, 0, (y - 5) % 8 < 2 && y < 30 ? 5 : y % 2 ? 4 : 3);

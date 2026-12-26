@@ -46,7 +46,7 @@ I('prop_base', 'База', 'Base', 'town', '⬜', [8, 1, 8], [K.A('#f4f1ea', 'fa
 I('prop_jack', 'Кошонет', 'Jack', 'town', '🟡', [1, 1, 1], [K.A('#f2c83a', 'wood')], m => m.set(0, 0, 0, 0, 5));
 I('prop_gpins', 'Фигура из городков', 'Gorodki figure', 'town', '🪵', [8, 2, 8], [K.W('#d8b078')], m => { for (const [x, z] of [[0, 3], [3, 0], [3, 6], [6, 3], [3, 3]]) m.box(x, 0, z, x === 3 && z === 3 ? 2 : 2, 2, 2, 0, z === 3 ? 5 : 4); });
 I('prop_skittle', 'Кегля', 'Skittle', 'town', '🎳', [2, 8, 2], [K.W('#f4f1ea', 'plain'), K.A('#c8372c')], m => { m.box(0, 0, 0, 2, 5, 2, 0, 4); m.box(0, 4, 0, 2, 1, 2, 1, 4); m.box(0, 6, 0, 2, 2, 2, 0, 5); });
-I('prop_hoopwire', 'Воротца для крокета', 'Croquet hoop', 'town', '⛩️', [5, 5, 1], [K.M('#f4f1ea')], m => { m.box(0, 0, 0, 1, 5, 1, 0, 4); m.box(4, 0, 0, 1, 5, 1, 0, 4); m.box(0, 4, 0, 5, 1, 1, 0, 5); });
+I('prop_hoopwire', 'Воротца для крокета', 'Croquet hoop', 'town', '🏑', [5, 5, 1], [K.M('#f4f1ea')], m => { m.box(0, 0, 0, 1, 5, 1, 0, 4); m.box(4, 0, 0, 1, 5, 1, 0, 4); m.box(0, 4, 0, 5, 1, 1, 0, 5); });
 I('prop_flag', 'Флажок у лунки', 'Hole flag', 'town', '⛳', [5, 26, 1], [K.M('#f4f1ea'), K.F('#c8372c'), K.D('#2a2a30')], m => { m.box(0, 0, 0, 1, 26, 1, 0, 4); m.box(1, 20, 0, 4, 5, 1, 1, 4); m.set(0, 0, 0, 2, 2); });
 I('prop_cornboard', 'Доска для корнхола', 'Cornhole board', 'town', '🎯', [12, 6, 24], [K.W('#d8b078'), K.A('#2f6fd8', 'plain'), K.D('#2a2a30')], m => {
   for (let z = 0; z < 24; z++) { const y = Math.round(z / 23 * 5); m.box(0, y, z, 12, 1, 1, z > 8 && z < 14 ? 1 : 0, 4); m.box(0, 0, z, 1, y, 1, 0, 3); m.box(11, 0, z, 1, y, 1, 0, 3); }

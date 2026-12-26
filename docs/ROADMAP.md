@@ -131,7 +131,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 51. Surf by the sea, louder closer to the shore
 52. Brook and waterfall sounds by distance
 53. City hum inside settlements
-54. Church bells and clock tower chimes on the hour
+54. Clock tower chimes on the hour
 55. A rooster at sunrise in villages
 56. Dogs barking at passers-by behind fences
 57. Footsteps that depend on the surface: grass, gravel, wood, snow, tile
@@ -228,7 +228,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 136. Woodpiles under the eaves
 137. Fences with clay pots drying on the posts
 138. A village pond with geese
-139. A roadside chapel or shrine
+139. A roadside shelter with a bench and a book to write in
 140. A notice board on the green
 141. A bench by every gate
 142. Vegetable patches with rows of cabbages, carrots and pumpkins
@@ -686,7 +686,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 498. Hailing a taxi from the sidewalk
 499. A learner car that drives slowly and stalls
 500. A dog with its head out of the window
-501. Roof racks with bikes, skis or a Christmas tree
+501. Roof racks with bikes, skis or a fir for the New Year
 502. Car radio heard as a car passes
 503. Drivers that give way and wave a thank you
 
@@ -749,9 +749,9 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 33. Style packs / Детали по стилям
 `Delight ★★★★ · Effort M · Lane: Settle · Needs: none`
 
-548. East Asian: torii gates, stone lanterns, koi ponds, tea houses, rickshaws, bamboo fences
+548. East Asian: moon gates, stone lanterns, koi ponds, tea houses, rickshaws, bamboo fences
 549. Mediterranean: olive groves, vineyards, pergolas, tiled fountains, scooters, bell towers
-550. Nordic: saunas by the water, boat sheds, turf roofs, a stave church, fish drying racks
+550. Nordic: saunas by the water, boat sheds, turf roofs, a stave hall, fish drying racks
 551. Adobe: a bazaar under awnings, camel caravans, an oasis with palms, wind towers
 552. Tropic: hammocks, canoes, rope bridges, fruit stalls, tiki torches
 553. Modern: glass lobbies, helipads, metro entrances, bike share racks, a monorail
@@ -844,7 +844,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 620. Savanna: termite mounds, water holes, acacias with weaver nests
 621. Swamp: stilt walkways, hanging moss, bubbles, a hermit on a boat
 622. Autumn forest: mushroom rings, piles of leaves, hunters' towers
-623. Sakura: stone bridges, a red pagoda, petals on the water
+623. Sakura: stone bridges, a red tea pavilion, petals on the water
 624. Mushroom forest: mushroom houses with doors and windows, glowing spores
 625. Meadows: beehive rows, poppy and lavender fields, larks singing overhead
 626. Giant forest: rope walkways and platforms between the giant trees
@@ -928,7 +928,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 680. A brass band in the bandstand on Sundays
 681. A piano at the station that anyone plays
 682. Street dancers and a small crowd around them
-683. A choir heard from the church
+683. A choir heard from the neighbours' house
 684. An open-air theatre with a puppet show
 685. A carillon that plays a tune from the seed
 686. A street organ with a monkey
@@ -951,7 +951,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 699. Statues half sunk in the swamp
 700. A hidden garden behind a wall of ivy
 701. Runes on boulders that form a seed-wide riddle
-702. A sunken village in a reservoir with a steeple above the water
+702. A sunken village in a reservoir with a clock tower above the water
 703. A hermit who tells where the nearest wonder is
 
 ### 45. Camping and tourism / Туризм и походы

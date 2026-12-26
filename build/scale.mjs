@@ -105,7 +105,7 @@ export const SCALE = [
   C('sport.volley.net', 'beach volleyball net, top', 2.24, 2.45, '2.43 men, 2.24 women', 'sport'),
   C('sport.volley.len', 'beach volleyball court, length', 15.8, 16.2, '16 (FIVB)', 'sport'),
   C('sport.lane', 'running track lane width', 1.15, 1.3, '1.22 (World Athletics)', 'town layout: blocks smaller than the field', 1),
-  C('hall.row', 'rows of seats in a cinema, a theatre, a church: pitch', 0.9, 1.1, '0.9-1.05', 'venues'),
+  C('hall.row', 'rows of seats in a cinema, a theatre, a hall: pitch', 0.9, 1.1, '0.9-1.05', 'venues'),
   C('hall.seat', 'seats in a row: pitch', 0.55, 0.7, '0.5-0.55 × 1.15', 'venues'),
   C('pool.lane', 'indoor pool lane width', 2.3, 2.6, '2.5 (FINA)', 'venues'),
   C('pool.len', 'indoor pool lot, deep enough for a 25 m pool', 25, 40, '25 + decks', 'venues'),

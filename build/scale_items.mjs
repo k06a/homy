@@ -272,8 +272,8 @@ pergola 2.4-3.5
 bridge_wood 2.4-4.0
 windmill x a garden miniature of a windmill
 lighthouse x a garden miniature of a lighthouse
-torii 2.5-6.0
-pagoda x a garden stone pagoda
+garden_gate 2.5-6.0
+tea_pavilion x a garden miniature of a pavilion
 bahay_kubo 3.0-4.5
 tent_bedouin 4.0-8.0
 badgir x a garden miniature of a wind tower
@@ -415,7 +415,7 @@ terrarium 0.4-0.6
 ivy 0.6-1.4
 lemon_tree 1.5-2.0
 olive_pot 1.6-2.2
-tulsi 0.8-1.2
+basil 0.8-1.2
 # ---- play, legends, statues, curtains, castle, holidays, games, barbecue ----
 swing_set 2.2-3.5
 slide 2.2-3.0
@@ -458,13 +458,13 @@ garden_gnome 0.3-0.7
 bust 0.6-0.9
 statue_venus 2.0-2.2
 flamingo 0.8-1.1
-angel 0.8-1.2
+stone_owl 0.8-1.2
 maneki_neko 0.3-0.8
-daruma 0.3-0.6
+kokeshi 0.3-0.6
 guardian_lion 0.8-1.5
 jangseung 1.5-3.0
 statue_elephant 0.5-1.0
-chedi x a garden miniature of a stupa
+stone_pineapple x a garden finial on a stand
 wayang 0.6-1.3
 sphinx x a garden miniature of the sphinx
 obelisk x a garden miniature of an obelisk
@@ -492,23 +492,23 @@ sword_stone 1.0-1.5
 castle_tower x a garden folly
 portcullis 3.0-4.0
 gift_boxes 0.4-0.8
-christmas_tree 1.8-2.4
+new_year_tree 1.8-2.4
 snowman 1.2-1.8
 pumpkin 0.5-0.8
 balloons 1.5-2.2
-easter_eggs 0.4-0.6
+painted_eggs 0.4-0.6
 wreath 0.5-0.8
 bunting 2.5-4.0
 pinata 0.8-1.4
-menorah 0.5-1.0
+sparklers 0.5-1.0
 diya 0.4-0.8
 kadomatsu 1.0-1.5
 red_lantern 0.6-1.2
 fanous 0.6-1.2
 parol 0.8-1.5
 maypole 6.0-12.0
-xmas_pyramid 0.6-1.5
-ofrenda 1.2-2.0
+candle_carousel 0.6-1.5
+flower_tiers 1.2-2.0
 haft_sin 1.0-1.4
 fireworks 0.6-1.2
 nutcracker 0.4-1.2
@@ -637,7 +637,7 @@ tent 2.0-2.3
 trash_cans 1.0-1.3
 satellite_dish 0.6-1.0
 mailbox_us 1.1-1.3
-spirit_house 1.5-2.0
+bird_table 1.5-2.0
 bird_house 1.5-2.2
 # ---- bathroom, baby, windows, clocks, plumbing, doors, stairs, flowers, wall lights, tech, hall ----
 towel_rail 0.5-0.8

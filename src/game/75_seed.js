@@ -49,7 +49,7 @@
 // fence behind the gate (79_bldg.js FARM_GATE_GW); and the corners of a road are arcs a bus drives round, the way round an airfield is drawn tight (35_roads.js RD_TURN_GW)
 // gw 146: a way round never breaks the platform of a station, a station stands off a road by whole points, and a loop that passes the town of another region keeps clear of the
 // platform of that town's own loop (35_track.js RL_WHOLE_GW, Rail.xhold)
-// gw 147: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
+// gw 147: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own landmark and well; a culture of the steppe
 // gw 148: the leaves of the trees planted in the land of mushrooms are foliage, not the hard block of a mushroom cap (34_settle.js CAP_LEAF_GW): residents stood with the head in a crown
 const GENV = { gh: 14, gl: 13, gw: 148 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)

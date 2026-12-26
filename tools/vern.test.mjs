@@ -2,11 +2,12 @@
 // The offline settlement of tools/city.mjs, every row of VERN built with several seeds.
 //  1. rows      every name a row uses exists: cultures, plan weights, biomes, landmarks, fences, things of the yard, middles; signs differ
 //  2. choice    a village region builds alike, some villages for themselves, some are estates; every row is met; no row below VERN_GW
-//  3. old       villages and towns of the version before are the same block for block (hashes written by the code before the rows)
+//  3. old       villages and towns of the version before are the same block for block (hashes written by the code before the rows;
+//               five of them again when the landmarks became secular: the building of the landmark alone differs, see secular.test)
 //  4. walk      a walker from the streets gets into every building with a door, into every room, onto every yard
 //  5. whole     nothing hangs in the air: every block drawn is joined to the ground
 //  6. apart     the same place built by two rows differs in what one sees of it: matter and colour of walls and roofs, outlines
-//  7. Old Rus   log walls with their ends standing out, a tent church, palisades, carved heads over the windows, a sweep in the middle
+//  7. Old Rus   log walls with their ends standing out, a watchtower with a tent roof, palisades, carved heads over the windows, a sweep in the middle
 //  8. round     the wall of a round house is closed, its door open, the room to live in inside the wall; the far record keeps the shape
 //  9. people    a village grown for a number of houses has them: a lot by a slanting street, a farm on its drive find their place (a
 //               scattered village kept 3 of its 11 farms: a wide house turned to the axes ran into the street, or off its level ground)
@@ -32,7 +33,7 @@ const str = (f, t) => { for (let i = 0; i < t.length; i++) f(t.charCodeAt(i)); }
 const hash = m => { const f = fnv(), hid = m.L.pal.map(() => 0), of = id => { if (!id) return 0; if (!hid[id]) { const g = fnv(); str(g, m.L.pal[id].join('')); hid[id] = parseInt(g.hex(), 16) | 1; } return hid[id]; }; draw(m, (x, y, z, id, soft) => { f(x); f(y); f(z); f(of(id)); f(soft ? 1 : 0); }); for (let i = 0; i < m.P.m.length; i += 3) f(m.P.m[i]); return f.hex(); };
 
 if (on('rows')) {
-  const ids = new Set(), sign = new Set(), towns = ['onion', 'church', 'dome', 'stave', 'pagoda', 'mosque', 'tower', 'windmill', 'longhouse'], mids = ['well', 'oak', 'cross', 'fount', 'gate'];
+  const ids = new Set(), sign = new Set(), towns = ['tower', 'windmill', 'longhouse'], mids = ['well', 'oak', 'post', 'fount', 'gate'];
   for (const v of VERN) {
     ok('rows', !ids.has(v.id), v.id + ' twice'); ids.add(v.id); ok('rows', !sign.has(v.e), v.id + ' has the sign of another'); sign.add(v.e);
     for (const c in v.cu) ok('rows', CULT.some(C => C.id === c && (C.kd ? C.kd[0] : 1)), v.id + ' of culture ' + c + ' that has no villages');
@@ -58,8 +59,8 @@ if (on('choice')) {
 
 if (on('old')) {
   const OLD = {
-    'slavic 0 3': '647f3977', 'fjord 0 7': '87478577', 'tuscan 0 11': '609557c3', 'kraal 0 5': 'ab9c0e37', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
-    'slavic 1 3': '1478219f', 'svea 1 7': '9a3aae95',
+    'slavic 0 3': 'c300f3de', 'fjord 0 7': 'ad6b5bc6', 'tuscan 0 11': 'e589fd5f', 'kraal 0 5': 'f43d4e32', 'stilts 0 3': '35481943', 'cotswold 0 9': '99d872b3',
+    'slavic 1 3': 'bef01f24', 'svea 1 7': '9a3aae95',
   };
   for (const [cu, seed, kind] of [['slavic', 3, 0], ['fjord', 7, 0], ['tuscan', 11, 0], ['kraal', 5, 0], ['stilts', 3, 0], ['cotswold', 9, 0], ['slavic', 3, 1], ['svea', 7, 1]]) {
     const C = CULT.find(c => c.id === cu), id = [cu, kind, seed].join(' '), h = hash(make({ style: C.f, cu, seed, kind, b: Math.max(0, C.bio.findIndex(b => b >= 2)) }, 144));
@@ -108,7 +109,7 @@ for (const v of VERN) {
   }
   if (!only) ok('walk', all >= 3 * SEEDS.length, `${v.id}: ${all} houses and shops in ${SEEDS.length} villages`);
   if (v.id === 'izba' && on('rus')) {
-    ok('rus', seen.tent >= 1, 'no tent church in the villages of log houses'); ok('rus', seen.tyn >= 4, `palisades: ${seen.tyn}`); ok('rus', seen.crane >= 1, 'no sweep over a well');
+    ok('rus', seen.tent >= 1, 'no watchtower with a tent roof in the villages of log houses'); ok('rus', seen.tyn >= 4, `palisades: ${seen.tyn}`); ok('rus', seen.crane >= 1, 'no sweep over a well');
     ok('rus', seen.ends >= seen.houses * .8, `the logs of ${seen.ends} houses of ${seen.houses} stand out at the corners`); ok('rus', seen.heads >= seen.houses * .8, `carved heads on ${seen.heads} houses of ${seen.houses}`);
   }
 }

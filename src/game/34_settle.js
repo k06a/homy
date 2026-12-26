@@ -41,16 +41,16 @@ const ST_STYLES = {
     road: [5, '#8b867e'], walk: [5, '#a39c8f'], plaza: [3, '#b8ae9c'], path: [12, '#8a7355'], sw: 2, win: [7, 3, 4, 6], fh: 14, F: [3, 5, 2, 3], row: 1, wallP: .5, wallC: [5, '#8f8b85'], lm: 'tower', chim: 1, awn: 1,
     names: [['Alten', 'Stein', 'Rosen', 'Wald', 'Linden', 'Königs', 'Grün', 'Neu'], ['burg', 'dorf', 'heim', 'stadt', 'feld', 'bach', 'berg', 'au']] },
   medit: { e: '🏛️', kinds: [1, 1, 1], walls: [[0, '#f7f3ea'], [0, '#f4ecd8'], [0, '#f1e0c4'], [0, '#f6e7d0'], [0, '#ffffff']], w2: [0, '#2f6fb0'], acc: 8, roofs: [[11, '#c8693e'], [11, '#b85a34'], [11, '#d07a4a']], rt: ['hip', 'flat', 'flat', 'gable'], k: .5, o: 1,
-    road: [5, '#cfc3a4'], walk: [3, '#e0d6bc'], plaza: [3, '#e6dcc6'], path: [13, '#d6c79c'], sw: 2, win: [8, 3, 4, 6], fh: 14, F: [2, 4, 1, 2], row: 1, wallP: .25, wallC: [5, '#d8cdb0'], lm: 'dome', awn: 1,
-    names: [['San ', 'Porto ', 'Villa ', 'Monte ', 'Costa ', 'Santa '], ['Bianco', 'Sole', 'Marina', 'Olivo', 'Azzurro', 'Limone', 'Stella']] },
+    road: [5, '#cfc3a4'], walk: [3, '#e0d6bc'], plaza: [3, '#e6dcc6'], path: [13, '#d6c79c'], sw: 2, win: [8, 3, 4, 6], fh: 14, F: [2, 4, 1, 2], row: 1, wallP: .25, wallC: [5, '#d8cdb0'], lm: 'palace', awn: 1,
+    names: [['Valle ', 'Porto ', 'Villa ', 'Monte ', 'Costa ', 'Riva '], ['Bianco', 'Sole', 'Marina', 'Olivo', 'Azzurro', 'Limone', 'Stella']] },
   nordic: { e: '🛖', kinds: [1, 1, 1], walls: [[19, '#a8382c'], [19, '#b8402f'], [19, '#d9a53a'], [19, '#3d6a8a'], [19, '#e8e2d2'], [19, '#5a7a5a'], [19, '#8a2f2a']], w2: [0, '#f4f1e8'], acc: 2, roofs: [[11, '#3a3d44'], [11, '#2f3338'], [11, '#4a4038']], rt: ['gable'], k: 1.5, o: 1,
     road: [12, '#8c8478'], walk: [5, '#a8a49c'], plaza: [5, '#9c9890'], path: [12, '#8c8478'], sw: 0, win: [8, 3, 4, 6], fh: 14, F: [2, 3, 1, 2], row: 0, wallP: 0, lm: 'longhouse', chim: 1,
     names: [['Fjell', 'Sno', 'Bjorn', 'Ulv', 'Gran', 'Is', 'Nord', 'Elg'], ['vik', 'by', 'stad', 'nes', 'dal', 'heim', 'fjord']] },
-  asian: { e: '⛩️', kinds: [1, 1, 1], walls: [[0, '#f3eee0'], [0, '#efe8d6'], [2, '#6a4630'], [2, '#7a5234'], [0, '#e9e2cf']], w2: [2, '#3a2a20'], acc: 9, roofs: [[11, '#3a4048'], [11, '#2f4a4a'], [11, '#40484a'], [11, '#31506a']], rt: ['hip'], k: .7, o: 3, lift: 1,
-    road: [5, '#b5b0a4'], walk: [5, '#c9c4b8'], plaza: [13, '#d8cfb8'], path: [13, '#cfc6ae'], sw: 2, win: [6, 4, 3, 8], fh: 13, F: [2, 3, 1, 2], row: 0, wallP: .35, wallC: [0, '#efe8d6'], lm: 'pagoda',
+  asian: { e: '🎋', kinds: [1, 1, 1], walls: [[0, '#f3eee0'], [0, '#efe8d6'], [2, '#6a4630'], [2, '#7a5234'], [0, '#e9e2cf']], w2: [2, '#3a2a20'], acc: 9, roofs: [[11, '#3a4048'], [11, '#2f4a4a'], [11, '#40484a'], [11, '#31506a']], rt: ['hip'], k: .7, o: 3, lift: 1,
+    road: [5, '#b5b0a4'], walk: [5, '#c9c4b8'], plaza: [13, '#d8cfb8'], path: [13, '#cfc6ae'], sw: 2, win: [6, 4, 3, 8], fh: 13, F: [2, 3, 1, 2], row: 0, wallP: .35, wallC: [0, '#efe8d6'], lm: 'drum',
     names: [['Saku', 'Hana', 'Yama', 'Kawa', 'Take', 'Momi', 'Tsuki', 'Kiri'], ['mura', 'machi', 'shima', 'zato', 'hara', 'saki', 'no']] },
-  adobe: { e: '🕌', kinds: [1, 1, 1], walls: [[0, '#d9b98a'], [0, '#cfa878'], [0, '#e0c59a'], [0, '#c79a6a'], [0, '#e6d2a8']], w2: [2, '#6a4a30'], acc: 7, roofs: [], rt: ['flat', 'flat', 'flat', 'dome'], k: 1, o: 0,
-    road: [13, '#d2bd8c'], walk: [5, '#c9b27a'], plaza: [5, '#c9b27a'], path: [13, '#d2bd8c'], sw: 0, win: [9, 2, 6, 4], fh: 13, F: [2, 4, 1, 2], row: 1, wallP: .5, wallC: [0, '#cfa878'], lm: 'dome', awn: 1,
+  adobe: { e: '🐪', kinds: [1, 1, 1], walls: [[0, '#d9b98a'], [0, '#cfa878'], [0, '#e0c59a'], [0, '#c79a6a'], [0, '#e6d2a8']], w2: [2, '#6a4a30'], acc: 7, roofs: [], rt: ['flat', 'flat', 'flat', 'dome'], k: 1, o: 0,
+    road: [13, '#d2bd8c'], walk: [5, '#c9b27a'], plaza: [5, '#c9b27a'], path: [13, '#d2bd8c'], sw: 0, win: [9, 2, 6, 4], fh: 13, F: [2, 4, 1, 2], row: 1, wallP: .5, wallC: [0, '#cfa878'], lm: 'palace', awn: 1,
     names: [['Al ', 'Bab ', 'Dar ', 'Qasr ', 'Wadi ', 'Bir '], ['Zahra', 'Nur', 'Rimal', 'Wahat', 'Safir', 'Qamar', 'Najm']] },
   modern: { e: '🏙️', kinds: [0, 1, 1], walls: [[6, '#e9ecef'], [6, '#d2d8de'], [0, '#c9ccd2'], [0, '#f4f4f2'], [6, '#b8c0c8'], [7, '#3d4450'], [0, '#e6dfd0']], w2: [7, '#3d4450'], acc: 3, roofs: [[6, '#8d8f92'], [6, '#6f7378']], rt: ['flat'], k: 1, o: 0,
     road: [6, '#4b4d52'], walk: [3, '#c9c4b8'], plaza: [3, '#d8d4cc'], path: [6, '#6a6c70'], sw: 3, lines: 1, win: [6, 4, 3, 8], fh: 14, F: [8, 22, 2, 5], row: 0, wallP: 0, lm: 'tower',
@@ -426,9 +426,7 @@ const Settle = {
         for (let y = a; y <= b; y++) put(x, yr - drop + y + up, z, v.rid);
       } else if (rt === 'dome') {
         const dd = Math.hypot(x - cx, z - cz); if (ins && !edge) put(x, yr - 1, z, v.sl);
-        if (v.on) {
-          const H = Math.round(dr * 3.2); for (let y = 0; y < H; y++) { const t = y / H, r = t < .12 ? dr * .72 : t < .62 ? dr * (.72 + .5 * Math.sin((t - .12) / .5 * Math.PI)) * (1 - (t - .12) * .35) : dr * .6 * Math.pow(1 - (t - .62) / .38, 1.5); if (dd <= r && dd > r - 1.6) put(x, yr + y, z, t < .12 ? v.wl : v.rid); } if (dd < .8) for (let y = H; y < H + 5; y++) put(x, yr + y, z, v.w2);
-        } else if (dd <= dr) { const a = Math.sqrt(dr * dr - dd * dd), b = dd + 1 <= dr ? Math.sqrt(dr * dr - (dd + 1) * (dd + 1)) : 0; for (let y = Math.floor(b); y <= Math.floor(a); y++) put(x, yr + y, z, v.rid); }
+        if (dd <= dr) { const a = Math.sqrt(dr * dr - dd * dd), b = dd + 1 <= dr ? Math.sqrt(dr * dr - (dd + 1) * (dd + 1)) : 0; for (let y = Math.floor(b); y <= Math.floor(a); y++) put(x, yr + y, z, v.rid); }
         else if (edge) put(x, yr, z, v.wl);
       }
     }

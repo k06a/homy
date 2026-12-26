@@ -871,7 +871,7 @@ yield 'urban';
           if (SEE) { const w0 = look(i, v, d0); if (w0 >= DOOR_SEE * 100000) continue; let bw = w0; for (const k of sides) { const w = look(i, v, k); if (see(w) > see(bw) || d != null && w > bw) { bw = w; d = k; } } if (d == null) continue; }
           else {
             const o = open(i, v, d0), A = TURN && !b.vols.some(w => w.F && w.F.pr) ? ahead(v) : null; if (o && !(A && A[d0] > Math.min(...A) + DOOR_NEAR)) continue;   // (a house with a porch keeps its door under it)
-            const into = k => { const q = OWN && at(v, k, flen(v, k) >> 1, 2); return OWN && q >= 0 && occ[q] === i + 1; };   // (the tower of a church does not turn its door into the nave)
+            const into = k => { const q = OWN && at(v, k, flen(v, k) >> 1, 2); return OWN && q >= 0 && occ[q] === i + 1; };   // (a tower does not turn its door into the hall it stands before)
             for (const k of sides) if ((d == null || A && A[k] < A[d]) && open(i, v, k) && !into(k)) d = k;
             if (d == null || o && (A[d] >= A[d0] - DOOR_NEAR || see(look(i, v, d)) < DOOR_SEE / 2 || GATE && fenced(v, d))) continue; }   // (nor does it open onto the fence of its own yard)
           const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
@@ -998,39 +998,12 @@ yield 'urban';
         { const a = front(r, dir, u0, 0), b = front(r, dir, u0 + n * GAR_PIT, wide); row.fc = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
         P.grow.push(row);
       },
-      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm] || Vern.LM[st.lm].size; },
-      // the landmark next to the main square
+      lmSize() { return ({ tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm] || Vern.LM[st.lm].size; },
+      // the landmark next to the main square: a common house of the people of the place (Vern.LM, 36_vern.js) or a work of theirs
       landmark(r0) {
-        const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [];
-        if (Vern.LM[st.lm]) return Vern.lmBuild(st.lm, { vol, box, build, I, rnd, P, st, K: this.K }, r);
-        const tw = (w, back, y0, h, o) => { const p = front(r, dir, (flen(r, dir) - w) >> 1, -back), q = front(r, dir, ((flen(r, dir) - w) >> 1) + w - 1, -back - w + 1); return vol(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), y0, h, o); };
-        const stone = I.stone, lm = st.lm;
-        if (lm === 'church') {
-          vols.push(vol(r.x0 + (dir & 1 ? 0 : 6), r.z0 + (dir & 1 ? 6 : 0), r.x1 - (dir & 1 ? 0 : 6), r.z1 - (dir & 1 ? 6 : 0), 0, 28, { wl: stone, acc: 5, w2: stone, fh: 28, wp: 9, ww: 3, ws: 7, wh: 14, rt: 'gable', rid: roofId(), k: 1.4, o: 1, slab: 0, gx: dir & 1 ? 1 : 0, fl: I.plaza }));
-          vols.push(tw(16, 0, 0, Math.min(LIM - 50, 78), { wl: stone, acc: 2, w2: stone, fh: 26, wp: 8, ww: 2, ws: 12, wh: 8, rt: 'hip', rid: I.dark, k: 3.2, o: 1, slab: 0, door: dir, dw: 3, fl: I.plaza }));
-        } else if (lm === 'onion') {
-          const wh = I.white, dm = rnd.pick([I.gold, P.L.bid(MAT.metal, '#3a6ab8'), P.L.bid(MAT.metal, '#3a8a5a')]), mx = r.x0 + (dir & 1 ? 0 : 6), mz = r.z0 + (dir & 1 ? 6 : 0), Mx = r.x1 - (dir & 1 ? 0 : 6), Mz = r.z1 - (dir & 1 ? 6 : 0);
-          vols.push(vol(mx, mz, Mx, Mz, 0, 24, { wl: wh, acc: 2, w2: I.w2, fh: 24, wp: 8, ww: 2, ws: 9, wh: 10, rt: 'gable', rid: rnd.pick(I.roofs.length ? I.roofs : [I.dark]), k: .9, o: 1, slab: 0, gx: dir & 1 ? 1 : 0, fl: I.plaza }));
-          const ccx = (mx + Mx) >> 1, ccz = (mz + Mz) >> 1; vols.push(vol(ccx - 6, ccz - 6, ccx + 6, ccz + 6, 24, 14, { wl: wh, acc: 2, w2: I.w2, fh: 14, wp: 6, ww: 2, ws: 5, wh: 6, rt: 'dome', on: 1, rid: dm, slab: 0, par: 0 }));
-          const th = Math.min(LIM - 30, 56); vols.push(tw(12, 0, 0, th, { wl: wh, acc: 2, w2: I.w2, fh: 14, wp: 6, ww: 2, ws: 5, wh: 6, rt: 'dome', on: 1, rid: dm, slab: 0, door: dir, dw: 2, fl: I.plaza, par: 0 }));
-          const ty = 38 + Math.round(6.5 * 3.2); box(ccx, ty, ccz, ccx, ty + 5, ccz, I.gold);
-        } else if (lm === 'dome') {
-          vols.push(vol(r.x0 + 4, r.z0 + 4, r.x1 - 4, r.z1 - 4, 0, 30, { wl: I.white, acc: 8, fh: 30, wp: 9, ww: 3, ws: 8, wh: 12, rt: 'dome', rid: I.w2, slab: 0, door: dir, dw: 3, fl: I.plaza }));
-          const p = front(r, dir, 0, -11); vols.push(vol(Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)), Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)), Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)) + 11, Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)) + 11, 0, Math.min(LIM - 30, 72), { wl: I.white, acc: 8, fh: 18, wp: 6, ww: 2, ws: 8, wh: 6, rt: 'hip', rid: rnd.pick(I.roofs), k: .9, o: 1, slab: 0 }));
-        } else if (lm === 'stave') {
-          const wood = I.dark2;
-          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : Vern.skirt(P), slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
-        } else if (lm === 'pagoda') {
-          const n = rnd.int(3, 5);
-          for (let i = 0, y = 0; i < n; i++) { const ins = i * 4 + 3; vols.push(vol(r.x0 + ins, r.z0 + ins, r.x1 - ins, r.z1 - ins, y, 13, { wl: I.red, acc: 9, fh: 13, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: rnd.pick(I.roofs), k: .6, o: 4, lift: 1, cap: i === n - 1 ? 999 : 4, door: i ? -1 : dir, dw: 3 })); y += 13; }
-          const top = n * 13 + Math.round((lx / 2 - (n - 1) * 4 - 3 + 4) * .6); box(cx, top - 2, cz, cx, top + 10, cz, I.gold);
-        } else if (lm === 'mosque') {
-          const wl = rnd.pick(I.walls);
-          vols.push(vol(r.x0 + 10, r.z0 + 10, r.x1 - 10, r.z1 - 10, 0, 26, { wl, acc: 2, w2: I.white, fh: 26, wp: 8, ww: 3, ws: 7, wh: 11, rt: 'dome', rid: rnd() < .5 ? I.gold : I.teal, slab: 0, door: dir, dw: 3, fl: I.plaza, par: 3 }));
-          for (const [mx, mz] of rnd() < .5 ? [[r.x0, r.z0], [r.x1 - 7, r.z1 - 7]] : [[r.x0, r.z1 - 7], [r.x1 - 7, r.z0], [r.x0, r.z0], [r.x1 - 7, r.z1 - 7]]) {
-            const h = Math.min(LIM - 20, 76); vols.push(vol(mx, mz, mx + 7, mz + 7, 0, h, { wl, acc: 0, gl: 0, fh: h, rt: 'dome', rid: I.gold, slab: 0, par: 0 })); box(mx - 1, h - 14, mz - 1, mx + 8, h - 13, mz + 8, I.white);
-          }
-        } else if (lm === 'tower') {
+        const r = W(r0), dir = r.dir, fh = st.fh, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [], lm = st.lm;
+        if (Vern.LM[lm]) return Vern.lmBuild(lm, { vol, box, build, I, rnd, P, st, K: this.K, roofId }, r);
+        if (lm === 'tower') {
           const F = clamp(rnd.int(30, 46), 8, Math.floor((LIM - 40) / fh)); this.highrise(r, F, rnd.pick(I.walls)); return;
         } else if (lm === 'factory') {
           const wl = rnd.pick(I.walls);

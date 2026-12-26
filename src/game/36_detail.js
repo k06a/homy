@@ -8,7 +8,7 @@
 //   · the rain: a gutter along every eaves that is not a party wall, a downpipe from it to the ground at the corner (one per 12 m of
 //     eaves, the run a 68 mm pipe drains; a pipe of an upper mass ends on the roof under it, and there is none where it would hang in
 //     the air); a flat roof behind a parapet drains through its back wall; an adobe roof through wooden spouts (canales) that stand
-//     out of the parapet; under the lifted corners of a temple roof hang rain chains (kusari-doi);
+//     out of the parapet; under the lifted corners of a roof of the East hang rain chains (kusari-doi);
 //   · the roof: a ridge course over a gable roof, roof windows in a slope that is steep enough to live under, and on a flat roof
 //     behind a parapet what the flats under it need (vent pipes, air conditioners, a dish, a roof light, a hatch), never under another
 //     mass of the building;

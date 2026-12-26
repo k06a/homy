@@ -3,8 +3,8 @@
 //   · it exists, and where it stands keeps its rules: its biome or habitat, dry or level ground, off roads, out of settlements, airports and
 //     the home lot and street, not on a field;
 //   · its voxels are there: the signature blocks of the kind (mushroom caps on the ring, the cone of the anthill, the pile of the cairn,
-//     standing stones and the altar, water in the well, walls and a doorway of the ruin, embers of the campfire, warm water of the spring,
-//     the hull and stem post of the wreck, the posts and top beam of the torii);
+//     standing stones and the one in the middle, water in the well, walls and a doorway of the ruin, embers of the campfire, warm water of the spring,
+//     the hull and stem post of the wreck, the ring of the moon gate and its open middle);
 //   · nothing it draws floats (pieces of solid blocks with its blocks in them that touch neither the ground nor the side of the box).
 // And for all: the same seed gives the same things in a fresh copy of the game (a pure function of the seed and the cell), old worlds
 // (gw 42) get none, and the cost per grid cell once the land around is known.
@@ -28,7 +28,7 @@ for (const [wi, w] of lands.entries()) {
     T.at(o.x, o.z); const b = T.b, m = T.m, f = T.f;
     ok(!T.crop(o.x, o.z, b, m, f), `${at}: on a field`);
     ok(T.h >= W.WL0 - 8, `${at}: under water (h ${T.h.toFixed(1)})`);
-    if (o.kind === 'torii') ok(b === 5, `${at}: a torii outside the sakura lands (biome ${b})`);
+    if (o.kind === 'moongate') ok(b === 5, `${at}: a moon gate outside the sakura lands (biome ${b})`);
     if (o.kind === 'wreck') ok(T.sand, `${at}: a wreck not on a beach`);
     if (o.kind === 'spring') ok(b === 1 || m > .32, `${at}: a hot spring neither in the snow nor in the mountains`);
     if (o.kind === 'ants') ok(f > .45 && m <= .32, `${at}: an anthill out of the forest (f ${f.toFixed(2)})`);
@@ -51,7 +51,7 @@ const CHECK = {
   ants(o, L, p) { let t = 0; for (let y = o.y; y < o.y + 8; y++) { const v = id(L, o.x, y, o.z); if (v === p.ant || v === p.ant2) t = y; } return t >= o.y + 3 || `the cone is ${t - o.y} cells tall`; },
   cairn(o, L, p) { let n = 0; for (let y = o.y; y < o.y + 12; y++) if (p.cs.includes(id(L, o.x, y, o.z))) n++; return n >= o.n - 1 || `${n} stones piled at the centre, ${o.n} expected`; },
   henge(o, L, p) { let up = 0; for (const s of o.parts) if (!s[4]) { let t = 0; for (let y = o.y; y < o.y + 16; y++) if (p.st.includes(id(L, o.x + s[0], y, o.z + s[1]))) t = y; if (t >= o.y + 7) up++; }
-    const alt = id(L, o.x, o.y + 1, o.z) === p.slab; return up >= 5 && alt || `${up} standing stones, altar ${alt}`; },
+    const alt = id(L, o.x, o.y + 1, o.z) === p.slab; return up >= 5 && alt || `${up} standing stones, middle stone ${alt}`; },
   well(o, L, p) { const w = id(L, o.x, o.y - 3, o.z) === p.well, air = id(L, o.x, o.y, o.z) === 0, rim = p.st.includes(id(L, o.x + 2, o.y + 2, o.z)) || p.st.includes(id(L, o.x, o.y + 2, o.z + 2)), bk = id(L, o.x, o.y + 4, o.z) === p.buck;
     return w && air && rim && bk || `water ${w}, open shaft ${air}, rim ${rim}, bucket ${bk}`; },
   ruin(o, L, p) { let n = 0; for (let z = o.z - 17; z <= o.z + 17; z++) for (let x = o.x - 17; x <= o.x + 17; x++) for (let y = o.y - 2; y < o.y + 20; y++) if (p.wall.includes(id(L, x, y, z))) n++;
@@ -60,8 +60,9 @@ const CHECK = {
   camp(o, L, p) { for (let y = o.y - 2; y < o.y + 3; y++) if (id(L, o.x, y, o.z) === p.ember) return true; return 'no embers at the centre'; },
   spring(o, L, p) { const w = id(L, o.x, o.y - 1, o.z) === p.hot && id(L, o.x, o.y - 3, o.z) === p.hot, c = id(L, o.x, o.y - 4, o.z) === p.crust; return w && c || `warm water ${w}, crust under it ${c}`; },
   wreck(o, L, p) { let n = 0; for (let z = o.z - 17; z <= o.z + 17; z++) for (let x = o.x - 17; x <= o.x + 17; x++) for (let y = o.y - 4; y < o.y + 12; y++) { const v = id(L, x, y, z); if (v === p.hull || v === p.hull2) n++; } return n >= 80 || `${n} hull blocks`; },
-  torii(o, L, p) { const dc = [1, 0, -1, 0][o.d], ds = [0, 1, 0, -1][o.d]; let posts = 0; for (const u of [-4, 4]) if (id(L, o.x + u * dc, o.y + 12, o.z + u * ds) === p.red) posts++;
-    const top = id(L, o.x, o.y + 13, o.z) === p.blk; return posts === 2 && top || `${posts} posts reach the top beam, kasagi ${top}`; },
+  moongate(o, L, p) { const dc = [1, 0, -1, 0][o.d], ds = [0, 1, 0, -1][o.d], at = (u, y) => id(L, o.x + u * dc, o.y + y, o.z + u * ds); let ring = 0, shut = 0;
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, c = Math.cos(a), h = Math.sin(a); if (at(Math.round(c * 6), 5 + Math.round(h * 6)) || 5 + Math.round(h * 6) < 0) ring++; if (h > -.6 && at(Math.round(c * 4), 5 + Math.round(h * 4))) shut++; }
+    for (let y = 3; y < 10; y++) if (at(0, y)) shut++;   // (a flower may stand on its sill) return ring === 24 && !shut || `${ring} of 24 places of the ring are stone, ${shut} of its opening are shut`; },
 };
 for (const k of KINDS) {
   const l = found[k] || []; if (!ok(l.length > 0, `${k}: not one in the worlds of the list`)) continue;

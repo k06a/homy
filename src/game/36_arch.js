@@ -428,7 +428,7 @@ Arch.G = {
         [['house', 1, { n: [1, 2], fa: 'no', roof: ['ef', 'gf'], k: [1.2, 1.5], fg: [5, 9], hw: [24, 34], hd: [20, 28], gard: 4, porch: .5, chim: 1, wing: .4 }]],
       ] },
     // a mountain village: broad chalets under low roofs with deep eaves, a stone ground floor, wooden balconies full of flowers
-    { st: { k: .6, o: 3, roofs: [[11, '#5a4a3c'], [11, '#6a5a4a'], [5, '#6a6a70']], lm: 'church' }, walls: [[0, '#f1ece0'], [2, '#7a5234'], [2, '#8b5f3d'], [0, '#ece4d0'], [2, '#6a4630']], tr: [[2, '#4a3324'], [2, '#5a3a22']], ac: [[2, '#2f5a3a'], [2, '#7a2a2a'], [2, '#4a3324']], gm: [[5, '#a39c8f'], [5, '#b8ae9c'], [0, '#f1ece0']],
+    { st: { k: .6, o: 3, roofs: [[11, '#5a4a3c'], [11, '#6a5a4a'], [5, '#6a6a70']], lm: 'hall' }, walls: [[0, '#f1ece0'], [2, '#7a5234'], [2, '#8b5f3d'], [0, '#ece4d0'], [2, '#6a4630']], tr: [[2, '#4a3324'], [2, '#5a3a22']], ac: [[2, '#2f5a3a'], [2, '#7a2a2a'], [2, '#4a3324']], gm: [[5, '#a39c8f'], [5, '#b8ae9c'], [0, '#f1ece0']],
       fa: { ch: { wp: 7, ww: 3, ws: 4, wh: 5, sh: 1, bk: 4, bc: 1, bd2: 3, fb: .6, vg: 1 } },
       ty: [
         [['house', 1, { n: [3, 3], fa: 'ch', roof: 'gf', k: [.55, .7], ov: 3, gm: 1, fg: [3, 5], hw: [32, 42], hd: [28, 36], chim: 2, shop: .5 }]],
@@ -464,7 +464,7 @@ Arch.G = {
         [['stack', 1, { n: [1, 2], fa: 'ad', wr: 1 }]],
       ] },
     // a town of tower houses: tall narrow houses of dark earth, every window in a white frame, white bands and battlements
-    { st: { lm: 'mosque' }, walls: [[0, '#b0825a'], [0, '#a07450'], [0, '#bc8e64'], [0, '#96684a'], [0, '#c49a70']], tr: [[0, '#f4f1e8']], ac: [[2, '#2f6a6a'], [2, '#6a4a30']], arcT: 0,
+    { st: { lm: 'khan' }, walls: [[0, '#b0825a'], [0, '#a07450'], [0, '#bc8e64'], [0, '#96684a'], [0, '#c49a70']], tr: [[0, '#f4f1e8']], ac: [[2, '#2f6a6a'], [2, '#6a4a30']], arcT: 0,
       fa: { ye: { wp: 6, ww: 2, ws: 4, wh: 6, ts: 4, th: 7, fr: 3, bd: 1, ar: 1, cm: 2 } },
       ty: [
         [['row', 1, { n: [4, 6], uw: [16, 21], fa: 'ye', roof: 'flat', par: 2, mer: 1, shop: .5, aw: 1, wr: 1, pwE: 1, back: 8, pid: 0 }]],
@@ -536,7 +536,7 @@ Arch.G = {
         [['house', 1, { n: [1, 1], fa: 'tp', roof: ['hip', 'gf'], k: [1.2, 1.6], ov: 2, st: 7, fg: [9, 12], hw: [22, 32], hd: [18, 26], beds: 0, treeP: .9 }]],
       ] },
     // a colonial port: pastel board houses with tall shuttered doors, galleries on posts over the sidewalk, tin roofs
-    { st: { stilt: 0, k: .6, o: 1, roofs: [[7, '#a8b0b4'], [7, '#b84a3a'], [7, '#5a8a7a'], [7, '#8a9096']], road: [5, '#b8b0a0'], walk: [5, '#c8c0b0'], plaza: [5, '#c8c0b0'], sw: 2, lm: 'church' }, walls: [[19, '#f2c9d0'], [19, '#bfe0d8'], [19, '#f6e3a0'], [19, '#cfe0f2'], [19, '#f4f1e8'], [19, '#f0b890'], [19, '#c8e0a8'], [19, '#e8a8a0']], tr: [[0, '#ffffff']], ac: [[2, '#2f6a6a'], [2, '#34506b'], [2, '#3f6a4a'], [2, '#ffffff']], arcT: 1, nw: 6,
+    { st: { stilt: 0, k: .6, o: 1, roofs: [[7, '#a8b0b4'], [7, '#b84a3a'], [7, '#5a8a7a'], [7, '#8a9096']], road: [5, '#b8b0a0'], walk: [5, '#c8c0b0'], plaza: [5, '#c8c0b0'], sw: 2, lm: 'hall' }, walls: [[19, '#f2c9d0'], [19, '#bfe0d8'], [19, '#f6e3a0'], [19, '#cfe0f2'], [19, '#f4f1e8'], [19, '#f0b890'], [19, '#c8e0a8'], [19, '#e8a8a0']], tr: [[0, '#ffffff']], ac: [[2, '#2f6a6a'], [2, '#34506b'], [2, '#3f6a4a'], [2, '#ffffff']], arcT: 1, nw: 6,
       fa: { cb: { wp: 6, ww: 2, ws: 2, wh: 9, sh: 1, bk: 4, bc: 2, bd2: 3, qn: 1, cm: 2 }, cv: { wp: 7, ww: 3, ws: 3, wh: 7, sh: 1, qn: 1, fr: 1 }, post: { pr: 1, ap: 7, ar: 3 } },
       ty: [
         [['row', 1, { n: [2, 3], uw: [20, 26], fa: 'cb', roof: ['hip', 'ef'], k: [.55, .7], shop: .7, arc: 4, arcF: 'post' }]],

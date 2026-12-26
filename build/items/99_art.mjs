@@ -233,7 +233,7 @@ const ART_LIST = [
   ['kal_classic', 'Калейдоскоп', 'Kaleidoscope', '🌈', 'kal', ['#c8281e', '#d8b040', '#cfeaf7', '#3a5fa8'], 'look', { f: 'k', n: 6 }, 1, 'hpb'],
   ['kal_tri', 'Треугольный калейдоскоп', 'Triangular kaleidoscope', '🔺', 'kal', ['#3a5fa8', '#feae34', '#cfeaf7', '#f77bba'], 'look', { f: 'k', n: 3 }, 2, 'h'],
   ['kal_tele', 'Телейдоскоп', 'Teleidoscope', '🔮', 'kal', ['#2a2a30', '#c9a040', '#cfeaf7', '#7a4ac8'], 'look', { f: 'k', n: 8, ball: 1, L: 9 }, 3, 'hc'],
-  ['kal_bead', 'Калейдоскоп с бусинами', 'Bead kaleidoscope', '📿', 'kal', ['#7a4ac8', '#feae34', '#e43b44', '#4ade80'], 'look', { f: 'k', n: 6, box: 1, fx: 'bead' }, 2, 'hp'],
+  ['kal_bead', 'Калейдоскоп с бусинами', 'Bead kaleidoscope', '💠', 'kal', ['#7a4ac8', '#feae34', '#e43b44', '#4ade80'], 'look', { f: 'k', n: 6, box: 1, fx: 'bead' }, 2, 'hp'],
   ['peri', 'Перископ', 'Periscope', '🪞', 'peri', ['#3fa7f5', '#feae34', '#cfeaf7', '#2a2a30'], 'look', { f: 'r', up: 4 }, 2, 'hp'],
   ['peri_sub', 'Перископ подлодки', 'Submarine periscope', '⚓', 'peri', ['#6a7480', '#2a2a30', '#cfeaf7', '#e43b44'], 'look', { f: 'c', up: 8, z: 3, tall: 1, grid: 1 }, 4, 'ce'],
   ['g3d', 'Очки 3D', '3D glasses', '🕶️', 'glasses', ['#f4f1ea', '#e43b44', '#3fa7f5', '#f4f1ea'], 'look', { f: 'n', fx: '3d' }, 1, 'hsb'],

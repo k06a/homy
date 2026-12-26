@@ -39,7 +39,7 @@ export const blob = (m, c, r, inner, f) => {
 export const leaf = (m, cx, cy, cz, rx, ry, rz, slot, fs, fl) => blob(m, [cx, cy, cz], [rx, ry || rx, rz || rx], 0, (x, y, z, d) => fs != null && d > .6 && (x * 7 + y * 13 + z * 5) % fl === 0 ? [fs, 5] : [slot, 3 + (x * 7 + y * 3 + z * 5) % 3]);
 // a flat pattern (rugs, mats, panels): f(i, k) → [slot, shade] over w × d at height y
 export const flat = (m, w, d, f, y = 0) => m.fn(0, y, 0, w, 1, d, (i, j, k) => f(i, k));
-// a roof with turned-up eaves (pagodas, gates, shrines): tiers of shrinking slabs from y, the lowest one overhangs
+// a roof with turned-up eaves (pavilions, gates, tea houses): tiers of shrinking slabs from y, the lowest one overhangs
 export const eave = (m, x, y, z, w, d, n, slot, up = 1) => {
   for (let i = 0; i < n; i++) m.box(x + i * 2, y + i, z + i * 2, w - i * 4, 1, d - i * 4, slot, i % 2 ? 3 : 4);
   if (up) for (const [a, b] of [[x, z], [x + w - 2, z], [x, z + d - 2], [x + w - 2, z + d - 2]]) m.box(a, y + 1, b, 2, 1, 2, slot, 5);

@@ -48,6 +48,8 @@ Published from `main` by GitHub Pages.
     (`tools/meet.cast.mjs`); where two meet, `Meet.seek` (`src/game/33_meet.js`) searches their joint variants until every
     interest is whole. No "keep N cells off", no filter that deletes what is in the way, no list to pick from; a meeting left
     open is counted by the interests left short ("A meeting is a search by interests").
+12. **The world has no religion**: no house, sign, feast or word of any faith, in no world, old or new (`secular.test`; "The world has
+    no religion").
 
 ## Running things
 

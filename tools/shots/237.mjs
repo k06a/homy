@@ -8,9 +8,9 @@ export default {
   start: [...game(TOWN, 20261139)],
   shots: [
     shot('fachwerk', 'A half-timbered town of the meadows: the region around home builds in this culture, so the next towns look alike but each has its own tint and heights'),
-    shot('medina', 'Over the hills, in the desert: a medina of earth walls, courts and flat roofs, with a mosque by the square'),
+    shot('medina', 'Over the hills, in the desert: a medina of earth walls, courts and flat roofs round the square'),
     shot('cycladic', 'On the coast: a Cycladic town of white cubes with blue shutters and domes'),
-    shot('slavic', 'A Slavic wooden city: log houses with carved white frames, green, red and blue metal roofs, an Orthodox church with onion domes', .62, .42, 2),
+    shot('slavic', 'A Slavic wooden city: log houses with carved white frames, green, red and blue metal roofs, tent roofs over the square', .62, .42, 2),
     shot('nordmod', 'A Scandinavian modern town: white plaster, larch and black boards, flat and steep roofs, big windows'),
   ],
 };

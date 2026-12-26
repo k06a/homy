@@ -15,7 +15,7 @@
 //         the board at the gate, a water tower, a fire pond, a container pad, a shop
 //   al  — allotments (Kleingartenanlage, BKleingG §3: a garden of at most 400 m², an arbour of at most 24 m² that nobody lives in):
 //         narrow paths, hedges and picket fences, the club house with its pub and the car park at the gate
-//   kg  — a kampong: houses on stilts in their yards along narrow lanes (gang), fruit trees, a prayer hall and a warung
+//   kg  — a kampong: houses on stilts in their yards along narrow lanes (gang), fruit trees, a hall where the neighbours meet and a warung
 // THE PLAN (Estate.lay) is a comb: one or more spines (lanes) run from the gate zone into the estate, plots face them from both sides,
 // back to back with the plots of the next spine (or with an alley between them, where the garages are at the back), cross lanes join the
 // spines at the front and the far end; a single spine ends in a turning head with a pocket green beside it. Everything is in metres of the
@@ -588,7 +588,7 @@ const Estate = {
     guard: { hut: 1, wu: 28, wd: 28, mk(E, c, q) { E.hut(c, q, 24, 24, 'tnh', null); } },
     board: { hut: 1, wu: 42, wd: 36, mk(E, c, q) { E.hut(c, q, 38, 32, 'dch', null); } },
     shop: { hut: 1, wu: 42, wd: 40, mk(E, c, q) { E.hut(c, q, 38, 36, 'dch', 'general'); } },
-    hall: { hut: 1, wu: 56, wd: 56, mk(E, c, q) { E.hut(c, q, 50, 50, 'dch', VENUES.chapel ? 'chapel' : null); } },
+    hall: { hut: 1, wu: 56, wd: 56, mk(E, c, q) { E.hut(c, q, 50, 50, 'dch', VENUES.commons ? 'commons' : null); } },
     club: { hut: 1, wu: 66, wd: 52, mk(E, c, q) { E.hut(c, q, 62, 48, c.T.fa === 'dch' ? 'dch' : 'tnh', c.T.lane === 'path' ? 'tavern' : VENUES.gym ? 'gym' : 'cafe'); } },
     car: { wu: 28, wd: g => clamp((g.GZ - 6) / 14 | 0, 3, 5) * 14 + 1, mk(E, c, q) {
       const n = Math.max(3, Math.min(5, (q.w1 - q.w0) / 14 | 0)), r0 = c.F.rc(q.u0, q.w0, q.u1, q.w0 + n * 14, q.face);

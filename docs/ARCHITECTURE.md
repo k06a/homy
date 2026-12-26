@@ -4022,7 +4022,7 @@ Design and migration: `docs/WORLDGEN.md`.
     a centre of order 1, a city on a centre of order 2 and up. Many small places, few large ones: the slope of log size over log rank
     lies near −1 (Zipf 1949, Gabaix 1999).
   - *A hamlet is a place of its own kind, not a small village*: a handful of farmsteads along a lane (row, fork, cross, scatter), no
-    church and no civic buildings (`s.ham`); it is made by the same village generator with its own weights.
+    landmark and no civic buildings (`s.ham`); it is made by the same village generator with its own weights.
   - *A highway is not a new line across the land*: two cities up to `RD_FAR` cells apart with no city nearer to both send their traffic
     along the shortest way over the roads between the places that lie between them, and every road on that way becomes a highway
     (`Roads.trunk`, `Roads.via`; the transport principle of the central places). The net stays the plane net of the neighbours' roads;
@@ -4611,7 +4611,7 @@ houses, as homes lost to the light of the walls).
 
 ### A village is built by its country
 
-A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a cathedral city and a hamlet
+A town is built by its culture (`36_cult.js`), a village by its country: people of one culture build a stone city and a hamlet
 of log houses. Until worlds of `VERN_GW` a village took the houses of the edge of its culture's towns and read as a small town.
 
 **The rule: a style is a row of data, not a generator.** Every village draws a vernacular, a row of `VERN` (`36_vern.js`): the
@@ -4623,11 +4623,11 @@ country needs that the pipeline lacked became an option of the pipeline that any
 
 | need | option | who uses it |
 |---|---|---|
-| a plan that is no rectangle | `sh` round, octagon, ring (`Vern.draw`), `cv` the bulge of its roof | gers, rondavels, beehives, tent churches, tulou |
+| a plan that is no rectangle | `sh` round, octagon, ring (`Vern.draw`), `cv` the bulge of its roof | gers, rondavels, beehives, tent roofs, tulou |
 | a roof that is no plain gable | `gb` gambrel, `sd` saddle, `bb` boards on its edge, `hs` what ends the ridge | barns, rumah gadang, norse halls, izba |
 | a wall that is built of logs | `lg` courses and their ends at the corners, `nl` carved heads of windows | izba, cabin, chalet |
 | a yard | `fen` a fence of `VERN_FEN`, `yard` things of `Vern.THING` by need and chance | every row |
-| a landmark, a middle | `Vern.LM`, `Vern.MID` | tent church, meeting house, kraal; sweep, maypole, ovoo |
+| a landmark, a middle | `Vern.LM`, `Vern.MID` | watch tower, moot hall, kraal; sweep, maypole, poles with ribbons |
 
 - **Neighbours build alike.** The row is drawn by the region of a culture (`Cult.RG`), one village of four draws its own; a share
   `VERN_EST` has no row and is mostly an estate (37_estate.js). A village with a row is never an estate.
@@ -4649,9 +4649,30 @@ country needs that the pipeline lacked became an option of the pipeline that any
 
 `tools/vern.test.mjs` builds every row: the names a row uses exist, regions build alike, the version before is unchanged block for
 block, a walker gets into every building, room and yard, every block is joined to the ground, any two rows differ in at least two
-fifths of what one sees, an Old Russian village has its logs, palisades, carved windows, sweep and tent church, a round wall is
+fifths of what one sees, an Old Russian village has its logs, palisades, carved windows, sweep and watch tower, a round wall is
 closed but for its door and the far record keeps the shape, slots do not stay empty, no tree
 grows through a building.
+
+### The world has no religion
+
+Whoever is born here is at home here: the world takes its residents in by itself, and no house, sign, feast or word of a faith stands
+between them. So the game has none, in any world, old ones too, and nothing new brings one in:
+
+- **What counts**: whatever serves worship, a rite or a feast of a faith. Its houses (of every faith alike), its signs (crosses,
+  crescents, spires that carry them, ritual gates), its feasts and their things, its offices, and the words for them in names of
+  places, items, texts and pictures (emoji), in every language.
+- **What stays**: folklore and history that nobody is asked to believe in (a totem pole, moai, a sphinx, runes, ghosts, a maypole, the
+  spirit of the forest), lanterns and lamps by the names they have at home, a cemetery without signs on its stones.
+- **What stands instead** is the house of the people themselves. The landmark of a place (`Vern.LM`) is its moot hall with a clock, a
+  watch tower, a drum tower, an inn of the caravans, a granary, a mill, the hall of the commune; a town of the living has the
+  «neighbours' house» (`commons`: long tables, a samovar, whoever comes is poured tea) in the forms of its culture.
+- **A thing that goes leaves its place to another**: the heir takes the same lot and throws the dice of the town as often
+  (`q.skip` in `Vern.lmBuild`), so in an old world only the building changes and every house, street and resident stays. An item
+  leaves the same shelf, size and number of colours, and its old name leads to its heir (`OLD_ID`, `src/game/60_lib.js`): saves,
+  books of finds, favourites and guests of an older build find it.
+
+`tools/secular.test.mjs` reads every source, item and text for the words and signs, builds every village style and culture and
+looks for a cross among the blocks of a place, and asks of every old name that its heir stands on the same shelf.
 
 ### Every door and every yard has its way
 
@@ -4688,7 +4709,7 @@ village door opens onto its porch, and the porch is not a wall in the way.
 A house of a village without a porch opens to the way that passes nearest before it (`DOOR_TURN_GW`, gw 143): when all its streets and
 lanes are drawn, the side that sees a way (within 60° of straight ahead) `DOOR_NEAR` cells nearer than the side of the door takes the
 door, where it can be opened and the inside keeps its storeys. Held by `tools/front.test.mjs` (3 doors of 733 look away from their street). A
-door that turns never turns into another part of its own building (`DOOR_OWN_GW`, gw 145: the tower of a church opened into the nave).
+door that turns never turns into another part of its own building (`DOOR_OWN_GW`, gw 145: a tower opened into the hall behind it).
 
 **What belongs to a yard never stands in its way in** (gw 145). The parts of one plot are drawn by one generator, which knows where its
 door is: the gate stands before the door, the building stands clear of the fence, and whatever swings or comes down there keeps the walk
@@ -5001,7 +5022,7 @@ Asked for on 2026-12-03: the houses of the world are to be detailed, all of them
   it, never in the air; a chimney stands on the ridge and ends 1 m over it (a flue near a ridge ends 0.6 m or more above it,
   Approved Document J); nothing of a finish stands in a doorway, in the two cells before it, on a carriageway or inside another
   mass (a course is left out where a taller wing or the house next door stands in it).
-- **What a region builds is a row of a table** (`DETAIL_ST`: gutters, canales of an adobe roof, rain chains of a temple roof,
+- **What a region builds is a row of a table** (`DETAIL_ST`: gutters, canales of an adobe roof, rain chains of an eastern roof,
   what stands on its flat roofs), and the dice of a building are hashes of its own seed: the finish takes nothing from the dice of
   the plan, so a plan with it has the streets, lots and volumes it had without.
 - **It costs what is near.** The finish of a building is a flat list of boxes made when a column near it is first drawn (7 boxes a
