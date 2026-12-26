@@ -5,6 +5,7 @@
 // lives on the device of whoever is at its wheel: when the driver gets out the car goes over to the passenger's device (who stays seated
 // and may move over to the free wheel), a player who takes the free wheel from outside gets it, and whoever stays aboard rides on. Same meeting point and browser set-up as net.test.mjs (in a cloud container
 // the link goes round through the meeting point, as when WebRTC cannot connect). SHOTS=dir also writes pictures from both sides.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -55,7 +56,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 900, h = 700) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
@@ -165,7 +166,7 @@ try {
   await host.evaluate(() => { G.Walk.keys.KeyW = true; });
   let worst = 0, lag = 0;
   for (let t = Date.now(); ;) {
-    const g = await guest.evaluate(() => { const u = G.Walk.ride, D = G.Drive; if (!u) return null; const [a, b] = D.seatAB(u, G.Walk.seat), [x, z] = D.world(u, a, b); return [G.Walk.p.x, G.Walk.p.z, Math.hypot(G.Walk.p.x - x, G.Walk.p.z - z), u.x, u.z]; });
+    const g = await guest.evaluate(() => { const u = G.Walk.ride, D = G.Drive; if (!u) return null; const [a, b] = D.seatAB(u, G.Walk.seat), [x, , z] = D.body(u, a, b, (u.veh.hip + 18) / 4);   /* the head over the seat, leaning with the car: 1.3 cells aside on a verge */ return [G.Walk.p.x, G.Walk.p.z, Math.hypot(G.Walk.p.x - x, G.Walk.p.z - z), u.x, u.z]; });
     assert.ok(g, 'still seated while the car moves'); worst = Math.max(worst, g[2]);
     const h = await host.evaluate(() => [HC.x, HC.z]); lag = Math.max(lag, Math.hypot(h[0] - g[3], h[1] - g[4]));
     if (Math.hypot(h[0] - h0[0], h[1] - h0[1]) > 12 && Math.hypot(g[0] - g0[0], g[1] - g0[1]) > 8) break;

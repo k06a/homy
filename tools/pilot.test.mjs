@@ -7,6 +7,7 @@
 //   vehicles overlap; bur — frames where a car is in the blocks; v — the mean speed of the cars in the physics on the roads, not at a stop or in a car park (the traffic flows);
 //   ms — Town.update per frame with the physics and without.
 // Fails on overlaps or cars in the blocks, a car more than 7 cells (more than a lane) off its way, no car in the physics at all, or standing traffic.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
@@ -19,17 +20,18 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
 let bad = 0, phyAll = 0;
 for (const seed of SEEDS) {
-  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await undrawn(page); await page.setViewport({ width: 400, height: 300 });
   page.on('pageerror', e => { console.log('[pageerror]', e.message); bad = 1; });
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, TOWN, seed);
   await page.waitForFunction('G.Lib.done && G.Lib.loaded >= G.Lib.total', { timeout: 0, polling: 1000 }); await sleep(3000);
   await page.evaluate(() => G.Game.play()); await page.waitForFunction('!!G.Walk.w && G.Town.ready()', { timeout: 0, polling: 500 }); await sleep(4000);
+  await page.evaluate(() => { G.Bake.soft = make => make(); });   // the traffic runs inside one call, where no worker can answer: a car is made at once (else none came on a slow machine)
   const pts = await page.evaluate(() => { const p = G.Walk.p, N = G.Town.net(), out = [['house', p.x, p.z]]; if (N) out.push(['junction', N.kx, (N.zo + N.zi) / 2], ['avenue', N.kx, N.cz + N.a.rr + 60]); return out; });
   for (const [name, x, z] of pts) {
     // the land around the watcher is made by the workers of the game while it runs: wait until it is there
     await page.evaluate((x, z) => { const W = G.Walk, w = W.w, p = W.p; W.keep = [x, z]; p.x = x; p.z = z; p.y = w.T.at(Math.floor(x), Math.floor(z)) + 30; p.fly = true; p.vy = 0; }, x, z);
-    await page.waitForFunction((x, z) => { const T = G.Town, p = G.Walk.p; p.x = x; p.z = z; p.vy = 0; let n = 0; for (let a = 0; a < 16; a++) for (const d of [40, 90, 140]) n += T.loaded(x + Math.cos(a / 16 * 6.283) * d, z + Math.sin(a / 16 * 6.283) * d); return n >= 44; }, { timeout: 120000, polling: 500 }, x, z).catch(() => console.log('  (the land did not load in time)'));
+    await page.waitForFunction((x, z) => { const T = G.Town, p = G.Walk.p; p.x = x; p.z = z; p.vy = 0; let n = 0; for (let a = 0; a < 16; a++) for (const d of [40, 90, 140]) n += T.loaded(x + Math.cos(a / 16 * 6.283) * d, z + Math.sin(a / 16 * 6.283) * d); return n >= 44; }, { timeout: process.env.GITHUB_ACTIONS ? 480000 : 120000, polling: 500 }, x, z).catch(() => console.log('  (the land did not load in time)'));
     const r = await page.evaluate((x, z, SEC) => {
       const W = G.Walk, T = G.Town, D = G.Drive, Pi = G.Pilot, w = W.w, p = W.p;
       const run = (R, n) => {

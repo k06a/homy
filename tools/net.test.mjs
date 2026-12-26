@@ -4,6 +4,7 @@
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
 // BG_ONLY=1 stops after the hidden tab check. SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -68,7 +69,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 900, h = 700) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
@@ -147,8 +148,9 @@ try {
   // hold is counted, the things outside the lots a device furnished itself)
   const things = `(()=>{ const w = G.Walk.w, lots = [...w.popped].map(i => w.slot(i)), own = x => !lots.some(s => x >= s.x0 && x < s.x0 + s.sx); return w.insts.filter(i => i && own(i.x)).length + (G.Walk.pending || []).filter(s => own(s[1])).length; })()`;
   const sum = `(()=>{ G.Grass.heal(); const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
-    for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) for (const a of w.col(cx, cz).ch) { if (typeof a === 'number') h = Math.imul(h ^ pk(a), 16777619); else for (let i = 0; i < 4096; i += 3) h = Math.imul(h ^ pk(a[i]), 16777619) ^ (h >>> 13); }
+    for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) for (const a of w.raw(w.col(cx, cz)).ch) { if (typeof a === 'number') h = Math.imul(h ^ pk(a), 16777619); else for (let i = 0; i < 4096; i += 3) h = Math.imul(h ^ pk(a[i]), 16777619) ^ (h >>> 13); }
     return [w.seed, h, ${things}]; })()`;
+  for (const p of [host, guest]) await until(p, '(()=>{ for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) if (!G.Town.loaded(cx * 16 + 8, cz * 16 + 8)) return false; return !(G.Walk.pending || []).length; })()', 'the land round the house');
   const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);
   assert.deepEqual(wg, wh, 'seed, voxels around the house and furniture match');
   assert.equal(await guest.evaluate(() => G.Save.id), null, 'a guest world is not written among the guest\'s own worlds');
@@ -216,9 +218,9 @@ try {
   await same('the traffic is the same after all that', 2);
   }
   // the animals: the same ones at the same places, going to the same places
-  const zoo = p => p.evaluate(() => G.Fauna.list.filter(c => !c.aq && !c.surfer).map(c => [G.Net.faId(c), c.it.id, Math.round(c.x), Math.round(c.z), c.go ? Math.round(c.tx) : 0, c.go ? Math.round(c.tz) : 0, c.in ? 1 : 0]));
+  const zoo = p => p.evaluate(() => G.Fauna.list.filter(c => !c.aq && !c.surfer).map(c => [G.Net.faId(c), c.it.id, Math.round(c.x), Math.round(c.z), c.go ? Math.round(c.tx) : 0, c.go ? Math.round(c.tz) : 0, c.in ? 1 : 0, c.go ? 1 : 0]));   // (a sparrow that has just hopped off on one device still stands on the other: where it goes is compared when both go)
   const herd = async (what, need) => { for (let t = 0; ; t++) { const [A, B] = [await zoo(host), await zoo(guest)], miss = [], px = await Promise.all([host, guest].map(p => p.evaluate(() => [G.Walk.p.x, G.Walk.p.z]))); let n = 0;
-    for (const [X, Y] of [[A, B], [B, A]]) for (const a of X) { if (px.some(q => Math.hypot(a[2] - q[0], a[3] - q[1]) > 120)) continue; n++; const b = Y.find(b => b[0] === a[0]); if (!b || b[6] !== a[6] || Math.hypot(a[2] - b[2], a[3] - b[3]) > 10 || Math.hypot(a[4] - b[4], a[5] - b[5]) > 3) miss.push(a, b || 0); }
+    for (const [X, Y] of [[A, B], [B, A]]) for (const a of X) { if (px.some(q => Math.hypot(a[2] - q[0], a[3] - q[1]) > 120)) continue; n++; const b = Y.find(b => b[0] === a[0]); if (!b || b[6] !== a[6] || Math.hypot(a[2] - b[2], a[3] - b[3]) > 10 || a[7] && b[7] && Math.hypot(a[4] - b[4], a[5] - b[5]) > 3) miss.push(a, b || 0); }
     if (!miss.length && n >= (need || 2)) return n / 2; if (t > 120) assert.fail(what + ': ' + JSON.stringify([miss, A.length, B.length])); await sleep(500); } };
   console.log('animals', await herd('the same animals at the same places')); await sleep(5000); await herd('and they stay together');
   const bid = await guest.evaluate(() => { const p = G.Walk.p, c = G.Fauna.make(G.Lib.byId.sheep, p.x + 9, p.y, p.z + 9, 0, null, false); return c.nid; });

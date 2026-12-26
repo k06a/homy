@@ -3,10 +3,6 @@
   "since": "2026-12-25",
   "why": "a write reaches the world past the kernel's copy: 3 to 6 misses in two runs of three"
  },
- "camel": {
-  "since": "2026-12-25",
-  "why": "two pages: the guest does not see the owner on foot in 4 minutes"
- },
  "cone": {
   "since": "2026-12-25",
   "why": "the first look at fresh land asks three times more than its ceilings; the debt of the railway network, a decision of its own"
@@ -49,19 +45,7 @@
  },
  "net": {
   "since": "2026-12-25",
-  "why": "two pages: the traffic of the owner is not there in 4 minutes (a page drawn in software ticks too slowly)"
- },
- "netfix": {
-  "since": "2026-12-25",
-  "why": "two devices: the blasted blocks and the mended cells differ between owner and guest"
- },
- "netlaw": {
-  "since": "2026-12-25",
-  "why": "two pages: the car of the owner does not start on its way"
- },
- "pax": {
-  "since": "2026-12-25",
-  "why": "the horn of a car with a passenger is heard longer than it is held"
+  "why": "two pages: everything up to the blocks the guest sets late in the test, which do not reach the owner (the traffic, the animals and the map agree since build 749)"
  },
  "quads": {
   "since": "2026-12-25",
@@ -122,10 +106,6 @@
  "vislandfade": {
   "since": "2026-12-25",
   "why": "1129 pixels of far land are not the exact voxels in the end"
- },
- "voice": {
-  "since": "2026-12-25",
-  "why": "does not end within 25 minutes on a runner"
  },
  "walls": {
   "since": "2026-12-25",

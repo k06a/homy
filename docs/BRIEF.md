@@ -58,6 +58,8 @@ Published from `main` by GitHub Pages.
   what must never be in a made world; a new kind of defect gets a critic (`tools/critics/`).
 - Tests known to fail wait in `tools/skip.json` with a day and a reason: a run of everything leaves them out and names them, a test asked
   for by name runs. The list only gets shorter (`tools/skip.test.mjs`); a test that passes again leaves it in the same pull request.
+- A browser test that looks at no picture draws none: `await undrawn(page)` (`tools/undrawn.mjs`) before the page opens. The whole frame
+  runs, only the draw calls do nothing; two pages at once are 5 to 10 times faster on a machine without a graphics card.
 - A browser test needs the bundle of the tree: `BUILD_N=<n of version.json> node build/build.mjs`, and afterwards
   `git checkout index.html version.json` (never commit them: the queue builds).
 - A picture: `node tools/shot.mjs wait:ms "js" shot:/path.png`; helpers and scenes in `tools/shots/lib.mjs`.

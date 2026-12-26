@@ -136,6 +136,27 @@ Object.assign(Town, {
     }
     return strict ? 0 : Ls[2];
   },
+  // the ground a car sweeps on its way back out of its stall (its middle from here to where it stops, and its tail there): nobody drives
+  // into that once it is on its way, and it sets off only while nobody is upon it (outFree). now: also while it still stands in the stall
+  backWay(c, now) {
+    const R = c.route, P = R && R.path, rv = P && P.rv; if (!rv || R.i !== 1 && !now || R.at && !now || R.s < rv[0] - 3 || R.s >= rv[1]) return null;
+    const Q = []; for (let s = R.s; s < rv[1]; s += 4) { const i = Math.min(P.n - 1, s | 0); Q.push([P.x[i], P.z[i]]); }
+    const e = rv[1], a = Math.max(0, e - 4), l = Math.hypot(P.x[e] - P.x[a], P.z[e] - P.z[a]) || 1;
+    for (const d of [0, c.len / 4, c.len / 2]) Q.push([P.x[e] + (P.x[e] - P.x[a]) / l * d, P.z[e] + (P.z[e] - P.z[a]) / l * d]);
+    return Q;
+  },
+  outFree(c) {
+    const Q = this.backWay(c, 1); if (!Q) return true;
+    for (const k of this.cars) {
+      if (k === c || k.still || k.mode === 'park' || Math.abs(k.y - c.y) > 8 || Math.abs(k.x - c.x) > 160 || Math.abs(k.z - c.z) > 160) continue;
+      const w = (k.wid + c.wid) / 2 + 1, near = (x, z) => Q.some(q => (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < w * w), B = this.backWay(k);
+      if (B && B.some(q => near(q[0], q[1]))) return false;   // another one is backing out there
+      if (k.route && k.route.at && k.route.path.rv) continue;   // it stands in its own stall
+      const v = Math.abs(k.v), sg = k.v < 0 ? -1 : 1, fx = Math.sin(k.yaw) * sg, fz = Math.cos(k.yaw) * sg, b = k.len / 2 + (k.head || 0) + v * 1.2 + v * v / 40 + 4;   // as far as it needs to stop
+      for (let d = -k.len / 2 - (k.tail || 0); d <= b; d += 3) if (near(k.x + fx * d, k.z + fz * d)) return false;
+    }
+    return true;
+  },
   stepRoute(c, dt, p) {
     if (c.route.tb && c.route.tb.m) { this.rdTurn(c, dt); return true; }
     const R = c.route, P = R.path, front = R.s + c.len / 2 + c.head;
@@ -170,6 +191,7 @@ Object.assign(Town, {
       if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null, k); }
     }
     for (const k of this.cars) if (k !== c && k.loS != null && Math.cos(k.yaw - c.yaw) < 0 && Math.abs(k.y - c.y) < 8) { const C = this.avClaim(k); if (C) for (const q of C) probe(q[0], q[1], k.wid / 2, null); }
+    if (!this.backWay(c)) for (const k of this.cars) if (k !== c && k !== k0 && Math.abs(k.y - c.y) < 8) { const Q = this.backWay(k); if (Q) for (const q of Q) probe(q[0], q[1], k.wid / 2, null, k); }
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     const rg = P.one ? 0 : this.roundGap(c), hd = Math.max(3 + Math.max(0, c.v) * .65, gk && rg && this.stood(gk) ? rg : 0);
@@ -182,6 +204,7 @@ Object.assign(Town, {
     });
     if (!c.ram && wd < 1e8 && wd - Math.max(3, rg) < lim) { lim = Math.max(0, wd - Math.max(3, rg)); why = 'wall'; gk = null; }
     c.gb = why === 'wall' ? { d: wd, wall: 1 } : gk ? { d: gap, k: gk } : null;
+    if (R.shop && !R.i && !R.at && !inLot && c.gb && Math.abs(c.v) < .5 && (c.gb.wall || this.stood(gk))) { this.shopOff(c); return true; }   // the way in is taken: nobody waits for that in the lane
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
     const si = Math.min(P.n - 1, R.s | 0); let open = !!P.rd; for (let j = si; open && j < Math.min(P.n - 1, si + 60 + c.v * 2.5); j += 4) if (P.vm[j] < 55) open = false;
     let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Pilot.lock(c, W, R.s), Math.sqrt(24 * lim));
@@ -191,7 +214,7 @@ Object.assign(Town, {
       R.wait += dt;
       if (st.bus) this.busStep(c, dt);
       const hold = st.bus && !Walk.ride && R.wait < 14 && Math.abs(p.y - c.y) < 6 && Math.hypot(p.x - c.x, p.z - c.z) < 32;
-      if (R.wait > st.t && !hold && !(c.busIO && c.busIO.length && R.wait < st.t + 2.5)) { R.at = 0; R.i++; this.depart(c, st, p); }
+      if (R.wait > st.t && !hold && !(c.busIO && c.busIO.length && R.wait < st.t + 2.5) && !(st.park && !this.outFree(c))) { R.at = 0; R.i++; this.depart(c, st, p); }
     }
     if (c.phy && vt > 0) { const lv = Pilot.life(c, W, R.s); if (lv < vt) { vt = lv; why = this.heldBy(c, why); } }
     if (c.pvm) vt = Math.min(vt, c.pvm);
@@ -200,7 +223,8 @@ Object.assign(Town, {
     if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
     if (c.edgeT > 1.5) { c.edgeT = 0; c.eg = 1; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return true; }
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }
-    if (c.rdn && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
+    const hs = this.rdHs(c);   // the road ends in the home street: on along it, as from any road into the next
+    if (c.rdn && !hs && !R.visit && R.rm == null && !R.tried && R.s > P.n - 100 && this.seen(c, p)) { R.tried = 1; if (!(R.next = this.roadIn(c) || this.roam(c, 0))) { R.dead = 1; R.stops.push({ s: P.n - 32, t: 1e9, pause: 1, end: 1 }); } }
     if (R.next && R.rm == null && R.s >= P.n - 34) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; }
     if (R.dead) { R.qs = Math.abs(c.v) < .3 ? (R.qs || 0) + dt : 0; if (!R.tb && (stand && st.end || R.qs > 3)) R.tb = { t: 0 }; if (R.tb) this.rdTurn(c, dt); }
     if (R.rm != null) {
@@ -211,7 +235,7 @@ Object.assign(Town, {
       if (stand && st.rme) { if (far) return false; if ((R.rw = (R.rw || 4) - dt) <= 0) { R.rw = 4; R.rm += 24; if ((R.next = this.roadIn(c, null, at()) || this.roam(c, R.rm + 1, at()))) { c.route = R.next; if (c.route.visit) c.route.visit.vc = c; c.ps = 0; return true; } } }
       if (R.s > P.n - 1.01) { R.s = P.n - 1.01; c.v = 0; }
     }
-    if (R.s >= P.n - 30 && !R.visit && R.rm == null) { if (!c.rdn || !this.seen(c, p)) return false; R.s = P.n - 30; c.v = 0; }
+    if (R.s >= P.n - (hs ? 3 : 30) && !R.visit && R.rm == null) { if (!c.rdn || hs || !this.seen(c, p)) return false; R.s = P.n - 30; c.v = 0; }
     if (ns == null) this.placeRoute(c, dt);
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall');
     if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false;
@@ -232,7 +256,7 @@ Object.assign(Town, {
       let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }
       const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y), gb = this.hAt(bx, bz, P, u.y);
       if (kin && u !== c) { if (u.off >= 0) { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; } }
-      else if (kin) { const g = Kin.geo(u), sg = back ? R.s - g.ar : R.s + g.af, [gx, gz] = at(sg), [hx, hz] = at(sg + 1), py = Math.atan2(hx - gx, hz - gz); Kin.track(u, gx, gz, back ? py + Math.PI : py, !!back, dt); }
+      else if (kin) { const g = Kin.geo(u), sg = rv && su < rv[1] ? Math.min(back ? R.s + g.wb : R.s + g.af, hi) : R.s + g.af, [gx, gz] = at(sg), e = rv && sg + 1 > hi ? -4 : 1, [hx, hz] = at(sg + e), py = Math.atan2((hx - gx) * e, (hz - gz) * e); Kin.track(u, gx, gz, back ? py + Math.PI : py, !!back, dt); }
       else if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
       else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
       u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;

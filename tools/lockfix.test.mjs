@@ -2,6 +2,7 @@
 // An owner and a guest in separate browser profiles, a small MQTT broker of this test as the meeting point. The owner blasts a neighbour's
 // house; the builders' site becomes a Lock agent: both devices must have the same state of it at every tick they both stepped (hash of
 // every agent per tick), and both draw the truck.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -52,7 +53,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 360, h = 260) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));

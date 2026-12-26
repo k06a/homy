@@ -16,19 +16,20 @@
 //  3. the world is not emptied: animals are seen at all.
 import './chrome.mjs';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = process.env.GAME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OTHER = !!process.env.GAME;
 const WORLDS = [[20261129, { site: ['town'] }], [538604872, { site: ['river', 'forest'] }], [90210, { site: ['lake', 'mount'] }]];
 const pick = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : null, SEC = +(process.env.SEC || 60);
-const ROAD_SHARE = .12, ROAD_SEEN = .005, ROAD_PLACE = .25, ROAD_STAY = 20, KIND_MAX = 2, AMBIENT_MAX = 6;
+const ROAD_SHARE = .12, ROAD_SEEN = .005, ROAD_PLACE = 1 / 3, ROAD_STAY = 20, KIND_MAX = 2, AMBIENT_MAX = 6;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HOUSE = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, trees: 2, fence: 1, furnish: 1, roof: 'any', style: 'any', biome: 'any', town: 1, pets: 1, life: ['pet', 'wild', 'people'] };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=400,300'] });
 const bad = []; let seen = 0, all = 0, allOn = 0;
 for (const [seed, P] of WORLDS.filter(w => !pick || pick.includes(w[0]))) {
-  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await undrawn(page); await page.setViewport({ width: 400, height: 300 });
   page.on('pageerror', e => { bad.push(`${seed}: page error ${e.message}`); });
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(3000);
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...HOUSE, ...P }, seed);

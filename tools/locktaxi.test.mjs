@@ -2,6 +2,7 @@
 // An owner and a guest in separate browser profiles, a small MQTT broker of this test as the meeting point. The owner calls a taxi: its
 // rider must have the same state on both devices at every tick they both stepped, the guest must draw the car where the owner's car is at
 // the same tick (while it comes and waits), hide it while the owner rides inside (then it is the owner's vehicle), and draw it again driving off.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -52,7 +53,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 360, h = 260) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));

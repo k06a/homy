@@ -356,6 +356,7 @@ const Town = {
     this.avS.c = null;
     for (const k of this.cars) {
       if (k === c) continue;
+      const Q = k.route && !sh ? this.backWay(k) : null; if (Q) for (const q of Q) if (Math.abs(q[1] - lane) < (k.wid + c.wid) / 2 + .3) obst((q[0] - front) * c.dir - k.wid / 2, 4 + c.v * .2, null, k);
       if (k.mode === 'lane') {
         if (k.dir === c.dir) { if (!k.edge === !c.edge || Math.abs(k.z - c.z) < (k.wid + c.wid) / 2 + .3) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null, k); }
         else if (sh) { const d = this.avHit(c, W, c.x * c.dir, k); if (d != null) obst(d, 5 + Math.max(0, k.v) * c.v / 30 + c.v * .3, null); }
@@ -524,15 +525,18 @@ const Town = {
     const w = this.w; if (!w.opt || w.T.noRoad || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
     return sl.lot || (sl.lot = [14, 26, 38, 82, 94, 106].map((x, j) => ({ x: sl.x0 + x + .5, z: 14.5, i, j, sl, car: null, path: null })));
   },
-  free(sp) { if (sp.car && this.cars.indexOf(sp.car) >= 0) return false; for (const k of this.cars) for (const u of k.units) if (Math.abs(u.x - sp.x) < 9 && Math.abs(u.z - sp.z) < 16) return false; return true; },
+  // a stall takes a car of this width beside whoever stands in the next ones (stepRoute asks for the same .3 beside the body)
+  free(sp, wid = 8) { if (sp.car && this.cars.indexOf(sp.car) >= 0) return false; for (const k of this.cars) for (const u of k.units) if (Math.abs(u.x - sp.x) < Math.max(9, (u.wid + wid) / 2 + .5) && Math.abs(u.z - sp.z) < 16) return false; return true; },
   shopCars() {
     for (const c of this.cars) {
       if (c.mode !== 'lane' || c.dir !== 1 || c.edge || c.units.length > 1 || Veh.bus(c) || c.kind.slice(0, 3) !== 'car' || c.hail > 0 || c.own || Walk.ride && Walk.ride.car === c) continue;
       const i = Math.floor((c.x + 100) / SLOT); if (c.shopI === i) continue; const L = this.shopLot(i); if (!L || L[5].x - c.x < 50 || L[0].x - c.x > 110) continue;
       c.shopI = i; if (hash2(c.seed & 65535, i, 71) > (Walk.night ? .08 : .25)) continue;
-      for (let k = 0, j0 = (c.seed >>> 3) % 6; k < 6; k++) { const sp = L[(j0 + k) % 6]; if (sp.x - c.x > 50 && this.free(sp)) { this.shopTrip(c, sp, null); break; } }
+      for (let k = 0, j0 = (c.seed >>> 3) % 6; k < 6; k++) { const sp = L[(j0 + k) % 6]; if (sp.x - c.x > 50 && this.free(sp, c.wid)) { this.shopTrip(c, sp, null); break; } }
     }
   },
+  // the shop is left behind, or passed by: on along the lane
+  shopOff(c) { const sp = c.route.trip; if (sp && sp.car === c) sp.car = null; c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); },
   shopTrip(c, sp, s0) {
     const lz = TOWN_LANE[1], xa = sp.x - 260, P = sp.path || (sp.path = this.pathOf([xa, lz, sp.x - 27, lz, sp.x, lz, sp.x, sp.z + 9.5, sp.x, lz, sp.x - 27, lz, sp.x, lz, sp.x + 160, lz], [3, 5]));
     const R = RNG((c.seed ^ 0x51ed) >>> 0), t = 30 + R() * 90, s = s0 == null ? clamp(c.x - xa, 0, P.st - 8) : clamp(s0, 0, P.n - 40), at = Math.abs(s - P.st) < 2, sl = sp.sl;
@@ -621,9 +625,9 @@ const Town = {
     this.gather(p); Nav.crowd(dt);
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i];
-      if (c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue;
+      if (c.mode === 'lane' && (c.dir < 0 ? c.x < w.T.rdx0 - 4 : c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue;
       const dropR = Sim.visR(10, c.mode === 'route' ? 48 : c.mode === 'ferry' ? 56 : 36);
-      if ((Math.hypot(c.x - e.x, c.z - e.z) > dropR || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && c.mode !== 'farm' && c.mode !== 'taxi' && !c.own && !Veh.has(c, 'roam') && (!Walk.ride || Walk.ride.car !== c)) {
+      if ((Math.hypot(c.x - e.x, c.z - e.z) > dropR || c.mode === 'lane' && (c.dir < 0 ? c.x < w.T.rdx0 - 4 : c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && c.mode !== 'farm' && c.mode !== 'taxi' && !c.own && !Veh.has(c, 'roam') && (!Walk.ride || Walk.ride.car !== c)) {
         this.rdGone(c); this.cars.splice(i, 1);
       }
     }
@@ -655,7 +659,7 @@ const Town = {
         else if (c.mode === 'hook') { /* Arm */ }
         else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); }
         else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) {
-          if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); }
+          if (c.route.shop) this.shopOff(c);
           else if (!this.rdIn(c)) this.cars.splice(i, 1);
         }
       }

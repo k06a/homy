@@ -283,10 +283,14 @@ Object.assign(Town, {
     const r = Roads.listAvail(this.w, c.x - 40, c.z - 40, c.x + 40, c.z + 40, 1).find(q => q.home === sd); if (!r) return false;
     const P = this.rdPath(r, 0, 0); c.mode = 'route'; c.rdn = 1; c.route = { path: P, s: clamp(Math.abs(c.x - (sd > 0 ? T.rdx1 : T.rdx0)), 0, 40), stops: [], i: 0, wait: 0, at: 0 }; return true;
   },
+  // is the end of this car's road the end of the home street
+  rdHs(c) { const r = c.route && c.route.path.rd; return !!(r && r.home && r.tp && c.route.path === r.tp[4]); },
+  // from the road into the home street: the car goes on where it is, along the lane it is in (it may be looked at: nothing jumps)
   rdIn(c) {
-    const r = c.route && c.route.path.rd, T = this.w.T; if (!r || !r.home || c.route.path !== (r.tp && r.tp[4]) || c.units.length > 1) return false;
-    const dir = -r.home; c.mode = 'lane'; c.route = null; c.rdn = 0; c.goal = null; c.dir = dir; c.z = TOWN_LANE[dir]; c.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-    c.x = (r.home > 0 ? T.rdx1 : T.rdx0) - r.home * 6; c.y = LG; c.stuck = 0; c.rev = 0; this.place(c, 1); return true;
+    if (!this.rdHs(c)) return false; const dir = -c.route.path.rd.home;
+    c.mode = 'lane'; c.route = null; c.rdn = 0; c.goal = null; c.dir = dir; c.stuck = 0; c.rev = 0;
+    if (Math.abs(c.z - TOWN_LANE[dir]) > 4) { c.z = TOWN_LANE[dir]; c.yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.y = LG; }
+    this.place(c, 1); return true;
   },
   seen(c, p) { return !!(Walk.ride && Walk.ride.car === c) || Math.hypot(c.x - p.x, c.z - p.z) < Sim.visR(10, 32); },
   roadIn(c, want, at) {

@@ -4,6 +4,7 @@
 // through the owner, the other guest; Opus runs with DTX and FEC under the bitrate cap; direction, distance and walls shape
 // the sound; muting a player, switching the sound off and the microphone off stop the voice at the owner; a reloaded guest
 // gets its lines again; the three states of the microphone (off, near, everywhere) and the ducking of the game sounds. NO_BROWSER=1 runs only the first part. SHOTS=dir also writes pictures.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -73,7 +74,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 900, h = 700) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));

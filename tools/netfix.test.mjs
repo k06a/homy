@@ -7,6 +7,7 @@
 //  - a guest that does not know the debris (as one that came in after the blast) asks for a copy of the list once and mends the same;
 //  - the bytes of the builders' agent (Lock events) stay under a budget, and every kind of message is listed in bytes a second (the audit).
 // The budget is a ratchet: tools/netfix.budget.json holds the most a repair may cost; lower it when the test prints that it fits lower.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -57,7 +58,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 360, h = 260) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
@@ -105,7 +106,9 @@ try {
   for (const p of [host, guest]) await p.evaluate(() => {
     window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); G.Net.tick(1 / 30); } return G.Lock.n; };
     // the blocks of a box: a hash of them all, and the holes left (cells where the generator has a block of a house or a road and the world not)
+    // (the steps of the crew and of whoever walks by lie on top of the world for a minute, each device its own, 79_grass.js: set aside)
     window.BOX = b => {
+      G.Grass.heal();
       const w = G.Walk.w, F = G.Fix; let h = 0x811c9dc5 | 0, holes = 0, n = 0;
       for (let y = b[4] - 2; y <= b[5] + 2; y++) for (let z = b[2] - 2; z <= b[3] + 2; z++) for (let x = b[0] - 2; x <= b[1] + 2; x++) {
         const u = w.get(x, y, z); h = Math.imul(h ^ u, 16777619); n++;
@@ -143,6 +146,11 @@ try {
     const dh = diff(h1, h0), dg = diff(g1, g0), eh = diff(h1, h00), eg = diff(g1, g00);
     table(name + ': the owner of the world', dh, sec); table(name + ': the guest', dg, sec);
     const [A, B] = await Promise.all([host, guest].map(p => p.evaluate(bb => BOX(bb), bb)));
+    // the cells that differ, with what stands there on either side: [cell, owner, guest, the generator's, is a thing there]
+    if (A.h !== B.h || A.holes || B.holes) {
+      const cells = await Promise.all([host, guest].map(p => p.evaluate(b => { const w = G.Walk.w, out = []; for (let y = b[4] - 2; y <= b[5] + 2; y++) for (let z = b[2] - 2; z <= b[3] + 2; z++) for (let x = b[0] - 2; x <= b[1] + 2; x++) { const u = w.get(x, y, z), v = w.cell(w.base(x >> 4, z >> 4), (z & 15) << 4 | (x & 15), y); if (u !== v) out.push([x, y, z, w.pal[u] ? w.pal[u].join('.') : u, w.pal[v] ? w.pal[v].join('.') : v, w.occAt(x, y, z) ? 1 : 0].join(' ')); } return out; }, bb)));
+      const [a, b] = cells.map(c => new Set(c)); console.log(name, 'only the owner', [...a].filter(k => !b.has(k)).slice(0, 20), 'only the guest', [...b].filter(k => !a.has(k)).slice(0, 20));
+    }
     const asks = (dh.Lj ? dh.Lj.no + dh.Lj.ni : 0) + (dg.Lj ? dg.Lj.no + dg.Lj.ni : 0);
     const r = { name, damage: dmg, phases: [...phs], bb, owner: A, guest: B, b: (dh.b ? dh.b.o : 0) + (dg.b ? dg.b.o : 0), le: (eh.Le ? eh.Le.o : 0) + (eg.Le ? eg.Le.o : 0), asks, sec };
     console.log(name, JSON.stringify(r));
@@ -170,8 +178,8 @@ try {
     return r;
   };
   await sleep(2000);
-  await repair(host, 'owner blasts');
-  if (!process.env.ONLY) await repair(guest, 'guest blasts');
+  if (process.env.ONLY !== 'guest') await repair(host, 'owner blasts');
+  if (!process.env.ONLY || process.env.ONLY === 'guest') await repair(guest, 'guest blasts');
   if (!process.env.ONLY) await repair(host, 'owner blasts, the guest has to ask for a copy', true);
   assert.deepStrictEqual(fails, [], fails.join('\n'));
   console.log('ok');

@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+          lfs: true   # the build packs the page's icon: a pointer of Git LFS instead of the picture stops it
       - uses: actions/setup-node@v4
         with:
           node-version: 22

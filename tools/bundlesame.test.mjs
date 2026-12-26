@@ -14,4 +14,8 @@ assert.equal(differ(pair(a, { h: 'f' }), pair(a)).length, 1, 'a version.json of 
 // the committed page has its icon: a picture, not the pointer of Git LFS that stands in a clone without the pictures
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), png = [...html.slice(0, 20000).matchAll(/data:image\/png;base64,([\w+/=]+)/g)].map(m => Buffer.from(m[1], 'base64'));
 assert(png.length > 0, 'the page has an icon'); for (const b of png) assert.equal(b.readUInt32BE(0), 0x89504e47, 'the icon of the page is a picture');
+// and every job that builds the page has the pictures (perf.yml had none: its build stopped, and each pull request was red)
+const dir = new URL('../.github/workflows/', import.meta.url); let jobs = 0;
+for (const f of fs.readdirSync(dir)) for (const job of fs.readFileSync(new URL(f, dir), 'utf8').split(/\n(?=  [\w-]+:\n)/)) if (/^[^#\n]*node build\/build\.mjs/m.test(job)) { jobs++; assert(/^\s+lfs: true|git lfs pull/m.test(job), `${f}: the job ${job.slice(0, 20).trim().split(':')[0]} builds the page without the pictures of Git LFS`); }
+assert(jobs > 1, `jobs that build the page: ${jobs}`);
 console.log('bundlesame: ok');

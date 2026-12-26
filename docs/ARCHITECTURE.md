@@ -1857,6 +1857,22 @@ Test: `tools/offroad.test.mjs` (lands made by hand: a ridge with and without a p
 a banned circle, slices; the worlds of the game: no town crossed through its middle or through a house, every road to a place banned
 and the way still found, the same way twice). navi.test's ratchet of routes that leave the network inside a grown town went down with it.
 
+### The home street is a road like any other
+
+- **A road that ends in another road is no dead end.** The roads of the network come to both ends of the home street, and a car that
+  drives in goes on along the street, in the lane it is in, from the point where it is: nothing jumps, and trailers come too
+  (`Town.rdHs`, `Town.rdIn`). A car in a lane leaves the world's list only past the end it drives to (the end behind it is where it came
+  in). Before, a car in sight had to turn round at the end of its road, the way into the street was no way it knew, so the first one
+  stood there for good with 27 behind it, and nobody passed the house. Test: `tools/rdhome.test.mjs`.
+- **Nobody waits in a lane for a place it cannot get.** A stall is measured before it is taken: the car, its neighbours in the next
+  stalls and the room between (`Town.free(sp, wid)`). When the way in turns out taken all the same, the driver gives the stop up and
+  drives on (`Town.shopOff`).
+- **Whoever backs out gives way first, and is given way after.** A car leaves its stall only while nobody is upon the ground it will
+  sweep: every car counts with the length it needs to stop (reaction 1.2 s and braking), and so does another car backing out
+  (`Town.outFree`). From then on the swept ground is taken, and those who come stop short of it (`Town.backWay`, read by `stepCar` and
+  `stepRoute`). It is the rule of real traffic codes (the one who reverses into a road yields to those on it), and it leaves no pair of
+  cars waiting for one another. Backing out, the rear axle leads from where it stands, so the car neither creeps forward nor jumps.
+
 ### A timetable is a plan for an agent, never a script for a body
 
 Anton (2026-12-02): repair crews, taxis and police obey the common rules of cars and people; they only have the agency for their own

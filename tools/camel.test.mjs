@@ -2,6 +2,7 @@
 // A desert world: camels live by oases, the same for the same seed; one rests kneeling, the 🐪 button, it kneels for the rider and rises,
 // the ride is between a run and a car and sways from side to side; a guest sees the rider in the saddle, the camel pace, sway and kneel.
 // Same meeting point and browser set-up as pax.test.mjs.
+import { undrawn } from './undrawn.mjs';
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -53,7 +54,7 @@ const browser = await puppeteer.launch({
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 900, h = 700) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); if (!SHOTS) await undrawn(p);
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
@@ -98,7 +99,7 @@ try {
     const run = (a, ox = c.x, oz = c.z, oy = c.y) => { const sx = Math.sin(a), sz = Math.cos(a); let s = Math.floor(oy + .01), d = 0; for (; d < 200; d++) { for (let q = -4; q <= 4; q++) { const X = Math.floor(ox + sx * d + sz * q), Z = Math.floor(oz + sz * d - sx * q); for (let Y = s + 1; Y < s + 9; Y++) if (w.solid(X, Y, Z)) return d; } const X = Math.floor(ox + sx * d), Z = Math.floor(oz + sz * d); let Y = s; while (Y > s - 15 && !w.solid(X, Y - 1, Z)) Y--; if (Y <= s - 15) return d; s = Y; } return d; };   // feet height s carried along, a step of one cell up at most
     // (a camel of a home rests in its pen now, 79_pen.js: the ride begins on the open ground beside the home, the nearest place with a clear run)
     out: for (let r = 24; r <= 160; r += 12) for (let k = 0; k < 12; k++) { const x = c.x + Math.sin(k * Math.PI / 6) * r, z = c.z + Math.cos(k * Math.PI / 6) * r, g = G.Ground.at(x, z, c.y + 40); if (g == null || w.solid(Math.floor(x), Math.floor(g) + 1, Math.floor(z))) continue; for (let h = 0; h < 8; h++) if (run(h * Math.PI / 4, x, z, g) >= 150) { c.x = x; c.z = z; c.y = g; c.v = 0; G.Town.place(c, 0); break out; } }
-    let ba = c.yaw, bd = -1; for (let k = 0; k < 32; k++) { const a = c.yaw + k * Math.PI / 16, d = run(a); if (d > bd) { bd = d; ba = a; } } c.yaw = ba; G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 360; i++) { step(1); if (i > 240) { b.push(c.bank); e.push(G.Walk.p.x * Math.cos(c.yaw) - G.Walk.p.z * Math.sin(c.yaw)); } } G.Drive.tank = 1, W.joy = [0, 0];
+    let ba = c.yaw, bd = -1; for (let k = 0; k < 32; k++) { const a = c.yaw + k * Math.PI / 16, d = run(a); if (d > bd) { bd = d; ba = a; } } c.yaw = ba; window.RS = [c.x, c.y, c.z]; G.Drive.tank = 1, W.joy = [0, -1]; for (let i = 0; i < 360; i++) { step(1); if (i > 240) { b.push(c.bank); e.push(G.Walk.p.x * Math.cos(c.yaw) - G.Walk.p.z * Math.sin(c.yaw)); } } G.Drive.tank = 1, W.joy = [0, 0];
     return { run: bd, v: c.v, top: G.Vcls.get(c).top, lo: Math.min(...b), hi: Math.max(...b), gait: c.gait, sc: c.sc != null, flips: b.reduce((n, x, i) => n + (i && Math.sign(x) !== Math.sign(b[i - 1]) ? 1 : 0), 0) }; });
   console.log('ride', JSON.stringify(ride));
   assert.ok(ride.top > 31 && ride.top < 45, 'a camel is faster than a running man and slower than a car: ' + ride.top);
@@ -108,7 +109,8 @@ try {
   assert.ok(ride.gait > 1.5 && ride.sc, 'longer steps on its own clock at speed');
 
   // ----- a guest joins: they see the camel with its rider, swaying and kneeling -----
-  await host.evaluate(() => { G.Walk.ride.car.v = 0; G.Net.open(); }); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
+  // (back to where the ride began: it ended by whatever ends the clear run, and there is no second ride from there)
+  await host.evaluate(() => { const c = G.Walk.ride.car; [c.x, c.y, c.z] = RS; c.v = 0; G.Town.place(c, 0); G.Net.open(); }); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
   const guest = await open(await host.evaluate(() => G.Net.link()), 'guest');
   await until(host, 'G.Net.knocks.size === 1', 'the knock reaches the owner'); await host.evaluate(() => { G.Net.close(); document.querySelector('#netk [data-act=net-yes]').click(); });
   await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world');
