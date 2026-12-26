@@ -57,7 +57,7 @@ try {
     F.one = function (V, j) {
       const L = V.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], was = w.get(x, y, z), r = one.call(this, V, j);
       if (k && was !== id && w.get(x, y, z) === id) {
-        if (![[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(d => holds(x + d[0], y + d[1], z + d[2]))) S.air++;
+        if (![[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(d => holds(x + d[0], y + d[1], z + d[2]))) { S.air++; const nm = i => (F.bk ? F.bk(i) : i) + '/' + w.transp[i]; if (!S.airs) S.airs = []; S.airs.push([x, y, z, 'set', nm(id), 'item', j, 'of', L.length / 5, 'side', [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(d => { const X = x + d[0], Y = y + d[1], Z = z + d[2]; let q = -1; for (let i = 0; i < L.length; i += 5) if (L[i] === X && L[i + 1] === Y && L[i + 2] === Z) { q = i / 5; break; } return nm(w.get(X, Y, Z)) + '<' + nm(gen(X, Y, Z)) + (q >= 0 ? '#' + q + 'k' + L[q * 5 + 4] : ''); }).join(' ')].join(' ')); }
         if (inTick) { S.hand++; const C = V.crew || []; if (!C.some(o => F.within(o, x, y, z))) S.off++; const o = C.find(o => F.within(o, x, y, z)); if (o && o.lad && o.y - o.lad.f >= 6) S.high++; } else S.clock++;
       }
       return r;
@@ -98,7 +98,7 @@ try {
   const s = await p.evaluate(() => { const H = []; const F = G.Fix, w = G.Walk.w; return Object.assign({}, S, { far: F.far, by: F.byHand, sets: undefined }); });
   console.log('work', JSON.stringify(s), JSON.stringify(last));
   check(s.hand + s.clock > 100, `the builders mended the house (${s.hand + s.clock} blocks)`);
-  check(s.air === 0 && s.loose === 0, `no block is set in the air (${s.air}; beginnings nothing leads to: ${s.loose})`);
+  check(s.air === 0 && s.loose === 0, `no block is set in the air (${s.air}; beginnings nothing leads to: ${s.loose})${(s.airs || []).slice(0, 4).map(e => `\n    ${e}`).join('')}`);
   check(s.off === 0 && s.fly === 0, `every block a builder sets is within his hands' reach (${s.off} are not), and nothing is thrown (${s.fly} cubes fly to land as blocks)`);
   // (most by hand. What the clock sets is the top of the wall and the roof, where a builder finds no place to stand by the block:
   // 18 to 26 % of this wall from run to run, the walks differ with the answers of the way search. A debt: "What the world mends by itself")

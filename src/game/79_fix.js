@@ -335,10 +335,20 @@ const Fix = {
     const late = crew && V.ph === 2 ? Math.max(1, Math.ceil(J.r * LOCK.HZ * FIX.late)) : 0;
     Net.det++;
     try {
-      J.parts.forEach((P, b) => {
-        const o = late && V.crew ? V.crew[b] : null, wait = o && o.lag ? Math.ceil(J.r * LOCK.HZ * o.lag) : 0;   // (what he waited for his ways)
-          for (const to = P.i - late - wait; V.wr[b] < to;) { const j = P.q[V.wr[b]++]; if (j < 0) continue; if (!this.one(V, j)) this.later.push(V, j); snd++; if (crew) this.far++; }
-      });
+      const to = J.parts.map((P, b) => { const o = late && V.crew ? V.crew[b] : null; return P.i - late - (o && o.lag ? Math.ceil(J.r * LOCK.HZ * o.lag) : 0); });   // (lag: what he waited for his ways)
+      // every builder is late by his own time: a block whose support is in the share of one who is further behind waits for it (Fix.grow gives
+      // the support an earlier place; with nobody behind there is nothing to wait for, a beginning nothing leads to)
+      for (let go = 1; go;) {
+        go = 0;
+        J.parts.forEach((P, b) => {
+          const wr = V.wr;
+          while (wr[b] < to[b]) {
+            const j = P.q[wr[b]]; if (j < 0) { wr[b]++; go = 1; continue; }
+            if (J.L[j * 5 + 4] && J.parts.some((O, c) => c !== b && wr[c] < wr[b] && wr[c] < O.q.length) && !this.held(J.L[j * 5], J.L[j * 5 + 1], J.L[j * 5 + 2])) break;
+            wr[b]++; go = 1; if (!this.one(V, j)) this.later.push(V, j); snd++; if (crew) this.far++;
+          }
+        });
+      }
     } finally { Net.det--; }
     if (snd) Save.touch();
   },

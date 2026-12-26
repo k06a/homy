@@ -195,17 +195,33 @@ const TrackProf = {
   },
   // the level nearest to y from which road O, held level k points either side of its index iO by a junction with another road,
   // still comes to the tracks that cross it close by on the level (Rail.level)
-  meet(X, T, O, iO, k, y) {
-    if (O.rail || O.ring || O.cls >= 3 || !this.ok(T)) return y;
+  // (all: the whole band [lo, hi] such a level may have, for a level junction, Xplan.lev: it asks for both its roads)
+  meet(X, T, O, iO, k, y, all) {
+    if (O.rail || O.ring || O.cls >= 3 || !this.ok(T)) return all ? [-1e9, 1e9] : y;
     const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + 14 / s + 6) * RD_STEP; let lo = -1e9, hi = 1e9;
     for (const R of this.cand(T, x - E, z - E, x + E, z + E, [])) for (const c of Xplan.xs(T, N, O, R)) {
       const io = c.A === O ? c.iA : c.iB, ir = c.A === O ? c.iB : c.iA; if (!this.level(X, T, R, ir, O, io)) continue;
       const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]);
       const yR = this.yat(T, R, ir, 1), kl = (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP, m = Math.max(0, Math.abs(io - iO) - k - kl) * s;
-      if (Math.abs(yR - y) <= m + 1.75) continue;   // (it comes to the track from y: Rail.junc lets the road take the last cell or two)
+      if (!all && Math.abs(yR - y) <= m + 1.75) continue;   // (it comes to the track from y: Rail.junc lets the road take the last cell or two)
       lo = Math.max(lo, yR - m); hi = Math.min(hi, yR + m);
     }
-    return lo > hi ? y : clamp(y, lo, hi);
+    return all ? [lo, hi] : lo > hi ? y : clamp(y, lo, hi);
+  },
+  // the level nearest to y from which road O, held level k points either side of its index iO by a level junction, still gets over or
+  // under the tracks it crosses close by with a storey between them, where it does not cross them on the level (a double line, a wide road,
+  // a platform: Rail.junc). A junction that lay as the land lies, six points from a double line, left the ramp of the bridge 4 cells short
+  past(X, T, O, iO, k, y) {
+    if (O.rail || O.ring || !this.ok(T)) return y;
+    const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + XG_CLR / s + 6) * RD_STEP;
+    for (const R of this.cand(T, x - E, z - E, x + E, z + E, [])) for (const c of Xplan.xs(T, N, O, R)) {
+      const io = c.A === O ? c.iA : c.iB, ir = c.A === O ? c.iB : c.iA; if (Math.abs(io - iO) * RD_STEP > E || this.level(X, T, R, ir, O, io)) continue;
+      const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), yR = this.yat(T, R, ir, 1);
+      const kd = (this.bedW(R, ir, O, sn) + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 22) / Math.max(.42, sn) / RD_STEP, m = Math.max(0, Math.abs(io - iO) - k - kd) * s;   // (kd: the flat of its deck, Xing.hk)
+      const ov = yR + XG_CLR - m, un = yR - XG_CLR + m; if (y >= ov - 1 || y <= un + 1) continue;
+      y = ov - y <= y - un || un < WL + 3 ? ov : un;
+    }
+    return y;
   },
   // the crossings of one road with one railway, taken together once each is decided (Xing.pair)
   chain(X, T, L) {

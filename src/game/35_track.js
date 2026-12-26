@@ -24,6 +24,10 @@ const RL_LANE_GW = 143;
 // RL_WHOLE_GW: a way round never breaks a platform (the town whose platform is in the way leaves the loop, Rail.make), and a station found just clear of a road stands
 // at the point of the line on the far side of that place (Rail.slide, aw), not at the nearest one, which was up to half a point back; and no two loops cross beside a platform (Rail.xhold)
 const RL_WHOLE_GW = 146;
+// (GENV.gw) the road of a halt that starts on the far side of its tracks starts at the kerb of the bed there: `Rail.spt` counts from the
+// outer track of the platform, and beside a terminus the bed reaches as far past the axis of the line on the other side, so the way there
+// is longer by twice the offset of that track. Before it the road began on the bed itself, 12 cells inside the kerb.
+const RL_KERB_GW = 149;
 const RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station
@@ -416,7 +420,7 @@ const Rail = {
   // the forecourt of a station: [u along the platform from its middle, a across it from the outer track] of the point where the axis
   // of its road ends, at the kerb of the bed before the hall (beside the platform where there is no hall). The round end of the road
   // reaches half its width on over the bed: there the bed keeps its cells (Span.apply), the forecourt is the station's
-  fore(q) { const a = (q.hall ? RL_HW : RL_PW[1] + 1) + 2; return [q.hall ? q.hu : 0, q.fo < 0 ? -a : a]; },   // (fo -1: the far side of the tracks, Rail.sroad)
+  fore(q) { const a = (q.hall ? RL_HW : RL_PW[1] + 1) + 2; return [q.hall ? q.hu : 0, q.fo < 0 ? -a - (q.fk || 0) : a]; },   // (fo -1: the far side of the tracks, fk: the bed is wider there by so much, Rail.sroad)
   // where a road vehicle serves station q: the kerb of its forecourt where it has a road (Rail.sroad), else the middle of its platform
   door(T, r, q) { const o = this.sroad(T, r, q), i = this.wrap(r, q.i); return o ? [o.px[o.n - 1], o.pz[o.n - 1]] : [r.px[i], r.pz[i]]; },
   scls(q) { return q.s && q.s.kind && !q.s.stub ? 2 : 1; },   // (the class of the road: a street of the town, a track from a halt in the country)
@@ -426,7 +430,7 @@ const Rail = {
       const M = this.spt(r, q, 0, 0), M1 = this.spt(r, q, 0, 1); let best = null, bd = 1e9;
       for (let gz = s.gz - 2; gz <= s.gz + 2; gz++) for (let gx = s.gx - 2; gx <= s.gx + 2; gx++) { const t = Settle.cell(T, gx, gz).s; if (!t) continue; const d = Math.hypot(t.x - M[0], t.z - M[1]) - t.kind * 250; if (d < bd) { bd = d; best = t; } }
       if (!best) return q.rd = null;
-      q.fo = (best.x - M[0]) * (M1[0] - M[0]) + (best.z - M[1]) * (M1[1] - M[1]) < 0 ? -1 : 1; s = best;   // (a halt has a platform on either side of its two tracks: the road that began on the far side came round and over the platform)
+      q.fo = (best.x - M[0]) * (M1[0] - M[0]) + (best.z - M[1]) * (M1[1] - M[1]) < 0 ? -1 : 1; q.fk = q.fo < 0 && T.gw >= RL_KERB_GW ? 2 * (q.off || 0) : 0; s = best;   // (a halt has a platform on either side of its two tracks: the road that began on the far side came round and over the platform)
     }
     const [u, a] = this.fore(q), sg = a < 0 ? -1 : 1, E = this.spt(r, q, u, a), P = this.spt(r, q, u, a + 20 * sg), Q = this.spt(r, q, u, a + RL_RD_IN * sg);
     let V = [E[0], E[1], P[0], P[1], Q[0], Q[1]];

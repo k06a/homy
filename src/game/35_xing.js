@@ -380,6 +380,9 @@ const Xing = {
 //     bridges, walls between roads at different heights, earthwork, lost movements) and the cheapest layout wins, a hash keeping some
 //     variety among near equals.
 // Everything is a pure function of the road lines and the natural land, the same whichever road asks first.
+// (GENV.gw) a level junction of two roads close to tracks lies where the road that crosses them still comes to them: on the level (Rail.meet)
+// or a storey over or under them (Rail.past), as the lower road of a grade separation does. Before it the junction lay as the land lies
+const XP_PAST_GW = 149;
 const XP_LINK = 240, XP_CLR = 20, XP_RMIN = 104, XP_RDIAG = 56;
 const Xplan = {
   // the crossings of a pair (in the order of their keys), each once: { A, B, x, z, iA, iB, key }
@@ -521,7 +524,19 @@ const Xplan = {
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty, st, up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: c.key, lay: null };
     if (b.far) { j.ty = XG.FLY; j.up = b.far.up; j.yA = b.far.yA; j.yB = b.far.yB; j.far = b.far.tn ? 2 : 1; return j; }
     if (ty === XG.CROSS || ty === XG.ROUND) {
-      const y = yU != null ? yU : pA != null ? pA : pB != null ? pB : rch(nB, rch(nA, yg)); j.yA = j.yB = y;
+      let y = yU != null ? yU : pA != null ? pA : pB != null ? pB : rch(nB, rch(nA, yg));
+      if (T.gw >= XP_PAST_GW && yU == null && pA == null && pB == null && !ringJ) {   // tracks close by that one of the two crosses (XP_PAST_GW)
+        const k = (R, w) => ty === XG.ROUND ? (Math.max(RD_CLS[cA].w, RD_CLS[cB].w) + 44) / RD_STEP : (w + RD_CLS[R.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP;
+        const ka = k(A, RD_CLS[cB].w), kb = k(B, RD_CLS[cA].w), [al, ah] = Rail.meet(Xing, T, A, iA, ka, y, 1), [bl, bh] = Rail.meet(Xing, T, B, iB, kb, y, 1);
+        const lo = Math.max(al, bl), hi = Math.min(ah, bh), off = (l, h) => y < l - 1.75 || y > h + 1.75;   // (a cell or two the road takes by itself, Rail.junc)
+        // both cross a track that climbs between them: the junction lies midway, a cell off each at most
+        const y1 = lo > hi + 2 || !off(al, ah) && !off(bl, bh) ? y : lo > hi ? (lo + hi) / 2 : clamp(y, lo, hi);
+        const u = Rail.past(Xing, T, A, iA, ka, y1), v = Rail.past(Xing, T, B, iB, kb, u);
+        // (rl: who of the two asked for it, 1 A, 2 B. In a corridor the junction holds both when the lesser asked: the greater road's own profile
+        // knows nothing of the tracks of the lesser. When the greater asked, its own profile comes to its tracks already)
+        j.rl = v === y ? 0 : (off(al, ah) || u !== y1 ? 1 : 0) | (off(bl, bh) || v !== u ? 2 : 0); if (j.rl) y = Math.max(wet ? wlx + 7 : wlx + 3, rch(nB, rch(nA, v)));
+      }
+      j.yA = j.yB = y;
       if (ty === XG.ROUND) { j.rr = Math.max(RD_CLS[cA].w, RD_CLS[cB].w) + 18; j.isl.push({ x, z, ri: j.rr - 8, rr: j.rr, y }); }
       return j;
     }
@@ -573,7 +588,7 @@ const Xplan = {
     }
     // no ramp left: a plain grade separation
     if (best.j.lay && !best.j.lay.R.length) best.j = Object.assign(this.lev(T, P, XG.FLY), { lay: null });
-    if (P.sib) best.j.sg = this.great(P.A, P.B);
+    if (P.sib) { const g = this.great(P.A, P.B); if (!(best.j.rl & (g === P.A ? 2 : 1))) best.j.sg = g; }
     nd.J.set(P.c.key, best.j); nd.P = best.j;
     // the other crossings of the node: no ramps; one alongside the primary road passes under (over) the same structure
     // the corridors first, the greater ones before the lesser: what they are does not depend on the other crossings, and the others ask what they hold
@@ -581,7 +596,7 @@ const Xplan = {
     for (let q = 1; q < L.length; q++) if (L[q].sib) { const b = L[q], g = this.great(b.A, b.B), l = g === b.A ? b.B : b.A;
       const hg = this.held(T, nd, g, g === b.A ? b.iA : b.iB, 2, 1), hl = this.held(T, nd, l, l === b.A ? b.iA : b.iB, 2);
       if (hg && hl && (hg.lo > hl.hi + tol || hl.lo > hg.hi + tol)) continue;
-      const j = this.lev(T, b, XG.CROSS); j.sg = g; nd.J.set(b.c.key, j); }
+      const j = this.lev(T, b, XG.CROSS); if (!(j.rl & (g === b.A ? 2 : 1))) j.sg = g; nd.J.set(b.c.key, j); }
     for (let q = 1; q < L.length; q++) {
       const b = L[q], pj = best.j; let j = null; if (b.sib && nd.J.has(b.c.key)) continue;
       const sh = b.A === pj.A || b.A === pj.B ? b.A : b.B === pj.A || b.B === pj.B ? b.B : null;   // the road shared with the primary crossing

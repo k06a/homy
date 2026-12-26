@@ -3,6 +3,24 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  754: {
+    ru: [
+      "🏞 Озеро над обрывом больше не висит стеной над улицей города, которая выходит из долины: вода стоит за насыпью, улица сухая",
+      "🚉 Дорога к маленькой станции начинается у края путей, а не посреди железнодорожного полотна",
+      "🚧 Перекрёсток рядом с железной дорогой ложится по высоте путей: вместо моста, которому не хватало длины на подъём, там обычный переезд",
+      "🚻 В магазине с узким складом за широкой лестницей теперь есть туалет",
+      "👷 На медленном устройстве строители больше не ставят блок в воздух раньше его опоры",
+      "🐺 Звери в прыжке больше не срезают угол стены насквозь: если места впереди нет, зверь опускается и думает заново",
+    ],
+    en: [
+      "🏞 A lake above the cliff no longer stands as a wall over a town street that leaves the valley: the water is held by a bank and the street is dry",
+      "🚉 The road to a small station starts at the edge of the tracks, not in the middle of the railway bed",
+      "🚧 A junction beside a railway takes the height of the tracks: a plain level crossing instead of a bridge with too little room to climb",
+      "🚻 A shop with a narrow stockroom behind a wide staircase has a toilet now",
+      "👷 On a slow device the builders no longer set a block in the air before its support",
+      "🐺 Animals no longer jump through the corner of a wall: with no room ahead the animal comes down and thinks again",
+    ],
+  },
   753: {
     ru: [
       "🐈 Игра вдвоём: гость видит домашних животных хозяина, даже если зашёл раньше, чем они поселились; животное, которое поставили из каталога, появляется у всех сразу и в своих цветах",

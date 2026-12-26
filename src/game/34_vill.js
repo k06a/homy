@@ -26,6 +26,10 @@ const VIL_TW = {
   euro: [3, 1, 3, 2, 1, 0, 1, 2], medit: [1, 1, 5, 0, 1, 0, 0, 2], nordic: [2, 2, 2, 1, 1, 0, 3, 1], asian: [3, 2, 3, 0, 1, 0, 1, 1], adobe: [1, 1, 5, 0, 1, 0, 0, 1],
   modern: [2, 1, 1, 0, 2, 4, 1, 1], brick: [1, 1, 1, 1, 3, 3, 1, 1], rustic: [2, 1, 1, 1, 3, 2, 3, 1], tropic: [3, 3, 2, 0, 1, 0, 2, 1],
 };
+// (GENV.gw) a settlement that stands under the water level of a place it reaches (a town of the basin under the cliff whose street runs
+// out through its rim, into a lake of the top) keeps that water out, as a way does: its own ground is drained (Terr.at), and the water
+// beside it stands behind a bank a cell over its level (Vill.dam). Before it the lake lay over the street, or stood beside it as a wall
+const SET_DAM_GW = 149, DAM_W = 8;
 const VIL_SK = 56;    // the skirt: cells over which the land blends back from the village level
 const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
 const VIL_FS = 16, VIL_G = 8;
@@ -46,10 +50,13 @@ const Vill = {
   pad(T, s, x, z, h) {
     let V = s.vg; if (!V) { V = this.make(T, s); T.nat(x, z); } else s.wt = Settle.now;   // making it sampled other points: restore the fields of this one
     const d = this.d(V, x, z); if (d >= VIL_SK) return false;
+    if (d > 0 && s.y < WL && h < WL && T.gw >= SET_DAM_GW) return this.dam(T, d, h);
     const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
+  // the water beside a settlement that lies lower: a bank a cell over it, DAM_W cells wide, falls away to the bed of that water
+  dam(T, d, h) { T.flat = 0; T.sand = 0; T.h = h + (WL + 1 - h) * (1 - sstep(DAM_W, VIL_SK, d)); return true; },
   // the distance field at a world point (bilinear; far outside = 1e9)
   d(V, x, z) {
     const G = V.G, fx = (x - G.x0) / VIL_G, fz = (z - G.z0) / VIL_G, i = Math.floor(fx), j = Math.floor(fz);

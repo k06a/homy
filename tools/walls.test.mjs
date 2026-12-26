@@ -42,8 +42,11 @@ const PAGE = () => {
   const loaded = (x, z) => G.Town.loaded(x, z);
   const stand = (X, Z, y, P) => { for (let Y = y + P.up; Y >= y - 8; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { for (let k = 1; k < P.hh; k++) if (w.solid(X, Y + k, Z)) return -1; return Y; } return -1; };
   const inside = (o, P) => { const X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01); for (let k = 1; k < P.hh; k++) if (w.solid(X, Y + k, Z)) return true; return false; };
-  const through = (a, o, P) => {
-    let pX = Math.floor(a[0]), pZ = Math.floor(a[2]), y = stand(pX, pZ, Math.round(a[1]), P); if (y < 0) return false;   // (it was inside: counted as such)
+  // (a body that falls between two frames is pushed from the height it has come to, not from the one it had: a cat at 74.8 was judged from
+  // 75, a cell above the place it was pushed from, where another ledge is within reach. It went through a wall when neither height has a way)
+  const through = (a, o, P) => { const y0 = Math.round(a[1]); return through1(a, o, P, y0) && through1(a, o, P, y0 - 1); };
+  const through1 = (a, o, P, y0) => {
+    let pX = Math.floor(a[0]), pZ = Math.floor(a[2]), y = stand(pX, pZ, y0, P); if (y < 0) return false;   // (it was inside: counted as such)
     const n = Math.ceil(Math.hypot(o.x - a[0], o.z - a[2]) * 3);
     for (let i = 1; i <= n; i++) {
       const t = i / n, X = Math.floor(a[0] + (o.x - a[0]) * t), Z = Math.floor(a[2] + (o.z - a[2]) * t); if (X === pX && Z === pZ) continue;
@@ -63,7 +66,7 @@ const PAGE = () => {
     run(n, edits) {
       const R = { frames: 0, seen: 0, inside: 0, through: 0, spawn: 0, walls: 0, drops: 0, ms: 0, keepMs: 0, max: 0, ex: [] }, last = this.last, put = new Set(), B = w.B || {};
       const block = B.stone || B.brick || B.wood || 1, K = G.Nav && G.Nav.keep;
-      const N1 = window.WHY && G.Nav && G.Nav.one;   // (WHY=1: what Nav.keep was given and what it made of it, kept on the body)
+      const N1 = window.WHY && G.Nav && G.Nav.one;   // (but with WHY=0: what Nav.keep was given and what it made of it, kept on the body)
       if (N1) G.Nav.one = function (o, pf, fol, dt, fr) { const k = o._k, b = [k && k.f === fr - 1 ? [k.x, k.y, k.z] : null, [o.x, o.y, o.z], o._d | 0, this.bad, this.fix]; N1.call(this, o, pf, fol, dt, fr); b.push([o.x, o.y, o.z], o._d | 0, this.bad - b[3], this.fix - b[4]); o._w = b; };
       let km = 0; if (K) G.Nav.keep = function (dt) { const t = performance.now(); K.call(this, dt); km += performance.now() - t; };
       try {
@@ -87,7 +90,7 @@ const PAGE = () => {
             const P = prof(o), a = last.get(o); seen.add(o); R.seen++;
             const bad = inside(o, P) ? (a ? 'inside' : 'spawn') : a && Math.hypot(o.x - a[0], o.z - a[2]) < 8 && through(a, o, P) ? 'through' : null;
             if (bad) { R[bad]++; if (R.ex.length < 12) R.ex.push(`${bad} ${kind} ${o.name || (o.it && o.it.id) || ''} at ${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}${a ? ' from ' + a.slice(0, 3).map(v => v.toFixed(1)).join(',') : ''} h ${G.Life.h.toFixed(2)}`); }
-            // (WHY=1: what the columns of the step look like, 's' solid from 9 under the feet to 9 over them, and what the body was doing)
+            // (but with WHY=0: what the columns of the step look like, 's' solid from 9 under the feet to 9 over them, and what the body was doing)
             if (bad && window.WHY && R.ex.length <= 30) { const col = (x, z, y) => { let t = ''; for (let k = -9; k <= 9; k++) t += w.solid(Math.floor(x), Math.round(y) + k, Math.floor(z)) ? 's' : k === 0 ? '_' : '.'; return Math.floor(x) + ',' + Math.floor(z) + ' ' + t; };
               const st = {}; for (const k in o) { const v = o[k]; if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') st[k] = typeof v === 'number' ? +v.toFixed(2) : v; }
               if (a) { const y0 = Math.round(a[1]), X0 = Math.floor(o.x), Z0 = Math.floor(o.z), rows = [];   // (the floors around from above: the level one can stand at against the feet, '#' none; 'a' from, 'b' to)
@@ -121,7 +124,7 @@ for (const seed of SEEDS) {
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, seed);
   await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(6000);
-  await page.evaluate(PAGE); if (process.env.WHY) await page.evaluate(() => { window.WHY = 1; });
+  await page.evaluate(PAGE); if (process.env.WHY !== '0') await page.evaluate(() => { window.WHY = 1; });
   const scene = async (name, q) => { const feet = []; for (const h of HOURS) {
     await page.evaluate((q, h) => q ? T.at(q.x + 12, q.z + 12, q.y, h) : T.at(T.home.x, T.home.z, T.home.y, h), q, h);
     // the columns around load and the residents get their bodies: wait for them (a fixed 5 s left the first hour of every town far from

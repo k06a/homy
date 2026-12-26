@@ -22,6 +22,7 @@ const VP_TRADE = {
 // the critic: weight of a finding, whether it is an error (the test fails on it), and what it means
 const VP_COST = { lost: 20, way: 10, thru: 14, aisle: 8, stock: 6, wc: 6, guestwc: 8, kitchen: 8, seat: 3, share: 2 };
 const VP_ERR = { lost: 1, way: 1, thru: 1, aisle: 1, stock: 1, wc: 1, guestwc: 1, kitchen: 1 };
+const VP_END_GW = 149;   // (GENV.gw) the toilet at the far end of a narrow stockroom
 const Vplan = {
   COST: VP_COST, TRADE: VP_TRADE,
   // the stair hall of the flats above in the frame of the venue: the cells Dwell.clip keeps free (its walls, the stairs and the way to its
@@ -99,9 +100,14 @@ const Vplan = {
     if (food && !rooms.some(r => r.t === 'gwc')) { const s = rooms.find(r => r.t === 'wc'); if (s) s.t = 'gwc'; }   // one toilet for all: the guests' (a small café shares it)
     put(T.m, lo, hi);
     // a shop with no room for its toilet beside the stockroom: a cubicle in the far back corner of the stockroom (1.2 × 1.2 m), entered from it
+    // (a stockroom too narrow for a cubicle and a way beside it, the strip beside a wide stair hall: the toilet takes its far end from wall
+    // to wall, since VP_END_GW; before it the shop had none)
     if (!food && !rooms.some(r => r.t === 'wc' || r.t === 'gwc')) {
-      const M = rooms[rooms.length - 1], n = 6;
-      if (M.u1 - M.u0 + 1 >= n + 3 && w1 - w0 + 1 >= n + 7) {
+      const M = rooms[rooms.length - 1], n = 6, wm = M.u1 - M.u0 + 1;
+      if (K.gw >= VP_END_GW && wm >= 7 && wm < n + 3 && w1 - w0 + 1 >= n + 7) {
+        const fw = w1 - n, du = M.u0 + ((wm - 4) >> 1); rooms.push({ t: 'wc', u0: M.u0, w0: fw + 1, u1: M.u1, w1, dr: [du, fw, du + 3, fw], in: M });
+        walls.push([M.u0, fw, M.u1, fw]); M.x = [M.u0, fw, M.u1, w1];
+      } else if (wm >= n + 3 && w1 - w0 + 1 >= n + 7) {
         const u0 = cr ? M.u0 : M.u1 - n + 1, u1 = u0 + n - 1, xs = cr ? u1 + 1 : u0 - 1, fw = w1 - n;
         rooms.push({ t: 'wc', u0, w0: fw + 1, u1, w1, dr: [cr ? u0 : u0 + 1, fw, cr ? u0 + 3 : u0 + 4, fw], in: M });
         walls.push([Math.min(xs, u0), fw, Math.max(xs, u1), fw], [xs, fw, xs, w1]); M.x = [Math.min(xs, u0), fw, Math.max(xs, u1), w1];
@@ -223,7 +229,7 @@ const Vplan = {
     if (x) { const s0 = xl ? x[2] + 1 : u0, s1 = xl ? u1 : x[0] - 1; if (s1 - s0 >= 1) wallShelf(s0, s1, w1 - 1, w1, ids, 9); }
     else wallShelf(u0, u1, w1 - 1, w1, ids, 9);
     if (D >= 8) {   // the side walls: on the side of a cubicle only in front of it (a way of 3 cells left to its door)
-      const e0 = x && xl ? bw - 4 : w1 - 3, e1 = x && !xl ? bw - 4 : w1 - 3;
+      const e0 = x && xl ? bw - 4 : w1 - 3, e1 = x && (!xl || x[2] >= u1) ? bw - 4 : w1 - 3;
       if (free(u0, u0 + 1) && e0 - w0 >= 3) wallShelf(u0, u0 + 1, w0 + 1, e0, ids, 9); if (free(u1 - 1, u1) && e1 - w0 >= 3) wallShelf(u1 - 1, u1, w0 + 1, e1, ids, 9);
     }
     if (W >= 12 && bw - w0 + 1 >= 9) { const bu = d && !side ? (d[0] - u0 > u1 - d[2] ? u0 + 3 : u1 - 6) : mu - 1; F(bu, 0, bw - 5, bu + 2, 3, bw - 4, C.parcel[0]); F(bu + 1, 4, bw - 5, bu + 2, 5, bw - 5, C.parcel[2]); }
