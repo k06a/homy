@@ -111,7 +111,7 @@ try {
       G.Grass.heal();
       const w = G.Walk.w, F = G.Fix; let h = 0x811c9dc5 | 0, holes = 0, n = 0;
       for (let y = b[4] - 2; y <= b[5] + 2; y++) for (let z = b[2] - 2; z <= b[3] + 2; z++) for (let x = b[0] - 2; x <= b[1] + 2; x++) {
-        const u = w.get(x, y, z); h = Math.imul(h ^ u, 16777619); n++;
+        const u = w.get(x, y, z); h = Math.imul(h ^ F.bk(u), 16777619); n++;   // (by the block's name: every device numbers its blocks for itself)
         const v = w.cell(w.base(x >> 4, z >> 4), (z & 15) << 4 | (x & 15), y);   // (the generator's answer for the cell, through the land's doors)
         if (u !== v && F.mends(x, y, z, v) && !w.occAt(x, y, z)) holes++;   // (what the builders mend: Fix.mends)
       }
@@ -131,7 +131,9 @@ try {
     let a = {}, b = {};
     for (let i = 0; i < 120 && !(a.id && b.id); i++) { await both(.5); [a, b] = await Promise.all([agent(host), agent(guest)]); }
     assert.ok(a.id && b.id && a.id === b.id, name + ': the builders set out on both devices');
-    if (forget) await guest.evaluate(() => G.Fix.deb.clear());   // as a guest who came in after the blast: it cannot work the list out, it asks for a copy
+    // as a guest who came in after the blast: it knows no debris, has no damaged place of its own and no list worked out before (it had one
+    // when the builders set out late: then it had nothing to ask for, two runs of three); it cannot work the list out, it asks for a copy
+    if (forget) await guest.evaluate(() => { const F = G.Fix; F.deb.clear(); F.got.clear(); F.sites.length = 0; for (const a of G.Lock.A.values()) if (a.k === 'fix' && a.v) a.v.ja = a.v.job = a.v.mk = null; });
     const [h0, g0] = await Promise.all([tally(host), tally(guest)]), n0 = a.n, id = a.id; let bb = null, phs = new Set(), seen = { owner: 0, guest: 0, park: [] };
     for (let i = 0; i < 500; i++) {
       await both(1); [a, b] = await Promise.all([agent(host), agent(guest)]); if (a.ph) phs.add(a.ph); if (a.bb) bb = a.bb;

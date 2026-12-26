@@ -487,7 +487,7 @@ class Land {
   back(c, cy) {
     const b = (c._base || this.base(c.cx, c.cz)).ch[cy];
     this.raw(c).ch[cy] = typeof b === 'number' ? b : b.slice();
-    Vox.touchBrick(c, cy);
+    Vox.touchBrick(c, cy); this.told();
     c.mod &= ~(1 << cy);
     if (!c.mod) { c._base = null; if (this.modC) this.modC.delete(ckey(c.cx, c.cz)); }
     this.markEditCol(c);
@@ -503,10 +503,11 @@ class Land {
       for (const e of this._pendBricks.values()) for (const [cy, b] of e.list) fn(e.cx, e.cz, cy, b);
     }
   }
+  told() { if (this.twin) this.twin.touch(this); }   // a chunk is written past set and clear (the turf growing back, 79_relax.js, was not told): the copy of the land the blasts hold is staged again (79_boom.js)
   brickIn(cx, cz, cy, b) {
     const col = this.raw(this.own(cx, cz));
     col.ch[cy] = typeof b === 'number' ? b : new Uint16Array(b);
-    Vox.touchBrick(col, cy);
+    Vox.touchBrick(col, cy); this.told();
     if (!col.mod) this.modMark(cx, cz);
     col.mod |= 1 << cy;
     this.markEditCol(col);
@@ -527,7 +528,7 @@ class Land {
       }
       if (!same) { c.ch[cy] = b; Vox.touchBrick(c, cy); ch++; if (c.mesh) this.dirty.add(k * 32 + cy); }
     }
-    if (ch) { Vox.sumCol(c); c.sv = (c.sv | 0) + 1; }
+    if (ch) { Vox.sumCol(c); c.sv = (c.sv | 0) + 1; this.told(); }
     if (ch && Grass.byCol.size) Grass.got(this, c);
     return ch > 0;
   }
@@ -555,7 +556,7 @@ class Land {
   }
   arr(col, cy) {
     const a = this._arr(col, cy);
-    Vox.touchBrick(col, cy);
+    Vox.touchBrick(col, cy); this.told();
     this._edDirty.add(col);
     if (col.mod) this.modEdit(col.cx * 16 + 8, col.cz * 16 + 8);
     return a;

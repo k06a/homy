@@ -2837,6 +2837,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   them to a floor they could walk to, else on top of what was put inside them in their own column, and only a body buried deeper than a
   climb is put on the nearest floor at all. Found by `tools/walls.test.mjs` when the census grew fivefold (build 443); test:
   `tools/navkeep.test.mjs` (a pillar, a walled pit, a body buried in a mass).
+- **A motion planned ahead looks at the world while it lasts.** An animal's jump was checked when its way was searched for and then
+  flew its arc to the end whatever happened: blocks set in its way in the middle of the jump held the body (`Nav.keep`) while the arc
+  put it back into them every frame, and one of those frames ended on top of the wall, eight cells up (a squirrel, one step in some
+  300 000 of `tools/walls.test.mjs`). The rest of the arc (`Etho.arc`) is asked for again every frame of the jump; when it is shut the
+  animal comes down where it is and thinks again. Test: `tools/etho.test.mjs` climb (blocks set in the way of a jump).
 - **What a frame does to a body is one walk, and the walls round a body are one shape.** `Nav.keep` checks the move of a frame over the
   voxels and then keeps the body its radius off the walls (`Nav.wall`). The two were checked one by one, and the push took every cell of
   a wall for a thing of its own: each pushed off its own nearest point, so the cells beside the nearest one of a flat wall shoved a body
@@ -2961,6 +2966,11 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   deterministically from where it is, back to its own plan, with nothing to sync. A late joiner gets a snapshot of the touched agents
   only; a periodic state hash catches a desync. Tests: `tools/lock.test.mjs` (stamped events, rollback, hash check), and
   `tools/roadin.test.mjs` for the part that is already true of the road traffic (a vehicle the player leaves goes on by its own rules).
+- **A copy is told how the original parts from the rule in every direction.** The copy of another player's taxi rides the way by the
+  same rule as the original, and the owner tells it only when the two part (`Lock.reckon`: dead reckoning as in IEEE 1278.1, a new state
+  past a threshold). Only the place along the way was compared: the original is steered by the physics and cuts a tight corner, so
+  its copy stood up to eight cells beside it and slid over at the stop. Now the way aside of the front axle goes too (`Taxi.aside`,
+  told anew when it is a cell off): 95 % of the ticks within 4 cells. Test: `tools/locktaxi.test.mjs`.
 - **The traffic of a road is a stream of the world clock; only a car a player touches travels over the net.** The cars of the roads
   between towns used to be drawn from each device's own random numbers, so the owner of a world and a guest never had the same ones and
   the motorcycle the guest rode was nowhere on the owner's screen. Car j of a lane (`Town.rdTraffic`, `src/game/74_town.js`) sets off
@@ -5264,7 +5274,10 @@ the version or on a tree of a lot, the share of hosts is the table's) and the go
   (2026-12-03): on a slow runner one ball of 104 differed from its JS twin; the copy knew only of what the charges took, so
   with slow frames a ball left the rubble lying in it (90 balls of 100 at a tenth of the frame's budget) and the result
   depended on the frame times. The general rule: no answer comes from a copy that was not told of a write; a copy is fed at
-  the door the write goes through, never by each writer. Test: `tools/boomw.test.mjs` (the stage with slow frames).
+  the door the write goes through, never by each writer. (The doors for a whole chunk, `Land.arr`, `back`, `brickIn` and `regen`, told
+  nobody and left it to their callers: running water and the grass did, the turf that grows back 20 s after an edit, `Relax`, did not,
+  and a blast aimed three to six blocks by a land that was gone. They tell the twin themselves now.) Tests: `tools/boomw.test.mjs` (the
+  stage with slow frames), `tools/twin.test.mjs` (every door of the land once, a copy kept by what it was told).
 - **What a blast does never depends on the frame times.** The charges of one frame are carved over many frames, and nothing they
   threw is laid while that work goes on: a block that has arrived stays a cube at its place and becomes a block when the work is
   done (`Crash.update`, `Boom.update`), as in the blast of one frame, where every charge went off before anything landed. Before,

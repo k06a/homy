@@ -231,6 +231,21 @@ if (want('climb')) {
     // one free cell for a body two cells tall, and Nav.keep, which asks the room of the whole body, took it for one inside the leaves and
     // put it on top of the crown. Both ask the same room now)
     ok(dy <= 1.5, 'never more than a jump\'s step up or down in one frame', { dy: +dy.toFixed(2), top }); }
+  // blocks set in the way of a jump while the animal is in the air, over its head or on the line before it (walls.test, seed 20261129: a
+  // squirrel jumped up beside a wall, two blocks came over it: Nav.keep put it down, the arc put it up into them again, and the next
+  // moment it stood on the wall, eight cells up in one frame): it comes down on its own side and thinks again
+  { let n = 0, dy = 0, up = 0, far = '';
+    for (const id of ['pet_cat', 'squirrel']) for (const at of [2, 4, 5, 7]) for (const part of [.02, .1, .2]) for (const D of [1, 2]) {
+      const S4 = stage(w => w.fill(D, G, -8, 12, G + 7, 8, ID.stone)), q = S4.add(id, 0, 0, { own: 1 }); S4.hour(10); S4.p.x = -60;
+      q.x = .5; q.z = .5; q.hp = { p: [[D + .5, G + 8, .5, 2]], i: 0, goal: 'perch' }; q.em = 'path'; q.go = false; q.j = null; q.wait = 9;
+      let y0 = q.y, fr = 0;
+      S4.run(1.5, () => {
+        if (fr && ++fr < 40) { const d = Math.abs(q.y - y0); if (d > dy) { dy = d; far = [id, at, part, D].join(' '); } if (q.x >= D && fr < 20) up++; }
+        else if (q.j && !fr && q.j.t / q.j.T >= part && q.y + 2 < G + at + 2) { fr = 1; n++; for (let X = 0; X < D; X++) for (let z = -3; z <= 3; z++) for (let y = Math.max(G + at + 1, Math.ceil(q.y + q.ht) + 1); y < G + 11; y++) S4.w.set(X, y, z, ID.stone); }
+        y0 = q.y;
+      });
+    }
+    ok(n >= 12 && dy <= 2 && !up, 'blocks set in the way of a jump: the animal comes down before them', { n, dy: +dy.toFixed(2), up, far }); }
   { const S3 = stage(w => { for (let i = 0; i < 6; i++) w.fill(10 + i * 3, G, -6, 40, G + 2 + i * 3, 6, ID.stone); }), g = S3.add('goat', 2, 0); S3.hour(10); S3.p.x = -60; let top = 0, jm = 0;
     for (let k = 0; k < 6; k++) { S3.Etho.reach(g, 'perch'); S3.Etho.left = 1; S3.run(5, () => { top = Math.max(top, g.y - G); if (g.j) jm = Math.max(jm, g.j.y1 - g.j.y0); }); }
     ok(top >= 8 && jm <= 6, 'a goat climbs the rock steps', { top, jm }); }

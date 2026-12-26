@@ -153,7 +153,14 @@ const Taxi = {
     if (c.tlk) return this.follow(c, dt);   // another player's taxi, drawn on its Lock rider
     c.tg = 0; this.drive0(c, dt);
     const L = c.lg, ag = c === this.car && this.ag(); if (ag && ag.s && L && L.r && ag.s.r === L.r) { const h = c.tm || c.tj || c.tg <= 0 && Math.abs(c.v || 0) < .05 || L.rq || L.done ? 1 : 0;
-      Lock.reckon(ag, L.s, c.tm ? 0 : c.v || 0, 1.5, 3, h ? { o: TAXI_Q(c.lo || 0), h, hx: TAXI_Q(c.x), hz: TAXI_Q(c.z), hy: TAXI_Q(c.yaw) } : { o: TAXI_Q(c.lo || 0), h }); }   // (the rule rides on by itself; the real car tells everybody when it parts from it. Held, standing or turning round, the car is where the physics put it, not on the way: its pose goes too)
+      Lock.reckon(ag, L.s, c.tm ? 0 : c.v || 0, 1.5, 3, h ? { o: this.aside(c, L, ag.s.o), h, hx: TAXI_Q(c.x), hz: TAXI_Q(c.z), hy: TAXI_Q(c.yaw) } : { o: this.aside(c, L, ag.s.o), h }); }   // (the rule rides on by itself; the real car tells everybody when it parts from it. Held, standing or turning round, the car is where the physics put it, not on the way: its pose goes too)
+  },
+  // how far aside of its way the front axle really is, for the copies (Taxi.follow puts theirs there): the car is steered by the physics and
+  // cuts a tight corner by a car's width, which the way knows nothing of. Told anew only when it is a cell from what was told (o)
+  aside(c, L, o) {
+    if (!c.phy || c.hid || !L.l) return TAXI_Q(c.lo || 0);
+    const g = Kin.geo(c), rv = c.v < 0, f = L.s + (rv ? g.ar : g.af), A = Navi.at(L.l, clamp(f, 0, L.l.L)), k = rv ? g.ar : g.af, x = c.x + Math.sin(c.yaw) * k - A.x, z = c.z + Math.cos(c.yaw) * k - A.z;
+    const r = clamp(x * Math.cos(A.yaw) - z * Math.sin(A.yaw), -12, 12); return Math.abs(r - (o || 0)) < 1 ? o || 0 : TAXI_Q(r);
   },
   drive0(c, dt) {
     if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)

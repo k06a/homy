@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 { // ----- 1. the model -----
@@ -98,7 +99,7 @@ if (!process.env.NO_BROWSER) { // ----- 2. the game -----
   });
   try {
     const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
-    page.on('pageerror', e => errs.push(e.message));
+    page.on('pageerror', e => errs.push(e.message)); await undrawn(page);   // (the buttons, the panel and where the camera looks are asked of the page, no picture is)
     // the game lays out its panels and turns the camera in its frame: wait for two of them (software rendering draws about one a second)
     const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const size = async (w, h) => { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600); await frames().catch(() => {}); };

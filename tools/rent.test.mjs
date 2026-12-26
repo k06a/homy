@@ -1,8 +1,9 @@
+// @parts PART=places0,places1,places2,ways
 // Kayaks for rent and the current of the rivers (src/game/35_rent.js, Terr.current in 31_terrgeo.js) without a browser:
 //   node tools/rent.test.mjs           — checks over many worlds: every place has its jetty over open water, land for the kiosk, moorings
 //                                        on the water; the same places whatever is asked first; rivers run one way along their bed
 //   node tools/rent.test.mjs list S [site] — the places within R (env, cells) of home in world S
-//   env SEEDS (8) and R (960) set the size of the default run
+//   env SEEDS (5) and R (960) set the size of the default run, PART its piece: places0..places2 (every third world), ways (the rivers)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -39,10 +40,11 @@ if (process.argv[2] === 'list') {
   process.exit(0);
 }
 // 1. every place is what it should be
-let n = 0, riv = 0; const t0 = performance.now();
-const SEEDS = +(process.env.SEEDS || 5);
-for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
-  const T = world(s * 7919 + 13, site), L = T.rents(-R, -R, R, R, []);
+let n = 0, riv = 0; const t0 = performance.now(), PART = process.env.PART || '', part = p => !PART || PART === p;
+const SEEDS = +(process.env.SEEDS || 5), ALL = []; for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) ALL.push([s, site]);
+const WORLDS = ALL.filter((w, i) => part('places' + i % 3)), MADE = new Map();
+for (const [s, site] of WORLDS) {
+  const T = world(s * 7919 + 13, site), L = T.rents(-R, -R, R, R, []); MADE.set(s + site[0], [T, L]);
   for (const r of L) {
     n++; const at = (u, v) => T.at(r.x + r.dx * u - r.dz * v, r.z + r.dz * u + r.dx * v);
     if (at(r.b + 6, 0) >= X.WL0 - 1.5 || T.sea) bad('no open water at the end of the jetty', s, site, r.x, r.z);
@@ -56,13 +58,13 @@ for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
   const inR = r => r.x + 40 >= -R && r.x - 40 <= R && r.z + 40 >= -R && r.z - 40 <= R;
   if (key(L) !== key([...new Map(L2.filter(inR).map(r => [r.key, r])).values()])) bad('places depend on the order of the questions', s, site);
 }
-console.log(`${n} places in ${SEEDS * 2} worlds (${riv} on a river), ${Math.round(performance.now() - t0)} ms`);
-if (n < SEEDS / 2) bad('too few places', n);
+if (WORLDS.length) console.log(`${n} places in ${WORLDS.length} worlds (${riv} on a river), ${Math.round(performance.now() - t0)} ms`);
+if (n < WORLDS.length / 4) bad('too few places', n);
 // 1b. the slipways beside the places (gw SLIP_GW): dry bank along them inland, open water beyond their end for a boat, clear of the moorings
-{
+if (WORLDS.length) {
   let ns = 0, nr = 0;
-  for (let s = 1; s <= SEEDS; s++) for (const site of [['river'], ['lake']]) {
-    const T = new X.Terr(s * 7919 + 13, 120, 124, { site, gw: GW }), L = T.rents(-R, -R, R, R, []);
+  for (const [s, site] of WORLDS) {
+    const [T, L] = MADE.get(s + site[0]);
     for (const r of L) {
       nr++; if (!r.sl) continue; ns++; const at = (u, v) => T.at(r.x + r.dx * u - r.dz * v, r.z + r.dz * u + r.dx * v);
       if (Math.abs(r.sl) !== X.SLIP_V) bad('a slipway off its side of the jetty', s, site, r.x, r.z, r.sl);
@@ -75,7 +77,7 @@ if (n < SEEDS / 2) bad('too few places', n);
   console.log(`${ns} of ${nr} places have a slipway`); if (!ns) bad('no slipway anywhere');
 }
 // 2. the river of the home scene runs one way along its whole bed, fastest in the middle
-for (let s = 1; s <= 40; s++) {
+if (part('ways')) for (let s = 1; s <= 40; s++) {
   const T = world(s * 104729 + 7, ['river']); if (!T.wR) continue; const o = [0, 0];
   let dir = 0, mid = 0, edge = 0;
   for (let i = -60; i <= 60; i += 6) {
@@ -87,7 +89,7 @@ for (let s = 1; s <= 40; s++) {
   if (mid && edge >= mid) bad('the current is not faster in the middle', s);
 }
 // 3. a far river (geography): one way over a stretch, along the bed
-{
+if (part('ways')) {
   let checked = 0, far = 0;
   for (let s = 1; s <= 30 && checked < 6; s++) {
     const T = world(s * 31337 + 1, []), o = [0, 0];

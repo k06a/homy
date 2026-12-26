@@ -506,12 +506,7 @@ const Etho = {
     };
     const bark = (X, Y, Z) => { const id = w.get(X, Y, Z); return id !== 0 && w.nat && w.nat[id] === 2; };
     const cling = (X, Y, Z) => A.cl && !solid(X, Y, Z) && !solid(X, Y + 1, Z) && (bark(X + 1, Y, Z) || bark(X - 1, Y, Z) || bark(X, Y, Z + 1) || bark(X, Y, Z - 1));
-    // the arc of a jump is free: the cells over the start, over the line and over the landing, up to the top of the arc plus the body
-    const arc = (x0, y0, z0, x1, y1, z1) => {
-      const top = Math.max(y0, y1) + 1, n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
-      for (let i = 0; i <= n; i++) { const X = x0 + Math.round((x1 - x0) * i / (n || 1)), Z = z0 + Math.round((z1 - z0) * i / (n || 1)), yb = i === 0 ? y0 : i === n ? y1 : Math.min(y0, y1) + 1; if (!Ground.clear(w, X, Z, yb, top + hh)) return false; }
-      return true;
-    };
+    const arc = (x0, y0, z0, x1, y1, z1) => this.arc(w, x0, y0, z0, x1, y1, z1, hh, 0);
     // a small binary heap of nodes
     const hp = this.hp || (this.hp = { n: [], k: [] }), H = hp.n, K = hp.k; H.length = 0; K.length = 0;
     const push = (n, k) => { let i = H.length; H.push(n); K.push(k); while (i > 0) { const pa = (i - 1) >> 1; if (K[pa] <= k) break; H[i] = H[pa]; K[i] = K[pa]; i = pa; } H[i] = n; K[i] = k; };
@@ -585,6 +580,13 @@ const Etho = {
     c.hp = { p: P, i: 0, goal }; c.em = 'path'; c.go = false; c.nv = null; c.wait = 0; c.run = goal === 'flee' ? 2 : 1;
     return true;
   },
+  // the arc of a jump is free: the cells over the start, over the line and over the landing, up to the top of the arc plus the body (hh
+  // cells tall); from the part u of its way on
+  arc(w, x0, y0, z0, x1, y1, z1, hh, u) {
+    const top = Math.max(y0, y1) + 1, n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+    for (let i = Math.floor(u * n); i <= n; i++) { const X = x0 + Math.round((x1 - x0) * i / (n || 1)), Z = z0 + Math.round((z1 - z0) * i / (n || 1)), yb = i === 0 ? y0 : i === n ? y1 : Math.min(y0, y1) + 1; if (!Ground.clear(w, X, Z, yb, top + hh)) return false; }
+    return true;
+  },
   // following the 3D way, a point at a time
   walk3(c, dt) {
     const h = c.hp; if (!h) { c.em = null; return false; }
@@ -620,6 +622,12 @@ const Etho = {
   },
   // in the air
   air(c, dt) {
+    // a wall came up on the way of the jump: the animal comes down where it is and thinks again. (The arc went on through the wall while
+    // Nav.keep held the body before it, and at the end the body was put on top of the wall, eight cells up in one frame)
+    if (!c.j.dn && !this.arc(Fauna.w, Math.floor(c.j.x0), Math.floor(c.j.y0 + .01), Math.floor(c.j.z0), Math.floor(c.j.x1), Math.floor(c.j.y1 + .01), Math.floor(c.j.z1), Math.max(1, Math.min(4, Math.ceil(c.ht))), Math.min(1, c.j.t / c.j.T))) {
+      const g = Drop.under(c.x, c.z, c.y), y1 = g == null ? c.y : Math.min(g, c.y), h = c.y - y1;
+      c.hp = null; c.em = null; c.j = { x0: c.x, y0: c.y, z0: c.z, x1: c.x, y1, z1: c.z, top: (c.y + y1) / 2 + h / 4, t: 0, T: .05 + Math.sqrt(h) * .12, dn: 1 };
+    }
     const j = c.j; j.t += dt; const u = Math.min(1, j.t / j.T);
     const lin = j.y0 + (j.y1 - j.y0) * u, peak = j.top - (j.y0 + j.y1) / 2;
     c.x = j.x0 + (j.x1 - j.x0) * u; c.z = j.z0 + (j.z1 - j.z0) * u; c.y = lin + peak * 4 * u * (1 - u);

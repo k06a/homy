@@ -33,9 +33,10 @@ if (cmd === 'info') {
 }
 if (cmd === 'test') {
   let bad = 0, loops = 0, st = 0, xs = 0, fly = 0, steep = 0; const fail = m => { bad++; console.log('FAIL', m); };
-  // PART: a piece of the run (tools/rail.test.mjs @parts): near, far0..far3 (every fourth world of the list), stand, reach, ends
-  const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p);
-  if (part('near')) for (const seed of [20261129, 20261139, 7, 123456, 99, 4242]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
+  // PART: a piece of the run (tools/rail.test.mjs @parts): near0..near2 (one kind of site each), far0..far3 (every fourth world of the
+  // list), stand0, stand1, reach0, reach1 (every other world), ends. A piece takes 5 to 8 minutes on a free machine: a runner is twice as slow at times
+  const only = process.env.PART ? process.env.PART.split(',') : null, part = p => !only || only.includes(p), some = p => !only || only.some(q => q.startsWith(p));
+  if (some('near')) for (const seed of [20261129, 20261139, 7, 123456, 99, 4242]) for (const [k, site] of [['town'], ['river'], ['island', 'sea']].entries()) { if (!part('near' + k)) continue;
     const A = world(seed, site), B = world(seed, site);
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) A.at(gx * G + 800, gz * G + 800);
     const LA = RL.list(A, -2 * G, -2 * G, 3 * G, 3 * G, 1), LB = []; for (let gz = 2; gz >= -2; gz--) for (let gx = 2; gx >= -2; gx--) for (const r of RL.list(B, gx * G, gz * G, gx * G + G, gz * G + G, 1)) if (!LB.includes(r)) LB.push(r);
@@ -59,7 +60,7 @@ if (cmd === 'test') {
       if (r.xs.length) { const j = r.xs[0], s0 = (j.A.rail ? j.iA : j.iB) * 16; let on = 0, off = 0; for (let t = 0; t < tt.P; t += 2) RL.xstate(r, s0, t).on ? on++ : off++; if (!on || !off) fail(`${r.key}: crossing always ${on ? 'closed' : 'open'}`); }
     }
   }
-  if (part('near')) console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  if (some('near')) console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
   if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // (worlds since RL_MEET_GW) the grade lines far round the home, in the worlds where the critic of the railways found steps (2026-12-03) and in
   // others: a loop turned back through a village 4 points behind the platform of a city 7 cells higher (seed 20261202 at 3329,6811), another
@@ -250,9 +251,9 @@ if (cmd === 'test') {
   // where the stations of the loops stand along their lines: a road crossing the line within half a train and 6 points of a station crosses
   // under the standing train. There a road may only go over the track and the track, level, cannot make room for it. Counted on the loops
   // as they are built round 26 homes, a ratchet for worlds since RL_OVER_GW (before it: 6 of 60 stations; none since), with the count of cities that keep a station
-  if (part('stand')) {
+  if (some('stand')) {
     const UNDER = 0, E = 286; let n = 0, under = 0, city = 0;
-    for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+    for (const seed of [20261139, 20261140, 7, 99, 123456, 5150, 4242, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].filter((s, i) => part('stand' + i % 2))) {
       const T = world(seed); T.at(0, 0); const N = T._rn || R.init(T);
       for (const r of new Set(RL.cand(T, -6000, -6000, 6000, 6000, []))) { if (r.ln) continue;
         for (const q of r.st || []) { n++; if (q.s.kind === 2) city++;
@@ -262,12 +263,12 @@ if (cmd === 'test') {
           if (hit) { under++; if (process.env.V) console.log('under', seed, q.s.name, Math.round(x), Math.round(z), 'a road of class', hit); } } }
     }
     console.log(`${n} stations of loops around 26 homes (${city} of cities), ${under} with a road under the standing train`);
-    if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); if (city < 19) fail(`only ${city} cities have a station on a loop (21 when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`);
+    if (under > UNDER) fail(`${under} stations stand where a road crosses under the train, the ceiling is ${UNDER}`); const few = part('stand0') && part('stand1') ? 19 : part('stand0') ? 12 : 7; if (city < few) fail(`only ${city} cities have a station on a loop (13 and 8 in the halves of the list, 21, when the rule was written, 22 before it): the rule that leaves a town out of its loop takes too many`);
   }
-  if (part('reach')) {
+  if (some('reach')) {
     let n = 0, lost = 0, far = 0; const make = RL.make;
     RL.make = function (T, rx, rz) { const r = make.call(this, T, rx, rz); if (!r && this.why === 'reach') { lost++; fail(`seed ${T.s} region ${rx},${rz}: loop dropped by RL_REACH`); } if (r) { n++; const B = this.towns(T, rx, rz).box, o = X.RL_REACH - Math.min(r.x0 - B[0], r.z0 - B[1], B[2] - r.x1, B[3] - r.z1); far = Math.max(far, o); } return r; };
-    for (const seed of [20261129, 20261139, 7, 123456, 99, 4242, 20261202, 777]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
+    for (const seed of [20261129, 20261139, 7, 123456, 99, 4242, 20261202, 777].filter((s, i) => part('reach' + i % 2))) for (const site of [['town'], ['river'], ['island', 'sea']]) {
       const T = new X.Terr(seed, 120, 124, { site, gw: GW }); for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) RL.loop(T, rx, rz);
     }
     RL.make = make;

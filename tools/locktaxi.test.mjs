@@ -91,7 +91,23 @@ try {
   // headless pages take seconds to draw a frame: the test steps the game itself (the frames of the walk without drawing, as tools/taxi.test.mjs)
   for (const p of [host, guest]) await p.evaluate(() => { window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return G.Lock.n; }; });
   // small steps with the messages flowing in between (a burst of 20 ticks would outrun the 6 ticks an event is stamped ahead)
-  const both = async s => { for (let k = 0; k < s * 5; k++) { await Promise.all([host, guest].map(p => p.evaluate(() => RUN(.2)))); await sleep(15); } };
+  // (and each step waits till the other device has every event of it: a slow runner delivered them up to 78 ticks late)
+  const count = p => p.evaluate(() => [G.Lock.sent, G.Lock.got, G.Lock.at()]);
+  let level = async () => {};
+  const both = async s => { for (let k = 0; k < s * 5; k++) {
+    await level();
+    await Promise.all([host, guest].map(p => p.evaluate(() => RUN(.2)))); await sleep(15);
+    for (let i = 0; i < 400; i++) { const [a, b] = await Promise.all([count(host), count(guest)]); if (b[1] - got0 >= a[0] - sent0) break; await sleep(10); }
+  } };
+  // the game's own frames are held: they ran beside the steps of the test, more of them on one page than on the other, and the clocks of
+  // the two devices drifted apart by seconds. The guest's clock is asked for until it stands with the owner's
+  for (const p of [host, guest]) await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  await sleep(500); let [[sent0], [, got0]] = await Promise.all([count(host), count(guest)]);
+  { let k = 0, off = 0; for (; k < 90; k++) { await both(1); const [a, b] = await Promise.all([count(host), count(guest)]); off = b[2] - a[2]; if (k > 3 && Math.abs(off) < 4) break; } console.log(`the clocks stand together after ${k} s of the game, ${off.toFixed(2)} ticks apart`); assert.ok(Math.abs(off) < 4, 'the guest has the clock of the owner'); }
+  // From here on the two are stepped alike and the guest asks for the time no more: the time of an answer on its way is told by the clock on
+  // the wall, the steps of the test are another clock, and under load the guest was put 50 ticks ahead of the owner
+  await guest.evaluate(k => { const L = G.Lock; L.sync = () => {}; L.rate = 20; L.B = { k, t: L.gs }; }, (await count(host))[2]);
+  level = async () => { const d = (await count(host))[2] - (await count(guest))[2]; if (d > .5) await guest.evaluate(s => RUN(s), d / 20); };   // (a step the owner took alone: getting in and out)
   const both0 = s => Promise.all([host, guest].map(p => p.evaluate(s => RUN(s), s)));
   // every tick: where the owner's car is (host) and where the guest draws it
   for (const p of [host, guest]) await p.evaluate(() => { G.Lock.trace = new Map(); G.Law.harm = () => false; window.REC = new Map(); const W0 = G.Walk.update;

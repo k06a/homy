@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  752: {
+    ru: [
+      "🐿 Кошка или белка, перед которой во время прыжка выросла стена, спускается на своей стороне: раньше её выбрасывало наверх стены",
+      "🚕 Игра вдвоём: такси другого игрока срезает поворот и встаёт к бордюру так же, как на его экране",
+      "💥 Обломки взрыва ложатся на землю, какая она сейчас: дёрн, который успел отрасти после прошлой правки, больше не сбивает их с места",
+    ],
+    en: [
+      "🐿 A cat or a squirrel with a wall put up before it in the middle of a jump comes down on its own side: it used to be thrown on top of the wall",
+      "🚕 Playing together: another player's taxi cuts a corner and pulls up to the kerb just as on their own screen",
+      "💥 The rubble of a blast lands on the ground as it is now: turf that has grown back since the last edit no longer puts it in the wrong place",
+    ],
+  },
   751: {
     ru: [
       "💾 Игра держит на 10 МБ меньше памяти там, где нет WebGPU: место под него берётся только вместе с ним",

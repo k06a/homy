@@ -14,6 +14,7 @@
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import path from 'node:path';
+import { undrawn } from './undrawn.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SHOTS = process.env.SHOTS || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -22,18 +23,20 @@ const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700'],
 });
-const p = await browser.newPage(); await p.setViewport({ width: 900, height: 640, deviceScaleFactor: SHOTS ? 2 : 1 });
+const p = await browser.newPage(); if (!SHOTS) await undrawn(p); await p.setViewport({ width: 900, height: 640, deviceScaleFactor: SHOTS ? 2 : 1 });
 p.on('console', m => { if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(m.text())) console.log('[page]', m.text().slice(0, 600)); });
 p.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
 const until = async (js, ms = 240000) => { const t = Date.now(); for (;;) { if (await p.evaluate(js).catch(() => false)) return; if (Date.now() - t > ms) throw new Error('timed out: ' + js); await sleep(500); } };
 const fails = [], check = (ok, msg) => { console.log((ok ? '✓ ' : '✗ ') + msg); if (!ok) fails.push(msg); };
 try {
-  await p.goto('file://' + path.join(ROOT, 'index.html'));
+  await p.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
   await until('window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total');
   await p.evaluate(() => { Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garden: 1, trees: 2, site: ['town'], biome: 'meadow', town: 1, roof: 'any', style: 'any' }); G.UIStart.setSeed(20261129); });
   await sleep(1500); await p.evaluate(() => G.Game.play()); await until('!!G.Walk.w && G.Game.state === "walk"'); await sleep(3000);
   const r0 = await p.evaluate(() => {
     G.Law.harm = () => false; G.FIX.wait = 3; G.Wx.hold = 0; G.Wx.setMode(1);
+    // (the test alone steps the game: its own frames beside these ran the clock twice as fast as the workers that look for the builders' ways)
+    if (window.UNDRAWN) window.requestAnimationFrame = () => 0;
     window.RUN = s => { const W = G.Walk, w = W.w; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); } return G.Lock.n; };
     const w = G.Walk.w, F = G.Fix, T = w.T;
     window.gen = (x, y, z) => w.baseAt(x, y, z);

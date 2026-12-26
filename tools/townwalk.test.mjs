@@ -20,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { COST_REF, PAGE_GAUGE } from './cost.mjs';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 0 };
 const SEED = +process.env.SEED || 20261129, LONG = 700, STEP = 20, V = 75;   // ms: a frame this long is a freeze (GUARD.freeze) · ms: no call of the page for a plan is this long here: it asks a worker and waits (under 1 measured; the steps the page made itself took 19..67 in this page under a software renderer, the plans 525..750 in one piece) · cells a second: 15 m/s, a car on a road between towns
@@ -30,7 +31,7 @@ const browser = await puppeteer.launch({
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 try {
-  const page = await browser.newPage(), errs = [];
+  const page = await browser.newPage(), errs = []; await undrawn(page);   // (no picture is looked at)
   page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: 200, height: 150, deviceScaleFactor: 1 });   // (a software renderer draws a frame of a town for seconds: the fewer pixels the more frames, and the plan is made by the frame)
   // TW: who brought a plan to its end inside a frame; the steps of every plan (calls of Settle.step with a budget that left it unfinished
@@ -48,7 +49,7 @@ try {
         if (g.s.plan && !g.s.pj && g.at < 0) g.at = d; if (d < g.stop) g.done = true; }
       if (window.TWP && !W.__p) { W.__p = 1; for (const nm of ['Settle', 'Town', 'Folk', 'Urban', 'Street', 'Roads', 'Navi', 'Law', 'Fix', 'Vill', 'Weave', 'Estate', 'Garage', 'Bldg', 'Dwell', 'Venue']) { const O = G[nm]; if (O) for (const k of Object.keys(O)) { const f = O[k]; if (typeof f === 'function') O[k] = function () { const c = TW.cur; if (!c) return f.apply(this, arguments); const t = performance.now(); try { return f.apply(this, arguments); } finally { c[nm + '.' + k] = (c[nm + '.' + k] || 0) + performance.now() - t; } }; } } }
       if (window.TWP) TW.cur = {};
-      const t = performance.now(); try { return up.apply(this, arguments); } finally { const d = performance.now() - t; TW.n++; if (d > TW.wu) { TW.wu = d; if (TW.cur) TW.prof = Object.entries(TW.cur).filter(e => e[1] > 20).sort((a, b) => b[1] - a[1]).map(e => e[0] + ' ' + Math.round(e[1])).join(', '); } TW.cur = null; } }; }, 20); });
+      const t = performance.now(); try { return up.apply(this, arguments); } finally { let d = performance.now() - t; TW.n++; if (d > 300 && window.gaugeMs) d = Math.min(d, d / gaugeMs(12) * COST_REF);   /* (weighed as a step of a plan above: 809 ms once on a runner with three more jobs) */ if (d > TW.wu) { TW.wu = d; if (TW.cur) TW.prof = Object.entries(TW.cur).filter(e => e[1] > 20).sort((a, b) => b[1] - a[1]).map(e => e[0] + ' ' + Math.round(e[1])).join(', '); } TW.cur = null; } }; }, 20); });
   if (process.env.PROF) await page.evaluateOnNewDocument(() => { window.TWP = 1; });
   await page.goto('file://' + (process.env.PAGE || path.join(ROOT, 'index.html')), { timeout: 120000 });
   const ev = js => page.evaluate(js);
