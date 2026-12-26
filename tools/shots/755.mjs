@@ -36,6 +36,6 @@ export default { scenes: [
   scene('town', 20261139, 'town', [{ name: 'commons', note: 2, title: '🫖 The neighbours\' house of a town', steps: ['COM()', 'wait:1500', LOAD, 'FRONT()', 'wait:1500', LOAD, 'wait:5000'] }]),
   { id: 'sakura', dpr: 2, start: [...game({ type: 'any', site: ['sea'], biome: 'sakura', town: 1 }, 22066), SET], shots: [
     { name: 'moongate', note: 3, title: '🌕 A moon gate in the sakura land, a stone path and two stone lanterns', steps: view(`G=>{ const T = G.Walk.w.T, o = G.Odds.near(T, 'moongate', 39, -200, 400, null) || G.Odds.near(T, 'moongate', 0, 0, 2400, null);
-      const a = .25 + o.d * Math.PI / 2, x = o.x + Math.sin(a) * 24, z = o.z + Math.cos(a) * 24, y = Math.max(o.y, T.at(x, z)) + 6; return [x, z, y, Math.atan2(o.x - x, o.z - z), -Math.atan2(y - o.y - 4, 24)] }`.replace(/\n\s*/g, ' '), 0, 20000, true) },
+      const a = Math.PI - .25 + o.d * Math.PI / 2, x = o.x + Math.sin(a) * 20, z = o.z + Math.cos(a) * 20, y = Math.max(o.y, T.at(x, z)) + 6; return [x, z, y, Math.atan2(o.x - x, o.z - z), -Math.atan2(y - o.y - 4, 20)] }`.replace(/\n\s*/g, ' '), 0, 20000, true) },
   ] },
 ] };
