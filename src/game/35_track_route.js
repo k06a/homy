@@ -101,7 +101,10 @@ Object.assign(Rail, {
   // road for a hundred cells, and a road that must go over it needs its flat piece all that way: it came into its town 9.6 cells over the
   // gate (seed 226864369 town + sea at -641,-3710). The way is drawn anew only where that leaves fewer sharp crossings, no corner under
   // RL_RMIN, and what the way went round gone round (keep: Rail.kept); the straight of a platform or a yard (both ends in fix) stays
-  square(V, I, fix, keep) {
+  // move (worlds since RL_FIT_GW): where that fails the corner before the crossing, or the one after it, goes with it: it stands on the line of
+  // the new crossing, as far off as it stood. A tight corner cannot take the turn aside as well, moved it is wider than it was
+  // (seed 20261202 town at 3784,6320: a way round a village came back over its road at 23°)
+  square(V, I, fix, keep, move) {
     const G = RL_SIDE_G, m = V.length, fx = j => !!fix && fix.has(V[j] + ',' + V[j + 1]), out = [V[0], V[1]];
     // the sharp crossings of the piece a → b: [where along it, the cosine of the angle, the direction of the road there (x, z)]
     const sharp = (ax, az, bx, bz) => {
@@ -116,6 +119,8 @@ Object.assign(Rail, {
     };
     const count = q => { let k = 0; for (let j = 0; j + 3 < q.length; j += 2) k += sharp(q[j], q[j + 1], q[j + 2], q[j + 3]).length; return k; };
     const rc = (a, b, c) => this.rcorner(a[0], a[1], b[0], b[1], c[0], c[1]);
+    const fit = (w, o, old, bef, aft, r1 = RL_RMIN, r2 = RL_RMIN) => { const p = [w[0], w[1]], p1 = [w[2], w[3]], p2 = [w[4], w[5]], q = [w[6], w[7]];
+      return count(w) < Math.max(1, count(o)) && rc(p, p1, p2) >= r1 && rc(p1, p2, q) >= r2 && (!bef || rc(bef, p, p1) >= Math.min(RL_RMIN, rc(bef, p, old[1]))) && (!aft || rc(p2, q, aft) >= Math.min(RL_RMIN, rc(old[old.length - 2], q, aft))) && (!keep || keep(o, w)); };
     for (let i = 0; i + 3 < m; i += 2) {
       const A = [V[i], V[i + 1]], B = [V[i + 2], V[i + 3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), R = fx(i) && fx(i + 2) || L < 1 ? [] : sharp(A[0], A[1], B[0], B[1]); let done = false;
       const n = out.length, P0 = n >= 4 ? [out[n - 4], out[n - 3]] : null, P00 = n >= 6 ? [out[n - 6], out[n - 5]] : null, D = i + 5 < m ? [V[i + 4], V[i + 5]] : null, D2 = i + 7 < m ? [V[i + 6], V[i + 7]] : null;
@@ -139,9 +144,18 @@ Object.assign(Rail, {
           for (const xt of [RL_XT, RL_XT * .85]) for (const al of [RL_XL, RL_XL * .7, RL_XL * .5, RL_XL * .35]) {
             const d = -sg * Math.max(0, xt - ang), ux = tx * Math.cos(d) - tz * Math.sin(d), uz = tx * Math.sin(d) + tz * Math.cos(d), a = Math.min(al, (Math.min(sx, Ls - sx) - RL_RMIN) / Math.cos(d)); if (a < RL_XL * .35) continue;
             const p1 = [X[0] - ux * a, X[1] - uz * a], p2 = [X[0] + ux * a, X[1] + uz * a], nw = [p[0], p[1], p1[0], p1[1], p2[0], p2[1], q[0], q[1]];
-            const ok = count(nw) < Math.max(1, count(o)) && rc(p, p1, p2) >= RL_RMIN && rc(p1, p2, q) >= RL_RMIN && (!bef || rc(bef, p, p1) >= Math.min(RL_RMIN, rc(bef, p, old[1]))) && (!aft || rc(p2, q, aft) >= Math.min(RL_RMIN, rc(old[old.length - 2], q, aft))) && (!keep || keep(o, nw));
-            if (!ok) continue; if (back) out.length -= 2; out.push(p1[0], p1[1], p2[0], p2[1], q[0], q[1]); if (fwd) i += 2; done = true; break find;
+            if (!fit(nw, o, old, bef, aft)) continue; if (back) out.length -= 2; out.push(p1[0], p1[1], p2[0], p2[1], q[0], q[1]); if (fwd) i += 2; done = true; break find;
           }
+        }
+      }
+      if (!done && move && R.length) {
+        const s = R[0][0], tx = (B[0] - A[0]) / L, tz = (B[1] - A[1]) / L, c = tx * ex + tz * ez, sg = Math.sign(tx * ez - tz * ex) * Math.sign(c), ang = Math.acos(Math.min(1, Math.abs(c)));
+        turn: for (const xt of [RL_XT, RL_XT * .85]) for (const al of [RL_XL, RL_XL * .7, RL_XL * .5, RL_XL * .35]) for (const back of [1, 0]) {
+          const p = back ? P0 : A, q = back ? B : D; if (!p || !q || fx(back ? i : i + 2)) continue; const d = -sg * Math.max(0, xt - ang), ux = tx * Math.cos(d) - tz * Math.sin(d), uz = tx * Math.sin(d) + tz * Math.cos(d);
+          const a = Math.min(al, ((back ? L - s : s) - RL_RMIN) / Math.cos(d)); if (a < RL_XL * .35) continue;
+          const a1 = back ? s : a, a2 = back ? a : L - s, old = back ? [P0, A, B] : [A, B, D], nw = [p[0], p[1], X[0] - ux * a1, X[1] - uz * a1, X[0] + ux * a2, X[1] + uz * a2, q[0], q[1]];
+          const r = Math.min(RL_RMIN, rc(...old));   // (the moved corner no tighter than it was)
+          if (!fit(nw, old.flat(), old, back ? P00 : P0, back ? D : D2, back ? r : RL_RMIN, back ? RL_RMIN : r)) continue; if (back) out.length -= 2; out.push(...nw.slice(2)); if (!back) i += 2; done = true; break turn;
         }
       }
       if (!done) out.push(B[0], B[1]);

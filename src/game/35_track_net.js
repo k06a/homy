@@ -193,7 +193,7 @@ Object.assign(Rail, {
     V = this.skirt(T, V, ring, fix, own); if (!V) return this.why = 'ln-skirt', null;
     { const box = a => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); z0 = Math.min(z0, a[i + 1]); z1 = Math.max(z1, a[i + 1]); } return [x0, z0, x1, z1]; };
       const D = this.sdiscs(T, ring, own, ...box(V)).filter(d => !own.includes(d.o)), W = [RL_AIR, 0].map(far => this.around(T, V, far)).find(U => this.kept(D, V, U)); if (W) V = W;
-      const keep = (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b); if (I) V = this.square(V, I, fix, keep);
+      const keep = (a, b) => this.kept(this.sdiscs(T, ring, own, ...box(a)).filter(d => !own.includes(d.o)).concat(this.airs(T, a)), a, b); if (I) V = this.square(V, I, fix, keep, this.fits(T));
       V = this.ease(V, 0, fix, keep); }   // (what the way round the settlements and the airfields went round stays gone round)
     V = this.roundO(V, 5);
     const r = Roads.mk(key, 7, V, null, null, false); if (r.len < Ue[0] + Ue[1] + 400) return this.why = 'ln-short2', null;

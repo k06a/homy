@@ -236,7 +236,7 @@ const Rail = {
     } } finally { this.av = null; this.rdn = null; }
     V.push(P[0][0], P[0][1]); V = this.around(T, V);
     { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: wide.has(v) ? this.wideR(T, v) : v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
-      if (I) V = this.square(V, I, fix, keep); V = this.ease(V, 1, fix, keep); }
+      if (I) V = this.square(V, I, fix, keep, this.fits(T)); V = this.ease(V, 1, fix, keep); }
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
     { const n = r.n, ex = r.px[n - 1] - r.px[0], ez = r.pz[n - 1] - r.pz[0], d = Math.hypot(ex, ez);   // closed: the last point is the first
