@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  755: {
+  756: {
     ru: [
       "🏛️ В центре городов и сёл теперь стоят дома самих жителей, без храмов и религиозных знаков: ратуша с часами, сторожевая башня под шатровой крышей, барабанная башня, караван-сарай, глиняный замок с зерном, дом коммуны",
       "🫖 В городах открылся «Дом соседей»: длинные столы, самовар и чай для каждого, кто зашёл",
@@ -15,6 +15,18 @@ export const NOTES = {
       "🫖 The towns have a neighbours' house now: long tables, a samovar and tea for whoever drops in",
       "🌕 Moon gates stand in the sakura lands: a round opening in a stone wall that frames the view",
       "🦉 New things in the catalog: a stone owl, a kokeshi doll, a stone pineapple, a tea pavilion, a bird table, sparklers, flower tiers. They took the places of the former ones in old worlds too",
+    ],
+  },
+  755: {
+    ru: [
+      "🚆 Поезд теперь проходит под каждым мостом и через каждый тоннель: раньше его крыша шла сквозь плиту моста и свод тоннеля",
+      "🚇 В кривых тоннели, мосты и платформы отступают от путей ровно настолько, насколько длинный вагон срезает угол",
+      "🌳 Там, где путь идёт через город, остановки, скамейки и деревья больше не стоят на рельсах",
+    ],
+    en: [
+      "🚆 A train now fits under every bridge and through every tunnel: its roof used to run through the slab of the bridge and the crown of the tunnel",
+      "🚇 On a curve tunnels, bridges and platforms keep off the track by exactly what a long coach cuts off the corner",
+      "🌳 Where a track runs through a town, bus shelters, benches and trees no longer stand on the rails",
     ],
   },
   754: {

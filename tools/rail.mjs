@@ -114,7 +114,7 @@ if (cmd === 'test') {
       { const d0 = RL.drafts; try {
         const mk = (H0, along) => { const n = 121, px = new Float32Array(n), pz = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = along ? (i - 60) * 16 + 300 : 300; pz[i] = along ? 20 : (i - 60) * 16; } return { rail: 1, n, px, pz, p0: new Float32Array(n).fill(80), H0, x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }; };
         const ask = L => { RL.drafts = () => L; return RL.xrail({ gw: GW }, 0, 0, 600, 0, 80); };
-        const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 104, k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
+        const a0 = ask([]), a1 = ask([mk([])]), a2 = ask([mk([{ c: 60, y: 80, k: 2 }])]), a3 = ask([mk([{ c: 48, y: 80, k: 0 }])]), a4 = ask([mk([{ c: 0, y: 80, k: 0 }])]), a5 = ask([mk([{ c: 60, y: 80 + RL.gap({ gw: GW }), k: 40 }], 1)]), a6 = ask([Object.assign(mk([{ c: 60, y: 80, k: 2 }]), { ln: 1 })]);
         if (a0 !== 0 || a1 !== 1 || a2 !== X.LN_XBAD || a3 !== X.LN_XBAD || a4 !== 1 || a5 !== 1 || a6 !== 0) fail(`Rail.xrail: none ${a0}, free ${a1}, held at the yard's level there ${a2}, twelve points away ${a3}, sixty points away ${a4}, along the yard a storey up ${a5}, a line of a neighbour ${a6} (0, 1, ${X.LN_XBAD}, ${X.LN_XBAD}, 1, 1, 0 expected)`);
       } finally { RL.drafts = d0; } }
       { const c0 = X.Roads.cand, p0 = X.Xing.pin, n0 = X.Xing.npin; try {
@@ -131,11 +131,11 @@ if (cmd === 'test') {
         if (l0 !== 'A' || l1 !== 'none' || l2 !== 'A' || l3 !== 'none') fail(`Rail.lack: a platform and a skirt too near ${l0}, far enough ${l1}, a platform and a village ${l2}, the two ends of a line ${l3} (A, none, A, none expected)`);
       } finally { RL.passes = p0; } }
       { const S = { cand: X.Roads.cand, xs: X.Xplan.xs, pin: X.Xing.pin, band: X.Xing.band, level: RL.level, room: RL.room }; try {
-        const n = 41, r = { key: 'r', rail: 1, ln: 1, n, px: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), pz: new Float32Array(n), x0: -320, x1: 320, z0: 0, z1: 0 };
+        const n = 41, r = { key: 'r', rail: 1, ln: 1, n, p0: new Float32Array(41).fill(100), px: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), pz: new Float32Array(n), x0: -320, x1: 320, z0: 0, z1: 0 };
         const o = { key: 'o', cls: 1, n, px: new Float32Array(n), pz: Float32Array.from({ length: n }, (_, i) => (i - 20) * 16), x0: 0, x1: 0, z0: -320, z1: 320 }, hy = new Float32Array(n).fill(100);
         X.Roads.cand = () => [o]; X.Xplan.xs = () => [{ A: o, B: r, iA: 20, iB: 20, x: 0, z: 0 }];
         const ask = (B, lv, p, rm) => { X.Xing.pin = () => p == null ? null : p; X.Xing.band = () => B; RL.level = () => lv; RL.room = () => rm || [-1e9, 1e9]; const H = RL.ctl({ gw: GW, q: 0, nat: () => 100 }, null, r, () => hy, []); return H.length ? H.map(h => h.c + ':' + h.y).join() : 'none'; };
-        const c = [ask({ lo: 92, hi: 92 }, true), ask({ lo: 92, hi: 92 }, false), ask({ lo: 99, hi: 99 }, true), ask({ lo: 70, hi: 76 }, false), ask(null, true), ask(null, false, 110), ask({ lo: 92, hi: 92 }, false, null, [90, 110])], want = ['20:92', '20:116', 'none', 'none', 'none', '20:86', 'none'];
+        const c = [ask({ lo: 92, hi: 92 }, true), ask({ lo: 92, hi: 92 }, false), ask({ lo: 99, hi: 99 }, true), ask({ lo: 70, hi: 76 }, false), ask(null, true), ask(null, false, 110), ask({ lo: 92, hi: 92 }, false, null, [90, 110])], want = ['20:92', '20:116', 'none', 'none', 'none', '20:' + (110 - RL.gap({ gw: GW })), 'none'];
         if (c.join(' ') !== want.join(' ')) fail(`Rail.ctl: the control points of a road held at 92 with a level crossing, without one, at 99, free from 70 to 76, held by nothing, a street at 110, no room: ${c.join(' ')} (${want.join(' ')} expected)`);
       } finally { X.Roads.cand = S.cand; X.Xplan.xs = S.xs; X.Xing.pin = S.pin; X.Xing.band = S.band; RL.level = S.level; RL.room = S.room; } }
       {

@@ -142,7 +142,7 @@ const Train = {
     const r = c.tr.r, cm = q.cp ? (q.le > 0 ? c.s - RL_U - RL_GAP - LN_LC : c.s + RL_GAP) : q.cm;
     c.units.forEach((u, k) => {
       const lo = k < 2, sc = lo ? c.s - RL_U / 2 : cm + RL_U / 2 + ((k >> 1) - 1) * (RL_U + RL_GAP), R = lo ? q.R : q.RC;
-      const s0 = sc - RL_U * .36, s1 = sc + RL_U * .36, a = this.pt(r, s0, Rail.lane(r, R, s0)), b = this.pt(r, s1, Rail.lane(r, R, s1)), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
+      const s0 = sc - RL_U * RL_BG, s1 = sc + RL_U * RL_BG, a = this.pt(r, s0, Rail.lane(r, R, s0)), b = this.pt(r, s1, Rail.lane(r, R, s1)), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
       const f = u.flip ? -1 : 1, h = RL_U / 4 / d;
       u.x = (a[0] + b[0]) / 2 + (b[0] - a[0]) * h * f; u.z = (a[1] + b[1]) / 2 + (b[1] - a[1]) * h * f; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (u.flip ? Math.PI : 0); u.tilt = Math.atan2(a[2] - b[2], d) * f; u.jy = 0;
       u.y = (a[2] + b[2]) / 2 + (b[2] - a[2]) * h * f + 1 - .5 * clamp(Math.abs(sl) * 20, 0, 1);
@@ -176,7 +176,7 @@ const Train = {
     const tr = c.tr, r = tr.r, q = this.drive(c, dt, Wx.clock()); if (!q) return;
     const L = Rail.tt(r).L; c.dist += c.ds || 0; c.ds = 0;
     if (r.ln) this.placeL(c, q); else c.units.forEach((u, k) => {   // a vehicle is a rigid chord between its bogies; its front half ahead of the middle, its back half turned round behind
-      const sc = c.s - RL_U / 2 - (k >> 1) * (RL_U + RL_GAP), a = this.pt(r, sc - RL_U * .36), b = this.pt(r, sc + RL_U * .36), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
+      const sc = c.s - RL_U / 2 - (k >> 1) * (RL_U + RL_GAP), a = this.pt(r, sc - RL_U * RL_BG), b = this.pt(r, sc + RL_U * RL_BG), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sl = (b[2] - a[2]) / d;
       const f = u.flip ? -1 : 1, h = RL_U / 4 / d;
       u.x = (a[0] + b[0]) / 2 + (b[0] - a[0]) * h * f; u.z = (a[1] + b[1]) / 2 + (b[1] - a[1]) * h * f; u.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (u.flip ? Math.PI : 0); u.tilt = Math.atan2(a[2] - b[2], d) * f; u.jy = 0;
       u.y = (a[2] + b[2]) / 2 + (b[2] - a[2]) * h * f + 1 - .5 * clamp(Math.abs(sl) * 20, 0, 1);   // the top of the rails: one cell over the bed where it is level, half a cell on a grade (the steps of the voxels)
@@ -256,7 +256,7 @@ const Train = {
         o.inst.legs = 0; o.inst.arms = 0; o.gait = 0;
         o.brd = Drive.board(u, s0, 'out', [dx, fy, dz], q0); Drive.through(o.brd, 0, o);
         if (st.hall) { this.walk.push({ o, q: st, pts: [[dx, dz], ...this.via(c, st, px, pz, R, o.fk && o.fk.ret ? gate : null)], t: -(R() * 4 + 1), gone: 1, fi: 3 }); continue; }
-        const end = this.pt(c.tr.r, st.i * RD_STEP + (R.chance(.5) ? 1 : -1) * (150 + R() * 40), this.side(c, st) * ((st.off || 0) + RL_PW[0] + 3 + R() * 7));
+        const et = st.i * RD_STEP + (R.chance(.5) ? 1 : -1) * (150 + R() * 40), e0 = Rail.edge(c.tr.r, et) + 3, end = this.pt(c.tr.r, et, this.side(c, st) * ((st.off || 0) + e0 + R() * Math.min(7, RL_PW[1] - e0)));
         this.walk.push({ o, q: st, pts: [[dx, dz], [px, pz], [end[0], end[1]]], t: -(R() * 4 + 1), gone: 1 });
       }
     }
@@ -283,7 +283,7 @@ const Train = {
         void ok;
       }
       for (let n = out.length + Math.max(0, R.int(2, 12) - out.length); n > 0; n--) {
-        const a = (R() - .5) * ((st.term ? LN_LC : RL_LEN) - 40), l = sd * (so + RL_PW[0] + 2.5 + R() * 5), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, sd * so), ag = out[n - 1];
+        const a = (R() - .5) * ((st.term ? LN_LC : RL_LEN) - 40), e0 = Rail.edge(r, ss + a) + 2.5, l = sd * (so + e0 + R() * Math.min(5, RL_PW[1] - e0)), [x, z] = this.pt(r, ss + a, l), b = this.pt(r, ss + a, sd * so), ag = out[n - 1];
         const o = ag ? Folk.body(ag, x, z, D) : Life.person(R, R.chance(.62) ? 'a' : R.chance(.5) ? 'o' : 'k', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), x, z); if (!o) continue;
         if (ag) o.fk = { ag, to: nx.to };
         o.x = x; o.z = z; o.y = Spawn.life(null, x, z, { y: st.y + RL_PH, near: 3, body: 0 }) ?? st.y + RL_PH;   /* on the platform of their station; its blocks not made: at its level by the record (71_spawn.js) */ o.yaw = Math.atan2(b[0] - x, b[1] - z) + (R() - .5) * .8; o.gait = 0; o.inst.legs = 0; o.inst.arms = 0;

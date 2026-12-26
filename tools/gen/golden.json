@@ -1485,5 +1485,18 @@
   "land in the town": "cb9ff895",
   "mills": "0fd340a6",
   "roads": "95422bdd"
+ },
+ "{\"seed\":4242,\"type\":\"cottage\",\"site\":[\"river\",\"mount\"],\"biome\":\"meadow\",\"gh\":14,\"gl\":13,\"gw\":150}": {
+  "house": "edb95b16",
+  "furniture": "0b7d62b3",
+  "terrain": "2b08802c",
+  "land at home": "6718f6fd",
+  "land in the wild": "655202e1",
+  "far tile level 2": "441920cb",
+  "far tile level 5": "5a17f7ac",
+  "town euro": "52d8c484",
+  "land in the town": "41910c95",
+  "mills": "596f01cb",
+  "roads": "9cbd2473"
  }
 }

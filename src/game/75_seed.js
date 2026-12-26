@@ -54,7 +54,10 @@
 // gw 149: the toilet of a shop with a narrow stockroom takes the far end of it (47_vplan.js VP_END_GW); the road of a halt starts at the
 // kerb of the bed on its side (35_track.js RL_KERB_GW); a settlement under the water beside it is drained, behind a bank (34_vill.js SET_DAM_GW); a level
 // junction beside tracks lies where its road still comes to them (35_xing.js XP_PAST_GW)
-const GENV = { gh: 14, gl: 13, gw: 149 };
+// gw 150: a train fits under every bridge and through every tunnel of its track (35_track.js RL_FIT_GW): the clear height over a track is the height of a train and
+// a hand of air, the bore, the decks and the platforms are wider on a curve by what a long coach cuts off there (Rail.swing), and a shelter, a bench
+// or a tree of a town through which a track runs stands off its bed (Rail.by)
+const GENV = { gh: 14, gl: 13, gw: 150 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 12, gl: 12, gw: 122 };
 const Seed = {

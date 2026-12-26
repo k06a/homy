@@ -567,8 +567,8 @@ const Xplan = {
         for (const L of Rail.cand(T, x - E, z - E, x + E, z + E, [])) {
           const o = []; Roads.cross(R, L, o);
           for (let q = 0; q < o.length; q += 3) { const d = Math.abs(Xing.near(R, o[q + 1], o[q + 2]) - i); if (d > D) continue; const iL = Xing.near(L, o[q + 1], o[q + 2]), yr = Rail.yat(T, L, iL, 1);
-            const ov = Math.abs(yr + XG_CLR - y), un = Math.abs(yr - XG_CLR - y), lv = Rail.level(Xing, T, L, iL, R, Xing.near(R, o[q + 1], o[q + 2])) ? Math.abs(yr - y) : 1e9, m = Math.min(ov, un, lv);
-            c[up] += Math.max(0, m - Math.max(0, d - 3) * s - Rail.slack(T, L, iL, m === lv ? y - yr : ov < un ? y - XG_CLR - yr : y + XG_CLR - yr)); }
+            const gu = Rail.gap(T), ov = Math.abs(yr + gu - y), un = Math.abs(yr - XG_CLR - y), lv = Rail.level(Xing, T, L, iL, R, Xing.near(R, o[q + 1], o[q + 2])) ? Math.abs(yr - y) : 1e9, m = Math.min(ov, un, lv);
+            c[up] += Math.max(0, m - Math.max(0, d - 3) * s - Rail.slack(T, L, iL, m === lv ? y - yr : ov < un ? y - gu - yr : y + XG_CLR - yr)); }
         }
       }
     }
@@ -807,7 +807,7 @@ const Xplan = {
             if (P[q + 4] && (O === r.a) === (P[q + 4] === 1)) continue;   // alongside the road it leaves or joins, at its height
             if (par && cs > .8 && dy < 3) continue;
             if (par && dy < 3 && (O === r.b ? q / 5 >= P.length / 5 - 4 : q / 5 <= 3)) continue;   // its terminal: it meets the road there at grade
-            if (dy >= (O.cls === 1 ? XP_CLR - 4 : XP_CLR) && cs < .85) { brg += 8; continue; }   // over (under) it (a track: a car and a half under the deck is enough)
+            if (dy >= (O.cls === 1 ? XP_CLR - 4 : O.rail && y > yo ? Math.max(XP_CLR, Rail.gap(T) - 1) : XP_CLR) && cs < .85) { brg += 8; continue; }   // over (under) it (a track: a car and a half under the deck is enough)
             bad = 'road ' + (O.rail ? 'rail' : O.ring ? 'ring' : O.cls) + (par ? 'p' : '') + ' dy' + dy.toFixed(0) + ' cs' + cs.toFixed(2) + ' f' + f.toFixed(2); break;
           }
           if (dy > 4 && !P[q + 4]) wall += 8 * Math.min(1, dy / 20);
