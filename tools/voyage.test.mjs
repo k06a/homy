@@ -16,7 +16,7 @@
 // itself refuses the pose (Hull.free: a hull lies only where the air over the water is clear to its own height), whoever made the plan.
 import { game } from './gen/load.mjs';
 const W = await game(), GW = +process.env.GW || W.GENV.gw, R = 6, SEEDS = (process.argv[2] || '2,7,11,22,16,70').split(',').map(Number);
-const FIND = { seed: 2718841, lx: 170, lz: 185, opt: { site: ['town', 'cliff'], biome: 'sakura', town: 1, life: ['pet', 'wild', 'people'], bx: 85, road: 'road', hut: 0, relief: [] }, port: 'Santa Branca' };
+const FIND = { seed: 2718841, lx: 170, lz: 185, opt: { site: ['town', 'cliff'], biome: 'sakura', town: 1, life: ['pet', 'wild', 'people'], bx: 85, road: 'road', hut: 0, relief: [] }, port: 'Praia Branca' };
 const BAY = { seed: 126, lx: 120, lz: 124, at: [54595, -378544], R: 2 };
 const WORLDS = [...SEEDS.map(seed => ({ seed, lx: 120, lz: 124, opt: { site: ['town'], gw: GW } })), ...(process.argv[2] ? [] : [{ ...FIND, opt: { ...FIND.opt, gw: GW } }, { ...BAY, opt: { site: ['sea'], gw: GW } }])];
 const UKC = 1.1;   // depth to draught, PIANC report 121 (2014), a sheltered channel
