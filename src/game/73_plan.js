@@ -146,8 +146,11 @@ const Plan = {
     const N = [], best = new Map(), heap = [];
     const push = (i) => { const f = N[i].f; heap.push(i); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (N[heap[p]].f <= f) break; heap[k] = heap[p]; k = p; } heap[k] = i; };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { let k = 0; const f = N[last].f; for (;;) { let m = 2 * k + 1; if (m >= heap.length) break; if (m + 1 < heap.length && N[heap[m + 1]].f < N[heap[m]].f) m++; if (N[heap[m]].f >= f) break; heap[k] = heap[m]; k = m; } heap[k] = last; } return top; };
-    if (!this.free(room, dk, r0x, r0z, y0)) dk.r = Math.min(dk.r, .3);   // squeezed in already: the least margin
-    N.push({ x: r0x, z: r0z, y: y0, g: 0, f: H(r0x, r0z, y0), p: -1, dir: F ? F.dir || 0 : 0, st: 0 }); push(0);
+    let h0 = 0; if (!this.free(room, dk, r0x, r0z, y0)) { dk.r = Math.min(dk.r, .3); h0 = this.hits(room, dk, r0x, r0z, y0); }   // squeezed in already: the least margin
+    // and touching already (h: the points of the outline in something): the way out may slide along it, pressing into it no deeper at any
+    // step (as the follower does, Pilot.manIn), till the car is clear; from there on every pose is free. Without it a driver nose to
+    // bumper with a parked car had no way at all, for his own first pose was no pose
+    N.push({ x: r0x, z: r0z, y: y0, h: h0, g: 0, f: H(r0x, r0z, y0), p: -1, dir: F ? F.dir || 0 : 0, st: 0 }); push(0);
     const max = o.max || 60000, tol = o.tol || PLAN_TOL, yt = o.yt || PLAN_YT; let n = 0, end = -1, tail = null;
     const tans = steers.map(d => Math.tan(d)), st = ARC / NS;
     // (the loop is a function of its own, the generator only hands out its slices: a loop inside a generator is run unoptimised, every
@@ -161,12 +164,12 @@ const Plan = {
       if (rs && (n % 6 === 1 || RS_HYP(a.x - rgx, a.z - rgz) < 2 * rmin + c.len)) { const S = shot(a); if (S) { end = i; tail = S; break; } }
       for (let dir = 1; dir >= -1; dir -= 2) for (let e = 0; e < steers.length; e++) {
         // the arc: ARC cells along it in NS steps, each pose checked
-        let x = a.x, z = a.z, y = a.y, ok = true; const d = steers[e], td = tans[e];
-        for (let q = 0; q < NS && ok; q++) { y += dir * st * td / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (!this.free(room, dk, x, z, y)) ok = false; }
+        let x = a.x, z = a.z, y = a.y, h = a.h, ok = true; const d = steers[e], td = tans[e];
+        for (let q = 0; q < NS && ok; q++) { y += dir * st * td / wb; x += dir * st * Math.sin(y); z += dir * st * Math.cos(y); if (this.free(room, dk, x, z, y)) h = 0; else { const t = h && this.hits(room, dk, x, z, y); if (!t || t > h) ok = false; else h = t; } }
         if (!ok) continue;
         const cost = ARC * (dir < 0 ? PLAN_COST.back : 1) + (a.dir && dir !== a.dir ? PLAN_COST.gear : 0) + Math.abs(d - a.st) / sa * PLAN_COST.steer * ARC + Math.abs(d) / sa * PLAN_COST.turn * ARC;
         const gg = a.g + cost, k = key(x, z, y), was = best.get(k); if (was != null && was <= gg) continue;
-        best.set(k, gg); N.push({ x, z, y, g: gg, f: gg + H(x, z, y) * HW, p: i, dir, st: d }); push(N.length - 1);
+        best.set(k, gg); N.push({ x, z, y, h, g: gg, f: gg + H(x, z, y) * HW, p: i, dir, st: d }); push(N.length - 1);
       }
     } return true; };
     while (!run()) yield n;

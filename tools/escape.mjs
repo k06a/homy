@@ -12,6 +12,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { undrawn } from './undrawn.mjs';
 import { TOWN } from './shots/lib.mjs';
 import { lib } from './escape.lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +28,7 @@ async function open() {
     args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=320,240'] });
 }
 async function page(browser) {
-  const ctx = await browser.createBrowserContext(), pg = await ctx.newPage(); await pg.setViewport({ width: 320, height: 240 });
+  const ctx = await browser.createBrowserContext(), pg = await ctx.newPage(); await undrawn(pg); await pg.setViewport({ width: 320, height: 240 });
   pg.on('pageerror', e => console.log('[pageerror]', e.message));
   if (process.env.LOG) pg.on('console', m => console.log('[page]', m.text()));
   await pg.goto('file://' + path.join(ROOT, 'index.html')); await pg.waitForFunction('window.G && G.UIStart && G.UIStart.demo', { timeout: 0, polling: 500 }); await sleep(2000);

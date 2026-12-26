@@ -24,6 +24,7 @@ export const SCENES = {
   deadend: () => ({ c: car(0, 0, 0), g: [0, -30, Math.PI], cones: [...wall(-15, -70, -15, 22), ...wall(15, -70, 15, 22), ...wall(-15, 22, 15, 22)] }),   // nose to the wall of a dead end, out backwards and round where it opens
   behind: () => ({ c: car(0, 0, 0), g: [40, 0, 0], cones: [...wall(20, -45, 20, 30)] }),                           // the goal behind a long wall: round its end
   park: () => ({ c: car(0, 0, 0), g: [14, 34, 0], cones: [...wall(8, 14, 20, 14), ...wall(20, 14, 20, 20), ...wall(8, 54, 20, 54), ...wall(20, 54, 20, 48), ...wall(21, 14, 21, 54)] }),   // into a bay between two cars at the kerb
+  nose: () => ({ c: car(0, 0, -.2), g: [-20, 50, 0], cones: [...wall(-5, 11, 10, 11), ...wall(-5, 11, -5, 36), ...wall(10, 11, 10, 36), ...wall(-5, -26, 10, -26)] }),   // stood nose to a parked car, in touch with it: back a little and out past it
   shut: () => ({ c: car(0, 0, 0), g: [0, 60, 0], cones: [...wall(-16, -40, -16, 90), ...wall(16, -40, 16, 90), ...wall(-16, 30, 16, 30)], o: { max: 20000 } }),   // no way at all: the whole budget
   busround: () => ({ c: car(0, 0, 0, 'bus'), g: [0, 0, Math.PI], cones: [...wall(-40, -120, -40, 120), ...wall(40, -120, 40, 120)], o: { R: 60 } }),
 };

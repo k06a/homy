@@ -1722,11 +1722,16 @@ townsfolk play the real ball and the player's jump kicks it; walking away hands 
   loop inside a generator runs unoptimised, every number of it an object. And a candidate is tried before anything is made of it:
   the words are flat numbers (`RS.fill`), a word is driven pose by pose against the room (`RS.walk`, a quick look at every sixth
   pose first), and only the one that fits becomes poses (`RS.sample`). What a search costs is `Plan.work`, the bodies set against a
-  room: not a clock, so the same on every machine. `tools/plancost.test.mjs` (no page) holds the work of seven scenes, 20 KB of
+  room: not a clock, so the same on every machine. `tools/plancost.test.mjs` (no page) holds the work of eight scenes, 20 KB of
   objects a pose looked at at the most (150 before) and the way in slices being the way at once; the arena scores `think` (the
   work of a driver's planning, a second of the run for every 100 thousand) and its ratchet holds it for the driver of the game.
   Shots at the goal rarer with the distance (Dolgov et al. 2010) were measured and left out: in a manoeuvre nearly every pose is
   near its goal.
+- **Where a driver stands is always a pose he can leave.** The search (`Plan.gen`) asks of every pose that nothing of the car's outline
+  stands in anything, and asked it of the first pose too: a driver who had come up to a parked car until their bumpers met had no way
+  at all, steered on without a plan and shoved the van in front out of its place. Now a start in contact is a start: along the way
+  out no more points of the outline may stand in something than a step before (the rule the follower has, `Pilot.manIn`), and from
+  the first clear pose on every pose is clear. Tests: `tools/plancost.test.mjs` (scene `nose`), `tools/escape.test.mjs` (`boxed6`).
 - **A driver's look-ahead measures the way from the height of the way, not from its own.** `Town.wallAhead` takes every cell of the
   way ahead against the way's height there (`Town.hAt` on the path), the same for every kind and length of vehicle: measured from the
   middle of a 40-cell lorry on a deck climbing at 1/9, its own road 20 cells ahead was a "wall" and it stood two minutes at the viaduct

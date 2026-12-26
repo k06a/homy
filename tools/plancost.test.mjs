@@ -29,7 +29,7 @@ const T = loadPlan(), { Plan, RS } = T;
   console.log(`Reeds–Shepp: ${words} words end on their goals; a walk passes the poses of sample`); }
 
 // 2 (the numbers of the day the search was made cheap; ways: the digest of the poses, the same search gives the same way)
-const LIM = { open: [1, 143], round: [1, 1581435], deadend: [0, 2032244], behind: [1, 28805], park: [1, 365014], shut: [0, 586187], busround: [1, 114928] };
+const LIM = { open: [1, 143], round: [1, 1581435], deadend: [0, 2032244], behind: [1, 28805], park: [1, 365014], shut: [0, 586187], busround: [1, 114928], nose: [1, 2230] };
 const R = {};
 for (const name of Object.keys(SCENES)) {
   const r = R[name] = run(T, name), l = LIM[name]; console.log(`${name.padEnd(9)} ${r.ok ? 'found' : 'none '}  poses ${String(r.n).padStart(6)}  shots ${String(r.shots).padStart(5)}  words driven ${String(r.walked).padStart(6)}  work ${String(r.work).padStart(8)}`);

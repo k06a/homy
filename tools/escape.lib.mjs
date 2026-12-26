@@ -196,7 +196,8 @@ export function lib() {
     for (const q of E.cells) if (!w.solid(q[0], q[1], q[2])) { res.broke++; if (res.broke <= 6) (res.bk = res.bk || []).push([q[0] - OX, q[1] - Y0, q[2] - OZ]); }
     G.Nav.bodies = NB; P.near = old; P.algo = null;
     if (o.rec) res.rec = { fr, len: L, wid: Wd, cells: E.cells.map(q => [q[0] - OX, q[1] - Y0, q[2] - OZ]), parked: E.parked.map(([k]) => [+(k.x - OX).toFixed(1), +(k.z - OZ).toFixed(1), +k.yaw.toFixed(3), k.len, k.wid]), goal: X.goal, start: X.start };
-    if (o.stop) { c.v = 0; c.mode = 'park'; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); E.left = c; E.it = c; E.ox = OX; E.oz = OZ; E.y0 = Y0; return Object.assign(res, { t: +res.t.toFixed(1) }); }
+    if (o.stop) { c.v = 0; c.mode = 'park'; if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); for (const u of c.units) G.Town.wear(u, G.Town.it(c.kind + '~' + u.it.vn)); E.left = c; E.it = c;   // (a car outside Town.cars is nobody's: the parked ones built after it may have taken the memory of its model)
+      E.ox = OX; E.oz = OZ; E.y0 = Y0; return Object.assign(res, { t: +res.t.toFixed(1) }); }
     E.clean();
     res.t = +res.t.toFixed(1); res.wall = Math.round(performance.now() - t00); return res;
   };
