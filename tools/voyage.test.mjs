@@ -66,6 +66,21 @@ for (const o of WORLDS) {
 }
 // the catalog and the port agree: no ship of a kind of port is wider or longer than what its berths are kept open for
 for (let k = 0; k < 3; k++) for (const id of new Set([...W.PORT_LINE[k], ...W.PORT_HOME[k]])) for (let n = 0; n < 17; n++) { const q = W.SHIP.look(id, n); if (q.B * 5 > W.PORT_BM[k] || q.L * 5 > W.PORT_LM[k] || q.L * 5 > W.PORT_PL[k] - 28) { say(`a ${id} ${q.L} × ${q.B} m does not fit the berth of a port of kind ${k} (PORT_BM ${W.PORT_BM[k]}, PORT_LM ${W.PORT_LM[k]} cells)`); break; } }
+// a hull is judged by its whole body, not by its middle (found 2026-12-26: a 64 m paddle steamer kept its middle in a clear lane and swung
+// its bow under a railway bridge beside the turn, seed 126). Made up: a lane that turns by half a circle of 14 m, a level deck beside the
+// turn, `off` cells out of the lane. Only the bow of the long ship gets there, and only a deck lower than its masts stops it
+{
+  const run = (L, B, off, y) => {
+    const xs = [], zs = []; for (let z = -900; z < 0; z += 10) xs.push(-70), zs.push(z); for (let i = 0; i <= 22; i++) xs.push(-70 * Math.cos(i * Math.PI / 22)), zs.push(70 * Math.sin(i * Math.PI / 22)); for (let z = -10; z >= -900; z -= 10) xs.push(70), zs.push(z);
+    const ds = [0]; for (let i = 1; i < xs.length; i++) ds.push(ds[i - 1] + Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]));
+    const len = ds.at(-1), v = 20, acc = 60, n = 80, r = { n, w: 8, cls: 7, br: new Uint8Array(n).fill(1), hy: new Float32Array(n).fill(W.WL0 + y), px: Float32Array.from({ length: n }, (_, i) => (i - 40) * 16), pz: new Float32Array(n).fill(70 + off), nv: [] };
+    const G = { q: { L, B, H: 18, T: 1 }, ph: 0, n: 1, T: (len - 2 * acc) / v + 4 * acc / v, legs: [{ k: 'sail', P: { xs, zs, ds, len }, v, acc, keep: 0, T: (len - 2 * acc) / v + 4 * acc / v }] };
+    const whole = W.Seaway.struck(null, G, { near: new Set([r]) }), J = { near: new Set([r]) }; let part = null, k = 0; while (part === null && k++ < 1e5) part = W.Seaway.struck(null, G, J, 0);
+    if (!!whole !== !!part) say(`a hull of ${L} m by slices of time: ${!!part}, at once: ${!!whole}`); return !!whole;
+  };
+  for (const [L, B, off, y, want, what] of [[64, 10, 100, 7, true, 'the bow of a long ship swings under a low deck beside the turn'], [28, 6, 100, 7, false, 'a short ship keeps clear of the same deck'], [64, 10, 150, 7, false, 'a deck out of reach of the bow'], [64, 10, 100, 120, false, 'a deck over the masts']])
+    if (run(L, B, off, y) !== want) say(`Seaway.struck: ${what}: ${!want}`);
+}
 // the checks check something: the worlds of the default run have ports and ships (a question too strict would pass with no voyage at all)
 if (!process.argv[2] && (np < 20 || nv < 18)) say(`only ${nv} voyages of ${np} ports in the worlds of the test`);
 console.log(bad ? `FAIL: ${bad} faults in ${nv} voyages of ${np} ports` : `✓ ${nv} voyages of ${np} ports (${stay} more stay in port): the whole hull over open water all the way with nothing built over it that does not let it through, the helm within ${(mx * 100).toFixed(2)} % of the length of its timetable`);

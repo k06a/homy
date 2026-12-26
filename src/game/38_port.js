@@ -356,12 +356,12 @@ const Port = {
   // turning to the other side, then shorter and with a tighter turn (PORT_TOUR), so the trawler of a small bay goes round its bay
   // and the one of an open coast as far out as it always did. (Before, a tour was 1400 to 3000 cells out or none at all: in 40 worlds
   // 6 ports of 109 had water for a ship and no voyage.) Pure: the field of the coasts and Port.clear. → the lane or null
-  tour(T, P, only) {
+  tour(T, P, only, off) {
     const [ax, az] = this.off(P), h = hash2(P.gx, P.gz, T.s + 4715), out = new Map();
     // (the tours are tried against the plans of the ways: a road over the tour becomes a bridge that lets the ship
     // through, high or opening (38_seaway.js); a railway or a footpath often cannot, so first the tours that cross the plan of neither,
     // then any. only 1: just the first kind (where a port may stand, Port.leaves); only 2: just the tours that cross the plan of no
-    // way at all (the other way round the bay of a ship whose bridge cannot let it through, Ships.final))
+    // way at all (the other way round the bay of a ship whose bridge cannot let it through, Ships.final). off: how far it keeps from them, PORT_OFF)
     const Wa = this.plans(T, ax, az, 3000 * PORT_TOUR[0][0] + 600), Wb = Wa && only !== 2 ? Wa.filter(r => r.rail || r.cls === 5) : Wa;
     for (const W of !Wa ? [null] : only ? [Wb] : [Wb, null]) for (let n = 0; n < PORT_TOUR.length; n++) for (const sd of [1, -1]) for (let j = 0; j < 6; j++) {
       const kD = PORT_TOUR[n][0], r = PORT_TOUR[n][1];
@@ -375,7 +375,7 @@ const Port = {
       for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 8; V.push(cx - px * r * Math.cos(t) + dx * r * Math.sin(t), cz - pz * r * Math.cos(t) + dz * r * Math.sin(t)); }
       V.push(ax, az);
       ok = true; for (let i = 2; i + 3 < V.length && ok; i += 2) ok = this.clear(T, V[i], V[i + 1], V[i + 2], V[i + 3], 0, i + 4 >= V.length ? 120 : 0);   // the turn round the ground and the way home too
-      if (ok && !(W && W.length && this.crossed(W, V))) return V;
+      if (ok && !(W && W.length && this.crossed(W, V, off))) return V;
     }
     return null;
   },
@@ -385,9 +385,9 @@ const Port = {
   plans(T, x, z, R) {
     return Roads.list(T, x - R, z - R, x + R, z + R, 0).filter(r => r.cls !== 5).concat(Roads.trails(T, x - R, z - R, x + R, z + R), typeof Rail !== 'undefined' && Rail.ok(T) ? Rail.list(T, x - R, z - R, x + R, z + R, 0) : []);
   },
-  crossed(W, V) {
+  crossed(W, V, M = PORT_OFF) {
     // (PORT_OFF to either side: a hull is wide, keeps to the right of its lane and rounds its bends, and a way has its width)
-    const M = PORT_OFF, S = []; for (let i = 0; i + 3 < V.length; i += 2) { const L = Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]), n = Math.max(1, Math.ceil(L / 32)); for (let k = i ? 1 : 0; k <= n; k++) S.push(V[i] + (V[i + 2] - V[i]) * k / n, V[i + 1] + (V[i + 3] - V[i + 1]) * k / n); }
+    const S = []; for (let i = 0; i + 3 < V.length; i += 2) { const L = Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]), n = Math.max(1, Math.ceil(L / 32)); for (let k = i ? 1 : 0; k <= n; k++) S.push(V[i] + (V[i + 2] - V[i]) * k / n, V[i + 1] + (V[i + 3] - V[i + 1]) * k / n); }
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < S.length; i += 2) { x0 = Math.min(x0, S[i]); x1 = Math.max(x1, S[i]); z0 = Math.min(z0, S[i + 1]); z1 = Math.max(z1, S[i + 1]); }
     x0 -= M; z0 -= M; x1 += M; z1 += M;
     for (const r of W) { const px = r.px, pz = r.pz;

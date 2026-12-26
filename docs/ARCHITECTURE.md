@@ -2414,6 +2414,13 @@ and with the dissolve off the same test sees them all arrive in one frame.
   question carries the measures of that body. `tools/voyage.test.mjs` works the needed depth out of the catalog by itself, follows
   every hull over its track, and keeps two worlds from before the rule where voyages are aground, to prove that it sees them; the sea
   critic (`tools/critics/sea.mjs`) measures a lane with the beam and the keel of the ship that sails it.
+- **A long body is asked with its whole length wherever it turns.** A voyage was checked along the middle of the hull, and the strip the
+  ways are asked about is as wide as the ship; but in a turn the bow and the stern of a rigid body leave that strip (a 64 m ship on a turn
+  of 14 m reaches 24 m further out), and a paddle steamer swung its bow under a low railway bridge beside its lane. It is the rule of the
+  long coach in a curve (`Rail.swing`), read for ships: the last reader, `Seaway.struck`, lays the rectangle of the hull at every pose of
+  the timetable, no part of it moving more than `SEAWAY.hop` between two poses, and every deck lower than the masts keeps `SEAWAY.gap` from
+  it, unless its span opens for that ship. A ship of the port's own that fails is not left idle (`Ships.final`): it tries the tour that
+  keeps its own length from every way, then the next ship of the port's list goes, one short enough for that water.
 - **A span that opens is a function of the clock.** `Seaway.open(X, clock)` gives lights, gates and leaves for any moment from the
   timetables of the voyages through it (signals first, then the gates, the leaves only behind closed gates, the reverse to close: MUTCD
   2009, chapter 4J). The generator draws the leaves for the hour a column is made for (`Span.basc`, `Seaway.pose`; the hour of the
@@ -2431,7 +2438,7 @@ four worlds: the reported one, a city ring with a bascule span, a railway with s
 voyage second by second with its whole hull over water and under no deck lower than its masts or a span not yet open, no train due
 while a railway span is not level; a bascule span level is a whole way with no pier in the lane, open it leaves the lane free up to
 the mast tops; the same hour gives the same blocks; a second run of the generator gives the same crossings),
-`tools/voyage.test.mjs` (voyages that sail).
+`tools/voyage.test.mjs` (voyages that sail; a made-up long hull on a tight turn beside a low deck).
 
 ### Lives are pure functions of the seed and the clock
 

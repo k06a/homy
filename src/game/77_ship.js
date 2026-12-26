@@ -109,8 +109,8 @@ const Ships = {
   lineSpec(T, ln) {
     return this.fit(T, PORT_LINE[Math.min(ln.A.kind, ln.B.kind)], ln.ship, [[ln.A, 1], [ln.B, 1]], (ship, b) => ({ id: 'l' + ln.id, kind: 'line', ship, V: ln.V, P: [Port.plain(ln.A), Port.plain(ln.B)], b, ph: hash2(ln.A.gx, ln.B.gz, T.s + 4720) * 1e4 }));
   },
-  homeSpec(T, P, sd, ship, V) {
-    return this.fit(T, sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind], ship, [[P, sd]], (ship, b) => ({ id: 'h' + P.key + ':' + sd, kind: 'home', ship, V, P: [Port.plain(P)], b, ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 }));
+  homeSpec(T, P, sd, ship, V, L) {   // (L: the ships to choose from)
+    return this.fit(T, L || (sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind]), ship, [[P, sd]], (ship, b) => ({ id: 'h' + P.key + ':' + sd, kind: 'home', ship, V, P: [Port.plain(P)], b, ph: hash2(P.gx, P.gz, T.s + 4721 + sd) * 1e4 }));
   },
   // the tightest bend of a path, as a radius (cells), and the speed a hull holds it at: the sideways pull v²/r within what its keel and
   // thrusters give (SHIP_LAT). A timetable faster than that is one no helm can keep: the ship slides out of its lane (a hovercraft on the
@@ -187,16 +187,19 @@ const Ships = {
     if (!R) {
       const Gs = T._vco.get(G.hk).map(sp => this.kept(T, sp, G.hk)); let again = false;
       for (const H of Gs) {
-        const w = Seaway.ways(T, H, ms); if (w == null) return null; if (w && H.rx) again = true;
-        // a ship of the port's own whose bridge cannot let it through goes the other way round its bay: the tour that crosses the plan
-        // of no way (Port.tour), if its water is still there on the finished land
-        if (!w && H.kind === 'home' && H.alt === undefined) {
-          const q = H.sp.P[0], P = Port.site(T, q.gx, q.gz), V = P && Port.tour(T, P, 2), sp = V ? this.homeSpec(T, P, +H.id.slice(H.id.lastIndexOf(':') + 1), H.sp.ship, V) : null;
-          H.alt = sp ? Object.assign(this.plan(T, sp), { sp }) : null;
+        const w = Seaway.ways(T, H, ms); if (w == null) return null; if (w && (H.rx || H.was)) again = true;   // (was: it took another voyage, maybe in an earlier slice)
+        // a ship of the port's own that a bridge bars takes another voyage (alts, tried one by one, each made only when its turn comes):
+        // the other way round its bay, the tour that crosses the plan of no way (Port.tour) and keeps the length of this very hull from
+        // it; else the next ship of its list goes, one that passes where the long one swung its bow against a pier
+        if (!w && H.kind === 'home' && !H.alts) {
+          const q = H.sp.P[0], P = Port.site(T, q.gx, q.gz), sd = +H.id.slice(H.id.lastIndexOf(':') + 1), me = H.sp.ship, off = Math.max(PORT_OFF, Math.ceil(Math.hypot(H.q.L, H.q.B) * 2.5 + SEAWAY.gap + RL_W));
+          H.alts = !P ? [] : [() => { const V = Port.tour(T, P, 2, off) || Port.tour(T, P, 2); return V && this.homeSpec(T, P, sd, me, V); }];
+          if (P) for (const id of new Set(sd < 0 ? PORT_HOME[P.kind] : PORT_LINE[P.kind])) if (id !== me.id) H.alts.push(() => this.homeSpec(T, P, sd, { id, n: me.n }, H.sp.V, [id]));
         }
-        if (!w && H.alt) {
-          const v = Seaway.ways(T, H.alt, ms); if (v == null) return null;
-          if (v) { const A = H.alt; H.alt = null; H.was = H.low; Object.assign(H, this.plan(T, A.sp)); H.sp = A.sp; H.way = true; H.low = null; H.rx = A.rx; again = true; } else H.alt = null;
+        while (!H.way && H.alts && H.alts.length) {
+          if (typeof H.alts[0] === 'function') { const sp = H.alts[0](); if (!sp) { H.alts.shift(); continue; } H.alts[0] = Object.assign(this.plan(T, sp), { sp }); }
+          const A = H.alts[0], v = Seaway.ways(T, A, ms); if (v == null) return null; H.alts.shift();
+          if (v) { H.was = H.low; Object.assign(H, this.plan(T, A.sp)); H.sp = A.sp; H.way = true; H.low = H.cor = null; H.rx = A.rx; again = true; }
         }
       }
       const keep = Gs.filter(H => H.way); R = new Set();
