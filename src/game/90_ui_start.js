@@ -9,7 +9,7 @@ const LOT_TICKS = [200, 300, 400, 600, 800, 1200, 1600, 2400];  // lot area, m²
 const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑', tr('мебель', 'furniture')] };
 const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
 const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
-const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')], glass: ['🪟', tr('панорамный домик', 'panoramic house')] };
+const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['🎐', tr('беседка', 'gazebo')], glass: ['🪟', tr('панорамный домик', 'panoramic house')] };
 const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: RELIEF.slice(), way: 'any', nb: 'any' };
 const WAYS = ['any', 'none', 'track', 'road', 'highway'], wayOpt = PP => PP.road || (PP.way && PP.way !== 'any' ? PP.way : undefined);
 const NB = { none: [0, 0], hamlet: [1, 0], street: [1, 1], dense: [2, 1] };   // step → [the `town` number, next-door neighbours]

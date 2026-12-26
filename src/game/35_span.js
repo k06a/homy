@@ -264,7 +264,7 @@ const Span = {
   //   open: a bascule span, level, at the height the road has there (never lower than a deck stands over its water): the lane and
   //     the piers of the two leaves (X.j0 … X.j1), no wider than SEAWAY.wmax.
   // Where both fit, the seed chooses with the taste of the place (the old towns of brick and stone keep their bascules, as Amsterdam,
-  // Saint Petersburg and Chicago do; a long climb is dearer than a keeper); a road already high enough holds nothing.
+  // the bridges of the Neva and of Chicago do; a long climb is dearer than a keeper); a road already high enough holds nothing.
   navHolds(r, NX, H, pin, hard, s, h) {
     const n = r.n, hy = r.hy, out = [], N = SEAWAY;
     for (const X of NX) {

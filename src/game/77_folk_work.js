@@ -16,7 +16,7 @@ const FOLK_ROLE = {
   police: { v: 4, em: 1 }, fire: { v: 4, em: 1, bay: 1 }, hospital: { v: 4, em: 1, ward: 1 }, clinic: { v: 4, em: 1, ward: 1 },
   dentist: { v: 5, ward: 1 }, vet: { v: 6, ward: 1 }, townhall: { v: 4, em: 1, cur: 1 }, court: { v: 4, cur: 1 },
   post: { v: 4 }, school: { v: 5, cur: 1 }, kinder: { v: 6, cur: 1 }, library: { v: 6, cur: 1 }, museum: { v: 7, cur: 1 },
-  uni: { v: 7, cur: 1 }, culture: { v: 6, cur: 1 }, chapel: { v: 6, cur: 1 },
+  uni: { v: 7, cur: 1 }, culture: { v: 6, cur: 1 }, commons: { v: 6, cur: 1 },
   works: { v: 4, em: 1, bay: 1 }, service: { v: 5, em: 1, bay: 1 }, factory: { v: 5, bay: 1 }, warehouse: { v: 5, bay: 1 },
   office: { v: 5 }, bank: { v: 5 }, realty: { v: 5 }, tech: { v: 5 }, dealer: { v: 5 },
   market: { v: 5, ext: 1 }, hall: { v: 5, ext: 1 }, green: { v: 6, ext: 1 }, flowers: { v: 6, ext: 1 },

@@ -12,7 +12,7 @@ const BLDG_TOP = [
   ['hotel', '🏨', 'own'], ['motel', '🛏️', 'own'],
   ['townhall', '🏛️', 'have'], ['police', '🚓', 'have'], ['fire', '🚒', 'have'], ['court', '⚖️', 'own'], ['culture', '🎭', 'own'],
   ['kinder', '🧒', 'have'], ['school', '🏫', 'have'], ['uni', '🎓', 'own'], ['library', '📖', 'have'],
-  ['landmark', '⛪', 'have'], ['chapel', '🛐', 'own'], ['cemetery', '🪦', 'own'],
+  ['landmark', '🏛️', 'have'], ['commons', '🫖', 'own'], ['cemetery', '🌳', 'own'],
   ['cinema', '🎬', 'own'], ['theatre', '🎭', 'own'], ['museum', '🏺', 'own'], ['bowling', '🎳', 'own'], ['fair', '🎡', 'own'], ['park', '🌳', 'have'], ['square', '⛲', 'have'], ['play', '🛝', 'have'],
   ['stadium', '🏟️', 'own'], ['gym', '🏋️', 'ven'], ['pool', '🏊', 'own'], ['pitch', '🥅', 'own'], ['courts', '🎾', 'own'], ['skate', '🛹', 'own'],
   ['stop', '🚏', 'have'], ['carpark', '🅿️', 'have'], ['garage', '🏗️', 'thread'], ['airport', '✈️', 'thread'], ['busst', '🚌', 'own'], ['rail', '🚉', 'own'], ['fuel', '⛽', 'own'], ['wash', '🧽', 'own'], ['service', '🛠️', 'own'], ['dealer', '🚗', 'own'],
@@ -39,28 +39,17 @@ Object.assign(Bldg.IN, {
     Bldg.IN.rows(K, lw + 5, e - sd - 4, red, 2);
     return Bldg.IN.done(K);
   },
-  chapel(K, C, I) {
-    const { a, b, e, mid, F, spot, sh } = K, f = K.P.faith || 'church';
-    if (f === 'mosque') {
-      for (let w = 6; w < e - 4; w += 4) F(a + 2, -1, w, b - 2, -1, w + 2, K.L.bid(MAT.fabric, (w >> 2) & 1 ? '#8a2f2a' : '#3a5f8a'));
-      F(mid - 3, 0, e, mid + 3, 12, e, C.teal); F(mid - 2, 0, e, mid + 2, 10, e, I.gold); F(mid + 6, 0, e - 3, mid + 7, 6, e - 1, I.floor);
-      for (let w = 9; w < e - 6; w += 4) for (let u = a + 3; u <= b - 3; u += 3) if (Math.abs(u - mid) > 1) spot('sit', u, w, 2, [[mid, 3], [mid, w - 1], [u, w - 1]]);
-      spot('staff', mid, e - 3, 0, 1);
-      return Bldg.IN.done(K);
+  // long tables with benches on both sides of the way from the door, tea and a samovar at the far end, books and flowers by the walls
+  commons(K, C, I) {
+    const { a, b, e, mid, F, spot } = K;
+    for (let w = 9; w < e - 10; w += 7) for (const [u0, u1] of [[a + 2, mid - 3], [mid + 3, b - 2]]) {
+      F(u0, 3, w, u1, 3, w + 1, I.floor); for (const u of [u0 + 1, u1 - 1]) F(u, 0, w, u, 2, w + 1, I.dark2); F(u0 + 1 + (w % 3), 4, w, u0 + 1 + (w % 3), 4, w, C.pot);
+      for (const s of [-2, 3]) { F(u0, 0, w + s, u1, 1, w + s, I.floor); for (let u = u0 + 1; u < u1; u += 3) spot('sit', u, w + s, s < 0 ? 2 : 0, [[mid, 3], [mid, w + s], [u, w + s]]); }
     }
-    if (f === 'temple') {
-      F(mid - 5, 0, e - 6, mid + 5, 3, e - 1, I.dark2); F(mid - 2, 4, e - 4, mid + 2, 12, e - 2, I.gold); F(mid - 1, 13, e - 3, mid + 1, 14, e - 3, I.gold);
-      for (const u of [mid - 8, mid + 8]) { F(u, 0, e - 8, u, 3, e - 8, I.gold); F(u, 4, e - 8, u, 4, e - 8, C.fire); }
-      for (let w = 8; w < e - 10; w += 4) for (let u = a + 3; u <= b - 3; u += 4) if (Math.abs(u - mid) > 2) { F(u, 0, w, u + 1, 0, w + 1, K.L.bid(MAT.fabric, '#c8a040')); spot('sit', u, w, 2, [[mid, 3], [mid, w - 1], [u, w - 1]]); }
-      spot('staff', mid, e - 8, 0, 1);
-      return Bldg.IN.done(K);
-    }
-    const pp = SPR.row, pd = 1;
-    for (let w = 8 + pd; w < e - 11; w += pp) for (const [u0, u1] of [[a + 2, mid - 3], [mid + 3, b - 2]]) { F(u0, 0, w - pd, u1, 1, w, I.floor); F(u0, 2, w + 1, u1, 4, w + 1, I.floor); for (let u = u0 + 1; u < u1; u += 3) spot('sit', u, w, 2, [[mid, 3], [mid, w - 1], [u, w - 1]]); }
-    F(mid - 4, 0, e - 6, mid + 4, 3, e - 5, C.white); F(mid - 3, 4, e - 6, mid - 3, 5, e - 6, I.lit); F(mid + 3, 4, e - 6, mid + 3, 5, e - 6, I.lit);
-    F(mid, 4, e, mid, 16, e, I.gold); F(mid - 3, 12, e, mid + 3, 12, e, I.gold); F(a + 2, 0, e - 2, a + 4, 0, e - 1, I.floor);
-    spot('staff', mid, e - 3, 0, [[mid, 3], [mid, e - 8], [mid - 6, e - 8], [mid - 6, e - 3]]);
-    void sh; return Bldg.IN.done(K, 9);
+    F(mid - 6, 0, e - 5, mid + 6, 3, e - 4, I.dark2); F(mid - 6, 4, e - 5, mid + 6, 4, e - 4, I.floor); F(mid - 1, 5, e - 5, mid + 1, 7, e - 4, I.gold); F(mid, 8, e - 4, mid, 8, e - 4, C.pot); for (const u of [mid - 5, mid - 3, mid + 3, mid + 5]) F(u, 5, e - 5, u, 5, e - 5, C.white);
+    F(mid - 5, 9, e, mid + 5, 13, e, I.floor); for (let i = 0; i < 4; i++) F(mid - 4 + i * 2, 10, e - 1, mid - 4 + i * 2, 11, e - 1, K.R.pick(C.cloth || C.food)); K.pots(a + 2, e - 2); K.pots(b - 2, e - 2);
+    spot('staff', mid, e - 2, 0, [[mid, 3], [mid, e - 8], [mid - 9, e - 8], [mid - 9, e - 2]]);
+    return Bldg.IN.done(K, 9);
   },
   museum(K, C, I) {
     const { a, b, e, mid, F, spot, R, L } = K, bone = L.bid(MAT.plain, '#efe8d6');
@@ -312,7 +301,7 @@ if (typeof FOLK_DO !== 'undefined') {
   const A = (id, e, n, o) => FOLK_DO[id] = Object.assign({ id, e, n, who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
   A('movie', '🎬', tr('в кино', 'is at the cinema'), { at: ['cinema'], per: 7, h: [16.5, 19.2], d: [.8, 1.1], sit: 1, we: 2, t: 'soc' });
   A('show', '🎭', tr('на спектакле', 'is at a show'), { at: ['theatre', 'culture'], who: 'ao', per: 12, h: [17, 18.8], d: [1, 1.3], sit: 1, we: 2 });
-  A('pray', '🛐', tr('в храме', 'is at the place of worship'), { at: ['chapel'], per: 7, h: [8.5, 11], d: [.5, .8], sit: 1, we: 4, old: 3 });
+  A('visit', '🫖', tr('пьёт чай с соседями', 'is having tea with the neighbours'), { at: ['commons'], per: 7, h: [8.5, 11], d: [.5, .8], sit: 1, we: 4, old: 3 });
   A('sport', '🏋️', tr('тренируется', 'is working out'), { at: ['gym', 'pool', 'bowling'], who: 'ak', per: 3, h: [7.2, 19.5], d: [.6, 1], t: 'go' });
   A('dinner', '🍽️', tr('ужинает в ресторане', 'is having dinner out'), { at: ['rest', 'noodle', 'kebab', 'burger', 'tea'], who: 'ao', per: 6, h: [18, 19.6], d: [.6, .9], sit: 1, we: 2, t: 'soc' });
   A('dance', '🪩', tr('танцует в клубе', 'is dancing at the club'), { at: ['club'], who: 'a', per: 6, h: [18.6, 19.8], d: [.6, .9], we: 3, t: 'soc' });
@@ -324,12 +313,12 @@ if (typeof FOLK_DO !== 'undefined') {
   add('food', ['hall']); add('fresh', ['hall']); add('things', ['shoes', 'jewel', 'optic', 'furniture', 'sport', 'bikes', 'music', 'sweets', 'wine', 'dept', 'mall']); add('errand', ['realty', 'court', 'tailor']);
   add('barber', ['salon']); add('doctor', ['clinic']); add('coffee', ['tea']); add('lunch', ['burger', 'kebab', 'noodle', 'rest']); add('pub', ['wine']);
   Object.assign(FOLK_ST, { hall: 4, dept: 3, mall: 4, clinic: 3, hotel: 2, motel: 2, court: 2, culture: 2, uni: 3, cinema: 2, theatre: 3, museum: 2, bowling: 2, pool: 2, busst: 2, rail: 2, fuel: 2, wash: 2, service: 3, dealer: 2, factory: 6, warehouse: 4, rest: 2, gym: 2, club: 2 });
-  Object.assign(FOLK_ALWAYS, { hotel: 1, motel: 1, fuel: 1, busst: 1, rail: 1, cinema: 1, rest: 1, burger: 1, kebab: 1, club: 1, chapel: 1, mall: 1, hall: 1 });
+  Object.assign(FOLK_ALWAYS, { hotel: 1, motel: 1, fuel: 1, busst: 1, rail: 1, cinema: 1, rest: 1, burger: 1, kebab: 1, club: 1, commons: 1, mall: 1, hall: 1 });
   Object.assign(FOLK_WEEK, { court: 1, uni: 1, realty: 1, factory: 1, warehouse: 1, clinic: 1 });
-  Object.assign(FOLK_UNI, { clinic: '#f4f1ea', dentist: '#f4f1ea', vet: '#3e8948', hotel: '#2a2a30', rest: '#2a2a30', burger: '#d8443c', fuel: '#d8443c', service: '#3a5fa8', factory: '#3a5fa8', warehouse: '#e8862a', court: '#2a2a30', chapel: '#2a2a30' });
+  Object.assign(FOLK_UNI, { clinic: '#f4f1ea', dentist: '#f4f1ea', vet: '#3e8948', hotel: '#2a2a30', rest: '#2a2a30', burger: '#d8443c', fuel: '#d8443c', service: '#3a5fa8', factory: '#3a5fa8', warehouse: '#e8862a', court: '#2a2a30', commons: '#2a2a30' });
 }
 const BLDG_LBL = {
-  cemetery: ['🪦', tr('Кладбище', 'Cemetery')], site: ['🏗️', tr('Стройка', 'Building site')], watertower: ['🗼', tr('Водонапорная башня', 'Water tower')], substation: ['⚡', tr('Подстанция', 'Substation')],
+  cemetery: ['🌳', tr('Кладбище', 'Cemetery')], site: ['🏗️', tr('Стройка', 'Building site')], watertower: ['🗼', tr('Водонапорная башня', 'Water tower')], substation: ['⚡', tr('Подстанция', 'Substation')],
   farm: ['🐄', tr('Ферма', 'Farm')], pitch: ['🥅', tr('Футбольное поле', 'Football pitch')], tennis: ['🎾', tr('Теннисный корт', 'Tennis court')], basket: ['🏀', tr('Баскетбольная площадка', 'Basketball court')],
   skate: ['🛹', tr('Скейт-парк', 'Skate park')], stadium: ['🏟️', tr('Стадион', 'Stadium')], fair: ['🎡', tr('Луна-парк', 'Funfair')], kiosk: ['📰', tr('Киоск', 'Kiosk')],
 };

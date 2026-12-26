@@ -49,7 +49,7 @@
 // fence behind the gate (79_bldg.js FARM_GATE_GW); and the corners of a road are arcs a bus drives round, the way round an airfield is drawn tight (35_roads.js RD_TURN_GW)
 // gw 146: a way round never breaks the platform of a station, a station stands off a road by whole points, and a loop that passes the town of another region keeps clear of the
 // platform of that town's own loop (35_track.js RL_WHOLE_GW, Rail.xhold)
-// gw 147: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own church and well; a culture of the steppe
+// gw 147: every village builds in the manner of its country (36_vern.js VERN_GW): log, clay, turf, thatch, felt and stone, round houses, fences, yards, its own landmark and well; a culture of the steppe
 // gw 148: the leaves of the trees planted in the land of mushrooms are foliage, not the hard block of a mushroom cap (34_settle.js CAP_LEAF_GW): residents stood with the head in a crown
 // gw 149: the toilet of a shop with a narrow stockroom takes the far end of it (47_vplan.js VP_END_GW); the road of a halt starts at the
 // kerb of the bed on its side (35_track.js RL_KERB_GW); a settlement under the water beside it is drained, behind a bank (34_vill.js SET_DAM_GW); a level

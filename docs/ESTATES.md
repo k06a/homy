@@ -29,7 +29,7 @@ allotment associations). Whatever the country, the plan is the same few parts:
 | `kp` | cottage village (КП, Gulf compounds) | 22–27 × 38–44 | 10–12 m, a banya | drive | guard, car park, play |
 | `snt` | dacha partnership (СНТ) | 20–25 × 25–30 | 5–7 m, 1–2 storeys | at the gate | guard, board, water tower, fire pond, bins, shop |
 | `al` | allotments (Kleingartenanlage) | 14–17 × 20–24 | arbour ≤ 24 m², nobody lives there | car park at the gate | club house, play, bins |
-| `kg` | kampong | 11–14 × 13–16 | on stilts | none | prayer hall, warung |
+| `kg` | kampong | 11–14 × 13–16 | on stilts | none | meeting hall, warung |
 
 ## Sources
 

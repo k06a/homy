@@ -1,5 +1,5 @@
 // ---------- odds and ends of the land : ten kinds of things a walker stumbles on ----------
-// Fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old campfires, hot springs, shipwrecks and torii gates.
+// Fairy rings, anthills, cairns, stone circles, old wells, ruined cottages, old campfires, hot springs, shipwrecks and moon gates.
 // One level of the generator: an 80×80 grid, at most one thing per cell, a pure function of the seed and the cell (Odds.cell), so any
 // part of the world makes the same things in the same places, and nothing is stored. Where and what: the habitat at the centre of the
 // cell (biome, forest, mountains, beach) picks the kind by weight; a thing that needs level ground or a clear glade only takes a place
@@ -17,7 +17,7 @@ const ODD_KIND = {
   camp: ['🔥', tr('Старое кострище', 'Old campfire'), 8],
   spring: ['♨️', tr('Горячий источник', 'Hot spring'), 10],
   wreck: ['⚓', tr('Остов лодки', 'Shipwreck'), 17],
-  torii: ['⛩️', tr('Тории', 'Torii gate'), 10],
+  moongate: ['🌕', tr('Лунные ворота', 'Moon gate'), 10],
 };
 const Odds = {
   // things whose reach touches the rectangle (cells x0..x1, z0..z1)
@@ -62,7 +62,7 @@ const Odds = {
     const mild = b === 0 || b === 4 || b === 5, wood = f > .45;
     const scenic = sem && (prom >= 10 || waterVista) ? 2.2 : 1;
     if (sand) { add('wreck', 3); add('camp', b === 1 ? 0 : 1); }
-    else if (m > .32) { if (r > .45) return null; add('cairn', 2 * scenic); add('spring', b === 1 ? 2 : 1); add('henge', .6 * scenic); if (sem && b === 5 && prom >= 10) add('torii', 2.5); }
+    else if (m > .32) { if (r > .45) return null; add('cairn', 2 * scenic); add('spring', b === 1 ? 2 : 1); add('henge', .6 * scenic); if (sem && b === 5 && prom >= 10) add('moongate', 2.5); }
     else {
       add('fairy', b === 8 ? 5 : mild && f > .2 ? 2.2 : 0);
       add('ants', (b === 0 || b === 4 || b === 1) && wood ? 3 : 0);
@@ -72,12 +72,12 @@ const Odds = {
       add('ruin', b !== 3 && b !== 7 && b !== 8 && (!sem || prom < 14) ? 1 : 0);
       add('camp', b !== 2 && b !== 7 && f > .25 ? 1.8 * (waterVista ? 1.4 : 1) : 0);
       add('spring', b === 1 ? 2 : 0);
-      add('torii', (b === 5 ? 4 : sem && waterVista && (b === 0 || b === 4) && !wood ? 1.4 : 0) * scenic);
+      add('moongate', (b === 5 ? 4 : sem && waterVista && (b === 0 || b === 4) && !wood ? 1.4 : 0) * scenic);
     }
     if (!L.length) return null;
     let t = 0; for (const e of L) t += e[1]; let u = r * t, kind = L[0][0]; for (const e of L) { u -= e[1]; if (u <= 0) { kind = e[0]; break; } }
     const R0 = ODD_KIND[kind][2];
-    const d = sem && vistaDir >= 0 && (kind === 'torii' || kind === 'henge' || kind === 'cairn' || kind === 'camp') ? vistaDir : Math.floor(H(4) * 4);
+    const d = sem && vistaDir >= 0 && (kind === 'moongate' || kind === 'henge' || kind === 'cairn' || kind === 'camp') ? vistaDir : Math.floor(H(4) * 4);
     // the ground under it: things that hold water or stand on posts need it level; nothing on a field, a road, in a town, at an airport
     const flatN = kind === 'fairy' || kind === 'ants' || kind === 'cairn' ? 4 : kind === 'wreck' ? 3 : 2;
     let lo = y, hi = y;
@@ -104,7 +104,7 @@ const Odds = {
       let sea = false; for (let i = 0; i < 16 && !sea; i++) { const a = i / 16 * TAU; T.at(x + Math.cos(a) * 34, z + Math.sin(a) * 34); if (T.sea) sea = true; }
       if (!sea) return null;
     }
-    const o = { kind, x, z, y: kind === 'spring' || kind === 'well' ? lo : y, r: R0, d, b, belv: sem && kind === 'torii' && (prom >= 10 || waterVista) ? 1 : 0, seed: (gx * 2654435761) ^ (gz * 40503) ^ s, v: H(5), parts: null };
+    const o = { kind, x, z, y: kind === 'spring' || kind === 'well' ? lo : y, r: R0, d, b, belv: sem && kind === 'moongate' && (prom >= 10 || waterVista) ? 1 : 0, seed: (gx * 2654435761) ^ (gz * 40503) ^ s, v: H(5), parts: null };
     this.shape(o, H);
     return o;
   },
@@ -172,7 +172,7 @@ const Odds = {
           const ex = l[2] - l[0], ez = l[3] - l[1], L2 = ex * ex + ez * ez, w = Math.max(0, Math.min(1, ((dx - l[0]) * ex + (dz - l[1]) * ez) / L2)), px = l[0] + ex * w, pz = l[1] + ez * w;
           if (Math.hypot(dx - px, dz - pz) < 1.3) { fill(y0 + l[4], y0 + l[4] + 2, P.st[2]); keep(x, z, y0 + l[4] + 3); }
         }
-        if (Math.abs(u) <= 2 && Math.abs(v) <= 1) { fill(Math.min(g, y0), y0 + 2, P.slab); keep(x, z, y0 + 3); }   // the altar stone
+        if (Math.abs(u) <= 2 && Math.abs(v) <= 1) { fill(Math.min(g, y0), y0 + 2, P.slab); keep(x, z, y0 + 3); }   // the stone in the middle
       }
       else if (k === 'well') {
         if (d < 1.7) { fill(y0 - 9, y0 - 2, P.well); fill(y0 - 2, Math.max(g, y0 + 3), 0); put(x, y0 - 10, z, P.st[2]); }
@@ -260,12 +260,11 @@ const Odds = {
           keep(x, z, gun + 2);
         }
       }
-      else if (k === 'torii') {
-        const au = Math.abs(u), av = Math.abs(v);
-        if (au === 4 && av === 0) { fill(Math.min(g, y0) - 1, y0 + 13, P.red); put(x, Math.min(g, y0) - 1, z, P.blk); }   // the posts
-        if (au <= 6 && av === 0) put(x, y0 + 10, z, P.red);                                  // nuki: the tie beam
-        if (au === 0 && av === 0) put(x, y0 + 11, z, P.red);                                 // the strut between the beams
-        if (au <= 7 && av === 0) { put(x, y0 + 12, z, P.red); put(x, y0 + 13, z, P.blk); if (au >= 6) put(x, y0 + 14, z, P.blk); }   // kasagi: the top beam, ends turned up
+      else if (k === 'moongate') {   // a round opening in a slab of wall that frames the view (the moon gates of Chinese gardens)
+        const au = Math.abs(u), av = Math.abs(v), hole = y => u * u + (y - y0 - 5) * (y - y0 - 5) <= 29;   // 11 cells across, its foot at the ground
+        if (au <= 7 && av === 0) {
+          for (let y = Math.min(g, y0) - 1; y <= y0 + 12; y++) { const r = Math.hypot(u, y - y0 - 5); if (y < y0 || !hole(y) && (y <= y0 + 5 || r <= 8.3)) put(x, y, z, y >= y0 && r <= 6.4 ? P.slab : P.wall[1]); }   // the frame of the ring is dressed stone
+        }
         if (au <= 1 && av <= 9) put(x, g - 1, z, P.slab);   // the stone path through the gate
         if (o.belv && v >= 5 && v <= 8 && au <= 4) put(x, g - 1, z, P.slab);   // flush stone viewing terrace facing the vista
         if (au === 4 && av === 6) { fill(Math.min(g, y0), y0 + 3, P.slab); put(x, y0 + 3, z, P.lamp); put(x, y0 + 4, z, P.slab); }   // a pair of stone lanterns

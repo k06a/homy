@@ -23,7 +23,7 @@ export const ITEM_EN = {
   wall_clock: 'Wall clock', led_clock: 'Digital clock', plant: 'Potted ficus', painting: 'Painting', vase_flowers: 'Vase of flowers', cactus: 'Cactus', hanging_plant: 'Hanging planter',
   books_stack: 'Stack of books', globe: 'Globe', trophy: 'Trophy', gift_boxes: 'Gifts', chess_table: 'Chess table', guitar_stand: 'Guitar on stand', picture_set: 'Picture set',
   mirror_round: 'Round mirror', wall_shelf_decor: 'Decor shelf', cuckoo_clock: 'Cuckoo clock', alarm_clock: 'Alarm clock', table_fan: 'Table fan', teddy_bear: 'Teddy bear', cat: 'Cat', dog: 'Dog',
-  christmas_tree: 'Christmas tree', toy_train: 'Toy train set',
+  new_year_tree: 'New Year tree', toy_train: 'Toy train set',
   bench: 'Bench', lounger: 'Sun lounger', garden_table: 'Garden table', garden_chair: 'Garden chair', picnic_table: 'Picnic table', parasol: 'Parasol', bbq_grill: 'BBQ grill', fire_pit: 'Fire pit',
   swing_set: 'Swing set', slide: 'Slide', sandbox: 'Sandbox', trampoline: 'Trampoline', flower_pot_big: 'Flower urn', planter_box: 'Planter box', garden_gnome: 'Garden gnome', fountain: 'Fountain',
   mailbox: 'Mailbox', dog_house: 'Dog house', wheelbarrow: 'Wheelbarrow', pinwheel: 'Pinwheel', flag_pole: 'Flagpole', garden_tree: 'Apple tree', bush: 'Bush', hedge: 'Hedge',

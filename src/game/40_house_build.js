@@ -40,7 +40,7 @@ function buildHouse(plan, P) {
   const prof = rf === 'mansard' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .2 : rf === 'gambrel' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .5 : d => d * slope;
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
-  const SY = Math.max(GY + F * fh + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
+  const SY = Math.max(GY + F * fh + roofH + (K.tw ? 26 : K.tent || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
   const w = new World(SX, SY, SZ);
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
@@ -239,11 +239,11 @@ function buildHouse(plan, P) {
       for (let x = 4; x + 3 <= W - 4; x += 9) { dm(x, -1, x + 3, 0, [x + 1, x + 2], [-1, -1], x - 1, -2, x + 4, 1); if (!inWing(x - 1, D + 1) && !inWing(x + 4, D + 1)) dm(x, D, x + 3, D + 1, [x + 1, x + 2], [D + 1, D + 1], x - 1, D - 1, x + 4, D + 2); }
       if (hip) for (let z = 5; z + 3 <= D - 5; z += 9) { if (!inWing(-1, z - 1) && !inWing(-1, z + 4)) dm(-1, z, 0, z + 3, [-1, -1], [z + 1, z + 2], -2, z - 1, 1, z + 4); if (!gar && !inWing(W + 1, z - 1) && !inWing(W + 1, z + 4)) dm(W, z, W + 1, z + 3, [W + 1, W + 1], [z + 1, z + 2], W - 1, z - 1, W + 2, z + 4); }
     }
-    if (K.onion) {   // an onion dome on a drum over the top of the roof
+    if (K.tent) {   // a small tent roof on a square turret over the top of the roof, a weather vane on it
       const cx = W >> 1, cz = D >> 1, y0 = ry + hgt(cx, cz), gold = B(MAT.plain, '#e8b83a'), on = B(MAT.plain, plan.accent === '#e8b83a' ? '#2f6fb0' : plan.accent || '#2f6fb0');
       hf(cx - 1, y0, cz - 1, cx + 1, y0 + 4, cz + 1, wall);
-      [2.3, 2.9, 2.6, 2, 1.3, .7].forEach((r, i) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz) <= r) hp(cx + dx, y0 + 5 + i, cz + dz, on); });
-      hf(cx, y0 + 11, cz, cx, y0 + 13, cz, gold); hp(cx - 1, y0 + 12, cz, gold); hp(cx + 1, y0 + 12, cz, gold);
+      [2, 2, 1, 1, 1, 0, 0].forEach((r, i) => hf(cx - r, y0 + 5 + i, cz - r, cx + r, y0 + 5 + i, cz + r, on));
+      hp(cx, y0 + 12, cz, gold); hf(cx, y0 + 13, cz, cx + 2, y0 + 13, cz, gold);
     }
     if (K.chim) { // chimney
       const cx = R.int(5, W - 8), cz = R.int(5, D - 8), top = ry + hgt(cx + 1, cz + 1) + 5, br = K.chim === 'rough' ? rough : K.chim === 'white' ? B(MAT.plain, '#f1ece0') : B(MAT.brick, '#8a4a3a');
@@ -435,10 +435,11 @@ function buildHouse(plan, P) {
   w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz); way(px - 4, 0, px + 4, oz - 1);
   if (gar) { mark(ox + W, 0, ox + W + gar, oz); way(ox + W, 0, ox + W + gar, oz - 1); }
   if (plan.gdoor) way(ox + plan.gdoor.x - 1, oz + D + 1, ox + plan.gdoor.x + 5 + ge, oz + D + 4);
-  if (K.gate) {   // a torii over the path
-    const red = B(MAT.plain, '#c8372d'), blk = B(MAT.plain, '#2a2624');
-    for (const x of [px - 5, px + 4]) w.fill(x, GY, 10, x + 1, GY + 13, 11, red);
-    w.fill(px - 6, GY + 10, 10, px + 6, GY + 11, 11, red); w.fill(px - 8, GY + 14, 10, px + 8, GY + 15, 11, red); w.fill(px - 9, GY + 16, 10, px + 9, GY + 16, 11, blk);
+  if (K.gate) {   // a roofed garden gate over the path: two posts, a tie beam, a small gabled roof
+    const post = B(MAT.wood, '#5a4030'), tile = B(MAT.plain, '#3a4048');
+    for (const x of [px - 5, px + 4]) w.fill(x, GY, 10, x + 1, GY + 13, 11, post);
+    w.fill(px - 7, GY + 12, 10, px + 7, GY + 13, 11, post);
+    w.fill(px - 8, GY + 14, 8, px + 8, GY + 14, 13, tile); w.fill(px - 8, GY + 15, 9, px + 8, GY + 15, 12, tile); w.fill(px - 7, GY + 16, 10, px + 7, GY + 16, 11, tile);
     mark(px - 7, 9, px + 7, 12);
   }
   let backZ = oz + D + wb, terr = null, pool = null;

@@ -24,10 +24,10 @@ const look = (id, x, z, title, name = id) => ({ name: 'village-' + name, title, 
 const scene = (id, seed, site, shots) => ({ id, start: [...game({ ...TOWN, site: [site] }, seed), LIB, day, 'wait:2000'], shots });
 export default { scenes: [
   scene('rus', 20261311, 'town', [
-    look('izba', 8763, -1974, 'An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a wooden tent church'),
+    look('izba', 8763, -1974, 'An Old Russian village: log houses with carved window heads and horses on the ridge, palisades, a watchtower with a tent roof'),
     look('izba', 926, 5994, 'A small Old Russian village by a river: log houses, wells with sweeps', 'izba-river'),
     look('torf', 3628, 5115, 'Turf houses: rows of board gables under grass roofs'),
-    look('norse', 5082, -4058, 'A norse farmstead: halls with bowed ridges and dragon heads, a stave church'),
+    look('norse', 5082, -4058, 'A norse farmstead: halls with bowed ridges and dragon heads, a stave hall'),
     look('choga', 743, -13147, 'Low thatched houses behind stone walls'),
   ]),
   scene('hills', 20261311, 'town', [
@@ -44,13 +44,13 @@ export default { scenes: [
   ]),
   scene('far', 20261309, 'town', [
     look('rumah', -736, 2147, 'Houses on posts under saddle roofs like horns'),
-    look('gassho', -3621, 10552, 'Steep hands-in-prayer thatch over dark timber'),
+    look('gassho', -3621, 10552, 'Steep thatch over dark timber'),
     look('tulou', -2229, 13913, 'Earth houses round a ring fortress'),
     look('rondo', 1162, -8720, 'Round houses under cones behind thorn fences, a cattle kraal'),
   ]),
   scene('plain', 20261307, 'river', [
     look('halle', -1092, 6777, 'Hall houses of red brick and timber, crossed horse heads on the gables'),
-    look('norman', -2096, 5749, 'Half-timbered thatched farms with a church'),
+    look('norman', -2096, 5749, 'Half-timbered thatched farms with a village hall'),
     look('polder', 4314, -3893, 'Brick farms under pyramid roofs, a windmill, tulips'),
     look('prairie', -3699, 1304, 'Farmsteads of the plains: white boards, red barns, silos, wind pumps'),
     look('hata', 8311, -1239, 'Whitewashed houses under thatch, wattle fences, sunflowers'),
@@ -62,7 +62,7 @@ export default { scenes: [
     look('bohio', 234, -9008, 'Painted board houses under palm thatch, white pickets'),
   ]),
   scene('dry', 20261307, 'river', [
-    look('ksar', 529, -5588, 'A mud castle village with corner towers and a mud mosque'),
+    look('ksar', 529, -5588, 'A mud castle village with corner towers and a mud granary'),
     look('hive', -5401, 11666, 'Beehive houses of mud brick'),
     look('bhunga', -1189, 11785, 'Round painted houses under conical thatch behind mud walls'),
     look('ger', 10507, -2102, 'A camp of white gers on the steppe with a meeting tent'),

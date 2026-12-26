@@ -891,7 +891,7 @@ function build(S, e, RS, LV, integ) {
     const inB = sd > frontC && sd <= frontC + depth && pd[f] >= side;
     S.bh[f] = inB ? fl : 0; S.be[f] = inB ? p.built + 1 : 0;
   }
-  // civic landmarks: the church by the market from the start, the station hall
+  // civic landmarks: the hall by the market from the start, the station hall
   S.log.push(`${fresh} new buildings, ${redo} rebuilt taller`);
   return { redo, fresh };
 }

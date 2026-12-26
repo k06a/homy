@@ -3,7 +3,7 @@
 //   square: the flavour (piazza, market, zen, medina, green, civic, harbour, plain — by the style of the town, or st.A.sq of 36_arch.js),
 //           the paving pattern (rings, rays, compass rose, waves, cobbles, checker, slabs, diamonds, star tiles, raked gravel), the centrepiece
 //           (a fountain of one to three bowls, a pool of dancing jets, an eight-point star fountain, a statue in one of three poses, a rider,
-//           a column, an obelisk, a bandstand, an old tree with a round bench, a market cross, a clock post, a lantern garden, an anchor,
+//           a column, an obelisk, a bandstand, an old tree with a round bench, a finger post, a clock post, a lantern garden, an anchor,
 //           an armillary sphere, a well), and the rings around it (benches facing the centre, flower beds, lamps, trees of a species that
 //           suits the style, planters, flags, bollards, market stalls). 8 flavours × 10 patterns × 16 centrepieces × the rings.
 //   park:   the flavour (formal, english, zen, oasis, tropic, wood — by style or st.A.park) lays out the paths and the water; the parts
@@ -21,7 +21,7 @@ const PLZ = {
     asian: ['#77746c', '#dcd8cc', '#3a3a40', '#31506a'], adobe: ['#2f6fb0', '#e6d4a8', '#c9a443', '#3a9a8a'], modern: ['#62666c', '#e7e8ea', '#b8bcc4', '#3d4450'],
     brick: ['#9a4a36', '#d8cfc0', '#56705f', '#4a4f5c'], rustic: ['#746e62', '#ab9f8a', '#5a4a3a', '#8a6a3a'], tropic: ['#c9a27a', '#f2e4c8', '#c9a443', '#9c9a52'] },
   PAVE: { piazza: ['rays', 'compass', 'rings', 'wave'], market: ['cobble', 'checker', 'grid', 'diag'], zen: ['zen'], medina: ['star', 'diag', 'checker'], green: ['rings', 'grid'], civic: ['grid', 'checker', 'rings', 'rays'], harbour: ['cobble', 'wave', 'diag'], plain: ['rings', 'cobble', 'checker', 'grid'] },
-  MID: { piazza: [['fount', 4], ['statue', 2], ['rider', 1], ['column', 1], ['obelisk', 1], ['armil', 1]], market: [['fount', 2], ['well', 1], ['cross', 1], ['clock', 1]], zen: [['zen', 3], ['gate', 1]],
+  MID: { piazza: [['fount', 4], ['statue', 2], ['rider', 1], ['column', 1], ['obelisk', 1], ['armil', 1]], market: [['fount', 2], ['well', 1], ['post', 1], ['clock', 1]], zen: [['zen', 3], ['gate', 1]],
     medina: [['star', 4], ['fount', 1]], green: [['band', 2], ['oak', 2], ['fount', 1]], civic: [['jets', 3], ['statue', 2], ['obelisk', 1], ['column', 1]], harbour: [['anchor', 2], ['fount', 1], ['clock', 1]], plain: [['fount', 3], ['statue', 1], ['oak', 1]] },
   // trees of squares and parks per style ('palm' — the old palm)
   TREE: { euro: ['linden', 'maple', 'oak'], medit: ['cypress', 'palm', 'linden'], nordic: ['birch', 'linden', 'spruce'], asian: ['sakura', 'bpine', 'jmaple', 'ginkgo'], adobe: ['palm', 'fig'], modern: ['ginkgo', 'linden', 'maple'], brick: ['maple', 'oak', 'linden'], rustic: ['oak', 'birch', 'apple'], tropic: ['palm', 'jtree', 'fig'] },
@@ -222,7 +222,7 @@ const Plaza = {
     return null;
   },
   village(K, x, z, rp) {
-    const R = K.R, PA = SM.PATH, vm = K.s.ve && VERN_BY[K.s.ve].mid, what = R.pick(vm || ['well', 'oak', 'cross', 'well']);
+    const R = K.R, PA = SM.PATH, vm = K.s.ve && VERN_BY[K.s.ve].mid, what = R.pick(vm || ['well', 'oak', 'post', 'well']);
     const r0 = this.mid(K, x, z, what, rp); K.take(x, z, r0 + 3);
     for (let i = 0; i < 4; i++) { const a = (i + .5) * Math.PI / 2, qx = x + Math.cos(a) * (r0 + 6), qz = z + Math.sin(a) * (r0 + 6); if (!K.snow && K.ok(qx, qz, 2.5, [PA])) K.bed(qx, qz, 2, i * 2); }
     for (let i = 0; i < 2; i++) { const sg = i ? 1 : -1, bz = z + sg * (r0 + 5); if (K.ok(x, bz, 2.5, [PA])) K.bench(x, bz, true, sg); }
@@ -243,10 +243,13 @@ const Plaza = {
       case 'band': return this.rotunda(K, x, z, clamp(rp >> 2, 6, 8), 'band');
       case 'oak': { const t = K.tree(x, z, K.snow ? 'spruce' : K.style === 'asian' ? 'ginkgo' : K.style === 'tropic' || K.dry ? 'fig' : 'oak', R.int(44, 60)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, bx = Math.round(x + Math.cos(a) * 4), bz = Math.round(z + Math.sin(a) * 4); K.box(bx, 0, bz, bx, 1, bz, K.wood); K.P.seats.push({ x: x + Math.cos(a) * 4.6 + .5, z: z + Math.sin(a) * 4.6 + .5, yaw: Math.atan2(Math.cos(a), Math.sin(a)), sq: 1 }); } K.ring(x, z, 5, 3, 1, 1, K.wood); K.P.perch.push([x + 5, 2, z]); return 6; }
       case 'well': { const st = K.stone; K.ring(x, z, 3, 1.5, 0, 2, st); K.disc(x, z, 1.5, 0, 0, K.water); K.box(x - 3, 3, z, x - 3, 8, z, K.wood); K.box(x + 3, 3, z, x + 3, 8, z, K.wood); K.box(x - 4, 9, z - 2, x + 4, 9, z + 2, K.roof); K.box(x - 3, 10, z - 1, x + 3, 10, z + 1, K.roof); K.box(x - 2, 7, z, x + 2, 7, z, K.wood); K.P.perch.push([x, 11, z]); return 4; }
-      case 'cross': { K.box(x - 3, 0, z - 3, x + 3, 0, z + 3, K.stone, 1); K.box(x - 2, 1, z - 2, x + 2, 1, z + 2, K.stone, 1); K.box(x - 1, 2, z - 1, x + 1, 2, z + 1, K.stone, 1); K.box(x, 3, z, x, 15, z, K.stone, 1); K.box(x - 2, 12, z, x + 2, 12, z, K.stone); K.P.perch.push([x, 16, z]); return 4; }
+      // a finger post: the way to the four sides of the land
+      case 'post': { K.box(x - 3, 0, z - 3, x + 3, 0, z + 3, K.stone, 1); K.box(x - 2, 1, z - 2, x + 2, 1, z + 2, K.stone, 1); K.box(x, 2, z, x, 15, z, K.wood, 1);
+        K.box(x - 5, 13, z, x - 1, 14, z, K.white); K.box(x + 1, 11, z, x + 6, 12, z, K.white); K.box(x, 9, z + 1, x, 10, z + 5, K.white); K.box(x, 7, z - 4, x, 8, z - 1, K.white); K.P.perch.push([x, 16, z]); return 4; } 
       case 'clock': { K.box(x - 1, 0, z - 1, x + 1, 1, z + 1, K.stone, 1); K.box(x, 2, z, x, 15, z, K.dark, 1); K.box(x - 1, 16, z - 1, x + 1, 18, z + 1, K.white, 1); K.box(x - 1, 17, z - 2, x + 1, 17, z + 2, K.dark); K.box(x - 2, 17, z - 1, x + 2, 17, z + 1, K.dark); K.box(x - 2, 19, z - 2, x + 2, 19, z + 2, K.dark); K.box(x, 20, z, x, 21, z, K.gold); K.P.perch.push([x, 20, z]); return 3; }
       case 'zen': return this.zenGarden(K, x, z, Math.min(rp - 4, 12));
-      case 'gate': { const red = K.red; for (const d of [-7, 7]) K.box(x + d, 0, z, x + d, 20, z + 1, red, 1); K.box(x - 11, 19, z, x + 11, 20, z + 1, red, 1); K.box(x - 9, 15, z, x + 9, 15, z + 1, red); K.box(x - 12, 21, z - 1, x + 12, 21, z + 2, K.dark); K.P.perch.push([x - 10, 22, z], [x + 10, 22, z]); return 3; }
+      case 'gate': { for (const d of [-7, 7]) for (const e of [-1, 2]) K.box(x + d, 0, z + e, x + d, 14, z + e, K.wood, 1); K.box(x - 9, 14, z, x + 9, 15, z + 1, K.wood, 1);
+        for (let i = 0; i < 4; i++) K.box(x - 11 + (i > 2 ? 1 : 0), 16 + i, z - 3 + i, x + 11 - (i > 2 ? 1 : 0), 16 + i, z + 4 - i, K.dark); K.P.perch.push([x - 10, 20, z], [x + 10, 20, z]); return 3; }   // a gate under a roof of its own
       case 'anchor': return this.anchor(K, x, z);
     }
     return this.fountain(K, x, z, 5, 1);
@@ -312,7 +315,7 @@ const Plaza = {
     K.box(x - 4, 0, z - 4, x + 4, 0, z + 4, K.stone, 1); K.box(x - 3, 1, z - 3, x + 3, 1, z + 3, K.stone, 1); K.box(x - 2, 2, z - 2, x + 2, 4, z + 2, st, 1);
     K.box(x - 1, 5, z, x + 1, H, z, st, 1); K.box(x, 5, z - 1, x, H, z + 1, st, 1);   // a fluted shaft
     K.box(x - 2, H + 1, z - 2, x + 2, H + 1, z + 2, st, 1); K.box(x - 1, H + 2, z - 1, x + 1, H + 2, z + 1, st, 1);
-    if (K.R() < .5) { K.box(x - 1, H + 3, z - 1, x + 1, H + 5, z + 1, K.gold, 1); K.box(x, H + 6, z, x, H + 7, z, K.gold); } else { K.box(x, H + 3, z, x, H + 8, z, K.metal, 1); K.box(x - 2, H + 6, z, x + 2, H + 6, z, K.metal); K.box(x, H + 9, z, x, H + 9, z, K.metal); }
+    if (K.R() < .5) { K.box(x - 1, H + 3, z - 1, x + 1, H + 5, z + 1, K.gold, 1); K.box(x, H + 6, z, x, H + 7, z, K.gold); } else { K.box(x - 1, H + 3, z, x + 1, H + 6, z, K.metal, 1); K.box(x, H + 7, z, x, H + 8, z, K.metal); K.box(x + 2, H + 6, z, x + 2, H + 9, z, K.metal); K.box(x + 2, H + 10, z, x + 2, H + 10, z, K.gold); }   // a gilt ball, or one who holds up a light
     K.P.perch.push([x + 2, H + 2, z], [x - 2, H + 2, z]); return 5;
   },
   obelisk(K, x, z) {

@@ -27,11 +27,11 @@ const CAT_TREE = [
 const CAT_E = { sofa: '🛋️', seat: '💺', ltable: '☕', shelf: '🗄️', media: '📺', rug: '🧶', heat: '🔥', hall: '🧥', beds: '🛏️', bstore: '👔', mirror: '🪞', curtain: '🪟', baby: '🍼', toys: '🧸', play: '🛝',
   desks: '🪑', tech: '🖥️', books: '📚', kcab: '🗃️', kapp: '🧊', dining: '🍽️', dish: '🥣', ffruit: '🍎', fveg: '🥕', fbake: '🥐', fdairy: '🧀', fmeat: '🍖', ffroz: '🍦', fdrink: '🧃', fsweet: '🍬', fcan: '🥫', fdry: '🌾',
   plumb: '🚽', laundry: '🧺', bathacc: '🧴', lceil: '💡', lfloor: '🪔', lwall: '🕯️', lout: '🏮', wallart: '🖼️', clocks: '🕰️', vases: '🏺', statue: '🗿', holiday: '🎄', pot: '🪴', flowers: '🌷', trees: '🌳',
-  music: '🎸', gym: '🏋️', games: '🎲', gfurn: '⛱️', bbq: '🍢', water: '⛲', yard: '🧹', fence: '🚧', doors: '🚪', windows: '🪟', stairs: '🪜', pavil: '⛩️', cars: '🚗', carts: '🚲', sfurn: '🚏',
+  music: '🎸', gym: '🏋️', games: '🎲', gfurn: '⛱️', bbq: '🍢', water: '⛲', yard: '🧹', fence: '🚧', doors: '🚪', windows: '🪟', stairs: '🪜', pavil: '🎪', cars: '🚗', carts: '🚲', sfurn: '🚏',
   castle: '🏰', magic: '🪄', pets: '🐶', farm: '🐄', wild: '🦊', birds: '🐦', aqua: '🐟', exotic: '🦜', myth: '🐉' };
 // cultures of the world: the second way through the catalog (meta.cul), across the sections
 const CULTS = [['jp', '🇯🇵', tr('Япония', 'Japan')], ['cn', '🇨🇳', tr('Китай', 'China')], ['kr', '🇰🇷', tr('Корея', 'Korea')], ['in', '🇮🇳', tr('Индия', 'India')], ['th', '🇹🇭', tr('Таиланд', 'Thailand')], ['vn', '🇻🇳', tr('Вьетнам', 'Vietnam')],
-  ['id', '🇮🇩', tr('Индонезия', 'Indonesia')], ['ph', '🇵🇭', tr('Филиппины', 'Philippines')], ['ar', '🕌', tr('Арабский Восток', 'Arab world')], ['ir', '🧿', tr('Персия', 'Persia')], ['tr', '🇹🇷', tr('Турция', 'Turkey')], ['eg', '🇪🇬', tr('Египет', 'Egypt')],
+  ['id', '🇮🇩', tr('Индонезия', 'Indonesia')], ['ph', '🇵🇭', tr('Филиппины', 'Philippines')], ['ar', '🐪', tr('Арабский Восток', 'Arab world')], ['ir', '🧿', tr('Персия', 'Persia')], ['tr', '🇹🇷', tr('Турция', 'Turkey')], ['eg', '🇪🇬', tr('Египет', 'Egypt')],
   ['af', '🌍', tr('Африка', 'Africa')], ['ru', '🪆', tr('Россия', 'Russia')], ['sc', '❄️', tr('Скандинавия', 'Scandinavia')], ['de', '🥨', tr('Германия и Альпы', 'Germany and the Alps')], ['gb', '🇬🇧', tr('Британия', 'Britain')], ['fr', '🇫🇷', tr('Франция', 'France')],
   ['it', '🇮🇹', tr('Италия', 'Italy')], ['gr', '🇬🇷', tr('Греция', 'Greece')], ['nl', '🇳🇱', tr('Нидерланды', 'Netherlands')], ['us', '🇺🇸', tr('Америка', 'America')], ['mx', '🇲🇽', tr('Мексика', 'Mexico')], ['la', '🦙', tr('Южная Америка', 'South America')], ['oc', '🌺', tr('Океания', 'Oceania')]];
 // a second word after the name of an item ("Vase · China"): a culture or one of these

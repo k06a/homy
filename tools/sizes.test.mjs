@@ -8,7 +8,7 @@
 //   3. many small places, few large ones: hamlets and villages outnumber towns, towns outnumber cities, cities are under 5 % of the cells
 //   4. a centre stands where there is land for it: of the centres of order 2 and up whose cell is dry, six in ten hold a town or a city
 //      (the relief still makes some of them smaller: a place is levelled ground today)
-//   5. a hamlet is a handful of farmsteads (1 to 20 houses, 3 to 9 on average) with no church of its own
+//   5. a hamlet is a handful of farmsteads (1 to 20 houses, 3 to 9 on average) with no landmark of its own
 //   6. the rank-size rule (Zipf 1949, Gabaix 1999): sizes rise with the order (a city > a town > a village > a hamlet, each step at least
 //      1.5 times), and the slope of log size over log rank lies between −1.4 and −0.5
 //   7. trunk roads (35_roads.js): two cities up to RD_FAR cells apart with no city nearer to both are joined by highways along the
@@ -77,7 +77,7 @@ if (NEW) {
   ok(mean('hamlet') >= 3 && mean('hamlet') <= 9, `a hamlet has ${mean('hamlet').toFixed(1)} buildings on average (3 to 9)`);
   ok(H.every(a => a.n <= 20), `a hamlet of ${Math.max(0, ...H.map(a => a.n))} buildings`);
   ok(H.filter(a => !a.n).length <= H.length * .02, `${H.filter(a => !a.n).length} of ${H.length} hamlets have no house`);
-  ok(!H.some(a => a.lmk), 'a hamlet with a church of its own');
+  ok(!H.some(a => a.lmk), 'a hamlet with a landmark of its own');
 }
 // 6. rank and size
 const ks = ['hamlet', 'village', 'town', 'city'].filter(k => by[k]);

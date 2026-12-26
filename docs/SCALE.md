@@ -84,7 +84,7 @@ The person is 1.75 m tall (eyes 1.6 m), 0.6 m wide; the car is 2.1 m wide. Width
 | beach volleyball net, top | 2.4 | 2.24…2.45 | 2.43 men, 2.24 women | sport | ✓ |
 | beach volleyball court, length | 16 | 15.8…16.2 | 16 (FIVB) | sport | ✓ |
 | running track lane width | 0.4 | 1.15…1.3 | 1.22 (World Athletics) | town layout: blocks smaller than the field | to do |
-| rows of seats in a cinema, a theatre, a church: pitch | 1 | 0.9…1.1 | 0.9-1.05 | venues | ✓ |
+| rows of seats in a cinema, a theatre, a hall: pitch | 1 | 0.9…1.1 | 0.9-1.05 | venues | ✓ |
 | seats in a row: pitch | 0.6 | 0.55…0.7 | 0.5-0.55 × 1.15 | venues | ✓ |
 | indoor pool lane width | 2.4 | 2.3…2.6 | 2.5 (FINA) | venues | ✓ |
 | indoor pool lot, deep enough for a 25 m pool | 26.8…28.4 | 25…40 | 25 + decks | venues | ✓ |

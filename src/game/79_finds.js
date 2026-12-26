@@ -174,7 +174,7 @@ const Finds = {
 
   // ---- kept with the world ----
   save() { const R = []; for (const [k, r] of this.got) R.push({ k, d: r.d, h: r.h, x: r.x, y: r.y, z: r.z, u: r.u ? 1 : 0 }); return R; },
-  load(rows) { for (const r of rows) this.got.set(r.k, { d: r.d, h: r.h, x: r.x, y: r.y, z: r.z, u: r.u ? 1 : 0 }); this.tally(); },
+  load(rows) { for (const r of rows) this.got.set(OLD_ID[r.k] || r.k, { d: r.d, h: r.h, x: r.x, y: r.y, z: r.z, u: r.u ? 1 : 0 }); this.tally(); },
   // a find kept by an older save with no place (the legends met before the book): u marks the place as unknown
   old(key, t) { if (!this.got.has(key)) { this.got.set(key, { d: Math.floor(t / 24), h: ((t % 24) + 24) % 24, x: 0, y: 0, z: 0, u: 1 }); this.tally(); } },
 
