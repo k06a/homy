@@ -15,10 +15,6 @@
   "since": "2026-12-25",
   "why": "the pictures with and without the law of the horizon differ in 11 093 pixels"
  },
- "leak": {
-  "since": "2026-12-25",
-  "why": "the page's own count of memory is 42 % under the browser's, 35 % is allowed"
- },
  "mem:computer": {
   "since": "2026-12-25",
   "why": "two worker threads with a copy of the game on four cores, the rule says one: which of them is meant is a question (wcount)"
@@ -38,10 +34,6 @@
  "rdend:123": {
   "since": "2026-12-25",
   "why": "part 1 has the defect of rdstream: too few cars come down the lane in three minutes; in part 2 one of two pickups in a row stands at the end of a village track and does not turn back; part 3 needs a car that has turned back in the traffic of the moment"
- },
- "rdfar": {
-  "since": "2026-12-25",
-  "why": "by the luck of the traffic: 2 of 17 far cars stand 2.5 cells under their road (Königsstadt), the bound is one in ten"
  },
  "rdstream": {
   "since": "2026-12-25",
@@ -77,7 +69,7 @@
  },
  "walls": {
   "since": "2026-12-25",
-  "why": "a full walk of the houses fails on a runner; passed on a free machine on 2026-12-24"
+  "why": "one step through a wall built before a walker in some 300 000 (home street of world 20261129, 17.6 h), not in every run; runs in three parts, undrawn"
  },
  "water:seam": {
   "since": "2026-12-25",

@@ -23,8 +23,7 @@ const Wgpu = {
   scBuf: null, shBuf: null, qDrawBuf: null, qIdxUni: null, mInstBuf: null, flatBuf: null, postBuf: null, skyBuf: null,
   scData: new Float32Array(WGPU_MAX_SCENES * 256),
   shData: new Float32Array(WGPU_MAX_SH * 64),
-  qData: new Float32Array(WGPU_MAX_Q * 28),
-  mData: new Float32Array(WGPU_MAX_M * 200),
+  qData: null, mData: null,   // the draws of a frame on their way to the card, 10 MB: made with its buffers (they were made with the script, on every device that never uses WebGPU)
   fData: new Float32Array(WGPU_MAX_F * 20),
   skyData: new Float32Array(WGPU_MAX_SCENES * 64),
   postData: new Float32Array(96),
@@ -155,6 +154,7 @@ const Wgpu = {
     this.scBuf = dev.createBuffer({ size: WGPU_MAX_SCENES * 1024, usage: U.UNIFORM | U.COPY_DST });
     this.shBuf = dev.createBuffer({ size: WGPU_MAX_SH * 256, usage: U.UNIFORM | U.COPY_DST });
     this.skyBuf = dev.createBuffer({ size: WGPU_MAX_SCENES * 256, usage: U.UNIFORM | U.COPY_DST });
+    if (!this.mData) { this.qData = new Float32Array(WGPU_MAX_Q * 28); this.mData = new Float32Array(WGPU_MAX_M * 200); }
     this.qDrawBuf = dev.createBuffer({ size: WGPU_MAX_Q * 112, usage: U.STORAGE | U.COPY_DST });
     const qIdxArr = new Uint32Array(WGPU_MAX_Q * 64);
     for (let i = 0; i < WGPU_MAX_Q; i++) qIdxArr[i * 64] = i;

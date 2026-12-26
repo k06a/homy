@@ -1,6 +1,7 @@
 // Nobody walks through walls, gets stuck in them or appears inside them (Nav.keep, src/game/71_nav.js), in headless Chrome.
 //   node tools/walls.test.mjs                       — the checks (run it after touching anything that moves people or animals)
 //   SEEDS=1,2 SEC=20 FULL=1 node tools/walls.test.mjs
+// @parts SEEDS=20261129,20261133,4242
 // For every world: the home street and the nearest town, each at several hours of the day (morning, noon, evening), stepped frame by
 // frame. Every frame every body that stands on its feet is checked against the voxels with rules of its own (not with Nav's code):
 //   inside — a solid cell in its column above the feet and below the head (a body in a wall, in a floor, in furniture);
@@ -14,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { TOWN } from './shots/lib.mjs';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEEDS = (process.env.SEEDS || (process.env.FULL ? '20261129,20261133,20261139,20261146,777,4242' : '20261129,20261133,4242')).split(',').map(Number);
 const SEC = +(process.env.SEC || 20), HOURS = (process.env.HOURS || '8.2,12.5,17.6').split(',').map(Number);
@@ -112,7 +114,7 @@ const PAGE = () => {
 const fails = [];
 const tot = { frames: 0, seen: 0, inside: 0, through: 0, spawn: 0, walls: 0, drops: 0, ms: 0, keepMs: 0 }, ex = [];
 for (const seed of SEEDS) {
-  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 400, height: 300 });
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await undrawn(page); await page.setViewport({ width: 400, height: 300 });
   page.on('pageerror', e => console.log('[pageerror]', e.message));
   await page.goto('file://' + (process.env.HTML || path.join(ROOT, 'index.html')));
   const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
@@ -120,13 +122,13 @@ for (const seed of SEEDS) {
   await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P, { site: ['town'] }); G.UIStart.setSeed(seed); G.Game.play(); }, TOWN, seed);
   await until('!!G.Walk.w && G.Town.ready()', 'the world'); await sleep(6000);
   await page.evaluate(PAGE); if (process.env.WHY) await page.evaluate(() => { window.WHY = 1; });
-  const scene = async (name, q) => { for (const h of HOURS) {
+  const scene = async (name, q) => { const feet = []; for (const h of HOURS) {
     await page.evaluate((q, h) => q ? T.at(q.x + 12, q.z + 12, q.y, h) : T.at(T.home.x, T.home.z, T.home.y, h), q, h);
     // the columns around load and the residents get their bodies: wait for them (a fixed 5 s left the first hour of every town far from
     // home with nobody in it, so it tested nothing; on a slower machine bodies were there and one went through a wall, build 452)
     let nb = 0, ti = 0; for (; ti < 90 && (nb = await page.evaluate(k => T.n(k), q ? 'townsfolk' : null)) < 4; ti++) { await sleep(1000); await page.evaluate(() => T.run(30)); }
     if (process.env.DBG) console.log("bodies", nb, "after", ti, "s,", await page.evaluate(() => [G.Folk.list.length, G.Folk.list.filter(c => c.ag).length, G.Life.vis.length, Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), G.Life.h.toFixed(2)]));
-    if (q && nb < 4) fails.push(`${seed} ${name} ${h} h: only ${nb} townsfolk on their feet in a town after ${ti} s`);
+    feet.push(nb);
     await page.evaluate(() => T.run(30));   // settle (not counted)
     const r0 = await page.evaluate(n => T.run(n, false), Math.round(SEC * 30));   // the world as it is
     const r = await page.evaluate(n => T.run(n, true), Math.round(SEC * 30));     // and edited under their feet
@@ -135,7 +137,10 @@ for (const seed of SEEDS) {
     if (h === HOURS[1]) { await page.evaluate(() => T.blast()); const b = await page.evaluate(() => T.run(150)); for (const k of ['frames', 'seen', 'inside', 'through', 'spawn', 'ms', 'keepMs']) r[k] += b[k]; r.ex.push(...b.ex); }
     for (const k in tot) tot[k] += r[k] || 0; ex.push(...r.ex.map(e => `${seed} ${name}: ${e}`));
     console.log(`${seed} ${name.padEnd(22)} ${String(h).padStart(5)} h  bodies·frames ${String(r.seen).padStart(6)}  inside ${r.inside}  through ${r.through}  spawn ${r.spawn} (as is ${r.nat})  walls ${r.walls} drops ${r.drops}  keep ${(r.keepMs / r.frames).toFixed(3)} ms/frame (frame ${(r.ms / r.frames).toFixed(1)} ms)`);
-  } };
+  }
+    // (a town of fifteen homes has four people in the street at one hour and one at another: some hour of the day must have them)
+    if (q && Math.max(...feet) < 4) fails.push(`${seed} ${name}: at no hour 4 townsfolk on their feet in the town (${feet.join(', ')} at ${HOURS.join(', ')} h)`);
+  };
   await scene('home street', null);   // (first: the neighbours of the home street do not all come back at once after a trip to the towns)
   // The town of the test is the nearest one with people in its streets at noon. (The nearest town of all may be a street town of four
   // houses: Königsstadt of world 20261129 has 4 residents, and the test waited 90 s at each hour for a crowd that does not live there.)

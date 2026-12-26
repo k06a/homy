@@ -182,7 +182,7 @@ const RdFar = {
           e.w = wb; e.ep = -1;
           const dcc = E ? Math.hypot(x - c0.x, z - c0.z) : d; let hid = live.has(F.id * 4194304 + (e.j & 4194303));   // its living car is there (maybe held up far behind this place)
           // in the circle: its living car is due now (or cannot be made: it goes). While the living car is being made (its model is asked
-          // of a worker, which takes longer than the car takes to cross the margin) the far look stays, for RDFAR.due seconds at most:
+          // of a worker, which takes longer than the car takes to cross the margin) the far look stays, for RDFAR.due seconds at most (then neither of them is there: rdTraffic gives the car up):
           // it went out RDFAR.hys cells inside and the car came a second later, out of nowhere
           if (!hid && dcc < Rin) { if (!P.made || !P.made.has(e.j)) wake = true; const t0 = P.due && P.due.get(e.j); hid = dcc < Rin - RDFAR.hys && !(t0 != null && t >= t0 && t - t0 < RDFAR.due); }   // (t < t0: the clock was set back)
           if (hid) { if (bd) { e.b = -1; e.row = null; } continue; }

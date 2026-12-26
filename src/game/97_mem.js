@@ -22,6 +22,10 @@ Mem.reg('core', () => (Core.buf ? Math.max(0, Core.buf.byteLength - (Cold.x ? Co
 Mem.reg('lava', () => (LavaW.one && LavaW.one.x ? LavaW.one.x.memory.buffer.byteLength : 0) + Mem.weigh(Lava.wk, 1, 60) + Mem.weigh(Lava.sim, 1, 60) + Mem.weigh(Lava.pic, 1, 60));
 Mem.reg('fall', () => Fall.wx && Fall.wx.memory ? Fall.wx.memory.buffer.byteLength : 0);
 Mem.reg('trees', () => Flora.bytes + Flora.cache.size * 200);
+// the points of the cars far off, the fields of the clouds (both made for the view, so they are of a size of their own on a phone), and the
+// tables with which the page draws: the sea, the trails of aircraft, the scratch of the far meshes, the small map
+Mem.reg('sky', () => IN_WORKER ? 0 : Mem.weigh(RdFar.sets, 3, 400) + Mem.weigh(Wx.lv, 3, 400), 5);
+Mem.reg('tables', () => (_tc ? _tc.byteLength + _ti.byteLength + _tb.byteLength + _tw.byteLength + _tx.byteLength : 0) + (IN_WORKER ? 0 : Mem.weigh(Sea, 2, 400) + Mem.weigh(Airway.trail, 2, 60) + Mem.weigh(LodMesh, 1, 60) + Mem.weigh(Minimap, 1, 200)), 30);
 // the text of the game: the page keeps it for its workers, one byte a character while it is ASCII (build/build.mjs)
 Mem.reg('code', () => SELF_SRC.length * (/[^\x00-\xff]/.test(SELF_SRC.slice(0, 200000)) ? 2 : 1));
 // what a thread holds before any world: the compiled code, the tables of the sea and the sky, the catalog (measured, tools/leak.test.mjs)

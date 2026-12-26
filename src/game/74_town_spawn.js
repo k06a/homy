@@ -191,6 +191,8 @@ Object.assign(Town, {
           if (made.has(j) || !this.rdOn(Q, j, t)) continue;
           const J = this.rdCar(Q, j), s = this.rdAt(P, J, t - j * Q.D), i = s | 0; if (i < 0 || s > P.n - 80 || Math.hypot(P.x[i] - p.x, P.z[i] - p.z) > R) continue;
           if (!fresh && Math.hypot(P.x[i] - me.x, P.z[i] - me.z) < see) continue;
+          // (its far look waited RDFAR.due seconds for it and is gone: the living car does not come either, out of nowhere, with nobody there before)
+          const t0 = P.fw && P.due ? P.due.get(j) : null; if (t0 != null && t - t0 >= RDFAR.due) { made.add(j); P.due.delete(j); continue; }
           if (this.cars.some(k => k.route && k.route.path === P && Math.abs(k.route.s - s) < 40)) { const D = P.due || (P.due = new Map()); if (!D.has(j)) D.set(j, t); continue; }   // (it waits for room behind a living car: its far look stays meanwhile, as below)
           if (Shut.at(P.x[i], P.z[i])) continue;
           // (a car that is not made at once, its model is asked of a worker: P.due tells its far look to stay meanwhile, RdFar.frame)

@@ -3000,7 +3000,8 @@ constant that is used but defined nowhere, on a comment that still tells of a co
   stand-in stays until what replaces it is there:** the model of the living car comes from a worker too, and a car may wait for
   room behind a living one, so the makers of the stream tell which cars they are making (`P.due`) and the far look of such a car
   stays, `RDFAR.due` seconds at most, instead of going out `RDFAR.hys` cells into the circle and leaving the road empty until the
-  car comes. The margin in which the far look is placed anew every frame follows the size of the circle, so the frame of the
+  car comes. A car that could not be made in that time is given up whole: once its far look is gone the living car does not come
+  either, or it would appear on an empty road. The margin in which the far look is placed anew every frame follows the size of the circle, so the frame of the
   change is never a frame with both. Test:
   `tools/rdfar.test.mjs` (each far car at its place in the stream and on its road; a living car made where its far look was the frame
   before, the same kind and seed, and no frame with both; the length, width and paint of the vehicle built from the same seed; a

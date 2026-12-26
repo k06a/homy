@@ -13,7 +13,7 @@ const SimState = {
   f64: null,
   i32: null,
 
-  snapBuf: new ArrayBuffer(SIM_SNAPSHOT_TICKS * SIM_MAX_ENTITIES * SIM_RECORD_SIZE),
+  snapBuf: null,   // (2 MB: made by the first snapshot, a thread that takes none holds none)
   snapU8: null,
   snapTicks: new Int32Array(SIM_SNAPSHOT_TICKS).fill(-1),
   snapCounts: new Int32Array(SIM_SNAPSHOT_TICKS),
@@ -32,7 +32,6 @@ const SimState = {
     this.f32 = new Float32Array(this.buf);
     this.f64 = new Float64Array(this.buf);
     this.i32 = new Int32Array(this.buf);
-    this.snapU8 = new Uint8Array(this.snapBuf);
     this.reset();
   },
 
@@ -394,6 +393,7 @@ const SimState = {
     const slotIdx = (tick % SIM_SNAPSHOT_TICKS + SIM_SNAPSHOT_TICKS) % SIM_SNAPSHOT_TICKS;
     const offset = slotIdx * (SIM_MAX_ENTITIES * SIM_RECORD_SIZE);
     const bytes = this.maxSlot * SIM_RECORD_SIZE;
+    if (!this.snapU8) this.snapU8 = new Uint8Array(this.snapBuf = new ArrayBuffer(SIM_SNAPSHOT_TICKS * SIM_MAX_ENTITIES * SIM_RECORD_SIZE));
     if (bytes > 0) this.snapU8.set(this.u8.subarray(0, bytes), offset);
     this.snapTicks[slotIdx] = tick;
     this.snapCounts[slotIdx] = this.maxSlot;
