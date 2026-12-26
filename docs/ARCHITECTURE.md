@@ -1570,6 +1570,29 @@ bridges; every column of the seam of a tunnel and a bridge of one road is the tu
 `tools/tnjunc.test.mjs` (no tunnel point inside a level junction, the named roundabout under the mountain clear all the way round),
 `tools/critics.test.mjs`.
 
+### A train fits everywhere its track leads
+
+What moves on a way sets the size of everything built over and beside that way, and the size is measured on the mover itself, never
+kept as a second number beside it. The coaches of the game grew once to their true size and the room over the tracks did not: a roof
+passes 22.5 cells over the bed, tunnels were bored 21 high and bridges hung 19 to 24 over the rails, so every train ran through the
+crown of every tunnel and through the slabs of most bridges, and no test asked. Worlds since `RL_FIT_GW` (gw 150, `35_track.js`):
+
+- **The height is one number.** `RL_CLR` (25 cells, 5 m over the bed) is the roof, what the middle of a coach rises over a dip of the
+  line, and a hand of air. The bore of a tunnel (`Rail.clr`), the clear way under a bridge (`Span.way`) and the storey between a track and
+  whatever passes over it (`Rail.gap`: with the slab of the deck, measured where the track lies highest under the deck, `Rail.rise`)
+  are all derived from it. Nobody writes a height of their own.
+- **The width follows the curve.** A coach is a rigid chord between two bogies: on a curve its middle cuts inside and its ends swing
+  outside (centre throw and end throw; real railways widen the structure gauge on curves for it, EN 15273-3). `Rail.swing` drives that
+  chord along the axis once, through every track of a yard as well, and keeps the room per point (`r.sx`). The bed, the bore, the
+  deck of a bridge and the edge of a platform (`Rail.edge`) are that much wider or farther there.
+- **How deep in a bed and how far from the rails are two questions.** Where the bed changes width the piece a point lies deepest in is
+  not always the nearest one (`Rail.sAt`): the land is levelled by the first, and everything drawn beside the rails, the rails, the
+  platform and the wall of the bore, is measured by the second (`Span.lay`, `dl`). One number for both put platforms across the rails.
+- **A town the track runs through keeps its things off the bed.** Streets cross a track; shelters, benches and trees ask `Rail.by`.
+
+The test drives the train: `tools/railfit.test.mjs` takes the silhouette of the real models, sweeps it over every track of three worlds and
+asks the made land for one block inside it. A new kind of vehicle on rails joins its list, and with it the numbers are checked again.
+
 ### A road turns no tighter than a bus
 
 **Rule** (`RD_TURN_GW`, gw 145). Every corner of the line of a road is a curve a bus drives round: where cutting the corner

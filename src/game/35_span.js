@@ -334,11 +334,14 @@ const Span = {
     let ty = X ? (X.form === 'open' ? BRT.BASC : L <= 112 ? (h < .5 ? BRT.BEAM : BRT.TIED) : L <= 176 && h < .5 ? BRT.TRUSS : BRT.TIED) : this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr, held);
     // (a span that another road joins at its level is a plain one, a timber or concrete slab on piers, a viaduct when long)
     if (!X && r.mt && (BRT_OVER[ty] || ty === BRT.PONT) && r.mt.some(c => c >= i0 - 1 && c <= i1 + 1)) ty = r.cls === 1 || L <= 200 ? BRT.BEAM : BRT.VIA;
+    // (the members beside a track stand in two straight planes: a span whose track bends more than the edge of the deck has room for (SP_M) is one with
+    // nothing beside the train but its parapet, which follows the curve)
+    if (r.sx && BRT_OVER[ty]) { let m = 0; for (let i = i0; i <= i1; i++) m = Math.max(m, Rail.dw(r, i, 0)); if (m <= SP_M - .5 || X) sp.sx = Math.min(m, SP_M - .5); else ty = L <= 200 ? BRT.BEAM : BRT.VIA; }
     sp.ty = ty;
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
     else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
-    else if (ty === BRT.TRUSS) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 176)); sp.H = (r.rail ? 25 : 17) + (L / sp.ns > 120 ? 6 : 0); }   // a train is 19 cells tall
+    else if (ty === BRT.TRUSS) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 176)); sp.H = (r.rail ? 25 : 17) + (L / sp.ns > 120 ? 6 : 0); }   // (the roof of a train passes 22.5 cells over the bed, RL_CLR)
     else if (ty === BRT.TIED) { sp.ns = X ? 1 : Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, X ? 90 : 52); }
     else if (ty === BRT.SUSP) { const f = L > 600 ? .2 : .25; sp.a0 = L * f; sp.a1 = L * (1 - f); sp.yt = Math.min(LSY - 8, y1 + Math.max(28, (sp.a1 - sp.a0) * .11 + 14)); }
     else if (ty === BRT.STAY) { sp.py = L < 420 ? [L / 2] : [L * .28, L * .72]; sp.fan = L < 420 ? L / 2 - 6 : L * .22; sp.yt = Math.min(LSY - 8, y1 + Math.max(24, sp.fan * .3 + 10)); }
@@ -412,10 +415,11 @@ const Span = {
       if (o.rail) Rail.prof(T, N, o); else this.prof(T, N, o);
       for (let q = 0; q < c.length; q += 3) {
         const fi = Xing.near(r, c[q + 1], c[q + 2]), i0 = Math.round(fi), fo = Xing.near(o, c[q + 1], c[q + 2]), yo = Xing.hy(o, fo);
-        if (Math.abs(hy[i0] - yo) >= FP_CLR && (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo))) continue;
+        const lift = o.rail && Rail.fits(T) && hy[i0] - yo >= FP_CLR && hy[i0] - yo < Rail.gap(T) && this.over(r, fi) && !this.bore(o, fo) ? Rail.gap(T) : 0;   // (a footbridge a little low over a track is raised over the trains)
+        if (!lift && Math.abs(hy[i0] - yo) >= FP_CLR && (yo > hy[i0] ? this.over(o, fo) || this.bore(r, fi) : this.over(r, fi) || this.bore(o, fo))) continue;
         const ta = Xing.tan(r, fi), tb = Xing.tan(o, Xing.near(o, c[q + 1], c[q + 2])), sn = Math.max(.3, Math.abs(ta[0] * tb[1] - ta[1] * tb[0])), k = Math.ceil(((o.rail ? RL_W : RD_CLS[o.ring ? 3 : o.cls].w) + 4) / sn / RD_STEP);
         const ia = Math.floor(fi), ib = Math.ceil(fi);
-        for (let i = Math.max(0, ia - k); i <= Math.min(n - 1, ib + k); i++) set[i] = Xing.hy(o, Xing.near(o, r.px[i], r.pz[i]));
+        for (let i = Math.max(0, ia - k); i <= Math.min(n - 1, ib + k); i++) set[i] = Xing.hy(o, Xing.near(o, r.px[i], r.pz[i])) + lift;
       }
     }
     for (let i = 0; i < n; i++) if (!isNaN(set[i])) { hy[i] = set[i]; (r.fh || (r.fh = new Uint8Array(n)))[i] = 1; }   // (fh: held, a rope bridge does not sag there)
@@ -432,7 +436,7 @@ const Span = {
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - Rail.sAt(r, i, x, z, T.gw);   // (a station hall: the widened bed is laid over the skirts of the roads beside it)
       let o = null; for (let k = 0; k < m; k++) if (P[k].r === r) { o = P[k]; break; }
-      if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; o.c = t0 < 0 && i === 0 || t0 > 1 && i === r.n - 2; }   // (c: beyond an end of the road, in its round end)
+      if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = o.a = 1e9; } if (d < o.a) o.a = d; if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; o.c = t0 < 0 && i === 0 || t0 > 1 && i === r.n - 2; }   // (c: beyond an end of the road, in its round end)
       // (more than half a step beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails
       // round the first point of a span, no notch at a bend; never more than a step past it: no slab of deck on the road beyond the end of a span)
       if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp && (t0 > -.5 || t0 > -1 && i > 0 && r.br[i - 1]) && (t0 < 1.5 || t0 < 2 && i + 2 < r.n && r.br[i + 2])) {   // over a bridge deck (or beside it, where its towers and cables stand)
@@ -450,17 +454,18 @@ const Span = {
     for (let k = 0; k < m; k++) {
       const e = P[k]; let i = e.i, t = e.t;
       const br = e.r.br; if (!(br && (br[i] || br[i + 1] || i > 0 && br[i - 1] || i + 2 < e.r.n && br[i + 2]))) { const g = this.along(e.r, i, x, z); i = Math.min(Math.floor(g), e.r.n - 2); t = g - i; }   // (the height along the road: continuous across a bend; not next to a bridge, whose deck and its ends keep the nearest segment's)
-      h = this.lay(T, x, z, e.r, i, t, e.d, h, e.i); e.r = null;   // (the width is that of the segment the distance was measured to)
+      h = this.lay(T, x, z, e.r, i, t, e.d, h, e.i, e.r.sx ? e.a : e.d); e.r = null;   // (the width is that of the segment the distance was measured to)
     }
     if (T.tn && dk) { for (let q = dk.length - 1; q >= 0; q--) if (dk[q].r === T.tnr && Math.abs(dk[q].y - T.tn) < TN_SLAB) dk.splice(q, 1); if (!dk.length) dk = null; }
     if (T.tn && dk) { let lo = h + TN_SLAB; for (const e of dk) if (e.y < lo) lo = e.y; const room = Math.floor(lo - TN_SLAB - T.tn) - 2; if (room < TN_HS) T.tn = 0; else T.tnc = room; }   // a deck over a tunnel: both where the bore has room under the deck and the land (35_tunnel.js), else the deck
     const c = T._rn.lc; if (c && c.isl && (T.rd || dk)) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; dk = null; break; }   // the island of a roundabout (no road and no deck across it)
     if (dk) for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (e.r.cls === 5 && (T.rd && T.rd !== 5 && e.y - h < FP_CLR || dk.some(f => f !== e && f.r.cls !== 5 && f.d <= f.r.w + 1 && Math.abs(f.y - e.y) < FP_CLR))) dk.splice(q, 1); }   // a footpath that crosses on a road (Span.fx): the road carries it there, no planks over the asphalt
     if (dk) {
-      for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (Math.floor(e.y) <= Math.floor(h) + 1) { if (e.d <= e.r.w + 2 && e.y > h) h = e.y; if (!T.rdg && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road, at the height of the deck (the land under a deck rises only half way)
+      const hw = e => e.r.sx ? e.r.w + Rail.dw(e.r, e.i, e.t) : e.r.w;   // (half the width of a deck: Span.cell)
+      for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q], w = hw(e); if (Math.floor(e.y) <= Math.floor(h) + 1) { if (e.d <= w + 2 && e.y > h) h = e.y; if (!T.rdg && e.d <= w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road, at the height of the deck (the land under a deck rises only half way)
       if (dk.length) {
         dk.sort((a, b) => a.y - b.y); T.dk = dk;
-        for (const e of dk) if (e.d <= e.r.w + 1) { T.rdb = Math.max(T.rdb, e.y); if (!T.rd && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; } }
+        for (const e of dk) { const w = hw(e); if (e.d <= w + 1) { T.rdb = Math.max(T.rdb, e.y); if (!T.rd && e.d <= w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; } } }
       }
     }
     return h;
@@ -488,8 +493,9 @@ const Span = {
     return i + .5;
   },
   // iw: the segment distance d was measured to (Span.apply): the bed is as wide as that segment makes it, while the height runs
-  // along the line by Span.along (i, t).
-  lay(T, x, z, r, i, t, d, h, iw = i) {
+  // along the line by Span.along (i, t). dl: how far off the axis the point is, what the rails, the platform and the bore are drawn by: the
+  // piece whose bed a point lies deepest in need not be the nearest one where the bed changes width (Rail.sAt), so the two are two numbers.
+  lay(T, x, z, r, i, t, d, h, iw = i, dl = d) {
     const C = RD_CLS[r.cls], W = r.wd ? (r.ws ? Rail.wAt(r, iw, x, z) : r.wd[iw]) : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
     if (r.tn && r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5) {   // a tunnel: the mountain stays as it is, the bore is carved by Land.gen (35_tunnel.js)
@@ -497,18 +503,18 @@ const Span = {
       return h;
     }
     if (r.rtun && r.rtun[i] && r.rtun[i + 1]) {   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
-      const rw = Math.max((r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W + 1.5, (T.q || 0) >= 16 ? T.q * .6 : 0);
-      if (d <= rw) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; }
+      const rw = Math.max((r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W + Rail.sw(r, i, t) + 1.5, (T.q || 0) >= 16 ? T.q * .6 : 0);
+      if (d <= rw) { T.rtn = hr; T.rtl = dl * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; }
       return h;
     }
-    if (r.rail && d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W && bf < .5) { T.rrl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
+    if (r.rail && d <= (r.ln ? Rail.lmax(r, (i + t) * RD_STEP) : 0) + RL_W && bf < .5) { T.rrl = dl * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
       if (C.foot && T.rdg && T.rd !== 5 && T.rdr !== r) return h;   // the deck of a footbridge never cuts a way that lies on the ground
       if (T.rdg && T.rdr !== r && h - hr < 2.5) return h;   // another road on the ground at the deck's level: the deck lies on it, no step cut under it
       if (T.lk && Math.abs(h - hr) < 2.5) return h;
-      return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
+      return d <= (r.sx ? Math.max(W, r.w + Rail.dw(r, i, t)) : C.w) + 2 && h > hr - 3 ? hr - 3 : h;
     }
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
     h += (hr - h) * w;
@@ -516,7 +522,7 @@ const Span = {
     if (w > .5 && d > W && h < T.wl + 1) h = T.wl + 1;
     if (w > .4) T.rdo = 1;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
-    if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
+    if (d <= W) { T.rd = r.cls; T.rdl = dl * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;
   },
   // ---- the blocks ----
@@ -562,10 +568,10 @@ const Span = {
   // the clear ways of the other ways in the column of deck e: the heights [from, to) in pairs, or null. Over the carriageway
   // of every other deck, and of the road on the ground (rg: its class), the room a vehicle of that way takes: SP_WAY over a road, the
   // bore of a tunnel over a railway, SP_WALK over a footpath
-  way(e, D, rg, g) {
+  way(T, e, D, rg, g) {
     let B = null;
-    if (D && D.length > 1) for (const o of D) { const r = o.r; if (o === e || r === e.r) continue; const w = r.cls === 5 ? RD_CLS[5].fb || SP_FOOT : r.ln ? r.w : RD_CLS[r.cls].w; if (o.d > w) continue; const y = Math.floor(o.y); (B || (B = [])).push(y, y + (r.rail ? RL_BORE : r.cls === 5 ? SP_WALK : SP_WAY)); }
-    if (rg) (B || (B = [])).push(g, g + (rg === 7 ? RL_BORE : rg === 5 ? SP_WALK : SP_WAY));
+    if (D && D.length > 1) for (const o of D) { const r = o.r; if (o === e || r === e.r) continue; const w = r.cls === 5 ? RD_CLS[5].fb || SP_FOOT : r.rail ? r.w + Rail.dw(r, o.i, o.t) : RD_CLS[r.cls].w; if (o.d > w) continue; const y = Math.floor(o.y); (B || (B = [])).push(y, y + (r.rail ? Rail.clr(T) : r.cls === 5 ? SP_WALK : SP_WAY)); }
+    if (rg) (B || (B = [])).push(g, g + (rg === 7 ? Rail.clr(T) : rg === 5 ? SP_WALK : SP_WAY));
     return B;
   },
   // sn: the column is in a land of snow. The snow of a road is the road's, whoever laid it (docs/ARCHITECTURE.md
@@ -574,14 +580,14 @@ const Span = {
   // land (nothing shaped on a shaped block). Not under the roof of a covered bridge: snow falls from the sky
   cell(P, put, x, z, g, wl, e, rg, D, sc = -1, sn = false) {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
-    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : r.ln ? r.w : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
+    const cls = r.cls, C = RD_CLS[cls], w = cls === 5 ? C.fb || SP_FOOT : r.rail ? r.w + (sp.sx || Rail.dw(r, e.i, e.t)) : C.w, al = Math.abs(e.l), y = sc >= 0 ? Shape.y : Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
     if (rg || D && D.length > 1) {   // nothing of this bridge in the clear way of another way of the column: its own slab alone stays
-      const B = this.way(e, D, rg, g); if (B) { const p0 = put, y0 = y - 4, y1 = y + (sc > 0 ? 1 : 0) + (sn && al <= w && sp.ty !== BRT.COVER ? 1 : 0); put = (X, Y, Z, id) => { if (Y < y0 || Y >= y1) for (let q = 0; q < B.length; q += 2) if (Y >= B[q] && Y < B[q + 1]) return; p0(X, Y, Z, id); }; }
+      const B = this.way(P.L.T, e, D, rg, g); if (B) { const p0 = put, y0 = y - 4, y1 = y + (sc > 0 ? 1 : 0) + (sn && al <= w && sp.ty !== BRT.COVER ? 1 : 0); put = (X, Y, Z, id) => { if (Y < y0 || Y >= y1) for (let q = 0; q < B.length; q += 2) if (Y >= B[q] && Y < B[q + 1]) return; p0(X, Y, Z, id); }; }
     }
     // the deck of another road under this one counts as a road on the ground does, at its own height
-    let gl = g, low = rg; if (D && D.length > 1) for (const o of D) if (o.r !== r && o.y < e.y - 6 && o.d <= o.r.w + 2 && o.y > gl) { gl = Math.floor(o.y); low = 1; }
-    const col = (y0, y1, id) => { if (low && y0 <= gl + 1) { if (y1 - gl < 40) return; y0 = gl + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
+    let gl = g, low = rg; if (D && D.length > 1) for (const o of D) if (o.r !== r && o.y < e.y - 6 && o.d <= o.r.w + 2 && o.y > gl) { gl = Math.floor(o.y); low = o.r.rail ? 7 : 1; }
+    const col = (y0, y1, id) => { if (low && y0 <= gl + 1) { if (y1 - gl < 40) return; y0 = gl + (low === 7 && Rail.fits(P.L.T) ? RL_CLR : SP_WAY); } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet, put0 = put;
     const snow = sn && deckIn && ty !== BRT.COVER;

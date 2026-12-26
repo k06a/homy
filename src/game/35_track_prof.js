@@ -46,7 +46,7 @@ const TrackProf = {
   // ---- level 4: the heights of a loop ----
   // The grade line is the land smoothed over a long window (about 170 cells each way), within the grade of the class: the track does
   // not climb every hill nor dive into every dip. Where it runs far above the land it is a bridge (a viaduct), where far below a tunnel
-  // (RL_TUN), less is an embankment or a cutting. Then the holds: platforms at their town's level, junctions at theirs.
+  // (Rail.tun), less is an embankment or a cutting. Then the holds: platforms at their town's level, junctions at theirs.
   prof(T, N, r) {
     if (r.hy) return r;
     const pre = this.pre(T, r), n = r.n, m = n - 1, s = RD_CLS[7].sl * RD_STEP, g = r.g0, wet = r.wet, br = new Uint8Array(n), tn = new Uint8Array(n), hy = pre.slice();
@@ -56,7 +56,7 @@ const TrackProf = {
     // a junction that takes the track at its grade line holds it there without a flat piece (the road is the one that levels out)
     Span.hold(r, H.map(h => Math.abs(h.y - this.yat(T, r, h.c)) < .05 ? Object.assign({}, h, { k: 0 }) : h), s, SP_TOL); if (!r.ln) hy[m] = hy[0];
     const near = i => { if (r.ln && this.yard(r, i * RD_STEP) >= 0) return true; for (const q of r.st) if (this.dI(r, i, q.i) <= RL_PL + 2) return true; for (const h of XH) if (this.dI(r, i, h.c) <= h.k + 2) return true; return false; };
-    for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > RL_TUN) tn[i] = 1; }
+    for (let i = 0; i < m; i++) { if (near(i)) continue; if (wet[i] || hy[i] - g[i] > SP_BRH && !Span.emb(H, i, n, true)) br[i] = 1; else if (g[i] - hy[i] > this.tun(T)) tn[i] = 1; }
     for (let i = 0; i < m; i++) if (tn[i]) { let j = i; while (j + 1 < m && tn[j + 1]) j++; if (j - i < 3) for (let q = i; q <= j; q++) tn[q] = 0; i = j; }   // a short tunnel is a cutting
     if (!r.ln) { br[m] = br[0]; tn[m] = tn[0]; }
     Seaway.rail(T, r, near);   // over a sea lane: a high bridge with no pier in the lane, or a span that opens (38_seaway.js)
@@ -130,6 +130,7 @@ const TrackProf = {
     const nL = nJ ? X.band(T, O, iO, (RD_CLS[7].w + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP) : null, rL = y => rch(nL, y);
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
     if (!O.rail) j.wb = this.bedW(R, iR, O, sn);
+    const RS = O.rail ? 0 : this.gap(T, this.rise(T, R, iR, RD_CLS[O.ring ? 3 : O.cls].w, sn));   // (from the track up to a road over it)
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // a road that runs in one corridor with a greater road of its settlement (Span.sib) crosses the track as that
     // one does, at its heights: decided one by one, the two of a corridor went one over the track and one under it, a storey apart side by side
@@ -140,7 +141,7 @@ const TrackProf = {
         const f = X.near(C, x, z), [cx, cz] = X.pt(C, f), [tx, tz] = X.tan(C, f); if (Math.hypot(cx - x, cz - z) >= w + RD_CLS[C.ring ? 3 : C.cls].w + 6 || Math.abs(ox * tx + oz * tz) < .9) continue;
         for (const g of X.pair(T, N, C, R)) if (Math.hypot(g.x - x, g.z - z) < 160 && g.ty !== XG.CROSS) {
           // the road takes the greater road's height and its side, the track keeps its own line where that leaves the room
-          const gy = g.A === C ? g.yA : g.yB, gr0 = g.A === C ? g.yB : g.yA, gr = gr0 > gy ? Math.max(yR, gy + XG_CLR) : Math.min(yR, gy - XG_CLR); set(gr, gy); j.ty = g.ty; j.up = g.up < 0 ? -1 : (g.A === C) === (g.up === 0) ? (rA ? 1 : 0) : (rA ? 0 : 1); j.sg = C; return j; }
+          const gy = g.A === C ? g.yA : g.yB, gr0 = g.A === C ? g.yB : g.yA, gr = gr0 > gy ? Math.max(yR, gy + XG_CLR) : Math.min(yR, gy - RS); set(gr, gy); j.ty = g.ty; j.up = g.up < 0 ? -1 : (g.A === C) === (g.up === 0) ? (rA ? 1 : 0) : (rA ? 0 : 1); j.sg = C; return j; }
       }
     }
     // no level crossing where a train stands at a platform: there the road goes over the track
@@ -157,28 +158,28 @@ const TrackProf = {
     if (O.rail) {   // two loops: the same one goes over at every crossing of the pair, the one that runs higher there on the whole
       const o = [], A0 = R.key < O.key ? R : O, B0 = A0 === R ? O : R; let d = 0; Roads.cross(A0, B0, o);
       for (let q = 0; q < o.length; q += 3) d += this.yat(T, R, X.near(R, o[q + 1], o[q + 2]), 1) - this.yat(T, O, X.near(O, o[q + 1], o[q + 2]), 1);
-      up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR, up ? 1 : -1), sO = this.slack(T, O, iO, up ? -1 : 1), a0 = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
+      up = d > 0 || d === 0 && R.key > O.key; const RT = this.gap(T, up ? this.rise(T, O, iO, RL_W, sn, 1) : this.rise(T, R, iR, RL_W, sn, 1)), D = Math.max(0, up ? fO + RT - yR : yR + RT - fO), sR = this.slack(T, R, iR, up ? 1 : -1), sO = this.slack(T, O, iO, up ? -1 : 1), a0 = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a0 : -a0); yo = fO + (up ? a0 - D : D - a0);
       // where the two have less room together than a storey, the roads close by (they follow a track) no longer count, only what cannot move (Rail.room)
       if (sR + sO < D) {
         const [l1, h1] = this.room(T, R, iR, 2), [l2, h2] = this.room(T, O, iO, 2), bR = l1 <= h1 ? clamp(yR, l1, h1) : yR, bO = l2 <= h2 ? clamp(fO, l2, h2) : fO;
-        const D2 = Math.max(0, up ? bO + XG_CLR - bR : bR + XG_CLR - bO), qR = Math.max(0, up ? h1 - bR : bR - l1), qO = Math.max(0, up ? bO - l2 : h2 - bO), a = qR + qO > 1e-3 ? D2 * qR / (qR + qO) : D2 / 2;
+        const D2 = Math.max(0, up ? bO + RT - bR : bR + RT - bO), qR = Math.max(0, up ? h1 - bR : bR - l1), qO = Math.max(0, up ? bO - l2 : h2 - bO), a = qR + qO > 1e-3 ? D2 * qR / (qR + qO) : D2 / 2;
         yr = bR + (up ? a : -a); yo = bO + (up ? a - D2 : D2 - a);
       } }
-    else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO;
+    else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - RS - yR) || pO - RS < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - RS); } yo = pO;
       // the track cannot leave its band: the road crosses it level whenever the level is nearer than the storey
       if (Math.abs(yr - yR) > this.slack(T, R, iR, yr - yR, 1) + 2 && Math.abs(pO - yR) <= Math.max(2, Math.abs(yr - yR) - .01) && !inY) { set(pin(), pO); j.lc = 1; return j; } }
     else {
       up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
-      yo = up ? yR - XG_CLR : yR + XG_CLR;
+      yo = up ? yR - XG_CLR : yR + RS;
       if (nJ) {   // a road held close by (a settlement, an interchange): the side it can reach, and if it reaches neither, the track moves to it
-        const opt = u => { let o = rO(u ? yR - XG_CLR : yR + XG_CLR); if (u && o < lo && rO(lo) >= lo - 1e-6) o = lo;   // (a road that would pass under the track below the water's edge passes at the edge, and the track lifts by the rest)
-          const t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - XG_CLR); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
+        const opt = u => { let o = rO(u ? yR - XG_CLR : yR + RS); if (u && o < lo && rO(lo) >= lo - 1e-6) o = lo;   // (a road that would pass under the track below the water's edge passes at the edge, and the track lifts by the rest)
+          const t = u ? Math.max(yR, o + XG_CLR) : Math.min(yR, o - RS); return { u, o, t, c: Math.abs(t - yR) + ((u ? o < Math.min(lo, rO(lo)) : t < lo) ? 1e9 : 0) }; };   // (a road held below lo by its interchange close by is no reason to put it over the track: it is that low there anyway)
         const a = opt(1), b = opt(0), m = (up ? a : b).c <= 1 ? (up ? a : b) : a.c < b.c ? a : b;
         if (m.c < 1e9 && m.c <= Math.max(.05, this.slack(T, R, iR, m.t - yR, 1))) { up = m.u; yo = m.o; yr = m.t; }
         // the track comes to the road as far as its slack lets it, on the ground, off it or over water, where the two share a causeway
-        else if (!O.ring && !inY && R.tk !== 2 && yp - yR <= RL_TUN && Math.abs(rL(yR) - yR) <= this.slack(T, R, iR, rL(yR) - yR, 1) + 1.75) { const d = rL(yR) - yR, sl = this.slack(T, R, iR, d, 1), y = yR + clamp(d, -sl, sl); set(y, y); j.lc = 1; return j; }
-        else if (m.c < 1e9) { up = m.u; if (up && yR - XG_CLR < lo) up = 0; yo = up ? yR - XG_CLR : yR + XG_CLR; }   // (neither side reached and no level crossing: never an underpass below the water's edge, a road 15 cells under a lake)
+        else if (!O.ring && !inY && R.tk !== 2 && yp - yR <= this.tun(T) && Math.abs(rL(yR) - yR) <= this.slack(T, R, iR, rL(yR) - yR, 1) + 1.75) { const d = rL(yR) - yR, sl = this.slack(T, R, iR, d, 1), y = yR + clamp(d, -sl, sl); set(y, y); j.lc = 1; return j; }
+        else if (m.c < 1e9) { up = m.u; if (up && yR - XG_CLR < lo) up = 0; yo = up ? yR - XG_CLR : yR + RS; }   // (neither side reached and no level crossing: never an underpass below the water's edge, a road 15 cells under a lake)
       }
     }
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
@@ -213,12 +214,12 @@ const TrackProf = {
   // a platform: Rail.junc). A junction that lay as the land lies, six points from a double line, left the ramp of the bridge 4 cells short
   past(X, T, O, iO, k, y) {
     if (O.rail || O.ring || !this.ok(T)) return y;
-    const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + XG_CLR / s + 6) * RD_STEP;
+    const N = T._rn, s = RD_CLS[O.cls].sl * RD_STEP, [x, z] = X.pt(O, iO), E = (k + this.gap(T) / s + 6) * RD_STEP;
     for (const R of this.cand(T, x - E, z - E, x + E, z + E, [])) for (const c of Xplan.xs(T, N, O, R)) {
       const io = c.A === O ? c.iA : c.iB, ir = c.A === O ? c.iB : c.iA; if (Math.abs(io - iO) * RD_STEP > E || this.level(X, T, R, ir, O, io)) continue;
       const ta = X.tan(O, io), tb = X.tan(R, ir), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), yR = this.yat(T, R, ir, 1);
       const kd = (this.bedW(R, ir, O, sn) + RD_CLS[O.cls].w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 22) / Math.max(.42, sn) / RD_STEP, m = Math.max(0, Math.abs(io - iO) - k - kd) * s;   // (kd: the flat of its deck, Xing.hk)
-      const ov = yR + XG_CLR - m, un = yR - XG_CLR + m; if (y >= ov - 1 || y <= un + 1) continue;
+      const ov = yR + this.gap(T, this.rise(T, R, ir, RD_CLS[O.cls].w, sn, 1)) - m, un = yR - XG_CLR + m; if (y >= ov - 1 || y <= un + 1) continue;
       y = ov - y <= y - un || un < WL + 3 ? ov : un;
     }
     return y;
@@ -231,7 +232,7 @@ const TrackProf = {
     const Z = 0;   // (the line a crossing with a road is decided on: the one the tracks have settled, as Rail.junc reads it)
     const gap = (a, b) => Math.abs(yo(a) - yo(b)) - Math.max(0, io(b) - io(a) - X.hk(O, a).k - X.hk(O, b).k) * s;   // over 0: what the road lacks between the two
     const may = j => {
-      const i = ir(j), y = this.yat(T, R, i, Z); if (j.lc || R.tk === 2 || O.cls >= 3 || T.nat(j.x, j.z) < WL - 1 || Span.gnd(T, j.x, j.z) - y > RL_TUN || this.yard(R, i * RD_STEP) >= 0 || R.st && R.st.some(q => this.dI(R, i, q.i) <= RL_NOX)) return false;
+      const i = ir(j), y = this.yat(T, R, i, Z); if (j.lc || R.tk === 2 || O.cls >= 3 || T.nat(j.x, j.z) < WL - 1 || Span.gnd(T, j.x, j.z) - y > this.tun(T) || this.yard(R, i * RD_STEP) >= 0 || R.st && R.st.some(q => this.dI(R, i, q.i) <= RL_NOX)) return false;
       if (Math.abs(X.free(T, O, io(j)) - y) > 14) return false;
       const B = X.band(T, O, io(j), (RD_CLS[O.cls].w + RL_W + 12) / Math.max(.42, j.sn) / RD_STEP); return !B || y >= B.lo - 2 && y <= B.hi + 2;
     };
@@ -284,7 +285,7 @@ const TrackProf = {
   surf(r, l, t, x, z) {
     if (r.ln) return this.surfL(r, l, t);   // a line: its tracks, both platforms of a double line (35_track_net.js)
     const a = Math.abs(l), q = this.station(r, t);
-    if (q && l * q.side > 0 && a >= RL_PW[0] && a <= RL_PW[1]) return a < RL_PW[0] + 1 ? 3 : 2;
+    if (q && l * q.side > 0 && a <= RL_PW[1]) { const e = this.edge(r, t); if (a >= e) return a < e + 1 ? 3 : 2; }
     if (q && q.hall && l * q.side > RL_PW[1]) return 2;   // the hall and its forecourt
     if (a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2) return 1;
     return a <= RL_W - 1 ? 0 : 4;
@@ -294,10 +295,12 @@ const TrackProf = {
     return L._rlP = { bal: b(MAT.stone, '#7d776f'), bal2: b(MAT.stone, '#948d84'), slp: b(MAT.wood, '#5b4433'), rail: b(MAT.metal, '#c3c7cd'), plat: b(MAT.concrete, '#bdb9b0'), edge: b(MAT.plain, '#e8d24a'),
       buf: b(MAT.metal, '#c8281e'), bufw: b(MAT.plain, '#f4f1ea'), roof: b(MAT.roof, '#5c6670'), tun: b(MAT.concrete, '#8c8a85' + cv), tbal: b(MAT.stone, '#7d776f' + cv), tslp: b(MAT.wood, '#5b4433' + cv), port: b(MAT.stone, '#7a6f62'), post: b(MAT.metal, '#3e4650'), bench: b(MAT.wood, '#8a5a36'), sign: b(MAT.plain, '#2f5fa8'), glow: L.B.glow, tglow: b(MAT.glow, L.pal[L.B.glow][1] + cv) };
   },
+  // half the width of the bore at t cells along
+  halfW(r, t) { const f = clamp(t / RD_STEP, 0, r.n - 1.001), i = Math.floor(f); return (r.ln ? this.lmax(r, t) : 0) + RL_W + this.sw(r, i, f - i); },
   // the bore over the sample T.at was just asked for, as a far level draws it (Cover.at, 35_tunnel.js): the same box as the tunnel of draw
   bore(L, T, x, z, step) {
-    const r = T.rtr, t = T.rtt, W = r.ln ? this.lmax(r, t) + RL_W : RL_W; if (Math.abs(T.rtl) > Math.max(W, step >= 16 ? step * .6 : 0)) return null;
-    const P = this.pal(L); return [Math.floor(T.rtn), RL_BORE, P.tbal, P.tun, 0];
+    const r = T.rtr, t = T.rtt, W = this.halfW(r, t); if (Math.abs(T.rtl) > Math.max(W, step >= 16 ? step * .6 : 0)) return null;
+    const P = this.pal(L); return [Math.floor(T.rtn), this.clr(T), P.tbal, P.tun, 0];
   },
   // keep the railway corridor free of town buildings, shops, and parking aprons; the ways of the plan cross it: they were laid over the
   // line, so a way cut at the bed would leave the settlement in two pieces (before RL_LANE_GW the lanes of a village were cut)
@@ -336,25 +339,25 @@ const TrackProf = {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const c = C(k, i); if (!c) continue; const [l, t, r, h, tun] = c, x = X0 + i, z = Z0 + k, a = Math.abs(l);
       if (tun) {   // a tunnel: the bore through the rock, lined with concrete, a lamp now and then; a stone portal at each end
-        const top = h + RL_BORE, j = Math.floor(t / RD_STEP), m = r.n - 1, end = !r.rtun[this.wrap(r, j - 1)] || !r.rtun[this.wrap(r, j + 2)], W = r.ln ? this.lmax(r, t) + RL_W : RL_W, sl = r.ln ? this.onTie(r, l, t) : a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2;
+        const top = h + this.clr(L.T), j = Math.floor(t / RD_STEP), m = r.n - 1, end = !r.rtun[this.wrap(r, j - 1)] || !r.rtun[this.wrap(r, j + 2)], W = this.halfW(r, t), sl = r.ln ? this.onTie(r, l, t) : a <= RL_RAIL + 1.6 && ((t % 3) + 3) % 3 < 1.2;
         put(x, h - 1, z, sl ? P.tslp : P.tbal);   // (the bed under the crown is the tunnel's own block: it carries the light of the crown, Cover)
         if (a <= W) for (let y = h; y < top; y++) put(x, y, z, 0);
         if (a > W) for (let y = h - 1; y <= top; y++) put(x, y, z, end ? P.port : P.tun); else put(x, top, z, end ? P.port : P.tun);
         if (end) for (let y = top + 1; y < top + 4; y++) put(x, y, z, P.port);
-        if (a > W - 1 && a <= W && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.tglow);
+        if ((r.sx ? a > W && a <= W + 1 : a > W - 1 && a <= W) && ((t % 48) + 48) % 48 < 1) put(x, h + 12, z, P.tglow);
         if (r.ln ? this.onRail(r, l, t) : Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
         void m; continue;
       }
       if (r.ln) { this.drawL(L, P, r, l, t, x, z, h, put); continue; }   // a line (35_track_net.js)
       if (Math.abs(a - RL_RAIL) < .5) put(x, h, z, P.rail);
-      const q = this.station(r, t); if (!q || l * q.side <= 0 || a < RL_PW[0]) continue;
+      const q = this.station(r, t), e0 = q ? this.edge(r, t) : 0; if (!q || l * q.side <= 0 || a < e0) continue;
       const P0 = (r.n - 1) * RD_STEP; let u = t - q.i * RD_STEP; if (u > P0 / 2) u -= P0; if (u < -P0 / 2) u += P0;   // along the platform from its middle
       if (a > RL_PW[1]) { if (q.hall) this.hall(L, P, x, z, h, u - q.hu, a, q, put); continue; }
       for (let y = h; y < h + RL_PH - 1; y++) put(x, y, z, P.plat);
-      put(x, h + RL_PH - 1, z, a < RL_PW[0] + 1 ? P.edge : P.plat);
+      put(x, h + RL_PH - 1, z, a < e0 + 1 ? P.edge : P.plat);
       const y0 = h + RL_PH, ru = Math.abs(u) < 150;   // the roof over the middle of the platform
       if (ru && Math.abs(a - 17) < .5 && ((u % 24) + 24) % 24 < 1) for (let y = y0; y < y0 + 17; y++) put(x, y, z, P.post);
-      if (ru && a >= RL_PW[0] + 2) { put(x, y0 + 17, z, P.roof); if (a > RL_PW[1] - 1) put(x, y0 + 16, z, P.roof); }
+      if (ru && a >= e0 + 2) { put(x, y0 + 17, z, P.roof); if (a > RL_PW[1] - 1) put(x, y0 + 16, z, P.roof); }
       if (ru && Math.abs(a - 19) < .5 && ((u % 24) + 24) % 24 >= 8 && ((u % 24) + 24) % 24 < 16) { put(x, y0, z, P.bench); put(x, y0 + 1, z, P.bench); }
       if (Math.abs(a - 15) < .5 && Math.abs(Math.abs(u) - 190) < .5) { for (let y = y0; y < y0 + 15; y++) put(x, y, z, P.post); put(x, y0 + 15, z, P.glow); }   // a lamp at each end
       if (Math.abs(u) < 7 && Math.abs(a - 17) < .5) for (let y = y0 + 11; y < y0 + 15; y++) put(x, y, z, P.sign);   // the name board

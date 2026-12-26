@@ -29,8 +29,8 @@ Object.assign(Rail, {
       const B = p != null ? { lo: p, hi: p } : X.band(T, o, io, (w + RL_W + 12) / Math.max(.42, sn) / RD_STEP, 1); if (!B) continue;
       const wet = T.nat(c.x, c.z) < WL - 1, low = wet ? WL + 7 : WL + 3, [l, h] = this.room(T, r, ir, 2), C = [];
       const L = !this.level(X, T, r, ir, o, io) ? null : p != null ? B : X.band(T, o, io, (RD_CLS[7].w + w * Math.sqrt(Math.max(0, 1 - sn * sn)) + 6) / Math.max(.42, sn) / RD_STEP, 1) || B, e = p != null ? 2 : 1.75;
-      const bl = B.hi >= low ? Math.max(B.lo, low) : B.lo, ok = t => L && Math.abs(clamp(t, L.lo, L.hi) - t) <= e || t >= bl + XG_CLR - .05 || t <= B.hi - XG_CLR + .05;   // (no road under a track below the water's edge, as Rail.junc has it)
-      if (L) C.push(clamp(y, L.lo, L.hi)); C.push(Math.max(y, bl + XG_CLR)); if (B.hi - XG_CLR >= low) C.push(Math.min(y, B.hi - XG_CLR));
+      const bl = B.hi >= low ? Math.max(B.lo, low) : B.lo, up = this.gap(T, this.rise(T, r, ir, w, sn, 1)), ok = t => L && Math.abs(clamp(t, L.lo, L.hi) - t) <= e || t >= bl + XG_CLR - .05 || t <= B.hi - up + .05;   // (no road under a track below the water's edge, as Rail.junc has it)
+      if (L) C.push(clamp(y, L.lo, L.hi)); C.push(Math.max(y, bl + XG_CLR)); if (B.hi - up >= low) C.push(Math.min(y, B.hi - up));
       P.push({ c: ir, y, ok, C: C.filter(t => t >= l - .05 && t <= h + .05), on: 0 });
     }
     let E = [];

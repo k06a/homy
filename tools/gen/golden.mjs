@@ -161,6 +161,8 @@ export const WORLDS = [
   // XP_PAST_GW), the road of a halt starts at the kerb of its side (35_track.js RL_KERB_GW)
   { seed: 20261129, type: 'cottage', site: ['cliff', 'lake'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
   { seed: 99, type: 'cottage', site: ['river'], biome: 'meadow', gh: 14, gl: 13, gw: 149 },
+  // gw 150: a train fits under every bridge and through every tunnel, and its long coaches past every wall on a curve (35_track.js RL_FIT_GW)
+  { seed: 4242, type: 'cottage', site: ['river', 'mount'], biome: 'meadow', gh: 14, gl: 13, gw: 150 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);

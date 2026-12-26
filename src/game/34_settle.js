@@ -615,6 +615,8 @@ const Settle = {
     if (t.cw === undefined) { const rr = t.rr || 12, k = limb ? ST_TRUNK : 0; let c = this.way(P, vil, t.x, t.z) ? 2 : 0;
       for (let dz = -k; dz <= k && !c; dz++) for (let dx = -k; dx <= k; dx++) if (dx * dx + dz * dz <= k * k && this.way(P, vil, t.x + dx, t.z + dz)) { c = 2; break; }
       for (let dz = -rr; dz <= rr && !c; dz++) for (let dx = -rr; dx <= rr; dx++) if (this.way(P, vil, t.x + dx, t.z + dz)) { c = 1; break; } t.cw = c; }
+    const T = P.L && P.L.T; if (t.rb === undefined) t.rb = !T || Rail.by(T, t.x + .5, t.z + .5, t.rr || 12) === null ? 0 : Rail.by(T, t.x + .5, t.z + .5, ST_TRUNK) === null ? 1 : 2;   // (a railway through the town: no trunk on its bed, no limb over the trains)
+    if (t.rb === 2) return null; if (t.rb) { const p0 = put; put = (x, y, z, b, f) => { const h = Rail.by(T, x + .5, z + .5); if (h === null || y > h + RL_CLR || y < h) p0(x, y, z, b, f); }; }
     if (!t.cw) return put; if (t.cw === 2) return null;
     const y1 = t.y + ST_CLEAR, tx = t.x, tz = t.z;
     return (x, y, z, b, f) => { if (y < y1 && (limb || (x - tx) * (x - tx) + (z - tz) * (z - tz) > 25) && this.way(P, vil, x, z)) return; put(x, y, z, b, f); };

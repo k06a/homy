@@ -225,7 +225,8 @@ Object.assign(Rail, {
       if (!reach(H[H.length - 2], Zs)) return this.why = 'ln-grade', null; }
     // the bed: the tracks, the platforms (both sides of a double line's station, P's side in a yard)
     r.wb = new Float32Array(n); r.wd = new Float32Array(n);
-    for (let i = 0; i < n; i++) r.wb[i] = r.wd[i] = this.lmax(r, i * RD_STEP) + RL_W;
+    if (this.fits(T)) this.swing(r);
+    for (let i = 0; i < n; i++) r.wb[i] = r.wd[i] = this.lmax(r, i * RD_STEP) + RL_W + (r.sx ? r.sx[i] : 0);
     for (const q of r.st) for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) { const j = this.wrap(r, q.i + d); r.wb[j] = r.wd[j] = Math.max(r.wd[j], q.off + RL_PW[1] + 1); }
     for (const e of [0, 1]) for (let i = 0; i < n; i++) { const u = e ? L - i * RD_STEP : i * RD_STEP; if (u < Ue[e]) r.wb[i] = r.wd[i] = Math.max(r.wd[i], LN_D / 2 + RL_W); }
     {   // the halls, on the town's side
@@ -319,12 +320,12 @@ Object.assign(Rail, {
         if (o.cls === 5) { n += .3; continue; }
         if (Math.abs(t * Math.hypot(ex, ez) - LN_UC - 40) <= RL_NOX * RD_STEP + RD_CLS[o.cls].w / 2) { n += LN_XBAD; continue; }   // (under the standing train: no way past, over or under)
         // the yard is level at its town's height and never moves, and nothing crosses it on the level: the road must pass a storey over or
-        // under it (XG_CLR), flat over the width of the yard. A road held close by (its town's pad, a ring) cannot get there within its
+        // under it (Rail.gap over it, XG_CLR under it), flat over the width of the yard. A road held close by (its town's pad, a ring) cannot get there within its
         // grade: it dived as far as it could and came up through the tracks (seed 7: a road out of the town 2 cells under the yard).
         // Nor can one that meets another road within that reach: the junction holds it at a level of its own (the planner of the road
         // junctions asks about the railways, Xplan, so the railway cannot ask it here: any road that close counts)
-        const c = i + u, y = q.E.y, pin = Xing.pin(o, c), sl = RD_CLS[o.cls].sl * RD_STEP, kf = (LN_D + RL_W + RD_CLS[o.cls].w + 14) / RD_STEP + 1, M = Math.ceil(XG_CLR / sl + kf), h = pin != null ? { y: pin, d: 0, s: 1 } : Xing.npin(o, c);
-        let bad = !!h && Math.min(Math.abs(y - XG_CLR - h.y), Math.abs(y + XG_CLR - h.y)) > Math.max(0, h.d - kf) * h.s;
+        const c = i + u, y = q.E.y, pin = Xing.pin(o, c), sl = RD_CLS[o.cls].sl * RD_STEP, kf = (LN_D + RL_W + RD_CLS[o.cls].w + 14) / RD_STEP + 1, up = this.gap(T), M = Math.ceil(up / sl + kf), h = pin != null ? { y: pin, d: 0, s: 1 } : Xing.npin(o, c);
+        let bad = !!h && Math.min(Math.abs(y - XG_CLR - h.y), Math.abs(y + up - h.y)) > Math.max(0, h.d - kf) * h.s;
         if (!bad) { const i0 = Math.max(0, Math.floor(c - M)), i1 = Math.min(o.n - 1, Math.ceil(c + M));
           for (const C of R) { if (C === o || C.rail || C.cls === 5) continue; const m = RD_CLS[o.cls].w + RD_CLS[C.ring ? 3 : C.cls].w + 20;
             for (let a = i0; a <= i1 && !bad; a++) { if (o.px[a] < C.x0 - m || o.px[a] > C.x1 + m || o.pz[a] < C.z0 - m || o.pz[a] > C.z1 + m) continue; for (let b = 0; b < C.n; b++) if (Math.abs(C.px[b] - o.px[a]) < m && Math.abs(C.pz[b] - o.pz[a]) < m) { bad = true; break; } }
@@ -339,14 +340,14 @@ Object.assign(Rail, {
   // (Rail.room: its platforms, the settlements it passes): one that can counts as a road that can, one that cannot as a road that cannot.
   // The loops are laid before the lines and know nothing of them, so the yard is what gives way
   xrail(T, ax, az, bx, bz, y) {
-    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, W = LN_D + 2 * RL_W + 14; let n = 0;
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, W = LN_D + 2 * RL_W + 14, up = this.gap(T); let n = 0;
     for (const o of this.drafts(T, Math.min(ax, bx) - W, Math.min(az, bz) - W, Math.max(ax, bx) + W, Math.max(az, bz) + W, [])) {
         if (o.ln) continue;   // (a line of a neighbour: its own yards are asked this, its route is not known to be its last)
       for (let i = 0, i0 = -1; i <= o.n; i++) {
         let inb = false; if (i < o.n) { const t = clamp(((o.px[i] - ax) * ex + (o.pz[i] - az) * ez) / L2, 0, 1); inb = Math.hypot(o.px[i] - ax - ex * t, o.pz[i] - az - ez * t) < W; }
         if (inb) { if (i0 < 0) i0 = i; continue; } if (i0 < 0) continue;
         const c = (i0 + i - 1) / 2, [lo, hi] = this.room(T, o, c, (i - i0) / 2 + 1); i0 = -1;
-        n += (y - XG_CLR >= lo && y - XG_CLR <= hi) || (y + XG_CLR >= lo && y + XG_CLR <= hi) ? 1 : LN_XBAD;
+        n += (y - up >= lo && y - up <= hi) || (y + up >= lo && y + up <= hi) ? 1 : LN_XBAD;
       }
     }
     return n;
@@ -357,7 +358,7 @@ Object.assign(Rail, {
   // it is held at by a storey (Rail.room). The town keeps its station; the loop that only passes by goes round it so wide (Rail.wideR) that
   // the two meet where both have run far enough from their holds. Null: none
   xhold(T, r) {
-    const m = r.n - 1, D = RL_PL + 2 + Math.ceil(XG_CLR / (RD_CLS[7].sl * RD_STEP));
+    const m = r.n - 1, up = this.gap(T), D = RL_PL + 2 + Math.ceil(up / (RD_CLS[7].sl * RD_STEP));
     for (let gz = Math.floor((r.z0 - RL_ST) / ST_G); gz <= Math.floor((r.z1 + RL_ST) / ST_G); gz++) for (let gx = Math.floor((r.x0 - RL_ST) / ST_G); gx <= Math.floor((r.x1 + RL_ST) / ST_G); gx++) {
       const rx = Math.floor(gx / 4), rz = Math.floor(gz / 4); if (rx === r.rx && rz === r.rz || Settle.kmax(T, gx, gz) < 1) continue;
       const s = Settle.cell(T, gx, gz).s; if (!s || !(s.kind >= 1)) continue;
@@ -370,14 +371,14 @@ Object.assign(Rail, {
           const cx = r.px[i], cz = r.pz[i], dx = r.px[i + 1] - cx, dz = r.pz[i + 1] - cz, den = (bx - ax) * dz - (bz - az) * dx; if (Math.abs(den) < 1e-6) continue;
           const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / den; if (!(t >= 0 && t <= 1 && u >= 0 && u <= 1)) continue;
           const k = Math.min(8, 2 * RL_W / Math.max(.05, Math.abs(den) / (Math.hypot(bx - ax, bz - az) * Math.hypot(dx, dz))) / RD_STEP) + 1, A = this.room(T, o, a + t, k), B = this.room(T, r, i + u, k);
-          if (A[1] - B[0] < XG_CLR && B[1] - A[0] < XG_CLR) return s;
+          if (A[1] - B[0] < up && B[1] - A[0] < up) return s;
         }
       }
     }
     return null;
   },
   // half the box a loop goes round town s by, clear of the platform of the town's own loop: past it by the way a storey takes
-  wideR(s) { return Math.max(s.R + RL_OFF + 200, RL_ST + XG_CLR / RD_CLS[7].sl); },
+  wideR(T, s) { return Math.max(s.R + RL_OFF + 200, RL_ST + this.gap(T) / RD_CLS[7].sl); },
   // the boxes a railway keeps out of: the home and the road to town, the airports of the regions around (whose box meets B)
   obst(T, rx, rz, B) {
     const N = T._rn || Roads.init(T), hz = N.hz, k = T.link, O = [[hz[0] - 120, hz[1] - 120, hz[2] + 120, hz[3] + 120]]; if (k) O.push([k.x - 90, k.z1 - 60, k.x + 90, k.z0 + 20]);
@@ -622,7 +623,7 @@ Object.assign(Rail, {
   pAcross(q, l) { const sd = l > 0 ? 1 : -1; return sd === q.side || q.two ? Math.abs(l) - q.off : -1; },
   surfL(r, l, t) {
     const q = this.station(r, t);
-    if (q) { const a = this.pAcross(q, l); if (a >= RL_PW[0] && a <= RL_PW[1]) return a < RL_PW[0] + 1 ? 3 : 2; if (q.hall && (l > 0 ? 1 : -1) === q.side && a > RL_PW[1]) return 2; }
+    if (q) { const a = this.pAcross(q, l); const e = this.edge(r, t); if (a >= e && a <= RL_PW[1]) return a < e + 1 ? 3 : 2; if (q.hall && (l > 0 ? 1 : -1) === q.side && a > RL_PW[1]) return 2; }
     if (this.onTie(r, l, t)) return 1;
     return Math.abs(l) <= this.lmax(r, t) + RL_W - 1 ? 0 : 4;
   },
@@ -631,14 +632,14 @@ Object.assign(Rail, {
     if (this.onRail(r, l, t)) put(x, h, z, P.rail);
     const Lr = (r.n - 1) * RD_STEP, ue = Math.min(t, Lr - t);
     if (ue <= LN_UB && ue >= LN_UB - 3 && Math.abs(l) <= RL_RAIL + 2.5 && r.yd[t < Lr / 2 ? 0 : 1]) { for (let y = h; y < h + 5; y++) put(x, y, z, y === h + 3 ? P.bufw : P.buf); return; }   // the buffer stop
-    const q = this.station(r, t); if (!q) return; const a = this.pAcross(q, l); if (a < RL_PW[0]) return;
+    const q = this.station(r, t); if (!q) return; const a = this.pAcross(q, l), e0 = this.edge(r, t); if (a < e0) return;
     const u = t - q.i * RD_STEP;
     if (a > RL_PW[1]) { if (q.hall && (l > 0 ? 1 : -1) === q.side) this.hall(L, P, x, z, h, u - q.hu, a, q, put); return; }
     for (let y = h; y < h + RL_PH - 1; y++) put(x, y, z, P.plat);
-    put(x, h + RL_PH - 1, z, a < RL_PW[0] + 1 ? P.edge : P.plat);
+    put(x, h + RL_PH - 1, z, a < e0 + 1 ? P.edge : P.plat);
     const y0 = h + RL_PH, ru = Math.abs(u) < 150;
     if (ru && Math.abs(a - 17) < .5 && ((u % 24) + 24) % 24 < 1) for (let y = y0; y < y0 + 17; y++) put(x, y, z, P.post);
-    if (ru && a >= RL_PW[0] + 2) { put(x, y0 + 17, z, P.roof); if (a > RL_PW[1] - 1) put(x, y0 + 16, z, P.roof); }
+    if (ru && a >= e0 + 2) { put(x, y0 + 17, z, P.roof); if (a > RL_PW[1] - 1) put(x, y0 + 16, z, P.roof); }
     if (ru && Math.abs(a - 19) < .5 && ((u % 24) + 24) % 24 >= 8 && ((u % 24) + 24) % 24 < 16) { put(x, y0, z, P.bench); put(x, y0 + 1, z, P.bench); }
     if (Math.abs(a - 15) < .5 && Math.abs(Math.abs(u) - 190) < .5) { for (let y = y0; y < y0 + 15; y++) put(x, y, z, P.post); put(x, y0 + 15, z, P.glow); }
     if (Math.abs(u) < 7 && Math.abs(a - 17) < .5) for (let y = y0 + 11; y < y0 + 15; y++) put(x, y, z, P.sign);

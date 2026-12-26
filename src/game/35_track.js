@@ -28,6 +28,12 @@ const RL_WHOLE_GW = 146;
 // outer track of the platform, and beside a terminus the bed reaches as far past the axis of the line on the other side, so the way there
 // is longer by twice the offset of that track. Before it the road began on the bed itself, 12 cells inside the kerb.
 const RL_KERB_GW = 149;
+// RL_FIT_GW: a train fits under what is over its track. A coach is 21.5 cells tall on the rails and the rails lie a cell over the bed, so its roof
+// passes 22.5 cells over the bed (build/items/96_train.mjs; the coaches grew once, the room over the tracks did not). RL_CLR is the clear height
+// over the bed, 5 m: the roof, what the middle of a coach rises over a dip of the line (1.8 cells at the grade of the tracks) and a hand of air. It is one number for all: the bore of a tunnel (Rail.clr),
+// the clear way under a bridge (Span.way), and with the slab of the deck the storey between a track and whatever passes over it (Rail.gap),
+// measured where the track lies highest under the deck (Rail.rise). Before it the bore was 21 and the storey that of a road (XG_CLR, 20 clear)
+const RL_FIT_GW = 150, RL_CLR = 25, RL_BG = .36, RL_SW = 1.7;
 const RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station
@@ -52,6 +58,48 @@ const Rail = {
   on: true,
   ok(T) { return this.on && !(T && (T.hole || T._fastHz)) && Roads.ok(T); },
   init(T) { return T._rl || (T._rl = { loops: new Map(), xs: new Map() }); },
+  // the clear height over the bed, the storey from a track up to a deck over it (rise: Rail.rise), the depth under the land where a cutting becomes a tunnel
+  fits(T) { return T.gw >= RL_FIT_GW; },
+  clr(T) { return this.fits(T) ? RL_CLR : RL_BORE; },
+  gap(T, rise = 0) { return this.fits(T) ? RL_CLR + TN_SLAB + rise : XG_CLR; },
+  tun(T) { return this.clr(T) + RL_TUN - RL_BORE; },
+  // how much higher than at point i track R lies somewhere under the deck of a way w cells to either side that crosses it there at the sine sn (z: Rail.yat)
+  rise(T, R, i, w, sn, z) { if (!this.fits(T)) return 0; const e = (w + 2) / Math.max(.3, sn) / RD_STEP, c = R.ln ? j => clamp(j, 0, R.n - 1.001) : j => j; return Math.max(0, this.yat(T, R, c(i - e), z) - this.yat(T, R, i, z), this.yat(T, R, c(i + e), z) - this.yat(T, R, i, z)); },
+  // THE SWING. A vehicle of a train is a rigid chord RL_U long between bogies that stand RL_BG of its length off its middle: on a curve its middle
+  // cuts inside and its ends swing outside, by up to half a coach's width and more on the tight curves here. What stands beside a track keeps that
+  // much farther off (the widening of the structure gauge on curves, EN 15273-3): r.sx, per point, over RL_W, with RL_SW, what the side of a coach
+  // (8.25 cells off the middle) needs on the straight so that no cell of a wall reaches into it. The bed (r.wd), the bore of a tunnel and the deck of a bridge are that wide
+  swing(r) {
+    const n = r.n, sx = new Float32Array(n).fill(RL_SW), L = (n - 1) * RD_STEP, in_ = t => r.ln ? clamp(t, 0, L - .001) : (t % L + L) % L;
+    const at = (t, l) => { t = in_(t); const i = Math.min(n - 2, Math.floor(t / RD_STEP)), k = t / RD_STEP - i, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], d = Math.hypot(dx, dz) || 1; return [r.px[i] + dx * k - dz / d * l, r.pz[i] + dz * k + dx / d * l]; };
+    // (a line: every track of its yards and every way through their points, Rail.lane; a loop has the one)
+    const ways = r.ln ? (r.tk === 2 ? ['P', 'Q', 'X'] : ['P', 'Q']).flatMap(y => [{ d: 1, y: [y, y] }, { d: -1, y: [y, y] }]) : [null];
+    for (const q of ways) for (let s = 0; s < L; s += RD_STEP / 2) {
+      const lane = t => q ? this.lane(r, q, in_(t)) : 0, sa = s - RL_U * RL_BG, sb = s + RL_U * RL_BG, a = at(sa, lane(sa)), b = at(sb, lane(sb)), dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1;
+      for (let o = -RL_U / 2; o <= RL_U / 2; o += RL_U / 8) {   // (how far the axis lies off the chord there, over the outermost track, and where along the line that is)
+        const t = in_(s + o), [x, z] = at(t, 0), e = RL_SW + Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / d - (q ? this.lmax(r, t) : 0), f = Math.min(n - 1, t / RD_STEP);
+        for (const j of [Math.floor(f), Math.min(n - 1, Math.ceil(f))]) if (e > sx[j]) sx[j] = e;
+      }
+    }
+    if (!r.ln) sx[0] = sx[n - 1] = Math.max(sx[0], sx[n - 1]);
+    return r.sx = sx;
+  },
+  // the room beside a track over RL_W at point i, t between it and the next
+  sw(r, i, t) { return r.sx ? r.sx[i] + (r.sx[Math.min(r.n - 1, i + 1)] - r.sx[i]) * t : 0; },
+  // how much wider than r.w a deck under it is there: the tracks of a yard that run out over a bridge, and the swing
+  dw(r, i, t) { return r.sx ? Math.max(r.w, (r.ln ? this.lmax(r, (i + t) * RD_STEP) : 0) + RL_W) - r.w + this.sw(r, i, t) : 0; },
+  // the level of the bed of the railway (x, z) lies on, with pad cells to spare, or null: none, or in its tunnel. What a town puts on its ground
+  // asks (Settle.plan, Settle.clear): its streets cross a track, its shelters, benches and trees do not stand on one
+  by(T, x, z, pad = 0) {
+    if (!this.fits(T) || !Roads.ok(T)) return null; const q0 = T.q; T.q = 0; const bk = Roads.near(T, x, z); T.q = q0; if (!bk) return null;
+    for (let q = 0; q < bk.length; q += 2) {
+      const r = bk[q], i = bk[q + 1]; if (!r.rail) continue; const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) > (r.wd ? this.wAt(r, i, x, z) : r.w) + pad) continue; if (!r.hy) Roads.prof(T, T._rn, r); if (!Span.bore(r, i + t)) return r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t;
+    }
+    return null;
+  },
+  // where the platform at t cells along begins, off the axis of its track: its edge keeps clear of the swing of the coaches
+  edge(r, t) { if (!r.sx) return RL_PW[0]; const f = r.ln ? clamp(t / RD_STEP, 0, r.n - 1.001) : (t / RD_STEP % (r.n - 1) + r.n - 1) % (r.n - 1), i = Math.floor(f); return Math.min(RL_PW[1] - 4, RL_W + this.sw(r, i, f - i)); },
   // ---- level 1 and 2: the loop of a region ----
   // The railways of the regions are made each alone, in no order, so none of them can ask another how it runs: that one might be asking back.
   // What a region's railway is with nobody asked is its draft (Rail.draft), and a draft asks no one,
@@ -158,7 +206,7 @@ const Rail = {
     W.forEach((w, i) => { w.x = W0[i][0]; w.z = W0[i][1]; });
     const P = [], st = [];
     for (let i = 0; i < W.length; i++) {
-      const w = W[i]; if (!w.s) { if (![...wide].some(c => Math.max(Math.abs(w.x - c.x), Math.abs(w.z - c.z)) < this.wideR(c))) P.push([w.x, w.z]); continue; }   // (a corner that only shapes the line gives way to a town it goes wide round)
+      const w = W[i]; if (!w.s) { if (![...wide].some(c => Math.max(Math.abs(w.x - c.x), Math.abs(w.z - c.z)) < this.wideR(T, c))) P.push([w.x, w.z]); continue; }   // (a corner that only shapes the line gives way to a town it goes wide round)
       const pv = W[(i + W.length - 1) % W.length], nx = W[(i + 1) % W.length]; let tx = -w.uz, tz = w.ux; if (tx * (nx.x - pv.x) + tz * (nx.z - pv.z) < 0) { tx = -tx; tz = -tz; }
       if (Math.hypot(nx.x - w.x, nx.z - w.z) < 2 * RL_ST + 360 || Math.hypot(pv.x - w.x, pv.z - w.z) < 2 * RL_ST + 360) return this.why = 'overlap', null;   // two platforms would overlap
       { const u = w.bi ? this.slide(T, N, w, tx, tz, w.bi[0], w.bi[1], w.bi[2]) : this.slide(T, N, w, tx, tz); w.aw = WH ? this.aw : 0; if (u) { w.x += tx * u; w.z += tz * u; } }
@@ -166,7 +214,7 @@ const Rail = {
     }
     // (and a piece of the plan that still runs through such a city goes round its ring by the corners, where a way round is found)
     const OC = [], got = W.map(w => w.s); for (const c of CT) if (!got.includes(c)) { const h = c.R + RD_RING + 40, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }
-    for (const c of AV) { const h = wide.has(c) ? this.wideR(c) : c.R + 40 + 2 * RD_STEP, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }   // (and round a settlement whose level the track cannot meet)
+    for (const c of AV) { const h = wide.has(c) ? this.wideR(T, c) : c.R + 40 + 2 * RD_STEP, o = [c.x - h, c.z - h, c.x + h, c.z + h]; o.c = c; o.h = h; OC.push(o); }   // (and round a settlement whose level the track cannot meet)
     for (const o of O.concat(OC)) for (let i = 0; i < P.length; i++) {
       const a = P[i], b = P[(i + 1) % P.length], soft = !!o.c; if (!Roads.hits(a[0], a[1], b[0], b[1], o)) continue;
       if (soft) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((o.c.x - a[0]) * dx + (o.c.z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a[0] + dx * t - o.c.x, a[1] + dz * t - o.c.z) >= o.h) continue; }   // (the ring is a circle: a piece across a corner of its square is clear of it)
@@ -187,7 +235,7 @@ const Rail = {
       this.bend(T, N, a[0], a[1], b[0], b[1], 0, V, [l ? V[l - 2] : P[np - 1][0], l ? V[l - 1] : P[np - 1][1], i === np - 1 ? V[2] : c[0], i === np - 1 ? V[3] : c[1]]);
     } } finally { this.av = null; this.rdn = null; }
     V.push(P[0][0], P[0][1]); V = this.around(T, V);
-    { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: wide.has(v) ? this.wideR(v) : v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
+    { const fix = new Set(st.flatMap(q => [(q.x - q.tx * RL_ST) + ',' + (q.z - q.tz * RL_ST), (q.x + q.tx * RL_ST) + ',' + (q.z + q.tz * RL_ST)])), keep = (a, b) => this.kept(AV.map(v => ({ x: v.x, z: v.z, R: wide.has(v) ? this.wideR(T, v) : v.R + 40 + 2 * RD_STEP })).concat(this.airs(T, a)), a, b);
       if (I) V = this.square(V, I, fix, keep); V = this.ease(V, 1, fix, keep); }
     V = this.round(V, 5); V.push(V[0], V[1]);
     const r = Roads.mk('rl' + Roads.key(rx, rz), 7, V, null, null, true); if (r.len < 3000) return this.why = 'short', null;
@@ -195,13 +243,13 @@ const Rail = {
       if (d > .01) { const k = d < 6 ? n : n + 1, X = new Float32Array(k), Z = new Float32Array(k); X.set(r.px.subarray(0, k - 1)); Z.set(r.pz.subarray(0, k - 1)); X[k - 1] = r.px[0]; Z[k - 1] = r.pz[0]; r.px = X; r.pz = Z; r.n = k; r.len = (k - 1) * RD_STEP; } } r.rail = 1; r.rx = rx; r.rz = rz; r.x0 -= 16; r.z0 -= 16; r.x1 += 16; r.z1 += 16;   // the bbox covers the platforms
     if (r.x0 < B[0] || r.z0 < B[1] || r.x1 > B[2] || r.z1 > B[3]) return this.why = 'reach', null;   // beyond its box (RL_REACH)
     // the stations: the point of the line nearest to each passing point, the platform on the town's side
-    r.st = []; r.wd = new Float32Array(r.n).fill(RL_W);
+    r.st = []; r.wd = new Float32Array(r.n).fill(RL_W); if (this.fits(T)) { this.swing(r); for (let i = 0; i < r.n; i++) r.wd[i] += r.sx[i]; }
     for (const q of st) {
       let bi = 0, bd = 1e18; for (let i = 0; i < r.n - 1; i++) { const d = (r.px[i] - q.x) ** 2 + (r.pz[i] - q.z) ** 2; if (d < bd) { bd = d; bi = i; } }
       if (q.w.aw) { const f = i => ((r.px[i] - q.x) * q.tx + (r.pz[i] - q.z) * q.tz) * q.w.aw; if (f(bi) < 0) bi = [this.wrap(r, bi + 1), this.wrap(r, bi - 1)].find(i => f(i) >= 0) ?? bi; }   // (of the two points beside it the one off the road)
       const i1 = Math.min(r.n - 1, bi + 1), side = (r.px[i1] - r.px[bi]) * (q.s.z - r.pz[bi]) - (r.pz[i1] - r.pz[bi]) * (q.s.x - r.px[bi]) < 0 ? -1 : 1;
       r.st.push({ i: bi, s: q.s, side, y: q.s.y, name: q.s.name });
-      for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) r.wd[this.wrap(r, bi + d)] = RL_PW[1] + 1;
+      for (let d = -RL_PL - 1; d <= RL_PL + 1; d++) { const j = this.wrap(r, bi + d); r.wd[j] = Math.max(r.wd[j], RL_PW[1] + 1); }
     }
     r.st.sort((a, b) => a.i - b.i);
     {   // the halls: the bed widens on the platform side only (r.ws: that side, see Rail.wAt)
@@ -317,8 +365,8 @@ const Rail = {
   // a city meets the ring on a roundabout close by (35_roads.js radial), and from that level it could not climb a storey in time (the
   // interchange planner found a road on a deck a few cells over the platform). The smallest slide, either way, up to RL_SLIDE cells.
   slide(T, N, w, tx, tz, bias, dir, end) {
-    const over = true, L = RL_NOX * RD_STEP + RL_SLACK, LH = (RL_PL + XG_CLR / (RD_CLS[7].sl * RD_STEP)) * RD_STEP + 48, S2 = RL_SLIDE + L, E = RL_ST + S2 + Math.max(L, LH), nx = -tz, nz = tx, U = [], UL = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
-    const held = (o, x, z) => o.cls >= 3 && w.s && (o.a === w.s || o.b === w.s) && Math.hypot(x - w.s.x, z - w.s.z) < w.s.R + (w.s.kind === 2 ? RD_RING + 112 : 30) + XG_CLR / RD_CLS[o.cls].sl + 48;
+    const over = true, L = RL_NOX * RD_STEP + RL_SLACK, LH = (RL_PL + this.gap(T) / (RD_CLS[7].sl * RD_STEP)) * RD_STEP + 48, S2 = RL_SLIDE + L, E = RL_ST + S2 + Math.max(L, LH), nx = -tz, nz = tx, U = [], UL = [], a = [w.x - tx * E, w.z - tz * E], b = [w.x + tx * E, w.z + tz * E];
+    const held = (o, x, z) => o.cls >= 3 && w.s && (o.a === w.s || o.b === w.s) && Math.hypot(x - w.s.x, z - w.s.z) < w.s.R + (w.s.kind === 2 ? RD_RING + 112 : 30) + this.gap(T) / RD_CLS[o.cls].sl + 48;
     for (const o of Roads.cand(T, N, Math.min(a[0], b[0]) - 40, Math.min(a[1], b[1]) - 40, Math.max(a[0], b[0]) + 40, Math.max(a[1], b[1]) + 40, [])) {
       if (o.rail || o.ring || o.ramp || o.cls === 5) continue;
       for (let i = 0; i + 1 < o.n; i++) {
@@ -326,7 +374,7 @@ const Rail = {
         const f = sa / (sa - sb), x = o.px[i] + (o.px[i + 1] - o.px[i]) * f, z = o.pz[i] + (o.pz[i + 1] - o.pz[i]) * f, u = (x - w.x) * tx + (z - w.z) * tz; if (Math.abs(u) < E) { U.push(u); UL.push(held(o, x, z) ? LH : L); }
       }
     }
-    const LB = [0, 0, 0], BM = new Map(), bad = u0 => { if (!w.s) return 0; let e = BM.get(u0); if (e == null) { e = 0; for (let k = -2; k <= 2; k++) { Roads.lat(T, N, w.x + tx * (u0 + k * RL_PL * 8), w.z + tz * (u0 + k * RL_PL * 8), LB); e = Math.max(e, LB[0] - w.s.y - RL_TUN, w.s.y - LB[0] - RL_FILL); } BM.set(u0, e); } return e; };
+    const LB = [0, 0, 0], BM = new Map(), bad = u0 => { if (!w.s) return 0; let e = BM.get(u0); if (e == null) { e = 0; for (let k = -2; k <= 2; k++) { Roads.lat(T, N, w.x + tx * (u0 + k * RL_PL * 8), w.z + tz * (u0 + k * RL_PL * 8), LB); e = Math.max(e, LB[0] - w.s.y - this.tun(T), w.s.y - LB[0] - RL_FILL); } BM.set(u0, e); } return e; };
     const b0 = bad(dir ? bias : 0), lims = b0 > 0 ? [0, b0] : [0];
     const near = u0 => Math.abs(u0) <= RL_SLIDE || !w.s || Math.hypot(w.x + tx * u0 - w.s.x, w.z + tz * u0 - w.s.z) - w.s.R <= RL_EDGE, free = u0 => near(u0) && U.every((u, i) => Math.abs(u - u0) > UL[i]);
     const cost = u0 => { let n = 0, h = 0, m = 1e9; for (let i = 0; i < U.length; i++) { const d = Math.abs(U[i] - u0); if (d <= RL_NOX * RD_STEP) n++; else if (d <= UL[i] && UL[i] > L) h++; if (d < m) m = d; } return n * 1e6 + h * 1e4 + Math.min(99, bad(u0)) * 100 - m; };   // (h: a held highway nearer than the track's run)

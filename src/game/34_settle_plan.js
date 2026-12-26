@@ -309,7 +309,8 @@ yield 'footpaths';
 
     yield 'roads kept';
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
-    const stopOk = (x, z, hz, sg) => { for (let a = -5; a <= 7; a++) for (let d = 0; d <= 1; d++) { const i = hz ? x + a : x + d * sg, j = hz ? z + d * sg : z + a; if (i < 0 || j < 0 || i >= S || j >= S) return false; const v = m[j * S + i]; if (v === ROAD || v === LINE) return false; } return true; };
+    const onBed = (x, z, hz) => { for (let a = -6; a <= 8; a += 7) if (Rail.by(L.T, ox + x + .5 + (hz ? a : 0), oz + z + .5 + (hz ? 0 : a), 3) !== null) return true; return false; };   // (a shelter keeps off the bed of a railway, as every lamp and tree does)
+    const stopOk = (x, z, hz, sg) => { for (let a = -5; a <= 7; a++) for (let d = 0; d <= 1; d++) { const i = hz ? x + a : x + d * sg, j = hz ? z + d * sg : z + a; if (i < 0 || j < 0 || i >= S || j >= S) return false; const v = m[j * S + i]; if (v === ROAD || v === LINE) return false; } return !onBed(x, z, hz); };
     const stopAt = (n, ok) => { for (let k = 0; k <= n; k++) for (const a of k ? [-4 * k, 4 * k] : [0]) if (ok(a)) return a; return null; }, KERB = true;
     let aveStops = [];
     { const lk = L.T.link; if (lk && lk.s === s) {
@@ -625,7 +626,7 @@ yield 'footpaths';
     for (const b of stops) { let x = b[0], z = b[1];
       if (KERB) { const here = a => { const X = b[2] ? x + a : x, Z = b[2] ? z : z + a; return X >= 8 && Z >= 8 && X < S - 8 && Z < S - 8 && m[Z * S + X] === WALK && !fore(X, Z, 5) && stopOk(X, Z, b[2], b[3]) && !inWay(X, Z, b[2], b[3]); }, a = stopAt(6, here); if (a === null) continue; if (b[2]) x += a; else z += a; }
       if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || fore(x, z, 5) || inWay(x, z, b[2], b[3]) || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
-    for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK || fore(x, z, 3)) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
+    for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK || fore(x, z, 3) || Rail.by(L.T, ox + x + .5, oz + z + .5, 5) !== null) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     yield 'lamps';
     // --- the one-way lanes that would cut a part of the town off become two-way there (Street.joinG), then the markings. After the
     // buildings: one stands now and then over a joint of two streets, and the net of the town (Urban.net) does not drive through it ---

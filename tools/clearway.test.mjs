@@ -14,21 +14,21 @@
 // Knobs: V=1 lists every finding, GW=<n> another world version (the rule holds since SP_WAY_GW: before it the test only counts).
 import { game } from './gen/load.mjs';
 import { world, forget } from './critics/lib.mjs';
-const W = await game(), { Roads, Span, Xing, RD_CLS, BRT, SP_FOOT, SP_WAY, SP_WALK, RL_BORE } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
+const W = await game(), { Roads, Span, Xing, RD_CLS, BRT, SP_FOOT, SP_WAY, SP_WALK, Rail } = W, E = process.env, V = !!E.V, GW = E.GW ? +E.GW : W.GENV.gw, ON = true;
 let bad = 0; const fail = m => { bad++; console.log('✗ ' + m); }, miss = m => { if (ON) fail(m); else if (V) console.log('  (old world) ' + m); };
 const R = 5000, WORLDS = [[1532667026, 'forest'], [1051566186, 'town', 'lake'], [1433777947, 'mount'], [4242, 'river', 'mount'], [880612074, 'river', 'mount'], [20261129, 'town', 'mount'], [3477181103, 'river', 'mount']];
 const NAMED = { 1532667026: [['h1', 60, 78, 12, 'the home road on its bridge over the lake'], ['e2147581951:2147581953', 6, 20, 7, 'the track where it leaves the home road']] };
 const KIND = []; for (const k in BRT) KIND[BRT[k]] = k.toLowerCase();
 const PLAIN = new Set([BRT.BEAM, BRT.ARCH, BRT.VIA, BRT.DECK, BRT.BASC]);   // (a bridge that opens for ships stays one: the column maker keeps the lanes clear on it)
-const wd = r => r.cls === 5 ? RD_CLS[5].fb || SP_FOOT : r.ln ? r.w : RD_CLS[r.cls].w, hh = r => r.rail ? RL_BORE : r.cls === 5 ? SP_WALK : SP_WAY;   // the carriageway of a way and its clear height, as Span.cell and Span.way take them
+let T_ = null; const wd = (r, o) => r.cls === 5 ? RD_CLS[5].fb || SP_FOOT : r.rail ? r.w + (o ? Rail.dw(r, o.i, o.t) : 0) : RD_CLS[r.cls].w, hh = r => r.rail ? Rail.clr(T_) : r.cls === 5 ? SP_WALK : SP_WAY;   // the carriageway of a way and its clear height, as Span.cell and Span.way take them
 const kind = e => { const r = e.r, s = r.sp && r.sp[r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)]]; return s ? KIND[s.ty] : '?'; };
 let cols = 0, shut = 0, meets = 0, fancy = 0, steps = 0;
 for (const [seed, ...site] of WORLDS) {
-  const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T, L } = K; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), P = Span.pal(L);
+  const K = world(W, seed, { spec: Object.assign({ gw: GW }, site.length ? { site } : {}) }), { T, L } = K; T_ = T; T.q = 0; T.at(0, 0); const N = T._rn || Roads.init(T), P = Span.pal(L);
   const roads = Roads.all(T, N, -R, -R, R, R).roads, seen = new Set(), by = {}; let n = 0, s = 0, first = '';
   // 1. the column maker in every column two ways share
   const check = (x, z) => { const k = x + ',' + z; if (seen.has(k)) return; seen.add(k); T.q = 0; const g = Math.floor(T.at(x, z)), D = T.dk; if (!D) return; const rg = T.rdg ? T.rd || 1 : 0, gr = rg ? T.rdr : null, wl = T.wl, B = [];
-    for (const o of D) if (o.d <= wd(o.r)) B.push({ lo: Math.floor(o.y), hi: Math.floor(o.y) + hh(o.r), e: o, r: o.r });
+    for (const o of D) if (o.d <= wd(o.r, o)) B.push({ lo: Math.floor(o.y), hi: Math.floor(o.y) + hh(o.r), e: o, r: o.r });
     if (gr) B.push({ lo: g, hi: g + hh(gr), e: null, r: gr });
     if (B.length < 2 && !(B.length && D.length > 1)) return; n++; let hit = '';
     for (const e of D) { const y = Math.floor(e.y), ys = []; Span.cell(P, (X, Y, Z) => { if (X === x && Z === z) ys.push(Y); }, x, z, g, wl, e, rg, D, -1);

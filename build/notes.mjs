@@ -3,6 +3,18 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  755: {
+    ru: [
+      "🚆 Поезд теперь проходит под каждым мостом и через каждый тоннель: раньше его крыша шла сквозь плиту моста и свод тоннеля",
+      "🚇 В кривых тоннели, мосты и платформы отступают от путей ровно настолько, насколько длинный вагон срезает угол",
+      "🌳 Там, где путь идёт через город, остановки, скамейки и деревья больше не стоят на рельсах",
+    ],
+    en: [
+      "🚆 A train now fits under every bridge and through every tunnel: its roof used to run through the slab of the bridge and the crown of the tunnel",
+      "🚇 On a curve tunnels, bridges and platforms keep off the track by exactly what a long coach cuts off the corner",
+      "🌳 Where a track runs through a town, bus shelters, benches and trees no longer stand on the rails",
+    ],
+  },
   754: {
     ru: [
       "🏞 Озеро над обрывом больше не висит стеной над улицей города, которая выходит из долины: вода стоит за насыпью, улица сухая",
