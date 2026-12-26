@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['town'], biome: 'meadow', town: 2, pets: 1 };
 const POW = +(process.env.POW || 9);   // the largest charge (50 cells across)
@@ -29,7 +30,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0; const pass = t => console.log('ok ' + ++ok + ' ' + t);
 try {
   const page = await browser.newPage(), errs = [];
-  page.on('pageerror', e => errs.push(e.message));
+  await undrawn(page); page.on('pageerror', e => errs.push(e.message));
   await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1');
   await page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => undefined }));
   await page.setViewport({ width: 440, height: 796, deviceScaleFactor: 1, hasTouch: true, isMobile: false });

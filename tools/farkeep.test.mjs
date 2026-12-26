@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { undrawn } from './undrawn.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: [], biome: 'meadow', town: 1, pets: 0 };
 const browser = await puppeteer.launch({
@@ -15,7 +16,7 @@ const browser = await puppeteer.launch({
 });
 try {
   const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
-  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await undrawn(page); page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
   // what the page itself sends and writes, counted under the game
   await page.evaluateOnNewDocument(() => { const S = window.__S = { puts: 0, packs: 0, chunks: 0, copied: 0 }, pm = Worker.prototype.postMessage, ip = IDBObjectStore.prototype.put;
@@ -34,8 +35,9 @@ try {
   await start();
   assert(await ev('G.FarCache.on && G.LodPool.ok'), 'the store and the workers are on');
   await until('G.FarCache.put0 >= 40 && G.MeshW.sent >= 300', 'far tiles kept and chunks meshed');
-  // (a tile is counted when its worker hands it over and written a little later: the store is asked until it has caught up)
-  let s, K; for (let i = 0; i < 40; i++) { await sleep(1500); s = await ev('Object.assign({ kept: G.FarCache.put0, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'); K = await keys(); if (K && K.length >= s.kept * .97) break; }
+  // (a tile is counted when its worker hands it over and written a little later: the store is asked until it has caught up;
+  // the tiles of the view behind the menu are of another world, G.FarCache.put0 counts them too)
+  let s, K; for (let i = 0; i < 40; i++) { await sleep(1500); s = await ev('Object.assign({ kept: [...G.FarCache.have].filter(k => k.startsWith(G.FarCache.ns + "|")).length, built: G.LodPool.cnt, sent: G.MeshW.sent, msgs: G.MeshW.msgs, b: G.FarCache.b }, __S)'); K = await keys(); if (K && K.length >= s.kept * .97) break; }
   console.log('mesher:', s.chunks, 'chunks in', s.packs, 'messages (' + (s.chunks / s.packs).toFixed(1), 'a message), copied instead of handed over:', s.copied);
   assert(s.chunks >= 300 && s.chunks <= s.sent, 'the chunks were seen on their way'); assert(s.chunks / s.packs >= 4, 'chunks cross in packs, not one a message'); assert.equal(s.copied, 0, 'every padded copy is handed over');
   console.log('far tiles: built', s.built, 'kept', s.kept, 'in the store', K && K.length, 'written by the page', s.puts);

@@ -11,14 +11,6 @@
   "since": "2026-12-25",
   "why": "a boxed in car scrapes once on its way out"
  },
- "faredit": {
-  "since": "2026-12-25",
-  "why": "two tries of two on a runner, one run of five before: a far tile over an edit is shown with the old blocks (1194 cells for 1044)"
- },
- "farkeep": {
-  "since": "2026-12-25",
-  "why": "two runs of four: fewer far tiles kept than built"
- },
  "fixhand": {
   "since": "2026-12-25",
   "why": "builders set one block in the air"
