@@ -155,6 +155,8 @@ export const WORLDS = [
   { seed: 55, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 146 },
   // gw 147: a village is built by its country (36_vern.js VERN_GW), its houses face the nearest street (34_vill.js lots)
   { seed: 20261311, type: 'cottage', site: ['town'], biome: 'meadow', gh: 14, gl: 13, gw: 147 },
+  // gw 148: a village of the land of mushrooms, its trees with leaves of foliage (34_settle.js CAP_LEAF_GW)
+  { seed: 777, type: 'cottage', site: ['island'], biome: 'meadow', gh: 14, gl: 13, gw: 148 },
 ];
 export function layers(W, spec) {
   const out = {}, h = house(W, spec);
